@@ -1,4 +1,4 @@
-import { STATUS_RANK, type MarketStatus, type StockAction, type StockState } from './types'
+import { STATUS_RANK, type Logistics, type MarketStatus, type StockAction, type StockState } from './types'
 
 // Pure rules for marketplace orders: our order status for a marketplace status, which stock move it
 // needs, and the guard that ignores events arriving out of order.
@@ -35,8 +35,9 @@ export function paymentStatusFor(s: MarketStatus): string {
 const HOLDS_STOCK: MarketStatus[] = ['accepted', 'packed', 'ready_to_dispatch', 'shipped', 'delivered']
 
 /** Deduct on accept (or any later step), restore on cancel/reject; each happens at most once. Returns
- * restock when the return is received, not here. */
-export function stockAction(status: MarketStatus, state: StockState): StockAction {
+ * restock when the return is received, not here. Fulfilled by Amazon (fba): our shelf never moves. */
+export function stockAction(status: MarketStatus, state: StockState, logistics: Logistics = 'marketplace'): StockAction {
+  if (logistics === 'fba') return 'none'
   if (HOLDS_STOCK.includes(status) && (state === 'none' || state === 'short')) return 'deduct'
   if ((status === 'cancelled' || status === 'rejected') && state === 'deducted') return 'restore'
   return 'none'

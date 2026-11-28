@@ -48,7 +48,8 @@ import { Download, Eye, ImageIcon, Printer, Truck } from 'lucide-react'
 import { Badge, Card, DetailHeader, EntityPage, Field, Fields, StatusBadge } from '@/components/admin/kit'
 import { ChangeLog, OrderStatusHistory } from '@/components/admin/change-log'
 import { ORDER_STATUS_FULL, PAYMENT_STATUS_FULL, inr, sourceLabel, sourceTone } from '../../_components/status-maps'
-import { CHANNEL_LABEL, isMarketplaceChannel, type MarketplaceChannel } from '@/lib/marketplace/types'
+import { isOrderChannel, type OrderChannel } from '@/lib/marketplace/types'
+import MarketplaceFulfilmentCard from '@admin/app/(admin)/admin/orders/[id]/_components/MarketplaceFulfilmentCard'
 
 const pill = 'control-md border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary'
 const pillIcon = 'control-md control-icon border border-border-default bg-surface-elevated text-foreground-muted hover:bg-surface-secondary hover:text-foreground'
@@ -115,8 +116,9 @@ export default async function OrderDetailsPage({
   const role = h.get('x-user-role') || ''
   const scopes: string[] = JSON.parse(h.get('x-user-scopes') || '[]')
   const canWrite = hasScope(role, scopes, 'orders:write')
-  // Myntra / AJIO orders are fulfilled on their console; their courier ships them.
-  const marketplace: MarketplaceChannel | null = isMarketplaceChannel(order.source) ? order.source : null
+  // Amazon, Flipkart, Myntra and AJIO orders are fulfilled through the marketplace card, not the storefront controls.
+  const marketplace: OrderChannel | null = isOrderChannel(order.source) ? order.source : null
+  const canFulfilMarketplace = !!marketplace && hasScope(role, scopes, `${marketplace}_orders:write`)
   const canOverrideStatus = isPlatformOwner(role)
   // Session scopes are already narrowed to the tenant's plan, so these hide modules the plan
   // does not include instead of showing controls whose API would refuse them.
@@ -282,11 +284,6 @@ export default async function OrderDetailsPage({
       identifiers={[{ label: 'Placed', value: placedAt }, ...(order.invoice_number ? [{ label: 'Invoice', value: String(order.invoice_number), copy: true }] : [])]}
       actions={
         <>
-          {marketplace && (
-            <Link href={ap(`/admin/${marketplace}?tab=orders`, host)} className={`${pill} w-full sm:w-auto`}>
-              <Truck className="h-4 w-4" /> Fulfil on {CHANNEL_LABEL[marketplace]}
-            </Link>
-          )}
           {canPackingSlips && !isAllDigital && (
             <span className="inline-flex w-full sm:w-auto items-center gap-1">
               <a href={`/api/admin/packing-slips/${order.id}`} download title="Download Packing Slip" className={`${pill} flex-1 sm:flex-none`}>
@@ -721,17 +718,7 @@ export default async function OrderDetailsPage({
               />
             ))}
 
-          {marketplace && (
-            <Card title={`Fulfilled on ${CHANNEL_LABEL[marketplace]}`}>
-              <p className="text-sm text-foreground-muted">
-                {CHANNEL_LABEL[marketplace]} sends this order&apos;s status and its courier ships it. Accept, reject and dispatch it, and download its label and invoice, on the{' '}
-                <Link href={ap(`/admin/${marketplace}?tab=orders`, host)} className="text-accent-500 underline hover:text-accent-600">
-                  {CHANNEL_LABEL[marketplace]} page
-                </Link>
-                . The packing slip above still works as a pick list.
-              </p>
-            </Card>
-          )}
+          {marketplace && <MarketplaceFulfilmentCard orderId={order.id} canWrite={canFulfilMarketplace} />}
 
           {!marketplace && order.status !== 'cancelled' && !isReturnStatus && (
             <Card title="Update Order Status">

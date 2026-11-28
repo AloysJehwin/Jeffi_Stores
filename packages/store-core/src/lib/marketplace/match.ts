@@ -1,5 +1,5 @@
 import type { PoolClient } from 'pg'
-import type { MarketplaceChannel } from './types'
+import type { OrderChannel } from './types'
 
 // Marketplace SKU -> sellable unit. Order of precedence: the store's listing mapping, then a
 // sub-variant SKU (size x colour), then a variant SKU, then a product SKU. Active units win ties.
@@ -43,7 +43,7 @@ export function pickMatches(rows: (SkuMatch & { sku: string; active?: boolean | 
   return out
 }
 
-export async function matchSkus(db: Db, channel: MarketplaceChannel, skus: string[]): Promise<Map<string, SkuMatch>> {
+export async function matchSkus(db: Db, channel: OrderChannel, skus: string[]): Promise<Map<string, SkuMatch>> {
   const list = [...new Set(skus.map(s => s.trim()).filter(Boolean))]
   if (!list.length) return new Map()
   const res = await db.query(

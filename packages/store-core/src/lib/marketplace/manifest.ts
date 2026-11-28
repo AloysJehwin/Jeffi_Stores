@@ -1,7 +1,7 @@
 import { query, queryMany } from '@/lib/shared/db'
 import type { MarketplaceAdapter } from './adapter'
 import { cacheManifest } from './documents'
-import type { MarketplaceChannel } from './types'
+import type { OrderChannel } from './types'
 
 // A manifest hands a batch of ready-to-dispatch packets to the marketplace's courier (AJIO: at most
 // 250 per manifest). Each packet goes on one manifest.
@@ -15,7 +15,7 @@ export interface ManifestCandidate {
   manifest_id: string | null
 }
 
-export async function loadManifestCandidates(channel: MarketplaceChannel, ids: string[]): Promise<ManifestCandidate[]> {
+export async function loadManifestCandidates(channel: OrderChannel, ids: string[]): Promise<ManifestCandidate[]> {
   return queryMany<ManifestCandidate>(
     `SELECT mo.id, mo.external_order_id, mo.status, s.id AS shipment_id, s.packet_id, s.manifest_id
        FROM marketplace_orders mo
@@ -41,7 +41,7 @@ export function manifestProblems(ids: string[], rows: ManifestCandidate[], max: 
   return problems.slice(0, 10)
 }
 
-export async function createMarketplaceManifest(channel: MarketplaceChannel, adapter: MarketplaceAdapter, rows: ManifestCandidate[]): Promise<{ manifestId: string; packets: number }> {
+export async function createMarketplaceManifest(channel: OrderChannel, adapter: MarketplaceAdapter, rows: ManifestCandidate[]): Promise<{ manifestId: string; packets: number }> {
   if (!adapter.createManifest) throw new Error('This marketplace has no manifest API.')
   const packetIds = rows.map(r => r.packet_id!).filter(Boolean)
   const { manifestId, document } = await adapter.createManifest(packetIds)

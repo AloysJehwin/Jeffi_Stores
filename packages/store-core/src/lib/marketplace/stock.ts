@@ -237,8 +237,40 @@ function schedule(channel: MarketplaceChannel): void {
   void (tenant ? runWithTenantContext(tenant, run) : run()).catch(e => console.error(`[${channel}] stock push after order failed`, e))
 }
 
+// Amazon's stock push lives in lib/amazon/stock; it runs after an order event too, when the store has it on.
+function scheduleAmazon(): void {
+  const tenant = getCurrentTenant()
+  const key = `${tenant?.tenantId ?? 'platform'}:amazon`
+  const cur = inflight.get(key)
+  if (cur) {
+    cur.again = true
+    return
+  }
+  const state = { again: false }
+  inflight.set(key, state)
+  const run = async () => {
+    try {
+      const [{ amazonConfigured }, { pushAmazonStock, stockSettings: amazonStockSettings }] = await Promise.all([import('@/lib/amazon/client'), import('@/lib/amazon/stock')])
+      do {
+        state.again = false
+        if (!(await amazonConfigured()) || !(await amazonStockSettings()).enabled) break
+        try {
+          await pushAmazonStock()
+        } catch (e) {
+          if (!(e instanceof ChannelJobBusyError)) throw e
+          break
+        }
+      } while (state.again)
+    } finally {
+      inflight.delete(key)
+    }
+  }
+  void (tenant ? runWithTenantContext(tenant, run) : run()).catch(e => console.error('[amazon] stock push after order failed', e))
+}
+
 export function pushStockAfterOrderEvent(): void {
   for (const c of MARKETPLACE_CHANNELS) schedule(c)
+  scheduleAmazon()
 }
 
 export interface InventoryRow {

@@ -1,7 +1,10 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
-import type { MarketplaceChannel, MarketStatus, ReturnStatus } from './types'
+import type { Logistics, MarketplaceMode, MarketStatus, OrderChannel, ReturnStatus } from './types'
+import type { ChannelCounts, FulfilmentAction, MarketplaceOrderDetail } from './fulfilment-contract'
+import { actionSpecs } from './order-actions'
 
-// Read models behind the Myntra / AJIO consoles: overview KPIs, the orders queue and returns.
+// Read models behind the marketplace consoles and the Orders page: overview KPIs, the orders queue
+// (one channel or all), the per-order fulfilment detail and returns.
 
 export const QUEUE_BUCKETS = ['new', 'to_pack', 'rtd', 'shipped', 'closed'] as const
 export type QueueBucket = (typeof QUEUE_BUCKETS)[number]
@@ -57,7 +60,7 @@ export interface MarketplaceOverview {
 
 const n = (v: unknown) => Number(v ?? 0) || 0
 
-export async function bucketCounts(channel: MarketplaceChannel): Promise<Record<QueueBucket, number>> {
+export async function bucketCounts(channel: OrderChannel): Promise<Record<QueueBucket, number>> {
   const rows = await queryMany<{ status: MarketStatus; n: string }>(`SELECT status, count(*) AS n FROM marketplace_orders WHERE channel = $1 GROUP BY status`, [channel])
   const counts = Object.fromEntries(QUEUE_BUCKETS.map(b => [b, 0])) as Record<QueueBucket, number>
   for (const r of rows) {
@@ -67,7 +70,7 @@ export async function bucketCounts(channel: MarketplaceChannel): Promise<Record<
   return counts
 }
 
-export async function marketplaceOverview(channel: MarketplaceChannel): Promise<MarketplaceOverview> {
+export async function marketplaceOverview(channel: OrderChannel): Promise<MarketplaceOverview> {
   const [k, returns, events, recentEvents, counts] = await Promise.all([
     queryOne<Record<string, string>>(
       `SELECT
@@ -116,6 +119,10 @@ export async function marketplaceOverview(channel: MarketplaceChannel): Promise<
 
 export interface QueueOrderRow {
   id: string
+  channel: OrderChannel
+  logistics: Logistics
+  /** Actions valid from this row's status, channel and logistics (fulfilment-contract.ts). */
+  actions: FulfilmentAction[]
   external_order_id: string
   order_id: string | null
   order_number: string | null
@@ -143,10 +150,30 @@ export interface QueueOrderRow {
   unmatched: boolean
 }
 
-export async function queueOrders(channel: MarketplaceChannel, bucket: QueueBucket, q?: string | null, limit = 300): Promise<QueueOrderRow[]> {
+/** Per channel and bucket order counts, for the cross-channel queue's filter chips. */
+export async function channelBucketCounts(): Promise<ChannelCounts> {
+  const rows = await queryMany<{ channel: OrderChannel; status: MarketStatus; n: string }>(`SELECT channel, status, count(*) AS n FROM marketplace_orders GROUP BY channel, status`)
+  const out: ChannelCounts = {}
+  for (const r of rows) {
+    const b = QUEUE_BUCKETS.find(k => BUCKET_STATUSES[k].includes(r.status))
+    if (!b) continue
+    const c = (out[r.channel] ??= {})
+    c[b] = (c[b] ?? 0) + n(r.n)
+  }
+  return out
+}
+
+/** Orders in a bucket for one channel, or every channel with `'all'`. `modes` fills each row's actions (mock mode has no manual-only steps). */
+export async function queueOrders(
+  channel: OrderChannel | 'all',
+  bucket: QueueBucket,
+  q?: string | null,
+  limit = 300,
+  modes: Partial<Record<OrderChannel, MarketplaceMode>> = {}
+): Promise<QueueOrderRow[]> {
   const like = q?.trim() ? `%${q.trim().replace(/[%_\\]/g, m => `\\${m}`)}%` : null
-  return queryMany<QueueOrderRow>(
-    `SELECT mo.id, mo.external_order_id, mo.order_id, o.order_number, mo.status, mo.raw_status, mo.placed_at, mo.accept_by, mo.dispatch_by,
+  const rows = await queryMany<QueueOrderRow>(
+    `SELECT mo.id, mo.channel, mo.logistics, mo.external_order_id, mo.order_id, o.order_number, mo.status, mo.raw_status, mo.placed_at, mo.accept_by, mo.dispatch_by,
             mo.order_total, mo.stock_state, mo.stock_note, mo.invoice_ref, o.invoice_number, mo.po_number, mo.ship_city, mo.ship_state, mo.updated_at,
             s.packet_id, s.tracking_number, s.courier, s.tracking_url, s.manifest_id,
             COALESCE(i.units, 0) AS units, i.items, COALESCE(i.unmatched, false) AS unmatched
@@ -157,12 +184,13 @@ export async function queueOrders(channel: MarketplaceChannel, bucket: QueueBuck
        LEFT JOIN LATERAL (SELECT count(*)::int AS units, string_agg(DISTINCT COALESCE(NULLIF(title, ''), sku) || COALESCE(' (' || size || ')', ''), ', ') AS items,
                                  bool_or(product_id IS NULL) AS unmatched
                             FROM marketplace_order_items mi WHERE mi.marketplace_order_id = mo.id) i ON true
-      WHERE mo.channel = $1 AND mo.status = ANY($2::text[])
+      WHERE ($1::text = 'all' OR mo.channel = $1) AND mo.status = ANY($2::text[])
         AND ($3::text IS NULL OR mo.external_order_id ILIKE $3 OR o.order_number ILIKE $3 OR s.packet_id ILIKE $3 OR s.tracking_number ILIKE $3)
       ORDER BY ${BUCKET_ORDER[bucket]}
       LIMIT $4`,
     [channel, BUCKET_STATUSES[bucket], like, Math.min(Math.max(limit, 1), 500)]
   )
+  return rows.map(r => ({ ...r, actions: actionSpecs({ channel: r.channel, status: r.status, logistics: r.logistics, mode: modes[r.channel] }).map(a => a.action) }))
 }
 
 export interface ReturnRow {
@@ -185,7 +213,7 @@ export interface ReturnRow {
   stock_state: string | null
 }
 
-export async function listReturns(channel: MarketplaceChannel, scope: 'open' | 'all' = 'open', limit = 300): Promise<ReturnRow[]> {
+export async function listReturns(channel: OrderChannel, scope: 'open' | 'all' = 'open', limit = 300): Promise<ReturnRow[]> {
   return queryMany<ReturnRow>(
     `SELECT r.id, r.external_return_id, r.return_type, r.status, r.reason, r.line_ids, r.refund_amount, r.tracking_number, r.restocked, r.restocked_at,
             r.created_at, r.updated_at, r.marketplace_order_id, mo.external_order_id, r.order_id, o.order_number, mo.stock_state
@@ -197,4 +225,110 @@ export async function listReturns(channel: MarketplaceChannel, scope: 'open' | '
       LIMIT $4`,
     [channel, scope === 'all', OPEN_RETURNS, Math.min(Math.max(limit, 1), 500)]
   )
+}
+
+const PORTAL_URL: Partial<Record<OrderChannel, (id: string) => string>> = {
+  amazon: id => `https://sellercentral.amazon.in/orders-v3/order/${encodeURIComponent(id)}`,
+  flipkart: () => 'https://seller.flipkart.com/index.html#dashboard/orders',
+  myntra: () => 'https://partners.myntra.com',
+}
+
+interface DetailRow {
+  id: string
+  channel: OrderChannel
+  external_order_id: string
+  status: MarketStatus
+  raw_status: string | null
+  logistics: Logistics
+  placed_at: string | null
+  accept_by: string | null
+  dispatch_by: string | null
+  stock_state: string
+  stock_note: string | null
+  buyer_cancel_requested: boolean
+}
+
+interface ShipmentRow {
+  packet_id: string | null
+  tracking_number: string | null
+  courier: string | null
+  tracking_url: string | null
+  manifest_id: string | null
+  pickup_slot_start: string | null
+  dispatched_at: string | null
+  delivered_at: string | null
+  label_key: string | null
+  doc_report_ref: string | null
+}
+
+const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null)
+
+function documentList(row: DetailRow, s: ShipmentRow | null, mode: MarketplaceMode): MarketplaceOrderDetail['documents'] {
+  const hasPacket = !!(s?.packet_id || s?.doc_report_ref || s?.label_key)
+  const packable = row.logistics === 'marketplace' && hasPacket
+  const labelHint = row.logistics === 'fba' ? 'Amazon fulfils this order.' : row.logistics === 'self' ? 'Self-shipped orders use your own courier label.' : 'Available once the order is packed.'
+  // Flipkart's labels call returns the label and tax invoice in one PDF; Amazon's invoice comes from our own Orders.
+  const invoiceOk = packable && row.channel !== 'amazon'
+  return [
+    { kind: 'label', available: packable || (mode === 'mock' && row.logistics === 'marketplace' && row.status !== 'created'), ...(packable ? {} : { hint: labelHint }) },
+    { kind: 'invoice', available: invoiceOk, ...(invoiceOk ? {} : { hint: row.channel === 'amazon' ? 'Amazon invoices come from your own Orders page.' : labelHint }) },
+    { kind: 'manifest', available: !!s?.manifest_id, ...(s?.manifest_id ? {} : { hint: 'No manifest has been created for this order yet.' }) },
+  ]
+}
+
+/** The fulfilment detail of our order `orderId`; null when it is not a marketplace order. */
+export async function marketplaceOrderDetail(orderId: string, mode: MarketplaceMode): Promise<MarketplaceOrderDetail | null> {
+  const row = await queryOne<DetailRow>(
+    `SELECT id, channel, external_order_id, status, raw_status, logistics, placed_at, accept_by, dispatch_by, stock_state, stock_note, buyer_cancel_requested
+       FROM marketplace_orders WHERE order_id = $1 ORDER BY created_at LIMIT 1`,
+    [orderId]
+  )
+  if (!row) return null
+  const [ship, returns, events] = await Promise.all([
+    queryOne<ShipmentRow>(
+      `SELECT packet_id, tracking_number, courier, tracking_url, manifest_id, pickup_slot_start, dispatched_at, delivered_at, label_key, doc_report_ref
+         FROM marketplace_shipments WHERE marketplace_order_id = $1 ORDER BY created_at DESC LIMIT 1`,
+      [row.id]
+    ),
+    queryMany<{ id: string; external_return_id: string; return_type: string | null; status: string; reason: string | null; refund_amount: string | null; restocked: boolean }>(
+      `SELECT id, external_return_id, return_type, status, reason, refund_amount, restocked FROM marketplace_returns WHERE marketplace_order_id = $1 ORDER BY created_at DESC`,
+      [row.id]
+    ),
+    queryMany<{ received_at: string; event_type: string | null; status: string; last_error: string | null }>(
+      `SELECT received_at, event_type, status, last_error FROM marketplace_webhook_events WHERE channel = $1 AND external_order_id = $2 ORDER BY received_at DESC LIMIT 10`,
+      [row.channel, row.external_order_id]
+    ),
+  ])
+  return {
+    marketplaceOrderId: row.id,
+    channel: row.channel,
+    externalOrderId: row.external_order_id,
+    status: row.status,
+    rawStatus: row.raw_status,
+    logistics: row.logistics,
+    mode,
+    placedAt: iso(row.placed_at),
+    acceptBy: iso(row.accept_by),
+    dispatchBy: iso(row.dispatch_by),
+    stockState: row.stock_state,
+    stockNote: row.stock_note,
+    buyerCancelRequested: row.buyer_cancel_requested,
+    actions: actionSpecs({ channel: row.channel, status: row.status, logistics: row.logistics, mode }),
+    documents: documentList(row, ship, mode),
+    shipment: ship
+      ? {
+          packetId: ship.packet_id,
+          trackingNumber: ship.tracking_number,
+          courier: ship.courier,
+          trackingUrl: ship.tracking_url,
+          manifestId: ship.manifest_id,
+          pickupAt: iso(ship.pickup_slot_start),
+          dispatchedAt: iso(ship.dispatched_at),
+          deliveredAt: iso(ship.delivered_at),
+        }
+      : null,
+    returns: returns.map(r => ({ id: r.id, externalReturnId: r.external_return_id, type: r.return_type, status: r.status, reason: r.reason, refundAmount: r.refund_amount, restocked: r.restocked })),
+    recentEvents: events.map(e => ({ receivedAt: iso(e.received_at)!, type: e.event_type, status: e.status, lastError: e.last_error })),
+    portalUrl: PORTAL_URL[row.channel]?.(row.external_order_id) ?? null,
+  }
 }

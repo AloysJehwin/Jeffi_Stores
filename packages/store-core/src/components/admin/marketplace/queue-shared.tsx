@@ -2,11 +2,16 @@
 
 import { useEffect, useState } from 'react'
 import { Badge, type Tone } from '@/components/admin/kit/core'
+import { CHANNEL_LABEL, type Logistics, type OrderChannel } from '@/lib/marketplace/types'
 
 // Shared bits of the marketplace Orders / Returns / Overview tabs (client-safe: no server imports).
 
 export type Channel = 'myntra' | 'ajio' | 'flipkart'
-export const CHANNEL_NAME: Record<Channel, string> = { myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
+/** The queue also runs across channels and for Amazon (the order pipeline's wider channel set). */
+export type QueueChannel = OrderChannel | 'all'
+export const CHANNEL_NAME: Record<OrderChannel, string> = CHANNEL_LABEL
+
+export const LOGISTICS_LABEL: Record<Logistics, string> = { marketplace: 'Marketplace courier', self: 'Self-ship', fba: 'Fulfilled by Amazon' }
 
 export const MARKET_STATUS: Record<string, { label: string; tone: Tone }> = {
   created: { label: 'New', tone: 'amber' },

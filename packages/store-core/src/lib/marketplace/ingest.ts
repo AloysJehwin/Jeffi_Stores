@@ -1,11 +1,11 @@
 import { query, queryMany, queryOne } from '@/lib/shared/db'
-import { resolveMarketplaceCreds } from '@/lib/integrations/resolve'
 import { AdapterUnavailableError, eventKey, type MarketplaceAdapter, type PushEvent } from './adapter'
+import { amazonOrderAdapter } from './amazon'
 import { mockAdapter } from './mock'
 import { afterOrderEvent } from './order-events'
-import { getAdapter } from './registry'
+import { resolveOrderAdapter } from './order-adapter'
 import { upsertMarketplaceOrder } from './upsert'
-import { CHANNEL_LABEL, type MarketplaceChannel } from './types'
+import { CHANNEL_LABEL, type OrderChannel } from './types'
 
 // Pushed events are stored first (idempotent on event_key), then processed. A failed event stays
 // pending with an exponential backoff and is failed after MAX_ATTEMPTS; the sync cron retries what
@@ -30,7 +30,7 @@ const iso = (v: unknown) => {
 
 /** Stores events; replays (same channel and key) are skipped. Throws when the write fails. */
 export async function recordEvents(
-  channel: MarketplaceChannel,
+  channel: OrderChannel,
   events: PushEvent[],
   source: EventSource = 'push'
 ): Promise<{ ids: string[]; duplicates: number }> {
@@ -58,7 +58,7 @@ export async function recordEvents(
 
 interface EventRow {
   id: string
-  channel: MarketplaceChannel
+  channel: OrderChannel
   event_key: string
   event_type: string | null
   external_order_id: string | null
@@ -76,9 +76,11 @@ export interface ProcessResult {
 
 async function adapterFor(ev: EventRow): Promise<MarketplaceAdapter> {
   if (ev.source === 'mock') return mockAdapter(ev.channel)
-  const creds = await resolveMarketplaceCreds(ev.channel)
-  if (!creds) throw new Error(`${CHANNEL_LABEL[ev.channel]} is not connected.`)
-  return getAdapter(ev.channel, creds)
+  // Amazon events are read, not sent: normalising needs no credentials.
+  if (ev.channel === 'amazon') return amazonOrderAdapter({ mode: 'live' })
+  const adapter = await resolveOrderAdapter(ev.channel)
+  if (!adapter) throw new Error(`${CHANNEL_LABEL[ev.channel]} is not connected.`)
+  return adapter
 }
 
 /** Processes one pending, due event. 'skipped' when it is not due, already handled, or leased. */
@@ -139,7 +141,7 @@ export async function processEvents(ids: string[], budgetMs = 5000): Promise<{ p
 
 /** The sync cron's pass: due pending events, oldest first, within a time budget. */
 export async function retryPendingEvents(
-  channel: MarketplaceChannel,
+  channel: OrderChannel,
   opts: { limit?: number; budgetMs?: number } = {}
 ): Promise<{ processed: number; done: number; failed: number; retry: number; remaining: number }> {
   const rows = await queryMany<{ id: string }>(
