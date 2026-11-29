@@ -40,7 +40,7 @@ const mockBuildSearch = vi.mocked(buildSearchClause)
 const admin = {
   adminId: 'a1',
   username: 'admin',
-  role: 'super_admin',
+  role: 'administrator',
   scopes: [],
 }
 
@@ -898,5 +898,34 @@ describe('GET /api/admin/suggest', () => {
     const res = await GET(makeGet({ q: 'acme', type: 'payables' }))
     expect(res.status).toBe(200)
     expect((await res.json()).items).toEqual([])
+  })
+
+  // ── scope gate ────────────────────────────────────────────────────────────────
+
+  describe('scope gate', () => {
+    const scoped = { ...admin, role: 'super_admin', scopes: ['products:read'] }
+
+    it('returns items for a type the admin holds a scope for', async () => {
+      mockAuth.mockResolvedValue(scoped as any)
+      mockQueryMany.mockResolvedValue([{ id: 'p1', name: 'Bolt', sku: 'B1' }])
+      const res = await GET(makeGet({ q: 'bolt', type: 'products' }))
+      expect(res.status).toBe(200)
+      expect((await res.json()).items).toHaveLength(1)
+    })
+
+    it('returns 403 with empty items for a type outside the admin scopes', async () => {
+      mockAuth.mockResolvedValue(scoped as any)
+      const res = await GET(makeGet({ q: 'asha', type: 'customers' }))
+      expect(res.status).toBe(403)
+      expect(await res.json()).toEqual({ items: [] })
+      expect(mockQueryMany).not.toHaveBeenCalled()
+    })
+
+    it('returns empty items with 200 for an unknown type', async () => {
+      mockAuth.mockResolvedValue(scoped as any)
+      const res = await GET(makeGet({ q: 'bolt', type: 'nope' }))
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({ items: [] })
+    })
   })
 })
