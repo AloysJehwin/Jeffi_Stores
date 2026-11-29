@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
   // Same gate as the campaigns list API; middleware adds campaigns:read for /api/admin/campaigns.
-  const admin = await requireAdminScope(request, 'mailer:read')
+  const admin = await requireAdminScope(request, 'campaigns:read')
   if (admin instanceof NextResponse) return admin
 
   const sp = request.nextUrl.searchParams

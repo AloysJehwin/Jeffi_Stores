@@ -14,15 +14,15 @@ const spec0 = () => vi.mocked(getInsightsSeries).mock.calls[0][0] as any
 describe('GET /api/admin/shelving/insights', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1', role: 'manager', scopes: ['inventory:read'] } as any)
+    vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1', role: 'manager', scopes: ['shelving:read'] } as any)
     vi.mocked(getInsightsSeries).mockResolvedValue({ weeks: 26, filter: null, days: [], series: [] } as any)
   })
 
-  it('is gated on inventory:read', async () => {
+  it('is gated on shelving:read', async () => {
     vi.mocked(requireAdminScope).mockResolvedValue(NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 }))
     const res = await GET(req())
     expect(res.status).toBe(403)
-    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'inventory:read')
+    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'shelving:read')
     expect(getInsightsSeries).not.toHaveBeenCalled()
   })
 

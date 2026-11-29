@@ -16,7 +16,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { id } = await params
     const admin = await authenticateAdmin(request)
     if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    if (!hasScope(admin.role, admin.scopes, 'orders:write')) {
+    if (!['returns:write', 'replacements:write', 'orders:write'].some(s => hasScope(admin.role, admin.scopes, s))) {
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
     }
 

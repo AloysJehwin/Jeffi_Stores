@@ -26,7 +26,7 @@ describe('GET /api/admin/tasks/insights', () => {
   it('has the tasks overview gate', async () => {
     vi.mocked(requireAdminScope).mockResolvedValueOnce(NextResponse.json({ error: 'no' }, { status: 403 }))
     expect((await GET(req())).status).toBe(403)
-    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'customers:read')
+    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'tasks:read')
   })
 
   it('merges created (by created_at) and completed (by completed_at) into one series', async () => {

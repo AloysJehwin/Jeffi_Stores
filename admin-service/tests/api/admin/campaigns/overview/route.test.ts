@@ -13,17 +13,17 @@ const req = (qs = '') => new NextRequest(`http://localhost/api/admin/campaigns/o
 describe('GET /api/admin/campaigns/overview', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1', role: 'manager', scopes: ['mailer:read'] } as any)
+    vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1', role: 'manager', scopes: ['campaigns:read'] } as any)
     vi.mocked(queryOne).mockResolvedValue({} as any)
     vi.mocked(queryMany).mockResolvedValue([])
   })
 
-  it('is gated on mailer:read', async () => {
+  it('is gated on campaigns:read', async () => {
     vi.mocked(requireAdminScope).mockResolvedValue(
       NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
     )
     expect((await GET(req())).status).toBe(403)
-    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'mailer:read')
+    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'campaigns:read')
     expect(queryMany).not.toHaveBeenCalled()
   })
 

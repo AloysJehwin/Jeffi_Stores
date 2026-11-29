@@ -10,7 +10,7 @@ const CHANNELS = ['all', 'email', 'whatsapp', 'sms', 'push']
 // Daily automated-campaign sends, split into the ones that led to an order and the rest (so the days stack to the sends), behind the Overview's insights sheet.
 // Same gate as the campaigns overview API.
 export async function GET(request: NextRequest) {
-  const admin = await requireAdminScope(request, 'mailer:read')
+  const admin = await requireAdminScope(request, 'campaigns:read')
   if (admin instanceof NextResponse) return admin
   const q = parseInsightsQuery(request.nextUrl.searchParams, CHANNELS)
   if (!q.ok) return NextResponse.json({ error: q.error }, { status: 400 })

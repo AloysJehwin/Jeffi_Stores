@@ -23,7 +23,7 @@ describe('GET /api/admin/campaigns/insights', () => {
     expect((await GET(req())).status).toBe(401)
     vi.mocked(requireAdminScope).mockResolvedValueOnce(deny(403))
     expect((await GET(req())).status).toBe(403)
-    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'mailer:read')
+    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'campaigns:read')
     expect(getInsightsSeries).not.toHaveBeenCalled()
   })
 

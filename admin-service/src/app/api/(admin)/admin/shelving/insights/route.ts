@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic'
 
 /** Shelf movements per day, added and removed, behind the Overview's insights pop-over. */
 export async function GET(request: NextRequest) {
-  const admin = await requireAdminScope(request, 'inventory:read')
+  const admin = await requireAdminScope(request, 'shelving:read')
   if (admin instanceof NextResponse) return admin
   const q = parseInsightsQuery(request.nextUrl.searchParams)
   if (!q.ok) return NextResponse.json({ error: q.error }, { status: 400 })

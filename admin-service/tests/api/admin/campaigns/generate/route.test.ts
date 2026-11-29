@@ -76,9 +76,9 @@ describe('POST /api/admin/campaigns/generate', () => {
     expect(mockAiChat).not.toHaveBeenCalled()
   })
 
-  it('returns 403 when AI is available but mailer:write is missing', async () => {
+  it('returns 403 when AI is available but campaigns:write is missing', async () => {
     mockAuth.mockResolvedValue(admin)
-    mockHasScope.mockImplementation((_r, _s, scope) => scope !== 'mailer:write')
+    mockHasScope.mockImplementation((_r, _s, scope) => scope !== 'campaigns:write')
     const res = await POST(makeRequest({ prompt: 'cart abandon' }))
     expect(res.status).toBe(403)
     expect((await res.json()).error).toMatch(/insufficient/i)

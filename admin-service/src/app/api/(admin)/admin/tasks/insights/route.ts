@@ -11,7 +11,7 @@ const PRIORITIES = ['all', 'urgent', 'high', 'medium', 'low']
 // Tasks created per day against tasks completed per day (two date columns, so two queries merged), optionally for
 // one priority, behind the tasks Overview's insights sheet. Same gate as the tasks overview API.
 export async function GET(request: NextRequest) {
-  const admin = await requireAdminScope(request, 'customers:read')
+  const admin = await requireAdminScope(request, 'tasks:read')
   if (admin instanceof NextResponse) return admin
   const q = parseInsightsQuery(request.nextUrl.searchParams, PRIORITIES)
   if (!q.ok) return NextResponse.json({ error: q.error }, { status: 400 })
