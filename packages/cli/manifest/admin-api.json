@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "b2be899ee319fccbe1ad5a069b542fd17ffe7178ea7ea9f5b0647a33960d520f",
+ "manifestHash": "0bc58ee397729eeb1d68e9aae1918856b711492e8551c383393162e1e9606851",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -50786,6 +50786,77 @@
    "noBody": true,
    "summary": "Platform admins: unlink a client from the manager account (stores using it through the manager are disconnected).",
    "command": "platform google-ads delete"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/infrastructure/jobs/{jobId}/cancel",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/infrastructure/jobs/{jobId}/cancel",
+   "gatewayPath": "/v1/platform/ecom/infrastructure/jobs/{jobId}/cancel",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/infrastructure/jobs/[jobId]/cancel/route.ts",
+   "pathParams": [
+    {
+     "name": "jobId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 200
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Clouds & nodes → Provisioning: stop a pending or running (stuck) build.",
+   "command": "platform infrastructure-jobs cancel"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/infrastructure/jobs/{jobId}/retry",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/infrastructure/jobs/{jobId}/retry",
+   "gatewayPath": "/v1/platform/ecom/infrastructure/jobs/{jobId}/retry",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/infrastructure/jobs/[jobId]/retry/route.ts",
+   "pathParams": [
+    {
+     "name": "jobId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "fromStep": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Clouds & nodes → Provisioning: put a failed job back in the queue at the step it failed on (or an earlier one), keeping what it already built. Controller owner, fresh step-up, audited. Only the store's latest job.",
+   "command": "platform infrastructure-jobs retry"
   },
   {
    "id": "platform GET /api/admin/ecom/instances/insights",
