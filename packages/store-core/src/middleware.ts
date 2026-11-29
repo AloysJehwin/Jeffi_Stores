@@ -4,6 +4,7 @@ import { verifyToken, verifyBusinessToken } from './lib/auth/jwt'
 import { isPassiveAdminRequest } from './lib/auth/passive-admin-paths'
 import { getScopeForPath, hasScope, isPlatformAdmin } from './lib/auth/scopes'
 import { applyRateLimit } from './lib/shared/rate-limit'
+import { imgHostHome, smsLinkCode, SMS_LINK_REQUEST_HEADER } from './lib/shared/sms-links'
 import { extractSessionSignals } from './lib/auth/session-signals-request'
 import { resolveTenantFromHost, appFromHost, slugFromHost, formsHostForSlug } from './lib/tenant-registry'
 import { documentHostForSlug } from './lib/tenancy/forms-host'
@@ -166,10 +167,18 @@ async function handle(request: NextRequest) {
     return new NextResponse('Not found', { status: 404 })
   }
 
-  // img.<domain>: first-party short links (WhatsApp buttons, SMS) — /<code> redirects to its destination.
+  // img.<domain>: first-party short links. /<code> (WhatsApp buttons) and /JEFFIS/<code> (SMS, the DLT CTA prefix)
+  // redirect to their destination; the bare /JEFFIS prefix goes to the platform site.
   if (hostname === 'img.localhost' || hostname.startsWith('img.')) {
-    const code = pathname.slice(1)
-    if (/^[A-Za-z0-9_-]{4,32}$/.test(code) || /^[A-Za-z0-9_-]{8,1500}\.[A-Za-z0-9_-]{16}$/.test(code)) return NextResponse.rewrite(new URL(`/api/s/${code}`, request.url))
+    const sms = smsLinkCode(pathname)
+    if (sms === '') return NextResponse.redirect(imgHostHome(hostname, request.nextUrl.port))
+    const code = sms ?? pathname.slice(1)
+    if (/^[A-Za-z0-9_-]{4,32}$/.test(code) || /^[A-Za-z0-9_-]{8,1500}\.[A-Za-z0-9_-]{16}$/.test(code)) {
+      const headers = new Headers(request.headers)
+      if (sms) headers.set(SMS_LINK_REQUEST_HEADER, '1')
+      else headers.delete(SMS_LINK_REQUEST_HEADER)
+      return NextResponse.rewrite(new URL(`/api/s/${code}`, request.url), { request: { headers } })
+    }
     return new NextResponse('Not found', { status: 404 })
   }
 

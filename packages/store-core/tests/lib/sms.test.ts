@@ -24,6 +24,10 @@ vi.mock('@/lib/shared/customer-links', () => ({
   orderUrlByNumber: vi.fn(async (n: string) => (n === 'UNKNOWN' ? null : `https://acme.jeffistores.in/account/orders/id-${n}`)),
 }))
 
+// SMS links go out on the DLT short-link prefix; the stand-in keeps the wrapped destination visible.
+const smsShortUrl = vi.hoisted(() => vi.fn(async (u: string) => `jeffis:${u}`))
+vi.mock('@/lib/messaging/short-links', () => ({ smsShortUrl }))
+
 import { logMessage } from '@/lib/shared/message-log'
 
 const mockLog = vi.mocked(logMessage)
@@ -99,7 +103,7 @@ describe('sms senders (happy path)', () => {
     expect(sent().variables.reason).toBe('OOS')
   })
 
-  it('links every order SMS to that exact order page, with the scheme so it is tappable', async () => {
+  it('links every order SMS to that exact order page through the JEFFIS short link', async () => {
     const sms = await loadSms()
     await sms.sendOrderConfirmedSMS({ phone: '9876543210', orderNumber: 'A1', total: 100 })
     await sms.sendOrderShippedSMS({ phone: '9876543210', orderNumber: 'A2' })
@@ -107,13 +111,28 @@ describe('sms senders (happy path)', () => {
     await sms.sendPaymentFailedSMS({ phone: '9876543210', orderNumber: 'A4' })
     const links = sendByTemplate.mock.calls.map(c => String(c[0].variables.short_url))
     expect(links).toHaveLength(4)
-    links.forEach((link, i) => expect(link).toBe(`https://acme.jeffistores.in/account/orders/id-A${i + 1}`))
+    links.forEach((link, i) => expect(link).toBe(`jeffis:https://acme.jeffistores.in/account/orders/id-A${i + 1}`))
+  })
+
+  it('makes no short link for a message it will not send', async () => {
+    const sms = await loadSms()
+    smsShortUrl.mockClear()
+    expect(await sms.sendOrderDeliveredSMS({ phone: 'not-a-phone', orderNumber: 'A9' })).toBe(false)
+    expect(smsShortUrl).not.toHaveBeenCalled()
+  })
+
+  it('shortens the vault and variant-change links too', async () => {
+    const sms = await loadSms()
+    await sms.sendAccessGrantedSMS({ phone: '9876543210', orderNumber: 'V1', vaultUrl: 'https://acme.jeffistores.in/vault/x' })
+    expect(sent().variables.vault_url).toBe('jeffis:https://acme.jeffistores.in/vault/x')
+    await sms.sendVariantChangeRequestedSMS({ phone: '9876543210', orderNumber: 'V2', orderUrl: 'https://acme.jeffistores.in/account/orders/v2' })
+    expect(sent(1).variables.order_url).toBe('jeffis:https://acme.jeffistores.in/account/orders/v2')
   })
 
   it('falls back to the order list when the order number is unknown', async () => {
     const sms = await loadSms()
     await sms.sendPaymentFailedSMS({ phone: '9876543210', orderNumber: 'UNKNOWN' })
-    expect(sent().variables.short_url).toBe('https://acme.jeffistores.in/account/orders')
+    expect(sent().variables.short_url).toBe('jeffis:https://acme.jeffistores.in/account/orders')
   })
 
   it('sendOTPSMS returns true', async () => {

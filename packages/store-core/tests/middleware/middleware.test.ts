@@ -1084,3 +1084,21 @@ describe('controller host', () => {
     expect(res.status).toBe(429)
   })
 })
+
+describe('img host short links', () => {
+  it('rewrites /<code> and /JEFFIS/<code> to the redirect route, flagging SMS links', async () => {
+    const wa = await middleware(makeNextRequest('https://img.jeffistores.in/Ab3dE9xY'))
+    expect(wa.headers.get('x-middleware-rewrite')).toMatch(/\/api\/s\/Ab3dE9xY$/)
+    expect(forwardedRequestHeader(wa, 'x-jeffi-sms-link')).toBeNull()
+    const sms = await middleware(makeNextRequest('https://img.jeffistores.in/JEFFIS/Ab3dE9xY'))
+    expect(sms.headers.get('x-middleware-rewrite')).toMatch(/\/api\/s\/Ab3dE9xY$/)
+    expect(forwardedRequestHeader(sms, 'x-jeffi-sms-link')).toBe('1')
+  })
+
+  it('sends the bare JEFFIS prefix to the platform site, and 404s anything else', async () => {
+    const bare = await middleware(makeNextRequest('https://img.jeffistores.in/JEFFIS'))
+    expect(bare.status).toBe(307)
+    expect(bare.headers.get('location')).toBe('https://jeffistores.in/')
+    expect((await middleware(makeNextRequest('https://img.jeffistores.in/JEFFIS/a!b'))).status).toBe(404)
+  })
+})
