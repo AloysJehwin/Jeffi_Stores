@@ -6,7 +6,7 @@ As of 2026-11-24. Bracketed tags such as [P2] point to the sources at the end.
 (`ai-platform/gateway/src/stock.ts`, `providers/pexels.ts`, `providers/pixabay.ts`); app `lib/ai/stock.ts`
 (`pictureFor`, wired into `showcasePictures`, `addPictures`, `fillImages`); credits in `lib/ai/stock-credits.ts`, drawn
 by `components/visitor/site/PhotoCredits.tsx` under the store footer (`lib/site/photo-credits.ts`) and the Showcase
-page. Keys: `PIXABAY_API_KEY`, `PEXELS_API_KEY` in `ai-gateway-secret`. Until Pexels (or Pixabay full access) is on,
+page. Keys (since 2026-11-29): entered by the flagship administrator in the admin panel (Providers > Stock images), stored encrypted as the platform's `stock_images` integration (`lib/integrations/stock-keys.ts`) and sent with each gateway request (`x-stock-key-pexels`, `x-stock-key-pixabay`); never in env or the secret stores. Until Pexels (or Pixabay full access) is on,
 hero slots (1600 px) fall back to AI, since Pixabay's standard files stop at 1280 px.
 
 ## Where images come from today
@@ -78,7 +78,7 @@ Not for automatic filling:
 
 - **Pexels:** sign up with the business mailbox and request a key at pexels.com/api. Issuance is paused, so also email api@pexels.com. Once the credits line is live, ask for unlimited use with screenshots [P2][P3].
 - **Pixabay:** create an account; the key appears on the API docs page. Later, ask for higher limits and full access (over 1280 px) [X2].
-- **Keys:** add `PEXELS_API_KEY` and `PIXABAY_API_KEY` to the gateway Secret.
+- **Keys:** enter them in the admin panel (Providers > Stock images), which checks each key with the provider before saving.
 - **Unsplash (optional, later):** register an app; the production review wants evidence of attribution, hotlinking and download tracking [U3][U4]. Ask api@unsplash.com about automatic selection first.
 
 ### 4. Effort

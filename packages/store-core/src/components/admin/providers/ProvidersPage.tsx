@@ -12,6 +12,7 @@ import ChannelProviders from './ChannelProviders'
 import AiRouting from './AiRouting'
 import Integrations from './Integrations'
 import SecretsStatus from './SecretsStatus'
+import StockImagesCard from './StockImagesCard'
 
 // Settings → Providers in a store's admin (variant 'settings': that store's own routing only), and the controller's
 // Providers page ('platform': the platform default or one store; 'overrides': one store's own providers).
@@ -120,7 +121,10 @@ export default function ProvidersPage({ variant = 'settings' }: { variant?: 'set
           <AiRouting data={data} canWrite={canWrite} onSaved={reload} />
           {flagship && !store && (data.voice || data.secrets) && (
             <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
-              <Integrations data={data} canWrite={canWrite} onSaved={reload} />
+              <div className="min-w-0 space-y-5">
+                <Integrations data={data} canWrite={canWrite} onSaved={reload} />
+                <StockImagesCard canWrite={canWrite} />
+              </div>
               {data.secrets && (
                 <div className="xl:sticky xl:top-4">
                   <SecretsStatus secrets={data.secrets} />

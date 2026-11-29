@@ -152,8 +152,9 @@ Routes (contract in `docs/plans/AI_MEDIA_PLATFORM_PLAN.md`; SDK: `generateImage`
 - `POST /v1/video/generate` starts an async job (state in Redis `ai:video:<jobId>`, 24 h TTL); a poller
   advances open jobs every `AI_VIDEO_POLL_MS`, and `GET /v1/jobs/:id` reads (and nudges) it.
 - `POST /v1/images/stock` `{query, orientation?, minWidth?, perPage?}` searches free photo libraries in
-  `AI_STOCK_PROVIDERS` order (default `pexels,pixabay`; keys `PEXELS_API_KEY`, `PIXABAY_API_KEY`, a library without
-  its key is skipped). The first library with a hit at least `minWidth` wide answers `{results: [{provider, id, url,
+  `AI_STOCK_PROVIDERS` order (default `pexels,pixabay`). The keys come with each request in `x-stock-key-pexels` /
+  `x-stock-key-pixabay`: the flagship administrator enters them in the admin panel (Providers > Stock images) and the
+  app sends them, so the gateway holds none; a library without its key is skipped). The first library with a hit at least `minWidth` wide answers `{results: [{provider, id, url,
   width, height, alt, photographer, photographerUrl, pageUrl}], provider}`; no key, no hits or failures answer 200 with
   `results: []`. Hits are cached 24 h in Redis per provider, query and orientation. Pixabay: photos only, safe search,
   AI-tagged hits dropped, `largeImageURL` only (1280 px; larger needs Pixabay's approval). The app copies the file to

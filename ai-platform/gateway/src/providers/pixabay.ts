@@ -51,16 +51,17 @@ export function parsePixabay(json: unknown): StockImage[] {
 
 export class PixabayProvider implements StockProvider {
   readonly name = 'pixabay' as const
+  // The key comes with each request (the app reads it from the admin panel); a constructor key is for tests.
   constructor(
-    private readonly key = process.env.PIXABAY_API_KEY || '',
+    private readonly key = '',
     private readonly timeoutMs = Number(process.env.STOCK_TIMEOUT_MS) || 15_000,
   ) {}
 
   configured(): boolean { return !!this.key }
 
-  async search(q: StockQuery): Promise<StockImage[]> {
+  async search(q: StockQuery, key = this.key): Promise<StockImage[]> {
     const params = new URLSearchParams({
-      key: this.key,
+      key,
       q: q.query.slice(0, 100),
       image_type: 'photo',
       safesearch: 'true',
