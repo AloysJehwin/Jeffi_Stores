@@ -182,7 +182,7 @@ describe('Azure connector revoke', () => {
     const del = calls.filter(c => c.method === 'DELETE')
     expect(del).toHaveLength(1)
     expect(del[0].url).toContain(`/roleAssignments/${ref.assignmentName}`)
-    expect(calls.some(c => c.url.includes('graph.microsoft.com'))).toBe(false)
+    expect(calls.some(c => new URL(c.url).hostname === 'graph.microsoft.com')).toBe(false)
   })
 
   it('skips a preexisting assignment or one with no name, and tolerates 404', async () => {

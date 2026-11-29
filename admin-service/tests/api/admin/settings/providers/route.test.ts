@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
 const query = vi.fn()
@@ -36,7 +36,10 @@ describe('/api/admin/settings/providers', () => {
     policy.listProviderSettings.mockResolvedValue([])
     policy.clearProviderSetting.mockResolvedValue(true)
     readiness.mockReturnValue({ sms: { twilio: true, aws: false }, whatsapp: { twilio: true, aws: true } })
+    // The route falls back to the default gateway; keep tests off the network unless one stubs a gateway.
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
   })
+  afterEach(() => vi.unstubAllGlobals())
 
   it('lists the platform view, stores and readiness on settings:read', async () => {
     const j = await (await GET(new NextRequest(url))).json()
