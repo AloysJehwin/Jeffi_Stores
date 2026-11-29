@@ -17,6 +17,7 @@ describe.skipIf(!API_DB_ENABLED)('platform audit timeline (real DB)', () => {
   let lf: typeof import('@jeffi/list-filters')
   let run: typeof import('@/lib/filters/run')
   let entity: typeof import('@/lib/filters/entities/platform-audit')
+  let sources: typeof import('@/lib/platform-audit/sources')
   const tenantId = crypto.randomUUID()
   const ownerId = crypto.randomUUID()
   const slug = 'apitest-audit-' + crypto.randomBytes(3).toString('hex')
@@ -29,6 +30,7 @@ describe.skipIf(!API_DB_ENABLED)('platform audit timeline (real DB)', () => {
     lf = await import('@jeffi/list-filters')
     entity = await import('@/lib/filters/entities/platform-audit')
     run = await import('@/lib/filters/run')
+    sources = await import('@/lib/platform-audit/sources')
     q = await import('@controller/lib/audit/queries')
     cp = (await import('@/lib/tenant-registry')).controlPlanePool()
     await cp.query(`INSERT INTO owners (id, email) VALUES ($1, $2)`, [ownerId, `${slug}@jeffi.test`])
@@ -67,6 +69,7 @@ describe.skipIf(!API_DB_ENABLED)('platform audit timeline (real DB)', () => {
     expect(res.total).toBe(6)
     expect(res.rows.map(r => r.source)).toEqual(['security', 'admin', 'wallet', 'provisioning', 'kyc', 'service'])
     const [sec, adm, wal, pse, kyc, svc] = res.rows
+    expect(res.rows.map(r => r.actor_kind)).toEqual(['store_admin', 'store_admin', 'system', 'system', 'store_admin', 'store_admin'])
     expect(sec).toMatchObject({ action: 'login', tenant: slug, tenant_name: 'Audit Test Store', ip_masked: '2001:db8:85a3:x' })
     expect(adm).toMatchObject({ entity_type: 'tenant', entity_id: tenantId, fields: 'balance', ip_masked: '203.0.x.x' })
     expect(wal).toMatchObject({ action: 'debit', actor: 'System', summary: 'Sms · -₹12.50 · audit test', ip_masked: null })
@@ -96,6 +99,43 @@ describe.skipIf(!API_DB_ENABLED)('platform audit timeline (real DB)', () => {
     const rows = await run.withTimeout('control', '15s', c => c.query(eq.sql, eq.params).then(r => r.rows))
     expect(rows.map((r: any) => r.source)).toEqual(['Service approvals', 'KYC decisions', 'Provisioning', 'Wallet ledger', 'Admin actions', 'Sign-in security'])
     expect(rows[4]).toMatchObject({ ip: '203.0.113.45', ip_masked: '203.0.x.x', store: slug })
+  })
+
+  it('filters by actor type', async () => {
+    const sys = await q.listPlatformAudit(query(`tenant=${slug}&from=${from}&actor_kind=system`))
+    expect(sys.rows.map(r => r.source)).toEqual(['wallet', 'provisioning'])
+  })
+
+  it('runs the controller audit stub against its DDL, merged with another source (rolled back)', async () => {
+    const stub = sources.CONTROLLER_AUDIT_ADAPTER
+    const admin = sources.PLATFORM_AUDIT_ADAPTERS.find(a => a.key === 'admin')!
+    const c = await cp.connect()
+    try {
+      await c.query('BEGIN')
+      await c.query(`CREATE TABLE IF NOT EXISTS controller_users (id uuid DEFAULT gen_random_uuid() NOT NULL, email text NOT NULL, name text, role text NOT NULL)`)
+      await c.query(`CREATE TABLE IF NOT EXISTS controller_audit_log (id uuid DEFAULT gen_random_uuid() NOT NULL, actor_id uuid, actor_email text,
+        action text NOT NULL, entity_type text NOT NULL, entity_id text, summary text NOT NULL, metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
+        ip_address text, user_agent text, created_at timestamp with time zone DEFAULT now() NOT NULL)`)
+      const uid = (await c.query(`INSERT INTO controller_users (email, name, role) VALUES ('dev@jeffi.test', 'Dev One', 'developer') RETURNING id`)).rows[0].id
+      const ev = (
+        await c.query(
+          `INSERT INTO controller_audit_log (actor_id, actor_email, action, entity_type, entity_id, summary, metadata, ip_address, user_agent)
+           VALUES ($1, 'dev@jeffi.test', 'update', 'tenant', $2, 'Changed the plan', $3, '198.51.100.7', 'UA-ctl') RETURNING id`,
+          [uid, tenantId, JSON.stringify({ diff: { plan: { from: 'basic', to: 'pro' } }, reason: 'upgrade' })]
+        )
+      ).rows[0].id
+      const rows = (
+        await c.query(`SELECT e.*, ${entity.MASKED_IP_SQL()} AS ip_masked FROM ((${admin.list}) UNION ALL (${stub.list})) e WHERE e.source = 'controller'`)
+      ).rows
+      expect(rows).toEqual([
+        expect.objectContaining({ id: `controller:${ev}`, actor_kind: 'controller', actor: 'Dev One', actor_email: 'dev@jeffi.test', tenant: slug, fields: 'plan', ip_masked: '198.51.x.x' }),
+      ])
+      const d = (await c.query(stub.detail, [ev])).rows[0]
+      expect(d).toMatchObject({ diff: { plan: { from: 'basic', to: 'pro' } }, metadata: { reason: 'upgrade' }, ip: '198.51.100.7', user_agent: 'UA-ctl' })
+    } finally {
+      await c.query('ROLLBACK')
+      c.release()
+    }
   })
 
   it('loads each event in full, keeping KYC ids out', async () => {

@@ -8,7 +8,7 @@ import { Sk } from '@/components/admin/kit/skeleton'
 import { EmptyState } from '@/components/admin/kit/states'
 import { humanize } from '@/components/admin/kit/status'
 import { badgeCls, type Tone } from '@/components/admin/kit/tones'
-import { PLATFORM_AUDIT_KEY, PLATFORM_AUDIT_SOURCES } from '@/lib/filters/fields/platform-audit'
+import { PLATFORM_AUDIT_ACTOR_KINDS, PLATFORM_AUDIT_KEY, PLATFORM_AUDIT_SOURCES, type PlatformAuditActorKind } from '@/lib/filters/fields/platform-audit'
 import type { AuditDetail, AuditDiff, AuditRow } from '@controller/lib/audit/queries'
 import { loadAuditEvent, loadAuditPage } from '../actions'
 
@@ -37,6 +37,12 @@ export function actionTone(a: string): Tone {
 const IST_TIME = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false })
 const IST_DAY = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' })
 const IST_FULL = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'medium' })
+
+const KIND_TONE: Record<PlatformAuditActorKind, Tone> = { controller: 'blue', store_admin: 'muted', owner: 'green', system: 'muted' }
+
+export function ActorKind({ kind }: { kind: PlatformAuditActorKind }) {
+  return <span className={badgeCls(KIND_TONE[kind] ?? 'muted')}>{PLATFORM_AUDIT_ACTOR_KINDS[kind] ?? kind}</span>
+}
 
 const storeLabel = (r: Pick<AuditRow, 'tenant'>) => (r.tenant === 'platform' ? 'Platform' : r.tenant)
 
@@ -153,8 +159,11 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
                         <div className="text-xs text-foreground-muted">{IST_DAY.format(at)}</div>
                       </td>
                       <td className="hidden whitespace-nowrap px-3 py-2.5 text-xs text-foreground-secondary lg:table-cell">{PLATFORM_AUDIT_SOURCES[r.source] ?? r.source}</td>
-                      <td className="max-w-[14rem] px-3 py-2.5">
-                        <div className="truncate text-foreground">{r.actor}</div>
+                      <td className="max-w-[16rem] px-3 py-2.5">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <span className="truncate text-foreground">{r.actor}</span>
+                          {r.actor !== PLATFORM_AUDIT_ACTOR_KINDS[r.actor_kind] && <ActorKind kind={r.actor_kind} />}
+                        </div>
                         {r.actor_email && r.actor_email !== r.actor && <div className="truncate text-xs text-foreground-muted">{r.actor_email}</div>}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5">
@@ -272,7 +281,9 @@ function EventDetail({ row, detail, onRetry }: { row: AuditRow; detail: Detail; 
         <dl className="divide-y divide-border-default rounded-lg border border-border-default px-3">
           <Fact label="When">{IST_FULL.format(new Date(row.at))} IST</Fact>
           <Fact label="Source">{PLATFORM_AUDIT_SOURCES[row.source] ?? row.source}</Fact>
-          <Fact label="Actor">{row.actor_email && row.actor_email !== row.actor ? `${row.actor} (${row.actor_email})` : row.actor}</Fact>
+          <Fact label="Actor">
+            {row.actor_email && row.actor_email !== row.actor ? `${row.actor} (${row.actor_email})` : row.actor} · {PLATFORM_AUDIT_ACTOR_KINDS[row.actor_kind] ?? row.actor_kind}
+          </Fact>
           <Fact label="Record">
             {humanize(row.entity_type)}
             {row.entity_id ? <span className="font-mono"> · {row.entity_id}</span> : null}

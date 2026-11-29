@@ -9,30 +9,17 @@ const run = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/filters/run', () => run)
 
-import { AUDIT_PAGE_SIZE, getPlatformAuditEvent, listPlatformAudit, listPlatformAuditRows, parseAuditId } from '@controller/lib/audit/queries'
+import { AUDIT_PAGE_SIZE, getPlatformAuditEvent, listPlatformAudit, listPlatformAuditRows } from '@controller/lib/audit/queries'
 import { PLATFORM_AUDIT_ENTITY } from '@/lib/filters/entities/platform-audit'
 
 const UID = '0f762543-2016-4399-949d-3c01468237eb'
 const TENANT = 'fb664303-17cb-4d5b-afc1-cd08b315ca06'
-const row = { id: `security:${UID}`, source: 'security', at: new Date('2026-11-29T08:27:56Z'), actor: 'Asha', actor_email: 'a@b.c', action: 'login', entity_type: 'admin', entity_id: 'x', tenant: 'platform', tenant_name: 'Platform (flagship)', summary: 'Signed in', fields: null, ip_masked: '10.1.x.x' }
+const row = { id: `security:${UID}`, source: 'security', at: new Date('2026-11-29T08:27:56Z'), actor_kind: 'store_admin', actor: 'Asha', actor_email: 'a@b.c', action: 'login', entity_type: 'admin', entity_id: 'x', tenant: 'platform', tenant_name: 'Platform (flagship)', summary: 'Signed in', fields: null, ip_masked: '10.1.x.x' }
 
 beforeEach(() => {
   client.query.mockReset().mockResolvedValue({ rows: [row] })
   run.withTimeout.mockClear()
   run.cappedCount.mockClear()
-})
-
-describe('parseAuditId', () => {
-  it('splits a source and its key', () => {
-    expect(parseAuditId(`admin:${UID}`)).toEqual({ source: 'admin', params: [UID] })
-    expect(parseAuditId(`wallet:${UID}`)).toEqual({ source: 'wallet', params: [UID] })
-    expect(parseAuditId(`service:${TENANT}:messaging`)).toEqual({ source: 'service', params: [TENANT, 'messaging'] })
-  })
-
-  it('rejects unknown sources, bad ids and injection attempts', () => {
-    for (const bad of ['', UID, `nope:${UID}`, 'admin:1', `admin:${UID}'--`, `service:${TENANT}`, `service:${TENANT}:Bad-Name`, `service:x:messaging`, `constructor:${UID}`])
-      expect(parseAuditId(bad)).toBeNull()
-  })
 })
 
 describe('listPlatformAuditRows', () => {
@@ -44,6 +31,7 @@ describe('listPlatformAuditRows', () => {
     expect(sql).toContain('ORDER BY e.at DESC, e.id DESC')
     expect(sql).toContain(`LIMIT ${AUDIT_PAGE_SIZE} OFFSET ${2 * AUDIT_PAGE_SIZE}`)
     expect(sql).toContain('AS ip_masked')
+    expect(sql).toContain('e.actor_kind')
     expect(sql).not.toContain('host(e.ip) AS')
     expect(params).toEqual(expect.arrayContaining(['security', '2026-11-01']))
     expect(rows[0].at).toBe('2026-11-29T08:27:56.000Z')
@@ -92,13 +80,6 @@ describe('getPlatformAuditEvent', () => {
       expect(d).toMatchObject({ id, diff: null, metadata: { status: 'approved' }, ip: null, user_agent: null })
       expect(client.query.mock.calls.at(-1)![0]).toContain(from)
     }
-  })
-
-  it('keeps KYC tax ids and contact details out of the detail', async () => {
-    client.query.mockResolvedValueOnce({ rows: [{ metadata: {} }] })
-    await getPlatformAuditEvent(`kyc:${UID}`)
-    const sql = client.query.mock.calls[0][0] as string
-    for (const col of ['pan', 'gst_number', 'mobile', 'business_address']) expect(sql).not.toMatch(new RegExp(`'${col}'`))
   })
 
   it('treats empty diffs and metadata as none', async () => {

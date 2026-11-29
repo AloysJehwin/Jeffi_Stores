@@ -1405,6 +1405,7 @@
   "packages/store-core/src/lib/payments/wallet.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/payments/webhook-tenant.ts": ["controller","storefront","admin"],
   "packages/store-core/src/lib/platform-audit/access.ts": ["controller","admin"],
+  "packages/store-core/src/lib/platform-audit/sources.ts": ["controller","admin"],
   "packages/store-core/src/lib/providers/admin-gate.ts": ["admin"],
   "packages/store-core/src/lib/providers/policy.ts": ["controller","storefront","admin","business"],
   "packages/store-core/src/lib/providers/sms-dlt.ts": ["controller","storefront","admin"],

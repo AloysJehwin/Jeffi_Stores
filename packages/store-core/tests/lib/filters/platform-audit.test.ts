@@ -4,8 +4,9 @@ import { buildWhere, countQuery, exportQuery, normalizeQuery, valuesQuery } from
 const access = vi.hoisted(() => ({ assertAuditAccess: vi.fn(async () => {}) }))
 vi.mock('@/lib/platform-audit/access', () => access)
 
-import { MASKED_IP_SQL, PLATFORM_AUDIT_BRANCHES, PLATFORM_AUDIT_ENTITY, PLATFORM_AUDIT_ROOT } from '@/lib/filters/entities/platform-audit'
+import { MASKED_IP_SQL, PLATFORM_AUDIT_ENTITY, PLATFORM_AUDIT_ROOT } from '@/lib/filters/entities/platform-audit'
 import { PLATFORM_AUDIT_FIELDS, PLATFORM_AUDIT_KEY, PLATFORM_AUDIT_SOURCES } from '@/lib/filters/fields/platform-audit'
+import { CONTROLLER_AUDIT_ADAPTER, enabledAuditAdapters } from '@/lib/platform-audit/sources'
 import { getEntity } from '@/lib/filters/registry'
 import { getExport } from '@/lib/export/registry'
 
@@ -15,41 +16,20 @@ const q = (qs: string) => normalizeQuery(E, new URLSearchParams(qs))
 beforeEach(() => access.assertAuditAccess.mockReset().mockResolvedValue(undefined))
 
 describe('platform audit entity', () => {
-  it('has one branch per source, each tagging its rows with that source', () => {
-    expect(Object.keys(PLATFORM_AUDIT_BRANCHES)).toEqual(Object.keys(PLATFORM_AUDIT_SOURCES))
-    expect(PLATFORM_AUDIT_BRANCHES.admin).toContain("'admin'::text AS source")
-    expect(PLATFORM_AUDIT_BRANCHES.security).toContain("'security'::text AS source")
-    for (const s of ['provisioning', 'wallet', 'kyc', 'service'] as const) expect(PLATFORM_AUDIT_BRANCHES[s]).toContain(`'${s}'::text`)
-  })
-
-  it('splits admin_audit_log on the sign-in security marker', () => {
-    expect(PLATFORM_AUDIT_BRANCHES.security).toContain("(l.metadata->>'kind') = 'sign_in_security'")
-    expect(PLATFORM_AUDIT_BRANCHES.admin).toContain("(l.metadata->>'kind') IS DISTINCT FROM 'sign_in_security'")
-  })
-
-  it('reads decisions only once they are reviewed', () => {
-    expect(PLATFORM_AUDIT_BRANCHES.kyc).toContain('WHERE k.reviewed_at IS NOT NULL')
-    expect(PLATFORM_AUDIT_BRANCHES.service).toContain('WHERE s.reviewed_at IS NOT NULL')
-  })
-
-  it('is a UNION ALL root on the control-plane DB, keyed by e.id', () => {
-    expect(PLATFORM_AUDIT_ROOT.startsWith('((SELECT')).toBe(true)
-    expect(PLATFORM_AUDIT_ROOT.match(/UNION ALL/g)).toHaveLength(Object.keys(PLATFORM_AUDIT_SOURCES).length - 1)
+  it('is the UNION ALL of the enabled adapters on the control-plane DB, keyed by e.id', () => {
+    const adapters = enabledAuditAdapters()
+    for (const a of adapters) expect(PLATFORM_AUDIT_ROOT).toContain(a.list)
+    expect(PLATFORM_AUDIT_ROOT).not.toContain('controller_audit_log')
+    expect(PLATFORM_AUDIT_ROOT).not.toContain(CONTROLLER_AUDIT_ADAPTER.list)
+    expect(PLATFORM_AUDIT_ROOT.match(/UNION ALL/g)).toHaveLength(adapters.length - 1)
     expect(E).toMatchObject({ key: PLATFORM_AUDIT_KEY, db: 'control', alias: 'e', pk: 'id', period: 'created', defaultWindowDays: 7 })
   })
 
-  it('filters by source, store, actor, action, record and dates on the merged columns', () => {
-    const w = buildWhere(E, q('source=wallet|kyc&tenant=acme&actor=Asha&action=approve&entity_type=kyc&entity_id=ab&from=2026-11-01&to=2026-11-29'))
+  it('filters by source, actor type, store, actor, action, record and dates on the merged columns', () => {
+    const w = buildWhere(E, q('source=wallet|kyc&actor_kind=controller&tenant=acme&actor=Asha&action=approve&entity_type=kyc&entity_id=ab&from=2026-11-01&to=2026-11-29'))
     const sql = w.conditions.join(' AND ')
-    expect(sql).toContain('e.source')
-    expect(sql).toContain('e.tenant')
-    expect(sql).toContain('e.actor')
-    expect(sql).toContain('e.action')
-    expect(sql).toContain('e.entity_type')
-    expect(sql).toContain('e.entity_id')
-    expect(sql).toContain('e.at')
-    expect(sql).toContain('e.source IN (')
-    expect(w.params).toEqual(expect.arrayContaining(['wallet', 'kyc', 'acme', 'Asha', '2026-11-01', '2026-11-29']))
+    for (const col of ['e.source IN (', 'e.actor_kind IN (', 'e.tenant', 'e.actor', 'e.action', 'e.entity_type', 'e.entity_id', 'e.at']) expect(sql).toContain(col)
+    expect(w.params).toEqual(expect.arrayContaining(['wallet', 'kyc', 'controller', 'acme', 'Asha', '2026-11-01', '2026-11-29']))
   })
 
   it('searches the summary, metadata and record id with one escaped pattern', () => {
@@ -63,17 +43,19 @@ describe('platform audit entity', () => {
     expect(valuesQuery(E, 'source', {})).toBeNull()
   })
 
-  it('counts and exports over the same root', () => {
+  it('counts and exports over the same root, with actor type and both IP columns', () => {
     expect(countQuery(E, q(''), 100).sql).toContain(PLATFORM_AUDIT_ROOT)
     const ex = exportQuery(E, q('source=security'), { limit: 10, ids: ['security:1'] })!
     expect(ex.sql).toContain('ORDER BY e.at, e.id')
     expect(ex.sql).toContain('(e.id)::text = ANY(')
-    expect(ex.sql).toContain('host(e.ip)')
+    expect(ex.sql).toContain("WHEN 'store_admin' THEN 'Store admin'")
+    expect(ex.sql).toContain('e.ip AS "ip"')
   })
 
-  it('masks IPs in SQL: two IPv4 octets or three IPv6 groups', () => {
+  it('masks IPs on the text column: two IPv4 octets or three IPv6 groups', () => {
     const sql = MASKED_IP_SQL('x.ip')
     expect(sql).toContain('x.ip IS NULL')
+    expect(sql).not.toContain('host(')
     expect(sql).toContain("'\\2.x.x'")
     expect(sql).toContain("'\\1x'")
   })
@@ -85,10 +67,11 @@ describe('platform audit entity', () => {
     await expect(E.context!({})).rejects.toThrow('nope')
   })
 
-  it('keeps the source filter quick and the rest in the panel', () => {
+  it('keeps the source filter quick and offers each actor type', () => {
     const source = PLATFORM_AUDIT_FIELDS.find(f => f.key === 'source')!
     expect(source.quick).toBe(true)
     expect(source.options?.map(o => o.value)).toEqual(Object.keys(PLATFORM_AUDIT_SOURCES))
+    expect(PLATFORM_AUDIT_FIELDS.find(f => f.key === 'actor_kind')?.options?.map(o => o.label)).toEqual(['Controller', 'Store admin', 'Store owner', 'System'])
   })
 })
 
@@ -106,5 +89,6 @@ describe('registries', () => {
     expect(def.scopes).toEqual(['filtered', 'page', 'selected', 'all'])
     expect(def.columns.find(c => c.key === 'ip')?.optional).toBe(true)
     expect(def.columns.find(c => c.key === 'ip_masked')?.optional).toBeFalsy()
+    expect(def.columns.find(c => c.key === 'actor_kind')?.label).toBe('Actor type')
   })
 })

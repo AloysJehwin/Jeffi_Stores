@@ -18,6 +18,7 @@ const row = (n: number, over: Partial<AuditRow> = {}): AuditRow => ({
   id: `admin:00000000-0000-4000-8000-00000000000${n}`,
   source: 'admin',
   at: '2026-11-29T09:34:20.000Z',
+  actor_kind: 'store_admin',
   actor: 'Asha Rao',
   actor_email: 'asha@jeffistores.in',
   action: 'update',
@@ -56,6 +57,25 @@ describe('AuditTimeline', () => {
     expect(exportRows.useExportRows).toHaveBeenLastCalledWith('platform.audit', [row(1).id, row(2).id])
   })
 
+  it('labels actors by identity, without repeating a label that is already the name', () => {
+    render(
+      <AuditTimeline
+        {...props}
+        rows={[
+          row(1, { actor_kind: 'controller', actor: 'Dev One', actor_email: 'dev@jeffistores.in' }),
+          row(2),
+          row(3, { source: 'wallet', actor_kind: 'owner', actor: 'Store owner', actor_email: null }),
+          row(4, { source: 'provisioning', actor_kind: 'system', actor: 'Provisioning', actor_email: null }),
+          row(5, { source: 'wallet', actor_kind: 'system', actor: 'System', actor_email: null }),
+        ]}
+      />
+    )
+    expect(screen.getByText('Controller')).toBeInTheDocument()
+    expect(screen.getByText('Store admin')).toBeInTheDocument()
+    expect(screen.getAllByText('Store owner')).toHaveLength(1)
+    expect(screen.getAllByText('System')).toHaveLength(2)
+  })
+
   it('shows a capped count and an empty state that points at the dates', () => {
     const { rerender } = render(<AuditTimeline {...props} total={10_000} capped rows={[row(1)]} />)
     expect(screen.getByText(/events in the last/)).toHaveTextContent('10,000+ events')
@@ -91,6 +111,7 @@ describe('AuditTimeline', () => {
     expect(within(panel).getByText(/"a": 1/)).toBeInTheDocument()
     expect(within(panel).getByText('Mozilla/5.0')).toBeInTheDocument()
     expect(within(panel).getByText(row(1).id)).toBeInTheDocument()
+    expect(within(panel).getByText(/Asha Rao \(asha@jeffistores.in\) · Store admin/)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Hide details' }))
     expect(document.getElementById(`audit-${row(1).id}`)).toBeNull()
