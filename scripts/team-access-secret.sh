@@ -4,7 +4,7 @@
 #   local  .env.local.overrides and .env.local in the main checkout (the founder's machine only)
 # Never jeffi/local: the jeffi-developers group can read it. Never jeffi/store: store-secret-exclude.txt keeps TEAM_* out.
 # Values are never printed: plain settings as KEY=VALUE arguments, a secret by hidden prompt (KEY) or from a file
-# (KEY --file <path>, e.g. the GitHub App's .pem; stored single-line with \n escapes locally).
+# (KEY --file <path>, e.g. the GitHub App's .pem; stored single-line with \n escapes everywhere).
 #
 #   scripts/team-access-secret.sh TEAM_AWS_ROLE_ARN=arn:aws:iam::...:role/jeffi-team-access TEAM_AWS_CONSOLE_URL=https://...
 #   scripts/team-access-secret.sh TEAM_TAILSCALE_API_KEY
@@ -14,7 +14,7 @@
 set -euo pipefail
 umask 077
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-SM_ID=jeffi/production KV=${AZ_KEY_VAULT:-jeffi-prod-kv} KV_NAME=jeffi-production REGION=${AWS_REGION:-us-east-1}
+SM_ID=jeffi/production KV=${AZ_KEY_VAULT:-jeffi-prod-kv} KV_NAME=jeffi-production
 ROOT=$(cd "$(dirname "$(git -C "$(dirname "$0")" rev-parse --path-format=absolute --git-common-dir)")" && pwd)
 ONLY='' DRY=false FILE='' ARGS=()
 while [ $# -gt 0 ]; do case $1 in
@@ -47,20 +47,19 @@ rm -f "$TMP/v"
 KEYS=$(python3 -I -c 'import json,sys; print(",".join(json.load(open(sys.argv[1]))))' "$TMP/new.json")
 if $DRY; then echo "would set $KEYS in:$($PROD && echo " $SM_ID (Secrets Manager), $KV/$KV_NAME (Key Vault)")$($LOCAL && echo " $ROOT/.env.local.overrides")"; exit 0; fi
 
-# <current JSON file> -> merged into <out>; prints the changed key names.
-merge() { python3 -I -c 'import json,sys
-cur = json.load(open(sys.argv[1])); new = json.load(open(sys.argv[2]))
-changed = [k for k, v in new.items() if cur.get(k) != v]; cur.update(new)
-json.dump(cur, open(sys.argv[3], "w")); print(",".join(changed))' "$1" "$TMP/new.json" "$2"; }
-
 if $PROD; then
-  aws secretsmanager get-secret-value --region "$REGION" --secret-id "$SM_ID" --query SecretString --output text > "$TMP/sm"
-  ch=$(merge "$TMP/sm" "$TMP/sm.new")
-  if [ -n "$ch" ]; then aws secretsmanager put-secret-value --region "$REGION" --secret-id "$SM_ID" --secret-string "file://$TMP/sm.new" >/dev/null; echo "$SM_ID: set $ch"; else echo "$SM_ID: unchanged"; fi
-  az keyvault secret show --vault-name "$KV" --name "$KV_NAME" --query value -o json | python3 -I -c 'import json,sys; open(sys.argv[1], "w").write(json.load(sys.stdin))' "$TMP/kv"
-  ch=$(merge "$TMP/kv" "$TMP/kv.new")
-  if [ -n "$ch" ]; then az keyvault secret set --vault-name "$KV" --name "$KV_NAME" --file "$TMP/kv.new" --encoding utf-8 --output none; echo "$KV/$KV_NAME: set $ch"; else echo "$KV/$KV_NAME: unchanged"; fi
-  rm -f "$TMP"/sm* "$TMP"/kv*
+  # Through the two sanctioned writers (set-secret.sh, kv-sync.sh --patch), one key at a time, each value single-line
+  # (\n escaped; the connectors unescape) because --patch reads one line.
+  REPO=$(cd "$(dirname "$0")/.." && pwd)
+  python3 -I -c 'import json,os,sys
+for k, v in json.load(open(sys.argv[1])).items(): open(os.path.join(sys.argv[2], k), "w").write(v.replace("\n", "\\n"))' "$TMP/new.json" "$TMP"
+  for k in ${KEYS//,/ }; do
+    out=$(bash "$REPO/scripts/set-secret.sh" "$k" --file "$TMP/$k" --only production --yes --no-restart 2>&1) || { printf '%s\n' "$out" | tail -3 >&2; exit 1; }
+    printf '%s\n' "$out" | grep -E "written|already set|Rollback" || true
+    out=$({ cat "$TMP/$k"; echo; } | AZ_KEY_VAULT=$KV bash "$REPO/deploy/azure/kv-sync.sh" --patch "$KV_NAME" "$k" --apply 2>&1) || { printf '%s\n' "$out" | tail -3 >&2; exit 1; }
+    printf '%s\n' "$out" | grep -E "written" || true
+    rm -f "$TMP/$k"
+  done
 fi
 
 if $LOCAL; then
