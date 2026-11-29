@@ -226,32 +226,32 @@ interface AttentionKind {
 
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
 const tenantHref = (tab?: string) => (one: { id: string } | null) =>
-  one ? `/admin/ecom/customers/${one.id}/view${tab ? `?tab=${tab}` : ''}` : '/admin/ecom/customers?tab=list'
+  one ? `/tenants/${one.id}${tab ? `?tab=${tab}` : ''}` : '/tenants?tab=list'
 
 export const ATTENTION_KINDS: Record<string, AttentionKind> = {
   failed_payment: {
     severity: 'critical',
     areas: ['customers', 'billing'],
     title: n => `${plural(n, 'store')} with a failed subscription payment (halted)`,
-    href: one => (one ? `/admin/ecom/billing/${one.id}/view` : '/admin/ecom/billing?tab=list'),
+    href: one => (one ? `/billing/${one.id}` : '/billing?tab=list'),
   },
   store_down: {
     severity: 'critical',
     areas: ['customers', 'store-status', 'instances'],
     title: n => `${plural(n, 'live store')} with the instance stopped`,
-    href: one => (one ? `/admin/ecom/store-status/${one.id}/view` : '/admin/ecom/store-status?tab=list'),
+    href: one => (one ? `/store-status/${one.id}` : '/store-status?tab=list'),
   },
   servers_paused: {
     severity: 'warning',
     areas: ['customers', 'billing', 'store-status'],
     title: n => `${plural(n, 'store')} paused for an unpaid server balance`,
-    href: one => (one ? `/admin/ecom/billing/${one.id}/view` : '/admin/ecom/billing?tab=list'),
+    href: one => (one ? `/billing/${one.id}` : '/billing?tab=list'),
   },
   servers_grace: {
     severity: 'info',
     areas: ['billing'],
     title: n => `${plural(n, 'wallet')} below zero, running on grace before a pause`,
-    href: one => (one ? `/admin/ecom/billing/${one.id}/view` : '/admin/ecom/billing?tab=list'),
+    href: one => (one ? `/billing/${one.id}` : '/billing?tab=list'),
   },
   provisioning_failed: {
     severity: 'critical',
@@ -269,13 +269,13 @@ export const ATTENTION_KINDS: Record<string, AttentionKind> = {
     severity: 'warning',
     areas: ['instances', 'store-status'],
     title: n => `${plural(n, 'store')} whose last schema release failed`,
-    href: one => (one ? `/admin/ecom/instances/${one.id}/view` : '/admin/ecom/instances?tab=list'),
+    href: one => (one ? `/instances/${one.id}` : '/instances?tab=list'),
   },
   storage_near_quota: {
     severity: 'warning',
     areas: ['customers', 'instances'],
     title: n => `${plural(n, 'store')} at ${Math.round(STORAGE_WARN * 100)}% or more of the storage quota`,
-    href: one => (one ? `/admin/ecom/instances/${one.id}/view` : '/admin/ecom/instances?tab=list'),
+    href: one => (one ? `/instances/${one.id}` : '/instances?tab=list'),
   },
   service_approval: {
     severity: 'warning',
@@ -305,7 +305,7 @@ export const ATTENTION_KINDS: Record<string, AttentionKind> = {
     severity: 'info',
     areas: ['billing'],
     title: n => `${plural(n, 'wallet')} below the minimum balance`,
-    href: one => (one ? `/admin/ecom/billing/${one.id}/view` : '/admin/ecom/billing?tab=list'),
+    href: one => (one ? `/billing/${one.id}` : '/billing?tab=list'),
   },
   domain_failed: {
     severity: 'warning',
@@ -317,7 +317,7 @@ export const ATTENTION_KINDS: Record<string, AttentionKind> = {
     severity: 'warning',
     areas: ['store-status'],
     title: n => `${plural(n, 'store certificate')} expiring within 14 days`,
-    href: one => (one ? `/admin/ecom/store-status/${one.id}/view` : '/admin/ecom/store-status?tab=list'),
+    href: one => (one ? `/store-status/${one.id}` : '/store-status?tab=list'),
   },
 }
 

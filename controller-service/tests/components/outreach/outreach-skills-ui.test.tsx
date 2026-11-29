@@ -6,11 +6,11 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: str
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('') }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
 
-import OutreachSkillsClient from '@controller/app/(admin)/admin/ecom/outreach/OutreachSkillsClient'
-import OutreachListsClient from '@controller/app/(admin)/admin/ecom/outreach/OutreachListsClient'
-import OutreachProgramClient from '@controller/app/(admin)/admin/ecom/outreach/OutreachProgramClient'
-import ContactDetailClient from '@controller/app/(admin)/admin/ecom/outreach/ContactDetailClient'
-import { TABS } from '@controller/app/(admin)/admin/ecom/outreach/shared'
+import OutreachSkillsClient from '@controller/app/(controller)/controller/outreach/OutreachSkillsClient'
+import OutreachListsClient from '@controller/app/(controller)/controller/outreach/OutreachListsClient'
+import OutreachProgramClient from '@controller/app/(controller)/controller/outreach/OutreachProgramClient'
+import ContactDetailClient from '@controller/app/(controller)/controller/outreach/ContactDetailClient'
+import { TABS } from '@controller/app/(controller)/controller/outreach/shared'
 
 const calls: { url: string; init?: RequestInit }[] = []
 let routes: Record<string, (init?: RequestInit) => unknown> = {}

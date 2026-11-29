@@ -13,7 +13,6 @@ vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), use
 vi.mock('@/components/ui/DatePicker', () => ({
   default: ({ value, onChange }: any) => <input aria-label="Applied on" value={value} onChange={e => onChange(e.target.value)} />,
 }))
-vi.mock('@admin/app/(admin)/admin/setup/_components/SetupLoading', () => ({ PlatformAppsLoading: () => <div>platform-loading</div> }))
 
 import SetupGuideClient from '@admin/app/(admin)/admin/setup/_components/SetupGuideClient'
 
@@ -23,7 +22,6 @@ const step = (over: Record<string, unknown> = {}): any => ({
 })
 const payload = (over: Record<string, unknown> = {}): any => ({
   canWrite: true,
-  platform: false,
   counts: { total: 4, done: 1, in_progress: 1, needs_attention: 1, todo: 1, skipped: 0 },
   sections: [{ id: 'sec1', title: 'Branding' }, { id: 'sec2', title: 'Payments' }],
   steps: [
@@ -173,40 +171,5 @@ describe('SetupGuideClient', () => {
     expect(screen.getByText('App ID, Secret')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Paste here' })).toHaveAttribute('href', expect.stringContaining('/admin/settings/meta'))
     expect(screen.getByText('Missing privacy URL')).toBeInTheDocument()
-  })
-
-  it('has no platform tab for a store admin', () => {
-    render(asAdmin(<SetupGuideClient initial={payload()} />))
-    expect(screen.queryByRole('tab', { name: 'Platform apps' })).not.toBeInTheDocument()
-  })
-
-  it('the Platform apps tab loads platform items, missing keys and saves approvals', async () => {
-    const platform = {
-      counts: { total: 1, done: 0, in_progress: 0, needs_attention: 0, todo: 1, skipped: 0 },
-      items: [{
-        id: 'meta', title: 'Meta app review', why: 'WhatsApp', status: 'todo', manual: null, keys: { present: [], missing: ['META_SECRET'] },
-        consoles: [], steps: ['Submit review'], register: [], approval: [{ step: 'Review', wait: '3 days' }], rejections: [],
-      }],
-    }
-    fetchMock.mockImplementation(async (url: string) => (url === '/api/admin/setup-guide/platform' ? json(true, platform) : json(true, {})))
-    render(asAdmin(<SetupGuideClient initial={payload({ platform: true })} />))
-    fireEvent.click(screen.getByRole('tab', { name: 'Platform apps' }))
-    expect(await screen.findByText('Meta app review')).toBeInTheDocument()
-    expect(screen.getByText('Missing in this admin-service: META_SECRET')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /How to get it/ }))
-    expect(screen.getByText('Submit review')).toBeInTheDocument()
-    expect(screen.getByText('Review · 3 days')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Approved' }))
-    await waitFor(() => expect(fetchMock.mock.calls.some(c => c[1]?.method === 'PATCH')).toBe(true))
-    const [url, init] = fetchMock.mock.calls.find(c => c[1]?.method === 'PATCH')!
-    expect(url).toBe('/api/admin/setup-guide/platform')
-    expect(JSON.parse(init.body)).toEqual({ itemId: 'meta', state: 'approved' })
-  })
-
-  it('shows the load error on the Platform apps tab', async () => {
-    fetchMock.mockResolvedValue(json(false, { error: 'Platform only' }))
-    render(asAdmin(<SetupGuideClient initial={payload({ platform: true })} />))
-    fireEvent.click(screen.getByRole('tab', { name: 'Platform apps' }))
-    expect(await screen.findByText('Platform only')).toBeInTheDocument()
   })
 })

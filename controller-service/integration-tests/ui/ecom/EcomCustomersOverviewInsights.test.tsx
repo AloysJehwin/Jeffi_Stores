@@ -13,7 +13,7 @@ vi.mock('@/components/admin/overview/kit', async importOriginal => ({
   useOverviewData: () => ({ data: null, error: null, loading: true, reload: vi.fn() }),
 }))
 
-import EcomCustomersOverview from '@controller/app/(admin)/admin/ecom/customers/_components/EcomCustomersOverview'
+import EcomCustomersOverview from '@controller/app/(controller)/controller/tenants/_components/EcomCustomersOverview'
 
 describe('EcomCustomersOverview insights', () => {
   beforeEach(() => {

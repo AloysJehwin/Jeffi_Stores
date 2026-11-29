@@ -50,15 +50,3 @@ export default function SetupGuideLoading() {
     </div>
   )
 }
-
-/** The platform apps tab while it loads. */
-export function PlatformAppsLoading() {
-  return (
-    <div className="space-y-4">
-      <ProgressLoading />
-      <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
-        <LoadingLines lines={6} />
-      </div>
-    </div>
-  )
-}

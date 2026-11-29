@@ -40,7 +40,10 @@ const INGRESS: { name: string; entryPoints: string[]; groups: HostGroup[]; middl
   {
     name: 'jeffi-stores-admin',
     entryPoints: ['websecure'],
-    groups: [{ classes: ['platform-admin', 'admin'], match: hostMatch([`admin.${ROOT}`]) }],
+    groups: [
+      { classes: ['platform-admin', 'admin'], match: hostMatch([`admin.${ROOT}`]) },
+      { classes: ['platform-controller'], match: hostMatch([`controller.${ROOT}`]) },
+    ],
     middlewares: [strip, { name: 'pass-client-cert', namespace: EDGE_NS }],
     band: PRIORITY_BAND.named,
     tls: { options: { name: 'platform-mtls', namespace: EDGE_NS } },

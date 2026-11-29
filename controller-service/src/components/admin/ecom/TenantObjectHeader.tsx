@@ -48,7 +48,7 @@ export default function TenantObjectHeader({ d, back, section }: { d: TenantDeta
                   retentionDays={archiveRetentionDays()}
                 />
               )}
-              {d.purgeable && <PurgeCustomerButton tenantId={t.id} slug={t.slug} afterHref="/admin/ecom/customers?tab=list" />}
+              {d.purgeable && <PurgeCustomerButton tenantId={t.id} slug={t.slug} afterHref="/tenants?tab=list" />}
             </>
           ) : undefined
         }

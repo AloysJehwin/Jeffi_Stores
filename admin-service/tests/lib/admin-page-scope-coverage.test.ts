@@ -18,7 +18,7 @@ const SPECIAL_CASED = new Set([
 ])
 
 function adminPages(): string[] {
-  return glob.sync('{admin,controller}-service/src/app/\\(admin\\)/admin/**/page.tsx', { cwd: process.cwd() }).map(
+  return glob.sync('admin-service/src/app/\\(admin\\)/admin/**/page.tsx', { cwd: process.cwd() }).map(
     f =>
       '/' +
       f

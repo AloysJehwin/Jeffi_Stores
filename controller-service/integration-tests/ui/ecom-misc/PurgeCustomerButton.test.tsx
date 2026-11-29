@@ -60,12 +60,12 @@ describe('PurgeCustomerButton', () => {
 
   it('prompts with the slug confirmation, then deletes and navigates to afterHref', async () => {
     vi.stubGlobal('fetch', vi.fn<(...a: any[]) => any>().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) }))
-    render(<PurgeCustomerButton tenantId="a" slug="acme" afterHref="/admin/ecom/customers?tab=list" />)
+    render(<PurgeCustomerButton tenantId="a" slug="acme" afterHref="/tenants?tab=list" />)
     fireEvent.click(screen.getByRole('button', { name: /Delete/ }))
     await waitFor(() => expect(prompt).toHaveBeenCalledTimes(1))
     expect(prompt.mock.calls[0][0]).toMatchObject({ placeholder: 'acme' })
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Deleted acme'))
-    expect(push).toHaveBeenCalledWith('/admin/ecom/customers?tab=list')
+    expect(push).toHaveBeenCalledWith('/tenants?tab=list')
   })
 
   it('does nothing when the prompt is cancelled', async () => {

@@ -55,12 +55,6 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
   '/admin/orders': [
     overview(),
     list('All orders'),
-    {
-      id: 'marketplace',
-      label: 'Marketplace',
-      anyScope: ['amazon:read', 'flipkart:read', 'myntra:read', 'ajio:read'],
-      keywords: ['amazon', 'flipkart', 'myntra', 'ajio'],
-    },
   ],
 
   '/admin/offers': [
@@ -317,26 +311,7 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
     // Needs a plan with the business homepage.
     { id: 'business', label: 'Business homepage', href: '/admin/settings/homepage?audience=business', keywords: ['b2b'] },
   ],
-
-  // Control plane (controller-service).
-  '/admin/ecom/customers': overviewList('All customers'),
-  '/admin/ecom/store-status': overviewList('All stores'),
-  '/admin/ecom/instances': overviewList('All instances'),
-  '/admin/ecom/billing': overviewList('All stores'),
-  '/admin/ecom/configuration': [
-    { id: 'pricing', label: 'Server pricing', keywords: ['ec2', 'rds', 'compute'] },
-    { id: 'messaging', label: 'SMS & WhatsApp add-on', keywords: ['sms', 'whatsapp'] },
-    { id: 'message-pricing', label: 'Message pricing', keywords: ['sms rates', 'whatsapp rates'] },
-    { id: 'overrides', label: 'Provider overrides', keywords: ['providers'] },
-  ],
-  '/admin/ecom/outreach': [
-    { id: 'program', label: 'Program', keywords: ['calls', 'campaign'] },
-    { id: 'lists', label: 'Lists' },
-    { id: 'skills', label: 'Agents', keywords: ['skills', 'ai caller'] },
-    { id: 'contacts', label: 'Contacts', keywords: ['leads', 'prospects'] },
-    { id: 'suppressions', label: 'Suppressions', keywords: ['dnd', 'opt out'] },
-  ],
 }
 
-// Skipped, no URL param for the tab: setup (Store / Platform, local state), agent (Chat / Slash / Tools / Overview,
+// Skipped, no URL param for the tab: agent (Chat / Slash / Tools / Overview,
 // local state). Skipped, not tabs: settings/site-builder (two separate pages), the Settings hub (settings-hub.ts).

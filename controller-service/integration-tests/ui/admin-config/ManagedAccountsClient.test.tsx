@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import { ToastProvider } from '@/contexts/ToastContext'
 
-import ManagedAccountsClient from '@controller/app/(admin)/admin/ecom/google-ads/ManagedAccountsClient'
+import ManagedAccountsClient from '@controller/app/(controller)/controller/google-ads/ManagedAccountsClient'
 
 const account = (over: Record<string, unknown> = {}) => ({
   customerId: '1234567890', name: 'Acme Ads', status: 'ENABLED', linkStatus: 'ACTIVE', testAccount: false, currency: 'INR', spend30d: 12500, clicks30d: 340, conversions30d: 12.34, spendError: null,

@@ -18,6 +18,13 @@ describe('ProvidersPage', () => {
     canWrite = true
   })
 
+  it('does not offer the platform default or a store picker in a store admin', async () => {
+    mockApi(() => platformData())
+    render(<ProvidersPage />)
+    expect(await screen.findByText('Managed in the controller')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Scope' })).not.toBeInTheDocument()
+  })
+
   it('shows the skeleton while loading', () => {
     vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => {})))
     render(<ProvidersPage />)
@@ -28,7 +35,7 @@ describe('ProvidersPage', () => {
 
   it('renders the flagship platform view: channels, routing, integrations and secrets', async () => {
     mockApi(() => platformData())
-    render(<ProvidersPage />)
+    render(<ProvidersPage variant="platform" />)
     await loaded()
     expect(screen.getByRole('combobox', { name: 'Scope' })).toHaveTextContent('Platform default')
     expect(screen.getByRole('combobox', { name: 'SMS provider' })).toHaveTextContent('Twilio')
@@ -49,7 +56,7 @@ describe('ProvidersPage', () => {
 
   it('has no credential inputs anywhere', async () => {
     mockApi(() => platformData())
-    const { container } = render(<ProvidersPage />)
+    const { container } = render(<ProvidersPage variant="platform" />)
     await loaded()
     expect(container.querySelectorAll('input[type="password"]').length).toBe(0)
     const labels = Array.from(container.querySelectorAll('input')).map(i => i.getAttribute('aria-label') ?? '')
@@ -59,7 +66,7 @@ describe('ProvidersPage', () => {
 
   it('switches the flagship to a store and loads its overrides', async () => {
     const calls = mockApi(url => (url.includes('tenant=') ? storeData({ canEdit: { messaging: true, calling: false, ai: true, integrations: false }, secrets: [] }) : platformData()))
-    render(<ProvidersPage />)
+    render(<ProvidersPage variant="platform" />)
     await loaded()
     fireEvent.click(screen.getByRole('combobox', { name: 'Scope' }))
     fireEvent.click(await screen.findByRole('option', { name: /Acme Store/ }))
@@ -100,7 +107,7 @@ describe('ProvidersPage', () => {
 
   it('keeps routing editable from saved settings when the gateway is down', async () => {
     mockApi(() => platformData({ gateway: null, settings: { ...platformData().settings, ai_models: { text: { anthropic: 'claude-opus-5-5' } } } }))
-    render(<ProvidersPage />)
+    render(<ProvidersPage variant="platform" />)
     await loaded()
     expect(screen.getByText(/The AI gateway did not answer/)).toBeInTheDocument()
     const claude = screen.getByTestId('chip-text-anthropic')

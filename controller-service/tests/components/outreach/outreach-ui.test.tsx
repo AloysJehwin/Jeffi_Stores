@@ -6,13 +6,13 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: str
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('status=interested') }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
 
-import OutreachProgramClient from '@controller/app/(admin)/admin/ecom/outreach/OutreachProgramClient'
-import OutreachListsClient from '@controller/app/(admin)/admin/ecom/outreach/OutreachListsClient'
-import OutreachContactsClient from '@controller/app/(admin)/admin/ecom/outreach/OutreachContactsClient'
-import OutreachSuppressionsClient from '@controller/app/(admin)/admin/ecom/outreach/OutreachSuppressionsClient'
-import ContactDetailClient, { linksFromEvents } from '@controller/app/(admin)/admin/ecom/outreach/ContactDetailClient'
-import CallPanelClient, { transcriptTurns } from '@controller/app/(admin)/admin/ecom/outreach/CallPanelClient'
-import { maskPhone } from '@controller/app/(admin)/admin/ecom/outreach/shared'
+import OutreachProgramClient from '@controller/app/(controller)/controller/outreach/OutreachProgramClient'
+import OutreachListsClient from '@controller/app/(controller)/controller/outreach/OutreachListsClient'
+import OutreachContactsClient from '@controller/app/(controller)/controller/outreach/OutreachContactsClient'
+import OutreachSuppressionsClient from '@controller/app/(controller)/controller/outreach/OutreachSuppressionsClient'
+import ContactDetailClient, { linksFromEvents } from '@controller/app/(controller)/controller/outreach/ContactDetailClient'
+import CallPanelClient, { transcriptTurns } from '@controller/app/(controller)/controller/outreach/CallPanelClient'
+import { maskPhone } from '@controller/app/(controller)/controller/outreach/shared'
 
 const calls: { url: string; init?: RequestInit }[] = []
 let routes: Record<string, (init?: RequestInit) => unknown> = {}
@@ -69,7 +69,7 @@ describe('OutreachProgramClient', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Test call' }))
     const link = await screen.findByRole('link', { name: 'View call' })
-    expect(link.getAttribute('href')).toBe('/admin/ecom/outreach/calls/call9')
+    expect(link.getAttribute('href')).toBe('/outreach/calls/call9')
     expect(JSON.parse(calls.find(c => c.url.endsWith('/test-call'))!.init!.body as string)).toEqual({ phone: '+919876543210', language: 'en' })
   })
 

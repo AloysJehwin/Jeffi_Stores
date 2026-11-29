@@ -41,19 +41,11 @@ describe('GET /api/admin/setup-guide', () => {
     expect(getSetupGuide).not.toHaveBeenCalled()
   })
 
-  it('returns the guide with write and platform flags', async () => {
+  it('returns the guide with the write flag', async () => {
     vi.mocked(getSetupGuide).mockResolvedValue({ steps: [1] } as never)
     const body = await (await call()).json()
-    expect(body).toEqual({ steps: [1], canWrite: true, platform: false })
+    expect(body).toEqual({ steps: [1], canWrite: true })
     expect(getSetupGuide).toHaveBeenCalledWith({ role: 'admin', scopes: ['setup_guide:read'] }, 't1')
-  })
-
-  it('marks the platform admin on the flagship (no tenant)', async () => {
-    vi.mocked(setupTenantId).mockResolvedValue(null as never)
-    vi.mocked(isPlatformAdmin).mockReturnValue(true)
-    vi.mocked(hasScope).mockReturnValue(false)
-    vi.mocked(getSetupGuide).mockResolvedValue({} as never)
-    expect(await (await call()).json()).toEqual({ canWrite: false, platform: true })
   })
 
   it('returns 500 when the guide fails to load', async () => {

@@ -68,7 +68,7 @@ export function PipelineView({ tenantId }: { tenantId: string }) {
 
   const job = data?.job
   const pipeline = data?.pipeline
-  const certificatesHref = `/admin/ecom/customers/${tenantId}/view?tab=certificates`
+  const certificatesHref = `/tenants/${tenantId}?tab=certificates`
   const tenant = data?.tenant
   const starts = (pipeline?.jobs ?? []).map((_, i, js) => js.slice(0, i).reduce((n, j) => n + j.steps.length, 0))
   // The rail follows the running (or failed) job until an operator picks one.

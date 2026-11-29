@@ -31,7 +31,7 @@ export default async function SettingsPage({
     return (
       <>
         <SettingsHub active="numbers" />
-        <NumbersPanel role={role} />
+        <NumbersPanel />
       </>
     )
   }

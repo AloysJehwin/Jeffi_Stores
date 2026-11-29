@@ -30,7 +30,7 @@ export default async function TeamPanel() {
   const headersList = await headers()
   const adminId = headersList.get('x-user-id') || ''
   const host = await getHost()
-  // Control-plane scopes belong to the platform operator alone. On a tenant the list narrows
+  // Control-plane scopes live in the controller, never here. On a tenant the list narrows
   // again to what its plan actually sells, so nobody is offered a scope the gate would refuse.
   const tenantId = headersList.get('x-tenant-id')
   let visibleScopes = assignableScopes(false)
@@ -41,7 +41,7 @@ export default async function TeamPanel() {
     planSlug = plan
     if (scopes.size > 0) visibleScopes = visibleScopes.filter(s => scopes.has(s.key))
   }
-  const allowedScopeKeys = tenantId ? visibleScopes.map(s => s.key) : undefined
+  const allowedScopeKeys = visibleScopes.map(s => s.key)
   const adminInfo = await getAdminInfo(adminId)
   if (!isPlatformOwner(adminInfo?.role || '')) redirect(ap('/admin/settings', host))
 

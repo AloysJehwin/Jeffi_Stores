@@ -10,7 +10,7 @@ test.use({ storageState: storageStatePath('controller') })
 test.describe('controller ecom console (UI)', () => {
   test('customers overview tab renders', async ({ page }) => {
     const errors = watchPageErrors(page)
-    const res = await page.goto('/admin/ecom/customers?tab=overview')
+    const res = await page.goto('/tenants?tab=overview')
     expect(res?.status()).toBeLessThan(400)
     await expect(page.getByRole('heading', { name: 'Customers', exact: true })).toBeVisible()
     await expect(page.getByText('Stores and API (Messaging / Documents) workspaces')).toBeVisible()
@@ -20,7 +20,7 @@ test.describe('controller ecom console (UI)', () => {
 
   test('customers list tab renders', async ({ page }) => {
     const errors = watchPageErrors(page)
-    await page.goto('/admin/ecom/customers?tab=list')
+    await page.goto('/tenants?tab=list')
     await expect(page.getByRole('heading', { name: 'Customers', exact: true })).toBeVisible()
     await expect(page.getByText('Monthly Recurring Revenue')).toBeVisible()
     await expectPageVisible(page)

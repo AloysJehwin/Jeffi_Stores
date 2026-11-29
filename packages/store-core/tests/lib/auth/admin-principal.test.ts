@@ -281,6 +281,16 @@ describe('principalGate', () => {
     expect(principalGate({ kind: 'session', role: 'administrator', scopes: [] }, '/api/admin/ecom/kyc/1/approve', 'POST')).toBeNull()
   })
 
+  it('on the controller host only the owner administrator session passes', () => {
+    const owner = { kind: 'session' as const, role: 'administrator', scopes: [], email: 'admin@jeffistores.in', tenantId: null }
+    const gate = (p: object) => principalGate({ ...owner, ...p }, '/api/admin/ecom/customers/overview', 'GET', { controller: true })
+    expect(gate({})).toBeNull()
+    expect(gate({ tenantId: 't-1' })).toMatchObject({ status: 403, reason: 'controller:tenant_scoped' })
+    expect(gate({ role: 'super_admin' })).toMatchObject({ status: 403, reason: 'controller:not_administrator' })
+    expect(gate({ email: 'x@y.test' })).toMatchObject({ status: 403, reason: 'controller:not_owner' })
+    expect(gate({ kind: 'service_account' })).toMatchObject({ status: 401, reason: 'controller:credential' })
+  })
+
   it('checks the deny list before the scope', () => {
     expect(principalGate({ ...sa, scopes: ['settings:write'] }, '/api/admin/users', 'GET')?.reason).toBe('service_account:/api/admin/users')
   })

@@ -1,4 +1,4 @@
-import { hasScope, isPlatformAdmin, isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import { visibleSettingsHubTabs } from '@/lib/admin/settings-hub'
 
 // The admin sidebar, and the pages the global search starts from (lib/admin/search/registry.ts).
@@ -10,10 +10,7 @@ export interface AdminNavLink {
   bottom?: boolean
   exactMatch?: boolean
   mobileOnly?: boolean
-  platformAdminOnly?: boolean
   ownerOnly?: boolean
-  /** Only for "managed by Jeffi" Ads; hidden until the manager account keys are set. */
-  requiresManagedAds?: boolean
   matchPaths?: string[]
 }
 
@@ -79,90 +76,16 @@ export const ADMIN_NAV: AdminNavLink[] = [
     group: 'Business',
   },
   { href: '/admin/business/rfqs', label: 'Business RFQs', scope: 'business_rfqs:read', group: 'Business' },
-  // Ecom Store — SaaS control plane. superAdminOnly: only the platform operator sees this group.
-  // Placed above Settings per nav ordering.
-  {
-    href: '/admin/ecom/customers',
-    label: 'Customers',
-    scope: 'ecom_customers:read',
-    group: 'Ecom Store',
-    platformAdminOnly: true,
-  },
-  {
-    href: '/admin/ecom/instances',
-    label: 'Instances',
-    scope: 'ecom_instances:read',
-    group: 'Ecom Store',
-    platformAdminOnly: true,
-  },
-  {
-    href: '/admin/ecom/store-status',
-    label: 'Store Status',
-    scope: 'ecom_customers:read',
-    group: 'Ecom Store',
-    platformAdminOnly: true,
-  },
-  {
-    href: '/admin/ecom/google-ads',
-    label: 'Google Ads Accounts',
-    scope: 'ecom_instances:read',
-    group: 'Ecom Store',
-    platformAdminOnly: true,
-    // Only for "managed by Jeffi" Ads; hidden until the manager account keys are set.
-    requiresManagedAds: true,
-  },
-  {
-    href: '/admin/ecom/billing',
-    label: 'Billing',
-    scope: 'ecom_billing:read',
-    group: 'Ecom Store',
-    platformAdminOnly: true,
-  },
-  {
-    href: '/admin/ecom/domains',
-    label: 'Domains',
-    scope: 'ecom_billing:read',
-    group: 'Ecom Store',
-    platformAdminOnly: true,
-  },
-  {
-    href: '/admin/ecom/configuration',
-    label: 'Configuration',
-    scope: 'ecom_billing:read',
-    group: 'Ecom Store',
-    platformAdminOnly: true,
-  },
-  {
-    href: '/admin/ecom/outreach',
-    label: 'Outreach',
-    scope: 'ecom_outreach:read',
-    group: 'Ecom Store',
-    platformAdminOnly: true,
-  },
   { href: '/admin/settings/site-builder', label: 'Site Builder', scope: 'settings:write', group: 'Settings' },
   { href: '/admin/settings/site-controls', label: 'Site Controls', scope: 'settings:write', group: 'Settings' },
-  {
-    href: '/admin/settings/ai-pricing',
-    label: 'AI Pricing',
-    scope: 'ecom_billing:read',
-    group: 'Settings',
-    platformAdminOnly: true,
-  },
   // The Settings hub: Account, Team, Service accounts and Audit log tabs (lib/admin/settings-hub).
   { href: '/admin/settings', label: 'Settings', scope: 'settings:read', group: 'Settings', exactMatch: true },
 ]
 
-export function managedAdsReady(): boolean {
-  const e = process.env
-  return !!(e.GOOGLE_ADS_DEVELOPER_TOKEN && e.GOOGLE_ADS_LOGIN_CUSTOMER_ID && e.GOOGLE_ADS_MANAGER_REFRESH_TOKEN)
-}
-
-/** The sidebar's gate: plan + role scopes, platform/owner-only flags, managed Ads keys. */
+/** The sidebar's gate: plan + role scopes, owner-only flag. */
 export function navLinkVisible(link: AdminNavLink, role: string, scopes: string[]): boolean {
   // Shown when any hub tab is reachable; points at the first one.
   if (link.href === '/admin/settings') return visibleSettingsHubTabs(role, scopes).length > 0
-  if (link.platformAdminOnly && !isPlatformAdmin(role)) return false
   if (link.ownerOnly && !isPlatformOwner(role)) return false
-  if (link.requiresManagedAds && !managedAdsReady()) return false
   return hasScope(role, scopes, link.scope)
 }

@@ -160,9 +160,6 @@ export function isTenantTab(v: string | undefined): v is TenantTab {
 /**
  * Tab strip for the tenant object page. Plain links rather than client state so each tab is
  * a real URL — an alert email can point straight at ?tab=provisioning.
- *
- * Lives under /admin/ecom/customers/[id] because the sidebar marks a group active with
- * startsWith(href + '/'), so an object page on its own path would never expand its nav group.
  */
 export function TenantTabNav({
   tenantId,
@@ -185,7 +182,7 @@ export function TenantTabNav({
             {badges?.[key] ? <span className="ml-0.5">{badges[key]}</span> : null}
           </>
         ),
-        href: `/admin/ecom/customers/${tenantId}/view?tab=${key}`,
+        href: `/tenants/${tenantId}?tab=${key}`,
       }))}
       value={active}
     />

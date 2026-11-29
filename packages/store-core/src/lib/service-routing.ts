@@ -1,7 +1,7 @@
 import { CRON_JOBS, CRON_PING_PATH, SITE_BUILD_PATH } from '@/lib/shared/cron-jobs'
 import { storeHostForSlug } from '@/lib/tenancy/forms-host'
 import { appFromHost } from '@/lib/tenant-registry/host-resolution'
-import { isCustomAdminHost } from '@/lib/tenancy/admin-host'
+import { isCustomAdminHost, isControllerHost } from '@/lib/tenancy/admin-host'
 
 // Which Next app answers a request. One ordered table (ROUTES) is the request gate (each app 404s what
 // isn't its own), the local dev router (scripts/dev-router.ts) and, through lib/k8s/traefik-routes.ts,
@@ -43,7 +43,7 @@ export const ASSET_PREFIX: Record<Exclude<AppName, 'storefront'>, string> = {
 
 // Host classes a rule applies to. `store` is every host that isn't one of the others: the store's own,
 // www, vault-, forms-, custom domains.
-export type HostClass = 'any' | 'console' | 'platform-admin' | 'admin' | 'business' | 'store'
+export type HostClass = 'any' | 'console' | 'platform-admin' | 'platform-controller' | 'admin' | 'business' | 'store'
 
 export type PathMatch =
   | { prefix: string } // path.startsWith
@@ -60,8 +60,7 @@ export interface RouteRule {
 
 const STORE_CRON_PATHS = [...CRON_JOBS.filter(j => j.tenantScope !== null && j.path.startsWith('/api/cron/')).map(j => j.path), CRON_PING_PATH, SITE_BUILD_PATH]
 const PLATFORM_WEBHOOKS = ['/api/webhooks/ses-inbound', '/api/webhooks/aws-messaging', '/api/webhooks/twilio']
-// Platform admin pages, served at the admin host's root (admin.x/ecom → /admin/ecom). /settings/compute-pricing
-// only redirects to /ecom/configuration now.
+// Old platform pages on the admin host: middleware answers them with a 308 to controller.<root>.
 const PLATFORM_ADMIN_PAGES = ['/ecom', '/settings/ai-pricing', '/settings/compute-pricing']
 // public/ files (images, fonts, the on-device model, the PWA manifest) live in the storefront only.
 const STATIC_FILE_RE = /\.(?:png|jpe?g|gif|svg|webp|avif|ico|bmp|woff2?|ttf|otf|eot|mp4|webm|pdf|mjs|wasm|onnx)$/i
@@ -82,6 +81,7 @@ export const ROUTES: readonly RouteRule[] = [
   { hosts: 'any', paths: [{ exact: '/manifest.webmanifest' }, ...under(...STATIC_PREFIXES), { pattern: STATIC_FILE_RE }], app: 'storefront' },
   { hosts: 'console', paths: under('/legal'), app: 'storefront' },
   { hosts: 'console', app: 'controller' },
+  { hosts: 'platform-controller', app: 'controller' },
   { hosts: 'platform-admin', paths: under(...PLATFORM_ADMIN_PAGES), app: 'controller' },
   { hosts: 'admin', app: 'admin' },
   { hosts: 'business', app: 'business' },
@@ -97,6 +97,7 @@ const firstLabel = (host: string) => host.toLowerCase().split(':')[0].split('.')
 /** The classes a host belongs to (besides `any`). */
 export function hostClasses(host: string): HostClass[] {
   const label = firstLabel(host)
+  if (isControllerHost(host)) return ['platform-controller']
   if (label === 'ecom' || label === 'certificate') return ['console']
   const app = appFromHost(host)
   if (app === 'admin') return label === 'admin' && !isCustomAdminHost(host) ? ['platform-admin', 'admin'] : ['admin']

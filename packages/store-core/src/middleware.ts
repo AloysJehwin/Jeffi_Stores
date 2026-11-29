@@ -10,7 +10,10 @@ import { documentHostForSlug } from './lib/tenancy/forms-host'
 import { currentApp, pinnedHost, servesRequest } from './lib/service-routing'
 import { runWithTenantContext } from './lib/tenancy/tenant-context'
 import { adminCookieNameForHost } from './lib/auth/admin-cookie'
-import { isTenantAdminHost } from './lib/tenancy/admin-host'
+import { isTenantAdminHost, isControllerHost } from './lib/tenancy/admin-host'
+import { controllerPathFor, controllerHostFor } from './lib/tenancy/controller-paths'
+import { controllerRefusal, controllerLoginUrl } from './lib/auth/controller-access'
+import { ROOT_DOMAIN } from './lib/tenant-registry/shared'
 import { bindingGate } from './lib/auth/session-binding-gate'
 import { currentTraceId } from './lib/shared/otel'
 import { clientCertFromProxy, TRAEFIK_CERT_HEADER, TRAEFIK_CERT_INFO_HEADER } from './lib/tenancy/edge-client-cert'
@@ -285,6 +288,17 @@ async function handle(request: NextRequest) {
     return addSecurityHeaders(new NextResponse('Not found', { status: 404, headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' } }))
   }
 
+  // The platform pages moved to controller.<root>; the old admin-host URLs answer 308 for one release.
+  if (!tenant && !isTenantAdminSubdomain && !isControllerHost(hostname) && !hostname.startsWith('ecom.') && !hostname.startsWith('certificate.') && request.method === 'GET' && !pathname.startsWith('/api/')) {
+    const moved = controllerPathFor(pathname, request.nextUrl.search)
+    const oldForm = pathname.startsWith('/admin/') || isAdminSubdomain
+    if (moved && oldForm) {
+      const target = buildRedirectUrl(request, moved)
+      target.host = controllerHostFor(request.headers.get('x-forwarded-host') || request.headers.get('host') || hostname, ROOT_DOMAIN)
+      return addSecurityHeaders(NextResponse.redirect(target, 308))
+    }
+  }
+
   // Bare NextResponse.next() drops x-tenant-slug, and db.ts then serves the platform pool.
   const passThrough = (extra?: Record<string, string>) => {
     if (extra) for (const [k, v] of Object.entries(extra)) stripped.set(k, v)
@@ -312,6 +326,34 @@ async function handle(request: NextRequest) {
         return addSecurityHeaders(NextResponse.redirect(buildRedirectUrl(request, '/')))
       }
     }
+  }
+
+  // controller.<root>: the platform panel. Pages are served from /controller/*; /api/admin is gated below.
+  const onController = isControllerHost(hostname)
+  if (onController && !isAdminApiPath) {
+    if (pathname.startsWith('/api/')) return addSecurityHeaders(passThrough())
+    if (pathname === '/legal' || pathname.startsWith('/legal/')) return addSecurityHeaders(passThrough())
+    const host = request.headers.get('x-forwarded-host') || request.headers.get('host') || hostname
+    const toLogin = () => addSecurityHeaders(NextResponse.redirect(controllerLoginUrl(host, pathname + request.nextUrl.search)))
+    if (pathname === '/login' || pathname === '/admin/login') return addSecurityHeaders(NextResponse.redirect(controllerLoginUrl(host, '/')))
+    const sid = request.cookies.get(adminCookie)?.value
+    const session = sid ? await verifyToken(sid, reqSignals).catch(() => null) : null
+    if (!session) return toLogin()
+    const certCN = proxyCert.commonName || ''
+    if (certCN && !certCN.includes(' ') && session.authCertCN !== certCN) return toLogin()
+    if (controllerRefusal({ email: session.email, role: session.role, tenantId: session.tenantId })) {
+      return addSecurityHeaders(new NextResponse('Not available', { status: 403, headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' } }))
+    }
+    if (proxyCert.serial) stripped.set('x-client-cert-serial', proxyCert.serial)
+    if (proxyCert.commonName) stripped.set('x-client-cert-cn', proxyCert.commonName)
+    stripped.set('x-pathname', pathname)
+    stripped.set('x-user-id', session.adminId)
+    stripped.set('x-username', session.displayName || session.email || 'Admin')
+    stripped.set('x-user-role', session.role)
+    stripped.set('x-user-scopes', JSON.stringify(session.scopes || []))
+    return addSecurityHeaders(
+      NextResponse.rewrite(new URL(`/controller${pathname === '/' ? '' : pathname}${request.nextUrl.search}`, request.url), { request: { headers: stripped } })
+    )
   }
 
   if (hostname.startsWith('certificate.')) {
@@ -739,7 +781,7 @@ async function handle(request: NextRequest) {
     }
 
     // Log mode: a cert-carrying call goes straight through, as it always has; a sample is checked and logged.
-    if (!gateEnforced && proxyCert.serial && !logSampled()) return addSecurityHeaders(passThrough())
+    if (!gateEnforced && proxyCert.serial && !onController && !logSampled()) return addSecurityHeaders(passThrough())
 
     // One principal for every caller: bearer (session or extension token), cookie session, or a
     // service account's client cert. Session CN check, deny list, path scope, platform-only ecom.
@@ -756,10 +798,11 @@ async function handle(request: NextRequest) {
       verdict =
         principal.kind === 'session' && certCN && !certCN.includes(' ') && principal.authCertCN !== certCN
           ? { status: 403, error: 'Certificate does not match authenticated user', reason: 'cert_cn' }
-          : principalGate(principal, pathname, request.method)
+          : principalGate(principal, pathname, request.method, { controller: onController })
     }
 
-    if (!gateEnforced && proxyCert.serial) {
+    // The controller host never runs in log mode: owner-only sessions, whatever ADMIN_PRINCIPAL_GATE says.
+    if (!gateEnforced && proxyCert.serial && !onController) {
       if (verdict) logGate(verdict, principal?.kind ?? null)
       return addSecurityHeaders(passThrough())
     }

@@ -5,7 +5,7 @@ import { ToastProvider } from '@/contexts/ToastContext'
 let canWrite = true
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite }))
 
-import AiPricingClient from '@controller/app/(admin)/admin/settings/ai-pricing/AiPricingClient'
+import AiPricingClient from '@controller/app/(controller)/controller/pricing/ai/AiPricingClient'
 
 const row = (over: Record<string, unknown> = {}) => ({
   id: 'r1', capability: 'text', provider: 'razer', model: '*', unit_type: 'token_1k_in', cost_inr: 0.5, price_inr: 1, active: true, updated_at: '2026-11-20T00:00:00Z', ...over,

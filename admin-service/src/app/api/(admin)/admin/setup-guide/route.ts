@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { hasScope, isPlatformAdmin } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 import { withPlan } from '@/lib/channels/route'
 import { getSetupGuide } from '@/lib/setup-guide/status'
 import { setupTenantId } from '@/lib/setup-guide/route'
@@ -17,7 +17,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       ...guide,
       canWrite: hasScope(admin.role, admin.scopes, 'setup_guide:write'),
-      platform: !tenantId && isPlatformAdmin(admin.role),
     })
   } catch (e) {
     console.error('[setup-guide] load failed', e)

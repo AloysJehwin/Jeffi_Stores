@@ -4,6 +4,7 @@ import { effectiveScopes, type SessionSignals } from '@/lib/auth/auth-sessions'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { adminCookieNameForHost } from '@/lib/auth/admin-cookie'
 import { getScopeForPath, hasScope, isPlatformAdmin, SUPER_ROLES } from '@/lib/auth/scopes'
+import { controllerApiVerdict } from '@/lib/auth/controller-access'
 import { getCurrentTenant } from '@/lib/tenancy/tenant-context'
 import { queryOne } from '@/lib/shared/db'
 import { GATEWAY_HEADER, verifyGatewayToken } from '@jeffi/service-auth'
@@ -357,13 +358,18 @@ export interface GateVerdict {
   reason: string
 }
 
-/** Deny list, then the path's scope, then the platform-admin-only ecom API. */
+/** Controller host rule, then the deny list, the path's scope and the platform-admin-only ecom API. */
 export function principalGate(
-  p: Pick<AdminPrincipal, 'kind' | 'role' | 'scopes' | 'via'>,
+  p: Pick<AdminPrincipal, 'kind' | 'role' | 'scopes' | 'via'> & { email?: string; tenantId?: string | null },
   path: string,
   method: string,
-  opts: { scope?: boolean; platform?: boolean } = {}
+  opts: { scope?: boolean; platform?: boolean; controller?: boolean } = {}
 ): GateVerdict | null {
+  // controller.<root>: platform-scoped administrator sessions of the controller owners only.
+  if (opts.controller) {
+    const c = controllerApiVerdict(p)
+    if (c) return c
+  }
   const denied = principalDenied(p, path, method)
   if (denied) return { status: 403, error: 'Not available to this credential', reason: denied }
   if (opts.scope !== false) {

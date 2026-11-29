@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "30d3de3aa0a8aea41dbebc5fcf49fa7079389b19d9447ec1b846847ad9c03b65",
+ "manifestHash": "db57a0117a6322cbca223158b2e43caa1780dfb4db4e8ae2fc4098d8788a5d2f",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -41405,7 +41405,7 @@
     "setup_guide:write"
    ],
    "guard": "auth",
-   "platform": "admin",
+   "platform": null,
    "body": null,
    "summary": "Every step this store's plan sells, with its status and the own-credentials guide.",
    "command": "setup-guide list"

@@ -13,6 +13,19 @@ type Step = 'identity' | 'verify' | 'enroll'
 
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ''
 
+// ?next= from controller.<root>: only a URL on the controller host that pairs with this admin host.
+function controllerNext(raw: string | null): string | null {
+  if (!raw || typeof window === 'undefined') return null
+  try {
+    const u = new URL(raw)
+    const here = window.location
+    if (u.protocol !== here.protocol || u.port !== here.port) return null
+    return here.hostname.startsWith('admin.') && u.hostname === `controller.${here.hostname.slice(6)}` ? u.toString() : null
+  } catch {
+    return null
+  }
+}
+
 export default function AdminLogin() {
   const { name: storeName, web: storeWeb, logoUrl } = useStoreConfig().identity
   const { leaving, go } = useLeaveTo()
@@ -21,7 +34,7 @@ export default function AdminLogin() {
   const searchParams = useSearchParams()
   const requested = searchParams.get('callbackUrl') || ''
   // Same-site paths only; a full URL here would turn the login page into an open redirect.
-  const callbackUrl = /^\/(?![/\\])/.test(requested) ? requested : ap('/admin/dashboard')
+  const callbackUrl = /^\/(?![/\\])/.test(requested) ? requested : controllerNext(searchParams.get('next')) ?? ap('/admin/dashboard')
   const [email, setEmail] = useState('')
   const [otp, setOtp] = useState('')
   const [otpSent, setOtpSent] = useState(false)

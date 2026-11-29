@@ -6,8 +6,8 @@ let canWrite = true
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite }))
 vi.mock('@controller/lib/compute/pricing', () => ({ quoteSpec: () => ({}), monthlyTotal: () => ({ total: 2345 }) }))
 
-import ComputePricingClient from '@controller/app/(admin)/admin/ecom/configuration/ServerPricingClient'
-import { SETTINGS } from '@controller/app/(admin)/admin/ecom/configuration/PricingLoading'
+import ComputePricingClient from '@controller/app/(controller)/controller/pricing/ServerPricingClient'
+import { SETTINGS } from '@controller/app/(controller)/controller/pricing/PricingLoading'
 
 const settings = () => Object.fromEntries([...SETTINGS.map(s => [s.key, 1]), ['margin', 0.25], ['gstRate', 0.18]])
 const view = (over: Record<string, unknown> = {}) => ({

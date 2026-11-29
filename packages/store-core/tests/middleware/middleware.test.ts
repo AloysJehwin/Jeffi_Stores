@@ -964,3 +964,50 @@ describe('middleware', () => {
     })
   })
 })
+
+describe('controller host', () => {
+  const owner = { ...ADMIN_PAYLOAD, role: 'administrator', email: 'admin@jeffistores.in', tenantId: null }
+  const page = (path = '/tenants') => makeNextRequest(`https://controller.jeffistores.in${path}`, { cookies: { admin_sid: 'sid' } })
+
+  beforeEach(() => {
+    mockVerifyToken.mockReset()
+    mockQueryOne.mockResolvedValue(null)
+  })
+
+  it('sends a visitor without a session to the admin login, back to the page', async () => {
+    mockVerifyToken.mockResolvedValue(null)
+    const res = await middleware(makeNextRequest('https://controller.jeffistores.in/tenants?tab=list'))
+    expect(res.status).toBe(307)
+    expect(res.headers.get('location')).toBe('https://admin.jeffistores.in/login?next=' + encodeURIComponent('https://controller.jeffistores.in/tenants?tab=list'))
+  })
+
+  it('serves the owner administrator from /controller', async () => {
+    mockVerifyToken.mockResolvedValue(owner)
+    const res = await middleware(page('/tenants'))
+    expect(res.headers.get('x-middleware-rewrite')).toContain('/controller/tenants')
+    expect(forwardedRequestHeader(res, 'x-user-role')).toBe('administrator')
+  })
+
+  it.each([
+    ['a tenant-scoped session', { ...owner, tenantId: 't-1' }],
+    ['a non-administrator', { ...owner, role: 'super_admin' }],
+    ['an email outside CONTROLLER_OWNER_EMAILS', { ...owner, email: 'other@jeffistores.in' }],
+  ])('refuses %s', async (_n, payload) => {
+    mockVerifyToken.mockResolvedValue(payload)
+    expect((await middleware(page())).status).toBe(403)
+    expect((await middleware(page('/api/admin/ecom/customers/overview'))).status).toBe(403)
+  })
+
+  it('gates /api/admin/ecom even in log mode', async () => {
+    mockVerifyToken.mockResolvedValue({ ...owner, role: 'super_admin' })
+    const res = await middleware(
+      makeNextRequest('https://controller.jeffistores.in/api/admin/ecom/kyc/t1/approve', { cookies: { admin_sid: 'sid' }, headers: { 'x-client-cert-serial': '0AB1' } })
+    )
+    expect(res.status).toBe(403)
+  })
+
+  it('sends /login to the admin login', async () => {
+    const res = await middleware(makeNextRequest('https://controller.jeffistores.in/login'))
+    expect(res.headers.get('location')).toContain('https://admin.jeffistores.in/login')
+  })
+})

@@ -13,11 +13,11 @@ import AiRouting from './AiRouting'
 import Integrations from './Integrations'
 import SecretsStatus from './SecretsStatus'
 
-// Settings → Providers (variant 'settings') and Ecom → Configuration → Provider overrides (variant 'overrides').
-// The flagship administrator picks the platform default or one store; a store admin sees its own store.
+// Settings → Providers in a store's admin (variant 'settings': that store's own routing only), and the controller's
+// Providers page ('platform': the platform default or one store; 'overrides': one store's own providers).
 // What each viewer may change comes from the API's canEdit, narrowed by settings:write.
 
-export default function ProvidersPage({ variant = 'settings' }: { variant?: 'settings' | 'overrides' }) {
+export default function ProvidersPage({ variant = 'settings' }: { variant?: 'settings' | 'platform' | 'overrides' }) {
   const canWrite = useCanWrite('settings:write')
   const overrides = variant === 'overrides'
   const [tenant, setTenant] = useState<string | null>(null)
@@ -47,9 +47,11 @@ export default function ProvidersPage({ variant = 'settings' }: { variant?: 'set
   }, [load, tenant])
   const reload = useCallback(() => load(tenant), [load, tenant])
 
-  const flagship = tenants !== null || data?.scope.kind === 'platform'
+  const flagship = variant !== 'settings' && (tenants !== null || data?.scope.kind === 'platform')
   const store = data?.scope.kind === 'store'
   const picking = overrides && !tenant
+  // A store admin never edits the platform default; that lives in the controller.
+  const platformElsewhere = variant === 'settings' && data?.scope.kind === 'platform'
 
   return (
     <div className="space-y-5">
@@ -57,7 +59,7 @@ export default function ProvidersPage({ variant = 'settings' }: { variant?: 'set
         <div className="min-w-0">
           <h2 className="text-lg font-semibold tracking-tight text-foreground">{overrides ? 'Store overrides' : 'Providers'}</h2>
           <p className="mt-0.5 text-sm text-foreground-muted">
-            {overrides ? "A store's own providers and AI routing, which beat the platform default in Settings → Providers. " : ''}
+            {overrides ? "A store's own providers and AI routing, which beat the platform default. " : ''}
             Configuration only. Keys live in the platform&apos;s secrets.
           </p>
         </div>
@@ -89,7 +91,9 @@ export default function ProvidersPage({ variant = 'settings' }: { variant?: 'set
 
       {error && data && <Banner ok={false}>{error}</Banner>}
 
-      {picking && tenants ? (
+      {platformElsewhere ? (
+        <EmptyState icon={<Store className="h-5 w-5" />} title="Managed in the controller" body="The platform's default SMS, WhatsApp and AI routing are set in the controller, not here." />
+      ) : picking && tenants ? (
         <EmptyState icon={<Store className="h-5 w-5" />} title="Pick a store" body="Its SMS, WhatsApp and AI routing show here. Anything it does not override follows the platform default." />
       ) : !data ? (
         error ? (

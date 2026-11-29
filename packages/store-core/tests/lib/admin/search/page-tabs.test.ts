@@ -6,7 +6,6 @@ import { PAGE_TABS } from '@/lib/admin/search/page-tabs'
 // The repo root is process.cwd(), as in the other tests that read source files.
 const root = process.cwd()
 const ADMIN_ROUTES = join(root, 'admin-service/src/app/(admin)/admin')
-const ECOM_ROUTES = join(root, 'controller-service/src/app/(admin)/admin/ecom')
 const SHARED = [join(root, 'packages/store-core/src/components/admin'), join(root, 'packages/store-core/src/lib')]
 
 const cache = new Map<string, string>()
@@ -28,8 +27,7 @@ function sources(dir: string): string {
   return text
 }
 
-const routeDir = (key: string) =>
-  key.startsWith('/admin/ecom/') ? join(ECOM_ROUTES, key.slice('/admin/ecom/'.length)) : join(ADMIN_ROUTES, key.slice('/admin/'.length))
+const routeDir = (key: string) => join(ADMIN_ROUTES, key.slice('/admin/'.length))
 
 describe('PAGE_TABS', () => {
   const pages = Object.entries(PAGE_TABS)
@@ -64,7 +62,7 @@ describe('PAGE_TABS', () => {
     for (const [key, tabs] of pages) {
       const dir = routeDir(key)
       expect(existsSync(dir), `${key}: no route folder at ${dir}`).toBe(true)
-      const scope = `${sources(key.startsWith('/admin/ecom/') ? ECOM_ROUTES : dir)}\n${shared}`
+      const scope = `${sources(dir)}\n${shared}`
       for (const t of tabs) {
         if (t.href) continue
         expect(scope.includes(`'${t.id}'`) || scope.includes(`"${t.id}"`), `${key}: tab id "${t.id}" not found in source`).toBe(true)

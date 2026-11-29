@@ -40,7 +40,8 @@ describe('buildAdminSearchIndex: administrator', () => {
     const kinds = new Set(entries.map(e => e.kind))
     expect(kinds).toEqual(new Set(['page', 'tab', 'action']))
     expect(ids(entries)).toContain('page:/admin/orders')
-    expect(ids(entries)).toContain('page:/admin/ecom/customers')
+    expect(entries.some(e => e.href.startsWith('/admin/ecom'))).toBe(false)
+    expect(ids(entries)).not.toContain('page:/admin/settings/ai-pricing')
     expect(ids(entries)).toContain('tab:/admin/financial:pl')
     expect(ids(entries)).toContain('action:new-product')
   })
@@ -64,12 +65,6 @@ describe('buildAdminSearchIndex: tenant super_admin', () => {
     expect(entries.some(e => e.href.startsWith('/admin/ecom'))).toBe(false)
     expect(entries.some(e => e.href.startsWith('/admin/financial'))).toBe(false)
     expect(all).not.toContain('action:new-category')
-  })
-
-  it('hides the Orders Marketplace tab until a marketplace scope is held', () => {
-    expect(ids(entries)).not.toContain('tab:/admin/orders:marketplace')
-    const withAmazon = build('super_admin', [...scopes, 'amazon:read'])
-    expect(ids(withAmazon)).toContain('tab:/admin/orders:marketplace')
   })
 })
 
