@@ -34,6 +34,8 @@ describe.skipIf(!API_DB_ENABLED)('owner support (real DB)', () => {
   const email = `apitest-sup-${tag}@jeffi.test`
   const phone = `+9198${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`
   const lineId = crypto.randomUUID()
+  // A real controller member: assignees and authors reference controller_users.
+  const agentId = crypto.randomUUID()
   const convIds: string[] = []
 
   beforeAll(async () => {
@@ -53,6 +55,7 @@ describe.skipIf(!API_DB_ENABLED)('owner support (real DB)', () => {
       `INSERT INTO billing_lines (id, tenant_id, kind, ref, amount_paise, status, trial_ends_at) VALUES ($1, $2, 'messaging_addon', '', 50000, 'trial', now() + interval '2 days')`,
       [lineId, tenantId]
     )
+    await cp.query(`INSERT INTO controller_users (id, email, role, status) VALUES ($1, $2, 'support', 'active')`, [agentId, `apitest-sup-agent-${tag}@jeffi.test`])
   })
 
   afterAll(async () => {
@@ -62,6 +65,7 @@ describe.skipIf(!API_DB_ENABLED)('owner support (real DB)', () => {
     await cp.query(`DELETE FROM tenant_kyc WHERE tenant_id = $1`, [tenantId]).catch(() => {})
     await cp.query(`DELETE FROM owner_tenants WHERE owner_id = $1`, [ownerId]).catch(() => {})
     await cp.query(`DELETE FROM tenants WHERE id = $1`, [tenantId]).catch(() => {})
+    await cp.query(`DELETE FROM controller_users WHERE id = $1`, [agentId]).catch(() => {})
     await db.query(`DELETE FROM auth_sessions WHERE principal_id = $1 AND principal_type = 'owner'`, [ownerId]).catch(() => {})
     await cp.query(`DELETE FROM owners WHERE id = $1`, [ownerId]).catch(() => {})
     await endPool()
@@ -99,7 +103,7 @@ describe.skipIf(!API_DB_ENABLED)('owner support (real DB)', () => {
     expect(none.conversations).toEqual([])
     const byBody = await store.listConversations({ view: 'all', me: null, q: 'store is down', tenantId })
     expect(byBody.conversations).toHaveLength(1)
-    const me = crypto.randomUUID()
+    const me = agentId
     await store.updateConversation(convIds[0], { assigneeId: me })
     const mine = await store.listConversations({ view: 'mine', me, tenantId })
     expect(mine.conversations).toHaveLength(1)
