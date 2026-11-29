@@ -1,6 +1,8 @@
 # Jeffi Stores
 
-![Jeffi Stores storefront](public/screenshots/storefront-home.png)
+| <img src="storefront-service/src/app/icon.png" alt="Jeffi Stores" width="72" height="72"> | <img src="docs/assets/jeffi-controller.svg" alt="Jeffi Controller" width="72" height="72"> | <img src="docs/assets/jeffi-commerce.svg" alt="Jeffi Commerce" width="72" height="72"> |
+| :---: | :---: | :---: |
+| Jeffi Stores | Jeffi Controller | Jeffi Commerce |
 
 E-commerce platform powering [jeffistores.in](https://jeffistores.in), an industrial-hardware store,
 and the multi-tenant SaaS that runs stores for other merchants. Next.js on AWS, with a full admin
