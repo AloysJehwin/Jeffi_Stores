@@ -124,6 +124,9 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   // Setup-guide pieces: the store guide hands ManualControls its server-derived canWrite; PlatformApps is the
   // controller's (owner-only host, administrator session).
   'packages/store-core/src/components/admin/setup/guide-parts.tsx',
+  // Team & access > Cloud access: request, approve, reject and revoke render only with the page's server-derived
+  // canWrite (controllerPageScope('team:write')); every route re-checks team:write (approve/reject also administrator).
+  'controller-service/src/app/(controller)/controller/team/AccessGrantsClient.tsx',
   // Gated on the stricter isSuperAdmin, which no tenant :write scope expresses.
   'packages/store-core/src/components/admin/CustomerTagDefinitionsCard.tsx',
 ])

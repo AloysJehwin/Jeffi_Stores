@@ -30,7 +30,7 @@ const TENANT_OF = (alias: string) => `CROSS JOIN LATERAL (SELECT COALESCE(NULLIF
     CASE WHEN ${alias}.entity_type = 'tenant' THEN ${alias}.entity_id END, '${NIL}') AS v) tid
   LEFT JOIN tenants t ON t.id::text = tid.v`
 /** The store admin behind a reviewer email (KYC and service decisions store the email). Decisions are store-admin
- *  actions until the controller identity lands; then check controller_users first and label those 'controller'. */
+ *  actions; the controller's own decisions are in controller_audit_log. */
 const REVIEWER = (email: string) =>
   `LEFT JOIN LATERAL (SELECT COALESCE(${PERSON('u')}, u.email::text) AS name FROM admins a JOIN users u ON u.id = a.user_id WHERE u.email = ${email} LIMIT 1) r ON true`
 const REVIEWER_KIND = (email: string) => `(CASE WHEN ${email} IS NULL THEN 'system' ELSE 'store_admin' END)::text`
@@ -134,15 +134,11 @@ const service: AuditSourceAdapter = {
   },
 }
 
-// ── STUB: controller actions ────────────────────────────────────────────────────────────────────────────────────
-// Controller members (controller_users) and their audit table (controller_audit_log) come from the Team & access
-// branch. Written against that DDL; enable once both branches are merged: set `enabled: true`, add
-// `controller: 'Controller actions'` to PLATFORM_AUDIT_SOURCES and drop this banner. The api-db test already runs
-// this SQL against the DDL inside a rolled-back transaction.
+// Controller members (controller_users) and their audit table (controller_audit_log).
 export const CONTROLLER_AUDIT_ADAPTER: AuditSourceAdapter = {
   key: 'controller',
   label: 'Controller actions',
-  enabled: false,
+  enabled: true,
   list: `SELECT 'controller:' || c.id::text, 'controller'::text, c.created_at, 'controller'::text, c.actor_id::text,
     COALESCE(NULLIF(btrim(cu.name), ''), cu.email, c.actor_email, 'Controller'), COALESCE(cu.email, c.actor_email),
     c.action, c.entity_type, c.entity_id, tid.v, ${TENANT('t', 'tid.v')}, ${TENANT_NAME('t', 'tid.v')},

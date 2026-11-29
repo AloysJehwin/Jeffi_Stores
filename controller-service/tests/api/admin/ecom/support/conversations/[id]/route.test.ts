@@ -11,8 +11,8 @@ const store = vi.hoisted(() => ({
   updateConversation: vi.fn<(...a: any[]) => any>(),
 }))
 vi.mock('@controller/lib/owner-support/store', () => store)
-const audit = vi.hoisted(() => ({ logAdminAudit: vi.fn<(...a: any[]) => any>() }))
-vi.mock('@/lib/shared/admin-audit', () => audit)
+const audit = vi.hoisted(() => ({ controllerAudit: vi.fn<(...a: any[]) => any>() }))
+vi.mock('@/lib/controller-auth/audit', () => audit)
 
 import { GET, PATCH } from '@controller/app/api/(admin)/admin/ecom/support/conversations/[id]/route'
 
@@ -26,7 +26,7 @@ const before = { id: ID, status: 'open', assigneeId: null, tenantId: null, unrea
 
 beforeEach(() => {
   vi.clearAllMocks()
-  gate.supportGate.mockResolvedValue({ adminId: 'a-1', controllerUserId: null, name: 'Asha Team', email: 'admin@jeffistores.in', scopes: [] })
+  gate.supportGate.mockResolvedValue({ controllerUserId: 'c-1', name: 'Asha Team', email: 'asha@jeffistores.in', role: 'owner' })
   store.getConversation.mockResolvedValue({ ...before, unread: 2 })
   store.listMessages.mockResolvedValue([{ id: 'm-1' }])
   store.tenantExists.mockResolvedValue(true)
@@ -99,9 +99,9 @@ describe('PATCH conversation', () => {
     expect(await res.json()).toEqual({ conversation: { id: ID, status: 'resolved' } })
     expect(store.updateConversation).toHaveBeenCalledWith(ID, { status: 'resolved', assigneeId: null, tenantId: null })
     expect(store.tenantExists).not.toHaveBeenCalled()
-    const a = audit.logAdminAudit.mock.calls[0][0]
-    expect(a).toMatchObject({ adminId: 'a-1', action: 'update', entityType: 'owner_support_conversation', entityId: ID })
-    expect(a.diff).toEqual({
+    const a = audit.controllerAudit.mock.calls[0][0]
+    expect(a).toMatchObject({ actorId: 'c-1', actorEmail: 'asha@jeffistores.in', action: 'update', entityType: 'owner_support_conversation', entityId: ID })
+    expect(a.metadata.diff).toEqual({
       status: { from: 'open', to: 'resolved' },
       assigneeId: { from: AID, to: null },
       tenantId: { from: TID, to: null },
@@ -111,6 +111,6 @@ describe('PATCH conversation', () => {
 
   it('only diffs the fields sent', async () => {
     await patch({ assigneeId: AID })
-    expect(audit.logAdminAudit.mock.calls[0][0].diff).toEqual({ assigneeId: { from: null, to: AID } })
+    expect(audit.controllerAudit.mock.calls[0][0].metadata.diff).toEqual({ assigneeId: { from: null, to: AID } })
   })
 })

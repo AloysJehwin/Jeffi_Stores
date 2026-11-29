@@ -1,49 +1,44 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const h = vi.hoisted(() => ({ headers: {} as Record<string, string>, session: null as Record<string, unknown> | null }))
+vi.mock('server-only', () => ({}))
 vi.mock('next/headers', () => ({ headers: async () => new Headers(h.headers) }))
-vi.mock('@/lib/auth/admin-auth', () => ({ getAdminSession: async () => h.session }))
+vi.mock('@/lib/controller-auth/page', () => ({ controllerPageSession: async () => h.session }))
 
 import { AuditAccessError, PLATFORM_AUDIT_SCOPE, assertAuditAccess, auditCaller, platformAuditRefusal, requestAuditRefusal } from '@/lib/platform-audit/access'
 
-const OWNER = { id: 'a1', email: 'admin@jeffistores.in', role: 'administrator', tenantId: null, scopes: [] }
-const SESSION = { adminId: 'a1', email: 'admin@jeffistores.in', role: 'administrator', tenantId: null, scopes: [] }
+const MEMBER = { id: 'u1', email: 'admin@jeffistores.in', role: 'administrator' }
+const SESSION = { userId: 'u1', email: 'admin@jeffistores.in', role: 'administrator' }
 
 beforeEach(() => {
   h.headers = { host: 'controller.jeffistores.in' }
   h.session = SESSION
-  delete process.env.CONTROLLER_OWNER_EMAILS
 })
 
 describe('platformAuditRefusal', () => {
-  it('follows the controller gate today', () => {
-    expect(platformAuditRefusal(OWNER)).toBeNull()
-    expect(platformAuditRefusal({ ...OWNER, email: 'staff@jeffistores.in' })).toBe('not_owner')
-    expect(platformAuditRefusal({ ...OWNER, role: 'manager' })).toBe('not_administrator')
-    expect(platformAuditRefusal({ ...OWNER, tenantId: '11111111-1111-1111-1111-111111111111' })).toBe('tenant_scoped')
+  it('needs the audit:read scope of the member role', () => {
+    expect(PLATFORM_AUDIT_SCOPE).toBe('audit:read')
+    expect(platformAuditRefusal(MEMBER)).toBeNull()
+    expect(platformAuditRefusal({ ...MEMBER, role: 'manager' })).toBeNull()
+    expect(platformAuditRefusal({ ...MEMBER, role: 'viewer' })).toBe('scope')
+    expect(platformAuditRefusal({ ...MEMBER, role: 'support' })).toBe('scope')
     expect(platformAuditRefusal(null)).toBe('credential')
   })
 
-  it('names the scope Team & access will grant', () => {
-    expect(PLATFORM_AUDIT_SCOPE).toBe('audit:read')
-  })
-
-  it('resolves the caller from the session in one place', async () => {
-    await expect(auditCaller()).resolves.toEqual(OWNER)
-    h.session = { adminId: 'a2', role: 'manager', scopes: undefined }
-    await expect(auditCaller()).resolves.toEqual({ id: 'a2', email: null, role: 'manager', tenantId: null, scopes: [] })
+  it('resolves the caller from the controller session in one place', async () => {
+    await expect(auditCaller()).resolves.toEqual(MEMBER)
     h.session = null
     await expect(auditCaller()).resolves.toBeNull()
   })
 })
 
 describe('requestAuditRefusal', () => {
-  it('allows a controller owner on the controller host', async () => {
+  it('allows a controller member with audit access on the controller host', async () => {
     await expect(requestAuditRefusal()).resolves.toBeNull()
     await expect(assertAuditAccess()).resolves.toBeUndefined()
   })
 
-  it('refuses any other host, even for the owner (the shared admin routes serve this list)', async () => {
+  it('refuses any other host (the shared admin routes serve this list)', async () => {
     h.headers = { host: 'admin.jeffistores.in' }
     await expect(requestAuditRefusal()).resolves.toBe('host')
     await expect(assertAuditAccess()).rejects.toBeInstanceOf(AuditAccessError)
@@ -56,12 +51,12 @@ describe('requestAuditRefusal', () => {
     await expect(requestAuditRefusal()).resolves.toBe('host')
   })
 
-  it('refuses without a session or for a non-owner', async () => {
+  it('refuses without a session or for a role without audit access', async () => {
     h.session = null
     await expect(requestAuditRefusal()).resolves.toBe('credential')
-    h.session = { ...SESSION, email: 'someone@else.in' }
+    h.session = { ...SESSION, role: 'developer' }
     const err = await assertAuditAccess().catch(e => e)
     expect(err).toBeInstanceOf(AuditAccessError)
-    expect(err.reason).toBe('not_owner')
+    expect(err.reason).toBe('scope')
   })
 })

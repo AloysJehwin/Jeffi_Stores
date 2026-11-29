@@ -107,6 +107,9 @@ ALTER TABLE ONLY public.owner_support_conversations ADD CONSTRAINT owner_support
     FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.owner_support_messages ADD CONSTRAINT owner_support_messages_conversation_id_fkey
     FOREIGN KEY (conversation_id) REFERENCES public.owner_support_conversations(id) ON DELETE CASCADE;
--- TODO(controller_users): when the controller identity branch merges, add FKs to controller_users(id) ON DELETE SET NULL for
--- owner_support_conversations.assignee_controller_user_id, owner_support_messages.author_controller_user_id and
--- owner_support_canned_replies.created_by_controller_user_id.
+ALTER TABLE ONLY public.owner_support_conversations ADD CONSTRAINT owner_support_conversations_assignee_controller_user_id_fkey
+    FOREIGN KEY (assignee_controller_user_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.owner_support_messages ADD CONSTRAINT owner_support_messages_author_controller_user_id_fkey
+    FOREIGN KEY (author_controller_user_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.owner_support_canned_replies ADD CONSTRAINT owner_support_canned_replies_created_by_controller_user_id_fkey
+    FOREIGN KEY (created_by_controller_user_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;

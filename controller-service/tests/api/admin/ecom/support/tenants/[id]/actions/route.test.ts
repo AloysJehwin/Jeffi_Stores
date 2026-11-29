@@ -11,8 +11,8 @@ const actions = vi.hoisted(() => ({
   extendTrial: vi.fn<(...a: any[]) => any>(),
 }))
 vi.mock('@controller/lib/owner-support/actions', () => actions)
-const audit = vi.hoisted(() => ({ logAdminAudit: vi.fn<(...a: any[]) => any>() }))
-vi.mock('@/lib/shared/admin-audit', () => audit)
+const audit = vi.hoisted(() => ({ controllerAudit: vi.fn<(...a: any[]) => any>() }))
+vi.mock('@/lib/controller-auth/audit', () => audit)
 
 import { POST } from '@controller/app/api/(admin)/admin/ecom/support/tenants/[id]/actions/route'
 
@@ -24,7 +24,7 @@ const trial = { action: 'extend_trial', lineId: LID, days: 7, reason: 'Needs mor
 
 beforeEach(() => {
   vi.clearAllMocks()
-  gate.supportGate.mockResolvedValue({ adminId: 'a-1', controllerUserId: null, name: 'Asha Team', email: 'admin@jeffistores.in', scopes: [] })
+  gate.supportGate.mockResolvedValue({ controllerUserId: 'c-1', name: 'Asha Team', email: 'asha@jeffistores.in', role: 'owner' })
   store.tenantExists.mockResolvedValue(true)
   actions.resendOwnerEmail.mockResolvedValue({ ok: true, message: 'Welcome email sent' })
   actions.retryProvisioning.mockResolvedValue({ ok: true, message: 'Retry queued', detail: 'job-1' })
@@ -54,7 +54,7 @@ describe('POST tenant actions', () => {
   ])('400s for a bad body %#', async body => {
     expect((await act(body)).status).toBe(400)
     expect(store.tenantExists).not.toHaveBeenCalled()
-    expect(audit.logAdminAudit).not.toHaveBeenCalled()
+    expect(audit.controllerAudit).not.toHaveBeenCalled()
   })
 
   it('404s for an unknown store without auditing', async () => {
@@ -63,7 +63,7 @@ describe('POST tenant actions', () => {
     expect(res.status).toBe(404)
     expect(await res.json()).toEqual({ ok: false, message: 'Store not found' })
     expect(actions.resendOwnerEmail).not.toHaveBeenCalled()
-    expect(audit.logAdminAudit).not.toHaveBeenCalled()
+    expect(audit.controllerAudit).not.toHaveBeenCalled()
   })
 
   it('resend_email: 200 and audited as send', async () => {
@@ -71,8 +71,8 @@ describe('POST tenant actions', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ ok: true, message: 'Welcome email sent' })
     expect(actions.resendOwnerEmail).toHaveBeenCalledWith(TID, 'welcome')
-    expect(audit.logAdminAudit.mock.calls[0][0]).toMatchObject({
-      adminId: 'a-1',
+    expect(audit.controllerAudit.mock.calls[0][0]).toMatchObject({
+      actorId: 'c-1', actorEmail: 'asha@jeffistores.in',
       action: 'send',
       entityType: 'tenant',
       entityId: TID,
@@ -85,7 +85,7 @@ describe('POST tenant actions', () => {
     const res = await act({ action: 'retry_provisioning', fromStep: ' dns ' })
     expect(res.status).toBe(200)
     expect(actions.retryProvisioning).toHaveBeenCalledWith(TID, 'dns')
-    const a = audit.logAdminAudit.mock.calls[0][0]
+    const a = audit.controllerAudit.mock.calls[0][0]
     expect(a).toMatchObject({ action: 'update', entityType: 'tenant', entityId: TID })
     expect(a.metadata).toEqual({ source: 'support', action: 'retry_provisioning', fromStep: 'dns', ok: true, detail: 'job-1' })
   })
@@ -99,8 +99,8 @@ describe('POST tenant actions', () => {
     const res = await act(trial)
     expect(res.status).toBe(200)
     expect(actions.extendTrial).toHaveBeenCalledWith(TID, LID, 7)
-    expect(audit.logAdminAudit.mock.calls[0][0].metadata).toEqual({ source: 'support', ...trial, ok: true })
-    expect(audit.logAdminAudit.mock.calls[0][0].action).toBe('update')
+    expect(audit.controllerAudit.mock.calls[0][0].metadata).toEqual({ source: 'support', ...trial, ok: true })
+    expect(audit.controllerAudit.mock.calls[0][0].action).toBe('update')
   })
 
   it('accepts days 1 and 30', async () => {
@@ -113,7 +113,7 @@ describe('POST tenant actions', () => {
     const res = await act({ action: 'retry_provisioning' })
     expect(res.status).toBe(409)
     expect(await res.json()).toEqual({ ok: false, message: 'Nothing to retry' })
-    const a = audit.logAdminAudit.mock.calls[0][0]
+    const a = audit.controllerAudit.mock.calls[0][0]
     expect(a.metadata.ok).toBe(false)
     expect(a.metadata).not.toHaveProperty('detail')
     expect(a.entityType).toBe('tenant')
@@ -124,8 +124,8 @@ describe('POST tenant actions', () => {
     const res = await act(trial)
     expect(res.status).toBe(409)
     expect(await res.json()).toEqual({ ok: false, message: 'x'.repeat(200) })
-    expect(audit.logAdminAudit).toHaveBeenCalledTimes(1)
-    expect(audit.logAdminAudit.mock.calls[0][0]).toMatchObject({ entityType: 'tenant', entityId: TID, metadata: expect.objectContaining({ ok: false }) })
+    expect(audit.controllerAudit).toHaveBeenCalledTimes(1)
+    expect(audit.controllerAudit.mock.calls[0][0]).toMatchObject({ entityType: 'tenant', entityId: TID, metadata: expect.objectContaining({ ok: false }) })
   })
 
   it('a non-Error throw gets the generic message', async () => {

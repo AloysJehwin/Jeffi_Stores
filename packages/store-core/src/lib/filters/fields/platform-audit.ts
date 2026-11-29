@@ -17,6 +17,7 @@ export const PLATFORM_AUDIT_SOURCES = {
   wallet: 'Wallet ledger',
   kyc: 'KYC decisions',
   service: 'Service approvals',
+  controller: 'Controller actions',
 } as const
 
 export type PlatformAuditSource = keyof typeof PLATFORM_AUDIT_SOURCES

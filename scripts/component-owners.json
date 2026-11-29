@@ -1002,6 +1002,7 @@
   "packages/store-core/src/lib/controller-auth/emails.ts": ["controller"],
   "packages/store-core/src/lib/controller-auth/gate.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/controller-auth/login.ts": ["controller"],
+  "packages/store-core/src/lib/controller-auth/page.ts": ["controller","admin"],
   "packages/store-core/src/lib/controller-auth/roles.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/controller-auth/sessions.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/controller-auth/tickets.ts": ["controller"],

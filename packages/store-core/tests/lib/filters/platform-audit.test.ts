@@ -19,8 +19,8 @@ describe('platform audit entity', () => {
   it('is the UNION ALL of the enabled adapters on the control-plane DB, keyed by e.id', () => {
     const adapters = enabledAuditAdapters()
     for (const a of adapters) expect(PLATFORM_AUDIT_ROOT).toContain(a.list)
-    expect(PLATFORM_AUDIT_ROOT).not.toContain('controller_audit_log')
-    expect(PLATFORM_AUDIT_ROOT).not.toContain(CONTROLLER_AUDIT_ADAPTER.list)
+    expect(PLATFORM_AUDIT_ROOT).toContain('controller_audit_log')
+    expect(PLATFORM_AUDIT_ROOT).toContain(CONTROLLER_AUDIT_ADAPTER.list)
     expect(PLATFORM_AUDIT_ROOT.match(/UNION ALL/g)).toHaveLength(adapters.length - 1)
     expect(E).toMatchObject({ key: PLATFORM_AUDIT_KEY, db: 'control', alias: 'e', pk: 'id', period: 'created', defaultWindowDays: 7 })
   })

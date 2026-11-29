@@ -32,7 +32,7 @@ export interface PostInput {
   conversationId: string
   kind: 'message' | 'note'
   body: string
-  /** controller_users.id; null until controller users exist. */
+  /** controller_users.id of the assigned controller user, if any. */
   authorId: string | null
   authorName: string
   aiDrafted?: boolean

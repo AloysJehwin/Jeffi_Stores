@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "892bfff3a58250dd983caefcdc5d306ff3f88d5c9ca054d5a11b469be0176efd",
+ "manifestHash": "d44f9c07b41cb95da1d51aec30ae2492f9b82df0da3713e30e5e53d5ac66219e",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -50788,6 +50788,77 @@
    "command": "platform google-ads delete"
   },
   {
+   "id": "platform POST /api/admin/ecom/infrastructure/jobs/{jobId}/cancel",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/infrastructure/jobs/{jobId}/cancel",
+   "gatewayPath": "/v1/platform/ecom/infrastructure/jobs/{jobId}/cancel",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/infrastructure/jobs/[jobId]/cancel/route.ts",
+   "pathParams": [
+    {
+     "name": "jobId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 200
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Clouds & nodes → Provisioning: stop a pending or running (stuck) build.",
+   "command": "platform infrastructure-jobs cancel"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/infrastructure/jobs/{jobId}/retry",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/infrastructure/jobs/{jobId}/retry",
+   "gatewayPath": "/v1/platform/ecom/infrastructure/jobs/{jobId}/retry",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/infrastructure/jobs/[jobId]/retry/route.ts",
+   "pathParams": [
+    {
+     "name": "jobId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "fromStep": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Clouds & nodes → Provisioning: put a failed job back in the queue at the step it failed on (or an earlier one), keeping what it already built. Controller owner, fresh step-up, audited. Only the store's latest job.",
+   "command": "platform infrastructure-jobs retry"
+  },
+  {
    "id": "platform GET /api/admin/ecom/instances/insights",
    "host": "platform",
    "method": "GET",
@@ -52640,7 +52711,7 @@
    "scope": null,
    "scopeSource": null,
    "scopes": [],
-   "guard": "delegated",
+   "guard": "none",
    "platform": null,
    "body": null,
    "summary": "Get canned (support)",
@@ -52659,7 +52730,7 @@
    "scope": null,
    "scopeSource": null,
    "scopes": [],
-   "guard": "delegated",
+   "guard": "none",
    "platform": null,
    "body": {
     "type": "object",
@@ -52704,7 +52775,7 @@
    "scope": null,
    "scopeSource": null,
    "scopes": [],
-   "guard": "delegated",
+   "guard": "none",
    "platform": null,
    "body": {
     "type": "object",
@@ -52745,7 +52816,7 @@
    "scope": null,
    "scopeSource": null,
    "scopes": [],
-   "guard": "delegated",
+   "guard": "none",
    "platform": null,
    "body": {
     "type": "string",
@@ -52819,7 +52890,7 @@
    "scope": null,
    "scopeSource": null,
    "scopes": [],
-   "guard": "delegated",
+   "guard": "none",
    "platform": null,
    "body": null,
    "summary": "The controller's owner inbox: one page of conversations for a view, plus the view counts.",
@@ -52844,7 +52915,7 @@
    "scope": null,
    "scopeSource": null,
    "scopes": [],
-   "guard": "delegated",
+   "guard": "none",
    "platform": null,
    "body": null,
    "summary": "One conversation with its messages and notes; opening it clears the unread count.",
@@ -52869,7 +52940,7 @@
    "scope": null,
    "scopeSource": null,
    "scopes": [],
-   "guard": "delegated",
+   "guard": "none",
    "platform": null,
    "body": {
     "type": "object",
@@ -52930,7 +53001,7 @@
    "scope": null,
    "scopeSource": null,
    "scopes": [],
-   "guard": "delegated",
+   "guard": "none",
    "platform": null,
    "body": {
     "type": "string",
@@ -52960,7 +53031,7 @@
    "scope": null,
    "scopeSource": null,
    "scopes": [],
-   "guard": "delegated",
+   "guard": "none",
    "platform": null,
    "body": {
     "type": "object",
@@ -53015,7 +53086,7 @@
    "scope": null,
    "scopeSource": null,
    "scopes": [],
-   "guard": "delegated",
+   "guard": "none",
    "platform": null,
    "body": null,
    "noBody": true,
@@ -53044,7 +53115,7 @@
    "scope": null,
    "scopeSource": null,
    "scopes": [],
-   "guard": "delegated",
+   "guard": "none",
    "platform": null,
    "body": null,
    "summary": "Stores for the inline search dropdown: by name, slug or owner email; the newest when q is empty.",
@@ -53069,7 +53140,7 @@
    "scope": null,
    "scopeSource": null,
    "scopes": [],
-   "guard": "delegated",
+   "guard": "none",
    "platform": null,
    "body": {
     "anyOf": [

@@ -1,6 +1,7 @@
 import { UsersRound } from 'lucide-react'
 import { PageBody, PageHeader } from '@/components/admin/kit/layout'
 import { TabLinks } from '@/components/admin/kit/core'
+import { controllerPageScope } from '@/lib/controller-auth/page'
 import { connectorStatuses } from '@controller/lib/team-access/connectors'
 import TeamMembersClient from './TeamMembersClient'
 import AccessGrantsClient from './AccessGrantsClient'
@@ -34,7 +35,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
       />
       <TabLinks tabs={TABS} value={tab} replace />
       {tab === 'members' && <TeamMembersClient />}
-      {tab === 'grants' && <AccessGrantsClient />}
+      {tab === 'grants' && <AccessGrantsClient canWrite={!!(await controllerPageScope('team:write'))} />}
       {tab === 'roles' && <RolesMatrix />}
       {tab === 'connectors' && <ConnectorsPanel statuses={connectorStatuses()} />}
     </PageBody>

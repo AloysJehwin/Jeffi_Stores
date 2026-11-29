@@ -59,7 +59,8 @@ const REVOKABLE: GrantState[] = ['requested', 'approved', 'active', 'failed']
 const day = (v: string | null) => (v ? new Date(v).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
 const endOfDayIso = (d: string) => new Date(`${d}T23:59:59`).toISOString()
 
-export default function AccessGrantsClient({ initial }: { initial?: GrantsData }) {
+// canWrite: the viewer's team:write (server-derived by the page); the routes enforce it again.
+export default function AccessGrantsClient({ initial, canWrite = true }: { initial?: GrantsData; canWrite?: boolean }) {
   const [data, setData] = useState<GrantsData | null>(initial ?? null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -111,9 +112,11 @@ export default function AccessGrantsClient({ initial }: { initial?: GrantsData }
         />
         <div className="flex items-center gap-2">
           <IconButton icon={RefreshCw} label="Refresh" onClick={load} />
-          <button type="button" className={btnPrimary} onClick={() => setRequesting(true)}>
-            <Plus className="h-4 w-4" /> Request access
-          </button>
+          {canWrite && (
+            <button type="button" className={btnPrimary} onClick={() => setRequesting(true)}>
+              <Plus className="h-4 w-4" /> Request access
+            </button>
+          )}
         </div>
       </div>
       {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
@@ -156,11 +159,11 @@ export default function AccessGrantsClient({ initial }: { initial?: GrantsData }
                   <td className="hidden px-3 py-2 text-foreground-muted lg:table-cell">{g.approved_by_email ?? '—'}</td>
                   <td className="px-3 py-2">
                     <div className="flex items-center justify-end gap-1">
-                      {data.canApprove && (g.state === 'requested' || (g.state === 'failed' && !g.activated_at)) && (
+                      {canWrite && data.canApprove && (g.state === 'requested' || (g.state === 'failed' && !g.activated_at)) && (
                         <IconButton icon={Check} variant="accent" label="Approve" busy={busy === g.id} onClick={() => act(g, 'approve')} />
                       )}
-                      {data.canApprove && g.state === 'requested' && <IconButton icon={X} label="Reject" busy={busy === g.id} onClick={() => act(g, 'reject')} />}
-                      {REVOKABLE.includes(g.state) && <IconButton icon={Undo2} variant="danger" label="Revoke" busy={busy === g.id} onClick={() => act(g, 'revoke')} />}
+                      {canWrite && data.canApprove && g.state === 'requested' && <IconButton icon={X} label="Reject" busy={busy === g.id} onClick={() => act(g, 'reject')} />}
+                      {canWrite && REVOKABLE.includes(g.state) && <IconButton icon={Undo2} variant="danger" label="Revoke" busy={busy === g.id} onClick={() => act(g, 'revoke')} />}
                     </div>
                   </td>
                 </tr>
@@ -170,7 +173,7 @@ export default function AccessGrantsClient({ initial }: { initial?: GrantsData }
         </div>
       )}
 
-      {requesting && (
+      {canWrite && requesting && (
         <RequestDialog
           connectors={data.connectors}
           onClose={() => setRequesting(false)}

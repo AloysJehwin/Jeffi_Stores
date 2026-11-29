@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS public.owner_support_conversations (
     contact_phone         character varying(20),
     contact_email         character varying(255),
     status                character varying(16) NOT NULL DEFAULT 'open', -- open|pending|resolved
-    assignee_controller_user_id uuid,                               -- controller_users.id, never admins.id (no FK yet: see foreign-keys.sql)
+    assignee_controller_user_id uuid,                               -- controller_users.id, never admins.id
     reply_token           character varying(32) NOT NULL,           -- help+<token>@reply.<domain> answers come back here
     wa_window_expires_at  timestamp with time zone,                 -- 24h after the owner's last WhatsApp
     last_email_message_id character varying(255),                   -- the owner's last mail, answered with In-Reply-To
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS public.owner_support_messages (
     kind                  character varying(16) NOT NULL DEFAULT 'message', -- message|note
     channel               character varying(16) NOT NULL,           -- whatsapp|email|chat
     body                  text NOT NULL,
-    author_controller_user_id uuid,                                 -- controller_users.id of a team author; null until controller users exist
+    author_controller_user_id uuid,                                 -- controller_users.id of a team author
     author_name           character varying(200),
     status                character varying(16) NOT NULL DEFAULT 'received', -- received|sending|sent|failed|internal
     error                 text,

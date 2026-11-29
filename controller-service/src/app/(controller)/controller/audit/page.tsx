@@ -24,12 +24,12 @@ function paramsOf(sp: SP): URLSearchParams {
 }
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<SP> }) {
-  // Middleware and the layout already hold the controller gate; this also covers a future audit:read scope.
+  // Middleware and the layout already hold the controller gate; this also checks the audit:read scope.
   if (await requestAuditRefusal())
     return (
       <PageBody>
         <AuditHeader />
-        <EmptyState title="Not available" body="The platform audit trail is only open to controller owners." />
+        <EmptyState title="Not available" body="The platform audit trail is only open to controller members with audit access." />
       </PageBody>
     )
   const { q, window } = listWindow(PLATFORM_AUDIT_ENTITY, normalizeQuery(PLATFORM_AUDIT_ENTITY, paramsOf(await searchParams)))

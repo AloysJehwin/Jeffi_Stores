@@ -106,7 +106,7 @@ describe.skipIf(!API_DB_ENABLED)('platform audit timeline (real DB)', () => {
     expect(sys.rows.map(r => r.source)).toEqual(['wallet', 'provisioning'])
   })
 
-  it('runs the controller audit stub against its DDL, merged with another source (rolled back)', async () => {
+  it('runs the controller audit source against its DDL, merged with another source (rolled back)', async () => {
     const stub = sources.CONTROLLER_AUDIT_ADAPTER
     const admin = sources.PLATFORM_AUDIT_ADAPTERS.find(a => a.key === 'admin')!
     const c = await cp.connect()

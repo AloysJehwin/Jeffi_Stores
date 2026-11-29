@@ -1,12 +1,11 @@
 import type { NextRequest } from 'next/server'
-import { logAdminAudit, type AuditAction } from '@/lib/shared/admin-audit'
+import { controllerAudit } from '@/lib/controller-auth/audit'
 import type { SupportPrincipal } from './access'
 
-// Every Support audit entry goes through here. TODO(controller_users): write to the controller audit table once the
-// controller identity branch merges; today it is admin_audit_log keyed on the admin session's id.
+// Every Support audit entry goes through here: controller_audit_log keyed on the controller member who acted.
 
 export interface SupportAuditEntry {
-  action: AuditAction
+  action: string
   entityType: 'owner_support_conversation' | 'owner_support_canned_reply' | 'tenant'
   entityId: string
   summary: string
@@ -15,14 +14,14 @@ export interface SupportAuditEntry {
 }
 
 export async function auditSupport(p: SupportPrincipal, e: SupportAuditEntry, request?: NextRequest | null): Promise<void> {
-  await logAdminAudit({
-    adminId: p.adminId,
+  await controllerAudit({
+    actorId: p.controllerUserId,
+    actorEmail: p.email,
     action: e.action,
     entityType: e.entityType,
     entityId: e.entityId,
     summary: e.summary,
-    diff: e.diff ?? null,
-    metadata: { ...(e.metadata ?? {}), source: 'support', ...(p.controllerUserId ? { controllerUserId: p.controllerUserId } : {}) },
+    metadata: { ...(e.metadata ?? {}), ...(e.diff ? { diff: e.diff } : {}), source: 'support' },
     request: request ?? null,
   })
 }

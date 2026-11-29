@@ -140,6 +140,10 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   'payments/qr-intents/[id]/cancel',
 ])
 
+// requireInfrastructure(req, 'write') and supportGate(req, <write action>) -> requireController(... '<area>:write').
+const SUPPORT_WRITE_ACTIONS = ['reply', 'manage', 'tenant_write']
+const CONTROLLER_WRITE_GATE = new RegExp(`requireInfrastructure\\([^)]*'write'\\)|supportGate\\([^)]*'(?:${SUPPORT_WRITE_ACTIONS.join('|')})'\\)`)
+
 function mutatingRoutesWithoutWriteScope(): string[] {
   const files = glob.sync('{admin,controller}-service/src/app/api/\\(admin\\)/admin/**/route.ts', { cwd: process.cwd() })
   const offenders: string[] = []
@@ -153,6 +157,8 @@ function mutatingRoutesWithoutWriteScope(): string[] {
     // Drive and support route helpers that authenticate and check the named scope (lib/drive/http,
     // lib/support/http).
     if (/(driveActor|adminChat|adminFor)\([^)]*:write'/.test(src)) continue
+    // Controller panel helpers: a write need maps to a controller :write scope (pinned in the CONTROLLER_WRITE_GATES test).
+    if (CONTROLLER_WRITE_GATE.test(src)) continue
     // Outreach: outreachGuard(req, 'write') checks ecom_outreach:write plus platform admin (lib/outreach/guard).
     if (/outreachGuard\([^)]*'write'\)/.test(src)) continue
     // hasScope over a const list/map whose scope literals are all :write (uploads/image EDIT_SCOPES.some(...),
@@ -212,6 +218,18 @@ function adminOnlyRoutesWithoutWriteScope(): string[] {
 describe('an admin action is never reachable with read-only access', () => {
   it('gates every mutating endpoint on a :write scope', () => {
     expect(mutatingRoutesWithoutWriteScope()).toEqual([])
+  })
+
+  it('maps the controller write helpers to controller :write scopes', () => {
+    const read = (f: string) => fs.readFileSync(path.join(process.cwd(), f), 'utf8')
+    const infra = read('controller-service/src/lib/infrastructure/access.ts')
+    expect(infra).toMatch(/requireController\(request, scopeFor\('infrastructure', need === 'write' \? 'POST' : 'GET'\)\)/)
+    const roles = read('packages/store-core/src/lib/controller-auth/roles.ts')
+    expect(roles).toMatch(/export function scopeFor[\s\S]*isReadMethod\(method\) \? 'read' : 'write'/)
+    const support = read('controller-service/src/lib/owner-support/access.ts')
+    expect(support).toMatch(/requireController\(request, SUPPORT_SCOPES\[action\]\)/)
+    const map = support.match(/SUPPORT_SCOPES[^{]*\{([^}]*)\}/)?.[1] ?? ''
+    for (const a of SUPPORT_WRITE_ACTIONS) expect(map).toMatch(new RegExp(`${a}: 'support:write'`))
   })
 
   it('gates admin-only write handlers outside /api/admin on a :write scope', () => {

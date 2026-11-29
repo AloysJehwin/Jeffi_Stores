@@ -5,8 +5,8 @@ const gate = vi.hoisted(() => ({ supportGate: vi.fn<(...a: any[]) => any>() }))
 vi.mock('@controller/lib/owner-support/access', () => gate)
 const svc = vi.hoisted(() => ({ retryTeamMessage: vi.fn<(...a: any[]) => any>() }))
 vi.mock('@controller/lib/owner-support/service', () => svc)
-const audit = vi.hoisted(() => ({ logAdminAudit: vi.fn<(...a: any[]) => any>() }))
-vi.mock('@/lib/shared/admin-audit', () => audit)
+const audit = vi.hoisted(() => ({ controllerAudit: vi.fn<(...a: any[]) => any>() }))
+vi.mock('@/lib/controller-auth/audit', () => audit)
 
 import { POST } from '@controller/app/api/(admin)/admin/ecom/support/conversations/[id]/messages/[messageId]/retry/route'
 
@@ -16,7 +16,7 @@ const retry = (id = ID, messageId = MID) => POST(new NextRequest('http://localho
 
 beforeEach(() => {
   vi.clearAllMocks()
-  gate.supportGate.mockResolvedValue({ adminId: 'a-1', controllerUserId: null, name: 'Asha Team', email: 'admin@jeffistores.in', scopes: [] })
+  gate.supportGate.mockResolvedValue({ controllerUserId: 'c-1', name: 'Asha Team', email: 'asha@jeffistores.in', role: 'owner' })
   svc.retryTeamMessage.mockResolvedValue({ ok: true, message: { id: MID, status: 'sent', error: null }, conversation: { id: ID } })
 })
 
@@ -38,7 +38,7 @@ describe('POST retry', () => {
     const res = await retry()
     expect(res.status).toBe(status)
     expect(await res.json()).toEqual({ error })
-    expect(audit.logAdminAudit).not.toHaveBeenCalled()
+    expect(audit.controllerAudit).not.toHaveBeenCalled()
   })
 
   it('retries, audits and returns the message and conversation', async () => {
@@ -46,8 +46,8 @@ describe('POST retry', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ message: { id: MID, status: 'sent', error: null }, conversation: { id: ID } })
     expect(svc.retryTeamMessage).toHaveBeenCalledWith(ID, MID, 'Asha Team')
-    expect(audit.logAdminAudit.mock.calls[0][0]).toMatchObject({
-      adminId: 'a-1',
+    expect(audit.controllerAudit.mock.calls[0][0]).toMatchObject({
+      actorId: 'c-1', actorEmail: 'asha@jeffistores.in',
       action: 'send',
       entityType: 'owner_support_conversation',
       entityId: ID,

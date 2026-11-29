@@ -5,8 +5,8 @@ const gate = vi.hoisted(() => ({ supportGate: vi.fn<(...a: any[]) => any>() }))
 vi.mock('@controller/lib/owner-support/access', () => gate)
 const store = vi.hoisted(() => ({ listCanned: vi.fn<(...a: any[]) => any>(), createCanned: vi.fn<(...a: any[]) => any>() }))
 vi.mock('@controller/lib/owner-support/store', () => store)
-const audit = vi.hoisted(() => ({ logAdminAudit: vi.fn<(...a: any[]) => any>() }))
-vi.mock('@/lib/shared/admin-audit', () => audit)
+const audit = vi.hoisted(() => ({ controllerAudit: vi.fn<(...a: any[]) => any>() }))
+vi.mock('@/lib/controller-auth/audit', () => audit)
 
 import { GET, POST } from '@controller/app/api/(admin)/admin/ecom/support/canned/route'
 
@@ -15,7 +15,7 @@ const post = (body: unknown) => POST(new NextRequest(url, { method: 'POST', body
 
 beforeEach(() => {
   vi.clearAllMocks()
-  gate.supportGate.mockResolvedValue({ adminId: 'a-1', controllerUserId: null, name: 'Asha Team', email: 'admin@jeffistores.in', scopes: [] })
+  gate.supportGate.mockResolvedValue({ controllerUserId: 'c-1', name: 'Asha Team', email: 'asha@jeffistores.in', role: 'owner' })
   store.listCanned.mockResolvedValue([{ id: 'c-1' }])
   store.createCanned.mockResolvedValue({ id: 'c-2', title: 'Hello', body: 'Hi' })
 })
@@ -46,9 +46,9 @@ describe('/support/canned', () => {
     const res = await post({ title: ' Hello ', body: ' Hi ' })
     expect(res.status).toBe(201)
     expect(await res.json()).toEqual({ reply: { id: 'c-2', title: 'Hello', body: 'Hi' } })
-    expect(store.createCanned).toHaveBeenCalledWith('Hello', 'Hi', null)
-    expect(audit.logAdminAudit.mock.calls[0][0]).toMatchObject({
-      adminId: 'a-1',
+    expect(store.createCanned).toHaveBeenCalledWith('Hello', 'Hi', 'c-1')
+    expect(audit.controllerAudit.mock.calls[0][0]).toMatchObject({
+      actorId: 'c-1', actorEmail: 'asha@jeffistores.in',
       action: 'create',
       entityType: 'owner_support_canned_reply',
       entityId: 'c-2',

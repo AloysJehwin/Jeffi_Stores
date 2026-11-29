@@ -5,13 +5,13 @@ const gate = vi.hoisted(() => ({ supportGate: vi.fn<(...a: any[]) => any>() }))
 vi.mock('@controller/lib/owner-support/access', () => gate)
 const svc = vi.hoisted(() => ({ postTeamMessage: vi.fn<(...a: any[]) => any>() }))
 vi.mock('@controller/lib/owner-support/service', () => svc)
-const audit = vi.hoisted(() => ({ logAdminAudit: vi.fn<(...a: any[]) => any>() }))
-vi.mock('@/lib/shared/admin-audit', () => audit)
+const audit = vi.hoisted(() => ({ controllerAudit: vi.fn<(...a: any[]) => any>() }))
+vi.mock('@/lib/controller-auth/audit', () => audit)
 
 import { POST } from '@controller/app/api/(admin)/admin/ecom/support/conversations/[id]/messages/route'
 
 const ID = '11111111-1111-4111-8111-111111111111'
-const admin = { adminId: 'a-1', controllerUserId: null, name: 'Asha Team', email: 'admin@jeffistores.in', scopes: [] }
+const admin = { controllerUserId: 'c-1', name: 'Asha Team', email: 'asha@jeffistores.in', role: 'owner' }
 const send = (body: unknown, id = ID) =>
   POST(new NextRequest('http://localhost/x', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) }), { params: Promise.resolve({ id }) })
 const result = (status = 'sent', error: string | null = null) => ({
@@ -47,7 +47,7 @@ describe('POST /conversations/[id]/messages', () => {
     expect(svc.postTeamMessage).not.toHaveBeenCalled()
     svc.postTeamMessage.mockResolvedValue(null)
     expect((await send({ body: 'hi' })).status).toBe(404)
-    expect(audit.logAdminAudit).not.toHaveBeenCalled()
+    expect(audit.controllerAudit).not.toHaveBeenCalled()
   })
 
   it('sends a reply (201) and audits status and channel', async () => {
@@ -55,23 +55,23 @@ describe('POST /conversations/[id]/messages', () => {
     const res = await send({ body: '  hello  ', aiDrafted: true })
     expect(res.status).toBe(201)
     expect(await res.json()).toEqual(result('failed', 'window closed'))
-    expect(svc.postTeamMessage).toHaveBeenCalledWith({ conversationId: ID, kind: 'message', body: 'hello', authorId: null, authorName: 'Asha Team', aiDrafted: true })
-    expect(audit.logAdminAudit).toHaveBeenCalledTimes(1)
-    const a = audit.logAdminAudit.mock.calls[0][0]
-    expect(a).toMatchObject({ adminId: 'a-1', action: 'send', entityType: 'owner_support_conversation', entityId: ID })
+    expect(svc.postTeamMessage).toHaveBeenCalledWith({ conversationId: ID, kind: 'message', body: 'hello', authorId: 'c-1', authorName: 'Asha Team', aiDrafted: true })
+    expect(audit.controllerAudit).toHaveBeenCalledTimes(1)
+    const a = audit.controllerAudit.mock.calls[0][0]
+    expect(a).toMatchObject({ actorId: 'c-1', actorEmail: 'asha@jeffistores.in', action: 'send', entityType: 'owner_support_conversation', entityId: ID })
     expect(a.metadata).toEqual({ messageId: 'm-1', channel: 'whatsapp', status: 'failed', error: 'window closed', aiDrafted: true, source: 'support' })
     expect(a.summary).toBe('Support reply by whatsapp: failed')
   })
 
   it('records aiDrafted false when not sent', async () => {
     await send({ body: 'hi' })
-    expect(audit.logAdminAudit.mock.calls[0][0].metadata.aiDrafted).toBe(false)
+    expect(audit.controllerAudit.mock.calls[0][0].metadata.aiDrafted).toBe(false)
   })
 
   it('posts a note without auditing', async () => {
     const res = await send({ body: 'internal', kind: 'note' })
     expect(res.status).toBe(201)
     expect(svc.postTeamMessage).toHaveBeenCalledWith(expect.objectContaining({ kind: 'note', body: 'internal' }))
-    expect(audit.logAdminAudit).not.toHaveBeenCalled()
+    expect(audit.controllerAudit).not.toHaveBeenCalled()
   })
 })

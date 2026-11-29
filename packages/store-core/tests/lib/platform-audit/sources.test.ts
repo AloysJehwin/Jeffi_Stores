@@ -48,12 +48,12 @@ describe('platform audit sources', () => {
     expect(by.service.list).toContain('WHERE s.reviewed_at IS NOT NULL')
   })
 
-  it('keeps the controller audit stub out until both branches land', () => {
-    expect(CONTROLLER_AUDIT_ADAPTER).toMatchObject({ key: 'controller', label: 'Controller actions', enabled: false })
+  it('enables the controller audit adapter', () => {
+    expect(CONTROLLER_AUDIT_ADAPTER).toMatchObject({ key: 'controller', label: 'Controller actions', enabled: true })
     expect(CONTROLLER_AUDIT_ADAPTER.list).toContain("'controller'::text, c.actor_id::text")
     expect(CONTROLLER_AUDIT_ADAPTER.list).toContain('LEFT JOIN controller_users cu ON cu.id = c.actor_id')
-    expect(enabledAuditAdapters()).not.toContain(CONTROLLER_AUDIT_ADAPTER)
-    expect(auditEventRef(`controller:${UID}`)).toBeNull()
+    expect(enabledAuditAdapters()).toContain(CONTROLLER_AUDIT_ADAPTER)
+    expect(auditEventRef(`controller:${UID}`)).toMatchObject({ adapter: { key: 'controller' }, params: [UID] })
   })
 
   it('resolves event ids to their adapter and detail params', () => {

@@ -1,90 +1,81 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
-const auth = vi.hoisted(() => ({ authenticateAdmin: vi.fn<(...a: any[]) => any>() }))
-vi.mock('@/lib/auth/jwt', () => auth)
-const sess = vi.hoisted(() => ({ getAdminSession: vi.fn<(...a: any[]) => any>() }))
-vi.mock('@/lib/auth/admin-auth', () => sess)
-const ctl = vi.hoisted(() => ({ controllerSessionVerdict: vi.fn<(...a: any[]) => any>() }))
-vi.mock('@/lib/auth/controller-session', () => ctl)
+const gate = vi.hoisted(() => ({ requireController: vi.fn<(...a: any[]) => any>() }))
+vi.mock('@/lib/controller-auth/gate', () => gate)
+const page = vi.hoisted(() => ({ controllerPageScope: vi.fn<(...a: any[]) => any>() }))
+vi.mock('@/lib/controller-auth/page', () => page)
 const nav = vi.hoisted(() => ({
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND')
   }),
 }))
 vi.mock('next/navigation', () => nav)
-const aud = vi.hoisted(() => ({ logAdminAudit: vi.fn<(...a: any[]) => any>() }))
-vi.mock('@/lib/shared/admin-audit', () => aud)
+const aud = vi.hoisted(() => ({ controllerAudit: vi.fn<(...a: any[]) => any>() }))
+vi.mock('@/lib/controller-auth/audit', () => aud)
 
-import { SUPPORT_SCOPES, supportGate, supportPageGate, supportScopeRefusal } from '@controller/lib/owner-support/access'
+import { SUPPORT_SCOPES, supportGate, supportPageGate } from '@controller/lib/owner-support/access'
 import { auditSupport } from '@controller/lib/owner-support/audit'
 
 const req = (method = 'GET') => new NextRequest('http://localhost/api/x', { method })
-const owner = { adminId: 'a-1', sessionId: 's-1', role: 'administrator', email: 'admin@jeffistores.in', scopes: ['x'], first_name: 'Asha', last_name: 'Rao' }
+const member = { userId: 'cu-1', email: 'admin@jeffistores.in', name: 'Asha Rao', role: 'administrator', sessionId: 's-1' }
 
 beforeEach(() => {
   vi.clearAllMocks()
-  delete process.env.CONTROLLER_OWNER_EMAILS
-  ctl.controllerSessionVerdict.mockResolvedValue(null)
+  gate.requireController.mockResolvedValue(member)
 })
 
 describe('supportGate', () => {
-  it('401s without a session and 403s anyone but a controller owner', async () => {
-    auth.authenticateAdmin.mockResolvedValue(null)
-    expect(((await supportGate(req(), 'read')) as NextResponse).status).toBe(401)
-    auth.authenticateAdmin.mockResolvedValue({ ...owner, email: 'other@jeffistores.in' })
-    const res = (await supportGate(req(), 'read')) as NextResponse
-    expect(res.status).toBe(403)
-    expect(await res.json()).toEqual({ error: 'Not available on the controller' })
-    auth.authenticateAdmin.mockResolvedValue({ ...owner, role: 'super_admin' })
-    expect(((await supportGate(req(), 'read')) as NextResponse).status).toBe(403)
-    expect(ctl.controllerSessionVerdict).not.toHaveBeenCalled()
+  it('asks the controller gate for the support scope of each action', async () => {
+    const r = req('POST')
+    for (const a of ['read', 'reply', 'manage', 'tenant_write'] as const) {
+      await supportGate(r, a)
+      expect(gate.requireController).toHaveBeenLastCalledWith(r, SUPPORT_SCOPES[a])
+    }
+    expect(SUPPORT_SCOPES).toEqual({ read: 'support:read', reply: 'support:write', manage: 'support:write', tenant_write: 'support:write' })
   })
 
-  it('needs a controller session, and a fresh step-up for writes, on any host', async () => {
-    auth.authenticateAdmin.mockResolvedValue(owner)
-    ctl.controllerSessionVerdict.mockResolvedValue({ status: 403, body: { error: 'Confirm it’s you to continue.', step_up_required: true, methods: ['totp'] } })
-    const res = (await supportGate(req('POST'), 'reply')) as NextResponse
-    expect(res.status).toBe(403)
-    expect((await res.json()).step_up_required).toBe(true)
-    expect(ctl.controllerSessionVerdict).toHaveBeenCalledWith({ adminId: 'a-1', sessionId: 's-1' }, 'POST')
+  it('passes the gate refusals (401, 403, step-up) through', async () => {
+    const step = NextResponse.json({ error: 'Confirm it’s you to continue.', step_up_required: true, methods: ['totp'] }, { status: 403 })
+    gate.requireController.mockResolvedValue(step)
+    expect(await supportGate(req('POST'), 'reply')).toBe(step)
   })
 
-  it('returns the principal: no controller user id until controller users exist', async () => {
-    auth.authenticateAdmin.mockResolvedValue({ ...owner, email: 'ADMIN@jeffistores.in' })
-    expect(await supportGate(req(), 'read')).toEqual({ adminId: 'a-1', controllerUserId: null, name: 'Asha Rao', email: 'ADMIN@jeffistores.in', scopes: ['x'] })
-    process.env.CONTROLLER_OWNER_EMAILS = 'ops@x.in'
-    auth.authenticateAdmin.mockResolvedValue({ adminId: 'a-2', role: 'administrator', email: 'ops@x.in' })
-    expect(await supportGate(req(), 'read')).toMatchObject({ adminId: 'a-2', name: 'ops@x.in', scopes: [] })
+  it('returns the controller member as the principal', async () => {
+    expect(await supportGate(req(), 'read')).toEqual({ controllerUserId: 'cu-1', name: 'Asha Rao', email: 'admin@jeffistores.in', role: 'administrator' })
+    gate.requireController.mockResolvedValue({ ...member, name: null })
+    expect((await supportGate(req(), 'read')) as any).toMatchObject({ name: 'admin@jeffistores.in' })
   })
 })
 
 describe('supportPageGate', () => {
-  it('404s a refused session and returns the principal otherwise', async () => {
-    sess.getAdminSession.mockResolvedValue(null)
+  it('404s without the scope and returns the principal otherwise', async () => {
+    page.controllerPageScope.mockResolvedValue(null)
     await expect(supportPageGate()).rejects.toThrow('NEXT_NOT_FOUND')
-    sess.getAdminSession.mockResolvedValue({ ...owner, tenantId: 'store-1' })
-    await expect(supportPageGate()).rejects.toThrow('NEXT_NOT_FOUND')
-    sess.getAdminSession.mockResolvedValue({ ...owner, displayName: 'Asha R' })
-    expect(await supportPageGate('read')).toMatchObject({ adminId: 'a-1', controllerUserId: null, name: 'Asha R' })
-    sess.getAdminSession.mockResolvedValue({ adminId: 'a-1', role: 'administrator', email: 'admin@jeffistores.in' })
-    expect((await supportPageGate()).name).toBe('admin@jeffistores.in')
-  })
-})
-
-describe('scopes hook', () => {
-  it('names a support scope per action and refuses nobody yet', () => {
-    expect(SUPPORT_SCOPES).toEqual({ read: 'support:read', reply: 'support:write', manage: 'support:write', tenant_write: 'support:tenants' })
-    expect(supportScopeRefusal({ adminId: 'a', controllerUserId: null, name: 'A', email: null, scopes: [] }, 'tenant_write')).toBeNull()
+    page.controllerPageScope.mockResolvedValue(member)
+    expect(await supportPageGate('read')).toMatchObject({ controllerUserId: 'cu-1', name: 'Asha Rao' })
+    expect(page.controllerPageScope).toHaveBeenLastCalledWith('support:read')
+    await supportPageGate('manage')
+    expect(page.controllerPageScope).toHaveBeenLastCalledWith('support:write')
   })
 })
 
 describe('auditSupport', () => {
-  it('writes one admin_audit_log entry tagged support, with the controller user once there is one', async () => {
-    const p = { adminId: 'a-1', controllerUserId: null, name: 'A', email: null, scopes: [] }
+  it('writes one controller audit entry tagged support, with the diff in the metadata', async () => {
+    const p = { controllerUserId: 'cu-1', name: 'A', email: 'a@x.in', role: 'administrator' }
     await auditSupport(p, { action: 'update', entityType: 'tenant', entityId: 't-1', summary: 'Trial extended', metadata: { days: 3 } })
-    expect(aud.logAdminAudit).toHaveBeenCalledWith({ adminId: 'a-1', action: 'update', entityType: 'tenant', entityId: 't-1', summary: 'Trial extended', diff: null, metadata: { days: 3, source: 'support' }, request: null })
-    await auditSupport({ ...p, controllerUserId: 'cu-1' }, { action: 'send', entityType: 'owner_support_conversation', entityId: 'c-1', summary: 's' }, req())
-    expect(aud.logAdminAudit.mock.calls[1][0].metadata).toEqual({ source: 'support', controllerUserId: 'cu-1' })
+    expect(aud.controllerAudit).toHaveBeenCalledWith({
+      actorId: 'cu-1',
+      actorEmail: 'a@x.in',
+      action: 'update',
+      entityType: 'tenant',
+      entityId: 't-1',
+      summary: 'Trial extended',
+      metadata: { days: 3, source: 'support' },
+      request: null,
+    })
+    const diff = { status: { from: 'open', to: 'resolved' } }
+    await auditSupport(p, { action: 'send', entityType: 'owner_support_conversation', entityId: 'c-1', summary: 's', diff }, req())
+    expect(aud.controllerAudit.mock.calls[1][0].metadata).toEqual({ diff, source: 'support' })
   })
 })
