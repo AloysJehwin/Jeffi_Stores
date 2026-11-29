@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Check, ClipboardList, FileText, Package, Search, Tag, Truck, X } from 'lucide-react'
+import { Check, ClipboardList, FileText, Package, PackageCheck, Search, Send, Tag, Truck, X } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import MobileCard from '@/components/admin/MobileCard'
 import RowActions, { type RowAction } from '@/components/admin/RowActions'
@@ -14,7 +14,9 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { ap } from '@/lib/shared/admin-path'
 import type { QueueBucket, QueueOrderRow } from '@/lib/marketplace/console'
-import { CHANNEL_NAME, Countdown, StatusPill, useNow, type Channel } from './queue-shared'
+import type { ChannelCounts, FulfilmentAction } from '@/lib/marketplace/fulfilment-contract'
+import type { OrderChannel } from '@/lib/marketplace/types'
+import { CHANNEL_NAME, Countdown, LOGISTICS_LABEL, StatusPill, useNow, type QueueChannel } from './queue-shared'
 
 // The marketplace orders queue: New (accept by) -> To pack -> Ready to dispatch -> Shipped, plus
 // cancelled / returned. Actions go to the marketplace first; labels, invoices and manifests come
@@ -30,20 +32,60 @@ const BUCKETS: { id: QueueBucket; label: string }[] = [
 const MANIFEST_MAX = 250
 const REASONS = ['Out of stock', 'Price or listing error', 'Item damaged', 'Cannot dispatch in time', 'Other']
 
-type Action = 'accept' | 'reject' | 'pack' | 'ready_to_dispatch'
+type Action = FulfilmentAction
 type Doc = 'label' | 'invoice' | 'manifest'
-const VERB: Record<Action, string> = { accept: 'Accepted', reject: 'Rejected', pack: 'Packed', ready_to_dispatch: 'Marked ready to dispatch' }
+const VERB: Record<Action, string> = {
+  accept: 'Accepted',
+  reject: 'Rejected',
+  pack: 'Packed',
+  ready_to_dispatch: 'Marked ready to dispatch',
+  ship: 'Marked shipped',
+  mark_delivered: 'Marked delivered',
+}
 
 interface ActionResponse {
-  ok: boolean
+  ok?: boolean
   done?: number
   results?: { id: string; ok: boolean; error?: string }[]
 }
 
-export default function OrdersQueue({ channel }: { channel: Channel }) {
-  const name = CHANNEL_NAME[channel]
-  const base = `/api/admin/${channel}`
-  const scope = `${channel}_orders:write`
+/** What the queue's console endpoint returns; the cross-channel one adds channelCounts and per-channel modes. */
+export interface QueueConsoleData {
+  orders: QueueOrderRow[]
+  counts: Record<QueueBucket, number>
+  channelCounts?: ChannelCounts
+  modes?: Partial<Record<OrderChannel, 'live' | 'sandbox' | 'mock'>>
+}
+
+// Rows from the per-channel consoles carry no `actions`; derive the old status-based set for them.
+function actionsOf(r: QueueOrderRow, channel: QueueChannel): FulfilmentAction[] {
+  if (r.actions) return r.actions
+  const out: FulfilmentAction[] = []
+  if (r.status === 'created') out.push('accept')
+  if (r.status === 'accepted' && channel !== 'myntra') out.push('pack')
+  if (r.status === 'packed' || (r.status === 'accepted' && channel === 'myntra')) out.push('ready_to_dispatch')
+  if (r.status === 'created' || r.status === 'accepted') out.push('reject')
+  return out
+}
+
+// Steps that need tracking, a packet size or a pickup slot are done on the order page, which has the forms.
+const needsForm = (r: QueueOrderRow, a: Action) => a === 'ship' || (r.channel === 'amazon' && (a === 'pack' || a === 'ready_to_dispatch'))
+
+export default function OrdersQueue({
+  channel,
+  base: baseProp,
+  onLoaded,
+}: {
+  channel: QueueChannel
+  /** API base; defaults to the channel's own console, or the cross-channel one for 'all'. */
+  base?: string
+  onLoaded?: (data: QueueConsoleData) => void
+}) {
+  const all = channel === 'all'
+  const name = all ? 'marketplace' : CHANNEL_NAME[channel]
+  const base = baseProp ?? (all ? '/api/admin/orders/marketplace' : `/api/admin/${channel}`)
+  const scope = all ? 'orders:write' : `${channel}_orders:write`
+  const nameOf = (r: QueueOrderRow) => CHANNEL_NAME[r.channel ?? (all ? 'amazon' : channel)]
   const [bucket, setBucket] = useState<QueueBucket>('new')
   const [q, setQ] = useState('')
   const [search, setSearch] = useState('')
@@ -65,13 +107,16 @@ export default function OrdersQueue({ channel }: { channel: Channel }) {
   const load = useCallback(async () => {
     const params = new URLSearchParams({ view: 'orders', bucket })
     if (search) params.set('q', search)
-    const r = await api<{ orders: QueueOrderRow[]; counts: Record<QueueBucket, number> }>(`${base}/console?${params}`)
+    if (all || baseProp) params.set('channel', channel)
+    const r = await api<QueueConsoleData>(`${base}/console?${params}`)
     setLoading(false)
     if (!r.ok) return setError(r.data.error || 'Could not load orders')
     setError(null)
     setRows(r.data.orders)
     setCounts(r.data.counts)
-  }, [base, bucket, search])
+    onLoaded?.(r.data)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [base, bucket, search, channel, all, baseProp])
   useEffect(() => {
     setLoading(true)
     load()
@@ -83,9 +128,10 @@ export default function OrdersQueue({ channel }: { channel: Channel }) {
     const r = await api<ActionResponse>(`${base}/orders/action`, { method: 'POST', json: { action, ids: list.map(o => o.id), reason } })
     setBusy(null)
     const failed = r.data.results?.filter(x => !x.ok) ?? []
+    const done = r.data.done ?? (r.data.results ? r.data.results.length - failed.length : list.length)
     if (!r.ok) toast.error(r.data.error || 'Request failed')
-    else if (failed.length) toast.warning(`${VERB[action]} ${r.data.done}; ${failed.length} failed: ${failed[0].error ?? 'unknown error'}`)
-    else toast.success(`${VERB[action]} ${list.length === 1 ? `order ${list[0].external_order_id}` : `${r.data.done} orders`}.`)
+    else if (failed.length) toast.warning(`${VERB[action]} ${done}; ${failed.length} failed: ${failed[0].error ?? 'unknown error'}`)
+    else toast.success(`${VERB[action]} ${list.length === 1 ? `order ${list[0].external_order_id}` : `${done} orders`}.`)
     await load()
     return r.ok
   }
@@ -111,7 +157,7 @@ export default function OrdersQueue({ channel }: { channel: Channel }) {
       const url = URL.createObjectURL(await res.blob())
       const a = document.createElement('a')
       a.href = url
-      a.download = `${name}-${kind}-${row.external_order_id}.pdf`
+      a.download = `${nameOf(row)}-${kind}-${row.external_order_id}.pdf`
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 10_000)
     } finally {
@@ -121,20 +167,20 @@ export default function OrdersQueue({ channel }: { channel: Channel }) {
 
   const rowActions = (r: QueueOrderRow): RowAction[] => {
     const docs = r.status !== 'created' && r.status !== 'rejected'
+    const rowScope = all ? `${r.channel}_orders:write` : scope
+    const can = (a: Action) => actionsOf(r, channel).includes(a)
+    const orderHref = r.order_id ? ap(`/admin/orders/${r.order_id}/view`) : undefined
+    const direct = (a: Action) => can(a) && !needsForm(r, a)
+    const viaPage = (a: Action) => can(a) && needsForm(r, a) && !!orderHref
     return [
-      { key: 'accept', label: 'Accept', icon: Check, variant: 'accent', scope, hidden: r.status !== 'created', busy: busy === `accept:${r.id}`, onSelect: () => void act('accept', [r]) },
-      { key: 'pack', label: 'Mark packed', icon: Package, scope, hidden: channel === 'myntra' || r.status !== 'accepted', busy: busy === `pack:${r.id}`, onSelect: () => void act('pack', [r]) },
-      {
-        key: 'rtd',
-        label: 'Ready to dispatch',
-        icon: Truck,
-        variant: 'accent',
-        scope,
-        hidden: !(r.status === 'packed' || (r.status === 'accepted' && channel === 'myntra')),
-        busy: busy === `ready_to_dispatch:${r.id}`,
-        onSelect: () => void act('ready_to_dispatch', [r]),
-      },
-      { key: 'reject', label: 'Reject', icon: X, variant: 'danger', scope, hidden: r.status !== 'created' && r.status !== 'accepted', onSelect: () => setRejecting([r]) },
+      { key: 'accept', label: 'Accept', icon: Check, variant: 'accent', scope: rowScope, hidden: !direct('accept'), busy: busy === `accept:${r.id}`, onSelect: () => void act('accept', [r]) },
+      { key: 'pack', label: 'Mark packed', icon: Package, scope: rowScope, hidden: !direct('pack'), busy: busy === `pack:${r.id}`, onSelect: () => void act('pack', [r]) },
+      { key: 'rtd', label: 'Ready to dispatch', icon: Truck, variant: 'accent', scope: rowScope, hidden: !direct('ready_to_dispatch'), busy: busy === `ready_to_dispatch:${r.id}`, onSelect: () => void act('ready_to_dispatch', [r]) },
+      { key: 'deliver', label: 'Mark delivered', icon: PackageCheck, scope: rowScope, hidden: !direct('mark_delivered'), busy: busy === `mark_delivered:${r.id}`, onSelect: () => void act('mark_delivered', [r]) },
+      { key: 'form-pack', label: 'Open order to pack', icon: Package, scope: rowScope, hidden: !viaPage('pack'), href: orderHref },
+      { key: 'form-rtd', label: 'Open order to book pickup', icon: Truck, variant: 'accent', scope: rowScope, hidden: !viaPage('ready_to_dispatch'), href: orderHref },
+      { key: 'ship', label: 'Open order to ship with tracking', icon: Send, variant: 'accent', scope: rowScope, hidden: !viaPage('ship'), href: orderHref },
+      { key: 'reject', label: 'Reject', icon: X, variant: 'danger', scope: rowScope, hidden: !can('reject'), onSelect: () => setRejecting([r]) },
       { key: 'label', label: 'Download label', icon: Tag, hidden: !docs, busy: busy === `label:${r.id}`, onSelect: () => download(r, 'label') },
       { key: 'invoice', label: 'Download invoice', icon: FileText, hidden: !docs, busy: busy === `invoice:${r.id}`, onSelect: () => download(r, 'invoice') },
       { key: 'manifest', label: 'Download manifest', icon: ClipboardList, hidden: !r.manifest_id, busy: busy === `manifest:${r.id}`, onSelect: () => download(r, 'manifest') },
@@ -158,6 +204,7 @@ export default function OrdersQueue({ channel }: { channel: Channel }) {
       </p>
       <p className="flex flex-wrap items-center gap-1 text-xs text-foreground-muted">
         {r.units} unit{r.units === 1 ? '' : 's'}
+        {r.logistics && r.logistics !== 'marketplace' && <Badge tone="blue">{LOGISTICS_LABEL[r.logistics]}</Badge>}
         {(r.stock_state === 'short' || r.stock_state === 'unmatched' || r.unmatched) && (
           <span title={r.stock_note ?? ''}>
             <Badge tone="red">{r.stock_state === 'short' ? 'Short on stock' : 'SKU not matched'}</Badge>
@@ -190,6 +237,7 @@ export default function OrdersQueue({ channel }: { channel: Channel }) {
   const deadline = bucket === 'new' ? { label: 'Accept by', at: (r: QueueOrderRow) => r.accept_by } : bucket === 'to_pack' ? { label: 'Dispatch by', at: (r: QueueOrderRow) => r.dispatch_by } : null
 
   const cols: DataCol<QueueOrderRow>[] = [
+    ...(all ? [{ key: 'channel', label: 'Channel', render: (r: QueueOrderRow) => <Badge tone="amber">{nameOf(r)}</Badge>, sort: (r: QueueOrderRow) => r.channel }] : []),
     { key: 'order', label: 'Order', render: orderCell, sort: r => r.external_order_id },
     { key: 'items', label: 'Items', render: itemsCell, className: 'whitespace-normal' },
     { key: 'total', label: 'Amount', num: true, render: r => money(r.order_total == null ? null : Number(r.order_total), 2), sort: r => Number(r.order_total ?? 0) },
@@ -200,20 +248,17 @@ export default function OrdersQueue({ channel }: { channel: Channel }) {
   ]
 
   const bulk: BulkAction<QueueOrderRow>[] = []
+  const eligible = (list: QueueOrderRow[], a: Action) => list.filter(r => actionsOf(r, channel).includes(a) && !needsForm(r, a))
   if (bucket === 'new') {
-    bulk.push({ key: 'accept', label: 'Accept', icon: <Check className="h-3.5 w-3.5" />, scope, onRun: rows => void act('accept', rows) })
-    bulk.push({ key: 'reject', label: 'Reject', icon: <X className="h-3.5 w-3.5" />, danger: true, scope, onRun: rows => setRejecting(rows) })
+    bulk.push({ key: 'accept', label: 'Accept', icon: <Check className="h-3.5 w-3.5" />, scope, onRun: rows => void act('accept', eligible(rows, 'accept')) })
+    bulk.push({ key: 'reject', label: 'Reject', icon: <X className="h-3.5 w-3.5" />, danger: true, scope, onRun: rows => setRejecting(eligible(rows, 'reject').length ? eligible(rows, 'reject') : null) })
   } else if (bucket === 'to_pack') {
-    if (channel !== 'myntra') bulk.push({ key: 'pack', label: 'Mark packed', icon: <Package className="h-3.5 w-3.5" />, scope, onRun: rows => void act('pack', rows.filter(r => r.status === 'accepted')) })
-    bulk.push({
-      key: 'rtd',
-      label: 'Ready to dispatch',
-      icon: <Truck className="h-3.5 w-3.5" />,
-      scope,
-      onRun: rows => void act('ready_to_dispatch', channel !== 'myntra' ? rows.filter(r => r.status === 'packed') : rows),
-    })
+    if (channel !== 'myntra') bulk.push({ key: 'pack', label: 'Mark packed', icon: <Package className="h-3.5 w-3.5" />, scope, onRun: rows => void act('pack', eligible(rows, 'pack')) })
+    bulk.push({ key: 'rtd', label: 'Ready to dispatch', icon: <Truck className="h-3.5 w-3.5" />, scope, onRun: rows => void act('ready_to_dispatch', eligible(rows, 'ready_to_dispatch')) })
   } else if (bucket === 'rtd' && channel !== 'myntra') {
-    bulk.push({ key: 'manifest', label: `Create manifest (max ${MANIFEST_MAX})`, icon: <ClipboardList className="h-3.5 w-3.5" />, scope, onRun: rows => manifest(rows.filter(r => !r.manifest_id)) })
+    bulk.push({ key: 'manifest', label: `Create manifest (max ${MANIFEST_MAX})`, icon: <ClipboardList className="h-3.5 w-3.5" />, scope, onRun: rows => manifest(rows.filter(r => !r.manifest_id && r.channel !== 'myntra' && r.channel !== 'amazon')) })
+  } else if (bucket === 'shipped' && (all || baseProp)) {
+    bulk.push({ key: 'deliver', label: 'Mark delivered', icon: <PackageCheck className="h-3.5 w-3.5" />, scope, onRun: rows => void act('mark_delivered', eligible(rows, 'mark_delivered')) })
   }
 
   const mobileCard = (r: QueueOrderRow) => (
@@ -272,17 +317,17 @@ export default function OrdersQueue({ channel }: { channel: Channel }) {
         rowActions={rowActions}
         mobileCard={mobileCard}
         noun="orders"
-        exportKey={`${channel}.orders`}
+        exportKey={all || channel === 'amazon' ? undefined : `${channel}.orders`}
         toolbar={
           <>
             <div className="relative w-full sm:w-64">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
               <input value={q} onChange={e => setQ(e.target.value)} placeholder="Order, packet or tracking" aria-label="Search orders" className={`${inputCls} pl-9`} />
             </div>
-            <ExportButton exportKey={`${channel}.orders`} query={`q=${encodeURIComponent(search)}`} filters={{ buckets: [bucket] }} />
+            {!all && channel !== 'amazon' && <ExportButton exportKey={`${channel}.orders`} query={`q=${encodeURIComponent(search)}`} filters={{ buckets: [bucket] }} />}
           </>
         }
-        empty={{ title: bucket === 'new' ? `No new ${name} orders` : 'Nothing here', body: bucket === 'new' ? `Orders ${name} pushes appear here to accept.` : undefined }}
+        empty={{ title: bucket === 'new' ? `No new ${name} orders` : 'Nothing here', body: bucket === 'new' ? (all ? 'Orders from every connected marketplace appear here.' : `Orders ${name} pushes appear here to accept.`) : undefined }}
       />
 
       <RejectDialog

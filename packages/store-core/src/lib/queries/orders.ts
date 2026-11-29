@@ -2,6 +2,7 @@ import { buildWhere, normalizeQuery, type FilterCtx, type FilterQuery } from '@j
 import { queryOne, queryMany, queryCount, entityOrderBy } from './shared'
 import { ORDERS_ENTITY } from '@/lib/filters/entities/orders'
 import { FULFILLED_SQL } from '@/lib/orders/fulfilled-status'
+import { presignStoredUrl } from '@/lib/shared/s3'
 import { orderItemFactorSql, orderItemUnitSql } from '@/lib/orders/unit-conversion'
 
 export async function getAllOrders() {
@@ -225,6 +226,8 @@ export async function getReturnRequest(orderId: string) {
   `,
     [orderId]
   )
+  if (returnRequest && Array.isArray(returnRequest.image_urls))
+    returnRequest.image_urls = await Promise.all(returnRequest.image_urls.map((u: string) => presignStoredUrl(u)))
   return returnRequest || null
 }
 

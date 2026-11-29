@@ -1,24 +1,21 @@
 import type { PoolClient } from 'pg'
 import { queryMany, queryOne, withTransaction } from '@/lib/shared/db'
-import { resolveAmazonCreds } from '@/lib/integrations/resolve'
 import { readSetting } from '@/lib/google-ads/notify'
 import { withChannelLock, type RunResult } from '@/lib/channels/sync-run'
 import { deductOrderStock, InsufficientStockError } from '@/lib/orders/inventory-deduct'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
-import { spApiRequest } from './client'
+import { amazonOrdersMode, fetchAmazonOrderEvents } from '@/lib/marketplace/amazon'
+import { processEvents, recordEvents, retryPendingEvents } from '@/lib/marketplace/ingest'
 
-// Amazon orders into Orders (SP-API Orders v0, polled). Each Amazon order becomes one order with
-// source 'amazon' and number AMZ-<amazon id>; re-imports update it. Stock follows the existing
-// order helpers, both idempotent per order: merchant-fulfilled orders deduct when Amazon confirms
-// them (Unshipped/Shipped) and restore when they are cancelled after that. FBA (AFN) orders are
-// recorded for sales reporting and never touch our stock. Off until the owner enables it.
+// Amazon orders into Orders (SP-API Orders v0, polled). importAmazonOrders feeds the shared marketplace
+// pipeline (lib/marketplace): each Amazon order becomes one order with source 'amazon' and number
+// AMZ-<amazon id>, an order imported before the pipeline is adopted with its stock state carried over,
+// and merchant-fulfilled stock moves once each way (FBA never touches it). Off until the owner
+// enables it. upsertAmazonOrder and the helpers below are the earlier path, kept for its tests.
 
 export const SETTING_ORDERS = 'amazon_order_import'
-const OVERLAP_MS = 2 * 60_000
+const IMPORT_OVERLAP_MS = 2 * 60_000
 const FIRST_IMPORT_DAYS = 7
-const ITEMS_PAUSE_MS = 2100
-const MAX_ORDERS_PER_RUN = 200
-const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 
 export type AmazonOrderStatus = 'Pending' | 'Unshipped' | 'PartiallyShipped' | 'Shipped' | 'Canceled' | 'Unfulfillable' | 'InvoiceUnconfirmed' | 'PendingAvailability'
 
@@ -57,36 +54,6 @@ const amt = (m: any) => (m?.Amount == null ? null : Number(m.Amount))
 
 export async function ordersEnabled(): Promise<boolean> {
   return (await readSetting(SETTING_ORDERS)) === 'true'
-}
-
-async function fetchOrders(since: string): Promise<any[]> {
-  const creds = await resolveAmazonCreds()
-  const out: any[] = []
-  let nextToken: string | undefined
-  do {
-    const res = await spApiRequest('GET', '/orders/v0/orders', {
-      query: nextToken
-        ? { MarketplaceIds: creds.marketplaceId, NextToken: nextToken }
-        : { MarketplaceIds: creds.marketplaceId, LastUpdatedAfter: since, MaxResultsPerPage: '100' },
-    })
-    out.push(...(res?.payload?.Orders ?? []))
-    nextToken = res?.payload?.NextToken
-    if (nextToken) await sleep(ITEMS_PAUSE_MS)
-  } while (nextToken && out.length < MAX_ORDERS_PER_RUN)
-  return out
-}
-
-async function fetchItems(amazonOrderId: string): Promise<any[]> {
-  const out: any[] = []
-  let nextToken: string | undefined
-  do {
-    const res = await spApiRequest('GET', `/orders/v0/orders/${encodeURIComponent(amazonOrderId)}/orderItems`, {
-      query: nextToken ? { NextToken: nextToken } : {},
-    })
-    out.push(...(res?.payload?.OrderItems ?? []))
-    nextToken = res?.payload?.NextToken
-  } while (nextToken)
-  return out
 }
 
 interface SkuMatch {
@@ -248,43 +215,66 @@ export async function upsertAmazonOrder(o: any, items: any[]): Promise<ImportOut
   return { amazonOrderId: id, orderId: outcome.orderId, created: outcome.created, stock: action, stockState }
 }
 
-/** Import orders updated since the last run (first run: the last 7 days). */
+/** Import orders updated since the last run (first run: the last 7 days) through the marketplace pipeline. */
 export async function importAmazonOrders(now = new Date()): Promise<RunResult> {
   return withChannelLock('amazon', 'amazon_orders', 'orders', async ({ step }) => {
-    const last = await queryOne<{ max: string | null }>(`SELECT max(last_update_date) AS max FROM amazon_orders`)
-    const since = new Date(last?.max ? new Date(last.max).getTime() - OVERLAP_MS : now.getTime() - FIRST_IMPORT_DAYS * 86_400_000)
+    // Mock mode has no Amazon to read: orders come from the test-order button.
+    if ((await amazonOrdersMode()) === 'mock') return
+    const last = await queryOne<{ max: string | null }>(
+      `SELECT GREATEST((SELECT max(event_at) FROM marketplace_orders WHERE channel = 'amazon'), (SELECT max(last_update_date) FROM amazon_orders)) AS max`
+    )
+    const since = new Date(last?.max ? new Date(last.max).getTime() - IMPORT_OVERLAP_MS : now.getTime() - FIRST_IMPORT_DAYS * 86_400_000)
     // Amazon rejects LastUpdatedAfter within 2 minutes of now.
-    const capped = new Date(Math.min(since.getTime(), now.getTime() - 3 * 60_000)).toISOString()
-    let orders: any[] = []
+    const capped = new Date(Math.min(since.getTime(), now.getTime() - 3 * 60_000))
+    let events: Awaited<ReturnType<typeof fetchAmazonOrderEvents>>['events'] = []
+    let fetchError: string | undefined
     await step('fetched', async () => {
-      orders = await fetchOrders(capped)
-      return orders.length
+      const r = await fetchAmazonOrderEvents(capped)
+      events = r.events
+      fetchError = r.error
+      return events.length
     })
-    for (const o of orders) {
-      await step('orders', async () => {
-        const items = await fetchItems(String(o.AmazonOrderId))
-        await sleep(ITEMS_PAUSE_MS)
-        const r = await upsertAmazonOrder(o, items)
-        return r.created ? 1 : 0
+    let ids: string[] = []
+    await step('recorded', async () => {
+      ids = (await recordEvents('amazon', events, 'poll')).ids
+      return ids.length
+    })
+    await step('processed', async () => (await processEvents(ids, 120_000)).processed)
+    await step('retried', async () => (await retryPendingEvents('amazon', { budgetMs: 60_000 })).done)
+    if (fetchError) {
+      const message = fetchError
+      await step('fetch_error', async () => {
+        throw new Error(message)
       })
     }
   })
 }
 
+const SHIP_ITEMS = `(SELECT json_agg(json_build_object('sku', x.sku, 'title', x.title, 'qty', x.qty, 'matched', x.matched))
+    FROM (SELECT sku, max(title) AS title, count(*) AS qty, bool_and(product_id IS NOT NULL) AS matched
+            FROM marketplace_order_items WHERE marketplace_order_id = mo.id GROUP BY external_line_id, sku) x)`
+
+// The Amazon tab's rows: pipeline orders, plus orders from before it that were never re-imported.
+const ROWS = `
+  SELECT mo.external_order_id AS amazon_order_id, mo.order_id, o.order_number, COALESCE(mo.raw->>'OrderStatus', mo.raw_status) AS status,
+         CASE WHEN mo.logistics = 'fba' THEN 'AFN' ELSE 'MFN' END AS fulfillment_channel, mo.placed_at AS purchase_date, mo.order_total,
+         mo.ship_city, mo.ship_state, mo.stock_state, mo.stock_note, COALESCE((mo.raw->>'IsPrime') = 'true', false) AS is_prime, ${SHIP_ITEMS} AS items
+    FROM marketplace_orders mo LEFT JOIN orders o ON o.id = mo.order_id WHERE mo.channel = 'amazon'
+  UNION ALL
+  SELECT a.amazon_order_id, a.order_id, o.order_number, a.status, a.fulfillment_channel, a.purchase_date, a.order_total, a.ship_city, a.ship_state,
+         a.stock_state, a.stock_note, a.is_prime,
+         (SELECT json_agg(json_build_object('sku', i.sku, 'title', i.title, 'qty', i.quantity, 'matched', i.product_id IS NOT NULL)) FROM amazon_order_items i WHERE i.amazon_order_id = a.amazon_order_id)
+    FROM amazon_orders a LEFT JOIN orders o ON o.id = a.order_id
+   WHERE NOT EXISTS (SELECT 1 FROM marketplace_orders m WHERE m.channel = 'amazon' AND m.external_order_id = a.amazon_order_id)`
+
 export async function loadAmazonOrders(limit = 300) {
   const [rows, summary] = await Promise.all([
-    queryMany<any>(
-      `SELECT a.amazon_order_id, a.order_id, o.order_number, a.status, a.fulfillment_channel, a.purchase_date, a.order_total, a.ship_city, a.ship_state,
-              a.stock_state, a.stock_note, a.is_prime,
-              (SELECT json_agg(json_build_object('sku', i.sku, 'title', i.title, 'qty', i.quantity, 'matched', i.product_id IS NOT NULL)) FROM amazon_order_items i WHERE i.amazon_order_id = a.amazon_order_id) AS items
-       FROM amazon_orders a LEFT JOIN orders o ON o.id = a.order_id ORDER BY a.purchase_date DESC NULLS LAST LIMIT $1`,
-      [limit]
-    ),
+    queryMany<any>(`SELECT * FROM (${ROWS}) r ORDER BY purchase_date DESC NULLS LAST LIMIT $1`, [limit]),
     queryOne<any>(
       `SELECT count(*) FILTER (WHERE purchase_date > now() - interval '30 days') AS orders_30d,
               COALESCE(sum(order_total) FILTER (WHERE purchase_date > now() - interval '30 days' AND status <> 'Canceled'), 0) AS revenue_30d,
               count(*) FILTER (WHERE stock_state IN ('short', 'unmatched')) AS needs_attention
-       FROM amazon_orders`
+         FROM (${ROWS}) r`
     ),
   ])
   return { rows, summary, enabled: await ordersEnabled() }

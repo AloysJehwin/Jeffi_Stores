@@ -17,6 +17,7 @@ vi.mock('@/lib/documents/receipt-pdf', () => ({
 }))
 vi.mock('@/lib/shared/s3', () => ({
   uploadInvoicePDF: vi.fn().mockResolvedValue('https://s3.example.com/uploaded.pdf'),
+  presignStoredUrl: vi.fn(async (u: string) => u),
 }))
 vi.mock('@/lib/catalog/gst', () => ({
   getFinancialYear: vi.fn().mockReturnValue('2024-25'),

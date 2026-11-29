@@ -5,8 +5,10 @@ import { ajioAdapter } from './ajio'
 import { flipkartAdapter } from './flipkart'
 import { mockAdapter, mockTestOrder } from './mock'
 import { myntraAdapter } from './myntra'
+import { AMAZON_PUSH_DISABLED } from '@/lib/amazon/client'
+import { amazonOrdersMode } from './amazon'
 import { orderNumberFor } from './upsert'
-import { CHANNEL_LABEL, type MarketplaceChannel } from './types'
+import { CHANNEL_LABEL, type Logistics, type MarketplaceChannel, type OrderChannel } from './types'
 
 // Adapter per channel and mode, the credential fields each marketplace asks for, and the connect
 // panel's "Send test order". The live/sandbox adapters read their addresses and field names from
@@ -45,7 +47,7 @@ export function getAdapter(channel: MarketplaceChannel, creds: Pick<MarketplaceC
 }
 
 /** A sellable unit with stock and a SKU: a mapped listing first, then any leaf unit. */
-async function testSku(channel: MarketplaceChannel): Promise<{ sku: string; price: number } | null> {
+async function testSku(channel: OrderChannel): Promise<{ sku: string; price: number } | null> {
   return queryOne<{ sku: string; price: number }>(
     `SELECT sku, price::float8 AS price FROM (
        SELECT l.marketplace_sku AS sku, COALESCE(sv.price, v.price, p.base_price) AS price,
@@ -75,20 +77,25 @@ async function testSku(channel: MarketplaceChannel): Promise<{ sku: string; pric
 
 /** Records a fake order push through the normal ingest path and processes it, so stock really moves.
  * Mock and sandbox modes only. */
-export async function sendMockTestOrder(channel: MarketplaceChannel): Promise<{ orderNumber: string }> {
-  const creds = await resolveMarketplaceCreds(channel)
-  if (!creds) throw new Error(`Connect ${CHANNEL_LABEL[channel]} first.`)
-  if (creds.mode === 'live') throw new Error('Test orders are only available in mock or sandbox mode.')
+export async function sendMockTestOrder(channel: OrderChannel, opts: { logistics?: Logistics } = {}): Promise<{ orderNumber: string; externalOrderId: string }> {
+  let mode: string
+  if (channel === 'amazon') mode = AMAZON_PUSH_DISABLED ? 'mock' : await amazonOrdersMode()
+  else {
+    const creds = await resolveMarketplaceCreds(channel)
+    if (!creds) throw new Error(`Connect ${CHANNEL_LABEL[channel]} first.`)
+    mode = creds.mode
+  }
+  if (mode === 'live') throw new Error('Test orders are only available in mock or sandbox mode.')
   const unit = await testSku(channel)
   if (!unit) throw new Error('A test order needs at least one product with a SKU and stock.')
   const orderId = `TEST-${Date.now().toString(36).toUpperCase()}`
   const adapter = mockAdapter(channel)
-  const events = adapter.parsePush(mockTestOrder(unit.sku, Number(unit.price) || 0, orderId), new Headers())
+  const events = adapter.parsePush(mockTestOrder(unit.sku, Number(unit.price) || 0, orderId, new Date(), opts.logistics), new Headers())
   const { recordEvents, processEvent } = await import('./ingest')
   const { ids } = await recordEvents(channel, events, 'mock')
   for (const id of ids) {
     const r = await processEvent(id)
     if (r.outcome !== 'done') throw new Error(r.error ?? 'The test order could not be processed.')
   }
-  return { orderNumber: orderNumberFor(channel, orderId) }
+  return { orderNumber: orderNumberFor(channel, orderId), externalOrderId: orderId }
 }

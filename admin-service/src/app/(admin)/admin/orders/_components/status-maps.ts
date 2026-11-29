@@ -33,3 +33,12 @@ export const sourceTone = (s: string): Tone => SOURCE_TONE[s] ?? 'muted'
 
 export const inr = (v: unknown) =>
   `Rs. ${Number(v ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+
+// Marketplace order stock state (marketplace_orders.stock_state).
+export const STOCK_STATE: StatusMap = {
+  none: { label: 'No stock taken', tone: 'muted' },
+  deducted: { label: 'Stock deducted', tone: 'green' },
+  restored: { label: 'Stock restored', tone: 'blue' },
+  short: { label: 'Short on stock', tone: 'red' },
+  unmatched: { label: 'SKU not matched', tone: 'amber' },
+}

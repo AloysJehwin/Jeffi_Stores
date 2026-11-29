@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
-import { queryMany, queryOne } from '@jeffi/tenancy'
+import { queryMany, queryOne, presignStoredUrl } from '@jeffi/tenancy'
 import { INVOICES_ENTITY, buildWhere, normalizeQuery, sortClause } from '@jeffi/list-filters'
 
 export async function GET(request: NextRequest) {
@@ -61,7 +61,7 @@ export async function GET(request: NextRequest) {
     ])
 
     return NextResponse.json({
-      invoices: rows,
+      invoices: await Promise.all(rows.map(async (r: any) => (r.pdf_url ? { ...r, pdf_url: await presignStoredUrl(r.pdf_url) } : r))),
       total: parseInt(countRow?.count || '0', 10),
       page,
       limit,

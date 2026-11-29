@@ -1,6 +1,6 @@
 import sharp from 'sharp'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
-import { getS3Url, putObjectBuffer, deleteObjectKey } from '@/lib/shared/s3'
+import { presignObjectGet, putObjectBuffer, deleteObjectKey } from '@/lib/shared/s3'
 import { logActivity } from '@/lib/shared/activity'
 import { isPlatformOwner } from '@/lib/auth/scopes'
 
@@ -58,12 +58,15 @@ const NOTE_SELECT = `
   LEFT JOIN admins a ON n.admin_id = a.id
   LEFT JOIN users u ON a.user_id = u.id`
 
-async function mapAttachment(a: any): Promise<NoteAttachment> {
+// The digest email's links must outlive the hour a screen needs.
+const DIGEST_URL_TTL = 7 * 24 * 3600
+
+async function mapAttachment(a: any, ttl?: number): Promise<NoteAttachment> {
   return {
     id: a.id,
     kind: a.kind,
-    url: await getS3Url(a.s3_key),
-    thumbnailUrl: a.s3_thumbnail_key ? await getS3Url(a.s3_thumbnail_key) : null,
+    url: await presignObjectGet(a.s3_key, ttl),
+    thumbnailUrl: a.s3_thumbnail_key ? await presignObjectGet(a.s3_thumbnail_key, ttl) : null,
     mimeType: a.mime_type,
     sizeBytes: Number(a.size_bytes) || 0,
     width: a.width ?? null,
@@ -73,7 +76,7 @@ async function mapAttachment(a: any): Promise<NoteAttachment> {
   }
 }
 
-async function mapNote(r: NoteRow): Promise<CustomerNote> {
+async function mapNote(r: NoteRow, ttl?: number): Promise<CustomerNote> {
   return {
     id: r.id,
     userId: r.user_id,
@@ -88,7 +91,7 @@ async function mapNote(r: NoteRow): Promise<CustomerNote> {
     createdAt: r.created_at,
     adminId: r.admin_id,
     adminUsername: r.admin_username,
-    attachments: await Promise.all((r.attachments || []).map(mapAttachment)),
+    attachments: await Promise.all((r.attachments || []).map(a => mapAttachment(a, ttl))),
   }
 }
 
@@ -394,5 +397,5 @@ export async function listNotesSince(
      WHERE n.created_at >= $1 ORDER BY n.created_at DESC LIMIT $2`,
     [sinceIso, limit]
   )
-  return Promise.all(rows.map(async r => ({ ...(await mapNote(r)), customerName: r.customer_name })))
+  return Promise.all(rows.map(async r => ({ ...(await mapNote(r, DIGEST_URL_TTL)), customerName: r.customer_name })))
 }

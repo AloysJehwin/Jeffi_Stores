@@ -135,7 +135,7 @@ describe('CampaignsListClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Publish' }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Birthday published', 'success'))
     expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/campaigns/birthday/publish')).toBe(true)
-    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }))
     await waitFor(() => expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/campaigns/birthday/draft' && c[1]?.method === 'DELETE')).toBe(true))
     expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' }))
   })

@@ -2,7 +2,7 @@ import { queryOne, withTransaction } from '@/lib/shared/db'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
 import type { MarketplaceAdapter } from './adapter'
 import type { UpsertOutcome } from './upsert'
-import { CHANNEL_LABEL, type MarketplaceChannel, type NormalizedOrder, type ReturnStatus } from './types'
+import { CHANNEL_LABEL, type OrderChannel, type NormalizedOrder, type ReturnStatus } from './types'
 
 // Marketplace returns and RTOs. Events create and refresh the row; the store then marks it
 // received / QC passed (stock comes back, once) or QC failed (recorded, no restock). A return the
@@ -66,7 +66,7 @@ export async function recordMarketplaceReturn(
 
 export interface ReturnTarget {
   id: string
-  channel: MarketplaceChannel
+  channel: OrderChannel
   external_return_id: string
   status: ReturnStatus
   restocked: boolean
@@ -75,7 +75,7 @@ export interface ReturnTarget {
   order_id: string | null
 }
 
-export async function loadReturn(channel: MarketplaceChannel, id: string): Promise<ReturnTarget | null> {
+export async function loadReturn(channel: OrderChannel, id: string): Promise<ReturnTarget | null> {
   return queryOne<ReturnTarget>(
     `SELECT id, channel, external_return_id, status, restocked, line_ids, marketplace_order_id, order_id
        FROM marketplace_returns WHERE channel = $1 AND id = $2`,

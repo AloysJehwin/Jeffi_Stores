@@ -92,6 +92,7 @@ describe('SettlementsPanel', () => {
     await screen.findByText('REF-1')
     fireEvent.click(screen.getByRole('button', { name: '30d' }))
     await waitFor(() => expect(callsTo(f, BASE)).toHaveLength(2))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Refresh' })).toBeEnabled())
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     await waitFor(() => expect(callsTo(f, BASE)).toHaveLength(3))
   })

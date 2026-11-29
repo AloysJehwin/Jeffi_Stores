@@ -1,5 +1,6 @@
 import { createHash } from 'crypto'
-import { CHANNEL_LABEL, type MarketplaceChannel, type MarketplaceMode, type MarketStatus, type NormalizedOrder, type ShipmentInfo } from './types'
+import type { PacketDimensions, PickupSlot, TrackingInput } from './fulfilment-contract'
+import { CHANNEL_LABEL, type Logistics, type MarketplaceMode, type MarketStatus, type NormalizedOrder, type OrderChannel, type ShipmentInfo } from './types'
 
 // What every marketplace integration provides. Required methods cover orders and stock; listings,
 // manifests, returns and settlements are optional because a marketplace may not offer the API.
@@ -35,7 +36,23 @@ export interface OrderActionInput {
   lineIds?: string[]
   reason?: string
   /** Packed dimensions for RTD, when the marketplace asks for them. */
-  packet?: { weightGrams?: number; lengthCm?: number; breadthCm?: number; heightCm?: number }
+  packet?: Partial<PacketDimensions>
+  /** Easy Ship pickup slot chosen for ready_to_dispatch. */
+  pickupSlotId?: string
+}
+
+/** Self-ship dispatch and delivery: our own courier's tracking goes to the marketplace. */
+export interface ShipOrderInput {
+  externalOrderId: string
+  lineIds?: string[]
+  tracking: TrackingInput
+  logistics: Logistics
+}
+
+export interface DeliverOrderInput {
+  externalOrderId: string
+  lineIds?: string[]
+  deliveredAt?: string
 }
 
 export interface OrderActionResult {
@@ -88,7 +105,7 @@ export interface SettlementRow {
 }
 
 export interface MarketplaceAdapter {
-  readonly channel: MarketplaceChannel
+  readonly channel: OrderChannel
   readonly mode: MarketplaceMode
   /** Checks the credentials with a cheap authenticated call. */
   test(): Promise<{ ok: boolean; message: string }>
@@ -101,6 +118,12 @@ export interface MarketplaceAdapter {
   /** Absolute quantities. */
   pushInventory(updates: InventoryUpdate[]): Promise<InventoryResult[]>
   orderAction(input: OrderActionInput): Promise<OrderActionResult>
+  /** Self-ship: tell the marketplace the order left with our courier's tracking. Absent = portal only. */
+  shipOrder?(input: ShipOrderInput): Promise<OrderActionResult>
+  /** Self-ship: tell the marketplace it was delivered. Absent = portal only. */
+  markDelivered?(input: DeliverOrderInput): Promise<OrderActionResult>
+  /** Easy Ship pickup windows for an order (Amazon). */
+  pickupSlots?(externalOrderId: string, packet?: Partial<PacketDimensions>): Promise<PickupSlot[]>
   document(kind: DocumentKind, externalOrderId: string, ref?: string): Promise<MarketplaceDocument>
   createManifest?(packetIds: string[]): Promise<{ manifestId: string; document?: MarketplaceDocument }>
   submitListings?(rows: ListingRow[]): Promise<{ taskId: string }>
@@ -124,11 +147,19 @@ export interface InvoiceUpload {
   pdf?: Buffer
 }
 
+/** The marketplace is still preparing the document; `ref` resumes it on the next try. */
+export class DocumentPendingError extends Error {
+  constructor(readonly ref: string, message = 'The marketplace is still preparing this document; try again in a minute.') {
+    super(message)
+    this.name = 'DocumentPendingError'
+  }
+}
+
 /** The adapter can't handle this yet (a push its field mapping doesn't recognise, or an API it lacks).
  * Pushed events that hit this are kept and parked, not failed, until the mapping is corrected. */
 export class AdapterUnavailableError extends Error {
   constructor(
-    readonly channel: MarketplaceChannel,
+    readonly channel: OrderChannel,
     message = `The ${CHANNEL_LABEL[channel]} API is not available until the partner API docs arrive. Use mock mode until then.`
   ) {
     super(message)

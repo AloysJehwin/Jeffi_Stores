@@ -8,10 +8,21 @@ export const MARKETPLACE_CHANNELS: readonly MarketplaceChannel[] = ['myntra', 'a
 
 export const isMarketplaceChannel = (s: unknown): s is MarketplaceChannel => s === 'myntra' || s === 'ajio' || s === 'flipkart'
 
-export const CHANNEL_LABEL: Record<MarketplaceChannel, string> = { myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
+/** Channels whose orders run through this pipeline. Amazon joins for orders and fulfilment only; listings, stock,
+ *  ads and settlements stay on MarketplaceChannel and lib/amazon. */
+export type OrderChannel = MarketplaceChannel | 'amazon'
 
-/** Order number prefix on our orders (MYN-…, AJI-…, FKT-…). */
-export const ORDER_PREFIX: Record<MarketplaceChannel, string> = { myntra: 'MYN', ajio: 'AJI', flipkart: 'FKT' }
+export const ORDER_CHANNELS: readonly OrderChannel[] = ['amazon', 'flipkart', 'myntra', 'ajio']
+
+export const isOrderChannel = (s: unknown): s is OrderChannel => s === 'amazon' || isMarketplaceChannel(s)
+
+export const CHANNEL_LABEL: Record<OrderChannel, string> = { amazon: 'Amazon', myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
+
+/** Order number prefix on our orders (AMZ-…, MYN-…, AJI-…, FKT-…). */
+export const ORDER_PREFIX: Record<OrderChannel, string> = { amazon: 'AMZ', myntra: 'MYN', ajio: 'AJI', flipkart: 'FKT' }
+
+/** Who carries the parcel: the marketplace's courier (Easy Ship, E-kart), our own courier, or Amazon's warehouse. */
+export type Logistics = 'marketplace' | 'self' | 'fba'
 
 export const MARKET_STATUSES = [
   'created',
@@ -51,6 +62,18 @@ export interface ShipmentInfo {
   trackingUrl?: string | null
   manifestId?: string | null
   lineIds?: string[]
+  /** Easy Ship pickup window. */
+  pickupSlotStart?: string | null
+  pickupSlotEnd?: string | null
+  /** When the marketplace accepted our tracking (Amazon confirmShipment). */
+  shipConfirmedAt?: string | null
+  /** Why the last confirmation failed; cleared when it succeeds. */
+  confirmError?: string | null
+  /** Amazon report/document reference for the label. */
+  docReportRef?: string | null
+  /** Overrides the event time as dispatched/delivered time. */
+  dispatchedAt?: string | null
+  deliveredAt?: string | null
 }
 
 export interface NormalizedLine {
@@ -71,7 +94,11 @@ export interface NormalizedLine {
 }
 
 export interface NormalizedOrder {
-  channel: MarketplaceChannel
+  channel: OrderChannel
+  /** Who carries the parcel; omitted keeps what the order has (default 'marketplace'). */
+  logistics?: Logistics | null
+  /** The buyer asked to cancel (Amazon); the seller decides. */
+  buyerCancelRequested?: boolean | null
   externalOrderId: string
   status: MarketStatus
   rawStatus?: string | null

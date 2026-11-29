@@ -9,7 +9,7 @@ import {
   InvoiceBuyerAddress,
 } from '../../lib/invoice-pdf'
 import { generateReceiptPDF, ReceiptBusinessSettings, ReceiptOrder, ReceiptItem } from '../../lib/receipt-pdf'
-import { uploadInvoicePDF } from '@jeffi/tenancy'
+import { uploadInvoicePDF, presignStoredUrl } from '@jeffi/tenancy'
 import { getFinancialYear } from '../../lib/gst'
 import { generateOrderInvoice } from '../../lib/invoice'
 
@@ -56,7 +56,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     const isVoided = order.status === 'cancelled' || order.status === 'returned'
     if (invoiceRecord?.pdf_url && !isVoided) {
-      return NextResponse.redirect(invoiceRecord.pdf_url)
+      return NextResponse.redirect(await presignStoredUrl(invoiceRecord.pdf_url))
     }
 
     const orderItems = await queryMany('SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at', [orderId])

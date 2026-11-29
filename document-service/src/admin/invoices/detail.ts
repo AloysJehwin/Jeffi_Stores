@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
-import { queryOne, queryMany } from '@jeffi/tenancy'
+import { queryOne, queryMany, presignStoredUrl } from '@jeffi/tenancy'
 
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -58,6 +58,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       [id]
     )
 
+    if (order.pdf_url) order.pdf_url = await presignStoredUrl(order.pdf_url)
     return NextResponse.json({ order, items: items || [] })
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })

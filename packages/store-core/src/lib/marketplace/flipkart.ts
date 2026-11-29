@@ -4,12 +4,15 @@ import { eventKey, type DocumentKind, type InventoryResult, type ListingRow, typ
 import { endpointUrl, resolveEndpoints, type ResolvedEndpoints } from './endpoints'
 import { MarketplaceApiError, cachedToken, marketplaceJson, marketplaceRequest } from './http'
 import { ACTION_STATUS, chunk, eventsFrom, normalizeRecord, pick, pickArr, pickNum, pickStr, readDocument, type PushMap } from './mapping'
+import type { Logistics } from './types'
 
 // Flipkart Marketplace Seller API v3 (seller.flipkart.com/api-docs). Our "order" is a Flipkart
 // shipment: actions, labels and dispatch all key on the shipment id. Orders arrive already approved,
 // so accept is a no-op; pack generates the label and invoice, then ready-to-dispatch and manifest.
 // Notifications need a separate enrolment with Flipkart (VAPT + NDA), so the sync cron also polls
-// pre-dispatch and cancelled shipments. Pushes are signed (FKLOGIN), not sent with our push token.
+// pre-dispatch, post-dispatch (shipped, delivered) and cancelled shipments, and returns, so orders
+// move past ready-to-dispatch without push. Self-ship orders (our own courier) are dispatched with
+// tracking and marked delivered by call. Pushes are signed (FKLOGIN), not sent with our push token.
 
 // confirm against a live payload: line price keys and the notification attribute names.
 export const FLIPKART_MAP = {
@@ -157,7 +160,21 @@ export function flipkartEvents(body: unknown, source: 'push' | 'poll' = 'push'):
   if (records.length && !relevant.length) return []
   const events = eventsFrom('flipkart', relevant.map(flipkartRecord), FLIPKART_MAP.push)
   // A polled shipment has no event id; its key changes only when Flipkart updates it.
-  return source === 'poll' ? events.map(e => ({ ...e, key: eventKey('flipkart', 'poll', e.externalOrderId, pickStr(e.payload, ['updatedAt']), JSON.stringify(pickArr(e.payload, ['orderItems']).map(i => pick(i, ['status'])))) })) : events
+  const returnPart = (e: PushEvent) => {
+    const id = pickStr(e.payload, ['returnId'])
+    return id ? [id, pickStr(e.payload, ['status', 'returnStatus'])] : []
+  }
+  return source === 'poll'
+    ? events.map(e => ({ ...e, key: eventKey('flipkart', 'poll', e.externalOrderId, pickStr(e.payload, ['updatedAt']), JSON.stringify(pickArr(e.payload, ['orderItems']).map(i => pick(i, ['status']))), ...returnPart(e)) }))
+    : events
+}
+
+/** Self-ship vs E-kart from the shipment payload. Unconfirmed: the field and its values; a shipment
+ * that carries no marker is treated as E-kart (marketplace logistics). */
+export function flipkartLogistics(rec: unknown): Logistics {
+  if (pick(rec, ['isSelfShip', 'selfShip']) === true) return 'self'
+  const t = pickStr(rec, ['shipmentType', 'dispatchServiceTier', 'serviceTier', 'fulfilmentType', 'shippingMode'])
+  return t && /self|seller/i.test(t) ? 'self' : 'marketplace'
 }
 
 const shipmentResult = (res: unknown, shipmentId: string) => {
@@ -263,7 +280,9 @@ export function flipkartAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields' 
       return flipkartEvents(body, 'push')
     },
     normalize(event) {
-      return normalizeRecord('flipkart', FLIPKART_MAP.push, event.payload, event)
+      const order = normalizeRecord('flipkart', FLIPKART_MAP.push, event.payload, event)
+      if (order) order.logistics = flipkartLogistics(event.payload)
+      return order
     },
     async ack() {},
     async pollOrders(since) {
@@ -271,11 +290,13 @@ export function flipkartAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields' 
       const to = new Date().toISOString()
       const filters = [
         { type: 'preDispatch', states: ['APPROVED', 'PACKED', 'READY_TO_DISPATCH'], orderDate: { from, to } },
+        // Unconfirmed: the post-dispatch filter's date field; override the path via endpoints if Flipkart differs.
+        { type: 'postDispatch', states: ['SHIPPED', 'DELIVERED'], orderDate: { from, to } },
         { type: 'cancelled', states: ['CANCELLED'], cancellationDate: { from, to } },
       ]
       const events: PushEvent[] = []
       for (const filter of filters) {
-        let res: any = await post(`${ep.base}${FLIPKART_MAP.paths.shipments}/filter/`, { filter, pagination: { pageSize: 20 }, sort: { field: 'orderDate', order: 'desc' } })
+        let res: any = await post(endpointUrl(ep, 'postDispatchFilter'), { filter, pagination: { pageSize: 20 }, sort: { field: 'orderDate', order: 'desc' } })
         for (let page = 0; page < FLIPKART_MAP.pollPages; page++) {
           events.push(...flipkartEvents(arr(res?.shipments), 'poll'))
           const next = pickStr(res, ['nextPageUrl'])
@@ -284,6 +305,13 @@ export function flipkartAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields' 
           if (!url.startsWith(`${ep.base}/`)) break
           res = await marketplaceJson({ ...base, url })
         }
+      }
+      // Returns (customer and courier returns); unconfirmed query names.
+      try {
+        const res: any = await marketplaceJson({ ...base, url: `${endpointUrl(ep, 'returnsList')}?${new URLSearchParams({ source: 'courier_return', createdAfter: from }).toString()}` })
+        events.push(...flipkartEvents(arr(res?.returnItems ?? res?.returns), 'poll'))
+      } catch (e) {
+        console.warn('[flipkart] returns poll failed', e instanceof Error ? e.message : e)
       }
       return events
     },
@@ -333,6 +361,21 @@ export function flipkartAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields' 
         message: pickStr(row, ['errorMessage', 'message']) ?? (input.action === 'pack' ? 'Flipkart is generating the label and invoice; it can take a few minutes.' : undefined),
         raw: res,
       }
+    },
+    async shipOrder(input) {
+      // Unconfirmed: self-ship dispatch body and path (selfShipDispatch).
+      const t = input.tracking
+      const res = await post(endpointUrl(ep, 'selfShipDispatch'), { shipments: [{ shipmentId: input.externalOrderId, locationId, courierName: t.courier, trackingId: t.trackingNumber, shipDate: t.shipDate ?? new Date().toISOString() }] })
+      const row = shipmentResult(res, input.externalOrderId)
+      const failed = pickStr(row, ['processingStatus', 'status']) === 'FAILURE' || !!pickStr(row, ['errorCode'])
+      return { ok: !failed, status: 'shipped', message: pickStr(row, ['errorMessage', 'message']) ?? undefined, raw: res }
+    },
+    async markDelivered(input) {
+      // Unconfirmed: self-ship delivery body and path (selfShipDeliver).
+      const res = await post(endpointUrl(ep, 'selfShipDeliver'), { shipments: [{ shipmentId: input.externalOrderId, locationId, deliveredDate: input.deliveredAt ?? new Date().toISOString() }] })
+      const row = shipmentResult(res, input.externalOrderId)
+      const failed = pickStr(row, ['processingStatus', 'status']) === 'FAILURE' || !!pickStr(row, ['errorCode'])
+      return { ok: !failed, status: 'delivered', message: pickStr(row, ['errorMessage', 'message']) ?? undefined, raw: res }
     },
     document,
     async createManifest() {

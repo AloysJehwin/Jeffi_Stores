@@ -5,13 +5,15 @@ import { deductOrderStock, InsufficientStockError } from '@/lib/orders/inventory
 import { restoreOrderStock } from '@/lib/orders/order-stock'
 import { matchSkus, type SkuMatch } from './match'
 import { decideTransition, ourOrderStatus, paymentStatusFor, stockAction } from './order-state'
-import { CHANNEL_LABEL, ORDER_PREFIX, STATUS_RANK, type MarketplaceChannel, type MarketStatus, type NormalizedLine, type NormalizedOrder, type StockAction, type StockState } from './types'
+import { CHANNEL_LABEL, ORDER_PREFIX, STATUS_RANK, type Logistics, type MarketStatus, type OrderChannel, type NormalizedLine, type NormalizedOrder, type StockAction, type StockState } from './types'
 
 // One marketplace order into Orders. Each becomes one order (source = channel, payment_mode
 // 'marketplace', needs_delivery false, number MYN-/AJI-<marketplace id>); later events update it.
 // Everything, stock included, happens in one transaction under an advisory lock on the order, so a
 // replayed or concurrent event can't create a second order or move stock twice. Tracking goes to
 // marketplace_shipments, never orders.awb_number (that column means a Delhivery shipment).
+// An order that already exists under our number (Amazon orders imported before this pipeline) is
+// adopted, and its stock state carried over once, so stock never moves twice.
 
 export interface UpsertOutcome {
   marketplaceOrderId: string
@@ -32,7 +34,7 @@ const iso = (v?: string | null) => {
 }
 
 /** Our order number for a marketplace order (orders.order_number is varchar(50)). */
-export function orderNumberFor(channel: MarketplaceChannel, externalOrderId: string): string {
+export function orderNumberFor(channel: OrderChannel, externalOrderId: string): string {
   const prefix = `${ORDER_PREFIX[channel]}-`
   const id = externalOrderId.trim()
   if (prefix.length + id.length <= 50) return prefix + id
@@ -112,27 +114,47 @@ async function upsertUnits(db: Db, marketplaceOrderId: string, o: NormalizedOrde
 
 async function upsertShipment(db: Db, marketplaceOrderId: string, orderId: string, o: NormalizedOrder, status: MarketStatus) {
   const s = o.shipment
-  if (!s || !(s.packetId || s.trackingNumber || s.manifestId)) return
+  if (!s || !(s.packetId || s.trackingNumber || s.manifestId || s.pickupSlotStart || s.shipConfirmedAt)) return
   const at = iso(o.eventAt) ?? new Date().toISOString()
   const existing = await db.query<{ id: string }>(
     `SELECT id FROM marketplace_shipments WHERE marketplace_order_id = $1 AND ($2::text IS NULL OR packet_id IS NULL OR packet_id = $2)
       ORDER BY (packet_id IS NOT DISTINCT FROM $2) DESC LIMIT 1`,
     [marketplaceOrderId, s.packetId ?? null]
   )
-  const vals = [s.packetId ?? null, s.trackingNumber ?? null, s.courier ?? null, s.trackingUrl ?? null, s.manifestId ?? null, status, s.lineIds ?? [], status === 'shipped' ? at : null, status === 'delivered' ? at : null]
+  const vals = [
+    s.packetId ?? null,
+    s.trackingNumber ?? null,
+    s.courier ?? null,
+    s.trackingUrl ?? null,
+    s.manifestId ?? null,
+    status,
+    s.lineIds ?? [],
+    iso(s.dispatchedAt) ?? (status === 'shipped' ? at : null),
+    iso(s.deliveredAt) ?? (status === 'delivered' ? at : null),
+    iso(s.pickupSlotStart),
+    iso(s.pickupSlotEnd),
+    iso(s.shipConfirmedAt),
+    s.confirmError ?? null,
+    s.docReportRef ?? null,
+  ]
   if (existing.rows[0]) {
     await db.query(
       `UPDATE marketplace_shipments SET packet_id = COALESCE($2, packet_id), tracking_number = COALESCE($3, tracking_number), courier = COALESCE($4, courier),
          tracking_url = COALESCE($5, tracking_url), manifest_id = COALESCE($6, manifest_id), status = $7,
          line_ids = CASE WHEN cardinality($8::text[]) > 0 THEN $8::text[] ELSE line_ids END,
-         dispatched_at = COALESCE(dispatched_at, $9::timestamptz), delivered_at = COALESCE(delivered_at, $10::timestamptz), updated_at = now()
+         dispatched_at = COALESCE(dispatched_at, $9::timestamptz), delivered_at = COALESCE(delivered_at, $10::timestamptz),
+         pickup_slot_start = COALESCE($11::timestamptz, pickup_slot_start), pickup_slot_end = COALESCE($12::timestamptz, pickup_slot_end),
+         ship_confirmed_at = COALESCE($13::timestamptz, ship_confirmed_at),
+         confirm_error = CASE WHEN $13::timestamptz IS NOT NULL THEN NULL ELSE COALESCE($14, confirm_error) END,
+         doc_report_ref = COALESCE($15, doc_report_ref), updated_at = now()
        WHERE id = $1`,
       [existing.rows[0].id, ...vals]
     )
   } else {
     await db.query(
-      `INSERT INTO marketplace_shipments (marketplace_order_id, order_id, channel, packet_id, tracking_number, courier, tracking_url, manifest_id, status, line_ids, dispatched_at, delivered_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::text[],$11,$12)`,
+      `INSERT INTO marketplace_shipments (marketplace_order_id, order_id, channel, packet_id, tracking_number, courier, tracking_url, manifest_id, status, line_ids, dispatched_at, delivered_at,
+         pickup_slot_start, pickup_slot_end, ship_confirmed_at, confirm_error, doc_report_ref)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::text[],$11,$12,$13,$14,$15,$16,$17)`,
       [marketplaceOrderId, orderId, o.channel, ...vals]
     )
   }
@@ -144,8 +166,8 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
   const orderNumber = orderNumberFor(channel, ext)
   await db.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`marketplace_order:${channel}:${ext}`])
   const prior = (
-    await db.query<{ id: string; order_id: string | null; status: MarketStatus; event_at: string | Date | null; stock_state: StockState }>(
-      `SELECT id, order_id, status, event_at, stock_state FROM marketplace_orders WHERE channel = $1 AND external_order_id = $2 FOR UPDATE`,
+    await db.query<{ id: string; order_id: string | null; status: MarketStatus; event_at: string | Date | null; stock_state: StockState; logistics: Logistics; buyer_cancel_requested: boolean }>(
+      `SELECT id, order_id, status, event_at, stock_state, logistics, buyer_cancel_requested FROM marketplace_orders WHERE channel = $1 AND external_order_id = $2 FOR UPDATE`,
       [channel, ext]
     )
   ).rows[0]
@@ -165,7 +187,22 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
   const st = stamps(t.status, at)
   const label = CHANNEL_LABEL[channel]
 
+  const logistics: Logistics = o.logistics ?? prior?.logistics ?? 'marketplace'
+  const buyerCancel = o.buyerCancelRequested ?? prior?.buyer_cancel_requested ?? false
   let orderId = prior?.order_id ?? null
+  // No marketplace row yet but our order exists (Amazon import from before this pipeline): adopt it.
+  let adopted: { state: StockState; note: string | null } | null = null
+  if (!orderId && !prior) {
+    const existing = (await db.query<{ id: string }>(`SELECT id FROM orders WHERE order_number = $1 FOR UPDATE`, [orderNumber])).rows[0]
+    if (existing) {
+      orderId = existing.id
+      adopted = { state: 'none', note: null }
+      if (channel === 'amazon') {
+        const legacy = (await db.query<{ stock_state: StockState; stock_note: string | null }>(`SELECT stock_state, stock_note FROM amazon_orders WHERE order_id = $1 OR amazon_order_id = $2 LIMIT 1`, [orderId, ext])).rows[0]
+        if (legacy) adopted = { state: legacy.stock_state, note: legacy.stock_note }
+      }
+    }
+  }
   let created = false
   if (!orderId) {
     const ins = await db.query<{ id: string }>(
@@ -214,8 +251,8 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
 
   const mo = await db.query<{ id: string }>(
     `INSERT INTO marketplace_orders (channel, external_order_id, order_id, status, raw_status, status_rank, event_at, placed_at, accept_by, dispatch_by,
-       order_total, currency, ship_city, ship_state, ship_postal_code, invoice_ref, po_number, po_date, po_amount, raw, updated_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20::jsonb,now())
+       order_total, currency, ship_city, ship_state, ship_postal_code, invoice_ref, po_number, po_date, po_amount, raw, logistics, buyer_cancel_requested, updated_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20::jsonb,$21,$22,now())
      ON CONFLICT (channel, external_order_id) DO UPDATE SET
        order_id = EXCLUDED.order_id, status = EXCLUDED.status, raw_status = EXCLUDED.raw_status, status_rank = EXCLUDED.status_rank,
        event_at = COALESCE(EXCLUDED.event_at, marketplace_orders.event_at),
@@ -230,6 +267,7 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
        po_number = COALESCE(EXCLUDED.po_number, marketplace_orders.po_number),
        po_date = COALESCE(EXCLUDED.po_date, marketplace_orders.po_date),
        po_amount = COALESCE(EXCLUDED.po_amount, marketplace_orders.po_amount),
+       logistics = EXCLUDED.logistics, buyer_cancel_requested = EXCLUDED.buyer_cancel_requested,
        raw = EXCLUDED.raw, updated_at = now()
      RETURNING id`,
     [
@@ -253,16 +291,19 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
       iso(o.po?.date),
       o.po?.amount ?? null,
       JSON.stringify(o.raw ?? {}),
+      logistics,
+      buyerCancel,
     ]
   )
   const marketplaceOrderId = mo.rows[0].id
   await upsertUnits(db, marketplaceOrderId, o, t.status, matches)
   await upsertShipment(db, marketplaceOrderId, orderId, o, t.status)
 
-  const priorState: StockState = prior?.stock_state ?? 'none'
+  const dbState: StockState = prior?.stock_state ?? 'none'
+  const priorState: StockState = prior ? dbState : adopted?.state ?? 'none'
   let stockState = priorState
-  let action = stockAction(t.status, priorState)
-  let note: string | null = null
+  let action = stockAction(t.status, priorState, logistics)
+  let note: string | null = adopted?.note ?? null
   if (action === 'deduct') {
     const has = await db.query(`SELECT 1 FROM order_items WHERE order_id = $1 LIMIT 1`, [orderId])
     if (!has.rows.length) {
@@ -288,7 +329,7 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
     await restoreOrderStock(orderId, db)
     stockState = 'restored'
   }
-  if (stockState !== priorState || note) {
+  if (stockState !== dbState || note) {
     await db.query(`UPDATE marketplace_orders SET stock_state = $2, stock_note = COALESCE($3, stock_note) WHERE id = $1`, [marketplaceOrderId, stockState, note])
   }
   return { marketplaceOrderId, orderId, orderNumber, created, applied: true, status: t.status, stock: action, stockState }

@@ -2,7 +2,7 @@
 
 --
 -- Marketplaces (lib/marketplace): Myntra and AJIO orders, listings, stock and settlements, all keyed
--- by channel. 'amazon' is allowed so the Amazon tables can move here later; Amazon still uses its own.
+-- by channel. Amazon orders run through marketplace_orders/_items/_shipments too (listings and stock stay in amazon_*).
 --
 
 --
@@ -10,6 +10,7 @@
 -- One row per marketplace order, linked to the orders row it created (source = channel).
 -- status is the normalised MarketStatus; status_rank/event_at let stale events be ignored.
 -- stock_state: none, deducted, restored, short (not enough stock), unmatched (no SKU match).
+-- logistics: marketplace (Easy Ship / E-kart / marketplace courier), self (our courier) or fba (Amazon warehouse; never moves stock).
 --
 
 CREATE TABLE public.marketplace_orders (
@@ -35,6 +36,8 @@ CREATE TABLE public.marketplace_orders (
     po_amount numeric(12,2),
     stock_state character varying(16) DEFAULT 'none'::character varying NOT NULL,
     stock_note text,
+    logistics character varying(16) DEFAULT 'marketplace'::character varying NOT NULL,
+    buyer_cancel_requested boolean DEFAULT false NOT NULL,
     raw jsonb DEFAULT '{}'::jsonb NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
@@ -93,6 +96,11 @@ CREATE TABLE public.marketplace_shipments (
     manifest_key text,
     dispatched_at timestamp with time zone,
     delivered_at timestamp with time zone,
+    pickup_slot_start timestamp with time zone,
+    pickup_slot_end timestamp with time zone,
+    ship_confirmed_at timestamp with time zone,
+    confirm_error text,
+    doc_report_ref text,
     raw jsonb DEFAULT '{}'::jsonb NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL

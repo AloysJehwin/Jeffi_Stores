@@ -4,7 +4,7 @@ import { withChannelLock, errorText, type RunResult } from '@/lib/channels/sync-
 import { AMAZON_PUSH_DISABLED, patchListingsItem } from './client'
 
 // Merchant-fulfilled stock to Amazon. Our catalogue is the source of truth: what Amazon shows is
-// our available quantity minus units held for Amazon orders still Pending there, minus a safety
+// our available quantity minus units held for Amazon orders still Pending there (marketplace_orders), minus a safety
 // buffer, never below zero. Only SKUs that track stock (inventory_sync) and are not FBA are pushed,
 // and only when the number changed. Off until the owner enables it.
 
@@ -45,8 +45,8 @@ export async function stockRows(): Promise<StockRow[]> {
           AND NOT EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.is_active)
      ),
      pending AS (
-       SELECT i.sku, SUM(i.quantity) AS units FROM amazon_order_items i JOIN amazon_orders a ON a.amazon_order_id = i.amazon_order_id
-        WHERE a.fulfillment_channel = 'MFN' AND a.status IN ('Pending', 'PendingAvailability') AND a.stock_state = 'none'
+       SELECT i.sku, count(*) AS units FROM marketplace_order_items i JOIN marketplace_orders o ON o.id = i.marketplace_order_id
+        WHERE o.channel = 'amazon' AND o.logistics <> 'fba' AND o.status = 'created' AND o.stock_state = 'none'
         GROUP BY i.sku
      )
      SELECT l.sku, cat.product_id, cat.variant_id, l.summaries->0->>'productType' AS product_type, cat.qty AS available,

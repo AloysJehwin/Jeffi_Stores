@@ -1,5 +1,6 @@
 import { documentUrl } from '@/lib/shared/customer-links'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
+import { presignStoredUrl } from '@/lib/shared/s3'
 import { round2 } from '@/lib/catalog/gst'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { productLabel } from '@/lib/catalog/product-label'
@@ -270,7 +271,7 @@ const get_invoice: ToolDef = {
          FROM order_items WHERE order_id = $1::uuid ORDER BY id`,
       [inv.id]
     )
-    return { ...inv, items }
+    return { ...inv, pdf_url: await presignStoredUrl(inv.pdf_url), items }
   },
 }
 

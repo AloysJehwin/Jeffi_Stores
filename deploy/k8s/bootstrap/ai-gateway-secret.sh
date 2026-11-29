@@ -3,8 +3,10 @@
 # switch for the apps. Prints key names, never values.
 #   (default)       builds the Secret from Secrets Manager: jeffi/ai-gateway/production (the provider keys, Azure
 #                   endpoint and deployment names, AI_CACHE_PG_URL, ANTHROPIC_ORGANIZATION_ID, ...) plus
-#                   AI_GATEWAY_TOKEN from jeffi/production, so the apps and the gateway share one token. Only the keys
-#                   listed below are copied. Then `kubectl -n jeffi rollout restart deploy/jeffi-stores-ai-gateway-service`.
+#                   the FROM_PROD keys from jeffi/production where the gateway secret lacks them (AI_GATEWAY_TOKEN, so
+#                   the apps and the gateway share one token; the Anthropic org id and provider keys set with
+#                   scripts/set-secret.sh). Only the keys listed below are copied.
+#                   Then `kubectl -n jeffi rollout restart deploy/jeffi-stores-ai-gateway-service`.
 #   --switch-url    sets AI_GATEWAY_URL in jeffi/production to the in-cluster gateway and refreshes jeffi/store
 #                   (store-secret.sh); pods read it when they start. Do this only after /v1/providers answers
 #                   there (deploy/k8s/README.md, "AI gateway cutover").
@@ -21,6 +23,8 @@ AZURE_OPENAI_IMAGE_DEPLOYMENT AZURE_OPENAI_EMBED_DEPLOYMENT AZURE_OPENAI_TRANSCR
 AZURE_OPENAI_TTS_DEPLOYMENT AZURE_OPENAI_VIDEO_DEPLOYMENT AZURE_SPEECH_KEY AZURE_SPEECH_REGION AI_GATEWAY_TOKEN
 AZURE_OPENAI_CHAT_DEPLOYMENTS AZURE_OPENAI_IMAGE_DEPLOYMENTS AZURE_OPENAI_EMBED_DEPLOYMENTS AZURE_OPENAI_TRANSCRIBE_DEPLOYMENTS
 AZURE_OPENAI_TTS_DEPLOYMENTS AZURE_OPENAI_VIDEO_DEPLOYMENTS"
+FROM_PROD="AI_GATEWAY_TOKEN ANTHROPIC_ORGANIZATION_ID SARVAM_API_KEY GOOGLE_AI_API_KEY REPLICATE_API_TOKEN PEXELS_API_KEY
+PIXABAY_API_KEY AZURE_SPEECH_KEY AZURE_SPEECH_REGION"
 get() { aws secretsmanager get-secret-value --region us-east-1 --secret-id "$1" --query SecretString --output text; }
 umask 077
 TMP=$(mktemp -d); on_exit 'rm -rf "$TMP"'
@@ -47,21 +51,23 @@ PY
   exit 0
 fi
 
-say "Secret ai-gateway (namespace jeffi) from $SRC and AI_GATEWAY_TOKEN in jeffi/production"
+say "Secret ai-gateway (namespace jeffi) from $SRC, gaps filled from jeffi/production"
 get "$SRC" > "$TMP/gw.json"
 get jeffi/production > "$TMP/prod.json"
-python3 -I - "$TMP/gw.json" "$TMP/prod.json" "$TMP/out.json" $KEYS <<'PY'
+python3 -I - "$TMP/gw.json" "$TMP/prod.json" "$TMP/out.json" "$FROM_PROD" $KEYS <<'PY'
 import json, sys
-gw, prod, out, *keys = sys.argv[1:]
-gw, prod = json.load(open(gw)), json.load(open(prod))
-res, missing = {}, []
+gw, prod, out, from_prod, *keys = sys.argv[1:]
+gw, prod, from_prod = json.load(open(gw)), json.load(open(prod)), set(from_prod.split())
+ok = lambda v: isinstance(v, str) and v.strip()
+res, missing, borrowed = {}, [], []
 for k in keys:
     v = gw.get(k)
-    if k == 'AI_GATEWAY_TOKEN' and not v: v = prod.get(k)
-    if isinstance(v, str) and v.strip(): res[k] = v
+    if not ok(v) and k in from_prod and ok(prod.get(k)): v = prod[k]; borrowed.append(k)
+    if ok(v): res[k] = v
     else: missing.append(k)
 json.dump(res, open(out, 'w'))
 print('  %d keys: %s' % (len(res), ' '.join(sorted(res))))
+print('  from jeffi/production: %s' % (' '.join(borrowed) or 'none'))
 print('  not set (that provider stays unconfigured): %s' % (' '.join(missing) or 'none'))
 PY
 $DRY_RUN && { echo "Dry run: Secret not written."; exit 0; }
