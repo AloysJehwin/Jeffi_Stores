@@ -59,7 +59,7 @@ describe('AccountClient', () => {
 
   it('saves the GitHub username', async () => {
     fetchMock.mockResolvedValueOnce(res(true, profile())).mockResolvedValueOnce(res(true, { ok: true })).mockResolvedValueOnce(res(true, profile()))
-    render(<ProfileClient />)
+    render(<AccountClient />)
     await screen.findByText('Needed for GitHub access grants.')
     fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[1])
     fireEvent.change(screen.getByLabelText('GitHub username'), { target: { value: ' octo-cat ' } })
