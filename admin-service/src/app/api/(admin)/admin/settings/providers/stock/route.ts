@@ -3,13 +3,14 @@ import { z } from 'zod'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { isPlatformOwner } from '@/lib/auth/scopes'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { onControllerHost } from '@/lib/controller-auth/gate'
 import { STOCK_KEY_PROVIDERS, getStockKeys, removeStockKey, saveStockKey, stockKeyStatus, testStockKey } from '@/lib/integrations/stock-keys'
 
 export const dynamic = 'force-dynamic'
 
 // Providers > Stock images: the Pexels and Pixabay keys every store's stock search uses. A service integration, so
-// the flagship administrator enters it here (stored encrypted), never in env or the secret stores. Values are
-// accepted but never returned: GET says only which keys are set.
+// it is entered in the controller (stored encrypted), never in env or the secret stores; the flagship admin only
+// reads it. Values are accepted but never returned: GET says only which keys are set.
 
 const NO_STORE = { 'Cache-Control': 'no-store' }
 
@@ -40,6 +41,9 @@ export async function POST(req: NextRequest) {
   const b = parsed.data
   const admin = await platformOwner(req, b.action === 'test' ? 'settings:read' : 'settings:write')
   if (admin instanceof NextResponse) return admin
+  if (b.action !== 'test' && !onControllerHost(req)) {
+    return NextResponse.json({ error: 'Stock image keys are changed in the controller.' }, { status: 403, headers: NO_STORE })
+  }
   const by = admin.email ?? admin.adminId ?? null
 
   if (b.action === 'test') {

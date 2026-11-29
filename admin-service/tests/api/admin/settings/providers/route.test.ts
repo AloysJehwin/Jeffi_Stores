@@ -21,7 +21,9 @@ import { requireAdminScope } from '@/lib/auth/jwt'
 import { isPlatformOwner } from '@/lib/auth/scopes'
 
 const T = '22222222-2222-2222-2222-222222222222'
-const url = 'http://localhost/api/admin/settings/providers'
+// The controller host: the only one where providers change. The admin panels read them only.
+const url = 'http://controller.localhost/api/admin/settings/providers'
+const adminUrl = 'http://localhost/api/admin/settings/providers'
 const put = (body: unknown) => new NextRequest(url, { method: 'PUT', body: JSON.stringify(body) })
 
 describe('/api/admin/settings/providers', () => {
@@ -237,5 +239,16 @@ describe('/api/admin/settings/providers', () => {
     const res = await DELETE(new NextRequest(`${url}?key=sms_provider&tenantId=${T}`, { method: 'DELETE' }))
     expect(res.status).toBe(200)
     expect(policy.clearProviderSetting).toHaveBeenCalledWith(T, 'sms_provider')
+  })
+
+  it('is read-only on an admin panel: nothing editable, and writes are refused', async () => {
+    const j = await (await GET(new NextRequest(adminUrl))).json()
+    expect(j.canEdit).toEqual({ messaging: false, calling: false, ai: false, integrations: false })
+    const res = await PUT(new NextRequest(adminUrl, { method: 'PUT', body: JSON.stringify({ key: 'sms_provider', value: 'twilio' }) }))
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({ error: 'Providers are changed in the controller.' })
+    expect((await DELETE(new NextRequest(`${adminUrl}?key=sms_provider`, { method: 'DELETE' }))).status).toBe(403)
+    expect(policy.setProviderSetting).not.toHaveBeenCalled()
+    expect(policy.clearProviderSetting).not.toHaveBeenCalled()
   })
 })

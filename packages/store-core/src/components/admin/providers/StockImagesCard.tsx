@@ -107,7 +107,7 @@ export default function StockImagesCard({ canWrite }: { canWrite: boolean }) {
     <Panel
       id="providers-stock"
       title="Stock images"
-      description="The photo libraries searched before AI generation, for every store. Keys are entered here and stored encrypted: never in env or a secret store, and never shown again."
+      description={`The photo libraries searched before AI generation, for every store. Keys are entered ${canWrite ? 'here' : 'in the controller'} and stored encrypted: never in env or a secret store, and never shown again.`}
     >
       {error ? (
         <p className="text-sm text-red-600 dark:text-red-400">{error}</p>

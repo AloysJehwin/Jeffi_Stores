@@ -14,12 +14,13 @@ import Integrations from './Integrations'
 import SecretsStatus from './SecretsStatus'
 import StockImagesCard from './StockImagesCard'
 
-// Settings → Providers in a store's admin (variant 'settings': that store's own routing only), and the controller's
-// Providers page ('platform': the platform default or one store; 'overrides': one store's own providers).
-// What each viewer may change comes from the API's canEdit, narrowed by settings:write.
+// Settings → Providers in an admin panel (variant 'settings': read-only, the flagship's platform default or a store's
+// own routing), and the controller's Providers page ('platform': the platform default or one store; 'overrides': one
+// store's own providers), the only place they change. The API's canEdit says the same.
 
 export default function ProvidersPage({ variant = 'settings' }: { variant?: 'settings' | 'platform' | 'overrides' }) {
-  const canWrite = useCanWrite('settings:write')
+  const readOnly = variant === 'settings'
+  const canWrite = useCanWrite('settings:write') && !readOnly
   const overrides = variant === 'overrides'
   const [tenant, setTenant] = useState<string | null>(null)
   const [data, setData] = useState<ProvidersData | null>(null)
@@ -48,11 +49,9 @@ export default function ProvidersPage({ variant = 'settings' }: { variant?: 'set
   }, [load, tenant])
   const reload = useCallback(() => load(tenant), [load, tenant])
 
-  const flagship = variant !== 'settings' && (tenants !== null || data?.scope.kind === 'platform')
+  const flagship = readOnly ? data?.scope.kind === 'platform' : tenants !== null || data?.scope.kind === 'platform'
   const store = data?.scope.kind === 'store'
   const picking = overrides && !tenant
-  // A store admin never edits the platform default; that lives in the controller.
-  const platformElsewhere = variant === 'settings' && data?.scope.kind === 'platform'
 
   return (
     <div className="space-y-5">
@@ -61,10 +60,11 @@ export default function ProvidersPage({ variant = 'settings' }: { variant?: 'set
           <h2 className="text-lg font-semibold tracking-tight text-foreground">{overrides ? 'Store overrides' : 'Providers'}</h2>
           <p className="mt-0.5 text-sm text-foreground-muted">
             {overrides ? "A store's own providers and AI routing, which beat the platform default. " : ''}
-            Configuration only. Keys live in the platform&apos;s secrets.
+            {readOnly ? 'Read only: changes are made in the controller. ' : 'Configuration only. '}
+            Keys live in the platform&apos;s secrets.
           </p>
         </div>
-        {flagship && tenants ? (
+        {!readOnly && flagship && tenants ? (
           <div className="w-full sm:w-72">
             <span className="mb-1 block text-xs text-foreground-muted">{overrides ? 'Store' : 'Showing'}</span>
             <Select
@@ -92,9 +92,7 @@ export default function ProvidersPage({ variant = 'settings' }: { variant?: 'set
 
       {error && data && <Banner ok={false}>{error}</Banner>}
 
-      {platformElsewhere ? (
-        <EmptyState icon={<Store className="h-5 w-5" />} title="Managed in the controller" body="The platform's default SMS, WhatsApp and AI routing are set in the controller, not here." />
-      ) : picking && tenants ? (
+      {picking && tenants ? (
         <EmptyState icon={<Store className="h-5 w-5" />} title="Pick a store" body="Its SMS, WhatsApp and AI routing show here. Anything it does not override follows the platform default." />
       ) : !data ? (
         error ? (

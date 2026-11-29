@@ -19,7 +19,7 @@ import { GET, POST } from '@admin/app/api/(admin)/admin/settings/providers/stock
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { isPlatformOwner } from '@/lib/auth/scopes'
 
-const url = 'http://localhost/api/admin/settings/providers/stock'
+const url = 'http://controller.localhost/api/admin/settings/providers/stock'
 const KEY = 'test-fake-pexels-key-9999'
 const post = (body: unknown) => POST(new NextRequest(url, { method: 'POST', body: JSON.stringify(body) }))
 
@@ -88,5 +88,12 @@ describe('/api/admin/settings/providers/stock', () => {
   it('rejects an unknown library or a short key', async () => {
     expect((await post({ action: 'save', provider: 'unsplash', key: KEY })).status).toBe(400)
     expect((await post({ action: 'save', provider: 'pexels', key: 'short' })).status).toBe(400)
+  })
+
+  it('refuses saving or removing a key off the controller', async () => {
+    for (const body of [{ action: 'save', provider: 'pexels', key: KEY }, { action: 'remove', provider: 'pexels' }]) {
+      const res = await POST(new NextRequest('http://localhost/api/admin/settings/providers/stock', { method: 'POST', body: JSON.stringify(body) }))
+      expect(res.status).toBe(403)
+    }
   })
 })

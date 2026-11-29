@@ -15,14 +15,19 @@ import {
   setProviderSetting,
 } from '@/lib/providers/policy'
 import { messagingProviderReadiness } from '@/lib/shared/messaging'
-import { aiGatewayHeaders } from '@/lib/shared/ai-client'
+import { aiGatewayHeaders, aiGatewayUrl } from '@/lib/shared/ai-client'
+import { onControllerHost } from '@/lib/controller-auth/gate'
 import { getVoiceConfigView, voiceSecretsStatus, type VoiceConfigView } from '@/lib/providers/voice-config'
 
 export const dynamic = 'force-dynamic'
 
-// Settings → Providers. The flagship administrator edits the platform default or one store's overrides;
-// a store admin (tenant resolved) sees and edits only its own store's AI routing and models. No credential
+// Settings → Providers. Changes come only from the controller (the platform default or one store's overrides);
+// every admin panel, the flagship's and each store's, shows the current configuration read-only. No credential
 // is accepted or returned: secrets are shown by name and presence only.
+
+/** Writes off controller.<root>: refused, since the admin panels show providers read-only. */
+const readOnlyHere = (req: NextRequest) =>
+  onControllerHost(req) ? null : NextResponse.json({ error: 'Providers are changed in the controller.' }, { status: 403 })
 
 const UUID = /^[0-9a-f-]{36}$/i
 const keyOf = (v: unknown) => PROVIDER_SETTING_KEYS.find(k => k === v) as ProviderSettingKey | undefined
@@ -52,8 +57,7 @@ function scopeOf(v: unknown): string | null | undefined {
 type Gateway = { gateway: any | null; gatewayError?: string }
 
 async function gatewayProviders(): Promise<Gateway> {
-  const base = (process.env.AI_GATEWAY_URL || '').replace(/\/$/, '')
-  if (!base) return { gateway: null, gatewayError: 'AI_GATEWAY_URL is not set' }
+  const base = aiGatewayUrl()
   try {
     const r = await fetch(`${base}/v1/providers`, { headers: aiGatewayHeaders(), signal: AbortSignal.timeout(5000), cache: 'no-store' })
     if (!r.ok) return { gateway: null, gatewayError: `AI gateway answered HTTP ${r.status}` }
@@ -119,7 +123,7 @@ export async function GET(req: NextRequest) {
   const asked = scopeOf(req.nextUrl.searchParams.get('tenant'))
   if (asked === undefined) return NextResponse.json({ error: 'Invalid tenant' }, { status: 400 })
   const tenantId = a.flagship ? asked : a.tenantId
-  const canWrite = !(await requireAdminScope(req, 'settings:write').then(r => r instanceof NextResponse))
+  const canWrite = onControllerHost(req) && !(await requireAdminScope(req, 'settings:write').then(r => r instanceof NextResponse))
   try {
     const cp = controlPlanePool()
     const [rows, gw, prices, tenants, name] = await Promise.all([
@@ -174,6 +178,8 @@ export async function GET(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   const a = await actor('settings:write', req)
   if (a instanceof NextResponse) return a
+  const ro = readOnlyHere(req)
+  if (ro) return ro
   const b = await req.json().catch(() => ({}))
   const key = keyOf(b.key)
   const tenantId = a.flagship ? scopeOf(b.tenantId) : a.tenantId
@@ -201,6 +207,8 @@ export async function PUT(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const a = await actor('settings:write', req)
   if (a instanceof NextResponse) return a
+  const ro = readOnlyHere(req)
+  if (ro) return ro
   const sp = req.nextUrl.searchParams
   const key = keyOf(sp.get('key'))
   const tenantId = a.flagship ? scopeOf(sp.get('tenantId')) : a.tenantId

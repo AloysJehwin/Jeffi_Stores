@@ -18,18 +18,22 @@ describe('ProvidersPage', () => {
     canWrite = true
   })
 
-  it('does not offer the platform default or a store picker in a store admin', async () => {
+  it('shows the flagship admin the platform default read-only, with no store picker', async () => {
     mockApi(() => platformData())
     render(<ProvidersPage />)
-    expect(await screen.findByText('Managed in the controller')).toBeInTheDocument()
+    await loaded()
+    expect(screen.getByText("Read only: changes are made in the controller. Keys live in the platform's secrets.")).toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Scope' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Secrets' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save AI routing' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Move Razer up in Text and chat' })).not.toBeInTheDocument()
   })
 
   it('shows the skeleton while loading', () => {
     vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => {})))
     render(<ProvidersPage />)
     expect(screen.getByRole('heading', { name: 'Providers' })).toBeInTheDocument()
-    expect(screen.getByText("Configuration only. Keys live in the platform's secrets.")).toBeInTheDocument()
+    expect(screen.getByText("Read only: changes are made in the controller. Keys live in the platform's secrets.")).toBeInTheDocument()
     expect(screen.getByLabelText('Loading providers')).toBeInTheDocument()
   })
 
@@ -90,19 +94,16 @@ describe('ProvidersPage', () => {
     expect(screen.queryByText('Calling')).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Integrations' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Secrets' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Save AI routing' })).toBeInTheDocument()
     expect(screen.getByTestId('route-text')).toHaveTextContent('Inherited from platform')
   })
 
-  it('saves a store admin reorder against its own store', async () => {
+  it('never lets a store admin change its routing', async () => {
     const calls = mockApi(() => storeData())
     render(<ProvidersPage />)
     await loaded()
-    fireEvent.click(screen.getByRole('button', { name: 'Move Razer up in Text and chat' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Save AI routing' }))
-    await waitFor(() => expect(writes(calls)).toHaveLength(1))
-    expect(writes(calls)[0]).toMatchObject({ method: 'PUT', url: '/api/admin/settings/providers', body: { tenantId: T1, key: 'ai_text_providers', value: ['razer', 'anthropic'] } })
-    await waitFor(() => expect(calls.filter(c => c.method === 'GET')).toHaveLength(2))
+    expect(screen.queryByRole('button', { name: 'Save AI routing' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Move Razer up in Text and chat' })).not.toBeInTheDocument()
+    expect(writes(calls)).toHaveLength(0)
   })
 
   it('keeps routing editable from saved settings when the gateway is down', async () => {

@@ -52,11 +52,16 @@ export async function requireController(req: NextRequest, scope?: ControllerScop
 /** Admin-API handlers shared with the store admin call this first: on controller.<root> only, the member's area scope and
  *  step-up (a 401/403 response); anywhere else null. Keeps each handler safe on its own, with the same answer middleware gives. */
 export async function controllerHostRefusal(req: NextRequest): Promise<NextResponse | null> {
+  if (!onControllerHost(req)) return null
+  const s = await requireController(req)
+  return s instanceof NextResponse ? s : null
+}
+
+/** The request came in on controller.<root>: the only host where platform configuration may change. */
+export function onControllerHost(req: NextRequest): boolean {
   let host = ''
   try {
     host = hostOf(req).split(',')[0].trim() || req.nextUrl?.hostname || ''
   } catch {}
-  if (!isControllerHost(host)) return null
-  const s = await requireController(req)
-  return s instanceof NextResponse ? s : null
+  return isControllerHost(host)
 }
