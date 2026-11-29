@@ -21,7 +21,8 @@ runs:
         url="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs"
         end=$(( $(date +%s) + LIMIT * 60 ))
         while :; do
-          state=$(gh api --paginate "$url" --jq ".jobs[] | select(.name == env.JOB) | \"\(.status) \(.conclusion // \"\")\"")
+          # A GitHub API blip (5xx) is retried until the deadline, not treated as the other job failing.
+          state=$(gh api --paginate "$url" --jq ".jobs[] | select(.name == env.JOB) | \"\(.status) \(.conclusion // \"\")\"") || state="api-error"
           case "$state" in
             "completed success") echo "$JOB succeeded"; exit 0 ;;
             completed*) echo "::error::$JOB finished as ${state#completed }"; exit 1 ;;
