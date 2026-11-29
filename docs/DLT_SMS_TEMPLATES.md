@@ -53,10 +53,10 @@ Each of those had 4 to 5 variables. Everything else is reworded only to add "You
 ## Before submitting
 
 1. **Whitelisted domain (done 2026-11-29).** The Domains list had only **jeffistore.in**, which is missing the "s". **jeffistores.in** is now added too.
-2. **Links must be JEFFIS short links.** A ShortURL CTA must carry the header in its path, so every SMS link has to be `https://img.jeffistores.in/JEFFIS/<code>`. Today SMS links are full store URLs (`/account/orders/ORD-…`) on each store's own domain, and platform short links are `https://img.jeffistores.in/<code>` (35 characters with the 8-character code). Two code follow-ups before go-live:
-   - `img.<root>/JEFFIS/<code>` must resolve like `/<code>` does (the storefront's `/api/s/[code]` route and the img host rewrite).
-   - SMS sends pass that short link (`sms.ts` `orderLink`).
-   The link is about 42 characters, over the 30-character variable limit. Whether a CTA-bound URL variable is held to that limit isn't stated on the portal: check it on the first template submission.
+2. **Links are JEFFIS short links (done 2026-11-30).** A ShortURL CTA must carry the header in its path, so every SMS link is `https://img.jeffistores.in/JEFFIS/<code>`:
+   - `sms.ts` turns each link variable (`short_url`, `order_url`, `vault_url`) into an 8-character short link through messaging-service, only once the SMS will actually go. If no code can be made, the full URL goes out instead.
+   - `img.<root>/JEFFIS/<code>` redirects like `/<code>` does. The bare `/JEFFIS` prefix, and any unknown or expired code under it, land on `https://jeffistores.in/` (the CTA's actual URL), so Airtel's reviewer gets a working page for the sample link.
+   - The link is 42 characters, over the 30-character variable limit. Whether a CTA-bound URL variable is held to that limit isn't stated on the portal: check it on the first template submission.
 3. **Store names over 30 characters** would overflow the first variable. The send code should cut the name to 30.
 
 ## After approval
