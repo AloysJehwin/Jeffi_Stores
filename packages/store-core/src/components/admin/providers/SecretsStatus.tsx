@@ -1,4 +1,4 @@
-import { Check, Minus } from 'lucide-react'
+import { Check, CircleHelp, Minus } from 'lucide-react'
 import type { SecretGroup, SecretRow } from './model'
 import { Panel } from './parts'
 
@@ -13,6 +13,7 @@ const GROUPS: { id: SecretGroup; label: string; store: string }[] = [
 
 export default function SecretsStatus({ secrets }: { secrets: SecretRow[] }) {
   const set = secrets.filter(s => s.present).length
+  const unknown = secrets.some(s => s.unknown)
   return (
     <Panel
       id="providers-secrets"
@@ -21,7 +22,7 @@ export default function SecretsStatus({ secrets }: { secrets: SecretRow[] }) {
       actions={
         secrets.length > 0 && (
           <span className={`text-xs tabular-nums ${set === secrets.length ? 'text-foreground-muted' : 'text-amber-700 dark:text-amber-400'}`}>
-            {set} of {secrets.length} set
+            {set} of {secrets.length} set{unknown ? ' · AI gateway not reachable' : ''}
           </span>
         )
       }
@@ -43,7 +44,12 @@ export default function SecretsStatus({ secrets }: { secrets: SecretRow[] }) {
                   {rows.map(s => (
                     <li key={s.name} className="flex items-center justify-between gap-3 px-3 py-1.5">
                       <span className={`min-w-0 truncate font-mono text-xs ${s.present ? 'text-foreground' : 'text-foreground-muted'}`}>{s.name}</span>
-                      {s.present ? (
+                      {s.unknown ? (
+                        <span title="The AI gateway didn't answer, so its keys can't be checked" className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-foreground-muted">
+                          <CircleHelp aria-hidden className="h-3 w-3" />
+                          Unknown
+                        </span>
+                      ) : s.present ? (
                         <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-green-700 dark:text-green-400">
                           <Check aria-hidden className="h-3 w-3" />
                           Set

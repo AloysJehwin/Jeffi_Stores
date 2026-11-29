@@ -18,6 +18,18 @@ describe('SecretsStatus', () => {
     expect(screen.getAllByText('jeffi/production')).toHaveLength(3)
   })
 
+  it('marks the AI rows unknown, not missing, when the gateway did not answer', () => {
+    const rows: SecretRow[] = [
+      { name: 'AZURE_OPENAI_API_KEY', group: 'ai', present: false, unknown: true },
+      { name: 'TWILIO_AUTH_TOKEN', group: 'messaging', present: true },
+    ]
+    render(<SecretsStatus secrets={rows} />)
+    expect(screen.getByText('1 of 2 set · AI gateway not reachable')).toBeInTheDocument()
+    const ai = within(screen.getByRole('list', { name: 'AI secrets' }))
+    expect(ai.getByText('AZURE_OPENAI_API_KEY').closest('li')).toHaveTextContent('Unknown')
+    expect(ai.getByText('AZURE_OPENAI_API_KEY').closest('li')).not.toHaveTextContent('Missing')
+  })
+
   it('says when nothing was reported', () => {
     render(<SecretsStatus secrets={[]} />)
     expect(screen.getByText('No secret status was reported.')).toBeInTheDocument()

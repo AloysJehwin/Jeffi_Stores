@@ -77,7 +77,7 @@ data:
 # OPENAI_API_KEY: only used when a request forces the openai provider.
 # GOOGLE_AI_API_KEY: Gemini API key (images, Veo video). Empty = google skipped.
 # REPLICATE_API_TOKEN: Replicate token (Flux, Wan video). Empty = replicate skipped.
-# PEXELS_API_KEY / PIXABAY_API_KEY: stock photo search keys. Empty = that library skipped.
+# Stock photo keys (Pexels, Pixabay) are not here: they are entered in the admin panel and sent with each request.
 # ANTHROPIC_API_KEY: local dev only (production uses workload identity). Leave empty in clusters.
 # AZURE_*: Azure OpenAI endpoint/key/api version/deployment names and AZURE_SPEECH_KEY/REGION; AI_EMBED_PROVIDER (razer|azure).
 #   AZURE_OPENAI_<X>_DEPLOYMENTS: more deployments a store may pick (comma list; the singular one stays the default).
@@ -95,8 +95,6 @@ stringData:
   OPENAI_API_KEY: ""
   GOOGLE_AI_API_KEY: ""
   REPLICATE_API_TOKEN: ""
-  PEXELS_API_KEY: ""
-  PIXABAY_API_KEY: ""
   ANTHROPIC_API_KEY: ""
   AI_GATEWAY_TOKEN: ""
   AZURE_OPENAI_ENDPOINT: ""

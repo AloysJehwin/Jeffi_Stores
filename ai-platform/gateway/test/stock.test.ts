@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PixabayProvider, parsePixabay } from '../src/providers/pixabay'
 import { PexelsProvider, parsePexels } from '../src/providers/pexels'
-import { handleStockSearch, parseStockProviders, parseStockRequest, stockCacheKey, STOCK_CACHE_TTL_SEC, type StockDeps } from '../src/stock'
+import { handleStockSearch, parseStockProviders, parseStockRequest, stockCacheKey, stockKeysFrom, STOCK_CACHE_TTL_SEC, type StockDeps } from '../src/stock'
 import { ValidationError } from '../src/media'
 import type { StockImage, StockProvider, StockQuery } from '../src/providers/types'
 
@@ -90,10 +90,12 @@ const hit = (provider: 'pexels' | 'pixabay', id: string, width = 1280): StockIma
 
 function fakeProvider(name: 'pexels' | 'pixabay', opts: { configured?: boolean; hits?: StockImage[]; fail?: string } = {}) {
   const calls: StockQuery[] = []
-  const p: StockProvider & { calls: StockQuery[] } = {
+  const keys: (string | undefined)[] = []
+  const p: StockProvider & { calls: StockQuery[]; keys: (string | undefined)[] } = {
     name, calls,
     configured: () => opts.configured ?? true,
-    async search(q) { calls.push(q); if (opts.fail) throw new Error(opts.fail); return opts.hits ?? [] },
+    async search(q, key) { calls.push(q); keys.push(key); if (opts.fail) throw new Error(opts.fail); return opts.hits ?? [] },
+    keys,
   }
   return p
 }
@@ -141,6 +143,18 @@ describe('stock search order', () => {
     expect(r.tried).toEqual([{ provider: 'pexels', error: 'HTTP 429' }])
     const none = await handleStockSearch({ query: 'tea', minWidth: 1600 }, deps)
     expect(none).toMatchObject({ results: [], provider: null })
+  })
+
+  it('uses the keys the request carries, and skips a library the request has no key for', async () => {
+    const pexels = fakeProvider('pexels', { configured: false, hits: [hit('pexels', '1')] })
+    const pixabay = fakeProvider('pixabay', { configured: false, hits: [hit('pixabay', '2')] })
+    const deps: StockDeps = { providers: { pexels, pixabay }, order: ['pexels', 'pixabay'] }
+    const keys = stockKeysFrom({ 'x-stock-key-pixabay': ' px-key ', 'x-stock-key-unsplash': 'nope' })
+    expect(keys).toEqual({ pixabay: 'px-key' })
+    const r = await handleStockSearch({ query: 'tea' }, deps, keys)
+    expect(pexels.calls).toHaveLength(0)
+    expect(pixabay.keys).toEqual(['px-key'])
+    expect(r.provider).toBe('pixabay')
   })
 
   it('answers no results, not an error, when nothing is keyed', async () => {

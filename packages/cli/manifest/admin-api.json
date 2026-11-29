@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "4d406ce5da96bacc98e2f01aff4eb709ac3c62c0a67781bbffadbdff34bc1ca4",
+ "manifestHash": "21aff850c94b46a51fd312315a453b6ec1f5bf4f533225dc82d081e1f2249c7c",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -41870,6 +41870,117 @@
    "bodyContentType": "application/json",
    "summary": "Test (settings providers credentials)",
    "command": "settings-providers-credentials test"
+  },
+  {
+   "id": "admin GET /api/admin/settings/providers/stock",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/settings/providers/stock",
+   "gatewayPath": "/v1/admin/settings/providers/stock",
+   "file": "admin-service/src/app/api/(admin)/admin/settings/providers/stock/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "settings:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "settings:read"
+   ],
+   "guard": "auth",
+   "platform": "owner",
+   "body": null,
+   "summary": "Get stock (settings providers)",
+   "command": "settings-providers stock"
+  },
+  {
+   "id": "admin POST /api/admin/settings/providers/stock",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/settings/providers/stock",
+   "gatewayPath": "/v1/admin/settings/providers/stock",
+   "file": "admin-service/src/app/api/(admin)/admin/settings/providers/stock/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": "owner",
+   "body": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "save",
+        "type": "string"
+       },
+       "provider": {
+        "type": "string",
+        "enum": [
+         "pexels",
+         "pixabay"
+        ]
+       },
+       "key": {
+        "type": "string",
+        "minLength": 8,
+        "maxLength": 200
+       }
+      },
+      "required": [
+       "action",
+       "provider",
+       "key"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "test",
+        "type": "string"
+       },
+       "provider": {
+        "type": "string",
+        "enum": [
+         "pexels",
+         "pixabay"
+        ]
+       }
+      },
+      "required": [
+       "action",
+       "provider"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "remove",
+        "type": "string"
+       },
+       "provider": {
+        "type": "string",
+        "enum": [
+         "pexels",
+         "pixabay"
+        ]
+       }
+      },
+      "required": [
+       "action",
+       "provider"
+      ]
+     }
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Submit stock (settings providers)",
+   "command": "settings-providers stock-create"
   },
   {
    "id": "admin GET /api/admin/setup-guide",
