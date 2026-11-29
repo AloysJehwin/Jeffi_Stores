@@ -1,7 +1,8 @@
 import { cookies } from 'next/headers'
 import { LogOut } from 'lucide-react'
 import { getAdminSession } from '@/lib/auth/admin-auth'
-import { controllerRefusal } from '@/lib/auth/controller-access'
+import { controllerPageRefusal } from '@/lib/auth/controller-access'
+import { ROLE_LABELS } from '@/lib/controller-auth/roles'
 import { getHost } from '@/lib/tenancy/get-host'
 import StepUpGuard from '@/components/admin/security/StepUpGuard'
 import ControllerShell from './ControllerShell'
@@ -11,13 +12,15 @@ import { controllerLogoutAction } from './logout-action'
 export const metadata = { title: 'Jeffi Controller', robots: 'noindex, nofollow' }
 
 export default async function ControllerLayout({ children }: { children: React.ReactNode }) {
-  const session = await getAdminSession()
-  // Middleware already refused anyone else; this is the second check, with the same helper.
-  if (!session || controllerRefusal({ email: session.email, role: session.role, tenantId: session.tenantId })) return <>{children}</>
+  // On the controller host this is the controller member (controller_users), never a store admin.
+  const member = (await getAdminSession())?.controller
+  // Middleware already refused anyone else; without a member the page renders bare.
+  if (!member) return <>{children}</>
 
-  const navLinks = CONTROLLER_NAV.filter(l => !l.requiresManagedAds || managedAdsReady())
-  const displayName = session.displayName || (session.first_name && session.last_name ? `${session.first_name} ${session.last_name}` : null) || 'Admin'
-  const initial = (displayName !== 'Admin' ? displayName : session.email || 'A')[0].toUpperCase()
+  // Links outside the member's role are hidden here (middleware refuses the pages themselves).
+  const navLinks = CONTROLLER_NAV.filter(l => (!l.requiresManagedAds || managedAdsReady()) && !controllerPageRefusal(member.role, l.href))
+  const displayName = member.name || member.email
+  const initial = (displayName || 'C')[0].toUpperCase()
   const [jar, host] = await Promise.all([cookies(), getHost()])
 
   const logoutForm = (
@@ -38,14 +41,15 @@ export default async function ControllerLayout({ children }: { children: React.R
       navLinks={navLinks}
       displayName={displayName}
       usernameInitial={initial}
-      role={session.role}
-      scopes={session.scopes || []}
+      role="administrator"
+      roleLabel={ROLE_LABELS[member.role]}
+      scopes={[]}
       host={host}
       logoutForm={logoutForm}
       initialCollapsed={jar.get('controller_sidebar_collapsed')?.value === 'true'}
     >
       {children}
-      <StepUpGuard endpoint="/api/controller/auth/step-up" />
+      <StepUpGuard endpoint="/api/controller/auth/step-up" setupHint="Add one in My profile." />
     </ControllerShell>
   )
 }

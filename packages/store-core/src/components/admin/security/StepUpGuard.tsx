@@ -17,7 +17,7 @@ interface Offer {
 
 const urlOf = (input: RequestInfo | URL) => (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url)
 
-export default function StepUpGuard({ endpoint }: { endpoint: string }) {
+export default function StepUpGuard({ endpoint, setupHint = 'Add one in Settings › Account security.' }: { endpoint: string; setupHint?: string }) {
   const [open, setOpen] = useState(false)
   const [offer, setOffer] = useState<Offer | null>(null)
   const [code, setCode] = useState('')
@@ -182,7 +182,7 @@ export default function StepUpGuard({ endpoint }: { endpoint: string }) {
             </div>
           </form>
         )}
-        {offer && !hasPasskey && !hasTotp && <p className="text-sm text-foreground-muted">No passkey or authenticator app is available on this address. Add one in Settings › Account security.</p>}
+        {offer && !hasPasskey && !hasTotp && <p className="text-sm text-foreground-muted">No passkey or authenticator app is available on this address. {setupHint}</p>}
       </div>
     </Dialog>
   )

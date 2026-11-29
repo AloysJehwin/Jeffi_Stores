@@ -1,16 +1,16 @@
 # Admin sign-in security
 
-How admins sign in to a store's admin panel (`admin.<root>`, `admin-<slug>.<root>`, `admin.<store domain>`) and to the
-platform controller (`controller.<root>`), and how each admin picks their own factors.
+How admins sign in to a store's admin panel (`admin.<root>`, `admin-<slug>.<root>`, `admin.<store domain>`) and how each admin
+picks their own factors. The platform controller (`controller.<root>`) has its own identity: `docs/CONTROLLER_TEAM_ACCESS.md`.
 
 ## Layers
 
 | Layer | What | Where it is checked |
 | --- | --- | --- |
 | 0. Certificate | Platform mTLS (Traefik client cert) on platform hosts; the store's own CA on `admin-<slug>`. The session's `authCertCN` must match the cert CN. | Edge + `middleware.ts`, `enforceCertGate` (`admin-identity.ts`) |
-| 1. Identity | Email code, Google, or a **passkey** (username-less). | `/api/admin/auth/*`, `/api/controller/auth/*` |
+| 1. Identity | Email code, Google, or a **passkey** (username-less). | `/api/admin/auth/*` |
 | 2. Second factor | The admin's **primary** factor, with their fallbacks: passkey, authenticator app (TOTP), text/WhatsApp code, email code, recovery code. | `lib/auth/admin-login.ts` |
-| Step-up | A fresh passkey or authenticator code before sensitive changes. | `requireStepUp` (`account-security.ts`), controller gate in middleware |
+| Step-up | A fresh passkey or authenticator code before sensitive changes. | `requireStepUp` (`account-security.ts`) |
 
 A user-verified passkey (PIN or biometric) is itself two factors, so a passkey sign-in completes on its own unless the
 store policy turns that off ("Ask for a second factor after a passkey sign-in"). The second factor is never the same
@@ -22,11 +22,11 @@ its own: they sign in with the email code and use the passkey as the second fact
 
 | Factor | Stored in | Notes |
 | --- | --- | --- |
-| Passkey | `admin_passkeys` | Several per admin, named, with created and last-used times. Platform authenticators and security keys. Relying party: the root (`jeffistores.in`) for `admin.<root>` and `controller.<root>`, so one passkey works on both; a store's own admin host is its own relying party. Locally each `*.localhost` host is its own (browsers refuse `localhost` as the RP ID of a subdomain). The expected origin is the request's own admin host. |
+| Passkey | `admin_passkeys` | Several per admin, named, with created and last-used times. Platform authenticators and security keys. Relying party: the root (`jeffistores.in`) for `admin.<root>`; a store's own admin host is its own relying party (the controller has its own passkeys). Locally each `*.localhost` host is its own (browsers refuse `localhost` as the RP ID of a subdomain). The expected origin is the request's own admin host. |
 | Authenticator app | `admins.mfa_secret_enc` (AES-GCM) | As before. |
 | Text/WhatsApp code | `admins.mobile` (verified) | WhatsApp, else SMS, through messaging-service. Honours the store's Site Controls SMS/WhatsApp switches; with both off the method is unavailable. The admin turns it on in Account security. Changing or clearing the number (admin panel or certificate portal) switches it off again, so whoever can change the number can't reroute the factor. |
 | Email code | the account email | A separate code namespace from the identity code. The admin turns it on. |
-| Recovery codes | `admin_mfa_recovery_codes` (HMAC) | Ten, one-time, shown once. Fallback only; never accepted by the controller. |
+| Recovery codes | `admin_mfa_recovery_codes` (HMAC) | Ten, one-time, shown once. Fallback only. |
 
 `admin_mfa_preferences.methods` is the admin's order: the first is asked at sign-in, the rest are fallbacks
 ("Try another way"). Without a row, the order is passkey, then authenticator app.
@@ -46,8 +46,8 @@ its own: they sign in with the email code and use the passkey as the second fact
   admin always need a step-up. The window is `step_up_minutes` (default 10). A sign-in with a passkey or authenticator
   code counts as a fresh step-up.
 
-Per store for store admins (each store's own DB). The controller uses a fixed floor (`CONTROLLER_POLICY` in
-`factors.ts`): passkey or authenticator only, every sign-in, and a fresh step-up (15 min) for any write.
+Per store for store admins (each store's own DB). The controller has its own sign-in with a fixed floor (passkey or
+authenticator every sign-in, a fresh step-up within 15 min for any write): `docs/CONTROLLER_TEAM_ACCESS.md`.
 
 A policy change that leaves an admin with nothing allowed asks them to prove a factor they already have, then set up
 an allowed one, before the session is issued; it never lets a fresh enrolment stand in for an existing factor. Only an
@@ -106,24 +106,15 @@ app.
 
 ## Controller (`controller.<root>`)
 
-- Its own host-only cookie, `controller_sid`, and its own sign-in page at `controller.<root>/login`. An admin-panel
-  session is never sent there, and the controller accepts only sessions its own sign-in issued
-  (`admin_session_auth.surface = 'controller'`), so an `admin_sid` value can't be replayed on it.
-- `CONTROLLER_OWNER_EMAILS` (default `admin@jeffistores.in`) stays the allowlist, with the administrator role and no
-  tenant, plus the platform certificate gate.
-- Identity by email code or passkey, then a passkey or authenticator code every time. Text/email codes and recovery
-  codes are not accepted; an owner without a passkey or authenticator sets one up in the admin panel first.
-- `POST /api/controller/auth/{email-start,email-verify,passkey,verify,verify-passkey}`, `GET|POST …/step-up`.
-- Any write through `/api/admin/*` on the controller host needs a step-up within 15 minutes (middleware).
-- Logging out of the controller revokes only the controller session.
-- Its own look: no storefront chrome on that host (RootLayout treats it as a staff host) and its own palette
-  (`controller-service/src/components/controller/controller-theme.css`: slate surfaces, indigo accent, navy bar),
-  apart from both the storefront and the store admin.
-- Locally this fixes `controller.localhost`, which never saw the host-scoped `admin_sid`.
+The controller no longer uses this sign-in. It has its own identity (`controller_users`), passkeys, authenticator,
+recovery codes, sessions (`controller_sid`, `controller_sessions`), onboarding and audit, with no link to `admins`:
+see `docs/CONTROLLER_TEAM_ACCESS.md`. Its passkeys use the controller host as relying party, so `relyingPartyFor`
+returns null there and no admin passkey ceremony runs on that host. Its floor matches this page's strictest settings: a
+passkey or authenticator code at every sign-in, and a fresh one (15 min) before any change.
 
 ## Rate limits, lockout and audit
 
-- Route limits (`rate-limit.ts`): `/api/admin/mfa/*` 10/min, `/api/admin/auth/passkey` and `/api/controller/auth/*`
+- Route limits (`rate-limit.ts`): `/api/admin/mfa/*` 10/min, `/api/admin/auth/passkey` (and the controller's `/api/controller/auth/*`)
   20/min per IP; email-code resend cooldowns as before.
 - Tickets and passkey challenges are single use (Redis `SET NX` / `GETDEL`).
 - Codes: 5 tries each, 10-minute life. Eight wrong second factors in 15 minutes lock that admin's second step
@@ -136,7 +127,7 @@ app.
 - `packages/store-core/src/lib/auth/factors.ts`: the rules (pure, shared with the UI)
 - `admin-factors.ts` (state, policy, codes, lockout, audit), `passkeys.ts` (WebAuthn via `@simplewebauthn/server`),
   `admin-login.ts` (sign-in steps), `account-security.ts` (signed-in changes, step-up, reset),
-  `admin-session-auth.ts`, `controller-session.ts`
+  `admin-session-auth.ts`
 - Tables: `admin-service/database/tables/admin-mfa.sql`
 - `package.json` overrides keep one copy of `@peculiar/asn1-schema` and `@peculiar/asn1-x509` (2.11.1). With two copies
   (mailauth's `@postalsys/vmc` pins 2.8.0) every ES256 sign-in fails with "Cannot get schema for 'ECDSASigValue'
@@ -146,6 +137,5 @@ app.
 ## Local testing
 
 - Email code: `000000` works outside production (`ADMIN_DEV_OTP`).
-- Passkeys work on `http://admin.localhost:<port>` and `http://controller.localhost:<port>`, each its own relying party, so the
-  controller needs its own passkey locally (production shares one through the root).
+- Passkeys work on `http://admin.localhost:<port>`, its own relying party locally.
   Chrome DevTools › WebAuthn, or Playwright's CDP virtual authenticator, stands in for a device.

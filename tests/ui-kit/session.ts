@@ -2,8 +2,9 @@
 // only, and writes a Playwright storage-state file per app. global-setup.ts runs this under tsx:
 //   npx tsx --tsconfig tests/responsive/tsconfig.sweep.json tests/ui-kit/session.ts <admin|controller|business>
 // admin: admin_sid for the seeded administrator (scripts/seed-test-db.sql). controller: that admin session on localhost
-// plus a controller session (controller_sid, recorded as signed in on the controller) on controller.localhost, whose
-// pages need an administrator in CONTROLLER_OWNER_EMAILS. business: business_sid for the seeded approved business account.
+// plus a controller session (controller_sid) on controller.localhost for an active controller administrator
+// (controller_users, created here if missing; the controller never takes admin sessions). business: business_sid for the
+// seeded approved business account.
 import fs from 'node:fs'
 import path from 'node:path'
 import { loadLocalEnv } from '../responsive/env'
@@ -15,12 +16,13 @@ export type SessionApp = (typeof SESSION_APPS)[number]
 export const storageStatePath = (app: SessionApp) => path.join('tests', 'ui-output', `${app}-state.json`)
 
 const BUSINESS_EMAIL = 'uitest-business@jeffi.test'
+const CONTROLLER_EMAIL = 'uitest-controller@jeffi.test'
 const TTL_S = 3600
 
 function assertTestDb(): void {
   const url = process.env.DATABASE_URL
   if (!url) throw new Error('DATABASE_URL is not set')
-  // Sessions are written to auth_sessions: never on a real store's DB.
+  // Sessions are written to auth_sessions and controller_sessions: never on a real store's DB.
   if (!/test/i.test(new URL(url).pathname)) throw new Error(`refusing to mint sessions on ${new URL(url).pathname.slice(1)}: point DATABASE_URL at jeffi_test`)
 }
 
@@ -40,10 +42,16 @@ async function mint(app: SessionApp): Promise<{ name: string; value: string; con
   if (!admin) throw new Error('no active administrator in the DB (seed jeffi_test with scripts/seed-test-db.sql)')
   const { sid } = await createSession({ principalType: 'admin', principalId: admin.id, ttlSeconds: TTL_S, role: admin.role, scopes: ['*'] })
   if (app !== 'controller') return { name: 'admin_sid', value: sid }
-  // The controller takes only sessions its own sign-in issued (admin_session_auth.surface = 'controller').
-  const { recordSessionAuth } = await import('@/lib/auth/admin-session-auth')
-  const c = await createSession({ principalType: 'admin', principalId: admin.id, ttlSeconds: TTL_S, role: admin.role, scopes: ['*'] })
-  await recordSessionAuth(c.id, { adminId: admin.id, surface: 'controller', methods: ['email_otp', 'totp'], stepUpMethod: 'totp' })
+  // The controller has its own identity: an onboarded administrator in controller_users, with its own session.
+  const member = await queryOne<{ id: string }>(
+    `INSERT INTO controller_users (email, name, role, status, email_verified_at, totp_step_at, recovery_codes_at, terms_accepted_at, onboarded_at)
+     VALUES ($1, 'UI test', 'administrator', 'active', now(), now(), now(), now(), now())
+     ON CONFLICT (email) DO UPDATE SET status = 'active', role = 'administrator' RETURNING id::text`,
+    [CONTROLLER_EMAIL]
+  )
+  if (!member) throw new Error('could not create the controller test member (apply the controller schema to jeffi_test)')
+  const { createControllerSession } = await import('@/lib/controller-auth/sessions')
+  const c = await createControllerSession({ userId: member.id, methods: ['email_otp', 'passkey'], stepUpMethod: 'passkey' })
   return { name: 'admin_sid', value: sid, controller: c.sid }
 }
 

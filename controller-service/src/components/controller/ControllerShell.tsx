@@ -1,13 +1,14 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import AdminSidebarNav from '@/components/admin/AdminSidebarNav'
 import AdminMobileNav from '@/components/admin/AdminMobileNav'
-import AdminSessionController from '@/components/admin/AdminSessionController'
 import ThemeToggle from '@/components/ThemeToggle'
 import { AdminScopesProvider } from '@/contexts/AdminScopesContext'
 import { AdminHostProvider } from '@/contexts/AdminHostContext'
 import type { ControllerNavLink } from './nav'
+import ControllerSessionWatch from './ControllerSessionWatch'
 
 const COOKIE_NAME = 'controller_sidebar_collapsed'
 
@@ -17,6 +18,7 @@ export default function ControllerShell({
   displayName,
   usernameInitial,
   role,
+  roleLabel,
   scopes,
   host,
   logoutForm,
@@ -26,7 +28,10 @@ export default function ControllerShell({
   navLinks: ControllerNavLink[]
   displayName: string
   usernameInitial: string
+  /** Passed to the admin components' scope context; on the controller always the legacy 'administrator'. */
   role: string
+  /** The member's controller role, as shown under their name. */
+  roleLabel?: string
   scopes: string[]
   host: string
   logoutForm: React.ReactNode
@@ -70,10 +75,10 @@ export default function ControllerShell({
             <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-bold shrink-0">{usernameInitial}</div>
-                <div className="hidden sm:block leading-tight">
+                <Link href="/profile" title="My profile" className="hidden sm:block leading-tight hover:opacity-90">
                   <p className="text-xs font-semibold text-white leading-none">{displayName}</p>
-                  <p className="text-[10px] text-white/60 capitalize">{role}</p>
-                </div>
+                  <p className="text-[10px] text-white/60 capitalize">{roleLabel ?? role}</p>
+                </Link>
               </div>
               <ThemeToggle variant="admin" />
               {logoutForm}
@@ -83,7 +88,7 @@ export default function ControllerShell({
             <AdminSidebarNav navLinks={navLinks} collapsed={collapsed} />
             <main className="flex-1 min-w-0 bg-surface-secondary overflow-y-auto overflow-x-clip relative z-0">{children}</main>
           </div>
-          <AdminSessionController />
+          <ControllerSessionWatch />
           <div id="dropdown-portal" style={{ position: 'fixed', top: 0, left: 0, zIndex: 9999, pointerEvents: 'none' }} />
         </div>
       </AdminScopesProvider>

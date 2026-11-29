@@ -5,7 +5,8 @@ vi.mock('@/components/admin/AdminSidebarNav', () => ({
   default: ({ collapsed, navLinks }: any) => <nav data-testid="sidebar" data-collapsed={String(collapsed)}>{navLinks.map((l: any) => l.label).join(',')}</nav>,
 }))
 vi.mock('@/components/admin/AdminMobileNav', () => ({ default: () => <div /> }))
-vi.mock('@/components/admin/AdminSessionController', () => ({ default: () => null }))
+vi.mock('@controller/components/controller/ControllerSessionWatch', () => ({ default: () => null }))
+vi.mock('next/link', () => ({ default: ({ href, children, ...p }: any) => <a href={href} {...p}>{children}</a> }))
 vi.mock('@/components/ThemeToggle', () => ({ default: () => <button>theme</button> }))
 
 import ControllerShell from '@controller/components/controller/ControllerShell'

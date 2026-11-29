@@ -2,16 +2,15 @@
 
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { revokeSession } from '@/lib/auth/auth-sessions'
-import { adminCookieName } from '@/lib/auth/admin-cookie'
 import { controllerLoginUrl } from '@/lib/auth/controller-access'
+import { revokeControllerSession } from '@/lib/controller-auth/sessions'
+import { CONTROLLER_SID } from '@/lib/controller-auth/gate'
 
 export async function controllerLogoutAction() {
   const jar = await cookies()
-  const name = await adminCookieName()
-  const sid = jar.get(name)?.value
-  // Only the controller session: the admin panel keeps its own.
-  if (sid) await revokeSession(sid).catch(() => {})
-  jar.delete(name)
+  const sid = jar.get(CONTROLLER_SID)?.value
+  // Only this controller session; other devices stay signed in (My profile signs out everywhere).
+  if (sid) await revokeControllerSession(sid).catch(() => {})
+  jar.delete(CONTROLLER_SID)
   redirect(controllerLoginUrl('/'))
 }

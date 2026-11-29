@@ -1,9 +1,8 @@
-import { isPlatformAdmin } from '@/lib/auth/scopes'
+import { apiRefusal, pageRefusal, type ControllerRole } from '@/lib/controller-auth/roles'
 
-// Who may use controller.<root>: a platform-scoped administrator session whose email is in
-// CONTROLLER_OWNER_EMAILS. One check for middleware, the principal gate and the layout.
-
-const NIL = '00000000-0000-0000-0000-000000000000'
+// Who may use controller.<root>: an active controller member (controller_users) signed in through the controller's own
+// sign-in, limited to their role's scopes. Nothing here reads store admins. CONTROLLER_OWNER_EMAILS is the bootstrap
+// list: those addresses onboard as administrators and can't be removed or demoted from the panel.
 
 export const controllerOwnerEmails = (): string[] =>
   (process.env.CONTROLLER_OWNER_EMAILS || 'admin@jeffistores.in')
@@ -11,28 +10,38 @@ export const controllerOwnerEmails = (): string[] =>
     .map(e => e.trim().toLowerCase())
     .filter(Boolean)
 
+/** The controller member behind a request on the controller host. */
+export interface ControllerActor {
+  userId: string
+  email: string
+  name: string | null
+  role: ControllerRole
+  sessionId: string
+  stepUpAt: string | null
+  methods: string[]
+}
+
 export interface ControllerCaller {
-  email?: string | null
-  role: string
-  tenantId?: string | null
   kind?: string
+  controller?: ControllerActor | null
 }
 
-export type ControllerRefusal = 'tenant_scoped' | 'not_administrator' | 'not_owner' | 'credential'
-
-/** null = allowed. Only cookie/bearer sessions count; tokens and service accounts never reach the controller host. */
-export function controllerRefusal(c: ControllerCaller | null | undefined): ControllerRefusal | null {
-  if (!c) return 'credential'
-  if (c.kind && c.kind !== 'session') return 'credential'
-  if (c.tenantId && c.tenantId !== NIL) return 'tenant_scoped'
-  if (!isPlatformAdmin(c.role)) return 'not_administrator'
-  if (!c.email || !controllerOwnerEmails().includes(c.email.toLowerCase())) return 'not_owner'
-  return null
+export interface ControllerVerdict {
+  status: 401 | 403
+  error: string
+  reason: string
 }
 
-export const controllerApiVerdict = (c: ControllerCaller | null | undefined) => {
-  const reason = controllerRefusal(c)
-  return reason ? { status: (reason === 'credential' ? 401 : 403) as 401 | 403, error: 'Not available on the controller', reason: `controller:${reason}` } : null
+/** null = allowed. Only a controller session counts; admin sessions, tokens and service accounts never do. */
+export function controllerApiVerdict(c: ControllerCaller | null | undefined, path: string, method: string): ControllerVerdict | null {
+  if (!c || (c.kind && c.kind !== 'session') || !c.controller) return { status: 401, error: 'Sign in to the controller.', reason: 'controller:credential' }
+  const need = apiRefusal(c.controller.role, path, method)
+  return need ? { status: 403, error: 'Your controller role does not include this.', reason: `controller:scope:${need}` } : null
+}
+
+/** null = the member's role opens this page. */
+export function controllerPageRefusal(role: string, path: string): string | null {
+  return pageRefusal(role, path)
 }
 
 /** The controller's own sign-in page (same host), with a way back to the page asked for. */

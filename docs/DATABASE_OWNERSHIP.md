@@ -250,6 +250,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 
 | Table | File | Evidence |
 | --- | --- | --- |
+| `access_grants` | `platform-only/tables/controller-identity.sql` | writes: controller 1 |
 | `admin_agent_actions` | `tables/ai.sql` | writes: controller 8 |
 | `admin_api_tokens` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `admin_mobiles` | `control-plane/tables/control-plane.sql` | control-plane set |
@@ -259,6 +260,11 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `api_key_usage_daily` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `api_keys` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `compute_prices` | `control-plane/tables/control-plane.sql` | control-plane set |
+| `controller_audit_log` | `platform-only/tables/controller-identity.sql` | writes: controller 1 |
+| `controller_passkeys` | `platform-only/tables/controller-identity.sql` | writes: controller 1 |
+| `controller_recovery_codes` | `platform-only/tables/controller-identity.sql` | writes: controller 1 |
+| `controller_sessions` | `platform-only/tables/controller-identity.sql` | writes: controller 1 |
+| `controller_users` | `platform-only/tables/controller-identity.sql` | writes: controller 1 |
 | `delhivery_pickup_locations` | `tables/orders.sql` | writes: controller 2 |
 | `import_jobs` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `linked_account_settlements` | `control-plane/tables/control-plane.sql` | control-plane set |

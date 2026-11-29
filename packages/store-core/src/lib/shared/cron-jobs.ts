@@ -719,6 +719,19 @@ export const CRON_JOBS: readonly CronJob[] = [
     tenantScope: null,
   },
   {
+    // Platform job: controller team access (controller-service lib/team-access): cloud grants past their expiry are revoked;
+    // members past their access end date are suspended, signed out and lose their grants.
+    id: 'access_expiry',
+    name: 'Controller access expiry',
+    path: '/api/cron/access-expiry',
+    method: 'POST',
+    intervalMs: DAY,
+    intervalLabel: 'every 24 h',
+    startDelayMs: 285 * SEC,
+    lockTtlMs: HOUR,
+    tenantScope: null,
+  },
+  {
     // Platform job: store licences (lib/catalog/compliance-expiry.ts): lapsed ones marked expired, owners emailed 30 and 7 days before and once lapsed.
     id: 'compliance_expiry',
     name: 'Licence expiry reminders',

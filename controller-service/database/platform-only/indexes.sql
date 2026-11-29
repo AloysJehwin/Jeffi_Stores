@@ -23,3 +23,14 @@ CREATE INDEX IF NOT EXISTS idx_outreach_jobs_due ON public.outreach_jobs (status
 CREATE INDEX IF NOT EXISTS idx_outreach_jobs_skill ON public.outreach_jobs (skill_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_outreach_jobs_contact ON public.outreach_jobs (contact_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_outreach_agent_runs_job ON public.outreach_agent_runs (job_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_controller_users_email ON public.controller_users (email);
+CREATE INDEX IF NOT EXISTS idx_controller_users_invite_token ON public.controller_users (invite_token_hash) WHERE invite_token_hash IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_controller_passkeys_user ON public.controller_passkeys (user_id);
+CREATE INDEX IF NOT EXISTS idx_controller_recovery_codes_user ON public.controller_recovery_codes (user_id) WHERE (used_at IS NULL);
+CREATE INDEX IF NOT EXISTS idx_controller_sessions_user ON public.controller_sessions (user_id) WHERE (revoked_at IS NULL);
+CREATE INDEX IF NOT EXISTS idx_controller_audit_log_created ON public.controller_audit_log (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_controller_audit_log_actor ON public.controller_audit_log (actor_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_controller_audit_log_entity ON public.controller_audit_log (entity_type, entity_id);
+CREATE INDEX IF NOT EXISTS idx_access_grants_user ON public.access_grants (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_access_grants_expiry ON public.access_grants (expires_at) WHERE (state = 'active' AND expires_at IS NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_access_grants_open ON public.access_grants (user_id, connector, target) WHERE (state = ANY (ARRAY['requested'::text, 'approved'::text, 'active'::text, 'revoking'::text]));
