@@ -446,6 +446,7 @@ jobs:
       UI_BASE_URL: http://localhost:${{ matrix.port }}
       NEXT_PUBLIC_APP_URL: http://localhost:${{ matrix.port }}
       SKIP_DB_CHECK: true
+      CONTROLLER_OWNER_EMAILS: apitest-admin@jeffi.test # the seeded administrator (scripts/seed-test-db.sql) may use controller.localhost
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/node-setup

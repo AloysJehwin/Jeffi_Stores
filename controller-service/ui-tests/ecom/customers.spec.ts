@@ -1,5 +1,5 @@
-// Browser UI tests for the controller's platform console: the ecom customers overview and list. The session comes
-// from tests/ui-kit/global-setup.ts (admin_sid, role administrator: /admin/ecom is platform-only).
+// Browser UI tests for the controller panel: the tenants overview and list on controller.localhost. The session comes
+// from tests/ui-kit/global-setup.ts (admin_sid, an administrator listed in CONTROLLER_OWNER_EMAILS).
 //   UI_APP=controller npx playwright test -c playwright.ui.config.ts controller-service/ui-tests/ecom
 import { test, expect } from '@playwright/test'
 import { expectPageVisible, watchPageErrors } from '../../../tests/ui-kit/visible'
@@ -7,10 +7,12 @@ import { storageStatePath } from '../../../tests/ui-kit/session'
 
 test.use({ storageState: storageStatePath('controller') })
 
+const CONTROLLER = (process.env.UI_BASE_URL || 'http://localhost:3013').replace('://localhost', '://controller.localhost')
+
 test.describe('controller ecom console (UI)', () => {
   test('customers overview tab renders', async ({ page }) => {
     const errors = watchPageErrors(page)
-    const res = await page.goto('/tenants?tab=overview')
+    const res = await page.goto(`${CONTROLLER}/tenants?tab=overview`)
     expect(res?.status()).toBeLessThan(400)
     await expect(page.getByRole('heading', { name: 'Customers', exact: true })).toBeVisible()
     await expect(page.getByText('Stores and API (Messaging / Documents) workspaces')).toBeVisible()
@@ -20,7 +22,7 @@ test.describe('controller ecom console (UI)', () => {
 
   test('customers list tab renders', async ({ page }) => {
     const errors = watchPageErrors(page)
-    await page.goto('/tenants?tab=list')
+    await page.goto(`${CONTROLLER}/tenants?tab=list`)
     await expect(page.getByRole('heading', { name: 'Customers', exact: true })).toBeVisible()
     await expect(page.getByText('Monthly Recurring Revenue')).toBeVisible()
     await expectPageVisible(page)

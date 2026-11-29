@@ -1,8 +1,8 @@
 // Mints signed-in sessions for the browser UI tests with the apps' own session engine (createSession), on a test DB
 // only, and writes a Playwright storage-state file per app. global-setup.ts runs this under tsx:
 //   npx tsx --tsconfig tests/responsive/tsconfig.sweep.json tests/ui-kit/session.ts <admin|controller|business>
-// admin: admin_sid for the seeded administrator (scripts/seed-test-db.sql). controller: the same platform session
-// (its /admin/ecom pages need role administrator). business: business_sid for the seeded approved business account.
+// admin: admin_sid for the seeded administrator (scripts/seed-test-db.sql). controller: the same platform session,
+// also on controller.localhost (its platform pages need an administrator in CONTROLLER_OWNER_EMAILS). business: business_sid for the seeded approved business account.
 import fs from 'node:fs'
 import path from 'node:path'
 import { loadLocalEnv } from '../responsive/env'
@@ -48,7 +48,10 @@ export async function writeStorageState(app: SessionApp): Promise<string> {
   fs.mkdirSync(path.dirname(file), { recursive: true })
   const expires = Math.floor(Date.now() / 1000) + TTL_S
   // Cookies ignore the port, so one state serves every localhost app the session is valid on.
-  fs.writeFileSync(file, JSON.stringify({ cookies: [{ name, value, domain: 'localhost', path: '/', expires, httpOnly: true, secure: false, sameSite: 'Lax' }], origins: [] }, null, 2))
+  // The controller's platform pages live on controller.localhost (host-only cookies, so it gets its own copy).
+  const domains = app === 'controller' ? ['localhost', 'controller.localhost'] : ['localhost']
+  const cookies = domains.map(domain => ({ name, value, domain, path: '/', expires, httpOnly: true, secure: false, sameSite: 'Lax' }))
+  fs.writeFileSync(file, JSON.stringify({ cookies, origins: [] }, null, 2))
   return file
 }
 
