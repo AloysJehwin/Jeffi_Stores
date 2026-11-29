@@ -129,6 +129,12 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
       await fn()
     } catch (err) {
       if (err instanceof PasskeyCancelled) return
+      // A step already done (a retried request, another tab): the 409 names the real next step, so go there.
+      const stale = err as { status?: number; data?: Result }
+      if (stale?.status === 409 && stale.data?.onboarding && stale.data.ticket && stale.data.step) {
+        handleResult(stale.data)
+        return
+      }
       const msg = err instanceof Error ? err.message : 'Something went wrong'
       const expired = (err as { status?: number })?.status === 401 && view === 'onboarding'
       setError(expired ? `${msg} Sign in again to continue where you left off.` : msg)

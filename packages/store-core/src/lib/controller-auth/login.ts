@@ -249,15 +249,17 @@ async function openOnboarding(ticket: unknown, step?: ReturnType<typeof onboardi
   if (!t) return json({ error: 'Your setup session expired. Sign in again to continue where you left off.' }, 401)
   const u = await getControllerUser(t.userId)
   if (!u || signInRefusal(u) || (u.status !== 'invited' && u.status !== 'onboarding')) return json({ error: signInRefusal(u) || NOT_ALLOWED }, 403)
-  if (step && onboardingStep(u) !== step) return json({ error: 'That setup step is not next.', ...onboardingView(u) }, 409)
+  if (step && onboardingStep(u) !== step) return json({ error: 'That setup step is not next.', onboarding: true, ticket, ...onboardingView(u) }, 409)
   return { t, u }
 }
 
-const progress = async (userId: string, extra?: Record<string, unknown>) => json({ ...onboardingView((await getControllerUser(userId))!), ...extra })
+// Every onboarding reply carries the ticket and the next step, the shape the sign-in page reads after each step.
+const progress = async (userId: string, ticket: unknown, extra?: Record<string, unknown>) =>
+  json({ onboarding: true, ticket, ...onboardingView((await getControllerUser(userId))!), ...extra })
 
 export async function onboardingState(_req: Req, body: { ticket?: unknown }): Promise<NextResponse> {
   const o = await openOnboarding(body.ticket)
-  return o instanceof NextResponse ? o : json(onboardingView(o.u))
+  return o instanceof NextResponse ? o : json({ onboarding: true, ticket: body.ticket, ...onboardingView(o.u) })
 }
 
 export async function onboardingName(req: Req, body: { ticket?: unknown; name?: unknown }): Promise<NextResponse> {
@@ -267,7 +269,7 @@ export async function onboardingName(req: Req, body: { ticket?: unknown; name?: 
   if (!name) return json({ error: 'Enter your name.' }, 400)
   await setName(o.u.id, name)
   void audit(o.u, 'onboarding', 'Set their name during onboarding', req, { step: 'name' })
-  return progress(o.u.id)
+  return progress(o.u.id, body.ticket)
 }
 
 export async function onboardingPasskey(req: Req, body: { ticket?: unknown; challengeId?: unknown; response?: unknown; name?: unknown }): Promise<NextResponse> {
@@ -279,7 +281,7 @@ export async function onboardingPasskey(req: Req, body: { ticket?: unknown; chal
   const r = await controllerPasskeys.verifyRegistration({ userId: o.u.id, challengeId: body.challengeId, response: body.response, name: body.name, rp })
   if (!r.ok) return json({ error: r.error }, 400)
   void audit(o.u, 'passkey_added', `Added passkey "${r.name}" during onboarding`, req, { step: 'passkey', passkey_id: r.id })
-  return progress(o.u.id)
+  return progress(o.u.id, body.ticket)
 }
 
 const totpKey = (userId: string) => `ctl:totp-pending:${userId}`
@@ -306,12 +308,12 @@ export async function onboardingTotp(req: Req, body: { ticket?: unknown; code?: 
   if (body.skip === true) {
     await skipTotpStep(o.u.id)
     void audit(o.u, 'onboarding', 'Skipped the authenticator app during onboarding', req, { step: 'totp', skipped: true })
-    return progress(o.u.id)
+    return progress(o.u.id, body.ticket)
   }
   if (body.code === undefined) return json(await startTotp(o.u.id, o.u.email))
   if (!(await confirmTotp(o.u.id, body.code))) return json({ error: 'That code doesn’t match. Check the app and try again.' }, 400)
   void audit(o.u, 'totp_added', 'Set up an authenticator app during onboarding', req, { step: 'totp' })
-  return progress(o.u.id)
+  return progress(o.u.id, body.ticket)
 }
 
 /** No confirm = fresh codes, shown once (resuming makes new ones); confirm = the member saved them. */
@@ -322,7 +324,7 @@ export async function onboardingRecovery(req: Req, body: { ticket?: unknown; con
     if (!o.u.recovery_remaining) return json({ error: 'Show your recovery codes first.' }, 400)
     await markRecoveryCodesSaved(o.u.id)
     void audit(o.u, 'onboarding', 'Saved recovery codes during onboarding', req, { step: 'recovery' })
-    return progress(o.u.id)
+    return progress(o.u.id, body.ticket)
   }
   const codes = await replaceRecoveryCodes(o.u.id, generateRecoveryCodes(10))
   return json({ recovery_codes: codes })

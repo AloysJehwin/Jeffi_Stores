@@ -170,7 +170,8 @@ describe('controller onboarding', () => {
     // Steps can't be skipped.
     expect((await login.onboardingTerms(req(), { ticket, accept: true })).status).toBe(409)
 
-    expect(await body(await login.onboardingName(req(), { ticket, name: '  Dev   One ' }))).toMatchObject({ step: 'passkey', name: 'Dev One' })
+    // The sign-in page needs onboarding + ticket on every step's reply to move on.
+    expect(await body(await login.onboardingName(req(), { ticket, name: '  Dev   One ' }))).toMatchObject({ onboarding: true, ticket, step: 'passkey', name: 'Dev One' })
     expect(await body(await login.onboardingPasskey(req(), { ticket }))).toMatchObject({ challengeId: 'r1' })
     expect(await body(await login.onboardingPasskey(req(), { ticket, challengeId: 'r1', response: {}, name: 'Mac' }))).toMatchObject({ step: 'totp' })
     expect(await body(await login.onboardingTotp(req(), { ticket }))).toMatchObject({ secret: 'SECRET', qr_data_url: expect.stringContaining('data:') })
