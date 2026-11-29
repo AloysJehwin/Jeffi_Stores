@@ -38530,8 +38530,8 @@
     "semantic_hash": ""
   },
   "scripts/component-owners.json": {
-    "mtime": 1795947328.1020753,
-    "ast_hash": "157d9ee274c6f52bb7e497ad1ab839f2",
+    "mtime": 1795948620.2673702,
+    "ast_hash": "5f4c6c43f42cd4b419a7946dfd85f5ee",
     "semantic_hash": ""
   },
   "scripts/component-owners.mjs": {
@@ -42460,8 +42460,8 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/api-db/platform-audit.test.ts": {
-    "mtime": 1795946984.0417106,
-    "ast_hash": "cab7da94642ecc638c9c66e35654b68d",
+    "mtime": 1795948524.564011,
+    "ast_hash": "cbfbcd23d3a1aeddc37604a33b020722",
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/audit/AuditPage.test.tsx": {
@@ -42475,8 +42475,8 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/audit/AuditTimeline.test.tsx": {
-    "mtime": 1795947242.535143,
-    "ast_hash": "208c42a312d4c14c9e6fed25908b896d",
+    "mtime": 1795948497.533727,
+    "ast_hash": "e0875b99fde9eb05ab84926dc3ab025b",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/audit/_components/AuditHeader.tsx": {
@@ -42490,8 +42490,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/audit/_components/AuditTimeline.tsx": {
-    "mtime": 1795946672.1936953,
-    "ast_hash": "2c68b90bd039bd7eb42cd671e620423d",
+    "mtime": 1795948426.262538,
+    "ast_hash": "573f11e0ddfec46afd55279f52302066",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/audit/actions.ts": {
@@ -42505,8 +42505,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/audit/queries.ts": {
-    "mtime": 1795946599.6375089,
-    "ast_hash": "f3f5694c5e46d0351d4fb952d287c5a6",
+    "mtime": 1795948408.7460718,
+    "ast_hash": "c173ed34b17e6ab52d9851e96ab53ce4",
     "semantic_hash": ""
   },
   "controller-service/tests/api/controller/auth/[action]/route.test.ts": {
@@ -42515,8 +42515,8 @@
     "semantic_hash": ""
   },
   "controller-service/tests/lib/audit/queries.test.ts": {
-    "mtime": 1795947077.6287858,
-    "ast_hash": "5b5fa702f77f94d2cd498e6936759276",
+    "mtime": 1795948484.112802,
+    "ast_hash": "eadc5eb5bb91ae56c7ef31dcd8f0de57",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/export/definitions/platform.ts": {
@@ -42525,18 +42525,18 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/filters/entities/platform-audit.ts": {
-    "mtime": 1795946368.7335374,
-    "ast_hash": "032d88055d94a9ad555b4fb93583b101",
+    "mtime": 1795948382.9073925,
+    "ast_hash": "4e56f1556b7fdd7a0bce27553e34ff57",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/filters/fields/platform-audit.ts": {
-    "mtime": 1795946274.0316343,
-    "ast_hash": "8dcd2953338c305902e628037932d162",
+    "mtime": 1795948323.6422462,
+    "ast_hash": "c38a77f97716c9fd103be2cdb97859ed",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/platform-audit/access.ts": {
-    "mtime": 1795946282.0323446,
-    "ast_hash": "d1bf11923a94ec1efe5abfff9bcb1e08",
+    "mtime": 1795948394.8955636,
+    "ast_hash": "73561b4717236d1769b3d9c3ffa1b5d4",
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/auth/passkeys.test.ts": {
@@ -42550,18 +42550,28 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/filters/platform-audit.test.ts": {
-    "mtime": 1795946800.6380355,
-    "ast_hash": "1d6920dfbfe97bda852f61ec4a6e6cc3",
+    "mtime": 1795948463.8373783,
+    "ast_hash": "1acf930cb28266a602d7fa625559b7a6",
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/platform-audit/access.test.ts": {
-    "mtime": 1795946824.876331,
-    "ast_hash": "a7088b266b341b2d39901e595b8abf64",
+    "mtime": 1795948484.1123328,
+    "ast_hash": "670661aa3b96bb35def57558b17a4a33",
     "semantic_hash": ""
   },
   "docs/CONTROLLER_AUDIT.md": {
-    "mtime": 1795947290.141587,
-    "ast_hash": "d8e1e1da844a7d3af5a126f0573f03d3",
+    "mtime": 1795948602.1021047,
+    "ast_hash": "519297c2a69953abeb0e99497a61002b",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/platform-audit/sources.ts": {
+    "mtime": 1795948366.2953036,
+    "ast_hash": "17e30eae8c4d14efe436c9c0b5dfa16a",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/platform-audit/sources.test.ts": {
+    "mtime": 1795948463.864157,
+    "ast_hash": "b47d4b688b56489ea5899883c341d88b",
     "semantic_hash": ""
   }
 }
