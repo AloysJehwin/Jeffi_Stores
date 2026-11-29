@@ -15,16 +15,28 @@ import {
   ListUserTagsCommand,
   RemoveUserFromGroupCommand,
 } from '@aws-sdk/client-iam'
+import { fromTokenFile } from '@aws-sdk/credential-providers'
 import { adminMailFrom, mailShell, sendAuditedMail } from '@/lib/email/shared'
 import { ConnectorNotConfigured, liveCallsAllowed, listEnv, missingEnv, type Connector, type ConnectorStatus, type GrantMember } from './types'
 
 // AWS: an IAM user per member under /jeffi/team/, with the required permissions boundary, added to allowlisted groups
 // only. The first console password goes straight to the member by email (SES) with a reset at first sign-in; it is
-// never shown or stored. No access keys are made. The connector's own credential may only manage users on that path.
+// never shown or stored. No access keys are made. The connector's own credential may only manage users on that path:
+// role TEAM_AWS_ROLE_ARN, assumed with the controller pod's web identity token (deploy/aws/team-access), or static keys.
 
 export const AWS_TEAM_PATH = '/jeffi/team/'
 const TAG_MEMBER = 'jeffi:controller-user'
-const REQUIRED = ['TEAM_AWS_ACCESS_KEY_ID', 'TEAM_AWS_SECRET_ACCESS_KEY', 'TEAM_AWS_PERMISSIONS_BOUNDARY_ARN', 'TEAM_AWS_CONSOLE_URL']
+const REQUIRED = ['TEAM_AWS_PERMISSIONS_BOUNDARY_ARN', 'TEAM_AWS_CONSOLE_URL']
+const KEYS = ['TEAM_AWS_ACCESS_KEY_ID', 'TEAM_AWS_SECRET_ACCESS_KEY']
+const role = () => process.env.TEAM_AWS_ROLE_ARN?.trim() || ''
+const tokenFile = () => process.env.TEAM_AWS_WEB_IDENTITY_TOKEN_FILE?.trim() || process.env.AWS_WEB_IDENTITY_TOKEN_FILE?.trim() || ''
+
+/** Settings still missing; the credential is the role or both static keys. */
+export function awsMissing(): string[] {
+  const missing = missingEnv(...REQUIRED)
+  if (!role() && missingEnv(...KEYS).length) missing.unshift('TEAM_AWS_ROLE_ARN')
+  return missing
+}
 
 /** Allowlisted groups; anything that looks admin-level is dropped even if listed. */
 export function awsGroups(): string[] {
@@ -38,15 +50,22 @@ export function awsUserName(m: GrantMember): string {
 }
 
 function client(): IAMClient {
-  if (missingEnv(...REQUIRED).length) throw new ConnectorNotConfigured('aws')
+  if (awsMissing().length) throw new ConnectorNotConfigured('aws')
   if (!liveCallsAllowed()) throw new Error('Live AWS calls are off outside production (set TEAM_ACCESS_LIVE=1 to allow).')
+  if (role()) {
+    if (!tokenFile()) throw new Error('No web identity token to assume TEAM_AWS_ROLE_ARN with: the AWS connector acts from the controller pod.')
+    return new IAMClient({ region: 'us-east-1', credentials: fromTokenFile({ roleArn: role(), webIdentityTokenFile: tokenFile(), roleSessionName: 'jeffi-team-access' }) })
+  }
   return new IAMClient({
     region: 'us-east-1',
     credentials: { accessKeyId: process.env.TEAM_AWS_ACCESS_KEY_ID!, secretAccessKey: process.env.TEAM_AWS_SECRET_ACCESS_KEY! },
   })
 }
 
-const notFound = (err: unknown) => (err as { name?: string })?.name === 'NoSuchEntityException' || (err as { name?: string })?.name === 'NoSuchEntity'
+const errName = (err: unknown) => (err as { name?: string })?.name || ''
+const notFound = (err: unknown) => errName(err) === 'NoSuchEntityException' || errName(err) === 'NoSuchEntity'
+// A path-scoped policy can't read a user that doesn't exist (or lives off the path): IAM answers AccessDenied.
+const denied = (err: unknown) => errName(err) === 'AccessDenied' || errName(err) === 'AccessDeniedException'
 
 async function ignoreMissing<T>(p: Promise<T>): Promise<T | null> {
   try {
@@ -72,7 +91,10 @@ export function consolePassword(): string {
 
 /** The user must be one this connector made for this member: on the team path and tagged with their id. */
 async function ownUser(iam: IAMClient, userName: string, m: GrantMember): Promise<boolean | null> {
-  const u = await ignoreMissing(iam.send(new GetUserCommand({ UserName: userName })))
+  const u = await ignoreMissing(iam.send(new GetUserCommand({ UserName: userName }))).catch(err => {
+    if (denied(err)) return null
+    throw err
+  })
   if (!u?.User) return null
   if (u.User.Path !== AWS_TEAM_PATH) throw new Error(`IAM user ${userName} exists outside ${AWS_TEAM_PATH}; not touching it.`)
   const tags = await iam.send(new ListUserTagsCommand({ UserName: userName }))
@@ -113,7 +135,7 @@ export const awsConnector: Connector = {
   id: 'aws',
   label: 'AWS',
   status(): ConnectorStatus {
-    const missing = missingEnv(...REQUIRED)
+    const missing = awsMissing()
     return {
       id: 'aws',
       label: 'AWS',
@@ -121,11 +143,16 @@ export const awsConnector: Connector = {
       missing,
       targets: awsGroups().map(g => ({ id: g, label: g })),
       grants: `An IAM user under ${AWS_TEAM_PATH} with the permissions boundary, in the chosen group. The first password is emailed to the member; no access keys.`,
+      notes: [
+        role()
+          ? 'Assumes TEAM_AWS_ROLE_ARN with the controller pod’s web identity token (no access keys), so it acts only from the pod.'
+          : 'Uses static access keys; TEAM_AWS_ROLE_ARN (no keys) is preferred.',
+      ],
       setup: [
-        'Create the boundary policy (the most any team user may ever do) and note its ARN.',
-        `Create an IAM user (or role) "jeffi-team-access" whose policy allows only iam:CreateUser/DeleteUser/GetUser/TagUser/ListUserTags/CreateLoginProfile/DeleteLoginProfile/ListGroupsForUser/ListMFADevices/DeactivateMFADevice/ListAccessKeys/DeleteAccessKey on arn:aws:iam::<account>:user${AWS_TEAM_PATH}*, iam:AddUserToGroup/RemoveUserFromGroup on the allowlisted groups, and requires iam:PermissionsBoundary = the boundary ARN on CreateUser.`,
-        'Create the groups (jeffi-developers, jeffi-readonly, jeffi-ops) with their policies; never an admin group.',
-        'Put TEAM_AWS_ACCESS_KEY_ID, TEAM_AWS_SECRET_ACCESS_KEY, TEAM_AWS_PERMISSIONS_BOUNDARY_ARN and TEAM_AWS_CONSOLE_URL (https://<alias>.signin.aws.amazon.com/console) in the controller secrets; optionally TEAM_AWS_GROUPS.',
+        'Create the boundary policy jeffi-team-boundary (the most any team user may ever do).',
+        `Create the role "jeffi-team-access", trusted only by the controller's service account through oidc.jeffistores.in, whose policy allows only iam:CreateUser/DeleteUser/GetUser/TagUser/ListUserTags/CreateLoginProfile/DeleteLoginProfile/ListGroupsForUser/ListMFADevices/DeactivateMFADevice/ListAccessKeys/DeleteAccessKey on arn:aws:iam::<account>:user${AWS_TEAM_PATH}*, iam:AddUserToGroup/RemoveUserFromGroup on the allowlisted groups, and requires iam:PermissionsBoundary = the boundary ARN on CreateUser.`,
+        'Create the groups (jeffi-developers, jeffi-readonly, jeffi-ops) with their policies; never an admin group. deploy/aws/team-access/apply.sh does these three steps.',
+        'Put TEAM_AWS_ROLE_ARN, TEAM_AWS_PERMISSIONS_BOUNDARY_ARN and TEAM_AWS_CONSOLE_URL (https://<account or alias>.signin.aws.amazon.com/console) in the controller secrets; optionally TEAM_AWS_GROUPS.',
       ],
     }
   },
@@ -136,17 +163,22 @@ export const awsConnector: Connector = {
     const userName = awsUserName(m)
     const exists = await ownUser(iam, userName, m)
     if (!exists) {
-      await iam.send(
-        new CreateUserCommand({
-          UserName: userName,
-          Path: AWS_TEAM_PATH,
-          PermissionsBoundary: process.env.TEAM_AWS_PERMISSIONS_BOUNDARY_ARN,
-          Tags: [
-            { Key: TAG_MEMBER, Value: m.id },
-            { Key: 'jeffi:managed-by', Value: 'controller' },
-          ],
+      await iam
+        .send(
+          new CreateUserCommand({
+            UserName: userName,
+            Path: AWS_TEAM_PATH,
+            PermissionsBoundary: process.env.TEAM_AWS_PERMISSIONS_BOUNDARY_ARN,
+            Tags: [
+              { Key: TAG_MEMBER, Value: m.id },
+              { Key: 'jeffi:managed-by', Value: 'controller' },
+            ],
+          })
+        )
+        .catch(err => {
+          if (errName(err) === 'EntityAlreadyExists' || errName(err) === 'EntityAlreadyExistsException') throw new Error(`IAM user ${userName} already exists outside ${AWS_TEAM_PATH}; not touching it.`)
+          throw err
         })
-      )
       const password = consolePassword()
       await iam.send(new CreateLoginProfileCommand({ UserName: userName, Password: password, PasswordResetRequired: true }))
       await emailPassword(m, userName, password)

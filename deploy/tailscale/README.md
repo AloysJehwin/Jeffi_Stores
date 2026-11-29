@@ -56,3 +56,13 @@ dig +short jeffi-prod.private.postgres.database.azure.com   # split DNS (needs t
 ```
 
 The founder runs these; nothing in this folder runs them.
+
+## Controller team access (tag:dev)
+
+The controller's Tailscale connector invites team members with the member role. Applied in the console on 2026-11-29:
+
+- `tagOwners`: `"tag:dev": ["autogroup:owner"]`: the dev servers invited members may reach.
+- `grants`: `autogroup:member → autogroup:self` (was `→ autogroup:member`: an invited member would have reached the
+  owner's untagged devices) and `autogroup:member → tag:dev` on every port. Members reach nothing else; servers,
+  CI and the Postgres subnet keep their own tagged rules.
+- User approval is on (Settings): an accepted invite still waits for an admin to approve the user.

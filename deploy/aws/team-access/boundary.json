@@ -1,0 +1,74 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ViewConfiguration",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:Describe*", "elasticloadbalancing:Describe*", "autoscaling:Describe*",
+        "rds:Describe*", "rds:ListTagsForResource",
+        "s3:ListAllMyBuckets", "s3:GetBucketLocation",
+        "route53:Get*", "route53:List*",
+        "cloudwatch:Describe*", "cloudwatch:Get*", "cloudwatch:List*",
+        "logs:Describe*", "logs:ListTagsForResource",
+        "ses:List*", "ses:GetAccount", "ses:GetEmailIdentity",
+        "sms-voice:Describe*",
+        "secretsmanager:ListSecrets",
+        "acm:Describe*", "acm:List*",
+        "ecr:Describe*",
+        "health:Describe*", "servicequotas:Get*", "servicequotas:List*", "tag:GetResources",
+        "iam:GetAccountSummary", "iam:ListAccountAliases"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "LocalDevSecrets",
+      "Effect": "Allow",
+      "Action": ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"],
+      "Resource": [
+        "arn:aws:secretsmanager:us-east-1:__ACCOUNT__:secret:jeffi/local-??????",
+        "arn:aws:secretsmanager:us-east-1:__ACCOUNT__:secret:jeffi/messaging/local-??????",
+        "arn:aws:secretsmanager:us-east-1:__ACCOUNT__:secret:jeffi/documents/local-??????",
+        "arn:aws:secretsmanager:us-east-1:__ACCOUNT__:secret:jeffi/public-api/local-??????",
+        "arn:aws:secretsmanager:us-east-1:__ACCOUNT__:secret:jeffi/mobile/local-??????"
+      ]
+    },
+    {
+      "Sid": "CliSignIn",
+      "Effect": "Allow",
+      "Action": ["signin:AuthorizeOAuth2Access", "signin:CreateOAuth2Token"],
+      "Resource": "arn:aws:signin:*:*:oauth2/public-client/*"
+    },
+    {
+      "Sid": "OpsLogsAndEvents",
+      "Effect": "Allow",
+      "Action": ["logs:GetLogEvents", "logs:FilterLogEvents", "logs:StartQuery", "logs:StopQuery", "logs:GetQueryResults", "cloudtrail:LookupEvents"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "OpsStoreInstances",
+      "Effect": "Allow",
+      "Action": ["ec2:RebootInstances", "ec2:StartInstances"],
+      "Resource": "arn:aws:ec2:us-east-1:__ACCOUNT__:instance/*",
+      "Condition": { "StringEquals": { "aws:ResourceTag/app": "jeffi-tenant" } }
+    },
+    {
+      "Sid": "OwnPasswordAndMfa",
+      "Effect": "Allow",
+      "Action": ["iam:GetUser", "iam:ChangePassword", "iam:GetLoginProfile", "iam:ListMFADevices", "iam:EnableMFADevice", "iam:ResyncMFADevice"],
+      "Resource": "arn:aws:iam::__ACCOUNT__:user/jeffi/team/${aws:username}"
+    },
+    {
+      "Sid": "OwnVirtualMfa",
+      "Effect": "Allow",
+      "Action": "iam:CreateVirtualMFADevice",
+      "Resource": "arn:aws:iam::__ACCOUNT__:mfa/*"
+    },
+    {
+      "Sid": "PasswordPolicy",
+      "Effect": "Allow",
+      "Action": ["iam:GetAccountPasswordPolicy", "iam:ListVirtualMFADevices"],
+      "Resource": "*"
+    }
+  ]
+}

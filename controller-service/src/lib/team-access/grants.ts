@@ -55,7 +55,7 @@ export async function getGrant(id: string): Promise<AccessGrant | null> {
   return queryOne<AccessGrant>(`${SELECT} WHERE g.id = $1`, [id])
 }
 
-const member = (u: ControllerUser) => ({ id: u.id, email: u.email, name: u.name })
+const member = (u: ControllerUser) => ({ id: u.id, email: u.email, name: u.name, githubLogin: u.github_login })
 
 function audit(actor: Actor | null, g: Pick<AccessGrant, 'id' | 'user_id' | 'connector' | 'target'>, action: string, summary: string, req?: Request | null, metadata?: Record<string, unknown>) {
   return controllerAudit({
