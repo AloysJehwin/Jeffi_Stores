@@ -79,5 +79,6 @@ A detail page passes its record in `query` (`product=<id>`, `form=<id>`, `job=<i
 | Operations | `dashboard.activity`, `dashboard.analytics`, `data-source.jobs`, `data-source.job-rows`, `team.members`, `service-accounts.list`, `delhivery.pickups`, `delhivery.eligible-orders`, `support.tickets`, `agent.proposed-tools`, `inflation.history`, `shelving.locations`, `{myntra,ajio,flipkart}.{settlements,orders,returns,stock,listings}`, `amazon.orders`, `amazon.stock` |
 | Catalog | `products.analytics`, `review-forms.submissions` |
 | Every Insights drawer | `insights.series` |
+| Controller | `platform.audit` (controller.<root> only; see [CONTROLLER_AUDIT.md](CONTROLLER_AUDIT.md)) |
 
 Not exported on purpose: settings and single-record pages, print/scan tools, message templates (configuration served by messaging-service), import templates and marketplace upload files (they are uploads, not exports).
