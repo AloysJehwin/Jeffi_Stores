@@ -1,0 +1,63 @@
+# DLT SMS templates (Airtel DLT, PE 1001412319353682317)
+
+Status (2026-11-29):
+- **Submitted, "Pending With Registrar"** (7): #1 `jeffis_otp_verify`, #2 `jeffis_otp_login`, #6 `jeffis_delivery_eta`, #7 `jeffis_out_for_delivery`, #9 `jeffis_order_cancelled`, #14 `jeffis_promo_offer`, #15 `jeffis_winback`. All use header JEFFIS and category Consumer Goods and Automobiles; #14 and #15 are Promotional, the rest Service Implicit.
+- **Blocked** (6): #3, #4, #5, #8, #10 and #11 each have a link. On this portal a URL variable must be picked from a registered CTA (DLT → Manage CTA), and none is registered. Fix the domain first (see "Before submitting"), register `https://img.jeffistores.in/` as a CTA, then submit these.
+- **Not submitted:** #12 and #13 (Service Explicit isn't allowed on JEFFIS). Submit each row below under **DLT → Manage Templates** on the Airtel portal (signed in as admin@jeffistores.in). When one is approved, note its **Template ID** in the last column. Then put it on the matching catalog slug (the SMS template's DLT ID field in the messaging templates editor, or `dltTemplateId` in `messaging-service/seed/catalog.ts`).
+
+Every SMS the platform sends comes from these 15 catalog slugs (`messaging-service/seed/catalog.ts`, sent through `packages/store-core/src/lib/shared/sms.ts`). There are no other inline SMS bodies.
+
+## Rules these follow
+
+- **Header:** JEFFIS, the one active header. All stores share it, so every template starts with the store name as a variable and ends with the fixed text "- Jeffi Stores".
+- **Variables:**
+  - At most 3 variables, with at least 40% static text (the Airtel/TRAI directive).
+  - Each `{#var#}` holds at most 30 characters, so links must be short links. See "Before submitting".
+- **Variable pre-tagging** has been mandatory since 15 Jan 2026 (TRAI direction of 18 Nov 2025). Pick the type shown for each variable when the portal asks.
+- **"Rs." never "₹":** the ₹ sign forces UCS-2 encoding and doubles the SMS cost.
+- **Categories:** OTPs and order updates are Service Implicit. Cart and back-in-stock reminders are Service Explicit and need the customer's recorded consent. Offers are Promotional.
+- **Service Explicit is closed to JEFFIS:** the TRAI direction of 18 Nov 2025 stops new Service Explicit templates on alphanumeric headers. The portal offers JEFFIS only Promotional, Transactional and Service Implicit. So **#12 cart/abandoned and #13 restock can't be registered on JEFFIS.** Send those reminders by WhatsApp or email, or register them as Promotional on a numeric header.
+- **Promotional SMS** can't use the JEFFIS header (that needs a numeric promotional header) and is only delivered between 9 am and 9 pm IST. They are listed for completeness; register them only if offers will go by SMS.
+
+## Templates
+
+| # | Catalog slug | Category | Template text (paste as is) | Variable types, in order | DLT Template ID |
+|---|---|---|---|---|---|
+| 1 | otp/verify | Service Implicit | `{#var#}: {#var#} is your verification code. It is valid for {#var#} minutes. Do not share it with anyone. - Jeffi Stores` | Alphanumeric (store), OTP (code), Number (minutes) | |
+| 2 | otp/login | Service Implicit | `{#var#}: {#var#} is your login code. It is valid for {#var#} minutes. Do not share it with anyone. - Jeffi Stores` | Alphanumeric (store), OTP (code), Number (minutes) | |
+| 3 | order/confirmed | Service Implicit | `{#var#}: Your order #{#var#} is confirmed. Track it here: {#var#} - Jeffi Stores` | Alphanumeric (store), Alphanumeric (order no.), URL | |
+| 4 | order/payment-failed | Service Implicit | `{#var#}: Payment for your order #{#var#} did not go through. Retry here: {#var#} - Jeffi Stores` | Alphanumeric, Alphanumeric, URL | |
+| 5 | order/shipped | Service Implicit | `{#var#}: Your order #{#var#} has been shipped. Track it here: {#var#} - Jeffi Stores` | Alphanumeric, Alphanumeric, URL | |
+| 6 | delivery/eta | Service Implicit | `{#var#}: Your order #{#var#} will arrive by {#var#}. Please keep your phone reachable. - Jeffi Stores` | Alphanumeric, Alphanumeric, Alphanumeric (date) | |
+| 7 | order/out-for-delivery | Service Implicit | `{#var#}: Your order #{#var#} is out for delivery today. Please keep your phone reachable. - Jeffi Stores` | Alphanumeric, Alphanumeric | |
+| 8 | order/delivered | Service Implicit | `{#var#}: Your order #{#var#} has been delivered. Tell us how it went here: {#var#} - Jeffi Stores` | Alphanumeric, Alphanumeric, URL | |
+| 9 | order/cancelled | Service Implicit | `{#var#}: Your order #{#var#} has been cancelled. Any refund will reach you in 5-7 working days. - Jeffi Stores` | Alphanumeric, Alphanumeric | |
+| 10 | order/variant-change-requested | Service Implicit | `{#var#}: Your order #{#var#} needs your approval for a variant change. Review it here: {#var#} - Jeffi Stores` | Alphanumeric, Alphanumeric, URL | |
+| 11 | order/access-granted | Service Implicit | `{#var#}: Access for your order #{#var#} is ready. Open your vault here: {#var#} - Jeffi Stores` | Alphanumeric, Alphanumeric, URL | |
+| 12 | cart/abandoned | Service Explicit | `{#var#}: You left items in your cart. Complete your order here: {#var#} - Jeffi Stores` | Alphanumeric, URL | |
+| 13 | restock | Service Explicit | `{#var#}: Good news, {#var#} is back in stock. You can buy it here before it sells out: {#var#} - Jeffi Stores` | Alphanumeric, Alphanumeric (product), URL | |
+| 14 | promo/offer | Promotional | `{#var#}: Get {#var#}% off your next order with code {#var#}. Shop now on our store. - Jeffi Stores` | Alphanumeric, Number, Alphanumeric (code) | |
+| 15 | winback | Promotional | `{#var#}: We miss you! Enjoy {#var#}% off your next order with code {#var#}. - Jeffi Stores` | Alphanumeric, Number, Alphanumeric (code) | |
+
+### What changed from the current catalog text
+
+The DLT text has to match what we send word for word (variables aside), so the catalog bodies change to these once they are approved.
+- **order/confirmed:** the total is dropped.
+- **order/shipped:** courier and AWB are dropped; the tracking link carries them.
+- **delivery/eta:** the link is dropped.
+- **promo/offer:** the expiry date and link are dropped.
+- **winback:** the link is dropped.
+
+Each of those had 4 to 5 variables. Everything else is reworded only to add "Your order" and the "- Jeffi Stores" sign-off.
+
+## Before submitting
+
+1. **Fix the whitelisted domain.** The portal's Domains list has **jeffistore.in**, which is missing the "s". Add **jeffistores.in** and **img.jeffistores.in** (the platform short-link host).
+2. **Links must be short links.** SMS links today are full store URLs (`/account/orders/ORD-…`), longer than 30 characters and on each store's own domain. Before going live, SMS sends should pass the platform short link (`https://img.jeffistores.in/<code>`, about 25 characters) so a link fits a variable and only one domain needs whitelisting. This is a code follow-up in `sms.ts` (`orderLink`).
+3. **Store names over 30 characters** would overflow the first variable. The send code should cut the name to 30.
+
+## After approval
+
+- **Template IDs:** put each one on its slug (column above), then re-sync the catalog to stores.
+- **Catalog bodies:** change them to the approved text exactly.
+- **AWS route:** sends go through AWS from ap-south-1 with the PE ID and the template ID (`aws-provider.ts` `indiaDltParams`). That needs the AWS sender-ID registration approved first; see the four TM chains in `docs/MESSAGING_NUMBERS.md` and the AWS notes.
