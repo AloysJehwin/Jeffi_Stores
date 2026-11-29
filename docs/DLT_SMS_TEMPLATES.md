@@ -2,7 +2,7 @@
 
 Status (2026-11-29):
 - **Submitted, "Pending With Registrar"** (7): #1 `jeffis_otp_verify`, #2 `jeffis_otp_login`, #6 `jeffis_delivery_eta`, #7 `jeffis_out_for_delivery`, #9 `jeffis_order_cancelled`, #14 `jeffis_promo_offer`, #15 `jeffis_winback`. All use header JEFFIS and category Consumer Goods and Automobiles; #14 and #15 are Promotional, the rest Service Implicit.
-- **Blocked** (6): #3, #4, #5, #8, #10 and #11 each have a link. On this portal a URL variable must be picked from a registered CTA (DLT → Manage CTA), and none is registered. Fix the domain first (see "Before submitting"), register `https://img.jeffistores.in/` as a CTA, then submit these.
+- **Waiting on the CTA** (6): #3, #4, #5, #8, #10 and #11 each have a link. On this portal a URL variable must be picked from a registered CTA (DLT → Manage CTA). The domain **jeffistores.in** was added on 2026-11-29, and the CTA **`https://img.jeffistores.in/JEFFIS/`** (type URL, subtype ShortURL, header JEFFIS, actual URL `https://jeffistores.in/`) was submitted the same day and is "Pending for Approval". Once it's approved, submit these six with it as the URL variable.
 - **Not submitted:** #12 and #13 (Service Explicit isn't allowed on JEFFIS). Submit each row below under **DLT → Manage Templates** on the Airtel portal (signed in as admin@jeffistores.in). When one is approved, note its **Template ID** in the last column. Then put it on the matching catalog slug (the SMS template's DLT ID field in the messaging templates editor, or `dltTemplateId` in `messaging-service/seed/catalog.ts`).
 
 Every SMS the platform sends comes from these 15 catalog slugs (`messaging-service/seed/catalog.ts`, sent through `packages/store-core/src/lib/shared/sms.ts`). There are no other inline SMS bodies.
@@ -52,8 +52,11 @@ Each of those had 4 to 5 variables. Everything else is reworded only to add "You
 
 ## Before submitting
 
-1. **Fix the whitelisted domain.** The portal's Domains list has **jeffistore.in**, which is missing the "s". Add **jeffistores.in** and **img.jeffistores.in** (the platform short-link host).
-2. **Links must be short links.** SMS links today are full store URLs (`/account/orders/ORD-…`), longer than 30 characters and on each store's own domain. Before going live, SMS sends should pass the platform short link (`https://img.jeffistores.in/<code>`, about 25 characters) so a link fits a variable and only one domain needs whitelisting. This is a code follow-up in `sms.ts` (`orderLink`).
+1. **Whitelisted domain (done 2026-11-29).** The Domains list had only **jeffistore.in**, which is missing the "s". **jeffistores.in** is now added too.
+2. **Links must be JEFFIS short links.** A ShortURL CTA must carry the header in its path, so every SMS link has to be `https://img.jeffistores.in/JEFFIS/<code>`. Today SMS links are full store URLs (`/account/orders/ORD-…`) on each store's own domain, and platform short links are `https://img.jeffistores.in/<code>` (35 characters with the 8-character code). Two code follow-ups before go-live:
+   - `img.<root>/JEFFIS/<code>` must resolve like `/<code>` does (the storefront's `/api/s/[code]` route and the img host rewrite).
+   - SMS sends pass that short link (`sms.ts` `orderLink`).
+   The link is about 42 characters, over the 30-character variable limit. Whether a CTA-bound URL variable is held to that limit isn't stated on the portal: check it on the first template submission.
 3. **Store names over 30 characters** would overflow the first variable. The send code should cut the name to 30.
 
 ## After approval
