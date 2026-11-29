@@ -15,6 +15,7 @@ vi.mock('@controller/lib/team-access/profile', () => ({
   audit: vi.fn(),
   profileOverview: vi.fn(async () => ({ user: { id: 'u1' } })),
   renameSelf: vi.fn(async (_r: unknown, _s: unknown, name: string) => ({ ok: true, name })),
+  setGithubLoginSelf: vi.fn(async (_r: unknown, _s: unknown, githubLogin: string) => ({ ok: true, githubLogin })),
   addPasskey: vi.fn(async () => ({ challengeId: 'c', options: {} })),
   renamePasskey: vi.fn(async () => ({ ok: true })),
   removePasskey: vi.fn(async () => ({ ok: true })),
@@ -50,6 +51,11 @@ describe('My profile API', () => {
   it('reads and renames the member', async () => {
     expect(await (await profile.GET(req(''))).json()).toEqual({ user: { id: 'u1' } })
     expect(await (await profile.PATCH(req('', 'PATCH', { name: 'New' }))).json()).toEqual({ ok: true, name: 'New' })
+  })
+
+  it('sets the GitHub username, alone or with the name', async () => {
+    expect(await (await profile.PATCH(req('', 'PATCH', { githubLogin: 'octo-cat' }))).json()).toEqual({ ok: true, githubLogin: 'octo-cat' })
+    expect(await (await profile.PATCH(req('', 'PATCH', { name: 'New', githubLogin: '' }))).json()).toEqual({ ok: true, name: 'New', githubLogin: '' })
   })
 
   it('manages passkeys, the authenticator and recovery codes', async () => {

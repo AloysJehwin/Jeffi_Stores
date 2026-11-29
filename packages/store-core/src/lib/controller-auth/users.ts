@@ -15,6 +15,7 @@ export interface ControllerUser {
   id: string
   email: string
   name: string | null
+  github_login: string | null
   role: ControllerRole
   status: ControllerStatus
   invited_by: string | null
@@ -40,7 +41,7 @@ export interface ControllerUser {
 }
 
 const SELECT = `
-  SELECT u.id::text, u.email, u.name, u.role, u.status, u.invited_by::text, i.email AS invited_by_email, u.invited_at, u.invite_expires_at,
+  SELECT u.id::text, u.email, u.name, u.github_login, u.role, u.status, u.invited_by::text, i.email AS invited_by_email, u.invited_at, u.invite_expires_at,
          u.access_expires_at, u.email_verified_at, u.totp_enrolled_at, u.totp_step_at, u.recovery_codes_at, u.terms_accepted_at,
          u.onboarded_at, u.last_sign_in_at, u.suspended_at, u.removed_at, u.created_at, (u.totp_secret_enc IS NOT NULL) AS totp,
          (SELECT count(*)::int FROM controller_passkeys p WHERE p.user_id = u.id) AS passkeys,
@@ -136,6 +137,10 @@ export async function markEmailVerified(userId: string): Promise<void> {
 
 export async function setName(userId: string, name: string): Promise<void> {
   await query(`UPDATE controller_users SET name = $2, updated_at = now() WHERE id = $1`, [userId, name])
+}
+
+export async function setGithubLogin(userId: string, login: string | null): Promise<void> {
+  await query(`UPDATE controller_users SET github_login = $2, updated_at = now() WHERE id = $1`, [userId, login])
 }
 
 export async function getTotpSecretEnc(userId: string): Promise<string | null> {

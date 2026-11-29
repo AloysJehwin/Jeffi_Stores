@@ -21,12 +21,16 @@ export interface ConnectorStatus {
   setup: string[]
   /** What a grant gives. */
   grants: string
+  /** Facts about how it acts (where its credential comes from, when it expires). */
+  notes?: string[]
 }
 
 export interface GrantMember {
   id: string
   email: string
   name: string | null
+  /** Their GitHub username (My profile); the GitHub connector needs it. */
+  githubLogin?: string | null
 }
 
 export interface Connector {

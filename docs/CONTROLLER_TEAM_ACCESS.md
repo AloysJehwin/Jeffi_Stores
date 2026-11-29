@@ -108,15 +108,38 @@ allowlist of targets and its own least-privilege credential. Live cloud calls ha
 `TEAM_ACCESS_LIVE=1` set on purpose; tests mock the SDKs.
 
 - **AWS** (`@aws-sdk/client-iam`): an IAM user per member under `/jeffi/team/`, tagged with the member id, created with
-  the required permissions boundary, added to allowlisted groups only (anything named admin/root/owner/billing is
-  dropped). The first console password goes straight to the member by email (SES, body not kept in the mail log) with a
-  reset at first sign-in; it is never shown or stored. No access keys. Revoking the last group deletes the user (login
-  profile, MFA devices, any keys). It refuses users outside the path or tagged for someone else.
-  Settings: `TEAM_AWS_ACCESS_KEY_ID`, `TEAM_AWS_SECRET_ACCESS_KEY`, `TEAM_AWS_PERMISSIONS_BOUNDARY_ARN`,
-  `TEAM_AWS_CONSOLE_URL`, optional `TEAM_AWS_GROUPS` (default `jeffi-developers,jeffi-readonly,jeffi-ops`).
-- **Azure** (Graph B2B invite + allowlisted role assignments), **GitHub** (team membership through a GitHub App),
-  **Tailscale** (invite with a tag): behind the same interface, reporting not configured. Their API calls land with their
-  credentials (see each connector's setup steps on the page).
+  the required permissions boundary `jeffi-team-boundary`, added to allowlisted groups only (anything named
+  admin/root/owner/billing is dropped). The first console password goes straight to the member by email (SES, body not
+  kept in the mail log) with a reset at first sign-in; it is never shown or stored. No access keys. Revoking the last
+  group deletes the user (login profile, MFA devices, any keys). It refuses users outside the path or tagged for someone
+  else. Credential: role `jeffi-team-access`, assumed with the controller pod's web identity token (oidc.jeffistores.in,
+  service account `jeffi-stores-controller-service`); static keys still work. `deploy/aws/team-access/apply.sh` makes
+  the boundary, the group policies (`jeffi-developers`, `jeffi-readonly` = ViewOnlyAccess, `jeffi-ops` = view + logs +
+  reboot store instances, each + self-service password/MFA) and the role.
+  Settings: `TEAM_AWS_ROLE_ARN` (or `TEAM_AWS_ACCESS_KEY_ID` + `TEAM_AWS_SECRET_ACCESS_KEY`),
+  `TEAM_AWS_PERMISSIONS_BOUNDARY_ARN`, `TEAM_AWS_CONSOLE_URL`, optional `TEAM_AWS_GROUPS`.
+- **Azure** (plain REST): a Microsoft Graph guest invitation, then an allowlisted built-in role (Reader, Key Vault
+  Secrets User/Reader, Monitoring Reader) at an allowlisted scope (resource group, `rg/vault` or a full id in the
+  subscription), with a deterministic assignment name. Revoking deletes the assignment; the guest account stays. App
+  `jeffi-team-access` (Graph `User.Invite.All`), signing in with the controller pod's federated token (no secret) or
+  `TEAM_AZURE_CLIENT_SECRET`; Role Based Access Control Administrator conditioned to the allowlisted roles for users.
+  `deploy/azure/team-access.sh` sets it up. Settings: `TEAM_AZURE_TENANT_ID`, `TEAM_AZURE_CLIENT_ID`,
+  `TEAM_AZURE_SUBSCRIPTION_ID`, optional `TEAM_AZURE_ROLES` (default `Reader@jeffi-prod-cin`).
+- **GitHub** (GitHub App, `jose` JWT): team membership in the organisation by the member's GitHub username (My
+  profile, `controller_users.github_login`); GitHub invites them to the org when needed. Revoking removes the team
+  membership, and the org membership when the grant brought them in and no allowlisted team is left; org admins are
+  never touched. Settings: `TEAM_GITHUB_APP_ID`, `TEAM_GITHUB_PRIVATE_KEY`, `TEAM_GITHUB_ORG`, optional
+  `TEAM_GITHUB_TEAMS` (default `developers`; maintainer/admin-like slugs dropped).
+- **Tailscale**: a tailnet invitation with the member role (reuses an open invite; leaves existing members alone);
+  revoking cancels the invite or deletes the member, never a higher role. Tailscale accepts invites only from a
+  user-owned API access token (full admin, at most 90 days), so the tailnet policy must keep `autogroup:member` to
+  `tag:dev`. Settings: `TEAM_TAILSCALE_API_KEY`, `TEAM_TAILSCALE_TAILNET`, `TEAM_TAILSCALE_API_KEY_EXPIRES`
+  (YYYY-MM-DD; past it the connector reports not configured), optional `TEAM_TAILSCALE_TAGS`.
+
+Where the settings live: `scripts/team-access-secret.sh` writes them to `jeffi/production` (Secrets Manager) and
+`jeffi-production` (Key Vault), and locally to `.env.local.overrides` + `.env.local` on the founder's machine. Never
+`jeffi/local` (the `jeffi-developers` group reads it); `store-secret-exclude.txt` keeps `TEAM_*` out of the store secret.
+A connector can be configured locally yet act only from the pod (its note says so); live calls are off locally anyway.
 
 ## Expiry and audit
 
@@ -137,6 +160,5 @@ API under `/api/controller/profile/*`.
 - The schema reaches production through `release-db.sh` (new tables only, no migration).
 - Members reach the controller host through the platform mTLS edge, so a new member also needs a platform client
   certificate; issuing those is still tied to the admin certificate portal (open decision).
-- Connector credentials (AWS user/role with the path-scoped policy and boundary; Entra app with `User.Invite.All` and an
-  ABAC-conditioned User Access Administrator; GitHub App members permission; Tailscale API key), as listed on the
-  Connectors tab.
+- Connector setup: the scripts above (AWS, Azure), the GitHub App and Tailscale API key (console steps), then the
+  settings through `scripts/team-access-secret.sh`, as listed on the Connectors tab.

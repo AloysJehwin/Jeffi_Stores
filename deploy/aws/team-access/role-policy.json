@@ -1,0 +1,32 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CreateTeamUsersOnlyWithTheBoundary",
+      "Effect": "Allow",
+      "Action": "iam:CreateUser",
+      "Resource": "arn:aws:iam::__ACCOUNT__:user/jeffi/team/*",
+      "Condition": { "StringEquals": { "iam:PermissionsBoundary": "arn:aws:iam::__ACCOUNT__:policy/jeffi-team-boundary" } }
+    },
+    {
+      "Sid": "ManageTeamUsers",
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetUser", "iam:DeleteUser", "iam:TagUser", "iam:ListUserTags",
+        "iam:CreateLoginProfile", "iam:DeleteLoginProfile", "iam:ListGroupsForUser",
+        "iam:ListMFADevices", "iam:DeactivateMFADevice", "iam:ListAccessKeys", "iam:DeleteAccessKey"
+      ],
+      "Resource": "arn:aws:iam::__ACCOUNT__:user/jeffi/team/*"
+    },
+    {
+      "Sid": "AllowlistedGroupsOnly",
+      "Effect": "Allow",
+      "Action": ["iam:AddUserToGroup", "iam:RemoveUserFromGroup"],
+      "Resource": [
+        "arn:aws:iam::__ACCOUNT__:group/jeffi-developers",
+        "arn:aws:iam::__ACCOUNT__:group/jeffi-readonly",
+        "arn:aws:iam::__ACCOUNT__:group/jeffi-ops"
+      ]
+    }
+  ]
+}

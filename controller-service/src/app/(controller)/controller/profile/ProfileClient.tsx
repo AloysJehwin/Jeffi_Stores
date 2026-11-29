@@ -11,7 +11,7 @@ import { ROLE_LABELS, type ControllerRole } from '@/lib/controller-auth/roles'
 interface Passkey { id: string; name: string; created_at: string; last_used_at: string | null; backed_up: boolean; usableHere: boolean }
 interface Session { id: string; created_at: string; last_seen_at: string | null; expires_at: string; user_agent: string | null; ip_address: string | null; methods: string[]; current: boolean }
 interface Profile {
-  user: { id: string; email: string; name: string; role: string; owner: boolean; onboarded_at: string | null; last_sign_in_at: string | null; access_expires_at: string | null }
+  user: { id: string; email: string; name: string; github_login: string | null; role: string; owner: boolean; onboarded_at: string | null; last_sign_in_at: string | null; access_expires_at: string | null }
   passkeys: Passkey[]
   totp: { enabled: boolean; enrolledAt: string | null }
   recovery: { remaining: number }
@@ -49,6 +49,7 @@ export default function ProfileClient() {
   const toast = useActionToast()
 
   const [editName, setEditName] = useState<string | null>(null)
+  const [editGithub, setEditGithub] = useState<string | null>(null)
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null)
   const [passkeyName, setPasskeyName] = useState('')
   const [totpSetup, setTotpSetup] = useState<{ secret: string; qr_data_url: string } | null>(null)
@@ -98,6 +99,14 @@ export default function ProfileClient() {
       await call('PATCH', '/api/controller/profile', { name: (editName ?? '').trim() })
       setEditName(null)
       return 'Name saved.'
+    })
+
+  const saveGithub = () =>
+    run(async () => {
+      const githubLogin = (editGithub ?? '').trim()
+      await call('PATCH', '/api/controller/profile', { githubLogin })
+      setEditGithub(null)
+      return githubLogin ? 'GitHub username saved.' : 'GitHub username removed.'
     })
 
   const addPasskey = () =>
@@ -199,6 +208,24 @@ export default function ProfileClient() {
                   <button type="button" onClick={() => setEditName(null)} className={LINKBTN}>Cancel</button>
                 </form>
               )}
+            </dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-xs text-foreground-muted">GitHub username</dt>
+            <dd className="mt-1">
+              {editGithub === null ? (
+                <span className="flex items-center gap-2">
+                  <span className="font-medium text-foreground break-all">{user.github_login || '-'}</span>
+                  <button type="button" onClick={() => setEditGithub(user.github_login ?? '')} className={LINKBTN}>Edit</button>
+                </span>
+              ) : (
+                <form onSubmit={e => { e.preventDefault(); saveGithub() }} className="flex items-center gap-2">
+                  <input aria-label="GitHub username" value={editGithub} onChange={e => setEditGithub(e.target.value)} maxLength={39} autoFocus className={inputCls} />
+                  <button type="submit" disabled={busy} className={btnPrimary}>Save</button>
+                  <button type="button" onClick={() => setEditGithub(null)} className={LINKBTN}>Cancel</button>
+                </form>
+              )}
+              <p className="mt-1 text-xs text-foreground-muted">Needed for GitHub access grants.</p>
             </dd>
           </div>
           <div className="min-w-0">

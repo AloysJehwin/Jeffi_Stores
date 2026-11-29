@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
-const h = vi.hoisted(() => ({ calls: [] as { cmd: string; input: any }[], users: new Map<string, any>(), groups: new Map<string, Set<string>>(), mails: [] as any[] }))
+const h = vi.hoisted(() => ({ calls: [] as { cmd: string; input: any }[], users: new Map<string, any>(), groups: new Map<string, Set<string>>(), mails: [] as any[], hidden: new Set<string>(), clients: [] as any[] }))
 
 vi.mock('@aws-sdk/client-iam', () => {
   const cmd = (name: string) =>
@@ -10,7 +10,9 @@ vi.mock('@aws-sdk/client-iam', () => {
     }
   const err = (name: string) => Object.assign(new Error(name), { name })
   class IAMClient {
-    constructor(public config: any) {}
+    constructor(public config: any) {
+      h.clients.push(config)
+    }
     async send(c: any) {
       const name = c.constructor.cmdName as string
       const i = c.input
@@ -18,11 +20,13 @@ vi.mock('@aws-sdk/client-iam', () => {
       const u = h.users.get(i.UserName)
       switch (name) {
         case 'GetUser':
+          if (h.hidden.has(i.UserName)) throw err('AccessDenied')
           if (!u) throw err('NoSuchEntityException')
           return { User: { UserName: i.UserName, Path: u.path } }
         case 'ListUserTags':
           return { Tags: u?.tags ?? [] }
         case 'CreateUser':
+          if (h.hidden.has(i.UserName)) throw err('EntityAlreadyExists')
           h.users.set(i.UserName, { path: i.Path, tags: i.Tags })
           h.groups.set(i.UserName, new Set())
           return {}
@@ -49,6 +53,7 @@ vi.mock('@aws-sdk/client-iam', () => {
   const names = ['AddUserToGroup', 'CreateLoginProfile', 'CreateUser', 'DeactivateMFADevice', 'DeleteAccessKey', 'DeleteLoginProfile', 'DeleteUser', 'GetUser', 'ListAccessKeys', 'ListGroupsForUser', 'ListMFADevices', 'ListUserTags', 'RemoveUserFromGroup']
   return { IAMClient, ...Object.fromEntries(names.map(n => [`${n}Command`, cmd(n)])) }
 })
+vi.mock('@aws-sdk/credential-providers', () => ({ fromTokenFile: vi.fn((init: any) => ({ provider: 'web-identity', ...init })) }))
 vi.mock('@/lib/email/shared', () => ({ adminMailFrom: () => 'from@x', mailShell: () => '<html/>', sendAuditedMail: vi.fn(async (m: any) => void h.mails.push(m)) }))
 
 import { awsConnector, awsGroups, awsUserName, consolePassword, AWS_TEAM_PATH } from '@controller/lib/team-access/connectors/aws'
@@ -67,6 +72,8 @@ beforeEach(() => {
   h.users.clear()
   h.groups.clear()
   h.mails.length = 0
+  h.hidden.clear()
+  h.clients.length = 0
 })
 afterEach(() => vi.unstubAllEnvs())
 
@@ -134,6 +141,30 @@ describe('AWS connector', () => {
     expect(h.calls.map(c => c.cmd)).toEqual(expect.arrayContaining(['DeleteLoginProfile', 'DeactivateMFADevice', 'DeleteUser']))
     // Already gone: nothing to do.
     await expect(awsConnector.revoke(m, 'jeffi-developers', {})).resolves.toBeUndefined()
+  })
+
+  it('prefers the role, assumed with the pod’s web identity token', async () => {
+    vi.stubEnv('TEAM_AWS_PERMISSIONS_BOUNDARY_ARN', 'arn:aws:iam::1:policy/jeffi-team-boundary')
+    vi.stubEnv('TEAM_AWS_CONSOLE_URL', 'https://1.signin.aws.amazon.com/console')
+    expect(awsConnector.status().missing).toEqual(['TEAM_AWS_ROLE_ARN'])
+    vi.stubEnv('TEAM_AWS_ROLE_ARN', 'arn:aws:iam::1:role/jeffi-team-access')
+    vi.stubEnv('TEAM_ACCESS_LIVE', '1')
+    vi.stubEnv('AWS_WEB_IDENTITY_TOKEN_FILE', '')
+    const s = awsConnector.status()
+    expect(s).toMatchObject({ configured: true, missing: [] })
+    expect(s.notes?.[0]).toMatch(/web identity/)
+    await expect(awsConnector.grant(m, 'jeffi-developers')).rejects.toThrow(/web identity token/)
+    vi.stubEnv('AWS_WEB_IDENTITY_TOKEN_FILE', '/var/run/secrets/aws/token')
+    await awsConnector.grant(m, 'jeffi-developers')
+    expect(h.clients[0].credentials).toMatchObject({ provider: 'web-identity', roleArn: 'arn:aws:iam::1:role/jeffi-team-access', webIdentityTokenFile: '/var/run/secrets/aws/token' })
+  })
+
+  it('treats a user it may not read as absent, and refuses one that exists off the path', async () => {
+    configure()
+    h.hidden.add('dev@jeffi.test')
+    await expect(awsConnector.grant(m, 'jeffi-developers')).rejects.toThrow(/already exists outside/)
+    await expect(awsConnector.revoke(m, 'jeffi-developers', {})).resolves.toBeUndefined()
+    expect(h.calls.some(c => c.cmd === 'DeleteUser')).toBe(false)
   })
 
   it('makes strong passwords and safe user names', () => {

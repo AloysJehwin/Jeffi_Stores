@@ -45,6 +45,7 @@ ALTER TABLE ONLY public.controller_users ADD CONSTRAINT controller_users_role_ch
 ALTER TABLE ONLY public.controller_users ADD CONSTRAINT controller_users_status_check CHECK ((status = ANY (ARRAY['invited'::text, 'onboarding'::text, 'active'::text, 'suspended'::text, 'removed'::text])));
 ALTER TABLE ONLY public.controller_users ADD CONSTRAINT controller_users_email_check CHECK ((email = lower(btrim(email)) AND char_length(email) BETWEEN 3 AND 254));
 ALTER TABLE ONLY public.controller_users ADD CONSTRAINT controller_users_name_check CHECK ((name IS NULL OR char_length(btrim(name)) BETWEEN 1 AND 120));
+ALTER TABLE ONLY public.controller_users ADD CONSTRAINT controller_users_github_login_check CHECK ((github_login IS NULL OR github_login ~ '^[A-Za-z0-9]([A-Za-z0-9]|-[A-Za-z0-9]){0,38}$'));
 ALTER TABLE ONLY public.controller_passkeys ADD CONSTRAINT controller_passkeys_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.controller_passkeys ADD CONSTRAINT controller_passkeys_credential_id_key UNIQUE (credential_id);
 ALTER TABLE ONLY public.controller_passkeys ADD CONSTRAINT controller_passkeys_name_check CHECK (((char_length(btrim((name)::text)) >= 1) AND (char_length((name)::text) <= 80)));

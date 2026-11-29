@@ -1,0 +1,23 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "OwnPasswordAndMfa",
+      "Effect": "Allow",
+      "Action": ["iam:GetUser", "iam:ChangePassword", "iam:GetLoginProfile", "iam:ListMFADevices", "iam:EnableMFADevice", "iam:ResyncMFADevice"],
+      "Resource": "arn:aws:iam::__ACCOUNT__:user/jeffi/team/${aws:username}"
+    },
+    {
+      "Sid": "OwnVirtualMfa",
+      "Effect": "Allow",
+      "Action": "iam:CreateVirtualMFADevice",
+      "Resource": "arn:aws:iam::__ACCOUNT__:mfa/*"
+    },
+    {
+      "Sid": "PasswordPolicy",
+      "Effect": "Allow",
+      "Action": ["iam:GetAccountPasswordPolicy", "iam:ListVirtualMFADevices"],
+      "Resource": "*"
+    }
+  ]
+}

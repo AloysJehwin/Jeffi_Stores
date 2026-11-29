@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS public.controller_users (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     email text NOT NULL,
     name text,
+    github_login text,
     role text NOT NULL,
     status text DEFAULT 'invited' NOT NULL,
     invited_by uuid,

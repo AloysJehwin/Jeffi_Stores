@@ -4,7 +4,8 @@ import { controllerAudit } from '@/lib/controller-auth/audit'
 import { CONTROLLER_BRAND } from '@/lib/controller-auth/emails'
 import { confirmTotp, startTotp } from '@/lib/controller-auth/login'
 import { listControllerSessions, type ControllerSession } from '@/lib/controller-auth/sessions'
-import { cleanName, getControllerUser, markRecoveryCodesSaved, replaceRecoveryCodes, saveTotp, setName } from '@/lib/controller-auth/users'
+import { cleanName, getControllerUser, markRecoveryCodesSaved, replaceRecoveryCodes, saveTotp, setGithubLogin, setName } from '@/lib/controller-auth/users'
+import { isGithubLogin } from './connectors/github'
 import { TeamError } from './errors'
 
 // My profile: a controller member's own name, passkeys, authenticator app, recovery codes and sessions. Every change
@@ -22,6 +23,7 @@ export async function profileOverview(req: Request, s: ControllerSession) {
       id: u.id,
       email: u.email,
       name: u.name,
+      github_login: u.github_login,
       role: u.role,
       owner: u.owner,
       onboarded_at: u.onboarded_at,
@@ -42,6 +44,15 @@ export async function renameSelf(req: Request, s: ControllerSession, raw: unknow
   await setName(s.userId, name)
   void audit(s, 'profile_updated', 'Changed their name', req)
   return { ok: true, name }
+}
+
+export async function setGithubLoginSelf(req: Request, s: ControllerSession, raw: unknown) {
+  const v = typeof raw === 'string' ? raw.trim() : ''
+  if (v && !isGithubLogin(v)) throw new TeamError(400, 'That isn’t a valid GitHub username.')
+  const login = v || null
+  await setGithubLogin(s.userId, login)
+  void audit(s, 'profile_updated', login ? 'Set their GitHub username' : 'Removed their GitHub username', req)
+  return { ok: true, githubLogin: login }
 }
 
 export async function addPasskey(req: Request, s: ControllerSession, b: { challengeId?: unknown; response?: unknown; name?: unknown }) {

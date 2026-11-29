@@ -23,7 +23,7 @@ const assign = vi.fn()
 
 const passkey = (id: string, name: string) => ({ id, name, created_at: '2026-11-01T00:00:00Z', last_used_at: null, backed_up: false, usableHere: true })
 const profile = (over: any = {}) => ({
-  user: { id: 'u1', email: 'nina@jeffistores.in', name: 'Nina', role: 'manager', owner: false, onboarded_at: '2026-11-01T00:00:00Z', last_sign_in_at: null, access_expires_at: null },
+  user: { id: 'u1', email: 'nina@jeffistores.in', name: 'Nina', github_login: null, role: 'manager', owner: false, onboarded_at: '2026-11-01T00:00:00Z', last_sign_in_at: null, access_expires_at: null },
   passkeys: [passkey('p1', 'Work laptop'), passkey('p2', 'Phone')],
   totp: { enabled: false, enrolledAt: null },
   recovery: { remaining: 8 },
@@ -55,6 +55,17 @@ describe('ProfileClient', () => {
     expect(screen.getByText('8 codes left')).toBeInTheDocument()
     expect(screen.getByText('This device')).toBeInTheDocument()
     expect(screen.getByText('Safari on iOS')).toBeInTheDocument()
+  })
+
+  it('saves the GitHub username', async () => {
+    fetchMock.mockResolvedValueOnce(res(true, profile())).mockResolvedValueOnce(res(true, { ok: true })).mockResolvedValueOnce(res(true, profile()))
+    render(<ProfileClient />)
+    await screen.findByText('Needed for GitHub access grants.')
+    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[1])
+    fireEvent.change(screen.getByLabelText('GitHub username'), { target: { value: ' octo-cat ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(fetchMock.mock.calls.length).toBe(3))
+    expect(body(1)).toEqual({ githubLogin: 'octo-cat' })
   })
 
   it('disables Remove when only one passkey is left', async () => {
