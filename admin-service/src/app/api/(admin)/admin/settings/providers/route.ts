@@ -55,7 +55,7 @@ async function gatewayProviders(): Promise<Gateway> {
   const base = (process.env.AI_GATEWAY_URL || '').replace(/\/$/, '')
   if (!base) return { gateway: null, gatewayError: 'AI_GATEWAY_URL is not set' }
   try {
-    const r = await fetch(`${base}/v1/providers`, { headers: aiGatewayHeaders(), signal: AbortSignal.timeout(2500), cache: 'no-store' })
+    const r = await fetch(`${base}/v1/providers`, { headers: aiGatewayHeaders(), signal: AbortSignal.timeout(5000), cache: 'no-store' })
     if (!r.ok) return { gateway: null, gatewayError: `AI gateway answered HTTP ${r.status}` }
     return { gateway: await r.json() }
   } catch (err: any) {
@@ -66,11 +66,12 @@ async function gatewayProviders(): Promise<Gateway> {
 const configured = (list: unknown, name: string): boolean =>
   Array.isArray(list) && list.some((p: any) => p?.name === name && p?.configured)
 
-type Secret = { name: string; group: 'ai' | 'messaging' | 'calling' | 'voice'; present: boolean }
+// unknown: the gateway didn't answer, so its providers' keys can't be judged (not the same as missing).
+type Secret = { name: string; group: 'ai' | 'messaging' | 'calling' | 'voice'; present: boolean; unknown?: boolean; provider?: string }
 
 function aiSecrets(gw: any | null): Secret[] {
   const any = (name: string, ...caps: string[]) => caps.some(c => configured(gw?.[c], name))
-  const mk = (name: string, present: boolean): Secret => ({ name, group: 'ai', present })
+  const mk = (name: string, present: boolean): Secret => (gw ? { name, group: 'ai', present } : { name, group: 'ai', present: false, unknown: true })
   return [
     mk('AZURE_OPENAI_API_KEY', any('azure', 'text', 'embed', 'image', 'video')),
     mk('GOOGLE_AI_API_KEY', any('google', 'image', 'video')),
@@ -107,7 +108,7 @@ function pageVoice(v: VoiceConfigView) {
 
 async function voiceParts(): Promise<{ secrets: Secret[]; voice: ReturnType<typeof pageVoice> | null }> {
   const voice = await getVoiceConfigView().then(pageVoice).catch(() => null)
-  return { secrets: voiceSecretsStatus(), voice }
+  return { secrets: voiceSecretsStatus(!!voice?.anthropic.configured), voice }
 }
 
 const asMap = (rows: { key: string; value: unknown }[]) => Object.fromEntries(rows.map(r => [r.key, r.value]))

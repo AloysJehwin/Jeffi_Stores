@@ -11,6 +11,7 @@ export interface VoiceSecretStatus {
   name: string
   group: 'calling' | 'voice'
   present: boolean
+  provider?: string
 }
 
 const VOICE_SECRET_NAMES: { name: string; group: VoiceSecretStatus['group'] }[] = [
@@ -20,14 +21,19 @@ const VOICE_SECRET_NAMES: { name: string; group: VoiceSecretStatus['group'] }[] 
   { name: 'TWILIO_AUTH_TOKEN', group: 'calling' },
   { name: 'SARVAM_API_KEY', group: 'voice' },
   { name: 'AZURE_SPEECH_KEY', group: 'voice' },
-  { name: 'ANTHROPIC_API_KEY', group: 'voice' },
 ]
+
+// Claude reaches voice through workload-identity federation (one identity per environment), not an API key.
+const CLAUDE_ROW = 'Claude federation'
 
 const env = (name: string) => process.env[name]?.trim() || ''
 
-/** Names and presence of the voice secrets, never values. */
-export function voiceSecretsStatus(): VoiceSecretStatus[] {
-  return VOICE_SECRET_NAMES.map(s => ({ ...s, present: !!env(s.name) }))
+/** Names and presence of the voice secrets, never values. claude: the voice view's parts.claude (federation, or the ANTHROPIC_API_KEY fallback). */
+export function voiceSecretsStatus(claude = false): VoiceSecretStatus[] {
+  return [
+    ...VOICE_SECRET_NAMES.map(s => ({ ...s, present: !!env(s.name) })),
+    { name: CLAUDE_ROW, group: 'voice', provider: 'anthropic', present: claude || !!env('ANTHROPIC_API_KEY') },
+  ]
 }
 
 export interface AnthropicVoiceIdentity {

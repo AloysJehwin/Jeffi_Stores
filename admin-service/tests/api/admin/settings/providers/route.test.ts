@@ -100,7 +100,8 @@ describe('/api/admin/settings/providers', () => {
     vi.unstubAllGlobals()
     expect(j.gateway).toBeNull()
     expect(j.gatewayError).toMatch(/unreachable.*ECONNREFUSED/)
-    expect(j.secrets.find((x: any) => x.name === 'SARVAM_API_KEY' && x.group === 'ai').present).toBe(false)
+    // Down is not the same as missing: the AI rows say their presence is unknown.
+    expect(j.secrets.find((x: any) => x.name === 'SARVAM_API_KEY' && x.group === 'ai')).toMatchObject({ present: false, unknown: true })
   })
 
   describe('as a store admin', () => {
