@@ -7,6 +7,7 @@ import { useHasScope } from '@/contexts/AdminScopesContext'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { ap } from '@/lib/shared/admin-path'
 import type { DashboardAnalytics, AnalyticsRange } from '@/lib/queries'
+import { CurrentPageIcon } from '@/components/admin/kit/page-icon'
 import { DonutSplit, RankedBars, FunnelBar, LinkedLegend, MiniStat, ListRows, GroupLabel, StatusBadge, ORDER_STATUS, rs, rsCompact, pctStr, numStr, hoursStr, delta, formatBucket } from '@/components/admin/kit'
 import { DashCard, SegmentedPills, DeltaChip, Sparkline, CompareArea, FlowStream, WeekdayBars, DotCalendar, ActivityLegend, MetricList, ActivityDrawer } from '@/components/admin/dashboard'
 import type { ActivityChannel, DashboardActivity } from '@/lib/dashboard/activity-types'
@@ -191,10 +192,13 @@ export default function AnalyticsDashboardClient({
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs text-foreground-muted">Welcome back, {username}</p>
-          <h1 className="mt-0.5 text-[28px] font-semibold leading-9 tracking-[-0.02em] text-foreground">Store analytics</h1>
-          <p className="mt-1 text-sm text-foreground-muted">Revenue, orders and fulfilment · {data.rangeLabel.toLowerCase()}</p>
+        <div className="flex min-w-0 items-center gap-3">
+          <CurrentPageIcon />
+          <div className="min-w-0">
+            <p className="text-xs text-foreground-muted">Welcome back, {username}</p>
+            <h1 className="mt-0.5 text-[28px] font-semibold leading-9 tracking-[-0.02em] text-foreground">Store analytics</h1>
+            <p className="mt-1 text-sm text-foreground-muted">Revenue, orders and fulfilment · {data.rangeLabel.toLowerCase()}</p>
+          </div>
         </div>
         {rangeBar}
       </header>

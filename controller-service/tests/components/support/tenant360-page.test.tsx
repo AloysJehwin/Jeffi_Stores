@@ -12,7 +12,7 @@ const h = vi.hoisted(() => ({
 vi.mock('@controller/lib/owner-support/tenant360', () => ({ loadTenant360: h.loadTenant360 }))
 const gate = vi.hoisted(() => ({ supportPageGate: vi.fn<(...a: any[]) => any>(async () => ({ adminId: 'a1', controllerUserId: null, name: 'A', email: null, scopes: [] })) }))
 vi.mock('@controller/lib/owner-support/access', () => gate)
-vi.mock('next/navigation', () => ({ notFound: h.notFound, useRouter: () => ({ refresh: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ notFound: h.notFound, useRouter: () => ({ refresh: vi.fn() }), usePathname: () => '/support/tenants/t-1' }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children?: ReactNode }) => createElement('a', { href, ...rest }, children) }))
 
 import Page from '@controller/app/(controller)/controller/support/tenants/[id]/page'

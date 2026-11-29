@@ -413,7 +413,7 @@ export default function DriveBrowser({ initialFolder, initialTrash }: { initialF
               <AdminSelect value={kind} onChange={v => setKind(v as DriveKind | '')} options={KIND_OPTIONS} />
             </div>
           )}
-          <div className="flex rounded-lg border border-border-default p-0.5" role="group" aria-label="Layout">
+          <div className="flex w-fit rounded-lg border border-border-default p-0.5" role="group" aria-label="Layout">
             {(['grid', 'list'] as const).map(v => (
               <button
                 key={v}

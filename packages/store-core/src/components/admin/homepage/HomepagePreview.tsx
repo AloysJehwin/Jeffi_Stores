@@ -151,7 +151,7 @@ function HomepagePreviewModal({ token, audience, surface, hasApp, onClose }: { t
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Homepage preview" className={`fixed z-[1000] flex flex-col bg-surface shadow-2xl ${full ? 'inset-0' : 'inset-3 sm:inset-6 rounded-2xl border border-border-default overflow-hidden'}`}>
       <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-border-default bg-surface-elevated">
-        <div className="flex items-center gap-0.5 p-0.5 rounded-lg border border-border-default bg-surface">
+        <div className="flex w-fit items-center gap-0.5 p-0.5 rounded-lg border border-border-default bg-surface">
           {devices.map(d => (
             <Tab key={d.id} d={d} />
           ))}

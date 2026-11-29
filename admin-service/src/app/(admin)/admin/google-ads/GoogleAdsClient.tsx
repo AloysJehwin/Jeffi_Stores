@@ -1,5 +1,6 @@
 'use client'
 
+import { CurrentPageIcon } from '@/components/admin/kit/page-icon'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeftRight, Megaphone, PlugZap, RefreshCw, Unplug } from 'lucide-react'
@@ -199,7 +200,9 @@ export default function GoogleAdsClient({
   return (
     <div className="p-4 sm:p-6 space-y-5">
       <div className="flex items-start justify-between flex-wrap gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <CurrentPageIcon />
+          <div className="min-w-0">
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Google Ads</h1>
           <p className="text-sm text-foreground-secondary mt-0.5 break-words line-clamp-2">
             {connected
@@ -208,6 +211,7 @@ export default function GoogleAdsClient({
                 } · ${VIA_LABEL[status.connectedVia ?? 'oauth']}`
               : 'Reporting and campaigns for your Google Ads account'}
           </p>
+          </div>
         </div>
         <div className="flex items-center gap-1">
           <ConnectionsGear
@@ -330,7 +334,7 @@ export default function GoogleAdsClient({
           ) : (
             <>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex h-control gap-0.5 p-0.5 bg-surface-elevated border border-border-default rounded-lg">
+              <div className="flex w-fit h-control gap-0.5 p-0.5 bg-surface-elevated border border-border-default rounded-lg">
                 {PRESETS.map(n => {
                   const r = lastDays(n)
                   const active = r.from === range.from && r.to === range.to

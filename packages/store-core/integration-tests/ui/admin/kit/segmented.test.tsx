@@ -11,7 +11,7 @@ const options = [
 describe('SegmentedControl', () => {
   it('is a labelled group of toggle buttons with the active one pressed and filled', () => {
     render(<SegmentedControl ariaLabel="Chart view" options={options} value="grid" onChange={() => {}} />)
-    expect(screen.getByRole('group', { name: 'Chart view' })).toHaveClass('border', 'rounded-lg')
+    expect(screen.getByRole('group', { name: 'Chart view' })).toHaveClass("border", "rounded-lg", "inline-flex", "w-fit")
     const grid = screen.getByRole('button', { name: 'Grid' })
     expect(grid).toHaveAttribute('aria-pressed', 'true')
     expect(grid).toHaveClass('bg-accent-500', 'text-white')

@@ -100,7 +100,7 @@ export default function MarketplaceReturns({ channel }: { channel: Channel }) {
       exportKey={`${channel}.returns`}
       toolbar={
         <>
-          <div className="flex h-control gap-0.5 rounded-lg border border-border-default bg-surface-elevated p-0.5">
+          <div className="flex w-fit h-control gap-0.5 rounded-lg border border-border-default bg-surface-elevated p-0.5">
           {(['open', 'all'] as const).map(s => (
             <button
               key={s}

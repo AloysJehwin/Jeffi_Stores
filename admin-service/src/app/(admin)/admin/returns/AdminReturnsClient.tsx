@@ -371,7 +371,7 @@ export default function AdminReturnsClient() {
     <div className="space-y-4">
       {/* Tabs */}
       <div className="flex items-center gap-3 flex-wrap">
-        <div className="flex h-control max-w-full items-stretch gap-1 overflow-x-auto rounded-lg border border-border-default bg-surface-secondary p-0.5 sm:overflow-visible">
+        <div className="flex w-fit h-control max-w-full items-stretch gap-1 overflow-x-auto rounded-lg border border-border-default bg-surface-secondary p-0.5 sm:overflow-visible">
           {STATUS_TABS.map(tab => (
             <button
               key={tab.key}
@@ -389,7 +389,7 @@ export default function AdminReturnsClient() {
         </div>
 
         {activeTab === 'history' && (
-          <div className="flex h-control items-stretch gap-1 rounded-lg border border-border-default bg-surface-secondary p-0.5">
+          <div className="flex w-fit h-control items-stretch gap-1 rounded-lg border border-border-default bg-surface-secondary p-0.5">
             {[
               { key: 'all', label: 'All' },
               { key: 'approved', label: 'Approved' },

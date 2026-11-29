@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { appIcons } from '@/lib/shared/app-icons'
 import { cookies, headers } from 'next/headers'
 import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
@@ -18,6 +19,7 @@ export const metadata: Metadata = {
   title: { default: 'Jeffi Commerce', template: '%s · Jeffi Commerce' },
   description: 'Launch and run your online store, Showcase site and business messaging with Jeffi Commerce.',
   appleWebApp: { capable: true, title: 'Jeffi Commerce', statusBarStyle: 'default' },
+  icons: appIcons('commerce'),
 }
 
 // Layout for the ecom control-plane surface. Reads the owner session server-side

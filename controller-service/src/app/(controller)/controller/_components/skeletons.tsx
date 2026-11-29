@@ -10,7 +10,7 @@ import { PERIOD_PRESETS } from '@/lib/overview/period'
 export function PeriodBarLoading() {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="flex h-control max-w-full overflow-x-auto gap-0.5 p-0.5 bg-surface-elevated border border-border-default rounded-lg">
+      <div className="flex w-fit h-control max-w-full overflow-x-auto gap-0.5 p-0.5 bg-surface-elevated border border-border-default rounded-lg">
         {PERIOD_PRESETS.map(p => (
           <span key={p.id} className={`flex items-center px-2.5 text-xs font-medium rounded-md whitespace-nowrap ${p.id === '30d' ? 'bg-accent-500 text-white' : 'text-foreground-muted'}`}>
             {p.label}

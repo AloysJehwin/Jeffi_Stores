@@ -1,4 +1,5 @@
 import { cookies, headers } from 'next/headers'
+import { appIcons } from '@/lib/shared/app-icons'
 import { logoutAction } from './logout-action'
 import { hasScope } from '@/lib/auth/scopes'
 import { getAdminSession } from '@/lib/auth/admin-auth'
@@ -19,6 +20,7 @@ export async function generateMetadata() {
     title: `Admin Panel - ${name}`,
     description: `Secure admin panel for ${name}`,
     robots: 'noindex, nofollow',
+    icons: appIcons('admin'),
   }
 }
 

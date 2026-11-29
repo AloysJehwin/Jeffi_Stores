@@ -6,7 +6,7 @@ import { SplitRow } from '@/components/admin/kit'
 export function PeriodBarLoading() {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="flex h-control max-w-full gap-0.5 overflow-hidden rounded-lg border border-border-default bg-surface-elevated p-0.5">
+      <div className="flex w-fit h-control max-w-full gap-0.5 overflow-hidden rounded-lg border border-border-default bg-surface-elevated p-0.5">
         {PERIOD_PRESETS.map(p => (
           <span key={p.id} className={`flex items-center whitespace-nowrap rounded-md px-2.5 text-xs font-medium ${p.id === '30d' ? 'bg-accent-500 text-white' : 'text-foreground-muted'}`}>
             {p.label}
