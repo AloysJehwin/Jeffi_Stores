@@ -39,6 +39,7 @@ const LABELS: Record<string, string> = {
   icon_suggest: 'Category icon',
   support_agent: 'Support assistant',
   support_translate: 'Support translation',
+  owner_support_draft: 'Owner support reply draft',
   reply_reader: 'Customer reply reading',
   campaign_scenario: 'Campaign scenario',
   form_fill: 'AI form fill',

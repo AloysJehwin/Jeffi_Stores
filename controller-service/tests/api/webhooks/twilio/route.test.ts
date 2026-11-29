@@ -8,6 +8,7 @@ vi.mock('@/lib/shared/message-log', () => ({ logMessage: vi.fn() }))
 vi.mock('@/lib/tenant-registry/host-resolution', () => ({ lookupTenantContextById: vi.fn() }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ runWithTenantContext: vi.fn() }))
 vi.mock('@controller/lib/support/inbound', () => ({ handleInboundWhatsApp: vi.fn() }))
+vi.mock('@controller/lib/owner-support/inbound', () => ({ handleOwnerWhatsApp: vi.fn() }))
 vi.mock('@/lib/support/agent', () => ({ onCustomerMessage: vi.fn() }))
 vi.mock('@controller/lib/outreach/inbound', () => ({ routeOutreachWhatsApp: vi.fn() }))
 

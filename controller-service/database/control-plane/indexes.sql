@@ -120,3 +120,12 @@ CREATE INDEX IF NOT EXISTS idx_tcd_showcase_site ON public.tenant_custom_domains
 CREATE INDEX IF NOT EXISTS idx_tenant_domain_orders_showcase_site ON public.tenant_domain_orders USING btree (showcase_site_id) WHERE (showcase_site_id IS NOT NULL);
 -- Offline conversion uploads: the cron's queue of pending rows.
 CREATE INDEX IF NOT EXISTS idx_owner_conversion_uploads_pending ON public.owner_conversion_uploads USING btree (next_attempt_at) WHERE (status = 'pending');
+-- Owner inbox: the list by status and recency, an owner's or store's conversations, matching a contact, and webhook retries.
+CREATE INDEX IF NOT EXISTS idx_owner_support_conv_status ON public.owner_support_conversations USING btree (status, last_message_at DESC);
+CREATE INDEX IF NOT EXISTS idx_owner_support_conv_owner ON public.owner_support_conversations USING btree (owner_id, last_message_at DESC) WHERE (owner_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_owner_support_conv_tenant ON public.owner_support_conversations USING btree (tenant_id, last_message_at DESC) WHERE (tenant_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_owner_support_conv_assignee ON public.owner_support_conversations USING btree (assignee_controller_user_id) WHERE (assignee_controller_user_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_owner_support_conv_phone ON public.owner_support_conversations USING btree (contact_phone) WHERE (contact_phone IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_owner_support_conv_email ON public.owner_support_conversations USING btree (lower((contact_email)::text)) WHERE (contact_email IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_owner_support_msg_conv ON public.owner_support_messages USING btree (conversation_id, created_at);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_owner_support_msg_provider ON public.owner_support_messages USING btree (provider, provider_message_id) WHERE (sender = 'owner' AND provider_message_id IS NOT NULL);

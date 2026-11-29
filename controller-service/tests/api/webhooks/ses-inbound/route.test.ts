@@ -12,6 +12,7 @@ const m = vi.hoisted(() => ({
   upg: vi.fn(),
   inbound: vi.fn(),
   onCustomer: vi.fn(),
+  ownerInbound: vi.fn(),
 }))
 
 vi.mock('@aws-sdk/client-s3', () => ({ S3Client: class { send = m.send }, GetObjectCommand: class { constructor(public input: unknown) {} } }))
@@ -23,6 +24,7 @@ vi.mock('@/lib/payments/upi/alert-parse', () => ({ parseAlertAddress: m.parseAle
 vi.mock('@/lib/payments/upi/alerts', () => ({ handleUpgAlertEmail: m.upg }))
 vi.mock('@controller/lib/support/email-inbound', () => ({ handleInboundEmail: m.inbound }))
 vi.mock('@/lib/support/agent', () => ({ onCustomerMessage: m.onCustomer }))
+vi.mock('@controller/lib/owner-support/inbound', () => ({ handleOwnerEmail: m.ownerInbound }))
 
 import { POST } from '@controller/app/api/(public)/webhooks/ses-inbound/route'
 
@@ -75,6 +77,24 @@ describe('POST /api/webhooks/ses-inbound', () => {
     expect(m.lookup).toHaveBeenCalledWith('acme')
     expect(m.inbound).toHaveBeenCalledWith(expect.objectContaining({ sesId: 'ses-1', messageId: 'abc@x.in', from: 'priya@x.in', fromName: 'Priya', token: 'tok', subject: 'Re: order' }))
     expect(m.onCustomer).toHaveBeenCalledWith({ id: 's-1' }, { id: 'm-1' }, expect.objectContaining({ token: 'tok', email: 'priya@x.in', verified: true, emailRefs: ['<ref@x.in>'] }))
+  })
+
+  it("help+<token>@ goes to the controller's owner inbox, never a store's chat", async () => {
+    const to = 'help+abcdef0123456789abcd@reply.jeffistores.in'
+    const res = await POST(req(env({ ...note(), mail: { messageId: 'ses-9', destination: [to] }, receipt: { ...note().receipt, recipients: [to] } })))
+    expect(res.status).toBe(204)
+    expect(m.ownerInbound).toHaveBeenCalledWith(expect.objectContaining({ sesId: 'ses-9', from: 'priya@x.in', token: 'abcdef0123456789abcd', verified: true, messageId: 'abc@x.in' }))
+    expect(m.inbound).not.toHaveBeenCalled()
+    expect(m.lookup).not.toHaveBeenCalled()
+  })
+
+  it('plain help@ from an unverified domain is stored unmatched, and a failure asks SNS to retry', async () => {
+    const to = 'help@reply.jeffistores.in'
+    const n = { ...note(), receipt: { ...note().receipt, recipients: [to], dmarcVerdict: { status: 'FAIL' } } }
+    await POST(req(env(n)))
+    expect(m.ownerInbound).toHaveBeenCalledWith(expect.objectContaining({ token: null, verified: false }))
+    m.ownerInbound.mockRejectedValue(new Error('db down'))
+    expect((await POST(req(env(n)))).status).toBe(503)
   })
 
   it('does not act on out-of-office mail', async () => {

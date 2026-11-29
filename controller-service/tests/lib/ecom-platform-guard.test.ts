@@ -5,8 +5,8 @@ import glob from 'fast-glob'
 
 // The ecom API is the control plane. Middleware limits it to the platform administrator, but its log
 // mode lets cert-carrying calls through, so every route checks for itself too.
-// outreachGuard wraps requireAdminScope + isPlatformAdmin; the last test pins that.
-const GUARD = /\b(isPlatformAdmin|requireAdminScope|hasScope|ecomOverviewGet|ecomInsightsGet|outreachGuard)\(/
+// outreachGuard wraps requireAdminScope + isPlatformAdmin, supportGate the controller gate; the last tests pin that.
+const GUARD = /\b(isPlatformAdmin|requireAdminScope|hasScope|ecomOverviewGet|ecomInsightsGet|outreachGuard|supportGate)\(/
 
 describe('ecom admin routes guard themselves', () => {
   const files = glob.sync('controller-service/src/app/api/\\(admin\\)/admin/ecom/**/route.ts', { cwd: process.cwd() })
@@ -30,5 +30,11 @@ describe('ecom admin routes guard themselves', () => {
     const src = fs.readFileSync(path.join(process.cwd(), 'controller-service/src/lib/outreach/guard.ts'), 'utf8')
     expect(src).toMatch(/requireAdminScope\(/)
     expect(src).toMatch(/isPlatformAdmin\(/)
+  })
+
+  it('supportGate checks the controller gate (platform administrator, owner email, controller session) itself', () => {
+    const src = fs.readFileSync(path.join(process.cwd(), 'controller-service/src/lib/owner-support/access.ts'), 'utf8')
+    expect(src).toMatch(/controllerApiVerdict\(/)
+    expect(src).toMatch(/controllerSessionVerdict\(/)
   })
 })
