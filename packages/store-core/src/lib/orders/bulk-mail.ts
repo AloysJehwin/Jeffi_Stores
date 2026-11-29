@@ -1,4 +1,5 @@
 import { buildWhere, type FilterQuery } from '@jeffi/list-filters'
+import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
 import { queryMany, entityOrderBy } from '@/lib/queries/shared'
 import { ORDERS_ENTITY } from '@/lib/filters/entities/orders'
 import { sendAdminContactEmail } from '@/lib/email'
@@ -30,8 +31,10 @@ export async function ordersForMail(
   const cap = opts.cap ?? BULK_MAIL_CAP
   const ctx = (await ORDERS_ENTITY.context?.(q)) ?? {}
   const w = buildWhere(ORDERS_ENTITY, q, 1, { ctx })
+  // Marketplace buyers are the marketplace's customers: never mailed from here.
+  const where = `${w.where ? `${w.where} AND` : 'WHERE'} o.source NOT IN ${MARKETPLACE_SOURCES_SQL}`
   const rows = await queryMany<{ id: string; order_number: string }>(
-    `SELECT o.id::text, o.order_number FROM orders o ${w.where} ${entityOrderBy(ORDERS_ENTITY, opts.sort, opts.dir)} LIMIT $${w.nextIdx}`,
+    `SELECT o.id::text, o.order_number FROM orders o ${where} ${entityOrderBy(ORDERS_ENTITY, opts.sort, opts.dir)} LIMIT $${w.nextIdx}`,
     [...w.params, cap + 1]
   )
   return { orders: rows.slice(0, cap).map(r => ({ id: r.id, orderNumber: r.order_number })), capped: rows.length > cap }

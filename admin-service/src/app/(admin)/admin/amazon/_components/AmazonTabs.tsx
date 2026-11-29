@@ -9,7 +9,7 @@ import { TrendChart, type SeriesDef } from '@/components/admin/kit/charts'
 import { ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { ExportButton } from '@/components/admin/export/ExportButton'
-import OrdersQueue from '@/components/admin/marketplace/OrdersQueue'
+import ChannelOrders from '@/components/admin/marketplace/ChannelOrders'
 import { Badge, Empty, Kpi, KpiGrid, Section, Table, api, btnPrimary, count, inputCls, money, pct, when } from '@/components/admin/channels/ui'
 import Select from '@/components/ui/Select'
 import { AmazonOrdersLoading } from './skeletons'
@@ -376,7 +376,7 @@ export function OrdersStockView({ onChanged }: { onChanged: () => void }) {
         </div>
       </Section>
       <Section title="Fulfil Amazon orders">
-        <OrdersQueue channel="amazon" base="/api/admin/orders/marketplace" />
+        <ChannelOrders channel="amazon" base="/api/admin/orders/marketplace" />
       </Section>
       <Section title="Amazon orders" action={<ExportButton exportKey="amazon.orders" />}>
         <Table

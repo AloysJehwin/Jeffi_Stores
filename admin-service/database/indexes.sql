@@ -857,6 +857,13 @@ CREATE INDEX idx_orders_created_at ON public.orders USING btree (created_at DESC
 
 
 --
+-- Name: idx_orders_source_external_order_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_orders_source_external_order_id ON public.orders USING btree (source, external_order_id) WHERE (external_order_id IS NOT NULL);
+
+
+--
 -- Name: idx_orders_gclid; Type: INDEX; Schema: public; Owner: -
 --
 

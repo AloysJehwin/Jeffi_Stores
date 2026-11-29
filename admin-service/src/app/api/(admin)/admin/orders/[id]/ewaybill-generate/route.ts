@@ -6,6 +6,7 @@ import { queryOne, queryMany } from '@/lib/shared/db'
 import { generateEWayBill, EWayBillPayload } from '@/lib/shipping/ewaybill'
 import { GstApiNotConnectedError } from '@/lib/shipping/gst-api-creds'
 import { parseBody } from '@/lib/shared/validate'
+import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 
 const Schema = z
   .object({
@@ -26,6 +27,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     if (!hasScope(admin.role, admin.scopes, 'orders:write'))
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const mpRefusal = await marketplaceRefusalFor(id, 'ewaybill')
+    if (mpRefusal) return NextResponse.json({ error: mpRefusal }, { status: 409 })
 
     const order = await queryOne(
       `

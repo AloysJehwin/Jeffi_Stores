@@ -7,6 +7,7 @@ import { applyMailTheme } from '@/lib/shared/mail-template'
 import { storeMailTheme } from '@/lib/catalog/brand'
 import { orderMailVars, unfilledTokens } from '@/lib/orders/customer-mail'
 import { PAGES } from '@/lib/messaging/placements'
+import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,6 +23,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   // every plan has, so without this check the plan restriction could be bypassed from here.
   if (!hasScope(admin.role, admin.scopes, 'mailer:write'))
     return NextResponse.json({ error: 'Custom customer emails are not included in your plan.' }, { status: 403 })
+
+  const mpRefusal = await marketplaceRefusalFor(id, 'customer_mail')
+  if (mpRefusal) return NextResponse.json({ error: mpRefusal }, { status: 409 })
 
   const b = await request.json().catch(() => ({}))
   const subject = String(b.subject ?? '')

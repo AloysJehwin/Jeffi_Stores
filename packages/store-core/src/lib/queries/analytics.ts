@@ -1,5 +1,6 @@
 import type { FilterScope } from '@jeffi/list-filters'
 import { queryOne, queryMany, type RevenuePeriod } from './shared'
+import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
 import { getStockValuation } from '@/lib/orders/inventory'
 
 export interface RevenueTrend {
@@ -12,6 +13,7 @@ const REVENUE_SOURCES: Array<{ source: string; label: string; color: string }> =
   { source: 'business', label: 'Business', color: '#22c55e' }, // green
   { source: 'offline', label: 'Offline', color: '#a855f7' }, // purple
   { source: 'cash_sale', label: 'Cash Sale', color: '#f59e0b' }, // amber
+  { source: 'marketplace', label: 'Marketplace', color: '#ef4444' }, // red
 ]
 
 // Monthly paid-revenue trend split by order source, for the requested period. Pivoted
@@ -33,7 +35,7 @@ export async function getRevenueTrendBySource(period: RevenuePeriod = '12m', sco
   if (period === 'all') {
     const first = await queryOne<{ m: string }>(
       `SELECT to_char(date_trunc('month', min(created_at)), 'YYYY-MM') AS m
-         FROM orders WHERE payment_status = 'paid'`
+         FROM orders WHERE payment_status = 'paid' AND NOT is_test`
     ).catch(() => null)
     if (first?.m) {
       const [y, mm] = first.m.split('-').map(Number)
@@ -48,10 +50,10 @@ export async function getRevenueTrendBySource(period: RevenuePeriod = '12m', sco
   const rows = await queryMany<{ month: string; source: string; revenue: number }>(
     `
     SELECT to_char(date_trunc('month', o.created_at), 'YYYY-MM') AS month,
-           o.source,
+           CASE WHEN o.source IN ${MARKETPLACE_SOURCES_SQL} THEN 'marketplace' ELSE o.source END AS source,
            SUM(o.total_amount)::float AS revenue
       FROM orders o
-     WHERE o.payment_status = 'paid'
+     WHERE o.payment_status = 'paid' AND NOT o.is_test
        AND o.created_at >= $1::date${sc.sql}
      GROUP BY 1, 2
      ORDER BY 1

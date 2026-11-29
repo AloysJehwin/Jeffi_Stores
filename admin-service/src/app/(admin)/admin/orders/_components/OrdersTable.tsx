@@ -4,13 +4,14 @@ import { pageHrefFrom, type PageUrls } from '@/lib/admin/page-urls'
 import { useState } from 'react'
 import Link from 'next/link'
 import { Mail, Phone } from 'lucide-react'
-import { useHasScope } from '@/contexts/AdminScopesContext'
+import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import HoverCard from '@/components/ui/HoverCard'
 import SubscriptionOrderBadge from '@/components/admin/SubscriptionOrderBadge'
 import { ap } from '@/lib/shared/admin-path'
 import { Badge, DataTable, StatusBadge, type DataCol, type LoadPage } from '@/components/admin/kit'
 import OrderDetailModal from './OrderDetailModal'
 import OrdersMobileList from './OrdersMobileList'
+import { useMarketplaceBulk } from './marketplace-bulk'
 import { ORDER_STATUS_FULL, PAYMENT_STATUS_FULL, inr, sourceLabel, sourceTone } from './status-maps'
 
 const customerName = (o: any) =>
@@ -62,6 +63,8 @@ function CustomerPopover({ order }: { order: any }) {
 export default function OrdersTable({ orders, total, page, pageSize, backUrl, pageUrls, loadPage }: { orders: any[]; total: number; page: number; pageSize: number; backUrl: string; pageUrls: PageUrls; loadPage: LoadPage<any> }) {
   const canPackingSlips = useHasScope('packing_slips:read')
   const [selected, setSelected] = useState<any>(null)
+  const canWriteOrders = useCanWrite('orders')
+  const bulk = useMarketplaceBulk()
   const viewHref = (o: any) => ap(`/admin/orders/${o.id}/view?back=${encodeURIComponent(backUrl)}`)
 
   const cols: DataCol<any>[] = [
@@ -70,7 +73,8 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
       label: 'Order ID',
       sortParam: 'order_number',
       render: o => (
-        <div className="flex items-center gap-2 whitespace-nowrap" onClick={e => e.stopPropagation()}>
+        <div onClick={e => e.stopPropagation()}>
+        <div className="flex items-center gap-2 whitespace-nowrap">
           <HoverCard
             trigger={
               <a href={viewHref(o)} className="font-mono font-semibold text-accent-500 underline decoration-dotted underline-offset-2 hover:text-accent-600" onClick={e => e.stopPropagation()}>
@@ -100,6 +104,12 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
             </div>
           </HoverCard>
           <SubscriptionOrderBadge subscriptionId={o.subscription_id} cycle={o.subscription_cycle} />
+        </div>
+        {o.external_order_id && (
+          <div className="mt-0.5 max-w-[200px] truncate font-mono text-xs text-foreground-muted" title={`${sourceLabel(o.source)} order ${o.external_order_id}`}>
+            {o.external_order_id}
+          </div>
+        )}
         </div>
       ),
     },
@@ -159,6 +169,8 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
         pageHref={pageHrefFrom(pageUrls)}
         loadPage={loadPage}
         onRowClick={setSelected}
+        selectable={canWriteOrders}
+        bulkActions={bulk}
         mobile={rows => <OrdersMobileList orders={rows} backUrl={backUrl} />}
         empty="No orders found."
         rowActions={o => [

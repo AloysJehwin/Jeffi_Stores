@@ -97,5 +97,6 @@ export async function sendMockTestOrder(channel: OrderChannel, opts: { logistics
     const r = await processEvent(id)
     if (r.outcome !== 'done') throw new Error(r.error ?? 'The test order could not be processed.')
   }
-  return { orderNumber: orderNumberFor(channel, orderId), externalOrderId: orderId }
+  const row = await queryOne<{ order_number: string }>(`SELECT order_number FROM orders WHERE source = $1 AND external_order_id = $2`, [channel, orderId]).catch(() => null)
+  return { orderNumber: row?.order_number ?? orderNumberFor(channel, orderId), externalOrderId: orderId }
 }

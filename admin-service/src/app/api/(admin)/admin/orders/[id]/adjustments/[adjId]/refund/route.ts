@@ -6,6 +6,7 @@ import { isRazorpayEnabled } from '@/lib/payments/razorpay'
 import { externalRefundCeiling, recordExternalRefund, refundAcrossPayments } from '@/lib/payments/refund'
 import { RAZORPAY_ONLY_METHODS, externalRefundLabel, parseExternalRefund } from '@/lib/payments/external-refund'
 import { logActivity } from '@/lib/shared/activity'
+import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,6 +18,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!hasScope(admin.role, admin.scopes, 'orders:write')) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  const mpRefusal = await marketplaceRefusalFor(orderId, 'refund')
+  if (mpRefusal) return NextResponse.json({ error: mpRefusal }, { status: 409 })
   const body = await request.json().catch(() => ({}))
   const external = body?.external ? parseExternalRefund(body.external) : null
   if (typeof external === 'string') return NextResponse.json({ error: external }, { status: 400 })

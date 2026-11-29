@@ -12,6 +12,7 @@ import { recordRefund } from '@/lib/payments/refund-records'
 import { revokeOrderEntitlements } from '@/lib/orders/entitlements'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
+import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -20,6 +21,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (admin instanceof NextResponse) return admin
 
     const orderId = id
+    const mpRefusal = await marketplaceRefusalFor(orderId, 'refund')
+    if (mpRefusal) return NextResponse.json({ error: mpRefusal }, { status: 409 })
 
     const order = await queryOne(
       `

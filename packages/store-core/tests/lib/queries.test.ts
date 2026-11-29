@@ -1411,12 +1411,12 @@ describe('getDashboardAnalytics — additional ranges', () => {
 describe('getRevenueTrendBySource', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('returns months and 4-series structure for default 12m', async () => {
+  it('returns months and 5-series structure for default 12m', async () => {
     mockQueryMany.mockResolvedValue([])
     const result = await getRevenueTrendBySource()
     expect(Array.isArray(result.months)).toBe(true)
     expect(result.months.length).toBeGreaterThanOrEqual(1)
-    expect(result.series.length).toBe(4)
+    expect(result.series.length).toBe(5)
   })
 
   it('returns correct series sources', async () => {
@@ -1427,6 +1427,7 @@ describe('getRevenueTrendBySource', () => {
     expect(sources).toContain('business')
     expect(sources).toContain('offline')
     expect(sources).toContain('cash_sale')
+    expect(sources).toContain('marketplace')
   })
 
   it('handles 6m period', async () => {

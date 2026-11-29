@@ -7,6 +7,7 @@ import { createDraftInvoice } from '@/lib/documents/invoice'
 import { computeEdd } from '@/lib/shipping/edd'
 import type { DraftBuyNowItem, DraftCartItem } from '@/lib/orders/order-draft'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
+import { newOrderNumber } from '@/lib/orders/order-number'
 import { grantOrderEntitlements } from '@/lib/orders/entitlements'
 import { digitalUnitError } from '@/lib/catalog/digital-units'
 import { sellingUnitsFor } from '@/lib/catalog/unit-factor'
@@ -508,7 +509,7 @@ async function ensureAddressOnOrder(client: PoolClient, userId: string, addressI
 }
 
 export async function commitOrder(input: CartCommitInput | BuyNowCommitInput): Promise<InsertedOrder> {
-  const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`
+  const orderNumber = newOrderNumber()
   const total = Math.max(
     0,
     input.subtotal - input.appliedDiscount - input.businessDiscountAmount + input.shippingAmount + input.codFeeAmount

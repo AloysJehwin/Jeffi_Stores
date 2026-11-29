@@ -5,12 +5,48 @@ import { CHANNEL_LABEL, isOrderChannel } from './types'
 // the Orders page must not mark them shipped by hand, change their status (stock is already moved
 // by the marketplace events) or book them with Delhivery.
 
-export type RefusalKind = 'status' | 'delhivery' | 'return_pickup'
+// Refunds, invoices, payment, e-documents, edits, customer mail and the storefront's cancel/return reviews belong to the
+// marketplace for these orders too, so the same guard refuses them (409). AJIO is invoiced by us on purpose.
+
+export type RefusalKind =
+  | 'status'
+  | 'delhivery'
+  | 'return_pickup'
+  | 'refund'
+  | 'invoice'
+  | 'payment_status'
+  | 'einvoice'
+  | 'ewaybill'
+  | 'adjustment'
+  | 'variant_change'
+  | 'shipment_update'
+  | 'address_change'
+  | 'ask_unavailable'
+  | 'customer_mail'
+  | 'review'
+
+const STOREFRONT_ONLY: Partial<Record<RefusalKind, string>> = {
+  refund: 'refunds',
+  invoice: 'invoices',
+  payment_status: 'payment status',
+  einvoice: 'e-invoices',
+  ewaybill: 'e-way bills',
+  adjustment: 'order adjustments',
+  variant_change: 'variant changes',
+  shipment_update: 'shipment updates',
+  address_change: 'address changes',
+  ask_unavailable: 'item availability requests',
+  customer_mail: 'customer emails',
+  review: 'cancel and return reviews',
+}
 
 /** The 409 message for a marketplace order, or null when the order is not one. */
 export function marketplaceRefusal(source: string | null | undefined, kind: RefusalKind): string | null {
   if (!isOrderChannel(source)) return null
   const name = CHANNEL_LABEL[source]
+  if (kind === 'invoice' && source === 'ajio') return null
+  const what = STOREFRONT_ONLY[kind]
+  if (what) return `This is a ${name} order: ${name} handles ${what}, so this isn't available here. Use the order's marketplace panel or the ${name} page.`
   if (kind === 'delhivery') return `This is a ${name} order: ${name}'s courier ships it, so it can't be sent to Delhivery. Download its label from the order's marketplace panel.`
   if (kind === 'return_pickup') return `${name} collects returns for this order. Record the return on the ${name} page's Returns tab.`
   return `This is a ${name} order: its status comes from ${name}. Accept and dispatch it on the ${name} page; ${name}'s courier ships it.`

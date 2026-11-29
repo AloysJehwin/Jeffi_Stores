@@ -25,10 +25,11 @@ const ORDER_LIST_SELECT = `
         json_build_object(
           'id', u.id, 'email', u.email, 'first_name', u.first_name,
           'last_name', u.last_name, 'phone', u.phone
-        ) AS users
+        ) AS users,
+        mpo.id AS marketplace_order_id, mpo.status AS marketplace_status, mpo.logistics AS marketplace_logistics
       FROM orders o
-      LEFT JOIN users u ON o.user_id = u.id`
-
+      LEFT JOIN users u ON o.user_id = u.id
+      LEFT JOIN LATERAL (SELECT mo.id, mo.status, mo.logistics FROM marketplace_orders mo WHERE mo.order_id = o.id ORDER BY mo.created_at LIMIT 1) mpo ON true`
 /** One page of orders for a normalised filter query, plus the matching total. */
 export async function queryOrders(
   q: FilterQuery,
@@ -100,7 +101,7 @@ export async function getOrdersSummary(q: FilterQuery, ctx?: FilterCtx): Promise
             COUNT(*) FILTER (WHERE o.status = 'pending') AS pending,
             COUNT(*) FILTER (WHERE o.status = 'processing') AS processing,
             COUNT(*) FILTER (WHERE ${FULFILLED_SQL}) AS completed,
-            COALESCE(SUM(o.total_amount) FILTER (WHERE o.payment_status = 'paid'), 0) AS paid_revenue
+            COALESCE(SUM(o.total_amount) FILTER (WHERE o.payment_status = 'paid' AND NOT o.is_test), 0) AS paid_revenue
      FROM orders o ${w.where}`,
     w.params
   )

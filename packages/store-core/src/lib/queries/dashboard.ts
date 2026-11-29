@@ -1,6 +1,7 @@
 import { queryOne, queryMany, queryCount, type AnalyticsRange } from './shared'
 import { getDashboardInsights, rangeDays, type DashboardInsights } from '@/lib/shared/dashboard-insights'
 import { DashboardStats } from '@/types'
+import { MARKETPLACE_SOURCES_SQL } from '@/lib/marketplace/sources'
 import { fulfilledSql } from '@/lib/orders/fulfilled-status'
 import type { DashboardSeries } from '@/lib/dashboard/activity-types'
 
@@ -23,7 +24,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
           COALESCE(SUM(total_amount), 0) AS total,
           COALESCE(SUM(CASE WHEN source = 'online' THEN total_amount ELSE 0 END), 0) AS online,
           COALESCE(SUM(CASE WHEN source = 'offline' THEN total_amount ELSE 0 END), 0) AS offline
-        FROM orders WHERE payment_status = $1
+        FROM orders WHERE payment_status = $1 AND NOT is_test
       `,
         ['paid']
       ),
@@ -83,16 +84,18 @@ export async function getDashboardMetrics() {
       yesterday_revenue: string
       online_revenue: string
       offline_revenue: string
+      marketplace_revenue: string
     }>(`
       SELECT
-        COALESCE(SUM(CASE WHEN created_at >= date_trunc('month', NOW()) AND payment_status = 'paid' THEN total_amount ELSE 0 END), 0) AS this_month_revenue,
-        COALESCE(SUM(CASE WHEN created_at >= date_trunc('month', NOW() - INTERVAL '1 month') AND created_at < date_trunc('month', NOW()) AND payment_status = 'paid' THEN total_amount ELSE 0 END), 0) AS last_month_revenue,
+        COALESCE(SUM(CASE WHEN created_at >= date_trunc('month', NOW()) AND payment_status = 'paid' AND NOT is_test THEN total_amount ELSE 0 END), 0) AS this_month_revenue,
+        COALESCE(SUM(CASE WHEN created_at >= date_trunc('month', NOW() - INTERVAL '1 month') AND created_at < date_trunc('month', NOW()) AND payment_status = 'paid' AND NOT is_test THEN total_amount ELSE 0 END), 0) AS last_month_revenue,
         COUNT(CASE WHEN created_at >= date_trunc('month', NOW()) THEN 1 END) AS this_month_orders,
         COUNT(CASE WHEN created_at >= date_trunc('month', NOW() - INTERVAL '1 month') AND created_at < date_trunc('month', NOW()) THEN 1 END) AS last_month_orders,
-        COALESCE(SUM(CASE WHEN created_at >= date_trunc('day', NOW()) AND payment_status = 'paid' THEN total_amount ELSE 0 END), 0) AS today_revenue,
-        COALESCE(SUM(CASE WHEN created_at >= date_trunc('day', NOW() - INTERVAL '1 day') AND created_at < date_trunc('day', NOW()) AND payment_status = 'paid' THEN total_amount ELSE 0 END), 0) AS yesterday_revenue,
-        COALESCE(SUM(CASE WHEN payment_status = 'paid' AND source = 'online' THEN total_amount ELSE 0 END), 0) AS online_revenue,
-        COALESCE(SUM(CASE WHEN payment_status = 'paid' AND source = 'offline' THEN total_amount ELSE 0 END), 0) AS offline_revenue
+        COALESCE(SUM(CASE WHEN created_at >= date_trunc('day', NOW()) AND payment_status = 'paid' AND NOT is_test THEN total_amount ELSE 0 END), 0) AS today_revenue,
+        COALESCE(SUM(CASE WHEN created_at >= date_trunc('day', NOW() - INTERVAL '1 day') AND created_at < date_trunc('day', NOW()) AND payment_status = 'paid' AND NOT is_test THEN total_amount ELSE 0 END), 0) AS yesterday_revenue,
+        COALESCE(SUM(CASE WHEN payment_status = 'paid' AND NOT is_test AND source = 'online' THEN total_amount ELSE 0 END), 0) AS online_revenue,
+        COALESCE(SUM(CASE WHEN payment_status = 'paid' AND NOT is_test AND source = 'offline' THEN total_amount ELSE 0 END), 0) AS offline_revenue,
+        COALESCE(SUM(CASE WHEN payment_status = 'paid' AND NOT is_test AND source IN ${MARKETPLACE_SOURCES_SQL} THEN total_amount ELSE 0 END), 0) AS marketplace_revenue
       FROM orders
     `),
     queryOne<{
@@ -151,6 +154,7 @@ export async function getDashboardMetrics() {
   const yesterdayRevenue = parseFloat(periodRevenue?.yesterday_revenue || '0')
   const onlineRevenue = parseFloat(periodRevenue?.online_revenue || '0')
   const offlineRevenue = parseFloat(periodRevenue?.offline_revenue || '0')
+  const marketplaceRevenue = parseFloat(periodRevenue?.marketplace_revenue || '0')
 
   return {
     revenue: {
@@ -162,7 +166,8 @@ export async function getDashboardMetrics() {
       todayPct: pct(todayRevenue, yesterdayRevenue),
       online: onlineRevenue,
       offline: offlineRevenue,
-      total: onlineRevenue + offlineRevenue,
+      marketplace: marketplaceRevenue,
+      total: onlineRevenue + offlineRevenue + marketplaceRevenue,
     },
     orders: {
       thisMonth: thisOrders,

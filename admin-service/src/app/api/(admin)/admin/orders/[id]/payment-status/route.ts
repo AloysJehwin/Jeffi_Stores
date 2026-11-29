@@ -4,6 +4,7 @@ import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import { query, queryOne } from '@/lib/shared/db'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { PAYMENT_STATUSES, manualPaymentStatusError, orderLockedError } from '@/lib/orders/status-flow'
+import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,6 +20,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     if (!hasScope(admin.role, admin.scopes, 'orders:write'))
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const mpRefusal = await marketplaceRefusalFor(id, 'payment_status')
+    if (mpRefusal) return NextResponse.json({ error: mpRefusal }, { status: 409 })
 
     const body = await request.json()
     const payment_status = typeof body?.payment_status === 'string' ? body.payment_status : ''

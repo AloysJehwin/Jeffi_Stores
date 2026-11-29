@@ -74,6 +74,10 @@ vi.mock('@/lib/orders/inventory-deduct', () => ({
   deductOrderStock: m.deduct,
   InsufficientStockError: class InsufficientStockError extends Error {},
 }))
+vi.mock('@/lib/catalog/site-controls', () => ({
+  getFeatureFlags: async () => ({ gstEnabled: true }),
+  getBusinessValues: async () => ({ businessStateCode: '22' }),
+}))
 vi.mock('@/lib/orders/order-stock', () => ({ restoreOrderStock: m.restore }))
 
 import { upsertMarketplaceOrder, orderNumberFor } from '@/lib/marketplace/upsert'
@@ -103,7 +107,7 @@ beforeEach(() => {
 describe('upsertMarketplaceOrder', () => {
   it('creates one order, deducts once on accept inside the transaction, restores once on cancel', async () => {
     const a = await upsertMarketplaceOrder(order('created'))
-    expect(a).toMatchObject({ created: true, applied: true, orderNumber: 'MYN-1190021', stock: 'none', stockState: 'none' })
+    expect(a).toMatchObject({ created: true, applied: true, orderNumber: expect.stringMatching(/^ORD-/), stock: 'none', stockState: 'none' })
     expect(state.orderItems).toEqual([{ order_id: a.orderId, sku: 'TEE-RED-M', sub_variant_id: 'sv-red-m' }])
     expect(state.units.map(u => u.unit_index)).toEqual([1, 2])
 

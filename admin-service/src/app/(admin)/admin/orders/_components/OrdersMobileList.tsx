@@ -97,6 +97,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
                   <StatusBadge status={order.status} map={ORDER_STATUS_FULL} />
                 </span>
               </div>
+              {order.external_order_id && <div className="-mt-1 mb-2 truncate font-mono text-xs text-foreground-muted">{order.external_order_id}</div>}
               <div className="flex items-center justify-between gap-2 mb-1">
                 <span className="text-sm text-foreground truncate">{customerName(order)}</span>
                 <span className="text-sm font-semibold tabular-nums text-foreground shrink-0">{inr(order.total_amount)}</span>
