@@ -1,0 +1,209 @@
+// Controller roles, their scopes and which pages and APIs each scope opens. Pure: shared by middleware, the API gate,
+// the controller layout (nav) and the Team & access page. The controller's identity is its own (controller_users), so
+// none of this relates to store-admin roles or scopes.
+
+export const CONTROLLER_ROLES = ['administrator', 'manager', 'developer', 'finance', 'support', 'viewer'] as const
+export type ControllerRole = (typeof CONTROLLER_ROLES)[number]
+
+/** Higher manages lower. developer, finance and support are peers. */
+export const ROLE_RANK: Record<ControllerRole, number> = { administrator: 100, manager: 80, developer: 40, finance: 40, support: 40, viewer: 10 }
+
+export const ROLE_LABELS: Record<ControllerRole, string> = {
+  administrator: 'Administrator',
+  manager: 'Manager',
+  developer: 'Developer',
+  finance: 'Finance',
+  support: 'Support',
+  viewer: 'Viewer',
+}
+
+export const ROLE_DESCRIPTIONS: Record<ControllerRole, string> = {
+  administrator: 'Everything, including approving cloud access. Bootstrap owners are administrators.',
+  manager: 'Everything except approving cloud access; manages the roles below.',
+  developer: 'Infrastructure and instances, read only.',
+  finance: 'Billing and pricing.',
+  support: 'The owner support tool; stores read only.',
+  viewer: 'Read only.',
+}
+
+export const CONTROLLER_AREAS = ['overview', 'tenants', 'billing', 'pricing', 'numbers', 'providers', 'outreach', 'support', 'infrastructure', 'audit', 'team', 'platform'] as const
+export type ControllerArea = (typeof CONTROLLER_AREAS)[number]
+
+export const AREA_LABELS: Record<ControllerArea, string> = {
+  overview: 'Overview',
+  tenants: 'Stores and approvals',
+  billing: 'Billing',
+  pricing: 'Pricing and domains',
+  numbers: 'Numbers',
+  providers: 'Providers',
+  outreach: 'Outreach',
+  support: 'Support',
+  infrastructure: 'Instances and clouds',
+  audit: 'Audit',
+  team: 'Team & access',
+  platform: 'Other platform APIs',
+}
+
+/** `<area>:read`, `<area>:write`, or `access:approve` (approving cloud access grants). */
+export type ControllerScope = `${ControllerArea}:read` | `${ControllerArea}:write` | 'access:approve'
+
+const r = (...a: ControllerArea[]) => a.map(x => `${x}:read` as ControllerScope)
+const rw = (...a: ControllerArea[]) => a.flatMap(x => [`${x}:read`, `${x}:write`] as ControllerScope[])
+
+export const ROLE_SCOPES: Record<ControllerRole, readonly ControllerScope[]> = {
+  administrator: [...rw(...CONTROLLER_AREAS), 'access:approve'],
+  manager: rw(...CONTROLLER_AREAS),
+  developer: r('overview', 'infrastructure', 'tenants'),
+  finance: [...r('overview', 'tenants'), ...rw('billing', 'pricing')],
+  support: [...r('overview', 'tenants'), ...rw('support')],
+  viewer: r('overview', 'tenants', 'billing', 'pricing', 'numbers', 'providers', 'outreach', 'support', 'infrastructure'),
+}
+
+export const isControllerRole = (v: unknown): v is ControllerRole => typeof v === 'string' && (CONTROLLER_ROLES as readonly string[]).includes(v)
+
+export function roleScopes(role: string): readonly ControllerScope[] {
+  return isControllerRole(role) ? ROLE_SCOPES[role] : []
+}
+
+/** Write implies read. */
+export function hasControllerScope(role: string, scope: ControllerScope): boolean {
+  const have = roleScopes(role)
+  if (have.includes(scope)) return true
+  return scope.endsWith(':read') && have.includes(scope.replace(/:read$/, ':write') as ControllerScope)
+}
+
+/** Who may change whom: team:write and strictly higher rank, or an administrator over another administrator who isn't
+ *  a bootstrap owner. Nobody manages themselves; bootstrap owners can't be removed or demoted from the panel. */
+export function canManage(actor: { id: string; role: string }, target: { id: string; role: string; owner?: boolean }): boolean {
+  if (actor.id === target.id || target.owner) return false
+  if (!isControllerRole(actor.role) || !isControllerRole(target.role) || !hasControllerScope(actor.role, 'team:write')) return false
+  if (actor.role === 'administrator' && target.role === 'administrator') return true
+  return ROLE_RANK[actor.role] > ROLE_RANK[target.role]
+}
+
+/** Roles the actor may give: below their own rank (an administrator may also make administrators). */
+export function assignableRoles(actorRole: string): ControllerRole[] {
+  if (!isControllerRole(actorRole) || !hasControllerScope(actorRole, 'team:write')) return []
+  return CONTROLLER_ROLES.filter(x => (actorRole === 'administrator' ? true : ROLE_RANK[x] < ROLE_RANK[actorRole]))
+}
+
+const under = (path: string, prefix: string) => path === prefix || path.startsWith(prefix + '/')
+
+// Page paths as the browser sees them on controller.<root> (no /controller prefix).
+const PAGE_AREAS: Array<[string, ControllerArea]> = [
+  ['/tenants', 'tenants'],
+  ['/store-status', 'tenants'],
+  ['/google-ads', 'tenants'],
+  ['/approvals', 'tenants'],
+  ['/billing', 'billing'],
+  ['/pricing', 'pricing'],
+  ['/domains', 'pricing'],
+  ['/numbers', 'numbers'],
+  ['/providers', 'providers'],
+  ['/outreach', 'outreach'],
+  ['/support', 'support'],
+  ['/team', 'team'],
+  ['/instances', 'infrastructure'],
+  ['/infrastructure', 'infrastructure'],
+  ['/audit', 'audit'],
+]
+
+/** Pages every active member may open whatever their role. */
+const SELF_PAGES = ['/profile', '/no-access']
+
+/** The area a page belongs to; null = any signed-in member (their own profile). Unknown pages need 'platform'. */
+export function pageArea(path: string): ControllerArea | null {
+  const p = path.replace(/\/+$/, '') || '/'
+  if (p === '/') return 'overview'
+  if (SELF_PAGES.some(s => under(p, s))) return null
+  return PAGE_AREAS.find(([prefix]) => under(p, prefix))?.[1] ?? 'platform'
+}
+
+const ECOM_AREAS: Array<[string, ControllerArea]> = [
+  ['customers', 'tenants'],
+  ['store-status', 'tenants'],
+  ['kyc', 'tenants'],
+  ['google-ads', 'tenants'],
+  ['instances', 'infrastructure'],
+  ['migrations', 'infrastructure'],
+  ['billing', 'billing'],
+  ['ai-pricing', 'pricing'],
+  ['compute-pricing', 'pricing'],
+  ['message-pricing', 'pricing'],
+  ['messaging-addon-pricing', 'pricing'],
+  ['domains', 'pricing'],
+  ['numbers', 'numbers'],
+  ['outreach', 'outreach'],
+]
+
+// /api/admin/ecom/<tenantId>/<sub>
+const TENANT_SUB_AREAS: Record<string, ControllerArea> = {
+  wallet: 'billing',
+  'reconcile-settlements': 'billing',
+  shipments: 'billing',
+  'upi-mode': 'billing',
+  'delivery-mode': 'billing',
+  numbers: 'numbers',
+  'messaging-senders': 'numbers',
+  dns: 'infrastructure',
+  certs: 'infrastructure',
+  compute: 'infrastructure',
+}
+
+const ADMIN_AREAS: Array<[string, ControllerArea]> = [
+  ['/api/admin/settings/providers', 'providers'],
+  ['/api/admin/settings/messaging-numbers', 'numbers'],
+]
+
+const CONTROLLER_API_AREAS: Array<[string, ControllerArea]> = [
+  ['/api/controller/team', 'team'],
+  ['/api/controller/audit', 'audit'],
+  ['/api/controller/support', 'support'],
+  ['/api/controller/infrastructure', 'infrastructure'],
+]
+
+/** Controller APIs any active member may call (their own profile and session). */
+const SELF_APIS = ['/api/controller/profile', '/api/controller/auth']
+
+/** The area an API path belongs to on the controller host; null = self-service; unknown paths need 'platform'. */
+export function apiArea(path: string): ControllerArea | null {
+  if (SELF_APIS.some(s => under(path, s))) return null
+  const c = CONTROLLER_API_AREAS.find(([prefix]) => under(path, prefix))
+  if (c) return c[1]
+  if (under(path, '/api/admin/ecom')) {
+    const [first, second] = path.slice('/api/admin/ecom/'.length).split('/')
+    const hit = ECOM_AREAS.find(([seg]) => seg === first)
+    if (hit) return hit[1]
+    if (first && /^[0-9a-f-]{36}$/i.test(first) && second) return TENANT_SUB_AREAS[second] ?? 'platform'
+    return 'platform'
+  }
+  return ADMIN_AREAS.find(([prefix]) => under(path, prefix))?.[1] ?? 'platform'
+}
+
+const READ_METHODS = ['GET', 'HEAD', 'OPTIONS']
+export const isReadMethod = (method: string) => READ_METHODS.includes((method || 'GET').toUpperCase())
+
+export function scopeFor(area: ControllerArea, method: string): ControllerScope {
+  return `${area}:${isReadMethod(method) ? 'read' : 'write'}` as ControllerScope
+}
+
+/** null = allowed. */
+export function pageRefusal(role: string, path: string): ControllerScope | null {
+  const area = pageArea(path)
+  if (!area) return null
+  const need = scopeFor(area, 'GET')
+  return hasControllerScope(role, need) ? null : need
+}
+
+/** null = allowed. */
+export function apiRefusal(role: string, path: string, method: string): ControllerScope | null {
+  const area = apiArea(path)
+  if (!area) return null
+  const need = scopeFor(area, method)
+  return hasControllerScope(role, need) ? null : need
+}
+
+/** The first page a member can open: the overview, else their profile. */
+export function homeFor(role: string): string {
+  return hasControllerScope(role, 'overview:read') ? '/' : '/profile'
+}

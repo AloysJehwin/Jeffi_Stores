@@ -1,0 +1,112 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+const h = vi.hoisted(() => ({ users: new Map<string, any>(), sql: [] as { sql: string; p: any[] }[] }))
+vi.mock('@/lib/shared/db', () => ({
+  query: vi.fn(async (sql: string, p: any[] = []) => {
+    h.sql.push({ sql, p })
+    if (sql.startsWith('INSERT INTO controller_users')) h.users.set('new', { id: 'new', email: p[0], name: p[1], role: p[2], status: 'invited', owner: false })
+    const u = h.users.get(p[0])
+    if (u && sql.includes("status = 'suspended'")) u.status = 'suspended'
+    if (u && sql.includes("status = 'active', suspended_at = NULL")) u.status = 'active'
+    if (u && sql.includes("status = 'removed'")) u.status = 'removed'
+    if (u && sql.includes("status = 'invited', invited_by")) Object.assign(u, { role: p[1], status: 'invited' })
+    else if (u && sql.startsWith('UPDATE controller_users SET role = $2')) u.role = p[1]
+    return { rowCount: 1, rows: [] }
+  }),
+  queryOne: vi.fn(),
+  queryMany: vi.fn(async () => [...h.users.values()].filter(u => u.status === 'active' && u.access_expires_at && new Date(u.access_expires_at) <= new Date())),
+}))
+vi.mock('@/lib/controller-auth/users', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/controller-auth/users')>('@/lib/controller-auth/users')
+  return {
+    ...actual,
+    getControllerUser: vi.fn(async (id: string) => (h.users.has(id) ? { ...h.users.get(id) } : null)),
+    getControllerUserByEmail: vi.fn(async (e: string) => {
+      const u = [...h.users.values()].find(x => x.email === e)
+      return u ? { ...u } : null
+    }),
+  }
+})
+vi.mock('@/lib/controller-auth/sessions', () => ({ revokeAllControllerSessions: vi.fn(async () => 2) }))
+vi.mock('@/lib/controller-auth/emails', () => ({ sendControllerInvite: vi.fn() }))
+vi.mock('@/lib/controller-auth/audit', () => ({ controllerAudit: vi.fn() }))
+vi.mock('@controller/lib/team-access/grants', () => ({ revokeAllGrantsFor: vi.fn(async () => 1) }))
+
+import { expireDueMembers, inviteMember, reactivateMember, removeMember, resendInvite, suspendMember, updateMember } from '@controller/lib/team-access/members'
+import { sendControllerInvite } from '@/lib/controller-auth/emails'
+import { revokeAllControllerSessions } from '@/lib/controller-auth/sessions'
+import { revokeAllGrantsFor } from '@controller/lib/team-access/grants'
+
+const admin = { userId: 'a1', email: 'admin@jeffistores.in', role: 'administrator' as const }
+const manager = { userId: 'm1', email: 'm@x.test', role: 'manager' as const }
+const put = (u: Record<string, unknown>) => h.users.set(u.id as string, { name: null, owner: false, status: 'active', access_expires_at: null, ...u })
+
+beforeEach(() => {
+  h.users.clear()
+  h.sql.length = 0
+  vi.clearAllMocks()
+  put({ id: 'a1', email: 'admin@jeffistores.in', role: 'administrator', owner: true })
+  put({ id: 'm1', email: 'm@x.test', role: 'manager' })
+  put({ id: 'd1', email: 'd@x.test', role: 'developer' })
+})
+
+describe('controller members', () => {
+  it('invites with a role below the inviter and emails the link', async () => {
+    const u = await inviteMember(manager, { email: ' New@X.test ', role: 'support', name: 'New' })
+    expect(u).toMatchObject({ email: 'new@x.test', role: 'support', status: 'invited' })
+    expect(sendControllerInvite).toHaveBeenCalledWith(expect.objectContaining({ email: 'new@x.test', role: 'support', inviter: 'm@x.test', token: expect.any(String) }))
+    // The token itself is never stored, only its hash.
+    const token = vi.mocked(sendControllerInvite).mock.calls[0][0].token
+    expect(JSON.stringify(h.sql)).not.toContain(token)
+  })
+
+  it('refuses roles at or above the inviter, bootstrap owners and existing members', async () => {
+    await expect(inviteMember(manager, { email: 'x@x.test', role: 'manager' })).rejects.toMatchObject({ status: 403 })
+    await expect(inviteMember({ userId: 'd1', email: 'd@x.test', role: 'developer' }, { email: 'x@x.test', role: 'viewer' })).rejects.toMatchObject({ status: 403 })
+    await expect(inviteMember(admin, { email: 'admin@jeffistores.in', role: 'viewer' })).rejects.toMatchObject({ status: 409 })
+    await expect(inviteMember(admin, { email: 'd@x.test', role: 'viewer' })).rejects.toMatchObject({ status: 409 })
+    await expect(inviteMember(admin, { email: 'not-an-email', role: 'viewer' })).rejects.toMatchObject({ status: 400 })
+  })
+
+  it('re-invites a removed member from scratch', async () => {
+    put({ id: 'r1', email: 'r@x.test', role: 'viewer', status: 'removed' })
+    await inviteMember(admin, { email: 'r@x.test', role: 'developer' })
+    expect(h.sql.some(q => q.sql.startsWith('DELETE FROM controller_passkeys'))).toBe(true)
+    expect(h.users.get('r1')).toMatchObject({ status: 'invited', role: 'developer' })
+  })
+
+  it('lets higher roles manage lower ones only', async () => {
+    await expect(suspendMember(manager, 'a1')).rejects.toMatchObject({ status: 403 })
+    await expect(updateMember(admin, 'a1', { role: 'viewer' })).rejects.toMatchObject({ status: 403 })
+    await expect(suspendMember(manager, 'm1')).rejects.toMatchObject({ status: 403 })
+    await expect(updateMember(manager, 'd1', { role: 'manager' })).rejects.toMatchObject({ status: 403 })
+    expect(await updateMember(manager, 'd1', { role: 'viewer' })).toBeTruthy()
+  })
+
+  it('suspends with sign-out, reactivates, and offboards everything in one action', async () => {
+    expect(await suspendMember(manager, 'd1')).toMatchObject({ status: 'suspended' })
+    expect(revokeAllControllerSessions).toHaveBeenCalledWith('d1', 'suspended')
+    expect(revokeAllGrantsFor).not.toHaveBeenCalled()
+    expect(await reactivateMember(manager, 'd1')).toMatchObject({ status: 'active' })
+    const out = await removeMember(manager, 'd1')
+    expect(out).toMatchObject({ member: { status: 'removed' }, sessions: 2, grants: 1 })
+    expect(revokeAllGrantsFor).toHaveBeenCalledWith('d1', manager, 'offboarded', undefined)
+    await expect(removeMember(manager, 'd1')).rejects.toMatchObject({ status: 409 })
+  })
+
+  it('resends only pending invitations', async () => {
+    await expect(resendInvite(admin, 'd1')).rejects.toMatchObject({ status: 409 })
+    put({ id: 'i1', email: 'i@x.test', role: 'viewer', status: 'invited' })
+    await resendInvite(admin, 'i1')
+    expect(sendControllerInvite).toHaveBeenCalledTimes(1)
+  })
+
+  it('suspends members past their access end date, never a bootstrap owner', async () => {
+    h.users.get('d1').access_expires_at = new Date(Date.now() - 1000).toISOString()
+    h.users.get('a1').access_expires_at = new Date(Date.now() - 1000).toISOString()
+    expect(await expireDueMembers()).toBe(2)
+    expect(h.users.get('d1').status).toBe('suspended')
+    expect(h.users.get('a1').status).toBe('active')
+    expect(revokeAllGrantsFor).toHaveBeenCalledWith('d1', null, 'access_expired')
+  })
+})

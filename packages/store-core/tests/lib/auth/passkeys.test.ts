@@ -37,7 +37,7 @@ vi.mock('@/lib/shared/db', () => ({
 }))
 vi.mock('@/lib/tenant-registry/shared', () => ({ ROOT_DOMAIN: 'jeffistores.in' }))
 
-import { relyingPartyFor, passkeyRegistrationOptions, verifyPasskeyRegistration, passkeyAuthenticationOptions, verifyPasskeyAuthentication } from '@/lib/auth/passkeys'
+import { relyingPartyFor, controllerRelyingParty, passkeyRegistrationOptions, verifyPasskeyRegistration, passkeyAuthenticationOptions, verifyPasskeyAuthentication } from '@/lib/auth/passkeys'
 
 const ADMIN = 'f1d1c241-c1a1-44eb-b62b-d3c5eee56eea'
 const b64u = (b: Buffer | Uint8Array) => Buffer.from(b).toString('base64url')
@@ -76,9 +76,11 @@ beforeEach(() => {
 })
 
 describe('relyingPartyFor', () => {
-  it('shares the root between the platform admin and controller, and keeps a store host to itself', () => {
+  it('uses the root for the platform admin, keeps a store host to itself and never signs admins in on the controller', () => {
     expect(relyingPartyFor(headers('admin.jeffistores.in'))).toMatchObject({ rpID: 'jeffistores.in', origin: 'https://admin.jeffistores.in' })
-    expect(relyingPartyFor(headers('controller.jeffistores.in'))?.rpID).toBe('jeffistores.in')
+    expect(relyingPartyFor(headers('controller.jeffistores.in'))).toBeNull()
+    expect(controllerRelyingParty(headers('controller.jeffistores.in'))).toMatchObject({ rpID: 'controller.jeffistores.in', origin: 'https://controller.jeffistores.in' })
+    expect(controllerRelyingParty(headers('admin.jeffistores.in'))).toBeNull()
     expect(relyingPartyFor(headers('admin-acme.jeffistores.in'))?.rpID).toBe('admin-acme.jeffistores.in')
     expect(relyingPartyFor(headers('acme.jeffistores.in'))).toBeNull()
   })

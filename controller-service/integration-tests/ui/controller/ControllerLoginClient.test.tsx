@@ -3,7 +3,9 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const webauthn = vi.hoisted(() => ({
   passkeysSupported: vi.fn(() => true),
+  defaultPasskeyName: vi.fn(() => 'Chrome on macOS'),
   getPasskeyAssertion: vi.fn<(...a: any[]) => any>(),
+  createPasskey: vi.fn<(...a: any[]) => any>(),
   PasskeyCancelled: class PasskeyCancelled extends Error {},
   postJson: async (url: string, body: unknown) => {
     const res = await fetch(url, { method: 'POST', body: JSON.stringify(body) })
@@ -17,8 +19,11 @@ vi.mock('@/lib/client/webauthn', () => webauthn)
 import ControllerLoginClient from '@controller/app/(controller-auth)/controller-login/ControllerLoginClient'
 
 const fetchMock = vi.fn<(...a: any[]) => any>()
-const res = (ok: boolean, data: any) => ({ ok, json: async () => data })
+const res = (ok: boolean, data: any, status = ok ? 200 : 400) => ({ ok, status, json: async () => data })
 const replace = vi.fn()
+const body = (i: number) => JSON.parse(fetchMock.mock.calls[i][1].body)
+
+const ob = (step: string, extra: any = {}) => ({ onboarding: true, ticket: 'ob1', step, email: 'new@jeffistores.in', name: '', role: 'viewer', passkeys: 0, totp: false, termsVersion: '2026-11', ...extra })
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -30,33 +35,129 @@ beforeEach(() => {
 describe('ControllerLoginClient', () => {
   it('email code, then authenticator code, then redirects to next', async () => {
     fetchMock
-      .mockResolvedValueOnce(res(true, { sent: true }))
+      .mockResolvedValueOnce(res(true, { sent: true, to: 'a***@jeffistores.in', retryAfter: 0 }))
       .mockResolvedValueOnce(res(true, { mfa_required: true, ticket: 't1', methods: ['totp'] }))
-      .mockResolvedValueOnce(res(true, { success: true }))
+      .mockResolvedValueOnce(res(true, { success: true, next: '/' }))
     render(<ControllerLoginClient next="/controller/instances" />)
-    fireEvent.change(screen.getByLabelText('Owner email'), { target: { value: 'admin@jeffistores.in' } })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'admin@jeffistores.in' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send verification code' }))
     fireEvent.change(await screen.findByLabelText(/6-digit code sent to/), { target: { value: '123456' } })
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     fireEvent.change(await screen.findByLabelText('Enter the 6-digit code from your authenticator app'), { target: { value: '654321' } })
     fireEvent.click(screen.getByRole('button', { name: 'Verify and Continue' }))
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/controller/instances'))
-    expect(JSON.parse(fetchMock.mock.calls[2][1].body)).toEqual({ ticket: 't1', code: '654321' })
+    expect(body(0)).toEqual({ email: 'admin@jeffistores.in' })
+    expect(body(1)).toEqual({ email: 'admin@jeffistores.in', code: '123456' })
+    expect(body(2)).toEqual({ ticket: 't1', code: '654321', method: 'totp' })
   })
 
-  it('signs in with a passkey', async () => {
+  it('uses the server next when none was requested', async () => {
     webauthn.getPasskeyAssertion.mockResolvedValue({ id: 'cred' })
-    fetchMock.mockResolvedValueOnce(res(true, { challengeId: 'c1', options: { challenge: 'x' } })).mockResolvedValueOnce(res(true, { success: true }))
+    fetchMock.mockResolvedValueOnce(res(true, { challengeId: 'c1', options: { challenge: 'x' } })).mockResolvedValueOnce(res(true, { success: true, next: '/tenants' }))
     render(<ControllerLoginClient next="/" />)
     fireEvent.click(screen.getByRole('button', { name: 'Sign in with a passkey' }))
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/tenants'))
+    expect(body(1)).toEqual({ challengeId: 'c1', response: { id: 'cred' } })
+  })
+
+  it('invite flow sends the invite instead of an email', async () => {
+    fetchMock
+      .mockResolvedValueOnce(res(true, { sent: true, to: 'n***@jeffistores.in', retryAfter: 30, onboarding: true }))
+      .mockResolvedValueOnce(res(true, ob('name')))
+    render(<ControllerLoginClient next="/" invite="abcdefghijklmnopqrstuvwx" />)
+    expect(screen.getByText(/Welcome to the Jeffi controller/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Email me a code' }))
+    fireEvent.change(await screen.findByLabelText(/6-digit code sent to/), { target: { value: '111222' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(await screen.findByLabelText('Your name')).toBeInTheDocument()
+    expect(body(0)).toEqual({ invite: 'abcdefghijklmnopqrstuvwx' })
+    expect(body(1)).toEqual({ invite: 'abcdefghijklmnopqrstuvwx', code: '111222' })
+  })
+
+  it('recovery-code method posts method recovery_code', async () => {
+    fetchMock
+      .mockResolvedValueOnce(res(true, { sent: true, to: 'x', retryAfter: 0 }))
+      .mockResolvedValueOnce(res(true, { mfa_required: true, ticket: 't2', methods: ['totp', 'recovery_code'] }))
+      .mockResolvedValueOnce(res(true, { success: true, next: '/' }))
+    render(<ControllerLoginClient next="/" />)
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send verification code' }))
+    fireEvent.change(await screen.findByLabelText(/6-digit code sent to/), { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Use a recovery code' }))
+    fireEvent.change(screen.getByLabelText('Enter one of your recovery codes'), { target: { value: 'abcde-12345' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Use recovery code' }))
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/'))
-    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ challengeId: 'c1', response: { id: 'cred' } })
+    expect(body(2)).toEqual({ ticket: 't2', code: 'ABCDE-12345', method: 'recovery_code' })
+  })
+
+  it('walks the onboarding steps to the end and redirects', async () => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: vi.fn() } })
+    webauthn.createPasskey.mockResolvedValue({ id: 'new-cred' })
+    // Reach the wizard through the email-start/verify identity step.
+    fetchMock.mockResolvedValueOnce(res(true, { sent: true, to: 'n***', retryAfter: 0 }))
+    fetchMock
+      .mockResolvedValueOnce(res(true, ob('name')))
+      .mockResolvedValueOnce(res(true, ob('passkey', { name: 'Nina' })))
+      .mockResolvedValueOnce(res(true, { challengeId: 'r1', options: { challenge: 'y' } }))
+      .mockResolvedValueOnce(res(true, ob('totp', { passkeys: 1 })))
+      .mockResolvedValueOnce(res(true, ob('recovery', { passkeys: 1 })))
+      .mockResolvedValueOnce(res(true, { recovery_codes: ['AAAAA-11111', 'BBBBB-22222'] }))
+      .mockResolvedValueOnce(res(true, ob('terms', { passkeys: 1 })))
+      .mockResolvedValueOnce(res(true, { success: true, next: '/' }))
+
+    render(<ControllerLoginClient next="/" />)
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'new@jeffistores.in' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send verification code' }))
+    fireEvent.change(await screen.findByLabelText(/6-digit code sent to/), { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+
+    fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Nina' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Create a passkey' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Skip for now' }))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Show my recovery codes' }))
+    expect(await screen.findByText('AAAAA-11111')).toBeInTheDocument()
+    const cont = screen.getByRole('button', { name: 'Continue' })
+    expect(cont).toBeDisabled()
+    fireEvent.click(screen.getByLabelText('I saved these codes somewhere safe'))
+    fireEvent.click(cont)
+
+    fireEvent.click(await screen.findByLabelText(/accept these terms/))
+    fireEvent.click(screen.getByRole('button', { name: 'Finish setup' }))
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/'))
+
+    const calls = fetchMock.mock.calls.map(c => [c[0], JSON.parse(c[1].body)])
+    expect(calls[2]).toEqual(['/api/controller/auth/onboarding-name', { ticket: 'ob1', name: 'Nina' }])
+    expect(calls[3]).toEqual(['/api/controller/auth/onboarding-passkey', { ticket: 'ob1' }])
+    expect(calls[4]).toEqual(['/api/controller/auth/onboarding-passkey', { ticket: 'ob1', challengeId: 'r1', response: { id: 'new-cred' }, name: 'Chrome on macOS' }])
+    expect(calls[5]).toEqual(['/api/controller/auth/onboarding-totp', { ticket: 'ob1', skip: true }])
+    expect(calls[7]).toEqual(['/api/controller/auth/onboarding-recovery', { ticket: 'ob1', confirm: true }])
+    expect(calls[8]).toEqual(['/api/controller/auth/onboarding-terms', { ticket: 'ob1', accept: true }])
+  })
+
+  it('returns to the identity step when the setup session expired', async () => {
+    fetchMock
+      .mockResolvedValueOnce(res(true, { sent: true, to: 'n***', retryAfter: 0 }))
+      .mockResolvedValueOnce(res(true, ob('name')))
+      .mockResolvedValueOnce(res(false, { error: 'Setup session expired.' }, 401))
+    render(<ControllerLoginClient next="/" />)
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'new@jeffistores.in' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send verification code' }))
+    fireEvent.change(await screen.findByLabelText(/6-digit code sent to/), { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Nina' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sign in again to continue where you left off')
+    expect(screen.getByLabelText('Email')).toBeInTheDocument()
   })
 
   it('shows the server error in a banner', async () => {
     fetchMock.mockResolvedValueOnce(res(false, { error: 'This account cannot use the controller.' }))
     render(<ControllerLoginClient next="/" />)
-    fireEvent.change(screen.getByLabelText('Owner email'), { target: { value: 'x@y.com' } })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'x@y.com' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send verification code' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('This account cannot use the controller.')
   })

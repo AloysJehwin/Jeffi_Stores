@@ -48,12 +48,10 @@ export async function issueAdminSession(
     uaPlatform: signals?.uaPlatform || null,
     fpHash: signals?.fpHash || null,
   })
-  // A strong factor at sign-in counts as a fresh step-up. The controller gate needs this row, so it must land
-  // there; on the admin panel it is best-effort (a store DB the table has not reached yet still signs in).
+  // A strong factor at sign-in counts as a fresh step-up. Best-effort: a store DB the table has not reached yet
+  // still signs in.
   const strong = auth.methods.find(m => (STRONG_FACTORS as string[]).includes(m)) ?? null
-  const recorded = recordSessionAuth(id, { adminId: admin.id, surface: auth.surface, methods: auth.methods, stepUpMethod: strong })
-  if (auth.surface === 'controller') await recorded
-  else await recorded.catch(() => {})
+  await recordSessionAuth(id, { adminId: admin.id, surface: auth.surface, methods: auth.methods, stepUpMethod: strong }).catch(() => {})
   // Stamp the real admin login time. Nothing wrote admins.last_login before, so the team page
   // showed it blank/stale; this is the single choke point every completed admin login passes.
   await query(`UPDATE admins SET last_login = NOW() WHERE id = $1`, [admin.id]).catch(() => {})

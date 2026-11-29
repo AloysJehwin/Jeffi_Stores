@@ -22,7 +22,7 @@ import {
 import { enrollAfterVerify, FACTOR_LABELS, planSecondFactor, type AuthPolicy, type FactorMethod, type IdentityMethod, type Surface } from '@/lib/auth/factors'
 import { countPasskeys, passkeyAuthenticationOptions, passkeyRegistrationOptions, relyingPartyFor, verifyPasskeyAuthentication, verifyPasskeyRegistration } from '@/lib/auth/passkeys'
 
-// The sign-in steps after layer 0 (mTLS), shared by /admin/login and the controller's own sign-in.
+// The sign-in steps after layer 0 (mTLS) for /admin/login. The controller has its own (lib/controller-auth/login.ts).
 // Layer 1 (identity) ends in continueAfterIdentity; layer 2 in one of the verify* functions; every path that
 // issues a session goes through finish(), which enforces the policy minimum, burns the ticket and audits.
 
@@ -119,9 +119,6 @@ export async function continueAfterIdentity(
   }
   if (!plan.enroll.length) {
     return json({ error: 'This can’t sign you in on its own. Sign in with your email code, then use your passkey or authenticator app.' }, 401)
-  }
-  if (o.surface === 'controller') {
-    return json({ error: 'Set up a passkey or an authenticator app in the admin panel first, then sign in here.' }, 403)
   }
   const ticket = await issueMfaTicket({ adminId: admin.id, purpose: 'enroll', ...base })
   return json({ enroll_required: true, ticket, enroll: plan.enroll })

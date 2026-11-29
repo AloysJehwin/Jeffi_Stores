@@ -1,8 +1,7 @@
 import { query, queryOne } from '@/lib/shared/db'
 import type { Surface } from '@/lib/auth/factors'
 
-// How an admin session signed in. Off the session hot path: only the controller gate, step-ups and Account
-// security read it. A session with no row is an admin-panel session from before this table existed.
+// How an admin session signed in. Off the session hot path: only step-ups and Account security read it. A session with no row is an admin-panel session from before this table existed.
 
 export interface SessionAuth {
   surface: Surface
@@ -42,11 +41,6 @@ export async function sessionAuth(sessionId: string | null | undefined): Promise
   } catch {
     return null
   }
-}
-
-/** The controller host accepts only sessions its own sign-in issued. Fails closed. */
-export async function isControllerSession(sessionId: string | null | undefined): Promise<boolean> {
-  return (await sessionAuth(sessionId))?.surface === 'controller'
 }
 
 export async function markStepUp(sessionId: string, adminId: string, method: string): Promise<void> {

@@ -1,4 +1,5 @@
 import { query, requestActor } from '@/lib/shared/db'
+import { getCurrentAuditController } from '@/lib/auth/audit-context'
 import type { NextRequest } from 'next/server'
 
 export type AuditAction =
@@ -53,6 +54,21 @@ interface AuditParams {
 }
 
 export async function logAdminAudit(params: AuditParams): Promise<void> {
+  // A controller member acting through an admin-API handler: their entry belongs in controller_audit_log.
+  const controller = getCurrentAuditController()
+  if (controller && (!params.adminId || params.adminId === controller.id)) {
+    const { controllerAudit } = await import('@/lib/controller-auth/audit')
+    return controllerAudit({
+      actorId: controller.id,
+      actorEmail: controller.email,
+      action: params.action,
+      entityType: params.entityType,
+      entityId: params.entityId ?? null,
+      summary: params.summary,
+      metadata: { ...(params.metadata ?? {}), ...(params.diff ? { diff: params.diff } : {}) },
+      request: params.request ?? null,
+    })
+  }
   try {
     const ip =
       params.request?.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||

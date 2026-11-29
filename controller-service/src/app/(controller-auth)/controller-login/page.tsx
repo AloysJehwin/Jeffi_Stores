@@ -18,7 +18,13 @@ function safeNext(raw: string | string[] | undefined): string {
   }
 }
 
-export default async function ControllerLoginPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
-  const { next } = await searchParams
-  return <ControllerLoginClient next={safeNext(next)} />
+const INVITE_RE = /^[A-Za-z0-9_-]{20,64}$/
+function safeInvite(raw: string | string[] | undefined): string | undefined {
+  const v = Array.isArray(raw) ? raw[0] : raw
+  return v && INVITE_RE.test(v) ? v : undefined
+}
+
+export default async function ControllerLoginPage({ searchParams }: { searchParams: Promise<{ next?: string | string[]; invite?: string | string[] }> }) {
+  const { next, invite } = await searchParams
+  return <ControllerLoginClient next={safeNext(next)} invite={safeInvite(invite)} />
 }

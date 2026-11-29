@@ -134,6 +134,11 @@ The founder's asks (2026-11-29):
 
 ## Track E: team and cloud access (Phase 3)
 
+Status 2026-11-29: coded (local, not released). The controller has its own identity, onboarding, profile, sessions and
+audit (no link to store admins), role-scoped access, invites, offboarding and the grant workflow; AWS is implemented on
+the IAM SDK, Azure/GitHub/Tailscale report not configured. See `docs/CONTROLLER_TEAM_ACCESS.md`. Roles are
+administrator, manager, developer, finance, support, viewer (the "owner/admin" pair below became administrator/manager).
+
 - **Members:** `platform_members` (email, role `owner|admin|developer|support|finance|viewer`, status, invited_by, expires_at), with controller scopes per role. Invite by email; sign-in is the admin login plus a platform client certificate.
 - **Grants:** `access_grants` (member, connector, target such as an AWS group or Azure role, state `requested → approved → active → revoking → revoked`, expires_at, approved_by, audit).
   - The owner approves each grant with a TOTP step-up.
