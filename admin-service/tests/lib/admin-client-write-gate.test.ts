@@ -68,6 +68,9 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   'controller-service/src/components/admin/ecom/tabs/ServiceApprovals.tsx',
   // Google Ads manager view (unlink): the page redirects non-platform admins and the API is isPlatformAdmin-only.
   'controller-service/src/app/(controller)/controller/google-ads/ManagedAccountsClient.tsx',
+  // Stock image keys (platform owner only): the route needs settings:write on the controller host, and the card's
+  // controls follow ProvidersPage's useCanWrite('settings:write'), passed down as canWrite.
+  'packages/store-core/src/components/admin/providers/StockImagesCard.tsx',
   // Owner-only: gated on isPlatformOwner, which no tenant scope expresses.
   'packages/store-core/src/components/admin/CreateAdminForm.tsx',
   'packages/store-core/src/components/admin/AdminUserActions.tsx',

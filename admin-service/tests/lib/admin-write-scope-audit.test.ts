@@ -155,8 +155,8 @@ function mutatingRoutesWithoutWriteScope(): string[] {
     // or aiDenial on a resolveAiScope() result, which only yields AI_ACTION_SCOPES (all :write).
     if (/hasScope\([^)]*:write'\)|requireAdminScope\([^)]*:write'\)|aiDenial\([^)]*:write'\)|proxyAdminDocs\([^)]*:write'\)/.test(src)) continue
     // Drive and support route helpers that authenticate and check the named scope (lib/drive/http,
-    // lib/support/http).
-    if (/(driveActor|adminChat|adminFor)\([^)]*:write'/.test(src)) continue
+    // lib/support/http), and the stock-keys route's platformOwner (requireAdminScope with that scope).
+    if (/(driveActor|adminChat|adminFor|platformOwner)\([^)]*:write'/.test(src)) continue
     // Controller panel helpers: a write need maps to a controller :write scope (pinned in the CONTROLLER_WRITE_GATES test).
     if (CONTROLLER_WRITE_GATE.test(src)) continue
     // Outreach: outreachGuard(req, 'write') checks ecom_outreach:write plus platform admin (lib/outreach/guard).
