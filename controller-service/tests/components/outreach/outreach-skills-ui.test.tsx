@@ -125,8 +125,8 @@ describe('Lists and Program skill selects', () => {
     }
     render(<OutreachListsClient />)
     await screen.findByText('Pune')
-    await screen.findByRole('option', { name: 'Showcase offer' })
-    fireEvent.change(screen.getByLabelText('Agent for Pune'), { target: { value: 's1' } })
+    fireEvent.click(screen.getByRole('combobox', { name: 'Agent for Pune' }))
+    fireEvent.click(await screen.findByRole('option', { name: /Showcase offer/ }))
     await waitFor(() => expect(calls.some(c => c.init?.method === 'PATCH')).toBe(true))
     expect(JSON.parse(calls.find(c => c.init?.method === 'PATCH')!.init!.body as string)).toEqual({ skill_id: 's1', skill_version_id: null })
     expect(await screen.findByLabelText('Pin version for Pune')).toBeTruthy()
@@ -140,8 +140,8 @@ describe('Lists and Program skill selects', () => {
       [`GET ${B}/skills`]: () => listing,
     }
     render(<OutreachProgramClient />)
-    await screen.findByRole('option', { name: 'Showcase offer' })
-    fireEvent.change(screen.getByLabelText('Default agent'), { target: { value: 's1' } })
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Default agent' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Showcase offer' }))
     await waitFor(() => expect(calls.some(c => c.init?.method === 'PATCH')).toBe(true))
     expect(JSON.parse(calls.find(c => c.init?.method === 'PATCH')!.init!.body as string)).toEqual({ default_skill_id: 's1' })
   })

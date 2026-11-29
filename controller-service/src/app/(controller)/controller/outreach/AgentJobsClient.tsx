@@ -1,8 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { api, btnGhost, inputCls, when } from '@/components/admin/kit/core'
+import { api, btnGhost, when } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
+import Select from '@/components/ui/Select'
 import type { InputSpec, JobStatus } from '@controller/lib/outreach/agent/types'
 import { JOB_STATUSES } from '@controller/lib/outreach/agent/types'
 import { API, JOB_STATUS_LABEL, SOURCE_LABEL, slugLabel } from './shared'
@@ -88,7 +89,7 @@ export default function AgentJobsClient({
                 type="button"
                 aria-pressed={status === s}
                 onClick={() => pick(s)}
-                className={`rounded-full border px-2.5 py-1 text-xs ${status === s ? 'border-accent-500 text-foreground font-medium' : 'border-border-default text-foreground-muted hover:text-foreground'}`}
+                className={`rounded-full border px-3 py-1 text-xs transition-colors ${status === s ? 'border-accent-200 dark:border-accent-700 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 font-medium' : 'border-border-default text-foreground-muted hover:bg-surface-secondary hover:text-foreground'}`}
               >
                 {JOB_STATUS_LABEL[s]}
               </button>
@@ -98,12 +99,7 @@ export default function AgentJobsClient({
                 Clear
               </button>
             )}
-            <select aria-label="Filter by outcome" className={`${inputCls} sm:max-w-[14rem] ml-auto`} value={outcome} onChange={e => { setOutcome(e.target.value); setPage(1) }}>
-              <option value="">Any outcome</option>
-              {outcomes.map(o => (
-                <option key={o} value={o}>{slugLabel(o)}</option>
-              ))}
-            </select>
+            <Select aria-label="Filter by outcome" className="sm:max-w-[14rem] ml-auto" value={outcome} onChange={v => { setOutcome(v); setPage(1) }} options={[{ value: '', label: 'Any outcome' }, ...outcomes.map(o => ({ value: o, label: slugLabel(o) }))]} />
           </div>
 
           {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}

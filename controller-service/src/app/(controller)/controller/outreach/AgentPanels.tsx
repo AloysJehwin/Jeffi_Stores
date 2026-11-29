@@ -197,10 +197,14 @@ export function ToolsPanel({ meta, content, setContent, canEdit }: { meta: Skill
 export default function AgentPanels({ meta, content, setContent, canEdit }: { meta: SkillMeta; content?: string; setContent?: (s: string) => void; canEdit: boolean }) {
   return (
     <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
-      <InputsPanel meta={meta} />
-      <ToolsPanel meta={meta} content={content} setContent={setContent} canEdit={canEdit} />
-      <TriggerPanel meta={meta} />
-      <OutcomesPanel meta={meta} />
+      <div className="space-y-5 min-w-0">
+        <InputsPanel meta={meta} />
+        <TriggerPanel meta={meta} />
+        <OutcomesPanel meta={meta} />
+      </div>
+      <div className="min-w-0">
+        <ToolsPanel meta={meta} content={content} setContent={setContent} canEdit={canEdit} />
+      </div>
     </div>
   )
 }

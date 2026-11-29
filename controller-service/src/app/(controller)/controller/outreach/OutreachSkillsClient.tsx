@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, Badge, btnGhost, btnPrimary, when } from '@/components/admin/kit/core'
+import { FileButton } from '@/components/admin/kit/form'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import {
@@ -210,7 +211,7 @@ export default function OutreachSkillsClient() {
               <button type="button" className={btnGhost} disabled={!canWrite} onClick={() => startNew()}>
                 Start blank
               </button>
-              <input ref={fileRef} type="file" aria-label="Upload an agent file" accept=".md,.markdown,.txt,text/markdown,text/plain" disabled={!canWrite} onChange={e => pickFile(e.target.files?.[0])} className="block text-sm text-foreground-muted file:mr-3 file:rounded-lg file:border file:border-border-default file:bg-surface file:px-3 file:py-2 file:text-sm file:text-foreground" />
+              <FileButton ref={fileRef} aria-label="Upload an agent file" label="Upload .md" accept=".md,.markdown,.txt,text/markdown,text/plain" disabled={!canWrite} onFile={pickFile} />
               <button type="button" className={btnGhost} onClick={() => setChooser(false)}>
                 Close
               </button>

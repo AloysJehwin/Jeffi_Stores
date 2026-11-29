@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, Badge, btnPrimary, inputCls, Kpi, KpiGrid } from '@/components/admin/kit/core'
+import Select from '@/components/ui/Select'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { LANGUAGES, type OutreachProgramState } from '@controller/lib/outreach/types'
@@ -118,13 +119,18 @@ export default function OutreachProgramClient() {
       <Card title="Default agent" hint="What the agent follows for contacts whose list has no agent of its own. Applies to new runs; calls in progress keep theirs.">
         <label className="text-xs text-foreground-muted space-y-1 block sm:w-96">
           Default agent
-          <select aria-label="Default agent" className={inputCls} value={state.default_skill_id ?? ''} disabled={!canWrite || saving} onChange={e => patch({ default_skill_id: e.target.value || null }, 'Default agent saved')}>
-            <option value="">Builtin: Showcase offer (default)</option>
-            {state.default_skill_id && !skills.some(s => s.id === state.default_skill_id) && <option value={state.default_skill_id}>Archived agent</option>}
-            {skills.map(s => (
-              <option key={s.id} value={s.id}>{s.title}</option>
-            ))}
-          </select>
+          <Select
+            aria-label="Default agent"
+            className="w-full"
+            value={state.default_skill_id ?? ''}
+            disabled={!canWrite || saving}
+            onChange={v => patch({ default_skill_id: v || null }, 'Default agent saved')}
+            options={[
+              { value: '', label: 'Builtin: Showcase offer (default)' },
+              ...(state.default_skill_id && !skills.some(s => s.id === state.default_skill_id) ? [{ value: state.default_skill_id, label: 'Archived agent' }] : []),
+              ...skills.map(s => ({ value: s.id, label: s.title })),
+            ]}
+          />
         </label>
       </Card>
 
@@ -152,19 +158,11 @@ export default function OutreachProgramClient() {
           <div className="flex flex-col sm:flex-row sm:items-end gap-3">
             <label className="text-xs text-foreground-muted space-y-1 sm:w-56">
               Number
-              <select className={inputCls} value={testPhone} onChange={e => setTestPhone(e.target.value)}>
-                {state.test_numbers.map(n => (
-                  <option key={n} value={n}>{n}</option>
-                ))}
-              </select>
+              <Select aria-label="Test number" className="w-full" value={testPhone} onChange={setTestPhone} options={state.test_numbers.map(n => ({ value: n, label: n }))} />
             </label>
             <label className="text-xs text-foreground-muted space-y-1 sm:w-44">
               Language
-              <select className={inputCls} value={testLang} onChange={e => setTestLang(e.target.value)}>
-                {LANGUAGES.map(l => (
-                  <option key={l} value={l}>{LANGUAGE_LABEL[l]}</option>
-                ))}
-              </select>
+              <Select aria-label="Test language" className="w-full" value={testLang} onChange={setTestLang} options={LANGUAGES.map(l => ({ value: l, label: LANGUAGE_LABEL[l] }))} />
             </label>
             <button type="button" className={btnPrimary} disabled={!canWrite || calling || !testPhone} onClick={testCall}>
               {calling ? 'Calling…' : 'Test call'}

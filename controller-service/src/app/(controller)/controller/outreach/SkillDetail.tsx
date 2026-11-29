@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { api, Badge, btnGhost, btnPrimary, when } from '@/components/admin/kit/core'
+import { api, Badge, btnGhost, btnPrimary, Tabs, when } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -153,20 +153,11 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
         {skill.status === 'draft' && !archived && <p className="mt-1 text-xs text-foreground-muted">A draft takes only test jobs. Activate it to add jobs and let its trigger run.</p>}
       </Card>
 
-      <div className="flex gap-1.5" role="tablist" aria-label="Agent sections">
-        {(['overview', 'jobs'] as const).map(t => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            aria-selected={tab === t}
-            onClick={() => setTab(t)}
-            className={`rounded-full border px-3 py-1 text-xs ${tab === t ? 'border-accent-500 text-foreground font-medium' : 'border-border-default text-foreground-muted hover:text-foreground'}`}
-          >
-            {t === 'overview' ? 'Overview' : 'Jobs'}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        tabs={[{ id: 'overview', label: 'Overview' }, { id: 'jobs', label: 'Jobs' }]}
+        value={tab}
+        onChange={setTab}
+      />
 
       {tab === 'jobs' && (
         <AgentJobsClient agentId={id} agentStatus={skill.status} inputs={skill.inputs ?? {}} outcomes={skill.outcomes ?? []} canWrite={canWrite && !archived} />

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { api, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
+import { FileButton } from '@/components/admin/kit/form'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { API, MAX_SKILL_BYTES, skillBytes, type SkillValidation } from './shared'
@@ -112,7 +113,7 @@ export default function SkillEditor({
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
         <div className="space-y-2 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <input ref={fileRef} aria-label="Agent file" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" disabled={!canWrite} onChange={e => pick(e.target.files?.[0])} className="block text-sm text-foreground-muted file:mr-3 file:rounded-lg file:border file:border-border-default file:bg-surface file:px-3 file:py-2 file:text-sm file:text-foreground" />
+            <FileButton ref={fileRef} aria-label="Agent file" label="Upload .md" accept=".md,.markdown,.txt,text/markdown,text/plain" disabled={!canWrite} onFile={pick} />
             <span className={`ml-auto text-xs tabular-nums ${tooBig ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`}>
               {(bytes / 1024).toFixed(1)} / 24 KB
             </span>

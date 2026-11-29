@@ -2,7 +2,9 @@
 
 import { useMemo, useRef, useState } from 'react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { api, Badge, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
+import { api, Badge, btnGhost, btnPrimary, inputCls, Tabs } from '@/components/admin/kit/core'
+import { FileButton } from '@/components/admin/kit/form'
+import Select from '@/components/ui/Select'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { REF_TYPES, type InputSpec } from '@controller/lib/outreach/agent/types'
@@ -101,21 +103,11 @@ function InputsForm({ inputs, submitLabel, busy, disabled, withDue, onSubmit }: 
             )
           else if (s.type === 'enum')
             field = (
-              <select className={inputCls} value={String(vals[k] ?? '')} onChange={e => set(k, e.target.value)}>
-                <option value="">Choose…</option>
-                {(s.enum ?? []).map(o => (
-                  <option key={o} value={o}>{o}</option>
-                ))}
-              </select>
+              <Select aria-label={k} className="w-full" value={String(vals[k] ?? '')} onChange={v => set(k, v)} placeholder="Choose…" options={[{ value: '', label: 'Choose…' }, ...(s.enum ?? []).map(o => ({ value: o, label: o }))]} />
             )
           else if (s.type === 'language')
             field = (
-              <select className={inputCls} value={String(vals[k] ?? '')} onChange={e => set(k, e.target.value)}>
-                <option value="">Choose…</option>
-                {Object.entries(LANGUAGE_LABEL).map(([c, l]) => (
-                  <option key={c} value={c}>{l}</option>
-                ))}
-              </select>
+              <Select aria-label={k} className="w-full" value={String(vals[k] ?? '')} onChange={v => set(k, v)} placeholder="Choose…" options={[{ value: '', label: 'Choose…' }, ...Object.entries(LANGUAGE_LABEL).map(([c, l]) => ({ value: c, label: l }))]} />
             )
           else {
             const type = s.type === 'datetime' ? 'datetime-local' : s.type === 'date' ? 'date' : s.type === 'number' || s.type === 'money' ? 'number' : s.type === 'email' ? 'email' : s.type === 'url' ? 'url' : 'text'
@@ -224,7 +216,7 @@ function ImportPanel({ agentId, inputs, disabled, onCreated }: { agentId: string
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <input ref={fileRef} type="file" aria-label="Jobs file" accept=".csv,.xlsx,.xls,text/csv" disabled={disabled} onChange={e => pick(e.target.files?.[0])} className="block text-sm text-foreground-muted file:mr-3 file:rounded-lg file:border file:border-border-default file:bg-surface file:px-3 file:py-2 file:text-sm file:text-foreground" />
+        <FileButton ref={fileRef} aria-label="Jobs file" label="Choose file" accept=".csv,.xlsx,.xls,text/csv" disabled={disabled} showName onFile={pick} />
         <button type="button" className={btnGhost} onClick={sample}>
           Download CSV template
         </button>
@@ -241,12 +233,7 @@ function ImportPanel({ agentId, inputs, disabled, onCreated }: { agentId: string
                   {s.required && <Badge tone="blue">Required</Badge>}
                 </span>
                 {isCsv && headers.length ? (
-                  <select className={inputCls} value={mapping[k] ?? ''} onChange={e => setMapping(m => ({ ...m, [k]: e.target.value }))}>
-                    <option value="">{s.required ? 'Choose a column…' : 'Skip'}</option>
-                    {headers.map(h => (
-                      <option key={h} value={h}>{h}</option>
-                    ))}
-                  </select>
+                  <Select aria-label={`Column for ${k}`} className="w-full" value={mapping[k] ?? ''} onChange={v => setMapping(m => ({ ...m, [k]: v }))} options={[{ value: '', label: s.required ? 'Choose a column…' : 'Skip' }, ...headers.map(h => ({ value: h, label: h }))]} />
                 ) : (
                   <input className={inputCls} placeholder={s.required ? 'Column header' : 'Column header (optional)'} value={mapping[k] ?? ''} onChange={e => setMapping(m => ({ ...m, [k]: e.target.value }))} />
                 )}
@@ -375,19 +362,8 @@ export default function AddJobs({ agentId, agentStatus, inputs, canWrite: canWri
       <div className="space-y-4">
         {!hasInputs && <p className="text-sm text-amber-700 dark:text-amber-400">This agent declares no inputs yet. Add an inputs: block (with one role: contact phone) in the editor first.</p>}
         {!live && <p className="text-sm text-foreground-muted">{`This agent is ${agentStatus}. Activate it to add jobs; test jobs work meanwhile.`}</p>}
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="How to add jobs">
-          {MODES.map(m => (
-            <button
-              key={m.id}
-              type="button"
-              role="tab"
-              aria-selected={mode === m.id}
-              onClick={() => { setMode(m.id); setResult(null) }}
-              className={`rounded-full border px-3 py-1 text-xs ${mode === m.id ? 'border-accent-500 text-foreground font-medium' : 'border-border-default text-foreground-muted hover:text-foreground'}`}
-            >
-              {m.label}
-            </button>
-          ))}
+        <div role="group" aria-label="How to add jobs">
+          <Tabs tabs={MODES} value={mode} onChange={m => { setMode(m); setResult(null) }} />
         </div>
 
         {hasInputs && mode === 'form' && (

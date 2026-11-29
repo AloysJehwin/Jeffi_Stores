@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, Badge, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/kit/core'
+import { FileButton } from '@/components/admin/kit/form'
+import Select from '@/components/ui/Select'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { OutreachList } from '@controller/lib/outreach/types'
@@ -75,7 +77,7 @@ export default function OutreachListsClient() {
     if (ok) setVersions(v => ({ ...v, [skillId]: data.versions }))
   }, [])
   useEffect(() => {
-    for (const l of lists ?? []) if (l.skill_id && l.skill_version_id && !versions[l.skill_id]) loadVersions(l.skill_id)
+    for (const l of lists ?? []) if (l.skill_id && !versions[l.skill_id]) loadVersions(l.skill_id)
   }, [lists, versions, loadVersions])
 
   async function setSkill(l: ListRow, skillId: string | null, versionId: string | null) {
@@ -135,7 +137,7 @@ export default function OutreachListsClient() {
         <Card title="Upload a file" hint="CSV or XLSX, up to 15 MB. Needs a phone column and a business name.">
           <div className="space-y-3">
             <input aria-label="List name" className={inputCls} placeholder="List name" value={upName} disabled={!canWrite} onChange={e => setUpName(e.target.value)} />
-            <input ref={fileRef} aria-label="File" type="file" accept=".csv,.xlsx,.xls" disabled={!canWrite} className="block w-full text-sm text-foreground-muted file:mr-3 file:rounded-lg file:border file:border-border-default file:bg-surface file:px-3 file:py-2 file:text-sm file:text-foreground" />
+            <FileButton ref={fileRef} aria-label="File" accept=".csv,.xlsx,.xls" disabled={!canWrite} showName />
             <div className="flex justify-end">
               <button type="button" className={btnPrimary} disabled={!canWrite || busy === 'upload'} onClick={upload}>
                 {busy === 'upload' ? 'Importing…' : 'Import'}
@@ -182,20 +184,27 @@ export default function OutreachListsClient() {
                   )}
                 </div>
                 <div className="basis-full flex flex-wrap items-center gap-2">
-                  <select aria-label={`Agent for ${l.name}`} className={`${inputCls} sm:w-64`} value={l.skill_id ?? ''} disabled={!canWrite || busy === `skill-${l.id}`} onChange={e => setSkill(l, e.target.value || null, null)}>
-                    <option value="">Program default</option>
-                    {l.skill_id && !skills.some(s => s.id === l.skill_id) && <option value={l.skill_id}>{l.skill_title || 'Archived agent'}</option>}
-                    {skills.map(s => (
-                      <option key={s.id} value={s.id}>{s.title}</option>
-                    ))}
-                  </select>
+                  <Select
+                    aria-label={`Agent for ${l.name}`}
+                    className="w-full sm:w-64"
+                    value={l.skill_id ?? ''}
+                    disabled={!canWrite || busy === `skill-${l.id}`}
+                    onChange={v => setSkill(l, v || null, null)}
+                    options={[
+                      { value: '', label: 'Program default' },
+                      ...(l.skill_id && !skills.some(s => s.id === l.skill_id) ? [{ value: l.skill_id, label: l.skill_title || 'Archived agent' }] : []),
+                      ...skills.map(s => ({ value: s.id, label: s.title })),
+                    ]}
+                  />
                   {l.skill_id && (
-                    <select aria-label={`Pin version for ${l.name}`} className={`${inputCls} sm:w-48`} value={l.skill_version_id ?? ''} disabled={!canWrite || busy === `skill-${l.id}`} onFocus={() => !versions[l.skill_id!] && loadVersions(l.skill_id!)} onChange={e => setSkill(l, l.skill_id, e.target.value || null)}>
-                      <option value="">Follow current</option>
-                      {(versions[l.skill_id] ?? []).map(v => (
-                        <option key={v.id} value={v.id}>{`Pin ${versionRef(v)}`}</option>
-                      ))}
-                    </select>
+                    <Select
+                      aria-label={`Pin version for ${l.name}`}
+                      className="w-full sm:w-48"
+                      value={l.skill_version_id ?? ''}
+                      disabled={!canWrite || busy === `skill-${l.id}`}
+                      onChange={v => setSkill(l, l.skill_id, v || null)}
+                      options={[{ value: '', label: 'Follow current' }, ...(versions[l.skill_id] ?? []).map(v => ({ value: v.id, label: `Pin ${versionRef(v)}` }))]}
+                    />
                   )}
                   {l.skill_title && <span className="text-xs text-foreground-muted">{l.skill_title}</span>}
                 </div>

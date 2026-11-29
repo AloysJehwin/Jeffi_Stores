@@ -62,14 +62,16 @@ export default function OutreachContactsClient() {
             aria-pressed={statuses.includes(s)}
             onClick={() => toggle(s)}
             className={`rounded-full border px-3 py-1 text-xs transition-colors ${
-              statuses.includes(s) ? 'border-accent-500 bg-accent-500/10 text-foreground font-medium' : 'border-border-default text-foreground-muted hover:text-foreground'
+              statuses.includes(s)
+                ? 'border-accent-200 dark:border-accent-700 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 font-medium'
+                : 'border-border-default text-foreground-muted hover:bg-surface-secondary hover:text-foreground'
             }`}
           >
             {STATUS_LABEL[s]}
           </button>
         ))}
         {!!statuses.length && (
-          <button type="button" className="px-2 text-xs text-foreground-muted underline" onClick={() => setStatuses([])}>
+          <button type="button" className="px-2 text-xs font-medium text-foreground-secondary hover:text-foreground" onClick={() => setStatuses([])}>
             Clear
           </button>
         )}
