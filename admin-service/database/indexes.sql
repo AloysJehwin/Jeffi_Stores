@@ -129,6 +129,15 @@ CREATE INDEX IF NOT EXISTS idx_admin_audit_parent ON public.admin_audit_log USIN
 
 
 --
+-- Name: idx_admin_audit_security; Type: INDEX; Schema: public; Owner: -
+-- Sign-in security events (a small slice of the log), for the controller's Audit source filter.
+--
+
+CREATE INDEX IF NOT EXISTS idx_admin_audit_security ON public.admin_audit_log USING btree (created_at DESC) WHERE ((metadata ->> 'kind'::text) = 'sign_in_security'::text);
+
+
+
+--
 -- Name: idx_admin_certs_admin_id; Type: INDEX; Schema: public; Owner: -
 --
 

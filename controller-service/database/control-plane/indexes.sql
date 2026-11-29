@@ -21,6 +21,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_settlement_ledger_external_ref
 CREATE INDEX IF NOT EXISTS idx_wallet_ledger_tenant_time ON public.wallet_ledger USING btree (tenant_id, occurred_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_wallet_ledger_tenant ON public.wallet_ledger USING btree (tenant_id, occurred_at DESC);
+-- The controller's Audit timeline reads every store's ledger by time.
+CREATE INDEX IF NOT EXISTS idx_wallet_ledger_occurred ON public.wallet_ledger USING btree (occurred_at);
 -- one debit per (tenant, awb): the DB-level idempotency guard for the debit-on-AWB hook.
 CREATE UNIQUE INDEX IF NOT EXISTS uq_wallet_ledger_tenant_awb_debit
     ON public.wallet_ledger USING btree (tenant_id, awb)
@@ -60,6 +62,7 @@ CREATE INDEX IF NOT EXISTS idx_tenant_admin_certs_tenant ON public.tenant_admin_
 CREATE INDEX IF NOT EXISTS idx_tenant_admin_certs_active ON public.tenant_admin_certs USING btree (serial) WHERE revoked_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_provisioning_step_events_job
     ON public.provisioning_step_events USING btree (job_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_provisioning_step_events_created ON public.provisioning_step_events USING btree (created_at DESC);
 -- Portal lists a signed-in admin's certs by their verified email; lower() for case-insensitive match.
 CREATE INDEX IF NOT EXISTS idx_portal_certs_issued_to ON public.portal_certs USING btree (lower(issued_to));
 CREATE INDEX IF NOT EXISTS idx_portal_certs_downloadable
