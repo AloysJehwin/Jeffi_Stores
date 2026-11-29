@@ -329,16 +329,29 @@ async function handle(request: NextRequest) {
   }
 
   // controller.<root>: the platform panel. Pages are served from /controller/*; /api/admin is gated below.
+  // Its own host-only cookie (controller_sid) and sign-in page; only sessions that sign-in issued are accepted.
   const onController = isControllerHost(hostname)
   if (onController && !isAdminApiPath) {
-    if (pathname.startsWith('/api/')) return addSecurityHeaders(passThrough())
+    if (pathname.startsWith('/api/')) {
+      if (pathname.startsWith('/api/controller/auth/')) {
+        const limited = await applyRateLimit(request)
+        if (limited) return limited
+      }
+      return addSecurityHeaders(passThrough())
+    }
     if (pathname === '/legal' || pathname.startsWith('/legal/')) return addSecurityHeaders(passThrough())
-    const host = request.headers.get('x-forwarded-host') || request.headers.get('host') || hostname
-    const toLogin = () => addSecurityHeaders(NextResponse.redirect(controllerLoginUrl(host, pathname + request.nextUrl.search)))
-    if (pathname === '/login' || pathname === '/admin/login') return addSecurityHeaders(NextResponse.redirect(controllerLoginUrl(host, '/')))
+    const toLogin = () => addSecurityHeaders(NextResponse.redirect(buildRedirectUrl(request, controllerLoginUrl(pathname + request.nextUrl.search))))
+    if (pathname === '/admin/login') return addSecurityHeaders(NextResponse.redirect(buildRedirectUrl(request, '/login')))
     const sid = request.cookies.get(adminCookie)?.value
     const session = sid ? await verifyToken(sid, reqSignals).catch(() => null) : null
-    if (!session) return toLogin()
+    const { isControllerSession } = await import('./lib/auth/admin-session-auth')
+    const live = !!session && (await isControllerSession(session.sessionId))
+    if (pathname === '/login') {
+      if (live) return addSecurityHeaders(NextResponse.redirect(buildRedirectUrl(request, '/')))
+      stripped.set('x-pathname', pathname)
+      return addSecurityHeaders(NextResponse.rewrite(new URL(`/controller-login${request.nextUrl.search}`, request.url), { request: { headers: stripped } }))
+    }
+    if (!session || !live) return toLogin()
     const certCN = proxyCert.commonName || ''
     if (certCN && !certCN.includes(' ') && session.authCertCN !== certCN) return toLogin()
     if (controllerRefusal({ email: session.email, role: session.role, tenantId: session.tenantId })) {
@@ -633,11 +646,15 @@ async function handle(request: NextRequest) {
     '/api/admin/auth/email-otp/start',
     '/api/admin/auth/email-otp/verify',
     '/api/admin/auth/google',
+    '/api/admin/auth/passkey',
     '/api/admin/check-session',
     '/api/admin/delhivery/sync-statuses',
     '/api/admin/mfa/enroll-start',
     '/api/admin/mfa/enroll-confirm',
     '/api/admin/mfa/verify',
+    '/api/admin/mfa/challenge',
+    '/api/admin/mfa/passkey',
+    '/api/admin/mfa/enroll-passkey',
     // CLI device login (RFC 8628); the protected half lives under /api/admin/cli/, which this prefix doesn't match.
     '/api/admin/cli-auth/start',
     '/api/admin/cli-auth/poll',
@@ -799,6 +816,12 @@ async function handle(request: NextRequest) {
         principal.kind === 'session' && certCN && !certCN.includes(' ') && principal.authCertCN !== certCN
           ? { status: 403, error: 'Certificate does not match authenticated user', reason: 'cert_cn' }
           : principalGate(principal, pathname, request.method, { controller: onController })
+      // The controller's API takes only controller-issued sessions, and any change needs a fresh step-up.
+      if (!verdict && onController && principal.kind === 'session') {
+        const { controllerSessionVerdict } = await import('./lib/auth/controller-session')
+        const c = await controllerSessionVerdict(principal, request.method)
+        if (c) return addSecurityHeaders(NextResponse.json(c.body, { status: c.status }))
+      }
     }
 
     // The controller host never runs in log mode: owner-only sessions, whatever ADMIN_PRINCIPAL_GATE says.

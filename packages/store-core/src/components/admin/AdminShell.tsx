@@ -15,6 +15,7 @@ import type { AdminSearchEntry } from '@/lib/admin/search/types'
 import { AdminScopesProvider } from '@/contexts/AdminScopesContext'
 import { AdminHostProvider } from '@/contexts/AdminHostContext'
 import { AdminAgentProvider } from '@/contexts/AdminAgentContext'
+import StepUpGuard from '@/components/admin/security/StepUpGuard'
 
 const COOKIE_NAME = 'sidebar_collapsed'
 
@@ -147,6 +148,7 @@ export default function AdminShell({
           </main>
         </div>
 
+        <StepUpGuard endpoint="/api/admin/account/security/step-up" />
         <AgentDock />
         <AdminSessionController />
         <ScanActionPopup role={role} scopes={scopes} host={host} />

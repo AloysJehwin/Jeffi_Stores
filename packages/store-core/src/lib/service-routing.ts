@@ -77,6 +77,8 @@ export const ROUTES: readonly RouteRule[] = [
   { hosts: 'any', paths: [...under('/api/ecom', '/api/internal', '/api/certportal', ...PLATFORM_WEBHOOKS), { exact: '/api/webhooks/razorpay' }], app: 'controller' },
   { hosts: 'any', paths: STORE_CRON_PATHS.map(exact => ({ exact })), app: 'admin' },
   { hosts: 'any', paths: under('/api/cron'), app: 'controller' },
+  // The controller's own sign-in API, on its host only.
+  { hosts: 'platform-controller', paths: under('/api/controller'), app: 'controller' },
   { hosts: 'any', paths: [{ prefix: '/api/' }], app: 'storefront' },
   { hosts: 'any', paths: [{ exact: '/manifest.webmanifest' }, ...under(...STATIC_PREFIXES), { pattern: STATIC_FILE_RE }], app: 'storefront' },
   { hosts: 'console', paths: under('/legal'), app: 'storefront' },

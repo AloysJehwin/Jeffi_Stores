@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyOTP, deleteOTP, resetSendOtpCounter } from '@/lib/auth/otp'
-import { issueMfaTicket } from '@/lib/auth/mfa'
+import { continueAfterIdentity } from '@/lib/auth/admin-login'
 import { resolveAdminByEmail, enforceCertGate } from '@/lib/auth/admin-identity'
 import { logActivity } from '@/lib/shared/activity'
 
 export const dynamic = 'force-dynamic'
 
-// Layer 2 (identity) — verify the email OTP and, on success, issue the 5-min MFA
-// ticket that the (unchanged) TOTP step consumes. Never mints admin_sid here.
+// Layer 1 (identity) — verify the email OTP, then hand over to the admin's chosen second factor
+// (or an enrolment step). Never mints admin_sid here.
 export async function POST(request: NextRequest) {
   try {
     const { email, code } = await request.json().catch(() => ({}))
@@ -45,23 +45,14 @@ export async function POST(request: NextRequest) {
     // inherits the previous backoff. Only a *verified* OTP resets it, so abuse protection is intact.
     await resetSendOtpCounter(email).catch(() => {})
 
-    const purpose = admin.mfa_enabled ? 'verify' : 'enroll'
-    const ticket = await issueMfaTicket({
-      adminId: admin.id,
-      purpose,
-      certCN: gate.certCN,
-    })
-
     logActivity({
       userId: admin.user_id,
       kind: 'login',
       summary: 'Admin identity verified via email OTP',
-      metadata: { provider: 'email_otp', step: purpose },
+      metadata: { provider: 'email_otp' },
     }).catch(() => {})
 
-    return purpose === 'verify'
-      ? NextResponse.json({ mfa_required: true, ticket })
-      : NextResponse.json({ enroll_required: true, ticket })
+    return await continueAfterIdentity(request, admin, { identity: 'email_otp', certCN: gate.certCN, surface: 'admin' })
   } catch {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }

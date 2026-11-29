@@ -161,6 +161,22 @@ CREATE INDEX idx_admin_mfa_recovery_codes_admin_id ON public.admin_mfa_recovery_
 
 
 --
+-- Name: idx_admin_passkeys_admin_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_admin_passkeys_admin_id ON public.admin_passkeys USING btree (admin_id);
+
+
+
+--
+-- Name: idx_admin_session_auth_admin_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_admin_session_auth_admin_id ON public.admin_session_auth USING btree (admin_id);
+
+
+
+--
 -- Name: idx_admin_saved_views_admin_page_name; Type: INDEX; Schema: public; Owner: -
 --
 

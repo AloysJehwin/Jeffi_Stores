@@ -16,6 +16,8 @@ describe('routeFor', () => {
     ['controller.jeffistores.in', '/tenants/abc', 'controller'],
     ['controller.jeffistores.in', '/api/admin/ecom/customers/overview', 'controller'],
     ['controller.jeffistores.in', '/api/admin/settings/providers', 'admin'],
+    ['controller.jeffistores.in', '/api/controller/auth/email-start', 'controller'],
+    ['admin.jeffistores.in', '/api/controller/auth/email-start', 'storefront'],
     ['controller.localhost:3000', '/pricing', 'controller'],
     ['jeffistores.in', '/api/webhooks/razorpay', 'controller'],
     ['jeffistores.in', '/api/webhooks/twilio', 'controller'],

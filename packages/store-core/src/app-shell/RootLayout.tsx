@@ -16,6 +16,7 @@ import { loadCodeChrome } from '@/components/visitor/site/code/parts/chrome/code
 import { storePhotoCredits } from '@/lib/site/photo-credits'
 import { storefrontAiAllowed } from '@/lib/shared/storefront-ai'
 import { appFromHost } from '@/lib/tenant-registry'
+import { isControllerHost } from '@/lib/tenancy/admin-host'
 import type { StoreConfig } from '@/contexts/StoreConfigContext'
 import { resolveGoogleTag, gtagBootstrapScript } from '@/lib/analytics/google-tag'
 import { adsenseClient, adsenseInitScript, adsenseScriptSrc } from '@/lib/analytics/adsense'
@@ -72,6 +73,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const isEcomSubdomain = host.startsWith('ecom.')
   const isCertPortalSubdomain = host.startsWith('certificate.')
   const isVaultSubdomain = hostApp === 'vault'
+  // controller.<root>: the platform panel, never storefront chrome, ads or the cookie banner.
+  const isControllerSubdomain = isControllerHost(host)
 
   // Read the browser-safe store config on the server so the very first render
   // (SSR + hydration) already has the true DB-backed values — no client fetch
@@ -99,7 +102,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     !isAdminSubdomain &&
     !isEcomSubdomain &&
     !isCertPortalSubdomain &&
-    !isVaultSubdomain
+    !isVaultSubdomain &&
+    !isControllerSubdomain
   // Platform AdSense on every store unless its tenant paid to remove ads (lib/billing/ad-free.ts). The tenant comes
   // from middleware's x-tenant-id: resolveTenant() is null when its lookup fails, which would read as the flagship.
   const adClient = isStorefrontHost ? adsenseClient() : null
@@ -232,7 +236,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {siteCardStyles}
       </head>
       <body
-        className={`antialiased m-0 p-0 ${isVaultSubdomain ? 'bg-neutral-950 text-neutral-100' : 'bg-surface text-foreground'}${siteTheme ? ' site-theme' : ''}`}
+        className={`antialiased m-0 p-0 ${isVaultSubdomain ? 'bg-neutral-950 text-neutral-100' : 'bg-surface text-foreground'}${siteTheme ? ' site-theme' : ''}${isControllerSubdomain ? ' controller-theme' : ''}`}
       >
         <SessionGuard />
         {/* No third-party analytics on the vault (strict CSP, buyer privacy). */}
@@ -263,6 +267,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           isEcomSubdomain={isEcomSubdomain}
           isCertPortalSubdomain={isCertPortalSubdomain}
           isVaultSubdomain={isVaultSubdomain}
+          isControllerSubdomain={isControllerSubdomain}
           cookieConsent={cookieConsent}
           codeChrome={codeChrome}
           photoCredits={photoCredits}

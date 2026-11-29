@@ -3,6 +3,11 @@ import { NextRequest } from 'next/server'
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
+// Step-ups are covered in account-security; they pass here.
+vi.mock('@/lib/auth/account-security', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/auth/account-security')>()),
+  requireStepUp: vi.fn(async () => null),
+}))
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({
   query: vi.fn(),

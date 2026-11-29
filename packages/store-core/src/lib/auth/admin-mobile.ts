@@ -79,7 +79,7 @@ export async function sendAdminMobileCode(store: AdminStore, adminId: string, ra
     return { ok: false, error: 'Too many codes for this number. Try again in an hour.', status: 429, retryAfter: 3600 }
 
   const code = String(randomInt(100000, 1000000))
-  const channel = await deliver(store, phone, code, storeName)
+  const channel = await deliverAdminCode(store, phone, code, storeName)
   if (!channel) return { ok: false, error: 'The code could not be sent by WhatsApp or SMS. Check the number and try again.', status: 502 }
 
   await Promise.all([
@@ -91,12 +91,13 @@ export async function sendAdminMobileCode(store: AdminStore, adminId: string, ra
   return { ok: true, channel, retryAfter: COOLDOWNS_SEC[Math.min(sends, COOLDOWNS_SEC.length - 1)] }
 }
 
-async function deliver(store: AdminStore, phone: string, code: string, storeName: string): Promise<'whatsapp' | 'sms' | null> {
+/** WhatsApp, else SMS. `channels` narrows it (sign-in codes honour the store's Site Controls switches). */
+export async function deliverAdminCode(store: AdminStore, phone: string, code: string, storeName: string, channels: Array<'whatsapp' | 'sms'> = ['whatsapp', 'sms']): Promise<'whatsapp' | 'sms' | null> {
   const attempts: Array<['whatsapp' | 'sms', Record<string, unknown>]> = [
     ['whatsapp', { '1': code }],
     ['sms', { code, ttl_minutes: 10, store_name: storeName }],
   ]
-  for (const [channel, variables] of attempts) {
+  for (const [channel, variables] of attempts.filter(([c]) => channels.includes(c))) {
     const r = await sendByTemplate({ channel, slug: 'otp/verify', to: phone, variables, asPlatform: true, audience: 'admin', senderTenant: store })
     const ok = r.status !== 'failed' && r.status !== 'skipped'
     logMessage({ channel, to: phone, from: 'messaging-service', body: r.body ?? '[otp/verify]', kind: 'otp', status: ok ? 'sent' : 'failed', error: r.error, providerSid: r.providerSid ?? null, provider: 'messaging-service', entityType: 'admin_mobile' })
@@ -128,6 +129,7 @@ export async function verifyAdminMobileCode(store: AdminStore, adminId: string, 
 }
 
 async function setVerifiedMobile(store: AdminStore, adminId: string, phone: string): Promise<{ ok: true } | { ok: false; error: string; status: number }> {
+  const before = await adminMobile(adminId).catch(() => null)
   try {
     await query(`UPDATE admins SET mobile = $2, mobile_verified_at = now() WHERE id = $1`, [adminId, phone])
   } catch (err: any) {
@@ -144,12 +146,21 @@ async function setVerifiedMobile(store: AdminStore, adminId: string, phone: stri
      ON CONFLICT (COALESCE(tenant_id, '${NO_TENANT}'::uuid), admin_id) DO UPDATE SET phone = EXCLUDED.phone, verified_at = now()`,
     [store, adminId, phone]
   )
+  // A new number never inherits the sign-in factor: text/WhatsApp codes go off until the admin turns them on again in
+  // Account security (behind a step-up), so whoever can change the number (e.g. through the certificate portal) can't
+  // reroute an admin's second factor.
+  if (before?.mobile && before.mobile !== phone) await dropPhoneFactor(adminId)
   return { ok: true }
+}
+
+async function dropPhoneFactor(adminId: string): Promise<void> {
+  await query(`UPDATE admin_mfa_preferences SET methods = methods - 'phone', updated_at = now() WHERE admin_id = $1 AND methods ? 'phone'`, [adminId]).catch(() => {})
 }
 
 /** Forgets an admin's number (reset by an owner, or the admin deactivated or removed). */
 export async function clearAdminMobile(store: AdminStore, adminId: string): Promise<void> {
   await query(`UPDATE admins SET mobile = NULL, mobile_verified_at = NULL WHERE id = $1`, [adminId])
+  await dropPhoneFactor(adminId)
   await controlPlanePool()
     .query(`DELETE FROM admin_mobiles WHERE COALESCE(tenant_id, '${NO_TENANT}'::uuid) = COALESCE($1::uuid, '${NO_TENANT}'::uuid) AND admin_id = $2::uuid`, [store, adminId])
     .catch(err => console.error('[admin-mobile] clear', err))

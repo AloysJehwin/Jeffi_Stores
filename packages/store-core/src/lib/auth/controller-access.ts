@@ -1,5 +1,4 @@
 import { isPlatformAdmin } from '@/lib/auth/scopes'
-import { ROOT_DOMAIN } from '@/lib/tenant-registry/shared'
 
 // Who may use controller.<root>: a platform-scoped administrator session whose email is in
 // CONTROLLER_OWNER_EMAILS. One check for middleware, the principal gate and the layout.
@@ -36,10 +35,8 @@ export const controllerApiVerdict = (c: ControllerCaller | null | undefined) => 
   return reason ? { status: (reason === 'credential' ? 401 : 403) as 401 | 403, error: 'Not available on the controller', reason: `controller:${reason}` } : null
 }
 
-/** The platform admin login, with a way back to the controller page. */
-export function controllerLoginUrl(host: string, next: string): string {
-  const h = host.split(':')
-  const local = h[0] === 'localhost' || h[0].endsWith('.localhost')
-  const base = local ? `http://admin.localhost${h[1] ? `:${h[1]}` : ''}` : `https://admin.${ROOT_DOMAIN}`
-  return `${base}/login?next=${encodeURIComponent(`${local ? 'http' : 'https'}://${host}${next}`)}`
+/** The controller's own sign-in page (same host), with a way back to the page asked for. */
+export function controllerLoginUrl(next: string): string {
+  const safe = /^\/(?![/\\])/.test(next) && !next.startsWith('/login') ? next : '/'
+  return safe === '/' ? '/login' : `/login?next=${encodeURIComponent(safe)}`
 }

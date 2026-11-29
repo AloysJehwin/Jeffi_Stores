@@ -47,7 +47,7 @@ export default function ControllerShell({
     <AdminHostProvider host={host}>
       <AdminScopesProvider role={role} scopes={scopes}>
         <div className="admin-shell fixed inset-0 flex flex-col bg-surface-secondary">
-          <div className="flex items-center px-4 h-12 bg-secondary-500 dark:bg-secondary-700 shrink-0 gap-3">
+          <div className="controller-bar flex items-center px-4 h-12 bg-secondary-500 dark:bg-secondary-700 shrink-0 gap-3">
             <div className="lg:hidden flex min-w-0 items-center gap-2">
               <AdminMobileNav navLinks={navLinks} username={displayName} role={role} />
               <span className="font-bold text-white text-sm truncate max-w-[9rem]">Jeffi Controller</span>

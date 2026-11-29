@@ -1,5 +1,5 @@
 // Browser UI tests for the controller panel: the tenants overview and list on controller.localhost. The session comes
-// from tests/ui-kit/global-setup.ts (admin_sid, an administrator listed in CONTROLLER_OWNER_EMAILS).
+// from tests/ui-kit/global-setup.ts (controller_sid, a controller session for an administrator listed in CONTROLLER_OWNER_EMAILS).
 //   UI_APP=controller npx playwright test -c playwright.ui.config.ts controller-service/ui-tests/ecom
 import { test, expect } from '@playwright/test'
 import { expectPageVisible, watchPageErrors } from '../../../tests/ui-kit/visible'

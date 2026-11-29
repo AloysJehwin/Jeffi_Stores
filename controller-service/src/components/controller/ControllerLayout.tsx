@@ -3,6 +3,7 @@ import { LogOut } from 'lucide-react'
 import { getAdminSession } from '@/lib/auth/admin-auth'
 import { controllerRefusal } from '@/lib/auth/controller-access'
 import { getHost } from '@/lib/tenancy/get-host'
+import StepUpGuard from '@/components/admin/security/StepUpGuard'
 import ControllerShell from './ControllerShell'
 import { CONTROLLER_NAV, managedAdsReady } from './nav'
 import { controllerLogoutAction } from './logout-action'
@@ -44,6 +45,7 @@ export default async function ControllerLayout({ children }: { children: React.R
       initialCollapsed={jar.get('controller_sidebar_collapsed')?.value === 'true'}
     >
       {children}
+      <StepUpGuard endpoint="/api/controller/auth/step-up" />
     </ControllerShell>
   )
 }

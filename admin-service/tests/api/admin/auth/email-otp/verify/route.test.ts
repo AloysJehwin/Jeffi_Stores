@@ -3,12 +3,22 @@ import { NextRequest } from 'next/server'
 
 vi.mock('@/lib/auth/otp', () => ({ verifyOTP: vi.fn(), deleteOTP: vi.fn(), resetSendOtpCounter: vi.fn() }))
 vi.mock('@/lib/auth/mfa', () => ({ issueMfaTicket: vi.fn() }))
+// Stand-in for the second-factor planner (tested on its own): verify vs enroll ticket, as before.
+vi.mock('@/lib/auth/admin-login', () => ({
+  continueAfterIdentity: vi.fn(async (_r: unknown, admin: { id: string; mfa_enabled: boolean }, o: { certCN?: string }) => {
+    const { issueMfaTicket } = await import('@/lib/auth/mfa')
+    const purpose = admin.mfa_enabled ? 'verify' : 'enroll'
+    const ticket = await issueMfaTicket({ adminId: admin.id, purpose, certCN: o.certCN })
+    return Response.json(purpose === 'verify' ? { mfa_required: true, ticket } : { enroll_required: true, ticket })
+  }),
+}))
 vi.mock('@/lib/auth/admin-identity', () => ({ resolveAdminByEmail: vi.fn(), enforceCertGate: vi.fn() }))
 vi.mock('@/lib/shared/activity', () => ({ logActivity: vi.fn() }))
 
 import { POST } from '@admin/app/api/(admin)/admin/auth/email-otp/verify/route'
 import { verifyOTP, deleteOTP, resetSendOtpCounter } from '@/lib/auth/otp'
 import { issueMfaTicket } from '@/lib/auth/mfa'
+import { continueAfterIdentity } from '@/lib/auth/admin-login'
 import { resolveAdminByEmail, enforceCertGate } from '@/lib/auth/admin-identity'
 import { logActivity } from '@/lib/shared/activity'
 
@@ -57,6 +67,7 @@ describe('POST /api/admin/auth/email-otp/verify', () => {
     const res = await POST(req(ok))
     expect(await res.json()).toEqual({ mfa_required: true, ticket: 'tkt' })
     expect(issueMfaTicket).toHaveBeenCalledWith({ adminId: 'a1', purpose: 'verify', certCN: 'cn' })
+    expect(vi.mocked(continueAfterIdentity).mock.calls[0][2]).toEqual({ identity: 'email_otp', certCN: 'cn', surface: 'admin' })
     expect(deleteOTP).toHaveBeenCalledWith('a@x.in')
     expect(resetSendOtpCounter).toHaveBeenCalledWith('a@x.in')
     expect(logActivity).toHaveBeenCalledWith(expect.objectContaining({ userId: 'u1', kind: 'login' }))

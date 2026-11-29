@@ -16,12 +16,20 @@ vi.mock('@/lib/auth/mfa', () => ({
   generateRecoveryCodes: vi.fn(),
 }))
 
+// The step-up check is covered in account-security; here it passes unless a test says otherwise.
+vi.mock('@/lib/auth/account-security', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/auth/account-security')>()),
+  requireStepUp: vi.fn(async () => null),
+}))
+
 // ── Imports (after mocks) ─────────────────────────────────────────────────────
 
 import { GET, POST } from '@admin/app/api/(admin)/admin/mfa/recovery-codes/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { query, queryOne } from '@/lib/shared/db'
 import { generateRecoveryCodes } from '@/lib/auth/mfa'
+import { requireStepUp } from '@/lib/auth/account-security'
+import { NextResponse } from 'next/server'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockQuery = vi.mocked(query)
@@ -103,14 +111,22 @@ describe('POST /api/admin/mfa/recovery-codes', () => {
     expect(res.status).toBe(401)
   })
 
-  it('returns 400 when MFA is not enabled', async () => {
+  it('needs a fresh step-up', async () => {
+    mockAuth.mockResolvedValue(adminPayload)
+    vi.mocked(requireStepUp).mockResolvedValueOnce(NextResponse.json({ step_up_required: true }, { status: 403 }))
+    const res = await POST(makePostRequest())
+    expect(res.status).toBe(403)
+    expect(mockGenerateCodes).not.toHaveBeenCalled()
+  })
+
+  it('returns 400 when no passkey or authenticator is set up', async () => {
     mockAuth.mockResolvedValue(adminPayload)
     mockQueryOne.mockResolvedValue({ mfa_enabled: false })
 
     const res = await POST(makePostRequest())
     expect(res.status).toBe(400)
     const body = await res.json()
-    expect(body.error).toMatch(/not enabled/i)
+    expect(body.error).toMatch(/passkey or an authenticator app/i)
   })
 
   it('generates and returns 10 new recovery codes', async () => {
@@ -128,8 +144,8 @@ describe('POST /api/admin/mfa/recovery-codes', () => {
     const body = await res.json()
     expect(body.recovery_codes).toHaveLength(10)
     expect(body.recovery_codes[0]).toBe('CODE-0000')
-    // DELETE old codes + 10 INSERTs = 11 query calls
-    expect(mockQuery).toHaveBeenCalledTimes(11)
+    // DELETE old codes + 10 INSERTs (then the audit entry)
+    expect(mockQuery.mock.calls.filter(c => String(c[0]).includes('INSERT INTO admin_mfa_recovery_codes'))).toHaveLength(10)
   })
 
   it('deletes old codes before inserting new ones', async () => {

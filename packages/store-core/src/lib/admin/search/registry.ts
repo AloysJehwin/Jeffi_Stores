@@ -91,6 +91,11 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
   '/admin/wallet': ['balance', 'recharge', 'top up'],
 }
 
+/** Extra search words for a Settings hub tab. */
+const HUB_TAB_KEYWORDS: Partial<Record<SettingsHubTabId, string[]>> = {
+  security: ['passkey', 'two-factor', '2FA', 'recovery codes', 'sign-in'],
+}
+
 /** Admin routes that are deliberately not searchable (redirect aliases, sign-in flows, create forms behind QUICK_ACTIONS). */
 export const NOT_SEARCHABLE: string[] = [
   '/admin',
@@ -183,7 +188,7 @@ export function buildAdminSearchIndex({ role, scopes, showWallet, shortcuts }: S
   const hubIdByPath = new Map<string, SettingsHubTabId>()
   for (const t of hubTabs) {
     const href = settingsHubHref(t.id, role, scopes)
-    entries.push({ id: `tab:/admin/settings:${t.id}`, kind: 'tab', label: t.label, href, parent: 'Settings', group: 'Settings' })
+    entries.push({ id: `tab:/admin/settings:${t.id}`, kind: 'tab', label: t.label, href, parent: 'Settings', group: 'Settings', keywords: HUB_TAB_KEYWORDS[t.id] })
     pages.set(t.href, { href, label: t.label, group: 'Settings' })
     if (t.href !== '/admin/settings') hubIdByPath.set(t.href, t.id)
   }

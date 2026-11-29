@@ -29,6 +29,18 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   'mfa/enroll-confirm',
   'mfa/verify',
   'mfa/recovery-codes',
+  // Sign-in steps (pre-auth, ticket-gated) and the caller's own sign-in methods (Account security).
+  'auth/passkey',
+  'mfa/challenge',
+  'mfa/passkey',
+  'mfa/enroll-passkey',
+  'account/security',
+  'account/security/passkeys',
+  'account/security/passkeys/[id]',
+  'account/security/totp',
+  'account/security/step-up',
+  // The store's sign-in policy: owner-only (isPlatformOwner) behind a step-up, not a scoped action.
+  'account/security/policy',
   'account/mobile/send-otp',
   'account/mobile/verify-otp',
   'sessions/[id]/revoke',

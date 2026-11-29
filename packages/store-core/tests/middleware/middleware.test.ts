@@ -966,26 +966,52 @@ describe('middleware', () => {
 })
 
 describe('controller host', () => {
-  const owner = { ...ADMIN_PAYLOAD, role: 'administrator', email: 'admin@jeffistores.in', tenantId: null }
-  const page = (path = '/tenants') => makeNextRequest(`https://controller.jeffistores.in${path}`, { cookies: { admin_sid: 'sid' } })
+  const owner = { ...ADMIN_PAYLOAD, role: 'administrator', email: 'admin@jeffistores.in', tenantId: null, sessionId: 'sess-1' }
+  const page = (path = '/tenants', cookie = 'controller_sid') => makeNextRequest(`https://controller.jeffistores.in${path}`, { cookies: { [cookie]: 'sid' } })
+  // admin_session_auth: the controller accepts only sessions its own sign-in issued.
+  const controllerSession = (stepUpAgoMs: number | null = 0) =>
+    mockQueryOne.mockImplementation(async (sql: string) =>
+      sql.includes('admin_session_auth')
+        ? { surface: 'controller', methods: ['email_otp', 'totp'], step_up_at: stepUpAgoMs === null ? null : new Date(Date.now() - stepUpAgoMs).toISOString(), step_up_method: 'totp', created_at: new Date().toISOString() }
+        : null
+    )
 
   beforeEach(() => {
     mockVerifyToken.mockReset()
+    mockQueryOne.mockReset()
     mockQueryOne.mockResolvedValue(null)
   })
 
-  it('sends a visitor without a session to the admin login, back to the page', async () => {
+  it('sends a visitor without a session to its own sign-in page, back to the page', async () => {
     mockVerifyToken.mockResolvedValue(null)
     const res = await middleware(makeNextRequest('https://controller.jeffistores.in/tenants?tab=list'))
     expect(res.status).toBe(307)
-    expect(res.headers.get('location')).toBe('https://admin.jeffistores.in/login?next=' + encodeURIComponent('https://controller.jeffistores.in/tenants?tab=list'))
+    expect(res.headers.get('location')).toBe('https://controller.jeffistores.in/login?next=' + encodeURIComponent('/tenants?tab=list'))
   })
 
   it('serves the owner administrator from /controller', async () => {
     mockVerifyToken.mockResolvedValue(owner)
+    controllerSession()
     const res = await middleware(page('/tenants'))
     expect(res.headers.get('x-middleware-rewrite')).toContain('/controller/tenants')
     expect(forwardedRequestHeader(res, 'x-user-role')).toBe('administrator')
+    expect(mockVerifyToken.mock.calls[0][0]).toBe('sid')
+  })
+
+  it('never reads the admin panel cookie', async () => {
+    mockVerifyToken.mockResolvedValue(owner)
+    controllerSession()
+    const res = await middleware(page('/tenants', 'admin_sid'))
+    expect(res.status).toBe(307)
+    expect(mockVerifyToken).not.toHaveBeenCalled()
+  })
+
+  it('refuses a session the controller sign-in did not issue', async () => {
+    mockVerifyToken.mockResolvedValue(owner)
+    const res = await middleware(page('/tenants'))
+    expect(res.status).toBe(307)
+    expect(res.headers.get('location')).toContain('https://controller.jeffistores.in/login')
+    expect((await middleware(page('/api/admin/ecom/customers/overview'))).status).toBe(401)
   })
 
   it.each([
@@ -994,20 +1020,51 @@ describe('controller host', () => {
     ['an email outside CONTROLLER_OWNER_EMAILS', { ...owner, email: 'other@jeffistores.in' }],
   ])('refuses %s', async (_n, payload) => {
     mockVerifyToken.mockResolvedValue(payload)
+    controllerSession()
     expect((await middleware(page())).status).toBe(403)
     expect((await middleware(page('/api/admin/ecom/customers/overview'))).status).toBe(403)
   })
 
   it('gates /api/admin/ecom even in log mode', async () => {
     mockVerifyToken.mockResolvedValue({ ...owner, role: 'super_admin' })
+    controllerSession()
     const res = await middleware(
-      makeNextRequest('https://controller.jeffistores.in/api/admin/ecom/kyc/t1/approve', { cookies: { admin_sid: 'sid' }, headers: { 'x-client-cert-serial': '0AB1' } })
+      makeNextRequest('https://controller.jeffistores.in/api/admin/ecom/kyc/t1/approve', { cookies: { controller_sid: 'sid' }, headers: { 'x-client-cert-serial': '0AB1' } })
     )
     expect(res.status).toBe(403)
   })
 
-  it('sends /login to the admin login', async () => {
-    const res = await middleware(makeNextRequest('https://controller.jeffistores.in/login'))
-    expect(res.headers.get('location')).toContain('https://admin.jeffistores.in/login')
+  it('asks for a fresh step-up before a change, not before a read', async () => {
+    mockVerifyToken.mockResolvedValue(owner)
+    controllerSession(60 * 60_000)
+    const req = new NextRequest('https://controller.jeffistores.in/api/admin/ecom/kyc/t1/approve', { method: 'POST' })
+    req.cookies.set('controller_sid', 'sid')
+    const res = await middleware(req)
+    expect(res.status).toBe(403)
+    expect(await res.json()).toMatchObject({ step_up_required: true })
+    expect((await middleware(page('/api/admin/ecom/customers/overview'))).status).not.toBe(403)
+
+    controllerSession(60_000)
+    const fresh = new NextRequest('https://controller.jeffistores.in/api/admin/ecom/kyc/t1/approve', { method: 'POST' })
+    fresh.cookies.set('controller_sid', 'sid')
+    expect((await middleware(fresh)).status).not.toBe(403)
+  })
+
+  it('serves its own sign-in page, and sends a signed-in owner home', async () => {
+    mockVerifyToken.mockResolvedValue(null)
+    const res = await middleware(makeNextRequest('https://controller.jeffistores.in/login?next=%2Ftenants'))
+    expect(res.headers.get('x-middleware-rewrite')).toContain('/controller-login?next=%2Ftenants')
+
+    mockVerifyToken.mockResolvedValue(owner)
+    controllerSession()
+    const signedIn = await middleware(page('/login'))
+    expect(signedIn.status).toBe(307)
+    expect(signedIn.headers.get('location')).toBe('https://controller.jeffistores.in/')
+  })
+
+  it('rate-limits its sign-in API', async () => {
+    mockApplyRateLimit.mockResolvedValueOnce(NextResponse.json({ error: 'slow down' }, { status: 429 }))
+    const res = await middleware(new NextRequest('https://controller.jeffistores.in/api/controller/auth/email-start', { method: 'POST' }))
+    expect(res.status).toBe(429)
   })
 })

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { queryOne, withTransaction } from '@/lib/shared/db'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { requireStepUp } from '@/lib/auth/account-security'
 import { hasScope } from '@/lib/auth/scopes'
 
 // Columns captured in snapshot — product col name → variant col name
@@ -16,6 +17,8 @@ export async function POST(request: NextRequest) {
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!hasScope(admin.role, admin.scopes, 'inflation:write'))
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  const stepUp = await requireStepUp(request, admin, 'pricing')
+  if (stepUp) return stepUp
 
   const { log_id } = await request.json()
   if (!log_id) return NextResponse.json({ error: 'log_id required' }, { status: 400 })

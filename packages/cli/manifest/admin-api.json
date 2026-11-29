@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "db57a0117a6322cbca223158b2e43caa1780dfb4db4e8ae2fc4098d8788a5d2f",
+ "manifestHash": "b2be899ee319fccbe1ad5a069b542fd17ffe7178ea7ea9f5b0647a33960d520f",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -125,6 +125,342 @@
    "bodyContentType": "application/json",
    "summary": "Verify OTP (account mobile)",
    "command": "account-mobile verify-otp"
+  },
+  {
+   "id": "admin GET /api/admin/account/security",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/account/security",
+   "gatewayPath": "/v1/admin/account/security",
+   "file": "admin-service/src/app/api/(admin)/admin/account/security/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Account security: the signed-in admin's own sign-in methods. GET = overview; PUT {methods} = the order (first is asked at sign-in) and which of text/WhatsApp and email codes are on.",
+   "command": "account security"
+  },
+  {
+   "id": "admin PUT /api/admin/account/security",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/account/security",
+   "gatewayPath": "/v1/admin/account/security",
+   "file": "admin-service/src/app/api/(admin)/admin/account/security/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "methods": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "passkey",
+        "totp",
+        "phone",
+        "email_otp"
+       ]
+      }
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Update security (account)",
+   "command": "account security-update"
+  },
+  {
+   "id": "admin POST /api/admin/account/security/passkeys",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/account/security/passkeys",
+   "gatewayPath": "/v1/admin/account/security/passkeys",
+   "file": "admin-service/src/app/api/(admin)/admin/account/security/passkeys/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "challengeId": {
+      "type": "string",
+      "description": "any JSON value"
+     },
+     "response": {
+      "description": "any JSON value"
+     },
+     "name": {
+      "type": "string",
+      "description": "any JSON value"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Add a passkey: {} → registration options; {challengeId, response, name} → saved.",
+   "command": "account-security-passkeys create"
+  },
+  {
+   "id": "admin PATCH /api/admin/account/security/passkeys/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/account/security/passkeys/{id}",
+   "gatewayPath": "/v1/admin/account/security/passkeys/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/account/security/passkeys/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Update a passkey (account / security)",
+   "command": "account-security-passkeys update"
+  },
+  {
+   "id": "admin DELETE /api/admin/account/security/passkeys/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/account/security/passkeys/{id}",
+   "gatewayPath": "/v1/admin/account/security/passkeys/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/account/security/passkeys/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete a passkey (account / security)",
+   "command": "account-security-passkeys delete"
+  },
+  {
+   "id": "admin PUT /api/admin/account/security/policy",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/account/security/policy",
+   "gatewayPath": "/v1/admin/account/security/policy",
+   "file": "admin-service/src/app/api/(admin)/admin/account/security/policy/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": "owner",
+   "body": {
+    "type": "object",
+    "properties": {
+     "allowedMethods": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "passkey",
+        "totp",
+        "phone",
+        "email_otp"
+       ]
+      }
+     },
+     "requirePasskeyRoles": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "stepUpMinutes": {
+      "type": "number"
+     },
+     "minFactors": {
+      "type": "number"
+     },
+     "passkeyTwoFactor": {
+      "type": "boolean",
+      "examples": [
+       false
+      ]
+     },
+     "stepUp": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "team",
+        "payouts",
+        "pricing"
+       ]
+      }
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "The store's admin sign-in policy (owner only): allowed methods, passkey-required roles, minimum factors and step-ups.",
+   "command": "account-security policy"
+  },
+  {
+   "id": "admin GET /api/admin/account/security/step-up",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/account/security/step-up",
+   "gatewayPath": "/v1/admin/account/security/step-up",
+   "file": "admin-service/src/app/api/(admin)/admin/account/security/step-up/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Confirm it's you before a sensitive change. GET → the methods (and passkey options); POST {method:'totp', code} or {method:'passkey', challengeId, response} → this session counts as freshly confirmed.",
+   "command": "account-security step-up"
+  },
+  {
+   "id": "admin POST /api/admin/account/security/step-up",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/account/security/step-up",
+   "gatewayPath": "/v1/admin/account/security/step-up",
+   "file": "admin-service/src/app/api/(admin)/admin/account/security/step-up/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "method": {
+      "type": "string",
+      "enum": [
+       "passkey",
+       "totp",
+       "phone",
+       "email_otp"
+      ]
+     },
+     "code": {
+      "type": "string"
+     },
+     "challengeId": {
+      "type": "string",
+      "description": "any JSON value"
+     },
+     "response": {
+      "description": "any JSON value"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Submit step up (account security)",
+   "command": "account-security step-up-create"
+  },
+  {
+   "id": "admin POST /api/admin/account/security/totp",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/account/security/totp",
+   "gatewayPath": "/v1/admin/account/security/totp",
+   "file": "admin-service/src/app/api/(admin)/admin/account/security/totp/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "secret": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "secret",
+     "code"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Authenticator app: POST {} → a secret and QR to scan; POST {secret, code} → set up (or replace); DELETE → remove.",
+   "command": "account-security totp-create"
+  },
+  {
+   "id": "admin DELETE /api/admin/account/security/totp",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/account/security/totp",
+   "gatewayPath": "/v1/admin/account/security/totp",
+   "file": "admin-service/src/app/api/(admin)/admin/account/security/totp/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete totp (account security)",
+   "command": "account-security totp-delete"
   },
   {
    "id": "admin GET /api/admin/admins",
@@ -3421,7 +3757,7 @@
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "Layer 2 (identity) — verify the email OTP and, on success, issue the 5-min MFA ticket that the (unchanged) TOTP step consumes. Never mints admin_sid here.",
+   "summary": "Layer 1 (identity) — verify the email OTP, then hand over to the admin's chosen second factor (or an enrolment step). Never mints admin_sid here.",
    "command": "auth-email-otp verify"
   },
   {
@@ -3454,6 +3790,38 @@
    "bodyContentType": "application/json",
    "summary": "Layer 2 (identity) — Google sign-in for admins. Verifies the Google token, maps it to an ACTIVE admin (no auto-provisioning), enforces the cert gate, and issues the 5-min MFA ticket. Never mints admin_sid — TOTP is still required.",
    "command": "auth google"
+  },
+  {
+   "id": "admin POST /api/admin/auth/passkey",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/auth/passkey",
+   "gatewayPath": "/v1/admin/auth/passkey",
+   "file": "admin-service/src/app/api/(admin)/admin/auth/passkey/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "challengeId": {
+      "type": "string",
+      "description": "any JSON value"
+     },
+     "response": {
+      "description": "any JSON value"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Layer 1 by passkey, username-less: {} → options; {challengeId, response} → the second-factor step (or a session when the passkey's user verification counts as both layers). The certificate gate applies as for email codes.",
+   "command": "auth passkey"
   },
   {
    "id": "admin PATCH /api/admin/brands/{id}",
@@ -28268,6 +28636,45 @@
    "command": "meta-ads-console sync"
   },
   {
+   "id": "admin POST /api/admin/mfa/challenge",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/mfa/challenge",
+   "gatewayPath": "/v1/admin/mfa/challenge",
+   "file": "admin-service/src/app/api/(admin)/admin/mfa/challenge/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "ticket": {
+      "type": "string"
+     },
+     "method": {
+      "type": "string",
+      "enum": [
+       "phone",
+       "email_otp"
+      ]
+     }
+    },
+    "required": [
+     "method",
+     "ticket"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Sends the sign-in code for a text/WhatsApp or email second factor: {ticket, method}.",
+   "command": "mfa challenge"
+  },
+  {
    "id": "admin POST /api/admin/mfa/enroll-confirm",
    "host": "admin",
    "method": "POST",
@@ -28303,8 +28710,50 @@
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "Submit enroll confirm (MFA)",
+   "summary": "Confirms the authenticator app set up during sign-in: {ticket, secret, code} → the session and recovery codes.",
    "command": "mfa enroll-confirm"
+  },
+  {
+   "id": "admin POST /api/admin/mfa/enroll-passkey",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/mfa/enroll-passkey",
+   "gatewayPath": "/v1/admin/mfa/enroll-passkey",
+   "file": "admin-service/src/app/api/(admin)/admin/mfa/enroll-passkey/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "ticket": {
+      "type": "string"
+     },
+     "challengeId": {
+      "type": "string",
+      "description": "any JSON value"
+     },
+     "response": {
+      "description": "any JSON value"
+     },
+     "name": {
+      "type": "string",
+      "description": "any JSON value"
+     }
+    },
+    "required": [
+     "ticket"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Sets up a passkey during sign-in: {ticket} → options; {ticket, challengeId, response, name} → the session.",
+   "command": "mfa enroll-passkey"
   },
   {
    "id": "admin POST /api/admin/mfa/enroll-start",
@@ -28336,6 +28785,44 @@
    "bodyContentType": "application/json",
    "summary": "Submit enroll start (MFA)",
    "command": "mfa enroll-start"
+  },
+  {
+   "id": "admin POST /api/admin/mfa/passkey",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/mfa/passkey",
+   "gatewayPath": "/v1/admin/mfa/passkey",
+   "file": "admin-service/src/app/api/(admin)/admin/mfa/passkey/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "ticket": {
+      "type": "string"
+     },
+     "challengeId": {
+      "type": "string",
+      "description": "any JSON value"
+     },
+     "response": {
+      "description": "any JSON value"
+     }
+    },
+    "required": [
+     "ticket"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Second factor by passkey: {ticket} → options; {ticket, challengeId, response} → the session.",
+   "command": "mfa passkey"
   },
   {
    "id": "admin GET /api/admin/mfa/recovery-codes",
@@ -28399,16 +28886,22 @@
      },
      "code": {
       "type": "string"
+     },
+     "method": {
+      "type": "string",
+      "enum": [
+       "phone",
+       "email_otp"
+      ]
      }
     },
     "required": [
-     "ticket",
-     "code"
+     "ticket"
     ]
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "Verify (MFA)",
+   "summary": "Second factor by code: {ticket, code, method?}. method is totp, recovery_code, phone or email_otp; without it six digits are an authenticator code and anything else a recovery code.",
    "command": "mfa verify"
   },
   {
