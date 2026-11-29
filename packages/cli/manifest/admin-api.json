@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "571d8dace670d57d3aac7409c3e0c7d8b3778801e3e77aa75008d18415f219f6",
+ "manifestHash": "30d3de3aa0a8aea41dbebc5fcf49fa7079389b19d9447ec1b846847ad9c03b65",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -40575,6 +40575,34 @@
    "bodyContentType": "application/json",
    "summary": "POST /api/admin/scan/resolve { code: string } Resolves a scanned string to a product, variant, or a single serialized unit. Match priority: product SKU → variant SKU → product barcode → product/variant GTIN → serial number.",
    "command": "scan resolve"
+  },
+  {
+   "id": "admin GET /api/admin/search",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/search",
+   "gatewayPath": "/v1/admin/search",
+   "file": "admin-service/src/app/api/(admin)/admin/search/route.ts",
+   "pathParams": [],
+   "query": [
+    "q"
+   ],
+   "queryParams": [
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Records for the admin global search (Cmd/Ctrl+K). Each entity type is gated on its own read scope.",
+   "command": "search get"
   },
   {
    "id": "admin GET /api/admin/service-accounts",
