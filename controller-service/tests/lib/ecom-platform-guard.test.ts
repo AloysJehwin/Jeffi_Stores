@@ -5,8 +5,9 @@ import glob from 'fast-glob'
 
 // The ecom API is the control plane. Middleware limits it to the platform administrator, but its log
 // mode lets cert-carrying calls through, so every route checks for itself too.
-// outreachGuard wraps requireAdminScope + isPlatformAdmin, supportGate the controller gate; the last tests pin that.
-const GUARD = /\b(isPlatformAdmin|requireAdminScope|hasScope|ecomOverviewGet|ecomInsightsGet|outreachGuard|supportGate)\(/
+// outreachGuard wraps requireAdminScope + isPlatformAdmin, supportGate and requireInfrastructure the controller gate
+// (platform administrator, owner email, controller session; infrastructure adds a step-up); the last tests pin that.
+const GUARD = /\b(isPlatformAdmin|requireAdminScope|hasScope|ecomOverviewGet|ecomInsightsGet|outreachGuard|supportGate|requireInfrastructure)\(/
 
 describe('ecom admin routes guard themselves', () => {
   const files = glob.sync('controller-service/src/app/api/\\(admin\\)/admin/ecom/**/route.ts', { cwd: process.cwd() })
@@ -36,5 +37,13 @@ describe('ecom admin routes guard themselves', () => {
     const src = fs.readFileSync(path.join(process.cwd(), 'controller-service/src/lib/owner-support/access.ts'), 'utf8')
     expect(src).toMatch(/controllerApiVerdict\(/)
     expect(src).toMatch(/controllerSessionVerdict\(/)
+  })
+
+  it('requireInfrastructure checks the controller owner gate and the step-up itself', () => {
+    const src = fs.readFileSync(path.join(process.cwd(), 'controller-service/src/lib/infrastructure/access.ts'), 'utf8')
+    expect(src).toMatch(/controllerApiVerdict\(/)
+    expect(src).toMatch(/controllerSessionVerdict\(/)
+    const gate = fs.readFileSync(path.join(process.cwd(), 'packages/store-core/src/lib/auth/controller-access.ts'), 'utf8')
+    expect(gate).toMatch(/isPlatformAdmin\(/)
   })
 })
