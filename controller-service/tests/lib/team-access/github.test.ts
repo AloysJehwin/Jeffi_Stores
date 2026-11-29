@@ -56,6 +56,8 @@ describe('GitHub connector', () => {
     expect(s.missing).toEqual(['TEAM_GITHUB_APP_ID', 'TEAM_GITHUB_PRIVATE_KEY', 'TEAM_GITHUB_ORG'])
     expect(githubTeams()).toEqual(['developers', 'qa'])
     expect(s.targets.map(t => t.id)).toEqual(['developers', 'qa'])
+    vi.stubEnv('TEAM_GITHUB_TEAMS', '')
+    expect(githubTeams()).toEqual(['contributors', 'developers'])
     configure()
     expect(githubConnector.status()).toMatchObject({ configured: true, missing: [] })
   })

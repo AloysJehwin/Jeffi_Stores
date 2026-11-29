@@ -129,7 +129,9 @@ allowlist of targets and its own least-privilege credential. Live cloud calls ha
   profile, `controller_users.github_login`); GitHub invites them to the org when needed. Revoking removes the team
   membership, and the org membership when the grant brought them in and no allowlisted team is left; org admins are
   never touched. Settings: `TEAM_GITHUB_APP_ID`, `TEAM_GITHUB_PRIVATE_KEY`, `TEAM_GITHUB_ORG`, optional
-  `TEAM_GITHUB_TEAMS` (default `developers`; maintainer/admin-like slugs dropped).
+  `TEAM_GITHUB_TEAMS` (default `contributors,developers`; maintainer/admin-like slugs dropped). Jeffi-ERP teams nest
+  `contributors` (triage, 14 repos) > `developers` (write, all but .github) > `maintainers` (maintain + the Merge gate
+  bypass; founder-managed). Org owners alone hold admin.
 - **Tailscale**: a tailnet invitation with the member role (reuses an open invite; leaves existing members alone);
   revoking cancels the invite or deletes the member, never a higher role. Tailscale accepts invites only from a
   user-owned API access token (full admin, at most 90 days), so the tailnet policy must keep `autogroup:member` to

@@ -15,7 +15,7 @@ export const isGithubLogin = (s: string) => LOGIN.test(s)
 
 /** Allowlisted teams; anything that looks admin-level is dropped even if listed. */
 export function githubTeams(): string[] {
-  return listEnv('TEAM_GITHUB_TEAMS', 'developers').filter(t => /^[a-z0-9][a-z0-9-]{0,99}$/.test(t) && !/admin|owner|maintainer|security|billing/i.test(t))
+  return listEnv('TEAM_GITHUB_TEAMS', 'contributors,developers').filter(t => /^[a-z0-9][a-z0-9-]{0,99}$/.test(t) && !/admin|owner|maintainer|security|billing/i.test(t))
 }
 
 interface Res {
@@ -78,7 +78,7 @@ export const githubConnector: Connector = {
       notes: ['Acts as a GitHub App with only the organisation Members permission.', 'Members need their GitHub username on My profile before a grant.'],
       setup: [
         'Create a GitHub App "jeffi-team-access" owned by the organisation, with only the Members (read and write) organisation permission and no webhook, and install it on the organisation.',
-        'Create the teams (developers) and give them the repository access they should have.',
+        'Create the teams as a hierarchy: contributors (triage) > developers (write) > maintainers (maintain; never grantable here). Child teams inherit their parent’s access.',
         'Generate a private key; store it with scripts/team-access-secret.sh TEAM_GITHUB_PRIVATE_KEY --file <key.pem>, plus TEAM_GITHUB_APP_ID and TEAM_GITHUB_ORG; optionally TEAM_GITHUB_TEAMS.',
       ],
     }
