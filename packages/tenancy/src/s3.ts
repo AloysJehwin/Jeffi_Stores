@@ -1,4 +1,5 @@
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
+import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3'
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { randomUUID } from 'node:crypto'
 import { currentTenant } from './context'
 import { controlPlanePool } from './pools'
@@ -66,6 +67,31 @@ export function publicUrl(bucket: string, fullKey: string): string {
 
 export function getS3Url(key: string): string {
   return publicUrl(currentBucket(), `${KEY_PREFIX}${key}`)
+}
+
+async function presignGet(bucket: string, fullKey: string, ttlSeconds: number): Promise<string> {
+  return getSignedUrl(s3(), new GetObjectCommand({ Bucket: bucket, Key: fullKey }), { expiresIn: ttlSeconds })
+}
+
+/** A short-lived GET URL for a canonical key (prefix added) in the current bucket: for objects the bucket policy keeps private. */
+export function presignObjectGet(key: string, ttlSeconds = 3600): Promise<string> {
+  return presignGet(currentBucket(), `${KEY_PREFIX}${key}`, ttlSeconds)
+}
+
+/** Presigns a stored public URL (CloudFront or bucket host); any other URL comes back unchanged. */
+export async function presignStoredUrl<T extends string | null | undefined>(url: T, ttlSeconds = 3600): Promise<T> {
+  if (!url) return url
+  try {
+    const u = new URL(url)
+    const key = decodeURIComponent(u.pathname.replace(/^\//, ''))
+    if (!key) return url
+    if (CLOUDFRONT_URL && u.host === new URL(CLOUDFRONT_URL).host) return (await presignGet(DEFAULT_BUCKET, key, ttlSeconds)) as T
+    const m = u.host.match(/^(.+)\.s3[.-][a-z0-9-]+\.amazonaws\.com$/)
+    if (m) return (await presignGet(m[1], key, ttlSeconds)) as T
+  } catch {
+    /* not a URL */
+  }
+  return url
 }
 
 export async function uploadInvoicePDF(pdf: Buffer, invoiceNumber: string, financialYear: string): Promise<string> {

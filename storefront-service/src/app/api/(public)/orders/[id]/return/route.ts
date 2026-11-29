@@ -3,6 +3,7 @@ import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { createReturnRequest } from '@/lib/orders/returns'
+import { presignStoredUrl } from '@/lib/shared/s3'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -14,6 +15,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       `SELECT * FROM return_requests WHERE order_id = $1 AND user_id = $2 ORDER BY created_at DESC LIMIT 1`,
       [id, authUser.userId]
     )
+
+    if (returnRequest && Array.isArray(returnRequest.image_urls))
+      returnRequest.image_urls = await Promise.all(returnRequest.image_urls.map((u: string) => presignStoredUrl(u)))
 
     let returnItems = null
     if (returnRequest) {

@@ -1,5 +1,5 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
-import { getS3Url } from '@/lib/shared/s3'
+import { presignObjectGet } from '@/lib/shared/s3'
 import {
   CONVERSATION_CHANNELS,
   clampConversationLimit,
@@ -203,8 +203,8 @@ async function mapAttachments(list: ConversationRow['attachments']): Promise<Con
   return Promise.all(
     list.map(async a => ({
       kind: a.kind,
-      url: await getS3Url(a.s3_key),
-      thumbnailUrl: a.s3_thumbnail_key ? await getS3Url(a.s3_thumbnail_key) : null,
+      url: await presignObjectGet(a.s3_key),
+      thumbnailUrl: a.s3_thumbnail_key ? await presignObjectGet(a.s3_thumbnail_key) : null,
     }))
   )
 }

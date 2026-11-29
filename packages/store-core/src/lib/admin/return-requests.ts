@@ -1,5 +1,6 @@
 import { buildWhere, normalizeQuery } from '@jeffi/list-filters'
 import { queryMany } from '@/lib/shared/db'
+import { presignStoredUrl } from '@/lib/shared/s3'
 import { REPLACEMENTS_ENTITY, RETURNS_ENTITY } from '@/lib/filters/entities/returns'
 
 // One page of return / replacement requests: the list tab (bucket + history outcome), then the
@@ -74,11 +75,14 @@ export async function listReturnRequests(type: 'refund' | 'replacement', searchP
      ORDER BY pg.created_at DESC, rr.id DESC`,
     w.params
   )
-  const list = (rows ?? []).map(r => {
-    const { total_count, ...rest } = r
-    void total_count
-    return rest
-  })
+  const list = await Promise.all(
+    (rows ?? []).map(async r => {
+      const { total_count, ...rest } = r
+      void total_count
+      if (Array.isArray(rest.image_urls)) rest.image_urls = await Promise.all(rest.image_urls.map(u => presignStoredUrl(u as string)))
+      return rest
+    })
+  )
   const t = rows?.[0]?.total_count
   const total = t != null ? Number(t) : page === 1 ? list.length : null
   return { rows: list, total, page, limit, hasMore: total != null && offset + list.length < total }

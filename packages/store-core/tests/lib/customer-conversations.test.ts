@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('@/lib/shared/s3', () => ({
-  getS3Url: vi.fn(async (key: string) => `https://cdn.test/${key}`),
+  presignObjectGet: vi.fn(async (key: string) => `https://cdn.test/${key}`),
 }))
 
 vi.mock('@/lib/shared/db', () => ({
