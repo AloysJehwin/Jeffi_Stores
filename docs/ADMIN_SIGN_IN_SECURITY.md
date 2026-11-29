@@ -138,6 +138,10 @@ app.
   `admin-login.ts` (sign-in steps), `account-security.ts` (signed-in changes, step-up, reset),
   `admin-session-auth.ts`, `controller-session.ts`
 - Tables: `admin-service/database/tables/admin-mfa.sql`
+- `package.json` overrides keep one copy of `@peculiar/asn1-schema` and `@peculiar/asn1-x509` (2.11.1). With two copies
+  (mailauth's `@postalsys/vmc` pins 2.8.0) every ES256 sign-in fails with "Cannot get schema for 'ECDSASigValue'
+  target", while registration still works. `tests/lib/auth/passkeys.test.ts` runs a software authenticator through
+  register and sign-in and catches it. Run `npm install` after pulling this branch.
 
 ## Local testing
 

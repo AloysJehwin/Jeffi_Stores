@@ -154,7 +154,8 @@ export async function verifyPasskeyRegistration(args: {
       expectedRPID: rp.rpID,
       requireUserVerification: false,
     })
-  } catch {
+  } catch (err) {
+    console.warn('[passkeys] registration not verified:', (err as Error)?.message)
     return { ok: false, error: 'The passkey could not be verified. Try again.' }
   }
   if (!v.verified) return { ok: false, error: 'The passkey could not be verified. Try again.' }
@@ -252,7 +253,9 @@ export async function verifyPasskeyAuthentication(args: {
       credential: { id: cred.credential_id, publicKey: new Uint8Array(cred.public_key), counter: Number(cred.counter) || 0, transports: asStrings(cred.transports) },
       requireUserVerification: pending.uv,
     })
-  } catch {
+  } catch (err) {
+    // The page only says the passkey wasn't verified; the reason goes to the server log.
+    console.warn('[passkeys] assertion not verified:', (err as Error)?.message)
     return fail()
   }
   if (!v.verified) return fail()
