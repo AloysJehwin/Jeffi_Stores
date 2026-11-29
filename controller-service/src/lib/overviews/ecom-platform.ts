@@ -85,13 +85,14 @@ UNION ALL
 SELECT l.tenant_id, l.occurred_at, -l.amount, 0 FROM settlement_ledger l WHERE ${LEGACY_CHARGE}`
 
 /**
- * The same revenue by line kind (at, kind, amount): a charge is split over its lines snapshot in proportion to
+ * The same revenue by line kind (at, kind, amount, tenant_id): a charge is split over its lines snapshot in proportion to
  * their price; a legacy settlement row was a store plan charge.
  */
 export const SUBSCRIPTION_CHARGE_KINDS_SQL = `
 SELECT ch.charged_at AS at, COALESCE(x.kind, 'other') AS kind,
        (ch.amount_paise - ch.refunded_paise)::numeric / 100
-         * CASE WHEN x.total > 0 THEN x.paise / x.total WHEN x.n > 0 THEN 1.0 / x.n ELSE 1 END AS amount
+         * CASE WHEN x.total > 0 THEN x.paise / x.total WHEN x.n > 0 THEN 1.0 / x.n ELSE 1 END AS amount,
+       ch.tenant_id
   FROM billing_charges ch
   LEFT JOIN LATERAL (
     SELECT e->>'kind' AS kind, ${LINE_PAISE} AS paise, SUM(${LINE_PAISE}) OVER () AS total, count(*) OVER () AS n
@@ -99,7 +100,7 @@ SELECT ch.charged_at AS at, COALESCE(x.kind, 'other') AS kind,
   ) x ON true
  WHERE ch.amount_paise > 0
 UNION ALL
-SELECT l.occurred_at, 'store_plan', -l.amount FROM settlement_ledger l WHERE ${LEGACY_CHARGE}`
+SELECT l.occurred_at, 'store_plan', -l.amount, l.tenant_id FROM settlement_ledger l WHERE ${LEGACY_CHARGE}`
 
 export const periodParams = (cur: Period, prev: Period) => [cur.from, cur.to, prev.from, prev.to]
 
@@ -215,9 +216,10 @@ export function billingByKind(o: {
 
 // ── Needs attention (shared across the four platform pages) ─────────────────────────────
 
-export type PlatformArea = 'customers' | 'billing' | 'instances' | 'store-status'
+/** 'overview' (the controller home) takes every kind. */
+export type PlatformArea = 'customers' | 'billing' | 'instances' | 'store-status' | 'overview'
 
-interface AttentionKind {
+export interface AttentionKind {
   severity: AttentionItem['severity']
   areas: PlatformArea[]
   title: (n: number) => string
@@ -377,16 +379,17 @@ export interface AttentionRow {
 }
 
 /** Group attention rows by kind into one item each, for the given page. */
-export function buildAttention(rows: AttentionRow[], area: PlatformArea): AttentionItem[] {
+export function buildAttention(rows: AttentionRow[], area: PlatformArea, kinds: Record<string, AttentionKind> = ATTENTION_KINDS): AttentionItem[] {
   const byKind = new Map<string, AttentionRow[]>()
   for (const r of rows) {
-    if (!ATTENTION_KINDS[r.kind]?.areas.includes(area)) continue
+    const kind = kinds[r.kind]
+    if (!kind || (area !== 'overview' && !kind.areas.includes(area))) continue
     byKind.set(r.kind, [...(byKind.get(r.kind) ?? []), r])
   }
   const order = { critical: 0, warning: 1, info: 2 }
   return [...byKind.entries()]
     .map(([kind, list]) => {
-      const k = ATTENTION_KINDS[kind]
+      const k = kinds[kind]
       const names = list
         .slice(0, 3)
         .map(x => x.name)

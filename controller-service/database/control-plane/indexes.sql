@@ -21,7 +21,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_settlement_ledger_external_ref
 CREATE INDEX IF NOT EXISTS idx_wallet_ledger_tenant_time ON public.wallet_ledger USING btree (tenant_id, occurred_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_wallet_ledger_tenant ON public.wallet_ledger USING btree (tenant_id, occurred_at DESC);
--- The controller's Audit timeline reads every store's ledger by time.
+-- Platform-wide time scans of every store's ledger (controller Audit timeline, Overview revenue/top-ups/usage).
 CREATE INDEX IF NOT EXISTS idx_wallet_ledger_occurred ON public.wallet_ledger USING btree (occurred_at);
 -- one debit per (tenant, awb): the DB-level idempotency guard for the debit-on-AWB hook.
 CREATE UNIQUE INDEX IF NOT EXISTS uq_wallet_ledger_tenant_awb_debit
