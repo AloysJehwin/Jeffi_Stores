@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "0ed1930e5ed37a6b80014135a6594fe195fcb2b1b02dd76b8749a6bf2125cb20",
+ "manifestHash": "571d8dace670d57d3aac7409c3e0c7d8b3778801e3e77aa75008d18415f219f6",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -1663,8 +1663,7 @@
        "orders",
        "returns",
        "overview"
-      ],
-      "default": "overview"
+      ]
      }
     }
    ],
@@ -2017,6 +2016,9 @@
       },
       "minItems": 1,
       "maxItems": 1000
+     },
+     "channel": {
+      "type": "string"
      }
     },
     "required": [
@@ -2100,15 +2102,6 @@
    "body": {
     "type": "object",
     "properties": {
-     "action": {
-      "type": "string",
-      "enum": [
-       "accept",
-       "reject",
-       "pack",
-       "ready_to_dispatch"
-      ]
-     },
      "ids": {
       "type": "array",
       "items": {
@@ -2117,39 +2110,9 @@
       },
       "minItems": 1,
       "maxItems": 100
-     },
-     "reason": {
-      "type": "string",
-      "maxLength": 500
-     },
-     "packet": {
-      "type": "object",
-      "properties": {
-       "weightGrams": {
-        "type": "number",
-        "exclusiveMinimum": 0,
-        "maximum": 100000
-       },
-       "lengthCm": {
-        "type": "number",
-        "exclusiveMinimum": 0,
-        "maximum": 500
-       },
-       "breadthCm": {
-        "type": "number",
-        "exclusiveMinimum": 0,
-        "maximum": 500
-       },
-       "heightCm": {
-        "type": "number",
-        "exclusiveMinimum": 0,
-        "maximum": 500
-       }
-      }
      }
     },
     "required": [
-     "action",
      "ids"
     ]
    },
@@ -3015,6 +2978,14 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 1000
+     },
+     "ordersMode": {
+      "type": "string",
+      "enum": [
+       "live",
+       "sandbox",
+       "mock"
+      ]
      }
     },
     "required": [
@@ -3025,7 +2996,7 @@
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "Turns Amazon order import and stock push on or off, and sets the safety buffer.",
+   "summary": "Turns Amazon order import and stock push on or off, sets the safety buffer and (optionally) the orders mode: live, sandbox or mock.",
    "command": "amazon orders-settings"
   },
   {
@@ -14101,8 +14072,7 @@
        "orders",
        "returns",
        "overview"
-      ],
-      "default": "overview"
+      ]
      }
     }
    ],
@@ -14455,6 +14425,9 @@
       },
       "minItems": 1,
       "maxItems": 1000
+     },
+     "channel": {
+      "type": "string"
      }
     },
     "required": [
@@ -14538,15 +14511,6 @@
    "body": {
     "type": "object",
     "properties": {
-     "action": {
-      "type": "string",
-      "enum": [
-       "accept",
-       "reject",
-       "pack",
-       "ready_to_dispatch"
-      ]
-     },
      "ids": {
       "type": "array",
       "items": {
@@ -14555,39 +14519,9 @@
       },
       "minItems": 1,
       "maxItems": 100
-     },
-     "reason": {
-      "type": "string",
-      "maxLength": 500
-     },
-     "packet": {
-      "type": "object",
-      "properties": {
-       "weightGrams": {
-        "type": "number",
-        "exclusiveMinimum": 0,
-        "maximum": 100000
-       },
-       "lengthCm": {
-        "type": "number",
-        "exclusiveMinimum": 0,
-        "maximum": 500
-       },
-       "breadthCm": {
-        "type": "number",
-        "exclusiveMinimum": 0,
-        "maximum": 500
-       },
-       "heightCm": {
-        "type": "number",
-        "exclusiveMinimum": 0,
-        "maximum": 500
-       }
-      }
      }
     },
     "required": [
-     "action",
      "ids"
     ]
    },
@@ -28741,8 +28675,7 @@
        "orders",
        "returns",
        "overview"
-      ],
-      "default": "overview"
+      ]
      }
     }
    ],
@@ -29139,15 +29072,6 @@
    "body": {
     "type": "object",
     "properties": {
-     "action": {
-      "type": "string",
-      "enum": [
-       "accept",
-       "reject",
-       "pack",
-       "ready_to_dispatch"
-      ]
-     },
      "ids": {
       "type": "array",
       "items": {
@@ -29156,39 +29080,9 @@
       },
       "minItems": 1,
       "maxItems": 100
-     },
-     "reason": {
-      "type": "string",
-      "maxLength": 500
-     },
-     "packet": {
-      "type": "object",
-      "properties": {
-       "weightGrams": {
-        "type": "number",
-        "exclusiveMinimum": 0,
-        "maximum": 100000
-       },
-       "lengthCm": {
-        "type": "number",
-        "exclusiveMinimum": 0,
-        "maximum": 500
-       },
-       "breadthCm": {
-        "type": "number",
-        "exclusiveMinimum": 0,
-        "maximum": 500
-       },
-       "heightCm": {
-        "type": "number",
-        "exclusiveMinimum": 0,
-        "maximum": 500
-       }
-      }
      }
     },
     "required": [
-     "action",
      "ids"
     ]
    },
@@ -30570,6 +30464,258 @@
    "command": "orders mail-templates"
   },
   {
+   "id": "admin GET /api/admin/orders/{id}/marketplace",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/orders/{id}/marketplace",
+   "gatewayPath": "/v1/admin/orders/{id}/marketplace",
+   "file": "admin-service/src/app/api/(admin)/admin/orders/[id]/marketplace/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "orders:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "The order's marketplace fulfilment detail (actions, documents, shipment, returns); 404 when it is not a marketplace order.",
+   "command": "orders marketplace"
+  },
+  {
+   "id": "admin POST /api/admin/orders/{id}/marketplace/action",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/orders/{id}/marketplace/action",
+   "gatewayPath": "/v1/admin/orders/{id}/marketplace/action",
+   "file": "admin-service/src/app/api/(admin)/admin/orders/[id]/marketplace/action/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "orders:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "accept",
+       "reject",
+       "pack",
+       "ready_to_dispatch",
+       "ship",
+       "mark_delivered"
+      ]
+     },
+     "reason": {
+      "type": "string",
+      "maxLength": 500
+     },
+     "packet": {
+      "type": "object",
+      "properties": {
+       "weightGrams": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 100000
+       },
+       "lengthCm": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 500
+       },
+       "breadthCm": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 500
+       },
+       "heightCm": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 500
+       }
+      },
+      "required": [
+       "weightGrams",
+       "lengthCm",
+       "breadthCm",
+       "heightCm"
+      ]
+     },
+     "tracking": {
+      "type": "object",
+      "properties": {
+       "courier": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+       },
+       "trackingNumber": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+       },
+       "trackingUrl": {
+        "type": "string",
+        "maxLength": 500
+       },
+       "shipDate": {
+        "type": "string",
+        "maxLength": 40
+       }
+      },
+      "required": [
+       "courier",
+       "trackingNumber"
+      ]
+     },
+     "pickupSlotId": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "manual": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "One fulfilment action on the order; the channel's ${channel}_orders:write scope and plan are checked inside.",
+   "command": "orders-marketplace action"
+  },
+  {
+   "id": "admin GET /api/admin/orders/{id}/marketplace/document",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/orders/{id}/marketplace/document",
+   "gatewayPath": "/v1/admin/orders/{id}/marketplace/document",
+   "file": "admin-service/src/app/api/(admin)/admin/orders/[id]/marketplace/document/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "inline",
+    "kind"
+   ],
+   "queryParams": [
+    {
+     "name": "inline",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    },
+    {
+     "name": "kind",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "label",
+       "invoice",
+       "manifest"
+      ]
+     }
+    }
+   ],
+   "scope": "orders:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "?kind=label|invoice|manifest: the PDF for the order's marketplace shipment, or a JSON error.",
+   "command": "orders-marketplace document"
+  },
+  {
+   "id": "admin GET /api/admin/orders/{id}/marketplace/pickup-slots",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/orders/{id}/marketplace/pickup-slots",
+   "gatewayPath": "/v1/admin/orders/{id}/marketplace/pickup-slots",
+   "file": "admin-service/src/app/api/(admin)/admin/orders/[id]/marketplace/pickup-slots/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "breadthCm",
+    "heightCm",
+    "lengthCm",
+    "weightGrams"
+   ],
+   "queryParams": [
+    {
+     "name": "breadthCm",
+     "schema": {
+      "type": "number"
+     }
+    },
+    {
+     "name": "heightCm",
+     "schema": {
+      "type": "number"
+     }
+    },
+    {
+     "name": "lengthCm",
+     "schema": {
+      "type": "number"
+     }
+    },
+    {
+     "name": "weightGrams",
+     "schema": {
+      "type": "number"
+     }
+    }
+   ],
+   "scope": "orders:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Easy Ship pickup windows for the order (Amazon); an empty list for other channels.",
+   "command": "orders-marketplace pickup-slots"
+  },
+  {
    "id": "admin PATCH /api/admin/orders/{id}/payment-status",
    "host": "admin",
    "method": "PATCH",
@@ -31767,6 +31913,278 @@
    "body": null,
    "summary": "Daily series behind the orders placed insights pop-over on the orders overview.",
    "command": "orders insights"
+  },
+  {
+   "id": "admin GET /api/admin/orders/marketplace/console",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/orders/marketplace/console",
+   "gatewayPath": "/v1/admin/orders/marketplace/console",
+   "file": "admin-service/src/app/api/(admin)/admin/orders/marketplace/console/route.ts",
+   "pathParams": [],
+   "query": [
+    "bucket",
+    "channel",
+    "q",
+    "scope",
+    "view"
+   ],
+   "queryParams": [
+    {
+     "name": "bucket",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "new",
+       "to_pack",
+       "rtd",
+       "shipped",
+       "closed"
+      ]
+     }
+    },
+    {
+     "name": "channel",
+     "schema": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "all"
+        ]
+       },
+       {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "amazon"
+          ]
+         },
+         {
+          "type": "string",
+          "enum": [
+           "myntra",
+           "ajio",
+           "flipkart"
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "scope",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "all"
+      ]
+     }
+    },
+    {
+     "name": "view",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "orders",
+       "returns",
+       "overview"
+      ]
+     }
+    }
+   ],
+   "scope": "orders:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "?view=orders&bucket=&q=&channel=all|<channel>: the cross-channel queue with channelCounts and each channel's mode.",
+   "command": "orders-marketplace console"
+  },
+  {
+   "id": "admin POST /api/admin/orders/marketplace/manifest",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/orders/marketplace/manifest",
+   "gatewayPath": "/v1/admin/orders/marketplace/manifest",
+   "file": "admin-service/src/app/api/(admin)/admin/orders/marketplace/manifest/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "orders:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "minItems": 1,
+      "maxItems": 1000
+     },
+     "channel": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "ids"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "A manifest for picked ready-to-dispatch rows of one channel.",
+   "command": "orders-marketplace manifest"
+  },
+  {
+   "id": "admin GET /api/admin/orders/marketplace/orders/{mid}/document",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/orders/marketplace/orders/{mid}/document",
+   "gatewayPath": "/v1/admin/orders/marketplace/orders/{mid}/document",
+   "file": "admin-service/src/app/api/(admin)/admin/orders/marketplace/orders/[mid]/document/route.ts",
+   "pathParams": [
+    {
+     "name": "mid",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "inline",
+    "kind"
+   ],
+   "queryParams": [
+    {
+     "name": "inline",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    },
+    {
+     "name": "kind",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "label",
+       "invoice",
+       "manifest"
+      ]
+     }
+    }
+   ],
+   "scope": "orders:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "?kind=label|invoice|manifest for a queue row (marketplace_orders.id).",
+   "command": "orders-marketplace-orders document"
+  },
+  {
+   "id": "admin POST /api/admin/orders/marketplace/orders/action",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/orders/marketplace/orders/action",
+   "gatewayPath": "/v1/admin/orders/marketplace/orders/action",
+   "file": "admin-service/src/app/api/(admin)/admin/orders/marketplace/orders/action/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "orders:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "minItems": 1,
+      "maxItems": 100
+     }
+    },
+    "required": [
+     "ids"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "One action over many queue rows of any channel; each row's channel scope is checked inside.",
+   "command": "orders-marketplace-orders action"
+  },
+  {
+   "id": "admin POST /api/admin/orders/marketplace/test-order",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/orders/marketplace/test-order",
+   "gatewayPath": "/v1/admin/orders/marketplace/test-order",
+   "file": "admin-service/src/app/api/(admin)/admin/orders/marketplace/test-order/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "orders:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "orders:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "channel": {
+      "type": "string"
+     },
+     "logistics": {
+      "type": "string",
+      "enum": [
+       "marketplace",
+       "self",
+       "fba"
+      ]
+     }
+    },
+    "required": [
+     "channel"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "{ channel, logistics? }: a fake order through the normal ingest; refused for live channels.",
+   "command": "orders-marketplace test-order"
   },
   {
    "id": "admin GET /api/admin/orders/overview",
