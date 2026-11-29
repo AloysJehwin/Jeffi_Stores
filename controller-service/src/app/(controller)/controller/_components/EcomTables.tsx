@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Receipt, Server, Trash2 } from 'lucide-react'
+import { Receipt, Server, Trash2, Radar } from 'lucide-react'
 import { DataTable, badgeCls, StatusBadge, useActionToast, type DataCol } from '@/components/admin/kit'
 import { usePrompt } from '@/contexts/ConfirmContext'
 import {
@@ -184,6 +184,7 @@ export function EcomCustomersTable({ rows, fleetKnown }: Props) {
         { key: 'view', kind: 'view', href: view(t) },
         { key: 'instance', label: 'Instance', icon: Server, href: `/instances/${t.id}`, hidden: !t.isStore },
         { key: 'billing', label: 'Billing', icon: Receipt, href: `/billing/${t.id}`, hidden: !t.isStore },
+        { key: 'support', label: 'Tenant 360', icon: Radar, href: `/support/tenants/${t.id}` },
         // Not `danger`: that would add a second confirm before the type-the-slug prompt.
         { key: 'delete', label: 'Delete', icon: Trash2, variant: 'danger', hidden: !deletable(t), busy: busy === t.id, onSelect: () => del(t) },
       ]}

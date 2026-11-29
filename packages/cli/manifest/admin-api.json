@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "b2be899ee319fccbe1ad5a069b542fd17ffe7178ea7ea9f5b0647a33960d520f",
+ "manifestHash": "892bfff3a58250dd983caefcdc5d306ff3f88d5c9ca054d5a11b469be0176efd",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -52626,6 +52626,525 @@
    "body": null,
    "summary": "?probe=1 also hits each live store's /api/ready (on demand, not on every load).",
    "command": "platform store-status overview"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/canned",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/canned",
+   "gatewayPath": "/v1/platform/ecom/support/canned",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/canned/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Get canned (support)",
+   "command": "platform support-canned list"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/support/canned",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/support/canned",
+   "gatewayPath": "/v1/platform/ecom/support/canned",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/canned/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+     }
+    },
+    "required": [
+     "title",
+     "body"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Submit canned (support)",
+   "command": "platform support-canned create"
+  },
+  {
+   "id": "platform PATCH /api/admin/ecom/support/canned/{id}",
+   "host": "platform",
+   "method": "PATCH",
+   "path": "/api/admin/ecom/support/canned/{id}",
+   "gatewayPath": "/v1/platform/ecom/support/canned/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/canned/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Update a canned (support)",
+   "command": "platform support-canned update"
+  },
+  {
+   "id": "platform DELETE /api/admin/ecom/support/canned/{id}",
+   "host": "platform",
+   "method": "DELETE",
+   "path": "/api/admin/ecom/support/canned/{id}",
+   "gatewayPath": "/v1/platform/ecom/support/canned/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/canned/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "string",
+    "format": "uuid"
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Delete a canned (support)",
+   "command": "platform support-canned delete"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/conversations",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/conversations",
+   "gatewayPath": "/v1/platform/ecom/support/conversations",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/conversations/route.ts",
+   "pathParams": [],
+   "query": [
+    "channel",
+    "cursor",
+    "q",
+    "tenantId",
+    "view"
+   ],
+   "queryParams": [
+    {
+     "name": "channel",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "whatsapp",
+       "email",
+       "chat"
+      ]
+     }
+    },
+    {
+     "name": "cursor",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "tenantId",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "view",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "unassigned",
+       "mine",
+       "open",
+       "pending",
+       "resolved",
+       "all"
+      ]
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "The controller's owner inbox: one page of conversations for a view, plus the view counts.",
+   "command": "platform support-conversations list"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/conversations/{id}",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/conversations/{id}",
+   "gatewayPath": "/v1/platform/ecom/support/conversations/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/conversations/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "One conversation with its messages and notes; opening it clears the unread count.",
+   "command": "platform support-conversations get"
+  },
+  {
+   "id": "platform PATCH /api/admin/ecom/support/conversations/{id}",
+   "host": "platform",
+   "method": "PATCH",
+   "path": "/api/admin/ecom/support/conversations/{id}",
+   "gatewayPath": "/v1/platform/ecom/support/conversations/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/conversations/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "open",
+       "pending",
+       "resolved"
+      ]
+     },
+     "assigneeId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "tenantId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Status, assignee or the store it is about.",
+   "command": "platform support-conversations update"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/support/conversations/{id}/draft",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/support/conversations/{id}/draft",
+   "gatewayPath": "/v1/platform/ecom/support/conversations/{id}/draft",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/conversations/[id]/draft/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "string",
+    "format": "uuid"
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "An AI-suggested reply (AI gateway, store pricing). Nothing is sent or stored.",
+   "command": "platform support-conversations draft"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/support/conversations/{id}/messages",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/support/conversations/{id}/messages",
+   "gatewayPath": "/v1/platform/ecom/support/conversations/{id}/messages",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/conversations/[id]/messages/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "message",
+       "note"
+      ],
+      "default": "message"
+     },
+     "aiDrafted": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "body"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "A reply (sent over the conversation's channel; a failed send comes back as status failed) or an internal note.",
+   "command": "platform support-conversations-messages create"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/support/conversations/{id}/messages/{messageId}/retry",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/support/conversations/{id}/messages/{messageId}/retry",
+   "gatewayPath": "/v1/platform/ecom/support/conversations/{id}/messages/{messageId}/retry",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/conversations/[id]/messages/[messageId]/retry/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "messageId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Send a failed reply again.",
+   "command": "platform support-conversations-messages retry"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/tenants",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/tenants",
+   "gatewayPath": "/v1/platform/ecom/support/tenants",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/tenants/route.ts",
+   "pathParams": [],
+   "query": [
+    "q"
+   ],
+   "queryParams": [
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Stores for the inline search dropdown: by name, slug or owner email; the newest when q is empty.",
+   "command": "platform support-tenants list"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/support/tenants/{id}/actions",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/support/tenants/{id}/actions",
+   "gatewayPath": "/v1/platform/ecom/support/tenants/{id}/actions",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/tenants/[id]/actions/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "resend_email",
+        "type": "string"
+       },
+       "email": {
+        "type": "string",
+        "enum": [
+         "welcome",
+         "verification"
+        ]
+       }
+      },
+      "required": [
+       "action",
+       "email"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "retry_provisioning",
+        "type": "string"
+       },
+       "fromStep": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+       }
+      },
+      "required": [
+       "action"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "extend_trial",
+        "type": "string"
+       },
+       "lineId": {
+        "type": "string",
+        "format": "uuid"
+       },
+       "days": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 30
+       },
+       "reason": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 300
+       }
+      },
+      "required": [
+       "action",
+       "lineId",
+       "days",
+       "reason"
+      ]
+     }
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Create an action for a tenant",
+   "command": "platform support-tenants actions"
   },
   {
    "id": "storefront POST /api/brands",
