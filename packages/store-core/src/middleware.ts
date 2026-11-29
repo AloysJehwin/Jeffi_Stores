@@ -331,7 +331,7 @@ async function handle(request: NextRequest) {
 
   // controller.<root>: the platform panel. Pages are served from /controller/*; /api/admin is gated below.
   // Its own identity (controller_users), host-only cookie (controller_sid) and sign-in page; store admins never sign in
-  // here. Each member is held to their role's scopes, and any change needs a fresh step-up.
+  // here. Each member is held to their effective scopes (read live with the session), and any change needs a fresh step-up.
   const onController = isControllerHost(hostname)
   if (onController && !isAdminApiPath) {
     const ctlHost = request.headers.get('x-forwarded-host') || request.headers.get('host') || hostname
@@ -380,7 +380,7 @@ async function handle(request: NextRequest) {
     if (pathname === '/login') {
       if (session) {
         const { homeFor } = await import('./lib/controller-auth/roles')
-        return addSecurityHeaders(NextResponse.redirect(buildRedirectUrl(request, homeFor(session.role))))
+        return addSecurityHeaders(NextResponse.redirect(buildRedirectUrl(request, homeFor(session))))
       }
       stripped.set('x-pathname', pathname)
       if (proxyCert.serial) stripped.set('x-client-cert-serial', proxyCert.serial)
@@ -390,8 +390,8 @@ async function handle(request: NextRequest) {
     if (!session) return toLogin()
     ctlHeaders(session)
     stripped.set('x-pathname', pathname)
-    // A page outside the member's role shows the no-access page (the nav already hides it).
-    const target = controllerPageRefusal(session.role, pathname) ? '/no-access' : pathname
+    // A page outside the member's scopes shows the no-access page (the nav already hides it).
+    const target = controllerPageRefusal(session, pathname) ? '/no-access' : pathname
     return addSecurityHeaders(
       NextResponse.rewrite(new URL(`/controller${target === '/' ? '' : target}${target === pathname ? request.nextUrl.search : ''}`, request.url), { request: { headers: stripped } })
     )

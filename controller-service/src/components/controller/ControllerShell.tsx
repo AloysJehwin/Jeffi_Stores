@@ -7,8 +7,10 @@ import AdminMobileNav from '@/components/admin/AdminMobileNav'
 import ThemeToggle from '@/components/ThemeToggle'
 import { AdminScopesProvider } from '@/contexts/AdminScopesContext'
 import { AdminHostProvider } from '@/contexts/AdminHostContext'
-import type { ControllerNavLink } from './nav'
+import { SETTINGS_LINK, type ControllerNavLink } from '@controller/lib/controller-nav'
 import ControllerSessionWatch from './ControllerSessionWatch'
+import ControllerSearch from './search/ControllerSearch'
+import type { AdminSearchEntry } from '@/lib/admin/search/types'
 
 const COOKIE_NAME = 'controller_sidebar_collapsed'
 
@@ -23,6 +25,8 @@ export default function ControllerShell({
   host,
   logoutForm,
   initialCollapsed,
+  searchEntries,
+  userId,
 }: {
   children: React.ReactNode
   navLinks: ControllerNavLink[]
@@ -36,7 +40,11 @@ export default function ControllerShell({
   host: string
   logoutForm: React.ReactNode
   initialCollapsed: boolean
+  /** The member's search index (pages, tabs, actions); the top-bar search is shown when it is given. */
+  searchEntries?: AdminSearchEntry[]
+  userId?: string
 }) {
+  const links = [...navLinks, SETTINGS_LINK]
   const [collapsed, setCollapsed] = useState(initialCollapsed)
   useEffect(() => {
     const m = document.cookie.match(new RegExp(`(?:^|; )${COOKIE_NAME}=([^;]*)`))
@@ -54,7 +62,7 @@ export default function ControllerShell({
         <div className="admin-shell fixed inset-0 flex flex-col bg-surface-secondary">
           <div className="controller-bar flex items-center px-4 h-12 bg-secondary-500 dark:bg-secondary-700 shrink-0 gap-3">
             <div className="lg:hidden flex min-w-0 items-center gap-2">
-              <AdminMobileNav navLinks={navLinks} username={displayName} role={role} />
+              <AdminMobileNav navLinks={links} username={displayName} role={role} />
               <span className="font-bold text-white text-sm truncate max-w-[9rem]">Jeffi Controller</span>
             </div>
             <div className="hidden lg:flex items-center gap-2">
@@ -72,10 +80,11 @@ export default function ControllerShell({
               </button>
               <span className="font-bold text-white text-sm select-none">Jeffi Controller</span>
             </div>
-            <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+            {searchEntries && <ControllerSearch entries={searchEntries} userId={userId ?? 'me'} onToggleSidebar={toggle} />}
+            <div className={`${searchEntries ? '' : 'ml-auto '}flex shrink-0 items-center gap-2 sm:gap-3`}>
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-bold shrink-0">{usernameInitial}</div>
-                <Link href="/profile" title="My profile" className="hidden sm:block leading-tight hover:opacity-90">
+                <Link href="/settings" title="Settings" className="hidden sm:block leading-tight hover:opacity-90">
                   <p className="text-xs font-semibold text-white leading-none">{displayName}</p>
                   <p className="text-[10px] text-white/60 capitalize">{roleLabel ?? role}</p>
                 </Link>
@@ -85,7 +94,7 @@ export default function ControllerShell({
             </div>
           </div>
           <div className="flex flex-row flex-1 min-h-0">
-            <AdminSidebarNav navLinks={navLinks} collapsed={collapsed} />
+            <AdminSidebarNav navLinks={links} collapsed={collapsed} />
             <main className="flex-1 min-w-0 bg-surface-secondary overflow-y-auto overflow-x-clip relative z-0">{children}</main>
           </div>
           <ControllerSessionWatch />

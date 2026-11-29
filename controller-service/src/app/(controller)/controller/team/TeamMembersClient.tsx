@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { CalendarClock, Mail, Pause, Play, Plus, RefreshCw, ShieldCheck, UserMinus } from 'lucide-react'
+import { CalendarClock, KeyRound, Mail, Pause, Play, Plus, RefreshCw, ShieldCheck, UserMinus } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import Select from '@/components/ui/Select'
 import DatePicker from '@/components/ui/DatePicker'
@@ -11,13 +11,16 @@ import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
 import { EmptyState, ErrorState } from '@/components/admin/kit/states'
 import { btnPrimary, btnGhost } from '@/components/admin/kit/core'
 import { useActionToast } from '@/components/admin/kit/toast'
-import { ROLE_LABELS, type ControllerRole } from '@/lib/controller-auth/roles'
+import { ROLE_LABELS, isCustomScopes, type ControllerRole, type ControllerScope } from '@/lib/controller-auth/roles'
+import PermissionsDialog from './PermissionsDialog'
 
 export interface Member {
   id: string
   email: string
   name: string | null
   role: ControllerRole
+  /** Custom scopes; null = the role's preset. */
+  scopes: ControllerScope[] | null
   status: 'invited' | 'onboarding' | 'active' | 'suspended' | 'removed'
   invited_by_email: string | null
   invited_at: string
@@ -32,7 +35,7 @@ export interface Member {
 
 export interface MembersData {
   members: Member[]
-  me: { id: string; role: ControllerRole }
+  me: { id: string; role: ControllerRole; scopes?: ControllerScope[] }
   assignableRoles: ControllerRole[]
 }
 
@@ -48,7 +51,7 @@ const day = (v: string | null) => (v ? new Date(v).toLocaleDateString('en-IN', {
 const endOfDayIso = (d: string) => new Date(`${d}T23:59:59`).toISOString()
 const roleOptions = (roles: ControllerRole[]) => roles.map(r => ({ value: r, label: ROLE_LABELS[r] }))
 
-type Dlg = { kind: 'invite' } | { kind: 'role' | 'expiry' | 'offboard'; m: Member } | null
+type Dlg = { kind: 'invite' } | { kind: 'role' | 'expiry' | 'offboard' | 'scopes'; m: Member } | null
 
 export default function TeamMembersClient({ initial }: { initial?: MembersData }) {
   const [data, setData] = useState<MembersData | null>(initial ?? null)
@@ -85,6 +88,12 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
     return true
   }
   const patch = (m: Member, body: unknown, done: string) => send(m.id, `/api/controller/team/members/${m.id}`, 'PATCH', body, done)
+
+  // /team?invite=1 (a search quick action) opens the invite dialog once the list says this member may invite.
+  const canInvite = !!data?.assignableRoles.length
+  useEffect(() => {
+    if (canInvite && new URLSearchParams(window.location.search).get('invite') === '1') setDlg({ kind: 'invite' })
+  }, [canInvite])
 
   if (error && !data) return <ErrorState body={error} actionNode={<button type="button" className={btnGhost} onClick={load}>Retry</button>} />
   if (!data) return <p className="text-sm text-foreground-muted">Loading team...</p>
@@ -140,7 +149,10 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
                       {m.name && <div className="text-xs text-foreground-muted">{m.email}</div>}
                       {m.owner && <span className="text-xs text-foreground-muted">Owner</span>}
                     </td>
-                    <td className="px-3 py-2">{ROLE_LABELS[m.role] ?? m.role}</td>
+                    <td className="px-3 py-2">
+                      {ROLE_LABELS[m.role] ?? m.role}
+                      {isCustomScopes(m) && <span className="ml-2 rounded-full bg-surface-secondary px-2 py-0.5 text-xs text-foreground-muted">Custom</span>}
+                    </td>
                     <td className="px-3 py-2">
                       <StatusBadge status={m.status} map={STATUS} />
                     </td>
@@ -152,6 +164,7 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
                         <div className="flex items-center justify-end gap-1">
                           {pending && <IconButton icon={Mail} label="Resend invitation" busy={busy === m.id} onClick={() => patch(m, { action: 'resend' }, 'Invitation sent.')} />}
                           <IconButton icon={ShieldCheck} label="Change role" onClick={() => setDlg({ kind: 'role', m })} />
+                          {m.role !== 'administrator' && <IconButton icon={KeyRound} label="Permissions" onClick={() => setDlg({ kind: 'scopes', m })} />}
                           <IconButton icon={CalendarClock} label="Set access end date" onClick={() => setDlg({ kind: 'expiry', m })} />
                           {m.status === 'active' && <IconButton icon={Pause} label="Suspend" busy={busy === m.id} onClick={() => patch(m, { action: 'suspend' }, 'Member suspended.')} />}
                           {m.status === 'suspended' && <IconButton icon={Play} label="Reactivate" busy={busy === m.id} onClick={() => patch(m, { action: 'reactivate' }, 'Member reactivated.')} />}
@@ -185,6 +198,17 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
           onClose={() => setDlg(null)}
           onSubmit={async role => {
             if (await patch(dlg.m, { role }, 'Role updated.')) setDlg(null)
+          }}
+        />
+      )}
+      {dlg?.kind === 'scopes' && (
+        <PermissionsDialog
+          m={dlg.m}
+          me={data.me}
+          busy={busy === dlg.m.id}
+          onClose={() => setDlg(null)}
+          onSave={async scopes => {
+            if (await patch(dlg.m, { scopes }, scopes ? 'Permissions saved.' : 'Permissions reset to the role.')) setDlg(null)
           }}
         />
       )}

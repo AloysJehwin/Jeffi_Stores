@@ -31,6 +31,13 @@ describe('controller API gate', () => {
     expect(controllerApiVerdict(dev, '/api/controller/team/members', 'GET')).toMatchObject({ status: 403 })
   })
 
+  it('holds a member to their custom scopes, not their role', () => {
+    const c = (scopes: string[] | null) => ({ kind: 'session', controller: { role: 'developer', scopes } as any })
+    expect(controllerApiVerdict(c(['billing:read']), '/api/admin/ecom/billing/x', 'GET')).toBeNull()
+    expect(controllerApiVerdict(c(['billing:read']), '/api/admin/ecom/customers/overview', 'GET')).toMatchObject({ status: 403, reason: 'controller:scope:tenants:read' })
+    expect(controllerApiVerdict(c(null), '/api/admin/ecom/customers/overview', 'GET')).toBeNull()
+  })
+
   it('asks for a step-up before any change older than 15 minutes', async () => {
     expect(await controllerStepUpVerdict({ userId: 'u1', stepUpAt: null }, 'GET', 'controller.localhost')).toBeNull()
     expect(await controllerStepUpVerdict({ userId: 'u1', stepUpAt: fresh() }, 'POST', 'controller.localhost')).toBeNull()

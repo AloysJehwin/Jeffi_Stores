@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { apiArea, apiRefusal, assignableRoles, canManage, hasControllerScope, homeFor, pageArea, pageRefusal, roleScopes } from '@/lib/controller-auth/roles'
+import { apiArea, apiRefusal, assignableRoles, canManage, effectiveScopes, hasControllerScope, homeFor, isCustomScopes, normalizeScopes, pageArea, pageRefusal, roleScopes, ROLE_SCOPES, ungrantableScopes } from '@/lib/controller-auth/roles'
 
 describe('controller roles', () => {
   it('gives each role its scopes, write implying read', () => {
@@ -42,6 +42,7 @@ describe('controller roles', () => {
     expect(pageArea('/tenants/abc')).toBe('tenants')
     expect(pageArea('/domains')).toBe('pricing')
     expect(pageArea('/profile')).toBeNull()
+    expect(pageArea('/settings')).toBeNull()
     expect(pageArea('/somewhere-new')).toBe('platform')
     expect(pageRefusal('developer', '/instances/1')).toBeNull()
     expect(pageRefusal('developer', '/billing')).toBe('billing:read')
@@ -54,9 +55,13 @@ describe('controller roles', () => {
     expect(apiArea('/api/admin/ecom/00000000-0000-0000-0000-000000000001/wallet')).toBe('billing')
     expect(apiArea('/api/admin/ecom/00000000-0000-0000-0000-000000000001/certs/issue')).toBe('infrastructure')
     expect(apiArea('/api/admin/ecom/00000000-0000-0000-0000-000000000001/mystery')).toBe('platform')
+    expect(apiArea('/api/admin/ecom/support/conversations')).toBe('support')
+    expect(apiArea('/api/admin/ecom/infrastructure/jobs/j1/retry')).toBe('infrastructure')
+    expect(apiArea('/api/admin/filters/platform.audit/values')).toBe('audit')
     expect(apiArea('/api/admin/settings/providers')).toBe('providers')
     expect(apiArea('/api/controller/team/members')).toBe('team')
     expect(apiArea('/api/controller/profile/passkeys')).toBeNull()
+    expect(apiArea('/api/controller/search')).toBeNull()
     expect(apiArea('/api/admin/anything-else')).toBe('platform')
     expect(apiRefusal('finance', '/api/admin/ecom/billing/x', 'GET')).toBeNull()
     expect(apiRefusal('viewer', '/api/admin/ecom/billing/x', 'POST')).toBe('billing:write')
@@ -67,5 +72,52 @@ describe('controller roles', () => {
   it('sends a member without the overview to their profile', () => {
     expect(homeFor('administrator')).toBe('/')
     expect(homeFor('nobody')).toBe('/profile')
+  })
+})
+
+describe('custom scopes', () => {
+  const fin = { role: 'finance', scopes: ['overview:read', 'support:write'] }
+  it('uses the custom set when present, else the role preset', () => {
+    expect(effectiveScopes({ role: 'finance', scopes: null })).toEqual(ROLE_SCOPES.finance)
+    expect(effectiveScopes({ role: 'finance' })).toEqual(ROLE_SCOPES.finance)
+    expect(effectiveScopes(fin)).toEqual(['overview:read', 'support:read', 'support:write'])
+    expect(effectiveScopes({ role: 'nobody', scopes: ['overview:read'] })).toEqual([])
+    expect(isCustomScopes(fin)).toBe(true)
+    expect(isCustomScopes({ role: 'finance', scopes: [...ROLE_SCOPES.finance] })).toBe(false)
+  })
+
+  it('never customises an administrator', () => {
+    expect(effectiveScopes({ role: 'administrator', scopes: ['overview:read'] })).toEqual(ROLE_SCOPES.administrator)
+    expect(hasControllerScope({ role: 'administrator', scopes: [] }, 'team:write')).toBe(true)
+  })
+
+  it('validates against the catalog', () => {
+    expect(normalizeScopes(['billing:write', 'billing:write'], true)).toEqual(['billing:read', 'billing:write'])
+    expect(normalizeScopes(['billing:delete'], true)).toBeNull()
+    expect(normalizeScopes('x', true)).toBeNull()
+    expect(normalizeScopes(['billing:delete', 'audit:read'])).toEqual(['audit:read'])
+  })
+
+  it('enforces pages, APIs, home and management with the custom set', () => {
+    expect(hasControllerScope(fin, 'billing:read')).toBe(false)
+    expect(hasControllerScope(fin, 'support:read')).toBe(true)
+    expect(pageRefusal(fin, '/billing')).toBe('billing:read')
+    expect(pageRefusal(fin, '/support')).toBeNull()
+    expect(apiRefusal(fin, '/api/controller/support/x', 'POST')).toBeNull()
+    expect(apiRefusal(fin, '/api/admin/ecom/billing/x', 'GET')).toBe('billing:read')
+    expect(homeFor({ role: 'viewer', scopes: ['support:read'] })).toBe('/profile')
+    expect(homeFor({ role: 'support', scopes: ['overview:read'] })).toBe('/')
+    expect(assignableRoles({ role: 'manager', scopes: ['team:read'] })).toEqual([])
+    expect(canManage({ id: 'm', role: 'manager', scopes: ['team:read'] }, { id: 'x', role: 'developer' })).toBe(false)
+    expect(canManage({ id: 'm', role: 'manager', scopes: ['team:write'] }, { id: 'x', role: 'developer' })).toBe(true)
+  })
+
+  it('lets an editor change only scopes they hold', () => {
+    const editor = { role: 'manager', scopes: ['team:write', 'billing:read'] }
+    expect(ungrantableScopes(editor, [], ['billing:read'])).toEqual([])
+    expect(ungrantableScopes(editor, [], ['billing:write'])).toEqual(['billing:write'])
+    expect(ungrantableScopes(editor, ['pricing:read'], [])).toEqual(['pricing:read'])
+    expect(ungrantableScopes('manager', [], ['access:approve'])).toEqual(['access:approve'])
+    expect(ungrantableScopes('administrator', [], ['access:approve'])).toEqual([])
   })
 })

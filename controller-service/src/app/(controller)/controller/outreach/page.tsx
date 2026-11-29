@@ -1,6 +1,6 @@
 import { headers } from 'next/headers'
+import { controllerPageArea } from '@/lib/controller-auth/page'
 import { notFound, redirect } from 'next/navigation'
-import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { PageBody, PageHeader, TabLinks } from '@/components/admin/kit'
 import { BASE, TABS, type OutreachTab } from './shared'
 import OutreachProgramClient from './OutreachProgramClient'
@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic'
 export default async function OutreachPage({ searchParams }: { searchParams: Promise<{ [k: string]: string | undefined }> }) {
   const h = await headers()
   if (h.get('x-tenant-id')) notFound()
-  if (!isPlatformAdmin(h.get('x-user-role') || '')) redirect('/')
+  await controllerPageArea('outreach')
   const sp = await searchParams
   const tab: OutreachTab = TABS.find(t => t.id === sp.tab)?.id ?? 'program'
   return (

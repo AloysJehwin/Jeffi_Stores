@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { controllerHostRefusal } from '@/lib/controller-auth/gate'
 import { hasScope } from '@/lib/auth/scopes'
 import { getTenant, controlPlanePool, KEEP_ALL, parseArchiveKeep, archiveRetentionDays, stopProvisioningJob } from '@/lib/tenant-registry'
 import { triggerProvisioning } from '@controller/lib/provisioning/trigger'
@@ -14,6 +15,8 @@ export const dynamic = 'force-dynamic'
 // decides each item). Routes through the shared trigger (one code path). A build still going is stopped first
 // (Stop & deprovision), so the worker creates nothing the teardown has already removed.
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const refused = await controllerHostRefusal(request)
+  if (refused) return refused
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!hasScope(admin.role, admin.scopes, 'ecom_customers:write')) {

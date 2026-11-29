@@ -1,14 +1,29 @@
 import { query, queryMany } from '@/lib/shared/db'
 import { controllerAudit } from '@/lib/controller-auth/audit'
 import { sendControllerInvite } from '@/lib/controller-auth/emails'
-import { assignableRoles, canManage, hasControllerScope, isControllerRole, ROLE_LABELS, type ControllerRole } from '@/lib/controller-auth/roles'
+import {
+  AREA_LABELS,
+  assignableRoles,
+  canManage,
+  effectiveScopes,
+  hasControllerScope,
+  isControllerRole,
+  normalizeScopes,
+  roleScopes,
+  ROLE_LABELS,
+  sameScopes,
+  ungrantableScopes,
+  type ControllerRole,
+  type ControllerScope,
+} from '@/lib/controller-auth/roles'
 import { revokeAllControllerSessions } from '@/lib/controller-auth/sessions'
 import { cleanName, getControllerUser, getControllerUserByEmail, isOwnerEmail, newInviteToken, type ControllerUser } from '@/lib/controller-auth/users'
 import { revokeAllGrantsFor } from './grants'
 import { TeamError, type Actor } from './errors'
 
 // Controller members: invite, resend, change, suspend, reactivate, remove (offboarding). Higher roles manage lower
-// ones; bootstrap owners (CONTROLLER_OWNER_EMAILS) can't be removed, suspended or demoted. Every change is audited.
+// ones; bootstrap owners (CONTROLLER_OWNER_EMAILS) can't be removed, suspended or demoted. A member's scopes default to
+// their role's and can be customised, but never beyond what the editor holds. Every change is audited.
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_ACCESS_DAYS = 2 * 365
@@ -17,7 +32,7 @@ const audit = (actor: Actor | null, u: Pick<ControllerUser, 'id' | 'email'>, act
   controllerAudit({ actorId: actor?.userId ?? null, actorEmail: actor?.email ?? null, action, entityType: 'controller_user', entityId: u.id, summary, metadata: { member_email: u.email, ...metadata }, request: req ?? null })
 
 function requireTeamWrite(actor: Actor) {
-  if (!hasControllerScope(actor.role, 'team:write')) throw new TeamError(403, 'Your role can’t change the team.')
+  if (!hasControllerScope(actor, 'team:write')) throw new TeamError(403, 'Your role can’t change the team.')
 }
 
 async function target(actor: Actor, id: string): Promise<ControllerUser> {
@@ -26,7 +41,7 @@ async function target(actor: Actor, id: string): Promise<ControllerUser> {
   if (!u) throw new TeamError(404, 'Member not found.')
   if (u.id === actor.userId) throw new TeamError(403, 'You can’t change your own membership here.')
   if (u.owner) throw new TeamError(403, 'Bootstrap owners can’t be changed from the panel.')
-  if (!canManage({ id: actor.userId, role: actor.role }, { id: u.id, role: u.role, owner: u.owner })) throw new TeamError(403, `A ${ROLE_LABELS[actor.role].toLowerCase()} can’t change a ${ROLE_LABELS[u.role].toLowerCase()}.`)
+  if (!canManage({ id: actor.userId, role: actor.role, scopes: actor.scopes }, { id: u.id, role: u.role, owner: u.owner })) throw new TeamError(403, `A ${ROLE_LABELS[actor.role].toLowerCase()} can’t change a ${ROLE_LABELS[u.role].toLowerCase()}.`)
   return u
 }
 
@@ -39,8 +54,16 @@ function accessExpiry(raw: unknown): string | null {
 
 function roleFor(actor: Actor, raw: unknown): ControllerRole {
   if (!isControllerRole(raw)) throw new TeamError(400, 'Pick a role.')
-  if (!assignableRoles(actor.role).includes(raw)) throw new TeamError(403, `You can’t give the ${ROLE_LABELS[raw].toLowerCase()} role.`)
+  if (!assignableRoles(actor).includes(raw)) throw new TeamError(403, `You can’t give the ${ROLE_LABELS[raw].toLowerCase()} role.`)
   return raw
+}
+
+const scopeName = (s: ControllerScope) => (s === 'access:approve' ? 'Approve cloud access' : `${AREA_LABELS[s.split(':')[0] as keyof typeof AREA_LABELS]} (${s.endsWith(':write') ? 'write' : 'read'})`)
+
+/** A member can only give or take scopes they hold themselves. */
+function assertGrantable(actor: Actor, before: readonly string[], after: readonly string[]) {
+  const no = ungrantableScopes(actor, before, after)
+  if (no.length) throw new TeamError(403, `You can’t change scopes you don’t hold: ${no.map(scopeName).join(', ')}.`)
 }
 
 async function sendInvite(actor: Actor, u: Pick<ControllerUser, 'id' | 'email' | 'role'>): Promise<string> {
@@ -56,6 +79,7 @@ export async function inviteMember(actor: Actor, input: { email?: unknown; role?
   if (!EMAIL_RE.test(email) || email.length > 254) throw new TeamError(400, 'Enter a valid email address.')
   if (isOwnerEmail(email)) throw new TeamError(409, 'This address is a bootstrap owner: it sets itself up at the controller sign-in.')
   const role = roleFor(actor, input.role)
+  assertGrantable(actor, [], roleScopes(role))
   const name = cleanName(input.name)
   const access = accessExpiry(input.accessExpiresAt)
   const existing = await getControllerUserByEmail(email)
@@ -66,7 +90,7 @@ export async function inviteMember(actor: Actor, input: { email?: unknown; role?
     await query(`DELETE FROM controller_recovery_codes WHERE user_id = $1`, [existing.id])
     await query(
       `UPDATE controller_users SET role = $2, name = $3, status = 'invited', invited_by = $4, access_expires_at = $5, email_verified_at = NULL,
-              totp_secret_enc = NULL, totp_enrolled_at = NULL, totp_step_at = NULL, recovery_codes_at = NULL, terms_accepted_at = NULL,
+              scopes = NULL, totp_secret_enc = NULL, totp_enrolled_at = NULL, totp_step_at = NULL, recovery_codes_at = NULL, terms_accepted_at = NULL,
               onboarded_at = NULL, suspended_at = NULL, removed_at = NULL, updated_at = now() WHERE id = $1`,
       [existing.id, role, name, actor.userId, access]
     )
@@ -90,7 +114,13 @@ export async function resendInvite(actor: Actor, id: string, req?: Request | nul
 export async function updateMember(actor: Actor, id: string, input: { role?: unknown; name?: unknown; accessExpiresAt?: unknown }, req?: Request | null): Promise<ControllerUser> {
   const u = await target(actor, id)
   const changes: Record<string, unknown> = {}
-  if (input.role !== undefined && input.role !== u.role) changes.role = roleFor(actor, input.role)
+  if (input.role !== undefined && input.role !== u.role) {
+    const role = roleFor(actor, input.role)
+    // A new role starts from its own preset: custom scopes don't carry over.
+    assertGrantable(actor, effectiveScopes(u), roleScopes(role))
+    changes.role = role
+    if (u.scopes) changes.scopes = null
+  }
   if (input.name !== undefined) {
     const name = cleanName(input.name)
     if (!name) throw new TeamError(400, 'Enter a name.')
@@ -100,7 +130,32 @@ export async function updateMember(actor: Actor, id: string, input: { role?: unk
   if (!Object.keys(changes).length) return u
   const cols = Object.keys(changes)
   await query(`UPDATE controller_users SET ${cols.map((c, i) => `${c} = $${i + 2}`).join(', ')}, updated_at = now() WHERE id = $1`, [u.id, ...cols.map(c => changes[c])])
-  void audit(actor, u, 'member_updated', `Changed ${u.email}: ${cols.join(', ')}`, req, { before: { role: u.role, name: u.name, access_expires_at: u.access_expires_at }, after: changes })
+  void audit(actor, u, 'member_updated', `Changed ${u.email}: ${cols.join(', ')}`, req, { before: { role: u.role, name: u.name, access_expires_at: u.access_expires_at, scopes: u.scopes }, after: changes })
+  return (await getControllerUser(u.id))!
+}
+
+/** Customise a member's scopes (an array from the catalog) or reset them to their role's preset (null). Administrators
+ *  always have everything and can't be customised. */
+export async function setMemberScopes(actor: Actor, id: string, raw: unknown, req?: Request | null): Promise<ControllerUser> {
+  const u = await target(actor, id)
+  if (u.role === 'administrator') throw new TeamError(400, 'An administrator always has every scope.')
+  let next: ControllerScope[] | null = null
+  if (raw !== null) {
+    next = normalizeScopes(raw, true)
+    if (!next) throw new TeamError(400, 'Pick scopes from the list.')
+    if (next.includes('access:approve') && actor.role !== 'administrator') throw new TeamError(403, 'Only an administrator can give the right to approve cloud access.')
+  }
+  const before = effectiveScopes(u)
+  const after = next ?? roleScopes(u.role)
+  assertGrantable(actor, before, after)
+  // Same as the role's preset: store nothing, so later preset changes keep applying.
+  const stored = next && !sameScopes(next, roleScopes(u.role)) ? next : null
+  if (sameScopes(before, after) && !!u.scopes === !!stored) return u
+  await query(`UPDATE controller_users SET scopes = $2::jsonb, updated_at = now() WHERE id = $1`, [u.id, stored ? JSON.stringify(stored) : null])
+  void audit(actor, u, 'member_scopes_changed', stored ? `Customised ${u.email}'s scopes` : `Reset ${u.email}'s scopes to the ${ROLE_LABELS[u.role]} role`, req, {
+    before: { scopes: before, custom: !!u.scopes },
+    after: { scopes: after, custom: !!stored },
+  })
   return (await getControllerUser(u.id))!
 }
 

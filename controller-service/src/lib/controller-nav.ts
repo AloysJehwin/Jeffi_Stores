@@ -6,6 +6,8 @@ export interface ControllerNavLink {
   exactMatch?: boolean
   /** Hidden until the managed Google Ads manager keys are set. */
   requiresManagedAds?: boolean
+  /** Pinned at the bottom of the sidebar. */
+  bottom?: boolean
 }
 
 export const CONTROLLER_NAV: ControllerNavLink[] = [
@@ -26,6 +28,9 @@ export const CONTROLLER_NAV: ControllerNavLink[] = [
   { href: '/infrastructure', label: 'Clouds & nodes', group: 'Infrastructure' },
   { href: '/audit', label: 'Audit' },
 ]
+
+/** Settings: every member's own, pinned under the sidebar. Not in CONTROLLER_NAV (it isn't gated by a scope). */
+export const SETTINGS_LINK: ControllerNavLink = { href: '/settings', label: 'Settings', bottom: true }
 
 export function managedAdsReady(): boolean {
   const e = process.env

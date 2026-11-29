@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { controllerPageArea } from '@/lib/controller-auth/page'
 import {
   getTenantBilling,
   getTenantOwners,
@@ -41,6 +42,7 @@ type Search = { tab?: string; tp?: string; lp?: string }
  * is a real URL (an alert email can point at ?tab=provisioning) and loads only its own data.
  */
 export default async function TenantObjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Search> }) {
+  await controllerPageArea('tenants')
   const [{ id }, sp] = await Promise.all([params, searchParams])
   const d = await loadTenantDetail(id)
   const { t } = d

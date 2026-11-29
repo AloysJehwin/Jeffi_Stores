@@ -43,6 +43,16 @@ describe('TeamMembersClient', () => {
     expect(screen.queryByRole('button', { name: 'Suspend' })).toBeNull()
   })
 
+  it('opens the invite dialog from /team?invite=1, only for a member who may invite', () => {
+    window.history.pushState({}, '', '/team?invite=1')
+    const { unmount } = render(<TeamMembersClient initial={{ ...data, assignableRoles: [] }} />)
+    expect(screen.queryByRole('button', { name: 'Send invitation' })).toBeNull()
+    unmount()
+    render(<TeamMembersClient initial={data} />)
+    expect(screen.getByRole('button', { name: 'Send invitation' })).toBeInTheDocument()
+    window.history.pushState({}, '', '/')
+  })
+
   it('posts the invitation body', async () => {
     render(<TeamMembersClient initial={data} />)
     fireEvent.click(screen.getByRole('button', { name: /Invite member/ }))

@@ -6,6 +6,8 @@ CREATE TABLE IF NOT EXISTS public.controller_users (
     email text NOT NULL,
     name text,
     role text NOT NULL,
+    -- Custom scopes (a JSON array from the controller scope catalog); NULL = the role's preset. Administrators ignore it.
+    scopes jsonb,
     status text DEFAULT 'invited' NOT NULL,
     invited_by uuid,
     invited_at timestamp with time zone DEFAULT now() NOT NULL,

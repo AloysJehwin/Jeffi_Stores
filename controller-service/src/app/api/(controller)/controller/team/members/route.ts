@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server'
-import { assignableRoles } from '@/lib/controller-auth/roles'
+import { assignableRoles, effectiveScopes } from '@/lib/controller-auth/roles'
 import { listControllerUsers } from '@/lib/controller-auth/users'
 import { inviteMember } from '@controller/lib/team-access/members'
 import { body, controllerRoute } from '@controller/lib/team-access/http'
@@ -10,8 +10,8 @@ export const dynamic = 'force-dynamic'
 export async function GET(req: NextRequest) {
   return controllerRoute(req, 'team:read', async s => ({
     members: await listControllerUsers(),
-    me: { id: s.userId, role: s.role },
-    assignableRoles: assignableRoles(s.role),
+    me: { id: s.userId, role: s.role, scopes: effectiveScopes(s) },
+    assignableRoles: assignableRoles(s),
   }))
 }
 

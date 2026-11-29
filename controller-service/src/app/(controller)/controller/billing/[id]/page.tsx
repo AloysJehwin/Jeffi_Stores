@@ -1,4 +1,5 @@
 import { controlPlanePool, getTenantBilling, getTenantUpiId } from '@/lib/tenant-registry'
+import { controllerPageArea } from '@/lib/controller-auth/page'
 import { getTenantWallet } from '@/lib/payments/wallet'
 import { billingOverview } from '@controller/lib/billing/overview'
 import { currentSubscription, pendingReplacement, type BillingSubscription } from '@controller/lib/billing/subscription'
@@ -61,6 +62,7 @@ async function loadSubscription(tenantId: string, cp: number) {
 
 /** Billing detail page: money in, the accounts it is collected and shipped on, its subscription and wallet. */
 export default async function TenantBillingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Search> }) {
+  await controllerPageArea('billing')
   const [{ id }, sp] = await Promise.all([params, searchParams])
   const d = await loadTenantDetail(id)
   const { t, cost, row } = d

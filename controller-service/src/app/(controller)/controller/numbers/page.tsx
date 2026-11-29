@@ -1,4 +1,5 @@
 import { PageBody, PageHeader } from '@/components/admin/kit/layout'
+import { controllerPageArea } from '@/lib/controller-auth/page'
 import { PLATFORM_TENANT_ID } from '@/lib/messaging/audiences'
 import { listTenantSenders } from '@/lib/messaging/tenant-senders'
 import { getSmsDltConfig } from '@/lib/providers/sms-dlt'
@@ -8,6 +9,7 @@ import FlagshipNumbers from '@controller/components/controller/FlagshipNumbers'
 export const dynamic = 'force-dynamic'
 
 export default async function NumbersPage() {
+  await controllerPageArea('numbers')
   // Uncached read: Get a number's router.refresh() shows the bought number at once.
   const [senders, dlt, storeName] = await Promise.all([
     listTenantSenders(PLATFORM_TENANT_ID),

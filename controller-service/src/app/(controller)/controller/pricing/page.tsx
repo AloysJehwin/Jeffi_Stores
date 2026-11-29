@@ -1,6 +1,4 @@
-import { headers } from 'next/headers'
-import { redirect } from 'next/navigation'
-import { isPlatformAdmin } from '@/lib/auth/scopes'
+import { controllerPageArea } from '@/lib/controller-auth/page'
 import { PageBody, PageHeader } from '@/components/admin/kit/layout'
 import { TabLinks } from '@/components/admin/kit/core'
 import ServerPricingClient from './ServerPricingClient'
@@ -19,8 +17,7 @@ const TABS = [
 type Tab = (typeof TABS)[number]['id']
 
 export default async function PricingPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const h = await headers()
-  if (!isPlatformAdmin(h.get('x-user-role') || '')) redirect('/')
+  await controllerPageArea('pricing')
   const { tab: raw } = await searchParams
   const tab: Tab = raw === 'ai' || raw === 'messaging' || raw === 'message-pricing' ? raw : 'server'
   return (

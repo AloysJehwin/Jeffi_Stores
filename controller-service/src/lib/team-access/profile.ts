@@ -2,6 +2,7 @@ import { controllerPasskeys, controllerRelyingParty } from '@/lib/auth/passkeys'
 import { generateRecoveryCodes } from '@/lib/auth/mfa'
 import { controllerAudit } from '@/lib/controller-auth/audit'
 import { CONTROLLER_BRAND } from '@/lib/controller-auth/emails'
+import { effectiveScopes, isCustomScopes } from '@/lib/controller-auth/roles'
 import { confirmTotp, startTotp } from '@/lib/controller-auth/login'
 import { listControllerSessions, type ControllerSession } from '@/lib/controller-auth/sessions'
 import { cleanName, getControllerUser, markRecoveryCodesSaved, replaceRecoveryCodes, saveTotp, setName } from '@/lib/controller-auth/users'
@@ -27,6 +28,9 @@ export async function profileOverview(req: Request, s: ControllerSession) {
       onboarded_at: u.onboarded_at,
       last_sign_in_at: u.last_sign_in_at,
       access_expires_at: u.access_expires_at,
+      // What they may do (their own set, else the role's) and whether it differs from the role.
+      scopes: effectiveScopes(u),
+      customScopes: isCustomScopes(u),
     },
     passkeys: passkeys.map(p => ({ id: p.id, name: p.name, created_at: p.created_at, last_used_at: p.last_used_at, backed_up: p.backed_up, usableHere: !!rp && p.rp_id === rp.rpID })),
     totp: { enabled: u.totp, enrolledAt: u.totp_enrolled_at },

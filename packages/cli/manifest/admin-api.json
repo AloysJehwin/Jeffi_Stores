@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "d44f9c07b41cb95da1d51aec30ae2492f9b82df0da3713e30e5e53d5ac66219e",
+ "manifestHash": "4d406ce5da96bacc98e2f01aff4eb709ac3c62c0a67781bbffadbdff34bc1ca4",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -991,11 +991,9 @@
      }
     }
    ],
-   "scope": "settings:read",
-   "scopeSource": "literal",
-   "scopes": [
-    "settings:read"
-   ],
+   "scope": "agent:read",
+   "scopeSource": "path",
+   "scopes": [],
    "guard": "auth",
    "platform": null,
    "body": null,
@@ -4951,10 +4949,10 @@
      }
     }
    ],
-   "scope": "mailer:read",
+   "scope": "campaigns:read",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:read"
+    "campaigns:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -4972,10 +4970,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "mailer:write",
+   "scope": "campaigns:write",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:write"
+    "campaigns:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -5027,10 +5025,10 @@
      }
     }
    ],
-   "scope": "mailer:read",
+   "scope": "campaigns:read",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:read"
+    "campaigns:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -5054,10 +5052,10 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "mailer:write",
+   "scope": "campaigns:write",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:write"
+    "campaigns:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -5200,10 +5198,10 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "mailer:read",
+   "scope": "campaigns:read",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:read"
+    "campaigns:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -5272,10 +5270,10 @@
      }
     }
    ],
-   "scope": "mailer:read",
+   "scope": "campaigns:read",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:read"
+    "campaigns:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -5299,10 +5297,10 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "mailer:write",
+   "scope": "campaigns:write",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:write"
+    "campaigns:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -5327,10 +5325,10 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "mailer:write",
+   "scope": "campaigns:write",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:write"
+    "campaigns:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -5360,10 +5358,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "mailer:read",
+   "scope": "campaigns:read",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:read"
+    "campaigns:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -5381,10 +5379,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "mailer:write",
+   "scope": "campaigns:write",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:write"
+    "campaigns:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -5447,10 +5445,10 @@
      }
     }
    ],
-   "scope": "mailer:read",
+   "scope": "campaigns:read",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:read"
+    "campaigns:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -5484,10 +5482,10 @@
      }
     }
    ],
-   "scope": "mailer:read",
+   "scope": "campaigns:read",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:read"
+    "campaigns:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -8609,10 +8607,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "customers:read",
+   "scope": "crm:read",
    "scopeSource": "literal",
    "scopes": [
-    "customers:read"
+    "crm:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -39687,11 +39685,9 @@
      }
     }
    ],
-   "scope": "orders:read",
-   "scopeSource": "literal",
-   "scopes": [
-    "orders:read"
-   ],
+   "scope": "replacements:read",
+   "scopeSource": "path",
+   "scopes": [],
    "guard": "auth",
    "platform": null,
    "body": null,
@@ -39907,11 +39903,9 @@
      }
     }
    ],
-   "scope": "orders:read",
-   "scopeSource": "literal",
-   "scopes": [
-    "orders:read"
-   ],
+   "scope": "returns:read",
+   "scopeSource": "path",
+   "scopes": [],
    "guard": "auth",
    "platform": null,
    "body": null,
@@ -39934,11 +39928,9 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "orders:write",
-   "scopeSource": "literal",
-   "scopes": [
-    "orders:write"
-   ],
+   "scope": "returns:read",
+   "scopeSource": "path",
+   "scopes": [],
    "guard": "auth",
    "platform": null,
    "body": {
@@ -39970,11 +39962,9 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "orders:write",
-   "scopeSource": "literal",
-   "scopes": [
-    "orders:write"
-   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
    "guard": "auth",
    "platform": null,
    "body": {
@@ -42096,10 +42086,10 @@
      }
     }
    ],
-   "scope": "inventory:read",
+   "scope": "shelving:read",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:read"
+    "shelving:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -42117,10 +42107,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "inventory:write",
+   "scope": "shelving:write",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:write"
+    "shelving:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -42186,10 +42176,10 @@
      }
     }
    ],
-   "scope": "inventory:read",
+   "scope": "shelving:read",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:read"
+    "shelving:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -42207,10 +42197,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "inventory:write",
+   "scope": "shelving:write",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:write"
+    "shelving:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -42266,10 +42256,10 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "inventory:write",
+   "scope": "shelving:write",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:write"
+    "shelving:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -42318,10 +42308,10 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "inventory:write",
+   "scope": "shelving:write",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:write"
+    "shelving:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -42356,10 +42346,10 @@
      }
     }
    ],
-   "scope": "inventory:read",
+   "scope": "shelving:read",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:read"
+    "shelving:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -42408,10 +42398,10 @@
      }
     }
    ],
-   "scope": "inventory:read",
+   "scope": "shelving:read",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:read"
+    "shelving:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -42429,10 +42419,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "inventory:write",
+   "scope": "shelving:write",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:write"
+    "shelving:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -42500,10 +42490,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "inventory:read",
+   "scope": "shelving:read",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:read"
+    "shelving:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -42521,10 +42511,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "inventory:write",
+   "scope": "shelving:write",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:write"
+    "shelving:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -42575,10 +42565,10 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "inventory:write",
+   "scope": "shelving:write",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:write"
+    "shelving:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -42621,10 +42611,10 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "inventory:write",
+   "scope": "shelving:write",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:write"
+    "shelving:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -47708,10 +47698,10 @@
      }
     }
    ],
-   "scope": "customers:read",
+   "scope": "tasks:read",
    "scopeSource": "literal",
    "scopes": [
-    "customers:read"
+    "tasks:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -47745,10 +47735,10 @@
      }
     }
    ],
-   "scope": "customers:read",
+   "scope": "tasks:read",
    "scopeSource": "literal",
    "scopes": [
-    "customers:read"
+    "tasks:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -47782,10 +47772,10 @@
      }
     }
    ],
-   "scope": "customers:read",
+   "scope": "tasks:read",
    "scopeSource": "literal",
    "scopes": [
-    "customers:read"
+    "tasks:read"
    ],
    "guard": "auth",
    "platform": null,

@@ -6,12 +6,12 @@ import { Card } from '@/components/admin/kit/layout'
 import { Badge, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/kit/core'
 import { ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
-import { ROLE_LABELS, type ControllerRole } from '@/lib/controller-auth/roles'
+import { AREA_LABELS, CONTROLLER_AREAS, ROLE_LABELS, type ControllerRole } from '@/lib/controller-auth/roles'
 
 interface Passkey { id: string; name: string; created_at: string; last_used_at: string | null; backed_up: boolean; usableHere: boolean }
 interface Session { id: string; created_at: string; last_seen_at: string | null; expires_at: string; user_agent: string | null; ip_address: string | null; methods: string[]; current: boolean }
 interface Profile {
-  user: { id: string; email: string; name: string; role: string; owner: boolean; onboarded_at: string | null; last_sign_in_at: string | null; access_expires_at: string | null }
+  user: { id: string; email: string; name: string; role: string; owner: boolean; onboarded_at: string | null; last_sign_in_at: string | null; access_expires_at: string | null; scopes?: string[]; customScopes?: boolean }
   passkeys: Passkey[]
   totp: { enabled: boolean; enrolledAt: string | null }
   recovery: { remaining: number }
@@ -40,7 +40,34 @@ function download(name: string, text: string) {
   URL.revokeObjectURL(url)
 }
 
-export default function ProfileClient() {
+export type AccountSection = 'profile' | 'security' | 'sessions'
+
+/** What a member may do, area by area (read only). */
+function Permissions({ scopes, custom, roleLabel }: { scopes: string[]; custom: boolean; roleLabel: string }) {
+  const rows = CONTROLLER_AREAS.map(a => ({ a, level: scopes.includes(`${a}:write`) ? 'Read & write' : scopes.includes(`${a}:read`) ? 'Read' : null })).filter(r => r.level)
+  return (
+    <Card title="Permissions" hint={custom ? `Your own set, changed from the ${roleLabel} role by a team manager.` : `From your ${roleLabel} role. A team manager can change them.`}>
+      <ul aria-label="Your permissions" className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+        {rows.map(r => (
+          <li key={r.a} className="flex items-center justify-between gap-3">
+            <span className="text-foreground">{AREA_LABELS[r.a]}</span>
+            <Badge tone={r.level === 'Read' ? undefined : 'green'}>{r.level}</Badge>
+          </li>
+        ))}
+        {scopes.includes('access:approve') && (
+          <li className="flex items-center justify-between gap-3">
+            <span className="text-foreground">Approve cloud access</span>
+            <Badge tone="green">Yes</Badge>
+          </li>
+        )}
+      </ul>
+      {!rows.length && <p className="text-sm text-foreground-muted">No access beyond Settings.</p>}
+    </Card>
+  )
+}
+
+/** The member's own sign-in settings; `section` shows one part of it (all of it when omitted). */
+export default function AccountClient({ section }: { section?: AccountSection }) {
   const [data, setData] = useState<Profile | null>(null)
   const [loadError, setLoadError] = useState('')
   const [error, setError] = useState('')
@@ -173,6 +200,7 @@ export default function ProfileClient() {
     })
 
   const others = sessions.filter(s => !s.current).length
+  const show = (x: AccountSection) => !section || section === x
 
   return (
     <div className="space-y-5">
@@ -182,6 +210,8 @@ export default function ProfileClient() {
         </div>
       )}
 
+      {show('profile') && (
+      <>
       <Card title="Profile">
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-sm">
           <div className="min-w-0">
@@ -204,6 +234,7 @@ export default function ProfileClient() {
           <div className="min-w-0">
             <dt className="text-xs text-foreground-muted">Email</dt>
             <dd className="mt-1 font-medium text-foreground break-all">{user.email}</dd>
+            <dd className="mt-0.5 text-xs text-foreground-muted">Set when you were invited; it can&apos;t be changed here.</dd>
           </div>
           <div className="min-w-0">
             <dt className="text-xs text-foreground-muted">Role</dt>
@@ -218,7 +249,12 @@ export default function ProfileClient() {
           </div>
         </dl>
       </Card>
+      <Permissions scopes={user.scopes ?? []} custom={!!user.customScopes} roleLabel={roleLabel} />
+      </>
+      )}
 
+      {show('security') && (
+      <>
       <Card title="Passkeys" hint="A passkey is needed for every sign-in. Keep at least one." action={
         <div className="flex flex-wrap items-center gap-2">
           {passkeysSupported() && <input aria-label="New passkey name" value={passkeyName} onChange={e => setPasskeyName(e.target.value)} maxLength={60} className={`${inputCls} w-48`} />}
@@ -321,7 +357,10 @@ export default function ProfileClient() {
           </div>
         )}
       </Card>
+      </>
+      )}
 
+      {show('sessions') && (
       <Card title="Sessions" action={
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => signOutMany(false)} disabled={busy || !others} className={btnGhost}>Sign out other sessions</button>
@@ -352,6 +391,7 @@ export default function ProfileClient() {
           ))}
         </ul>
       </Card>
+      )}
     </div>
   )
 }

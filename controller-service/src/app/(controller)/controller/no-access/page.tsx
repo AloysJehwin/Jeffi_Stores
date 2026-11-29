@@ -15,7 +15,7 @@ export default function NoAccessPage() {
         actionNode={
           <div className="flex flex-wrap items-center justify-center gap-2">
             <Link href="/" className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600">Go to overview</Link>
-            <Link href="/profile" className="control-md border border-border-default bg-surface font-medium text-foreground hover:bg-surface-secondary">My profile</Link>
+            <Link href="/settings" className="control-md border border-border-default bg-surface font-medium text-foreground hover:bg-surface-secondary">Settings</Link>
           </div>
         }
       />

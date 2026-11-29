@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { controllerHostRefusal } from '@/lib/controller-auth/gate'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { parseBody } from '@/lib/shared/validate'
 import { getTenant, setUpiMode } from '@/lib/tenant-registry'
@@ -13,6 +14,8 @@ const Mode = z.enum(['auto', 'off'])
 const PatchSchema = z.object({ mode: Mode.optional(), upi_mode: Mode.optional() }).refine(b => b.mode || b.upi_mode, { message: 'mode is required' })
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ tenantId: string }> }) {
+  const refused = await controllerHostRefusal(request)
+  if (refused) return refused
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!isPlatformAdmin(admin.role)) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })

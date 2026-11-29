@@ -1,7 +1,7 @@
 import crypto from 'crypto'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { controllerOwnerEmails } from '@/lib/auth/controller-access'
-import type { ControllerRole } from '@/lib/controller-auth/roles'
+import { customScopesOf, type ControllerRole, type ControllerScope } from '@/lib/controller-auth/roles'
 
 // Controller members (controller_users): who they are, where their onboarding stands and what they have set up.
 
@@ -16,6 +16,8 @@ export interface ControllerUser {
   email: string
   name: string | null
   role: ControllerRole
+  /** Custom scopes; null = the role's preset. */
+  scopes: ControllerScope[] | null
   status: ControllerStatus
   invited_by: string | null
   invited_by_email: string | null
@@ -40,21 +42,23 @@ export interface ControllerUser {
 }
 
 const SELECT = `
-  SELECT u.id::text, u.email, u.name, u.role, u.status, u.invited_by::text, i.email AS invited_by_email, u.invited_at, u.invite_expires_at,
+  SELECT u.id::text, u.email, u.name, u.role, u.scopes, u.status, u.invited_by::text, i.email AS invited_by_email, u.invited_at, u.invite_expires_at,
          u.access_expires_at, u.email_verified_at, u.totp_enrolled_at, u.totp_step_at, u.recovery_codes_at, u.terms_accepted_at,
          u.onboarded_at, u.last_sign_in_at, u.suspended_at, u.removed_at, u.created_at, (u.totp_secret_enc IS NOT NULL) AS totp,
          (SELECT count(*)::int FROM controller_passkeys p WHERE p.user_id = u.id) AS passkeys,
          (SELECT count(*)::int FROM controller_recovery_codes c WHERE c.user_id = u.id AND c.used_at IS NULL) AS recovery_remaining
     FROM controller_users u LEFT JOIN controller_users i ON i.id = u.invited_by`
 
-type Raw = Omit<ControllerUser, 'owner' | 'passkeys' | 'recovery_remaining'> & { passkeys: number | string; recovery_remaining: number | string }
+type Raw = Omit<ControllerUser, 'owner' | 'passkeys' | 'recovery_remaining' | 'scopes'> & {
+  scopes: unknown
+  passkeys: number | string; recovery_remaining: number | string }
 
 const normEmail = (e: string) => e.trim().toLowerCase()
 export const isOwnerEmail = (email: string | null | undefined) => !!email && controllerOwnerEmails().includes(normEmail(email))
 
 function shape(r: Raw | null): ControllerUser | null {
   if (!r) return null
-  return { ...r, passkeys: Number(r.passkeys) || 0, recovery_remaining: Number(r.recovery_remaining) || 0, totp: !!r.totp, owner: isOwnerEmail(r.email) }
+  return { ...r, scopes: customScopesOf(r.role, r.scopes), passkeys: Number(r.passkeys) || 0, recovery_remaining: Number(r.recovery_remaining) || 0, totp: !!r.totp, owner: isOwnerEmail(r.email) }
 }
 
 export async function getControllerUser(id: string): Promise<ControllerUser | null> {

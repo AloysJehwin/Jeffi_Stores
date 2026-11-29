@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { controllerHostRefusal } from '@/lib/controller-auth/gate'
 import { hasScope } from '@/lib/auth/scopes'
 import { getTenant, getProvisioningJob } from '@/lib/tenant-registry'
 import { triggerProvisioning, resolveRestoreKey } from '@controller/lib/provisioning/trigger'
@@ -10,6 +11,8 @@ export const dynamic = 'force-dynamic'
 // owner-portal flows. Routes through the SAME shared trigger so there is one code path:
 // enqueue (idempotent) + seed payload, then advance (stub inline / AWS self-advancing loop).
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const refused = await controllerHostRefusal(request)
+  if (refused) return refused
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!hasScope(admin.role, admin.scopes, 'ecom_customers:write')) {

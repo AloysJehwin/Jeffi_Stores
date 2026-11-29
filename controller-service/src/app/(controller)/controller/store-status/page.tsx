@@ -1,8 +1,6 @@
-import { headers } from 'next/headers'
-import { redirect } from 'next/navigation'
+import { controllerPageArea } from '@/lib/controller-auth/page'
 import { Suspense } from 'react'
 import { PageHeader } from '@/components/admin/kit/layout'
-import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { planSlugs } from '@/lib/tenant-registry'
 import { loadEcomRows } from '@controller/lib/ecom/rows'
 import { EcomHero, EcomStatCard, EcomFilters } from '@controller/components/admin/ecom/EcomUI'
@@ -17,9 +15,7 @@ type SP = { [k: string]: string | string[] | undefined }
 const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? (sp[k] as string[])[0] : (sp[k] as string | undefined))
 
 export default async function EcomStoreStatusPage({ searchParams }: { searchParams: Promise<SP> }) {
-  const h = await headers()
-  const role = h.get('x-user-role') || ''
-  if (!isPlatformAdmin(role)) redirect('/')
+  await controllerPageArea('tenants')
 
   const sp = await searchParams
   const tab = ecomTab(sp)

@@ -1,7 +1,7 @@
-import { apiRefusal, pageRefusal, type ControllerRole } from '@/lib/controller-auth/roles'
+import { apiRefusal, pageRefusal, type ControllerRole, type ControllerScope, type ScopeHolder } from '@/lib/controller-auth/roles'
 
 // Who may use controller.<root>: an active controller member (controller_users) signed in through the controller's own
-// sign-in, limited to their role's scopes. Nothing here reads store admins. CONTROLLER_OWNER_EMAILS is the bootstrap
+// sign-in, limited to their effective scopes (custom, else their role's). Nothing here reads store admins. CONTROLLER_OWNER_EMAILS is the bootstrap
 // list: those addresses onboard as administrators and can't be removed or demoted from the panel.
 
 export const controllerOwnerEmails = (): string[] =>
@@ -16,6 +16,8 @@ export interface ControllerActor {
   email: string
   name: string | null
   role: ControllerRole
+  /** Custom scopes; null/absent = the role's preset. */
+  scopes?: ControllerScope[] | null
   sessionId: string
   stepUpAt: string | null
   methods: string[]
@@ -35,13 +37,13 @@ export interface ControllerVerdict {
 /** null = allowed. Only a controller session counts; admin sessions, tokens and service accounts never do. */
 export function controllerApiVerdict(c: ControllerCaller | null | undefined, path: string, method: string): ControllerVerdict | null {
   if (!c || (c.kind && c.kind !== 'session') || !c.controller) return { status: 401, error: 'Sign in to the controller.', reason: 'controller:credential' }
-  const need = apiRefusal(c.controller.role, path, method)
+  const need = apiRefusal(c.controller, path, method)
   return need ? { status: 403, error: 'Your controller role does not include this.', reason: `controller:scope:${need}` } : null
 }
 
-/** null = the member's role opens this page. */
-export function controllerPageRefusal(role: string, path: string): string | null {
-  return pageRefusal(role, path)
+/** null = the member's scopes open this page. */
+export function controllerPageRefusal(who: ScopeHolder, path: string): string | null {
+  return pageRefusal(who, path)
 }
 
 /** The controller's own sign-in page (same host), with a way back to the page asked for. */

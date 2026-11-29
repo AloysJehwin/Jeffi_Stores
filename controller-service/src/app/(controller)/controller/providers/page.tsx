@@ -1,4 +1,5 @@
 import { PageBody, PageHeader } from '@/components/admin/kit/layout'
+import { controllerPageArea } from '@/lib/controller-auth/page'
 import { TabLinks } from '@/components/admin/kit/core'
 import ProvidersPage from '@/components/admin/providers/ProvidersPage'
 
@@ -10,6 +11,7 @@ const TABS = [
 ] as const
 
 export default async function ProvidersRoute({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  await controllerPageArea('providers')
   const { tab: raw } = await searchParams
   const tab = raw === 'overrides' ? 'overrides' : 'platform'
   return (

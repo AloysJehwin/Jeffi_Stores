@@ -15,6 +15,7 @@ vi.mock('@controller/lib/team-access/members', () => ({
   suspendMember: vi.fn(async () => ({ id: 'm1', status: 'suspended' })),
   reactivateMember: vi.fn(async () => ({ id: 'm1', status: 'active' })),
   updateMember: vi.fn(async () => ({ id: 'm1', role: 'viewer' })),
+  setMemberScopes: vi.fn(async () => ({ id: 'm1', scopes: null })),
   removeMember: vi.fn(async () => ({ member: { id: 'm1' }, sessions: 2, grants: 1 })),
 }))
 vi.mock('@controller/lib/team-access/grants', () => ({
@@ -31,7 +32,7 @@ import * as member from '@controller/app/api/(controller)/controller/team/member
 import * as grants from '@controller/app/api/(controller)/controller/team/grants/route'
 import * as grant from '@controller/app/api/(controller)/controller/team/grants/[id]/route'
 import * as connectors from '@controller/app/api/(controller)/controller/team/connectors/route'
-import { inviteMember, removeMember, suspendMember, updateMember } from '@controller/lib/team-access/members'
+import { inviteMember, removeMember, setMemberScopes, suspendMember, updateMember } from '@controller/lib/team-access/members'
 import { approveGrant, requestGrant } from '@controller/lib/team-access/grants'
 import { TeamError } from '@controller/lib/team-access/errors'
 
@@ -78,6 +79,14 @@ describe('team members API', () => {
     expect((await member.PATCH(req('/members/m1', 'PATCH', { action: 'explode' }), id)).status).toBe(400)
     expect(await (await member.DELETE(req('/members/m1', 'DELETE'), id)).json()).toEqual({ member: { id: 'm1' }, sessions: 2, grants: 1 })
     expect(vi.mocked(removeMember).mock.calls[0][1]).toBe('m1')
+  })
+
+  it('sets and resets custom scopes', async () => {
+    await member.PATCH(req('/members/m1', 'PATCH', { scopes: ['billing:read'] }), id)
+    expect(vi.mocked(setMemberScopes).mock.calls[0].slice(1, 3)).toEqual(['m1', ['billing:read']])
+    await member.PATCH(req('/members/m1', 'PATCH', { scopes: null }), id)
+    expect(vi.mocked(setMemberScopes).mock.calls[1][2]).toBeNull()
+    expect(h.scope).toBe('team:write')
   })
 
   it('resends and reactivates', async () => {

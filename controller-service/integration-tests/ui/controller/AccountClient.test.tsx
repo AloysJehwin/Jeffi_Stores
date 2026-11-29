@@ -15,7 +15,7 @@ const webauthn = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/client/webauthn', () => webauthn)
 
-import ProfileClient from '@controller/app/(controller)/controller/profile/ProfileClient'
+import AccountClient from '@controller/app/(controller)/controller/settings/AccountClient'
 
 const fetchMock = vi.fn<(...a: any[]) => any>()
 const res = (ok: boolean, data: any) => ({ ok, status: ok ? 200 : 400, json: async () => data })
@@ -43,10 +43,10 @@ beforeEach(() => {
   webauthn.passkeysSupported.mockReturnValue(true)
 })
 
-describe('ProfileClient', () => {
+describe('AccountClient', () => {
   it('renders every section from the profile', async () => {
     fetchMock.mockResolvedValueOnce(res(true, profile({ user: { ...profile().user, owner: true } })))
-    render(<ProfileClient />)
+    render(<AccountClient />)
     expect(await screen.findByText('nina@jeffistores.in')).toBeInTheDocument()
     expect(screen.getByText('Manager')).toBeInTheDocument()
     expect(screen.getByText('Bootstrap owner')).toBeInTheDocument()
@@ -59,14 +59,14 @@ describe('ProfileClient', () => {
 
   it('disables Remove when only one passkey is left', async () => {
     fetchMock.mockResolvedValueOnce(res(true, profile({ passkeys: [passkey('p1', 'Only key')] })))
-    render(<ProfileClient />)
+    render(<AccountClient />)
     expect(await screen.findByText('Only key')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
   })
 
   it('signs out everywhere with includeThis and goes to /login', async () => {
     fetchMock.mockResolvedValueOnce(res(true, profile())).mockResolvedValueOnce(res(true, { signedOut: true }))
-    render(<ProfileClient />)
+    render(<AccountClient />)
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out everywhere' }))
     fireEvent.click(screen.getByRole('button', { name: 'Confirm sign out everywhere' }))
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/login'))
@@ -80,7 +80,7 @@ describe('ProfileClient', () => {
       .mockResolvedValueOnce(res(true, profile()))
       .mockResolvedValueOnce(res(true, { recovery_codes: ['AAAAA-11111', 'BBBBB-22222'] }))
       .mockResolvedValueOnce(res(true, profile({ recovery: { remaining: 2 } })))
-    render(<ProfileClient />)
+    render(<AccountClient />)
     fireEvent.click(await screen.findByRole('button', { name: 'Make new codes' }))
     expect(await screen.findByText('AAAAA-11111')).toBeInTheDocument()
     expect(screen.getByText(/previous codes no longer work/)).toBeInTheDocument()
@@ -95,7 +95,7 @@ describe('ProfileClient', () => {
       .mockResolvedValueOnce(res(true, { challengeId: 'r1', options: { challenge: 'x' } }))
       .mockResolvedValueOnce(res(true, { ok: true, id: 'p3', name: 'Chrome on macOS' }))
       .mockResolvedValueOnce(res(true, profile()))
-    render(<ProfileClient />)
+    render(<AccountClient />)
     fireEvent.click(await screen.findByRole('button', { name: 'Add a passkey' }))
     await waitFor(() => expect(fetchMock.mock.calls.length).toBe(4))
     expect(body(2)).toEqual({ challengeId: 'r1', response: { id: 'cred' }, name: 'Chrome on macOS' })
@@ -103,10 +103,45 @@ describe('ProfileClient', () => {
 
   it('shows the server message when a passkey cannot be removed', async () => {
     fetchMock.mockResolvedValueOnce(res(true, profile())).mockResolvedValueOnce(res(false, { error: 'You need at least one passkey.' }))
-    render(<ProfileClient />)
+    render(<AccountClient />)
     await screen.findByText('Work laptop')
     fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0])
     fireEvent.click(screen.getByRole('button', { name: 'Confirm remove' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('You need at least one passkey.')
+  })
+
+  it('shows the role’s permissions read-only on the profile section', async () => {
+    fetchMock.mockResolvedValueOnce(res(true, profile({ user: { ...profile().user, scopes: ['overview:read', 'billing:read', 'billing:write', 'access:approve'], customScopes: false } })))
+    render(<AccountClient section="profile" />)
+    const list = await screen.findByRole('list', { name: 'Your permissions' })
+    expect(list).toHaveTextContent('Billing')
+    expect(list).toHaveTextContent('Read & write')
+    expect(list).toHaveTextContent('Approve cloud access')
+    expect(screen.getByText('From your Manager role. A team manager can change them.')).toBeInTheDocument()
+    expect(screen.getByText(/can't be changed here/)).toBeInTheDocument()
+    expect(screen.queryByText('Passkeys')).toBeNull()
+    expect(screen.queryByText('Sessions')).toBeNull()
+  })
+
+  it('says when the permissions are the member’s own set', async () => {
+    fetchMock.mockResolvedValueOnce(res(true, profile({ user: { ...profile().user, scopes: ['pricing:read'], customScopes: true } })))
+    render(<AccountClient section="profile" />)
+    expect(await screen.findByText(/Your own set, changed from the Manager role/)).toBeInTheDocument()
+  })
+
+  it('shows only the sign-in methods on the security section', async () => {
+    fetchMock.mockResolvedValueOnce(res(true, profile()))
+    render(<AccountClient section="security" />)
+    expect(await screen.findByText('Work laptop')).toBeInTheDocument()
+    expect(screen.getByText('Recovery codes')).toBeInTheDocument()
+    expect(screen.queryByText('Safari on iOS')).toBeNull()
+    expect(screen.queryByText('Nina')).toBeNull()
+  })
+
+  it('shows only the devices on the sessions section', async () => {
+    fetchMock.mockResolvedValueOnce(res(true, profile()))
+    render(<AccountClient section="sessions" />)
+    expect(await screen.findByText('Safari on iOS')).toBeInTheDocument()
+    expect(screen.queryByText('Work laptop')).toBeNull()
   })
 })

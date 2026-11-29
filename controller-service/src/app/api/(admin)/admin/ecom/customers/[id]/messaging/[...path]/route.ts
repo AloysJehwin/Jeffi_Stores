@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { controllerHostRefusal } from '@/lib/controller-auth/gate'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { getTenant, hasService } from '@/lib/tenant-registry'
 import { fetchService } from '@/lib/ecom/service-client'
@@ -10,6 +11,8 @@ export const dynamic = 'force-dynamic'
 // internal: Jeffi's own edits skip the customer's restrictions and count as approved.
 // Platform-admin only: checked here as well as in middleware.
 async function handle(request: NextRequest, { params }: { params: Promise<{ id: string; path: string[] }> }) {
+  const refused = await controllerHostRefusal(request)
+  if (refused) return refused
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!isPlatformAdmin(admin.role)) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })

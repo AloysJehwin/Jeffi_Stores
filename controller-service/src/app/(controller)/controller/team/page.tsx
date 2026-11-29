@@ -1,7 +1,7 @@
 import { UsersRound } from 'lucide-react'
 import { PageBody, PageHeader } from '@/components/admin/kit/layout'
 import { TabLinks } from '@/components/admin/kit/core'
-import { controllerPageScope } from '@/lib/controller-auth/page'
+import { controllerPageArea, controllerPageScope } from '@/lib/controller-auth/page'
 import { connectorStatuses } from '@controller/lib/team-access/connectors'
 import TeamMembersClient from './TeamMembersClient'
 import AccessGrantsClient from './AccessGrantsClient'
@@ -20,6 +20,7 @@ const TABS = [
 type Tab = (typeof TABS)[number]['id']
 
 export default async function TeamPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  await controllerPageArea('team')
   const { tab: raw } = await searchParams
   const tab: Tab = TABS.some(t => t.id === raw) ? (raw as Tab) : 'members'
   return (

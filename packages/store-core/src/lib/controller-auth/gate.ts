@@ -1,16 +1,17 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { queryOne } from '@/lib/shared/db'
+import { isControllerHost } from '@/lib/tenancy/admin-host'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import type { ControllerActor } from '@/lib/auth/controller-access'
 import { apiRefusal, hasControllerScope, isReadMethod, type ControllerScope } from '@/lib/controller-auth/roles'
 import { controllerStepUpFresh, resolveControllerSession, type ControllerSession } from '@/lib/controller-auth/sessions'
 
-// The controller gate after sign-in: role scopes and step-ups. No 'server-only' here: middleware loads it.
+// The controller gate after sign-in: the member's effective scopes and step-ups. No 'server-only' here: middleware loads it.
 
 export const CONTROLLER_SID = 'controller_sid'
 
 export function actorOf(s: ControllerSession): ControllerActor {
-  return { userId: s.userId, email: s.email, name: s.name, role: s.role, sessionId: s.sessionId, stepUpAt: s.stepUpAt, methods: s.methods }
+  return { userId: s.userId, email: s.email, name: s.name, role: s.role, scopes: s.scopes, sessionId: s.sessionId, stepUpAt: s.stepUpAt, methods: s.methods }
 }
 
 /** The passkey (on this host) and authenticator a member can confirm with. */
@@ -41,9 +42,21 @@ export async function controllerSessionOf(req: NextRequest, opts?: { touch?: boo
 export async function requireController(req: NextRequest, scope?: ControllerScope | null): Promise<ControllerSession | NextResponse> {
   const s = await controllerSessionOf(req)
   if (!s) return NextResponse.json({ error: 'Sign in to the controller.' }, { status: 401 })
-  const need = scope === undefined ? apiRefusal(s.role, req.nextUrl.pathname, req.method) : scope && !hasControllerScope(s.role, scope) ? scope : null
+  const need = scope === undefined ? apiRefusal(s, req.nextUrl.pathname, req.method) : scope && !hasControllerScope(s, scope) ? scope : null
   if (need) return NextResponse.json({ error: 'Your controller role does not include this.' }, { status: 403 })
   const step = await controllerStepUpVerdict(s, req.method, hostOf(req))
   if (step) return NextResponse.json(step.body, { status: step.status })
   return s
+}
+
+/** Admin-API handlers shared with the store admin call this first: on controller.<root> only, the member's area scope and
+ *  step-up (a 401/403 response); anywhere else null. Keeps each handler safe on its own, with the same answer middleware gives. */
+export async function controllerHostRefusal(req: NextRequest): Promise<NextResponse | null> {
+  let host = ''
+  try {
+    host = hostOf(req).split(',')[0].trim() || req.nextUrl?.hostname || ''
+  } catch {}
+  if (!isControllerHost(host)) return null
+  const s = await requireController(req)
+  return s instanceof NextResponse ? s : null
 }

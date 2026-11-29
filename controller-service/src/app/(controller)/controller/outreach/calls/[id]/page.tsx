@@ -1,6 +1,6 @@
 import { headers } from 'next/headers'
+import { controllerPageArea } from '@/lib/controller-auth/page'
 import { notFound, redirect } from 'next/navigation'
-import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { BackLink, PageBody } from '@/components/admin/kit'
 import { BASE } from '../../shared'
 import CallPanelClient from '../../CallPanelClient'
@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic'
 export default async function OutreachCallPage({ params }: { params: Promise<{ id: string }> }) {
   const h = await headers()
   if (h.get('x-tenant-id')) notFound()
-  if (!isPlatformAdmin(h.get('x-user-role') || '')) redirect('/')
+  await controllerPageArea('outreach')
   const { id } = await params
   return (
     <PageBody>

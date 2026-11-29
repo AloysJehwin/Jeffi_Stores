@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { controllerHostRefusal } from '@/lib/controller-auth/gate'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { parseBody } from '@/lib/shared/validate'
 import { getTenant } from '@/lib/tenant-registry'
@@ -17,6 +18,8 @@ const Body = z.object({ serial: z.string().min(1).max(64) })
 // download registry, so a revoked cert can neither authenticate nor be re-downloaded, and marks it
 // revoked in the store's own admin_certificates (best-effort) so the store's admin agrees.
 export async function POST(request: NextRequest, { params }: { params: Promise<{ tenantId: string }> }) {
+  const refused = await controllerHostRefusal(request)
+  if (refused) return refused
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!isPlatformAdmin(admin.role)) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })

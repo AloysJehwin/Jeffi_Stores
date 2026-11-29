@@ -1,4 +1,5 @@
 import type { NextRequest } from 'next/server'
+import { hasControllerScope } from '@/lib/controller-auth/roles'
 import { listGrants, requestGrant } from '@controller/lib/team-access/grants'
 import { connectorStatuses } from '@controller/lib/team-access/connectors'
 import { body, controllerRoute } from '@controller/lib/team-access/http'
@@ -10,7 +11,7 @@ export async function GET(req: NextRequest) {
   return controllerRoute(req, 'team:read', async s => ({
     grants: await listGrants(),
     connectors: connectorStatuses(),
-    canApprove: s.role === 'administrator',
+    canApprove: hasControllerScope(s, 'access:approve'),
   }))
 }
 

@@ -1,14 +1,12 @@
-import { headers } from 'next/headers'
+import { controllerPageArea } from '@/lib/controller-auth/page'
 import { redirect } from 'next/navigation'
-import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { googleAdsEnvStatus } from '@/lib/google-ads/credentials'
 import ManagedAccountsClient from './ManagedAccountsClient'
 
 export const dynamic = 'force-dynamic'
 
 export default async function EcomGoogleAdsPage() {
-  const role = (await headers()).get('x-user-role') || ''
-  if (!isPlatformAdmin(role)) redirect('/')
+  await controllerPageArea('tenants')
   const env = googleAdsEnvStatus()
   // Only used for "managed by Jeffi" Ads (stores connect their own accounts otherwise); off until set up.
   if (!(env.developerToken && env.managerId && env.managerRefreshToken)) redirect('/tenants')

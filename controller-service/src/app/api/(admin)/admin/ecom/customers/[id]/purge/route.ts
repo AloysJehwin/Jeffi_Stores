@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { controllerHostRefusal } from '@/lib/controller-auth/gate'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { getTenant, purgeTenant } from '@/lib/tenant-registry'
 
@@ -9,6 +10,8 @@ export const dynamic = 'force-dynamic'
 // IRREVERSIBLE — no restore. Platform-operator only, requires { confirm: true }. The owner's
 // bank + Razorpay linked account are kept owner-scoped for re-onboarding.
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const refused = await controllerHostRefusal(request)
+  if (refused) return refused
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!isPlatformAdmin(admin.role)) {

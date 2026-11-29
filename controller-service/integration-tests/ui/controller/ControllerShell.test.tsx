@@ -7,11 +7,12 @@ vi.mock('@/components/admin/AdminSidebarNav', () => ({
 vi.mock('@/components/admin/AdminMobileNav', () => ({ default: () => <div /> }))
 vi.mock('@controller/components/controller/ControllerSessionWatch', () => ({ default: () => null }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...p }: any) => <a href={href} {...p}>{children}</a> }))
+vi.mock('@controller/components/controller/search/ControllerSearch', () => ({ default: (p: any) => <div data-testid="search" data-user={p.userId} data-entries={p.entries.length} /> }))
 vi.mock('@/components/ThemeToggle', () => ({ default: () => <button>theme</button> }))
 
 import ControllerShell from '@controller/components/controller/ControllerShell'
 
-const view = (initialCollapsed = false) =>
+const view = (initialCollapsed = false, extra: Record<string, unknown> = {}) =>
   render(
     <ControllerShell
       navLinks={[{ href: '/', label: 'Overview' }, { href: '/billing', label: 'Billing' }]}
@@ -22,6 +23,7 @@ const view = (initialCollapsed = false) =>
       host="controller.test"
       logoutForm={<button>Logout</button>}
       initialCollapsed={initialCollapsed}
+      {...extra}
     >
       <p>page body</p>
     </ControllerShell>,
@@ -53,5 +55,19 @@ describe('ControllerShell', () => {
   it('starts collapsed from the initial prop', () => {
     view(true)
     expect(screen.getByTestId('sidebar')).toHaveAttribute('data-collapsed', 'true')
+  })
+
+  it('links the user name and the sidebar bottom to Settings', () => {
+    view()
+    expect(screen.getByTitle('Settings')).toHaveAttribute('href', '/settings')
+    expect(screen.getByTestId('sidebar')).toHaveTextContent('Overview,Billing,Settings')
+  })
+
+  it('shows the top-bar search only when it has an index', () => {
+    view()
+    expect(screen.queryByTestId('search')).toBeNull()
+    view(false, { searchEntries: [{ id: 'page:/', kind: 'page', label: 'Overview', href: '/' }], userId: 'u9' })
+    expect(screen.getByTestId('search')).toHaveAttribute('data-user', 'u9')
+    expect(screen.getByTestId('search')).toHaveAttribute('data-entries', '1')
   })
 })

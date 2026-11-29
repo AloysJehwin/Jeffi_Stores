@@ -96,7 +96,7 @@ async function finishSession(req: Req, u: ControllerUser, amr: string[], certCN:
   const stepUp = [...amr].reverse().find(m => m === 'passkey' || m === 'totp') ?? null
   const s = await createControllerSession({ userId: u.id, methods: amr, certCN: certCN || null, signals: extractSessionSignals(req as never), stepUpMethod: stepUp })
   void audit(u, 'sign_in', `Signed in with ${amr.join(' + ')}`, req, { methods: amr, session_id: s.id })
-  return setSessionCookie(json({ success: true, next: homeFor(u.role) }), s.sid)
+  return setSessionCookie(json({ success: true, next: homeFor(u) }), s.sid)
 }
 
 async function startOnboarding(req: Req, u: ControllerUser, amr: string[], certCN: string | null | undefined): Promise<NextResponse> {

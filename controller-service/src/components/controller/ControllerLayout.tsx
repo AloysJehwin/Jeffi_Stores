@@ -6,7 +6,8 @@ import { ROLE_LABELS } from '@/lib/controller-auth/roles'
 import { getHost } from '@/lib/tenancy/get-host'
 import StepUpGuard from '@/components/admin/security/StepUpGuard'
 import ControllerShell from './ControllerShell'
-import { CONTROLLER_NAV, managedAdsReady } from './nav'
+import { CONTROLLER_NAV, managedAdsReady } from '@controller/lib/controller-nav'
+import { buildControllerSearchIndex } from '@controller/lib/search/registry'
 import { controllerLogoutAction } from './logout-action'
 
 export const metadata = { title: 'Jeffi Controller', robots: 'noindex, nofollow' }
@@ -17,8 +18,8 @@ export default async function ControllerLayout({ children }: { children: React.R
   // Middleware already refused anyone else; without a member the page renders bare.
   if (!member) return <>{children}</>
 
-  // Links outside the member's role are hidden here (middleware refuses the pages themselves).
-  const navLinks = CONTROLLER_NAV.filter(l => (!l.requiresManagedAds || managedAdsReady()) && !controllerPageRefusal(member.role, l.href))
+  // Links outside the member's effective scopes are hidden here (middleware refuses the pages themselves).
+  const navLinks = CONTROLLER_NAV.filter(l => (!l.requiresManagedAds || managedAdsReady()) && !controllerPageRefusal(member, l.href))
   const displayName = member.name || member.email
   const initial = (displayName || 'C')[0].toUpperCase()
   const [jar, host] = await Promise.all([cookies(), getHost()])
@@ -39,6 +40,8 @@ export default async function ControllerLayout({ children }: { children: React.R
   return (
     <ControllerShell
       navLinks={navLinks}
+      searchEntries={buildControllerSearchIndex(member)}
+      userId={member.userId}
       displayName={displayName}
       usernameInitial={initial}
       role="administrator"
@@ -49,7 +52,7 @@ export default async function ControllerLayout({ children }: { children: React.R
       initialCollapsed={jar.get('controller_sidebar_collapsed')?.value === 'true'}
     >
       {children}
-      <StepUpGuard endpoint="/api/controller/auth/step-up" setupHint="Add one in My profile." />
+      <StepUpGuard endpoint="/api/controller/auth/step-up" setupHint="Add one in Settings." />
     </ControllerShell>
   )
 }

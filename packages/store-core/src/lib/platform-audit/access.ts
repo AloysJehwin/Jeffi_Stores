@@ -15,18 +15,19 @@ export interface AuditCaller {
   id: string
   email: string | null
   role: string
+  scopes?: readonly string[] | null
 }
 
 /** Who is asking: the controller member's session. */
 export async function auditCaller(): Promise<AuditCaller | null> {
   const s = await controllerPageSession()
-  return s ? { id: s.userId, email: s.email, role: s.role } : null
+  return s ? { id: s.userId, email: s.email, role: s.role, scopes: s.scopes } : null
 }
 
 /** May they read the trail. null = allowed, else the reason. */
 export function platformAuditRefusal(c: AuditCaller | null | undefined): string | null {
   if (!c) return 'credential'
-  return hasControllerScope(c.role, PLATFORM_AUDIT_SCOPE) ? null : 'scope'
+  return hasControllerScope(c, PLATFORM_AUDIT_SCOPE) ? null : 'scope'
 }
 
 /** The current request's verdict: controller host, then the caller. */

@@ -1,4 +1,5 @@
 import { getTenantOwners } from '@/lib/tenant-registry'
+import { controllerPageArea } from '@/lib/controller-auth/page'
 import { loadTenantDetail } from '@controller/lib/ecom/detail'
 import TenantObjectHeader from '@controller/components/admin/ecom/TenantObjectHeader'
 import { ApiOverview, Surfaces } from '@controller/components/admin/ecom/tabs/OverviewTab'
@@ -10,6 +11,7 @@ export const dynamic = 'force-dynamic'
 
 /** Store-status detail page: is it healthy, what runs, and the provisioning timeline. */
 export default async function StoreStatusDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await controllerPageArea('tenants')
   const { id } = await params
   const d = await loadTenantDetail(id)
 

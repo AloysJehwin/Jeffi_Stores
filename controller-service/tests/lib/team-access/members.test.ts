@@ -6,6 +6,7 @@ vi.mock('@/lib/shared/db', () => ({
     h.sql.push({ sql, p })
     if (sql.startsWith('INSERT INTO controller_users')) h.users.set('new', { id: 'new', email: p[0], name: p[1], role: p[2], status: 'invited', owner: false })
     const u = h.users.get(p[0])
+    if (u && sql.includes('SET scopes = $2')) u.scopes = p[1] ? JSON.parse(p[1]) : null
     if (u && sql.includes("status = 'suspended'")) u.status = 'suspended'
     if (u && sql.includes("status = 'active', suspended_at = NULL")) u.status = 'active'
     if (u && sql.includes("status = 'removed'")) u.status = 'removed'
@@ -32,10 +33,11 @@ vi.mock('@/lib/controller-auth/emails', () => ({ sendControllerInvite: vi.fn() }
 vi.mock('@/lib/controller-auth/audit', () => ({ controllerAudit: vi.fn() }))
 vi.mock('@controller/lib/team-access/grants', () => ({ revokeAllGrantsFor: vi.fn(async () => 1) }))
 
-import { expireDueMembers, inviteMember, reactivateMember, removeMember, resendInvite, suspendMember, updateMember } from '@controller/lib/team-access/members'
+import { expireDueMembers, inviteMember, reactivateMember, removeMember, resendInvite, setMemberScopes, suspendMember, updateMember } from '@controller/lib/team-access/members'
 import { sendControllerInvite } from '@/lib/controller-auth/emails'
 import { revokeAllControllerSessions } from '@/lib/controller-auth/sessions'
 import { revokeAllGrantsFor } from '@controller/lib/team-access/grants'
+import { controllerAudit } from '@/lib/controller-auth/audit'
 
 const admin = { userId: 'a1', email: 'admin@jeffistores.in', role: 'administrator' as const }
 const manager = { userId: 'm1', email: 'm@x.test', role: 'manager' as const }
@@ -108,5 +110,45 @@ describe('controller members', () => {
     expect(h.users.get('d1').status).toBe('suspended')
     expect(h.users.get('a1').status).toBe('active')
     expect(revokeAllGrantsFor).toHaveBeenCalledWith('d1', null, 'access_expired')
+  })
+})
+
+describe('member scopes', () => {
+  const actor = (scopes?: string[]) => ({ ...manager, ...(scopes ? { scopes: scopes as any } : {}) })
+
+  it('stores custom scopes with before/after in the audit', async () => {
+    const u = await setMemberScopes(manager, 'd1', ['overview:read', 'billing:write'])
+    expect(u.scopes).toEqual(['overview:read', 'billing:read', 'billing:write'])
+    expect(vi.mocked(controllerAudit).mock.calls[0][0]).toMatchObject({
+      action: 'member_scopes_changed',
+      metadata: { before: { custom: false }, after: { custom: true, scopes: ['overview:read', 'billing:read', 'billing:write'] } },
+    })
+  })
+
+  it('reset stores NULL, and a set equal to the role stores NULL too', async () => {
+    await setMemberScopes(manager, 'd1', ['overview:read'])
+    expect((await setMemberScopes(manager, 'd1', null)).scopes).toBeNull()
+    expect((await setMemberScopes(manager, 'd1', ['overview:read', 'infrastructure:read', 'tenants:read'])).scopes).toBeNull()
+  })
+
+  it('refuses scopes the editor does not hold, approving cloud access, bad input and administrators', async () => {
+    await expect(setMemberScopes(actor(['team:write', 'overview:read']), 'd1', ['billing:read'])).rejects.toMatchObject({ status: 403 })
+    await expect(setMemberScopes(manager, 'd1', ['access:approve'])).rejects.toMatchObject({ status: 403 })
+    await expect(setMemberScopes(manager, 'd1', ['nonsense:read'])).rejects.toMatchObject({ status: 400 })
+    await expect(setMemberScopes(admin, 'a1', [])).rejects.toMatchObject({ status: 403 })
+    put({ id: 'a2', email: 'a2@x.test', role: 'administrator' })
+    await expect(setMemberScopes(admin, 'a2', ['overview:read'])).rejects.toMatchObject({ status: 400 })
+  })
+
+  it('needs team:write and rank over the member', async () => {
+    await expect(setMemberScopes(actor(['team:read']), 'd1', ['overview:read'])).rejects.toMatchObject({ status: 403 })
+    await expect(setMemberScopes({ userId: 'd1', email: 'd@x.test', role: 'developer' }, 'm1', ['overview:read'])).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('a role change drops custom scopes and may not give more than the editor holds', async () => {
+    put({ id: 'v1', email: 'v@x.test', role: 'viewer', scopes: ['overview:read'] })
+    await updateMember(manager, 'v1', { role: 'support' })
+    expect(h.sql.at(-1)!.sql).toContain('scopes = ')
+    await expect(updateMember(actor(['team:write', 'overview:read']), 'v1', { role: 'viewer' })).rejects.toMatchObject({ status: 403 })
   })
 })

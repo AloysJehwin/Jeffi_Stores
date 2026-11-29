@@ -1,4 +1,4 @@
-// Controller roles, their scopes and which pages and APIs each scope opens. Pure: shared by middleware, the API gate,
+// Controller roles, their scopes (a role's preset, or a member's own custom set) and which pages and APIs each scope opens. Pure: shared by middleware, the API gate,
 // the controller layout (nav) and the Team & access page. The controller's identity is its own (controller_users), so
 // none of this relates to store-admin roles or scopes.
 
@@ -61,30 +61,73 @@ export const ROLE_SCOPES: Record<ControllerRole, readonly ControllerScope[]> = {
 
 export const isControllerRole = (v: unknown): v is ControllerRole => typeof v === 'string' && (CONTROLLER_ROLES as readonly string[]).includes(v)
 
+/** Every scope in the catalog, in display order. */
+export const ALL_SCOPES: readonly ControllerScope[] = [...rw(...CONTROLLER_AREAS), 'access:approve']
+const SCOPE_SET = new Set<string>(ALL_SCOPES)
+
+/** Whoever holds scopes: a bare role (its preset) or a member with their own custom set (null/absent = the preset). */
+export type ScopeHolder = string | { role: string; scopes?: readonly string[] | null }
+
 export function roleScopes(role: string): readonly ControllerScope[] {
   return isControllerRole(role) ? ROLE_SCOPES[role] : []
 }
 
+/** A clean scope set: catalog order, no duplicates, write implies read. Strict (the API) returns null on anything
+ *  that isn't an array of known scopes; lenient (reading storage) drops unknown entries and returns null for a non-array. */
+export function normalizeScopes(raw: unknown, strict = false): ControllerScope[] | null {
+  if (!Array.isArray(raw)) return null
+  if (strict && raw.some(x => typeof x !== 'string' || !SCOPE_SET.has(x))) return null
+  const have = new Set(raw.filter((x): x is string => typeof x === 'string' && SCOPE_SET.has(x)))
+  for (const x of [...have]) if (x.endsWith(':write')) have.add(x.replace(/:write$/, ':read'))
+  return ALL_SCOPES.filter(x => have.has(x))
+}
+
+/** A member's stored custom scopes: null (= role preset) for administrators, an unset column or junk. */
+export function customScopesOf(role: string, raw: unknown): ControllerScope[] | null {
+  return role === 'administrator' ? null : normalizeScopes(raw)
+}
+
+/** What the holder may do: their custom scopes when set, else the role's. An administrator always has everything. */
+export function effectiveScopes(who: ScopeHolder): readonly ControllerScope[] {
+  if (typeof who === 'string') return roleScopes(who)
+  if (!isControllerRole(who.role)) return []
+  return customScopesOf(who.role, who.scopes) ?? ROLE_SCOPES[who.role]
+}
+
+export const sameScopes = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every(x => b.includes(x))
+
+/** True when the member's scopes differ from their role's preset. */
+export function isCustomScopes(who: { role: string; scopes?: readonly string[] | null }): boolean {
+  return !sameScopes(effectiveScopes(who), roleScopes(who.role))
+}
+
 /** Write implies read. */
-export function hasControllerScope(role: string, scope: ControllerScope): boolean {
-  const have = roleScopes(role)
+export function hasControllerScope(who: ScopeHolder, scope: ControllerScope): boolean {
+  const have = effectiveScopes(who)
   if (have.includes(scope)) return true
   return scope.endsWith(':read') && have.includes(scope.replace(/:read$/, ':write') as ControllerScope)
 }
 
+/** Scopes whose state differs between two sets and that the actor doesn't hold themselves: a member can only give or
+ *  take what they hold. Empty = the change is allowed. */
+export function ungrantableScopes(actor: ScopeHolder, before: readonly string[], after: readonly string[]): ControllerScope[] {
+  return ALL_SCOPES.filter(s => before.includes(s) !== after.includes(s) && !hasControllerScope(actor, s))
+}
+
 /** Who may change whom: team:write and strictly higher rank, or an administrator over another administrator who isn't
  *  a bootstrap owner. Nobody manages themselves; bootstrap owners can't be removed or demoted from the panel. */
-export function canManage(actor: { id: string; role: string }, target: { id: string; role: string; owner?: boolean }): boolean {
+export function canManage(actor: { id: string; role: string; scopes?: readonly string[] | null }, target: { id: string; role: string; owner?: boolean }): boolean {
   if (actor.id === target.id || target.owner) return false
-  if (!isControllerRole(actor.role) || !isControllerRole(target.role) || !hasControllerScope(actor.role, 'team:write')) return false
+  if (!isControllerRole(actor.role) || !isControllerRole(target.role) || !hasControllerScope(actor, 'team:write')) return false
   if (actor.role === 'administrator' && target.role === 'administrator') return true
   return ROLE_RANK[actor.role] > ROLE_RANK[target.role]
 }
 
 /** Roles the actor may give: below their own rank (an administrator may also make administrators). */
-export function assignableRoles(actorRole: string): ControllerRole[] {
-  if (!isControllerRole(actorRole) || !hasControllerScope(actorRole, 'team:write')) return []
-  return CONTROLLER_ROLES.filter(x => (actorRole === 'administrator' ? true : ROLE_RANK[x] < ROLE_RANK[actorRole]))
+export function assignableRoles(actor: ScopeHolder): ControllerRole[] {
+  const role = typeof actor === 'string' ? actor : actor.role
+  if (!isControllerRole(role) || !hasControllerScope(actor, 'team:write')) return []
+  return CONTROLLER_ROLES.filter(x => (role === 'administrator' ? true : ROLE_RANK[x] < ROLE_RANK[role]))
 }
 
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(prefix + '/')
@@ -109,7 +152,7 @@ const PAGE_AREAS: Array<[string, ControllerArea]> = [
 ]
 
 /** Pages every active member may open whatever their role. */
-const SELF_PAGES = ['/profile', '/no-access']
+const SELF_PAGES = ['/profile', '/settings', '/no-access']
 
 /** The area a page belongs to; null = any signed-in member (their own profile). Unknown pages need 'platform'. */
 export function pageArea(path: string): ControllerArea | null {
@@ -126,6 +169,8 @@ const ECOM_AREAS: Array<[string, ControllerArea]> = [
   ['google-ads', 'tenants'],
   ['instances', 'infrastructure'],
   ['migrations', 'infrastructure'],
+  ['infrastructure', 'infrastructure'],
+  ['support', 'support'],
   ['billing', 'billing'],
   ['ai-pricing', 'pricing'],
   ['compute-pricing', 'pricing'],
@@ -153,6 +198,8 @@ const TENANT_SUB_AREAS: Record<string, ControllerArea> = {
 const ADMIN_AREAS: Array<[string, ControllerArea]> = [
   ['/api/admin/settings/providers', 'providers'],
   ['/api/admin/settings/messaging-numbers', 'numbers'],
+  // Audit's filter value help (the shared admin route; the entity holds audit:read itself).
+  ['/api/admin/filters/platform.audit', 'audit'],
 ]
 
 const CONTROLLER_API_AREAS: Array<[string, ControllerArea]> = [
@@ -162,8 +209,9 @@ const CONTROLLER_API_AREAS: Array<[string, ControllerArea]> = [
   ['/api/controller/infrastructure', 'infrastructure'],
 ]
 
-/** Controller APIs any active member may call (their own profile and session). */
-const SELF_APIS = ['/api/controller/profile', '/api/controller/auth']
+/** Controller APIs any active member may call (their own profile and session, and search). */
+// Search returns only the record types the member's scopes open (the handler checks each).
+const SELF_APIS = ['/api/controller/profile', '/api/controller/auth', '/api/controller/search']
 
 /** The area an API path belongs to on the controller host; null = self-service; unknown paths need 'platform'. */
 export function apiArea(path: string): ControllerArea | null {
@@ -188,22 +236,22 @@ export function scopeFor(area: ControllerArea, method: string): ControllerScope 
 }
 
 /** null = allowed. */
-export function pageRefusal(role: string, path: string): ControllerScope | null {
+export function pageRefusal(who: ScopeHolder, path: string): ControllerScope | null {
   const area = pageArea(path)
   if (!area) return null
   const need = scopeFor(area, 'GET')
-  return hasControllerScope(role, need) ? null : need
+  return hasControllerScope(who, need) ? null : need
 }
 
 /** null = allowed. */
-export function apiRefusal(role: string, path: string, method: string): ControllerScope | null {
+export function apiRefusal(who: ScopeHolder, path: string, method: string): ControllerScope | null {
   const area = apiArea(path)
   if (!area) return null
   const need = scopeFor(area, method)
-  return hasControllerScope(role, need) ? null : need
+  return hasControllerScope(who, need) ? null : need
 }
 
 /** The first page a member can open: the overview, else their profile. */
-export function homeFor(role: string): string {
-  return hasControllerScope(role, 'overview:read') ? '/' : '/profile'
+export function homeFor(who: ScopeHolder): string {
+  return hasControllerScope(who, 'overview:read') ? '/' : '/profile'
 }

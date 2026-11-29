@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { controllerPageArea } from '@/lib/controller-auth/page'
 import { PageBody, PageHeader } from '@/components/admin/kit/layout'
 import { EmptyState } from '@/components/admin/kit/states'
 import { listTenants } from '@/lib/tenant-registry/tenants'
@@ -6,6 +7,7 @@ import { listTenants } from '@/lib/tenant-registry/tenants'
 export const dynamic = 'force-dynamic'
 
 export default async function ApprovalsPage() {
+  await controllerPageArea('tenants')
   const rows = await listTenants({ status: 'review' })
   return (
     <PageBody>

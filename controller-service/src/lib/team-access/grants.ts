@@ -72,8 +72,8 @@ function audit(actor: Actor | null, g: Pick<AccessGrant, 'id' | 'user_id' | 'con
 
 /** May the actor act on this member's grants: themselves, anyone they manage, or anyone for an administrator. */
 function mayHandle(actor: Actor, target: ControllerUser): boolean {
-  if (!hasControllerScope(actor.role, 'team:write')) return false
-  return actor.role === 'administrator' || actor.userId === target.id || canManage({ id: actor.userId, role: actor.role }, { id: target.id, role: target.role, owner: target.owner })
+  if (!hasControllerScope(actor, 'team:write')) return false
+  return actor.role === 'administrator' || actor.userId === target.id || canManage({ id: actor.userId, role: actor.role, scopes: actor.scopes }, { id: target.id, role: target.role, owner: target.owner })
 }
 
 export async function requestGrant(
@@ -114,7 +114,7 @@ export async function requestGrant(
 
 /** Approve and give the access. Only an administrator; a connector that isn't configured leaves it requested. */
 export async function approveGrant(actor: Actor, id: string, req?: Request | null): Promise<AccessGrant> {
-  if (!hasControllerScope(actor.role, 'access:approve')) throw new TeamError(403, 'Only an administrator approves cloud access.')
+  if (!hasControllerScope(actor, 'access:approve')) throw new TeamError(403, 'Only an administrator approves cloud access.')
   const g = await getGrant(id)
   if (!g) throw new TeamError(404, 'Grant not found.')
   if (g.state !== 'requested' && !(g.state === 'failed' && !g.activated_at)) throw new TeamError(409, `This grant is ${g.state}.`)
@@ -142,7 +142,7 @@ export async function approveGrant(actor: Actor, id: string, req?: Request | nul
 }
 
 export async function rejectGrant(actor: Actor, id: string, req?: Request | null): Promise<AccessGrant> {
-  if (!hasControllerScope(actor.role, 'access:approve')) throw new TeamError(403, 'Only an administrator decides on cloud access.')
+  if (!hasControllerScope(actor, 'access:approve')) throw new TeamError(403, 'Only an administrator decides on cloud access.')
   const g = await getGrant(id)
   if (!g) throw new TeamError(404, 'Grant not found.')
   const r = await queryOne<{ id: string }>(
