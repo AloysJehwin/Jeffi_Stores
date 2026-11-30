@@ -41,7 +41,7 @@ export default function CallPanelClient({ callId, defaultOpen = false }: { callI
     if (translation || translating) return
     setTranslating(true)
     setTranslateError(null)
-    const { ok, data } = await api<{ turns?: Array<string | null> }>(`${API}/calls/${callId}/translate`, { method: 'POST' })
+    const { ok, data } = await api<{ turns?: Array<string | null> }>(`${API}/calls/${callId}/translate`)
     setTranslating(false)
     if (!ok || !data.turns) {
       setEnglish(false)

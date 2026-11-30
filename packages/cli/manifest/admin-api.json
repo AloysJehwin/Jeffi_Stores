@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "7def4924f4b806378fa7fefbe55f9eecae6350893d7ddaef019c178e3035ac51",
+ "manifestHash": "055a7524c7fa860de652e1a95af7d616a684859217dfaae5d83b26d99b9cf1de",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -51916,9 +51916,9 @@
    "command": "platform outreach-calls get"
   },
   {
-   "id": "platform POST /api/admin/ecom/outreach/calls/{id}/translate",
+   "id": "platform GET /api/admin/ecom/outreach/calls/{id}/translate",
    "host": "platform",
-   "method": "POST",
+   "method": "GET",
    "path": "/api/admin/ecom/outreach/calls/{id}/translate",
    "gatewayPath": "/v1/platform/ecom/outreach/calls/{id}/translate",
    "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/calls/[id]/translate/route.ts",
@@ -51937,8 +51937,7 @@
    "guard": "delegated",
    "platform": "admin",
    "body": null,
-   "noBody": true,
-   "summary": "POST → { to: 'en', turns: (string|null)[], at }: the transcript's turns in English, one per turn in order (null = that turn failed to translate). Cached on the call row until the turn count changes. Platform admin only.",
+   "summary": "GET → { to: 'en', turns: (string|null)[], at }: the transcript's turns in English, one per turn in order (null = that turn failed to translate). Cached on the call row until the turn count changes. Platform admin only.",
    "command": "platform outreach-calls translate"
   },
   {
@@ -52033,6 +52032,7 @@
       "enum": [
        "suppress",
        "requeue",
+       "restore",
        "not_interested",
        "handoff",
        "resume"
@@ -52049,7 +52049,7 @@
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "PATCH { action } → the manual moves only: suppress (and add to the suppression list), requeue (attempts reset), mark not interested, and hand the lead to the team / resume the agent.",
+   "summary": "PATCH { action } → the manual moves only: suppress (and add to the suppression list), requeue (attempts reset), restore (a suppressed or opted-out contact comes back: off the suppression list and queued), mark not interested, and hand the…",
    "command": "platform outreach-contacts update"
   },
   {
@@ -52828,13 +52828,23 @@
    "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/suppressions/route.ts",
    "pathParams": [],
    "query": [
-    "phone"
+    "phone",
+    "restore"
    ],
    "queryParams": [
     {
      "name": "phone",
      "schema": {
       "type": "string"
+     }
+    },
+    {
+     "name": "restore",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "true"
+      ]
      }
     }
    ],
@@ -52850,6 +52860,9 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 20
+     },
+     "restore": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -52858,7 +52871,7 @@
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "DELETE ?phone= (or { phone }) → lift the suppression. Contacts already suppressed stay so until requeued.",
+   "summary": "DELETE ?phone=&restore= (or { phone, restore }) → lift the suppression; with restore, the number's suppressed and opted-out contacts are queued again → { ok, restored }. Without it they stay suppressed until restored.",
    "command": "platform outreach suppressions-delete"
   },
   {

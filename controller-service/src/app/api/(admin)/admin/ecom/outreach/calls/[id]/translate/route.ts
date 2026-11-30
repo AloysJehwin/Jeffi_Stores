@@ -5,9 +5,9 @@ import { UUID_RE } from '@controller/lib/outreach/voice-client'
 
 export const dynamic = 'force-dynamic'
 
-// POST → { to: 'en', turns: (string|null)[], at }: the transcript's turns in English, one per turn in order (null = that
+// GET → { to: 'en', turns: (string|null)[], at }: the transcript's turns in English, one per turn in order (null = that
 // turn failed to translate). Cached on the call row until the turn count changes. Platform admin only.
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const admin = await outreachGuard(req, 'read')
   if (admin instanceof NextResponse) return admin
   const { id } = await params
