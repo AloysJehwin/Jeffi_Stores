@@ -25,12 +25,11 @@ describe('StorePicker', () => {
     expect(screen.queryByRole('link', { name: 'Store details' })).toBeNull()
   })
 
-  it('shows the store name and its clear button and links when one is selected', () => {
+  it('shows the store name when one is selected, still without links (they sit under the tabs)', () => {
     render(<StorePicker stores={storeOptions} selected={storeOptions[0]} />)
     expect(combo().value).toBe('Halo Audio')
-    expect(screen.getByRole('button', { name: /All stores/ })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Store billing' })).toHaveAttribute('href', `/billing/${STORE_A}`)
-    expect(screen.getByRole('link', { name: 'Store details' })).toHaveAttribute('href', `/tenants/${STORE_A}`)
+    expect(screen.queryByRole('button', { name: /All stores/ })).toBeNull()
+    expect(screen.queryByRole('link')).toBeNull()
   })
 
   it('opens the listbox on focus with All stores first, then every store', () => {
@@ -133,9 +132,10 @@ describe('StorePicker', () => {
     expect(screen.queryByRole('listbox')).toBeNull()
   })
 
-  it('clears the store with the All stores button', () => {
+  it('goes back to all stores from the All stores option', () => {
     render(<StorePicker stores={storeOptions} selected={storeOptions[0]} />)
-    fireEvent.click(screen.getByRole('button', { name: /All stores/ }))
+    open()
+    fireEvent.mouseDown(screen.getAllByRole('option')[0])
     expect(nav.push).toHaveBeenCalledWith(`/billing/profitability?${PERIOD}`, { scroll: false })
   })
 })

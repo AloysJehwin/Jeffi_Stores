@@ -2,7 +2,9 @@
 
 `controller.<root>/billing/profitability` (the Billing page's third tab). Gated like the rest of Billing
 (`controllerPageArea('billing')`). One dashboard of what stores pay the platform against what the platform spends,
-for the whole platform or one store (the store picker sets `?tenant=<id>`; the period bar sets `?from&to`).
+for the whole platform or one store. The store picker sits at the right of the tab line and sets `?tenant=<id>`; one store's
+view opens with a "Showing <store>" line linking back to all stores, the store's billing and its details. The period bar
+sets `?from&to`.
 
 ## What it shows
 

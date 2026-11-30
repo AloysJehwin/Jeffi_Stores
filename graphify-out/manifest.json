@@ -44885,8 +44885,8 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/billing-profitability/ProfitabilityBody.test.tsx": {
-    "mtime": 1796015317.9909809,
-    "ast_hash": "1b6c8d0a2c002619fb81e9a427af7b1d",
+    "mtime": 1796016229.0158253,
+    "ast_hash": "509f0aa159c4ab4259dc220bbd5ed57e",
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/billing-profitability/SpendCards.test.tsx": {
@@ -44895,8 +44895,8 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/billing-profitability/StorePicker.test.tsx": {
-    "mtime": 1796015317.9685216,
-    "ast_hash": "786fcf7767c8093cbfa1226fee97e74a",
+    "mtime": 1796016229.0154655,
+    "ast_hash": "cbd2e9d995da2517f628c3d3b1998c13",
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/billing-profitability/StoreProfitCard.test.tsx": {
@@ -44915,8 +44915,8 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/billing-profitability/page.test.tsx": {
-    "mtime": 1796015366.7837656,
-    "ast_hash": "d3f97901a223d3771dc3200dee0d0e08",
+    "mtime": 1796016229.0161831,
+    "ast_hash": "1adfafbc5cc38f304bbdf6ce3d2c1dcc",
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/billing-profitability/palette.test.ts": {
@@ -44925,8 +44925,8 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/billing-profitability/sections.test.tsx": {
-    "mtime": 1796015332.4743142,
-    "ast_hash": "ae3f7ee2e46e23d27ac2898962c3b93b",
+    "mtime": 1796016247.6469376,
+    "ast_hash": "2e0ce952fb07df5bacd754a7992d4024",
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/billing-profitability/skeletons.test.tsx": {
@@ -44955,8 +44955,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/billing/_components/profitability/ProfitabilityBody.tsx": {
-    "mtime": 1796014842.1569307,
-    "ast_hash": "3770de7dd99b28a4b368471c70ec3d7b",
+    "mtime": 1796016178.8984725,
+    "ast_hash": "56c5aebeb599b7a597bb9726c012e532",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/billing/_components/profitability/SpendCards.tsx": {
@@ -44965,8 +44965,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/billing/_components/profitability/StorePicker.tsx": {
-    "mtime": 1796014784.3456519,
-    "ast_hash": "f408426db78c2fa35f98d4d350f56f99",
+    "mtime": 1796016149.927677,
+    "ast_hash": "b8c9c126cd9991c92b688a1957ebd3b1",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/billing/_components/profitability/StoreProfitCard.tsx": {
@@ -44990,23 +44990,23 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/billing/_components/profitability/sections.tsx": {
-    "mtime": 1796014820.604845,
-    "ast_hash": "12a1e95aae120eba72d2015940a8aa07",
+    "mtime": 1796016178.8010418,
+    "ast_hash": "d42a6933768c5b95f9fab82f425add64",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/billing/_components/profitability/skeletons.tsx": {
-    "mtime": 1796014820.7675195,
-    "ast_hash": "5a4164c700cbaf1c520b4c13608eb9b9",
+    "mtime": 1796016178.5782433,
+    "ast_hash": "879aa1a66cf8ba124ead526ab31a8d34",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/billing/profitability/loading.tsx": {
-    "mtime": 1796014842.2751188,
-    "ast_hash": "a78cb5ddd33306a0ea3545679250f672",
+    "mtime": 1796016179.0722525,
+    "ast_hash": "ee28e00432f52137c7ec6cdd9ee19960",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/billing/profitability/page.tsx": {
-    "mtime": 1796014842.25003,
-    "ast_hash": "4370199e410f9631e4b4f7a078f4ce27",
+    "mtime": 1796016179.031294,
+    "ast_hash": "e9f61f9f5627892920c194aee061a599",
     "semantic_hash": ""
   },
   "controller-service/src/app/api/(controller)/controller/team/members/[id]/certificate/route.ts": {
@@ -45055,8 +45055,13 @@
     "semantic_hash": ""
   },
   "docs/CONTROLLER_PROFITABILITY.md": {
-    "mtime": 1796015217.2876685,
-    "ast_hash": "bcfcf102fbd3de55395e7fba0578b1ee",
+    "mtime": 1796016327.6473072,
+    "ast_hash": "d61f5077dc906af696ddeb63aa2e2a30",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(controller)/controller/billing/_components/profitability/StoreScope.tsx": {
+    "mtime": 1796016178.686136,
+    "ast_hash": "870023fb33fba09114b750f79febe6a7",
     "semantic_hash": ""
   }
 }

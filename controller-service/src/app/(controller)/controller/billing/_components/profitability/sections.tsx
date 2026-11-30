@@ -6,6 +6,7 @@ import { FlowTrendCard, ProfitKpis, SpendMixCard } from './ProfitCards'
 import { AiFeaturesCard, AiProvidersCard, AiTrendCard, SpendLinesCard } from './SpendCards'
 import { StoreProfitCard } from './StoreProfitCard'
 import StorePicker from './StorePicker'
+import { StoreScope } from './StoreScope'
 
 // The Profitability page's async sections, one Suspense boundary each. A failing loader turns only its own card
 // into an error. `tenant` is the selected store's id, or '' for all stores.
@@ -15,6 +16,11 @@ type P = { period: Period; tenant: string }
 export async function StorePickerSection({ tenant }: { tenant: string }) {
   const stores = (await settle(getStoreOptions(), 'store list')) ?? []
   return <StorePicker stores={stores} selected={stores.find(s => s.id === tenant) ?? null} />
+}
+
+export async function StoreScopeSection({ period, tenant }: P) {
+  const stores = await settle(getStoreOptions(), 'store list')
+  return <StoreScope id={tenant} name={stores?.find(s => s.id === tenant)?.name ?? null} period={period} />
 }
 
 export async function KpisSection({ period, tenant }: P) {

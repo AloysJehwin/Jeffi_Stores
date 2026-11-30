@@ -6,6 +6,7 @@ vi.mock('@/lib/controller-auth/page', () => m)
 vi.mock('next/navigation', () => ({ usePathname: () => '/billing/profitability' }))
 vi.mock('@controller/app/(controller)/controller/billing/_components/profitability/ProfitabilityBody', () => ({
   ProfitabilityBody: ({ period, tenant }: any) => <div data-testid="body">{JSON.stringify({ period, tenant })}</div>,
+  ProfitabilityStorePicker: ({ tenant }: any) => <div data-testid="picker">{`picker|${tenant}`}</div>,
 }))
 
 import BillingProfitabilityPage from '@controller/app/(controller)/controller/billing/profitability/page'
@@ -55,6 +56,14 @@ describe('BillingProfitabilityPage', () => {
   it('passes a valid uuid tenant lowercased', async () => {
     render(await BillingProfitabilityPage(sp({ tenant: STORE_A.toUpperCase() })))
     expect(body().tenant).toBe(STORE_A)
+    expect(screen.getByTestId('picker')).toHaveTextContent(`picker|${STORE_A}`)
+  })
+
+  it('puts the store picker on the tab line, after the tabs', async () => {
+    render(await BillingProfitabilityPage(sp({})))
+    const picker = screen.getByTestId('picker')
+    expect(picker).toHaveTextContent('picker|')
+    expect(screen.getByRole('tablist').parentElement!.parentElement).toContainElement(picker)
   })
 
   it('uses the first value of a repeated tenant param', async () => {
@@ -81,6 +90,11 @@ describe('Profitability loading', () => {
     for (const t of ['Overview', 'All stores', 'Profitability']) expect(screen.getByText(t)).toBeInTheDocument()
     expect(screen.getByText('Profitability').className).toContain('border-accent-500')
     expect(screen.getByText('Overview').className).not.toContain('border-accent-500')
+  })
+
+  it('shimmers the store picker on the tab line', () => {
+    const { container } = render(<Loading />)
+    expect(container.querySelector('.absolute.right-0 .h-control')).not.toBeNull()
   })
 
   it('shows the body skeleton including the per-store card', () => {

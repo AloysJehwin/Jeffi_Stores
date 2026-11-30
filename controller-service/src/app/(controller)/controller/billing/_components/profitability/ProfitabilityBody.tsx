@@ -16,21 +16,33 @@ import {
   SpendMixSection,
   StorePickerSection,
   StoreProfitSection,
+  StoreScopeSection,
   WalletCashSection,
 } from './sections'
 import { NotRecordedCard } from './SpendCards'
 import { KpisLoading, StorePickerLoading } from './skeletons'
 
-/** Store picker and period bar, then every section. They remount on a new period or store (key), so each shows
- *  its skeleton while it reloads. `tenant` is '' for all stores. */
+/** The store picker for the tab line's right side (EcomTabs `actions`). */
+export function ProfitabilityStorePicker({ tenant }: { tenant: string }) {
+  return (
+    <Suspense fallback={<StorePickerLoading />}>
+      <StorePickerSection tenant={tenant} />
+    </Suspense>
+  )
+}
+
+/** The period bar, then every section. They remount on a new period or store (key), so each shows its skeleton
+ *  while it reloads. `tenant` is '' for all stores; one store's view opens with which store it is. */
 export function ProfitabilityBody({ period, tenant }: { period: Period; tenant: string }) {
   const k = `${period.from}:${period.to}:${tenant}`
   const p = { period, tenant }
   return (
     <div className="space-y-4">
-      <Suspense fallback={<StorePickerLoading />}>
-        <StorePickerSection tenant={tenant} />
-      </Suspense>
+      {tenant && (
+        <Suspense fallback={null}>
+          <StoreScopeSection {...p} />
+        </Suspense>
+      )}
       <Suspense fallback={<PeriodBarLoading />}>
         <OverviewPeriodBar />
       </Suspense>

@@ -26,6 +26,7 @@ import {
   SpendMixSection,
   StorePickerSection,
   StoreProfitSection,
+  StoreScopeSection,
   WalletCashSection,
 } from '@controller/app/(controller)/controller/billing/_components/profitability/sections'
 
@@ -160,18 +161,32 @@ describe('StorePickerSection', () => {
   it('passes the selected store to the picker', async () => {
     render(await StorePickerSection({ tenant: STORE_A }))
     expect((screen.getByRole('combobox', { name: 'Store' }) as HTMLInputElement).value).toBe('Halo Audio')
-    expect(screen.getByRole('link', { name: 'Store billing' })).toBeInTheDocument()
   })
 
   it('selects nothing for all stores', async () => {
     render(await StorePickerSection({ tenant: '' }))
     expect((screen.getByRole('combobox', { name: 'Store' }) as HTMLInputElement).value).toBe('All stores')
-    expect(screen.queryByRole('link', { name: 'Store billing' })).toBeNull()
   })
 
   it('falls back to an empty list when the store list fails', async () => {
     d.getStoreOptions.mockImplementation(boom)
     render(await StorePickerSection({ tenant: STORE_A }))
     expect((screen.getByRole('combobox', { name: 'Store' }) as HTMLInputElement).value).toBe('All stores')
+  })
+})
+
+describe('StoreScopeSection', () => {
+  it('names the store and links back to all stores, its billing and its details', async () => {
+    render(await StoreScopeSection({ period, tenant: STORE_A }))
+    expect(screen.getByText('Halo Audio')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'All stores' })).toHaveAttribute('href', `/billing/profitability?from=${period.from}&to=${period.to}`)
+    expect(screen.getByRole('link', { name: 'Store billing' })).toHaveAttribute('href', `/billing/${STORE_A}`)
+    expect(screen.getByRole('link', { name: 'Store details' })).toHaveAttribute('href', `/tenants/${STORE_A}`)
+  })
+
+  it('says unknown store when the store list fails or has no such store', async () => {
+    d.getStoreOptions.mockImplementation(boom)
+    render(await StoreScopeSection({ period, tenant: STORE_A }))
+    expect(screen.getByText('an unknown store')).toBeInTheDocument()
   })
 })

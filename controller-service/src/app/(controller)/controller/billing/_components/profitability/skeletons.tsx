@@ -24,14 +24,13 @@ export function KpisLoading() {
 }
 
 export function StorePickerLoading() {
-  return <Sk className="h-control w-full rounded-lg sm:w-80" />
+  return <Sk className="h-control w-44 rounded-lg sm:w-72" />
 }
 
 /** The whole page body while the first render streams in. */
 export function ProfitabilityLoading({ store = false }: { store?: boolean }) {
   return (
     <div className="space-y-4" aria-busy="true">
-      <StorePickerLoading />
       <PeriodBarLoading />
       <KpisLoading />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">

@@ -2,12 +2,12 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 
 const { names } = vi.hoisted(() => ({
-  names: ['StorePickerSection', 'KpisSection', 'FlowSection', 'SpendMixSection', 'IncomeStreamsSection', 'WalletCashSection', 'SpendLinesSection', 'AiProvidersSection', 'AiTrendSection', 'AiFeaturesSection', 'StoreProfitSection'],
+  names: ['StorePickerSection', 'StoreScopeSection', 'KpisSection', 'FlowSection', 'SpendMixSection', 'IncomeStreamsSection', 'WalletCashSection', 'SpendLinesSection', 'AiProvidersSection', 'AiTrendSection', 'AiFeaturesSection', 'StoreProfitSection'],
 }))
 vi.mock('@controller/app/(controller)/controller/billing/_components/profitability/sections', () => Object.fromEntries(names.map(n => [n, (p: any) => <div data-testid={n}>{`${p.period ? `${p.period.from}..${p.period.to}` : 'no-period'}|${p.tenant ?? 'no-tenant'}`}</div>])))
 vi.mock('@controller/app/(controller)/controller/_components/overview/OverviewPeriodBar', () => ({ default: () => <div data-testid="periodbar" /> }))
 
-import { ProfitabilityBody } from '@controller/app/(controller)/controller/billing/_components/profitability/ProfitabilityBody'
+import { ProfitabilityBody, ProfitabilityStorePicker } from '@controller/app/(controller)/controller/billing/_components/profitability/ProfitabilityBody'
 import { GROUPS } from '@controller/app/(controller)/controller/billing/_components/profitability/groups'
 import { NOT_RECORDED } from '@controller/lib/overviews/profitability'
 import { STORE_A, period } from './fixtures'
@@ -15,10 +15,12 @@ import { STORE_A, period } from './fixtures'
 const P = '2026-11-01..2026-11-07'
 
 describe('ProfitabilityBody (all stores)', () => {
-  it('lays out the period bar and every section', () => {
+  it('lays out the period bar and every section, without the picker or the store line', () => {
     render(<ProfitabilityBody period={period} tenant="" />)
     expect(screen.getByTestId('periodbar')).toBeInTheDocument()
-    for (const n of names) expect(screen.getByTestId(n)).toBeInTheDocument()
+    for (const n of names.filter(x => x !== 'StorePickerSection' && x !== 'StoreScopeSection')) expect(screen.getByTestId(n)).toBeInTheDocument()
+    expect(screen.queryByTestId('StorePickerSection')).toBeNull()
+    expect(screen.queryByTestId('StoreScopeSection')).toBeNull()
   })
 
   it('labels the three groups', () => {
@@ -38,9 +40,8 @@ describe('ProfitabilityBody (all stores)', () => {
 
   it('passes an empty tenant and the period to the sections', () => {
     render(<ProfitabilityBody period={period} tenant="" />)
-    for (const n of names.filter(x => x !== 'StorePickerSection' && x !== 'StoreProfitSection')) expect(screen.getByTestId(n)).toHaveTextContent(`${P}|`)
+    for (const n of names.filter(x => !['StorePickerSection', 'StoreScopeSection', 'StoreProfitSection'].includes(x))) expect(screen.getByTestId(n)).toHaveTextContent(`${P}|`)
     expect(screen.getByTestId('StoreProfitSection')).toHaveTextContent(`${P}|no-tenant`)
-    expect(screen.getByTestId('StorePickerSection')).toHaveTextContent('no-period|')
   })
 })
 
@@ -62,7 +63,14 @@ describe('ProfitabilityBody (one store)', () => {
 
   it('passes the tenant and the period to the sections', () => {
     render(<ProfitabilityBody period={period} tenant={STORE_A} />)
-    for (const n of names.filter(x => x !== 'StorePickerSection' && x !== 'StoreProfitSection')) expect(screen.getByTestId(n)).toHaveTextContent(`${P}|${STORE_A}`)
+    for (const n of names.filter(x => !['StorePickerSection', 'StoreProfitSection'].includes(x))) expect(screen.getByTestId(n)).toHaveTextContent(`${P}|${STORE_A}`)
+    expect(screen.queryByTestId('StorePickerSection')).toBeNull()
+  })
+})
+
+describe('ProfitabilityStorePicker', () => {
+  it('renders the picker section with the tenant, for the tab line', () => {
+    render(<ProfitabilityStorePicker tenant={STORE_A} />)
     expect(screen.getByTestId('StorePickerSection')).toHaveTextContent(`no-period|${STORE_A}`)
   })
 })
