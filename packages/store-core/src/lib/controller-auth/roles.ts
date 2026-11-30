@@ -203,6 +203,9 @@ const ADMIN_AREAS: Array<[string, ControllerArea]> = [
   ['/api/admin/settings/messaging-numbers', 'numbers'],
   // Audit's filter value help (the shared admin route; the entity holds audit:read itself).
   ['/api/admin/filters/platform.audit', 'audit'],
+  // Outreach contacts' filter value help and export (shared admin routes; the entity checks outreach:read itself).
+  ['/api/admin/filters/outreach.contacts', 'outreach'],
+  ['/api/admin/export/outreach.contacts', 'outreach'],
 ]
 
 const CONTROLLER_API_AREAS: Array<[string, ControllerArea]> = [

@@ -1,10 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { api, Badge, btnGhost, inputCls, when } from '@/components/admin/kit/core'
-import { CONTACT_STATUSES, type ContactStatus, type OutreachContact } from '@controller/lib/outreach/types'
+import { useExportRows } from '@/components/admin/export/export-rows'
+import { api, Badge, btnGhost, when } from '@/components/admin/kit/core'
+import { ListFilters } from '@/components/admin/kit/list-filters'
+import { OUTREACH_CONTACTS_FIELDS, OUTREACH_CONTACTS_KEY, OUTREACH_CONTACTS_SEARCH } from '@/lib/filters/fields/outreach-contacts'
+import type { ContactStatus, OutreachContact } from '@controller/lib/outreach/types'
 import { API, BASE, LANGUAGE_LABEL, maskPhone, STATUS_LABEL, STATUS_TONE } from './shared'
 
 type Page = { rows: OutreachContact[]; total: number; page: number; pageSize: number }
@@ -14,27 +17,25 @@ export const StatusChip = ({ status }: { status: ContactStatus }) => <Badge tone
 
 export default function OutreachContactsClient() {
   const sp = useSearchParams()
-  const initial = (sp?.get('status') || '').split(',').filter((s): s is ContactStatus => (CONTACT_STATUSES as readonly string[]).includes(s))
-  const [statuses, setStatuses] = useState<ContactStatus[]>(initial)
-  const [q, setQ] = useState('')
-  const [query, setQuery] = useState('')
-  const [page, setPage] = useState(1)
+  // The filter bar keeps its params in the URL; the API gets them all but the tab.
+  const query = useMemo(() => {
+    const p = new URLSearchParams(sp?.toString() ?? '')
+    p.delete('tab')
+    p.delete('page')
+    return p.toString()
+  }, [sp])
+  const [pageAt, setPageAt] = useState({ query, page: 1 })
+  // A new filter query starts on page 1.
+  const page = pageAt.query === query ? pageAt.page : 1
+  const setPage = (n: number) => setPageAt({ query, page: n })
   const [data, setData] = useState<Page | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    const t = setTimeout(() => {
-      setQuery(q.trim())
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(t)
-  }, [q])
-
-  useEffect(() => {
     let live = true
-    const p = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) })
-    if (statuses.length) p.set('status', statuses.join(','))
-    if (query) p.set('q', query)
+    const p = new URLSearchParams(query)
+    p.set('page', String(page))
+    p.set('pageSize', String(PAGE_SIZE))
     api<Page>(`${API}/contacts?${p}`).then(({ ok, data: d }) => {
       if (!live) return
       if (!ok) return setError(d.error || 'Could not load contacts')
@@ -44,39 +45,14 @@ export default function OutreachContactsClient() {
     return () => {
       live = false
     }
-  }, [statuses, query, page])
+  }, [query, page])
 
-  const toggle = (s: ContactStatus) => {
-    setStatuses(cur => (cur.includes(s) ? cur.filter(x => x !== s) : [...cur, s]))
-    setPage(1)
-  }
+  useExportRows(OUTREACH_CONTACTS_KEY, data?.rows.map(r => r.id))
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
-        {CONTACT_STATUSES.map(s => (
-          <button
-            key={s}
-            type="button"
-            aria-pressed={statuses.includes(s)}
-            onClick={() => toggle(s)}
-            className={`rounded-full border px-3 py-1 text-xs transition-colors ${
-              statuses.includes(s)
-                ? 'border-accent-200 dark:border-accent-700 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 font-medium'
-                : 'border-border-default text-foreground-muted hover:bg-surface-secondary hover:text-foreground'
-            }`}
-          >
-            {STATUS_LABEL[s]}
-          </button>
-        ))}
-        {!!statuses.length && (
-          <button type="button" className="px-2 text-xs font-medium text-foreground-secondary hover:text-foreground" onClick={() => setStatuses([])}>
-            Clear
-          </button>
-        )}
-      </div>
-      <input aria-label="Search contacts" className={`${inputCls} sm:max-w-sm`} placeholder="Search business, city or phone" value={q} onChange={e => setQ(e.target.value)} />
+      <ListFilters entity={OUTREACH_CONTACTS_KEY} fields={OUTREACH_CONTACTS_FIELDS} search={OUTREACH_CONTACTS_SEARCH} noun="Contacts" tab="contacts" exportable />
 
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       {!data && !error && <div className="h-48 rounded-xl border border-border-default bg-surface-elevated animate-pulse" />}

@@ -12,7 +12,7 @@ vi.mock('@/lib/platform-audit/access', () => access)
 const run = vi.hoisted(() => ({ cappedCount: vi.fn(async () => ({ count: 12, capped: false })), withTimeout: vi.fn(), filterContext: vi.fn(async () => ({})) }))
 vi.mock('@/lib/filters/run', () => run)
 
-import { PLATFORM_AUDIT_EXPORT, PLATFORM_EXPORTS } from '@/lib/export/definitions/platform'
+import { OUTREACH_CONTACTS_EXPORT, PLATFORM_AUDIT_EXPORT, PLATFORM_EXPORTS } from '@/lib/export/definitions/platform'
 import { ExportError } from '@/lib/export/pipeline'
 import type { ExportRunContext } from '@/lib/export/define'
 import { PLATFORM_AUDIT_SOURCES } from '@/lib/filters/fields/platform-audit'
@@ -26,8 +26,8 @@ beforeEach(() => {
 })
 
 describe('platform audit export', () => {
-  it('is the only controller export and keeps the full IP optional', () => {
-    expect(PLATFORM_EXPORTS).toEqual([PLATFORM_AUDIT_EXPORT])
+  it('is a controller export and keeps the full IP optional', () => {
+    expect(PLATFORM_EXPORTS).toEqual([PLATFORM_AUDIT_EXPORT, OUTREACH_CONTACTS_EXPORT])
     const cols = Object.fromEntries(PLATFORM_AUDIT_EXPORT.columns.map(c => [c.key, c]))
     expect(cols.date).toMatchObject({ type: 'datetime', id: true })
     expect(cols.ip.optional).toBe(true)

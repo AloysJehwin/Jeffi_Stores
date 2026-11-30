@@ -5,6 +5,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children?: ReactNode }) => createElement('a', { href, ...rest }, children) }))
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('status=interested') }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
+// The shared filter bar has its own tests; here it only needs to render with the contacts entity.
+vi.mock('@/components/admin/kit/list-filters', () => ({ ListFilters: (p: { entity: string; noun?: string }) => createElement('div', { 'data-testid': 'list-filters', 'data-entity': p.entity }, p.noun) }))
+vi.mock('@/components/admin/export/export-rows', () => ({ useExportRows: () => {} }))
 
 import OutreachProgramClient from '@controller/app/(controller)/controller/outreach/OutreachProgramClient'
 import OutreachListsClient from '@controller/app/(controller)/controller/outreach/OutreachListsClient'
@@ -99,14 +102,12 @@ describe('OutreachListsClient', () => {
 })
 
 describe('OutreachContactsClient', () => {
-  it('filters by the status in the URL, masks phones and toggles chips', async () => {
+  it('shows the standard filter bar, passes the URL filters to the API and masks phones', async () => {
     routes = { 'GET /api/admin/ecom/outreach/contacts': () => ({ rows: [contact()], total: 1, page: 1, pageSize: 50 }) }
     render(<OutreachContactsClient />)
+    expect(screen.getByTestId('list-filters').getAttribute('data-entity')).toBe('outreach.contacts')
     await waitFor(() => expect(calls[0].url).toContain('status=interested'))
     expect((await screen.findAllByText('••••3210')).length).toBeGreaterThan(0)
-    expect(screen.getByRole('button', { name: 'Interested' }).getAttribute('aria-pressed')).toBe('true')
-    fireEvent.click(screen.getByRole('button', { name: 'Queued' }))
-    await waitFor(() => expect(calls[calls.length - 1].url).toContain('status=interested%2Cqueued'))
   })
 })
 
