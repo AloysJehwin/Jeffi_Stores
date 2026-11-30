@@ -28,10 +28,10 @@ export function PeriodBarLoading() {
 }
 
 /** A list page on its Overview tab: header, the two tabs, the period bar and the overview body. */
-export function EcomListLoading({ title, description, listLabel, children }: { title: string; description: string; listLabel: string; children: ReactNode }) {
+export function EcomListLoading({ title, description, listLabel, extraTabs = [], children }: { title: string; description: string; listLabel: string; extraTabs?: string[]; children: ReactNode }) {
   return (
     <PageLoading title={title} description={description}>
-      <LoadingTabs tabs={['Overview', listLabel]} active={0} />
+      <LoadingTabs tabs={['Overview', listLabel, ...extraTabs]} active={0} />
       <div className="space-y-4">
         <PeriodBarLoading />
         {children}

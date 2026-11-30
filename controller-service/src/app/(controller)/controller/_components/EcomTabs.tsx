@@ -16,16 +16,16 @@ export default function EcomTabs({
   active,
   listLabel,
   actions,
+  extra = [],
 }: {
   base: string
-  active: 'overview' | 'list'
+  active: string
   listLabel: string
   actions?: React.ReactNode
+  /** Tabs after the list that open their own pages (Billing → Profitability). */
+  extra?: { id: string; label: string; href: string }[]
 }) {
-  const tabs = [
-    { id: 'overview' as const, label: 'Overview', href: base },
-    { id: 'list' as const, label: listLabel, href: `${base}?tab=list` },
-  ]
+  const tabs = [{ id: 'overview', label: 'Overview', href: base }, { id: 'list', label: listLabel, href: `${base}?tab=list` }, ...extra]
   return (
     <TabLinks tabs={tabs} value={active} actions={actions} />
   )

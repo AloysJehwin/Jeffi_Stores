@@ -1,0 +1,478 @@
+import { describe, it, expect, vi } from 'vitest'
+import type { Pool } from 'pg'
+import { aiFeatureLabel } from '@/lib/ai/feature-labels'
+import {
+  DEFAULT_MESSAGING,
+  NOT_RECORDED,
+  SELF_HOSTED,
+  flowSeries,
+  loadIncome,
+  loadSpend,
+  loadStoreOptions,
+  loadStoreProfit,
+  netProfit,
+  providerLabel,
+} from '@controller/lib/overviews/profitability'
+import type { StoreAiResult } from '@controller/lib/overviews/profitability-store-ai'
+import { PLATFORM_TENANT_ID } from '@controller/lib/overviews/ecom-platform'
+
+const period = { from: '2026-11-01', to: '2026-11-30' }
+const prevPeriod = ['2026-10-02', '2026-10-31']
+const T1 = '11111111-1111-4111-8111-111111111111'
+const T2 = '22222222-2222-4222-8222-222222222222'
+const T3 = '33333333-3333-4333-8333-333333333333'
+const T4 = '44444444-4444-4444-8444-444444444444'
+const T5 = '55555555-5555-4555-8555-555555555555'
+
+type Rows = Record<string, unknown>[]
+
+/** A pool whose query answers by the first matching SQL fragment; records every call. */
+function fakePool(routes: [RegExp, Rows | ((params: unknown[]) => Rows)][]) {
+  const calls: { sql: string; params: unknown[] }[] = []
+  const query = vi.fn(async (sql: string, params: unknown[] = []) => {
+    calls.push({ sql, params })
+    const hit = routes.find(([re]) => re.test(sql))
+    const rows = hit ? (typeof hit[1] === 'function' ? hit[1](params) : hit[1]) : []
+    return { rows }
+  })
+  return { pool: { query } as unknown as Pool, calls }
+}
+
+describe('loadIncome', () => {
+  const routes = (): [RegExp, Rows | ((params: unknown[]) => Rows)][] => [
+    [/SUM\(r\.amount\) AS v/, params => (params[0] === period.from ? [{ bucket: '2026-11-01', v: '1050' }] : [{ bucket: '2026-10-02', v: '420' }])],
+    [/r\.stream,/, [{ stream: 'store_plan', cur: 1000, prev: 400 }, { stream: 'messaging', cur: 50, prev: 20 }]],
+    [/AS topup_count/, [{ topups: '500', topups_prev: '200', topup_count: 2, balance: '321.456' }]],
+  ]
+
+  it('builds streams, groups, the aligned series and the top-up flow', async () => {
+    const { pool } = fakePool(routes())
+    const r = await loadIncome(pool, period)
+    expect(r.range).toEqual(period)
+    expect(r.previous_range).toEqual({ from: prevPeriod[0], to: prevPeriod[1] })
+    expect(r.bucket).toBe('day')
+    expect(r.streams.map(s => [s.stream, s.cur, s.prev])).toEqual([
+      ['store_plan', 1000, 400],
+      ['messaging', 50, 20],
+    ])
+    expect(r.total).toEqual({ cur: 1050, prev: 420, delta: 1.5 })
+    expect(r.groups.subscriptions).toMatchObject({ cur: 1000, prev: 400 })
+    expect(r.groups.usage).toMatchObject({ cur: 50, prev: 20 })
+    expect(r.series).toEqual([{ bucket: '2026-11-01', current: 1050, previous: 420 }])
+    expect(r.topups).toEqual({ cur: 500, prev: 200, delta: 1.5 })
+    expect(r.topup_count).toBe(2)
+    expect(r.wallet_balance).toBe(321.46)
+  })
+
+  it('has no tenant parameter or filter for the whole platform', async () => {
+    const { pool, calls } = fakePool(routes())
+    await loadIncome(pool, period)
+    expect(calls).toHaveLength(4)
+    for (const c of calls) expect(c.sql).not.toMatch(/= \$\d+::uuid/)
+    const by = calls.find(c => /r\.stream,/.test(c.sql))!
+    expect(by.params).toEqual([period.from, period.to, ...prevPeriod])
+    expect(calls.filter(c => /SUM\(r\.amount\) AS v/.test(c.sql)).map(c => c.params)).toEqual([
+      [period.from, period.to],
+      [prevPeriod[0], prevPeriod[1]],
+    ])
+  })
+
+  it('scopes every query to one store with the tenant id as the last parameter', async () => {
+    const { pool, calls } = fakePool(routes())
+    await loadIncome(pool, period, T1)
+    expect(calls).toHaveLength(4)
+    for (const c of calls) expect(c.params[c.params.length - 1]).toBe(T1)
+    const by = calls.find(c => /r\.stream,/.test(c.sql))!
+    expect(by.sql).toContain('r.tenant_id = $5::uuid')
+    expect(by.params).toEqual([period.from, period.to, ...prevPeriod, T1])
+    for (const c of calls.filter(c => /SUM\(r\.amount\) AS v/.test(c.sql))) {
+      expect(c.sql).toContain('r.tenant_id = $3::uuid')
+      expect(c.params).toHaveLength(3)
+    }
+    const w = calls.find(c => /AS topup_count/.test(c.sql))!
+    expect(w.sql).toContain('tw.tenant_id = $5::uuid')
+    expect(w.sql).toContain('wl.tenant_id = $5::uuid')
+  })
+
+  it('reads zeros from an empty wallet row', async () => {
+    const { pool } = fakePool([])
+    const r = await loadIncome(pool, period)
+    expect(r.total).toEqual({ cur: 0, prev: 0, delta: null })
+    expect(r.topups).toEqual({ cur: 0, prev: 0, delta: null })
+    expect(r.topup_count).toBe(0)
+    expect(r.wallet_balance).toBe(0)
+    expect(r.series).toEqual([])
+  })
+})
+
+describe('loadSpend', () => {
+  const storeAi: StoreAiResult = {
+    rows: [
+      { tenant_id: T2, provider: 'anthropic', cur: true, bucket: '2026-11-03', calls: 4, cost: 7 },
+      { tenant_id: T2, provider: 'google', cur: false, bucket: null, calls: 1, cost: 2 },
+    ],
+    features: [
+      { tenant_id: T2, provider: 'anthropic', feature: 'social_caption', calls: 4, cost: 7 },
+      { tenant_id: T2, provider: 'ollama', feature: 'text', calls: 1, cost: 3 },
+    ],
+    read: 1,
+    shared: 1,
+    failed: [{ slug: 'broken', error: 'boom' }],
+  }
+  const messaging = { marginPct: 25, sms: 7, whatsapp: 1, email: 0.05 }
+
+  const routes = (): [RegExp, Rows | ((params: unknown[]) => Rows)][] => [
+    [/SELECT s\.b::text AS bucket/, [{ bucket: '2026-11-01' }, { bucket: '2026-11-02' }, { bucket: '2026-11-03' }]],
+    [
+      /u\.provider, w\.tenant_id::text/,
+      [
+        { provider: 'anthropic', tenant_id: T1, cur: true, bucket: '2026-11-01', calls: 2, cost: '10' },
+        { provider: 'anthropic', tenant_id: null, cur: true, bucket: '2026-11-02', calls: 1, cost: '4' },
+        { provider: 'anthropic', tenant_id: null, cur: false, bucket: null, calls: 5, cost: '8' },
+        { provider: 'google', tenant_id: null, cur: true, bucket: '2026-11-01', calls: 3, cost: '6' },
+        { provider: 'ollama', tenant_id: null, cur: true, bucket: '2026-11-01', calls: 9, cost: '50' },
+        { provider: 'ollama', tenant_id: null, cur: false, bucket: null, calls: 1, cost: '5' },
+      ],
+    ],
+    [
+      /u\.provider, u\.feature/,
+      [
+        { provider: 'anthropic', feature: 'social_caption', calls: 3, cost: '5' },
+        { provider: 'anthropic', feature: 'text', calls: 1, cost: '0' },
+        { provider: 'ollama', feature: 'text', calls: 2, cost: '9' },
+        { provider: 'google', feature: 'embed', calls: 2, cost: '1.234' },
+      ],
+    ],
+    [
+      /AS at_plan_margin/,
+      [
+        { tenant_id: T1, kind: 'servers', cur: true, bucket: '2026-11-01', n: 1, billed: '12.5', at_plan_margin: '10' },
+        { tenant_id: T1, kind: 'servers', cur: false, bucket: null, n: 1, billed: '6.25', at_plan_margin: '5' },
+        { tenant_id: T1, kind: 'sms', cur: true, bucket: '2026-11-02', n: 3, billed: '10', at_plan_margin: '8' },
+        { tenant_id: T2, kind: 'sms', cur: true, bucket: '2026-11-02', n: 2, billed: '5', at_plan_margin: '4' },
+        { tenant_id: T1, kind: 'sms', cur: false, bucket: null, n: 1, billed: '5', at_plan_margin: '4' },
+        { tenant_id: T1, kind: 'whatsapp', cur: true, bucket: '2026-11-03', n: 1, billed: '2.5', at_plan_margin: '2' },
+      ],
+    ],
+    [
+      /FROM message_logs ml/,
+      [
+        { channel: 'sms', cur: true, bucket: '2026-11-01', sends: 4, priced: 4, cost: '1.5' },
+        { channel: 'email', cur: true, bucket: '2026-11-03', sends: 10, priced: 0, cost: '0.5' },
+        { channel: 'sms', cur: false, bucket: null, sends: 2, priced: 0, cost: '3' },
+      ],
+    ],
+    [
+      /FROM tenant_domain_orders/,
+      [
+        { tenant_id: T1, cur: true, bucket: '2026-11-02', n: 1, cost: '880' },
+        { tenant_id: T1, cur: false, bucket: null, n: 1, cost: '440' },
+      ],
+    ],
+  ]
+
+  it('totals the platform spend by line and group, leaving self-hosted AI out', async () => {
+    const { pool } = fakePool(routes())
+    const s = await loadSpend(pool, period, { storeAi, messaging })
+    expect(s.range).toEqual(period)
+    expect(s.previous_range).toEqual({ from: prevPeriod[0], to: prevPeriod[1] })
+    expect(s.tenant_id).toBeNull()
+    expect(s.lines.map(l => [l.key, l.cur, l.prev])).toEqual([
+      ['domains', 880, 440],
+      ['ai:anthropic', 21, 8],
+      ['messages:sms', 12, 4],
+      ['servers', 10, 5],
+      ['ai:google', 6, 2],
+      ['flagship_messages', 2, 3],
+      ['messages:whatsapp', 2, 0],
+    ])
+    expect(s.lines.some(l => l.key === 'ai:ollama')).toBe(false)
+    expect(s.total.cur).toBe(933)
+    expect(s.total.prev).toBe(462)
+    expect(s.total.delta).toBeCloseTo(471 / 462, 6)
+    expect(s.groups.ai).toMatchObject({ cur: 27, prev: 10 })
+    expect(s.groups.cloud).toMatchObject({ cur: 10, prev: 5 })
+    expect(s.groups.messaging).toMatchObject({ cur: 16, prev: 7 })
+    expect(s.groups.domains).toMatchObject({ cur: 880, prev: 440 })
+    expect(s.basis).toEqual({ recorded: 907, estimated: 26 })
+    expect(s.messaging_margin_pct).toBe(25)
+  })
+
+  it('lists AI providers, self-hosted last, and splits store from platform calls', async () => {
+    const { pool } = fakePool(routes())
+    const s = await loadSpend(pool, period, { storeAi, messaging })
+    expect(s.ai.providers.map(p => [p.provider, p.self_hosted])).toEqual([
+      ['anthropic', false],
+      ['google', false],
+      ['ollama', true],
+    ])
+    expect(s.ai.providers[0]).toEqual({
+      provider: 'anthropic',
+      label: 'Anthropic (Claude)',
+      self_hosted: false,
+      calls: 7,
+      cost: { cur: 21, prev: 8, delta: 1.625 },
+      for_stores: 17,
+      for_platform: 4,
+    })
+    expect(s.ai.providers[2]).toMatchObject({ calls: 9, cost: { cur: 50, prev: 5 } })
+    expect(s.ai.paid).toEqual({ cur: 27, prev: 10, delta: 1.7 })
+    expect(s.ai.self_hosted).toMatchObject({ cur: 50, prev: 5 })
+    expect(s.ai.for_stores).toBe(17)
+    expect(s.ai.for_platform).toBe(10)
+    expect(s.ai.store_dbs).toEqual({ read: 1, shared: 1, failed: [{ slug: 'broken', error: 'boom' }] })
+  })
+
+  it('charts paid providers only, per bucket, ignoring the previous period', async () => {
+    const { pool } = fakePool(routes())
+    const s = await loadSpend(pool, period, { storeAi, messaging })
+    expect(s.ai.series_keys).toEqual(['anthropic', 'google'])
+    expect(s.ai.series).toEqual([
+      { bucket: '2026-11-01', anthropic: 10, google: 6 },
+      { bucket: '2026-11-02', anthropic: 4, google: 0 },
+      { bucket: '2026-11-03', anthropic: 7, google: 0 },
+    ])
+    expect(s.series).toEqual([
+      { bucket: '2026-11-01', out: 27.5 },
+      { bucket: '2026-11-02', out: 896 },
+      { bucket: '2026-11-03', out: 9.5 },
+    ])
+    expect(s.series.reduce((n, p) => n + p.out, 0)).toBe(s.total.cur)
+  })
+
+  it('lists AI features without self-hosted or zero-cost ones, labelled', async () => {
+    const { pool } = fakePool(routes())
+    const s = await loadSpend(pool, period, { storeAi, messaging })
+    expect(s.ai.features).toEqual([
+      { feature: 'social_caption', label: aiFeatureLabel('social_caption'), calls: 7, cost: 12, providers: ['Anthropic (Claude)'] },
+      { feature: 'embed', label: aiFeatureLabel('embed'), calls: 2, cost: 1.23, providers: ['Google (Gemini, Veo)'] },
+    ])
+  })
+
+  it('prices store servers at the plan margin and messages at the sheet margin', async () => {
+    const { pool } = fakePool(routes())
+    const s = await loadSpend(pool, period, { storeAi, messaging })
+    const line = (k: string) => s.lines.find(l => l.key === k)!
+    expect(line('servers')).toMatchObject({ group: 'cloud', basis: 'estimated', cur: 10, prev: 5 })
+    expect(line('messages:sms')).toMatchObject({
+      label: 'Store SMS',
+      group: 'messaging',
+      basis: 'estimated',
+      cur: 12,
+      prev: 4,
+      hint: '5 charged; cost is the charge less the 25% margin',
+    })
+    expect(line('messages:whatsapp')).toMatchObject({ label: 'Store WhatsApp', cur: 2 })
+    expect(line('domains')).toMatchObject({ group: 'domains', basis: 'recorded', hint: '1 registered or renewed' })
+    expect(line('ai:anthropic')).toMatchObject({ group: 'ai', basis: 'recorded', hint: '7 calls' })
+  })
+
+  it('splits the flagship messages out, estimated unless every send carried a price', async () => {
+    const { pool } = fakePool(routes())
+    const s = await loadSpend(pool, period, { storeAi, messaging })
+    expect(s.lines.find(l => l.key === 'flagship_messages')).toMatchObject({
+      group: 'messaging',
+      basis: 'estimated',
+      cur: 2,
+      prev: 3,
+      hint: "14 sends, 4 at the provider's price",
+    })
+    const priced = fakePool([[/FROM message_logs ml/, [{ channel: 'sms', cur: true, bucket: '2026-11-01', sends: 4, priced: 4, cost: '1.5' }]]])
+    const p = await loadSpend(priced.pool, period)
+    expect(p.lines.find(l => l.key === 'flagship_messages')).toMatchObject({ basis: 'recorded', cur: 1.5 })
+  })
+
+  it('attributes cost per store', async () => {
+    const { pool } = fakePool(routes())
+    const s = await loadSpend(pool, period, { storeAi, messaging })
+    expect(s.per_tenant).toEqual({
+      [T1]: { ai: 10, servers: 10, messaging: 10, domains: 880 },
+      [T2]: { ai: 7, servers: 0, messaging: 4, domains: 0 },
+    })
+  })
+
+  it('queries with the period parameters and no tenant for the whole platform', async () => {
+    const { pool, calls } = fakePool(routes())
+    await loadSpend(pool, period, { storeAi, messaging, usdInr: 90 })
+    expect(calls).toHaveLength(6)
+    const by = (re: RegExp) => calls.find(c => re.test(c.sql))!
+    expect(by(/SELECT s\.b::text AS bucket/).params).toEqual([period.from, period.to])
+    expect(by(/u\.provider, w\.tenant_id::text/).params).toEqual([period.from, period.to, ...prevPeriod])
+    expect(by(/u\.provider, u\.feature/).params).toEqual([period.from, period.to, prevPeriod[0]])
+    expect(by(/AS at_plan_margin/).params).toEqual([period.from, period.to, ...prevPeriod])
+    expect(by(/FROM message_logs ml/).params).toEqual([period.from, period.to, ...prevPeriod, 7, 1, 0.05])
+    expect(by(/FROM tenant_domain_orders/).params).toEqual([period.from, period.to, ...prevPeriod, 90])
+    expect(by(/FROM tenant_domain_orders/).sql).toContain('COALESCE(o.usd_inr, $5::numeric)')
+    expect(by(/AS at_plan_margin/).sql).toContain('p.infra_margin, 0.25)')
+  })
+
+  it('takes a plan-margin fallback and the default USD rate', async () => {
+    const { pool, calls } = fakePool(routes())
+    await loadSpend(pool, period, { margin: 0.3 })
+    expect(calls.find(c => /AS at_plan_margin/.test(c.sql))!.sql).toContain('p.infra_margin, 0.3)')
+    expect(calls.find(c => /FROM tenant_domain_orders/.test(c.sql))!.params[4]).toBe(88)
+    const bad = fakePool([])
+    await loadSpend(bad.pool, period, { margin: Number.NaN })
+    expect(bad.calls.find(c => /AS at_plan_margin/.test(c.sql))!.sql).toContain('p.infra_margin, 0.25)')
+  })
+
+  it('scopes to one store: tenant last param, no flagship messages, other stores filtered out', async () => {
+    const { pool, calls } = fakePool([
+      [/SELECT s\.b::text AS bucket/, [{ bucket: '2026-11-01' }]],
+      [/AS at_plan_margin/, [{ tenant_id: T1, kind: 'sms', cur: true, bucket: '2026-11-01', n: 1, billed: '10', at_plan_margin: '8' }]],
+    ])
+    const scoped: StoreAiResult = {
+      rows: [
+        { tenant_id: T1, provider: 'anthropic', cur: true, bucket: '2026-11-01', calls: 2, cost: 5 },
+        { tenant_id: T2, provider: 'anthropic', cur: true, bucket: '2026-11-01', calls: 9, cost: 99 },
+      ],
+      features: [
+        { tenant_id: T1, provider: 'anthropic', feature: 'embed', calls: 2, cost: 5 },
+        { tenant_id: T2, provider: 'anthropic', feature: 'embed', calls: 9, cost: 99 },
+      ],
+      read: 2,
+      shared: 0,
+      failed: [],
+    }
+    const s = await loadSpend(pool, period, { tenantId: T1, storeAi: scoped, messaging })
+    expect(s.tenant_id).toBe(T1)
+    expect(calls.some(c => /FROM message_logs/.test(c.sql))).toBe(false)
+    expect(calls).toHaveLength(5)
+    expect(s.lines.some(l => l.key === 'flagship_messages')).toBe(false)
+    expect(s.lines.map(l => l.key)).toEqual(['messages:sms', 'ai:anthropic'])
+    expect(s.ai.paid.cur).toBe(5)
+    expect(s.ai.features).toEqual([{ feature: 'embed', label: aiFeatureLabel('embed'), calls: 2, cost: 5, providers: ['Anthropic (Claude)'] }])
+    expect(Object.keys(s.per_tenant)).toEqual([T1])
+    const by = (re: RegExp) => calls.find(c => re.test(c.sql))!
+    expect(by(/u\.provider, w\.tenant_id::text/).params).toEqual([period.from, period.to, ...prevPeriod, T1])
+    expect(by(/u\.provider, w\.tenant_id::text/).sql).toContain('w.tenant_id = $5::uuid')
+    expect(by(/u\.provider, u\.feature/).params).toEqual([period.from, period.to, prevPeriod[0], T1])
+    expect(by(/u\.provider, u\.feature/).sql).toContain('w.tenant_id = $4::uuid')
+    expect(by(/AS at_plan_margin/).params).toEqual([period.from, period.to, ...prevPeriod, T1])
+    expect(by(/AS at_plan_margin/).sql).toContain('wl.tenant_id = $5::uuid')
+    expect(by(/FROM tenant_domain_orders/).params).toEqual([period.from, period.to, ...prevPeriod, T1, 88])
+    expect(by(/FROM tenant_domain_orders/).sql).toContain('d.tenant_id = $5::uuid')
+    expect(by(/FROM tenant_domain_orders/).sql).toContain('COALESCE(o.usd_inr, $6::numeric)')
+  })
+
+  it('drops lines that cost nothing in either period', async () => {
+    const { pool } = fakePool([])
+    const s = await loadSpend(pool, period)
+    expect(s.lines).toEqual([])
+    expect(s.total).toEqual({ cur: 0, prev: 0, delta: null })
+    expect(s.ai.providers).toEqual([])
+    expect(s.ai.store_dbs).toEqual({ read: 0, shared: 0, failed: [] })
+    expect(s.series).toEqual([])
+    expect(s.per_tenant).toEqual({})
+  })
+
+  it('uses the default messaging sheet, and never a negative margin', async () => {
+    const { pool } = fakePool(routes())
+    const s = await loadSpend(pool, period)
+    expect(s.messaging_margin_pct).toBe(DEFAULT_MESSAGING.marginPct)
+    const neg = await loadSpend(fakePool(routes()).pool, period, { messaging: { ...messaging, marginPct: -10 } })
+    expect(neg.lines.find(l => l.key === 'messages:sms')!.cur).toBe(15)
+  })
+})
+
+describe('netProfit and flowSeries', () => {
+  it('is income less spend with margins, null when there is no income', () => {
+    const p = netProfit({ cur: 1000, prev: 500, delta: 1 }, { cur: 400, prev: 600, delta: -0.33 })
+    expect(p).toEqual({ cur: 600, prev: -100, delta: 7, margin: 0.6, margin_prev: -0.2 })
+    const none = netProfit({ cur: 0, prev: 0, delta: null }, { cur: 50, prev: 0, delta: null })
+    expect(none).toMatchObject({ cur: -50, prev: 0, margin: null, margin_prev: null })
+  })
+
+  it('zips income and spend by bucket, a missing spend bucket is zero', () => {
+    const rows = flowSeries(
+      {
+        series: [
+          { bucket: '2026-11-01', current: 100, previous: 0 },
+          { bucket: '2026-11-02', current: 50, previous: 0 },
+        ],
+      },
+      { series: [{ bucket: '2026-11-01', out: 30.5 }] }
+    )
+    expect(rows).toEqual([
+      { bucket: '2026-11-01', income: 100, spend: 30.5, profit: 69.5 },
+      { bucket: '2026-11-02', income: 50, spend: 0, profit: 50 },
+    ])
+  })
+})
+
+describe('loadStoreProfit', () => {
+  const zero = { ai: 0, servers: 0, messaging: 0, domains: 0 }
+  const billedRows = [
+    { tenant_id: T1, billed: '1000' },
+    { tenant_id: T2, billed: '500' },
+    { tenant_id: PLATFORM_TENANT_ID, billed: '9' },
+    { tenant_id: T4, billed: '0' },
+  ]
+  const nameRows = [
+    { id: T1, name: 'Halo' },
+    { id: T2, name: 'Mint' },
+    { id: T3, name: 'Cost Only' },
+    { id: T4, name: 'Idle' },
+  ]
+  const perTenant = {
+    [T1]: { ai: 10, servers: 20, messaging: 5, domains: 0 },
+    [T3]: { ...zero, ai: 100 },
+    [T5]: { ...zero, ai: 1 },
+    [PLATFORM_TENANT_ID]: { ...zero, ai: 5 },
+  }
+
+  it('merges billed with cost, drops the platform, unnamed and empty rows, sorts by billed', async () => {
+    const { pool, calls } = fakePool([
+      [/WITH r AS/, billedRows],
+      [/ANY\(\$1::uuid\[\]\)/, nameRows],
+    ])
+    const rows = await loadStoreProfit(pool, period, { per_tenant: perTenant })
+    expect(calls[0].params).toEqual([period.from, period.to])
+    expect(calls[1].params[0]).toEqual([T1, T2, T4, T3, T5])
+    expect(rows).toEqual([
+      { id: T1, name: 'Halo', billed: 1000, ai: 10, servers: 20, messaging: 5, domains: 0, cost: 35, net: 965, margin: 0.965 },
+      { id: T2, name: 'Mint', billed: 500, ...zero, cost: 0, net: 500, margin: 1 },
+      { id: T3, name: 'Cost Only', billed: 0, ...zero, ai: 100, cost: 100, net: -100, margin: null },
+    ])
+  })
+
+  it('applies the limit', async () => {
+    const { pool } = fakePool([
+      [/WITH r AS/, billedRows],
+      [/ANY\(\$1::uuid\[\]\)/, nameRows],
+    ])
+    const rows = await loadStoreProfit(pool, period, { per_tenant: perTenant }, 1)
+    expect(rows.map(r => r.id)).toEqual([T1])
+  })
+
+  it('does not query names when there is nothing to name', async () => {
+    const { pool, calls } = fakePool([[/WITH r AS/, [{ tenant_id: PLATFORM_TENANT_ID, billed: '5' }]]])
+    expect(await loadStoreProfit(pool, period, { per_tenant: {} })).toEqual([])
+    expect(calls).toHaveLength(1)
+  })
+})
+
+describe('loadStoreOptions and labels', () => {
+  it('maps the picker rows to strings', async () => {
+    const { pool } = fakePool([
+      [/FROM tenants t/, [{ id: T1, name: 'Halo', slug: 'halo', status: 'active' }, { id: T2, name: 'Mint', slug: 'mint', status: 'suspended' }]],
+    ])
+    expect(await loadStoreOptions(pool)).toEqual([
+      { id: T1, name: 'Halo', slug: 'halo', status: 'active' },
+      { id: T2, name: 'Mint', slug: 'mint', status: 'suspended' },
+    ])
+  })
+
+  it('labels known providers and prettifies unknown ones', () => {
+    expect(providerLabel('anthropic')).toBe('Anthropic (Claude)')
+    expect(providerLabel('ollama')).toBe('Ollama (self-hosted)')
+    expect(providerLabel('some_new-vendor')).toBe('Some new vendor')
+  })
+
+  it('marks the self-hosted providers and documents every unrecorded bill', () => {
+    expect([...SELF_HOSTED].sort()).toEqual(['ollama', 'paddleocr', 'razer', 'sd-webui'])
+    expect(SELF_HOSTED.has('anthropic')).toBe(false)
+    expect(new Set(NOT_RECORDED.map(n => n.key)).size).toBe(NOT_RECORDED.length)
+    for (const n of NOT_RECORDED) expect([n.title, n.body, n.needs].every(Boolean)).toBe(true)
+  })
+})

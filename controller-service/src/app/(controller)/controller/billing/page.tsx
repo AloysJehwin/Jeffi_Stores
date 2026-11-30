@@ -8,6 +8,7 @@ import { inr } from '@controller/components/admin/ecom/cells'
 import EcomTabs, { ecomTab } from '../_components/EcomTabs'
 import { EcomBillingTable } from '../_components/EcomTables'
 import EcomBillingOverview from './_components/EcomBillingOverview'
+import { PROFITABILITY_TAB } from './_components/profitability/groups'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,7 +24,7 @@ export default async function EcomBillingPage({ searchParams }: { searchParams: 
     return (
       <div className="p-4 sm:p-6 space-y-5">
         <PageHeader title="Billing" description={'Tenant transactions, splits & settlement. Click a store for detail.'} />
-        <EcomTabs base="/billing" active="overview" listLabel="All stores" />
+        <EcomTabs base="/billing" active="overview" listLabel="All stores" extra={[PROFITABILITY_TAB]} />
         <Suspense>
           <EcomBillingOverview />
         </Suspense>
@@ -35,7 +36,7 @@ export default async function EcomBillingPage({ searchParams }: { searchParams: 
   return (
     <div className="p-4 sm:p-6 space-y-5">
       <PageHeader title="Billing" description={'Tenant transactions, splits & settlement. Click a store for detail.'} />
-      <EcomTabs base="/billing" active="list" listLabel="All stores" />
+      <EcomTabs base="/billing" active="list" listLabel="All stores" extra={[PROFITABILITY_TAB]} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <EcomHero

@@ -1,0 +1,56 @@
+import Link from 'next/link'
+import { DashCard } from '@/components/admin/dashboard'
+import type { Period } from '@/lib/overview/period'
+import type { StoreProfitRow } from '@controller/lib/overviews/profitability'
+import { inr, pctOf, profitHref } from './palette'
+
+const th = 'pb-2 text-right text-[11px] font-medium uppercase tracking-wide text-foreground-muted'
+const td = 'py-2 text-right text-sm tabular-nums text-foreground'
+
+/** Every store billed or costing something this period: income, direct spend by kind, profit and margin. */
+export function StoreProfitCard({ rows, period }: { rows: StoreProfitRow[]; period: Period }) {
+  return (
+    <DashCard title="Profit by store" hint="direct spend only; open a store for its full breakdown">
+      {rows.length === 0 ? (
+        <p className="py-8 text-center text-xs text-foreground-muted">No store was billed or cost anything in this period.</p>
+      ) : (
+        <div className="-mx-1 overflow-x-auto px-1">
+          <table className="w-full min-w-[760px]">
+            <thead>
+              <tr>
+                <th className={`${th} text-left`}>Store</th>
+                <th className={th}>Income</th>
+                <th className={th}>AI</th>
+                <th className={th}>Servers</th>
+                <th className={th}>Messaging</th>
+                <th className={th}>Domains</th>
+                <th className={th}>Spend</th>
+                <th className={th}>Profit</th>
+                <th className={th}>Margin</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border-default">
+              {rows.map(r => (
+                <tr key={r.id}>
+                  <td className="max-w-[14rem] truncate py-2 pr-2 text-sm text-foreground">
+                    <Link href={profitHref(period, r.id)} className="font-medium hover:text-accent-600">
+                      {r.name}
+                    </Link>
+                  </td>
+                  <td className={`${td} font-semibold`}>{inr(r.billed)}</td>
+                  <td className={td}>{inr(r.ai)}</td>
+                  <td className={td}>{inr(r.servers)}</td>
+                  <td className={td}>{inr(r.messaging)}</td>
+                  <td className={td}>{inr(r.domains)}</td>
+                  <td className={td}>{inr(r.cost)}</td>
+                  <td className={`${td} font-semibold ${r.net < 0 ? 'text-red-600 dark:text-red-400' : ''}`}>{inr(r.net)}</td>
+                  <td className={`${td} text-foreground-muted`}>{pctOf(r.margin)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </DashCard>
+  )
+}

@@ -1,0 +1,177 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { income, period, spend, storeOptions, storeRows, STORE_A } from './fixtures'
+
+const d = vi.hoisted(() => ({
+  getIncome: vi.fn<(...a: any[]) => any>(),
+  getSpend: vi.fn<(...a: any[]) => any>(),
+  getStoreOptions: vi.fn<(...a: any[]) => any>(),
+  getStoreProfit: vi.fn<(...a: any[]) => any>(),
+}))
+vi.mock('@controller/app/(controller)/controller/billing/_components/profitability/data', () => d)
+vi.mock('@controller/app/(controller)/controller/_components/overview/data', () => ({}))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}))
+
+import {
+  AiFeaturesSection,
+  AiProvidersSection,
+  AiTrendSection,
+  FlowSection,
+  IncomeStreamsSection,
+  KpisSection,
+  SpendLinesSection,
+  SpendMixSection,
+  StorePickerSection,
+  StoreProfitSection,
+  WalletCashSection,
+} from '@controller/app/(controller)/controller/billing/_components/profitability/sections'
+
+const boom = () => Promise.reject(new Error('db down'))
+const COULD_NOT = 'Could not load this'
+
+beforeEach(() => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  d.getIncome.mockResolvedValue(income)
+  d.getSpend.mockResolvedValue(spend)
+  d.getStoreOptions.mockResolvedValue(storeOptions)
+  d.getStoreProfit.mockResolvedValue(storeRows)
+})
+
+const p = { period, tenant: '' }
+
+type Sec = [string, (a: typeof p) => Promise<any>, string]
+const SPEND_SECTIONS: Sec[] = [
+  ['SpendMixSection', SpendMixSection, 'Where the money goes'],
+  ['SpendLinesSection', SpendLinesSection, 'Every expense'],
+  ['AiProvidersSection', AiProvidersSection, 'AI providers'],
+  ['AiTrendSection', AiTrendSection, 'AI spend by provider'],
+  ['AiFeaturesSection', AiFeaturesSection, 'AI spend by feature'],
+]
+
+const INCOME_SECTIONS: Sec[] = [
+  ['IncomeStreamsSection', IncomeStreamsSection, 'Income by stream'],
+  ['WalletCashSection', WalletCashSection, 'Cash and income groups'],
+]
+
+describe('KpisSection', () => {
+  it('loads income and spend for the period and skips the store list for all stores', async () => {
+    render(await KpisSection(p))
+    expect(d.getIncome).toHaveBeenCalledWith('2026-11-01', '2026-11-07', '')
+    expect(d.getSpend).toHaveBeenCalledWith('2026-11-01', '2026-11-07', '')
+    expect(d.getStoreOptions).not.toHaveBeenCalled()
+    expect(screen.getByText('Income')).toBeInTheDocument()
+    expect(screen.getByText('Rs 1,25,000')).toBeInTheDocument()
+  })
+
+  it('looks up the store name only when a tenant is set', async () => {
+    render(await KpisSection({ period, tenant: STORE_A }))
+    expect(d.getIncome).toHaveBeenCalledWith('2026-11-01', '2026-11-07', STORE_A)
+    expect(d.getStoreOptions).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('Income · Halo Audio')).toBeInTheDocument()
+  })
+
+  it('drops the suffix for a tenant the list does not know', async () => {
+    render(await KpisSection({ period, tenant: 'ffffffff-ffff-4fff-8fff-ffffffffffff' }))
+    expect(screen.getByText('Income')).toBeInTheDocument()
+  })
+
+  it('drops the suffix when the store list fails', async () => {
+    d.getStoreOptions.mockImplementation(boom)
+    render(await KpisSection({ period, tenant: STORE_A }))
+    expect(screen.getByText('Income')).toBeInTheDocument()
+  })
+
+  it('marks income, profit, margin and top-ups unavailable when income fails', async () => {
+    d.getIncome.mockImplementation(boom)
+    render(await KpisSection(p))
+    expect(screen.getAllByText('Unavailable right now')).toHaveLength(4)
+  })
+})
+
+describe('FlowSection', () => {
+  it('renders the income against spend card', async () => {
+    render(await FlowSection(p))
+    expect(screen.getByText('Income vs spend')).toBeInTheDocument()
+    expect(screen.queryByText(COULD_NOT)).toBeNull()
+  })
+
+  it.each([
+    ['income', () => d.getIncome.mockImplementation(boom)],
+    ['spend', () => d.getSpend.mockImplementation(boom)],
+  ])('shows the error card when %s fails', async (_n, fail) => {
+    fail()
+    render(await FlowSection(p))
+    expect(screen.getByText('Income vs spend')).toBeInTheDocument()
+    expect(screen.getByText(COULD_NOT)).toBeInTheDocument()
+  })
+})
+
+describe.each(INCOME_SECTIONS)('%s', (_n, Section, title) => {
+  it('renders its card', async () => {
+    render(await Section(p))
+    expect(d.getIncome).toHaveBeenCalledWith('2026-11-01', '2026-11-07', '')
+    expect(screen.getAllByText(title).length).toBeGreaterThan(0)
+    expect(screen.queryByText(COULD_NOT)).toBeNull()
+  })
+
+  it('shows the error card when income fails', async () => {
+    d.getIncome.mockImplementation(boom)
+    render(await Section(p))
+    expect(screen.getByText(title)).toBeInTheDocument()
+    expect(screen.getByText(COULD_NOT)).toBeInTheDocument()
+  })
+})
+
+describe.each(SPEND_SECTIONS)('%s', (_n, Section, title) => {
+  it('renders its card for the tenant', async () => {
+    render(await Section({ period, tenant: STORE_A }))
+    expect(d.getSpend).toHaveBeenCalledWith('2026-11-01', '2026-11-07', STORE_A)
+    expect(screen.getAllByText(title).length).toBeGreaterThan(0)
+    expect(screen.queryByText(COULD_NOT)).toBeNull()
+  })
+
+  it('shows the error card when spend fails', async () => {
+    d.getSpend.mockImplementation(boom)
+    render(await Section(p))
+    expect(screen.getByText(title)).toBeInTheDocument()
+    expect(screen.getByText(COULD_NOT)).toBeInTheDocument()
+  })
+})
+
+describe('StoreProfitSection', () => {
+  it('loads the per-store rows for the period and renders them', async () => {
+    render(await StoreProfitSection({ period }))
+    expect(d.getStoreProfit).toHaveBeenCalledWith('2026-11-01', '2026-11-07')
+    expect(screen.getByRole('link', { name: 'Halo Audio' })).toBeInTheDocument()
+  })
+
+  it('shows the error card when the loader fails', async () => {
+    d.getStoreProfit.mockImplementation(boom)
+    render(await StoreProfitSection({ period }))
+    expect(screen.getByText('Profit by store')).toBeInTheDocument()
+    expect(screen.getByText(COULD_NOT)).toBeInTheDocument()
+  })
+})
+
+describe('StorePickerSection', () => {
+  it('passes the selected store to the picker', async () => {
+    render(await StorePickerSection({ tenant: STORE_A }))
+    expect((screen.getByRole('combobox', { name: 'Store' }) as HTMLInputElement).value).toBe('Halo Audio')
+    expect(screen.getByRole('link', { name: 'Store billing' })).toBeInTheDocument()
+  })
+
+  it('selects nothing for all stores', async () => {
+    render(await StorePickerSection({ tenant: '' }))
+    expect((screen.getByRole('combobox', { name: 'Store' }) as HTMLInputElement).value).toBe('All stores')
+    expect(screen.queryByRole('link', { name: 'Store billing' })).toBeNull()
+  })
+
+  it('falls back to an empty list when the store list fails', async () => {
+    d.getStoreOptions.mockImplementation(boom)
+    render(await StorePickerSection({ tenant: STORE_A }))
+    expect((screen.getByRole('combobox', { name: 'Store' }) as HTMLInputElement).value).toBe('All stores')
+  })
+})
