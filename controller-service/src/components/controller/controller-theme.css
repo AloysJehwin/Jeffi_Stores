@@ -77,9 +77,10 @@ body.controller-theme {
   --controller-bar: #070a16;
 }
 
-/* The top bar, the left nav and the phone drawer: one deep navy, in place of the store admin's grey frame. */
+/* The top bar, the left nav and the phone drawer: one deep navy, in place of the store admin's grey frame.
+   Only the shell's own sidebar: an <aside> inside a page (a list panel, an inbox) keeps its surface. */
 body.controller-theme .controller-bar,
-body.controller-theme .admin-shell aside,
+body.controller-theme .admin-shell > div > aside,
 body.controller-theme [data-admin-drawer] {
   background-color: var(--controller-bar);
 }
