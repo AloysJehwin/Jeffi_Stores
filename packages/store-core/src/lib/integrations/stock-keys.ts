@@ -4,9 +4,9 @@ import { decryptToken, encryptToken } from '@/lib/crypto/token-cipher'
 import { deleteIntegrationCredential, getIntegrationCredential, saveIntegrationCredential } from '@/lib/tenant-registry'
 
 // Stock-photo keys (Pexels, Pixabay): a service integration the flagship administrator enters in the admin panel,
-// stored encrypted as the platform's `stock_images` credential. They are never in env or the secret stores. Every
-// store's stock search uses them: the app reads them here and sends them with each /v1/images/stock request, so the
-// gateway holds no key of its own.
+// stored encrypted as the platform's `stock_images` credential. Every store's stock search sends them with each
+// /v1/images/stock request, where they win; a library with no key here falls back to the gateway's own key
+// (PIXABAY_API_KEY / PEXELS_API_KEY in its secret).
 
 export const STOCK_KEY_PROVIDERS = ['pexels', 'pixabay'] as const
 export type StockKeyProvider = (typeof STOCK_KEY_PROVIDERS)[number]

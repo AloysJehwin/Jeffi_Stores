@@ -5,6 +5,7 @@ import { publishOwnerShowcase } from '@controller/lib/showcase-builder/publish'
 import { syncShowcaseStudio } from '@controller/lib/showcase-builder/studio'
 import { applyTheme } from '@controller/lib/site-studio/themes'
 import { buildRunning, getStudioSession } from '@controller/lib/site-studio/sessions'
+import { siteAiKnownDown } from '@/lib/site/ai-status'
 import { isSystemOwnerEmail } from '@/lib/auth/system-owners'
 import { findOrCreateOwnerByContact } from '@/lib/tenant-registry'
 import { createClaimToken, siteHolderId, transferOutreachSite } from './claim'
@@ -13,9 +14,10 @@ import { recordEvent } from './events'
 import { canTransition, transition } from './state'
 import type { ContactStatus, OutreachContact } from './types'
 import { briefHash, businessWith, mergeBriefs, missingOf, readBrief, readyToBuild, type OutreachBrief, type StoredBrief } from './build/brief'
-import { isRunning, planRun, readBuild, withContact, writeExtra, type BuildState } from './build/state'
+import { designOf, isRunning, MAX_BUILDS, planRun, readBuild, withContact, writeExtra, type BuildState, type DesignState } from './build/state'
 import { applySketch, createOutreachDraft, pickTheme, wornTheme } from './build/sketch'
 import { startRun } from './build/run'
+import { fillSketch } from './build/sketch-content'
 import { applyChange, noteChange, SORRY } from './build/change'
 
 // The in-call Showcase build (OUTREACH_AND_ECOM_ADS_PLAN.md §2–3), behind the call tools and the WhatsApp bot:
@@ -109,33 +111,38 @@ export async function startDraft(contactId: string, input: { businessName: strin
 async function updateSketch(c: OutreachContact, brief: StoredBrief, build: BuildState): Promise<void> {
   const site = c.showcase_site_id ? await getShowcaseById(c.showcase_site_id) : null
   if (!site || site.ownerId !== (await siteHolderId(c))) return
-  const business = businessWith(site.business, brief)
+  const business = businessWith(site.business, brief, c.category)
   const fresh = JSON.stringify(business) === JSON.stringify(site.business) ? site : ((await updateShowcase(site.id, { business })) ?? site)
   const session = await getStudioSession(site.ownerId, 'showcase', site.id)
   if (!session) return
   const synced = await syncShowcaseStudio(session, fresh)
-  if (!brief.style || build.builtAt || isRunning(build) || buildRunning(synced)) return
+  // Filled until a design exists (a run takes minutes, and the caller watches the sketch meanwhile); a finished design is never touched.
+  if (build.builtAt) return
+  await fillSketch(fresh, brief, { id: c.id, category: c.category, city: c.city }).catch(err => console.warn(`[outreach-build] sketch not filled for ${c.id}: ${errText(err)}`))
+  if (!brief.style || isRunning(build) || buildRunning(synced)) return
   const worn = wornTheme(synced.direction)
   const want = pickTheme(brief.style, c.id, worn)
   if (want !== worn) await applyTheme(synced, want, { replace: true })
 }
 
-export async function mergeBrief(contactId: string, partial: OutreachBrief): Promise<{ building: boolean; missing: (keyof OutreachBrief)[] }> {
+export async function mergeBrief(contactId: string, partial: OutreachBrief): Promise<{ building: boolean; missing: (keyof OutreachBrief)[]; design: DesignState; aiDown: boolean }> {
   const contact = await contactOrThrow(contactId)
   if (!contact.showcase_site_id) await startDraft(contactId, { businessName: contact.business_name, language: contact.language ?? 'en' })
   const given = Object.keys(partial ?? {}).filter(k => (partial as Record<string, unknown>)[k] != null)
   const r = await withContact(contactId, async (c, tx) => {
     const brief = mergeBriefs(readBrief(c.extra), partial ?? {})
     const build = readBuild(c.extra)
-    const plan = readyToBuild(brief) ? planRun(build, briefHash(brief)) : { action: 'none' as const, next: build }
+    // While the site AI is known down no run is started: the design waits on it (the sketch stays on the preview).
+    const plan = readyToBuild(brief) ? planRun(build, briefHash(brief), Date.now(), siteAiKnownDown()) : { action: 'none' as const, next: build }
     await writeExtra(tx, c.id, { brief, build: plan.next })
     await recordEvent(c.id, 'brief_updated', { actor: 'build', data: { keys: given } }, tx)
+    if (plan.next.waitingOnAi && !build.waitingOnAi) await recordEvent(c.id, 'build_waiting_ai', { actor: 'build' }, tx)
     if (plan.action !== 'none') await recordEvent(c.id, plan.action === 'start' ? 'build_started' : 'build_queued', { actor: 'build', data: { build: plan.next.builds } }, tx)
     return { contact: c, brief, plan }
   })
   await updateSketch(r.contact, r.brief, r.plan.next).catch(err => console.warn(`[outreach-build] sketch not updated for ${contactId}: ${errText(err)}`))
   if (r.plan.action === 'start') startRun(contactId, r.plan.next.runId!)
-  return { building: isRunning(r.plan.next), missing: missingOf(r.brief) }
+  return { building: isRunning(r.plan.next), missing: missingOf(r.brief), design: designOf(r.plan.next), aiDown: !!r.plan.next.waitingOnAi || siteAiKnownDown() }
 }
 
 export async function requestChange(contactId: string, instruction: string): Promise<{ ok: boolean; summary: string }> {
@@ -160,17 +167,24 @@ export async function requestChange(contactId: string, instruction: string): Pro
   }
 }
 
-/** claimUrl is null when the site already sits in the owner's own account (an email given on the call). */
-export async function publish(contactId: string): Promise<{ liveUrl: string; claimUrl: string | null }> {
+/** The full design is not coming soon: its run failed, the site AI is down, or the budget is spent. The sketch can go live as it is. */
+const sketchWillDo = (b: BuildState) => b.state === 'failed' || !!b.waitingOnAi || b.builds >= MAX_BUILDS || siteAiKnownDown()
+
+/** claimUrl is null when the site already sits in the owner's own account (an email given on the call). design is what went live. */
+export async function publish(contactId: string): Promise<{ liveUrl: string; claimUrl: string | null; design: 'design' | 'sketch' }> {
   const contact = await contactOrThrow(contactId)
   const site = contact.showcase_site_id ? await getShowcaseById(contact.showcase_site_id) : null
   if (!site) throw new OutreachBuildError('no_site', "There's no site to publish yet.")
   if (contact.status === 'claimed') throw new OutreachBuildError('claimed', 'The site has already been claimed by its owner.')
   const build = readBuild(contact.extra)
-  if (!build.builtAt)
-    throw isRunning(build)
-      ? new OutreachBuildError('building', "Your site is still being designed. It'll be ready in a minute or two.")
-      : new OutreachBuildError('not_built', "Your site isn't designed yet. I need a little more about your business first.")
+  let design: 'design' | 'sketch' = 'design'
+  if (!build.builtAt) {
+    if (isRunning(build)) throw new OutreachBuildError('building', "Your site is still being designed. It'll be ready in a minute or two.")
+    if (!readyToBuild(readBrief(contact.extra))) throw new OutreachBuildError('not_built', 'Tell me a little about what your business does first.')
+    // The full design failed or can't run: the sketch is a complete, themed site with their details, and it goes live now.
+    if (!sketchWillDo(build)) throw new OutreachBuildError('not_built', "Your site isn't designed yet. I'm starting its design now.")
+    design = 'sketch'
+  }
   if (site.ownerId !== (await siteHolderId(contact))) throw new OutreachBuildError('claimed', 'The site has already been claimed by its owner.')
   const r = await publishOwnerShowcase(site.ownerId, site.id)
   if (!r.ok) {
@@ -184,18 +198,18 @@ export async function publish(contactId: string): Promise<{ liveUrl: string; cla
   if (!contact.owner_id && !claim) throw new OutreachBuildError('claimed', 'The site has already been claimed by its owner.')
   await recordEvent(contactId, 'published', {
     actor: 'build',
-    data: { site_id: site.id, slug: r.site.slug, first: r.first, trial_ends_at: r.site.trialEndsAt, liveUrl: r.url, claimLinkCreated: !!claim, ...(claim ? { claimExpiresAt: claim.expiresAt } : { owner_id: contact.owner_id }) },
+    data: { site_id: site.id, slug: r.site.slug, first: r.first, trial_ends_at: r.site.trialEndsAt, liveUrl: r.url, design, claimLinkCreated: !!claim, ...(claim ? { claimExpiresAt: claim.expiresAt } : { owner_id: contact.owner_id }) },
   })
   await advance(contact, 'published', { site_id: site.id })
-  return { liveUrl: r.url, claimUrl: claim?.url ?? null }
+  return { liveUrl: r.url, claimUrl: claim?.url ?? null, design }
 }
 
-export type PublishOutcome = { queued: false; liveUrl: string; claimUrl: string | null } | { queued: true; started: boolean }
+export type PublishOutcome = { queued: false; liveUrl: string; claimUrl: string | null; design: 'design' | 'sketch' } | { queued: true; started: boolean }
 
 /**
- * A yes to going live. Published when the design is done; otherwise remembered (extra.build.publishWhenReady) and
- * published, with its links sent, when the build ends. Nothing built yet starts the build now. Refuses (not_built) only
- * when the brief lacks the minimum (what they do).
+ * A yes to going live. Published when the design is done, or as the sketch when the full design failed or the site AI
+ * is down; while a design runs it is remembered (extra.build.publishWhenReady) and published, with its links sent, when
+ * the build ends. Nothing built yet starts the build now. Refuses (not_built) only when the brief lacks what they do.
  */
 export async function publishOrQueue(contactId: string): Promise<PublishOutcome> {
   try {
@@ -213,7 +227,7 @@ async function queuePublish(contactId: string): Promise<boolean | null> {
   const r = await withContact(contactId, async (c, tx) => {
     const brief = readBrief(c.extra)
     const build = readBuild(c.extra)
-    const plan = isRunning(build) ? { action: 'none' as const, next: build } : readyToBuild(brief) ? planRun(build, briefHash(brief)) : null
+    const plan = isRunning(build) ? { action: 'none' as const, next: build } : readyToBuild(brief) ? planRun(build, briefHash(brief), Date.now(), siteAiKnownDown()) : null
     if (!plan || (plan.action === 'none' && !isRunning(plan.next))) return null
     await writeExtra(tx, c.id, { build: { ...plan.next, publishWhenReady: true } })
     await recordEvent(c.id, 'publish_queued', { actor: 'build', data: { build_running: plan.action === 'none' } }, tx)

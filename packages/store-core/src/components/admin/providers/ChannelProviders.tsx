@@ -39,6 +39,21 @@ export default function ChannelProviders({ data, flagship, canWrite, onSaved }: 
   const changed = shown.filter(c => editable(c.key) && draft[c.key] && draft[c.key] !== saved[c.key])
   const anyEditable = shown.some(c => editable(c.key))
 
+  // Under the picker: who is really sending, and what the chosen provider still needs when it can't yet.
+  function note(k: Key, value: string): string | null {
+    if (k === 'voice_provider') return null
+    const ch = k === 'sms_provider' ? 'sms' : 'whatsapp'
+    const label = ch === 'sms' ? 'SMS' : 'WhatsApp'
+    const ready = data.messaging?.[ch]
+    const eff = data.messagingEffective?.[ch]
+    if (!ready || !eff) return null
+    const chosen: 'twilio' | 'aws' = value === 'aws' || value === 'twilio' ? value : eff.chosen
+    const other = chosen === 'aws' ? 'twilio' : 'aws'
+    if (ready[chosen] !== false) return `Sending through ${providerLabel(chosen)}`
+    if (ready[other] === false) return `Neither Twilio nor AWS is set up, so ${label} can't send. Needed: ${eff.requires[chosen]}`
+    return `${providerLabel(chosen)} isn't set up yet, so ${label} is sending through ${providerLabel(other)} until it is. Needed: ${eff.requires[chosen]}`
+  }
+
   const save = () => run(() => putSettings(tenantId, changed.map(c => [c.key, draft[c.key]])), onSaved)
   async function reset(k: Key) {
     const r = await clearSettings(tenantId, [k])
@@ -84,11 +99,16 @@ export default function ChannelProviders({ data, flagship, canWrite, onSaved }: 
                   }}
                   options={c.options.map(o => {
                     const ok = ready?.[o as 'twilio' | 'aws']
-                    return { value: o, label: providerLabel(o), disabled: ok === false && o !== saved[c.key], hint: ok === false ? 'Not ready' : undefined }
+                    return { value: o, label: providerLabel(o), hint: ok === false ? 'Not ready' : undefined }
                   })}
                 />
               ) : (
                 <p className="text-base font-semibold text-foreground">{value ? providerLabel(value) : 'Platform default'}</p>
+              )}
+              {note(c.key, value) && (
+                <p className="mt-2 text-xs text-foreground-muted" role="status">
+                  {note(c.key, value)}
+                </p>
               )}
               <div className="mt-2 flex min-h-5 items-center justify-between gap-2">
                 {status ? (

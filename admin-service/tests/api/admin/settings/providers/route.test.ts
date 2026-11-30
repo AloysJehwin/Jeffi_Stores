@@ -13,7 +13,8 @@ vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ isPlatformOwner: vi.fn() }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId }))
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query }) }))
-vi.mock('@/lib/shared/messaging', () => ({ messagingProviderReadiness: readiness }))
+const effective = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/shared/messaging', () => ({ messagingProviderReadiness: readiness, messagingEffective: effective }))
 vi.mock('@/lib/providers/policy', async importOriginal => ({ ...(await importOriginal<object>()), ...policy }))
 
 import { GET, PUT, DELETE } from '@admin/app/api/(admin)/admin/settings/providers/route'
@@ -36,6 +37,7 @@ describe('/api/admin/settings/providers', () => {
     policy.listProviderSettings.mockResolvedValue([])
     policy.clearProviderSetting.mockResolvedValue(true)
     readiness.mockReturnValue({ sms: { twilio: true, aws: false }, whatsapp: { twilio: true, aws: true } })
+    effective.mockReturnValue({ sms: { chosen: 'twilio', effective: 'twilio', fellBack: false, needs: null }, whatsapp: { chosen: 'twilio', effective: 'twilio', fellBack: false, needs: null } })
     // The route falls back to the default gateway; keep tests off the network unless one stubs a gateway.
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
   })
@@ -45,6 +47,8 @@ describe('/api/admin/settings/providers', () => {
     const j = await (await GET(new NextRequest(url))).json()
     expect(j.tenants).toHaveLength(1)
     expect(j.messaging.sms.aws).toBe(false)
+    expect(j.messagingEffective.sms.effective).toBe('twilio')
+    expect(effective).toHaveBeenCalledWith({ sms: undefined, whatsapp: undefined })
     expect(j.scope).toEqual({ kind: 'platform' })
     expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'settings:read')
   })
@@ -69,7 +73,7 @@ describe('/api/admin/settings/providers', () => {
     vi.unstubAllEnvs()
     vi.unstubAllGlobals()
     expect(j.settings).toEqual({ sms_provider: 'twilio' })
-    expect(j.canEdit).toEqual({ messaging: true, calling: true, ai: true, integrations: false })
+    expect(j.canEdit).toEqual({ messaging: true, calling: true, ai: true, integrations: true })
     expect(j.gateway.text).toHaveLength(2)
     expect(j.gatewayError).toBeUndefined()
     expect(j.prices).toEqual([{ capability: 'text', provider: 'azure', model: '*', unit_type: 'token_1k_in', price_inr: '0.1020' }])
@@ -205,10 +209,10 @@ describe('/api/admin/settings/providers', () => {
     expect(policy.setProviderSetting).toHaveBeenLastCalledWith(T, 'whatsapp_provider', 'aws', 'ops@x')
   })
 
-  it('rejects AWS until onboarding completes, and invalid input', async () => {
-    const r = await PUT(put({ key: 'sms_provider', value: 'aws' }))
-    expect(r.status).toBe(400)
-    expect((await r.json()).error).toMatch(/onboarding/)
+  it('accepts AWS even when it is not ready (sending falls back), and rejects invalid input', async () => {
+    expect((await PUT(put({ key: 'sms_provider', value: 'aws' }))).status).toBe(200)
+    expect(policy.setProviderSetting).toHaveBeenLastCalledWith(null, 'sms_provider', 'aws', 'ops@x')
+    policy.setProviderSetting.mockClear()
     expect((await PUT(put({ key: 'ai_video_providers', value: ['razer'] }))).status).toBe(400)
     expect((await PUT(put({ key: 'feature_sms_provider', value: 'twilio' }))).status).toBe(400)
     expect((await PUT(put({ tenantId: 'nope', key: 'sms_provider', value: 'twilio' }))).status).toBe(400)

@@ -74,7 +74,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
     expect(s.page.order.length).toBeGreaterThan(3)
     expect(s.theme).toBeTruthy()
     const session = (await cp.query(`SELECT direction, generated_at, free_used_at, spent_inr FROM site_studio_sessions WHERE site_id = $1`, [siteId])).rows[0]
-    expect(session.direction.id).toMatch(/^theme:minimalist\./)
+    expect(session.direction.id).toMatch(/^theme:glass\./)
     expect([session.generated_at, session.free_used_at, Number(session.spent_inr)]).toEqual([null, null, 0])
     const token = new URL(r.previewUrl).searchParams.get('t')
     expect(await previewToken.verifyShowcasePreviewToken(token)).toMatchObject({ siteId })
@@ -93,7 +93,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
 
   it('fills the site from the brief at once and starts one generation as soon as it knows what they do', async () => {
     const first = await build.mergeBrief(contactId, { whatTheyDo: 'Eggless cakes and fresh breads, baked every morning.', hours: 'Tue-Sun 8am-9pm', contact: { phone: '9822012345' } })
-    expect(first).toEqual({ building: true, missing: ['audience', 'highlights', 'address', 'style'] })
+    expect(first).toEqual({ building: true, missing: ['audience', 'highlights', 'address', 'style'], design: 'designing', aiDown: false })
     expect((await site()).business).toMatchObject({ tagline: 'Eggless cakes and fresh breads, baked every morning', hours: 'Tue-Sun 8am-9pm', phone: '9822012345' })
     let c = await contact()
     expect(c.extra.build).toMatchObject({ state: 'running', builds: 1 })

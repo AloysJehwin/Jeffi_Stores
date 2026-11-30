@@ -9,11 +9,23 @@ const { resolveTenantId, getTenantSender } = vi.hoisted(() => ({
 vi.mock('@/lib/tenancy/tenant-context', async orig => ({ ...(await orig<any>()), resolveTenantId }))
 vi.mock('@/lib/messaging/tenant-senders', async orig => ({ ...(await orig<any>()), getTenantSender }))
 
-import { getSmsProvider, getWhatsAppProvider, messagingProviderReadiness } from '@/lib/shared/messaging'
+import { getSmsProvider, getWhatsAppProvider, messagingProviderReadiness, messagingEffective } from '@/lib/shared/messaging'
 import { twilioSmsProvider, twilioWhatsAppProvider } from '@/lib/shared/messaging/twilio-provider'
 import { awsSmsProvider, awsWhatsAppProvider } from '@/lib/shared/messaging/aws-provider'
 
-beforeEach(() => vi.clearAllMocks())
+const ready = (o: { tsms?: boolean; twa?: boolean; asms?: boolean; awa?: boolean }) => {
+  vi.spyOn(twilioSmsProvider, 'configured', 'get').mockReturnValue(!!o.tsms)
+  vi.spyOn(twilioWhatsAppProvider, 'configured', 'get').mockReturnValue(!!o.twa)
+  vi.spyOn(awsSmsProvider, 'configured', 'get').mockReturnValue(!!o.asms)
+  vi.spyOn(awsWhatsAppProvider, 'configured', 'get').mockReturnValue(!!o.awa)
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.restoreAllMocks()
+  ready({ tsms: true, twa: true, asms: true, awa: true })
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+})
 
 describe('messaging provider selector', () => {
   it('returns the Twilio provider when the policy is twilio', async () => {
@@ -48,7 +60,51 @@ describe('messaging provider selector', () => {
     expect(await getWhatsAppProvider()).toBe(twilioWhatsAppProvider)
   })
 
+  it('falls back to Twilio when AWS is chosen but not configured, and to AWS when Twilio is chosen but not configured', async () => {
+    ready({ tsms: true, twa: true })
+    getProviderPolicy.mockResolvedValue({ smsProvider: 'aws', whatsappProvider: 'aws' })
+    expect(await getSmsProvider()).toBe(twilioSmsProvider)
+    expect(await getWhatsAppProvider()).toBe(twilioWhatsAppProvider)
+    ready({ asms: true, awa: true })
+    getProviderPolicy.mockResolvedValue({ smsProvider: 'twilio', whatsappProvider: 'twilio' })
+    expect(await getSmsProvider()).toBe(awsSmsProvider)
+    expect(await getWhatsAppProvider()).toBe(awsWhatsAppProvider)
+  })
+
+  it('keeps the chosen provider when neither is configured, and honours it when it is configured', async () => {
+    ready({})
+    getProviderPolicy.mockResolvedValue({ smsProvider: 'aws', whatsappProvider: 'twilio' })
+    expect(await getSmsProvider()).toBe(awsSmsProvider)
+    expect(await getWhatsAppProvider()).toBe(twilioWhatsAppProvider)
+    ready({ tsms: true, asms: true })
+    expect(await getSmsProvider()).toBe(awsSmsProvider)
+  })
+
+  it("never falls back for a store's own sender row", async () => {
+    resolveTenantId.mockResolvedValue('t1')
+    ready({ tsms: true, twa: true })
+    getTenantSender.mockResolvedValue({ provider: 'aws', sender: 'S', config: {}, tenantId: 't1', channel: 'sms', audience: 'customer' } as any)
+    expect((await getSmsProvider()).name).toBe('aws')
+    getTenantSender.mockResolvedValue({ provider: 'twilio', sender: 'S', config: {}, tenantId: 't1', channel: 'whatsapp', audience: 'customer' } as any)
+    expect((await getWhatsAppProvider()).name).toBe('twilio')
+    expect(getProviderPolicy).not.toHaveBeenCalled()
+  })
+
+  it('reports the effective provider and what the chosen one needs', () => {
+    ready({ tsms: true, twa: true })
+    const e = messagingEffective({ sms: 'aws', whatsapp: 'twilio' })
+    expect(e.sms).toMatchObject({ chosen: 'aws', effective: 'twilio', fellBack: true })
+    expect(e.sms.needs).toMatch(/AWS_SMS_ORIGINATION/)
+    expect(e.whatsapp).toMatchObject({ chosen: 'twilio', effective: 'twilio', fellBack: false, needs: null })
+    expect(messagingEffective({ whatsapp: 'aws' }).whatsapp.needs).toMatch(/AWS_WHATSAPP_PHONE_NUMBER_ID/)
+    ready({})
+    expect(messagingEffective().sms).toMatchObject({ chosen: 'twilio', effective: null, fellBack: false })
+    ready({ asms: true })
+    expect(messagingEffective({ sms: 'twilio' }).sms).toMatchObject({ effective: 'aws', fellBack: true })
+  })
+
   it('the AWS stub is not configured, reports not ready, and throws on send', async () => {
+    ready({})
     expect(awsSmsProvider.configured).toBe(false)
     expect(messagingProviderReadiness().sms.aws).toBe(false)
     expect(messagingProviderReadiness().whatsapp.aws).toBe(false)

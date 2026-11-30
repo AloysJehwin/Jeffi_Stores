@@ -24,10 +24,15 @@ export interface BuildState {
   error?: string
   /** They said yes to going live while it was still being designed: publish and send the links when it finishes. */
   publishWhenReady?: boolean
+  /** The site AI is down: the design waits and the preview stays the ready-made sketch, which can go live as it is. */
+  waitingOnAi?: boolean
   /** The theme the sketch wears (style.palette). */
   theme?: string
   callLanguage?: string
 }
+
+/** The error kept while the site AI is down (the wording of ai-status's AI_UNAVAILABLE_MESSAGE; kept here so this file stays free of the AI client). */
+export const WAITING_ON_AI_ERROR = 'AI site generation isn’t available right now.'
 
 /** Full generations per contact (the first plus follow-ups); past it, brief changes only update the details. */
 export const MAX_BUILDS = 3
@@ -45,29 +50,40 @@ export const isRunning = (b: BuildState, now = Date.now()) => b.state === 'runni
 
 export type RunPlan = { action: 'start' | 'queue' | 'none'; next: BuildState }
 
-/** What a brief with `hash` does to the build: start a generation, queue one behind the running one, or nothing. */
-export function planRun(b: BuildState, hash: string, now = Date.now()): RunPlan {
+/** What the agent can rely on: a design running, a finished AI design, or the ready-made sketch (no AI design yet, none running). */
+export type DesignState = 'designing' | 'ready' | 'sketch'
+export const designOf = (b: BuildState, now = Date.now()): DesignState => (isRunning(b, now) ? 'designing' : b.builtAt ? 'ready' : 'sketch')
+
+/**
+ * What a brief with `hash` does to the build: start a generation, queue one behind the running one, or nothing.
+ * `aiDown` (the site AI is known down) never starts a doomed run: with no design yet the build waits on the AI instead.
+ */
+export function planRun(b: BuildState, hash: string, now = Date.now(), aiDown = false): RunPlan {
   const running = isRunning(b, now)
   const none = { action: 'none' as const, next: b }
   // The same brief again: nothing new to design, unless the last try failed (then it is tried again).
   if (b.hash === hash && (running || b.state === 'done' || b.queued)) return none
   if (running) return b.queued || b.builds >= MAX_BUILDS ? none : { action: 'queue', next: { ...b, queued: true } }
+  if (aiDown) return b.builtAt ? none : { action: 'none', next: { ...b, state: 'failed', waitingOnAi: true, error: WAITING_ON_AI_ERROR } }
   if (b.builds >= MAX_BUILDS) return none
   const at = new Date(now).toISOString()
-  return { action: 'start', next: { ...b, state: 'running', runId: randomUUID(), startedAt: at, queued: false, builds: b.builds + 1, hash, error: undefined } }
+  return { action: 'start', next: { ...b, state: 'running', runId: randomUUID(), startedAt: at, queued: false, builds: b.builds + 1, hash, error: undefined, waitingOnAi: undefined } }
 }
 
 /**
  * A run ended. Null when another run has taken over; else the state to write and whether the same run goes on with a
  * queued follow-up (from `hash`, the brief as it is now).
  */
-export function finishRun(b: BuildState, runId: string, r: { ok: boolean; ms: number; error?: string }, hash: string, now = Date.now()): { next: BuildState; again: boolean } | null {
+export function finishRun(b: BuildState, runId: string, r: { ok: boolean; ms: number; error?: string; aiDown?: boolean }, hash: string, now = Date.now()): { next: BuildState; again: boolean } | null {
   if (b.runId !== runId) return null
   const at = new Date(now).toISOString()
   const builtAt = r.ok ? (b.builtAt ?? at) : b.builtAt
-  const base = { ...b, builtAt, lastMs: r.ms, ...(r.ok ? { error: undefined } : { error: (r.error ?? 'failed').slice(0, 300) }) }
-  if (b.queued && b.builds < MAX_BUILDS && hash !== b.hash)
-    return { next: { ...base, state: 'running', queued: false, startedAt: at, builds: b.builds + 1, hash }, again: true }
+  // A run that failed because the site AI is down is refunded: it never designed anything, so it does not count.
+  const down = !r.ok && !!r.aiDown
+  const builds = down ? Math.max(0, b.builds - 1) : b.builds
+  const base = { ...b, builds, builtAt, lastMs: r.ms, waitingOnAi: down && !builtAt ? true : undefined, ...(r.ok ? { error: undefined } : { error: (r.error ?? 'failed').slice(0, 300) }) }
+  if (!down && b.queued && builds < MAX_BUILDS && hash !== b.hash)
+    return { next: { ...base, state: 'running', queued: false, startedAt: at, builds: builds + 1, hash }, again: true }
   return { next: { ...base, state: r.ok ? 'done' : 'failed', queued: false, finishedAt: at }, again: false }
 }
 

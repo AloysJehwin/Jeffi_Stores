@@ -1,6 +1,6 @@
 // POST /v1/images/stock: keyword search over free photo libraries, in AI_STOCK_PROVIDERS order (default pexels,
-// pixabay). Keys come with the request (x-stock-key-pexels, x-stock-key-pixabay): the app reads them from the admin
-// panel, so the gateway holds none and never logs them. A provider without a key is skipped; the first one with a usable hit answers. No key, no hits or every
+// pixabay). Keys from the admin panel come with the request (x-stock-key-pexels, x-stock-key-pixabay) and win; else
+// the gateway's own key (PEXELS_API_KEY / PIXABAY_API_KEY). Never logged. A provider without either is skipped; the first one with a usable hit answers. No key, no hits or every
 // provider failing all answer 200 with no results, so the app falls back to AI generation. Each provider's hits are
 // cached in Redis for 24 h by provider, query and orientation (Pixabay's caching rule, and one quota for all stores).
 

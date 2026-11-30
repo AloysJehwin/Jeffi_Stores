@@ -118,7 +118,9 @@ export function businessView(b: ShowcaseBusiness): BusinessView {
   const pincode = text(b.pincode, 10)
   const address = text(b.address, 300)
   const location = [city, state].filter(Boolean).join(', ')
-  const fullAddress = [address, city, [state, pincode].filter(Boolean).join(' ')].filter(Boolean).join(', ')
+  // An address that already names its city or state ("Whitefield, Bangalore") is not followed by it again.
+  const named = (part: string) => !!part && new RegExp(`(^|[^\\p{L}])${part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, 'iu').test(address)
+  const fullAddress = [address, named(city) ? '' : city, [named(state) ? '' : state, pincode].filter(Boolean).join(' ')].filter(Boolean).join(', ')
   const phone = text(b.phone, 30)
   const whatsapp = text(b.whatsapp, 20).replace(/\D/g, '')
   const email = text(b.email, 200)

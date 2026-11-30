@@ -9,7 +9,7 @@ import { messagingProvider } from './providers/policy.js'
 import { MEDIA_CDN_URL } from '@jeffi/tenancy'
 import type { TemplateSummary } from '@aws-sdk/client-socialmessaging'
 import {
-  formatAwsTemplateRef, isAwsTemplateRef, metaSamples, parseAwsTemplateRef, placeholders, planSlots, validateForMeta,
+  formatAwsTemplateRef, metaSamples, parseAwsTemplateRef, placeholders, planSlots, validateForMeta,
   type AwsTemplateRef, type WaBlocks as Blocks, type WaButton as Button, type WaSlotPlan,
 } from '@jeffi/api-contracts'
 
@@ -26,10 +26,14 @@ export function renumberForSubmit(body: string, blocks: Blocks | null | undefine
   return { body: p.body, blocks: p.blocks, samples: p.samples }
 }
 
-// WhatsApp template → Twilio Content (or AWS End User Messaging, per the tenant's provider) → Meta approval.
-// The variant's provider_ref is always the LIVE (approved) SID that sends use. A submission puts its
-// new SID on the submitted version only; sync promotes it to the variant once Meta approves, so a
-// pending or rejected edit never breaks sending.
+// WhatsApp template → Twilio Content and/or AWS End User Messaging → Meta approval. Each provider has its own
+// ref and approval columns (provider_ref/approval_* = Twilio, aws_ref/aws_approval_* = AWS), so the tenant's provider
+// can be switched without stranding a template. A variant's ref is always the LIVE (approved) one that sends use.
+// A submission puts its new ref on the submitted version only; sync promotes it to the variant once Meta
+// approves, so a pending or rejected edit never breaks sending.
+
+export type SubmitProvider = tpl.WaProvider | 'both'
+const IN_FLIGHT = ['received', 'pending', 'paused']
 
 const AUTH_TYPE = {
   body: '{{1}}', add_security_recommendation: true, code_expiration_minutes: 10,
@@ -69,14 +73,17 @@ export function metaName(tenantSlug: string | undefined, slug: string, version: 
 }
 
 export async function submit(pool: pg.Pool, tenantId: string, tenantSlug: string | undefined, templateId: string,
-  opts: { category?: string; name?: string; space?: tpl.Space } = {}) {
+  opts: { category?: string; name?: string; space?: tpl.Space; provider?: SubmitProvider } = {}) {
   const t = await tpl.findById(pool, tenantId, templateId, opts.space)
   if (!t?.variant || !t.version) throw Object.assign(new Error('Template not found — save it first.'), { status: 404 })
   if (t.template.channel !== 'whatsapp') throw Object.assign(new Error('Only WhatsApp templates need Meta approval.'), { status: 400 })
-  // A tenant on AWS resubmits versions approved on Twilio; only an AWS submission counts there.
-  const onAws = (await messagingProvider(tenantId, 'whatsapp')) === 'aws'
-  if (t.version.provider_ref && (!onAws || isAwsTemplateRef(t.version.provider_ref)) && ['pending', 'received', 'approved'].includes(t.variant.approval_status))
-    throw Object.assign(new Error('This version is already submitted. Edit and save to submit a new version.'), { status: 409 })
+  const choice = opts.provider ?? (await messagingProvider(tenantId, 'whatsapp'))
+  if (choice !== 'twilio' && choice !== 'aws' && choice !== 'both') throw Object.assign(new Error(`Unknown provider '${choice}'.`), { status: 400 })
+  // A provider that already has this version in review (or approved) is skipped; a lone request for it is a conflict.
+  const submitted = (p: tpl.WaProvider) => !!tpl.refFor(t.version, p) && [...IN_FLIGHT, 'approved'].includes((p === 'aws' ? t.variant!.aws_approval_status : t.variant!.approval_status) ?? '')
+  const wanted: tpl.WaProvider[] = choice === 'both' ? ['twilio', 'aws'] : [choice]
+  const targets = wanted.filter(p => !submitted(p))
+  if (!targets.length) throw Object.assign(new Error('This version is already submitted. Edit and save to submit a new version.'), { status: 409 })
   const blocks = (t.version.blocks ?? {}) as Blocks
   const samples = metaSamples(t.version.body, blocks)
   const outbound = renumberForSubmit(t.version.body, blocks, samples)
@@ -85,9 +92,29 @@ export async function submit(pool: pg.Pool, tenantId: string, tenantSlug: string
   const errors = category === 'AUTHENTICATION' ? [] : validateForMeta(t.version.body, blocks, samples)
   if (errors.length) throw Object.assign(new Error(errors.join(' ')), { status: 422, errors })
   const name = opts.name || metaName(opts.space === 'api' ? `${tenantSlug ?? 'jeffi'}_api` : tenantSlug, t.family.slug, t.version.version)
-  if (onAws) return submitAws(pool, t, name, category, planSlots(t.version.body, blocks, samples))
+  const run = (p: tpl.WaProvider) => p === 'aws'
+    ? submitAws(pool, t, name, category, planSlots(t.version!.body, blocks, samples))
+    : submitTwilio(pool, t, name, category, outbound)
+  const results: Partial<Record<tpl.WaProvider, { sid: string; name: string; status: string }>> = {}
+  const failed: Partial<Record<tpl.WaProvider, string>> = {}
+  let firstError: unknown
+  for (const p of targets) {
+    try { results[p] = await run(p) } catch (e) {
+      // A single provider (or every one failing) surfaces its own error and status; `both` reports the rest.
+      if (targets.length === 1) throw e
+      firstError ??= e
+      failed[p] = (e as Error).message
+    }
+  }
+  const first = results[targets.find(p => results[p])!]
+  if (!first) throw firstError
+  return { ...first, provider: choice, results, ...(Object.keys(failed).length ? { errors: failed } : {}) }
+}
+
+async function submitTwilio(pool: pg.Pool, t: NonNullable<Awaited<ReturnType<typeof tpl.findById>>>, name: string, category: 'MARKETING' | 'UTILITY' | 'AUTHENTICATION',
+  outbound: { body: string; blocks: Blocks; samples: Record<string, string> }) {
   const content = await twContent.createContent({
-    friendly_name: name, language: t.variant.locale, types: composeTypes(outbound.body, outbound.blocks, category), variables: outbound.samples,
+    friendly_name: name, language: t.variant!.locale, types: composeTypes(outbound.body, outbound.blocks, category), variables: outbound.samples,
   })
   let approval: twContent.ApprovalResource
   try {
@@ -97,16 +124,16 @@ export async function submit(pool: pg.Pool, tenantId: string, tenantSlug: string
     throw Object.assign(new Error(`Meta submission failed: ${(e as Error).message}`), { status: 502 })
   }
   const status = twContent.mapApprovalStatus(approval.status)
-  await pool.query(`UPDATE template_version SET provider_ref=$2 WHERE id=$1`, [t.version.id, content.sid])
+  await pool.query(`UPDATE template_version SET provider_ref=$2 WHERE id=$1`, [t.version!.id, content.sid])
   await pool.query(
     `UPDATE template_variant SET meta_category=$2, approval_status=$3, approval_raw_status=$4, approval_reason=NULL,
        approval_submitted_at=now(), approval_checked_at=now(), updated_at=now() WHERE id=$1`,
-    [t.variant.id, category, status, approval.status])
+    [t.variant!.id, category, status, approval.status])
   return { sid: content.sid, name, status }
 }
 
 // AWS End User Messaging: the template goes straight to Meta through Social Messaging. The ref
-// `aws:<name>:<lang>` (+ header/button slots) takes the place of the Twilio content SID.
+// `aws:<name>:<lang>` (+ header/button slots) is kept in aws_ref beside Twilio's content SID in provider_ref.
 
 const PH1 = /\{\{\s*\d+\s*\}\}/
 const headerKind = (url: string): 'image' | 'video' | 'document' =>
@@ -119,7 +146,7 @@ export function headerSample(plan: WaSlotPlan): string | null {
   return plan.media ? media.replace(PH1, plan.samples[plan.media.to] ?? '') : media
 }
 
-// template_variant/version.provider_ref is varchar(80): a long name is cut, keeping its _v<n>.
+// template_variant/version provider_ref and aws_ref are varchar(80): a long name is cut, keeping its _v<n>.
 const MAX_REF = 80
 function fitName(name: string, len: number) {
   const tail = name.match(/_v\d+$/)?.[0] ?? ''
@@ -203,14 +230,14 @@ async function submitAws(pool: pg.Pool, t: NonNullable<Awaited<ReturnType<typeof
     throw Object.assign(new Error(`Meta submission failed: ${(e as Error).message}`), { status: 502 })
   }
   const status = twContent.mapApprovalStatus(res.status)
-  await pool.query(`UPDATE template_version SET provider_ref=$2 WHERE id=$1`, [t.version!.id, ref])
+  await pool.query(`UPDATE template_version SET aws_ref=$2 WHERE id=$1`, [t.version!.id, ref])
   await pool.query(
-    `UPDATE template_variant SET meta_category=$2, approval_status=$3, approval_raw_status=$4, approval_reason=NULL,
-       approval_submitted_at=now(), approval_checked_at=now(), updated_at=now() WHERE id=$1`,
+    `UPDATE template_variant SET meta_category=$2, aws_approval_status=$3, aws_approval_raw_status=$4, aws_approval_reason=NULL,
+       aws_approval_submitted_at=now(), aws_approval_checked_at=now(), updated_at=now() WHERE id=$1`,
     [t.variant!.id, category, status, res.status ?? null])
   // Utility templates can come back approved at once; sync only looks at in-flight ones.
   if (status === 'approved')
-    await pool.query(`UPDATE template_variant SET provider_ref=$2, approval_approved_at=now() WHERE id=$1`, [t.variant!.id, ref])
+    await pool.query(`UPDATE template_variant SET aws_ref=$2, aws_approval_approved_at=now() WHERE id=$1`, [t.variant!.id, ref])
   return { sid: ref, name, status }
 }
 
@@ -228,38 +255,39 @@ export function awsTemplateIndex() {
   }))
 }
 
-/** Checks every in-flight submission of one tenant; promotes approved SIDs to live. */
+/** Checks every in-flight submission of one tenant on both providers; promotes approved refs to live. */
 export async function syncTenant(pool: pg.Pool, tenantId: string, awsIndex = awsTemplateIndex()) {
-  const rows = (await pool.query<{ id: string; sid: string }>(
-    `SELECT v.id, ver.provider_ref AS sid FROM template_variant v
-       JOIN LATERAL (SELECT provider_ref FROM template_version
-                      WHERE variant_id=v.id AND provider_ref IS NOT NULL ORDER BY version DESC LIMIT 1) ver ON true
-      WHERE v.tenant_id=$1 AND v.approval_status IN ('received','pending','paused')`, [tenantId])).rows
+  const inflight = `IN ('received','pending','paused')`
+  const rows = (await pool.query<{ id: string; tw_sid: string | null; aws_sid: string | null; tw_flight: boolean; aws_flight: boolean }>(
+    `SELECT v.id, v.approval_status ${inflight} AS tw_flight, v.aws_approval_status ${inflight} AS aws_flight,
+            (SELECT provider_ref FROM template_version WHERE variant_id=v.id AND provider_ref IS NOT NULL ORDER BY version DESC LIMIT 1) AS tw_sid,
+            (SELECT aws_ref FROM template_version WHERE variant_id=v.id AND aws_ref IS NOT NULL ORDER BY version DESC LIMIT 1) AS aws_sid
+       FROM template_variant v
+      WHERE v.tenant_id=$1 AND (v.approval_status ${inflight} OR v.aws_approval_status ${inflight})`, [tenantId])).rows
   let checked = 0, changed = 0
   for (const r of rows) {
-    try {
-      if (isAwsTemplateRef(r.sid)) {
-        const ref = parseAwsTemplateRef(r.sid)
-        const index = await awsIndex()
-        const found = index.get(`${ref.name}:${ref.lang}`) ?? index.get(ref.name)
-        if (!found) continue
-        const next = twContent.mapApprovalStatus(found.templateStatus)
-        await tpl.setApprovalStatus(pool, r.id, { status: next, raw: found.templateStatus ?? null, approvedAt: next === 'approved' ? new Date() : null })
-        if (next === 'approved') await pool.query(`UPDATE template_variant SET provider_ref=$2 WHERE id=$1`, [r.id, r.sid])
-        checked++
-        if (next === 'approved' || next === 'rejected') changed++
-        continue
-      }
-      const res = await twContent.getApprovalStatus(r.sid)
+    if (r.tw_flight && r.tw_sid) try {
+      const res = await twContent.getApprovalStatus(r.tw_sid)
       const next = twContent.mapApprovalStatus(res.whatsapp?.status)
       await tpl.setApprovalStatus(pool, r.id, {
         status: next, raw: res.whatsapp?.status ?? null, reason: res.whatsapp?.rejection_reason ?? null,
         approvedAt: next === 'approved' ? new Date() : null,
       })
-      if (next === 'approved') await pool.query(`UPDATE template_variant SET provider_ref=$2 WHERE id=$1`, [r.id, r.sid])
+      if (next === 'approved') await pool.query(`UPDATE template_variant SET provider_ref=$2 WHERE id=$1`, [r.id, r.tw_sid])
       checked++
       if (next === 'approved' || next === 'rejected') changed++
     } catch { /* one bad SID must not stop the rest */ }
+    if (r.aws_flight && r.aws_sid) try {
+      const ref = parseAwsTemplateRef(r.aws_sid)
+      const index = await awsIndex()
+      const found = index.get(`${ref.name}:${ref.lang}`) ?? index.get(ref.name)
+      if (!found) continue
+      const next = twContent.mapApprovalStatus(found.templateStatus)
+      await tpl.setApprovalStatus(pool, r.id, { status: next, raw: found.templateStatus ?? null, approvedAt: next === 'approved' ? new Date() : null }, 'aws')
+      if (next === 'approved') await pool.query(`UPDATE template_variant SET aws_ref=$2 WHERE id=$1`, [r.id, r.aws_sid])
+      checked++
+      if (next === 'approved' || next === 'rejected') changed++
+    } catch { /* AWS unreachable or an unparsable ref: the next run retries */ }
   }
   return { checked, changed }
 }

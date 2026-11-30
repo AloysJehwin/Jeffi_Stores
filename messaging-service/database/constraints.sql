@@ -17,6 +17,8 @@ ALTER TABLE ONLY public.template ADD CONSTRAINT template_family_channel_key UNIQ
 ALTER TABLE ONLY public.template_variant ADD CONSTRAINT template_variant_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.template_variant ADD CONSTRAINT template_variant_approval_check
   CHECK (approval_status IN ('unsubmitted','received','pending','approved','rejected','paused','disabled'));
+ALTER TABLE ONLY public.template_variant ADD CONSTRAINT template_variant_aws_approval_check
+  CHECK (aws_approval_status IN ('unsubmitted','received','pending','approved','rejected','paused','disabled'));
 ALTER TABLE ONLY public.template_variant ADD CONSTRAINT template_variant_locale_key UNIQUE (template_id, locale);
 
 ALTER TABLE ONLY public.template_version ADD CONSTRAINT template_version_pkey PRIMARY KEY (id);

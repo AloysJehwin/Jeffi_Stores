@@ -50,6 +50,15 @@ CREATE TABLE IF NOT EXISTS public.template_variant (
     approval_submitted_at timestamp with time zone,
     approval_approved_at timestamp with time zone,
     approval_checked_at timestamp with time zone,
+    -- The same set for AWS End User Messaging: provider_ref/approval_* above are Twilio's, these are AWS's, so the
+    -- WhatsApp provider can be switched without stranding a template. aws_ref is `aws:<name>:<lang>` (+ slots).
+    aws_ref character varying(80),
+    aws_approval_status character varying(20) NOT NULL DEFAULT 'unsubmitted',
+    aws_approval_raw_status character varying(40),
+    aws_approval_reason text,
+    aws_approval_submitted_at timestamp with time zone,
+    aws_approval_approved_at timestamp with time zone,
+    aws_approval_checked_at timestamp with time zone,
     -- Jeffi's review of an API customer's template (separate from Meta's approval_status above).
     review_status character varying(16) NOT NULL DEFAULT 'approved',
     approved_version_id uuid,
@@ -71,6 +80,7 @@ CREATE TABLE IF NOT EXISTS public.template_version (
     blocks_format character varying(16),
     variables text[] NOT NULL DEFAULT '{}',
     provider_ref character varying(80),
+    aws_ref character varying(80), -- the ref this version was submitted under on AWS (provider_ref = Twilio's)
     layout character varying(16) DEFAULT 'store'::character varying NOT NULL,
     note text,
     created_by uuid,

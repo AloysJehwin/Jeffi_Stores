@@ -7,7 +7,8 @@ import { pageCredits, pictureCredits } from '@/lib/ai/stock-credits'
 import { runWithSiteData } from '@/lib/site/data'
 import { showcaseSiteData } from '@/lib/showcase/site-data'
 import { SHOWCASE_OWNER_HOME } from '@/lib/showcase/host'
-import { requestHost } from '@showcase/lib/site'
+import { requestHost, siteOrigin } from '@showcase/lib/site'
+import { previewMetadata } from '@showcase/lib/seo'
 import { loadPreview, previewState, servedLive } from '@showcase/lib/preview'
 import SiteSections from '../SiteSections'
 import PreviewClient from './PreviewClient'
@@ -26,9 +27,11 @@ const tokenOf = (t: string | string[] | undefined) => (typeof t === 'string' ? t
 const previewFor = cache(loadPreview)
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const p = await previewFor(tokenOf((await searchParams).t), await requestHost())
-  const name = p.kind === 'ok' ? p.site.business.name?.trim() : ''
-  return { title: name ? `${name} (preview)` : 'Preview', robots: { index: false, follow: false, nocache: true }, referrer: 'no-referrer' }
+  const token = tokenOf((await searchParams).t)
+  const p = await previewFor(token, await requestHost())
+  const base: Metadata = { robots: { index: false, follow: false, nocache: true }, referrer: 'no-referrer' }
+  if (p.kind !== 'ok' || !token || !p.site.business.name?.trim()) return { title: 'Preview', ...base }
+  return previewMetadata(p.site, token, await siteOrigin())
 }
 
 function Note({ title, body }: { title: string; body: string }) {

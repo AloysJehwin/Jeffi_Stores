@@ -1298,6 +1298,7 @@
   "packages/store-core/src/lib/messaging/sender-schema.ts": ["controller","admin"],
   "packages/store-core/src/lib/messaging/short-links.ts": ["controller","storefront","admin"],
   "packages/store-core/src/lib/messaging/tenant-senders.ts": ["controller","storefront","admin"],
+  "packages/store-core/src/lib/messaging/wa-provider.ts": ["controller","storefront","admin"],
   "packages/store-core/src/lib/meta-ads/alerts.ts": ["admin"],
   "packages/store-core/src/lib/meta-ads/capi.ts": ["admin"],
   "packages/store-core/src/lib/meta-ads/client.ts": ["storefront","admin"],

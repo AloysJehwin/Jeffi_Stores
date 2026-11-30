@@ -45,6 +45,7 @@ const LABELS: Record<string, string> = {
   form_fill: 'AI form fill',
   site_builder: 'Site Builder AI',
   outreach_call: 'Outreach calls',
+  outreach_sketch_image: 'Outreach sketch pictures',
   site_generation: 'Site generation',
   showcase_generation: 'Showcase generation',
   vision: 'Vision / OCR',

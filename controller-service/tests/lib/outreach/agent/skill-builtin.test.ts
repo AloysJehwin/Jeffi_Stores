@@ -35,7 +35,7 @@ describe('builtin skills', () => {
     expect(s.meta.persona).toEqual(PERSONA_NAMES)
     expect(s.meta.scriptVersion).toBe(SCRIPT_VERSION)
     expect(s.meta.tools.voice).toEqual(['recordConsent', 'startPreview', 'addDetails', 'setAccountEmail', 'requestChange', 'publishSite', 'scheduleCallback', 'markOutcome', 'optOut', 'switchLanguage'])
-    expect(s.meta.tools.whatsapp).toEqual(['addDetails', 'requestChange', 'optOut'])
+    expect(s.meta.tools.whatsapp).toEqual(['addDetails', 'setAccountEmail', 'requestChange', 'optOut'])
     expect(s.meta.tools.follow_up).toEqual([])
     expect(s.sections.follow_up).toBeUndefined()
     expect(s.preamble).toBe('')

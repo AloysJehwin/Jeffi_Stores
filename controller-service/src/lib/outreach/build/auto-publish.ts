@@ -6,7 +6,7 @@ import { sendOutreachTemplate } from '../whatsapp'
 import { isRunning, readBuild, withContact, writeExtra } from './state'
 
 // They said yes to going live while the site was still being designed (build.publishOrQueue set
-// extra.build.publishWhenReady). When the run ends and a design exists, this publishes it and sends the live link and
+// extra.build.publishWhenReady). When the run ends (a design exists, or it failed and the sketch goes out), this publishes it and sends the live link and
 // the claim link through the same publish() and WhatsApp templates the publishSite tool uses. Once only: the flag is
 // cleared under the contact's lock before anything is sent.
 
@@ -19,14 +19,15 @@ async function setFlag(contactId: string, on: boolean): Promise<void> {
 export async function publishWhenBuilt(contactId: string): Promise<void> {
   const go = await withContact(contactId, async (c, tx) => {
     const b = readBuild(c.extra)
-    if (!b.publishWhenReady || !b.builtAt || isRunning(b)) return false
+    // A failed design (the site AI down, say) goes live as the sketch, so a yes is never left waiting on a run that is over.
+    if (!b.publishWhenReady || isRunning(b) || (!b.builtAt && b.state !== 'failed')) return false
     await writeExtra(tx, c.id, { build: { ...b, publishWhenReady: false } })
     return true
   })
   if (!go) return
   try {
     const r = await publish(contactId)
-    await recordEvent(contactId, 'publish_when_ready', { actor: 'build', data: { liveUrl: r.liveUrl } })
+    await recordEvent(contactId, 'publish_when_ready', { actor: 'build', data: { liveUrl: r.liveUrl, design: r.design } })
     // Over the template limit the site is live and the links wait for the team, as for publishSite.
     if (await sendQuota(contactId, 'template', effectiveLimits(), new Date())) {
       await recordEvent(contactId, 'publish_links_held', { actor: 'build', data: { reason: 'template_limit' } })

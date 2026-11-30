@@ -44,6 +44,14 @@ describe('WhatsApp approval routes (v2 aliases)', () => {
     expect(wa.submit).toHaveBeenCalledWith(expect.anything(), 't1', undefined, 'tpl1', expect.objectContaining({ name: 'n' }))
   })
 
+  it('passes an explicit provider through and rejects an unknown one (400)', async () => {
+    const ok = await app.inject({ method: 'POST', url: '/v2/templates/wa/submit-approval', headers: auth(), payload: { templateId: 'tpl1', provider: 'both' } })
+    expect(ok.statusCode).toBe(200)
+    expect(wa.submit).toHaveBeenCalledWith(expect.anything(), 't1', undefined, 'tpl1', expect.objectContaining({ provider: 'both' }))
+    const bad = await app.inject({ method: 'POST', url: '/v2/templates/wa/submit-approval', headers: auth(), payload: { templateId: 'tpl1', provider: 'sms' } })
+    expect(bad.statusCode).toBe(400)
+  })
+
   it('submit-approval is refused for an API caller whose template awaits Jeffi review (409)', async () => {
     vi.mocked(tplv2.findById).mockResolvedValueOnce({ variant: { review_status: 'pending' } } as any)
     const res = await app.inject({ method: 'POST', url: '/v2/templates/wa/submit-approval', headers: auth({ service: 'public-api' }), payload: { templateId: 'tpl1' } })

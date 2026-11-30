@@ -21,7 +21,7 @@ const h = vi.hoisted(() => ({
 vi.mock('react', async importOriginal => ({ ...(await importOriginal<typeof import('react')>()), cache: <T,>(fn: T) => fn }))
 vi.mock('@/lib/showcase/preview-token', () => ({ checkShowcasePreviewToken: h.checkShowcasePreviewToken }))
 vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: h.getShowcaseById }))
-vi.mock('@showcase/lib/site', () => ({ requestHost: h.requestHost }))
+vi.mock('@showcase/lib/site', () => ({ requestHost: h.requestHost, siteOrigin: async () => 'https://site-latte.jeffistores.in' }))
 vi.mock('next/navigation', () => ({ redirect: h.redirect, notFound: h.notFound }))
 vi.mock('@/components/visitor/site/PhotoCredits', () => ({ default: () => null }))
 vi.mock('@/lib/ai/stock-credits', () => ({ pageCredits: () => [], pictureCredits: () => [] }))
@@ -94,9 +94,15 @@ describe('/preview', () => {
     await expect(html(['a', 'b'])).rejects.toThrow('NEXT_NOT_FOUND')
   })
 
-  it('is never indexed and sends no referrer', async () => {
-    expect(await generateMetadata(props('tok'))).toEqual({ title: 'Latte Cafe (preview)', robots: { index: false, follow: false, nocache: true }, referrer: 'no-referrer' })
+  it('is never indexed, sends no referrer, and shares a card carrying the link token', async () => {
+    const m = (await generateMetadata(props('to k'))) as any
+    expect(m).toMatchObject({ title: 'Latte Cafe (preview)', robots: { index: false, follow: false, nocache: true }, referrer: 'no-referrer' })
+    expect(m.description).toBe('Your new website, made while we talked.')
+    expect(m.openGraph.images[0].url).toBe(`https://${HOST}/preview/og.png?t=to%20k&v=${Date.parse(SITE.updatedAt)}`)
+    expect(m.twitter).toMatchObject({ card: 'summary_large_image', images: [m.openGraph.images[0].url] })
     h.checkShowcasePreviewToken.mockResolvedValue({ state: 'invalid' })
-    expect(await generateMetadata(props('bad'))).toMatchObject({ title: 'Preview', robots: { index: false, follow: false }, referrer: 'no-referrer' })
+    const bad = (await generateMetadata(props('bad'))) as any
+    expect(bad).toMatchObject({ title: 'Preview', robots: { index: false, follow: false }, referrer: 'no-referrer' })
+    expect(bad.openGraph).toBeUndefined()
   })
 })

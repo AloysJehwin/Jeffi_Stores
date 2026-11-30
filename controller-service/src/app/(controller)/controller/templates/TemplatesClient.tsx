@@ -33,6 +33,7 @@ type ListItem = {
   name: string
   category?: string | null
   approval_status?: string | null
+  aws_approval_status?: string | null
   standard?: boolean
 }
 
@@ -258,15 +259,23 @@ export default function TemplatesClient() {
                             <div className="truncate text-sm font-medium text-foreground">{it.name || it.slug}</div>
                             <div className="mt-0.5 flex items-center gap-2 text-xs text-foreground-muted">
                               <code className="truncate">{it.slug}</code>
-                              {it.channel === 'whatsapp' && it.approval_status && (
-                                <span
-                                  className={`rounded px-1.5 text-[10px] font-medium ${
-                                    APPROVAL_CLS[it.approval_status] ?? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                                  }`}
-                                >
-                                  {it.approval_status}
-                                </span>
-                              )}
+                              {it.channel === 'whatsapp' &&
+                                ([['TW', it.approval_status], ['AWS', it.aws_approval_status]] as const).map(
+                                  ([label, st]) =>
+                                    st && (
+                                      <span
+                                        key={label}
+                                        title={`${label === 'AWS' ? 'AWS' : 'Twilio'}: ${st}`}
+                                        className={`rounded px-1.5 text-[10px] font-medium ${
+                                          st === 'unsubmitted'
+                                            ? 'bg-surface-secondary text-foreground-muted'
+                                            : (APPROVAL_CLS[st] ?? 'bg-amber-500/10 text-amber-700 dark:text-amber-400')
+                                        }`}
+                                      >
+                                        {label} {st}
+                                      </span>
+                                    )
+                                )}
                             </div>
                           </button>
                         </li>

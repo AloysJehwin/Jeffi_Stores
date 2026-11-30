@@ -19,6 +19,7 @@ vi.mock('@/lib/shared/whatsapp', () => ({
   sendFeedbackRequestWhatsApp: vi.fn(),
 }))
 vi.mock('@/lib/messaging/library', () => ({ getLibraryTemplate: vi.fn() }))
+vi.mock('@/lib/messaging/wa-provider', async orig => ({ ...(await orig<any>()), activeWhatsAppProvider: vi.fn(async () => 'twilio') }))
 vi.mock('@/lib/shared/send-by-template', () => ({ sendByTemplate: vi.fn().mockResolvedValue({ id: 'm1', status: 'sent' }) }))
 vi.mock('@/lib/shared/message-log', () => ({ logMessage: vi.fn() }))
 vi.mock('@/lib/templates/variables', async orig => ({ ...(await orig<any>()), resolveTemplateVariables: vi.fn().mockResolvedValue({}) }))
@@ -350,7 +351,7 @@ describe('linked library WhatsApp template', () => {
     mockAlreadySent.mockResolvedValue(false)
     mockRecordSent.mockResolvedValue('wa-sent-9')
     vi.mocked(getLibraryTemplate).mockResolvedValue({
-      slug: 'restock', body: '{{1}} is back. Shop: {{2}}', approval_status: 'approved',
+      slug: 'restock', body: '{{1}} is back. Shop: {{2}}', approval_status: 'approved', provider_ref: 'HXrestock',
     } as any)
     mockQueryOne.mockResolvedValueOnce({ phone: '+919876543210' } as any).mockResolvedValueOnce({
       wa_template_slug: 'restock',

@@ -325,6 +325,31 @@ describe('templates-v2 writes', () => {
   })
 })
 
+describe('per-provider approval', () => {
+  it('setApprovalStatus(…, aws) patches the aws_approval columns only', async () => {
+    const e = exec(() => [])
+    await setApprovalStatus(e as any, 'v1', { status: 'rejected', raw: 'REJECTED', reason: 'no' }, 'aws')
+    const sql = String(e.query.mock.calls[0][0])
+    expect(sql).toMatch(/aws_approval_status=\$2/)
+    expect(sql).not.toMatch(/\bapproval_status=/)
+  })
+
+  it('liveVersion matches the ref column of the provider asked for', async () => {
+    const e = exec(() => [{ id: 'verA' }])
+    await liveVersion(e as any, 'v1', 'aws:s:en', 'aws')
+    expect(String(e.query.mock.calls[0][0])).toMatch(/aws_ref=\$2/)
+  })
+
+  it('toApi exposes the aws ref and status, and flags a version without an aws ref when AWS has a live one', () => {
+    const full = {
+      family: { id: 'f1', slug: 's', name: 'N', tags: [] }, template: { id: 't1', channel: 'whatsapp', status: 'active' },
+      variant: { locale: 'en', provider_ref: null, aws_ref: 'aws:s:en', aws_approval_status: 'approved', approval_status: 'unsubmitted' },
+      version: { id: 'ver1', version: 2, body: 'b', variables: [], layout: 'store', created_at: new Date().toISOString(), provider_ref: null, aws_ref: null },
+    }
+    expect(toApi(full as any)).toMatchObject({ aws_ref: 'aws:s:en', aws_approval_status: 'approved', approval_status: 'unsubmitted', needs_resubmission: true })
+  })
+})
+
 describe('toApi', () => {
   it('flattens a FullTemplate and flags needs_resubmission for an edited WA template', () => {
     const now = new Date().toISOString()

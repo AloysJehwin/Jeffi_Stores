@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
 import { briefHash, businessWith, mergeBriefs, missingOf, readBrief, readyToBuild, siteLanguage, studioAnswersOf } from '@controller/lib/outreach/build/brief'
-import { finishRun, isRunning, MAX_BUILDS, planRun, readBuild, RUN_STALE_MS, type BuildState } from '@controller/lib/outreach/build/state'
+import { designOf, finishRun, isRunning, MAX_BUILDS, planRun, readBuild, RUN_STALE_MS, type BuildState } from '@controller/lib/outreach/build/state'
 import { namesColourOrLook, pickTheme, wornTheme, directionOf } from '@controller/lib/outreach/build/sketch'
 import { routeByWords } from '@controller/lib/outreach/build/change'
 import { templateReady } from '@/lib/site/themes/pages'
@@ -90,6 +90,36 @@ describe('one generation at a time, one follow-up queued', () => {
   })
 })
 
+describe('a failed design that never ran (the site AI down)', () => {
+  const NOW = Date.parse('2026-11-24T10:00:00Z')
+  const idle: BuildState = { state: 'idle', builds: 0 }
+  it('is refunded, parks the build on the AI, and runs no follow-up', () => {
+    const run = planRun(idle, 'h1', NOW).next
+    const f = finishRun({ ...run, queued: true }, run.runId!, { ok: false, ms: 6300, error: 'AI site generation isn’t available right now.', aiDown: true }, 'h2', NOW + 6300)!
+    expect(f).toMatchObject({ again: false, next: { state: 'failed', builds: 0, waitingOnAi: true } })
+    expect(f.next.builtAt).toBeUndefined()
+    expect(designOf(f.next)).toBe('sketch')
+    // a failure for another reason still counts
+    expect(finishRun(run, run.runId!, { ok: false, ms: 1, error: 'x' }, 'h1', NOW)!.next).toMatchObject({ builds: 1, waitingOnAi: undefined })
+  })
+
+  it('starts no doomed run while the AI is known down; the build waits on it', () => {
+    const w = planRun(idle, 'h1', NOW, true)
+    expect(w).toMatchObject({ action: 'none', next: { state: 'failed', waitingOnAi: true, builds: 0 } })
+    expect(isRunning(w.next, NOW)).toBe(false)
+    // the AI is back: the same brief starts and clears the flag
+    expect(planRun(w.next, 'h1', NOW)).toMatchObject({ action: 'start', next: { waitingOnAi: undefined, builds: 1 } })
+    // a design that exists is left alone
+    expect(planRun({ ...idle, state: 'done', builtAt: 'x', hash: 'h0' }, 'h1', NOW, true)).toMatchObject({ action: 'none', next: { builtAt: 'x' } })
+  })
+
+  it('names what the preview shows', () => {
+    expect(designOf(idle)).toBe('sketch')
+    expect(designOf(planRun(idle, 'h', NOW).next, NOW + 1)).toBe('designing')
+    expect(designOf({ ...idle, state: 'done', builtAt: 'x' })).toBe('ready')
+  })
+})
+
 describe('the sketch theme', () => {
   it('picks a look and colour from the owner’s words, else keeps what is worn', () => {
     expect(pickTheme('bold and orange', 'c1')).toBe('brutalist.safety-orange')
@@ -97,7 +127,7 @@ describe('the sketch theme', () => {
     expect(pickTheme('modern, blue', 'c1')).toBe(templateReady('glass', 'showcase') ? 'glass.lagoon' : 'minimalist.ocean')
     expect(pickTheme('something green', 'c1', 'minimalist.ocean')).toBe('minimalist.sage')
     expect(pickTheme('', 'c1', 'brutalist.acid')).toBe('brutalist.acid')
-    expect(pickTheme(undefined, 'c1')).toMatch(/^minimalist\./)
+    expect(pickTheme(undefined, 'c1')).toMatch(/^glass\./)
     expect(pickTheme(undefined, 'c1')).toBe(pickTheme(undefined, 'c1'))
     expect(wornTheme(directionOf('glass.mint'))).toBe('glass.mint')
     expect(wornTheme({ id: 'ai-direction' })).toBeNull()

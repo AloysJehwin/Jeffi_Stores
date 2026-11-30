@@ -31,7 +31,7 @@ vi.mock('@/lib/shared/redis', () => ({
   }),
 }))
 
-import { pickStock, pictureFor, searchTerms, stockPicture, stockQueries, type StockHit } from '@/lib/ai/stock'
+import { onTopic, pickStock, pictureFor, searchTerms, stockPicture, stockQueries, type StockHit } from '@/lib/ai/stock'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 const hit = (id: string, over: Partial<StockHit> = {}): StockHit => ({
@@ -101,6 +101,21 @@ describe('picking', () => {
     expect(pickStock(hits, { minWidth: 1000, used: new Set(), recent, seed: 3, salt: 'q' })!.id).toBe('0')
     const allRecent = new Set(hits.map(x => `pixabay:${x.id}`))
     expect(pickStock(hits, { minWidth: 1000, used: new Set(), recent: allRecent, seed: 3, salt: 'q' })).not.toBeNull()
+  })
+
+  it('leaves out pictures of people when asked (mood pictures)', () => {
+    const mixed = [hit('p', { alt: 'woman, car, suitcase' }), hit('c', { alt: 'car, headlight, yellow' })]
+    const o = { minWidth: 1000, used: new Set<string>(), recent: new Set<string>(), seed: 1, salt: 'q' }
+    expect(pickStock(mixed, { ...o, noPeople: true })!.id).toBe('c')
+    expect(pickStock([mixed[0]], { ...o, noPeople: true })).toBeNull()
+    expect(pickStock([mixed[0]], o)!.id).toBe('p')
+  })
+
+  it('tells an on-topic hit from an odd one', () => {
+    expect(onTopic('cake, bakery, sweet', 'indian cake display')).toBe(true)
+    expect(onTopic('peacock, bird, animal, nature', 'indian cake display')).toBe(false)
+    expect(onTopic('bread, bakery, baguette', 'fresh baked bread')).toBe(true)
+    expect(onTopic('cars, automobile', 'car dealership')).toBe(true)
   })
 })
 

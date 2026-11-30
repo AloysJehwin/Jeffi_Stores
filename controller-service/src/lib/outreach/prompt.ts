@@ -3,7 +3,7 @@ import { LANGUAGES, type OutreachLanguage } from './types'
 // The showcase-offer call script (plan §0, §2): persona, system prompt, greeting and every line the controller speaks
 // itself (tool replies are spoken verbatim by voice-service, so success is only ever claimed from here, after ok).
 // Bump SCRIPT_VERSION on any wording change: consent evidence cites it.
-export const SCRIPT_VERSION = 'showcase-offer/2026-11-30.1'
+export const SCRIPT_VERSION = 'showcase-offer/2026-11-30.2'
 
 /** The persona rule, word for word from the Outreach contract. */
 export const PERSONA_RULE =
@@ -65,6 +65,8 @@ export interface Lines {
   publishLater: string
   buildNeedsMore: string
   needContact: string
+  /** Said when a number they gave could not be saved: ask for it again, never say it was saved. */
+  numberAgain: string
   callback: (when: string) => string
   callbackCapped: string
   callbackAskTime: string
@@ -94,8 +96,9 @@ export const LINES: Record<OutreachLanguage, Lines> = {
     publishFailed: "Sorry, I couldn't make it live just now. Our team will finish it and message you.",
     buildBusy: "Your site is still being designed. It'll be ready in a minute or two.",
     publishLater: "As soon as it's ready I'll make it live and send you the live link on WhatsApp.",
-    buildNeedsMore: "Your site isn't designed yet. I need a little more about your business first.",
+    buildNeedsMore: 'Tell me a little about what your business does first.',
     needContact: 'Before it goes live I need a phone number, WhatsApp number or email for the site.',
+    numberAgain: "Sorry, I didn't catch that number, so it isn't saved yet. Could you say it again?",
     callback: t => `Sure, I'll call you back on ${t}. Thank you, bye!`,
     callbackCapped: "Sorry, I can't book another call. You're welcome to message us on WhatsApp anytime. Thank you, bye!",
     callbackAskTime: 'What time would suit you for a call back?',
@@ -123,8 +126,9 @@ export const LINES: Record<OutreachLanguage, Lines> = {
     publishFailed: 'माफ़ कीजिए, अभी वेबसाइट लाइव नहीं हो पाई। हमारी टीम इसे पूरा करके आपको मैसेज करेगी।',
     buildBusy: 'आपकी वेबसाइट अभी डिज़ाइन हो रही है। एक-दो मिनट में तैयार हो जाएगी।',
     publishLater: 'तैयार होते ही इसे लाइव कर दिया जाएगा और लाइव लिंक आपको WhatsApp पर भेज दिया जाएगा।',
-    buildNeedsMore: 'वेबसाइट अभी डिज़ाइन नहीं हुई है। मुझे आपके बिज़नेस के बारे में थोड़ा और जानना है।',
+    buildNeedsMore: 'पहले मुझे थोड़ा बताइए कि आपका बिज़नेस क्या करता है।',
     needContact: 'लाइव करने से पहले मुझे वेबसाइट के लिए एक फ़ोन नंबर, WhatsApp नंबर या ईमेल चाहिए।',
+    numberAgain: 'माफ़ कीजिए, वह नंबर मुझे ठीक से नहीं मिला, इसलिए अभी सेव नहीं हुआ। क्या आप उसे फिर से बता सकते हैं?',
     callback: t => `ज़रूर, मैं आपको ${t} वापस कॉल करूँगी। धन्यवाद!`,
     callbackCapped: 'माफ़ कीजिए, मैं और कॉल बुक नहीं कर सकती। आप कभी भी हमें WhatsApp पर मैसेज कर सकते हैं। धन्यवाद!',
     callbackAskTime: 'आपको किस समय वापस कॉल करूँ?',
@@ -152,8 +156,9 @@ export const LINES: Record<OutreachLanguage, Lines> = {
     publishFailed: 'மன்னிக்கவும், இப்போது லைவ் செய்ய முடியவில்லை. எங்கள் குழு அதை முடித்து உங்களுக்கு மெசேஜ் செய்யும்.',
     buildBusy: 'உங்கள் வெப்சைட் இன்னும் டிசைன் ஆகிக்கொண்டிருக்கிறது. ஒன்றிரண்டு நிமிடத்தில் தயாராகும்.',
     publishLater: 'தயாரானதும் நான் அதை லைவ் செய்து, லைவ் லிங்கை WhatsApp-ல் அனுப்புகிறேன்.',
-    buildNeedsMore: 'வெப்சைட் இன்னும் டிசைன் ஆகவில்லை. உங்கள் பிசினஸ் பற்றி இன்னும் கொஞ்சம் தெரிய வேண்டும்.',
+    buildNeedsMore: 'முதலில் உங்கள் பிசினஸ் என்ன செய்கிறது என்று கொஞ்சம் சொல்லுங்கள்.',
     needContact: 'லைவ் செய்வதற்கு முன் வெப்சைட்டுக்கு ஒரு போன் நம்பர், WhatsApp நம்பர் அல்லது ஈமெயில் வேண்டும்.',
+    numberAgain: 'மன்னிக்கவும், அந்த நம்பர் எனக்குச் சரியாகக் கிடைக்கவில்லை, அதனால் இன்னும் சேமிக்கப்படவில்லை. மறுபடியும் சொல்ல முடியுமா?',
     callback: t => `சரி, ${t} உங்களை மீண்டும் அழைக்கிறேன். நன்றி!`,
     callbackCapped: 'மன்னிக்கவும், இன்னொரு கால் புக் செய்ய முடியாது. எப்போது வேண்டுமானாலும் WhatsApp-ல் எங்களுக்கு மெசேஜ் செய்யலாம். நன்றி!',
     callbackAskTime: 'எந்த நேரத்தில் மீண்டும் அழைக்கட்டும்?',
@@ -181,8 +186,9 @@ export const LINES: Record<OutreachLanguage, Lines> = {
     publishFailed: 'క్షమించండి, ఇప్పుడు లైవ్ చేయలేకపోయాను. మా టీమ్ పూర్తి చేసి మీకు మెసేజ్ చేస్తుంది.',
     buildBusy: 'మీ వెబ్‌సైట్ ఇంకా డిజైన్ అవుతోంది. ఒకటి రెండు నిమిషాల్లో రెడీ అవుతుంది.',
     publishLater: 'రెడీ అవ్వగానే నేను దాన్ని లైవ్ చేసి, లైవ్ లింక్ WhatsApp లో పంపిస్తాను.',
-    buildNeedsMore: 'వెబ్‌సైట్ ఇంకా డిజైన్ కాలేదు. మీ బిజినెస్ గురించి ఇంకొంచెం తెలియాలి.',
+    buildNeedsMore: 'ముందు మీ బిజినెస్ ఏం చేస్తుందో కొంచెం చెప్పండి.',
     needContact: 'లైవ్ చేసే ముందు వెబ్‌సైట్ కోసం ఒక ఫోన్ నంబర్, WhatsApp నంబర్ లేదా ఈమెయిల్ కావాలి.',
+    numberAgain: 'క్షమించండి, ఆ నంబర్ నాకు సరిగ్గా అందలేదు, అందుకే ఇంకా సేవ్ కాలేదు. మళ్లీ చెప్తారా?',
     callback: t => `సరే, ${t} మీకు మళ్ళీ కాల్ చేస్తాను. ధన్యవాదాలు!`,
     callbackCapped: 'క్షమించండి, ఇంకో కాల్ బుక్ చేయలేను. ఎప్పుడైనా మాకు WhatsApp లో మెసేజ్ చేయవచ్చు. ధన్యవాదాలు!',
     callbackAskTime: 'ఏ సమయంలో మళ్ళీ కాల్ చేయమంటారు?',
@@ -210,8 +216,9 @@ export const LINES: Record<OutreachLanguage, Lines> = {
     publishFailed: 'ಕ್ಷಮಿಸಿ, ಈಗ ಲೈವ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ನಮ್ಮ ಟೀಮ್ ಅದನ್ನು ಮುಗಿಸಿ ನಿಮಗೆ ಮೆಸೇಜ್ ಮಾಡುತ್ತದೆ.',
     buildBusy: 'ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್ ಇನ್ನೂ ಡಿಸೈನ್ ಆಗ್ತಿದೆ. ಒಂದೆರಡು ನಿಮಿಷದಲ್ಲಿ ರೆಡಿ ಆಗುತ್ತೆ.',
     publishLater: 'ರೆಡಿ ಆದ ತಕ್ಷಣ ನಾನು ಅದನ್ನು ಲೈವ್ ಮಾಡಿ, ಲೈವ್ ಲಿಂಕ್ ಅನ್ನು WhatsApp ನಲ್ಲಿ ಕಳಿಸ್ತೀನಿ.',
-    buildNeedsMore: 'ವೆಬ್‌ಸೈಟ್ ಇನ್ನೂ ಡಿಸೈನ್ ಆಗಿಲ್ಲ. ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಬಗ್ಗೆ ಇನ್ನೂ ಸ್ವಲ್ಪ ತಿಳಿಯಬೇಕು.',
+    buildNeedsMore: 'ಮೊದಲು ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಏನು ಮಾಡುತ್ತದೆ ಅಂತ ಸ್ವಲ್ಪ ಹೇಳಿ.',
     needContact: 'ಲೈವ್ ಮಾಡುವ ಮೊದಲು ವೆಬ್‌ಸೈಟ್‌ಗೆ ಒಂದು ಫೋನ್ ನಂಬರ್, WhatsApp ನಂಬರ್ ಅಥವಾ ಈಮೇಲ್ ಬೇಕು.',
+    numberAgain: 'ಕ್ಷಮಿಸಿ, ಆ ನಂಬರ್ ನನಗೆ ಸರಿಯಾಗಿ ಸಿಗಲಿಲ್ಲ, ಹಾಗಾಗಿ ಇನ್ನೂ ಸೇವ್ ಆಗಿಲ್ಲ. ಮತ್ತೊಮ್ಮೆ ಹೇಳ್ತೀರಾ?',
     callback: t => `ಸರಿ, ${t} ನಿಮಗೆ ಮತ್ತೆ ಕಾಲ್ ಮಾಡ್ತೀನಿ. ಧನ್ಯವಾದ!`,
     callbackCapped: 'ಕ್ಷಮಿಸಿ, ಇನ್ನೊಂದು ಕಾಲ್ ಬುಕ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಯಾವಾಗ ಬೇಕಾದರೂ WhatsApp ನಲ್ಲಿ ನಮಗೆ ಮೆಸೇಜ್ ಮಾಡಬಹುದು. ಧನ್ಯವಾದ!',
     callbackAskTime: 'ಯಾವ ಸಮಯಕ್ಕೆ ಮತ್ತೆ ಕಾಲ್ ಮಾಡಲಿ?',
@@ -239,8 +246,9 @@ export const LINES: Record<OutreachLanguage, Lines> = {
     publishFailed: 'ക്ഷമിക്കണം, ഇപ്പോൾ ലൈവ് ആക്കാൻ പറ്റിയില്ല. ഞങ്ങളുടെ ടീം അത് പൂർത്തിയാക്കി നിങ്ങൾക്ക് മെസേജ് ചെയ്യും.',
     buildBusy: 'നിങ്ങളുടെ വെബ്സൈറ്റ് ഇപ്പോഴും ഡിസൈൻ ചെയ്യുകയാണ്. ഒന്നോ രണ്ടോ മിനിറ്റിൽ തയ്യാറാകും.',
     publishLater: 'തയ്യാറായ ഉടനെ ഞാൻ അത് ലൈവ് ആക്കി ലൈവ് ലിങ്ക് WhatsApp-ൽ അയയ്ക്കാം.',
-    buildNeedsMore: 'വെബ്സൈറ്റ് ഇതുവരെ ഡിസൈൻ ആയിട്ടില്ല. നിങ്ങളുടെ ബിസിനസിനെക്കുറിച്ച് കുറച്ചുകൂടി അറിയണം.',
+    buildNeedsMore: 'ആദ്യം നിങ്ങളുടെ ബിസിനസ് എന്താണ് ചെയ്യുന്നതെന്ന് കുറച്ച് പറയൂ.',
     needContact: 'ലൈവ് ആക്കുന്നതിന് മുമ്പ് വെബ്സൈറ്റിനായി ഒരു ഫോൺ നമ്പർ, WhatsApp നമ്പർ അല്ലെങ്കിൽ ഇമെയിൽ വേണം.',
+    numberAgain: 'ക്ഷമിക്കണം, ആ നമ്പർ എനിക്ക് ശരിയായി കിട്ടിയില്ല, അതുകൊണ്ട് ഇതുവരെ സേവ് ആയിട്ടില്ല. ഒന്നുകൂടി പറയാമോ?',
     callback: t => `ശരി, ${t} ഞാൻ തിരിച്ചു വിളിക്കാം. നന്ദി!`,
     callbackCapped: 'ക്ഷമിക്കണം, ഇനി ഒരു കോൾ ബുക്ക് ചെയ്യാൻ പറ്റില്ല. എപ്പോൾ വേണമെങ്കിലും WhatsApp-ൽ ഞങ്ങൾക്ക് മെസേജ് ചെയ്യാം. നന്ദി!',
     callbackAskTime: 'ഏത് സമയത്ത് തിരിച്ചു വിളിക്കണം?',
@@ -268,8 +276,9 @@ export const LINES: Record<OutreachLanguage, Lines> = {
     publishFailed: 'माफ करा, आत्ता लाइव्ह करता आली नाही. आमची टीम ती पूर्ण करून तुम्हाला मेसेज करेल.',
     buildBusy: 'तुमची वेबसाइट अजून डिझाइन होत आहे. एक-दोन मिनिटांत तयार होईल.',
     publishLater: 'तयार होताच मी ती लाइव्ह करेन आणि लाइव्ह लिंक तुम्हाला WhatsApp वर पाठवेन.',
-    buildNeedsMore: 'वेबसाइट अजून डिझाइन झालेली नाही. मला तुमच्या बिझनेसबद्दल अजून थोडं जाणून घ्यायचं आहे.',
+    buildNeedsMore: 'आधी तुमचा बिझनेस काय करतो ते थोडं सांगा.',
     needContact: 'लाइव्ह करण्याआधी वेबसाइटसाठी एक फोन नंबर, WhatsApp नंबर किंवा ईमेल हवा.',
+    numberAgain: 'माफ करा, तो नंबर मला नीट मिळाला नाही, त्यामुळे अजून सेव्ह झालेला नाही. तुम्ही तो पुन्हा सांगाल का?',
     callback: t => `नक्की, मी तुम्हाला ${t} परत कॉल करेन. धन्यवाद!`,
     callbackCapped: 'माफ करा, मी आणखी कॉल बुक करू शकत नाही. तुम्ही कधीही आम्हाला WhatsApp वर मेसेज करू शकता. धन्यवाद!',
     callbackAskTime: 'तुम्हाला कधी परत कॉल करू?',
@@ -297,8 +306,9 @@ export const LINES: Record<OutreachLanguage, Lines> = {
     publishFailed: 'দুঃখিত, এখন লাইভ করতে পারলাম না। আমাদের টিম সেটা শেষ করে আপনাকে মেসেজ করবে।',
     buildBusy: 'আপনার ওয়েবসাইট এখনও ডিজাইন হচ্ছে। এক-দুই মিনিটে তৈরি হয়ে যাবে।',
     publishLater: 'তৈরি হওয়ামাত্র আমি এটা লাইভ করে লাইভ লিংক WhatsApp-এ পাঠিয়ে দেব।',
-    buildNeedsMore: 'ওয়েবসাইট এখনও ডিজাইন হয়নি। আপনার ব্যবসা সম্পর্কে আর একটু জানতে হবে।',
+    buildNeedsMore: 'আগে আপনার ব্যবসা কী করে সেটা একটু বলুন।',
     needContact: 'লাইভ করার আগে ওয়েবসাইটের জন্য একটা ফোন নম্বর, WhatsApp নম্বর বা ইমেল লাগবে।',
+    numberAgain: 'দুঃখিত, নম্বরটা আমি ঠিকমতো পাইনি, তাই এখনও সেভ হয়নি। আপনি কি আবার বলবেন?',
     callback: t => `অবশ্যই, ${t} আপনাকে আবার কল করব। ধন্যবাদ!`,
     callbackCapped: 'দুঃখিত, আর কোনো কল বুক করতে পারছি না। যখন খুশি আমাদের WhatsApp-এ মেসেজ করতে পারেন। ধন্যবাদ!',
     callbackAskTime: 'কখন আবার কল করলে সুবিধা হবে?',
@@ -326,8 +336,9 @@ export const LINES: Record<OutreachLanguage, Lines> = {
     publishFailed: 'માફ કરશો, અત્યારે લાઇવ ન થઈ શકી. અમારી ટીમ એ પૂરી કરીને તમને મેસેજ કરશે.',
     buildBusy: 'તમારી વેબસાઇટ હજી ડિઝાઇન થઈ રહી છે. એક-બે મિનિટમાં તૈયાર થઈ જશે.',
     publishLater: 'તૈયાર થતાં જ હું તેને લાઇવ કરી દઈશ અને લાઇવ લિંક WhatsApp પર મોકલી દઈશ.',
-    buildNeedsMore: 'વેબસાઇટ હજી ડિઝાઇન નથી થઈ. મારે તમારા બિઝનેસ વિશે થોડું વધુ જાણવું છે.',
+    buildNeedsMore: 'પહેલાં તમારો બિઝનેસ શું કરે છે તે થોડું કહો.',
     needContact: 'લાઇવ કરતાં પહેલાં વેબસાઇટ માટે એક ફોન નંબર, WhatsApp નંબર અથવા ઈમેલ જોઈએ.',
+    numberAgain: 'માફ કરજો, એ નંબર મને બરાબર મળ્યો નથી, એટલે હજી સેવ થયો નથી. તમે ફરી કહેશો?',
     callback: t => `ચોક્કસ, હું તમને ${t} પાછો કૉલ કરીશ. આભાર!`,
     callbackCapped: 'માફ કરશો, હું બીજો કૉલ બુક નહીં કરી શકું. તમે ગમે ત્યારે અમને WhatsApp પર મેસેજ કરી શકો છો. આભાર!',
     callbackAskTime: 'તમને ક્યારે પાછો કૉલ કરું?',

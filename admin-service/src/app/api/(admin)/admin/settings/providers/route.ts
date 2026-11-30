@@ -14,7 +14,7 @@ import {
   normalizeProviderValue,
   setProviderSetting,
 } from '@/lib/providers/policy'
-import { messagingProviderReadiness } from '@/lib/shared/messaging'
+import { messagingEffective, messagingProviderReadiness } from '@/lib/shared/messaging'
 import { aiGatewayHeaders, aiGatewayUrl } from '@/lib/shared/ai-client'
 import { onControllerHost } from '@/lib/controller-auth/gate'
 import { getVoiceConfigView, voiceSecretsStatus, type VoiceConfigView } from '@/lib/providers/voice-config'
@@ -152,7 +152,8 @@ export async function GET(req: NextRequest) {
         messaging: a.flagship && canWrite,
         calling: a.flagship && canWrite && !tenantId,
         ai: canWrite,
-        integrations: false,
+        // Exotel, the Twilio test line, call voice and DLT: platform settings (voice_config, sms_dlt_*), like calling.
+        integrations: a.flagship && canWrite && !tenantId,
       },
       settings: visible(tenantId ? { ...platform, ...own } : platform),
       inherited: tenantId ? visible(platform) : {},
@@ -162,6 +163,9 @@ export async function GET(req: NextRequest) {
       prices: prices.rows,
       messaging: messagingProviderReadiness(),
     }
+    // What actually sends per channel for the scope shown (its settings, else Twilio); a store's own sender rows aren't in this.
+    const shown = body.settings as Record<string, unknown>
+    body.messagingEffective = messagingEffective({ sms: shown.sms_provider as string, whatsapp: shown.whatsapp_provider as string })
     if (a.flagship) {
       // The DLT ids SMS actually uses: the settings rows, else the AWS_SMS_DLT_* env fallback.
       const [v, dlt] = await Promise.all([voiceParts(), getSmsDltConfig(null, { fresh: true }).catch(() => null)])
@@ -192,10 +196,6 @@ export async function PUT(req: NextRequest) {
   if (tenantId && PLATFORM_ONLY_PROVIDER_KEYS.includes(key)) return NextResponse.json({ error: `${key} is set for the platform only` }, { status: 400 })
   const value = normalizeProviderValue(key, b.value)
   if (value === null) return NextResponse.json({ error: `Invalid value for ${key}` }, { status: 400 })
-  if (value === 'aws' && (key === 'sms_provider' || key === 'whatsapp_provider')) {
-    const ready = messagingProviderReadiness()[key === 'sms_provider' ? 'sms' : 'whatsapp'].aws
-    if (!ready) return NextResponse.json({ error: 'AWS is unavailable until onboarding completes' }, { status: 400 })
-  }
   try {
     await setProviderSetting(tenantId, key, value, a.admin.email || a.admin.adminId || null)
     invalidateSmsDltConfig()

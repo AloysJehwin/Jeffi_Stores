@@ -17,7 +17,7 @@ import { Segmented, currentRowCls, fieldCls, focusRing } from '../../_ui'
 import { secondaryBtn } from '../../onboard/ui'
 import PageHeader from '../_components/PageHeader'
 
-interface ListItem { id: string; slug: string; channel: Channel; name: string; category?: string | null; approval_status?: string | null; source?: 'tenant' | 'platform'; review_status?: string | null }
+interface ListItem { id: string; slug: string; channel: Channel; name: string; category?: string | null; approval_status?: string | null; aws_approval_status?: string | null; source?: 'tenant' | 'platform'; review_status?: string | null }
 interface Msg { id: string; channel: string; to: string; template: string | null; status: string; price_inr: number; charged_inr: number; error: string | null; created_at: string }
 const TONE: Record<string, string> = { sent: STATUS_PILL.captured, delivered: STATUS_PILL.settled, failed: STATUS_PILL.failed, skipped: STATUS_PILL.split, queued: 'org-sand' }
 const CHANNELS: Array<{ key: Channel; label: string; icon: typeof Mail }> = [
@@ -226,9 +226,9 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
                                 {it.source === 'tenant' && it.review_status && it.review_status !== 'approved' && (
                                   <span className={`rounded-full px-1.5 text-[10px] font-medium ${it.review_status === 'rejected' ? 'bg-[#f6d5cc] text-[#8a2e1f]' : 'org-peach org-brown'}`}>{it.review_status === 'pending' ? 'in review' : 'changes rejected'}</span>
                                 )}
-                                {it.channel === 'whatsapp' && it.approval_status && (
-                                  <span className={`rounded-full px-1.5 text-[10px] font-medium ${WA_TONE[it.approval_status] ?? 'org-sand'}`}>{it.approval_status}</span>
-                                )}
+                                {it.channel === 'whatsapp' && ([['Twilio', it.approval_status], ['AWS', it.aws_approval_status]] as const).map(([label, st]) => st && (
+                                  <span key={label} className={`rounded-full px-1.5 text-[10px] font-medium ${WA_TONE[st] ?? 'org-sand'}`}>{label} {st}</span>
+                                ))}
                               </div>
                             </button>
                           </li>

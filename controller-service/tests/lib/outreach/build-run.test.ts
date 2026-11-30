@@ -63,6 +63,7 @@ vi.mock('@controller/lib/site-studio/sessions', () => ({
   getStudioSessionById: h.getStudioSessionById,
   updateStudioSession: h.updateStudioSession,
 }))
+vi.mock('@/lib/site/ai-status', () => ({ AI_UNAVAILABLE_MESSAGE: 'AI site generation isn’t available right now.', siteAiKnownDown: () => false }))
 vi.mock('@/lib/site/studio', () => ({
   cleanAnswers: (a: Record<string, unknown>) => a,
   showcaseBrief: h.showcaseBrief,
@@ -144,6 +145,15 @@ describe('the background generation', () => {
     h.showcaseBrief.mockRejectedValue(new Error('Claude is unavailable'))
     await expect(runLoop(CONTACT, 'run-1')).resolves.toBeUndefined()
     expect(h.events[0]).toMatchObject({ kind: 'build_failed', data: { error: 'Claude is unavailable' } })
+  })
+
+  it('refunds a run that failed because the site AI is down, and publishes nothing from it', async () => {
+    h.contact.extra.build = running({ queued: true })
+    h.showcaseBrief.mockRejectedValue(new Error('AI site generation isn’t available right now.'))
+    await runLoop(CONTACT, 'run-1')
+    expect(h.events[0]).toMatchObject({ kind: 'build_failed', data: { ai_down: true } })
+    expect(h.contact.extra.build).toMatchObject({ state: 'failed', builds: 0, waitingOnAi: true, queued: false })
+    expect(h.runShowcaseBuild).not.toHaveBeenCalled()
   })
 
   it('runs one queued follow-up through the studio’s page redesign, then stops', async () => {

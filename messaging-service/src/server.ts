@@ -485,15 +485,18 @@ app.get<{ Params: { code: string } }>('/s/:code', async (req, reply) => {
 })
 
 // WhatsApp approval wiring (Twilio Content API).
-const submitHandler = async (req: FastifyRequest<{ Body: { templateId: string; name?: string; category?: string } }>) => {
+// provider: 'twilio' | 'aws' | 'both'; not given → the tenant's active WhatsApp provider.
+const submitHandler = async (req: FastifyRequest<{ Body: { templateId: string; name?: string; category?: string; provider?: 'twilio' | 'aws' | 'both' } }>) => {
   await guardEdit(req)
+  const provider = req.body.provider
+  if (provider !== undefined && provider !== 'twilio' && provider !== 'aws' && provider !== 'both') throw httpErr(400, 'bad_request', "provider must be 'twilio', 'aws' or 'both'")
   const { pool } = await poolFor(req)
   if (spaceOf(req) === 'store' && !(await writable(req, req.body.templateId)) && isMaster(req)) throw httpErr(404, 'not_found', 'Template not found')
   // Meta only sees what Jeffi has approved.
   const t = governed(req) ? await tpl.findById(pool, req.claims.tenantId, req.body.templateId, spaceOf(req)) : null
   if (t?.variant && (t.variant as any).review_status !== 'approved')
     throw Object.assign(new Error('This template is waiting for Jeffi’s review — it can be submitted to WhatsApp once approved.'), { status: 409, code: 'template_pending_review' })
-  return wa.submit(pool, req.claims.tenantId, req.claims.tenantSlug, req.body.templateId, { name: req.body.name, category: req.body.category, space: spaceOf(req) })
+  return wa.submit(pool, req.claims.tenantId, req.claims.tenantSlug, req.body.templateId, { name: req.body.name, category: req.body.category, space: spaceOf(req), provider })
 }
 app.post('/wa/submit-approval', submitHandler)
 app.post('/v2/templates/wa/submit-approval', submitHandler)

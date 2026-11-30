@@ -1,4 +1,5 @@
 import { cleanAnswers, directions, planShowcase, runStudioWithModel, showcaseBrief, StudioAiDownError, type DesignDirection, type StudioModel } from '@/lib/site/studio'
+import { AI_UNAVAILABLE_MESSAGE } from '@/lib/site/ai-status'
 import { getShowcaseById, recordShowcaseGeneration, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 import { runShowcaseBuild } from '@controller/lib/showcase-builder/build'
@@ -57,7 +58,7 @@ export async function pushPage(site: ShowcaseSiteRow, session: StudioSession | n
   return false
 }
 
-type RunResult = { ok: boolean; kind: 'first' | 'follow_up'; error?: string; spentInr?: number }
+type RunResult = { ok: boolean; kind: 'first' | 'follow_up'; error?: string; spentInr?: number; aiDown?: boolean }
 
 async function runOnce(contactId: string): Promise<RunResult> {
   const contact = await getContact(contactId)
@@ -122,16 +123,18 @@ export async function runLoop(contactId: string, runId: string): Promise<void> {
     try {
       r = await runOnce(contactId)
     } catch (err) {
-      r = { ok: false, kind: 'first', error: errText(err) }
+      r = { ok: false, kind: 'first', error: errText(err), aiDown: err instanceof StudioAiDownError }
     }
+    // The site AI being down (thrown, or reported by the build as its message) refunds the run and parks the design.
+    const aiDown = !r.ok && (!!r.aiDown || !!r.error?.includes(AI_UNAVAILABLE_MESSAGE))
     const ms = Date.now() - t0
     if (!r.ok) console.warn(`[outreach-build] ${r.kind} generation failed for ${contactId}: ${r.error}`)
     await recordEvent(contactId, r.ok ? 'build_finished' : 'build_failed', {
       actor: 'build',
-      data: { kind: r.kind, ms, ...(r.spentInr !== undefined ? { spent_inr: r.spentInr } : {}), ...(r.error ? { error: r.error } : {}) },
+      data: { kind: r.kind, ms, ...(aiDown ? { ai_down: true } : {}), ...(r.spentInr !== undefined ? { spent_inr: r.spentInr } : {}), ...(r.error ? { error: r.error } : {}) },
     }).catch(() => {})
     const again = await withContact(contactId, async (c, tx) => {
-      const f = finishRun(readBuild(c.extra), runId, { ok: r.ok, ms, error: r.error }, briefHash(readBrief(c.extra)))
+      const f = finishRun(readBuild(c.extra), runId, { ok: r.ok, ms, error: r.error, aiDown }, briefHash(readBrief(c.extra)))
       if (!f) return false
       await writeExtra(tx, contactId, { build: f.next })
       if (f.again) await recordEvent(contactId, 'build_started', { actor: 'build', data: { build: f.next.builds, follow_up: true } }, tx)

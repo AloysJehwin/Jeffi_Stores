@@ -76,6 +76,8 @@ export interface ProvidersData {
   voice?: VoiceView
   tenants?: TenantRow[]
   messaging?: Record<'sms' | 'whatsapp', Record<'twilio' | 'aws', boolean>>
+  /** Which provider actually sends per channel for this scope, and what the chosen one still needs. */
+  messagingEffective?: Record<'sms' | 'whatsapp', { chosen: 'twilio' | 'aws'; effective: 'twilio' | 'aws' | null; fellBack: boolean; needs: string | null; requires: Record<'twilio' | 'aws', string> }>
   dlt?: DltView
 }
 

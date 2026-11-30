@@ -87,7 +87,7 @@ describe('catalog', () => {
 
   it('keeps the legacy wording of the voice tools', () => {
     expect(getTool('optOut')!.description).toBe('They asked not to be called or contacted again. Call immediately; the call ends.')
-    expect(getTool('publishSite')!.description).toBe('Make their website live. Only after they say yes to making it live. If it is still being designed it goes live the moment it is ready and the links come on WhatsApp.')
+    expect(getTool('publishSite')!.description).toBe('Make their website live. Only after they say yes to making it live. If a design is running it goes live the moment it ends and the links come on WhatsApp; if the AI design failed or is unavailable the ready-made design goes live now. If it says what is missing, ask for that.')
     expect(getTool('markOutcome')!.inputSchema).toEqual({
       type: 'object',
       properties: { outcome: { type: 'string', enum: ['not_interested', 'wrong_number', 'other'] }, note: { type: 'string', description: 'a short reason', maxLength: 300 } },

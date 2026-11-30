@@ -142,6 +142,10 @@ export const platformData = (over: Partial<ProvidersData> = {}): ProvidersData =
       { id: T2, slug: 'halo', display_name: 'Halo Audio' },
     ],
     messaging: { sms: { twilio: true, aws: false }, whatsapp: { twilio: true, aws: true } },
+    messagingEffective: {
+      sms: { chosen: 'twilio', effective: 'twilio', fellBack: false, needs: null, requires: { twilio: 'TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN', aws: 'AWS_SMS_ORIGINATION (a registered sender ID)' } },
+      whatsapp: { chosen: 'aws', effective: 'aws', fellBack: false, needs: null, requires: { twilio: 'TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN', aws: 'AWS_WHATSAPP_PHONE_NUMBER_ID (a WhatsApp number linked to AWS)' } },
+    },
     ...over,
   }) as ProvidersData
 

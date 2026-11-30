@@ -36,6 +36,11 @@ export interface DltRow { dlt_template_id: string; dlt_header: string; dlt_route
 export interface VariantRow {
   id: string; template_id: string; tenant_id: string; locale: string
   current_version_id: string | null; provider_ref: string | null
+  /** AWS End User Messaging's live ref and approval (provider_ref/approval_* are Twilio's). */
+  aws_ref?: string | null
+  aws_approval_status?: string; aws_approval_raw_status?: string | null
+  aws_approval_reason?: string | null; aws_approval_submitted_at?: string | null
+  aws_approval_approved_at?: string | null; aws_approval_checked_at?: string | null
   /** SMS: India DLT row (sms_dlt_template) with the store's default header; loaded by findBySlug/findById. */
   dlt?: DltRow | null
   meta_category: string | null; media_type: string | null
@@ -47,9 +52,18 @@ export interface VariantRow {
 export interface VersionRow {
   id: string; variant_id: string; version: number
   subject: string | null; preheader: string | null; body: string; blocks: any; blocks_format: string | null
-  variables: string[]; provider_ref: string | null; note: string | null; layout: 'store' | 'none'
+  variables: string[]; provider_ref: string | null; aws_ref?: string | null; note: string | null; layout: 'store' | 'none'
   created_by: string | null; created_at: string
 }
+export type WaProvider = 'twilio' | 'aws'
+
+/** The live (approved) ref a WhatsApp send uses on this provider, or null when it has none there. */
+export const refFor = (v: Pick<VariantRow, 'provider_ref' | 'aws_ref'> | null | undefined, p: WaProvider) =>
+  (p === 'aws' ? v?.aws_ref : v?.provider_ref) ?? null
+/** Approved on this provider: Meta said yes there and a live ref is set. */
+export const approvedOn = (v: Partial<VariantRow> | null | undefined, p: WaProvider) =>
+  !!refFor(v as VariantRow, p) && (p === 'aws' ? v?.aws_approval_status : v?.approval_status) === 'approved'
+
 export interface FullTemplate {
   family: FamilyRow; template: TemplateRow; variant: VariantRow; version: VersionRow | null
 }
@@ -72,7 +86,7 @@ export const listTemplates = (e: Executor, tenantId: string, channel?: string, s
   rows(e,
     `SELECT t.id, t.family_id, t.channel, t.status, t.current_variant_id, t.tenant_id,
             f.slug, f.name, f.category, f.tags${flagship === 'include' ? ', f.flagship_only' : ''},
-            v.id AS variant_id, v.locale, v.provider_ref, v.approval_status, v.review_status, v.review_note,
+            v.id AS variant_id, v.locale, v.provider_ref, v.approval_status, v.aws_ref, v.aws_approval_status, v.review_status, v.review_note,
             ver.version AS current_version, ver.subject, ver.preheader,
             CASE WHEN $4 THEN ver.body END AS body, CASE WHEN $4 THEN ver.layout END AS layout
        FROM template t
@@ -146,9 +160,9 @@ export const flagshipFamily = (p: Pools, slug: string) =>
 export const findPlatformBySlug = (p: Pools, channel: string, slug: string, locale = 'en') =>
   findBySlug(p.platform, PLATFORM_TENANT_ID, channel, slug, locale, 'store', true)
 
-/** Body/subject of the version Meta approved (the one the live provider_ref points at). */
-export const liveVersion = (e: Executor, variantId: string, providerRef: string) =>
-  first<VersionRow>(e, `SELECT * FROM template_version WHERE variant_id=$1 AND provider_ref=$2 ORDER BY version DESC LIMIT 1`, [variantId, providerRef])
+/** Body/subject of the version Meta approved (the one the live ref of that provider points at). */
+export const liveVersion = (e: Executor, variantId: string, providerRef: string, provider: WaProvider = 'twilio') =>
+  first<VersionRow>(e, `SELECT * FROM template_version WHERE variant_id=$1 AND ${provider === 'aws' ? 'aws_ref' : 'provider_ref'}=$2 ORDER BY version DESC LIMIT 1`, [variantId, providerRef])
 
 /** The variant's India DLT row; the header falls back to the tenant's sms_dlt default. A DB without the tables has none. */
 export async function loadDlt(e: Executor, variantId: string, tenantId: string): Promise<DltRow | null> {
@@ -345,15 +359,16 @@ export async function archiveTemplate(e: Executor, tenantId: string, templateId:
 
 export async function setApprovalStatus(e: Executor, variantId: string, patch: {
   status: string; raw?: string | null; reason?: string | null; submittedAt?: Date | null; approvedAt?: Date | null
-}) {
+}, provider: WaProvider = 'twilio') {
+  const c = provider === 'aws' ? 'aws_approval' : 'approval'
   await e.query(
     `UPDATE template_variant SET
-       approval_status=$2,
-       approval_raw_status=COALESCE($3, approval_raw_status),
-       approval_reason=COALESCE($4, approval_reason),
-       approval_submitted_at=COALESCE($5, approval_submitted_at),
-       approval_approved_at=COALESCE($6, approval_approved_at),
-       approval_checked_at=now(),
+       ${c}_status=$2,
+       ${c}_raw_status=COALESCE($3, ${c}_raw_status),
+       ${c}_reason=COALESCE($4, ${c}_reason),
+       ${c}_submitted_at=COALESCE($5, ${c}_submitted_at),
+       ${c}_approved_at=COALESCE($6, ${c}_approved_at),
+       ${c}_checked_at=now(),
        updated_at=now()
      WHERE id=$1`,
     [variantId, patch.status, patch.raw ?? null, patch.reason ?? null, patch.submittedAt ?? null, patch.approvedAt ?? null])
@@ -377,13 +392,17 @@ export const toApi = (t: FullTemplate) => ({
   status: t.template.status,
   locale: t.variant?.locale,
   provider_ref: t.variant?.provider_ref,
+  aws_ref: t.variant?.aws_ref ?? null,
   dlt_template_id: t.variant?.dlt?.dlt_template_id ?? null,
   dlt_header: t.variant?.dlt?.dlt_header ?? null,
   dlt_route: t.variant?.dlt?.dlt_route ?? null,
   approval_status: t.variant?.approval_status,
   approval_reason: t.variant?.approval_reason,
+  aws_approval_status: t.variant?.aws_approval_status ?? 'unsubmitted',
+  aws_approval_reason: t.variant?.aws_approval_reason ?? null,
   // Saved edit not yet submitted: customers keep receiving the approved (live) version.
-  needs_resubmission: t.template.channel === 'whatsapp' && !!t.variant?.provider_ref && !!t.version && !t.version.provider_ref,
+  needs_resubmission: t.template.channel === 'whatsapp' && !!t.version
+    && ((!!t.variant?.provider_ref && !t.version.provider_ref) || (!!t.variant?.aws_ref && !t.version.aws_ref)),
   meta_category: t.variant?.meta_category,
   media_type: t.variant?.media_type,
   // Jeffi's review (API customers): 'pending' → sends keep using approved_version_id.

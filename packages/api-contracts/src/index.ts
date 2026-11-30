@@ -190,6 +190,10 @@ export const LibraryTemplate = z.object({
   provider_ref: z.string().nullable().optional(),
   approval_status: z.string().nullable().optional(),
   approval_reason: z.string().nullable().optional(),
+  // AWS End User Messaging's own ref and approval (provider_ref / approval_* above are Twilio's).
+  aws_ref: z.string().nullable().optional(),
+  aws_approval_status: z.string().nullable().optional(),
+  aws_approval_reason: z.string().nullable().optional(),
   needs_resubmission: z.boolean().optional(),
   meta_category: z.string().nullable().optional(),
   media_type: z.string().nullable().optional(),

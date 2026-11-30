@@ -1,6 +1,8 @@
 import { db } from '../db.js'
 import { poolsForTenant } from '../pools.js'
 import { PLATFORM_TENANT_ID } from '../templates-v2.js'
+import { twilioConfigured } from './twilio.js'
+import { awsSmsConfigured, awsWhatsAppConfigured } from './aws.js'
 
 // Which provider carries a tenant's SMS / WhatsApp, as the app decides it (lib/providers/policy.ts): a
 // tenant row in platform_provider_settings beats the platform default (tenant_id NULL); with neither,
@@ -56,9 +58,27 @@ async function resolve(tenantId: string): Promise<Policy> {
   return policy
 }
 
+// Same rule as the app (lib/shared/messaging): the chosen provider while it is configured, else the other one if THAT
+// is, logged once per process; neither configured keeps the choice. Callers skip this for a store's own sender row.
+const warned = new Set<string>()
+const configuredFor = (channel: 'sms' | 'whatsapp'): Record<MessagingProvider, boolean> =>
+  ({ twilio: twilioConfigured(), aws: channel === 'sms' ? awsSmsConfigured() : awsWhatsAppConfigured() })
+
+export function withFallback(channel: 'sms' | 'whatsapp', chosen: MessagingProvider): MessagingProvider {
+  const ready = configuredFor(channel)
+  const other: MessagingProvider = chosen === 'aws' ? 'twilio' : 'aws'
+  if (ready[chosen] || !ready[other]) return chosen
+  const key = `${channel}:${chosen}`
+  if (!warned.has(key)) {
+    warned.add(key)
+    console.warn(`[messaging] ${channel} is set to ${chosen} but it isn't configured; sending through ${other} instead`)
+  }
+  return other
+}
+
 export async function messagingProvider(tenantId: string, channel: 'sms' | 'whatsapp'): Promise<MessagingProvider> {
   try {
-    return (await resolve(tenantId))[channel]
+    return withFallback(channel, (await resolve(tenantId))[channel])
   } catch {
     return 'twilio'
   }

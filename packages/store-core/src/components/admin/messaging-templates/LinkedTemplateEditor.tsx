@@ -121,6 +121,7 @@ export default function LinkedTemplateEditor({
           slug: copySlug,
           name: `${value.name || slug} (copy)`,
           approval_status: null,
+          aws_approval_status: null,
           needs_resubmission: false,
           dlt_template_id: null,
           publish: true,
