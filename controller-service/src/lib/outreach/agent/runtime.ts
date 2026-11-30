@@ -4,7 +4,7 @@ import { recordEvent } from '../events'
 import { getProgramState } from '../program-state'
 import { getProgram } from '../programs/_registry'
 import { asLanguage, greeting, LINES, shopperGreeting } from '../prompt'
-import { hadAnsweredCall, knownBrief, loadCallContext, MAX_DURATION_S, readVoiceSettings, SILENCE_S, type CallSession } from '../session'
+import { hadAnsweredCall, knownBrief, loadCallContext, MAX_DURATION_S, previewLinkSent, readVoiceSettings, SILENCE_S, type CallSession } from '../session'
 import { InvalidTransitionError, transition } from '../state'
 import { isSuppressed } from '../suppress'
 import { LANGUAGES, type OutreachCall, type OutreachContact, type OutreachLanguage } from '../types'
@@ -110,17 +110,22 @@ export async function voiceAgentContext(callId: string, now: Date = new Date()):
 const taskContext = (skill: ResolvedSkill, job: JobRow | null): Pick<RenderContext, 'audience' | 'inputs' | 'refs'> =>
   job ? { audience: skill.skill.meta.audience, inputs: job.inputs, refs: job.refs } : {}
 
+const LINK_STATES: ReadonlySet<string> = new Set(['preview_sent', 'published', 'claimed'])
+/** A draft whose link never reached them (the send failed) is not "started": the agent may send it again. */
+const previewSent = async (c: OutreachContact): Promise<boolean> => !!c.showcase_site_id && (LINK_STATES.has(c.status) || (await previewLinkSent(c.id)))
+
 /** What voice-service needs to run one call: the skill's prompt, tools and persona; the greeting stays in code. */
 export async function buildVoiceSession(callId: string, now: Date = new Date()): Promise<CallSession | null> {
   const ctx = await voiceAgentContext(callId, now)
   if (!ctx) return null
   const { call, contact, skill, language, job } = ctx
   const shopper = skill.skill.meta.audience === 'shopper' && !!job
-  const [{ settings }, testNumbers, known, continuing] = await Promise.all([
+  const [{ settings }, testNumbers, known, continuing, sent] = await Promise.all([
     readVoiceSettings(),
     getProgramState(settingsProgram(contact)).then(s => s.test_numbers ?? [], () => [] as string[]),
     shopper ? Promise.resolve({}) : knownBrief(contact.id),
     hadAnsweredCall(contact.id, call.id),
+    shopper ? Promise.resolve(false) : previewSent(contact),
   ])
   const personaName = personaNameFor(skill.skill, language)
   const consentWhatsApp = !!contact.consent_whatsapp_at
@@ -140,6 +145,7 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
       continuing,
       consentWhatsApp,
       previewStarted: !!contact.showcase_site_id,
+      previewSent: sent,
       published: contact.status === 'published' || contact.status === 'claimed',
       known,
       scriptVersion: skill.ref,
@@ -209,7 +215,7 @@ export async function runAgentTurn(input: { contact: OutreachContact; channel: '
 
   const meta = skill.skill.meta
   const personaName = personaNameFor(skill.skill, lang)
-  const [known, continuing] = await Promise.all([job ? Promise.resolve({}) : knownBrief(contact.id), hadAnsweredCall(contact.id)])
+  const [known, continuing, sent] = await Promise.all([job ? Promise.resolve({}) : knownBrief(contact.id), hadAnsweredCall(contact.id), job ? Promise.resolve(false) : previewSent(contact)])
   const system = renderSystemPrompt(skill.skill, {
     channel,
     language: lang,
@@ -223,6 +229,7 @@ export async function runAgentTurn(input: { contact: OutreachContact; channel: '
     continuing,
     consentWhatsApp: !!contact.consent_whatsapp_at,
     previewStarted: !!contact.showcase_site_id,
+    previewSent: sent,
     published: contact.status === 'published' || contact.status === 'claimed',
     known,
     scriptVersion: skill.ref,

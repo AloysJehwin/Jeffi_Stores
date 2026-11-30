@@ -125,7 +125,7 @@ function shopperSubject(ctx: RenderContext): string {
   return 'about their account'
 }
 const siteLine = (ctx: RenderContext) =>
-  `- Preview site: ${ctx.published ? 'already live' : ctx.previewStarted ? 'already started; do not call startPreview again' : 'not started'}`
+  `- Preview site: ${ctx.published ? 'already live' : !ctx.previewStarted ? 'not started' : ctx.previewSent === false ? 'a draft exists, but its link has not reached them yet: call startPreview to send it' : 'already started; do not call startPreview again'}`
 const knownBlock = (ctx: RenderContext) => {
   const known = knownLines(ctx.known)
   return known.length ? ['- Details already collected (never ask for these again):', ...known] : []

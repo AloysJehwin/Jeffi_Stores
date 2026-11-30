@@ -73,6 +73,17 @@ export async function knownBrief(contactId: string): Promise<KnownBrief> {
 }
 
 /** An earlier answered call with this contact (other than `exceptCallId`). */
+/** Whether a preview link reached them: a preview_ready WhatsApp (sent or captured) that did not fail. */
+export async function previewLinkSent(contactId: string): Promise<boolean> {
+  const r = await outreachPool().query(
+    `SELECT 1 FROM outreach_events
+      WHERE contact_id = $1 AND kind = 'whatsapp_out' AND data->>'template' = 'preview_ready' AND COALESCE(data->>'status', '') <> 'failed'
+      LIMIT 1`,
+    [contactId]
+  )
+  return r.rows.length > 0
+}
+
 export async function hadAnsweredCall(contactId: string, exceptCallId: string | null = null): Promise<boolean> {
   const r = await outreachPool().query(
     `SELECT 1 FROM outreach_calls WHERE contact_id = $1 AND id IS DISTINCT FROM $2 AND answered_at IS NOT NULL LIMIT 1`,

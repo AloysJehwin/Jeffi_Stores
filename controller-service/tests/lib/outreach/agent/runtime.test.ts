@@ -35,6 +35,7 @@ vi.mock('@controller/lib/outreach/session', () => ({
   readVoiceSettings: h.readVoiceSettings,
   knownBrief: h.knownBrief,
   hadAnsweredCall: h.hadAnsweredCall,
+  previewLinkSent: async () => true,
   MAX_DURATION_S: 720,
   SILENCE_S: 14,
 }))

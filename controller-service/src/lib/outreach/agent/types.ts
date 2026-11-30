@@ -331,6 +331,8 @@ export interface RenderContext {
   continuing: boolean
   consentWhatsApp: boolean
   previewStarted: boolean
+  /** false: a draft exists but its link never reached them. */
+  previewSent?: boolean
   published: boolean
   known: KnownBrief
   /** Script version line (voice) / audit ref. */
