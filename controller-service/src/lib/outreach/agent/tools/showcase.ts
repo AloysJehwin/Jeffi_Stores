@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { normalizeOwnerPhone } from '@/lib/tenant-registry'
 import * as build from '../../build'
 import { missingOf, readBrief } from '../../build/brief'
 import { readBuild } from '../../build/state'
@@ -58,11 +59,21 @@ export const startPreview: ToolDef<typeof startPreviewArgs> = {
   },
 }
 
+/** A spoken or spaced number as a clean one for the site: an Indian mobile as +91 XXXXXXXXXX, else 8-15 digits (a leading + kept); null when it is no number. */
+export function cleanNumber(raw: string): string | null {
+  const indian = normalizeOwnerPhone(raw)
+  if (indian) return `+91 ${indian.local}`
+  const digits = raw.replace(/\D/g, '')
+  if (digits.length < 8 || digits.length > 15) return null
+  return `${raw.trim().startsWith('+') ? '+' : ''}${digits}`
+}
+
 const addDetailsArgs = z.object({
   what_they_do: s(500).optional(),
   audience: s(500).optional(),
   highlights: z.array(s(200)).max(6).optional(),
-  contact: z.object({ phone: s(20).optional(), email: s(120).optional(), whatsapp: s(20).optional() }).optional(),
+  // A spoken number comes spaced or with a country code, so these take more than a number's length and are cleaned below.
+  contact: z.object({ phone: s(60).optional(), email: s(120).optional(), whatsapp: s(60).optional() }).optional(),
   hours: s(200).optional(),
   address: s(300).optional(),
   style: s(200).optional(),
@@ -82,7 +93,7 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
       highlights: { type: 'array', items: str('one highlight', 200), maxItems: 6 },
       contact: {
         type: 'object',
-        properties: { phone: str('phone to show on the site', 20), email: str('email to show on the site', 120), whatsapp: str('WhatsApp number to show', 20) },
+        properties: { phone: str('phone to show on the site', 60), email: str('email to show on the site', 120), whatsapp: str('WhatsApp number to show', 60) },
       },
       hours: str('opening hours', 200),
       address: str('address or area', 300),
@@ -91,20 +102,49 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
     },
   },
   async run({ contact, channel }, a) {
+    // A number that is no number is dropped with a note; the rest of the details are still saved.
+    const dropped: string[] = []
+    const contactIn = a.contact && { ...a.contact }
+    for (const k of ['phone', 'whatsapp'] as const) {
+      const raw = contactIn?.[k]
+      if (raw === undefined) continue
+      const clean = cleanNumber(raw)
+      if (clean) contactIn![k] = clean
+      else {
+        delete contactIn![k]
+        dropped.push(k)
+      }
+    }
     const brief: build.OutreachBrief = {
       whatTheyDo: a.what_they_do,
       audience: a.audience,
       highlights: a.highlights,
-      contact: a.contact,
+      contact: contactIn && Object.keys(contactIn).length ? contactIn : undefined,
       hours: a.hours,
       address: a.address,
       style: a.style,
       language: a.language,
     }
     const given = Object.fromEntries(Object.entries(brief).filter(([, v]) => v !== undefined)) as build.OutreachBrief
-    if (!Object.keys(given).length) return { ok: true, detail: { empty: true } }
+    if (!Object.keys(given).length) return { ok: true, ...(dropped.length ? nv({ channel }, { note: `The ${dropped.join(' and ')} number was not a valid number, so it was not saved. Ask them to say it again.` }) : {}), detail: { empty: true, dropped } }
     const r = await build.mergeBrief(contact.id, given)
-    return { ok: true, ...nv({ channel }, { building: r.building, missing: r.missing }), detail: { building: r.building, missing: r.missing } }
+    const note = dropped.length ? { note: `The ${dropped.join(' and ')} number was not a valid number, so it was not saved. Ask them to say it again.` } : {}
+    return { ok: true, ...nv({ channel }, { building: r.building, missing: r.missing, ...note }), detail: { building: r.building, missing: r.missing, ...(dropped.length ? { dropped } : {}) } }
+  },
+}
+
+const setAccountEmailArgs = z.object({ email: s(120) })
+export const setAccountEmail: ToolDef<typeof setAccountEmailArgs> = {
+  name: 'setAccountEmail',
+  description: 'Save the email they want their Jeffi Stores account under, so the website shows in their account when they sign in. Optional: only when they offer one; never press for it. Pass it as they spelled it.',
+  channels: ['voice', 'whatsapp'],
+  effect: 'write',
+  args: setAccountEmailArgs,
+  inputSchema: { type: 'object', properties: { email: str('their email address, as they spelled it', 120) }, required: ['email'] },
+  async run({ contact, channel }, a) {
+    const r = await build.linkOwner(contact.id, a.email)
+    if (!r.ok) return { ok: false, error: r.code, ...nv({ channel }, { note: r.code === 'invalid_email' ? 'That does not look like an email address. Ask them to spell it again, or skip it.' : 'The email could not be saved. Carry on without it.' }), detail: { code: r.code } }
+    return { ok: true, ...nv({ channel }, { linked: true }), detail: { created: r.created, siteId: r.siteId } }
   },
 }
 
@@ -127,7 +167,7 @@ export const requestChange: ToolDef<typeof requestChangeArgs> = {
 const publishSiteArgs = z.object({})
 export const publishSite: ToolDef<typeof publishSiteArgs> = {
   name: 'publishSite',
-  description: 'Make their website live. Only after they say yes to making it live.',
+  description: 'Make their website live. Only after they say yes to making it live. If it is still being designed it goes live the moment it is ready and the links come on WhatsApp.',
   channels: ['voice', 'whatsapp'],
   effect: 'send',
   args: publishSiteArgs,
@@ -139,10 +179,12 @@ export const publishSite: ToolDef<typeof publishSiteArgs> = {
     const quota = await sendQuota(contact.id, 'template', limits, now)
     // build.publish moves the contact to published. The claim link is a bearer credential: it goes only into the
     // outreach/claim template, never into this reply or its audit row.
-    const r = await build.publish(contact.id)
+    const r = await build.publishOrQueue(contact.id)
+    // Still being designed: it goes live when the build ends, and the links come on WhatsApp then (build/auto-publish.ts).
+    if (r.queued) return { ok: true, say: `${L.buildBusy} ${L.publishLater}`, ...nv({ channel }, { publishQueued: true }), detail: { queued: true, started: r.started } }
     if (call) await setCall(call.id, { outcome: 'published' })
     const live = quota ? null : await sendOutreachTemplate(contact.id, { template: 'site_live', url: r.liveUrl, actor, callId: call?.id ?? null })
-    const claim = quota ? null : await sendOutreachTemplate(contact.id, { template: 'claim', url: r.claimUrl, actor, callId: call?.id ?? null })
+    const claim = quota ? null : r.claimUrl ? await sendOutreachTemplate(contact.id, { template: 'claim', url: r.claimUrl, actor, callId: call?.id ?? null }) : { ok: true as const }
     const linksSent = !!live?.ok && !!claim?.ok
     return { ok: true, say: linksSent ? L.published : L.publishedNoLinks, ...nv({ channel }, { published: true, linksSent }), detail: { liveUrl: r.liveUrl, linksSent } }
   },

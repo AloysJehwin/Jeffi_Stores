@@ -5,7 +5,9 @@ import { publishOwnerShowcase } from '@controller/lib/showcase-builder/publish'
 import { syncShowcaseStudio } from '@controller/lib/showcase-builder/studio'
 import { applyTheme } from '@controller/lib/site-studio/themes'
 import { buildRunning, getStudioSession } from '@controller/lib/site-studio/sessions'
-import { createClaimToken, ensureOutreachSystemOwner } from './claim'
+import { isSystemOwnerEmail } from '@/lib/auth/system-owners'
+import { findOrCreateOwnerByContact } from '@/lib/tenant-registry'
+import { createClaimToken, siteHolderId, transferOutreachSite } from './claim'
 import { getContact } from './contacts'
 import { recordEvent } from './events'
 import { canTransition, transition } from './state'
@@ -21,7 +23,9 @@ import { applyChange, noteChange, SORRY } from './build/change'
 //   mergeBrief    the progressive brief (outreach_contacts.extra.brief); the sketch's details follow it at once, and the
 //                 full generation starts in the background once the brief is enough (build/run.ts)
 //   requestChange a change through the studio's revise paths (build/change.ts)
-//   publish       live (the 7-day trial starts, preview links drop to 30 minutes) plus a claim link
+//   publish       live (the 7-day trial starts, preview links drop to 30 minutes) plus a claim link; a yes before the design
+//                 is done waits (publishOrQueue) and goes out when the build ends (build/auto-publish.ts)
+//   linkOwner     an email given on the call: the ecom account it names (found or made) takes the site at once
 // Generation state is extra.build (build/state.ts). Nothing here sends a message.
 
 export type { OutreachBrief } from './build/brief'
@@ -67,25 +71,25 @@ async function contactOrThrow(contactId: string): Promise<OutreachContact> {
 
 export async function startDraft(contactId: string, input: { businessName: string; language: string }): Promise<{ siteId: string; previewUrl: string }> {
   const t0 = Date.now()
-  await contactOrThrow(contactId)
-  const owner = await ensureOutreachSystemOwner()
+  const contact0 = await contactOrThrow(contactId)
+  const holderId = await siteHolderId(contact0)
   const name = cleanBusiness({ name: input.businessName }).name
   const made = await withContact(contactId, async (c, tx) => {
     const existing = c.showcase_site_id ? await getShowcaseById(c.showcase_site_id) : null
     if (existing) return { site: existing, created: false, contact: c }
     const business = cleanBusiness({ name: name || c.business_name, profession: c.category ?? '', city: c.city ?? '' })
     if (business.name.length < 2) throw new OutreachBuildError('details', 'I need the name of the business to start the site.')
-    const site = await createOutreachDraft(owner.id, business, c.city)
+    const site = await createOutreachDraft(holderId, business, c.city)
     await writeExtra(tx, c.id, { build: { ...readBuild(c.extra), callLanguage: input.language } }, { showcaseSiteId: site.id })
     return { site, created: true, contact: c }
   })
   let site: ShowcaseSiteRow = made.site
-  const ours = site.ownerId === owner.id
+  const ours = site.ownerId === holderId
   if (ours && !made.created && name.length >= 2 && name !== site.business.name) site = (await updateShowcase(site.id, { business: { ...site.business, name } })) ?? site
   // The sketch: new, or one that never landed (a crash between the draft and its theme).
   let theme: string | null = null
   if (ours && !site.page) {
-    theme = await applySketch(owner.id, site, pickTheme(readBrief(made.contact.extra).style, contactId)).catch(err => {
+    theme = await applySketch(holderId, site, pickTheme(readBrief(made.contact.extra).style, contactId)).catch(err => {
       console.warn(`[outreach-build] sketch failed for ${contactId}: ${errText(err)}`)
       return null
     })
@@ -104,7 +108,7 @@ export async function startDraft(contactId: string, input: { businessName: strin
 /** The sketch follows the brief: details (shown live by the page), the studio's answers, and the look before the full design. */
 async function updateSketch(c: OutreachContact, brief: StoredBrief, build: BuildState): Promise<void> {
   const site = c.showcase_site_id ? await getShowcaseById(c.showcase_site_id) : null
-  if (!site || site.ownerId !== (await ensureOutreachSystemOwner()).id) return
+  if (!site || site.ownerId !== (await siteHolderId(c))) return
   const business = businessWith(site.business, brief)
   const fresh = JSON.stringify(business) === JSON.stringify(site.business) ? site : ((await updateShowcase(site.id, { business })) ?? site)
   const session = await getStudioSession(site.ownerId, 'showcase', site.id)
@@ -142,11 +146,10 @@ export async function requestChange(contactId: string, instruction: string): Pro
     if (contact && (contact.opted_out_at || STOPPED.includes(contact.status))) return { ok: false, summary: 'Nothing more can be changed for this business.' }
     const site = contact?.showcase_site_id ? await getShowcaseById(contact.showcase_site_id) : null
     if (!contact || !site) return { ok: false, summary: "I haven't started your site yet. Let me do that first." }
-    const owner = await ensureOutreachSystemOwner()
-    if (site.ownerId !== owner.id) return { ok: false, summary: 'The site is yours now, so you can change it from your dashboard.' }
+    if (contact.status === 'claimed' || site.ownerId !== (await siteHolderId(contact))) return { ok: false, summary: 'The site is yours now, so you can change it from your dashboard.' }
     await recordEvent(contactId, 'change_requested', { actor: 'build', data: { instruction: text } })
     const build = readBuild(contact.extra)
-    const session = await getStudioSession(owner.id, 'showcase', site.id)
+    const session = await getStudioSession(site.ownerId, 'showcase', site.id)
     // Before the full design, or while one runs, the change goes into it.
     if (!build.builtAt || isRunning(build) || !session || buildRunning(session)) return await noteChange(contactId, text)
     return await applyChange(contactId, site, session, text)
@@ -157,7 +160,8 @@ export async function requestChange(contactId: string, instruction: string): Pro
   }
 }
 
-export async function publish(contactId: string): Promise<{ liveUrl: string; claimUrl: string }> {
+/** claimUrl is null when the site already sits in the owner's own account (an email given on the call). */
+export async function publish(contactId: string): Promise<{ liveUrl: string; claimUrl: string | null }> {
   const contact = await contactOrThrow(contactId)
   const site = contact.showcase_site_id ? await getShowcaseById(contact.showcase_site_id) : null
   if (!site) throw new OutreachBuildError('no_site', "There's no site to publish yet.")
@@ -167,20 +171,82 @@ export async function publish(contactId: string): Promise<{ liveUrl: string; cla
     throw isRunning(build)
       ? new OutreachBuildError('building', "Your site is still being designed. It'll be ready in a minute or two.")
       : new OutreachBuildError('not_built', "Your site isn't designed yet. I need a little more about your business first.")
-  const owner = await ensureOutreachSystemOwner()
-  const r = await publishOwnerShowcase(owner.id, site.id)
+  if (site.ownerId !== (await siteHolderId(contact))) throw new OutreachBuildError('claimed', 'The site has already been claimed by its owner.')
+  const r = await publishOwnerShowcase(site.ownerId, site.id)
   if (!r.ok) {
     if (r.code === 'details') throw new OutreachBuildError('details', 'Before it goes live I need a phone number, WhatsApp number or email for the site.')
     if (r.code === 'running') throw new OutreachBuildError('building', "I'm just finishing an update to your site. Give me a minute and I'll publish it.")
     if (r.status === 404) throw new OutreachBuildError('claimed', 'The site has already been claimed by its owner.')
     throw new OutreachBuildError('publish_failed', "The site couldn't go live just now. Let me try again in a moment.")
   }
-  const claim = await createClaimToken(contactId)
-  if (!claim) throw new OutreachBuildError('claimed', 'The site has already been claimed by its owner.')
+  // A site already in the owner's account needs no claim link.
+  const claim = contact.owner_id ? null : await createClaimToken(contactId)
+  if (!contact.owner_id && !claim) throw new OutreachBuildError('claimed', 'The site has already been claimed by its owner.')
   await recordEvent(contactId, 'published', {
     actor: 'build',
-    data: { site_id: site.id, slug: r.site.slug, first: r.first, trial_ends_at: r.site.trialEndsAt, liveUrl: r.url, claimLinkCreated: true, claimExpiresAt: claim.expiresAt },
+    data: { site_id: site.id, slug: r.site.slug, first: r.first, trial_ends_at: r.site.trialEndsAt, liveUrl: r.url, claimLinkCreated: !!claim, ...(claim ? { claimExpiresAt: claim.expiresAt } : { owner_id: contact.owner_id }) },
   })
   await advance(contact, 'published', { site_id: site.id })
-  return { liveUrl: r.url, claimUrl: claim.url }
+  return { liveUrl: r.url, claimUrl: claim?.url ?? null }
+}
+
+export type PublishOutcome = { queued: false; liveUrl: string; claimUrl: string | null } | { queued: true; started: boolean }
+
+/**
+ * A yes to going live. Published when the design is done; otherwise remembered (extra.build.publishWhenReady) and
+ * published, with its links sent, when the build ends. Nothing built yet starts the build now. Refuses (not_built) only
+ * when the brief lacks the minimum (what they do).
+ */
+export async function publishOrQueue(contactId: string): Promise<PublishOutcome> {
+  try {
+    return { queued: false, ...(await publish(contactId)) }
+  } catch (e) {
+    if (!(e instanceof OutreachBuildError) || (e.code !== 'building' && e.code !== 'not_built')) throw e
+    const started = await queuePublish(contactId)
+    if (started === null) throw e
+    return { queued: true, started }
+  }
+}
+
+/** Sets publishWhenReady and starts the build when none runs. Null when nothing will ever finish to publish it. */
+async function queuePublish(contactId: string): Promise<boolean | null> {
+  const r = await withContact(contactId, async (c, tx) => {
+    const brief = readBrief(c.extra)
+    const build = readBuild(c.extra)
+    const plan = isRunning(build) ? { action: 'none' as const, next: build } : readyToBuild(brief) ? planRun(build, briefHash(brief)) : null
+    if (!plan || (plan.action === 'none' && !isRunning(plan.next))) return null
+    await writeExtra(tx, c.id, { build: { ...plan.next, publishWhenReady: true } })
+    await recordEvent(c.id, 'publish_queued', { actor: 'build', data: { build_running: plan.action === 'none' } }, tx)
+    if (plan.action !== 'none') await recordEvent(c.id, plan.action === 'start' ? 'build_started' : 'build_queued', { actor: 'build', data: { build: plan.next.builds, publish: true } }, tx)
+    return plan
+  })
+  if (!r) return null
+  if (r.action === 'start') startRun(contactId, r.next.runId!)
+  return r.action === 'start'
+}
+
+/**
+ * An email given on the call: the ecom owner it names (found by email, then by the contact's verified phone, else made
+ * with the email unverified) takes the site and its studio at once, so it shows in their Showcase list. Null when
+ * there is nothing to attach it to; no KYB anywhere.
+ */
+export async function linkOwner(contactId: string, email: string): Promise<{ ok: true; created: boolean; siteId: string | null } | { ok: false; code: 'invalid_email' | 'other_account' | 'failed' }> {
+  const addr = email.trim().toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(addr) || addr.length > 120 || isSystemOwnerEmail(addr)) return { ok: false, code: 'invalid_email' }
+  const contact = await contactOrThrow(contactId)
+  const found = await findOrCreateOwnerByContact({ email: addr, phone: contact.phone, name: contact.owner_name })
+  if (!found) return { ok: false, code: 'failed' }
+  if (contact.owner_id && contact.owner_id !== found.owner.id) return { ok: false, code: 'other_account' }
+  if (contact.showcase_site_id) {
+    const t = await transferOutreachSite(contactId, found.owner.id)
+    if (!t.ok) return { ok: false, code: t.code === 'used' ? 'other_account' : 'failed' }
+    await recordEvent(contactId, 'owner_linked', { actor: 'build', data: { owner_id: found.owner.id, created: found.created, site_id: t.siteId, moved: t.moved } })
+    return { ok: true, created: found.created, siteId: t.siteId }
+  }
+  // No draft yet: the owner is kept on the contact and the draft is made in their name.
+  await withContact(contactId, async (c, tx) => {
+    await tx.query(`UPDATE outreach_contacts SET owner_id = $2, updated_at = now() WHERE id = $1`, [c.id, found.owner.id])
+  })
+  await recordEvent(contactId, 'owner_linked', { actor: 'build', data: { owner_id: found.owner.id, created: found.created, site_id: null } })
+  return { ok: true, created: found.created, siteId: null }
 }

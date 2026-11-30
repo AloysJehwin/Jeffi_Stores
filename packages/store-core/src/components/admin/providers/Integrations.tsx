@@ -393,8 +393,8 @@ function Dlt({ data, editable, onSaved }: { data: ProvidersData; editable: boole
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <TextField
           label="DLT entity ID"
-          help={data.dlt?.source?.entityId === 'env' ? 'Not set here: using AWS_SMS_DLT_ENTITY_ID.' : 'Principal Entity ID from the Airtel DLT portal.'}
-          value={entity}
+          help={data.dlt?.source?.entityId === 'env' ? 'From the platform secrets (AWS_SMS_DLT_ENTITY_ID).' : 'Principal Entity ID from the Airtel DLT portal.'}
+          value={editable ? entity : (data.dlt?.entityId ?? entity)}
           error={entityErr}
           placeholder="1201159xxxxxxxxxxxx"
           disabled={!editable}
@@ -406,8 +406,8 @@ function Dlt({ data, editable, onSaved }: { data: ProvidersData; editable: boole
         />
         <ListEditor
           label="Sender IDs"
-          help={data.dlt?.source?.senderIds === 'env' ? 'Not set here: using AWS_SMS_DLT_SENDER_IDS.' : 'Approved 6-character headers.'}
-          values={senders}
+          help={data.dlt?.source?.senderIds === 'env' ? 'From the platform secrets (AWS_SMS_DLT_SENDER_IDS).' : 'Approved 6-character headers.'}
+          values={editable ? senders : (data.dlt?.senderIds ?? senders)}
           onChange={s => {
             touch()
             setSenders(s)

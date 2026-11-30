@@ -2,7 +2,7 @@ import type { AgentChannel, LlmToolSchema, ToolDef, ToolEffect, ToolGroup } from
 import { getLead, logOutcome, markOutcome, recordConsent, updateLead } from './tools/lead'
 import { handOff, optOut, placeCall, scheduleCallback, scheduleFollowUp } from './tools/ops'
 import { sendLink, readMessages, sendWhatsAppTemplate, sendWhatsAppText } from './tools/messaging'
-import { addDetails, getSiteStatus, publishSite, requestChange, startPreview } from './tools/showcase'
+import { addDetails, getSiteStatus, publishSite, requestChange, setAccountEmail, startPreview } from './tools/showcase'
 import { endCall, switchLanguage } from './tools/voice'
 import { JOB_TOOLS } from './tools/jobs'
 import { STORE_TOOLS } from './tools/store'
@@ -21,6 +21,7 @@ const ORDERED: ToolDef<any>[] = [
   getSiteStatus,
   startPreview,
   addDetails,
+  setAccountEmail,
   requestChange,
   publishSite,
   sendLink,

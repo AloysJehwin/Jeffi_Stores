@@ -22,7 +22,7 @@ vi.mock('@controller/lib/outreach/build', () => {
       super(message)
     }
   }
-  return { startDraft: h.startDraft, mergeBrief: h.mergeBrief, requestChange: h.requestChange, publish: h.publish, OutreachBuildError }
+  return { startDraft: h.startDraft, mergeBrief: h.mergeBrief, requestChange: h.requestChange, publish: h.publish, publishOrQueue: async (id: string) => ({ queued: false, ...(await h.publish(id)) }), OutreachBuildError }
 })
 vi.mock('@controller/lib/outreach/whatsapp', () => ({ sendOutreachTemplate: h.send, sendOutreachText: vi.fn(), windowOpen: () => false }))
 vi.mock('@controller/lib/outreach/state', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/state')>()), transition: h.transition }))

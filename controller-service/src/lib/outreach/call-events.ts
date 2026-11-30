@@ -7,6 +7,7 @@ import { asLanguage, isLanguage } from './prompt'
 import { readVoiceSettings } from './session'
 import { applyOptOut } from './tools'
 import { onCallEnded } from './agent/runtime'
+import { recordCallUsage } from './call-usage'
 import { inCallingWindow, redialContact, retryOrFail } from './worker'
 import type { CallOutcome, CallStatus, OutreachCall, OutreachContact, OutreachEvent } from './types'
 
@@ -48,7 +49,7 @@ export function normalizeTurns(raw: unknown, max = 500): TranscriptTurn[] {
   return out
 }
 
-const RECORDING_KEY = /^(?:[A-Za-z0-9._-]+\/)*outreach\/recordings\/[0-9a-f-]{36}\.(mp3|ogg|opus|wav|m4a)$/
+export const RECORDING_KEY = /^(?:[A-Za-z0-9._-]+\/)*outreach\/recordings\/[0-9a-f-]{36}\.(mp3|ogg|opus|wav|m4a)$/
 
 /** A short-lived signed URL for the call's recording (platform bucket), or null. */
 export async function recordingUrl(key: string | null | undefined): Promise<string | null> {
@@ -181,6 +182,10 @@ export async function handleCallEvent(callId: string, input: CallEventInput, now
   )
   const call = upd.rows[0] as OutreachCall | undefined
   if (!call) return { status: 200, body: { ok: true, duplicate: true } }
+  const aiCostPaise = await recordCallUsage(call, data.usage, transcript.filter(t => t.role === 'caller').length).catch(e => {
+    console.warn(`[outreach] call ${callId} usage not priced:`, (e as Error)?.message)
+    return null
+  })
   await recordEvent(row.contact_id, `call_${type}`, {
     callId,
     actor: 'voice',
@@ -191,6 +196,7 @@ export async function handleCallEvent(callId: string, input: CallEventInput, now
       reason,
       turns: transcript.length,
       recording: !!call.recording_key,
+      ...(aiCostPaise != null ? { aiCostPaise } : {}),
       ...(redial ? { redialLanguage: redial } : {}),
     },
   })

@@ -3,7 +3,7 @@ import { createElement, type ReactNode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children?: ReactNode }) => createElement('a', { href, ...rest }, children) }))
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('') }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(''), useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }) }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
 
 import OutreachSkillsClient from '@controller/app/(controller)/controller/outreach/OutreachSkillsClient'

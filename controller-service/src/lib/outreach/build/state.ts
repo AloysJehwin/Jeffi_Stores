@@ -22,6 +22,8 @@ export interface BuildState {
   builtAt?: string
   lastMs?: number
   error?: string
+  /** They said yes to going live while it was still being designed: publish and send the links when it finishes. */
+  publishWhenReady?: boolean
   /** The theme the sketch wears (style.palette). */
   theme?: string
   callLanguage?: string

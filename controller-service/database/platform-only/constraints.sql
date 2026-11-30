@@ -11,6 +11,7 @@ ALTER TABLE ONLY public.tenant_service_approvals ADD CONSTRAINT tenant_service_a
 ALTER TABLE ONLY public.outreach_program_state ADD CONSTRAINT outreach_program_state_pkey PRIMARY KEY (program);
 ALTER TABLE ONLY public.outreach_lists ADD CONSTRAINT outreach_lists_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.outreach_lists ADD CONSTRAINT outreach_lists_source_check CHECK ((source = ANY (ARRAY['upload'::text, 'google_sheet'::text])));
+ALTER TABLE ONLY public.outreach_lists ADD CONSTRAINT outreach_lists_mode_check CHECK ((mode IS NULL OR mode = ANY (ARRAY['contacts'::text, 'jobs'::text])));
 ALTER TABLE ONLY public.outreach_contacts ADD CONSTRAINT outreach_contacts_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.outreach_contacts ADD CONSTRAINT outreach_contacts_program_phone_key UNIQUE (program, phone);
 ALTER TABLE ONLY public.outreach_contacts ADD CONSTRAINT outreach_contacts_status_check CHECK ((status = ANY (ARRAY['new'::text, 'queued'::text, 'calling'::text, 'no_answer'::text, 'callback'::text, 'not_interested'::text, 'wrong_number'::text, 'opted_out'::text, 'interested'::text, 'building'::text, 'preview_sent'::text, 'published'::text, 'claimed'::text, 'dnd'::text, 'failed'::text, 'suppressed'::text])));

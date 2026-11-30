@@ -293,6 +293,57 @@ export async function startTestCall(
   return { callId }
 }
 
+export class CallNowError extends Error {
+  constructor(message: string, public status: number) {
+    super(message)
+    this.name = 'CallNowError'
+  }
+}
+
+const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+
+/**
+ * An admin rings one lead now: the dialler's compliance checks for this contact (window, DND, suppression, opt-out,
+ * test mode, concurrency), without its schedule or daily cap. It counts as an attempt.
+ */
+export async function callContactNow(contactId: string, actor: string, now: Date = new Date()): Promise<{ callId: string }> {
+  if (!voiceServiceUrl()) throw new CallNowError('voice-service is not configured (VOICE_SERVICE_URL)', 503)
+  const pool = outreachPool()
+  const contact = (await pool.query(`SELECT * FROM outreach_contacts WHERE id = $1`, [contactId])).rows[0] as OutreachContact | undefined
+  if (!contact) throw new CallNowError('Contact not found', 404)
+  if (!['queued', 'no_answer', 'callback'].includes(contact.status)) throw new CallNowError(`A contact in status ${contact.status.replace(/_/g, ' ')} cannot be called; requeue it first`, 409)
+  if (contact.opted_out_at) throw new CallNowError('This contact opted out', 409)
+  if (contact.dnd_status === 'dnd') throw new CallNowError('This number is on the DND registry, so it cannot be called', 409)
+  if ((await pool.query(`SELECT 1 FROM outreach_suppressions WHERE phone = $1`, [contact.phone])).rows.length) {
+    throw new CallNowError('This number is on the suppression list', 409)
+  }
+  if (contact.last_call_id && (await pool.query(`SELECT 1 FROM outreach_calls WHERE id = $1 AND ended_at IS NULL`, [contact.last_call_id])).rows.length) {
+    throw new CallNowError('A call to this contact is already in progress', 409)
+  }
+  const state = await getProgramState(contact.program)
+  if (!inCallingWindow(now, state)) {
+    const w = effectiveWindow(state)
+    throw new CallNowError(`Calls go out only between ${hhmm(w.start)} and ${hhmm(w.end)} IST`, 409)
+  }
+  const { provider, settings } = await readVoiceSettings()
+  const testMode = provider === 'twilio_test'
+  if (testMode && ![...(state.test_numbers ?? []), ...settings.testNumbers].includes(contact.phone)) {
+    throw new CallNowError("Calls go through the Twilio test line, which only rings the program's test numbers", 409)
+  }
+  if (!testMode && contact.dnd_status !== 'clear') throw new CallNowError("This number's DND status has not been checked yet", 409)
+  const { active } = await callCounts(contact.program, now)
+  if (active >= state.concurrency) throw new CallNowError(`All ${state.concurrency} call slots are busy; try again in a minute`, 409)
+  const from = testMode ? settings.twilioTest.from : settings.exotel.callerId
+  try {
+    const r = await dialContact(contact, { language: contact.language ?? 'en', actor, from, provider, test: testMode })
+    await recordEvent(contact.id, 'call_now', { callId: r.callId, actor })
+    return { callId: r.callId }
+  } catch (e) {
+    if (e instanceof VoiceServiceError) throw new CallNowError(e.message, e.status === 503 ? 503 : 502)
+    throw e
+  }
+}
+
 export async function runOutreachWorker(now: Date = new Date()): Promise<WorkerRun> {
   const swept = await sweepStaleCalls(now)
   if (!voiceServiceUrl()) return { swept, skipped: 'not_configured', programs: [] }

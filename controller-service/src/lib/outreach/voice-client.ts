@@ -42,6 +42,9 @@ async function post(path: string, body: unknown, timeoutMs: number): Promise<{ s
       signal: AbortSignal.timeout(timeoutMs),
     })
   } catch (e) {
+    // Nothing listening there: the request never reached voice-service, so nothing rang (a timeout still might have).
+    const code = (e as { cause?: { code?: string } })?.cause?.code ?? ''
+    if (['ECONNREFUSED', 'ENOTFOUND', 'EHOSTUNREACH'].includes(code)) throw new VoiceServiceError('voice-service is not running', 503, { code })
     throw new VoiceServiceError(`voice-service unreachable: ${(e as Error)?.name || 'error'}`, 0)
   }
   const json = (await res.json().catch(() => ({}))) as Record<string, unknown>

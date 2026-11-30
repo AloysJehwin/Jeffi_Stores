@@ -25,6 +25,10 @@ CREATE TABLE IF NOT EXISTS public.outreach_lists (
     last_synced_at timestamp with time zone,
     skill_id uuid,
     skill_version_id uuid,
+    mode text,
+    mapping jsonb NOT NULL DEFAULT '{}',
+    last_sync jsonb,
+    sync_lock_until timestamp with time zone,
     created_by uuid,
     created_at timestamp with time zone NOT NULL DEFAULT now(),
     updated_at timestamp with time zone NOT NULL DEFAULT now()
@@ -52,6 +56,7 @@ CREATE TABLE IF NOT EXISTS public.outreach_contacts (
     showcase_site_id uuid,
     claim_token_hash text,
     claimed_owner_id uuid,
+    owner_id uuid,
     consent_whatsapp_at timestamp with time zone,
     consent_evidence jsonb,
     opted_out_at timestamp with time zone,
@@ -78,6 +83,8 @@ CREATE TABLE IF NOT EXISTS public.outreach_calls (
     duration_s integer,
     transcript jsonb,
     transcript_translation jsonb,
+    usage jsonb,                          -- voice-service's AI usage: llm tokens, stt seconds, tts characters
+    ai_cost_paise integer,                -- what that usage cost us (ai_price_list cost_inr)
     recording_key text,
     summary text,
     consent jsonb,
@@ -192,6 +199,7 @@ CREATE TABLE IF NOT EXISTS public.outreach_jobs (
     skill_id uuid NOT NULL,
     skill_version_id uuid,
     contact_id uuid NOT NULL,
+    list_id uuid,
     inputs jsonb NOT NULL DEFAULT '{}',
     refs jsonb NOT NULL DEFAULT '{}',
     source text NOT NULL,

@@ -44,6 +44,12 @@ export interface OutreachList {
   last_synced_at: string | null
   skill_id: string | null
   skill_version_id: string | null
+  /** contacts (Showcase columns) or jobs (the agent's inputs); null on lists made before agents owned lists. */
+  mode?: 'contacts' | 'jobs' | null
+  /** { field: sheet/file column header } */
+  mapping?: Record<string, string>
+  last_sync?: Record<string, unknown> | null
+  sync_lock_until?: string | null
   created_by: string | null
   created_at: string
   updated_at: string
@@ -73,6 +79,8 @@ export interface OutreachContact {
   showcase_site_id: string | null
   claim_token_hash: string | null
   claimed_owner_id: string | null
+  /** The ecom owner this business gave an email for on the call: its site is held by them, not the system owner. */
+  owner_id: string | null
   consent_whatsapp_at: string | null
   consent_evidence: Record<string, unknown> | null
   opted_out_at: string | null
@@ -103,6 +111,9 @@ export interface OutreachCall {
   consent: Record<string, unknown> | null
   callback_at: string | null
   cost_paise: number | null
+  /** voice-service's AI usage and what it cost us (call-usage.ts). */
+  usage?: Record<string, unknown> | null
+  ai_cost_paise?: number | null
   error: string | null
   created_at: string
 }
@@ -123,6 +134,8 @@ export interface OutreachSuppression {
   reason: string | null
   source: string | null
   created_at: string
+  /** Contacts on the number that are suppressed or opted out (what lifting it can restore). */
+  contacts?: number
 }
 
 export interface OutreachEvent {

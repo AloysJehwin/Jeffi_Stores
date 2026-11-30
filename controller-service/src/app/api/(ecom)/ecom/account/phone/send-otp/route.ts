@@ -1,0 +1,23 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { findOwnerByVerifiedPhone, normalizeOwnerPhone } from '@/lib/tenant-registry'
+import { accountOwner, sendPhoneCode } from '@controller/lib/ecom/phone-auth'
+
+export const dynamic = 'force-dynamic'
+
+// Signed-in owner adds or changes their phone: a code to the new number. body: { phone }.
+export async function POST(request: NextRequest) {
+  try {
+    const owner = await accountOwner(request)
+    if (owner instanceof NextResponse) return owner
+    const { phone } = await request.json().catch(() => ({}))
+    const p = normalizeOwnerPhone(String(phone || ''))
+    if (!p) return NextResponse.json({ error: 'Enter a valid 10-digit mobile number' }, { status: 400 })
+    const holder = await findOwnerByVerifiedPhone(p.e164)
+    if (holder && holder.id !== owner.id) {
+      return NextResponse.json({ error: 'This mobile number is already in use by another account.' }, { status: 409 })
+    }
+    return (await sendPhoneCode(request, phone, { email: owner.email, name: owner.name })).res
+  } catch {
+    return NextResponse.json({ error: 'Failed to send OTP' }, { status: 500 })
+  }
+}

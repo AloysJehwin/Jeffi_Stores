@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "a26182182ab7581d622a1690347206b46aa5c892d97262eb7d5de8bbe44a24f1",
+ "manifestHash": "1f262549643e837c0c560376c79f38017e83d1c52e5772e761830b92ab4c4868",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -52032,6 +52032,8 @@
       "enum": [
        "suppress",
        "requeue",
+       "restore",
+       "call_now",
        "not_interested",
        "handoff",
        "resume"
@@ -52048,8 +52050,34 @@
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "PATCH { action } → the manual moves only: suppress (and add to the suppression list), requeue (attempts reset), mark not interested, and hand the lead to the team / resume the agent.",
+   "summary": "PATCH { action } → the manual moves only: suppress (and add to the suppression list), requeue (attempts reset), restore (a suppressed or opted-out contact comes back: off the suppression list and queued), mark not interested, and hand the…",
    "command": "platform outreach-contacts update"
+  },
+  {
+   "id": "platform DELETE /api/admin/ecom/outreach/contacts/{id}",
+   "host": "platform",
+   "method": "DELETE",
+   "path": "/api/admin/ecom/outreach/contacts/{id}",
+   "gatewayPath": "/v1/platform/ecom/outreach/contacts/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/contacts/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "noBody": true,
+   "summary": "DELETE → deletes the contact's data: the contact, its calls, messages and timeline, and its Showcase on ecom (site, studio session, recordings and pictures). The ecom account and any suppression of the number stay.",
+   "command": "platform outreach-contacts delete"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/events",
@@ -52234,12 +52262,18 @@
         "type": "string",
         "format": "binary"
        },
-       "program": {
-        "type": "string",
-        "default": "showcase-offer"
+       "agent_id": {
+        "type": "string"
        },
        "name": {
         "type": "string"
+       },
+       "mapping": {
+        "type": "string"
+       },
+       "program": {
+        "type": "string",
+        "default": "showcase-offer"
        }
       },
       "required": [
@@ -52332,6 +52366,219 @@
    "noBody": true,
    "summary": "POST → re-read the Sheet behind a list and upsert its rows (existing contacts keep their progress).",
    "command": "platform outreach-lists sync"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/lists/preview",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/lists/preview",
+   "gatewayPath": "/v1/platform/ecom/outreach/lists/preview",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/lists/preview/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sheetUrl": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+     },
+     "sheetTitle": {
+      "type": "string",
+      "maxLength": 120
+     },
+     "mapping": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string",
+       "maxLength": 200
+      }
+     }
+    },
+    "required": [
+     "sheetUrl"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "bodyAlternatives": [
+    {
+     "contentType": "multipart/form-data",
+     "schema": {
+      "type": "object",
+      "properties": {
+       "file": {
+        "type": "string",
+        "format": "binary"
+       },
+       "agent_id": {
+        "type": "string"
+       },
+       "mapping": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "file"
+      ]
+     }
+    }
+   ],
+   "summary": "POST multipart { file, agent_id (\"\" / \"default\" = built-in Showcase), mapping? JSON } or JSON { agentId, sheetUrl, sheetTitle?, mapping? } → { spec, preview: { headers, mapping, missing, total, valid, invalid, duplicates, existing, rows,…",
+   "command": "platform outreach-lists preview"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/lists/sheet",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/lists/sheet",
+   "gatewayPath": "/v1/platform/ecom/outreach/lists/sheet",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/lists/sheet/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET → the platform's Google Sheets connection: { connected, kind: 'service_account' | 'oauth', serviceAccountEmail (share the sheet with it as Editor), canCreate (OAuth: we can create the template sheet) }",
+   "command": "platform outreach-lists sheet"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/lists/sheet",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/lists/sheet",
+   "gatewayPath": "/v1/platform/ecom/outreach/lists/sheet",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/lists/sheet/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sheetUrl": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+     },
+     "sheetTitle": {
+      "type": "string",
+      "maxLength": 120
+     }
+    },
+    "required": [
+     "sheetUrl"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { agentId?, sheetUrl, sheetTitle? } → checks we can read the sheet: { check: { spreadsheetId, title, tabs, headers, mapping, missing, serviceAccountEmail } }. 4xx with a message when it is not shared.",
+   "command": "platform outreach-lists sheet-create"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/lists/spec",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/lists/spec",
+   "gatewayPath": "/v1/platform/ecom/outreach/lists/spec",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/lists/spec/route.ts",
+   "pathParams": [],
+   "query": [
+    "agent"
+   ],
+   "queryParams": [
+    {
+     "name": "agent",
+     "schema": {
+      "type": "string",
+      "default": "default"
+     }
+    }
+   ],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET ?agent=<id | default> → the fields a list for that agent has: { spec: { skillId, title, mode, fields, phoneField }, statusColumns }",
+   "command": "platform outreach-lists spec"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/lists/template",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/lists/template",
+   "gatewayPath": "/v1/platform/ecom/outreach/lists/template",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/lists/template/route.ts",
+   "pathParams": [],
+   "query": [
+    "agent",
+    "format"
+   ],
+   "queryParams": [
+    {
+     "name": "agent",
+     "schema": {
+      "type": "string",
+      "default": "default"
+     }
+    },
+    {
+     "name": "format",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "xlsx"
+      ]
+     }
+    }
+   ],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET ?agent=<id | default>&format=csv|xlsx → the agent's template: headers, one example row (the xlsx also has a Notes tab with required fields and allowed values).",
+   "command": "platform outreach-lists template"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/program",
@@ -52827,13 +53074,23 @@
    "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/suppressions/route.ts",
    "pathParams": [],
    "query": [
-    "phone"
+    "phone",
+    "restore"
    ],
    "queryParams": [
     {
      "name": "phone",
      "schema": {
       "type": "string"
+     }
+    },
+    {
+     "name": "restore",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "true"
+      ]
      }
     }
    ],
@@ -52849,6 +53106,9 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 20
+     },
+     "restore": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -52857,7 +53117,7 @@
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "DELETE ?phone= (or { phone }) → lift the suppression. Contacts already suppressed stay so until requeued.",
+   "summary": "DELETE ?phone=&restore= (or { phone, restore }) → lift the suppression; with restore, the number's suppressed and opted-out contacts are queued again → { ok, restored }. Without it they stay suppressed until restored.",
    "command": "platform outreach suppressions-delete"
   },
   {

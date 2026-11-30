@@ -195,7 +195,7 @@ describe('buildVoiceSession', () => {
     const s = (await buildVoiceSession(CALL, NOW))!
     expect(s.skillRef).toBe(SCRIPT_VERSION)
     expect(s.scriptVersion).toBe(SCRIPT_VERSION)
-    expect(s.tools.map(t => t.name).sort()).toEqual(['addDetails', 'handOff', 'markOutcome', 'optOut', 'publishSite', 'recordConsent', 'requestChange', 'scheduleCallback', 'startPreview', 'switchLanguage'])
+    expect(s.tools.map(t => t.name).sort()).toEqual(['addDetails', 'handOff', 'markOutcome', 'optOut', 'publishSite', 'recordConsent', 'requestChange', 'scheduleCallback', 'setAccountEmail', 'startPreview', 'switchLanguage'])
     expect(s.tools.find(t => t.name === 'startPreview')!.input_schema).toBeTruthy()
     expect(s.language).toBe('ta')
     expect(s.persona).toEqual({ name: 'Kavya', voiceId: 'kavya' })

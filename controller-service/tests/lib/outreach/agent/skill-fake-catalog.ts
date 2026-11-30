@@ -24,6 +24,7 @@ const defs = [
   def('getSiteStatus', ALL, 'read'),
   def('startPreview', ['voice', 'whatsapp', 'follow_up'], 'send'),
   def('addDetails', ['voice', 'whatsapp']),
+  def('setAccountEmail', ['voice', 'whatsapp']),
   def('requestChange', ['voice', 'whatsapp']),
   def('publishSite', ['voice', 'whatsapp'], 'send'),
   def('sendLink', ALL, 'send'),

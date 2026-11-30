@@ -22,6 +22,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_outreach_jobs_dedupe ON public.outreach_jo
 CREATE INDEX IF NOT EXISTS idx_outreach_jobs_due ON public.outreach_jobs (status, due_at);
 CREATE INDEX IF NOT EXISTS idx_outreach_jobs_skill ON public.outreach_jobs (skill_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_outreach_jobs_contact ON public.outreach_jobs (contact_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_outreach_jobs_list ON public.outreach_jobs (list_id) WHERE list_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_outreach_agent_runs_job ON public.outreach_agent_runs (job_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_controller_users_email ON public.controller_users (email);
 CREATE INDEX IF NOT EXISTS idx_controller_users_invite_token ON public.controller_users (invite_token_hash) WHERE invite_token_hash IS NOT NULL;

@@ -805,7 +805,7 @@
   "packages/store-core/src/lib/auth/owner-session.ts": ["controller","storefront","admin","business"],
   "packages/store-core/src/lib/auth/passive-admin-paths.ts": ["controller","storefront","admin","business"],
   "packages/store-core/src/lib/auth/passkeys.ts": ["controller","admin"],
-  "packages/store-core/src/lib/auth/phone-otp-delivery.ts": ["storefront"],
+  "packages/store-core/src/lib/auth/phone-otp-delivery.ts": ["controller","storefront"],
   "packages/store-core/src/lib/auth/plan-gate.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/auth/portal-session.ts": ["controller","storefront","admin","business"],
   "packages/store-core/src/lib/auth/review-login.ts": ["storefront"],

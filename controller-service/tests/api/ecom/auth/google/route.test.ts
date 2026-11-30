@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 const { mockVerify, mockIssue } = vi.hoisted(() => ({ mockVerify: vi.fn(), mockIssue: vi.fn() }))
 
 vi.mock('@/lib/shared/google-verify', () => ({ verifyGoogle: mockVerify }))
+vi.mock('@/lib/tenant-registry', () => ({ markEmailVerified: vi.fn(async () => {}) }))
 vi.mock('@/lib/auth/owner-session', () => ({
   issueOwnerSession: mockIssue,
   setOwnerCookie: (res: NextResponse, sid: string) => { res.cookies.set('owner_sid', sid); return res },

@@ -61,6 +61,8 @@ export interface Lines {
   publishedNoLinks: string
   publishFailed: string
   buildBusy: string
+  /** Said after buildBusy when they said yes to going live: it goes live when the design ends. */
+  publishLater: string
   buildNeedsMore: string
   needContact: string
   callback: (when: string) => string
@@ -91,6 +93,7 @@ export const LINES: Record<OutreachLanguage, Lines> = {
     publishedNoLinks: 'Your website is live! Our team will send you the links on WhatsApp. Your seven-day free trial starts today.',
     publishFailed: "Sorry, I couldn't make it live just now. Our team will finish it and message you.",
     buildBusy: "Your site is still being designed. It'll be ready in a minute or two.",
+    publishLater: "As soon as it's ready I'll make it live and send you the live link on WhatsApp.",
     buildNeedsMore: "Your site isn't designed yet. I need a little more about your business first.",
     needContact: 'Before it goes live I need a phone number, WhatsApp number or email for the site.',
     callback: t => `Sure, I'll call you back on ${t}. Thank you, bye!`,
@@ -119,6 +122,7 @@ export const LINES: Record<OutreachLanguage, Lines> = {
     publishedNoLinks: 'आपकी वेबसाइट लाइव हो गई है! हमारी टीम आपको लिंक WhatsApp पर भेज देगी। आपका सात दिन का फ्री ट्रायल आज से शुरू है।',
     publishFailed: 'माफ़ कीजिए, अभी वेबसाइट लाइव नहीं हो पाई। हमारी टीम इसे पूरा करके आपको मैसेज करेगी।',
     buildBusy: 'आपकी वेबसाइट अभी डिज़ाइन हो रही है। एक-दो मिनट में तैयार हो जाएगी।',
+    publishLater: 'तैयार होते ही इसे लाइव कर दिया जाएगा और लाइव लिंक आपको WhatsApp पर भेज दिया जाएगा।',
     buildNeedsMore: 'वेबसाइट अभी डिज़ाइन नहीं हुई है। मुझे आपके बिज़नेस के बारे में थोड़ा और जानना है।',
     needContact: 'लाइव करने से पहले मुझे वेबसाइट के लिए एक फ़ोन नंबर, WhatsApp नंबर या ईमेल चाहिए।',
     callback: t => `ज़रूर, मैं आपको ${t} वापस कॉल करूँगी। धन्यवाद!`,
@@ -147,6 +151,7 @@ export const LINES: Record<OutreachLanguage, Lines> = {
     publishedNoLinks: 'உங்கள் வெப்சைட் லைவ் ஆகிவிட்டது! எங்கள் குழு லிங்குகளை WhatsApp-ல் அனுப்பும். உங்கள் ஏழு நாள் இலவச ட்ரையல் இன்று தொடங்குகிறது.',
     publishFailed: 'மன்னிக்கவும், இப்போது லைவ் செய்ய முடியவில்லை. எங்கள் குழு அதை முடித்து உங்களுக்கு மெசேஜ் செய்யும்.',
     buildBusy: 'உங்கள் வெப்சைட் இன்னும் டிசைன் ஆகிக்கொண்டிருக்கிறது. ஒன்றிரண்டு நிமிடத்தில் தயாராகும்.',
+    publishLater: 'தயாரானதும் நான் அதை லைவ் செய்து, லைவ் லிங்கை WhatsApp-ல் அனுப்புகிறேன்.',
     buildNeedsMore: 'வெப்சைட் இன்னும் டிசைன் ஆகவில்லை. உங்கள் பிசினஸ் பற்றி இன்னும் கொஞ்சம் தெரிய வேண்டும்.',
     needContact: 'லைவ் செய்வதற்கு முன் வெப்சைட்டுக்கு ஒரு போன் நம்பர், WhatsApp நம்பர் அல்லது ஈமெயில் வேண்டும்.',
     callback: t => `சரி, ${t} உங்களை மீண்டும் அழைக்கிறேன். நன்றி!`,
@@ -175,6 +180,7 @@ export const LINES: Record<OutreachLanguage, Lines> = {
     publishedNoLinks: 'మీ వెబ్‌సైట్ లైవ్ అయింది! మా టీమ్ లింక్‌లు WhatsApp లో పంపుతుంది. మీ ఏడు రోజుల ఫ్రీ ట్రయల్ ఈ రోజు మొదలవుతుంది.',
     publishFailed: 'క్షమించండి, ఇప్పుడు లైవ్ చేయలేకపోయాను. మా టీమ్ పూర్తి చేసి మీకు మెసేజ్ చేస్తుంది.',
     buildBusy: 'మీ వెబ్‌సైట్ ఇంకా డిజైన్ అవుతోంది. ఒకటి రెండు నిమిషాల్లో రెడీ అవుతుంది.',
+    publishLater: 'రెడీ అవ్వగానే నేను దాన్ని లైవ్ చేసి, లైవ్ లింక్ WhatsApp లో పంపిస్తాను.',
     buildNeedsMore: 'వెబ్‌సైట్ ఇంకా డిజైన్ కాలేదు. మీ బిజినెస్ గురించి ఇంకొంచెం తెలియాలి.',
     needContact: 'లైవ్ చేసే ముందు వెబ్‌సైట్ కోసం ఒక ఫోన్ నంబర్, WhatsApp నంబర్ లేదా ఈమెయిల్ కావాలి.',
     callback: t => `సరే, ${t} మీకు మళ్ళీ కాల్ చేస్తాను. ధన్యవాదాలు!`,
@@ -203,6 +209,7 @@ export const LINES: Record<OutreachLanguage, Lines> = {
     publishedNoLinks: 'ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್ ಲೈವ್ ಆಗಿದೆ! ನಮ್ಮ ಟೀಮ್ ಲಿಂಕ್‌ಗಳನ್ನು WhatsApp ನಲ್ಲಿ ಕಳಿಸುತ್ತದೆ. ನಿಮ್ಮ ಏಳು ದಿನದ ಫ್ರೀ ಟ್ರಯಲ್ ಇವತ್ತು ಶುರು.',
     publishFailed: 'ಕ್ಷಮಿಸಿ, ಈಗ ಲೈವ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ನಮ್ಮ ಟೀಮ್ ಅದನ್ನು ಮುಗಿಸಿ ನಿಮಗೆ ಮೆಸೇಜ್ ಮಾಡುತ್ತದೆ.',
     buildBusy: 'ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್ ಇನ್ನೂ ಡಿಸೈನ್ ಆಗ್ತಿದೆ. ಒಂದೆರಡು ನಿಮಿಷದಲ್ಲಿ ರೆಡಿ ಆಗುತ್ತೆ.',
+    publishLater: 'ರೆಡಿ ಆದ ತಕ್ಷಣ ನಾನು ಅದನ್ನು ಲೈವ್ ಮಾಡಿ, ಲೈವ್ ಲಿಂಕ್ ಅನ್ನು WhatsApp ನಲ್ಲಿ ಕಳಿಸ್ತೀನಿ.',
     buildNeedsMore: 'ವೆಬ್‌ಸೈಟ್ ಇನ್ನೂ ಡಿಸೈನ್ ಆಗಿಲ್ಲ. ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಬಗ್ಗೆ ಇನ್ನೂ ಸ್ವಲ್ಪ ತಿಳಿಯಬೇಕು.',
     needContact: 'ಲೈವ್ ಮಾಡುವ ಮೊದಲು ವೆಬ್‌ಸೈಟ್‌ಗೆ ಒಂದು ಫೋನ್ ನಂಬರ್, WhatsApp ನಂಬರ್ ಅಥವಾ ಈಮೇಲ್ ಬೇಕು.',
     callback: t => `ಸರಿ, ${t} ನಿಮಗೆ ಮತ್ತೆ ಕಾಲ್ ಮಾಡ್ತೀನಿ. ಧನ್ಯವಾದ!`,
@@ -231,6 +238,7 @@ export const LINES: Record<OutreachLanguage, Lines> = {
     publishedNoLinks: 'നിങ്ങളുടെ വെബ്സൈറ്റ് ലൈവ് ആയി! ഞങ്ങളുടെ ടീം ലിങ്കുകൾ WhatsApp-ൽ അയക്കും. നിങ്ങളുടെ ഏഴ് ദിവസത്തെ ഫ്രീ ട്രയൽ ഇന്ന് തുടങ്ങുന്നു.',
     publishFailed: 'ക്ഷമിക്കണം, ഇപ്പോൾ ലൈവ് ആക്കാൻ പറ്റിയില്ല. ഞങ്ങളുടെ ടീം അത് പൂർത്തിയാക്കി നിങ്ങൾക്ക് മെസേജ് ചെയ്യും.',
     buildBusy: 'നിങ്ങളുടെ വെബ്സൈറ്റ് ഇപ്പോഴും ഡിസൈൻ ചെയ്യുകയാണ്. ഒന്നോ രണ്ടോ മിനിറ്റിൽ തയ്യാറാകും.',
+    publishLater: 'തയ്യാറായ ഉടനെ ഞാൻ അത് ലൈവ് ആക്കി ലൈവ് ലിങ്ക് WhatsApp-ൽ അയയ്ക്കാം.',
     buildNeedsMore: 'വെബ്സൈറ്റ് ഇതുവരെ ഡിസൈൻ ആയിട്ടില്ല. നിങ്ങളുടെ ബിസിനസിനെക്കുറിച്ച് കുറച്ചുകൂടി അറിയണം.',
     needContact: 'ലൈവ് ആക്കുന്നതിന് മുമ്പ് വെബ്സൈറ്റിനായി ഒരു ഫോൺ നമ്പർ, WhatsApp നമ്പർ അല്ലെങ്കിൽ ഇമെയിൽ വേണം.',
     callback: t => `ശരി, ${t} ഞാൻ തിരിച്ചു വിളിക്കാം. നന്ദി!`,
@@ -259,6 +267,7 @@ export const LINES: Record<OutreachLanguage, Lines> = {
     publishedNoLinks: 'तुमची वेबसाइट लाइव्ह झाली! आमची टीम लिंक WhatsApp वर पाठवेल. तुमची सात दिवसांची फ्री ट्रायल आजपासून सुरू.',
     publishFailed: 'माफ करा, आत्ता लाइव्ह करता आली नाही. आमची टीम ती पूर्ण करून तुम्हाला मेसेज करेल.',
     buildBusy: 'तुमची वेबसाइट अजून डिझाइन होत आहे. एक-दोन मिनिटांत तयार होईल.',
+    publishLater: 'तयार होताच मी ती लाइव्ह करेन आणि लाइव्ह लिंक तुम्हाला WhatsApp वर पाठवेन.',
     buildNeedsMore: 'वेबसाइट अजून डिझाइन झालेली नाही. मला तुमच्या बिझनेसबद्दल अजून थोडं जाणून घ्यायचं आहे.',
     needContact: 'लाइव्ह करण्याआधी वेबसाइटसाठी एक फोन नंबर, WhatsApp नंबर किंवा ईमेल हवा.',
     callback: t => `नक्की, मी तुम्हाला ${t} परत कॉल करेन. धन्यवाद!`,
@@ -287,6 +296,7 @@ export const LINES: Record<OutreachLanguage, Lines> = {
     publishedNoLinks: 'আপনার ওয়েবসাইট লাইভ হয়ে গেছে! আমাদের টিম লিঙ্কগুলো WhatsApp-এ পাঠিয়ে দেবে। আপনার সাত দিনের ফ্রি ট্রায়াল আজ থেকে শুরু।',
     publishFailed: 'দুঃখিত, এখন লাইভ করতে পারলাম না। আমাদের টিম সেটা শেষ করে আপনাকে মেসেজ করবে।',
     buildBusy: 'আপনার ওয়েবসাইট এখনও ডিজাইন হচ্ছে। এক-দুই মিনিটে তৈরি হয়ে যাবে।',
+    publishLater: 'তৈরি হওয়ামাত্র আমি এটা লাইভ করে লাইভ লিংক WhatsApp-এ পাঠিয়ে দেব।',
     buildNeedsMore: 'ওয়েবসাইট এখনও ডিজাইন হয়নি। আপনার ব্যবসা সম্পর্কে আর একটু জানতে হবে।',
     needContact: 'লাইভ করার আগে ওয়েবসাইটের জন্য একটা ফোন নম্বর, WhatsApp নম্বর বা ইমেল লাগবে।',
     callback: t => `অবশ্যই, ${t} আপনাকে আবার কল করব। ধন্যবাদ!`,
@@ -315,6 +325,7 @@ export const LINES: Record<OutreachLanguage, Lines> = {
     publishedNoLinks: 'તમારી વેબસાઇટ લાઇવ થઈ ગઈ! અમારી ટીમ લિંક WhatsApp પર મોકલશે. તમારી સાત દિવસની ફ્રી ટ્રાયલ આજથી શરૂ.',
     publishFailed: 'માફ કરશો, અત્યારે લાઇવ ન થઈ શકી. અમારી ટીમ એ પૂરી કરીને તમને મેસેજ કરશે.',
     buildBusy: 'તમારી વેબસાઇટ હજી ડિઝાઇન થઈ રહી છે. એક-બે મિનિટમાં તૈયાર થઈ જશે.',
+    publishLater: 'તૈયાર થતાં જ હું તેને લાઇવ કરી દઈશ અને લાઇવ લિંક WhatsApp પર મોકલી દઈશ.',
     buildNeedsMore: 'વેબસાઇટ હજી ડિઝાઇન નથી થઈ. મારે તમારા બિઝનેસ વિશે થોડું વધુ જાણવું છે.',
     needContact: 'લાઇવ કરતાં પહેલાં વેબસાઇટ માટે એક ફોન નંબર, WhatsApp નંબર અથવા ઈમેલ જોઈએ.',
     callback: t => `ચોક્કસ, હું તમને ${t} પાછો કૉલ કરીશ. આભાર!`,

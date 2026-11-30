@@ -220,6 +220,31 @@ export async function resolveGoogleSheetsCreds(tenantId?: string): Promise<Googl
   throw new IntegrationNotConnectedError('google_sheets', id ?? 'platform')
 }
 
+export const GOOGLE_SHEETS_WRITE_SCOPE = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file'
+
+export interface GoogleSheetsAccess {
+  accessToken: string
+  kind: 'service_account' | 'oauth'
+  /** The address to share a sheet with as Editor (service account only). */
+  serviceAccountEmail: string | null
+}
+
+/** Like resolveGoogleSheetsCreds, but says which kind of connection it is and asks a service account for a write scope.
+ * An OAuth token keeps whatever scopes the connect flow was granted (spreadsheets.readonly + drive.file today). */
+export async function resolveGoogleSheetsAccess(tenantId: string): Promise<GoogleSheetsAccess> {
+  const cfg = await tenantConfigFor(tenantId, 'google_sheets')
+  if (cfg?.client_email && cfg?.private_key) {
+    const key = String(cfg.private_key).replace(/\\n/g, '\n')
+    const { token } = await googleServiceAccountAccessToken(String(cfg.client_email), key, GOOGLE_SHEETS_WRITE_SCOPE)
+    return { accessToken: token, kind: 'service_account', serviceAccountEmail: String(cfg.client_email) }
+  }
+  if (cfg?.oauth_refresh_token) {
+    const { token } = await googleOAuthAccessToken(String(cfg.oauth_refresh_token), 'Google Sheets', googleOAuthAppFrom(cfg))
+    return { accessToken: token, kind: 'oauth', serviceAccountEmail: null }
+  }
+  throw new IntegrationNotConnectedError('google_sheets', tenantId)
+}
+
 /** Resolve Amazon SP-API credentials: the tenant's own if connected. In a tenant context an
  * unconnected provider throws — it never falls back to the platform account. */
 export async function resolveAmazonCreds(): Promise<AmazonCreds> {

@@ -22,7 +22,7 @@ const WF: AgentChannel[] = ['whatsapp', 'follow_up']
 // The contracts table: name -> channels, in catalog order.
 const TABLE: [string, AgentChannel[]][] = [
   ['getLead', ALL], ['updateLead', ALL], ['recordConsent', VW], ['optOut', ALL], ['markOutcome', ALL], ['logOutcome', ALL], ['handOff', ALL],
-  ['getSiteStatus', ALL], ['startPreview', VWF], ['addDetails', VW], ['requestChange', VW], ['publishSite', VW], ['sendLink', ALL],
+  ['getSiteStatus', ALL], ['startPreview', VWF], ['addDetails', VW], ['setAccountEmail', VW], ['requestChange', VW], ['publishSite', VW], ['sendLink', ALL],
   ['sendWhatsAppTemplate', ALL], ['sendWhatsAppText', WF], ['readMessages', ALL], ['placeCall', WF], ['scheduleCallback', VWF],
   ['scheduleFollowUp', ALL], ['endCall', V], ['switchLanguage', V],
   // task-agent tools: jobs (core) and the flagship store
@@ -87,7 +87,7 @@ describe('catalog', () => {
 
   it('keeps the legacy wording of the voice tools', () => {
     expect(getTool('optOut')!.description).toBe('They asked not to be called or contacted again. Call immediately; the call ends.')
-    expect(getTool('publishSite')!.description).toBe('Make their website live. Only after they say yes to making it live.')
+    expect(getTool('publishSite')!.description).toBe('Make their website live. Only after they say yes to making it live. If it is still being designed it goes live the moment it is ready and the links come on WhatsApp.')
     expect(getTool('markOutcome')!.inputSchema).toEqual({
       type: 'object',
       properties: { outcome: { type: 'string', enum: ['not_interested', 'wrong_number', 'other'] }, note: { type: 'string', description: 'a short reason', maxLength: 300 } },

@@ -71,7 +71,7 @@ const h = vi.hoisted(() => {
 })
 
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => h.pool }))
-vi.mock('@controller/lib/outreach/claim', () => ({ ensureOutreachSystemOwner: async () => SYSTEM, createClaimToken: h.createClaimToken }))
+vi.mock('@controller/lib/outreach/claim', () => ({ ensureOutreachSystemOwner: async () => SYSTEM, siteHolderId: async (c: { owner_id?: string | null }) => c.owner_id || SYSTEM.id, transferOutreachSite: vi.fn(), createClaimToken: h.createClaimToken }))
 vi.mock('@/lib/showcase/store', () => ({
   getShowcaseById: h.getShowcaseById,
   updateShowcase: h.updateShowcase,
@@ -93,7 +93,7 @@ vi.mock('@controller/lib/site-studio/sessions', () => ({
 }))
 vi.mock('@controller/lib/site-studio/funded', () => ({ funded: (_id: string, _budget: number, fn: () => unknown) => fn() }))
 vi.mock('@controller/lib/site-studio/build', () => ({ studioCtx: (s: { brief: unknown }) => ({ brief: s.brief }) }))
-vi.mock('@controller/lib/outreach/build/run', () => ({ startRun: h.startRun, pushPage: h.pushPage, outreachModel: () => 'agent' }))
+vi.mock('@controller/lib/outreach/build/run', () => ({ startRun: h.startRun, pushPage: h.pushPage, outreachModel: () => 'agent', outreachTweakModel: () => 'agent' }))
 vi.mock('@/lib/site/studio/ai', () => ({ askJson: h.askJson }))
 vi.mock('@/lib/site/studio', () => ({
   tweakSection: h.tweakSection,
@@ -193,23 +193,23 @@ describe('mergeBrief', () => {
     h.db.events.length = 0
   })
 
-  it('fills the sketch at once and says what to ask next, without starting a generation yet', async () => {
+  it('fills the sketch at once, says what to ask next, and starts the design as soon as it knows what they do', async () => {
     const r = await mergeBrief(CONTACT, { whatTheyDo: 'Wedding photography in Chennai.', hours: 'Mon-Sat 10-7', contact: { phone: '9840012345' } })
-    expect(r).toEqual({ building: false, missing: ['audience', 'highlights', 'address', 'style'] })
+    expect(r).toEqual({ building: true, missing: ['audience', 'highlights', 'address', 'style'] })
     expect(row().extra.brief).toEqual({ whatTheyDo: 'Wedding photography in Chennai.', hours: 'Mon-Sat 10-7', contact: { phone: '9840012345' } })
     expect(h.site.business).toMatchObject({ name: 'Lens & Light', tagline: 'Wedding photography in Chennai', hours: 'Mon-Sat 10-7', phone: '9840012345' })
     expect(h.syncShowcaseStudio).toHaveBeenCalled()
-    expect(h.startRun).not.toHaveBeenCalled()
+    expect(h.startRun).toHaveBeenCalledTimes(1)
     expect(events('brief_updated')[0].data.keys).toEqual(['whatTheyDo', 'hours', 'contact'])
   })
 
-  it('starts one background generation once enough is known, and queues one follow-up while it runs', async () => {
-    await mergeBrief(CONTACT, { whatTheyDo: 'Wedding photography' })
-    const first = await mergeBrief(CONTACT, { audience: 'Couples planning a wedding' })
+  it('starts one background generation once it knows what they do, and queues one follow-up while it runs', async () => {
+    const first = await mergeBrief(CONTACT, { whatTheyDo: 'Wedding photography' })
     expect(first.building).toBe(true)
     expect(h.startRun).toHaveBeenCalledTimes(1)
     const runId = h.startRun.mock.calls[0][1]
     expect(row().extra.build).toMatchObject({ state: 'running', runId, builds: 1, queued: false })
+    await mergeBrief(CONTACT, { audience: 'Couples planning a wedding' })
     await mergeBrief(CONTACT, { highlights: ['Drone shots'] })
     await mergeBrief(CONTACT, { highlights: ['Same-day edits'] })
     expect(h.startRun).toHaveBeenCalledTimes(1)

@@ -1,0 +1,42 @@
+import { sendQuota } from '../agent/guards'
+import { effectiveLimits } from '../agent/limits'
+import { OutreachBuildError, publish } from '../build'
+import { recordEvent } from '../events'
+import { sendOutreachTemplate } from '../whatsapp'
+import { isRunning, readBuild, withContact, writeExtra } from './state'
+
+// They said yes to going live while the site was still being designed (build.publishOrQueue set
+// extra.build.publishWhenReady). When the run ends and a design exists, this publishes it and sends the live link and
+// the claim link through the same publish() and WhatsApp templates the publishSite tool uses. Once only: the flag is
+// cleared under the contact's lock before anything is sent.
+
+const errText = (err: unknown) => ((err as Error)?.message || 'unknown error').slice(0, 300)
+
+async function setFlag(contactId: string, on: boolean): Promise<void> {
+  await withContact(contactId, async (c, tx) => writeExtra(tx, c.id, { build: { ...readBuild(c.extra), publishWhenReady: on } })).catch(() => {})
+}
+
+export async function publishWhenBuilt(contactId: string): Promise<void> {
+  const go = await withContact(contactId, async (c, tx) => {
+    const b = readBuild(c.extra)
+    if (!b.publishWhenReady || !b.builtAt || isRunning(b)) return false
+    await writeExtra(tx, c.id, { build: { ...b, publishWhenReady: false } })
+    return true
+  })
+  if (!go) return
+  try {
+    const r = await publish(contactId)
+    await recordEvent(contactId, 'publish_when_ready', { actor: 'build', data: { liveUrl: r.liveUrl } })
+    // Over the template limit the site is live and the links wait for the team, as for publishSite.
+    if (await sendQuota(contactId, 'template', effectiveLimits(), new Date())) {
+      await recordEvent(contactId, 'publish_links_held', { actor: 'build', data: { reason: 'template_limit' } })
+      return
+    }
+    await sendOutreachTemplate(contactId, { template: 'site_live', url: r.liveUrl, actor: 'build', callId: null })
+    if (r.claimUrl) await sendOutreachTemplate(contactId, { template: 'claim', url: r.claimUrl, actor: 'build', callId: null })
+  } catch (err) {
+    // A follow-up or an edit holds the studio: try again when the next run ends.
+    if (err instanceof OutreachBuildError && err.code === 'building') await setFlag(contactId, true)
+    await recordEvent(contactId, 'publish_when_ready_failed', { actor: 'build', data: { error: errText(err), code: (err as { code?: string })?.code ?? null } }).catch(() => {})
+  }
+}

@@ -24,10 +24,10 @@ describe('GET /api/ecom/auth/me', () => {
   })
 
   it('returns the owner and their tenants', async () => {
-    mockOwner.mockResolvedValue({ id: 'o-1', email: 'o@acme.test', name: 'Priya', secret: 'x' })
+    mockOwner.mockResolvedValue({ id: 'o-1', email: 'o@acme.test', name: 'Priya', secret: 'x', phone: '+919876543210', phone_verified_at: '2026-11-30T00:00:00Z', email_verified_at: null })
     mockTenants.mockResolvedValue([{ id: 't-1' }])
     const body = await (await GET(req())).json()
-    expect(body).toEqual({ owner: { id: 'o-1', email: 'o@acme.test', name: 'Priya' }, tenants: [{ id: 't-1' }] })
+    expect(body).toEqual({ owner: { id: 'o-1', email: 'o@acme.test', name: 'Priya', phone: '+919876543210', phoneVerified: true, emailVerified: false }, tenants: [{ id: 't-1' }] })
     expect(mockOwner).toHaveBeenCalledWith('sid', {})
     expect(mockTenants).toHaveBeenCalledWith('o-1')
   })

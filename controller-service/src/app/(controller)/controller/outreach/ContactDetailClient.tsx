@@ -1,8 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { PhoneCall, Trash2 } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { api, Badge, btnGhost, inputCls, when } from '@/components/admin/kit/core'
+import { api, Badge, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/kit/core'
+import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { Card, Field, Fields } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { AgentRunRow, AgentTaskRow } from '@controller/lib/outreach/agent/types'
@@ -10,10 +13,14 @@ import type { OutreachCall, OutreachContact, OutreachEvent, OutreachMessage } fr
 import CallPanelClient from './CallPanelClient'
 import { StatusChip } from './OutreachContactsClient'
 import type { Tone } from '@/components/admin/kit/tones'
-import { API, CHANNEL_LABEL, inr, LANGUAGE_LABEL, maskPhone } from './shared'
+import { API, BASE, CHANNEL_LABEL, inr, LANGUAGE_LABEL, maskPhone } from './shared'
 
 type Detail = { contact: OutreachContact; calls: OutreachCall[]; messages: OutreachMessage[]; events: OutreachEvent[]; agent?: { run: AgentRunRow | null; tasks: AgentTaskRow[] } }
-type Action = 'requeue' | 'not_interested' | 'suppress' | 'handoff' | 'resume'
+type Action = 'requeue' | 'restore' | 'call_now' | 'not_interested' | 'suppress' | 'handoff' | 'resume' | 'delete'
+// Statuses the dialler would call; Call now rings one of these right away.
+const CALLABLE: readonly string[] = ['queued', 'no_answer', 'callback']
+// Suppressed and opted-out contacts come back only through Restore (it also lifts the number's suppression).
+const RESTORABLE: readonly string[] = ['suppressed', 'opted_out']
 
 const RUN_TONE: Record<AgentRunRow['status'], Tone> = { active: 'green', handed_off: 'amber', completed: 'muted', stopped: 'red' }
 const RUN_LABEL: Record<AgentRunRow['status'], string> = { active: 'Active', handed_off: 'Handed off', completed: 'Completed', stopped: 'Stopped' }
@@ -45,6 +52,9 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<Action | null>(null)
   const [reason, setReason] = useState('')
+  const [confirmRestore, setConfirmRestore] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const router = useRouter()
 
   const load = useCallback(async () => {
     const { ok, data } = await api<Detail>(`${API}/contacts/${contactId}`)
@@ -54,6 +64,13 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
   useEffect(() => {
     load()
   }, [load])
+  // While a call is live, refresh so its status and transcript show up without a reload.
+  const live = !!d?.calls.some(x => !x.ended_at && Date.now() - Date.parse(x.created_at) < 30 * 60_000)
+  useEffect(() => {
+    if (!live) return
+    const t = setTimeout(load, 4000)
+    return () => clearTimeout(t)
+  }, [live, d, load])
 
   async function act(action: Action, note?: string) {
     setBusy(action)
@@ -65,7 +82,16 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
       setReason('')
       if (!data.agent) load()
     }
-    toast.success(action === 'handoff' ? 'Handed off to the team' : action === 'resume' ? 'Agent resumed' : 'Updated')
+    toast.success(action === 'handoff' ? 'Handed off to the team' : action === 'resume' ? 'Agent resumed' : action === 'restore' ? 'Restored and queued' : action === 'call_now' ? 'Calling now' : 'Updated')
+  }
+
+  async function erase() {
+    setBusy('delete')
+    const { ok, data } = await api<{ siteDeleted: boolean }>(`${API}/contacts/${contactId}`, { method: 'DELETE' })
+    setBusy(null)
+    if (!ok) return toast.error(data.error || 'Could not delete the data')
+    toast.success(data.siteDeleted ? 'Contact and Showcase deleted' : 'Contact deleted')
+    router.push(`${BASE}?tab=contacts`)
   }
 
   if (error) return <p className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p>
@@ -73,6 +99,8 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
   const { contact: c, calls, messages, events } = d
   const links = linksFromEvents(events)
   const consent = c.consent_whatsapp_at ? `Given ${when(c.consent_whatsapp_at)}` : 'Not given'
+  const restorable = RESTORABLE.includes(c.status)
+  const callable = CALLABLE.includes(c.status) && !c.opted_out_at && c.dnd_status !== 'dnd'
 
   return (
     <div className="mt-3 space-y-5">
@@ -85,7 +113,18 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <StatusChip status={c.status} />
-          {canWrite && (
+          {canWrite && restorable && (
+            <button type="button" className={btnGhost} disabled={!!busy} onClick={() => setConfirmRestore(true)}>
+              Restore
+            </button>
+          )}
+          {canWrite && callable && (
+            <button type="button" className={`${btnPrimary} inline-flex items-center gap-1.5`} disabled={!!busy || live} onClick={() => act('call_now')}>
+              <PhoneCall className="h-4 w-4" aria-hidden />
+              {busy === 'call_now' ? 'Calling…' : live ? 'On a call' : 'Call now'}
+            </button>
+          )}
+          {canWrite && !restorable && (
             <>
               <button type="button" className={btnGhost} disabled={!!busy} onClick={() => act('requeue')}>
                 Requeue
@@ -98,6 +137,33 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
               </button>
             </>
           )}
+          {canWrite && (
+            <button type="button" className={`${btnGhost} inline-flex items-center gap-1.5 text-red-600 dark:text-red-400`} disabled={!!busy || live} onClick={() => setConfirmDelete(true)}>
+              <Trash2 className="h-4 w-4" aria-hidden />
+              {busy === 'delete' ? 'Deleting…' : 'Delete data'}
+            </button>
+          )}
+          <ConfirmDialog
+            open={confirmDelete}
+            variant="danger"
+            title="Delete this contact's data?"
+            message={`${c.business_name} (${maskPhone(c.phone)}): the contact, its calls, recordings, WhatsApp messages and timeline are deleted${c.showcase_site_id ? ', and so is its Showcase on ecom (the site, its studio draft, leads and pictures)' : ''}.\nThis cannot be undone. Their ecom account stays, and a suppressed number stays suppressed.`}
+            confirmLabel="Delete data"
+            onClose={yes => {
+              setConfirmDelete(false)
+              if (yes) erase()
+            }}
+          />
+          <ConfirmDialog
+            open={confirmRestore}
+            title="Restore this contact?"
+            message={`${maskPhone(c.phone)} comes off the suppression list, the opt-out is cleared and the contact is queued to be called again.\nOnly do this if they asked to hear from us again.`}
+            confirmLabel="Restore"
+            onClose={yes => {
+              setConfirmRestore(false)
+              if (yes) act('restore')
+            }}
+          />
         </div>
       </div>
 

@@ -136,6 +136,8 @@ export interface JobRow {
   skill_id: string
   skill_version_id: string | null
   contact_id: string
+  /** The list this job came from, when it came from one. */
+  list_id?: string | null
   inputs: Record<string, unknown>
   refs: ResolvedRefs
   source: JobSource

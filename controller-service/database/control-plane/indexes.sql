@@ -43,6 +43,8 @@ CREATE INDEX IF NOT EXISTS idx_sheet_product_links_sheet ON public.sheet_product
 
 CREATE INDEX IF NOT EXISTS idx_owner_tenants_owner ON public.owner_tenants USING btree (owner_id);
 CREATE INDEX IF NOT EXISTS idx_owner_tenants_tenant ON public.owner_tenants USING btree (tenant_id);
+-- A phone number belongs to one owner (E.164).
+CREATE UNIQUE INDEX IF NOT EXISTS owners_phone_key ON public.owners USING btree (phone) WHERE phone IS NOT NULL;
 -- One bank record per owner: saveBankVerification upserts ON CONFLICT (owner_id).
 CREATE UNIQUE INDEX IF NOT EXISTS tenant_bank_accounts_owner_id_key ON public.tenant_bank_accounts USING btree (owner_id);
 CREATE INDEX IF NOT EXISTS idx_tcd_tenant ON public.tenant_custom_domains USING btree (tenant_id);

@@ -10,7 +10,7 @@ import { BUDGET_INR } from '@controller/lib/site-studio/allowance'
 import { claimRebuild, saveStudioPage, settleRebuild, updateStudioSession, type StudioSession } from '@controller/lib/site-studio/sessions'
 import { recordEvent } from '../events'
 import { briefHash, mergeBriefs, readBrief, readyToBuild } from './brief'
-import { outreachModel, pushPage, startRun } from './run'
+import { outreachTweakModel, pushPage, startRun } from './run'
 import { directionOf, namesColourOrLook, pickTheme, wornTheme } from './sketch'
 import { isRunning, MAX_BUILDS, planRun, readBuild, withContact, writeExtra } from './state'
 
@@ -112,7 +112,7 @@ async function rewrite(contactId: string, site: ShowcaseSiteRow, claimed: Studio
   const t0 = Date.now()
   try {
     const block = doc.blocks[id] as Block
-    await runStudioWithModel(outreachModel(), () =>
+    await runStudioWithModel(outreachTweakModel(), () =>
       funded(claimed.id, BUDGET_INR.small, async () => {
         const next = await tweakSection(studioCtx(claimed), block, text, SHOWCASE_PAGE_KEY)
         await saveStudioPage(claimed.id, SHOWCASE_PAGE_KEY, { ...doc, blocks: { ...doc.blocks, [id]: { ...next, id, ...(block.visibility ? { visibility: block.visibility } : {}) } } })

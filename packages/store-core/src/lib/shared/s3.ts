@@ -809,6 +809,11 @@ export async function presignPlatformObjectGet(fullKey: string, ttlSeconds = 15 
   return getSignedUrl(presignClient, new GetObjectCommand({ Bucket: DEFAULT_BUCKET, Key: fullKey }), { expiresIn: ttlSeconds })
 }
 
+/** Deletes a platform-bucket object by its full key as stored (prefix included), e.g. a call recording. */
+export async function deletePlatformObject(fullKey: string): Promise<void> {
+  await s3Client.send(new DeleteObjectCommand({ Bucket: DEFAULT_BUCKET, Key: fullKey }))
+}
+
 async function presignGet(bucket: string, fullKey: string, ttlSeconds: number): Promise<string> {
   const { getSignedUrl } = await import('@aws-sdk/s3-request-presigner')
   presignClient ??= new S3Client({

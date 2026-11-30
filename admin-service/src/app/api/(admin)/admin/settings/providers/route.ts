@@ -3,7 +3,7 @@ import { requireAdminScope } from '@/lib/auth/jwt'
 import { isPlatformOwner } from '@/lib/auth/scopes'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
-import { invalidateSmsDltConfig } from '@/lib/providers/sms-dlt'
+import { getSmsDltConfig, invalidateSmsDltConfig } from '@/lib/providers/sms-dlt'
 import {
   PLATFORM_ONLY_PROVIDER_KEYS,
   PROVIDER_SETTING_KEYS,
@@ -163,7 +163,9 @@ export async function GET(req: NextRequest) {
       messaging: messagingProviderReadiness(),
     }
     if (a.flagship) {
-      const v = await voiceParts()
+      // The DLT ids SMS actually uses: the settings rows, else the AWS_SMS_DLT_* env fallback.
+      const [v, dlt] = await Promise.all([voiceParts(), getSmsDltConfig(null, { fresh: true }).catch(() => null)])
+      if (dlt) body.dlt = dlt
       const seen = new Set<string>()
       body.secrets = [...aiSecrets(gw.gateway), ...messagingSecrets(), ...v.secrets].filter(s => !seen.has(s.name) && seen.add(s.name))
       body.voice = v.voice

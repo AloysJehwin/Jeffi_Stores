@@ -24,6 +24,11 @@ export function transcriptTurns(t: unknown): Turn[] {
     .filter(x => x.text)
 }
 
+const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+/** " · AI ₹1.20 · calling ₹0.90": what the call cost, once known. */
+const costLine = (c: OutreachCall) =>
+  `${c.ai_cost_paise != null ? ` · AI ${rupees(c.ai_cost_paise)}` : ''}${c.cost_paise != null ? ` · calling ${rupees(c.cost_paise)}` : ''}`
+
 const LANGUAGE_NAMES: Record<string, string> = { en: 'English', hi: 'Hindi', ta: 'Tamil', te: 'Telugu', kn: 'Kannada', ml: 'Malayalam', mr: 'Marathi', bn: 'Bengali', gu: 'Gujarati' }
 const isCaller = (who: string) => /user|caller|customer|human/i.test(who)
 
@@ -78,7 +83,7 @@ export default function CallPanelClient({ callId, defaultOpen = false }: { callI
   return (
     <Card
       title={`Call ${call.status}${call.outcome ? ` · ${call.outcome.replace(/_/g, ' ')}` : ''}`}
-      hint={`${when(call.started_at ?? call.created_at)}${call.duration_s != null ? ` · ${call.duration_s}s` : ''}${call.language ? ` · ${call.language}` : ''}`}
+      hint={`${when(call.started_at ?? call.created_at)}${call.duration_s != null ? ` · ${call.duration_s}s` : ''}${call.language ? ` · ${call.language}` : ''}${costLine(call)}`}
     >
       <div className="space-y-4">
         {call.summary && <p className="text-sm text-foreground">{call.summary}</p>}

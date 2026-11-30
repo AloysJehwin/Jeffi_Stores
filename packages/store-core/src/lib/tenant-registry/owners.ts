@@ -6,12 +6,24 @@ export interface Owner {
   email: string
   name: string | null
   created_at: string
+  phone?: string | null
+  phone_verified_at?: string | null
+  email_verified_at?: string | null
+}
+
+const OWNER_COLS = 'id, email, name, created_at, phone, phone_verified_at, email_verified_at'
+
+/** An Indian mobile as E.164 (+91XXXXXXXXXX) plus its 10 digits (the form the phone-OTP keys use); null when it isn't one. */
+export function normalizeOwnerPhone(raw: string | null | undefined): { e164: string; local: string } | null {
+  const digits = String(raw ?? '').replace(/\D/g, '')
+  const local = digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits.length === 11 && digits.startsWith('0') ? digits.slice(1) : digits
+  return /^[6-9]\d{9}$/.test(local) ? { e164: `+91${local}`, local } : null
 }
 
 /** Upsert an owner by email (used by OTP/Google owner auth — verification already done). */
 export async function findOrCreateOwner(email: string, name: string | null): Promise<Owner> {
   const pool = controlPlanePool()
-  const existing = await pool.query(`SELECT id, email, name, created_at FROM owners WHERE email=$1`, [email])
+  const existing = await pool.query(`SELECT ${OWNER_COLS} FROM owners WHERE email=$1`, [email])
   if (existing.rows[0]) {
     if (name && !existing.rows[0].name) {
       await pool.query(`UPDATE owners SET name=$1, updated_at=now() WHERE id=$2`, [name, existing.rows[0].id])
@@ -20,7 +32,7 @@ export async function findOrCreateOwner(email: string, name: string | null): Pro
     return existing.rows[0] as Owner
   }
   const res = await pool.query(
-    `INSERT INTO owners (email, name) VALUES ($1, $2) RETURNING id, email, name, created_at`,
+    `INSERT INTO owners (email, name) VALUES ($1, $2) RETURNING ${OWNER_COLS}`,
     [email, name]
   )
   return res.rows[0] as Owner
@@ -34,8 +46,95 @@ export async function updateOwnerName(ownerId: string, name: string): Promise<vo
 
 export async function getOwnerById(id: string): Promise<Owner | null> {
   const pool = controlPlanePool()
-  const res = await pool.query(`SELECT id, email, name, created_at FROM owners WHERE id=$1`, [id])
+  const res = await pool.query(`SELECT ${OWNER_COLS} FROM owners WHERE id=$1`, [id])
   return (res.rows[0] as Owner) || null
+}
+
+/** The owner whose verified phone this is (E.164), or null. */
+export async function findOwnerByVerifiedPhone(phone: string): Promise<Owner | null> {
+  const p = normalizeOwnerPhone(phone)?.e164
+  if (!p) return null
+  const res = await controlPlanePool().query(
+    `SELECT ${OWNER_COLS} FROM owners WHERE phone=$1 AND phone_verified_at IS NOT NULL`,
+    [p]
+  )
+  return (res.rows[0] as Owner) || null
+}
+
+export type SetOwnerPhoneResult = { ok: true } | { ok: false; reason: 'invalid' | 'taken' | 'has_verified' }
+
+/**
+ * Save an owner's phone. Verified: refused when another owner holds it verified; it takes the number from an
+ * owner who only has it unverified. Unverified (an import, a call): never replaces the owner's verified phone and
+ * never takes a number another owner holds.
+ */
+export async function setOwnerPhone(ownerId: string, phone: string, opts: { verified: boolean }): Promise<SetOwnerPhoneResult> {
+  const p = normalizeOwnerPhone(phone)?.e164
+  if (!p) return { ok: false, reason: 'invalid' }
+  const pool = controlPlanePool()
+  const holder = await pool.query(`SELECT id, phone_verified_at FROM owners WHERE phone=$1`, [p])
+  const h = holder.rows[0]
+  if (h && h.id !== ownerId && (h.phone_verified_at || !opts.verified)) return { ok: false, reason: 'taken' }
+  if (!opts.verified) {
+    const own = await pool.query(`SELECT phone, phone_verified_at FROM owners WHERE id=$1`, [ownerId])
+    if (own.rows[0]?.phone_verified_at && own.rows[0].phone !== p) return { ok: false, reason: 'has_verified' }
+    if (own.rows[0]?.phone_verified_at) return { ok: true }
+  }
+  try {
+    if (h && h.id !== ownerId) await pool.query(`UPDATE owners SET phone=NULL, updated_at=now() WHERE id=$1`, [h.id])
+    await pool.query(
+      `UPDATE owners SET phone=$2, phone_verified_at=${opts.verified ? 'now()' : 'NULL'}, updated_at=now() WHERE id=$1`,
+      [ownerId, p]
+    )
+  } catch (e: any) {
+    if (e?.code === '23505') return { ok: false, reason: 'taken' }
+    throw e
+  }
+  return { ok: true }
+}
+
+/** The owner's sign-in email has been proven (OTP or Google). */
+export async function markEmailVerified(ownerId: string): Promise<void> {
+  await controlPlanePool().query(
+    `UPDATE owners SET email_verified_at=now(), updated_at=now() WHERE id=$1 AND email_verified_at IS NULL`,
+    [ownerId]
+  )
+}
+
+/**
+ * Resolve an owner from what a server job knows (Outreach): by email, then by verified phone. Creates only when an
+ * email is given (email_verified_at stays null). A phone is recorded unverified, never taking one verified elsewhere.
+ * Null when there is neither a match nor an email to create from.
+ */
+export async function findOrCreateOwnerByContact(c: {
+  email?: string | null
+  phone?: string | null
+  name?: string | null
+}): Promise<{ owner: Owner; created: boolean; phoneRecorded: boolean } | null> {
+  const pool = controlPlanePool()
+  const email = c.email?.trim().toLowerCase() || null
+  const name = c.name?.trim() || null
+  let owner: Owner | null = null
+  let created = false
+  if (email) {
+    const r = await pool.query(`SELECT ${OWNER_COLS} FROM owners WHERE lower(email)=$1`, [email])
+    owner = (r.rows[0] as Owner) || null
+  }
+  if (!owner && c.phone) owner = await findOwnerByVerifiedPhone(c.phone)
+  if (!owner && email) {
+    owner = await findOrCreateOwner(email, name)
+    created = true
+  }
+  if (!owner) return null
+  if (name && !owner.name) {
+    await pool.query(`UPDATE owners SET name=$1, updated_at=now() WHERE id=$2`, [name, owner.id])
+    owner.name = name
+  }
+  let phoneRecorded = false
+  if (c.phone && !(owner.phone && owner.phone_verified_at)) {
+    phoneRecorded = (await setOwnerPhone(owner.id, c.phone, { verified: false })).ok
+  }
+  return { owner, created, phoneRecorded }
 }
 
 /** Tenants owned by an owner. */

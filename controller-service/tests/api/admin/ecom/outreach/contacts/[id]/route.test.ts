@@ -1,20 +1,27 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
-const m = vi.hoisted(() => ({ detail: vi.fn(), suppress: vi.fn(), transition: vi.fn(), ensureRun: vi.fn(), handOff: vi.fn(), resume: vi.fn() }))
+const m = vi.hoisted(() => ({
+  detail: vi.fn(), suppress: vi.fn(), restore: vi.fn(), transition: vi.fn(), ensureRun: vi.fn(), handOff: vi.fn(), resume: vi.fn(),
+  RestoreRefusedError: class RestoreRefusedError extends Error {},
+  erase: vi.fn(),
+  EraseRefusedError: class EraseRefusedError extends Error {},
+}))
+vi.mock('@controller/lib/outreach/erase', () => ({ eraseContact: m.erase, EraseRefusedError: m.EraseRefusedError }))
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ isPlatformAdmin: vi.fn() }))
 vi.mock('@controller/lib/outreach/contacts', () => ({ getContactDetail: m.detail }))
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ ensureRun: m.ensureRun }))
 vi.mock('@controller/lib/outreach/agent/runs', () => ({ handOff: m.handOff, resume: m.resume }))
-vi.mock('@controller/lib/outreach/suppress', () => ({ addSuppression: m.suppress }))
+vi.mock('@controller/lib/outreach/suppress', () => ({ addSuppression: m.suppress, restoreContact: m.restore, RestoreRefusedError: m.RestoreRefusedError }))
 vi.mock('@controller/lib/outreach/state', () => ({
   transition: m.transition,
+  RESTORABLE: ['suppressed', 'opted_out'],
   InvalidTransitionError: class InvalidTransitionError extends Error {},
   ContactNotFoundError: class ContactNotFoundError extends Error {},
 }))
 
-import { GET, PATCH } from '@controller/app/api/(admin)/admin/ecom/outreach/contacts/[id]/route'
+import { GET, PATCH, DELETE } from '@controller/app/api/(admin)/admin/ecom/outreach/contacts/[id]/route'
 import { InvalidTransitionError } from '@controller/lib/outreach/state'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
@@ -31,6 +38,7 @@ beforeEach(() => {
   vi.mocked(isPlatformAdmin).mockReturnValue(true)
   m.detail.mockResolvedValue({ contact, calls: [], messages: [], events: [], agent: { run: null, tasks: [] } })
   m.transition.mockResolvedValue({})
+  m.restore.mockResolvedValue({})
   m.suppress.mockResolvedValue({ phone: contact.phone, contactsSuppressed: 1 })
   m.ensureRun.mockResolvedValue({ run: { id: 'r1' }, skill: {} })
   m.handOff.mockResolvedValue(undefined)
@@ -88,8 +96,25 @@ describe('/api/admin/ecom/outreach/contacts/[id]', () => {
     expect(m.transition).toHaveBeenCalledWith(contact, 'queued', expect.objectContaining({ set: expect.objectContaining({ attempts: 0 }) }))
   })
 
-  it('refuses to requeue an opted-out or DND contact', async () => {
-    m.detail.mockResolvedValue({ contact: { ...contact, opted_out_at: '2026-11-01' }, calls: [], messages: [], events: [] })
+  it('requeue of a suppressed contact goes through restore without lifting the list; a refusal is a 409', async () => {
+    const suppressed = { ...contact, status: 'suppressed', opted_out_at: '2026-11-01' }
+    m.detail.mockResolvedValue({ contact: suppressed, calls: [], messages: [], events: [] })
+    m.restore.mockRejectedValueOnce(new m.RestoreRefusedError('This number is on the suppression list.'))
+    const res = await patch({ action: 'requeue' })
+    expect(res.status).toBe(409)
+    expect(m.restore).toHaveBeenCalledWith(suppressed, expect.objectContaining({ lift: false }))
+    expect(m.transition).not.toHaveBeenCalled()
+  })
+
+  it('restore lifts the suppression and queues the contact', async () => {
+    const suppressed = { ...contact, status: 'suppressed', opted_out_at: '2026-11-01' }
+    m.detail.mockResolvedValue({ contact: suppressed, calls: [], messages: [], events: [] })
+    expect((await patch({ action: 'restore', note: 'asked to be called' })).status).toBe(200)
+    expect(m.restore).toHaveBeenCalledWith(suppressed, expect.objectContaining({ lift: true, note: 'asked to be called' }))
+  })
+
+  it('refuses to requeue a DND contact', async () => {
+    m.detail.mockResolvedValue({ contact: { ...contact, dnd_status: 'dnd' }, calls: [], messages: [], events: [] })
     expect((await patch({ action: 'requeue' })).status).toBe(409)
     expect(m.transition).not.toHaveBeenCalled()
   })
@@ -104,5 +129,36 @@ describe('/api/admin/ecom/outreach/contacts/[id]', () => {
     expect(m.transition).toHaveBeenCalledWith(contact, 'not_interested', expect.anything())
     m.transition.mockRejectedValueOnce(new InvalidTransitionError('claimed', 'not_interested'))
     expect((await patch({ action: 'not_interested' })).status).toBe(409)
+  })
+})
+
+describe('DELETE /api/admin/ecom/outreach/contacts/[id]', () => {
+  const del = (id = ID) => DELETE(new NextRequest(url, { method: 'DELETE' }), ctx(id))
+
+  it('deletes the contact and its Showcase', async () => {
+    m.erase.mockResolvedValue({ siteDeleted: true, recordings: 1, images: 2 })
+    const res = await del()
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ ok: true, siteDeleted: true, recordings: 1, images: 2 })
+    expect(m.erase).toHaveBeenCalledWith(ID, expect.any(String))
+  })
+
+  it('404s an unknown contact and 400s a bad id', async () => {
+    m.erase.mockResolvedValue(null)
+    expect((await del()).status).toBe(404)
+    expect((await del('nope')).status).toBe(400)
+  })
+
+  it('409s a refusal with its reason', async () => {
+    m.erase.mockRejectedValue(new m.EraseRefusedError('A call to this contact is live. Delete the data once it ends.'))
+    const res = await del()
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toMatch(/call to this contact is live/)
+  })
+
+  it('needs write access', async () => {
+    vi.mocked(requireAdminScope).mockResolvedValue(NextResponse.json({ error: 'Forbidden' }, { status: 403 }) as any)
+    expect((await del()).status).toBe(403)
+    expect(m.erase).not.toHaveBeenCalled()
   })
 })

@@ -26,7 +26,8 @@ describe('the progressive brief', () => {
   it('says what is missing in the order the caller asks, and when the full design can start', () => {
     expect(missingOf({})).toEqual(['whatTheyDo', 'audience', 'highlights', 'contact', 'hours', 'address', 'style'])
     expect(missingOf({ whatTheyDo: 'x', contact: { email: 'a@b.in' }, hours: '9-6' })).toEqual(['audience', 'highlights', 'address', 'style'])
-    expect(readyToBuild({ whatTheyDo: 'Bakery' })).toBe(false)
+    expect(readyToBuild({ whatTheyDo: 'Bakery' })).toBe(true)
+    expect(readyToBuild({ audience: 'Families' })).toBe(false)
     expect(readyToBuild({ whatTheyDo: 'Bakery', highlights: ['Eggless cakes'] })).toBe(true)
     expect(readyToBuild({ whatTheyDo: 'Bakery', audience: 'Families' })).toBe(true)
   })

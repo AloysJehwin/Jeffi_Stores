@@ -76,8 +76,8 @@ export function missingOf(b: OutreachBrief): (keyof OutreachBrief)[] {
   return ASK_ORDER.filter(k => (k === 'highlights' ? !b.highlights?.length : k === 'contact' ? !Object.keys(b.contact ?? {}).length : !b[k]))
 }
 
-/** Enough for the full design: what they do, and who it's for or what stands out. */
-export const readyToBuild = (b: OutreachBrief) => !!b.whatTheyDo && (!!b.audience || !!b.highlights?.length)
+/** Enough for the full design: what they do (the ecom studio's minimum, with the name). Audience and highlights rebuild later. */
+export const readyToBuild = (b: OutreachBrief) => !!b.whatTheyDo
 
 /** What the design depends on; details shown live (contact, hours, address) don't count, so they never rebuild. */
 export const briefHash = (b: StoredBrief) =>
