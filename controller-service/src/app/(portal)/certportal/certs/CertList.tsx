@@ -10,6 +10,8 @@ interface Cert {
   storeName: string | null
   /** The admin panel the certificate opens, e.g. admin-<slug>.jeffistores.in or admin.<store domain>. */
   adminHost: string | null
+  /** A controller-member certificate: opens the controller, no mobile step. */
+  isController?: boolean
   expiresAt: string
   downloadedAt: string | null
   status: 'available' | 'downloaded' | 'revoked' | 'expired'
@@ -99,7 +101,7 @@ export default function CertList() {
               <p className="font-medium text-foreground">{c.storeName || 'Jeffi Stores'}</p>
               {c.adminHost && (
                 <p className="text-sm break-all">
-                  <span className="text-foreground-muted">Admin panel: </span>
+                  <span className="text-foreground-muted">{c.isController ? 'Use it to sign in to the controller at ' : 'Admin panel: '}</span>
                   <a
                     href={`https://${c.adminHost}`}
                     target="_blank"

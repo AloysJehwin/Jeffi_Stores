@@ -72,4 +72,51 @@ describe('TeamMembersClient', () => {
     fireEvent.click(within(dlg).getByRole('button', { name: 'Offboard' }))
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/controller/team/members/u1', expect.objectContaining({ method: 'DELETE' })))
   })
+
+  describe('certificates', () => {
+    const cert = (o: any) => ({ serial: 'S1', expires_at: new Date(Date.now() + 200 * 86_400_000).toISOString(), revoked_at: null, downloaded: true, ...o })
+    const withCert = (certificate: any, extra: any = {}) => ({ ...data, members: [member({ id: 'u1', email: 'dev@x.test', role: 'developer', status: 'suspended', certificate, ...extra })] })
+
+    it.each([
+      [null, 'No certificate'],
+      [cert({ revoked_at: '2026-11-01T00:00:00Z' }), 'Revoked'],
+      [cert({ expires_at: new Date(Date.now() - 86_400_000).toISOString() }), 'Expired'],
+      [cert({ expires_at: new Date(Date.now() + 5 * 86_400_000).toISOString() }), 'Expires soon'],
+      [cert({}), 'Active'],
+      [cert({ downloaded: false }), 'Pending Download'],
+    ])('shows %# as %s', (c, label) => {
+      render(<TeamMembersClient initial={withCert(c)} />)
+      expect(screen.getByText(label)).toBeInTheDocument()
+    })
+
+    it('re-issues with a POST and revokes with a DELETE after confirming', async () => {
+      const first = render(<TeamMembersClient initial={withCert(cert({}))} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Re-issue certificate' }))
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/controller/team/members/u1/certificate', expect.objectContaining({ method: 'POST' })))
+      // The re-issue reloads the list from the (mocked) API; start the revoke from a fresh render.
+      first.unmount()
+      render(<TeamMembersClient initial={withCert(cert({}))} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Revoke certificate' }))
+      const dlg = screen.getByRole('dialog')
+      expect(fetchMock.mock.calls.some(c => c[1]?.method === 'DELETE')).toBe(false)
+      fireEvent.click(within(dlg).getByRole('button', { name: 'Revoke' }))
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/controller/team/members/u1/certificate', expect.objectContaining({ method: 'DELETE' })))
+    })
+
+    it('offers no revoke for a member without a live certificate', () => {
+      render(<TeamMembersClient initial={withCert(null)} />)
+      expect(screen.getByRole('button', { name: 'Re-issue certificate' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Revoke certificate' })).toBeNull()
+    })
+
+    it('hides the actions without team write and for removed members', () => {
+      const { unmount } = render(<TeamMembersClient initial={{ ...withCert(cert({})), assignableRoles: [] }} />)
+      expect(screen.queryByRole('button', { name: 'Re-issue certificate' })).toBeNull()
+      unmount()
+      render(<TeamMembersClient initial={withCert(cert({}), { status: 'removed' })} />)
+      fireEvent.click(screen.getByLabelText('Show removed'))
+      expect(screen.queryByRole('button', { name: 'Re-issue certificate' })).toBeNull()
+      expect(screen.queryByText('Active')).toBeNull()
+    })
+  })
 })

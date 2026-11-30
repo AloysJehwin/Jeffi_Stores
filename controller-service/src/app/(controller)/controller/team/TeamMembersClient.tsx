@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { CalendarClock, KeyRound, Mail, Pause, Play, Plus, RefreshCw, ShieldCheck, UserMinus } from 'lucide-react'
+import { CalendarClock, KeyRound, Mail, Pause, Play, Plus, RefreshCw, RotateCw, ShieldCheck, ShieldOff, UserMinus } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import Select from '@/components/ui/Select'
 import DatePicker from '@/components/ui/DatePicker'
@@ -31,6 +31,7 @@ export interface Member {
   passkeys: number
   totp: boolean
   owner: boolean
+  certificate?: { serial: string; expires_at: string; revoked_at: string | null; downloaded: boolean } | null
 }
 
 export interface MembersData {
@@ -47,11 +48,30 @@ const STATUS: StatusMap = {
   removed: { label: 'Removed', tone: 'muted' },
 }
 
+// Same words as the admin team table's certificate column.
+const CERT: StatusMap = {
+  none: { label: 'No certificate', tone: 'muted' },
+  revoked: { label: 'Revoked', tone: 'red' },
+  expired: { label: 'Expired', tone: 'red' },
+  soon: { label: 'Expires soon', tone: 'amber' },
+  active: { label: 'Active', tone: 'green' },
+  pending: { label: 'Pending Download', tone: 'amber' },
+}
+const SOON_MS = 30 * 86_400_000
+function certState(c: Member['certificate']): string {
+  if (!c) return 'none'
+  if (c.revoked_at) return 'revoked'
+  const left = new Date(c.expires_at).getTime() - Date.now()
+  if (left <= 0) return 'expired'
+  if (left <= SOON_MS) return 'soon'
+  return c.downloaded ? 'active' : 'pending'
+}
+
 const day = (v: string | null) => (v ? new Date(v).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
 const endOfDayIso = (d: string) => new Date(`${d}T23:59:59`).toISOString()
 const roleOptions = (roles: ControllerRole[]) => roles.map(r => ({ value: r, label: ROLE_LABELS[r] }))
 
-type Dlg = { kind: 'invite' } | { kind: 'role' | 'expiry' | 'offboard' | 'scopes'; m: Member } | null
+type Dlg = { kind: 'invite' } | { kind: 'role' | 'expiry' | 'offboard' | 'scopes' | 'revokeCert'; m: Member } | null
 
 export default function TeamMembersClient({ initial }: { initial?: MembersData }) {
   const [data, setData] = useState<MembersData | null>(initial ?? null)
@@ -132,6 +152,7 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
                 <th className="px-3 py-2">Member</th>
                 <th className="px-3 py-2">Role</th>
                 <th className="px-3 py-2">Status</th>
+                <th className="hidden px-3 py-2 md:table-cell">Certificate</th>
                 <th className="hidden px-3 py-2 md:table-cell">Last sign-in</th>
                 <th className="hidden px-3 py-2 md:table-cell">Access ends</th>
                 <th className="hidden px-3 py-2 lg:table-cell">Invited by</th>
@@ -156,6 +177,14 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
                     <td className="px-3 py-2">
                       <StatusBadge status={m.status} map={STATUS} />
                     </td>
+                    <td className="hidden px-3 py-2 md:table-cell">
+                      {m.status !== 'removed' && (
+                        <>
+                          <StatusBadge status={certState(m.certificate)} map={CERT} />
+                          {m.certificate && !m.certificate.revoked_at && <div className="mt-0.5 text-xs text-foreground-muted">Ends {day(m.certificate.expires_at)}</div>}
+                        </>
+                      )}
+                    </td>
                     <td className="hidden px-3 py-2 text-foreground-muted md:table-cell">{day(m.last_sign_in_at)}</td>
                     <td className="hidden px-3 py-2 text-foreground-muted md:table-cell">{day(m.access_expires_at)}</td>
                     <td className="hidden px-3 py-2 text-foreground-muted lg:table-cell">{m.invited_by_email ?? '—'}</td>
@@ -168,6 +197,8 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
                           <IconButton icon={CalendarClock} label="Set access end date" onClick={() => setDlg({ kind: 'expiry', m })} />
                           {m.status === 'active' && <IconButton icon={Pause} label="Suspend" busy={busy === m.id} onClick={() => patch(m, { action: 'suspend' }, 'Member suspended.')} />}
                           {m.status === 'suspended' && <IconButton icon={Play} label="Reactivate" busy={busy === m.id} onClick={() => patch(m, { action: 'reactivate' }, 'Member reactivated.')} />}
+                          <IconButton icon={RotateCw} label="Re-issue certificate" busy={busy === `cert:${m.id}`} onClick={() => send(`cert:${m.id}`, `/api/controller/team/members/${m.id}/certificate`, 'POST', undefined, 'A new certificate link was emailed.')} />
+                          {m.certificate && !m.certificate.revoked_at && <IconButton icon={ShieldOff} variant="danger" label="Revoke certificate" onClick={() => setDlg({ kind: 'revokeCert', m })} />}
                           <IconButton icon={UserMinus} variant="danger" label={pending ? 'Withdraw invitation' : 'Offboard'} onClick={() => setDlg({ kind: 'offboard', m })} />
                         </div>
                       )}
@@ -219,6 +250,16 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
           onClose={() => setDlg(null)}
           onSubmit={async accessExpiresAt => {
             if (await patch(dlg.m, { accessExpiresAt }, 'Access end date saved.')) setDlg(null)
+          }}
+        />
+      )}
+      {dlg?.kind === 'revokeCert' && (
+        <RevokeCertDialog
+          m={dlg.m}
+          busy={busy === `cert:${dlg.m.id}`}
+          onClose={() => setDlg(null)}
+          onConfirm={async () => {
+            if (await send(`cert:${dlg.m.id}`, `/api/controller/team/members/${dlg.m.id}/certificate`, 'DELETE', undefined, 'Certificate revoked.')) setDlg(null)
           }}
         />
       )}
@@ -328,6 +369,28 @@ function ExpiryDialog({ m, busy, onClose, onSubmit }: { m: Member; busy: boolean
       <FormField label="Access ends" hint="Leave empty for no end date.">
         <DatePicker value={end} onChange={setEnd} clearable aria-label="Access end date" />
       </FormField>
+    </Dialog>
+  )
+}
+
+function RevokeCertDialog({ m, busy, onClose, onConfirm }: { m: Member; busy: boolean; onClose: () => void; onConfirm: () => void }) {
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title="Revoke certificate"
+      footer={
+        <>
+          <button type="button" className={btnGhost} onClick={onClose}>
+            Cancel
+          </button>
+          <button type="button" disabled={busy} onClick={onConfirm} className="inline-flex h-control items-center justify-center rounded-lg bg-red-600 px-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50">
+            Revoke
+          </button>
+        </>
+      }
+    >
+      <p className="text-sm text-foreground-secondary">{`This revokes the certificate for ${m.email}. They can no longer sign in to the controller with it until you re-issue one.`}</p>
     </Dialog>
   )
 }
