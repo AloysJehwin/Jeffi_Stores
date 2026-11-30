@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "72b4af7ce7fc65afcf5382e68bd2a426837e447620dd2cab9dd6053d642f6bbc",
+ "manifestHash": "7def4924f4b806378fa7fefbe55f9eecae6350893d7ddaef019c178e3035ac51",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -51976,7 +51976,7 @@
    "guard": "delegated",
    "platform": "admin",
    "body": null,
-   "summary": "GET ?program&status=a,b&list&q&page&pageSize → contacts, newest activity first.",
+   "summary": "GET ?program&page&pageSize + the outreach.contacts filter params (status=a|b, language, list=<name>, city, category, source, created_from/_to, next_attempt_from/_to, consent, has_site, handed_off, dnd, attempts_min/_max, q) → contacts,…",
    "command": "platform outreach-contacts list"
   },
   {
