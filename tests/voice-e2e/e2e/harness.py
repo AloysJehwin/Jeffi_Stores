@@ -158,8 +158,8 @@ class Harness:
         })
         if self.providers.llm == "real":
             env.update(self.keys.claude_env())
-        elif self.controller_url:
-            # A real controller's voice-config has no placeholder key; the mock brain ignores the value.
+        else:
+            # Credentials are env-only, so the mock brain needs a placeholder key; it ignores the value.
             env["ANTHROPIC_API_KEY"] = "e2e-mock"
         return env
 
