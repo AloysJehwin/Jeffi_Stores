@@ -33,7 +33,13 @@ function BuiltInCart() {
 
   if (isLoading) return <CartSkeleton />
 
-  if (cartCount === 0 && savedItems.length === 0) return <CartEmptyPage couponNotice={couponNotice} />
+  // As tall as the skeleton it replaces, so the footer doesn't jump up into view when the cart turns out empty.
+  if (cartCount === 0 && savedItems.length === 0)
+    return (
+      <div className="bg-surface min-h-screen">
+        <CartEmptyPage couponNotice={couponNotice} />
+      </div>
+    )
 
   return (
     <div className="bg-surface min-h-screen py-4 sm:py-6 lg:py-8">
