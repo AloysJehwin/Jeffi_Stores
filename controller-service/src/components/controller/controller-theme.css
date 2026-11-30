@@ -77,7 +77,9 @@ body.controller-theme {
   --controller-bar: #070a16;
 }
 
-/* The top bar: deep navy, in place of the store admin's grey bar. */
-body.controller-theme .controller-bar {
+/* The top bar, the left nav and the phone drawer: one deep navy, in place of the store admin's grey frame. */
+body.controller-theme .controller-bar,
+body.controller-theme .admin-shell aside,
+body.controller-theme [data-admin-drawer] {
   background-color: var(--controller-bar);
 }
