@@ -4,6 +4,7 @@ import QRCode from 'qrcode'
 import redis from '@/lib/shared/redis'
 import { buildOtpauthUrl, decryptSecret, encryptSecret, generateRecoveryCodes, generateTotpSecret, hashRecoveryCode, verifyTotp } from '@/lib/auth/mfa'
 import { controllerPasskeys, controllerRelyingParty } from '@/lib/auth/passkeys'
+import { verifyGoogle } from '@/lib/shared/google-verify'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { controllerAudit } from '@/lib/controller-auth/audit'
 import { CONTROLLER_BRAND, sendControllerCode } from '@/lib/controller-auth/emails'
@@ -30,9 +31,9 @@ import {
 } from '@/lib/controller-auth/users'
 
 // Controller sign-in and onboarding (controller.<root>/login). Nothing here reads store admins.
-//   Identity: an email code (own namespace) or a username-less passkey.
-//   Second factor, every time: a passkey or authenticator code (a user-verified passkey counts as both); a recovery
-//   code is the audited fallback.
+//   Identity, always: an email code (own namespace) or Google. A passkey never signs in alone.
+//   Second factor, every time: a passkey (preferred when one exists here) or authenticator code; a recovery code is
+//   the audited fallback.
 //   Onboarding (invited members and bootstrap owners): email code → name → passkey (required) → authenticator app
 //   (optional) → recovery codes (shown once) → terms. Only then is the member active and a session issued. A step left
 //   unfinished resumes at the next sign-in; once a passkey exists, resuming needs it.
@@ -133,43 +134,40 @@ export async function emailVerify(req: Req, body: { email?: unknown; invite?: un
   // Same local convenience as the admin login; never in production.
   const devBypass = process.env.NODE_ENV !== 'production' && String(body.code ?? '').trim() === (process.env.ADMIN_DEV_OTP || '000000')
   if (!devBypass && !(await checkEmailCode(u.email, body.code))) return json({ error: 'Invalid or expired code' }, 401)
+  return afterIdentity(req, u, 'email_otp')
+}
+
+/** Identity proven (email code or Google): onboarding for an unfinished member, else the second factor. */
+async function afterIdentity(req: Req, u: ControllerUser, identity: 'email_otp' | 'google'): Promise<NextResponse> {
   const certCN = certOf(req).cn || null
   if (u.status !== 'active') {
     // Resuming after a passkey was made: prove it first.
     const rp = controllerRelyingParty(req.headers, CONTROLLER_BRAND)
     if (u.passkeys > 0 && rp && (await controllerPasskeys.count(u.id, rp.rpID)) > 0) {
-      const ticket = await issueTicket({ userId: u.id, purpose: 'verify', amr: ['email_otp'], certCN, next: 'onboard' })
+      const ticket = await issueTicket({ userId: u.id, purpose: 'verify', amr: [identity], certCN, next: 'onboard' })
       return json({ mfa_required: true, ticket, methods: ['passkey'] })
     }
-    return startOnboarding(req, u, ['email_otp'], certCN)
+    return startOnboarding(req, u, [identity], certCN)
   }
   const methods = await factorMethods(req, u)
   if (!methods.length) return json({ error: 'No sign-in method is left on this account. Ask an administrator to reset your access.' }, 403)
-  const ticket = await issueTicket({ userId: u.id, purpose: 'verify', amr: ['email_otp'], certCN, next: 'session' })
+  const ticket = await issueTicket({ userId: u.id, purpose: 'verify', amr: [identity], certCN, next: 'session' })
   return json({ mfa_required: true, ticket, methods })
 }
 
-/** Username-less passkey: no response = the options; with one = who it is. A user-verified passkey signs in alone. */
-export async function passkeyIdentity(req: Req, body: { challengeId?: unknown; response?: unknown }): Promise<NextResponse> {
+/** Google identity: the verified address must be a controller member (an invite link also pins the address). */
+export async function googleIdentity(req: Req, body: { accessToken?: unknown; idToken?: unknown; invite?: unknown }): Promise<NextResponse> {
   const cert = certRefusal(req)
   if (cert) return json({ error: cert }, 403)
-  const rp = controllerRelyingParty(req.headers, CONTROLLER_BRAND)
-  if (!rp) return json({ error: 'Passkeys are not available on this address.' }, 400)
-  if (!body.response) return json(await controllerPasskeys.authenticationOptions({ rp, userVerification: 'preferred' }))
-  const v = await controllerPasskeys.verifyAuthentication({ rp, challengeId: body.challengeId, response: body.response })
-  if (!v.ok) return json({ error: v.error }, 401)
-  const u = await getControllerUser(v.userId)
-  const refusal = signInRefusal(u)
-  if (refusal || !u) return json({ error: refusal || NOT_ALLOWED }, 403)
-  const certCN = certOf(req).cn || null
-  if (v.userVerified) {
-    if (u.status !== 'active') return startOnboarding(req, u, ['passkey'], certCN)
-    return finishSession(req, u, ['passkey'], certCN)
-  }
-  // Without user verification the passkey is one factor: the authenticator app completes it.
-  if (!u.totp) return json({ error: 'This passkey can’t sign you in on its own. Sign in with your email code.' }, 401)
-  const ticket = await issueTicket({ userId: u.id, purpose: 'verify', amr: ['passkey'], certCN, next: u.status === 'active' ? 'session' : 'onboard' })
-  return json({ mfa_required: true, ticket, methods: ['totp'] })
+  const accessToken = typeof body.accessToken === 'string' ? body.accessToken : undefined
+  const idToken = typeof body.idToken === 'string' ? body.idToken : undefined
+  if (!accessToken && !idToken) return json({ error: 'Google sign-in failed' }, 401)
+  const g = await verifyGoogle({ idToken, accessToken })
+  if (!g) return json({ error: 'Google sign-in failed' }, 401)
+  const email = g.email.trim().toLowerCase()
+  const u = await memberFrom({ email, invite: body.invite })
+  if (!u || u.email.toLowerCase() !== email || signInRefusal(u)) return json({ error: (u && signInRefusal(u)) || NOT_ALLOWED }, 403)
+  return afterIdentity(req, u, 'google')
 }
 
 // ── Second factor ──

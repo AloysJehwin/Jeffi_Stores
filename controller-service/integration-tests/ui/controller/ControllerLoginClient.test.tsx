@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
-const webauthn = vi.hoisted(() => ({
+const webauthn = vi.hoisted(() => {
+  process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID = 'test-client'
+  return {
   passkeysSupported: vi.fn(() => true),
   defaultPasskeyName: vi.fn(() => 'Chrome on macOS'),
   getPasskeyAssertion: vi.fn<(...a: any[]) => any>(),
@@ -13,8 +15,11 @@ const webauthn = vi.hoisted(() => ({
     if (!res.ok) throw Object.assign(new Error(data.error || 'Request failed'), { status: res.status })
     return data
   },
-}))
+  }
+})
+const google = vi.hoisted(() => ({ openGoogleOAuthPopup: vi.fn<(...a: any[]) => any>(), consumeGoogleRedirect: vi.fn<() => any>(() => null) }))
 vi.mock('@/lib/client/webauthn', () => webauthn)
+vi.mock('@/lib/client/google-oauth-popup', () => google)
 
 import ControllerLoginClient from '@controller/app/(controller-auth)/controller-login/ControllerLoginClient'
 
@@ -51,13 +56,41 @@ describe('ControllerLoginClient', () => {
     expect(body(2)).toEqual({ ticket: 't1', code: '654321', method: 'totp' })
   })
 
-  it('uses the server next when none was requested', async () => {
-    webauthn.getPasskeyAssertion.mockResolvedValue({ id: 'cred' })
-    fetchMock.mockResolvedValueOnce(res(true, { challengeId: 'c1', options: { challenge: 'x' } })).mockResolvedValueOnce(res(true, { success: true, next: '/tenants' }))
+  it('has no passkey-only sign-in on the identity step', () => {
     render(<ControllerLoginClient next="/" />)
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in with a passkey' }))
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/tenants'))
-    expect(body(1)).toEqual({ challengeId: 'c1', response: { id: 'cred' } })
+    expect(screen.queryByRole('button', { name: /sign in with a passkey/i })).not.toBeInTheDocument()
+  })
+
+  it('Continue with Google posts the token, then asks for the second factor', async () => {
+    google.openGoogleOAuthPopup.mockResolvedValue({ accessToken: 'g-token', error: null })
+    fetchMock.mockResolvedValueOnce(res(true, { mfa_required: true, ticket: 'tg', methods: ['passkey', 'totp'] }))
+    render(<ControllerLoginClient next="/" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
+    expect(await screen.findByRole('button', { name: 'Use your passkey' })).toBeInTheDocument()
+    expect(google.openGoogleOAuthPopup).toHaveBeenCalledWith(expect.objectContaining({ clientId: 'test-client' }))
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/controller/auth/google')
+    expect(body(0)).toEqual({ accessToken: 'g-token' })
+  })
+
+  it('a closed Google popup is silent; a failed one shows the error', async () => {
+    render(<ControllerLoginClient next="/" />)
+    google.openGoogleOAuthPopup.mockResolvedValueOnce({ accessToken: null, error: 'popup_closed' })
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
+    await waitFor(() => expect(google.openGoogleOAuthPopup).toHaveBeenCalled())
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    fetchMock.mockResolvedValueOnce(res(false, { error: 'Google sign-in failed' }, 401))
+    google.openGoogleOAuthPopup.mockResolvedValueOnce({ accessToken: 'bad', error: null })
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Google sign-in failed')
+  })
+
+  it('an invite link sends the invite along with the Google token', async () => {
+    google.openGoogleOAuthPopup.mockResolvedValue({ accessToken: 'g-token', error: null })
+    fetchMock.mockResolvedValueOnce(res(true, ob('name')))
+    render(<ControllerLoginClient next="/" invite="abcdefghijklmnopqrstuvwx" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
+    expect(await screen.findByLabelText('Your name')).toBeInTheDocument()
+    expect(body(0)).toEqual({ accessToken: 'g-token', invite: 'abcdefghijklmnopqrstuvwx' })
   })
 
   it('invite flow sends the invite instead of an email', async () => {
@@ -162,12 +195,20 @@ describe('ControllerLoginClient', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('This account cannot use the controller.')
   })
 
-  it('stays silent when the passkey prompt is closed', async () => {
+  it('shows a hint, not an error, when the second-factor passkey prompt is closed', async () => {
     webauthn.getPasskeyAssertion.mockRejectedValue(new webauthn.PasskeyCancelled())
-    fetchMock.mockResolvedValueOnce(res(true, { challengeId: 'c1', options: {} }))
+    fetchMock
+      .mockResolvedValueOnce(res(true, { sent: true, to: 'x', retryAfter: 0 }))
+      .mockResolvedValueOnce(res(true, { mfa_required: true, ticket: 't3', methods: ['passkey', 'totp'] }))
+      .mockResolvedValueOnce(res(true, { challengeId: 'c1', options: {} }))
     render(<ControllerLoginClient next="/" />)
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in with a passkey' }))
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send verification code' }))
+    fireEvent.change(await screen.findByLabelText(/6-digit code sent to/), { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Use your passkey' }))
     await waitFor(() => expect(webauthn.getPasskeyAssertion).toHaveBeenCalled())
+    expect(await screen.findByRole('status')).toHaveTextContent('Choose another way below')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

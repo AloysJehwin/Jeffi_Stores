@@ -8,7 +8,7 @@ import {
   onboardingState,
   onboardingTerms,
   onboardingTotp,
-  passkeyIdentity,
+  googleIdentity,
   stepUpChallenge,
   stepUpVerify,
   verifyCode,
@@ -19,7 +19,7 @@ import { controllerSessionOf } from '@/lib/controller-auth/gate'
 export const dynamic = 'force-dynamic'
 
 // controller.<root> sign-in and onboarding, on the controller's own identity (controller_users): nothing here reads
-// store admins. Email code or passkey, then a passkey or authenticator code every time; invited members onboard first.
+// store admins. Email code or Google, then a passkey or authenticator code every time; invited members onboard first.
 
 type Ctx = { params: Promise<{ action: string }> }
 type Body = Record<string, unknown>
@@ -27,7 +27,7 @@ type Body = Record<string, unknown>
 const POSTS: Record<string, (req: NextRequest, body: Body) => Promise<NextResponse>> = {
   'email-start': emailStart,
   'email-verify': emailVerify,
-  passkey: passkeyIdentity,
+  google: googleIdentity,
   verify: verifyCode,
   'verify-passkey': verifyPasskey,
   onboarding: onboardingState,

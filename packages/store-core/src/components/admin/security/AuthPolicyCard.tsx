@@ -107,11 +107,6 @@ export default function AuthPolicyCard({ policy, onSaved }: { policy: AuthPolicy
             />
           </div>
 
-          <div className="min-w-0">
-            <span className={`${legend} mb-1.5 block`}>Passkeys</span>
-            <Toggle size="sm" label="A passkey sign-in counts as two factors" checked={draft.passkeyTwoFactor} onChange={v => patch({ passkeyTwoFactor: v })} />
-          </div>
-
           <FormField label="Confirmation lasts" htmlFor="step-up-minutes">
             <AdminSelect id="step-up-minutes" ariaLabel="Confirmation lasts" value={String(draft.stepUpMinutes)} options={minuteOptions} onChange={v => patch({ stepUpMinutes: Number(v) })} />
           </FormField>

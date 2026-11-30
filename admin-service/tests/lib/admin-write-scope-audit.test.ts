@@ -30,7 +30,6 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   'mfa/verify',
   'mfa/recovery-codes',
   // Sign-in steps (pre-auth, ticket-gated) and the caller's own sign-in methods (Account security).
-  'auth/passkey',
   'mfa/challenge',
   'mfa/passkey',
   'mfa/enroll-passkey',

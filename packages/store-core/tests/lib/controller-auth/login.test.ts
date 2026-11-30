@@ -25,6 +25,7 @@ vi.mock('@/lib/shared/redis', () => ({
     ttl: async () => 600,
   },
 }))
+vi.mock('@/lib/shared/google-verify', () => ({ verifyGoogle: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: vi.fn(), queryMany: vi.fn() }))
 vi.mock('@/lib/controller-auth/emails', () => ({ CONTROLLER_BRAND: 'Jeffi Controller', sendControllerCode: vi.fn(async (email: string, code: string) => void h.sent.push({ email, code })) }))
 vi.mock('@/lib/controller-auth/audit', () => ({ controllerAudit: vi.fn() }))
@@ -106,6 +107,7 @@ import * as login from '@/lib/controller-auth/login'
 import { controllerPasskeys } from '@/lib/auth/passkeys'
 import { createControllerSession, markControllerStepUp } from '@/lib/controller-auth/sessions'
 import { controllerAudit } from '@/lib/controller-auth/audit'
+import { verifyGoogle } from '@/lib/shared/google-verify'
 
 const req = (headers: Record<string, string> = {}) => new Request('http://controller.localhost/api/controller/auth/x', { method: 'POST', headers: { host: 'controller.localhost', ...headers } })
 const body = async (r: Response) => r.json()
@@ -238,11 +240,51 @@ describe('controller sign-in: second factor', () => {
     expect((await login.verifyCode(req(), { ticket: step.ticket, code: '246810' })).status).toBe(429)
   })
 
-  it('signs in with a user-verified passkey alone; without verification it needs the authenticator', async () => {
-    vi.mocked(controllerPasskeys.verifyAuthentication).mockResolvedValue({ ok: true, userId: 'dev', passkeyId: 'pk1', name: 'Mac', userVerified: true })
-    expect(await body(await login.passkeyIdentity(req(), { challengeId: 'c1', response: {} }))).toMatchObject({ success: true })
-    vi.mocked(controllerPasskeys.verifyAuthentication).mockResolvedValue({ ok: true, userId: 'dev', passkeyId: 'pk1', name: 'Mac', userVerified: false })
-    expect(await body(await login.passkeyIdentity(req(), { challengeId: 'c1', response: {} }))).toMatchObject({ mfa_required: true, methods: ['totp'] })
+  it('has no passkey-only sign-in', () => {
+    expect((login as Record<string, unknown>).passkeyIdentity).toBeUndefined()
+  })
+})
+
+describe('controller sign-in: Google identity', () => {
+  const asGoogle = (email: string) => vi.mocked(verifyGoogle).mockResolvedValue({ sub: 'g1', email } as never)
+  beforeEach(() => Object.assign(h.users.get('dev'), { status: 'active', email_verified_at: 'x', name: 'Dev', passkeys: 1, totp: true, secret: 'enc:SECRET', recovery_remaining: 1 }))
+
+  it('verifies the token, then asks for the second factor with the member\'s methods', async () => {
+    asGoogle('Dev@Jeffi.test')
+    const step = await body(await login.googleIdentity(req(), { accessToken: 'tok' }))
+    expect(verifyGoogle).toHaveBeenCalledWith({ idToken: undefined, accessToken: 'tok' })
+    expect(step).toMatchObject({ mfa_required: true, methods: ['passkey', 'totp', 'recovery_code'] })
+    expect(await body(await login.verifyCode(req(), { ticket: step.ticket, code: '246810' }))).toMatchObject({ success: true })
+    expect(createControllerSession).toHaveBeenCalledWith(expect.objectContaining({ methods: ['google', 'totp'], stepUpMethod: 'totp' }))
+  })
+
+  it('refuses a token Google rejects, or none at all', async () => {
+    vi.mocked(verifyGoogle).mockResolvedValue(null)
+    expect((await login.googleIdentity(req(), { accessToken: 'bad' })).status).toBe(401)
+    expect((await login.googleIdentity(req(), {})).status).toBe(401)
+  })
+
+  it('refuses an address that is not a member, and suspended members', async () => {
+    asGoogle('stranger@x.test')
+    expect((await login.googleIdentity(req(), { accessToken: 't' })).status).toBe(403)
+    asGoogle('dev@jeffi.test')
+    h.users.get('dev').status = 'suspended'
+    expect((await login.googleIdentity(req(), { accessToken: 't' })).status).toBe(403)
+  })
+
+  it('needs a platform certificate in production, before Google is even asked', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    asGoogle('dev@jeffi.test')
+    expect((await login.googleIdentity(req(), { accessToken: 't' })).status).toBe(403)
+    expect(verifyGoogle).not.toHaveBeenCalled()
+  })
+
+  it('starts onboarding for an invited member, and an invite pins the Google address', async () => {
+    Object.assign(h.users.get('dev'), { status: 'invited', passkeys: 0, name: null })
+    asGoogle('someone-else@x.test')
+    expect((await login.googleIdentity(req(), { accessToken: 't', invite: 'invite-token-abcdefghijkl' })).status).toBe(403)
+    asGoogle('dev@jeffi.test')
+    expect(await body(await login.googleIdentity(req(), { accessToken: 't', invite: 'invite-token-abcdefghijkl' }))).toMatchObject({ onboarding: true, step: 'name' })
   })
 })
 

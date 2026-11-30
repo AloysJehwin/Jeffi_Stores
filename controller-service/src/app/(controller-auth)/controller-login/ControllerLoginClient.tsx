@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { PasskeyCancelled, createPasskey, defaultPasskeyName, getPasskeyAssertion, passkeysSupported, postJson } from '@/lib/client/webauthn'
+import { consumeGoogleRedirect, openGoogleOAuthPopup } from '@/lib/client/google-oauth-popup'
 
 type Method = 'passkey' | 'totp' | 'recovery_code'
 type Step = 'name' | 'passkey' | 'totp' | 'recovery' | 'terms'
@@ -21,6 +22,8 @@ type Result = {
   totp?: boolean
   termsVersion?: string
 }
+
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ''
 
 const BTN = 'control-md w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors'
 const GHOST = 'control-md w-full gap-2 border border-border-default bg-surface-elevated hover:bg-surface-secondary transition-colors font-medium text-foreground disabled:opacity-60 disabled:cursor-not-allowed'
@@ -71,6 +74,8 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
   const [accepted, setAccepted] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // A closed or failed passkey prompt (cancelled, or the passkey manager unreachable) looks the same to the page.
+  const [hint, setHint] = useState('')
 
   useEffect(() => {
     setSupported(passkeysSupported())
@@ -120,15 +125,19 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
     throw new Error('Unexpected response')
   }
 
-  // Runs one async step with a shared busy flag and error banner; a closed passkey prompt stays silent.
+  // Runs one async step with a shared busy flag and error banner; a closed passkey prompt gets a quiet hint, not an error.
   // An expired setup session (401) during onboarding sends the member back to sign in.
   const run = async (fn: () => Promise<void>) => {
     setError('')
+    setHint('')
     setBusy(true)
     try {
       await fn()
     } catch (err) {
-      if (err instanceof PasskeyCancelled) return
+      if (err instanceof PasskeyCancelled) {
+        if (view === 'mfa') setHint('No passkey was used. Choose another way below, such as your authenticator code.')
+        return
+      }
       // A step already done (a retried request, another tab): the 409 names the real next step, so go there.
       const stale = err as { status?: number; data?: Result }
       if (stale?.status === 409 && stale.data?.onboarding && stale.data.ticket && stale.data.step) {
@@ -151,12 +160,28 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
 
   const act = (action: string, body: unknown) => postJson(`/api/controller/auth/${action}`, body)
 
-  const passkeyIdentity = () =>
+  const googleBody = (accessToken: string) => (invite ? { accessToken, invite } : { accessToken })
+
+  const exchangeGoogle = (accessToken: string) => run(async () => handleResult(await act('google', googleBody(accessToken))))
+
+  const handleGoogle = () =>
     run(async () => {
-      const { challengeId, options } = await act('passkey', {})
-      const response = await getPasskeyAssertion(options)
-      handleResult(await act('passkey', { challengeId, response }))
+      const { accessToken, error: gErr } = await openGoogleOAuthPopup({ clientId: GOOGLE_CLIENT_ID })
+      if (gErr || !accessToken) {
+        if (gErr && gErr !== 'popup_closed') throw new Error(gErr)
+        return
+      }
+      handleResult(await act('google', googleBody(accessToken)))
     })
+
+  // Google can return to this page in the top-level window (token in the URL hash) when the popup is blocked.
+  useEffect(() => {
+    const back = consumeGoogleRedirect()
+    if (!back) return
+    if (back.accessToken) void exchangeGoogle(back.accessToken)
+    else setError('Google sign-in failed. Please try again.')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const sendCode = (e?: React.FormEvent) => {
     e?.preventDefault()
@@ -263,7 +288,7 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
           <p className="mt-4 text-3xl font-semibold leading-tight">Every store, its billing and the infrastructure behind it.</p>
           <ul className="mt-8 space-y-3 text-sm text-white/70">
             <li className="flex gap-3"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-400" />Members invited by an administrator</li>
-            <li className="flex gap-3"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-400" />A passkey or authenticator code at every sign-in</li>
+            <li className="flex gap-3"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-400" />Email or Google, then a passkey or authenticator code at every sign-in</li>
             <li className="flex gap-3"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-400" />Changes ask you to confirm again after 15 minutes</li>
           </ul>
         </div>
@@ -279,7 +304,7 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
           {view !== 'onboarding' && (
             <>
               <h1 className="text-2xl font-bold text-foreground mb-1">Sign in to the controller</h1>
-              <p className="text-sm text-foreground-muted mb-6">Controller members only. A passkey or authenticator code is needed every time.</p>
+              <p className="text-sm text-foreground-muted mb-6">Controller members only. Confirm your email or Google account, then a passkey or authenticator code, every time.</p>
             </>
           )}
 
@@ -301,6 +326,12 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
             </>
           )}
 
+          {hint && !error && (
+            <div role="status" className="mb-4 rounded-lg border border-border-default bg-surface-secondary px-4 py-3 text-sm text-foreground-secondary">
+              {hint}
+            </div>
+          )}
+
           {error && (
             <div role="alert" className="mb-4 border rounded-lg px-4 py-3 text-sm font-medium bg-red-500/10 border-red-500/40 text-red-600 dark:text-red-400">
               {error}
@@ -309,10 +340,10 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
 
           {view === 'identity' && (
             <div className="space-y-5">
-              {supported && !invite && (
+              {GOOGLE_CLIENT_ID && !sent && (
                 <>
-                  <button type="button" onClick={passkeyIdentity} disabled={busy} className={GHOST}>
-                    Sign in with a passkey
+                  <button type="button" onClick={handleGoogle} disabled={busy} className={GHOST}>
+                    Continue with Google
                   </button>
                   <div className="flex items-center gap-3 text-foreground-muted text-sm">
                     <div className="flex-1 h-px bg-border-default" />

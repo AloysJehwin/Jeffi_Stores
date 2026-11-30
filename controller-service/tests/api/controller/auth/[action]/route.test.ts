@@ -5,7 +5,7 @@ const { ok } = vi.hoisted(() => ({ ok: (tag: string) => vi.fn(async () => Respon
 vi.mock('@/lib/controller-auth/login', () => ({
   emailStart: ok('email-start'),
   emailVerify: ok('email-verify'),
-  passkeyIdentity: ok('passkey'),
+  googleIdentity: ok('google'),
   verifyCode: ok('verify'),
   verifyPasskey: ok('verify-passkey'),
   onboardingState: ok('onboarding'),
@@ -33,12 +33,16 @@ const session = { userId: 'u1', sessionId: 's1', email: 'u@x.test', role: 'devel
 beforeEach(() => vi.mocked(controllerSessionOf).mockReset())
 
 describe('controller sign-in route', () => {
-  it.each(['email-start', 'email-verify', 'passkey', 'verify', 'verify-passkey', 'onboarding', 'onboarding-name', 'onboarding-passkey', 'onboarding-totp', 'onboarding-recovery', 'onboarding-terms'])(
+  it.each(['email-start', 'email-verify', 'google', 'verify', 'verify-passkey', 'onboarding', 'onboarding-name', 'onboarding-passkey', 'onboarding-totp', 'onboarding-recovery', 'onboarding-terms'])(
     'sends %s to the controller sign-in',
     async action => {
       expect(await (await post(action, { a: 1 })).json()).toEqual({ tag: action })
     }
   )
+
+  it('no longer has a passkey-only sign-in', async () => {
+    expect((await post('passkey', {})).status).toBe(404)
+  })
 
   it('passes the body through and answers 404 for anything else', async () => {
     await post('email-start', { email: 'x@y.test' })

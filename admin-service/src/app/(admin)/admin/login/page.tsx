@@ -169,7 +169,7 @@ export default function AdminLogin() {
     go(callbackUrl, 'hard')
   }
 
-  // Shared: every identity factor (email-OTP, Google, passkey) returns a session, mfa_required or enroll_required.
+  // Shared: every identity factor (email code, Google) returns a session, mfa_required or enroll_required.
   const handleIdentityResult = async (data: SessionResult) => {
     if (data.success) {
       go(callbackUrl, 'hard')
@@ -195,24 +195,6 @@ export default function AdminLogin() {
       return
     }
     throw new Error('Unexpected response')
-  }
-
-  const handlePasskeyLogin = async () => {
-    setError('')
-    setIsCertError(false)
-    via.current = 'form'
-    setLoading(true)
-    try {
-      const { challengeId, options } = await postJson('/api/admin/auth/passkey', {})
-      const response = await getPasskeyAssertion(options)
-      await handleIdentityResult(await postJson('/api/admin/auth/passkey', { challengeId, response }))
-    } catch (err) {
-      if (err instanceof PasskeyCancelled) return
-      if ((err as { status?: number })?.status === 403) setIsCertError(true)
-      setError(err instanceof Error ? err.message : 'Passkey sign-in failed')
-    } finally {
-      setLoading(false)
-    }
   }
 
   const handleSendOtp = async (e: React.FormEvent) => {
@@ -616,23 +598,6 @@ export default function AdminLogin() {
 
         {step === 'identity' && (
           <div className="space-y-5">
-            {passkeyOk && (
-              <>
-                <button
-                  type="button"
-                  onClick={handlePasskeyLogin}
-                  disabled={googleBusy || formBusy}
-                  className="control-md w-full gap-3 border border-border-default bg-surface-elevated hover:bg-surface-secondary transition-colors font-medium text-foreground disabled:opacity-60 disabled:cursor-not-allowed"
-                >
-                  Sign in with a passkey
-                </button>
-                <div className="flex items-center gap-3 text-foreground-muted text-sm">
-                  <div className="flex-1 h-px bg-border-default" />
-                  <span>or</span>
-                  <div className="flex-1 h-px bg-border-default" />
-                </div>
-              </>
-            )}
             {GOOGLE_CLIENT_ID && (
               <>
                 <button

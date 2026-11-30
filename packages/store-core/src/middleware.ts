@@ -683,7 +683,6 @@ async function handle(request: NextRequest) {
     '/api/admin/auth/email-otp/start',
     '/api/admin/auth/email-otp/verify',
     '/api/admin/auth/google',
-    '/api/admin/auth/passkey',
     '/api/admin/check-session',
     '/api/admin/delhivery/sync-statuses',
     '/api/admin/mfa/enroll-start',

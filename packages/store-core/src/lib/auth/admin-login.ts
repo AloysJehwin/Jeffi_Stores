@@ -5,7 +5,7 @@ import { decryptSecret, generateRecoveryCodes, hashRecoveryCode, issueMfaTicket,
 import { issueAdminSession } from '@/lib/auth/admin-session'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { maskMobile } from '@/lib/auth/admin-mobile'
-import { resolveAdminByEmail, type ResolvedAdmin } from '@/lib/auth/admin-identity'
+import type { ResolvedAdmin } from '@/lib/auth/admin-identity'
 import {
   auditAuth,
   checkSecondFactorCode,
@@ -220,23 +220,6 @@ export async function verifySecondFactorPasskey(request: Req, body: { ticket?: u
   }
   await clearSecondFactorFailures(s.admin.id, surface)
   return finish(request, s.admin.id, { ...s.t, amr: [...(s.t.amr ?? [s.t.identity ?? 'email_otp']), 'passkey'] }, undefined, s.state, s.policy)
-}
-
-export type IdentityGate = (admin: ResolvedAdmin) => Promise<{ ok: true; certCN?: string } | { ok: false; status: number; error: string }>
-
-/** Layer 1 by passkey, username-less: no response = the options; with one = who it is, then layer 2. */
-export async function passkeyIdentity(request: Req, body: { challengeId?: unknown; response?: unknown }, surface: Surface, gate: IdentityGate): Promise<NextResponse> {
-  const rp = relyingPartyFor(request.headers, await rpName())
-  if (!rp) return json({ error: 'Passkeys are not available on this address.' }, 400)
-  if (!body.response) return json(await passkeyAuthenticationOptions({ rp, userVerification: 'preferred' }))
-  const v = await verifyPasskeyAuthentication({ rp, challengeId: body.challengeId, response: body.response })
-  if (!v.ok) return json({ error: v.error }, 401)
-  const row = await queryOne<{ email: string | null }>(`SELECT u.email FROM admins a JOIN users u ON u.id = a.user_id WHERE a.id = $1`, [v.adminId])
-  const admin = row?.email ? await resolveAdminByEmail(row.email) : null
-  if (!admin || admin.id !== v.adminId) return json({ error: 'This passkey does not belong to an active admin.' }, 401)
-  const g = await gate(admin)
-  if (!g.ok) return json({ error: g.error }, g.status)
-  return continueAfterIdentity(request, admin, { identity: 'passkey', userVerified: v.userVerified, certCN: g.certCN, surface })
 }
 
 async function enrollStep(request: Req, ticket: unknown): Promise<{ t: MfaTicketPayload; admin: LoginAdmin; state: AdminFactorState; policy: AuthPolicy; allowed: string[] } | NextResponse> {
