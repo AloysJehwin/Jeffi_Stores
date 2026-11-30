@@ -9,8 +9,7 @@ const API = '/api/admin/messaging-templates'
 
 /**
  * The Templates-page editor, embedded in a campaign / Messaging send and bound to one library template.
- * Saving writes the same library record (a standard template becomes this store's copy on first save),
- * so an edit here and an edit on the Templates page are the same edit.
+ * A standard template is read-only here (make your own copy to change it); an edit here and an edit on the Templates page are the same edit.
  */
 export default function LinkedTemplateEditor({
   channel,
@@ -19,6 +18,7 @@ export default function LinkedTemplateEditor({
   campaignKind,
   variableNames,
   onMirror,
+  onCopied,
 }: {
   channel: 'email' | 'sms' | 'whatsapp'
   slug: string
@@ -30,6 +30,8 @@ export default function LinkedTemplateEditor({
   variableNames?: string[]
   /** Called with the template on load and on every edit (the host's preview reads it). */
   onMirror?: (t: EditorTemplate) => void
+  /** Called with the slug of the store's own copy of a standard template, so the host can link it. */
+  onCopied?: (slug: string) => void
 }) {
   const { showToast } = useToast()
   const canWrite = useCanWrite('templates:write')
@@ -37,11 +39,14 @@ export default function LinkedTemplateEditor({
   const [missing, setMissing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [usedBy, setUsedBy] = useState<string[]>([])
+  const [standard, setStandard] = useState(false)
+  const [copying, setCopying] = useState(false)
 
   useEffect(() => {
     let live = true
     setValue(null)
     setMissing(false)
+    setStandard(false)
     fetch(`${API}/${channel}/${encodeURIComponent(slug)}`)
       .then(r => (r.ok ? r.json() : null))
       .then(a => {
@@ -51,6 +56,7 @@ export default function LinkedTemplateEditor({
           return
         }
         const t = toEditorTemplate(a)
+        setStandard(!!a.standard)
         setValue(t)
         onMirror?.(t)
       })
@@ -83,7 +89,12 @@ export default function LinkedTemplateEditor({
       })
       if (!r.ok) {
         const err = await r.json().catch(() => ({}))
-        showToast(`Template not saved: ${err?.message || err?.error || r.status}`, 'error')
+        showToast(
+          err?.error === 'standard_template'
+            ? err.message || 'Standard templates are managed by the platform. Make your own copy to change it.'
+            : `Template not saved: ${err?.message || err?.error || r.status}`,
+          'error'
+        )
         return null
       }
       const saved = toEditorTemplate(await r.json())
@@ -96,6 +107,38 @@ export default function LinkedTemplateEditor({
     }
   }
 
+  async function makeCopy() {
+    if (!value) return
+    setCopying(true)
+    try {
+      const copySlug = `${slug}-copy-${Math.random().toString(36).slice(2, 6)}`
+      const r = await fetch(API, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          ...value,
+          id: undefined,
+          slug: copySlug,
+          name: `${value.name || slug} (copy)`,
+          approval_status: null,
+          aws_approval_status: null,
+          needs_resubmission: false,
+          dlt_template_id: null,
+          publish: true,
+        }),
+      })
+      if (!r.ok) {
+        const err = await r.json().catch(() => ({}))
+        showToast(`Copy not made: ${err?.message || err?.error || r.status}`, 'error')
+        return
+      }
+      showToast(`Your own copy is ${copySlug}.`, 'success')
+      onCopied?.(copySlug)
+    } finally {
+      setCopying(false)
+    }
+  }
+
   if (missing)
     return <p className="text-xs text-red-600">This template no longer exists in the library — pick another one.</p>
   if (!value) return <div className="h-40 rounded-lg bg-surface-secondary animate-pulse" />
@@ -104,6 +147,33 @@ export default function LinkedTemplateEditor({
       <p className="text-xs text-foreground-muted">
         You have read-only access to templates; the library version is used as-is.
       </p>
+    )
+
+  if (standard)
+    return (
+      <TemplateEditor
+        embedded
+        readOnly
+        campaignKind={campaignKind}
+        variableNames={variableNames}
+        value={value}
+        apiBase={API}
+        onChange={() => {}}
+        onSave={async () => null}
+        banner={
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-default bg-surface-secondary px-3 py-2 text-xs text-foreground-secondary">
+            <span>Standard template · managed by the platform. It updates automatically.</span>
+            <button
+              type="button"
+              onClick={makeCopy}
+              disabled={copying}
+              className="rounded-lg border border-border-default px-3 py-1 font-medium text-foreground hover:bg-surface-secondary disabled:opacity-60"
+            >
+              {copying ? 'Copying…' : 'Make my own copy'}
+            </button>
+          </div>
+        }
+      />
     )
 
   return (

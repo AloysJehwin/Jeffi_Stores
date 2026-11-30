@@ -1,0 +1,50 @@
+// @vitest-environment node
+import { describe, it, expect } from 'vitest'
+import { previewMetadata, siteMetadata } from '@showcase/lib/seo'
+
+// Live site tags: the page's first picture is the card, else the generated /og.png; always a large twitter card.
+// Preview tags: never indexed, the tagline in the description, the token in the image address, no personal details.
+
+const ORIGIN = 'https://site-latte.jeffistores.in'
+const site = (over: Record<string, unknown> = {}) =>
+  ({
+    id: 's-1', slug: 'latte', status: 'live', workspaceSuspended: false, updatedAt: '2026-11-24T10:00:00.000Z',
+    business: { name: 'Latte Cafe', tagline: 'Slow coffee', profession: 'Cafe', city: 'Pune', phone: '+91 98765 43210', email: 'a@b.in' },
+    content: { services: [], pictures: [] }, theme: null, page: null, ...over,
+  }) as any
+
+describe('siteMetadata', () => {
+  it('uses the first picture as the card', () => {
+    const m = siteMetadata(site({ content: { services: [], pictures: [{ image: '/img/a.jpg' }] } }), ORIGIN) as any
+    expect(m.openGraph.images).toEqual([{ url: `${ORIGIN}/img/a.jpg` }])
+    expect(m.twitter).toMatchObject({ card: 'summary_large_image', images: [`${ORIGIN}/img/a.jpg`] })
+  })
+
+  it('falls back to the generated card, also when there is only a logo', () => {
+    const v = Date.parse('2026-11-24T10:00:00.000Z')
+    const m = siteMetadata(site({ business: { name: 'Latte Cafe', logo: 'https://x.in/logo.png' } }), ORIGIN) as any
+    expect(m.openGraph.images[0]).toMatchObject({ url: `${ORIGIN}/og.png?v=${v}`, width: 1200, height: 630 })
+    expect(m.twitter).toMatchObject({ card: 'summary_large_image', images: [`${ORIGIN}/og.png?v=${v}`] })
+  })
+
+  it('indexes only a live site', () => {
+    expect((siteMetadata(site(), ORIGIN) as any).robots).toEqual({ index: true, follow: true })
+    expect((siteMetadata(site({ status: 'paused' }), ORIGIN) as any).robots).toEqual({ index: false, follow: false })
+  })
+})
+
+describe('previewMetadata', () => {
+  it('is private, describes the new site and links the card with the token', () => {
+    const m = previewMetadata(site({ status: 'draft' }), 'a b', ORIGIN) as any
+    expect(m.title).toBe('Latte Cafe (preview)')
+    expect(m.description).toBe('Your new website, made while we talked. Slow coffee')
+    expect(m.robots).toEqual({ index: false, follow: false, nocache: true })
+    expect(m.referrer).toBe('no-referrer')
+    expect(m.openGraph.images[0]).toMatchObject({ url: `${ORIGIN}/preview/og.png?t=a%20b&v=${Date.parse('2026-11-24T10:00:00.000Z')}`, width: 1200, height: 630 })
+    expect(m.twitter.card).toBe('summary_large_image')
+  })
+
+  it('carries no phone or email', () => {
+    expect(JSON.stringify(previewMetadata(site(), 'tok', ORIGIN))).not.toMatch(/98765|a@b\.in/)
+  })
+})

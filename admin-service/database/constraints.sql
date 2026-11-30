@@ -111,6 +111,96 @@ ALTER TABLE ONLY public.admin_mfa_recovery_codes
 
 
 --
+-- Name: admin_passkeys admin_passkeys_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_passkeys
+    ADD CONSTRAINT admin_passkeys_pkey PRIMARY KEY (id);
+
+
+
+--
+-- Name: admin_passkeys admin_passkeys_credential_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_passkeys
+    ADD CONSTRAINT admin_passkeys_credential_id_key UNIQUE (credential_id);
+
+
+
+--
+-- Name: admin_passkeys admin_passkeys_name_check; Type: CHECK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE public.admin_passkeys
+    ADD CONSTRAINT admin_passkeys_name_check CHECK (((char_length(btrim((name)::text)) >= 1) AND (char_length((name)::text) <= 80)));
+
+
+
+--
+-- Name: admin_mfa_preferences admin_mfa_preferences_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_mfa_preferences
+    ADD CONSTRAINT admin_mfa_preferences_pkey PRIMARY KEY (admin_id);
+
+
+
+--
+-- Name: admin_auth_policy admin_auth_policy_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_auth_policy
+    ADD CONSTRAINT admin_auth_policy_pkey PRIMARY KEY (surface);
+
+
+
+--
+-- Name: admin_auth_policy admin_auth_policy_surface_check; Type: CHECK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE public.admin_auth_policy
+    ADD CONSTRAINT admin_auth_policy_surface_check CHECK (((surface)::text = ANY ((ARRAY['admin'::character varying, 'controller'::character varying])::text[])));
+
+
+
+--
+-- Name: admin_auth_policy admin_auth_policy_min_factors_check; Type: CHECK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE public.admin_auth_policy
+    ADD CONSTRAINT admin_auth_policy_min_factors_check CHECK (((min_factors >= 1) AND (min_factors <= 2)));
+
+
+
+--
+-- Name: admin_auth_policy admin_auth_policy_step_up_minutes_check; Type: CHECK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE public.admin_auth_policy
+    ADD CONSTRAINT admin_auth_policy_step_up_minutes_check CHECK (((step_up_minutes >= 1) AND (step_up_minutes <= 120)));
+
+
+
+--
+-- Name: admin_session_auth admin_session_auth_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_session_auth
+    ADD CONSTRAINT admin_session_auth_pkey PRIMARY KEY (session_id);
+
+
+
+--
+-- Name: admin_session_auth admin_session_auth_surface_check; Type: CHECK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE public.admin_session_auth
+    ADD CONSTRAINT admin_session_auth_surface_check CHECK (((surface)::text = ANY ((ARRAY['admin'::character varying, 'controller'::character varying])::text[])));
+
+
+
+--
 -- Name: admin_saved_views admin_saved_views_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 

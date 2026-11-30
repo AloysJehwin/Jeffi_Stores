@@ -28,7 +28,7 @@ export function SegmentedControl<T extends string = string>({ options, value, on
     refs.current[next]?.focus()
   }
   return (
-    <div role="group" aria-label={ariaLabel} className={`flex h-control max-w-full overflow-x-auto gap-0.5 p-0.5 bg-surface-elevated border border-border-default rounded-lg ${className}`}>
+    <div role="group" aria-label={ariaLabel} className={`inline-flex w-fit h-control max-w-full overflow-x-auto gap-0.5 p-0.5 bg-surface-elevated border border-border-default rounded-lg ${className}`}>
       {options.map((o, i) => {
         const on = o.value === value
         return (

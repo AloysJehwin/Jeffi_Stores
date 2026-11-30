@@ -7,6 +7,7 @@ import { days } from '@/lib/campaigns/duration'
 import { resolveTemplateVariables } from '@/lib/templates/variables'
 import { renderCampaignTemplate } from '@/lib/shared/automation-emails'
 import { getLibraryTemplate } from '@/lib/messaging/library'
+import { approvedOnProvider, activeWhatsAppProvider } from '@/lib/messaging/wa-provider'
 import { fillActionSlots, plainSlug } from '@/lib/messaging/action-slots'
 import { sendByTemplate } from '@/lib/shared/send-by-template'
 import { logMessage } from '@/lib/shared/message-log'
@@ -238,7 +239,7 @@ async function sendWhatsAppPart(
     const raw = row.wa_variables ?? {}
     const gaps = [...new Set(slots.flatMap(n => (raw[n]?.trim() ? missing(raw[n]) : [])))]
     if (gaps.length) console.warn(`[campaign-wa] ${kind}: slots use ${gaps.map(g => `{${g}}`).join(', ')} which this campaign can't fill — sending the built-in WhatsApp`)
-    if (t?.approval_status === 'approved' && slots.every(n => raw[n]?.trim()) && !gaps.length) {
+    if (t && approvedOnProvider(t, await activeWhatsAppProvider()) && slots.every(n => raw[n]?.trim()) && !gaps.length) {
       const variables: Record<string, string> = {}
       for (const n of slots) variables[n] = await track(render(raw[n]))
       // _action templates: product photo (else store banner) + tracked CTA link; none on the CDN → plain template.

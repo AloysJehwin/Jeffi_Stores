@@ -16,7 +16,7 @@ function walk(dir) {
 }
 
 // Routes live under a transparent Next.js route group: api/(admin), api/(ecom),
-// api/(internal), api/(public). <app>/tests/api mirrors the URL path with no group, so
+// api/(internal), api/(controller), api/(public). <app>/tests/api mirrors the URL path with no group, so
 // map each top segment back to the group its route.ts actually sits in. A few
 // paths are pinned flat (api/internal/migrations, matched by ci.yml's regex), so
 // the flat location is also a valid mirror.
@@ -29,7 +29,9 @@ function candidateRouteDirs(apiRoot, rel) {
         ? '(ecom)'
         : head === 'internal' || head === 'cron'
           ? '(internal)'
-          : '(public)'
+          : head === 'controller'
+            ? '(controller)'
+            : '(public)'
   return [path.join(apiRoot, group, rel), path.join(apiRoot, rel)]
 }
 

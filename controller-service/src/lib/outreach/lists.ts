@@ -43,6 +43,7 @@ export async function setListSkill(id: string, skillId: string | null, versionId
   const pool = outreachPool()
   const list = await getList(id)
   if (!list) throw new ListError('List not found', 404)
+  if (list.mode === 'jobs' && skillId !== list.skill_id) throw new ListError('This list belongs to its agent. Create a new list for another agent.', 409)
   if (!skillId) {
     const r = await pool.query(`UPDATE outreach_lists SET skill_id = NULL, skill_version_id = NULL, updated_at = now() WHERE id = $1 RETURNING *`, [id])
     await recordEvent(null, 'list_skill_set', { actor, data: { listId: id, skillId: null, versionId: null } })
@@ -59,4 +60,51 @@ export async function setListSkill(id: string, skillId: string | null, versionId
   const r = await pool.query(`UPDATE outreach_lists SET skill_id = $2, skill_version_id = $3, updated_at = now() WHERE id = $1 RETURNING *`, [id, skillId, versionId ?? null])
   await recordEvent(null, 'list_skill_set', { actor, data: { listId: id, skillId, versionId: versionId ?? null } })
   return r.rows[0]
+}
+
+// ---- sync bookkeeping ----
+
+export interface SyncDetail {
+  row: number
+  status: 'error' | 'duplicate' | 'skipped'
+  reason: string
+  phone?: string
+}
+
+/** What one sync did. `new` rows were queued, `updated` known rows had their details refreshed, `skipped` were left alone (duplicates, already known). */
+export interface SyncSummary {
+  new: number
+  updated: number
+  skipped: number
+  errors: number
+  total: number
+  /** Why the status columns could not be written back, or 'ok' / 'skipped'. */
+  writeback: string
+  at: string
+  details: SyncDetail[]
+}
+
+export const SYNC_LOCK_MINUTES = 10
+
+/** True when this caller now holds the list's sync lock; a lock older than SYNC_LOCK_MINUTES (a crashed sync) is taken over. */
+export async function acquireSyncLock(id: string, db: Queryable = outreachPool()): Promise<boolean> {
+  const r = await db.query(
+    `UPDATE outreach_lists SET sync_lock_until = now() + ($2 || ' minutes')::interval WHERE id = $1 AND (sync_lock_until IS NULL OR sync_lock_until < now()) RETURNING id`,
+    [id, String(SYNC_LOCK_MINUTES)]
+  )
+  return r.rows.length > 0
+}
+
+export async function releaseSyncLock(id: string, db: Queryable = outreachPool()): Promise<void> {
+  await db.query(`UPDATE outreach_lists SET sync_lock_until = NULL WHERE id = $1`, [id]).catch(() => {})
+}
+
+export async function recordSync(id: string, summary: Omit<SyncSummary, 'details'> & { details?: SyncDetail[] }, db: Queryable = outreachPool()): Promise<void> {
+  const { details: _d, ...rest } = summary
+  await db.query(`UPDATE outreach_lists SET last_sync = $2::jsonb, updated_at = now() WHERE id = $1`, [id, JSON.stringify(rest)])
+}
+
+/** The sync summary in the import summary's shape, for callers that predate agent lists. */
+export function syncAsImportSummary(s: SyncSummary): { total: number; inserted: number; updated: number; rejected: number; rejections: { row: number; reason: string; phone?: string }[] } {
+  return { total: s.total, inserted: s.new, updated: s.updated, rejected: s.skipped + s.errors, rejections: s.details.map(d => ({ row: d.row, reason: d.reason, ...(d.phone ? { phone: d.phone } : {}) })) }
 }

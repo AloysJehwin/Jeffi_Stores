@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { controllerHostRefusal } from '@/lib/controller-auth/gate'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { getOwnerById, getTenant } from '@/lib/tenant-registry'
 import { todayIst } from '@controller/lib/catalog/compliance'
@@ -16,6 +17,8 @@ const Schema = z.object({ decision: z.enum(['approved', 'rejected']), note: z.st
 // console's Licences & certificates page. Who and when are kept on the row. A rejection puts the store's licences in need
 // of action and, once the store has its console, emails the owner; during the application review the KYC decision does.
 export async function POST(request: NextRequest, { params }: { params: Promise<{ tenantId: string; docId: string }> }) {
+  const refused = await controllerHostRefusal(request)
+  if (refused) return refused
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!isPlatformAdmin(admin.role)) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })

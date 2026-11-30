@@ -13,7 +13,7 @@ const PATHS = [
   '/_next/static/chunks/a.js', '/_next/image', '/_admin/_next/static/a.js', '/_business/_next/static/a.js',
   '/_controller/_next/static/a.js', '/images/logo.png', '/manifest.webmanifest', '/admin', '/admin/orders', '/admin/ecom',
   '/business', '/business/signin', '/ecom', '/ecom/customers', '/certportal', '/legal/terms', '/settings/compute-pricing',
-  '/settings/ai-pricing', '/settings/site-controls', '/login',
+  '/settings/ai-pricing', '/settings/site-controls', '/login', '/tenants', '/pricing', '/api/admin/settings/providers',
 ]
 
 describe('platform routes (49-routes.yaml)', () => {
@@ -24,7 +24,7 @@ describe('platform routes (49-routes.yaml)', () => {
   // The platform's own hosts, and hosts no store claims (the catch-all), go where routeFor says.
   const HOSTS = [
     'jeffistores.in', 'www.jeffistores.in', 'forms.jeffistores.in', 'vault.jeffistores.in', 'business.jeffistores.in',
-    'certificate.jeffistores.in', 'ecom.jeffistores.in', 'admin.jeffistores.in',
+    'certificate.jeffistores.in', 'ecom.jeffistores.in', 'admin.jeffistores.in', 'controller.jeffistores.in',
     'unknown.jeffistores.in', 'admin-unknown.jeffistores.in', 'unknown.business.jeffistores.in', 'vault-unknown.jeffistores.in',
   ]
   const secure = platformIngressRoutes().filter(o => o.spec.entryPoints.includes('websecure'))

@@ -21,6 +21,7 @@ export const TOOL_MANIFEST: Readonly<Record<string, ToolManifestEntry>> = {
   getSiteStatus: { channels: ['voice', 'whatsapp', 'follow_up'], effect: 'read', mandatory: false, group: 'showcase' },
   startPreview: { channels: ['voice', 'whatsapp', 'follow_up'], effect: 'send', mandatory: false, group: 'showcase' },
   addDetails: { channels: ['voice', 'whatsapp'], effect: 'write', mandatory: false, group: 'showcase' },
+  setAccountEmail: { channels: ['voice', 'whatsapp'], effect: 'write', mandatory: false, group: 'showcase' },
   requestChange: { channels: ['voice', 'whatsapp'], effect: 'write', mandatory: false, group: 'showcase' },
   publishSite: { channels: ['voice', 'whatsapp'], effect: 'send', mandatory: false, group: 'showcase' },
   sendLink: { channels: ['voice', 'whatsapp', 'follow_up'], effect: 'send', mandatory: false, group: 'showcase' },

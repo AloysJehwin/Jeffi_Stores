@@ -1,8 +1,8 @@
 import { outreachPool } from './db'
 import { recordEvent } from './events'
 import { normalizePhone } from './phone'
-import { transition } from './state'
-import type { ContactStatus, OutreachSuppression } from './types'
+import { RESTORABLE, transition } from './state'
+import type { ContactStatus, OutreachContact, OutreachSuppression } from './types'
 
 export async function isSuppressed(phone: string): Promise<boolean> {
   const e164 = normalizePhone(phone)
@@ -25,7 +25,11 @@ export async function listSuppressions(opts: { q?: string; page?: number; pageSi
   const w = q ? 'WHERE phone LIKE $1' : ''
   const pool = outreachPool()
   const [rows, count] = await Promise.all([
-    pool.query(`SELECT * FROM outreach_suppressions ${w} ORDER BY created_at DESC LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`, params),
+    pool.query(
+      `SELECT s.*, (SELECT count(*)::int FROM outreach_contacts c WHERE c.phone = s.phone AND c.status = ANY('{${RESTORABLE.join(',')}}')) AS contacts
+         FROM outreach_suppressions s ${w.replace('phone', 's.phone')} ORDER BY s.created_at DESC LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`,
+      params
+    ),
     pool.query(`SELECT count(*)::int AS n FROM outreach_suppressions ${w}`, params),
   ])
   return { rows: rows.rows, total: count.rows[0]?.n ?? 0 }
@@ -58,7 +62,7 @@ export async function addSuppression(
   return { phone, contactsSuppressed: n }
 }
 
-/** Removes the number from the list. Contacts already suppressed stay so until someone requeues them. */
+/** Removes the number from the list. Contacts already suppressed stay so until restored (restoreNumber / restoreContact). */
 export async function removeSuppression(phoneRaw: string, actor: string): Promise<boolean> {
   const phone = normalizePhone(phoneRaw)
   if (!phone) return false
@@ -66,4 +70,47 @@ export async function removeSuppression(phoneRaw: string, actor: string): Promis
   if (!r.rowCount) return false
   await recordEvent(null, 'suppression_removed', { actor, data: { phone } })
   return true
+}
+
+export class RestoreRefusedError extends Error {
+  constructor(public code: 'suppressed' | 'dnd', message: string) {
+    super(message)
+    this.name = 'RestoreRefusedError'
+  }
+}
+
+type Restorable = Pick<OutreachContact, 'id' | 'phone' | 'status' | 'dnd_status'>
+
+/**
+ * An admin takes a contact back: `lift` also removes its number from the suppression list. The opt-out is cleared and
+ * the contact is queued with fresh attempts. The DND registry still wins.
+ */
+export async function restoreContact(contact: Restorable, opts: { actor: string; note?: string | null; lift?: boolean }): Promise<OutreachContact> {
+  if (contact.status === 'dnd' || contact.dnd_status === 'dnd') throw new RestoreRefusedError('dnd', 'This number is on the DND registry, so it cannot be called')
+  if (await isSuppressed(contact.phone)) {
+    if (!opts.lift) throw new RestoreRefusedError('suppressed', 'This number is on the suppression list. Restore the contact, or remove the number under Suppressions first.')
+    await removeSuppression(contact.phone, opts.actor)
+  }
+  return transition(contact, 'queued', {
+    actor: opts.actor,
+    restore: true,
+    data: { note: opts.note ?? null, restored: RESTORABLE.includes(contact.status) },
+    set: { attempts: 0, next_attempt_at: new Date(), opted_out_at: null },
+  })
+}
+
+/** After the number came off the list: queue again every suppressed or opted-out contact on it (not DND). */
+export async function restoreNumber(phoneRaw: string, actor: string): Promise<number> {
+  const phone = normalizePhone(phoneRaw)
+  if (!phone) return 0
+  const r = await outreachPool().query(
+    `SELECT id, phone, status, dnd_status FROM outreach_contacts WHERE phone = $1 AND status = ANY($2) AND dnd_status IS DISTINCT FROM 'dnd'`,
+    [phone, [...RESTORABLE]]
+  )
+  let n = 0
+  for (const c of r.rows as Restorable[]) {
+    await restoreContact(c, { actor })
+    n++
+  }
+  return n
 }

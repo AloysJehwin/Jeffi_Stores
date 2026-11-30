@@ -1,6 +1,7 @@
 import crypto from 'crypto'
 import { NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { requireStepUp } from '@/lib/auth/account-security'
 import { createAdminUser } from '@/lib/auth/auth'
 import { generateClientCertificate } from '@/lib/tenancy/certificates'
 import { issueTenantAdminCert } from '@/lib/tenancy/tenant-ca'
@@ -19,6 +20,8 @@ export async function POST(request: NextRequest) {
     if (!admin || !isPlatformOwner(admin.role)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 })
     }
+    const stepUp = await requireStepUp(request, admin, 'team')
+    if (stepUp) return stepUp
 
     const body = await request.json()
     const { email, first_name, last_name, role, scopes } = body

@@ -5,6 +5,7 @@ import { logMessage } from '@/lib/shared/message-log'
 import { lookupTenantContextById } from '@/lib/tenant-registry/host-resolution'
 import { runWithTenantContext } from '@/lib/tenancy/tenant-context'
 import { handleInboundWhatsApp } from '@controller/lib/support/inbound'
+import { handleOwnerWhatsApp } from '@controller/lib/owner-support/inbound'
 import { onCustomerMessage } from '@/lib/support/agent'
 import { routeAdminWhatsApp } from '@controller/lib/admin-agent/whatsapp'
 import { resolveInbound, type InboundTarget } from '@controller/lib/messaging/inbound-number'
@@ -13,7 +14,7 @@ import { routeOutreachWhatsApp } from '@controller/lib/outreach/inbound'
 export const dynamic = 'force-dynamic'
 
 // Inbound Twilio messages. The number messaged (To) says which store and audience: a store's admin number goes
-// to the admin assistant (staff only, signed-in sessions), the flagship's ecom number to the team's support inbox,
+// to the admin assistant (staff only, signed-in sessions), the flagship's ecom number to the controller's owner inbox,
 // a customer number to the customer's support chat (the assistant answers; media lands in the Drive). A store still
 // on one shared number keeps admins-to-the-assistant by their verified mobile. SMS only carries STOP/START. The
 // legacy ?t=<tenant> hint still works. Always answers with empty TwiML so Twilio doesn't retry.
@@ -72,9 +73,9 @@ async function handle(params: Record<string, string>, target: InboundTarget): Pr
       await routeAdminWhatsApp({ providerSid: sid, from, to, text: body, hasMedia: media.length > 0, repliedToSid, receivedOn: 'admin' })
       return
     }
-    // Store owners on the flagship's ecom number: the team answers from the support inbox, no shopper assistant.
+    // Store owners on the flagship's ecom number: the platform team answers from the controller's owner inbox.
     if (target.audience === 'ecom') {
-      await handleInboundWhatsApp({ provider: 'twilio', providerSid: sid, from, to, text: body, profileName: params.ProfileName || null, media, audience: 'ecom' })
+      await handleOwnerWhatsApp({ provider: 'twilio', providerSid: sid, from, to, text: body, profileName: params.ProfileName || null, media })
       return
     }
     // An owner the outreach program is talking to (flagship customer number): handled there, never by the shopper bot.

@@ -1,5 +1,4 @@
 import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3'
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { randomUUID } from 'node:crypto'
 import { currentTenant } from './context'
 import { controlPlanePool } from './pools'
@@ -69,7 +68,9 @@ export function getS3Url(key: string): string {
   return publicUrl(currentBucket(), `${KEY_PREFIX}${key}`)
 }
 
+// Lazy: only document-service ships the presigner; messaging, mobile and public-api load this module too.
 async function presignGet(bucket: string, fullKey: string, ttlSeconds: number): Promise<string> {
+  const { getSignedUrl } = await import('@aws-sdk/s3-request-presigner')
   return getSignedUrl(s3(), new GetObjectCommand({ Bucket: bucket, Key: fullKey }), { expiresIn: ttlSeconds })
 }
 

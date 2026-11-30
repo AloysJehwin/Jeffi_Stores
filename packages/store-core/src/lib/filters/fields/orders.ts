@@ -1,5 +1,6 @@
 import { defineFields, type FilterAlias, type FilterOption } from '@jeffi/list-filters/client'
 import { MARKETPLACE_LABELS, MARKETPLACE_SOURCES } from '@/lib/marketplace/sources'
+import { BUCKET_LABELS, QUEUE_BUCKETS } from '@/lib/marketplace/queue-buckets'
 
 // Orders list filters (client-safe; the SQL is in ../entities/orders.ts).
 
@@ -272,16 +273,24 @@ export const ORDER_FIELDS = defineFields({
     ]),
   },
 
+  external_id: { label: 'Marketplace order ID', type: 'text', placeholder: 'Starts with…', section: 'Marketplace' },
+  mp_stage: {
+    label: 'Marketplace stage',
+    type: 'multi-select',
+    options: QUEUE_BUCKETS.map(b => ({ value: b, label: BUCKET_LABELS[b] })),
+    quick: true,
+    section: 'Marketplace',
+  },
   fulfillment: {
     label: 'Amazon fulfilment',
     type: 'multi-select',
-    section: 'Amazon',
+    section: 'Marketplace',
     options: opts([
       ['AFN', 'Fulfilled by Amazon'],
       ['MFN', 'Merchant fulfilled'],
     ]),
   },
-  prime: { label: 'Prime', type: 'toggle', options: YES_NO, section: 'Amazon' },
+  prime: { label: 'Prime', type: 'toggle', options: YES_NO, section: 'Marketplace' },
 })
 
 export const ORDER_ALIASES: FilterAlias[] = [

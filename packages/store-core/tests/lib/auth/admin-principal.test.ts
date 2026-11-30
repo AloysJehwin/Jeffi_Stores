@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const { mockVerifyToken, mockVerifyExtension, mockEffectiveScopes, mockQueryOne, mockResolveApiToken, mockIsLive } = vi.hoisted(() => {
+const { mockVerifyToken, mockVerifyExtension, mockEffectiveScopes, mockQueryOne, mockResolveApiToken, mockIsLive, mockControllerSession } = vi.hoisted(() => {
   process.env.ADMIN_GATEWAY_SECRET = 'test-secret-for-gateway'
   return {
     mockVerifyToken: vi.fn(),
@@ -9,12 +9,14 @@ const { mockVerifyToken, mockVerifyExtension, mockEffectiveScopes, mockQueryOne,
     mockQueryOne: vi.fn(),
     mockResolveApiToken: vi.fn(),
     mockIsLive: vi.fn(),
+    mockControllerSession: vi.fn(),
   }
 })
 
 vi.mock('@/lib/auth/jwt', () => ({ verifyToken: mockVerifyToken, verifyExtensionToken: mockVerifyExtension }))
 vi.mock('@/lib/auth/auth-sessions', () => ({ effectiveScopes: mockEffectiveScopes }))
 vi.mock('@/lib/shared/db', () => ({ queryOne: mockQueryOne }))
+vi.mock('@/lib/controller-auth/sessions', () => ({ resolveControllerSession: mockControllerSession }))
 vi.mock('@/lib/auth/api-tokens', async importOriginal => ({ ...(await importOriginal<object>()), resolveApiToken: mockResolveApiToken, isApiTokenLive: mockIsLive }))
 
 import { GATEWAY_HEADER, signGatewayToken } from '@jeffi/service-auth'
@@ -36,7 +38,7 @@ function req(opts: { bearer?: string; cookie?: string; serial?: string; host?: s
   headers.set('host', opts.host ?? 'admin.jeffistores.in')
   return {
     headers: { get: (k: string) => headers.get(k.toLowerCase()) ?? null },
-    cookies: { get: (n: string) => (opts.cookie && n === 'admin_sid' ? { value: opts.cookie } : undefined) },
+    cookies: { get: (n: string) => (opts.cookie && (n === 'admin_sid' || n === 'controller_sid') ? { value: opts.cookie } : undefined) },
     nextUrl: { pathname: opts.path ?? '/api/admin/orders' },
   } as any
 }
@@ -56,6 +58,19 @@ beforeEach(() => {
   mockEffectiveScopes.mockImplementation(async (_t: string | null, granted: string[]) => granted)
   mockQueryOne.mockResolvedValue(null)
   mockIsLive.mockResolvedValue(true)
+})
+
+describe('resolveAdminPrincipal on the controller host', () => {
+  it('resolves only the controller member, shown to legacy handlers as an administrator', async () => {
+    mockControllerSession.mockResolvedValue({ sid: 'x', sessionId: 's9', userId: 'cu-1', email: 'dev@jeffi.test', name: 'Dev', role: 'developer', methods: ['passkey'], stepUpAt: null, certCN: 'cn', expiresAt: 'e', deadlineAt: 'd' })
+    const p = await resolveAdminPrincipal(req({ cookie: 'tok', host: 'controller.jeffistores.in', bearer: JFC, serial: '0A1B' }))
+    expect(p).toMatchObject({ kind: 'session', adminId: 'cu-1', role: 'administrator', tenantId: null, authCertCN: 'cn', controller: { userId: 'cu-1', role: 'developer' } })
+    // Bearer tokens, admin sessions and certificates are never tried there.
+    expect(mockResolveApiToken).not.toHaveBeenCalled()
+    expect(mockVerifyToken).not.toHaveBeenCalled()
+    mockControllerSession.mockResolvedValue(null)
+    expect(await resolveAdminPrincipal(req({ cookie: 'tok', host: 'controller.jeffistores.in' }))).toBeNull()
+  })
 })
 
 describe('resolveAdminPrincipal precedence', () => {
@@ -279,6 +294,17 @@ describe('principalGate', () => {
   it('keeps everyone but the administrator off the ecom API', () => {
     expect(principalGate(sa, '/api/admin/ecom/kyc/1/approve', 'POST', { scope: false })).toMatchObject({ status: 403, reason: 'platform_admin' })
     expect(principalGate({ kind: 'session', role: 'administrator', scopes: [] }, '/api/admin/ecom/kyc/1/approve', 'POST')).toBeNull()
+  })
+
+  it('on the controller host only a controller member passes, within their role', () => {
+    const member = (role: string) => ({ kind: 'session' as const, role: 'administrator', scopes: [], controller: { userId: 'u1', email: 'm@x.test', name: null, role, sessionId: 's1', stepUpAt: null, methods: [] } as never })
+    const gate = (p: object, path = '/api/admin/ecom/customers/overview', method = 'GET') => principalGate(p as never, path, method, { controller: true })
+    expect(gate(member('developer'))).toBeNull()
+    expect(gate(member('developer'), '/api/admin/ecom/billing/overview')).toMatchObject({ status: 403, reason: 'controller:scope:billing:read' })
+    expect(gate(member('finance'), '/api/admin/ecom/billing/overview')).toBeNull()
+    // An admin session (no controller member) never passes, whatever its role or email.
+    expect(gate({ kind: 'session', role: 'administrator', scopes: [], email: 'admin@jeffistores.in', tenantId: null })).toMatchObject({ status: 401, reason: 'controller:credential' })
+    expect(gate({ kind: 'service_account', role: 'service_account', scopes: [] })).toMatchObject({ status: 401, reason: 'controller:credential' })
   })
 
   it('checks the deny list before the scope', () => {

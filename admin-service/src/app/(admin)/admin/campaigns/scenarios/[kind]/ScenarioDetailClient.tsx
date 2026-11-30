@@ -1,5 +1,6 @@
 'use client'
 
+import { CurrentPageIcon } from '@/components/admin/kit/page-icon'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
@@ -141,6 +142,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-3 flex-wrap">
+              <CurrentPageIcon />
               <h1 className="text-2xl font-bold text-foreground">{scenario.name}</h1>
               <span className="px-2 py-0.5 text-xs font-mono rounded bg-surface-secondary text-foreground">
                 {scenario.kind}

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "571d8dace670d57d3aac7409c3e0c7d8b3778801e3e77aa75008d18415f219f6",
+ "manifestHash": "1f262549643e837c0c560376c79f38017e83d1c52e5772e761830b92ab4c4868",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -125,6 +125,342 @@
    "bodyContentType": "application/json",
    "summary": "Verify OTP (account mobile)",
    "command": "account-mobile verify-otp"
+  },
+  {
+   "id": "admin GET /api/admin/account/security",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/account/security",
+   "gatewayPath": "/v1/admin/account/security",
+   "file": "admin-service/src/app/api/(admin)/admin/account/security/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Account security: the signed-in admin's own sign-in methods. GET = overview; PUT {methods} = the order (first is asked at sign-in) and which of text/WhatsApp and email codes are on.",
+   "command": "account security"
+  },
+  {
+   "id": "admin PUT /api/admin/account/security",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/account/security",
+   "gatewayPath": "/v1/admin/account/security",
+   "file": "admin-service/src/app/api/(admin)/admin/account/security/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "methods": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "passkey",
+        "totp",
+        "phone",
+        "email_otp"
+       ]
+      }
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Update security (account)",
+   "command": "account security-update"
+  },
+  {
+   "id": "admin POST /api/admin/account/security/passkeys",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/account/security/passkeys",
+   "gatewayPath": "/v1/admin/account/security/passkeys",
+   "file": "admin-service/src/app/api/(admin)/admin/account/security/passkeys/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "challengeId": {
+      "type": "string",
+      "description": "any JSON value"
+     },
+     "response": {
+      "description": "any JSON value"
+     },
+     "name": {
+      "type": "string",
+      "description": "any JSON value"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Add a passkey: {} → registration options; {challengeId, response, name} → saved.",
+   "command": "account-security-passkeys create"
+  },
+  {
+   "id": "admin PATCH /api/admin/account/security/passkeys/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/account/security/passkeys/{id}",
+   "gatewayPath": "/v1/admin/account/security/passkeys/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/account/security/passkeys/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Update a passkey (account / security)",
+   "command": "account-security-passkeys update"
+  },
+  {
+   "id": "admin DELETE /api/admin/account/security/passkeys/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/account/security/passkeys/{id}",
+   "gatewayPath": "/v1/admin/account/security/passkeys/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/account/security/passkeys/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete a passkey (account / security)",
+   "command": "account-security-passkeys delete"
+  },
+  {
+   "id": "admin PUT /api/admin/account/security/policy",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/account/security/policy",
+   "gatewayPath": "/v1/admin/account/security/policy",
+   "file": "admin-service/src/app/api/(admin)/admin/account/security/policy/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": "owner",
+   "body": {
+    "type": "object",
+    "properties": {
+     "allowedMethods": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "passkey",
+        "totp",
+        "phone",
+        "email_otp"
+       ]
+      }
+     },
+     "requirePasskeyRoles": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "stepUpMinutes": {
+      "type": "number"
+     },
+     "minFactors": {
+      "type": "number"
+     },
+     "passkeyTwoFactor": {
+      "type": "boolean",
+      "examples": [
+       false
+      ]
+     },
+     "stepUp": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "team",
+        "payouts",
+        "pricing"
+       ]
+      }
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "The store's admin sign-in policy (owner only): allowed methods, passkey-required roles, minimum factors and step-ups.",
+   "command": "account-security policy"
+  },
+  {
+   "id": "admin GET /api/admin/account/security/step-up",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/account/security/step-up",
+   "gatewayPath": "/v1/admin/account/security/step-up",
+   "file": "admin-service/src/app/api/(admin)/admin/account/security/step-up/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Confirm it's you before a sensitive change. GET → the methods (and passkey options); POST {method:'totp', code} or {method:'passkey', challengeId, response} → this session counts as freshly confirmed.",
+   "command": "account-security step-up"
+  },
+  {
+   "id": "admin POST /api/admin/account/security/step-up",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/account/security/step-up",
+   "gatewayPath": "/v1/admin/account/security/step-up",
+   "file": "admin-service/src/app/api/(admin)/admin/account/security/step-up/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "method": {
+      "type": "string",
+      "enum": [
+       "passkey",
+       "totp",
+       "phone",
+       "email_otp"
+      ]
+     },
+     "code": {
+      "type": "string"
+     },
+     "challengeId": {
+      "type": "string",
+      "description": "any JSON value"
+     },
+     "response": {
+      "description": "any JSON value"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Submit step up (account security)",
+   "command": "account-security step-up-create"
+  },
+  {
+   "id": "admin POST /api/admin/account/security/totp",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/account/security/totp",
+   "gatewayPath": "/v1/admin/account/security/totp",
+   "file": "admin-service/src/app/api/(admin)/admin/account/security/totp/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "secret": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "secret",
+     "code"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Authenticator app: POST {} → a secret and QR to scan; POST {secret, code} → set up (or replace); DELETE → remove.",
+   "command": "account-security totp-create"
+  },
+  {
+   "id": "admin DELETE /api/admin/account/security/totp",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/account/security/totp",
+   "gatewayPath": "/v1/admin/account/security/totp",
+   "file": "admin-service/src/app/api/(admin)/admin/account/security/totp/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete totp (account security)",
+   "command": "account-security totp-delete"
   },
   {
    "id": "admin GET /api/admin/admins",
@@ -655,11 +991,9 @@
      }
     }
    ],
-   "scope": "settings:read",
-   "scopeSource": "literal",
-   "scopes": [
-    "settings:read"
-   ],
+   "scope": "agent:read",
+   "scopeSource": "path",
+   "scopes": [],
    "guard": "auth",
    "platform": null,
    "body": null,
@@ -3421,7 +3755,7 @@
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "Layer 2 (identity) — verify the email OTP and, on success, issue the 5-min MFA ticket that the (unchanged) TOTP step consumes. Never mints admin_sid here.",
+   "summary": "Layer 1 (identity) — verify the email OTP, then hand over to the admin's chosen second factor (or an enrolment step). Never mints admin_sid here.",
    "command": "auth-email-otp verify"
   },
   {
@@ -4583,10 +4917,10 @@
      }
     }
    ],
-   "scope": "mailer:read",
+   "scope": "campaigns:read",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:read"
+    "campaigns:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -4604,10 +4938,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "mailer:write",
+   "scope": "campaigns:write",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:write"
+    "campaigns:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -4659,10 +4993,10 @@
      }
     }
    ],
-   "scope": "mailer:read",
+   "scope": "campaigns:read",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:read"
+    "campaigns:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -4686,10 +5020,10 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "mailer:write",
+   "scope": "campaigns:write",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:write"
+    "campaigns:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -4832,10 +5166,10 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "mailer:read",
+   "scope": "campaigns:read",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:read"
+    "campaigns:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -4904,10 +5238,10 @@
      }
     }
    ],
-   "scope": "mailer:read",
+   "scope": "campaigns:read",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:read"
+    "campaigns:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -4931,10 +5265,10 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "mailer:write",
+   "scope": "campaigns:write",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:write"
+    "campaigns:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -4959,10 +5293,10 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "mailer:write",
+   "scope": "campaigns:write",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:write"
+    "campaigns:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -4992,10 +5326,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "mailer:read",
+   "scope": "campaigns:read",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:read"
+    "campaigns:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -5013,10 +5347,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "mailer:write",
+   "scope": "campaigns:write",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:write"
+    "campaigns:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -5079,10 +5413,10 @@
      }
     }
    ],
-   "scope": "mailer:read",
+   "scope": "campaigns:read",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:read"
+    "campaigns:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -5116,10 +5450,10 @@
      }
     }
    ],
-   "scope": "mailer:read",
+   "scope": "campaigns:read",
    "scopeSource": "literal",
    "scopes": [
-    "mailer:read"
+    "campaigns:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -8241,10 +8575,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "customers:read",
+   "scope": "crm:read",
    "scopeSource": "literal",
    "scopes": [
-    "customers:read"
+    "crm:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -28268,6 +28602,45 @@
    "command": "meta-ads-console sync"
   },
   {
+   "id": "admin POST /api/admin/mfa/challenge",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/mfa/challenge",
+   "gatewayPath": "/v1/admin/mfa/challenge",
+   "file": "admin-service/src/app/api/(admin)/admin/mfa/challenge/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "ticket": {
+      "type": "string"
+     },
+     "method": {
+      "type": "string",
+      "enum": [
+       "phone",
+       "email_otp"
+      ]
+     }
+    },
+    "required": [
+     "method",
+     "ticket"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Sends the sign-in code for a text/WhatsApp or email second factor: {ticket, method}.",
+   "command": "mfa challenge"
+  },
+  {
    "id": "admin POST /api/admin/mfa/enroll-confirm",
    "host": "admin",
    "method": "POST",
@@ -28303,8 +28676,50 @@
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "Submit enroll confirm (MFA)",
+   "summary": "Confirms the authenticator app set up during sign-in: {ticket, secret, code} → the session and recovery codes.",
    "command": "mfa enroll-confirm"
+  },
+  {
+   "id": "admin POST /api/admin/mfa/enroll-passkey",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/mfa/enroll-passkey",
+   "gatewayPath": "/v1/admin/mfa/enroll-passkey",
+   "file": "admin-service/src/app/api/(admin)/admin/mfa/enroll-passkey/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "ticket": {
+      "type": "string"
+     },
+     "challengeId": {
+      "type": "string",
+      "description": "any JSON value"
+     },
+     "response": {
+      "description": "any JSON value"
+     },
+     "name": {
+      "type": "string",
+      "description": "any JSON value"
+     }
+    },
+    "required": [
+     "ticket"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Sets up a passkey during sign-in: {ticket} → options; {ticket, challengeId, response, name} → the session.",
+   "command": "mfa enroll-passkey"
   },
   {
    "id": "admin POST /api/admin/mfa/enroll-start",
@@ -28336,6 +28751,44 @@
    "bodyContentType": "application/json",
    "summary": "Submit enroll start (MFA)",
    "command": "mfa enroll-start"
+  },
+  {
+   "id": "admin POST /api/admin/mfa/passkey",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/mfa/passkey",
+   "gatewayPath": "/v1/admin/mfa/passkey",
+   "file": "admin-service/src/app/api/(admin)/admin/mfa/passkey/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "ticket": {
+      "type": "string"
+     },
+     "challengeId": {
+      "type": "string",
+      "description": "any JSON value"
+     },
+     "response": {
+      "description": "any JSON value"
+     }
+    },
+    "required": [
+     "ticket"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Second factor by passkey: {ticket} → options; {ticket, challengeId, response} → the session.",
+   "command": "mfa passkey"
   },
   {
    "id": "admin GET /api/admin/mfa/recovery-codes",
@@ -28399,16 +28852,22 @@
      },
      "code": {
       "type": "string"
+     },
+     "method": {
+      "type": "string",
+      "enum": [
+       "phone",
+       "email_otp"
+      ]
      }
     },
     "required": [
-     "ticket",
-     "code"
+     "ticket"
     ]
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "Verify (MFA)",
+   "summary": "Second factor by code: {ticket, code, method?}. method is totp, recovery_code, phone or email_otp; without it six digits are an authenticator code and anything else a recovery code.",
    "command": "mfa verify"
   },
   {
@@ -39194,11 +39653,9 @@
      }
     }
    ],
-   "scope": "orders:read",
-   "scopeSource": "literal",
-   "scopes": [
-    "orders:read"
-   ],
+   "scope": "replacements:read",
+   "scopeSource": "path",
+   "scopes": [],
    "guard": "auth",
    "platform": null,
    "body": null,
@@ -39414,11 +39871,9 @@
      }
     }
    ],
-   "scope": "orders:read",
-   "scopeSource": "literal",
-   "scopes": [
-    "orders:read"
-   ],
+   "scope": "returns:read",
+   "scopeSource": "path",
+   "scopes": [],
    "guard": "auth",
    "platform": null,
    "body": null,
@@ -39441,11 +39896,9 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "orders:write",
-   "scopeSource": "literal",
-   "scopes": [
-    "orders:write"
-   ],
+   "scope": "returns:read",
+   "scopeSource": "path",
+   "scopes": [],
    "guard": "auth",
    "platform": null,
    "body": {
@@ -39477,11 +39930,9 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "orders:write",
-   "scopeSource": "literal",
-   "scopes": [
-    "orders:write"
-   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
    "guard": "auth",
    "platform": null,
    "body": {
@@ -40577,6 +41028,34 @@
    "command": "scan resolve"
   },
   {
+   "id": "admin GET /api/admin/search",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/search",
+   "gatewayPath": "/v1/admin/search",
+   "file": "admin-service/src/app/api/(admin)/admin/search/route.ts",
+   "pathParams": [],
+   "query": [
+    "q"
+   ],
+   "queryParams": [
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Records for the admin global search (Cmd/Ctrl+K). Each entity type is gated on its own read scope.",
+   "command": "search get"
+  },
+  {
    "id": "admin GET /api/admin/service-accounts",
    "host": "admin",
    "method": "GET",
@@ -41361,6 +41840,117 @@
    "command": "settings-providers-credentials test"
   },
   {
+   "id": "admin GET /api/admin/settings/providers/stock",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/settings/providers/stock",
+   "gatewayPath": "/v1/admin/settings/providers/stock",
+   "file": "admin-service/src/app/api/(admin)/admin/settings/providers/stock/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "settings:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "settings:read"
+   ],
+   "guard": "auth",
+   "platform": "owner",
+   "body": null,
+   "summary": "Get stock (settings providers)",
+   "command": "settings-providers stock"
+  },
+  {
+   "id": "admin POST /api/admin/settings/providers/stock",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/settings/providers/stock",
+   "gatewayPath": "/v1/admin/settings/providers/stock",
+   "file": "admin-service/src/app/api/(admin)/admin/settings/providers/stock/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": "owner",
+   "body": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "save",
+        "type": "string"
+       },
+       "provider": {
+        "type": "string",
+        "enum": [
+         "pexels",
+         "pixabay"
+        ]
+       },
+       "key": {
+        "type": "string",
+        "minLength": 8,
+        "maxLength": 200
+       }
+      },
+      "required": [
+       "action",
+       "provider",
+       "key"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "test",
+        "type": "string"
+       },
+       "provider": {
+        "type": "string",
+        "enum": [
+         "pexels",
+         "pixabay"
+        ]
+       }
+      },
+      "required": [
+       "action",
+       "provider"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "remove",
+        "type": "string"
+       },
+       "provider": {
+        "type": "string",
+        "enum": [
+         "pexels",
+         "pixabay"
+        ]
+       }
+      },
+      "required": [
+       "action",
+       "provider"
+      ]
+     }
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Submit stock (settings providers)",
+   "command": "settings-providers stock-create"
+  },
+  {
    "id": "admin GET /api/admin/setup-guide",
    "host": "admin",
    "method": "GET",
@@ -41377,7 +41967,7 @@
     "setup_guide:write"
    ],
    "guard": "auth",
-   "platform": "admin",
+   "platform": null,
    "body": null,
    "summary": "Every step this store's plan sells, with its status and the own-credentials guide.",
    "command": "setup-guide list"
@@ -41575,10 +42165,10 @@
      }
     }
    ],
-   "scope": "inventory:read",
+   "scope": "shelving:read",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:read"
+    "shelving:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -41596,10 +42186,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "inventory:write",
+   "scope": "shelving:write",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:write"
+    "shelving:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -41665,10 +42255,10 @@
      }
     }
    ],
-   "scope": "inventory:read",
+   "scope": "shelving:read",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:read"
+    "shelving:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -41686,10 +42276,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "inventory:write",
+   "scope": "shelving:write",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:write"
+    "shelving:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -41745,10 +42335,10 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "inventory:write",
+   "scope": "shelving:write",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:write"
+    "shelving:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -41797,10 +42387,10 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "inventory:write",
+   "scope": "shelving:write",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:write"
+    "shelving:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -41835,10 +42425,10 @@
      }
     }
    ],
-   "scope": "inventory:read",
+   "scope": "shelving:read",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:read"
+    "shelving:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -41887,10 +42477,10 @@
      }
     }
    ],
-   "scope": "inventory:read",
+   "scope": "shelving:read",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:read"
+    "shelving:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -41908,10 +42498,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "inventory:write",
+   "scope": "shelving:write",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:write"
+    "shelving:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -41979,10 +42569,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "inventory:read",
+   "scope": "shelving:read",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:read"
+    "shelving:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -42000,10 +42590,10 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "inventory:write",
+   "scope": "shelving:write",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:write"
+    "shelving:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -42054,10 +42644,10 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "inventory:write",
+   "scope": "shelving:write",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:write"
+    "shelving:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -42100,10 +42690,10 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "inventory:write",
+   "scope": "shelving:write",
    "scopeSource": "literal",
    "scopes": [
-    "inventory:write"
+    "shelving:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -47187,10 +47777,10 @@
      }
     }
    ],
-   "scope": "customers:read",
+   "scope": "tasks:read",
    "scopeSource": "literal",
    "scopes": [
-    "customers:read"
+    "tasks:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -47224,10 +47814,10 @@
      }
     }
    ],
-   "scope": "customers:read",
+   "scope": "tasks:read",
    "scopeSource": "literal",
    "scopes": [
-    "customers:read"
+    "tasks:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -47261,10 +47851,10 @@
      }
     }
    ],
-   "scope": "customers:read",
+   "scope": "tasks:read",
    "scopeSource": "literal",
    "scopes": [
-    "customers:read"
+    "tasks:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -49106,6 +49696,219 @@
    "command": "platform ai-pricing update"
   },
   {
+   "id": "platform GET /api/admin/ecom/billing/costs",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/billing/costs",
+   "gatewayPath": "/v1/platform/ecom/billing/costs",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/billing/costs/route.ts",
+   "pathParams": [],
+   "query": [
+    "from",
+    "to"
+   ],
+   "queryParams": [
+    {
+     "name": "from",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "to",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "ecom_billing:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "ecom_billing:read"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": null,
+   "summary": "List costs (billing)",
+   "command": "platform billing costs"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/billing/costs",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/billing/costs",
+   "gatewayPath": "/v1/platform/ecom/billing/costs",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/billing/costs/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_billing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "ecom_billing:write"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "provider": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9 ._-]{0,31}$"
+     },
+     "service": {
+      "type": "string",
+      "maxLength": 160,
+      "default": ""
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "ai",
+       "cloud",
+       "messaging",
+       "domains",
+       "fees",
+       "other",
+       "credits"
+      ]
+     },
+     "tenantId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "from": {
+      "type": "string"
+     },
+     "to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "amount": {
+      "type": "number",
+      "minimum": -10000000,
+      "maximum": 10000000
+     },
+     "currency": {
+      "type": "string",
+      "enum": [
+       "INR",
+       "USD"
+      ]
+     },
+     "ref": {
+      "type": "string",
+      "maxLength": 160,
+      "default": ""
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 1000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "provider",
+     "category",
+     "from",
+     "amount",
+     "currency"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Create a cost (billing)",
+   "command": "platform billing costs-create"
+  },
+  {
+   "id": "platform DELETE /api/admin/ecom/billing/costs",
+   "host": "platform",
+   "method": "DELETE",
+   "path": "/api/admin/ecom/billing/costs",
+   "gatewayPath": "/v1/platform/ecom/billing/costs",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/billing/costs/route.ts",
+   "pathParams": [],
+   "query": [
+    "id"
+   ],
+   "queryParams": [
+    {
+     "name": "id",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "ecom_billing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "ecom_billing:write"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": null,
+   "noBody": true,
+   "summary": "Delete costs (billing)",
+   "command": "platform billing costs-delete"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/billing/costs/sync",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/billing/costs/sync",
+   "gatewayPath": "/v1/platform/ecom/billing/costs/sync",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/billing/costs/sync/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_billing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "ecom_billing:write"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "source": {
+      "type": "string",
+      "enum": [
+       "aws",
+       "azure",
+       "gcp",
+       "anthropic",
+       "twilio",
+       "razorpay"
+      ]
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Billing → Profitability → Bills → Sync now: pulls one source, or every configured one, for the last 35 days, as the daily cost_sync cron does. Platform admin with ecom_billing:write.",
+   "command": "platform billing-costs sync"
+  },
+  {
    "id": "platform GET /api/admin/ecom/billing/insights",
    "host": "platform",
    "method": "GET",
@@ -50267,6 +51070,77 @@
    "command": "platform google-ads delete"
   },
   {
+   "id": "platform POST /api/admin/ecom/infrastructure/jobs/{jobId}/cancel",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/infrastructure/jobs/{jobId}/cancel",
+   "gatewayPath": "/v1/platform/ecom/infrastructure/jobs/{jobId}/cancel",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/infrastructure/jobs/[jobId]/cancel/route.ts",
+   "pathParams": [
+    {
+     "name": "jobId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 200
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Clouds & nodes → Provisioning: stop a pending or running (stuck) build.",
+   "command": "platform infrastructure-jobs cancel"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/infrastructure/jobs/{jobId}/retry",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/infrastructure/jobs/{jobId}/retry",
+   "gatewayPath": "/v1/platform/ecom/infrastructure/jobs/{jobId}/retry",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/infrastructure/jobs/[jobId]/retry/route.ts",
+   "pathParams": [
+    {
+     "name": "jobId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "fromStep": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Clouds & nodes → Provisioning: put a failed job back in the queue at the step it failed on (or an earlier one), keeping what it already built. Controller owner, fresh step-up, audited. Only the store's latest job.",
+   "command": "platform infrastructure-jobs retry"
+  },
+  {
    "id": "platform GET /api/admin/ecom/instances/insights",
    "host": "platform",
    "method": "GET",
@@ -51042,6 +51916,31 @@
    "command": "platform outreach-calls get"
   },
   {
+   "id": "platform GET /api/admin/ecom/outreach/calls/{id}/translate",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/calls/{id}/translate",
+   "gatewayPath": "/v1/platform/ecom/outreach/calls/{id}/translate",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/calls/[id]/translate/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET → { to: 'en', turns: (string|null)[], at }: the transcript's turns in English, one per turn in order (null = that turn failed to translate). Cached on the call row until the turn count changes. Platform admin only.",
+   "command": "platform outreach-calls translate"
+  },
+  {
    "id": "platform GET /api/admin/ecom/outreach/catalog",
    "host": "platform",
    "method": "GET",
@@ -51076,7 +51975,7 @@
    "guard": "delegated",
    "platform": "admin",
    "body": null,
-   "summary": "GET ?program&status=a,b&list&q&page&pageSize → contacts, newest activity first.",
+   "summary": "GET ?program&page&pageSize + the outreach.contacts filter params (status=a|b, language, list=<name>, city, category, source, created_from/_to, next_attempt_from/_to, consent, has_site, handed_off, dnd, attempts_min/_max, q) → contacts,…",
    "command": "platform outreach-contacts list"
   },
   {
@@ -51133,6 +52032,8 @@
       "enum": [
        "suppress",
        "requeue",
+       "restore",
+       "call_now",
        "not_interested",
        "handoff",
        "resume"
@@ -51149,8 +52050,34 @@
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "PATCH { action } → the manual moves only: suppress (and add to the suppression list), requeue (attempts reset), mark not interested, and hand the lead to the team / resume the agent.",
+   "summary": "PATCH { action } → the manual moves only: suppress (and add to the suppression list), requeue (attempts reset), restore (a suppressed or opted-out contact comes back: off the suppression list and queued), mark not interested, and hand the…",
    "command": "platform outreach-contacts update"
+  },
+  {
+   "id": "platform DELETE /api/admin/ecom/outreach/contacts/{id}",
+   "host": "platform",
+   "method": "DELETE",
+   "path": "/api/admin/ecom/outreach/contacts/{id}",
+   "gatewayPath": "/v1/platform/ecom/outreach/contacts/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/contacts/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "noBody": true,
+   "summary": "DELETE → deletes the contact's data: the contact, its calls, messages and timeline, and its Showcase on ecom (site, studio session, recordings and pictures). The ecom account and any suppression of the number stay.",
+   "command": "platform outreach-contacts delete"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/events",
@@ -51335,12 +52262,18 @@
         "type": "string",
         "format": "binary"
        },
-       "program": {
-        "type": "string",
-        "default": "showcase-offer"
+       "agent_id": {
+        "type": "string"
        },
        "name": {
         "type": "string"
+       },
+       "mapping": {
+        "type": "string"
+       },
+       "program": {
+        "type": "string",
+        "default": "showcase-offer"
        }
       },
       "required": [
@@ -51433,6 +52366,219 @@
    "noBody": true,
    "summary": "POST → re-read the Sheet behind a list and upsert its rows (existing contacts keep their progress).",
    "command": "platform outreach-lists sync"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/lists/preview",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/lists/preview",
+   "gatewayPath": "/v1/platform/ecom/outreach/lists/preview",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/lists/preview/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sheetUrl": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+     },
+     "sheetTitle": {
+      "type": "string",
+      "maxLength": 120
+     },
+     "mapping": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string",
+       "maxLength": 200
+      }
+     }
+    },
+    "required": [
+     "sheetUrl"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "bodyAlternatives": [
+    {
+     "contentType": "multipart/form-data",
+     "schema": {
+      "type": "object",
+      "properties": {
+       "file": {
+        "type": "string",
+        "format": "binary"
+       },
+       "agent_id": {
+        "type": "string"
+       },
+       "mapping": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "file"
+      ]
+     }
+    }
+   ],
+   "summary": "POST multipart { file, agent_id (\"\" / \"default\" = built-in Showcase), mapping? JSON } or JSON { agentId, sheetUrl, sheetTitle?, mapping? } → { spec, preview: { headers, mapping, missing, total, valid, invalid, duplicates, existing, rows,…",
+   "command": "platform outreach-lists preview"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/lists/sheet",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/lists/sheet",
+   "gatewayPath": "/v1/platform/ecom/outreach/lists/sheet",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/lists/sheet/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET → the platform's Google Sheets connection: { connected, kind: 'service_account' | 'oauth', serviceAccountEmail (share the sheet with it as Editor), canCreate (OAuth: we can create the template sheet) }",
+   "command": "platform outreach-lists sheet"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/lists/sheet",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/lists/sheet",
+   "gatewayPath": "/v1/platform/ecom/outreach/lists/sheet",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/lists/sheet/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "agentId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sheetUrl": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+     },
+     "sheetTitle": {
+      "type": "string",
+      "maxLength": 120
+     }
+    },
+    "required": [
+     "sheetUrl"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { agentId?, sheetUrl, sheetTitle? } → checks we can read the sheet: { check: { spreadsheetId, title, tabs, headers, mapping, missing, serviceAccountEmail } }. 4xx with a message when it is not shared.",
+   "command": "platform outreach-lists sheet-create"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/lists/spec",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/lists/spec",
+   "gatewayPath": "/v1/platform/ecom/outreach/lists/spec",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/lists/spec/route.ts",
+   "pathParams": [],
+   "query": [
+    "agent"
+   ],
+   "queryParams": [
+    {
+     "name": "agent",
+     "schema": {
+      "type": "string",
+      "default": "default"
+     }
+    }
+   ],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET ?agent=<id | default> → the fields a list for that agent has: { spec: { skillId, title, mode, fields, phoneField }, statusColumns }",
+   "command": "platform outreach-lists spec"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/lists/template",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/lists/template",
+   "gatewayPath": "/v1/platform/ecom/outreach/lists/template",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/lists/template/route.ts",
+   "pathParams": [],
+   "query": [
+    "agent",
+    "format"
+   ],
+   "queryParams": [
+    {
+     "name": "agent",
+     "schema": {
+      "type": "string",
+      "default": "default"
+     }
+    },
+    {
+     "name": "format",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "xlsx"
+      ]
+     }
+    }
+   ],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET ?agent=<id | default>&format=csv|xlsx → the agent's template: headers, one example row (the xlsx also has a Notes tab with required fields and allowed values).",
+   "command": "platform outreach-lists template"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/program",
@@ -51928,13 +53074,23 @@
    "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/suppressions/route.ts",
    "pathParams": [],
    "query": [
-    "phone"
+    "phone",
+    "restore"
    ],
    "queryParams": [
     {
      "name": "phone",
      "schema": {
       "type": "string"
+     }
+    },
+    {
+     "name": "restore",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "true"
+      ]
      }
     }
    ],
@@ -51950,6 +53106,9 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 20
+     },
+     "restore": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -51958,7 +53117,7 @@
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "DELETE ?phone= (or { phone }) → lift the suppression. Contacts already suppressed stay so until requeued.",
+   "summary": "DELETE ?phone=&restore= (or { phone, restore }) → lift the suppression; with restore, the number's suppressed and opted-out contacts are queued again → { ok, restored }. Without it they stay suppressed until restored.",
    "command": "platform outreach suppressions-delete"
   },
   {
@@ -52105,6 +53264,916 @@
    "body": null,
    "summary": "?probe=1 also hits each live store's /api/ready (on demand, not on every load).",
    "command": "platform store-status overview"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/canned",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/canned",
+   "gatewayPath": "/v1/platform/ecom/support/canned",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/canned/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "Get canned (support)",
+   "command": "platform support-canned list"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/support/canned",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/support/canned",
+   "gatewayPath": "/v1/platform/ecom/support/canned",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/canned/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+     }
+    },
+    "required": [
+     "title",
+     "body"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Submit canned (support)",
+   "command": "platform support-canned create"
+  },
+  {
+   "id": "platform PATCH /api/admin/ecom/support/canned/{id}",
+   "host": "platform",
+   "method": "PATCH",
+   "path": "/api/admin/ecom/support/canned/{id}",
+   "gatewayPath": "/v1/platform/ecom/support/canned/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/canned/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Update a canned (support)",
+   "command": "platform support-canned update"
+  },
+  {
+   "id": "platform DELETE /api/admin/ecom/support/canned/{id}",
+   "host": "platform",
+   "method": "DELETE",
+   "path": "/api/admin/ecom/support/canned/{id}",
+   "gatewayPath": "/v1/platform/ecom/support/canned/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/canned/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "string",
+    "format": "uuid"
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Delete a canned (support)",
+   "command": "platform support-canned delete"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/conversations",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/conversations",
+   "gatewayPath": "/v1/platform/ecom/support/conversations",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/conversations/route.ts",
+   "pathParams": [],
+   "query": [
+    "channel",
+    "cursor",
+    "q",
+    "tenantId",
+    "view"
+   ],
+   "queryParams": [
+    {
+     "name": "channel",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "whatsapp",
+       "email",
+       "chat"
+      ]
+     }
+    },
+    {
+     "name": "cursor",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "tenantId",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "view",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "unassigned",
+       "mine",
+       "open",
+       "pending",
+       "resolved",
+       "all"
+      ]
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "The controller's owner inbox: one page of conversations for a view, plus the view counts.",
+   "command": "platform support-conversations list"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/conversations/{id}",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/conversations/{id}",
+   "gatewayPath": "/v1/platform/ecom/support/conversations/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/conversations/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "One conversation with its messages and notes; opening it clears the unread count.",
+   "command": "platform support-conversations get"
+  },
+  {
+   "id": "platform PATCH /api/admin/ecom/support/conversations/{id}",
+   "host": "platform",
+   "method": "PATCH",
+   "path": "/api/admin/ecom/support/conversations/{id}",
+   "gatewayPath": "/v1/platform/ecom/support/conversations/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/conversations/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "open",
+       "pending",
+       "resolved"
+      ]
+     },
+     "assigneeId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "tenantId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Status, assignee or the store it is about.",
+   "command": "platform support-conversations update"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/support/conversations/{id}/draft",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/support/conversations/{id}/draft",
+   "gatewayPath": "/v1/platform/ecom/support/conversations/{id}/draft",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/conversations/[id]/draft/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "string",
+    "format": "uuid"
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "An AI-suggested reply (AI gateway, store pricing). Nothing is sent or stored.",
+   "command": "platform support-conversations draft"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/support/conversations/{id}/messages",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/support/conversations/{id}/messages",
+   "gatewayPath": "/v1/platform/ecom/support/conversations/{id}/messages",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/conversations/[id]/messages/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "message",
+       "note"
+      ],
+      "default": "message"
+     },
+     "aiDrafted": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "body"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "A reply (sent over the conversation's channel; a failed send comes back as status failed) or an internal note.",
+   "command": "platform support-conversations-messages create"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/support/conversations/{id}/messages/{messageId}/retry",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/support/conversations/{id}/messages/{messageId}/retry",
+   "gatewayPath": "/v1/platform/ecom/support/conversations/{id}/messages/{messageId}/retry",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/conversations/[id]/messages/[messageId]/retry/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "messageId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Send a failed reply again.",
+   "command": "platform support-conversations-messages retry"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/tenants",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/tenants",
+   "gatewayPath": "/v1/platform/ecom/support/tenants",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/tenants/route.ts",
+   "pathParams": [],
+   "query": [
+    "q"
+   ],
+   "queryParams": [
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "Stores for the inline search dropdown: by name, slug or owner email; the newest when q is empty.",
+   "command": "platform support-tenants list"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/support/tenants/{id}/actions",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/support/tenants/{id}/actions",
+   "gatewayPath": "/v1/platform/ecom/support/tenants/{id}/actions",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/tenants/[id]/actions/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "resend_email",
+        "type": "string"
+       },
+       "email": {
+        "type": "string",
+        "enum": [
+         "welcome",
+         "verification"
+        ]
+       }
+      },
+      "required": [
+       "action",
+       "email"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "retry_provisioning",
+        "type": "string"
+       },
+       "fromStep": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+       }
+      },
+      "required": [
+       "action"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "action": {
+        "const": "extend_trial",
+        "type": "string"
+       },
+       "lineId": {
+        "type": "string",
+        "format": "uuid"
+       },
+       "days": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 30
+       },
+       "reason": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 300
+       }
+      },
+      "required": [
+       "action",
+       "lineId",
+       "days",
+       "reason"
+      ]
+     }
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Create an action for a tenant",
+   "command": "platform support-tenants actions"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/templates",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/templates",
+   "gatewayPath": "/v1/platform/ecom/templates",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/templates/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "templates:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "templates:read"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": null,
+   "summary": "List templates",
+   "command": "platform templates list"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/templates",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/templates",
+   "gatewayPath": "/v1/platform/ecom/templates",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/templates/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "templates:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "templates:write"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "raw": true,
+    "description": "the handler reads the raw body"
+   },
+   "bodyUnknown": true,
+   "summary": "Create a template",
+   "command": "platform templates create"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/templates/{path}",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/templates/{path}",
+   "gatewayPath": "/v1/platform/ecom/templates/{path}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/templates/[...path]/route.ts",
+   "pathParams": [
+    {
+     "name": "path",
+     "catchAll": true,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": "admin",
+   "body": null,
+   "summary": "Get templates by path",
+   "command": "platform templates get"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/templates/{path}",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/templates/{path}",
+   "gatewayPath": "/v1/platform/ecom/templates/{path}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/templates/[...path]/route.ts",
+   "pathParams": [
+    {
+     "name": "path",
+     "catchAll": true,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "raw": true,
+    "description": "the handler reads the raw body"
+   },
+   "bodyUnknown": true,
+   "summary": "Write templates by path",
+   "command": "platform templates post"
+  },
+  {
+   "id": "platform PUT /api/admin/ecom/templates/{path}",
+   "host": "platform",
+   "method": "PUT",
+   "path": "/api/admin/ecom/templates/{path}",
+   "gatewayPath": "/v1/platform/ecom/templates/{path}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/templates/[...path]/route.ts",
+   "pathParams": [
+    {
+     "name": "path",
+     "catchAll": true,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "raw": true,
+    "description": "the handler reads the raw body"
+   },
+   "bodyUnknown": true,
+   "summary": "Write templates by path",
+   "command": "platform templates update"
+  },
+  {
+   "id": "platform DELETE /api/admin/ecom/templates/{path}",
+   "host": "platform",
+   "method": "DELETE",
+   "path": "/api/admin/ecom/templates/{path}",
+   "gatewayPath": "/v1/platform/ecom/templates/{path}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/templates/[...path]/route.ts",
+   "pathParams": [
+    {
+     "name": "path",
+     "catchAll": true,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "raw": true,
+    "description": "the handler reads the raw body"
+   },
+   "bodyUnknown": true,
+   "summary": "Delete templates by path",
+   "command": "platform templates delete"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/templates/ai",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/templates/ai",
+   "gatewayPath": "/v1/platform/ecom/templates/ai",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/templates/ai/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "templates:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "templates:write"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "scope": {
+      "type": "string",
+      "examples": [
+       ""
+      ]
+     },
+     "fieldLabel": {
+      "type": "string"
+     },
+     "value": {
+      "type": "string"
+     },
+     "context": {
+      "type": "string"
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "plain",
+       "subject",
+       "label",
+       "sms",
+       "whatsapp",
+       "html",
+       "image_prompt",
+       "video_prompt"
+      ]
+     },
+     "variables": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "maxLength": {
+      "type": "number"
+     },
+     "write": {
+      "type": "boolean",
+      "examples": [
+       true
+      ]
+     },
+     "broadcast": {
+      "type": "boolean",
+      "examples": [
+       true
+      ]
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "The editor's per-field \"enrich with AI\" for standard templates: the store admin's /admin/ai-enrich-field, run as the platform (this host has no store, so it goes through the AI gateway on the platform's own account at no wallet charge).",
+   "command": "platform templates ai"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/templates/assets/upload",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/templates/assets/upload",
+   "gatewayPath": "/v1/platform/ecom/templates/assets/upload",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/templates/assets/upload/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "templates:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "templates:write"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary"
+     }
+    },
+    "required": [
+     "file"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "multipart/form-data",
+   "summary": "Image upload for a standard template (same limits as the store admin's). Platform administrator only.",
+   "command": "platform templates-assets upload"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/templates/scenario",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/templates/scenario",
+   "gatewayPath": "/v1/platform/ecom/templates/scenario",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/templates/scenario/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "templates:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "templates:write"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "channel": {
+      "type": "string",
+      "enum": [
+       "whatsapp",
+       "sms",
+       "email"
+      ]
+     },
+     "scenarioText": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 500
+     },
+     "templateMode": {
+      "type": "string",
+      "enum": [
+       "marketing",
+       "utility",
+       "authentication",
+       "transactional"
+      ]
+     },
+     "tenantContext": {
+      "type": "object",
+      "properties": {
+       "storeName": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+       },
+       "brandAccent": {
+        "type": "string",
+        "maxLength": 32
+       },
+       "categoryTheme": {
+        "type": "string",
+        "maxLength": 80
+       },
+       "defaultLocale": {
+        "type": "string",
+        "maxLength": 10
+       }
+      },
+      "required": [
+       "storeName"
+      ]
+     },
+     "includeImage": {
+      "type": "boolean",
+      "default": false
+     },
+     "imageAspect": {
+      "type": "string",
+      "enum": [
+       "1:1",
+       "16:9",
+       "9:16",
+       "4:5"
+      ],
+      "default": "1:1"
+     },
+     "isPlatformLibrary": {
+      "type": "boolean",
+      "default": false
+     }
+    },
+    "required": [
+     "channel",
+     "scenarioText",
+     "templateMode",
+     "tenantContext"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "\"Fill from scenario\" for standard templates: the store admin's /admin/ai/template-scenario as the platform library (isPlatformLibrary forced true; no store on this host, so text and image calls are the platform's own, at no wallet charge).",
+   "command": "platform templates scenario"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/templates/short-links",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/templates/short-links",
+   "gatewayPath": "/v1/platform/ecom/templates/short-links",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/templates/short-links/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "templates:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "templates:write"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "raw": true,
+    "description": "the handler reads the raw body"
+   },
+   "bodyUnknown": true,
+   "summary": "The editor's short-link button: { destination_url, kind, variant_id } → messaging-service's shortener as the platform.",
+   "command": "platform templates short-links"
   },
   {
    "id": "storefront POST /api/brands",

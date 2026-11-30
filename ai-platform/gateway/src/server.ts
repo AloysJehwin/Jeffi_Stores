@@ -28,7 +28,7 @@ import { googleProvider } from './providers/google'
 import { replicateProvider } from './providers/replicate'
 import { pexelsProvider } from './providers/pexels'
 import { pixabayProvider } from './providers/pixabay'
-import { handleStockSearch, parseStockProviders, type StockDeps } from './stock'
+import { handleStockSearch, parseStockProviders, stockKeysFrom, type StockDeps } from './stock'
 import {
   handleImageGenerate, handleVideoStart, readVideoJob, advanceVideoJob, readImageCache,
   parseImageRequest, parseImageProviders, parseVideoProviders, textRoute, chatRoute, visionRoute,
@@ -318,7 +318,8 @@ function report(): ProvidersResponse {
     },
     ocr: [{ name: 'paddleocr', configured: ocrStatus().ok, healthy: razer.up('ocr') }],
     ocrModel: OCR_MODEL,
-    stock: stockDeps,
+    // Stock keys arrive with each request, so the gateway itself is always ready for them.
+    stock: { order: stockDeps.order, providers: Object.fromEntries(stockDeps.order.map(n => [n, { configured: () => true }])) },
     razer: razer.report(),
   })
 }
@@ -451,7 +452,7 @@ const server = createServer(async (req, res) => {
     }
     // Not queued: a search is one cached HTTP call, never model work.
     if (req.method === 'POST' && path === '/v1/images/stock') {
-      return json(res, 200, await handleStockSearch(await readBody(req, 64 * 1024), stockDeps))
+      return json(res, 200, await handleStockSearch(await readBody(req, 64 * 1024), stockDeps, stockKeysFrom(req.headers)))
     }
     if (req.method === 'POST' && path === '/v1/video/generate') {
       return json(res, 200, await handleVideoStart(await readBody(req), videoDeps))

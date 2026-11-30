@@ -12,7 +12,7 @@ const PAGE_SIZE = 25
 export async function GET(req: NextRequest) {
   const admin = await authenticateAdmin(req)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!hasScope(admin.role, admin.scopes, 'customers:read'))
+  if (!hasScope(admin.role, admin.scopes, 'tasks:read'))
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
   // The list's filters. Without ?scope / ?status the API keeps its old default, my open tasks;

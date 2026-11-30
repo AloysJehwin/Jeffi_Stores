@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import ConsoleShell from './ConsoleShell'
+import OwnerHelpChat from '@controller/components/ecom/OwnerHelpChat'
 import { hasService, listServiceApprovals } from '@/lib/tenant-registry'
 import { computeSpecEnabled } from '@controller/lib/compute/catalog'
 import { complianceAttention } from '@controller/lib/catalog/compliance-docs'
@@ -60,6 +61,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         )}
         {children}
       </ConsoleShell>
+      <OwnerHelpChat storeName={tenant.display_name} />
     </div>
   )
 }

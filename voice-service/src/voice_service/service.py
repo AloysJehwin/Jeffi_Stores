@@ -193,9 +193,14 @@ class CallService:
         return {"providerCallId": call.provider_call_id, "duplicate": True}
 
     async def _session_test_numbers(self, call_id: str) -> set[str]:
-        try:
-            session = await self.controller.get_session(call_id)
-        except Exception:  # noqa: BLE001
+        session = None
+        for attempt in range(2):  # one retry: a slow controller must not turn a test number away
+            try:
+                session = await self.controller.get_session(call_id)
+                break
+            except Exception as e:  # noqa: BLE001
+                log.warning("session for the test allowlist failed", callId=call_id, attempt=attempt + 1, error=type(e).__name__)
+        if session is None:
             return set()
         raw = session.extra("testNumbers") or []
         return {normalize_number(n) for n in raw if isinstance(n, str) and normalize_number(n)}

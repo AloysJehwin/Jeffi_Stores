@@ -17,7 +17,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 
 | Owner | Store tables | Control-plane tables |
 | --- | ---: | ---: |
-| admin-service | 202 | 0 |
+| admin-service | 206 | 0 |
 | business-service | 3 | 0 |
 | controller-service | 4 | 48 |
 | document-service | 23 | 0 |
@@ -45,11 +45,15 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `admin_agent_messages` | `tables/ai.sql` | writes: controller 7, admin 2 |
 | `admin_agent_proposed_tools` | `tables/ai.sql` | writes: admin 2 |
 | `admin_audit_log` | `tables/logs.sql` | close call (document 1, admin 1); logs.sql is mostly admin-service |
+| `admin_auth_policy` | `tables/admin-mfa.sql` | writes: admin 1 |
 | `admin_certificates` | `tables/users.sql` | writes: admin 3, controller 2 |
 | `admin_export_presets` | `tables/users.sql` | writes: admin 1 |
+| `admin_mfa_preferences` | `tables/admin-mfa.sql` | writes: admin 1 |
 | `admin_mfa_recovery_codes` | `tables/users.sql` | writes: admin 6 |
 | `admin_notifications` | `tables/crm.sql` | writes: admin 3, document 1 |
+| `admin_passkeys` | `tables/admin-mfa.sql` | writes: admin 4 |
 | `admin_saved_views` | `tables/users.sql` | writes: admin 3 |
+| `admin_session_auth` | `tables/admin-mfa.sql` | writes: admin 2 |
 | `admins` | `tables/users.sql` | writes: admin 8, controller 3, storefront 1 |
 | `ads_account` | `tables/ads.sql` | writes: admin 8 |
 | `ads_ad_groups` | `tables/ads.sql` | writes: admin 2 |
@@ -246,6 +250,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 
 | Table | File | Evidence |
 | --- | --- | --- |
+| `access_grants` | `platform-only/tables/controller-identity.sql` | writes: controller 1 |
 | `admin_agent_actions` | `tables/ai.sql` | writes: controller 8 |
 | `admin_api_tokens` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `admin_mobiles` | `control-plane/tables/control-plane.sql` | control-plane set |
@@ -255,6 +260,11 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `api_key_usage_daily` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `api_keys` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `compute_prices` | `control-plane/tables/control-plane.sql` | control-plane set |
+| `controller_audit_log` | `platform-only/tables/controller-identity.sql` | writes: controller 1 |
+| `controller_passkeys` | `platform-only/tables/controller-identity.sql` | writes: controller 1 |
+| `controller_recovery_codes` | `platform-only/tables/controller-identity.sql` | writes: controller 1 |
+| `controller_sessions` | `platform-only/tables/controller-identity.sql` | writes: controller 1 |
+| `controller_users` | `platform-only/tables/controller-identity.sql` | writes: controller 1 |
 | `delhivery_pickup_locations` | `tables/orders.sql` | writes: controller 2 |
 | `import_jobs` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `linked_account_settlements` | `control-plane/tables/control-plane.sql` | control-plane set |

@@ -71,7 +71,7 @@ export default function Calendar({ reloadKey }: { reloadKey: number }) {
             Today
           </button>
           <IconButton icon={ChevronRight} label="Next month" onClick={() => shift(1)} />
-          <div className="flex gap-1 p-1 bg-surface border border-border-default rounded-lg">
+          <div className="flex w-fit gap-1 p-1 bg-surface border border-border-default rounded-lg">
             {(['month', 'list'] as const).map(v => (
               <button
                 key={v}

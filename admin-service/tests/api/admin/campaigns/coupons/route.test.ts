@@ -60,11 +60,11 @@ describe('GET /api/admin/campaigns/coupons', () => {
     expect(body.coupons).toEqual(coupons)
   })
 
-  it('checks scope is "mailer"', async () => {
+  it('checks scope is "campaigns"', async () => {
     mockAuth.mockResolvedValue(admin)
     mockHasScope.mockReturnValue(true)
     mockQueryMany.mockResolvedValue([])
     await GET(makeReq())
-    expect(mockHasScope).toHaveBeenCalledWith(expect.anything(), expect.anything(), 'mailer:read')
+    expect(mockHasScope).toHaveBeenCalledWith(expect.anything(), expect.anything(), 'campaigns:read')
   })
 })

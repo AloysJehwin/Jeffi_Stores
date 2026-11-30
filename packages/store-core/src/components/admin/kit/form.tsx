@@ -2,6 +2,8 @@
 
 import { forwardRef, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
+import { Upload } from 'lucide-react'
+import { btnGhost } from './core'
 import AutosaveStatusPill from '@/components/admin/AutosaveStatusPill'
 import type { AutosaveStatus } from '@/hooks/useAutosaveDraft'
 import { lockSummary, type UseDraftLockResult } from '@/hooks/useDraftLock'
@@ -386,3 +388,54 @@ export function FormFooter({
     </div>
   )
 }
+
+export interface FileButtonProps {
+  /** The hidden file input's accessible name. */
+  'aria-label': string
+  /** The button's text. */
+  label?: string
+  accept?: string
+  name?: string
+  disabled?: boolean
+  /** Shows the picked file's name (or "No file chosen") beside the button. */
+  showName?: boolean
+  onFile?: (file: File | undefined) => void
+}
+
+/** A file picker in the kit's button style: the native input stays (hidden) for forms, refs and tests. */
+export const FileButton = forwardRef<HTMLInputElement, FileButtonProps>(function FileButton(
+  { 'aria-label': ariaLabel, label = 'Choose file', accept, name, disabled, showName, onFile },
+  ref
+) {
+  const inner = useRef<HTMLInputElement | null>(null)
+  const [picked, setPicked] = useState('')
+  const setRef = (el: HTMLInputElement | null) => {
+    inner.current = el
+    if (typeof ref === 'function') ref(el)
+    else if (ref) ref.current = el
+  }
+  return (
+    <span className="inline-flex min-w-0 items-center gap-2">
+      <button type="button" className={btnGhost} disabled={disabled} onClick={() => inner.current?.click()}>
+        <Upload aria-hidden className="h-4 w-4" />
+        {label}
+      </button>
+      <input
+        ref={setRef}
+        type="file"
+        aria-label={ariaLabel}
+        name={name}
+        accept={accept}
+        disabled={disabled}
+        tabIndex={-1}
+        className="sr-only"
+        onChange={e => {
+          const f = e.target.files?.[0]
+          setPicked(f?.name ?? '')
+          onFile?.(f)
+        }}
+      />
+      {showName && <span className="min-w-0 truncate text-xs text-foreground-muted">{picked || 'No file chosen'}</span>}
+    </span>
+  )
+})

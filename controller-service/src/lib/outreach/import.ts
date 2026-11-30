@@ -6,7 +6,7 @@ import { listSheetTitles, readSheetValues, wholeSheetRange } from '@/lib/shared/
 import { extractSpreadsheetId } from '@/lib/import/google-sync'
 import { outreachPool } from './db'
 import { recordEvent } from './events'
-import { createList, getList, markSynced } from './lists'
+import { acquireSyncLock, createList, getList, markSynced, recordSync, releaseSyncLock, syncAsImportSummary, type SyncSummary } from './lists'
 import { normalizePhone } from './phone'
 import { suppressedAmong } from './suppress'
 import { DND_STATUSES, LANGUAGES, type DndStatus, type OutreachList, type OutreachLanguage } from './types'
@@ -49,6 +49,8 @@ export interface ImportSummary {
   updated: number
   rejected: number
   rejections: Rejection[]
+  /** Jobs imports: rows that matched a job already queued. */
+  duplicates?: number
 }
 
 const cell = (v: unknown): string => (v === null || v === undefined ? '' : String(v).trim())
@@ -238,27 +240,38 @@ function sheetFailure(e: unknown): ImportError {
   return new ImportError(`Could not read the Google Sheet: ${msg}`, 502)
 }
 
-/** Reads the list's Sheet with the flagship's Google Sheets connection and upserts its rows. */
-export async function syncSheetList(listId: string, actor: { id: string | null; label: string }): Promise<{ list: OutreachList; summary: ImportSummary }> {
+/** Reads the list's Sheet with the flagship's Google Sheets connection and syncs its rows. Lists that belong to an agent (mode set) use the keyed, incremental sync; older lists upsert. One sync per list at a time. */
+export async function syncSheetList(listId: string, actor: { id: string | null; label: string }): Promise<{ list: OutreachList; summary: ImportSummary; sync?: SyncSummary }> {
   const list = await getList(listId)
   if (!list) throw new ImportError('List not found', 404)
   if (list.source !== 'google_sheet' || !list.spreadsheet_id) throw new ImportError('Only Google Sheet lists can be synced', 400)
-  let matrix: string[][]
+  if (!(await acquireSyncLock(listId))) throw new ImportError('A sync of this list is already running. Try again in a minute.', 409)
   try {
-    const { accessToken } = await resolveGoogleSheetsCreds(FLAGSHIP_TENANT_ID)
-    const title = list.sheet_title || (await listSheetTitles(list.spreadsheet_id, accessToken))[0]
-    if (!title) throw new Error('The spreadsheet has no tabs')
-    matrix = await readSheetValues(list.spreadsheet_id, wholeSheetRange(title), accessToken)
-  } catch (e) {
-    throw sheetFailure(e)
+    if (list.mode) {
+      const { syncMappedSheet } = await import('./list-sync')
+      const sync = await syncMappedSheet(list, actor)
+      return { list: (await getList(list.id)) ?? list, summary: syncAsImportSummary(sync), sync }
+    }
+    let matrix: string[][]
+    try {
+      const { accessToken } = await resolveGoogleSheetsCreds(FLAGSHIP_TENANT_ID)
+      const title = list.sheet_title || (await listSheetTitles(list.spreadsheet_id, accessToken))[0]
+      if (!title) throw new Error('The spreadsheet has no tabs')
+      matrix = await readSheetValues(list.spreadsheet_id, wholeSheetRange(title), accessToken)
+    } catch (e) {
+      throw sheetFailure(e)
+    }
+    const parsed = matrixToRows(matrix)
+    if (parsed.fatal) throw new ImportError(parsed.fatal)
+    const summary = await importRows(list.id, list.program, parsed.rows, actor.label)
+    await recordSync(list.id, { new: summary.inserted, updated: summary.updated, skipped: 0, errors: summary.rejected, total: summary.total, writeback: 'skipped', at: new Date().toISOString() })
+    return { list: (await getList(list.id)) ?? list, summary }
+  } finally {
+    await releaseSyncLock(listId)
   }
-  const parsed = matrixToRows(matrix)
-  if (parsed.fatal) throw new ImportError(parsed.fatal)
-  const summary = await importRows(list.id, list.program, parsed.rows, actor.label)
-  return { list: (await getList(list.id)) ?? list, summary }
 }
 
-export async function createSheetList(opts: { program: string; name: string; sheetUrl: string; sheetTitle?: string | null; actor: { id: string | null; label: string } }): Promise<{ list: OutreachList; summary: ImportSummary }> {
+export async function createSheetList(opts: { program: string; name: string; sheetUrl: string; sheetTitle?: string | null; actor: { id: string | null; label: string } }): Promise<{ list: OutreachList; summary: ImportSummary; sync?: SyncSummary }> {
   const spreadsheetId = extractSpreadsheetId(opts.sheetUrl)
   if (!spreadsheetId) throw new ImportError('That does not look like a Google Sheets link or id.')
   const list = await createList({ program: opts.program, name: opts.name, source: 'google_sheet', spreadsheetId, sheetTitle: opts.sheetTitle ?? null, createdBy: opts.actor.id })

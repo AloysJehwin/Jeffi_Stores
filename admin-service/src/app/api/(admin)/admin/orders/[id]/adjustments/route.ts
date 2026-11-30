@@ -11,6 +11,7 @@ import { orderUrlById } from '@/lib/shared/customer-links'
 import { logActivity } from '@/lib/shared/activity'
 import { openReplyContextSafe } from '@/lib/replies/context'
 import { withReplyContext } from '@/lib/replies/scope'
+import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 
 export const dynamic = 'force-dynamic'
 
@@ -70,6 +71,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!hasScope(admin.role, admin.scopes, 'orders:write')) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  const mpRefusal = await marketplaceRefusalFor(orderId, 'adjustment')
+  if (mpRefusal) return NextResponse.json({ error: mpRefusal }, { status: 409 })
   const parsed = parseBody(bodySchema, await request.json().catch(() => null))
   if (!parsed.ok) return parsed.response
   const { lines, adminNotes, dryRun } = parsed.data

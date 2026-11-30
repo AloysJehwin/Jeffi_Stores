@@ -22,7 +22,7 @@ vi.mock('@controller/lib/outreach/build', () => {
       super(message)
     }
   }
-  return { startDraft: h.startDraft, mergeBrief: h.mergeBrief, requestChange: h.requestChange, publish: h.publish, OutreachBuildError }
+  return { startDraft: h.startDraft, mergeBrief: h.mergeBrief, requestChange: h.requestChange, publish: h.publish, publishOrQueue: async (id: string) => ({ queued: false, ...(await h.publish(id)) }), OutreachBuildError }
 })
 vi.mock('@controller/lib/outreach/whatsapp', () => ({ sendOutreachTemplate: h.send, sendOutreachText: vi.fn(), windowOpen: () => false }))
 vi.mock('@controller/lib/outreach/state', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/state')>()), transition: h.transition }))
@@ -125,7 +125,7 @@ describe('recordConsent', () => {
 describe('startPreview', () => {
   it('without WhatsApp consent asks for it and builds nothing', async () => {
     const r = await run('startPreview', { business_name: 'Ravi Stores' })
-    expect(r.body).toEqual({ ok: false, say: LINES.en.consentNeeded })
+    expect(r.body).toEqual({ ok: false, say: LINES.en.consentNeeded, error: expect.stringContaining('no_whatsapp_consent: ask once; when they agree, call startPreview again with whatsapp_consent true') })
     expect(h.startDraft).not.toHaveBeenCalled()
     expect(h.send).not.toHaveBeenCalled()
   })
@@ -200,7 +200,7 @@ describe('addDetails / requestChange', () => {
 
 describe('publishSite', () => {
   it('needs WhatsApp consent first', async () => {
-    expect((await run('publishSite')).body).toEqual({ ok: false, say: LINES.en.publishNeedsConsent })
+    expect((await run('publishSite')).body).toEqual({ ok: false, say: LINES.en.publishNeedsConsent, error: expect.stringContaining('call publishSite again with whatsapp_consent true') })
     expect(h.publish).not.toHaveBeenCalled()
   })
 

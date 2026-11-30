@@ -9,6 +9,7 @@ const { mockVerify, mockDelete, mockReset, mockIssue } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/auth/otp', () => ({ verifyOTP: mockVerify, deleteOTP: mockDelete, resetSendOtpCounter: mockReset }))
+vi.mock('@/lib/tenant-registry', () => ({ markEmailVerified: vi.fn(async () => {}) }))
 vi.mock('@/lib/auth/owner-session', () => ({
   issueOwnerSession: mockIssue,
   setOwnerCookie: (res: NextResponse, sid: string) => { res.cookies.set('owner_sid', sid); return res },

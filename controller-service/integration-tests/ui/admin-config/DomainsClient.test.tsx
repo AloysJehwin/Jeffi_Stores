@@ -6,11 +6,11 @@ let canWrite = true
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite }))
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn<(...a: any[]) => any>(), replace: vi.fn<(...a: any[]) => any>() }),
-  usePathname: () => '/admin/ecom/domains',
+  usePathname: () => '/domains',
   useSearchParams: () => new URLSearchParams(),
 }))
 
-import DomainsClient from '@controller/app/(admin)/admin/ecom/domains/DomainsClient'
+import DomainsClient from '@controller/app/(controller)/controller/domains/DomainsClient'
 
 const in30 = new Date(Date.now() + 30 * 86_400_000).toISOString()
 const row = (over: Record<string, unknown> = {}) => ({
@@ -46,7 +46,7 @@ describe('Admin DomainsClient', () => {
     expect((await screen.findAllByText('acme.com')).length).toBeGreaterThan(0)
     expect(screen.getByText('Live domains')).toBeInTheDocument()
     expect(screen.getAllByText('₹1,600').length).toBeGreaterThan(0)
-    expect(screen.getAllByRole('link', { name: 'Acme Store' })[0]).toHaveAttribute('href', '/admin/ecom/customers/t1/view')
+    expect(screen.getAllByRole('link', { name: 'Acme Store' })[0]).toHaveAttribute('href', '/tenants/t1')
     expect(screen.getAllByText('active').length).toBeGreaterThan(0)
     expect(screen.getAllByText(/opens /).length).toBeGreaterThan(0)
   })

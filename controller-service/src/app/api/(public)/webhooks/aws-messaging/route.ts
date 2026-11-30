@@ -5,6 +5,7 @@ import { applyDeliveryStatus } from '@controller/lib/shared/messaging/delivery-s
 import { lookupTenantContextById } from '@/lib/tenant-registry/host-resolution'
 import { runWithTenantContext } from '@/lib/tenancy/tenant-context'
 import { handleInboundWhatsApp } from '@controller/lib/support/inbound'
+import { handleOwnerWhatsApp } from '@controller/lib/owner-support/inbound'
 import { onCustomerMessage } from '@/lib/support/agent'
 import { routeAdminWhatsApp } from '@controller/lib/admin-agent/whatsapp'
 import { resolveInbound } from '@controller/lib/messaging/inbound-number'
@@ -101,13 +102,13 @@ async function handle(raw: string, hintCtx: TenantContext | null, hint: string |
         media: media ? [{ ref: media.id, mime: media.mime, filename: media.filename ?? null }] : [],
       }
       await inCtx(ctx, async () => {
-        // Same rules as the Twilio webhook: the admin number serves staff only, the ecom number goes to the team.
+        // Same rules as the Twilio webhook: the admin number serves staff only, the ecom number goes to the controller's owner inbox.
         if (target.audience === 'admin') {
           await routeAdminWhatsApp({ providerSid: m.id, from, to: ours, text: inbound.text, hasMedia: !!media, repliedToSid, receivedOn: 'admin' })
           return
         }
         if (target.audience === 'ecom') {
-          await handleInboundWhatsApp({ ...inbound, audience: 'ecom' })
+          await handleOwnerWhatsApp(inbound)
           return
         }
         // An owner the outreach program is talking to (flagship customer number): handled there, never by the shopper bot.

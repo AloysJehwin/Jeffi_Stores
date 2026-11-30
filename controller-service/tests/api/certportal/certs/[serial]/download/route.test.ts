@@ -7,7 +7,7 @@ const query = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query }) }))
 const crypt = vi.hoisted(() => ({ decryptPortalSecret: vi.fn() }))
 vi.mock('@/lib/tenancy/portal-certs', () => crypt)
-const cm = vi.hoisted(() => ({ certNeedsMobileCheck: vi.fn(), downloadableCert: vi.fn(), inCertStore: vi.fn() }))
+const cm = vi.hoisted(() => ({ certNeedsMobileCheck: vi.fn(), downloadableCert: vi.fn(), inCertStore: vi.fn(), activeControllerMember: vi.fn(), isControllerCert: (c: any) => c?.role === 'controller' }))
 vi.mock('@controller/lib/auth/cert-mobile', () => cm)
 
 import { GET } from '@controller/app/api/(public)/certportal/certs/[serial]/download/route'
@@ -65,6 +65,41 @@ describe('GET /api/certportal/certs/[serial]/download', () => {
     cm.downloadableCert.mockResolvedValue({ tenant_id: 't-1', store_name: 'Acme' })
     cm.inCertStore.mockResolvedValue(true)
     expect((await call()).status).toBe(200)
+  })
+
+  describe('controller certificates', () => {
+    beforeEach(() => {
+      cm.certNeedsMobileCheck.mockReturnValue(true)
+      cm.downloadableCert.mockResolvedValue({ tenant_id: null, store_name: 'Jeffi Controller', role: 'controller' })
+    })
+
+    it('skips the mobile step for an active controller member', async () => {
+      cm.activeControllerMember.mockResolvedValue(true)
+      expect((await call()).status).toBe(200)
+      expect(cm.activeControllerMember).toHaveBeenCalledWith('a@b.co')
+      expect(cm.inCertStore).not.toHaveBeenCalled()
+    })
+
+    it('refuses a suspended, removed or expired member before claiming', async () => {
+      cm.activeControllerMember.mockResolvedValue(false)
+      const res = await call()
+      expect(res.status).toBe(403)
+      expect(query).not.toHaveBeenCalled()
+    })
+
+    it('still applies when the mobile check is switched off', async () => {
+      cm.certNeedsMobileCheck.mockReturnValue(false)
+      cm.activeControllerMember.mockResolvedValue(false)
+      expect((await call()).status).toBe(403)
+    })
+  })
+
+  it('leaves the admin path on the mobile check', async () => {
+    cm.certNeedsMobileCheck.mockReturnValue(true)
+    cm.downloadableCert.mockResolvedValue({ tenant_id: 't-1', store_name: 'Acme', role: 'admin' })
+    cm.inCertStore.mockResolvedValue(true)
+    expect((await call()).status).toBe(200)
+    expect(cm.activeControllerMember).not.toHaveBeenCalled()
   })
 
   describe('when the claim matches nothing', () => {

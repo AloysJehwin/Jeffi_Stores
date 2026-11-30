@@ -1,0 +1,352 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Plus } from 'lucide-react'
+import { useToast } from '@/contexts/ToastContext'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { Tabs, TabAction, inputCls } from '@/components/admin/kit'
+import { EMBEDDED_PAGE_SIZE, Pager, usePagedRows } from '@/components/admin/kit/pager'
+import { Sk } from '@/components/admin/kit/skeleton'
+import TemplateEditor, {
+  toEditorTemplate,
+  type Channel,
+  type EditorTemplate,
+} from '@/components/admin/messaging-templates/TemplateEditor'
+
+const CHANNELS: Channel[] = ['email', 'sms', 'whatsapp']
+const CHANNEL_LABEL: Record<Channel, string> = { email: 'Email', sms: 'SMS', whatsapp: 'WhatsApp' }
+const API = '/api/admin/ecom/templates'
+
+// What Publish means for this channel, shown above the editor.
+const PUBLISH_NOTE: Record<Channel, string> = {
+  email: 'Publish goes live for every store and the flagship at once.',
+  sms: 'Publish goes live for every store and the flagship at once. The text must match its DLT template.',
+  whatsapp:
+    'Publish goes live for every store and the flagship at once. An edited body goes to Meta for approval; stores keep sending the approved text until then.',
+}
+
+type ListItem = {
+  id: string
+  slug: string
+  channel: Channel
+  name: string
+  category?: string | null
+  approval_status?: string | null
+  aws_approval_status?: string | null
+  standard?: boolean
+}
+
+const parseChannel = (v: string | null): Channel => (CHANNELS as string[]).includes(v || '') ? (v as Channel) : 'email'
+
+const APPROVAL_CLS: Record<string, string> = {
+  approved: 'bg-green-500/10 text-green-700 dark:text-green-400',
+  rejected: 'bg-red-500/10 text-red-700 dark:text-red-400',
+}
+
+export default function TemplatesClient() {
+  const router = useRouter()
+  const sp = useSearchParams()
+  const channel = parseChannel(sp.get('channel'))
+  const slug = sp.get('slug')
+  const q = sp.get('q') ?? ''
+
+  const [items, setItems] = useState<ListItem[]>([])
+  const [selected, setSelected] = useState<EditorTemplate | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [query, setQuery] = useState(q)
+  const { showToast } = useToast()
+  const canWrite = useCanWrite('templates')
+
+  const updateUrl = useCallback(
+    (patch: Record<string, string | null>) => {
+      const next = new URLSearchParams(sp.toString())
+      for (const [k, v] of Object.entries(patch)) {
+        if (v === null || v === '') next.delete(k)
+        else next.set(k, v)
+      }
+      router.replace(`?${next.toString()}`, { scroll: false })
+    },
+    [router, sp]
+  )
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setFailed(false)
+    try {
+      const res = await fetch(`${API}?channel=${channel}`)
+      if (!res.ok) throw new Error(String(res.status))
+      const data = await res.json()
+      setItems(data.items ?? [])
+    } catch {
+      setItems([])
+      setFailed(true)
+    } finally {
+      setLoading(false)
+    }
+  }, [channel])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  // Deep link: a slug in the URL opens that template.
+  useEffect(() => {
+    if (!slug) return
+    if (selected?.slug === slug && selected.channel === channel) return
+    fetch(`${API}/${channel}/${encodeURIComponent(slug)}`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(t => {
+        if (t) setSelected(toEditorTemplate(t))
+      })
+      .catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug, channel])
+
+  function createNew() {
+    setSelected({
+      slug: '',
+      channel,
+      name: '',
+      subject: '',
+      body: '',
+      blocks_format: channel === 'email' ? 'tiptap' : channel === 'sms' ? 'sms-text' : 'wa-content',
+    })
+    updateUrl({ slug: null })
+  }
+
+  function closeEditor() {
+    setSelected(null)
+    updateUrl({ slug: null })
+  }
+
+  async function save(publish: boolean): Promise<EditorTemplate | null> {
+    if (!selected) return null
+    setSaving(true)
+    try {
+      const res = await fetch(selected.id ? `${API}/${selected.id}` : API, {
+        method: selected.id ? 'PUT' : 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ...selected, publish }),
+      })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        showToast(`Save failed: ${err?.message || err?.error || res.status}`, 'error')
+        return null
+      }
+      const saved = toEditorTemplate(await res.json())
+      setSelected(saved)
+      showToast(publish ? 'Published. Every store and the flagship use it now.' : 'Draft saved.', 'success')
+      if (saved.slug) updateUrl({ slug: saved.slug })
+      await load()
+      return saved
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const ordered = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    const hit = needle
+      ? items.filter(
+          i =>
+            (i.name || '').toLowerCase().includes(needle) ||
+            i.slug.toLowerCase().includes(needle) ||
+            (i.category || '').toLowerCase().includes(needle)
+        )
+      : items
+    return [...hit].sort((a, b) => (a.category || 'uncategorised').localeCompare(b.category || 'uncategorised'))
+  }, [items, query])
+  const paged = usePagedRows(ordered, EMBEDDED_PAGE_SIZE, `${channel}|${query}`)
+  const grouped = useMemo(() => {
+    const map = new Map<string, ListItem[]>()
+    for (const it of paged.shown) {
+      const key = it.category || 'uncategorised'
+      if (!map.has(key)) map.set(key, [])
+      map.get(key)!.push(it)
+    }
+    return [...map.entries()].sort(([a], [b]) => a.localeCompare(b))
+  }, [paged.shown])
+
+  return (
+    <div className="space-y-5">
+      <Tabs
+        tabs={CHANNELS.map(c => ({
+          id: c,
+          label: (
+            <>
+              {CHANNEL_LABEL[c]}
+              {channel === c && !loading && !failed && (
+                <span className="ml-1 text-xs text-foreground-muted tabular-nums">{items.length}</span>
+              )}
+            </>
+          ),
+        }))}
+        value={channel}
+        onChange={c => {
+          updateUrl({ channel: c, slug: null })
+          setSelected(null)
+        }}
+        actions={canWrite ? <TabAction onClick={createNew} icon={<Plus className="w-4 h-4" />} label="New template" /> : undefined}
+      />
+
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[320px_1fr]">
+        <aside className="overflow-hidden rounded-lg border border-border-default bg-surface-elevated">
+          <div className="border-b border-border-default p-3">
+            <input
+              className={inputCls}
+              aria-label="Filter templates"
+              placeholder="Filter by name, slug, or category"
+              value={query}
+              onChange={e => {
+                setQuery(e.target.value)
+                updateUrl({ q: e.target.value || null })
+              }}
+            />
+          </div>
+          <div>
+            {loading &&
+              Array.from({ length: EMBEDDED_PAGE_SIZE }).map((_, i) => (
+                <div key={i} className="space-y-2 border-b border-border-default px-4 py-3">
+                  <Sk className="h-3.5 w-2/3" />
+                  <Sk className="h-3 w-1/3" />
+                </div>
+              ))}
+            {!loading && failed && (
+              <div className="p-8 text-center">
+                <p className="text-sm font-medium text-foreground">Templates did not load</p>
+                <button
+                  type="button"
+                  onClick={load}
+                  className="mt-2 text-xs font-medium text-accent-600 hover:text-accent-700"
+                >
+                  Try again
+                </button>
+              </div>
+            )}
+            {!loading && !failed && ordered.length === 0 && (
+              <div className="p-8 text-center">
+                <p className="text-sm font-medium text-foreground">
+                  {query ? 'No templates match' : `No ${CHANNEL_LABEL[channel]} templates yet`}
+                </p>
+                <p className="mt-1 text-xs text-foreground-muted">
+                  {query ? 'Try a different filter.' : canWrite ? 'Create one with “New template”.' : ''}
+                </p>
+              </div>
+            )}
+            {!loading &&
+              grouped.map(([cat, list]) => (
+                <div key={cat}>
+                  <div className="border-y border-border-default bg-surface-secondary px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">
+                    {cat}
+                  </div>
+                  <ul>
+                    {list.map(it => {
+                      const active = selected?.slug === it.slug && selected.channel === channel
+                      return (
+                        <li key={it.id}>
+                          <button
+                            type="button"
+                            onClick={() => updateUrl({ slug: it.slug })}
+                            className={`w-full border-b border-l-2 border-b-border-default px-4 py-3 text-left transition-colors ${
+                              active
+                                ? 'border-l-accent-500 bg-surface-secondary'
+                                : 'border-l-transparent hover:bg-surface-secondary/60'
+                            }`}
+                          >
+                            <div className="truncate text-sm font-medium text-foreground">{it.name || it.slug}</div>
+                            <div className="mt-0.5 flex items-center gap-2 text-xs text-foreground-muted">
+                              <code className="truncate">{it.slug}</code>
+                              {it.channel === 'whatsapp' &&
+                                ([['TW', it.approval_status], ['AWS', it.aws_approval_status]] as const).map(
+                                  ([label, st]) =>
+                                    st && (
+                                      <span
+                                        key={label}
+                                        title={`${label === 'AWS' ? 'AWS' : 'Twilio'}: ${st}`}
+                                        className={`rounded px-1.5 text-[10px] font-medium ${
+                                          st === 'unsubmitted'
+                                            ? 'bg-surface-secondary text-foreground-muted'
+                                            : (APPROVAL_CLS[st] ?? 'bg-amber-500/10 text-amber-700 dark:text-amber-400')
+                                        }`}
+                                      >
+                                        {label} {st}
+                                      </span>
+                                    )
+                                )}
+                            </div>
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              ))}
+          </div>
+          {!loading && !failed && <Pager className="px-3 pb-3" control={paged.pager} noun="templates" />}
+        </aside>
+
+        <section className="min-w-0 rounded-lg border border-border-default bg-surface-elevated p-6">
+          {!selected && (
+            <div className="py-16 text-center">
+              <p className="text-sm font-medium text-foreground">Select a template</p>
+              <p className="mt-1 text-xs text-foreground-muted">Changes here reach every store once published.</p>
+            </div>
+          )}
+          {selected && (
+            <>
+              <div className="mb-5 min-w-0">
+                <div className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">
+                  {CHANNEL_LABEL[selected.channel]}
+                </div>
+                <div className="truncate text-lg font-semibold text-foreground">
+                  {selected.name || selected.slug || 'New template'}
+                </div>
+              </div>
+              {!selected.id && (
+                <div className="mb-5">
+                  <label className="mb-1.5 block text-sm font-semibold uppercase tracking-wide text-foreground" htmlFor="tpl-slug">
+                    Slug
+                  </label>
+                  <input
+                    id="tpl-slug"
+                    className={inputCls}
+                    placeholder="e.g. order/confirmed"
+                    value={selected.slug}
+                    onChange={e => setSelected({ ...selected, slug: e.target.value })}
+                  />
+                  <p className="mt-1 text-xs text-foreground-muted">
+                    The key store code sends by. Lowercase, use / to group.
+                  </p>
+                </div>
+              )}
+              <TemplateEditor
+                value={selected}
+                apiBase={API}
+                aiEndpoint={`${API}/ai`}
+                scenarioFillEndpoint={`${API}/scenario`}
+                onChange={setSelected}
+                onSave={save}
+                saving={saving}
+                onCancel={closeEditor}
+                canUseScenarioFill={canWrite}
+                isPlatformLibrary
+                tenantContext={{ storeName: 'Jeffi' }}
+                canResetToPlatform={false}
+                metaActions
+                readOnly={!canWrite}
+                banner={
+                  <div className="rounded-lg border border-border-default bg-surface-secondary px-3 py-2 text-sm text-foreground-secondary">
+                    {canWrite ? PUBLISH_NOTE[selected.channel] : 'You have read-only access to templates.'}
+                  </div>
+                }
+              />
+            </>
+          )}
+        </section>
+      </div>
+    </div>
+  )
+}

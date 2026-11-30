@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
 const query = vi.fn()
@@ -13,7 +13,8 @@ vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ isPlatformOwner: vi.fn() }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId }))
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query }) }))
-vi.mock('@/lib/shared/messaging', () => ({ messagingProviderReadiness: readiness }))
+const effective = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/shared/messaging', () => ({ messagingProviderReadiness: readiness, messagingEffective: effective }))
 vi.mock('@/lib/providers/policy', async importOriginal => ({ ...(await importOriginal<object>()), ...policy }))
 
 import { GET, PUT, DELETE } from '@admin/app/api/(admin)/admin/settings/providers/route'
@@ -21,7 +22,9 @@ import { requireAdminScope } from '@/lib/auth/jwt'
 import { isPlatformOwner } from '@/lib/auth/scopes'
 
 const T = '22222222-2222-2222-2222-222222222222'
-const url = 'http://localhost/api/admin/settings/providers'
+// The controller host: the only one where providers change. The admin panels read them only.
+const url = 'http://controller.localhost/api/admin/settings/providers'
+const adminUrl = 'http://localhost/api/admin/settings/providers'
 const put = (body: unknown) => new NextRequest(url, { method: 'PUT', body: JSON.stringify(body) })
 
 describe('/api/admin/settings/providers', () => {
@@ -34,12 +37,18 @@ describe('/api/admin/settings/providers', () => {
     policy.listProviderSettings.mockResolvedValue([])
     policy.clearProviderSetting.mockResolvedValue(true)
     readiness.mockReturnValue({ sms: { twilio: true, aws: false }, whatsapp: { twilio: true, aws: true } })
+    effective.mockReturnValue({ sms: { chosen: 'twilio', effective: 'twilio', fellBack: false, needs: null }, whatsapp: { chosen: 'twilio', effective: 'twilio', fellBack: false, needs: null } })
+    // The route falls back to the default gateway; keep tests off the network unless one stubs a gateway.
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
   })
+  afterEach(() => vi.unstubAllGlobals())
 
   it('lists the platform view, stores and readiness on settings:read', async () => {
     const j = await (await GET(new NextRequest(url))).json()
     expect(j.tenants).toHaveLength(1)
     expect(j.messaging.sms.aws).toBe(false)
+    expect(j.messagingEffective.sms.effective).toBe('twilio')
+    expect(effective).toHaveBeenCalledWith({ sms: undefined, whatsapp: undefined })
     expect(j.scope).toEqual({ kind: 'platform' })
     expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'settings:read')
   })
@@ -64,7 +73,7 @@ describe('/api/admin/settings/providers', () => {
     vi.unstubAllEnvs()
     vi.unstubAllGlobals()
     expect(j.settings).toEqual({ sms_provider: 'twilio' })
-    expect(j.canEdit).toEqual({ messaging: true, calling: true, ai: true, integrations: false })
+    expect(j.canEdit).toEqual({ messaging: true, calling: true, ai: true, integrations: true })
     expect(j.gateway.text).toHaveLength(2)
     expect(j.gatewayError).toBeUndefined()
     expect(j.prices).toEqual([{ capability: 'text', provider: 'azure', model: '*', unit_type: 'token_1k_in', price_inr: '0.1020' }])
@@ -100,7 +109,8 @@ describe('/api/admin/settings/providers', () => {
     vi.unstubAllGlobals()
     expect(j.gateway).toBeNull()
     expect(j.gatewayError).toMatch(/unreachable.*ECONNREFUSED/)
-    expect(j.secrets.find((x: any) => x.name === 'SARVAM_API_KEY' && x.group === 'ai').present).toBe(false)
+    // Down is not the same as missing: the AI rows say their presence is unknown.
+    expect(j.secrets.find((x: any) => x.name === 'SARVAM_API_KEY' && x.group === 'ai')).toMatchObject({ present: false, unknown: true })
   })
 
   describe('as a store admin', () => {
@@ -199,10 +209,10 @@ describe('/api/admin/settings/providers', () => {
     expect(policy.setProviderSetting).toHaveBeenLastCalledWith(T, 'whatsapp_provider', 'aws', 'ops@x')
   })
 
-  it('rejects AWS until onboarding completes, and invalid input', async () => {
-    const r = await PUT(put({ key: 'sms_provider', value: 'aws' }))
-    expect(r.status).toBe(400)
-    expect((await r.json()).error).toMatch(/onboarding/)
+  it('accepts AWS even when it is not ready (sending falls back), and rejects invalid input', async () => {
+    expect((await PUT(put({ key: 'sms_provider', value: 'aws' }))).status).toBe(200)
+    expect(policy.setProviderSetting).toHaveBeenLastCalledWith(null, 'sms_provider', 'aws', 'ops@x')
+    policy.setProviderSetting.mockClear()
     expect((await PUT(put({ key: 'ai_video_providers', value: ['razer'] }))).status).toBe(400)
     expect((await PUT(put({ key: 'feature_sms_provider', value: 'twilio' }))).status).toBe(400)
     expect((await PUT(put({ tenantId: 'nope', key: 'sms_provider', value: 'twilio' }))).status).toBe(400)
@@ -236,5 +246,16 @@ describe('/api/admin/settings/providers', () => {
     const res = await DELETE(new NextRequest(`${url}?key=sms_provider&tenantId=${T}`, { method: 'DELETE' }))
     expect(res.status).toBe(200)
     expect(policy.clearProviderSetting).toHaveBeenCalledWith(T, 'sms_provider')
+  })
+
+  it('is read-only on an admin panel: nothing editable, and writes are refused', async () => {
+    const j = await (await GET(new NextRequest(adminUrl))).json()
+    expect(j.canEdit).toEqual({ messaging: false, calling: false, ai: false, integrations: false })
+    const res = await PUT(new NextRequest(adminUrl, { method: 'PUT', body: JSON.stringify({ key: 'sms_provider', value: 'twilio' }) }))
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({ error: 'Providers are changed in the controller.' })
+    expect((await DELETE(new NextRequest(`${adminUrl}?key=sms_provider`, { method: 'DELETE' }))).status).toBe(403)
+    expect(policy.setProviderSetting).not.toHaveBeenCalled()
+    expect(policy.clearProviderSetting).not.toHaveBeenCalled()
   })
 })

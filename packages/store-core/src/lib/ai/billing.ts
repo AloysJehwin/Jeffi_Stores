@@ -132,6 +132,16 @@ async function unitPrice(capability: Capability, provider: string, model: string
   return { price_inr: 0, cost_inr: 0, model: '*' }
 }
 
+/** Our cost (cost_inr, falling back like the price) for units used outside the gateway, e.g. voice calls. */
+export async function costOfUnits(capability: Capability, provider: string, model: string, units: UsageUnits[]): Promise<number> {
+  let total = 0
+  for (const u of units) {
+    const p = await unitPrice(capability, u.provider ?? provider, u.model ?? model, u.type)
+    total += (p.cost_inr || 0) * (u.qty || 0)
+  }
+  return total
+}
+
 /** Sum of unit price × qty across the units array. */
 async function priceUnits(capability: Capability, provider: string, model: string, units: UsageUnits[]): Promise<number> {
   let total = 0

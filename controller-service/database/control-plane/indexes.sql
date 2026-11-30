@@ -21,6 +21,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_settlement_ledger_external_ref
 CREATE INDEX IF NOT EXISTS idx_wallet_ledger_tenant_time ON public.wallet_ledger USING btree (tenant_id, occurred_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_wallet_ledger_tenant ON public.wallet_ledger USING btree (tenant_id, occurred_at DESC);
+-- Platform-wide time scans of every store's ledger (controller Audit timeline, Overview revenue/top-ups/usage).
+CREATE INDEX IF NOT EXISTS idx_wallet_ledger_occurred ON public.wallet_ledger USING btree (occurred_at);
 -- one debit per (tenant, awb): the DB-level idempotency guard for the debit-on-AWB hook.
 CREATE UNIQUE INDEX IF NOT EXISTS uq_wallet_ledger_tenant_awb_debit
     ON public.wallet_ledger USING btree (tenant_id, awb)
@@ -41,6 +43,8 @@ CREATE INDEX IF NOT EXISTS idx_sheet_product_links_sheet ON public.sheet_product
 
 CREATE INDEX IF NOT EXISTS idx_owner_tenants_owner ON public.owner_tenants USING btree (owner_id);
 CREATE INDEX IF NOT EXISTS idx_owner_tenants_tenant ON public.owner_tenants USING btree (tenant_id);
+-- A phone number belongs to one owner (E.164).
+CREATE UNIQUE INDEX IF NOT EXISTS owners_phone_key ON public.owners USING btree (phone) WHERE phone IS NOT NULL;
 -- One bank record per owner: saveBankVerification upserts ON CONFLICT (owner_id).
 CREATE UNIQUE INDEX IF NOT EXISTS tenant_bank_accounts_owner_id_key ON public.tenant_bank_accounts USING btree (owner_id);
 CREATE INDEX IF NOT EXISTS idx_tcd_tenant ON public.tenant_custom_domains USING btree (tenant_id);
@@ -60,6 +64,7 @@ CREATE INDEX IF NOT EXISTS idx_tenant_admin_certs_tenant ON public.tenant_admin_
 CREATE INDEX IF NOT EXISTS idx_tenant_admin_certs_active ON public.tenant_admin_certs USING btree (serial) WHERE revoked_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_provisioning_step_events_job
     ON public.provisioning_step_events USING btree (job_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_provisioning_step_events_created ON public.provisioning_step_events USING btree (created_at DESC);
 -- Portal lists a signed-in admin's certs by their verified email; lower() for case-insensitive match.
 CREATE INDEX IF NOT EXISTS idx_portal_certs_issued_to ON public.portal_certs USING btree (lower(issued_to));
 CREATE INDEX IF NOT EXISTS idx_portal_certs_downloadable
@@ -120,3 +125,15 @@ CREATE INDEX IF NOT EXISTS idx_tcd_showcase_site ON public.tenant_custom_domains
 CREATE INDEX IF NOT EXISTS idx_tenant_domain_orders_showcase_site ON public.tenant_domain_orders USING btree (showcase_site_id) WHERE (showcase_site_id IS NOT NULL);
 -- Offline conversion uploads: the cron's queue of pending rows.
 CREATE INDEX IF NOT EXISTS idx_owner_conversion_uploads_pending ON public.owner_conversion_uploads USING btree (next_attempt_at) WHERE (status = 'pending');
+-- Owner inbox: the list by status and recency, an owner's or store's conversations, matching a contact, and webhook retries.
+CREATE INDEX IF NOT EXISTS idx_owner_support_conv_status ON public.owner_support_conversations USING btree (status, last_message_at DESC);
+CREATE INDEX IF NOT EXISTS idx_owner_support_conv_owner ON public.owner_support_conversations USING btree (owner_id, last_message_at DESC) WHERE (owner_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_owner_support_conv_tenant ON public.owner_support_conversations USING btree (tenant_id, last_message_at DESC) WHERE (tenant_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_owner_support_conv_assignee ON public.owner_support_conversations USING btree (assignee_controller_user_id) WHERE (assignee_controller_user_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_owner_support_conv_phone ON public.owner_support_conversations USING btree (contact_phone) WHERE (contact_phone IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_owner_support_conv_email ON public.owner_support_conversations USING btree (lower((contact_email)::text)) WHERE (contact_email IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_owner_support_msg_conv ON public.owner_support_messages USING btree (conversation_id, created_at);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_owner_support_msg_provider ON public.owner_support_messages USING btree (provider, provider_message_id) WHERE (sender = 'owner' AND provider_message_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_platform_costs_day ON public.platform_costs USING btree (day);
+CREATE INDEX IF NOT EXISTS idx_platform_costs_source_day ON public.platform_costs USING btree (source, day);
+CREATE INDEX IF NOT EXISTS idx_platform_costs_tenant_day ON public.platform_costs USING btree (tenant_id, day) WHERE (tenant_id IS NOT NULL);

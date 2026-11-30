@@ -77,7 +77,7 @@ describe('GET /api/admin/ecom/customers/overview', () => {
     expect(j.deltas.signups).toBe(1)
     expect(j.by_status).toMatchObject({ active: 3, suspended: 2, pending_approval: 0 })
     expect(j.by_product).toEqual({ store: 1, both: 1, services: 1 })
-    expect(j.attention[0]).toMatchObject({ key: 'service_approval', href: '/admin/ecom/customers/t1/view' })
+    expect(j.attention[0]).toMatchObject({ key: 'service_approval', href: '/tenants/t1' })
     const totals = query.mock.calls.find(c => String(c[0]).includes('AS signups_prev'))!
     expect(totals[1]).toEqual(['2026-10-01', '2026-10-10', '2026-09-21', '2026-09-30'])
   })

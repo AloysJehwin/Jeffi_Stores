@@ -90,6 +90,42 @@ ALTER TABLE ONLY public.admin_mfa_recovery_codes
 
 
 --
+-- Name: admin_passkeys admin_passkeys_admin_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_passkeys
+    ADD CONSTRAINT admin_passkeys_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+
+
+
+--
+-- Name: admin_mfa_preferences admin_mfa_preferences_admin_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_mfa_preferences
+    ADD CONSTRAINT admin_mfa_preferences_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+
+
+
+--
+-- Name: admin_session_auth admin_session_auth_session_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_session_auth
+    ADD CONSTRAINT admin_session_auth_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.auth_sessions(id) ON DELETE CASCADE;
+
+
+
+--
+-- Name: admin_session_auth admin_session_auth_admin_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_session_auth
+    ADD CONSTRAINT admin_session_auth_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+
+
+
+--
 -- Name: admin_saved_views admin_saved_views_admin_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 

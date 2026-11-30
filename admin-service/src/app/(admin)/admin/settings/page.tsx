@@ -8,6 +8,7 @@ import AccountPanel from './_components/AccountPanel'
 import NumbersPanel from './_components/NumbersPanel'
 import TeamPanel from '../team/_components/TeamPanel'
 import ServiceAccountsPanel from '../service-accounts/_components/ServiceAccountsPanel'
+import AccountSecurityPanel from '@/components/admin/security/AccountSecurityPanel'
 import AuditPanel from '../audit/AuditPanel'
 
 // Settings hub: Account, Team, Numbers, Providers, Service accounts, CLI & tokens and Audit log, picked by ?tab=.
@@ -26,12 +27,20 @@ export default async function SettingsPage({
   const requested = resolveSettingsHubTab(typeof sp.tab === 'string' ? sp.tab : null)
   const tab = visibleSettingsHubTabs(role, scopes).some(t => t.id === requested) ? requested : 'account'
 
+  if (tab === 'security') {
+    return (
+      <>
+        <SettingsHub active="security" />
+        <AccountSecurityPanel />
+      </>
+    )
+  }
   if (tab === 'team') return <TeamPanel />
   if (tab === 'numbers') {
     return (
       <>
         <SettingsHub active="numbers" />
-        <NumbersPanel role={role} />
+        <NumbersPanel />
       </>
     )
   }

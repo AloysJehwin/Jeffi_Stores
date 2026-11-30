@@ -7,11 +7,50 @@ import { openGoogleOAuthPopup } from '@/lib/client/google-oauth-popup'
 import AuthSplitShell, { AUTH_POINTS, AUTH_THEMES } from '@/components/auth/AuthSplitShell'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { FACTOR_LABELS, type FactorMethod } from '@/lib/auth/factors'
+import { PasskeyCancelled, createPasskey, defaultPasskeyName, getPasskeyAssertion, passkeysSupported, postJson } from '@/lib/client/webauthn'
 import Loading from './loading'
 
 type Step = 'identity' | 'verify' | 'enroll'
+type EnrollKind = 'passkey' | 'totp'
+
+interface SessionResult {
+  success?: boolean
+  mfa_required?: boolean
+  enroll_required?: boolean
+  ticket?: string
+  methods?: FactorMethod[]
+  primary?: FactorMethod
+  hints?: { phone?: string; email?: string }
+  enroll?: EnrollKind[]
+  recovery_codes?: string[]
+}
 
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ''
+
+// Same-site paths only; a full URL (or "/\t/x", which the URL parser turns into "//x") would make this an open redirect.
+function sameSitePath(raw: string): string | null {
+  if (!/^\/(?![/\\])/.test(raw)) return null
+  try {
+    const u = new URL(raw, 'http://admin.invalid')
+    return u.origin === 'http://admin.invalid' ? u.pathname + u.search + u.hash : null
+  } catch {
+    return null
+  }
+}
+
+// ?next= from controller.<root>: only a URL on the controller host that pairs with this admin host.
+function controllerNext(raw: string | null): string | null {
+  if (!raw || typeof window === 'undefined') return null
+  try {
+    const u = new URL(raw)
+    const here = window.location
+    if (u.protocol !== here.protocol || u.port !== here.port) return null
+    return here.hostname.startsWith('admin.') && u.hostname === `controller.${here.hostname.slice(6)}` ? u.toString() : null
+  } catch {
+    return null
+  }
+}
 
 export default function AdminLogin() {
   const { name: storeName, web: storeWeb, logoUrl } = useStoreConfig().identity
@@ -21,7 +60,7 @@ export default function AdminLogin() {
   const searchParams = useSearchParams()
   const requested = searchParams.get('callbackUrl') || ''
   // Same-site paths only; a full URL here would turn the login page into an open redirect.
-  const callbackUrl = /^\/(?![/\\])/.test(requested) ? requested : ap('/admin/dashboard')
+  const callbackUrl = sameSitePath(requested) ?? controllerNext(searchParams.get('next')) ?? ap('/admin/dashboard')
   const [email, setEmail] = useState('')
   const [otp, setOtp] = useState('')
   const [otpSent, setOtpSent] = useState(false)
@@ -30,7 +69,21 @@ export default function AdminLogin() {
   const [step, setStep] = useState<Step>('identity')
   const [ticket, setTicket] = useState('')
   const [code, setCode] = useState('')
-  const [useRecovery, setUseRecovery] = useState(false)
+  // Second-factor methods the server offered (null from an old server: authenticator + recovery code).
+  const [methods, setMethods] = useState<FactorMethod[] | null>(null)
+  const [method, setMethod] = useState<FactorMethod>('totp')
+  const [hints, setHints] = useState<{ phone?: string; email?: string }>({})
+  const [showOther, setShowOther] = useState(false)
+  const [sentTo, setSentTo] = useState<string | null>(null)
+  const [mfaCooldown, setMfaCooldown] = useState(0)
+  const [passkeyOk, setPasskeyOk] = useState(false)
+  const [enrollKinds, setEnrollKinds] = useState<EnrollKind[]>(['totp'])
+  const [enrollChoice, setEnrollChoice] = useState<EnrollKind | null>(null)
+  const [passkeyName, setPasskeyName] = useState('')
+  // Enrolment still to do once the recovery codes the verify step returned have been saved.
+  const [pendingEnroll, setPendingEnroll] = useState<{ ticket: string; enroll: EnrollKind[] } | null>(null)
+  const autoPasskey = useRef('')
+  const useRecovery = method === 'recovery_code'
   const [enrollData, setEnrollData] = useState<{ secret: string; qr_data_url: string; otpauth_url: string } | null>(
     null
   )
@@ -62,28 +115,83 @@ export default function AdminLogin() {
     checkSession()
   }, [callbackUrl])
 
-  // Shared: both identity factors (email-OTP, Google) return {mfa_required|enroll_required, ticket}.
-  const handleIdentityResult = async (data: { mfa_required?: boolean; enroll_required?: boolean; ticket?: string }) => {
+  useEffect(() => setPasskeyOk(passkeysSupported()), [])
+
+  const startTotpEnroll = async (t: string) => {
+    const startRes = await fetch('/api/admin/mfa/enroll-start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticket: t }),
+    })
+    const startData = await startRes.json()
+    if (!startRes.ok) throw new Error(startData.error || 'Could not start enrollment')
+    setEnrollData({
+      secret: startData.secret,
+      qr_data_url: startData.qr_data_url,
+      otpauth_url: startData.otpauth_url,
+    })
+  }
+
+  // Open the enrol step for the kinds the server allows (an old server sends none: authenticator only).
+  const beginEnroll = async (t: string, kinds?: EnrollKind[]) => {
+    const list: EnrollKind[] = kinds?.length ? kinds : ['totp']
+    setTicket(t)
+    setEnrollKinds(list)
+    setEnrollData(null)
+    setCode('')
+    setPasskeyName(defaultPasskeyName())
+    const only = list.length === 1 ? list[0] : null
+    if (only === 'totp') await startTotpEnroll(t)
+    setEnrollChoice(only)
+    setStep('enroll')
+  }
+
+  // A step that may issue the session, or ask for one more factor (with recovery codes to save first).
+  const handleSessionResult = async (data: SessionResult) => {
+    const codes = data.recovery_codes?.length ? data.recovery_codes : null
+    if (data.enroll_required && data.ticket) {
+      setLoading(false)
+      if (codes) {
+        setRecoveryCodes(codes)
+        setPendingEnroll({ ticket: data.ticket, enroll: data.enroll || ['totp'] })
+        setStep('enroll')
+        return
+      }
+      await beginEnroll(data.ticket, data.enroll)
+      return
+    }
+    if (codes) {
+      setLoading(false)
+      setRecoveryCodes(codes)
+      setStep('enroll')
+      return
+    }
+    go(callbackUrl, 'hard')
+  }
+
+  // Shared: every identity factor (email code, Google) returns a session, mfa_required or enroll_required.
+  const handleIdentityResult = async (data: SessionResult) => {
+    if (data.success) {
+      go(callbackUrl, 'hard')
+      return
+    }
     if (data.mfa_required && data.ticket) {
+      const list = data.methods?.length ? data.methods : null
+      const ordered = list && data.primary && list.includes(data.primary) ? [data.primary, ...list.filter(m => m !== data.primary)] : list
+      const usable = ordered?.filter(m => m !== 'passkey' || passkeyOk)
+      const first = usable?.[0] ?? ordered?.[0] ?? 'totp'
       setTicket(data.ticket)
+      setMethods(list)
+      setMethod(first)
+      setHints(data.hints || {})
+      setSentTo(null)
+      setShowOther(false)
+      setCode('')
       setStep('verify')
       return
     }
     if (data.enroll_required && data.ticket) {
-      setTicket(data.ticket)
-      const startRes = await fetch('/api/admin/mfa/enroll-start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ticket: data.ticket }),
-      })
-      const startData = await startRes.json()
-      if (!startRes.ok) throw new Error(startData.error || 'Could not start enrollment')
-      setEnrollData({
-        secret: startData.secret,
-        qr_data_url: startData.qr_data_url,
-        otpauth_url: startData.otpauth_url,
-      })
-      setStep('enroll')
+      await beginEnroll(data.ticket, data.enroll)
       return
     }
     throw new Error('Unexpected response')
@@ -259,15 +367,103 @@ export default function AdminLogin() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ ticket, code }),
+        body: JSON.stringify({ ticket, code, ...(methods ? { method } : {}) }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Verification failed')
-      go(callbackUrl, 'hard')
+      await handleSessionResult(data)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Verification failed')
       setLoading(false)
     }
+  }
+
+  const handlePasskeyVerify = async () => {
+    setError('')
+    via.current = 'form'
+    setLoading(true)
+    try {
+      const { challengeId, options } = await postJson('/api/admin/mfa/passkey', { ticket })
+      const response = await getPasskeyAssertion(options)
+      await handleSessionResult(await postJson('/api/admin/mfa/passkey', { ticket, challengeId, response }))
+    } catch (err) {
+      setLoading(false)
+      if (err instanceof PasskeyCancelled) return
+      setError(err instanceof Error ? err.message : 'Passkey verification failed')
+    }
+  }
+
+  const handleSendMfaCode = async () => {
+    if (mfaCooldown > 0 || loading) return
+    setError('')
+    setLoading(true)
+    try {
+      const data = await postJson<{ to?: string; retryAfter?: number }>('/api/admin/mfa/challenge', { ticket, method })
+      setSentTo(data.to || (method === 'phone' ? hints.phone : hints.email) || '')
+      setCode('')
+      setMfaCooldown(data.retryAfter || 30)
+    } catch (err) {
+      const e = err as { status?: number; data?: { retryAfter?: number } }
+      if (e?.status === 429 && e.data?.retryAfter) setMfaCooldown(e.data.retryAfter)
+      setError(err instanceof Error ? err.message : 'Could not send code')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const switchMethod = (m: FactorMethod) => {
+    setMethod(m)
+    setCode('')
+    setError('')
+    setSentTo(null)
+    setShowOther(false)
+  }
+
+  // Passkey as the primary factor starts once on arrival; a browser that wants a gesture just leaves the button.
+  useEffect(() => {
+    if (step !== 'verify' || method !== 'passkey' || !ticket || autoPasskey.current === ticket) return
+    autoPasskey.current = ticket
+    handlePasskeyVerify()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, method, ticket])
+
+  useEffect(() => {
+    if (mfaCooldown <= 0) return
+    const t = setInterval(() => setMfaCooldown(s => (s <= 1 ? 0 : s - 1)), 1000)
+    return () => clearInterval(t)
+  }, [mfaCooldown])
+
+  const handleEnrollPasskey = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    via.current = 'form'
+    setLoading(true)
+    try {
+      const { challengeId, options } = await postJson('/api/admin/mfa/enroll-passkey', { ticket })
+      const response = await createPasskey(options)
+      await handleSessionResult(await postJson('/api/admin/mfa/enroll-passkey', { ticket, challengeId, response, name: passkeyName.trim() || defaultPasskeyName() }))
+    } catch (err) {
+      setLoading(false)
+      if (err instanceof PasskeyCancelled) return
+      setError(err instanceof Error ? err.message : 'Could not set up the passkey')
+    }
+  }
+
+  const chooseEnroll = async (kind: EnrollKind) => {
+    setError('')
+    if (kind === 'totp' && !enrollData) {
+      setLoading(true)
+      try {
+        await startTotpEnroll(ticket)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not start enrollment')
+        setLoading(false)
+        return
+      }
+      setLoading(false)
+    }
+    setCode('')
+    setEnrollChoice(kind)
   }
 
   const handleEnrollConfirm = async (e: React.FormEvent) => {
@@ -285,8 +481,7 @@ export default function AdminLogin() {
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Verification failed')
-      setRecoveryCodes(data.recovery_codes || [])
-      setLoading(false)
+      await handleSessionResult(data)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Verification failed')
       setLoading(false)
@@ -295,6 +490,10 @@ export default function AdminLogin() {
 
   if (checkingSession) return <Loading />
 
+  // Other ways to verify; the recovery-code toggle already covers the authenticator/recovery pair.
+  const otherMethods = (methods ?? []).filter(
+    m => m !== method && !(method === 'totp' && m === 'recovery_code') && !(method === 'recovery_code' && m === 'totp') && (m !== 'passkey' || passkeyOk)
+  )
   const googleBusy = googleLoading || (leaving && via.current === 'google')
   const formBusy = loading || (leaving && via.current === 'form')
 
@@ -312,7 +511,7 @@ export default function AdminLogin() {
           <h1 className="text-3xl font-bold text-foreground mb-1">Admin Panel</h1>
           <p className="text-sm text-foreground-muted">
             {step === 'identity' && 'Sign in to access the dashboard'}
-            {step === 'verify' && 'Enter the 6-digit code from your authenticator app'}
+            {step === 'verify' && (method === 'passkey' ? 'Confirm it\u2019s you with your passkey' : method === 'phone' || method === 'email_otp' ? 'Verify with a one-time code' : 'Enter the 6-digit code from your authenticator app')}
             {step === 'enroll' && !recoveryCodes && 'Set up two-factor authentication'}
             {step === 'enroll' && recoveryCodes && 'Save these recovery codes — shown only once'}
           </p>
@@ -523,32 +722,73 @@ export default function AdminLogin() {
         )}
 
         {step === 'verify' && (
-          <form onSubmit={handleVerify} className="space-y-6">
-            <div>
-              <label htmlFor="code" className="block text-sm font-medium text-foreground mb-1.5">
-                {useRecovery ? 'Enter a recovery code' : 'Enter the 6-digit code from your authenticator app'}
-              </label>
-              <input
-                type="text"
-                id="code"
-                name="code"
-                value={code}
-                onChange={e => setCode(useRecovery ? e.target.value : e.target.value.replace(/\D/g, '').slice(0, 6))}
-                required
-                autoFocus
-                autoComplete="one-time-code"
-                inputMode={useRecovery ? 'text' : 'numeric'}
-                className={`field-md w-full border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent transition-colors text-center text-xl ${useRecovery ? 'font-mono' : 'tracking-widest'}`}
-                placeholder={useRecovery ? 'xxxx-xxxx' : '000000'}
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={formBusy || (!useRecovery && code.length !== 6)}
-              className="control-md w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors"
-            >
-              {formBusy ? 'Verifying...' : 'Verify and Continue'}
-            </button>
+          <div className="space-y-6">
+            {method === 'passkey' && (
+              <button
+                type="button"
+                onClick={handlePasskeyVerify}
+                disabled={formBusy}
+                className="control-md w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors"
+              >
+                {formBusy ? 'Waiting for your passkey...' : 'Use your passkey'}
+              </button>
+            )}
+
+            {(method === 'phone' || method === 'email_otp') && sentTo === null && (
+              <button
+                type="button"
+                onClick={handleSendMfaCode}
+                disabled={formBusy}
+                className="control-md w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors"
+              >
+                {formBusy ? 'Sending code...' : `Send a code to ${(method === 'phone' ? hints.phone : hints.email) || (method === 'phone' ? 'your phone' : 'your email')}`}
+              </button>
+            )}
+
+            {(method === 'totp' || method === 'recovery_code' || ((method === 'phone' || method === 'email_otp') && sentTo !== null)) && (
+              <form onSubmit={handleVerify} className="space-y-6">
+                <div>
+                  <label htmlFor="code" className="block text-sm font-medium text-foreground mb-1.5">
+                    {useRecovery
+                      ? 'Enter a recovery code'
+                      : method === 'totp'
+                        ? 'Enter the 6-digit code from your authenticator app'
+                        : <>Enter the 6-digit code sent to <span className="text-foreground font-semibold break-words">{sentTo}</span></>}
+                  </label>
+                  <input
+                    type="text"
+                    id="code"
+                    name="code"
+                    value={code}
+                    onChange={e => setCode(useRecovery ? e.target.value : e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    required
+                    autoFocus
+                    autoComplete="one-time-code"
+                    inputMode={useRecovery ? 'text' : 'numeric'}
+                    className={`field-md w-full border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent transition-colors text-center text-xl ${useRecovery ? 'font-mono' : 'tracking-widest'}`}
+                    placeholder={useRecovery ? 'xxxx-xxxx' : '000000'}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={formBusy || (!useRecovery && code.length !== 6)}
+                  className="control-md w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors"
+                >
+                  {formBusy ? 'Verifying...' : 'Verify and Continue'}
+                </button>
+                {(method === 'phone' || method === 'email_otp') && (
+                  <button
+                    type="button"
+                    onClick={handleSendMfaCode}
+                    disabled={mfaCooldown > 0 || formBusy}
+                    className="w-full text-sm text-foreground-muted hover:text-foreground disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {mfaCooldown > 0 ? `Resend code in ${mfaCooldown}s` : 'Resend code'}
+                  </button>
+                )}
+              </form>
+            )}
+
             <div className="flex items-center justify-between text-sm">
               <button
                 type="button"
@@ -563,22 +803,101 @@ export default function AdminLogin() {
               >
                 ← Use a different account
               </button>
+              {(method === 'totp' ? !methods || methods.includes('recovery_code') : method === 'recovery_code' && (!methods || methods.includes('totp'))) && (
+                <button
+                  type="button"
+                  onClick={() => switchMethod(useRecovery ? 'totp' : 'recovery_code')}
+                  className="text-foreground-muted hover:text-foreground"
+                >
+                  {useRecovery ? 'Use authenticator code' : 'Lost your device? Use a recovery code'}
+                </button>
+              )}
+            </div>
+
+            {otherMethods.length > 0 && (
+              <div className="text-sm text-center">
+                <button type="button" onClick={() => setShowOther(v => !v)} className="text-foreground-muted hover:text-foreground">
+                  Try another way
+                </button>
+                {showOther && (
+                  <div className="mt-2 flex flex-col gap-2">
+                    {otherMethods.map(m => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => switchMethod(m)}
+                        className="control-md w-full border border-border-default bg-surface-elevated hover:bg-surface-secondary transition-colors font-medium text-foreground"
+                      >
+                        {FACTOR_LABELS[m]}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {step === 'enroll' && !recoveryCodes && enrollChoice === null && (
+          <div className="space-y-3">
+            <p className="text-sm text-foreground-secondary">Choose how to secure your account. You can add the other later in Account security.</p>
+            {passkeyOk && enrollKinds.includes('passkey') && (
               <button
                 type="button"
-                onClick={() => {
-                  setUseRecovery(v => !v)
-                  setCode('')
-                  setError('')
-                }}
-                className="text-foreground-muted hover:text-foreground"
+                onClick={() => chooseEnroll('passkey')}
+                className="control-md w-full bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors"
               >
-                {useRecovery ? 'Use authenticator code' : 'Lost your device? Use a recovery code'}
+                Set up a passkey
               </button>
+            )}
+            {enrollKinds.includes('totp') && (
+              <button
+                type="button"
+                onClick={() => chooseEnroll('totp')}
+                disabled={formBusy}
+                className="control-md w-full border border-border-default bg-surface-elevated hover:bg-surface-secondary transition-colors font-medium text-foreground disabled:opacity-60"
+              >
+                Use an authenticator app
+              </button>
+            )}
+          </div>
+        )}
+
+        {step === 'enroll' && !recoveryCodes && enrollChoice === 'passkey' && (
+          <form onSubmit={handleEnrollPasskey} className="space-y-5">
+            <div className="bg-surface-secondary border border-border-default rounded-lg p-4 text-sm text-foreground-secondary">
+              A passkey uses your fingerprint, face or device PIN. Name it so you can recognise it later.
             </div>
+            <div>
+              <label htmlFor="passkey_name" className="block text-sm font-medium text-foreground mb-1.5">
+                Passkey name
+              </label>
+              <input
+                type="text"
+                id="passkey_name"
+                name="passkey_name"
+                value={passkeyName}
+                onChange={e => setPasskeyName(e.target.value)}
+                maxLength={60}
+                className="field-md w-full border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent transition-colors"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={formBusy}
+              className="control-md w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors"
+            >
+              {formBusy ? 'Waiting for your device...' : 'Set up a passkey'}
+            </button>
+            {enrollKinds.includes('totp') && (
+              <button type="button" onClick={() => chooseEnroll('totp')} className="w-full text-sm text-foreground-muted hover:text-foreground">
+                Use an authenticator app instead
+              </button>
+            )}
           </form>
         )}
 
-        {step === 'enroll' && enrollData && !recoveryCodes && (
+        {step === 'enroll' && enrollData && !recoveryCodes && enrollChoice === 'totp' && (
           <div className="space-y-5">
             <div className="bg-surface-secondary border border-border-default rounded-lg p-4 text-sm text-foreground-secondary space-y-3">
               <p>
@@ -620,6 +939,11 @@ export default function AdminLogin() {
                 {formBusy ? 'Confirming...' : 'Confirm and Finish Setup'}
               </button>
             </form>
+            {passkeyOk && enrollKinds.includes('passkey') && (
+              <button type="button" onClick={() => chooseEnroll('passkey')} className="w-full text-sm text-foreground-muted hover:text-foreground">
+                Set up a passkey instead
+              </button>
+            )}
           </div>
         )}
 
@@ -646,12 +970,21 @@ export default function AdminLogin() {
             </div>
             <button
               type="button"
-              onClick={() => {
-                go(callbackUrl, 'hard')
+              onClick={async () => {
+                if (!pendingEnroll) return go(callbackUrl, 'hard')
+                const next = pendingEnroll
+                setPendingEnroll(null)
+                setRecoveryCodes(null)
+                setError('')
+                try {
+                  await beginEnroll(next.ticket, next.enroll)
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : 'Could not start enrollment')
+                }
               }}
               className="control-md w-full bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors"
             >
-              I&apos;ve saved them — continue to dashboard
+              {pendingEnroll ? 'I\u2019ve saved them \u2014 continue' : <>I&apos;ve saved them — continue to dashboard</>}
             </button>
           </div>
         )}

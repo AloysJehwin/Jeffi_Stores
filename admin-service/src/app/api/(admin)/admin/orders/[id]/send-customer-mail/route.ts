@@ -8,6 +8,7 @@ import { renderTemplate } from '@/lib/templates/variables'
 import { orderMailVars, unfilledTokens } from '@/lib/orders/customer-mail'
 import { PAGES } from '@/lib/messaging/placements'
 import { askAboutOrder } from '@/lib/replies/ask'
+import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 
 const Schema = z.object({
   subject: zNonEmpty,
@@ -26,6 +27,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!hasScope(admin.role, admin.scopes, 'orders:write'))
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  const mpRefusal = await marketplaceRefusalFor(id, 'customer_mail')
+  if (mpRefusal) return NextResponse.json({ error: mpRefusal }, { status: 409 })
   // Writing to a customer by hand is the mailer module. The route lives under /orders/, which
   // every plan has, so without this check the plan restriction could be bypassed from here.
   if (!hasScope(admin.role, admin.scopes, 'mailer:write'))

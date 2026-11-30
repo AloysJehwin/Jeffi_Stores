@@ -946,7 +946,7 @@ export function getScopeForPath(pathname: string): string | null {
   // Batch allocation for an order line / invoice create — an orders-flow helper that
   // lives under /inventory but is gated on orders:read (see the route handler), so it
   // must be reachable on plans without inventory:*. Keep this above the generic match.
-  if (pathname.startsWith('/api/admin/inventory/batches/available')) return 'orders:read'
+  if (pathname.startsWith('/api/admin/inventory/batches/available') || pathname.startsWith('/api/admin/inventory/serials/available')) return 'orders:read'
   if (pathname.startsWith('/api/admin/inventory')) return 'inventory:read'
   if (pathname.startsWith('/api/admin/gst')) return 'gst:read'
   if (pathname.startsWith('/api/admin/labels')) return 'labels:read'
@@ -983,6 +983,8 @@ export function getScopeForPath(pathname: string): string | null {
   if (pathname.startsWith('/api/admin/meta-ads')) return 'meta_ads:read'
   if (pathname.startsWith('/api/admin/integrations/meta-ads')) return 'meta_ads:read'
   if (pathname.startsWith('/api/admin/social')) return 'social:read'
+  // Valuation is shared by the Returns and Replacements pages: the handler checks returns:, replacements: or orders:write.
+  if (/^\/api\/admin\/returns\/[^/]+\/valuate\/?$/.test(pathname)) return null
   if (pathname.startsWith('/api/admin/returns')) return 'returns:read'
   if (pathname.startsWith('/api/admin/replacements')) return 'replacements:read'
   if (pathname.startsWith('/api/admin/delhivery')) return 'delhivery:read'

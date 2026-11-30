@@ -3,17 +3,20 @@ import type { PoolClient } from 'pg'
 import { withTransaction } from '@/lib/shared/db'
 import { deductOrderStock, InsufficientStockError } from '@/lib/orders/inventory-deduct'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
+import { newOrderNumber } from '@/lib/orders/order-number'
+import { isInterState } from '@/lib/catalog/gst'
+import { getBusinessValues, getFeatureFlags } from '@/lib/catalog/site-controls'
 import { matchSkus, type SkuMatch } from './match'
 import { decideTransition, ourOrderStatus, paymentStatusFor, stockAction } from './order-state'
 import { CHANNEL_LABEL, ORDER_PREFIX, STATUS_RANK, type Logistics, type MarketStatus, type OrderChannel, type NormalizedLine, type NormalizedOrder, type StockAction, type StockState } from './types'
 
 // One marketplace order into Orders. Each becomes one order (source = channel, payment_mode
-// 'marketplace', needs_delivery false, number MYN-/AJI-<marketplace id>); later events update it.
+// 'marketplace', needs_delivery false, our own ORD- number, the marketplace id in external_order_id); later events update it.
 // Everything, stock included, happens in one transaction under an advisory lock on the order, so a
 // replayed or concurrent event can't create a second order or move stock twice. Tracking goes to
 // marketplace_shipments, never orders.awb_number (that column means a Delhivery shipment).
-// An order that already exists under our number (Amazon orders imported before this pipeline) is
-// adopted, and its stock state carried over once, so stock never moves twice.
+// An order that already exists, by (source, external_order_id) or under the legacy AMZ-/MYN-<id> number
+// (imported before own numbers), is adopted, and its stock state carried over once, so stock never moves twice.
 
 export interface UpsertOutcome {
   marketplaceOrderId: string
@@ -33,7 +36,7 @@ const iso = (v?: string | null) => {
   return Number.isFinite(t) ? new Date(t).toISOString() : null
 }
 
-/** Our order number for a marketplace order (orders.order_number is varchar(50)). */
+/** Legacy order number (<prefix>-<marketplace id>) that orders imported before own numbers still carry (orders.order_number is varchar(50)). */
 export function orderNumberFor(channel: OrderChannel, externalOrderId: string): string {
   const prefix = `${ORDER_PREFIX[channel]}-`
   const id = externalOrderId.trim()
@@ -54,6 +57,21 @@ function stamps(s: MarketStatus, at: string) {
 }
 
 type Db = PoolClient
+
+/** Mock and sandbox test orders (registry.sendMockTestOrder) carry a TEST- marketplace id. */
+const isTestOrder = (ext: string) => ext.startsWith('TEST-')
+
+async function gstSplit(state: string | null | undefined, tax: number) {
+  const [flags, bv] = await Promise.all([getFeatureFlags(), getBusinessValues()])
+  if (!flags.gstEnabled || tax <= 0) return { cgst: 0, sgst: 0, igst: 0, isIgst: false }
+  const isIgst = isInterState(state || '', bv.businessStateCode)
+  return isIgst ? { cgst: 0, sgst: 0, igst: r2(tax), isIgst } : { cgst: r2(tax / 2), sgst: r2(tax - r2(tax / 2)), igst: 0, isIgst }
+}
+
+async function orderNumberOf(db: Db, orderId: string, fallback: string): Promise<string> {
+  const r = await db.query<{ order_number: string }>(`SELECT order_number FROM orders WHERE id = $1`, [orderId])
+  return r?.rows?.[0]?.order_number ?? fallback
+}
 
 async function insertOrderItems(db: Db, orderId: string, lines: NormalizedLine[], matches: Map<string, SkuMatch>): Promise<number> {
   let n = 0
@@ -163,7 +181,7 @@ async function upsertShipment(db: Db, marketplaceOrderId: string, orderId: strin
 async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
   const channel = o.channel
   const ext = o.externalOrderId.trim()
-  const orderNumber = orderNumberFor(channel, ext)
+  const legacyNumber = orderNumberFor(channel, ext)
   await db.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`marketplace_order:${channel}:${ext}`])
   const prior = (
     await db.query<{ id: string; order_id: string | null; status: MarketStatus; event_at: string | Date | null; stock_state: StockState; logistics: Logistics; buyer_cancel_requested: boolean }>(
@@ -176,6 +194,7 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
     eventAt: o.eventAt,
   })
   if (prior && !t.apply) {
+    const orderNumber = prior.order_id ? await orderNumberOf(db, prior.order_id, legacyNumber) : legacyNumber
     return { marketplaceOrderId: prior.id, orderId: prior.order_id ?? '', orderNumber, created: false, applied: false, status: prior.status, stock: 'none', stockState: prior.stock_state }
   }
 
@@ -190,12 +209,16 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
   const logistics: Logistics = o.logistics ?? prior?.logistics ?? 'marketplace'
   const buyerCancel = o.buyerCancelRequested ?? prior?.buyer_cancel_requested ?? false
   let orderId = prior?.order_id ?? null
-  // No marketplace row yet but our order exists (Amazon import from before this pipeline): adopt it.
+  let orderNumber = ''
+  // No marketplace row yet but our order exists (imported before this pipeline, or under the legacy number): adopt it.
   let adopted: { state: StockState; note: string | null } | null = null
   if (!orderId && !prior) {
-    const existing = (await db.query<{ id: string }>(`SELECT id FROM orders WHERE order_number = $1 FOR UPDATE`, [orderNumber])).rows[0]
+    const existing =
+      (await db.query<{ id: string; order_number: string }>(`SELECT id, order_number FROM orders WHERE source = $1 AND external_order_id = $2 FOR UPDATE`, [channel, ext])).rows[0] ??
+      (await db.query<{ id: string; order_number: string }>(`SELECT id, order_number FROM orders WHERE order_number = $1 FOR UPDATE`, [legacyNumber])).rows[0]
     if (existing) {
       orderId = existing.id
+      orderNumber = existing.order_number
       adopted = { state: 'none', note: null }
       if (channel === 'amazon') {
         const legacy = (await db.query<{ stock_state: StockState; stock_note: string | null }>(`SELECT stock_state, stock_note FROM amazon_orders WHERE order_id = $1 OR amazon_order_id = $2 LIMIT 1`, [orderId, ext])).rows[0]
@@ -205,10 +228,14 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
   }
   let created = false
   if (!orderId) {
+    orderNumber = newOrderNumber()
+    const gst = await gstSplit(o.shipping?.state, taxTotal)
     const ins = await db.query<{ id: string }>(
       `INSERT INTO orders (order_number, customer_name, status, payment_status, payment_mode, subtotal, tax_amount, total_amount,
-         source, needs_delivery, shipping_address_snapshot, admin_notes, created_at, confirmed_at, shipped_at, delivered_at, cancelled_at)
-       VALUES ($1, $2, $3, $4, 'marketplace', $5, $6, $7, $8, false, $9::jsonb, $10, COALESCE($11::timestamptz, now()), $12, $13, $14, $15)
+         source, needs_delivery, shipping_address_snapshot, admin_notes, created_at, confirmed_at, shipped_at, delivered_at, cancelled_at,
+         external_order_id, is_test, taxable_amount, cgst_amount, sgst_amount, igst_amount, is_igst)
+       VALUES ($1, $2, $3, $4, 'marketplace', $5, $6, $7, $8, false, $9::jsonb, $10, COALESCE($11::timestamptz, now()), $12, $13, $14, $15,
+         $16, $17, $18, $19, $20, $21, $22)
        RETURNING id`,
       [
         orderNumber,
@@ -226,12 +253,21 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
         st.shipped,
         st.delivered,
         st.cancelled,
+        ext,
+        isTestOrder(ext),
+        r2((total ?? 0) - taxTotal),
+        gst.cgst,
+        gst.sgst,
+        gst.igst,
+        gst.isIgst,
       ]
     )
     orderId = ins.rows[0].id
     created = true
     await insertOrderItems(db, orderId, o.lines, matches)
   } else {
+    if (!orderNumber) orderNumber = await orderNumberOf(db, orderId, legacyNumber)
+    await db.query(`UPDATE orders SET external_order_id = COALESCE(external_order_id, $2), is_test = is_test OR $3 WHERE id = $1 AND (external_order_id IS NULL OR (is_test = false AND $3))`, [orderId, ext, isTestOrder(ext)])
     if (t.changed) {
       const keepPayment = t.status === 'cancelled' || t.status === 'rejected' || t.status === 'returned'
       await db.query(

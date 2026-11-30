@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { headers } from 'next/headers'
+import { redirect } from 'next/navigation'
 import { canonicalQuery, filterScope, normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { pageUrls } from '@/lib/admin/page-urls'
@@ -10,15 +10,13 @@ import { ORDERS_ENTITY } from '@/lib/filters/entities/orders'
 import { ORDER_ALIASES, ORDER_FIELDS, ORDER_SEARCH } from '@/lib/filters/fields/orders'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
-import { hasScope } from '@/lib/auth/scopes'
-import { ORDER_CHANNELS } from '@/lib/marketplace/types'
+import { MARKETPLACE_SOURCES } from '@/lib/marketplace/sources'
 import RevenueTrendChart from '@/components/admin/RevenueTrendChart'
 import { Kpi, ListFilters, PageBody, PageHeader, SplitRow, TabLinks } from '@/components/admin/kit'
 import { LoadingChart, LoadingKpis, LoadingTable } from '@/components/admin/kit/skeleton'
 import OrdersTable from './_components/OrdersTable'
 import BulkOrderMailButton from './_components/BulkOrderMailButton'
 import OrdersOverview from './_components/OrdersOverview'
-import MarketplaceOrdersPanel from './_components/MarketplaceOrdersPanel'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -94,11 +92,9 @@ async function OrdersListContent({ resolvedSearchParams }: { resolvedSearchParam
 export default async function OrdersPage({ searchParams }: { searchParams: Promise<SP> }) {
   const resolved = await searchParams
   const host = await getHost()
-  const h = await headers()
-  const role = h.get('x-user-role') || ''
-  const scopes: string[] = JSON.parse(h.get('x-user-scopes') || '[]')
-  const hasMarketplace = ORDER_CHANNELS.some(c => hasScope(role, scopes, `${c}:read`))
-  const tab = sp(resolved, 'tab') === 'marketplace' && hasMarketplace ? 'marketplace' : isListUrl(resolved, ORDER_FIELDS, { aliases: ORDER_ALIASES }) ? 'list' : 'overview'
+  // The old Marketplace tab: every marketplace order now lives in All orders, filtered by source.
+  if (sp(resolved, 'tab') === 'marketplace') redirect(ap(`/admin/orders?${new URLSearchParams({ tab: 'list', source: MARKETPLACE_SOURCES.join('|') })}`, host))
+  const tab = isListUrl(resolved, ORDER_FIELDS, { aliases: ORDER_ALIASES }) ? 'list' : 'overview'
   const href = (t: string) => ap(tabHref('/admin/orders', t, resolved, ORDER_FIELDS, { aliases: ORDER_ALIASES }), host)
 
   return (
@@ -109,7 +105,6 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         tabs={[
           { id: 'overview', label: 'Overview', href: href('overview') },
           { id: 'list', label: 'All orders', href: href('list') },
-          ...(hasMarketplace ? [{ id: 'marketplace', label: 'Marketplace', href: ap('/admin/orders?tab=marketplace', host) }] : []),
         ]}
         value={tab}
       />
@@ -118,8 +113,6 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         <Suspense fallback={null}>
           <OrdersOverview />
         </Suspense>
-      ) : tab === 'marketplace' ? (
-        <MarketplaceOrdersPanel />
       ) : (
         <OrdersList resolved={resolved} />
       )}

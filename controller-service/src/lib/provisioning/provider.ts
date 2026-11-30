@@ -17,6 +17,8 @@ export interface CreateDbInstanceArgs {
   instanceClass?: string // default TENANT_RDS_CLASS (db.t4g.micro)
   storageGb?: number // default 20
   multiAz?: boolean
+  /** Extra AWS tags, e.g. the store's jeffi-tenant tag so the AWS bill can be split by store. */
+  tags?: Record<string, string>
 }
 
 export interface DbInstanceState {

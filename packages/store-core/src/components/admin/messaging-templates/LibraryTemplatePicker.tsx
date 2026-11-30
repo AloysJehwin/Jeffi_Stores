@@ -130,7 +130,7 @@ export default function LibraryTemplatePicker({
       const reason = blocked(i)
       return {
         value: i.slug,
-        label: `${i.name}${i.source === 'tenant' ? ' · customised' : ''}`,
+        label: `${i.name}${i.source === 'tenant' ? ' · yours' : ''}`,
         group,
         disabled: !!reason,
         hint: reason ?? i.slug,

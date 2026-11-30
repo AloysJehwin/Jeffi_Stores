@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
   try {
     const admin = await authenticateAdmin(request)
     if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    if (!hasScope(admin.role, admin.scopes, 'orders:read')) {
+    if (!['returns:read', 'orders:read'].some(s => hasScope(admin.role, admin.scopes, s))) {
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
     }
 

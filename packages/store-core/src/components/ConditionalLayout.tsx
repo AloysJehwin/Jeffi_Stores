@@ -31,6 +31,7 @@ export default function ConditionalLayout({
   isEcomSubdomain,
   isCertPortalSubdomain,
   isVaultSubdomain,
+  isControllerSubdomain,
   cookieConsent,
   codeChrome,
   photoCredits,
@@ -48,6 +49,8 @@ export default function ConditionalLayout({
   isEcomSubdomain?: boolean
   isCertPortalSubdomain?: boolean
   isVaultSubdomain?: boolean
+  /** controller.<root>: staff chrome only (the controller brings its own shell). */
+  isControllerSubdomain?: boolean
   cookieConsent?: boolean
 }) {
   const pathname = usePathname()
@@ -65,7 +68,7 @@ export default function ConditionalLayout({
   const isCertPortalPage = isCertPortalSubdomain || pathname?.startsWith('/certportal')
   const isStaffPage = pathname?.startsWith('/staff')
 
-  if (isAdminPage || isFormsPage || isDocumentPage || isBusinessPage || isEcomPage || isCertPortalPage || isStaffPage) {
+  if (isAdminPage || isFormsPage || isDocumentPage || isBusinessPage || isEcomPage || isCertPortalPage || isStaffPage || isControllerSubdomain) {
     return (
       <StoreConfigProvider initialConfig={initialStoreConfig}>
         <ThemeProvider>

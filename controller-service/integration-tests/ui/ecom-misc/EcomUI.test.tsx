@@ -81,8 +81,8 @@ describe('StatusPill', () => {
 
 describe('DetailLink / Field / Mono / Section / FieldGrid', () => {
   it('DetailLink renders an anchor to href', () => {
-    render(<DetailLink href="/admin/ecom/customers/1">Open</DetailLink>)
-    expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/admin/ecom/customers/1')
+    render(<DetailLink href="/tenants/1">Open</DetailLink>)
+    expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/tenants/1')
   })
 
   it('Field renders label and value, dashes a nullish value', () => {
@@ -147,7 +147,7 @@ describe('EcomStatCard', () => {
 describe('TenantTabNav + tab helpers', () => {
   it('renders a link per visible tab, honouring hidden', () => {
     render(<TenantTabNav tenantId="t1" active="overview" hidden={['numbers']} />)
-    expect(screen.getByRole('tab', { name: /Overview/ })).toHaveAttribute('href', '/admin/ecom/customers/t1/view?tab=overview')
+    expect(screen.getByRole('tab', { name: /Overview/ })).toHaveAttribute('href', '/tenants/t1?tab=overview')
     expect(screen.getByRole('tab', { name: /Provisioning/ })).toBeInTheDocument()
     // Hidden tab is gone.
     expect(screen.queryByRole('tab', { name: /SMS & WhatsApp numbers/ })).not.toBeInTheDocument()

@@ -3,16 +3,20 @@ import { createElement, type ReactNode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children?: ReactNode }) => createElement('a', { href, ...rest }, children) }))
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('status=interested') }))
+const push = vi.hoisted(() => vi.fn())
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('status=interested'), useRouter: () => ({ push, replace: vi.fn(), refresh: vi.fn() }) }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
+// The shared filter bar has its own tests; here it only needs to render with the contacts entity.
+vi.mock('@/components/admin/kit/list-filters', () => ({ ListFilters: (p: { entity: string; noun?: string }) => createElement('div', { 'data-testid': 'list-filters', 'data-entity': p.entity }, p.noun) }))
+vi.mock('@/components/admin/export/export-rows', () => ({ useExportRows: () => {} }))
 
-import OutreachProgramClient from '@controller/app/(admin)/admin/ecom/outreach/OutreachProgramClient'
-import OutreachListsClient from '@controller/app/(admin)/admin/ecom/outreach/OutreachListsClient'
-import OutreachContactsClient from '@controller/app/(admin)/admin/ecom/outreach/OutreachContactsClient'
-import OutreachSuppressionsClient from '@controller/app/(admin)/admin/ecom/outreach/OutreachSuppressionsClient'
-import ContactDetailClient, { linksFromEvents } from '@controller/app/(admin)/admin/ecom/outreach/ContactDetailClient'
-import CallPanelClient, { transcriptTurns } from '@controller/app/(admin)/admin/ecom/outreach/CallPanelClient'
-import { maskPhone } from '@controller/app/(admin)/admin/ecom/outreach/shared'
+import OutreachProgramClient from '@controller/app/(controller)/controller/outreach/OutreachProgramClient'
+import OutreachListsClient from '@controller/app/(controller)/controller/outreach/OutreachListsClient'
+import OutreachContactsClient from '@controller/app/(controller)/controller/outreach/OutreachContactsClient'
+import OutreachSuppressionsClient from '@controller/app/(controller)/controller/outreach/OutreachSuppressionsClient'
+import ContactDetailClient, { linksFromEvents } from '@controller/app/(controller)/controller/outreach/ContactDetailClient'
+import CallPanelClient, { transcriptTurns } from '@controller/app/(controller)/controller/outreach/CallPanelClient'
+import { maskPhone } from '@controller/app/(controller)/controller/outreach/shared'
 
 const calls: { url: string; init?: RequestInit }[] = []
 let routes: Record<string, (init?: RequestInit) => unknown> = {}
@@ -69,7 +73,7 @@ describe('OutreachProgramClient', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Test call' }))
     const link = await screen.findByRole('link', { name: 'View call' })
-    expect(link.getAttribute('href')).toBe('/admin/ecom/outreach/calls/call9')
+    expect(link.getAttribute('href')).toBe('/outreach/calls/call9')
     expect(JSON.parse(calls.find(c => c.url.endsWith('/test-call'))!.init!.body as string)).toEqual({ phone: '+919876543210', language: 'en' })
   })
 
@@ -83,15 +87,28 @@ describe('OutreachProgramClient', () => {
 })
 
 describe('OutreachListsClient', () => {
-  it('connects a sheet and shows rejected rows with reasons', async () => {
+  it('connects a sheet for an agent: checks access, previews, then shows rejected rows with reasons', async () => {
+    const fields = ['business_name', 'phone', 'source'].map(name => ({ name, type: 'text', required: true, description: null, example: 'x', enum: null }))
     routes = {
-      'GET /api/admin/ecom/outreach/lists': () => ({ lists: [{ id: 'l1', name: 'Pune', source: 'google_sheet', row_count: 12, last_synced_at: null, created_at: '' }] }),
-      'POST /api/admin/ecom/outreach/lists': () => ({ list: {}, summary: { total: 3, inserted: 1, updated: 1, rejected: 1, rejections: [{ row: 4, reason: 'Not a valid Indian mobile number', phone: '12' }] } }),
+      'GET /api/admin/ecom/outreach/lists/spec': () => ({ spec: { skillId: null, title: 'Showcase offer', mode: 'contacts', program: 'showcase-offer', fields, phoneField: 'phone' }, statusColumns: ['jeffi_id', 'jeffi_status'] }),
+      'GET /api/admin/ecom/outreach/lists/sheet': () => ({ connected: true, kind: 'service_account', serviceAccountEmail: 'sync@jeffi.iam.gserviceaccount.com', canCreate: false }),
+      'POST /api/admin/ecom/outreach/lists/sheet': () => ({ check: { spreadsheetId: 'abc', title: 'Pune leads', tabs: ['Sheet1'], headers: ['business_name', 'phone', 'source'], mapping: { business_name: 'business_name', phone: 'phone', source: 'source' }, missing: [], serviceAccountEmail: 'sync@jeffi.iam.gserviceaccount.com' } }),
+      'POST /api/admin/ecom/outreach/lists/preview': () => ({ preview: { headers: ['business_name', 'phone', 'source'], mapping: { business_name: 'business_name', phone: 'phone', source: 'source' }, missing: [], total: 3, valid: 2, invalid: 1, duplicates: 0, existing: 0, rows: [], errors: [] } }),
+      'GET /api/admin/ecom/outreach/skills': () => ({ skills: [] }),
+      'GET /api/admin/ecom/outreach/lists': () => ({ lists: [{ id: 'l1', name: 'Pune', source: 'google_sheet', mode: 'contacts', row_count: 12, last_synced_at: null, created_at: '' }] }),
+      'POST /api/admin/ecom/outreach/lists': () => ({ list: {}, sheetUrl: 'https://docs.google.com/spreadsheets/d/abc', sync: { new: 1, updated: 1, skipped: 0, errors: 1, total: 3, at: '', details: [{ row: 4, reason: 'Not a valid Indian mobile number', phone: '12' }] } }),
     }
     render(<OutreachListsClient />)
     await screen.findByText('Pune')
-    fireEvent.change(screen.getByLabelText('Sheet list name'), { target: { value: 'New' } })
+    fireEvent.change(screen.getByLabelText('List name'), { target: { value: 'New' } })
+    fireEvent.click(screen.getByRole('tab', { name: 'Google Sheet' }))
+    const mine = screen.queryByRole('tab', { name: 'Use my sheet' })
+    if (mine) fireEvent.click(mine)
+    expect(await screen.findByText(/sync@jeffi\.iam\.gserviceaccount\.com/)).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Sheet link'), { target: { value: 'https://docs.google.com/spreadsheets/d/abc' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Check access' }))
+    expect(await screen.findByText('2 ready')).toBeTruthy()
+    expect(screen.getByText('1 with errors')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Connect and sync' }))
     expect(await screen.findByText('Not a valid Indian mobile number')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Sync now' })).toBeTruthy()
@@ -99,23 +116,21 @@ describe('OutreachListsClient', () => {
 })
 
 describe('OutreachContactsClient', () => {
-  it('filters by the status in the URL, masks phones and toggles chips', async () => {
+  it('shows the standard filter bar, passes the URL filters to the API and masks phones', async () => {
     routes = { 'GET /api/admin/ecom/outreach/contacts': () => ({ rows: [contact()], total: 1, page: 1, pageSize: 50 }) }
     render(<OutreachContactsClient />)
+    expect(screen.getByTestId('list-filters').getAttribute('data-entity')).toBe('outreach.contacts')
     await waitFor(() => expect(calls[0].url).toContain('status=interested'))
     expect((await screen.findAllByText('••••3210')).length).toBeGreaterThan(0)
-    expect(screen.getByRole('button', { name: 'Interested' }).getAttribute('aria-pressed')).toBe('true')
-    fireEvent.click(screen.getByRole('button', { name: 'Queued' }))
-    await waitFor(() => expect(calls[calls.length - 1].url).toContain('status=interested%2Cqueued'))
   })
 })
 
 describe('OutreachSuppressionsClient', () => {
-  it('adds and removes a suppression', async () => {
+  it('adds a suppression, and removes one restoring its contacts', async () => {
     routes = {
-      'GET /api/admin/ecom/outreach/suppressions': () => ({ rows: [{ phone: '+919000000001', reason: 'asked', source: 'admin', created_at: '' }], total: 1 }),
+      'GET /api/admin/ecom/outreach/suppressions': () => ({ rows: [{ phone: '+919000000001', reason: 'asked', source: 'admin', created_at: '', contacts: 2 }], total: 1 }),
       'POST /api/admin/ecom/outreach/suppressions': () => ({ phone: '+919000000002' }),
-      'DELETE /api/admin/ecom/outreach/suppressions': () => ({ ok: true }),
+      'DELETE /api/admin/ecom/outreach/suppressions': () => ({ ok: true, restored: 2 }),
     }
     render(<OutreachSuppressionsClient />)
     await screen.findByText('+919000000001')
@@ -123,7 +138,11 @@ describe('OutreachSuppressionsClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Suppress' }))
     await waitFor(() => expect(calls.some(c => c.init?.method === 'POST')).toBe(true))
     fireEvent.click(screen.getByRole('button', { name: 'Remove suppression' }))
+    expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     await waitFor(() => expect(calls.some(c => c.init?.method === 'DELETE')).toBe(true))
+    const del = calls.find(c => c.init?.method === 'DELETE')!
+    expect(JSON.parse(String(del.init!.body))).toEqual({ phone: '+919000000001', restore: true })
   })
 })
 
@@ -161,6 +180,20 @@ describe('Contact detail and call panel', () => {
     render(<ContactDetailClient contactId="c1" />)
     fireEvent.click(await screen.findByRole('button', { name: 'Requeue' }))
     await waitFor(() => expect(screen.getAllByText('Queued').length).toBeGreaterThan(0))
+  })
+
+  it('deletes the data after confirming, then goes back to the contacts', async () => {
+    routes = {
+      'GET /api/admin/ecom/outreach/contacts/c1': () => ({ contact: contact(), calls: [], messages: [], events: [] }),
+      'DELETE /api/admin/ecom/outreach/contacts/c1': () => ({ ok: true, siteDeleted: true, recordings: 0, images: 0 }),
+    }
+    render(<ContactDetailClient contactId="c1" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete data' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(/its Showcase on ecom/)).toBeTruthy()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete data' }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/outreach?tab=contacts'))
+    expect(calls.some(c => c.init?.method === 'DELETE' && c.url === '/api/admin/ecom/outreach/contacts/c1')).toBe(true)
   })
 
   it('reports a call that fails to load', async () => {

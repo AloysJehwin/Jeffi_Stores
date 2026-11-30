@@ -20,7 +20,7 @@ import InventoryPanel from './InventoryPanel'
 import ListingsMapper from './ListingsMapper'
 import MarketplaceOverview from './MarketplaceOverview'
 import MarketplaceReturns from './MarketplaceReturns'
-import OrdersQueue from './OrdersQueue'
+import ChannelOrders from './ChannelOrders'
 import SettlementsPanel from './SettlementsPanel'
 import { MarketplaceBodyLoading } from './skeletons'
 
@@ -159,7 +159,7 @@ function Body({
   if (tab === 'alerts') return <ChannelAlerts channel={channel} />
   if (tab === 'changes') return <ChangeHistory channel={channel} />
   if (tab === 'runs') return <JobRuns channel={channel} />
-  if (tab === 'orders') return <OrdersQueue channel={channel} />
+  if (tab === 'orders') return <ChannelOrders channel={channel} />
   if (tab === 'returns') return <MarketplaceReturns channel={channel} />
   if (tab === 'listings') return <ListingsMapper channel={channel} />
   if (tab === 'brands') return <BrandApprovalsPanel channel={channel} />

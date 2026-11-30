@@ -85,13 +85,14 @@ UNION ALL
 SELECT l.tenant_id, l.occurred_at, -l.amount, 0 FROM settlement_ledger l WHERE ${LEGACY_CHARGE}`
 
 /**
- * The same revenue by line kind (at, kind, amount): a charge is split over its lines snapshot in proportion to
+ * The same revenue by line kind (at, kind, amount, tenant_id): a charge is split over its lines snapshot in proportion to
  * their price; a legacy settlement row was a store plan charge.
  */
 export const SUBSCRIPTION_CHARGE_KINDS_SQL = `
 SELECT ch.charged_at AS at, COALESCE(x.kind, 'other') AS kind,
        (ch.amount_paise - ch.refunded_paise)::numeric / 100
-         * CASE WHEN x.total > 0 THEN x.paise / x.total WHEN x.n > 0 THEN 1.0 / x.n ELSE 1 END AS amount
+         * CASE WHEN x.total > 0 THEN x.paise / x.total WHEN x.n > 0 THEN 1.0 / x.n ELSE 1 END AS amount,
+       ch.tenant_id
   FROM billing_charges ch
   LEFT JOIN LATERAL (
     SELECT e->>'kind' AS kind, ${LINE_PAISE} AS paise, SUM(${LINE_PAISE}) OVER () AS total, count(*) OVER () AS n
@@ -99,7 +100,7 @@ SELECT ch.charged_at AS at, COALESCE(x.kind, 'other') AS kind,
   ) x ON true
  WHERE ch.amount_paise > 0
 UNION ALL
-SELECT l.occurred_at, 'store_plan', -l.amount FROM settlement_ledger l WHERE ${LEGACY_CHARGE}`
+SELECT l.occurred_at, 'store_plan', -l.amount, l.tenant_id FROM settlement_ledger l WHERE ${LEGACY_CHARGE}`
 
 export const periodParams = (cur: Period, prev: Period) => [cur.from, cur.to, prev.from, prev.to]
 
@@ -215,9 +216,10 @@ export function billingByKind(o: {
 
 // ── Needs attention (shared across the four platform pages) ─────────────────────────────
 
-export type PlatformArea = 'customers' | 'billing' | 'instances' | 'store-status'
+/** 'overview' (the controller home) takes every kind. */
+export type PlatformArea = 'customers' | 'billing' | 'instances' | 'store-status' | 'overview'
 
-interface AttentionKind {
+export interface AttentionKind {
   severity: AttentionItem['severity']
   areas: PlatformArea[]
   title: (n: number) => string
@@ -226,32 +228,32 @@ interface AttentionKind {
 
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
 const tenantHref = (tab?: string) => (one: { id: string } | null) =>
-  one ? `/admin/ecom/customers/${one.id}/view${tab ? `?tab=${tab}` : ''}` : '/admin/ecom/customers?tab=list'
+  one ? `/tenants/${one.id}${tab ? `?tab=${tab}` : ''}` : '/tenants?tab=list'
 
 export const ATTENTION_KINDS: Record<string, AttentionKind> = {
   failed_payment: {
     severity: 'critical',
     areas: ['customers', 'billing'],
     title: n => `${plural(n, 'store')} with a failed subscription payment (halted)`,
-    href: one => (one ? `/admin/ecom/billing/${one.id}/view` : '/admin/ecom/billing?tab=list'),
+    href: one => (one ? `/billing/${one.id}` : '/billing?tab=list'),
   },
   store_down: {
     severity: 'critical',
     areas: ['customers', 'store-status', 'instances'],
     title: n => `${plural(n, 'live store')} with the instance stopped`,
-    href: one => (one ? `/admin/ecom/store-status/${one.id}/view` : '/admin/ecom/store-status?tab=list'),
+    href: one => (one ? `/store-status/${one.id}` : '/store-status?tab=list'),
   },
   servers_paused: {
     severity: 'warning',
     areas: ['customers', 'billing', 'store-status'],
     title: n => `${plural(n, 'store')} paused for an unpaid server balance`,
-    href: one => (one ? `/admin/ecom/billing/${one.id}/view` : '/admin/ecom/billing?tab=list'),
+    href: one => (one ? `/billing/${one.id}` : '/billing?tab=list'),
   },
   servers_grace: {
     severity: 'info',
     areas: ['billing'],
     title: n => `${plural(n, 'wallet')} below zero, running on grace before a pause`,
-    href: one => (one ? `/admin/ecom/billing/${one.id}/view` : '/admin/ecom/billing?tab=list'),
+    href: one => (one ? `/billing/${one.id}` : '/billing?tab=list'),
   },
   provisioning_failed: {
     severity: 'critical',
@@ -269,13 +271,13 @@ export const ATTENTION_KINDS: Record<string, AttentionKind> = {
     severity: 'warning',
     areas: ['instances', 'store-status'],
     title: n => `${plural(n, 'store')} whose last schema release failed`,
-    href: one => (one ? `/admin/ecom/instances/${one.id}/view` : '/admin/ecom/instances?tab=list'),
+    href: one => (one ? `/instances/${one.id}` : '/instances?tab=list'),
   },
   storage_near_quota: {
     severity: 'warning',
     areas: ['customers', 'instances'],
     title: n => `${plural(n, 'store')} at ${Math.round(STORAGE_WARN * 100)}% or more of the storage quota`,
-    href: one => (one ? `/admin/ecom/instances/${one.id}/view` : '/admin/ecom/instances?tab=list'),
+    href: one => (one ? `/instances/${one.id}` : '/instances?tab=list'),
   },
   service_approval: {
     severity: 'warning',
@@ -305,7 +307,7 @@ export const ATTENTION_KINDS: Record<string, AttentionKind> = {
     severity: 'info',
     areas: ['billing'],
     title: n => `${plural(n, 'wallet')} below the minimum balance`,
-    href: one => (one ? `/admin/ecom/billing/${one.id}/view` : '/admin/ecom/billing?tab=list'),
+    href: one => (one ? `/billing/${one.id}` : '/billing?tab=list'),
   },
   domain_failed: {
     severity: 'warning',
@@ -317,7 +319,7 @@ export const ATTENTION_KINDS: Record<string, AttentionKind> = {
     severity: 'warning',
     areas: ['store-status'],
     title: n => `${plural(n, 'store certificate')} expiring within 14 days`,
-    href: one => (one ? `/admin/ecom/store-status/${one.id}/view` : '/admin/ecom/store-status?tab=list'),
+    href: one => (one ? `/store-status/${one.id}` : '/store-status?tab=list'),
   },
 }
 
@@ -377,16 +379,17 @@ export interface AttentionRow {
 }
 
 /** Group attention rows by kind into one item each, for the given page. */
-export function buildAttention(rows: AttentionRow[], area: PlatformArea): AttentionItem[] {
+export function buildAttention(rows: AttentionRow[], area: PlatformArea, kinds: Record<string, AttentionKind> = ATTENTION_KINDS): AttentionItem[] {
   const byKind = new Map<string, AttentionRow[]>()
   for (const r of rows) {
-    if (!ATTENTION_KINDS[r.kind]?.areas.includes(area)) continue
+    const kind = kinds[r.kind]
+    if (!kind || (area !== 'overview' && !kind.areas.includes(area))) continue
     byKind.set(r.kind, [...(byKind.get(r.kind) ?? []), r])
   }
   const order = { critical: 0, warning: 1, info: 2 }
   return [...byKind.entries()]
     .map(([kind, list]) => {
-      const k = ATTENTION_KINDS[kind]
+      const k = kinds[kind]
       const names = list
         .slice(0, 3)
         .map(x => x.name)

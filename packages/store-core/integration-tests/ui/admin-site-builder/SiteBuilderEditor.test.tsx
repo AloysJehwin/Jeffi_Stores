@@ -22,7 +22,7 @@ vi.mock('@/components/admin/site-builder/AiSiteBuilder', () => ({
 vi.mock('@/components/admin/site-builder/BlockInspector', () => ({
   default: ({ block, onChange }: any) => (
     <div data-testid="inspector">
-      inspecting {block.id}
+      inspecting <span data-testid="inspected-id">{block.id}</span>
       <button type="button" onClick={() => onChange({ ...block, props: { ...block.props, title: 'Edited' } })}>
         edit block
       </button>
@@ -169,7 +169,7 @@ describe('SiteBuilderEditor', () => {
       draftRoutes()
       setup({ initialDraftId: 'd1' })
       fireEvent.click(await screen.findByRole('button', { name: 'Fresh in' }))
-      expect(screen.getByTestId('inspector')).toHaveTextContent('inspecting a')
+      expect(screen.getByTestId('inspected-id').textContent).toBe('a')
     })
 
     it('autosaves an inspector edit (debounced) as a PUT of the whole page', async () => {
@@ -214,11 +214,12 @@ describe('SiteBuilderEditor', () => {
       draftRoutes()
       setup({ initialDraftId: 'd1' })
       fireEvent.click(await screen.findByRole('button', { name: 'Fresh in' }))
-      await waitFor(() => expect(screen.getByTestId('inspector')).toHaveTextContent('inspecting a'))
+      await waitFor(() => expect(screen.getByTestId('inspected-id').textContent).toBe('a'))
       fireEvent.click(screen.getAllByRole('button', { name: 'Add' })[0])
       const library = await screen.findByTestId('library')
       fireEvent.click(within(library).getByRole('button', { name: 'add trust strip' }))
-      await waitFor(() => expect(screen.getByTestId('inspector')).not.toHaveTextContent('inspecting a'))
+      // The new block's id is a random uuid, which may itself start with 'a': compare the whole id.
+      await waitFor(() => expect(screen.getByTestId('inspected-id').textContent).not.toBe('a'))
       await waitFor(() => expect(screen.getAllByRole('button', { name: /Move up/ })).toHaveLength(3))
     })
 

@@ -81,6 +81,7 @@ describe('slugFromHost', () => {
 
   it('RESERVED_LABELS contains the known platform app hosts', () => {
     expect(RESERVED_LABELS.has('admin')).toBe(true)
+    expect(RESERVED_LABELS.has('controller')).toBe(true)
     expect(RESERVED_LABELS.has('ecom')).toBe(true)
   })
 })

@@ -55,7 +55,9 @@ describe('/api/admin/settings/providers/credentials', () => {
     for (const s of [KEY, CLAUDE]) expect(text).not.toContain(s)
     const j = JSON.parse(text)
     expect(j.secrets).toContainEqual({ name: 'EXOTEL_API_KEY', group: 'calling', present: true })
-    expect(j.secrets).toContainEqual({ name: 'ANTHROPIC_API_KEY', group: 'voice', present: true })
+    // Voice reports Claude by federation (or this key fallback), never as an API key row.
+    expect(j.secrets).toContainEqual({ name: 'Claude federation', group: 'voice', provider: 'anthropic', present: true })
+    expect(j.secrets.some((x: { name: string }) => x.name === 'ANTHROPIC_API_KEY')).toBe(false)
     expect(j.secrets).toContainEqual({ name: 'SARVAM_API_KEY', group: 'voice', present: false })
     expect(j.voice).toMatchObject({ provider: 'exotel', ready: false, parts: { claude: true, exotel: false } })
     expect(j.dlt).toMatchObject({ entityId: null, senderIds: [] })

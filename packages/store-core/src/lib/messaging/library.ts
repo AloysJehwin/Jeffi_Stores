@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
 import { FLAGSHIP_TENANT_ID } from '@/lib/payments/wallet'
+import { activeWhatsAppProvider, approvedOnProvider } from './wa-provider'
 
 // Server-side access to the messaging-templates library (messaging-service). The flagship store has
 // no tenant context, so it speaks to messaging-service as the platform tenant (whose templates ARE the
@@ -36,8 +37,11 @@ export interface LibraryTemplate {
   blocks: any
   blocks_format: string | null
   variables: string[]
+  /** Twilio's live content SID and approval; the AWS pair is below. */
   provider_ref: string | null
   approval_status: string | null
+  aws_ref: string | null
+  aws_approval_status: string | null
   media_type: string | null
   /** Email: 'none' = send the HTML as written, without the store layout. */
   layout: 'store' | 'none'
@@ -65,6 +69,7 @@ export async function getLibraryTemplate(channel: Channel, slug: string): Promis
         id: a.id, slug: a.slug, name: a.name, channel: a.channel, category: a.category ?? null,
         subject: v.subject ?? null, preheader: v.preheader ?? null, body: v.body ?? '', blocks: v.blocks ?? null, blocks_format: v.blocks_format ?? null,
         variables: v.variables ?? [], provider_ref: a.provider_ref ?? null, approval_status: a.approval_status ?? null,
+        aws_ref: a.aws_ref ?? null, aws_approval_status: a.aws_approval_status ?? null,
         media_type: a.media_type ?? null, layout: v.layout === 'none' ? 'none' : 'store',
       }
     }
@@ -73,10 +78,10 @@ export async function getLibraryTemplate(channel: Channel, slug: string): Promis
   return t
 }
 
-/** Meta has approved the template. One that isn't goes out as free text, which Meta rejects outside the 24-hour window. */
+/** Meta has approved the template on the active provider. One that isn't goes out as free text, which Meta rejects outside the 24-hour window. */
 export async function whatsappTemplateApproved(slug: string): Promise<boolean> {
   const t = await getLibraryTemplate('whatsapp', slug)
-  return t?.approval_status === 'approved' && !!t.provider_ref
+  return approvedOnProvider(t, await activeWhatsAppProvider())
 }
 
 export interface PageTemplate {

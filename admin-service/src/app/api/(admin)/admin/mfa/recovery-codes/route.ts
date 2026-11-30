@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
-import { query, queryOne } from '@/lib/shared/db'
-import { generateRecoveryCodes } from '@/lib/auth/mfa'
+import { queryOne } from '@/lib/shared/db'
+import { regenerateRecoveryCodes, requireStepUp } from '@/lib/auth/account-security'
 
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
@@ -26,16 +26,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-  const row = await queryOne<{ mfa_enabled: boolean }>(`SELECT mfa_enabled FROM admins WHERE id = $1`, [admin.adminId])
-  if (!row?.mfa_enabled) {
-    return NextResponse.json({ error: 'MFA is not enabled on this account' }, { status: 400 })
-  }
-
-  const codes = generateRecoveryCodes(10)
-  await query(`DELETE FROM admin_mfa_recovery_codes WHERE admin_id = $1`, [admin.adminId])
-  for (const c of codes) {
-    await query(`INSERT INTO admin_mfa_recovery_codes (admin_id, code_hash) VALUES ($1, $2)`, [admin.adminId, c.hash])
-  }
-  return NextResponse.json({ recovery_codes: codes.map(c => c.plain) })
+  const stepUp = await requireStepUp(request, admin, 'security')
+  if (stepUp) return stepUp
+  return regenerateRecoveryCodes(request, admin)
 }

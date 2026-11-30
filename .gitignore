@@ -49,6 +49,11 @@ next-env.d.ts
 # Azure landing zone, self-hosted IRSA and the AWS tenant edge (deploy/azure/README.md).
 !deploy/azure/**/*.sh
 !deploy/aws/edge/*.sh
+# The controller's team-access connector setup (docs/CONTROLLER_TEAM_ACCESS.md).
+!deploy/aws/team-access/*.sh
+# The controller's bill reader setup (docs/CONTROLLER_PROFITABILITY.md).
+!deploy/aws/costs/*.sh
+!deploy/gcp/*.sh
 # Razer host scripts: the box installs them from the release's GitHub tarball.
 !ai-platform/deploy/**/*.sh
 /scripts/*
@@ -58,6 +63,7 @@ next-env.d.ts
 # The SQL file manifest the release scripts load the schema through, and the one-off split that produced the layout.
 !/scripts/db-files.mjs
 !/scripts/db-split-by-service.mjs
+!/scripts/team-access-secret.sh
 !/scripts/db-ownership-evidence.mjs
 # DB-backed API test tier: the jeffi_test bootstrap + seed (CI api-db-tests job runs the seed).
 !/scripts/setup-test-db.sh

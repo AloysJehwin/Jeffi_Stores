@@ -8,7 +8,7 @@ import { TASKS_ENTITY } from '@/lib/filters/entities/tasks'
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
-  const admin = await requireAdminScope(request, 'customers:read')
+  const admin = await requireAdminScope(request, 'tasks:read')
   if (admin instanceof NextResponse) return admin
   const sp = request.nextUrl.searchParams
   try {

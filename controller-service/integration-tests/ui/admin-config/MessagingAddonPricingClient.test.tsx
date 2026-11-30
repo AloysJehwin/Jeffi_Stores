@@ -5,7 +5,7 @@ import { ToastProvider } from '@/contexts/ToastContext'
 let canWrite = true
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite }))
 
-import MessagingAddonPricingClient from '@controller/app/(admin)/admin/ecom/configuration/MessagingAddonPricingClient'
+import MessagingAddonPricingClient from '@controller/app/(controller)/controller/pricing/MessagingAddonPricingClient'
 
 const view = (over: Record<string, unknown> = {}) => ({
   costLines: [{ label: 'SMS number', inrMonth: 100 }, { label: 'WhatsApp number', inrMonth: 150 }],

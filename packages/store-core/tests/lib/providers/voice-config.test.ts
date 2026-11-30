@@ -54,8 +54,9 @@ describe('voiceSecretsStatus', () => {
       { name: 'TWILIO_AUTH_TOKEN', group: 'calling', present: false },
       { name: 'SARVAM_API_KEY', group: 'voice', present: false },
       { name: 'AZURE_SPEECH_KEY', group: 'voice', present: false },
-      { name: 'ANTHROPIC_API_KEY', group: 'voice', present: false },
+      { name: 'Claude federation', group: 'voice', provider: 'anthropic', present: false },
     ])
+    expect(voiceSecretsStatus(true).find(x => x.name === 'Claude federation')?.present).toBe(true)
     vi.stubEnv('EXOTEL_API_KEY', KEY)
     vi.stubEnv('SARVAM_API_KEY', '   ')
     const s = voiceSecretsStatus()

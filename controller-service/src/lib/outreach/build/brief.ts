@@ -1,6 +1,7 @@
 import { createHash } from 'crypto'
 import { cleanBusiness } from '@/lib/showcase/clean'
 import type { ShowcaseBusiness } from '@/lib/showcase/types'
+import { sketchCopy } from './sketch-copy'
 
 // The progressive brief a call fills in, kept on the contact (outreach_contacts.extra.brief) so a language-switch
 // redial or a WhatsApp follow-up carries it over. Pure: merging, what is still missing, and what the sketch and the
@@ -76,8 +77,8 @@ export function missingOf(b: OutreachBrief): (keyof OutreachBrief)[] {
   return ASK_ORDER.filter(k => (k === 'highlights' ? !b.highlights?.length : k === 'contact' ? !Object.keys(b.contact ?? {}).length : !b[k]))
 }
 
-/** Enough for the full design: what they do, and who it's for or what stands out. */
-export const readyToBuild = (b: OutreachBrief) => !!b.whatTheyDo && (!!b.audience || !!b.highlights?.length)
+/** Enough for the full design: what they do (the ecom studio's minimum, with the name). Audience and highlights rebuild later. */
+export const readyToBuild = (b: OutreachBrief) => !!b.whatTheyDo
 
 /** What the design depends on; details shown live (contact, hours, address) don't count, so they never rebuild. */
 export const briefHash = (b: StoredBrief) =>
@@ -111,19 +112,15 @@ export function studioAnswersOf(b: StoredBrief): Record<string, unknown> {
   }
 }
 
-/** One line from what they do, cut at a word: the sketch's tagline. */
-function firstLine(s: string, max: number): string {
-  const one = s.split(/(?<=[.!?])\s/)[0] ?? s
-  if (one.length <= max) return one.replace(/[.!?]+$/, '')
-  return `${one.slice(0, max - 1).replace(/\s+\S*$/, '')}…`
-}
-
-/** The site's details with the brief's on top (cleaned as the Details step cleans them). The name stays. */
-export function businessWith(current: ShowcaseBusiness, b: OutreachBrief): ShowcaseBusiness {
+/** The site's details with the brief's on top (cleaned as the Details step cleans them). The name stays. `category` is the contact's: a string (or null for none) lets the sketch's profession replace the one shown, undefined only fills an empty one. */
+export function businessWith(current: ShowcaseBusiness, b: OutreachBrief, category?: string | null): ShowcaseBusiness {
   const c = b.contact ?? {}
+  const copy = sketchCopy(b, { category, city: current.city, english: siteLanguage(b) === null })
   return cleanBusiness({
     ...current,
-    ...(b.whatTheyDo ? { tagline: firstLine(b.whatTheyDo, 120), about: b.whatTheyDo, ...(current.profession ? {} : { profession: firstLine(b.whatTheyDo, 60) }) } : {}),
+    ...(copy.tagline ? { tagline: copy.tagline } : {}),
+    ...(b.whatTheyDo || copy.about ? { about: copy.about } : {}),
+    ...(copy.profession && (category !== undefined || !current.profession) ? { profession: copy.profession } : {}),
     ...(c.phone ? { phone: c.phone } : {}),
     ...(c.email ? { email: c.email } : {}),
     ...(c.whatsapp ? { whatsapp: c.whatsapp } : {}),

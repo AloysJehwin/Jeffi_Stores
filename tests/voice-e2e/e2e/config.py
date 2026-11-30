@@ -1,7 +1,7 @@
 """Paths, keys and price assumptions for the voice E2E harness.
 
-Keys come from a private file outside the repo, ~/.jeffi/voice-e2e.env (mode 600), with voice-service/.env.e2e.local
-(gitignored) as an optional override. Claude is reached through workload identity federation (the ANTHROPIC_* WIF
+Keys come from the local secret (jeffi/local, which `npm run dev` writes to the repo's .env.local), over an optional
+private file, ~/.jeffi/voice-e2e.env (mode 600), with voice-service/.env.e2e.local (gitignored) as the last override. Claude is reached through workload identity federation (the ANTHROPIC_* WIF
 variables), never an API key. Nothing here is ever printed, logged or written: `Keys.__repr__` says only what is set.
 """
 
@@ -18,6 +18,8 @@ VOICE_DIR = ROOT / "voice-service"
 VOICE_SRC = VOICE_DIR / "src"
 KEYS_FILE = Path(os.environ.get("JEFFI_VOICE_E2E_ENV") or Path.home() / ".jeffi" / "voice-e2e.env")
 ENV_OVERRIDE = VOICE_DIR / ".env.e2e.local"
+LOCAL_SECRET_ENV = ROOT / ".env.local"
+DEFAULT_TOKEN_FILE = Path.home() / ".jeffi" / "wif" / "token"
 CACHE_DIR = HARNESS_DIR / "cache"
 OUT_DIR = HARNESS_DIR / "out"
 WIF_MINT = ROOT / "ai-platform" / "scripts" / "local-wif-token.mjs"
@@ -81,8 +83,12 @@ class Keys:
     __str__ = __repr__
 
 
-def load_keys(path: Path = KEYS_FILE, override: Path = ENV_OVERRIDE) -> Keys:
-    env = {**parse_env_file(path), **{k: v for k, v in parse_env_file(override).items() if v}}
+def load_keys(path: Path = KEYS_FILE, override: Path = ENV_OVERRIDE, local: Path = LOCAL_SECRET_ENV) -> Keys:
+    env: dict[str, str] = {}
+    for f in (path, local, override):
+        env.update({k: v for k, v in parse_env_file(f).items() if v})
+    if env.get("ANTHROPIC_FEDERATION_RULE_ID") and not env.get("ANTHROPIC_IDENTITY_TOKEN_FILE") and not env.get("ANTHROPIC_IDENTITY_TOKEN"):
+        env["ANTHROPIC_IDENTITY_TOKEN_FILE"] = str(DEFAULT_TOKEN_FILE)
     return Keys(
         sarvam=env.get("SARVAM_API_KEY", ""),
         wif={k: env[k] for k in WIF_VARS if env.get(k)},

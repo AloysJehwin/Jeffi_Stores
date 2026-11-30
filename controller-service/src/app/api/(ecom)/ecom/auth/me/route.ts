@@ -11,5 +11,5 @@ export async function GET(request: NextRequest) {
   const owner = await resolveOwnerSession(sid, extractSessionSignals(request))
   if (!owner) return NextResponse.json({ owner: null }, { status: 200 })
   const tenants = await getOwnerTenants(owner.id)
-  return NextResponse.json({ owner: { id: owner.id, email: owner.email, name: owner.name }, tenants })
+  return NextResponse.json({ owner: { id: owner.id, email: owner.email, name: owner.name, phone: owner.phone ?? null, phoneVerified: !!owner.phone_verified_at, emailVerified: !!owner.email_verified_at }, tenants })
 }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { controllerHostRefusal } from '@/lib/controller-auth/gate'
 import { hasScope } from '@/lib/auth/scopes'
 import { getTenant, controlPlanePool } from '@/lib/tenant-registry'
 import { STEPS } from '@controller/lib/provisioning/steps'
@@ -12,6 +13,8 @@ export const dynamic = 'force-dynamic'
 // provisioning detail page (polled client-side). Platform-admin gated. `pipeline` is the job's
 // pinned pipeline with each step's state (pipeline-view.ts); `steps`/`events` stay for older clients.
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const refused = await controllerHostRefusal(request)
+  if (refused) return refused
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!hasScope(admin.role, admin.scopes, 'ecom_customers:read')) {

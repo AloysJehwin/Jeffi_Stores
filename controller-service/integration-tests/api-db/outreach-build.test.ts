@@ -74,7 +74,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
     expect(s.page.order.length).toBeGreaterThan(3)
     expect(s.theme).toBeTruthy()
     const session = (await cp.query(`SELECT direction, generated_at, free_used_at, spent_inr FROM site_studio_sessions WHERE site_id = $1`, [siteId])).rows[0]
-    expect(session.direction.id).toMatch(/^theme:minimalist\./)
+    expect(session.direction.id).toMatch(/^theme:glass\./)
     expect([session.generated_at, session.free_used_at, Number(session.spent_inr)]).toEqual([null, null, 0])
     const token = new URL(r.previewUrl).searchParams.get('t')
     expect(await previewToken.verifyShowcasePreviewToken(token)).toMatchObject({ siteId })
@@ -91,19 +91,23 @@ describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
     expect((await cp.query(`SELECT count(*)::int AS n FROM showcase_sites WHERE owner_id = $1 AND business->>'name' = $2`, [s.owner_id, name])).rows[0].n).toBe(1)
   }, 60_000)
 
-  it('fills the site from the brief at once and starts one generation when enough is known', async () => {
+  it('fills the site from the brief at once and starts one generation as soon as it knows what they do', async () => {
     const first = await build.mergeBrief(contactId, { whatTheyDo: 'Eggless cakes and fresh breads, baked every morning.', hours: 'Tue-Sun 8am-9pm', contact: { phone: '9822012345' } })
-    expect(first).toEqual({ building: false, missing: ['audience', 'highlights', 'address', 'style'] })
+    expect(first).toEqual({ building: true, missing: ['audience', 'highlights', 'address', 'style'], design: 'designing', aiDown: false })
     expect((await site()).business).toMatchObject({ tagline: 'Eggless cakes and fresh breads, baked every morning', hours: 'Tue-Sun 8am-9pm', phone: '9822012345' })
-    expect(startRun).not.toHaveBeenCalled()
+    let c = await contact()
+    expect(c.extra.build).toMatchObject({ state: 'running', builds: 1 })
+    expect(startRun).toHaveBeenCalledTimes(1)
+    expect(startRun).toHaveBeenCalledWith(contactId, c.extra.build.runId)
 
+    // A detail while it runs is queued behind it, not a second generation.
     const second = await build.mergeBrief(contactId, { audience: 'Families and offices in Kothrud' })
     expect(second.building).toBe(true)
-    const c = await contact()
+    c = await contact()
     expect(c.extra.brief).toMatchObject({ audience: 'Families and offices in Kothrud', contact: { phone: '9822012345' } })
-    expect(c.extra.build).toMatchObject({ state: 'running', builds: 1 })
-    expect(startRun).toHaveBeenCalledWith(contactId, c.extra.build.runId)
-    expect((await kinds()).map((e: any) => e.kind)).toContain('build_started')
+    expect(c.extra.build).toMatchObject({ state: 'running', builds: 1, queued: true })
+    expect(startRun).toHaveBeenCalledTimes(1)
+    expect((await kinds()).map((e: any) => e.kind)).toEqual(expect.arrayContaining(['build_started', 'build_queued']))
     await expect(build.publish(contactId)).rejects.toMatchObject({ code: 'building' })
   }, 60_000)
 
@@ -119,11 +123,11 @@ describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
     expect(new Date(s.trial_ends_at).getTime()).toBeGreaterThan(Date.now() + 6 * 86400_000)
     const c = await contact()
     expect(c.status).toBe('published')
-    expect(c.claim_token_hash).toBe(crypto.createHash('sha256').update(r.claimUrl.split('/claim/')[1]).digest('hex'))
+    expect(c.claim_token_hash).toBe(crypto.createHash('sha256').update(r.claimUrl!.split('/claim/')[1]).digest('hex'))
     const tokens = (await cp.query(`SELECT expires_at FROM showcase_preview_tokens WHERE site_id = $1 AND revoked_at IS NULL`, [siteId])).rows
     for (const t of tokens) expect(new Date(t.expires_at).getTime()).toBeLessThanOrEqual(Date.now() + 31 * 60_000)
     const published = (await kinds()).find((e: any) => e.kind === 'published')
     expect(published.data).toMatchObject({ liveUrl: r.liveUrl, first: true })
-    expect(JSON.stringify(published.data)).not.toContain(r.claimUrl.split('/claim/')[1])
+    expect(JSON.stringify(published.data)).not.toContain(r.claimUrl!.split('/claim/')[1])
   }, 60_000)
 })

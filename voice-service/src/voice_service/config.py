@@ -73,6 +73,9 @@ class Settings:
     stt_model: str = "saaras:v3"
     stt_mode: str = "transcribe"
     tts_model: str = "bulbul:v3"
+    # Sarvam delivery: pace 0.5-2.0; temperature 0.01-1.0 (bulbul:v3), higher is livelier.
+    tts_pace: float = 1.05
+    tts_temperature: float = 0.75
     # Turn-taking knobs (README: latency tuning).
     vad_start_s: float = 0.2
     turn_silence_s: float = 0.48
@@ -156,6 +159,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         stt_model=e.get("VOICE_STT_MODEL", "") or "saaras:v3",
         stt_mode=e.get("VOICE_STT_MODE", "") or "transcribe",
         tts_model=e.get("VOICE_TTS_MODEL", "") or "bulbul:v3",
+        tts_pace=min(2.0, max(0.5, _num(e, "VOICE_TTS_PACE", 1.05))),
+        tts_temperature=min(1.0, max(0.01, _num(e, "VOICE_TTS_TEMPERATURE", 0.75))),
         vad_start_s=_num(e, "VOICE_VAD_START_S", 0.2),
         turn_silence_s=_num(e, "VOICE_TURN_SILENCE_S", 0.48),
         turn_max_wait_s=_num(e, "VOICE_TURN_MAX_WAIT_S", 2.0),

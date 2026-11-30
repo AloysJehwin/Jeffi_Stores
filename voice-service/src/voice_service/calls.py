@@ -63,6 +63,8 @@ class Call:
     redial_language: str | None = None
     hangup_requested: bool = False
     terminal_sent: bool = False
+    # What the call spent on AI, reported with the terminal event: llm tokens, stt seconds, tts characters.
+    usage: dict[str, Any] = field(default_factory=dict)
 
     @property
     def answered(self) -> bool:
@@ -74,6 +76,17 @@ class Call:
             return 0
         end = self.stream_ended_at or time.time()
         return max(0, round(end - start))
+
+
+def usage_report(call: Call, duration_s: int) -> dict[str, Any]:
+    """The call's AI usage; an STT engine that reported no audio time is billed for the connected duration."""
+    if not call.usage:
+        return {}
+    out = {k: dict(v) for k, v in call.usage.items() if isinstance(v, dict)}
+    stt = out.get("stt")
+    if stt is not None and not stt.get("seconds"):
+        stt["seconds"] = duration_s
+    return out
 
 
 def terminal_event(call: Call, now: float, grace_s: float = 30.0) -> tuple[str, dict[str, Any]] | None:
@@ -117,6 +130,9 @@ def terminal_event(call: Call, now: float, grace_s: float = 30.0) -> tuple[str, 
     }
     if source == "local" and not provider_done:
         data["providerStatus"] = "missing"
+    usage = usage_report(call, duration)
+    if usage:
+        data["usage"] = usage
     outcome = call.outcome or Outcome.ENDED
     if outcome == Outcome.VOICEMAIL:
         return "voicemail", data

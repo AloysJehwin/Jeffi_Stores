@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/shared/db'
-import { issueMfaTicket } from '@/lib/auth/mfa'
+import { continueAfterIdentity } from '@/lib/auth/admin-login'
 import { resolveAdminByEmail, enforceCertGate } from '@/lib/auth/admin-identity'
 import { logActivity } from '@/lib/shared/activity'
 import { verifyGoogle } from '@/lib/shared/google-verify'
@@ -39,23 +39,14 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const purpose = admin.mfa_enabled ? 'verify' : 'enroll'
-    const ticket = await issueMfaTicket({
-      adminId: admin.id,
-      purpose,
-      certCN: gate.certCN,
-    })
-
     logActivity({
       userId: admin.user_id,
       kind: 'login',
       summary: 'Admin identity verified via Google',
-      metadata: { provider: 'google', step: purpose },
+      metadata: { provider: 'google' },
     }).catch(() => {})
 
-    return purpose === 'verify'
-      ? NextResponse.json({ mfa_required: true, ticket })
-      : NextResponse.json({ enroll_required: true, ticket })
+    return await continueAfterIdentity(request, admin, { identity: 'google', certCN: gate.certCN, surface: 'admin' })
   } catch {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }

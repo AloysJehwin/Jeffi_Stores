@@ -12,13 +12,15 @@ import ChannelProviders from './ChannelProviders'
 import AiRouting from './AiRouting'
 import Integrations from './Integrations'
 import SecretsStatus from './SecretsStatus'
+import StockImagesCard from './StockImagesCard'
 
-// Settings → Providers (variant 'settings') and Ecom → Configuration → Provider overrides (variant 'overrides').
-// The flagship administrator picks the platform default or one store; a store admin sees its own store.
-// What each viewer may change comes from the API's canEdit, narrowed by settings:write.
+// Settings → Providers in an admin panel (variant 'settings': read-only, the flagship's platform default or a store's
+// own routing), and the controller's Providers page ('platform': the platform default or one store; 'overrides': one
+// store's own providers), the only place they change. The API's canEdit says the same.
 
-export default function ProvidersPage({ variant = 'settings' }: { variant?: 'settings' | 'overrides' }) {
-  const canWrite = useCanWrite('settings:write')
+export default function ProvidersPage({ variant = 'settings' }: { variant?: 'settings' | 'platform' | 'overrides' }) {
+  const readOnly = variant === 'settings'
+  const canWrite = useCanWrite('settings:write') && !readOnly
   const overrides = variant === 'overrides'
   const [tenant, setTenant] = useState<string | null>(null)
   const [data, setData] = useState<ProvidersData | null>(null)
@@ -47,7 +49,7 @@ export default function ProvidersPage({ variant = 'settings' }: { variant?: 'set
   }, [load, tenant])
   const reload = useCallback(() => load(tenant), [load, tenant])
 
-  const flagship = tenants !== null || data?.scope.kind === 'platform'
+  const flagship = readOnly ? data?.scope.kind === 'platform' : tenants !== null || data?.scope.kind === 'platform'
   const store = data?.scope.kind === 'store'
   const picking = overrides && !tenant
 
@@ -57,11 +59,12 @@ export default function ProvidersPage({ variant = 'settings' }: { variant?: 'set
         <div className="min-w-0">
           <h2 className="text-lg font-semibold tracking-tight text-foreground">{overrides ? 'Store overrides' : 'Providers'}</h2>
           <p className="mt-0.5 text-sm text-foreground-muted">
-            {overrides ? "A store's own providers and AI routing, which beat the platform default in Settings → Providers. " : ''}
-            Configuration only. Keys live in the platform&apos;s secrets.
+            {overrides ? "A store's own providers and AI routing, which beat the platform default. " : ''}
+            {readOnly ? 'Read only: changes are made in the controller. ' : 'Configuration only. '}
+            Keys live in the platform&apos;s secrets.
           </p>
         </div>
-        {flagship && tenants ? (
+        {!readOnly && flagship && tenants ? (
           <div className="w-full sm:w-72">
             <span className="mb-1 block text-xs text-foreground-muted">{overrides ? 'Store' : 'Showing'}</span>
             <Select
@@ -116,7 +119,10 @@ export default function ProvidersPage({ variant = 'settings' }: { variant?: 'set
           <AiRouting data={data} canWrite={canWrite} onSaved={reload} />
           {flagship && !store && (data.voice || data.secrets) && (
             <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
-              <Integrations data={data} canWrite={canWrite} onSaved={reload} />
+              <div className="min-w-0 space-y-5">
+                <Integrations data={data} canWrite={canWrite} onSaved={reload} />
+                <StockImagesCard canWrite={canWrite} />
+              </div>
               {data.secrets && (
                 <div className="xl:sticky xl:top-4">
                   <SecretsStatus secrets={data.secrets} />

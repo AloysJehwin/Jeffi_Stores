@@ -10,6 +10,7 @@ vi.mock('@/lib/shared/db', () => ({
 
 vi.mock('@/lib/auth/mfa', () => ({
   verifyMfaTicket: vi.fn(),
+  issueMfaTicket: vi.fn(),
   generateTotpSecret: vi.fn(),
   buildOtpauthUrl: vi.fn(),
   encryptSecret: vi.fn(),
@@ -231,6 +232,9 @@ describe('POST /api/admin/mfa/enroll-confirm', () => {
       { plain: 'CCCCC-DDDDD', hash: 'hash2' },
     ])
     mockQuery.mockResolvedValue({ rows: [], rowCount: 0 } as any)
+    // The factor-state query sees the authenticator once it has been saved.
+    const saved = () => mockQuery.mock.calls.some(c => String(c[0]).startsWith('UPDATE admins SET mfa_secret_enc'))
+    mockQueryOne.mockImplementation(async (sql: string) => (sql.includes('admin_passkeys') ? { ...adminRow, mfa_enabled: saved() } : adminRow) as any)
 
     const sessionResponse = NextResponse.json({
       success: true,
@@ -278,7 +282,7 @@ describe('POST /api/admin/mfa/verify', () => {
 
   it('returns 400 when MFA not enrolled', async () => {
     mockVerifyTicket.mockResolvedValue(validVerifyTicketPayload)
-    mockQueryOne.mockResolvedValue(null)
+    mockQueryOne.mockResolvedValue(adminRow)
     const req = makePostRequest('http://localhost/api/admin/mfa/verify', {
       ticket: 'valid',
       code: '123456',
@@ -330,9 +334,12 @@ describe('POST /api/admin/mfa/verify', () => {
   it('issues session on valid recovery code', async () => {
     mockVerifyTicket.mockResolvedValue(validVerifyTicketPayload)
     const adminWithMfa = { ...adminRow, mfa_enabled: true, mfa_secret_enc: 'encrypted' }
-    mockQueryOne
-      .mockResolvedValueOnce(adminWithMfa) // admin fetch
-      .mockResolvedValueOnce({ id: 'rcode-1' }) // recovery code lookup
+    mockQueryOne.mockImplementation(async (sql: string) => {
+      if (sql.includes('UPDATE admin_mfa_recovery_codes')) return { id: 'rcode-1' } as any // atomic consume
+      if (sql.includes('admin_passkeys')) return { ...adminWithMfa, recovery: 3 } as any // factor state
+      if (sql.includes('admin_auth_policy')) return null
+      return adminWithMfa as any
+    })
 
     mockHashRecoveryCode.mockReturnValue('code-hash-abc')
     mockQuery.mockResolvedValue({ rows: [], rowCount: 1 } as any)
@@ -350,6 +357,6 @@ describe('POST /api/admin/mfa/verify', () => {
     })
     const res = await mfaVerify(req)
     expect(res.status).toBe(200)
-    expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining('used_at'), expect.arrayContaining(['rcode-1']))
+    expect(mockQueryOne).toHaveBeenCalledWith(expect.stringContaining('SET used_at = now()'), ['admin-1', 'code-hash-abc'])
   })
 })

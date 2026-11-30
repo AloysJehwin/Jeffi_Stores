@@ -1,3 +1,4 @@
+import { translateMany } from '@/lib/support/translate'
 import { outreachPool } from './db'
 import { recordEvent } from './events'
 import { getProgramState } from './program-state'
@@ -6,6 +7,7 @@ import { asLanguage, isLanguage } from './prompt'
 import { readVoiceSettings } from './session'
 import { applyOptOut } from './tools'
 import { onCallEnded } from './agent/runtime'
+import { recordCallUsage } from './call-usage'
 import { inCallingWindow, redialContact, retryOrFail } from './worker'
 import type { CallOutcome, CallStatus, OutreachCall, OutreachContact, OutreachEvent } from './types'
 
@@ -47,7 +49,7 @@ export function normalizeTurns(raw: unknown, max = 500): TranscriptTurn[] {
   return out
 }
 
-const RECORDING_KEY = /^(?:[A-Za-z0-9._-]+\/)*outreach\/recordings\/[0-9a-f-]{36}\.(mp3|ogg|opus|wav|m4a)$/
+export const RECORDING_KEY = /^(?:[A-Za-z0-9._-]+\/)*outreach\/recordings\/[0-9a-f-]{36}\.(mp3|ogg|opus|wav|m4a)$/
 
 /** A short-lived signed URL for the call's recording (platform bucket), or null. */
 export async function recordingUrl(key: string | null | undefined): Promise<string | null> {
@@ -64,6 +66,29 @@ export interface CallDetail {
   call: Omit<OutreachCall, 'provider_call_id' | 'recording_key'> & { transcript: TranscriptTurn[]; has_recording: boolean }
   recordingUrl: string | null
   events: OutreachEvent[]
+}
+
+export interface CallTranslation {
+  to: 'en'
+  turns: Array<string | null>
+  at: string
+}
+
+/** English text per transcript turn, cached on the row until the turn count changes; null = call not found. */
+export async function translateCallTranscript(callId: string): Promise<CallTranslation | null> {
+  const pool = outreachPool()
+  const r = await pool.query(`SELECT language, transcript, transcript_translation FROM outreach_calls WHERE id = $1`, [callId])
+  const row = r.rows[0]
+  if (!row) return null
+  const texts = normalizeTurns(row.transcript).map(t => t.text)
+  const cached = row.transcript_translation
+  if (cached?.to === 'en' && cached.count === texts.length && Array.isArray(cached.turns)) return { to: 'en', turns: cached.turns, at: cached.at }
+  if (!texts.length || !row.language || row.language === 'en') return { to: 'en', turns: texts, at: new Date().toISOString() }
+  const turns = await translateMany(texts, 'en', row.language)
+  const at = new Date().toISOString()
+  if (turns.every(t => t == null)) return { to: 'en', turns, at } // gateway failed: don't cache
+  await pool.query(`UPDATE outreach_calls SET transcript_translation = $2::jsonb WHERE id = $1`, [callId, JSON.stringify({ to: 'en', count: texts.length, turns, at })])
+  return { to: 'en', turns, at }
 }
 
 /** The admin call panel: the row minus provider internals, a signed recording URL, and the call's events. */
@@ -157,6 +182,10 @@ export async function handleCallEvent(callId: string, input: CallEventInput, now
   )
   const call = upd.rows[0] as OutreachCall | undefined
   if (!call) return { status: 200, body: { ok: true, duplicate: true } }
+  const aiCostPaise = await recordCallUsage(call, data.usage, transcript.filter(t => t.role === 'caller').length).catch(e => {
+    console.warn(`[outreach] call ${callId} usage not priced:`, (e as Error)?.message)
+    return null
+  })
   await recordEvent(row.contact_id, `call_${type}`, {
     callId,
     actor: 'voice',
@@ -167,6 +196,7 @@ export async function handleCallEvent(callId: string, input: CallEventInput, now
       reason,
       turns: transcript.length,
       recording: !!call.recording_key,
+      ...(aiCostPaise != null ? { aiCostPaise } : {}),
       ...(redial ? { redialLanguage: redial } : {}),
     },
   })

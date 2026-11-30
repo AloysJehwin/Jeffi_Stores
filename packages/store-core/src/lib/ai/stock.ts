@@ -3,6 +3,7 @@
 // (stock/<provider>-<id>), so a rebuild reuses the file. Free: no preauthorize/settle. Only when stock finds nothing
 // does pictureFor fall back to generateImage, which bills as before.
 import { aiGatewayHeaders, aiGatewayUrl } from '@/lib/shared/ai-client'
+import { stockKeyHeaders } from '@/lib/integrations/stock-keys'
 import { currentBucket, fetchRemoteImage, getS3Url, inspectObject, stableThumbnailKey, uploadGalleryImage } from '@/lib/shared/s3'
 import { queryOne } from '@/lib/shared/db'
 import { getRedisClient } from '@/lib/shared/redis'
@@ -87,9 +88,12 @@ const validHit = (h: unknown): h is StockHit => {
 /** The gateway's hits for one search, at least the shape's width; [] on any failure. */
 export async function searchStock(query: string, shape: StockShape): Promise<StockHit[]> {
   try {
+    // Keys saved in the admin panel (stock-keys.ts) go with the request and win; with none, the gateway uses its own
+    // (PIXABAY_API_KEY / PEXELS_API_KEY in its secret), and skips a library that has neither.
+    const keys = await stockKeyHeaders().catch(() => ({}))
     const res = await fetch(`${aiGatewayUrl()}/v1/images/stock`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...aiGatewayHeaders() },
+      headers: { 'Content-Type': 'application/json', ...aiGatewayHeaders(), ...keys },
       body: JSON.stringify({ query, orientation: ORIENTATION[shape], minWidth: STOCK_MIN_WIDTH[shape], perPage: 30 }),
       signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
     })
@@ -105,8 +109,22 @@ export async function searchStock(query: string, shape: StockShape): Promise<Sto
  * One hit from the first TOP the site has not used, steered by the site's seed: one not used recently by another
  * store when there is one.
  */
-export function pickStock(hits: StockHit[], o: { minWidth: number; used: Set<string>; recent: Set<string>; seed: number; salt: string }): StockHit | null {
-  const top = hits.filter(h => h.width >= o.minWidth && !o.used.has(hitKey(h))).slice(0, TOP)
+// A library's tags (alt) that show a person: mood pictures never put a stranger's face on someone's site.
+const PEOPLE = /\b(?:wom[ae]n|m[ae]n|girls?|boys?|lad(?:y|ies)|people|persons?|portrait|faces?|child(?:ren)?|kids?|bab(?:y|ies)|couples?|family|bride|groom|selfie|business(?:man|woman)|guys?|teen(?:ager)?s?|smil(?:e|ing))\b/i
+
+export const showsPeople = (h: Pick<StockHit, 'alt'>) => PEOPLE.test(h.alt ?? '')
+
+const NOT_TOPIC = new Set(['indian', 'and', 'the', 'of', 'with', 'in', 'for', 'fresh', 'display', 'interior', 'closeup', 'close', 'up'])
+const stem = (w: string) => w.replace(/(?:es|s)$/, '')
+/** Whether a hit's tags share a word with the search ("indian cake display" and "cake, bakery, sweet"). */
+export function onTopic(alt: string, query: string): boolean {
+  const tags = (alt ?? '').toLowerCase()
+  const words = (query.toLowerCase().match(/[a-z]+/g) ?? []).filter(w => w.length >= 3 && !NOT_TOPIC.has(w))
+  return !words.length || words.some(w => tags.includes(stem(w)))
+}
+
+export function pickStock(hits: StockHit[], o: { minWidth: number; used: Set<string>; recent: Set<string>; seed: number; salt: string; noPeople?: boolean }): StockHit | null {
+  const top = hits.filter(h => h.width >= o.minWidth && !o.used.has(hitKey(h)) && !(o.noPeople && showsPeople(h))).slice(0, TOP)
   const fresh = top.filter(h => !o.recent.has(hitKey(h)))
   const pool = fresh.length ? fresh : top
   return pool.length ? pool[hash(`${o.seed}:${o.salt}`) % pool.length] : null
@@ -189,18 +207,25 @@ export interface StockRequest {
   used: Set<string>
   /** Preview-only pictures: copied, never listed in the store's gallery. */
   skipGallery?: boolean
+  /** Leave out pictures tagged with people (mood pictures). */
+  noPeople?: boolean
+  /** Keep only hits whose tags share a word with the search (libraries return odd matches). */
+  onTopic?: boolean
   tenantId?: string | null
 }
 
 /** A stock picture for the request, or null (no key, no hit, or every copy failed). Never throws. */
 export async function stockPicture(r: StockRequest): Promise<StockPicture | null> {
-  const minWidth = STOCK_MIN_WIDTH[r.shape]
-  for (const q of stockQueries(r.queries)) {
-    const hits = await searchStock(q, r.shape)
+  // A hero settles for the widest a library gives (Pixabay's free API stops at 1280 px).
+  const shapes: StockShape[] = r.shape === 'hero' ? ['hero', 'wide'] : [r.shape]
+  for (const q of stockQueries(r.queries)) for (const shape of shapes) {
+    const minWidth = STOCK_MIN_WIDTH[shape]
+    const found = await searchStock(q, shape)
+    const hits = r.onTopic ? found.filter(h => onTopic(h.alt, q)) : found
     if (!hits.length) continue
     const recent = await recentFor(q)
     for (let attempt = 0; attempt < 2; attempt++) {
-      const hit = pickStock(hits, { minWidth, used: r.used, recent, seed: r.seed, salt: `${q}:${attempt}` })
+      const hit = pickStock(hits, { minWidth, used: r.used, recent, seed: r.seed, salt: `${q}:${attempt}`, noPeople: r.noPeople })
       if (!hit) break
       // Taken before the copy, so parallel workers never pick the same one; a failed copy stays out too.
       r.used.add(hitKey(hit))

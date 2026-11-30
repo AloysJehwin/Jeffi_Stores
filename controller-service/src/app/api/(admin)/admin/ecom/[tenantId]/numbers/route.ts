@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { controllerHostRefusal } from '@/lib/controller-auth/gate'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { parseBody } from '@/lib/shared/validate'
 import { getTenant } from '@/lib/tenant-registry'
@@ -25,6 +26,8 @@ const PostSchema = z.object({
 const PatchSchema = z.object({ audience: Audience, displayName: z.string().trim().min(3).max(100) })
 
 async function gate(request: NextRequest, { params }: Params) {
+  const refused = await controllerHostRefusal(request)
+  if (refused) return refused
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!isPlatformAdmin(admin.role)) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })

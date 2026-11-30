@@ -30,6 +30,7 @@ type ListItem = {
   status?: string
   approval_status?: string | null
   source?: 'tenant' | 'platform'
+  standard?: boolean
   updated_at?: string
   tags?: string[]
 }
@@ -37,6 +38,9 @@ type ListItem = {
 // Where the template is offered ("Show on"), e.g. "Order page · Processing delay".
 const showOn = (tags?: string[]) =>
   pagesOf(tags).map(p => [PAGES[p].label, p === 'order' ? scenarioOf('order', tags)?.label : null].filter(Boolean).join(' · '))
+
+const isStandard = (i: { standard?: boolean; source?: string }) => i.standard ?? i.source !== 'tenant'
+const STANDARD_BANNER = 'Standard template · managed by the platform. It updates automatically.'
 
 function parseChannel(v: string | null, shown: Channel[]): Channel {
   return (shown as string[]).includes(v || '') ? (v as Channel) : 'email'
@@ -55,6 +59,8 @@ export default function MessagingTemplatesClient() {
 
   const [items, setItems] = useState<ListItem[]>([])
   const [selected, setSelected] = useState<EditorTemplate | null>(null)
+  // The open template is a standard: read-only, with "Make my own copy".
+  const [selectedStandard, setSelectedStandard] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [query, setQuery] = useState(q)
@@ -96,7 +102,10 @@ export default function MessagingTemplatesClient() {
     fetch(`${API}/${channel}/${encodeURIComponent(slug)}`)
       .then(r => (r.ok ? r.json() : null))
       .then(t => {
-        if (t) setSelected(toEditorTemplate(t))
+        if (t) {
+          setSelected(toEditorTemplate(t))
+          setSelectedStandard(isStandard(t))
+        }
       })
       .catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -107,6 +116,7 @@ export default function MessagingTemplatesClient() {
   }
 
   function createNew() {
+    setSelectedStandard(false)
     setSelected({
       slug: '',
       channel,
@@ -118,8 +128,26 @@ export default function MessagingTemplatesClient() {
     updateUrl({ slug: null })
   }
 
+  // A new, unsaved template with the standard's content; the store sets its slug and name.
+  function makeCopy() {
+    if (!selected) return
+    setSelected({
+      ...selected,
+      id: undefined,
+      slug: '',
+      name: `${selected.name || selected.slug} (copy)`,
+      approval_status: null,
+      approval_reason: null,
+      needs_resubmission: false,
+      dlt_template_id: null,
+    })
+    setSelectedStandard(false)
+    updateUrl({ slug: null })
+  }
+
   function closeEditor() {
     setSelected(null)
+    setSelectedStandard(false)
     updateUrl({ slug: null })
   }
 
@@ -136,15 +164,22 @@ export default function MessagingTemplatesClient() {
         body: JSON.stringify(body),
       })
       if (res.ok) {
-        const saved = toEditorTemplate(await res.json())
+        const raw = await res.json()
+        const saved = toEditorTemplate(raw)
         setSelected(saved)
+        setSelectedStandard(isStandard(raw))
         showToast(publish ? 'Template published.' : 'Draft saved.', 'success')
         if (saved.slug) updateUrl({ slug: saved.slug })
         await load()
         return saved
       } else {
         const err = await res.json().catch(() => ({}))
-        showToast(`Save failed: ${err?.message || err?.error || res.status}`, 'error')
+        showToast(
+          err?.error === 'standard_template'
+            ? err.message || 'Standard templates are managed by the platform. Make your own copy to change it.'
+            : `Save failed: ${err?.message || err?.error || res.status}`,
+          'error'
+        )
         return null
       }
     } finally {
@@ -182,28 +217,18 @@ export default function MessagingTemplatesClient() {
   const INPUT = fieldInputCls
   const counts = useMemo(
     () => ({
-      tenant: items.filter(i => i.source === 'tenant').length,
-      platform: items.filter(i => i.source !== 'tenant').length,
+      tenant: items.filter(i => !isStandard(i)).length,
+      platform: items.filter(isStandard).length,
     }),
     [items]
   )
   const canUseScenarioFill = useCanWrite('templates')
-  // New templates created from this admin page are platform-library drafts (source !== 'tenant' when
-  // saved); editing an existing one looks up the row's source to split platform-tier vs tenant-tier
-  // billing in the scenario-fill endpoint.
-  const isPlatformLibrary = useMemo(() => {
-    if (!selected) return true
-    if (!selected.id) return true
-    const match = items.find(i => i.id === selected.id)
-    return match?.source !== 'tenant'
-  }, [selected, items])
-
   return (
     <div className="p-4 sm:p-6 animate-fade-in">
       <div className="mb-5">
         <PageHeader
           title="Templates"
-          description={`Standard ${shown.map(c => (c === 'email' ? 'email' : CHANNEL_LABEL[c])).join(' / ')} bodies ship with every store. Edit one to customise it for this tenant, or add your own.`}
+          description={`Standard ${shown.map(c => (c === 'email' ? 'email' : CHANNEL_LABEL[c])).join(' / ')} bodies ship with every store and stay up to date. To change one, make your own copy, or add a template of your own.`}
         />
       </div>
 
@@ -229,7 +254,7 @@ export default function MessagingTemplatesClient() {
             <>
               {!loading && items.length > 0 && (
                 <span className="hidden sm:inline mr-2 text-xs text-foreground-muted whitespace-nowrap">
-                  {counts.tenant} customised · {counts.platform} standard
+                  {counts.tenant} yours · {counts.platform} standard
                 </span>
               )}
               <TabAction onClick={createNew} icon={<Plus className="w-4 h-4" />} label="New template" />
@@ -292,13 +317,13 @@ export default function MessagingTemplatesClient() {
                           >
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-medium text-sm text-foreground truncate">{it.name || it.slug}</span>
-                              {it.source === 'tenant' ? (
-                                <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-accent-500/10 text-accent-600">
-                                  Customised
-                                </span>
-                              ) : (
+                              {isStandard(it) ? (
                                 <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-medium bg-surface-secondary text-foreground-muted">
                                   Standard
+                                </span>
+                              ) : (
+                                <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-accent-500/10 text-accent-600">
+                                  Yours
                                 </span>
                               )}
                             </div>
@@ -337,9 +362,9 @@ export default function MessagingTemplatesClient() {
         <section className="admin-pane lg:max-h-full bg-surface-elevated rounded-lg border border-border-default p-6">
           {!selected && (
             <div className="py-16 text-center">
-              <p className="text-sm font-medium text-foreground">Select a template to edit</p>
+              <p className="text-sm font-medium text-foreground">Select a template</p>
               <p className="text-xs text-foreground-muted mt-1">
-                Standard templates are shared by every store; saving creates this tenant’s own copy.
+                Standard templates are managed by the platform and update automatically. Make your own copy to change one.
               </p>
             </div>
           )}
@@ -353,7 +378,7 @@ export default function MessagingTemplatesClient() {
                   {selected.name || selected.slug || 'New template'}
                 </div>
               </div>
-              {!selected.id && (
+              {!selected.id && !selectedStandard && (
                 <div className="mb-5">
                   <label className="block text-sm font-semibold uppercase tracking-wide text-foreground mb-1.5">
                     Slug
@@ -378,10 +403,24 @@ export default function MessagingTemplatesClient() {
                 onCancel={closeEditor}
                 apiNote="API sends use the Messaging-API copy of this template (ecom console → Messaging), so edits to the store copy here do not change them."
                 canUseScenarioFill={canUseScenarioFill}
-                isPlatformLibrary={isPlatformLibrary}
-                tenantContext={{ storeName: isPlatformLibrary ? 'The platform' : 'This store' }}
-                canResetToPlatform={!isPlatformLibrary}
+                tenantContext={{ storeName: 'This store' }}
+                canResetToPlatform={false}
                 metaActions={on.whatsapp}
+                readOnly={selectedStandard}
+                banner={
+                  selectedStandard ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-default bg-surface-secondary px-3 py-2 text-sm text-foreground-secondary">
+                      <span>{STANDARD_BANNER}</span>
+                      <button
+                        type="button"
+                        onClick={makeCopy}
+                        className="rounded-lg border border-border-default px-3 h-control text-sm font-medium text-foreground hover:bg-surface-secondary"
+                      >
+                        Make my own copy
+                      </button>
+                    </div>
+                  ) : undefined
+                }
               />
             </>
           )}

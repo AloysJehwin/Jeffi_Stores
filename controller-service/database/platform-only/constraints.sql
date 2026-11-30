@@ -11,6 +11,7 @@ ALTER TABLE ONLY public.tenant_service_approvals ADD CONSTRAINT tenant_service_a
 ALTER TABLE ONLY public.outreach_program_state ADD CONSTRAINT outreach_program_state_pkey PRIMARY KEY (program);
 ALTER TABLE ONLY public.outreach_lists ADD CONSTRAINT outreach_lists_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.outreach_lists ADD CONSTRAINT outreach_lists_source_check CHECK ((source = ANY (ARRAY['upload'::text, 'google_sheet'::text])));
+ALTER TABLE ONLY public.outreach_lists ADD CONSTRAINT outreach_lists_mode_check CHECK ((mode IS NULL OR mode = ANY (ARRAY['contacts'::text, 'jobs'::text])));
 ALTER TABLE ONLY public.outreach_contacts ADD CONSTRAINT outreach_contacts_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.outreach_contacts ADD CONSTRAINT outreach_contacts_program_phone_key UNIQUE (program, phone);
 ALTER TABLE ONLY public.outreach_contacts ADD CONSTRAINT outreach_contacts_status_check CHECK ((status = ANY (ARRAY['new'::text, 'queued'::text, 'calling'::text, 'no_answer'::text, 'callback'::text, 'not_interested'::text, 'wrong_number'::text, 'opted_out'::text, 'interested'::text, 'building'::text, 'preview_sent'::text, 'published'::text, 'claimed'::text, 'dnd'::text, 'failed'::text, 'suppressed'::text])));
@@ -39,3 +40,29 @@ ALTER TABLE ONLY public.outreach_contacts ADD CONSTRAINT outreach_contacts_kind_
 ALTER TABLE ONLY public.outreach_jobs ADD CONSTRAINT outreach_jobs_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.outreach_jobs ADD CONSTRAINT outreach_jobs_source_check CHECK ((source = ANY (ARRAY['csv'::text, 'sheet'::text, 'form'::text, 'api'::text, 'event'::text, 'test'::text])));
 ALTER TABLE ONLY public.outreach_jobs ADD CONSTRAINT outreach_jobs_status_check CHECK ((status = ANY (ARRAY['queued'::text, 'active'::text, 'waiting'::text, 'completed'::text, 'failed'::text, 'cancelled'::text, 'handed_off'::text])));
+
+ALTER TABLE ONLY public.controller_users ADD CONSTRAINT controller_users_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.controller_users ADD CONSTRAINT controller_users_role_check CHECK ((role = ANY (ARRAY['administrator'::text, 'manager'::text, 'developer'::text, 'finance'::text, 'support'::text, 'viewer'::text])));
+ALTER TABLE ONLY public.controller_users ADD CONSTRAINT controller_users_status_check CHECK ((status = ANY (ARRAY['invited'::text, 'onboarding'::text, 'active'::text, 'suspended'::text, 'removed'::text])));
+ALTER TABLE ONLY public.controller_users ADD CONSTRAINT controller_users_email_check CHECK ((email = lower(btrim(email)) AND char_length(email) BETWEEN 3 AND 254));
+ALTER TABLE ONLY public.controller_users ADD CONSTRAINT controller_users_name_check CHECK ((name IS NULL OR char_length(btrim(name)) BETWEEN 1 AND 120));
+ALTER TABLE ONLY public.controller_users ADD CONSTRAINT controller_users_scopes_check CHECK ((scopes IS NULL OR jsonb_typeof(scopes) = 'array'));
+ALTER TABLE ONLY public.controller_users ADD CONSTRAINT controller_users_github_login_check CHECK ((github_login IS NULL OR github_login ~ '^[A-Za-z0-9]([A-Za-z0-9]|-[A-Za-z0-9]){0,38}$'));
+ALTER TABLE ONLY public.controller_role_scopes ADD CONSTRAINT controller_role_scopes_pkey PRIMARY KEY (role);
+ALTER TABLE ONLY public.controller_role_scopes ADD CONSTRAINT controller_role_scopes_role_check CHECK ((role = ANY (ARRAY['administrator'::text, 'manager'::text, 'developer'::text, 'finance'::text, 'support'::text, 'viewer'::text])));
+ALTER TABLE ONLY public.controller_role_scopes ADD CONSTRAINT controller_role_scopes_scopes_check CHECK ((jsonb_typeof(scopes) = 'array'));
+ALTER TABLE ONLY public.controller_passkeys ADD CONSTRAINT controller_passkeys_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.controller_passkeys ADD CONSTRAINT controller_passkeys_credential_id_key UNIQUE (credential_id);
+ALTER TABLE ONLY public.controller_passkeys ADD CONSTRAINT controller_passkeys_name_check CHECK (((char_length(btrim((name)::text)) >= 1) AND (char_length((name)::text) <= 80)));
+ALTER TABLE ONLY public.controller_recovery_codes ADD CONSTRAINT controller_recovery_codes_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.controller_sessions ADD CONSTRAINT controller_sessions_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.controller_sessions ADD CONSTRAINT controller_sessions_token_hash_key UNIQUE (token_hash);
+ALTER TABLE ONLY public.controller_certificates ADD CONSTRAINT controller_certificates_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.controller_certificates ADD CONSTRAINT controller_certificates_serial_key UNIQUE (serial);
+ALTER TABLE ONLY public.controller_certificates ADD CONSTRAINT controller_certificates_serial_check CHECK ((serial ~ '^[0-9a-f]+$' AND serial !~ '^0.'));
+ALTER TABLE ONLY public.controller_certificates ADD CONSTRAINT controller_certificates_common_name_check CHECK ((char_length(btrim(common_name)) BETWEEN 1 AND 128));
+ALTER TABLE ONLY public.controller_audit_log ADD CONSTRAINT controller_audit_log_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.access_grants ADD CONSTRAINT access_grants_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.access_grants ADD CONSTRAINT access_grants_connector_check CHECK ((connector = ANY (ARRAY['aws'::text, 'azure'::text, 'github'::text, 'tailscale'::text])));
+ALTER TABLE ONLY public.access_grants ADD CONSTRAINT access_grants_state_check CHECK ((state = ANY (ARRAY['requested'::text, 'approved'::text, 'active'::text, 'revoking'::text, 'revoked'::text, 'failed'::text])));
+ALTER TABLE ONLY public.access_grants ADD CONSTRAINT access_grants_target_check CHECK ((char_length(target) BETWEEN 1 AND 200));

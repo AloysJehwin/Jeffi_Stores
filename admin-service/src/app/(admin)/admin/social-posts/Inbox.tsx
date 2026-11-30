@@ -78,7 +78,7 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
     <Section
       title="Comments and reviews"
       action={
-        <div className="flex gap-1 p-1 bg-surface border border-border-default rounded-lg">
+        <div className="flex w-fit gap-1 p-1 bg-surface border border-border-default rounded-lg">
           {(['open', 'all'] as const).map(f => (
             <button
               key={f}

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { outreachGuard, firstIssue, serverError } from '@controller/lib/outreach/guard'
-import { addSuppression, listSuppressions, removeSuppression } from '@controller/lib/outreach/suppress'
+import { addSuppression, listSuppressions, removeSuppression, restoreNumber } from '@controller/lib/outreach/suppress'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,18 +33,21 @@ export async function POST(req: NextRequest) {
   }
 }
 
-const Del = z.object({ phone: z.string().trim().min(1).max(20) })
+const Del = z.object({ phone: z.string().trim().min(1).max(20), restore: z.boolean().optional() })
 
-// DELETE ?phone= (or { phone }) → lift the suppression. Contacts already suppressed stay so until requeued.
+// DELETE ?phone=&restore= (or { phone, restore }) → lift the suppression; with restore, the number's suppressed and
+// opted-out contacts are queued again → { ok, restored }. Without it they stay suppressed until restored.
 export async function DELETE(req: NextRequest) {
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin
-  const body = req.nextUrl.searchParams.get('phone') ? { phone: req.nextUrl.searchParams.get('phone') } : await req.json().catch(() => null)
+  const sp = req.nextUrl.searchParams
+  const body = sp.get('phone') ? { phone: sp.get('phone'), restore: sp.get('restore') === 'true' } : await req.json().catch(() => null)
   const parsed = Del.safeParse(body)
   if (!parsed.success) return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 })
   try {
     if (!(await removeSuppression(parsed.data.phone, admin.label))) return NextResponse.json({ error: 'Number is not on the suppression list' }, { status: 404 })
-    return NextResponse.json({ ok: true })
+    const restored = parsed.data.restore ? await restoreNumber(parsed.data.phone, admin.label) : 0
+    return NextResponse.json({ ok: true, restored })
   } catch (e) {
     return serverError(e)
   }

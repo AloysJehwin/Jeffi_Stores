@@ -579,3 +579,32 @@ export async function readSheetValuesBatch(
 export function wholeSheetRange(title: string): string {
   return `'${title.replace(/'/g, "''")}'!A:ZZ`
 }
+
+// Several cell ranges written in one call (values:batchUpdate, RAW). Needs a write scope on the token.
+export async function writeSheetValuesBatch(
+  spreadsheetId: string,
+  data: { range: string; values: (string | number)[][] }[],
+  accessToken: string
+): Promise<void> {
+  if (!data.length) return
+  const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values:batchUpdate`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ valueInputOption: 'RAW', data }),
+  })
+  if (!res.ok) {
+    const body = await res.json().catch(() => null)
+    throw googleError(body, res.status, 'sheets write failed')
+  }
+}
+
+/** 0-based column index as A1 letters (0 = A, 26 = AA). */
+export function columnLetter(index: number): string {
+  let n = index
+  let s = ''
+  do {
+    s = String.fromCharCode(65 + (n % 26)) + s
+    n = Math.floor(n / 26) - 1
+  } while (n >= 0)
+  return s
+}

@@ -10,6 +10,15 @@ const mockLogActivity = vi.hoisted(() => vi.fn())
 
 vi.mock('@/lib/shared/db', () => ({ query: mockQuery }))
 vi.mock('@/lib/auth/mfa', () => ({ issueMfaTicket: mockIssueMfaTicket }))
+// The second-factor planner has its own tests; this stand-in keeps the identity contract: verify vs enroll ticket.
+const mockContinue = vi.hoisted(() =>
+  vi.fn(async (_r: unknown, admin: { id: string; mfa_enabled: boolean }, o: { certCN?: string }) => {
+    const purpose = admin.mfa_enabled ? 'verify' : 'enroll'
+    const ticket = await mockIssueMfaTicket({ adminId: admin.id, purpose, certCN: o.certCN })
+    return Response.json(purpose === 'verify' ? { mfa_required: true, ticket } : { enroll_required: true, ticket })
+  })
+)
+vi.mock('@/lib/auth/admin-login', () => ({ continueAfterIdentity: mockContinue }))
 vi.mock('@/lib/auth/admin-identity', () => ({
   resolveAdminByEmail: mockResolveAdminByEmail,
   enforceCertGate: mockEnforceCertGate,
@@ -160,6 +169,7 @@ describe('POST /api/admin/auth/google', () => {
     expect(res.status).toBe(200)
     expect(data.mfa_required).toBe(true)
     expect(data.ticket).toBe('ticket-abc')
+    expect(mockContinue.mock.calls[0][2]).toMatchObject({ identity: 'google', surface: 'admin' })
   })
 
   it('enroll path (mfa disabled) returns enroll_required and backfills google_id', async () => {

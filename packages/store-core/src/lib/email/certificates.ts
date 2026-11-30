@@ -23,7 +23,8 @@ export async function sendCertInviteEmail(
   email: string,
   displayName: string,
   role: string,
-  tenant?: { slug: string; storeName: string }
+  tenant?: { slug: string; storeName: string },
+  opts?: { controller?: boolean }
 ) {
   const { certPortalUrl } = await import('@/lib/tenancy/cert-delivery')
   const portalUrl = certPortalUrl()
@@ -31,16 +32,21 @@ export async function sendCertInviteEmail(
     ? `"Jeffi Commerce" <${process.env.ECOM_FROM_EMAIL || 'ecommerce@jeffistores.in'}>`
     : adminMailFrom()
   const platformDomain = process.env.PLATFORM_DOMAIN || 'jeffistores.in'
-  const headerName = tenant ? tenant.storeName : storeName()
-  const subject = `Access your admin certificate for ${headerName}`
+  const controller = !!opts?.controller && !tenant
+  const headerName = controller ? 'Jeffi Controller' : tenant ? tenant.storeName : storeName()
+  const subject = controller ? 'Access your Jeffi Controller certificate' : `Access your admin certificate for ${headerName}`
   const esc = (s: string) => String(s).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c] as string)
+  const intro = controller
+    ? `To sign in to the controller at controller.${platformDomain} you need your client certificate. Download it once from
+         the certificate portal; it is never sent as an attachment.`
+    : `To administer the store you need your admin certificate. For security we no longer send
+         it as an attachment. Instead, download it once from the certificate portal.`
   const html = mailShell({
     brand: headerName,
-    kicker: 'Admin Panel Access',
-    title: `You've been added as ${role} to ${headerName}`,
+    kicker: controller ? 'Controller Access' : 'Admin Panel Access',
+    title: controller ? `You've been added to the Jeffi Controller` : `You've been added as ${role} to ${headerName}`,
     content: `
-      <p>To administer the store you need your admin certificate. For security we no longer send
-         it as an attachment. Instead, download it once from the certificate portal.</p>
+      <p>${intro}</p>
 
       <div class="cta">
         <a href="${portalUrl}" class="button">Open the certificate portal</a>

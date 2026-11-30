@@ -13,6 +13,7 @@ import { revokeOrderEntitlements } from '@/lib/orders/entitlements'
 import { refundCapacity } from '@/lib/payments/refund'
 import { recordRefund } from '@/lib/payments/refund-records'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
+import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -21,6 +22,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (admin instanceof NextResponse) return admin
 
     const orderId = id
+    const mpRefusal = await marketplaceRefusalFor(orderId, 'review')
+    if (mpRefusal) return NextResponse.json({ error: mpRefusal }, { status: 409 })
     const body = await request.json()
     const { action, adminNotes, returnTrackingNumber, restock, replacementVariants } = body
     // replacementVariants: optional map { [order_item_id]: { variant_id, sub_variant_id } }

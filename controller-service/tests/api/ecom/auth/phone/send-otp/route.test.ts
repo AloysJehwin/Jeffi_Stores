@@ -1,0 +1,64 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { NextRequest, NextResponse } from 'next/server'
+
+const m = vi.hoisted(() => ({ sendPhoneCode: vi.fn(), query: vi.fn() }))
+
+vi.mock('@/lib/tenant-registry', () => ({
+  controlPlanePool: () => ({ query: m.query }),
+  normalizeOwnerPhone: (raw: string) => {
+    const d = raw.replace(/\D/g, '').slice(-10)
+    return d.length === 10 ? { e164: `+91${d}`, local: d } : null
+  },
+}))
+vi.mock('@controller/lib/ecom/phone-auth', () => ({ sendPhoneCode: m.sendPhoneCode }))
+
+import { POST } from '@controller/app/api/(ecom)/ecom/auth/phone/send-otp/route'
+
+const req = (body: unknown) =>
+  new NextRequest('https://ecom.jeffistores.in/api/ecom/auth/phone/send-otp', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } })
+
+describe('POST /api/ecom/auth/phone/send-otp', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    m.query.mockResolvedValue({ rows: [{ email: 'o@acme.test' }] })
+    m.sendPhoneCode.mockResolvedValue({ res: NextResponse.json({ message: 'OTP sent', channel: 'sms', nextCooldown: 30 }) })
+  })
+
+  it('hands the send to sendPhoneCode with the verified owner\'s email as the fallback channel', async () => {
+    const res = await POST(req({ phone: '9876543210' }))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ message: 'OTP sent', channel: 'sms', nextCooldown: 30 })
+    expect(m.query.mock.calls[0][1]).toEqual(['+919876543210'])
+    expect(m.sendPhoneCode).toHaveBeenCalledWith(expect.anything(), '9876543210', { email: 'o@acme.test' })
+  })
+
+  it('uses no email when the number is not on a verified owner', async () => {
+    m.query.mockResolvedValue({ rows: [] })
+    await POST(req({ phone: '9876543210' }))
+    expect(m.sendPhoneCode).toHaveBeenCalledWith(expect.anything(), '9876543210', { email: null })
+  })
+
+  it('still sends when the owner lookup fails', async () => {
+    m.query.mockRejectedValue(new Error('db'))
+    expect((await POST(req({ phone: '9876543210' }))).status).toBe(200)
+    expect(m.sendPhoneCode).toHaveBeenCalledWith(expect.anything(), '9876543210', { email: null })
+  })
+
+  it('skips the lookup for a malformed number and passes the 400 through', async () => {
+    m.sendPhoneCode.mockResolvedValue({ res: NextResponse.json({ error: 'Enter a valid 10-digit mobile number' }, { status: 400 }) })
+    expect((await POST(req({ phone: '12' }))).status).toBe(400)
+    expect(m.query).not.toHaveBeenCalled()
+  })
+
+  it('passes a 429 through', async () => {
+    m.sendPhoneCode.mockResolvedValue({ res: NextResponse.json({ error: 'wait' }, { status: 429, headers: { 'Retry-After': '9' } }) })
+    const res = await POST(req({ phone: '9876543210' }))
+    expect(res.status).toBe(429)
+    expect(res.headers.get('Retry-After')).toBe('9')
+  })
+
+  it('500s when sendPhoneCode throws', async () => {
+    m.sendPhoneCode.mockRejectedValue(new Error('redis'))
+    expect((await POST(req({ phone: '9876543210' }))).status).toBe(500)
+  })
+})

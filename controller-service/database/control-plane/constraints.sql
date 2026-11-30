@@ -235,3 +235,23 @@ ALTER TABLE ONLY public.owner_conversion_uploads ADD CONSTRAINT owner_conversion
     CHECK (action IN ('ecom_signup','showcase_published','subscription_paid'));
 ALTER TABLE ONLY public.owner_conversion_uploads ADD CONSTRAINT owner_conversion_uploads_status_check
     CHECK (status IN ('pending','uploaded','failed'));
+
+-- Owner inbox (tables/owner-support.sql).
+ALTER TABLE ONLY public.owner_support_conversations ADD CONSTRAINT owner_support_conversations_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.owner_support_conversations ADD CONSTRAINT owner_support_conversations_reply_token_key UNIQUE (reply_token);
+ALTER TABLE ONLY public.owner_support_conversations ADD CONSTRAINT owner_support_conversations_channel_check CHECK (channel IN ('whatsapp','email','chat'));
+ALTER TABLE ONLY public.owner_support_conversations ADD CONSTRAINT owner_support_conversations_status_check CHECK (status IN ('open','pending','resolved'));
+ALTER TABLE ONLY public.owner_support_conversations ADD CONSTRAINT owner_support_conversations_unread_check CHECK (unread_count >= 0);
+ALTER TABLE ONLY public.owner_support_messages ADD CONSTRAINT owner_support_messages_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.owner_support_messages ADD CONSTRAINT owner_support_messages_sender_check CHECK (sender IN ('owner','admin','system'));
+ALTER TABLE ONLY public.owner_support_messages ADD CONSTRAINT owner_support_messages_kind_check CHECK (kind IN ('message','note'));
+ALTER TABLE ONLY public.owner_support_messages ADD CONSTRAINT owner_support_messages_channel_check CHECK (channel IN ('whatsapp','email','chat'));
+ALTER TABLE ONLY public.owner_support_messages ADD CONSTRAINT owner_support_messages_status_check CHECK (status IN ('received','sending','sent','failed','internal'));
+ALTER TABLE ONLY public.owner_support_canned_replies ADD CONSTRAINT owner_support_canned_replies_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.platform_costs ADD CONSTRAINT platform_costs_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.platform_costs ADD CONSTRAINT platform_costs_source_check CHECK (source IN ('aws','azure','gcp','anthropic','twilio','razorpay','manual'));
+ALTER TABLE ONLY public.platform_costs ADD CONSTRAINT platform_costs_category_check CHECK (category IN ('ai','cloud','messaging','domains','fees','other','credits'));
+ALTER TABLE ONLY public.platform_costs ADD CONSTRAINT platform_costs_currency_check CHECK (currency ~ '^[A-Z]{3}$' AND fx_rate > 0);
+ALTER TABLE ONLY public.platform_costs ADD CONSTRAINT platform_costs_period_check CHECK (period_end IS NULL OR period_end >= day);
+ALTER TABLE ONLY public.platform_cost_syncs ADD CONSTRAINT platform_cost_syncs_pkey PRIMARY KEY (source);
+ALTER TABLE ONLY public.platform_cost_api_calls ADD CONSTRAINT platform_cost_api_calls_pkey PRIMARY KEY (source, day);

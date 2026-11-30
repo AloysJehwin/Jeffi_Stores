@@ -49,6 +49,13 @@ describe('GET /api/s/[code]', () => {
     expect(res.headers.get('location')).toBeNull()
   })
 
+  it('sends an unknown SMS link (/JEFFIS/<code>) to the platform site instead of a 404', async () => {
+    const req = new NextRequest('http://localhost/api/s/k3Xq9TbZ', { headers: { 'x-forwarded-host': 'img.jeffistores.in', 'x-jeffi-sms-link': '1' } })
+    const res = await GET(req, { params: Promise.resolve({ code: 'k3Xq9TbZ' }) })
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('https://jeffistores.in/')
+  })
+
   it('404s when the lookup query fails', async () => {
     poolQuery.mockRejectedValue(new Error('db'))
     expect((await call('x')).status).toBe(404)

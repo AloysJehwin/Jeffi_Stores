@@ -1,0 +1,18 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "LogsAndEvents",
+      "Effect": "Allow",
+      "Action": ["logs:GetLogEvents", "logs:FilterLogEvents", "logs:StartQuery", "logs:StopQuery", "logs:GetQueryResults", "cloudtrail:LookupEvents"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "RestartStoreInstances",
+      "Effect": "Allow",
+      "Action": ["ec2:RebootInstances", "ec2:StartInstances"],
+      "Resource": "arn:aws:ec2:us-east-1:__ACCOUNT__:instance/*",
+      "Condition": { "StringEquals": { "aws:ResourceTag/app": "jeffi-tenant" } }
+    }
+  ]
+}

@@ -30,6 +30,7 @@ vi.mock('../src/templates.js', () => ({ listTemplates: vi.fn(async () => [{ id: 
 vi.mock('../src/templates-v2.js', async orig => ({
   ...(await orig<any>()),
   findBySlugWithDefaults: vi.fn(), findPlatformBySlug: vi.fn(), findBySlug: vi.fn(), findById: vi.fn(),
+  isStandard: vi.fn(async () => false), flagshipFamily: vi.fn(async () => undefined),
   listTemplatesWithDefaults: vi.fn(async () => [{ slug: 's', channel: 'email', source: 'platform' }]),
   listVersions: vi.fn(async () => []), upsertTemplate: vi.fn(async () => ({ template: { id: 't' }, variant: { id: 'v' }, family: { slug: 's' } })),
   publishVersion: vi.fn(async () => true), archiveTemplate: vi.fn(async () => true), setApprovalStatus: vi.fn(),
@@ -267,5 +268,166 @@ describe('server routes', () => {
     expect(bad.statusCode).toBe(400)
     const forged = await app.inject({ method: 'POST', url: '/webhooks/twilio/status?m=m1', payload: 'MessageStatus=delivered', headers: { 'content-type': 'application/x-www-form-urlencoded' } })
     expect(forged.statusCode).toBe(403)
+  })
+})
+
+// Templates master control: the controller's master edits the standards; stores and the flagship's own admin cannot.
+describe('standard templates: who may write', () => {
+  const PLATFORM = tplv2.PLATFORM_TENANT_ID
+  const master = () => auth({ tenantId: PLATFORM, internal: true, standards: true })
+  const flagship = () => auth({ tenantId: PLATFORM, internal: true })
+  const store = () => auth({ internal: true })
+  const row = (family: any = {}) => ({ family: { slug: 'order_shipped', name: 'Shipped', ...family }, template: { id: 't1', channel: 'email' }, variant: { id: 'v1' }, version: { body: 'b', subject: 'S', blocks: null, blocks_format: null, layout: 'store' } }) as any
+  const body = { slug: 'order_shipped', channel: 'email', name: 'Shipped', body: 'hi' }
+  const standardBody = { error: 'standard_template', message: 'Standard templates are managed by the platform. Make your own copy to change it.' }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(tplv2.isStandard).mockReset().mockResolvedValue(false)
+    vi.mocked(tplv2.flagshipFamily).mockReset().mockResolvedValue(undefined)
+    vi.mocked(tplv2.findById).mockReset()
+    vi.mocked(tplv2.findBySlug).mockReset()
+  })
+
+  describe('a store', () => {
+    it('409s a PUT on a standard (by id) instead of forking it', async () => {
+      vi.mocked(tplv2.findById).mockResolvedValueOnce(null as any).mockResolvedValueOnce(row({ tenant_id: PLATFORM }))
+      const res = await app.inject({ method: 'PUT', url: '/v2/templates/t1', headers: store(), payload: { name: 'x' } })
+      expect(res.statusCode).toBe(409)
+      expect(res.json()).toMatchObject(standardBody)
+      expect(tplv2.upsertTemplate).not.toHaveBeenCalled()
+    })
+
+    it('409s a PUT on its own old fork of a standard slug+channel', async () => {
+      vi.mocked(tplv2.findById).mockResolvedValue(row())
+      vi.mocked(tplv2.isStandard).mockResolvedValue(true)
+      const res = await app.inject({ method: 'PUT', url: '/v2/templates/t1', headers: store(), payload: { name: 'x' } })
+      expect(res.statusCode).toBe(409)
+      expect(res.json().error).toBe('standard_template')
+      expect(tplv2.upsertTemplate).not.toHaveBeenCalled()
+    })
+
+    it('409s creating, publishing, deleting and submitting a standard; saves its own templates', async () => {
+      vi.mocked(tplv2.isStandard).mockResolvedValue(true)
+      const post = await app.inject({ method: 'POST', url: '/v2/templates', headers: store(), payload: body })
+      expect([post.statusCode, post.json()]).toEqual([409, expect.objectContaining(standardBody)])
+      vi.mocked(tplv2.findById).mockResolvedValue(row())
+      expect((await app.inject({ method: 'POST', url: '/v2/templates/t1/publish', headers: store(), payload: { versionId: 'v' } })).statusCode).toBe(409)
+      expect((await app.inject({ method: 'DELETE', url: '/v2/templates/email/order_shipped', headers: store() })).statusCode).toBe(409)
+      expect((await app.inject({ method: 'POST', url: '/v2/templates/wa/submit-approval', headers: store(), payload: { templateId: 't1' } })).statusCode).toBe(409)
+      expect(tplv2.upsertTemplate).not.toHaveBeenCalled()
+      expect(tplv2.publishVersion).not.toHaveBeenCalled()
+      expect(tplv2.archiveTemplate).not.toHaveBeenCalled()
+      expect(wa.submit).not.toHaveBeenCalled()
+
+      vi.mocked(tplv2.isStandard).mockResolvedValue(false)
+      const own = await app.inject({ method: 'POST', url: '/v2/templates', headers: store(), payload: { ...body, slug: 'my_own' } })
+      expect(own.statusCode).toBe(200)
+      expect(vi.mocked(tplv2.upsertTemplate).mock.calls[0].slice(3)).toEqual(['store', {}])
+    })
+
+    it('lists and reads without the master flag', async () => {
+      await app.inject({ url: '/v2/templates', headers: store() })
+      expect(vi.mocked(tplv2.listTemplatesWithDefaults).mock.calls[0][4]).toMatchObject({ master: false })
+    })
+
+    it('api space is unchanged: a first save forks the platform default into the tenant', async () => {
+      vi.mocked(tplv2.findById).mockResolvedValueOnce(null as any).mockResolvedValueOnce(row({ tenant_id: PLATFORM })).mockResolvedValue(row())
+      const res = await app.inject({ method: 'PUT', url: '/v2/templates/t1', headers: auth({ internal: true, space: 'api' }), payload: { name: 'x' } })
+      expect(res.statusCode).toBe(200)
+      expect(tplv2.upsertTemplate).toHaveBeenCalled()
+      expect(vi.mocked(tplv2.upsertTemplate).mock.calls[0][3]).toBe('api')
+      expect(tplv2.isStandard).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('the flagship\'s own admin (not master)', () => {
+    it('creates only flagship-only templates', async () => {
+      const res = await app.inject({ method: 'POST', url: '/v2/templates', headers: flagship(), payload: body })
+      expect(res.statusCode).toBe(200)
+      expect(vi.mocked(tplv2.upsertTemplate).mock.calls[0].slice(3)).toEqual(['store', { flagshipOnly: true }])
+    })
+
+    it('409s a slug a standard already uses, with a clear message', async () => {
+      vi.mocked(tplv2.flagshipFamily).mockResolvedValue({ id: 'f', flagship_only: false })
+      const taken = await app.inject({ method: 'POST', url: '/v2/templates', headers: flagship(), payload: body })
+      expect(taken.statusCode).toBe(409)
+      expect(taken.json()).toMatchObject({ error: 'slug_taken' })
+      vi.mocked(tplv2.isStandard).mockResolvedValue(true)
+      const std = await app.inject({ method: 'POST', url: '/v2/templates', headers: flagship(), payload: body })
+      expect(std.json()).toMatchObject(standardBody)
+      expect(tplv2.upsertTemplate).not.toHaveBeenCalled()
+    })
+
+    it('edits its own template but gets 409 on a standard (PUT, publish, delete)', async () => {
+      vi.mocked(tplv2.findById).mockResolvedValue(row({ flagship_only: true }))
+      expect((await app.inject({ method: 'PUT', url: '/v2/templates/t1', headers: flagship(), payload: { name: 'x' } })).statusCode).toBe(200)
+      expect((await app.inject({ method: 'POST', url: '/v2/templates/t1/publish', headers: flagship(), payload: { versionId: 'v' } })).statusCode).toBe(200)
+      vi.mocked(tplv2.findBySlug).mockResolvedValue(row({ flagship_only: true }))
+      expect((await app.inject({ method: 'DELETE', url: '/v2/templates/email/order_shipped', headers: flagship() })).json()).toEqual({ ok: true })
+
+      vi.mocked(tplv2.upsertTemplate).mockClear()
+      vi.mocked(tplv2.findById).mockResolvedValue(row({ flagship_only: false }))
+      vi.mocked(tplv2.findBySlug).mockResolvedValue(row({ flagship_only: false }))
+      expect((await app.inject({ method: 'PUT', url: '/v2/templates/t1', headers: flagship(), payload: { name: 'x' } })).json()).toMatchObject(standardBody)
+      expect((await app.inject({ method: 'POST', url: '/v2/templates/t1/publish', headers: flagship(), payload: { versionId: 'v' } })).statusCode).toBe(409)
+      expect((await app.inject({ method: 'DELETE', url: '/v2/templates/email/order_shipped', headers: flagship() })).statusCode).toBe(409)
+      expect(tplv2.upsertTemplate).not.toHaveBeenCalled()
+    })
+
+    it('a standards claim without internal, or from a store, does not make a master', async () => {
+      vi.mocked(tplv2.findById).mockResolvedValue(row({ flagship_only: false }))
+      vi.mocked(tplv2.isStandard).mockResolvedValue(true)
+      for (const headers of [auth({ tenantId: PLATFORM, standards: true }), auth({ internal: true, standards: true })]) {
+        const res = await app.inject({ method: 'PUT', url: '/v2/templates/t1', headers, payload: { name: 'x' } })
+        expect(res.statusCode).toBe(409)
+      }
+      expect(tplv2.upsertTemplate).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('the master (controller)', () => {
+    it('lists and reads standards only', async () => {
+      await app.inject({ url: '/v2/templates?channel=sms', headers: master() })
+      expect(vi.mocked(tplv2.listTemplatesWithDefaults).mock.calls[0][4]).toMatchObject({ master: true })
+      vi.mocked(tplv2.findBySlugWithDefaults).mockResolvedValueOnce(null as any)
+      await app.inject({ url: '/v2/templates/email/order_shipped', headers: master() })
+      expect(vi.mocked(tplv2.findBySlugWithDefaults).mock.calls[0][6]).toEqual({ master: true })
+    })
+
+    it('creates and edits standards (flagship_only = false) and publishes', async () => {
+      const post = await app.inject({ method: 'POST', url: '/v2/templates', headers: master(), payload: body })
+      expect(post.statusCode).toBe(200)
+      expect(vi.mocked(tplv2.upsertTemplate).mock.calls[0].slice(3)).toEqual(['store', { flagshipOnly: false }])
+      vi.mocked(tplv2.findById).mockResolvedValue(row({ flagship_only: false }))
+      expect((await app.inject({ method: 'PUT', url: '/v2/templates/t1', headers: master(), payload: { name: 'x' } })).statusCode).toBe(200)
+      expect((await app.inject({ method: 'POST', url: '/v2/templates/t1/publish', headers: master(), payload: { versionId: 'v' } })).json()).toEqual({ ok: true })
+      vi.mocked(tplv2.findBySlug).mockResolvedValue(row({ flagship_only: false }))
+      expect((await app.inject({ method: 'DELETE', url: '/v2/templates/email/order_shipped', headers: master() })).json()).toEqual({ ok: true })
+      expect(vi.mocked(tplv2.findBySlug).mock.calls[0][6]).toBe(true)
+    })
+
+    it('404s a flagship-only row and 409s a slug the flagship\'s own template uses', async () => {
+      vi.mocked(tplv2.findById).mockResolvedValue(row({ flagship_only: true }))
+      expect((await app.inject({ method: 'PUT', url: '/v2/templates/t1', headers: master(), payload: { name: 'x' } })).statusCode).toBe(404)
+      expect((await app.inject({ method: 'POST', url: '/v2/templates/t1/publish', headers: master(), payload: { versionId: 'v' } })).statusCode).toBe(404)
+      expect((await app.inject({ method: 'POST', url: '/v2/templates/wa/submit-approval', headers: master(), payload: { templateId: 't1' } })).statusCode).toBe(404)
+      expect((await app.inject({ url: '/v2/templates/t1/versions', headers: master() })).json()).toEqual({ items: [] })
+      vi.mocked(tplv2.findBySlug).mockResolvedValue(null as any)
+      expect((await app.inject({ method: 'DELETE', url: '/v2/templates/email/mine', headers: master() })).statusCode).toBe(404)
+      vi.mocked(tplv2.flagshipFamily).mockResolvedValue({ id: 'f', flagship_only: true })
+      const taken = await app.inject({ method: 'POST', url: '/v2/templates', headers: master(), payload: body })
+      expect(taken.statusCode).toBe(409)
+      expect(taken.json().error).toBe('slug_taken')
+      expect(tplv2.upsertTemplate).not.toHaveBeenCalled()
+      expect(wa.submit).not.toHaveBeenCalled()
+    })
+
+    it('submits a standard WhatsApp template for approval', async () => {
+      vi.mocked(tplv2.findById).mockResolvedValue(row({ flagship_only: false }))
+      const res = await app.inject({ method: 'POST', url: '/v2/templates/wa/submit-approval', headers: master(), payload: { templateId: 't1' } })
+      expect(res.statusCode).toBe(200)
+      expect(wa.submit).toHaveBeenCalled()
+    })
   })
 })

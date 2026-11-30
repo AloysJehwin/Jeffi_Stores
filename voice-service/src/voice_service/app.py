@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from typing import Any
@@ -195,7 +196,7 @@ def main() -> None:
     bootstrap_env()
     settings = load_settings()
     setup_logging(settings.log_level)
-    uvicorn.run(create_app(settings), host="0.0.0.0", port=8080, log_config=None, access_log=False, ws_ping_interval=20)
+    uvicorn.run(create_app(settings), host="0.0.0.0", port=int(os.environ.get("PORT") or 8080), log_config=None, access_log=False, ws_ping_interval=20)
 
 
 if __name__ == "__main__":

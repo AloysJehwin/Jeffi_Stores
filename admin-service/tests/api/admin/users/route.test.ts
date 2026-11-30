@@ -3,6 +3,11 @@ import { NextRequest } from 'next/server'
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
+// Step-ups are covered in account-security; they pass here.
+vi.mock('@/lib/auth/account-security', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/auth/account-security')>()),
+  requireStepUp: vi.fn(async () => null),
+}))
 vi.mock('@/lib/auth/jwt', () => ({
   authenticateAdmin: vi.fn(),
 }))
@@ -32,6 +37,7 @@ vi.mock('@/lib/tenancy/portal-certs', () => ({ recordPortalCert: vi.fn(async () 
 vi.mock('@/lib/tenancy/request-tenant', () => ({ resolveRequestTenantId: vi.fn(async () => null) }))
 vi.mock('@/lib/auth/scopes', () => ({
   ALL_SCOPE_KEYS: ['products', 'orders', 'inventory', 'financial', 'customers', 'mailer', 'audit', 'agent'],
+  TENANT_SCOPE_KEYS: ['products', 'orders', 'inventory', 'financial', 'customers', 'mailer', 'audit', 'agent'],
   hasScope: vi.fn(),
   isPlatformOwner: (role: string) => role === 'administrator' || role === 'super_admin',
   // A tenant may only hand out what its plan sells; off-tenant this is the full set.

@@ -30,6 +30,11 @@ DEFAULT_AZURE_VOICES: dict[str, str] = {
     "gu": "gu-IN-DhwaniNeural",
 }
 
+# Sarvam bulbul:v3 speakers when Providers names none: female, like the personas (the model's own default, shubh, is
+# male). Every speaker reads every language.
+DEFAULT_SARVAM_VOICES: dict[str, str] = {"en": "priya", "hi": "priya", "ta": "kavya", "te": "shreya", "kn": "roopa",
+                                         "ml": "simran", "mr": "ritu", "bn": "ishita", "gu": "neha"}
+
 _AZURE_VOICE = re.compile(r"^[a-z]{2,3}-[A-Z]{2,4}-[A-Za-z0-9:_-]+Neural$")
 
 
@@ -79,9 +84,14 @@ def _build_tts(engine: str, cfg: VoiceConfig, settings: Any, language: Any, lang
         )
     from pipecat.services.sarvam.tts import SarvamTTSService
 
-    tts_settings = SarvamTTSService.Settings(model=cfg.tts_model or settings.tts_model, language=language)
+    model = cfg.tts_model or settings.tts_model
+    tts_settings = SarvamTTSService.Settings(model=model, language=language, pace=settings.tts_pace)
+    if model.startswith("bulbul:v3"):
+        tts_settings.temperature = settings.tts_temperature
     voice = "" if is_azure_voice(persona_voice) else persona_voice
     voice = voice or cfg.voice_for(language_code)
+    if not voice and model.startswith("bulbul:v3"):
+        voice = DEFAULT_SARVAM_VOICES.get((language_code or "").split("-")[0].lower(), DEFAULT_SARVAM_VOICES["en"])
     if voice:
         tts_settings.voice = voice
     return SarvamTTSService(api_key=cfg.sarvam_api_key, settings=tts_settings)

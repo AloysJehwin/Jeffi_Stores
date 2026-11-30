@@ -6,6 +6,7 @@ import {
   type FilterEntity,
 } from '@jeffi/list-filters'
 import { CANCEL_REASON_SQL, NEEDS_SHIP_SQL } from '@/lib/overviews/orders'
+import { BUCKET_STATUSES, QUEUE_BUCKETS } from '@/lib/marketplace/queue-buckets'
 import { ORDER_ALIASES, ORDER_FIELDS } from '../fields/orders'
 
 type OrderKey = FieldKeys<typeof ORDER_FIELDS>
@@ -15,6 +16,7 @@ const itemProducts = 'order_items oi JOIN products p ON p.id = oi.product_id'
 const shipTo = (key: string, col: string) =>
   `COALESCE(NULLIF(btrim(o.shipping_address_snapshot->>'${key}'), ''), (SELECT a.${col} FROM addresses a WHERE a.id = o.shipping_address_id))`
 const returns = (cond = 'TRUE') => `EXISTS (SELECT 1 FROM return_requests rr WHERE rr.order_id = o.id AND ${cond})`
+const mpOrder = (cond: string) => `EXISTS (SELECT 1 FROM marketplace_orders mo WHERE mo.order_id = o.id AND ${cond})`
 const GOOGLE_CLICK = '(o.gclid IS NOT NULL OR o.gbraid IS NOT NULL OR o.wbraid IS NOT NULL)'
 const META_CLICK = "COALESCE(o.meta_click_ids ? 'fbc' OR o.meta_click_ids ? 'fbclid', false)"
 
@@ -189,16 +191,24 @@ const SQL: Record<OrderKey, FieldSql> = {
     virtual: { google: GOOGLE_CLICK, meta: META_CLICK, none: `NOT ${GOOGLE_CLICK} AND NOT ${META_CLICK}` },
   },
 
+  external_id: { kind: 'text', expr: 'o.external_order_id', match: 'prefix' },
+  mp_stage: {
+    kind: 'enum',
+    virtual: Object.fromEntries(QUEUE_BUCKETS.map(b => [b, mpOrder(`mo.status IN (${BUCKET_STATUSES[b].map(s => `'${s}'`).join(', ')})`)])),
+  },
   fulfillment: {
     kind: 'enum',
-    expr: 'ao.fulfillment_channel',
-    exists: { from: 'amazon_orders ao', link: 'ao.order_id = o.id' },
+    virtual: {
+      AFN: mpOrder("mo.channel = 'amazon' AND mo.logistics = 'fba'"),
+      MFN: mpOrder("mo.channel = 'amazon' AND mo.logistics <> 'fba'"),
+    },
   },
-  prime: { kind: 'bool', expr: 'EXISTS (SELECT 1 FROM amazon_orders ao WHERE ao.order_id = o.id AND ao.is_prime)' },
+  prime: { kind: 'bool', expr: mpOrder("mo.channel = 'amazon' AND (mo.raw->>'IsPrime') = 'true'") },
 }
 
 export const ORDER_SORTS: Record<string, string> = {
   order_number: 'o.order_number',
+  external_id: 'o.external_order_id',
   customer: 'o.customer_name',
   date: 'o.created_at',
   edd: 'o.estimated_delivery_date',
@@ -216,6 +226,7 @@ const col = (key: string, label: string, sql: string): ExportColumn => ({ key, l
 // One row per order, in IST, for accounts and ops spreadsheets.
 const EXPORT_COLUMNS: ExportColumn[] = [
   col('order_number', 'Order no', 'o.order_number'),
+  col('external_order_id', 'Marketplace order ID', 'o.external_order_id'),
   col('date', 'Date', ist('o.created_at')),
   col('status', 'Status', 'o.status'),
   col('payment_status', 'Payment status', 'o.payment_status'),
@@ -278,7 +289,7 @@ export const ORDERS_ENTITY: FilterEntity<OrderKey> = {
         q,
         'o.search_vector',
         ['o.customer_name'],
-        ['o.order_number', 'o.invoice_number'],
+        ['o.order_number', 'o.invoice_number', 'o.external_order_id'],
         idx,
         'simple'
       ),

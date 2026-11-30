@@ -302,6 +302,9 @@ CREATE TABLE IF NOT EXISTS public.owners (
     id            uuid DEFAULT public.uuid_generate_v4() NOT NULL,
     email         character varying(255) NOT NULL,
     name          character varying(200),
+    phone         text,                        -- E.164 (+91...)
+    phone_verified_at timestamp with time zone,
+    email_verified_at timestamp with time zone,
     created_at    timestamp with time zone NOT NULL DEFAULT now(),
     updated_at    timestamp with time zone NOT NULL DEFAULT now()
 );

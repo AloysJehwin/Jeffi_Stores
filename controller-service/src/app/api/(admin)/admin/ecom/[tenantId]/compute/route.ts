@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { controllerHostRefusal } from '@/lib/controller-auth/gate'
 import { hasScope, isPlatformAdmin } from '@/lib/auth/scopes'
 import { checkComputeChange } from '@controller/lib/compute/change'
 import { ComputeSpecSchema } from '@controller/lib/compute/schema'
@@ -15,6 +16,8 @@ const Body = z.union([
 
 /** The store's compute row: what it chose, what runs, and how a change is going. */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ tenantId: string }> }) {
+  const refused = await controllerHostRefusal(request)
+  if (refused) return refused
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!isPlatformAdmin(admin.role)) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
@@ -23,6 +26,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
 /** Override a store's servers (outside its plan's sizes, no wallet check), or retry a failed change. */
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ tenantId: string }> }) {
+  const refused = await controllerHostRefusal(request)
+  if (refused) return refused
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!isPlatformAdmin(admin.role) || !hasScope(admin.role, admin.scopes, 'ecom_customers:write')) {

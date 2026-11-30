@@ -26,8 +26,8 @@ export default function Loading() {
         </div>
         <div className="admin-pane rounded-lg border border-border-default bg-surface-elevated p-6 lg:max-h-full">
           <div className="py-16 text-center">
-            <p className="text-sm font-medium text-foreground">Select a template to edit</p>
-            <p className="mt-1 text-xs text-foreground-muted">Standard templates are shared by every store; saving creates this tenant’s own copy.</p>
+            <p className="text-sm font-medium text-foreground">Select a template</p>
+            <p className="mt-1 text-xs text-foreground-muted">Standard templates are managed by the platform and update automatically. Make your own copy to change one.</p>
           </div>
         </div>
       </div>

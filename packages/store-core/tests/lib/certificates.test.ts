@@ -229,4 +229,19 @@ describe('generateClientCertificate', () => {
     await expect(generateClientCertificate('', 'aid1')).rejects.toThrow()
     expect(mockMkdtempSync).not.toHaveBeenCalled()
   })
+
+  it('puts OU=Admin in the subject by default and the given OU when passed', async () => {
+    const subjectOf = () => mockExecFileSync.mock.calls.map(c => c[1] as string[]).find(a => a.includes('-subj'))![(mockExecFileSync.mock.calls.map(c => c[1] as string[]).find(a => a.includes('-subj'))!).indexOf('-subj') + 1]
+    await generateClientCertificate('u@x.test', 'id1')
+    expect(subjectOf()).toContain('/OU=Admin/CN=u@x.test')
+    mockExecFileSync.mockClear()
+    await generateClientCertificate('u@x.test', 'id1', 'Controller')
+    expect(subjectOf()).toContain('/OU=Controller/CN=u@x.test')
+  })
+
+  it('rejects an invalid OU before touching openssl', async () => {
+    await expect(generateClientCertificate('u@x.test', 'id1', 'Bad/OU')).rejects.toThrow('organizational unit')
+    await expect(generateClientCertificate('u@x.test', 'id1', '')).rejects.toThrow()
+    expect(mockExecFileSync).not.toHaveBeenCalled()
+  })
 })

@@ -814,7 +814,7 @@ export default function SiteEditor({ host }: { host: SiteEditorHost }) {
             <Redo2 className="w-4 h-4" />
           </button>
         </div>
-        <div className="flex gap-0.5 rounded-lg border border-border-default p-0.5" role="group" aria-label="Screen size">
+        <div className="flex w-fit gap-0.5 rounded-lg border border-border-default p-0.5" role="group" aria-label="Screen size">
           {BREAKPOINTS.map(([b, Icon]) => (
             <button
               key={b}

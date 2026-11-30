@@ -4,6 +4,8 @@ import { effectiveScopes, type SessionSignals } from '@/lib/auth/auth-sessions'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { adminCookieNameForHost } from '@/lib/auth/admin-cookie'
 import { getScopeForPath, hasScope, isPlatformAdmin, SUPER_ROLES } from '@/lib/auth/scopes'
+import { controllerApiVerdict, type ControllerActor } from '@/lib/auth/controller-access'
+import { isControllerHost } from '@/lib/tenancy/admin-host'
 import { getCurrentTenant } from '@/lib/tenancy/tenant-context'
 import { queryOne } from '@/lib/shared/db'
 import { GATEWAY_HEADER, verifyGatewayToken } from '@jeffi/service-auth'
@@ -24,10 +26,14 @@ export interface AdminPrincipal extends AdminJWTPayload {
   /** admin_api_tokens.id of a jfc_/jsa_ token (direct or through the gateway). */
   tokenId?: string
   authCertCN?: string
+  /** Controller sessions: normalised serial of the sign-in certificate (null for older sessions). */
+  authCertSerial?: string | null
   displayName?: string
   serviceAccountId?: string
   serviceAccountName?: string
   certSerial?: string
+  /** controller.<root>: the controller member behind this session (never a store admin). */
+  controller?: ControllerActor
 }
 
 export interface ResolvePrincipalOptions {
@@ -285,9 +291,37 @@ const fromGateway: Resolver = async ctx => {
 
 const FALLTHROUGH: Resolver[] = [fromBearer, fromCookie, fromServiceAccountCert]
 
+// controller.<root>: only a controller session (controller_sid) resolves; admin sessions, tokens and certificates
+// never do. Handlers written for the admin API see a platform administrator; the controller gate (role scopes and
+// step-ups, in middleware and principalGate) decides first. adminId is the controller member's id, not an admin.
+async function fromControllerSession({ req, opts, signals }: ResolveContext): Promise<AdminPrincipal | null> {
+  const { resolveControllerSession } = await import('@/lib/controller-auth/sessions')
+  const { actorOf, CONTROLLER_SID } = await import('@/lib/controller-auth/gate')
+  const s = await resolveControllerSession(req.cookies.get(CONTROLLER_SID)?.value, signals, { touch: opts.touch !== false })
+  if (!s) return null
+  return {
+    kind: 'session',
+    credential: 'cookie',
+    adminId: s.userId,
+    email: s.email,
+    role: 'administrator',
+    scopes: [],
+    sid: s.sid,
+    sessionId: s.sessionId,
+    deadlineAt: s.deadlineAt,
+    expiresAt: s.expiresAt,
+    authCertCN: s.certCN ?? undefined,
+    authCertSerial: s.certSerial,
+    displayName: s.name ?? undefined,
+    tenantId: null,
+    controller: actorOf(s),
+  }
+}
+
 export async function resolveAdminPrincipal(req: NextRequest, opts: ResolvePrincipalOptions = {}): Promise<AdminPrincipal | null> {
   const tenantId = opts.tenantId !== undefined ? opts.tenantId : (getCurrentTenant()?.tenantId ?? req.headers.get('x-tenant-id') ?? null)
   const ctx: ResolveContext = { req, opts, tenantId, signals: opts.signals ?? extractSessionSignals(req) }
+  if (isControllerHost(hostOf(req) || req.nextUrl?.hostname || '')) return fromControllerSession(ctx)
   const g = await fromGateway(ctx)
   if (g !== undefined) return g
   for (const resolve of FALLTHROUGH) {
@@ -357,13 +391,18 @@ export interface GateVerdict {
   reason: string
 }
 
-/** Deny list, then the path's scope, then the platform-admin-only ecom API. */
+/** Controller host rule, then the deny list, the path's scope and the platform-admin-only ecom API. */
 export function principalGate(
-  p: Pick<AdminPrincipal, 'kind' | 'role' | 'scopes' | 'via'>,
+  p: Pick<AdminPrincipal, 'kind' | 'role' | 'scopes' | 'via' | 'controller'> & { email?: string; tenantId?: string | null },
   path: string,
   method: string,
-  opts: { scope?: boolean; platform?: boolean } = {}
+  opts: { scope?: boolean; platform?: boolean; controller?: boolean } = {}
 ): GateVerdict | null {
+  // controller.<root>: controller members only, within their role's scopes.
+  if (opts.controller) {
+    const c = controllerApiVerdict(p, path, method)
+    if (c) return c
+  }
   const denied = principalDenied(p, path, method)
   if (denied) return { status: 403, error: 'Not available to this credential', reason: denied }
   if (opts.scope !== false) {
@@ -388,6 +427,7 @@ export function toAdminPayload(p: AdminPrincipal): AdminJWTPayload {
       sessionId: p.sessionId,
       deadlineAt: p.deadlineAt,
       expiresAt: p.expiresAt,
+      ...(p.controller ? { controller: p.controller } : {}),
     }
   }
   return { adminId: p.adminId, email: p.email, first_name: p.first_name, last_name: p.last_name, role: p.role, scopes: p.scopes }

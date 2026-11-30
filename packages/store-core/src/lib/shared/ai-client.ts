@@ -79,7 +79,8 @@ export class AiClientError extends Error {
   }
 }
 
-const GATEWAY_URL = (process.env.AI_GATEWAY_URL || 'http://100.82.208.8:8080').replace(/\/$/, '')
+const DEFAULT_GATEWAY_URL = 'http://100.82.208.8:8080'
+const GATEWAY_URL = (process.env.AI_GATEWAY_URL || DEFAULT_GATEWAY_URL).replace(/\/$/, '')
 const GATEWAY_TIMEOUT_MS = Number(process.env.AI_GATEWAY_TIMEOUT_MS) || 130_000
 // Short reachability check, so a dead gateway costs seconds, not the full generation timeout.
 const GATEWAY_CONNECT_TIMEOUT_MS = Number(process.env.AI_GATEWAY_CONNECT_TIMEOUT_MS) || 3_000
@@ -90,8 +91,9 @@ let lastContactAt = 0
 let downUntil = 0
 let preflight: Promise<boolean> | null = null
 
+/** The gateway every AI call goes to, with the client's fallback (read live, so tests can stub it). */
 export function aiGatewayUrl(): string {
-  return GATEWAY_URL
+  return (process.env.AI_GATEWAY_URL || DEFAULT_GATEWAY_URL).replace(/\/$/, '')
 }
 
 /** Bearer auth for every gateway /v1 call (the gateway enforces it once AI_GATEWAY_TOKEN is set there). */

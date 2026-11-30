@@ -446,6 +446,7 @@ jobs:
       UI_BASE_URL: http://localhost:${{ matrix.port }}
       NEXT_PUBLIC_APP_URL: http://localhost:${{ matrix.port }}
       SKIP_DB_CHECK: true
+      CONTROLLER_OWNER_EMAILS: apitest-admin@jeffi.test # the seeded administrator (scripts/seed-test-db.sql) may use controller.localhost
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/node-setup
@@ -1236,6 +1237,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          jobs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" --jq '.jobs[] | select(.name != "Post") | "\(.name)\t\(.conclusion // .status)"')
+          for i in 1 2 3 4 5; do
+            jobs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" --jq '.jobs[] | select(.name != "Post") | "\(.name)\t\(.conclusion // .status)"') && break
+            [ "$i" -lt 5 ] || exit 1
+            sleep $(( i * 10 ))
+          done
           { echo "## Release ${GITHUB_SHA::8}"; echo; echo "| Stage | Result |"; echo "|---|---|"; echo "$jobs" | awk -F'\t' '{print "| " $1 " | " $2 " |"}'; } >> "$GITHUB_STEP_SUMMARY"
           if echo "$jobs" | awk -F'\t' '$2 == "failure" || $2 == "cancelled"' | grep -q .; then echo "::error::Release did not complete"; exit 1; fi

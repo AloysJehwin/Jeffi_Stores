@@ -63,12 +63,18 @@ describe('an admin host serves the panel at the root, never under /admin', () =>
     mockVerifyToken.mockResolvedValue({ adminId: 'a-1', role: 'admin', scopes: [], email: 'a@x.test' })
   })
 
-  it('redirects /admin/ecom/customers to /ecom/customers, query intact', async () => {
-    const res = await middleware(
-      req('https://admin.jeffistores.in/admin/ecom/customers/abc?tab=overview', 'admin.jeffistores.in', { admin: true })
-    )
-    expect(res.status).toBe(308)
-    expect(res.headers.get('location')).toBe('https://admin.jeffistores.in/ecom/customers/abc?tab=overview')
+  it('sends the moved platform pages to the controller host, query intact', async () => {
+    for (const [from, to] of [
+      ['/admin/ecom/customers/abc?tab=overview', '/tenants/abc?tab=overview'],
+      ['/ecom/customers/abc/view?tab=kyc', '/tenants/abc?tab=kyc'],
+      ['/ecom/configuration?tab=messaging', '/pricing?tab=messaging'],
+      ['/settings/ai-pricing', '/pricing?tab=ai'],
+      ['/admin/settings/compute-pricing', '/pricing'],
+    ]) {
+      const res = await middleware(req(`https://admin.jeffistores.in${from}`, 'admin.jeffistores.in', { admin: true }))
+      expect(res.status, from).toBe(308)
+      expect(res.headers.get('location'), from).toBe(`https://controller.jeffistores.in${to}`)
+    }
   })
 
   it('retires /admin/login on a tenant admin host', async () => {

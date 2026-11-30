@@ -3,7 +3,7 @@ import { requireAdminScope } from '@/lib/auth/jwt'
 import { isPlatformOwner } from '@/lib/auth/scopes'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
-import { invalidateSmsDltConfig } from '@/lib/providers/sms-dlt'
+import { getSmsDltConfig, invalidateSmsDltConfig } from '@/lib/providers/sms-dlt'
 import {
   PLATFORM_ONLY_PROVIDER_KEYS,
   PROVIDER_SETTING_KEYS,
@@ -14,15 +14,20 @@ import {
   normalizeProviderValue,
   setProviderSetting,
 } from '@/lib/providers/policy'
-import { messagingProviderReadiness } from '@/lib/shared/messaging'
-import { aiGatewayHeaders } from '@/lib/shared/ai-client'
+import { messagingEffective, messagingProviderReadiness } from '@/lib/shared/messaging'
+import { aiGatewayHeaders, aiGatewayUrl } from '@/lib/shared/ai-client'
+import { onControllerHost } from '@/lib/controller-auth/gate'
 import { getVoiceConfigView, voiceSecretsStatus, type VoiceConfigView } from '@/lib/providers/voice-config'
 
 export const dynamic = 'force-dynamic'
 
-// Settings → Providers. The flagship administrator edits the platform default or one store's overrides;
-// a store admin (tenant resolved) sees and edits only its own store's AI routing and models. No credential
+// Settings → Providers. Changes come only from the controller (the platform default or one store's overrides);
+// every admin panel, the flagship's and each store's, shows the current configuration read-only. No credential
 // is accepted or returned: secrets are shown by name and presence only.
+
+/** Writes off controller.<root>: refused, since the admin panels show providers read-only. */
+const readOnlyHere = (req: NextRequest) =>
+  onControllerHost(req) ? null : NextResponse.json({ error: 'Providers are changed in the controller.' }, { status: 403 })
 
 const UUID = /^[0-9a-f-]{36}$/i
 const keyOf = (v: unknown) => PROVIDER_SETTING_KEYS.find(k => k === v) as ProviderSettingKey | undefined
@@ -52,10 +57,9 @@ function scopeOf(v: unknown): string | null | undefined {
 type Gateway = { gateway: any | null; gatewayError?: string }
 
 async function gatewayProviders(): Promise<Gateway> {
-  const base = (process.env.AI_GATEWAY_URL || '').replace(/\/$/, '')
-  if (!base) return { gateway: null, gatewayError: 'AI_GATEWAY_URL is not set' }
+  const base = aiGatewayUrl()
   try {
-    const r = await fetch(`${base}/v1/providers`, { headers: aiGatewayHeaders(), signal: AbortSignal.timeout(2500), cache: 'no-store' })
+    const r = await fetch(`${base}/v1/providers`, { headers: aiGatewayHeaders(), signal: AbortSignal.timeout(5000), cache: 'no-store' })
     if (!r.ok) return { gateway: null, gatewayError: `AI gateway answered HTTP ${r.status}` }
     return { gateway: await r.json() }
   } catch (err: any) {
@@ -66,11 +70,12 @@ async function gatewayProviders(): Promise<Gateway> {
 const configured = (list: unknown, name: string): boolean =>
   Array.isArray(list) && list.some((p: any) => p?.name === name && p?.configured)
 
-type Secret = { name: string; group: 'ai' | 'messaging' | 'calling' | 'voice'; present: boolean }
+// unknown: the gateway didn't answer, so its providers' keys can't be judged (not the same as missing).
+type Secret = { name: string; group: 'ai' | 'messaging' | 'calling' | 'voice'; present: boolean; unknown?: boolean; provider?: string }
 
 function aiSecrets(gw: any | null): Secret[] {
   const any = (name: string, ...caps: string[]) => caps.some(c => configured(gw?.[c], name))
-  const mk = (name: string, present: boolean): Secret => ({ name, group: 'ai', present })
+  const mk = (name: string, present: boolean): Secret => (gw ? { name, group: 'ai', present } : { name, group: 'ai', present: false, unknown: true })
   return [
     mk('AZURE_OPENAI_API_KEY', any('azure', 'text', 'embed', 'image', 'video')),
     mk('GOOGLE_AI_API_KEY', any('google', 'image', 'video')),
@@ -107,7 +112,7 @@ function pageVoice(v: VoiceConfigView) {
 
 async function voiceParts(): Promise<{ secrets: Secret[]; voice: ReturnType<typeof pageVoice> | null }> {
   const voice = await getVoiceConfigView().then(pageVoice).catch(() => null)
-  return { secrets: voiceSecretsStatus(), voice }
+  return { secrets: voiceSecretsStatus(!!voice?.anthropic.configured), voice }
 }
 
 const asMap = (rows: { key: string; value: unknown }[]) => Object.fromEntries(rows.map(r => [r.key, r.value]))
@@ -118,7 +123,7 @@ export async function GET(req: NextRequest) {
   const asked = scopeOf(req.nextUrl.searchParams.get('tenant'))
   if (asked === undefined) return NextResponse.json({ error: 'Invalid tenant' }, { status: 400 })
   const tenantId = a.flagship ? asked : a.tenantId
-  const canWrite = !(await requireAdminScope(req, 'settings:write').then(r => r instanceof NextResponse))
+  const canWrite = onControllerHost(req) && !(await requireAdminScope(req, 'settings:write').then(r => r instanceof NextResponse))
   try {
     const cp = controlPlanePool()
     const [rows, gw, prices, tenants, name] = await Promise.all([
@@ -147,7 +152,8 @@ export async function GET(req: NextRequest) {
         messaging: a.flagship && canWrite,
         calling: a.flagship && canWrite && !tenantId,
         ai: canWrite,
-        integrations: false,
+        // Exotel, the Twilio test line, call voice and DLT: platform settings (voice_config, sms_dlt_*), like calling.
+        integrations: a.flagship && canWrite && !tenantId,
       },
       settings: visible(tenantId ? { ...platform, ...own } : platform),
       inherited: tenantId ? visible(platform) : {},
@@ -157,8 +163,13 @@ export async function GET(req: NextRequest) {
       prices: prices.rows,
       messaging: messagingProviderReadiness(),
     }
+    // What actually sends per channel for the scope shown (its settings, else Twilio); a store's own sender rows aren't in this.
+    const shown = body.settings as Record<string, unknown>
+    body.messagingEffective = messagingEffective({ sms: shown.sms_provider as string, whatsapp: shown.whatsapp_provider as string })
     if (a.flagship) {
-      const v = await voiceParts()
+      // The DLT ids SMS actually uses: the settings rows, else the AWS_SMS_DLT_* env fallback.
+      const [v, dlt] = await Promise.all([voiceParts(), getSmsDltConfig(null, { fresh: true }).catch(() => null)])
+      if (dlt) body.dlt = dlt
       const seen = new Set<string>()
       body.secrets = [...aiSecrets(gw.gateway), ...messagingSecrets(), ...v.secrets].filter(s => !seen.has(s.name) && seen.add(s.name))
       body.voice = v.voice
@@ -173,6 +184,8 @@ export async function GET(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   const a = await actor('settings:write', req)
   if (a instanceof NextResponse) return a
+  const ro = readOnlyHere(req)
+  if (ro) return ro
   const b = await req.json().catch(() => ({}))
   const key = keyOf(b.key)
   const tenantId = a.flagship ? scopeOf(b.tenantId) : a.tenantId
@@ -183,10 +196,6 @@ export async function PUT(req: NextRequest) {
   if (tenantId && PLATFORM_ONLY_PROVIDER_KEYS.includes(key)) return NextResponse.json({ error: `${key} is set for the platform only` }, { status: 400 })
   const value = normalizeProviderValue(key, b.value)
   if (value === null) return NextResponse.json({ error: `Invalid value for ${key}` }, { status: 400 })
-  if (value === 'aws' && (key === 'sms_provider' || key === 'whatsapp_provider')) {
-    const ready = messagingProviderReadiness()[key === 'sms_provider' ? 'sms' : 'whatsapp'].aws
-    if (!ready) return NextResponse.json({ error: 'AWS is unavailable until onboarding completes' }, { status: 400 })
-  }
   try {
     await setProviderSetting(tenantId, key, value, a.admin.email || a.admin.adminId || null)
     invalidateSmsDltConfig()
@@ -200,6 +209,8 @@ export async function PUT(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const a = await actor('settings:write', req)
   if (a instanceof NextResponse) return a
+  const ro = readOnlyHere(req)
+  if (ro) return ro
   const sp = req.nextUrl.searchParams
   const key = keyOf(sp.get('key'))
   const tenantId = a.flagship ? scopeOf(sp.get('tenantId')) : a.tenantId

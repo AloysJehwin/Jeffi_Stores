@@ -28,11 +28,13 @@ const h = vi.hoisted(() => ({
   planShowcase: vi.fn(),
   copyStudioPage: vi.fn(),
   recordShowcaseGeneration: vi.fn(),
+  directions: vi.fn(),
 }))
 
 vi.mock('@controller/lib/outreach/contacts', () => ({ getContact: async () => structuredClone(h.contact) }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: async (_c: string, kind: string, o: { data?: unknown }) => void h.events.push({ kind, data: o?.data }) }))
-vi.mock('@controller/lib/outreach/claim', () => ({ ensureOutreachSystemOwner: async () => SYSTEM }))
+vi.mock('@controller/lib/outreach/claim', () => ({ ensureOutreachSystemOwner: async () => SYSTEM, siteHolderId: async (c: any) => c?.owner_id ?? SYSTEM.id }))
+vi.mock('@controller/lib/outreach/build/auto-publish', () => ({ publishWhenBuilt: vi.fn(async () => {}) }))
 vi.mock('@controller/lib/outreach/build/state', async orig => ({
   ...(await orig<typeof import('@controller/lib/outreach/build/state')>()),
   withContact: async (_id: string, fn: (c: unknown, tx: unknown) => unknown) => fn(structuredClone(h.contact), {}),
@@ -61,10 +63,13 @@ vi.mock('@controller/lib/site-studio/sessions', () => ({
   getStudioSessionById: h.getStudioSessionById,
   updateStudioSession: h.updateStudioSession,
 }))
+vi.mock('@/lib/site/ai-status', () => ({ AI_UNAVAILABLE_MESSAGE: 'AI site generation isn’t available right now.', siteAiKnownDown: () => false }))
 vi.mock('@/lib/site/studio', () => ({
   cleanAnswers: (a: Record<string, unknown>) => a,
   showcaseBrief: h.showcaseBrief,
   planShowcase: h.planShowcase,
+  directions: h.directions,
+  StudioAiDownError: class StudioAiDownError extends Error {},
   runStudioWithModel: (m: string, fn: () => unknown) => {
     h.models.push(m)
     return fn()
@@ -94,6 +99,7 @@ beforeEach(() => {
   h.updateStudioSession.mockImplementation(async (_id: string, patch: any) => (h.session = { ...h.session, ...patch }))
   h.showcaseBrief.mockResolvedValue({ storeName: 'Lens & Light', kind: 'showcase' })
   h.planShowcase.mockResolvedValue({ pages: [{ key: 'showcase:home' }] })
+  h.directions.mockResolvedValue([])
   h.claimBuild.mockImplementation(async () => ({ ...h.session, status: 'building' }))
   h.claimRebuild.mockImplementation(async () => ({ ...h.session, status: 'building' }))
   h.runShowcaseBuild.mockResolvedValue({ status: 'ready', pages: { 'showcase:home': { order: ['a'] } } })
@@ -103,9 +109,9 @@ beforeEach(() => {
 })
 
 describe('the background generation', () => {
-  it('runs the studio’s free Showcase generation on the faster model from the call’s brief', async () => {
+  it('runs the studio’s free Showcase generation on the ecom studio’s model from the call’s brief', async () => {
     await runLoop(CONTACT, 'run-1')
-    expect(h.models).toEqual(['agent'])
+    expect(h.models).toEqual(['deep'])
     expect(h.updateStudioSession).toHaveBeenCalledWith('sess-1', expect.objectContaining({
       answers: expect.objectContaining({ sell: 'Wedding photography', audience: 'Couples', storeName: 'Lens & Light' }),
       brief: { storeName: 'Lens & Light', kind: 'showcase' },
@@ -139,6 +145,15 @@ describe('the background generation', () => {
     h.showcaseBrief.mockRejectedValue(new Error('Claude is unavailable'))
     await expect(runLoop(CONTACT, 'run-1')).resolves.toBeUndefined()
     expect(h.events[0]).toMatchObject({ kind: 'build_failed', data: { error: 'Claude is unavailable' } })
+  })
+
+  it('refunds a run that failed because the site AI is down, and publishes nothing from it', async () => {
+    h.contact.extra.build = running({ queued: true })
+    h.showcaseBrief.mockRejectedValue(new Error('AI site generation isn’t available right now.'))
+    await runLoop(CONTACT, 'run-1')
+    expect(h.events[0]).toMatchObject({ kind: 'build_failed', data: { ai_down: true } })
+    expect(h.contact.extra.build).toMatchObject({ state: 'failed', builds: 0, waitingOnAi: true, queued: false })
+    expect(h.runShowcaseBuild).not.toHaveBeenCalled()
   })
 
   it('runs one queued follow-up through the studio’s page redesign, then stops', async () => {

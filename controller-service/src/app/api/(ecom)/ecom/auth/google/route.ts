@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyGoogle } from '@/lib/shared/google-verify'
 import { issueOwnerSession, setOwnerCookie } from '@/lib/auth/owner-session'
+import { markEmailVerified } from '@/lib/tenant-registry'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { recordOwnerSignIn } from '@controller/lib/attribution/persist'
 import { fireAndForget } from '@controller/lib/attribution/fire'
@@ -16,6 +17,7 @@ export async function POST(request: NextRequest) {
     const name = identity.name || [identity.given_name, identity.family_name].filter(Boolean).join(' ') || null
     const signals = extractSessionSignals(request)
     const { sid, owner } = await issueOwnerSession({ email: identity.email, name, signals })
+    await markEmailVerified(owner.id).catch(() => {})
     fireAndForget('ecom_signup', () => recordOwnerSignIn(owner, request))
 
     const res = NextResponse.json({

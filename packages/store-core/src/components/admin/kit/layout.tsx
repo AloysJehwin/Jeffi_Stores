@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { AttentionList, type AttentionItem } from './period'
 import { CopyValue } from './actions'
+import { CurrentPageIcon } from './page-icon'
 
 // Page shells. Server-safe (no hooks), so server pages pass ReactNode slots straight in.
 // Links take already-resolved paths (ap(path, host)); the kit never builds /admin/... itself.
@@ -14,7 +15,7 @@ export interface PageHeaderProps {
   badges?: ReactNode
   actions?: ReactNode
   meta?: ReactNode
-  /** Leading visual (logo, avatar) beside the title. */
+  /** Leading visual (logo, avatar) beside the title; defaults to the admin page's sidebar icon. */
   media?: ReactNode
 }
 
@@ -34,7 +35,7 @@ export function PageHeader({ title, description, back, badges, actions, meta, me
       {back && <BackLink {...back} />}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          {media}
+          {media ?? <CurrentPageIcon />}
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="min-w-0 break-words text-2xl font-bold text-foreground">{title}</h1>

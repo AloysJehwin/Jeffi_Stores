@@ -4,6 +4,7 @@ import { parseThemeId, themeDirection, themeIdOf, themeOfDirection, THEME_PALETT
 import { templateReady } from '@/lib/site/themes/pages'
 import type { DesignDirection } from '@/lib/site/studio'
 import type { ShowcaseBusiness } from '@/lib/showcase/types'
+import { kindPalette } from './sketch-copy'
 import { startShowcaseStudio } from '@controller/lib/showcase-builder/studio'
 import { applyTheme } from '@controller/lib/site-studio/themes'
 
@@ -15,13 +16,13 @@ import { applyTheme } from '@controller/lib/site-studio/themes'
 const STYLE_WORDS: [ThemeStyleId, RegExp][] = [
   ['brutalist', /\b(bold|loud|bright|vibrant|colou?rful|fun|playful|young|street|funky|energetic)\b/i],
   ['glass', /\b(modern|sleek|tech|futuristic|glass|premium|glossy|trendy|stylish)\b/i],
-  ['minimalist', /\b(simple|clean|minimal|elegant|classic|calm|professional|plain|traditional|subtle)\b/i],
+  ['minimalist', /\b(simple|clean|minimal|minimalist|plain|subtle|understated)\b/i],
 ]
 
 const PALETTE_WORDS: Record<string, RegExp> = {
   'mono-ink': /\b(black|white|mono|monochrome|grey|gray)\b/i,
   sage: /\b(green|sage|natural|nature|olive|herbal)\b/i,
-  sand: /\b(brown|sand|beige|earthy|earth|warm|wood)\b/i,
+  sand: /\b(brown|sand|beige|earthy|earth|warm|wood|traditional|heritage|welcoming|homely|cosy|cozy|rustic)\b/i,
   ocean: /\b(blue|navy|ocean|sea)\b/i,
   blush: /\b(pink|rose|blush)\b/i,
   'safety-orange': /\b(orange|saffron)\b/i,
@@ -29,28 +30,36 @@ const PALETTE_WORDS: Record<string, RegExp> = {
   cobalt: /\b(blue|cobalt|navy)\b/i,
   tomato: /\b(red|tomato)\b/i,
   lilac: /\b(purple|lilac|violet|lavender)\b/i,
-  aurora: /\b(purple|violet)\b/i,
-  sunset: /\b(red|orange|sunset|coral)\b/i,
-  lagoon: /\b(blue|sky|lagoon|aqua)\b/i,
-  orchid: /\b(pink|magenta|orchid)\b/i,
-  mint: /\b(green|mint|teal)\b/i,
+  aurora: /\b(purple|violet|lilac|lavender)\b/i,
+  sunset: /\b(red|orange|sunset|coral|warm|earthy|brown|wood|traditional|heritage|welcoming|homely|cosy|cozy|rustic|festive)\b/i,
+  lagoon: /\b(blue|sky|lagoon|aqua|navy|ocean|sea)\b/i,
+  orchid: /\b(pink|magenta|orchid|rose|blush)\b/i,
+  mint: /\b(green|mint|teal|natural|nature|sage|olive|herbal)\b/i,
 }
+
+const DEFAULT_ORDER: ThemeStyleId[] = ['glass', 'minimalist', 'brutalist']
+// The kind-of-business palettes (named for minimalist) in glass.
+const GLASS_OF: Record<string, string> = { sand: 'sunset', ocean: 'lagoon', sage: 'mint', blush: 'orchid', 'mono-ink': 'aurora' }
 
 const pickIndex = (seed: string, n: number) => parseInt(createHash('sha256').update(seed).digest('hex').slice(0, 8), 16) % n
 
 /**
  * The theme (`style.palette`) for a style description. `keep` is the theme worn now: a description that names no look
- * keeps its style, and one that names no colour keeps its palette.
+ * keeps its style, and one that names no colour keeps its palette. `hint` (the category and what they do) picks the
+ * palette that suits the kind of business, only when no look is described at all.
  */
-export function pickTheme(style: string | null | undefined, seed: string, keep?: string | null): string {
+export function pickTheme(style: string | null | undefined, seed: string, keep?: string | null, hint?: string | null): string {
   const ready = (s: ThemeStyleId) => templateReady(s, 'showcase')
   const words = style ?? ''
   const cur = keep ? parseThemeId(keep) : null
   const named = STYLE_WORDS.find(([s, re]) => re.test(words) && ready(s))?.[0]
-  const st: ThemeStyleId = named ?? (cur && ready(cur.style) ? cur.style : ready('minimalist') ? 'minimalist' : (STYLE_WORDS.map(([s]) => s).find(ready) ?? 'minimalist'))
+  // Glass (photo-led) is the default look; minimalist and brutalist only when asked for.
+  const st: ThemeStyleId = named ?? (cur && ready(cur.style) ? cur.style : (DEFAULT_ORDER.find(ready) ?? 'minimalist'))
   const palettes = THEME_PALETTES[st]
   const byColour = palettes.find(p => PALETTE_WORDS[p.id]?.test(words))
-  const palette = byColour ?? (cur?.style === st ? cur.palette : palettes[pickIndex(seed, palettes.length)])
+  const kind = !words.trim() && hint ? kindPalette(hint) : null
+  const byKind = kind ? palettes.find(p => p.id === (st === 'glass' ? GLASS_OF[kind] : kind)) : undefined
+  const palette = byColour ?? byKind ?? (cur?.style === st ? cur.palette : palettes[pickIndex(seed, palettes.length)])
   return themeIdOf(st, palette.id)
 }
 

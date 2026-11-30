@@ -69,8 +69,8 @@ describe('attention', () => {
       'customers'
     )
     expect(items.map(i => i.key)).toEqual(['failed_payment', 'storage_near_quota'])
-    expect(items[0]).toMatchObject({ severity: 'critical', sub: 'Alpha, Bravo', href: '/admin/ecom/billing?tab=list' })
-    expect(items[1].href).toBe('/admin/ecom/instances/s1/view')
+    expect(items[0]).toMatchObject({ severity: 'critical', sub: 'Alpha, Bravo', href: '/billing?tab=list' })
+    expect(items[1].href).toBe('/instances/s1')
   })
 
   it('summarises long lists', () => {

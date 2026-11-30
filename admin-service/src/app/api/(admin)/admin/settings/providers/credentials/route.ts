@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   if (admin instanceof NextResponse) return admin
   try {
     const [voice, dlt] = await Promise.all([getVoiceConfigView(), getSmsDltConfig(null, { fresh: true })])
-    return NextResponse.json({ voice, secrets: voiceSecretsStatus(), dlt }, { headers: NO_STORE })
+    return NextResponse.json({ voice, secrets: voiceSecretsStatus(voice.parts.claude), dlt }, { headers: NO_STORE })
   } catch {
     return NextResponse.json({ error: 'Could not load the Outreach providers' }, { status: 500, headers: NO_STORE })
   }

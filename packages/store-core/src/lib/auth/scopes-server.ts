@@ -1,7 +1,7 @@
-import { ALL_SCOPE_KEYS, TENANT_SCOPE_KEYS } from '@/lib/auth/scopes'
+import { TENANT_SCOPE_KEYS } from '@/lib/auth/scopes'
 
 /**
- * The scopes a caller may assign to a team member. The API validated against ALL_SCOPE_KEYS,
+ * The scopes a caller may assign to a team member. The API validated against every scope,
  * so a tenant owner — who is super_admin — could grant control-plane scopes over the wire even
  * though the UI hides them. A tenant can only hand out what its own plan sells.
  *
@@ -10,7 +10,7 @@ import { ALL_SCOPE_KEYS, TENANT_SCOPE_KEYS } from '@/lib/auth/scopes'
  * into the browser bundle — only server routes import this module.
  */
 export async function assignableScopeKeys(tenantId: string | null): Promise<string[]> {
-  if (!tenantId) return ALL_SCOPE_KEYS
+  if (!tenantId) return TENANT_SCOPE_KEYS
   try {
     const { getTenantPlan } = await import('@/lib/auth/plan-gate')
     const { scopes } = await getTenantPlan(tenantId)

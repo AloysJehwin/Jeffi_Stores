@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { businessView, pictureViews } from '@/lib/showcase/views'
 import type { ShowcaseSiteRow } from '@/lib/showcase/store'
+import { SHARE_SIZE, shareVersion } from '@showcase/lib/share-image'
 
 // Title, description and share cards from the business, and its LocalBusiness record for search engines.
 
@@ -12,9 +13,11 @@ export function siteMetadata(site: ShowcaseSiteRow, origin: string): Metadata {
   const title = lead ? `${b.name} – ${lead}` : b.name
   const where = b.location ? ` in ${b.location}` : ''
   const description = clip(b.about || [b.tagline, b.profession && `${b.profession}${where}`].filter(Boolean).join('. ') || `${b.name}${where}.`, 160)
-  // The logo, else the page's first picture: a work photo, else one made for the page.
-  const image = b.logo || pictureViews(site.content)[0]?.image || null
+  // The page's first picture (a work photo, else one made for the page) is the card; with none, the generated card
+  // (/og.png: name, line and area on the site's colours), so a link always shows a large image.
   const abs = (u: string) => (u.startsWith('/') ? `${origin}${u}` : u)
+  const picture = pictureViews(site.content)[0]?.image || null
+  const image = picture ? { url: abs(picture) } : { url: `${origin}/og.png?v=${shareVersion(site)}`, ...SHARE_SIZE, alt: b.name }
   return {
     metadataBase: new URL(origin),
     title,
@@ -22,8 +25,25 @@ export function siteMetadata(site: ShowcaseSiteRow, origin: string): Metadata {
     alternates: { canonical: '/' },
     robots: site.status === 'live' && !site.workspaceSuspended ? { index: true, follow: true } : { index: false, follow: false },
     icons: b.logo ? { icon: abs(b.logo), apple: abs(b.logo) } : undefined,
-    openGraph: { type: 'website', url: '/', siteName: b.name, title, description, ...(image ? { images: [{ url: abs(image) }] } : {}) },
-    twitter: { card: image ? 'summary_large_image' : 'summary', title, description, ...(image ? { images: [abs(image)] } : {}) },
+    openGraph: { type: 'website', url: '/', siteName: b.name, title, description, images: [image] },
+    twitter: { card: 'summary_large_image', title, description, images: [image.url] },
+  }
+}
+
+/** The preview page's tags: never indexed, and a card with the name, tagline and area only (the token is in the image address). */
+export function previewMetadata(site: ShowcaseSiteRow, token: string, origin: string): Metadata {
+  const b = businessView(site.business)
+  const title = `${b.name} (preview)`
+  const description = clip(`Your new website, made while we talked.${b.tagline ? ` ${b.tagline}` : ''}`, 160)
+  const image = { url: `${origin}/preview/og.png?t=${encodeURIComponent(token)}&v=${shareVersion(site)}`, ...SHARE_SIZE, alt: b.name }
+  return {
+    metadataBase: new URL(origin),
+    title,
+    description,
+    robots: { index: false, follow: false, nocache: true },
+    referrer: 'no-referrer',
+    openGraph: { type: 'website', siteName: b.name, title, description, images: [image] },
+    twitter: { card: 'summary_large_image', title, description, images: [image.url] },
   }
 }
 

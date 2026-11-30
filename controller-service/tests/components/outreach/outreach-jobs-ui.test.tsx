@@ -7,11 +7,11 @@ const can = vi.hoisted(() => ({ write: true }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children?: ReactNode }) => createElement('a', { href, ...rest }, children) }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => can.write }))
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => toast }))
-vi.mock('@controller/app/(admin)/admin/ecom/outreach/CallPanelClient', () => ({ default: ({ callId }: { callId: string }) => createElement('div', { 'data-testid': 'call-panel' }, callId) }))
-vi.mock('@controller/app/(admin)/admin/ecom/outreach/AddJobs', () => ({ default: () => createElement('div', { 'data-testid': 'add-jobs' }) }))
+vi.mock('@controller/app/(controller)/controller/outreach/CallPanelClient', () => ({ default: ({ callId }: { callId: string }) => createElement('div', { 'data-testid': 'call-panel' }, callId) }))
+vi.mock('@controller/app/(controller)/controller/outreach/AddJobs', () => ({ default: () => createElement('div', { 'data-testid': 'add-jobs' }) }))
 
-import AgentJobsClient from '@controller/app/(admin)/admin/ecom/outreach/AgentJobsClient'
-import JobDetailClient from '@controller/app/(admin)/admin/ecom/outreach/JobDetailClient'
+import AgentJobsClient from '@controller/app/(controller)/controller/outreach/AgentJobsClient'
+import JobDetailClient from '@controller/app/(controller)/controller/outreach/JobDetailClient'
 
 const calls: { url: string; init?: RequestInit }[] = []
 let routes: Record<string, (init?: RequestInit) => unknown> = {}
@@ -83,7 +83,8 @@ describe('AgentJobsClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Failed' }))
     await waitFor(() => expect(calls.at(-1)!.url).toBe(`${B}/agents/a1/jobs?page=1&status=failed`))
     expect((screen.getByRole('button', { name: 'Failed' }) as HTMLButtonElement).getAttribute('aria-pressed')).toBe('true')
-    fireEvent.change(screen.getByLabelText('Filter by outcome'), { target: { value: 'not_interested' } })
+    fireEvent.click(screen.getByRole('combobox', { name: 'Filter by outcome' }))
+    fireEvent.click(await screen.findByRole('option', { name: /not interested/i }))
     await waitFor(() => expect(calls.at(-1)!.url).toBe(`${B}/agents/a1/jobs?page=1&status=failed&outcome=not_interested`))
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
     await waitFor(() => expect(calls.at(-1)!.url).toBe(`${B}/agents/a1/jobs?page=1&outcome=not_interested`))

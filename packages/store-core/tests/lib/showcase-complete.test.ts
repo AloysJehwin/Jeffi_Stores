@@ -458,3 +458,11 @@ describe('the business as the page reads it', () => {
     expect(pictureView(BARE, content, 2)).toEqual({ kind: 'none', image: null, alt: 'Latte' })
   })
 })
+
+describe('the one-line address', () => {
+  it('does not repeat a city or state the address already names', () => {
+    expect(businessView({ name: 'A', address: 'Whitefield, Bangalore', city: 'Bangalore', state: 'Karnataka', pincode: '560066' }).fullAddress).toBe('Whitefield, Bangalore, Karnataka 560066')
+    expect(businessView({ name: 'A', address: '12 MG Road', city: 'Pune' }).fullAddress).toBe('12 MG Road, Pune')
+    expect(businessView({ name: 'A', address: 'Punewadi Lane', city: 'Pune' }).fullAddress).toBe('Punewadi Lane, Pune')
+  })
+})

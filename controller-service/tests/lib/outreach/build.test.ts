@@ -67,11 +67,12 @@ const h = vi.hoisted(() => {
     askJson: vi.fn(),
     tweakSection: vi.fn(),
     models: [] as string[],
+    ai: { down: false },
   }
 })
 
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => h.pool }))
-vi.mock('@controller/lib/outreach/claim', () => ({ ensureOutreachSystemOwner: async () => SYSTEM, createClaimToken: h.createClaimToken }))
+vi.mock('@controller/lib/outreach/claim', () => ({ ensureOutreachSystemOwner: async () => SYSTEM, siteHolderId: async (c: { owner_id?: string | null }) => c.owner_id || SYSTEM.id, transferOutreachSite: vi.fn(), createClaimToken: h.createClaimToken }))
 vi.mock('@/lib/showcase/store', () => ({
   getShowcaseById: h.getShowcaseById,
   updateShowcase: h.updateShowcase,
@@ -93,8 +94,9 @@ vi.mock('@controller/lib/site-studio/sessions', () => ({
 }))
 vi.mock('@controller/lib/site-studio/funded', () => ({ funded: (_id: string, _budget: number, fn: () => unknown) => fn() }))
 vi.mock('@controller/lib/site-studio/build', () => ({ studioCtx: (s: { brief: unknown }) => ({ brief: s.brief }) }))
-vi.mock('@controller/lib/outreach/build/run', () => ({ startRun: h.startRun, pushPage: h.pushPage, outreachModel: () => 'agent' }))
+vi.mock('@controller/lib/outreach/build/run', () => ({ startRun: h.startRun, pushPage: h.pushPage, outreachModel: () => 'agent', outreachTweakModel: () => 'agent' }))
 vi.mock('@/lib/site/studio/ai', () => ({ askJson: h.askJson }))
+vi.mock('@/lib/site/ai-status', () => ({ siteAiKnownDown: () => h.ai.down, AI_UNAVAILABLE_MESSAGE: 'AI site generation isn’t available right now.' }))
 vi.mock('@/lib/site/studio', () => ({
   tweakSection: h.tweakSection,
   runStudioWithModel: (m: string, fn: () => unknown) => {
@@ -126,6 +128,7 @@ beforeEach(() => {
   h.db.contacts.clear()
   h.db.events.length = 0
   h.models.length = 0
+  h.ai.down = false
   h.db.contacts.set(CONTACT, contact())
   h.site = { id: SITE, ownerId: SYSTEM.id, slug: 'lens-light', status: 'draft', page: null, business: { name: 'Lens & Light', profession: 'Photographer', city: 'Chennai' }, content: {} }
   h.session = { id: 'sess-1', status: 'ready', direction: directionOf('minimalist.sage'), pages: { 'showcase:home': DOC }, brief: {} }
@@ -154,7 +157,7 @@ describe('startDraft', () => {
     expect(r).toEqual({ siteId: SITE, previewUrl: 'https://site-lens-light-chennai.jeffistores.in/preview?t=tok' })
     const draft = h.createShowcaseDraft.mock.calls[0][0]
     expect(draft).toMatchObject({ ownerId: SYSTEM.id, tenantId: null, slug: 'lens-light-chennai', business: { name: 'Lens & Light', profession: 'Photographer', city: 'Chennai' } })
-    expect(h.applyTheme).toHaveBeenCalledWith(h.session, expect.stringMatching(/^minimalist\./), { replace: true })
+    expect(h.applyTheme).toHaveBeenCalledWith(h.session, expect.stringMatching(/^glass\./), { replace: true })
     expect(row()).toMatchObject({ showcase_site_id: SITE, status: 'building', extra: { build: { state: 'idle', builds: 0, callLanguage: 'ta' } } })
     expect(events('draft_started')[0].data).toMatchObject({ site_id: SITE, slug: 'lens-light-chennai', previewUrl: r.previewUrl })
     expect(events('status_change')[0].data).toMatchObject({ from: 'interested', to: 'building' })
@@ -193,23 +196,23 @@ describe('mergeBrief', () => {
     h.db.events.length = 0
   })
 
-  it('fills the sketch at once and says what to ask next, without starting a generation yet', async () => {
+  it('fills the sketch at once, says what to ask next, and starts the design as soon as it knows what they do', async () => {
     const r = await mergeBrief(CONTACT, { whatTheyDo: 'Wedding photography in Chennai.', hours: 'Mon-Sat 10-7', contact: { phone: '9840012345' } })
-    expect(r).toEqual({ building: false, missing: ['audience', 'highlights', 'address', 'style'] })
+    expect(r).toEqual({ building: true, missing: ['audience', 'highlights', 'address', 'style'], design: 'designing', aiDown: false })
     expect(row().extra.brief).toEqual({ whatTheyDo: 'Wedding photography in Chennai.', hours: 'Mon-Sat 10-7', contact: { phone: '9840012345' } })
     expect(h.site.business).toMatchObject({ name: 'Lens & Light', tagline: 'Wedding photography in Chennai', hours: 'Mon-Sat 10-7', phone: '9840012345' })
     expect(h.syncShowcaseStudio).toHaveBeenCalled()
-    expect(h.startRun).not.toHaveBeenCalled()
+    expect(h.startRun).toHaveBeenCalledTimes(1)
     expect(events('brief_updated')[0].data.keys).toEqual(['whatTheyDo', 'hours', 'contact'])
   })
 
-  it('starts one background generation once enough is known, and queues one follow-up while it runs', async () => {
-    await mergeBrief(CONTACT, { whatTheyDo: 'Wedding photography' })
-    const first = await mergeBrief(CONTACT, { audience: 'Couples planning a wedding' })
+  it('starts one background generation once it knows what they do, and queues one follow-up while it runs', async () => {
+    const first = await mergeBrief(CONTACT, { whatTheyDo: 'Wedding photography' })
     expect(first.building).toBe(true)
     expect(h.startRun).toHaveBeenCalledTimes(1)
     const runId = h.startRun.mock.calls[0][1]
     expect(row().extra.build).toMatchObject({ state: 'running', runId, builds: 1, queued: false })
+    await mergeBrief(CONTACT, { audience: 'Couples planning a wedding' })
     await mergeBrief(CONTACT, { highlights: ['Drone shots'] })
     await mergeBrief(CONTACT, { highlights: ['Same-day edits'] })
     expect(h.startRun).toHaveBeenCalledTimes(1)
@@ -226,6 +229,22 @@ describe('mergeBrief', () => {
     expect(r.building).toBe(false)
     expect(h.startRun).toHaveBeenCalledTimes(1)
     expect(h.site.business).toMatchObject({ hours: '8-8', address: '12 Anna Salai' })
+  })
+
+  it('starts no doomed run while the site AI is down: the design waits and the preview stays the sketch', async () => {
+    h.ai.down = true
+    const r = await mergeBrief(CONTACT, { whatTheyDo: 'Wedding photography' })
+    expect(r).toMatchObject({ building: false, design: 'sketch', aiDown: true })
+    expect(h.startRun).not.toHaveBeenCalled()
+    expect(row().extra.build).toMatchObject({ state: 'failed', builds: 0, waitingOnAi: true })
+    expect(events('build_started')).toHaveLength(0)
+    expect(events('build_waiting_ai')).toHaveLength(1)
+    // the AI comes back: the next detail starts the design
+    h.ai.down = false
+    await mergeBrief(CONTACT, { audience: 'Couples' })
+    expect(h.startRun).toHaveBeenCalledTimes(1)
+    expect(row().extra.build).toMatchObject({ state: 'running', builds: 1 })
+    expect(row().extra.build.waitingOnAi).toBeFalsy()
   })
 
   it('re-themes the sketch for a look asked for before the full design', async () => {
@@ -297,6 +316,19 @@ describe('requestChange', () => {
     expect(events('change_failed')[0].data).toMatchObject({ section: 'Our services', error: 'could not compile' })
   })
 
+  it('restyles the sketch at once when no design finished, and never refuses for failed runs', async () => {
+    h.ai.down = true
+    h.db.contacts.get(CONTACT).extra.build = { state: 'failed', builds: 3, hash: 'x' }
+    const r = await requestChange(CONTACT, 'Rebuild the entire site in a bold orange, warm and welcoming style')
+    expect(r).toEqual({ ok: true, summary: expect.stringContaining('Done') })
+    expect(row().extra.brief.style).toBe('Rebuild the entire site in a bold orange, warm and welcoming style')
+    expect(h.applyTheme).toHaveBeenLastCalledWith(expect.anything(), 'brutalist.safety-orange', { replace: true })
+    expect(h.startRun).not.toHaveBeenCalled()
+    const other = await requestChange(CONTACT, 'show our opening hours near the top')
+    expect(other.ok).toBe(true)
+    expect(other.summary).toMatch(/Noted/)
+  })
+
   it('asks again for an empty instruction', async () => {
     expect(await requestChange(CONTACT, ' ok ')).toEqual({ ok: false, summary: 'What would you like me to change on the site?' })
   })
@@ -309,18 +341,28 @@ describe('publish', () => {
     h.db.events.length = 0
   })
 
-  it('refuses until a full design has finished', async () => {
+  it('waits while a design runs, and refuses only when the brief lacks what they do', async () => {
     await expect(publish(CONTACT)).rejects.toMatchObject({ code: 'building' })
-    h.db.contacts.get(CONTACT).extra.build = { state: 'failed', builds: 1 }
-    await expect(publish(CONTACT)).rejects.toMatchObject({ code: 'not_built' })
+    h.db.contacts.get(CONTACT).extra = { build: { state: 'idle', builds: 0 } }
+    await expect(publish(CONTACT)).rejects.toMatchObject({ code: 'not_built', message: 'Tell me a little about what your business does first.' })
     expect(h.publishOwnerShowcase).not.toHaveBeenCalled()
+  })
+
+  it('publishes the sketch when the full design failed or the site AI is down', async () => {
+    h.publishOwnerShowcase.mockResolvedValue({ ok: true, url: 'https://live', first: true, site: { ...h.site, status: 'live', slug: 'lens-light-chennai', trialEndsAt: 't' } })
+    h.db.contacts.get(CONTACT).extra.build = { state: 'failed', builds: 1, error: 'x' }
+    expect(await publish(CONTACT)).toMatchObject({ liveUrl: 'https://live', design: 'sketch' })
+    expect(events('published')[0].data).toMatchObject({ design: 'sketch' })
+    h.db.contacts.set(CONTACT, { ...row(), status: 'interested', extra: { ...row().extra, build: { state: 'idle', builds: 0 } } })
+    h.ai.down = true
+    expect(await publish(CONTACT)).toMatchObject({ design: 'sketch' })
   })
 
   it('goes live (the trial starts) and hands back the live and claim links', async () => {
     h.db.contacts.get(CONTACT).extra.build = { state: 'done', builds: 1, builtAt: '2026-11-24T10:02:00.000Z' }
     h.publishOwnerShowcase.mockResolvedValue({ ok: true, url: 'https://site-lens-light-chennai.jeffistores.in', first: true, site: { ...h.site, status: 'live', slug: 'lens-light-chennai', trialEndsAt: '2026-12-01T10:00:00.000Z' } })
     const r = await publish(CONTACT)
-    expect(r).toEqual({ liveUrl: 'https://site-lens-light-chennai.jeffistores.in', claimUrl: 'https://ecom.jeffistores.in/claim/claim-tok' })
+    expect(r).toEqual({ liveUrl: 'https://site-lens-light-chennai.jeffistores.in', claimUrl: 'https://ecom.jeffistores.in/claim/claim-tok', design: 'design' })
     expect(h.publishOwnerShowcase).toHaveBeenCalledWith(SYSTEM.id, SITE)
     expect(h.createClaimToken).toHaveBeenCalledWith(CONTACT)
     expect(events('published')[0].data).toMatchObject({ liveUrl: r.liveUrl, claimLinkCreated: true, claimExpiresAt: '2026-12-08T00:00:00.000Z', first: true })

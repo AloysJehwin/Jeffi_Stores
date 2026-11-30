@@ -129,6 +129,15 @@ CREATE INDEX IF NOT EXISTS idx_admin_audit_parent ON public.admin_audit_log USIN
 
 
 --
+-- Name: idx_admin_audit_security; Type: INDEX; Schema: public; Owner: -
+-- Sign-in security events (a small slice of the log), for the controller's Audit source filter.
+--
+
+CREATE INDEX IF NOT EXISTS idx_admin_audit_security ON public.admin_audit_log USING btree (created_at DESC) WHERE ((metadata ->> 'kind'::text) = 'sign_in_security'::text);
+
+
+
+--
 -- Name: idx_admin_certs_admin_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -157,6 +166,22 @@ CREATE INDEX idx_admin_certs_serial ON public.admin_certificates USING btree (se
 --
 
 CREATE INDEX idx_admin_mfa_recovery_codes_admin_id ON public.admin_mfa_recovery_codes USING btree (admin_id) WHERE (used_at IS NULL);
+
+
+
+--
+-- Name: idx_admin_passkeys_admin_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_admin_passkeys_admin_id ON public.admin_passkeys USING btree (admin_id);
+
+
+
+--
+-- Name: idx_admin_session_auth_admin_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_admin_session_auth_admin_id ON public.admin_session_auth USING btree (admin_id);
 
 
 
@@ -854,6 +879,13 @@ CREATE INDEX idx_admin_notifications_recipient ON public.admin_notifications USI
 
 CREATE INDEX idx_orders_created_at ON public.orders USING btree (created_at DESC);
 
+
+
+--
+-- Name: idx_orders_source_external_order_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_orders_source_external_order_id ON public.orders USING btree (source, external_order_id) WHERE (external_order_id IS NOT NULL);
 
 
 --

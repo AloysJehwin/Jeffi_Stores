@@ -8,6 +8,9 @@ export interface RateLimitConfig {
 const TIERS: Array<{ pattern: RegExp; config: RateLimitConfig }> = [
   { pattern: /^\/api\/admin\/login/, config: { windowSecs: 60, max: 5 } },
   { pattern: /^\/api\/admin\/mfa\//, config: { windowSecs: 60, max: 10 } },
+  // Passkey sign-in is two calls per attempt (options, then the assertion).
+  { pattern: /^\/api\/admin\/auth\/passkey/, config: { windowSecs: 60, max: 20 } },
+  { pattern: /^\/api\/controller\/auth\//, config: { windowSecs: 60, max: 20 } },
   { pattern: /^\/api\/auth\/send-otp/, config: { windowSecs: 60, max: 5 } },
   { pattern: /^\/api\/auth\/verify-otp/, config: { windowSecs: 60, max: 10 } },
   { pattern: /^\/api\/auth\/login/, config: { windowSecs: 60, max: 10 } },

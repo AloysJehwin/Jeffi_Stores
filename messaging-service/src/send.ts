@@ -75,10 +75,11 @@ interface Ctx {
   senderTenant?: string
 }
 
-// v2 library only (tenant copy → platform default). The legacy message_templates fallback was
+// v2 library only (store space: the standard, else the store's own; api space: tenant copy → platform default). The legacy message_templates fallback was
 // removed in Phase 0 — scripts/backfill-legacy-wa-to-v2.ts migrates any legacy WA row into a v2
 // template_family first, then every tenant has a v2 copy at every slug it ever used.
-export async function resolveTemplate(tenantId: string, channel: string, slug: string, space: tpl.Space = 'store') {
+// waProvider: the WhatsApp provider that will send; its own ref and approval decide whether the copy is live.
+export async function resolveTemplate(tenantId: string, channel: string, slug: string, space: tpl.Space = 'store', waProvider: tpl.WaProvider = 'twilio') {
   const { pools } = await poolsForTenant(tenantId)
   let t = await tpl.findBySlugWithDefaults(pools, tenantId, channel, slug, 'en', space)
   // Jeffi's controls for API customers: only allowed standard templates; reviewed versions only.
@@ -95,14 +96,13 @@ export async function resolveTemplate(tenantId: string, channel: string, slug: s
   }
   // WhatsApp only delivers approved templates: a tenant copy that isn't approved yet falls back to the
   // standard approved one, and an edited-but-unapproved version sends the approved text it replaces.
-  if (channel === 'whatsapp' && t && !t.variant.provider_ref && tenantId !== tpl.PLATFORM_TENANT_ID)
-    t = (await tpl.findBySlug(pools.platform, tpl.PLATFORM_TENANT_ID, channel, slug)) ?? t
+  if (channel === 'whatsapp' && t && !tpl.refFor(t.variant, waProvider) && tenantId !== tpl.PLATFORM_TENANT_ID)
+    t = (await tpl.findBySlug(pools.platform, tpl.PLATFORM_TENANT_ID, channel, slug, 'en', 'store', true)) ?? t
   if (t?.version) {
     const pool = t.family.tenant_id === tpl.PLATFORM_TENANT_ID ? pools.platform : pools.tenant
-    const live = channel === 'whatsapp' && t.variant.provider_ref
-      ? (await tpl.liveVersion(pool, t.variant.id, t.variant.provider_ref)) ?? t.version
-      : t.version
-    return { subject: live.subject, preheader: live.preheader ?? null, body: live.body, provider_ref: t.variant.provider_ref ?? undefined, dlt: t.variant.dlt ?? undefined, category: t.family.category ?? undefined, blocks: live.blocks as any, layout: live.layout, meta_category: t.variant.meta_category ?? undefined }
+    const ref = channel === 'whatsapp' ? tpl.refFor(t.variant, waProvider) : null
+    const live = ref ? (await tpl.liveVersion(pool, t.variant.id, ref, waProvider)) ?? t.version : t.version
+    return { subject: live.subject, preheader: live.preheader ?? null, body: live.body, provider_ref: (channel === 'whatsapp' ? ref : t.variant.provider_ref) ?? undefined, dlt: t.variant.dlt ?? undefined, category: t.family.category ?? undefined, blocks: live.blocks as any, layout: live.layout, meta_category: t.variant.meta_category ?? undefined }
   }
   return null
 }
@@ -211,7 +211,10 @@ async function compose(ctx: Ctx, req: SendMessageRequest) {
   let waVars: Record<string, string> | null = null
   let waHeader: string | undefined
   if (req.template) {
-    const t = await resolveTemplate(ctx.tenantId, req.channel, req.template, ctx.space)
+    // The provider that will actually send picks the ref: the store's own sender's, else the tenant's policy.
+    const waProvider: tpl.WaProvider = req.channel !== 'whatsapp' ? 'twilio'
+      : (await outboundSender(ctx, 'whatsapp', req.audience ?? 'customer').catch(() => null))?.provider ?? await messagingProvider(ctx.tenantId, 'whatsapp')
+    const t = await resolveTemplate(ctx.tenantId, req.channel, req.template, ctx.space, waProvider)
     if (!t) throw new SendError(404, 'template_not_found', `No ${req.channel} template '${req.template}'`)
     const missing = missingKeys(t.body + ' ' + (t.subject ?? '') + ' ' + (t.preheader ?? ''), vars)
     if (missing.length) throw new SendError(422, 'missing_variables', `Template needs: ${missing.join(', ')}`, { missing })

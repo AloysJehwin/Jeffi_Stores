@@ -2,6 +2,7 @@ import { voiceAgentContext } from './agent/runtime'
 import { getTool } from './agent/catalog'
 import { invokeTool } from './agent/invoke'
 import type { OutreachLanguage } from './types'
+import { CONSENT_REFUSALS } from './agent/consent'
 
 // POST /api/internal/outreach/calls/{callId}/tools/{tool}: a thin wrapper over agent/invoke.ts for the voice channel.
 // voice-service speaks `say` verbatim and does not run the LLM again for that turn, so every claim of success is a
@@ -45,7 +46,9 @@ export async function runTool(callId: string, tool: string, rawArgs: unknown, no
     allowed: ctx.skill.skill.meta.tools.voice,
   })
   const { status, ok, say, end, redialLanguage, data, error } = r
-  // A spoken line is final (the LLM is not run again), so the error code only travels when there is no line.
-  const body = { ok, ...(say ? { say } : {}), ...(end ? { end } : {}), ...(redialLanguage ? { redialLanguage } : {}), ...(data ? { data } : {}), ...(error && !say ? { error } : {}) }
+  // A spoken line is final (the LLM is not run again), so the error code only travels when there is no line; a consent
+  // refusal's hint travels anyway, for the turn after their answer.
+  const hint = !!error && CONSENT_REFUSALS.has(error.split(':')[0])
+  const body = { ok, ...(say ? { say } : {}), ...(end ? { end } : {}), ...(redialLanguage ? { redialLanguage } : {}), ...(data ? { data } : {}), ...(error && (!say || hint) ? { error } : {}) }
   return { status, body }
 }

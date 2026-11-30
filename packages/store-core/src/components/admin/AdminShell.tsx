@@ -10,9 +10,12 @@ import WalletBadge from './WalletBadge'
 import ScanActionPopup from './ScanActionPopup'
 import ThemeToggle from '@/components/ThemeToggle'
 import AdminSessionController from './AdminSessionController'
+import AdminSearch from './search/AdminSearch'
+import type { AdminSearchEntry } from '@/lib/admin/search/types'
 import { AdminScopesProvider } from '@/contexts/AdminScopesContext'
 import { AdminHostProvider } from '@/contexts/AdminHostContext'
 import { AdminAgentProvider } from '@/contexts/AdminAgentContext'
+import StepUpGuard from '@/components/admin/security/StepUpGuard'
 
 const COOKIE_NAME = 'sidebar_collapsed'
 
@@ -41,6 +44,8 @@ interface Props {
   logoutForm: React.ReactNode
   initialCollapsed: boolean
   wallet?: { balance: number; minBalance: number } | null
+  /** Global search index, already filtered to what this admin can open. */
+  searchEntries?: AdminSearchEntry[]
 }
 
 export default function AdminShell({
@@ -59,6 +64,7 @@ export default function AdminShell({
   logoutForm,
   initialCollapsed,
   wallet,
+  searchEntries,
 }: Props) {
   const [collapsed, setCollapsed] = useState(initialCollapsed)
 
@@ -111,8 +117,10 @@ export default function AdminShell({
             <span className="font-bold text-white text-sm select-none truncate max-w-[14rem]">{brandName}</span>
           </div>
 
+          {searchEntries && <AdminSearch entries={searchEntries} adminId={adminId} onToggleSidebar={toggle} />}
+
           {/* Right side: avatar + name + role + theme + logout */}
-          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-bold shrink-0">
                 {usernameInitial}
@@ -140,6 +148,7 @@ export default function AdminShell({
           </main>
         </div>
 
+        <StepUpGuard endpoint="/api/admin/account/security/step-up" />
         <AgentDock />
         <AdminSessionController />
         <ScanActionPopup role={role} scopes={scopes} host={host} />

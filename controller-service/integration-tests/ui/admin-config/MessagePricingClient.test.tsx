@@ -5,7 +5,7 @@ import { ToastProvider } from '@/contexts/ToastContext'
 let canWrite = true
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite }))
 
-import MessagePricingClient from '@controller/app/(admin)/admin/ecom/configuration/MessagePricingClient'
+import MessagePricingClient from '@controller/app/(controller)/controller/pricing/MessagePricingClient'
 
 const sheet = () => ({
   marginPct: 20,

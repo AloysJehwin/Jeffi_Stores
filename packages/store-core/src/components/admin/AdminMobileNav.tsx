@@ -89,6 +89,7 @@ export default function AdminMobileNav({ navLinks, username, role }: AdminMobile
       />
 
       <div
+        data-admin-drawer
         className={`lg:hidden fixed top-0 left-0 bottom-0 z-50 w-[80vw] max-w-[300px] bg-secondary-600 dark:bg-secondary-800 shadow-xl transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <div className="flex flex-col h-full">

@@ -98,6 +98,8 @@ const buildDefaults = (): PriceTable => ({
     'text-embedding-3-large': { token_1k_in: usd(0.00013), token_1k_out: 0 },
     ...imageRows('gpt-image-1', gptImage(0.011, 0.042, 0.167)),
     ...imageRows('gpt-image-1-mini', gptImage(0.005, 0.011, 0.036)),
+    // $30 per MTok of image output (Azure Global, Dec 2026).
+    ...imageRows('gpt-image-2', gptImage(0.006, 0.053, 0.211)),
     // Sora 2, 720p: $0.10 per output second.
     'sora': { video_second: usd(0.10) },
     // Whisper $0.36/hour; gpt-4o(-mini)-transcribe about $0.006 / $0.003 per minute of audio.

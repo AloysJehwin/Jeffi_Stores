@@ -6,6 +6,7 @@ import { cancelDelhiveryShipment } from '@/lib/shipping/delhivery'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
 import { logActivity } from '@/lib/shared/activity'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
+import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -14,6 +15,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (admin instanceof NextResponse) return admin
 
     const orderId = id
+    const mpRefusal = await marketplaceRefusalFor(orderId, 'review')
+    if (mpRefusal) return NextResponse.json({ error: mpRefusal }, { status: 409 })
     const body = await request.json()
     const { action, note } = body
 

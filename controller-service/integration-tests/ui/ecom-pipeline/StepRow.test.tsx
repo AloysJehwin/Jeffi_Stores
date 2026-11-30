@@ -77,9 +77,9 @@ describe('StepRow (render + branches)', () => {
 
   it('renders the certificate hint for the warning on issue_owner_certificate', () => {
     const s = step({ id: 'issue_owner_certificate', status: 'warning', label: 'Issue certificate' })
-    render(<StepRow step={s} index={0} certificatesHref="/admin/ecom/customers/t1/view?tab=certificates" />)
+    render(<StepRow step={s} index={0} certificatesHref="/tenants/t1?tab=certificates" />)
     const link = screen.getByRole('link', { name: /Issue it from Certificates/ })
-    expect(link).toHaveAttribute('href', '/admin/ecom/customers/t1/view?tab=certificates')
+    expect(link).toHaveAttribute('href', '/tenants/t1?tab=certificates')
   })
 
   it('renders the step detail line for a non-failed step', () => {

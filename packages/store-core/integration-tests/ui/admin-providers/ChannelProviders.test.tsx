@@ -27,10 +27,21 @@ describe('ChannelProviders', () => {
     ])
   })
 
-  it('disables a messaging provider that is not ready', async () => {
+  it('lets AWS be selected when it is not ready, and says what is sending and what is needed', async () => {
     render(<ChannelProviders data={platformData()} flagship canWrite onSaved={async () => {}} />)
+    expect(screen.getByText('Sending through Twilio')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('combobox', { name: 'SMS provider' }))
-    expect(await screen.findByRole('option', { name: /AWS/ })).toHaveAttribute('aria-disabled', 'true')
+    const aws = await screen.findByRole('option', { name: /AWS/ })
+    expect(aws).not.toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(aws)
+    expect(await screen.findByText(/AWS isn't set up yet, so SMS is sending through Twilio until it is\. Needed: AWS_SMS_ORIGINATION/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save providers' })).toBeEnabled()
+  })
+
+  it('says nothing can send when neither provider is ready', () => {
+    const data = platformData({ messaging: { sms: { twilio: false, aws: false }, whatsapp: { twilio: true, aws: true } } })
+    render(<ChannelProviders data={data} flagship canWrite onSaved={async () => {}} />)
+    expect(screen.getByText(/Neither Twilio nor AWS is set up, so SMS can't send/)).toBeInTheDocument()
   })
 
   it('lets the flagship reset a store override', async () => {

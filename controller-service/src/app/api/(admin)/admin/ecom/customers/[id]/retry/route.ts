@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { controllerHostRefusal } from '@/lib/controller-auth/gate'
 import { hasScope } from '@/lib/auth/scopes'
 import { getTenant, getProvisioningJob, resumeProvisioningJob } from '@/lib/tenant-registry'
 import { advanceProvisioningJob } from '@controller/lib/provisioning/steps'
@@ -17,6 +18,8 @@ const Body = z.object({ fromStep: z.string().min(1).max(64).optional() })
  * step — which re-creates infrastructure that already exists. `fromStep` re-runs from an earlier step.
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const refused = await controllerHostRefusal(request)
+  if (refused) return refused
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!hasScope(admin.role, admin.scopes, 'ecom_customers:write')) {

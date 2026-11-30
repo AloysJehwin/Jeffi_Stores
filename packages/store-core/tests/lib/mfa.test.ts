@@ -26,6 +26,9 @@ vi.mock('jose', () => {
     setIssuedAt() {
       return this
     }
+    setJti() {
+      return this
+    }
     setExpirationTime() {
       return this
     }

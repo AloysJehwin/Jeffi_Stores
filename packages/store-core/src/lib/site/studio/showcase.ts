@@ -115,7 +115,7 @@ export async function showcasePictures(b: StudioBrief, max: number): Promise<{ p
   for (const [i, scene] of SCENES.slice(0, Math.max(0, max)).entries()) {
     try {
       const p = await pictureFor({
-        stock: { queries: [b.stockQueries?.[i] || `${category} ${SCENE_SEARCH[i]}`], shape: 'square', seed: b.seed, used, skipGallery: true },
+        stock: { queries: [b.stockQueries?.[i] || `${category} ${SCENE_SEARCH[i]}`], shape: 'square', seed: b.seed, used, skipGallery: true, noPeople: true, onTopic: true },
         ai: error
           ? null
           : {

@@ -1,17 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import fs from 'fs'
-import path from 'path'
 import { getScopeForPath, ADMIN_SCOPES } from '@/lib/auth/scopes'
-
-const LAYOUT = path.join(process.cwd(), 'packages/store-core/src/app-shell/admin/AdminLayout.tsx')
+import { ADMIN_NAV } from '@/lib/admin/nav'
 
 function navLinks(): { href: string; scope: string }[] {
-  const src = fs.readFileSync(LAYOUT, 'utf8')
-  return [
-    ...src.matchAll(
-      /href: '(\/admin\/[^']*)',\s*(?:[a-zA-Z]+: (?:'[^']*'|true|false),\s*)*?scope: '([a-z0-9_]+:(?:read|write))'/g
-    ),
-  ].map(m => ({ href: m[1], scope: m[2] }))
+  return ADMIN_NAV.map(l => ({ href: l.href, scope: l.scope }))
 }
 
 /**
@@ -20,7 +12,7 @@ function navLinks(): { href: string; scope: string }[] {
  * of which are Basic-plan scopes, so a Basic store saw pages it had not bought.
  */
 describe('a nav link is gated on the same scope as the page it points at', () => {
-  it('reads a meaningful number of links (guards the regex)', () => {
+  it('reads a meaningful number of links', () => {
     expect(navLinks().length).toBeGreaterThanOrEqual(47)
   })
 

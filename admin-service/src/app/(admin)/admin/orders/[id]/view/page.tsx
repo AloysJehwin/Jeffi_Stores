@@ -49,6 +49,8 @@ import { Badge, Card, DetailHeader, EntityPage, Field, Fields, StatusBadge } fro
 import { ChangeLog, OrderStatusHistory } from '@/components/admin/change-log'
 import { ORDER_STATUS_FULL, PAYMENT_STATUS_FULL, inr, sourceLabel, sourceTone } from '../../_components/status-maps'
 import { isOrderChannel, type OrderChannel } from '@/lib/marketplace/types'
+import { marketplaceOrderSummary } from '@/lib/marketplace/console'
+import { MARKET_STATUS } from '@/components/admin/marketplace/queue-shared'
 import MarketplaceFulfilmentCard from '@admin/app/(admin)/admin/orders/[id]/_components/MarketplaceFulfilmentCard'
 
 const pill = 'control-md border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary'
@@ -118,6 +120,7 @@ export default async function OrderDetailsPage({
   const canWrite = hasScope(role, scopes, 'orders:write')
   // Amazon, Flipkart, Myntra and AJIO orders are fulfilled through the marketplace card, not the storefront controls.
   const marketplace: OrderChannel | null = isOrderChannel(order.source) ? order.source : null
+  const mpSummary = marketplace ? await marketplaceOrderSummary(order.id).catch(() => null) : null
   const canFulfilMarketplace = !!marketplace && hasScope(role, scopes, `${marketplace}_orders:write`)
   const canOverrideStatus = isPlatformOwner(role)
   // Session scopes are already narrowed to the tenant's plan, so these hide modules the plan
@@ -247,6 +250,7 @@ export default async function OrderDetailsPage({
   const placedAt = `${new Date(order.created_at).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })} ${new Date(order.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })}`
   const canGenerateInvoice =
     canWrite &&
+    (!marketplace || order.source === 'ajio') &&
     (order.payment_status === 'paid' ||
       order.status === 'confirmed' ||
       order.status === 'processing' ||
@@ -264,6 +268,7 @@ export default async function OrderDetailsPage({
           <StatusBadge status={order.status} map={ORDER_STATUS_FULL} />
           <StatusBadge status={order.payment_status} map={PAYMENT_STATUS_FULL} label={`Payment: ${PAYMENT_STATUS_FULL[order.payment_status]?.label ?? order.payment_status}`} />
           {marketplace && <Badge tone={sourceTone(marketplace)}>{sourceLabel(marketplace)}</Badge>}
+          {mpSummary && <Badge tone={MARKET_STATUS[mpSummary.status]?.tone ?? 'muted'}>{`${sourceLabel(marketplace!)}: ${MARKET_STATUS[mpSummary.status]?.label ?? mpSummary.status}`}</Badge>}
           {order.subscription_id && (
             <Link href={ap(`/admin/subscriptions/${order.subscription_id}`, host)}>
               <SubscriptionOrderBadge subscriptionId={order.subscription_id} cycle={order.subscription_cycle} />
@@ -281,7 +286,7 @@ export default async function OrderDetailsPage({
           </>
         ) : undefined
       }
-      identifiers={[{ label: 'Placed', value: placedAt }, ...(order.invoice_number ? [{ label: 'Invoice', value: String(order.invoice_number), copy: true }] : [])]}
+      identifiers={[{ label: 'Placed', value: placedAt }, ...(order.external_order_id ? [{ label: `${sourceLabel(order.source)} order`, value: String(order.external_order_id), copy: true }] : []), ...(mpSummary?.settlement ? [{ label: 'Settled', value: `${inr(mpSummary.settlement.net)}${mpSummary.settlement.settledOn ? ` on ${mpSummary.settlement.settledOn}` : ''}` }] : []), ...(order.invoice_number ? [{ label: 'Invoice', value: String(order.invoice_number), copy: true }] : [])]}
       actions={
         <>
           {canPackingSlips && !isAllDigital && (
@@ -621,7 +626,7 @@ export default async function OrderDetailsPage({
                             <span className="mt-0.5 inline-block">
                               <Badge tone={isOut ? 'red' : isLow ? 'amber' : 'green'}>{isOut ? 'Out of stock' : isLow ? 'Low stock' : 'In stock'}</Badge>
                             </span>
-                            {isOut && canWrite && inventoryValidationEnabled && ['pending', 'confirmed'].includes(order.status) && (
+                            {!marketplace && isOut && canWrite && inventoryValidationEnabled && ['pending', 'confirmed'].includes(order.status) && (
                               <div className="mt-1.5">
                                 <AskItemUnavailableButton
                                   orderId={order.id}
@@ -640,7 +645,7 @@ export default async function OrderDetailsPage({
                 </div></Card>
             )}
 
-          {order.status === 'cancel_requested' && (
+          {!marketplace && order.status === 'cancel_requested' && (
             <Card title={<span className="text-amber-600 dark:text-amber-400">Cancellation Request</span>}>
                 {canWrite ? (
                   <CancelReview orderId={order.id} />
@@ -659,7 +664,7 @@ export default async function OrderDetailsPage({
               </Card>
           )}
 
-          {isReturnStatus && returnRequest && (
+          {!marketplace && isReturnStatus && returnRequest && (
             <Card
               title={
                 <span className={order.status === 'return_rejected' || order.status === 'returned' ? '' : 'text-amber-600 dark:text-amber-400'}>
@@ -690,7 +695,8 @@ export default async function OrderDetailsPage({
               </Card>
           )}
 
-          {(order.status === 'cancelled' || order.status === 'returned') &&
+          {!marketplace &&
+            (order.status === 'cancelled' || order.status === 'returned') &&
             moneyIn &&
             returnRequest?.type !== 'replacement' &&
             refundableAmount > 0 &&
@@ -704,7 +710,8 @@ export default async function OrderDetailsPage({
               />
             )}
 
-          {canWrite &&
+          {!marketplace &&
+            canWrite &&
             pendingChangeRefunds.map(r => (
               <InitiateRefundButton
                 key={r.id}
@@ -736,12 +743,14 @@ export default async function OrderDetailsPage({
               </Card>
           )}
 
+          {!marketplace && (
           <AddressChangeReview
             orderId={order.id}
             requests={addressChangeRequests}
             canWrite={canWrite}
             blockReason={addressChangeBlockReason(order)}
           />
+          )}
 
           <RecordReplies entityType="orders" entityId={order.id} canWrite={canWrite} />
 
@@ -808,7 +817,7 @@ export default async function OrderDetailsPage({
             </Card>
           )}
 
-          {canMail && (
+          {!marketplace && canMail && (
             <CustomerMailPanel
               orderId={order.id}
               orderNumber={order.order_number || order.id.slice(0, 8)}
@@ -892,7 +901,7 @@ export default async function OrderDetailsPage({
                       ) : (
                         <p className="text-xs text-foreground-muted">No expected delivery date set</p>
                       )}
-                      {order.status !== 'delivered' && canWrite && (
+                      {!marketplace && order.status !== 'delivered' && canWrite && (
                         <ExtendEddButton orderId={order.id} currentEdd={rawEdd} />
                       )}
                     </div>
@@ -1109,7 +1118,7 @@ export default async function OrderDetailsPage({
                       </div>
                       {r.arn && <div className="text-[11px] text-foreground-muted">Bank reference (ARN/RRN): <span className="font-mono">{r.arn}</span></div>}
                       {r.status === 'failed' && r.failure_reason && <div className="text-[11px] text-red-600 dark:text-red-400">{r.failure_reason}</div>}
-                      {r.status === 'failed' && !r.retried && canWrite && <RetryRefundButton orderId={order.id} refundId={r.id} amount={Number(r.amount)} />}
+                      {!marketplace && r.status === 'failed' && !r.retried && canWrite && <RetryRefundButton orderId={order.id} refundId={r.id} amount={Number(r.amount)} />}
                     </div>
                   ))}
                 </div>
@@ -1155,7 +1164,7 @@ export default async function OrderDetailsPage({
                   })}
                 </div>
               )}
-              {canWrite && moneyIn && order.status !== 'cancelled' && order.status !== 'returned' && Number(order.total_amount) > 0 && (
+              {!marketplace && canWrite && moneyIn && order.status !== 'cancelled' && order.status !== 'returned' && Number(order.total_amount) > 0 && (
                 <RecordRefundLink orderId={order.id} amount={Number(order.total_amount)} razorpayPaid={razorpayPaid} />
               )}
             </Card>

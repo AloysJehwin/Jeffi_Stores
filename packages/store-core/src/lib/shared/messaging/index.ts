@@ -27,6 +27,19 @@ async function ownSender(channel: MessagingChannel, audience: SenderAudience): P
   }
 }
 
+// The platform's chosen provider is honoured while it is configured; else the other one if THAT is (logged once per
+// process per channel). A store's own sender row never comes through here: its credentials belong to its provider.
+const warned = new Set<string>()
+function withFallback<T extends SmsProvider | WhatsAppProvider>(channel: MessagingChannel, chosen: T, other: T): T {
+  if (chosen.configured || !other.configured) return chosen
+  const key = `${channel}:${chosen.name}`
+  if (!warned.has(key)) {
+    warned.add(key)
+    console.warn(`[messaging] ${channel} is set to ${chosen.name} but it isn't configured; sending through ${other.name} instead`)
+  }
+  return other
+}
+
 const unavailable = (name: ProviderName, why: string): SmsProvider & WhatsAppProvider => {
   const fail = async (): Promise<never> => { throw new Error(why) }
   return { configured: false, name, from: '', sendText: fail, sendTemplate: fail, sendMedia: fail, markRead: async () => {}, downloadMedia: fail }
@@ -39,7 +52,8 @@ export async function getSmsProvider(audience: SenderAudience = 'customer'): Pro
   if (own === 'none') return unavailable('twilio', 'This store has no SMS number yet')
   if (own !== 'platform') return own.provider === 'aws' ? awsSmsProviderFor(own) : twilioSmsProviderFor(own)
   try {
-    return (await getProviderPolicy()).smsProvider === 'aws' ? awsSmsProvider : twilioSmsProvider
+    const aws = (await getProviderPolicy()).smsProvider === 'aws'
+    return withFallback('sms', aws ? awsSmsProvider : twilioSmsProvider, aws ? twilioSmsProvider : awsSmsProvider)
   } catch {
     return twilioSmsProvider
   }
@@ -51,7 +65,8 @@ export async function getWhatsAppProvider(audience: SenderAudience = 'customer')
   if (own === 'none') return unavailable('twilio', 'This store has no WhatsApp number yet')
   if (own !== 'platform') return own.provider === 'aws' ? awsWhatsAppProviderFor(own) : twilioWhatsAppProviderFor(own)
   try {
-    return (await getProviderPolicy()).whatsappProvider === 'aws' ? awsWhatsAppProvider : twilioWhatsAppProvider
+    const aws = (await getProviderPolicy()).whatsappProvider === 'aws'
+    return withFallback('whatsapp', aws ? awsWhatsAppProvider : twilioWhatsAppProvider, aws ? twilioWhatsAppProvider : awsWhatsAppProvider)
   } catch {
     return twilioWhatsAppProvider
   }
@@ -63,6 +78,25 @@ export function messagingProviderReadiness(): Record<'sms' | 'whatsapp', Record<
     sms: { twilio: twilioSmsProvider.configured, aws: awsSmsProvider.configured },
     whatsapp: { twilio: twilioWhatsAppProvider.configured, aws: awsWhatsAppProvider.configured },
   }
+}
+
+type Chan = 'sms' | 'whatsapp'
+export type EffectiveProvider = { chosen: 'twilio' | 'aws'; effective: 'twilio' | 'aws' | null; fellBack: boolean; needs: string | null; requires: Record<'twilio' | 'aws', string> }
+const NEEDS: Record<Chan, Record<'twilio' | 'aws', string>> = {
+  sms: { twilio: 'TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN', aws: 'AWS_SMS_ORIGINATION (a registered sender ID)' },
+  whatsapp: { twilio: 'TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN', aws: 'AWS_WHATSAPP_PHONE_NUMBER_ID (a WhatsApp number linked to AWS)' },
+}
+
+/** Which platform provider actually sends per channel, given the chosen ones (default Twilio): the chosen one when ready, else the other when ready, else none. `needs` names what the chosen one lacks. */
+export function messagingEffective(chosen?: Partial<Record<Chan, string | null | undefined>>): Record<Chan, EffectiveProvider> {
+  const ready = messagingProviderReadiness()
+  const one = (ch: Chan): EffectiveProvider => {
+    const c: 'twilio' | 'aws' = chosen?.[ch] === 'aws' ? 'aws' : 'twilio'
+    const o = c === 'aws' ? 'twilio' : 'aws'
+    if (ready[ch][c]) return { chosen: c, effective: c, fellBack: false, needs: null, requires: NEEDS[ch] }
+    return { chosen: c, effective: ready[ch][o] ? o : null, fellBack: ready[ch][o], needs: NEEDS[ch][c], requires: NEEDS[ch] }
+  }
+  return { sms: one('sms'), whatsapp: one('whatsapp') }
 }
 
 export type { SmsProvider, WhatsAppProvider, ProviderName } from './types'

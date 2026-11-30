@@ -41,7 +41,7 @@ const SENDING = ['send']
 const CALL_ENDERS = ['markOutcome', 'setOutcome', 'endCall', 'scheduleCallback']
 
 /** Showcase-only tools: they act on a lead's site, so a shopper agent cannot list them. */
-const SHOWCASE_ONLY = ['getSiteStatus', 'startPreview', 'addDetails', 'requestChange', 'publishSite', 'sendLink']
+const SHOWCASE_ONLY = ['getSiteStatus', 'startPreview', 'addDetails', 'setAccountEmail', 'requestChange', 'publishSite', 'sendLink']
 
 /** Store tools and the reference input each needs (any one of the types). Tools not listed need none. */
 const TOOL_NEEDS: Record<string, InputType[]> = {

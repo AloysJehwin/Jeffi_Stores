@@ -40,6 +40,7 @@ const LOCATION_ALLOW_FILES = new Set<string>([
 // Platform-only surfaces: Jeffi branding here is correct.
 const ALLOW_PREFIXES = [
   'controller-service/src/', // the control plane: the ecom portal and console, platform admin, provisioning; no store runs it
+  'packages/store-core/src/lib/controller-auth/', // controller.<root> identity: sign-in, onboarding, invitations; no store uses it
   'packages/store-core/src/lib/billing/', // Jeffi's own invoices/top-ups billed to tenants
   'storefront-service/src/app/(marketing)/',
   'storefront-service/src/app/(portal)/',

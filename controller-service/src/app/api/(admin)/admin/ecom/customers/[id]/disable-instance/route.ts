@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { controllerHostRefusal } from '@/lib/controller-auth/gate'
 import { hasScope } from '@/lib/auth/scopes'
 import { getTenant, getProvisioningJob, setTenantInstanceState } from '@/lib/tenant-registry'
 import { getProvisioningProvider } from '@controller/lib/provisioning'
@@ -11,6 +12,8 @@ export const dynamic = 'force-dynamic'
 // paying tenant's store must stay up, so this refuses any other tenant server-side.
 // body: { action: 'disable' | 'enable' }
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const refused = await controllerHostRefusal(request)
+  if (refused) return refused
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!hasScope(admin.role, admin.scopes, 'ecom_instances:write')) {

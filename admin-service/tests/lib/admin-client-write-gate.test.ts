@@ -21,6 +21,10 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   'packages/store-core/src/components/admin/AccessDenied.tsx',
   'packages/store-core/src/components/admin/TwoFactorCard.tsx',
   'packages/store-core/src/components/admin/MobileNumberCard.tsx',
+  // Confirming it's the member (passkey or authenticator) before a sensitive change the route then gates.
+  'packages/store-core/src/components/admin/security/StepUpGuard.tsx',
+  // The store's sign-in policy: owner-only (isPlatformOwner on the route), not a tenant :write scope.
+  'packages/store-core/src/components/admin/security/AuthPolicyCard.tsx',
   'packages/store-core/src/components/admin/AdminSupportChat.tsx',
   // The member approving their own CLI login and revoking their own tokens (owners: anyone's).
   'admin-service/src/app/(admin)/admin/cli/authorize/AuthorizeClient.tsx',
@@ -45,8 +49,8 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   'controller-service/src/components/admin/ecom/detail/UpiModeToggle.tsx',
   // Outreach skill editor and preview (platform control plane): their only POSTs validate or render a draft on
   // ecom_outreach:read routes that write nothing; saving goes through the parent's useCanWrite('ecom_outreach:write').
-  'controller-service/src/app/(admin)/admin/ecom/outreach/SkillEditor.tsx',
-  'controller-service/src/app/(admin)/admin/ecom/outreach/SkillPreview.tsx',
+  'controller-service/src/app/(controller)/controller/outreach/SkillEditor.tsx',
+  'controller-service/src/app/(controller)/controller/outreach/SkillPreview.tsx',
   // A store's / the flagship's SMS & WhatsApp numbers: rendered only for the platform administrator (ecom → store →
   // Numbers, isPlatformAdmin) and the flagship's administrator (Settings → Numbers); both endpoints check that role.
   'packages/store-core/src/components/admin/messaging/SenderCard.tsx',
@@ -63,7 +67,10 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   'controller-service/src/components/admin/ecom/tabs/MessagingTab.tsx',
   'controller-service/src/components/admin/ecom/tabs/ServiceApprovals.tsx',
   // Google Ads manager view (unlink): the page redirects non-platform admins and the API is isPlatformAdmin-only.
-  'controller-service/src/app/(admin)/admin/ecom/google-ads/ManagedAccountsClient.tsx',
+  'controller-service/src/app/(controller)/controller/google-ads/ManagedAccountsClient.tsx',
+  // Stock image keys (platform owner only): the route needs settings:write on the controller host, and the card's
+  // controls follow ProvidersPage's useCanWrite('settings:write'), passed down as canWrite.
+  'packages/store-core/src/components/admin/providers/StockImagesCard.tsx',
   // Owner-only: gated on isPlatformOwner, which no tenant scope expresses.
   'packages/store-core/src/components/admin/CreateAdminForm.tsx',
   'packages/store-core/src/components/admin/AdminUserActions.tsx',
@@ -117,12 +124,21 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   'packages/store-core/src/components/admin/ImageUrlInput.tsx',
   // Approve/Reject render only when the page passes a server-derived canWrite for the record.
   'packages/store-core/src/components/admin/replies/RecordReplies.tsx',
+  // Setup-guide pieces: the store guide hands ManualControls its server-derived canWrite; PlatformApps is the
+  // controller's (owner-only host, administrator session).
+  'packages/store-core/src/components/admin/setup/guide-parts.tsx',
+  // Team & access > Cloud access: request, approve, reject and revoke render only with the page's server-derived
+  // canWrite (controllerPageScope('team:write')); every route re-checks team:write (approve/reject also administrator).
+  'controller-service/src/app/(controller)/controller/team/AccessGrantsClient.tsx',
+  // Team & access > Roles: the edit controls render only with the server-derived canEdit (canEditRoles: administrator
+  // with team:write); PATCH …/team/roles/[role] re-checks it.
+  'controller-service/src/app/(controller)/controller/team/RolesMatrix.tsx',
   // Gated on the stricter isSuperAdmin, which no tenant :write scope expresses.
   'packages/store-core/src/components/admin/CustomerTagDefinitionsCard.tsx',
 ])
 
 function mutatingClientComponents(): string[] {
-  const files = glob.sync(['{admin,controller}-service/src/app/\\(admin\\)/admin/**/*.tsx', '{packages/store-core,controller-service}/src/components/admin/**/*.tsx'], {
+  const files = glob.sync(['admin-service/src/app/\\(admin\\)/admin/**/*.tsx', 'controller-service/src/app/\\(controller\\)/controller/**/*.tsx', '{packages/store-core,controller-service}/src/components/admin/**/*.tsx'], {
     cwd: process.cwd(),
   })
   const out: string[] = []

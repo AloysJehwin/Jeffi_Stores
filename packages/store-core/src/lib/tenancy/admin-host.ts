@@ -33,3 +33,10 @@ export function isTenantAdminHost(hostname: string): boolean {
   if (host.endsWith('.' + root)) return /^admin-[^.]+\./.test(host)
   return isCustomAdminHost(host)
 }
+
+/** controller.<root> (controller.localhost in dev): the platform controller panel. */
+export function isControllerHost(hostname: string): boolean {
+  const host = norm(hostname)
+  const root = rootFor(host)
+  return host === `controller.${root}`
+}

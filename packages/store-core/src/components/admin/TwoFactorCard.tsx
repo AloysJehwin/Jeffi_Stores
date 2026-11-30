@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useConfirm } from '@/contexts/ConfirmContext'
+import { ap } from '@/lib/shared/admin-path'
 
 interface MfaStatus {
   mfa_enabled: boolean
@@ -127,6 +128,10 @@ export default function TwoFactorCard() {
           Two-factor authentication is required for all admins. You will be prompted to set it up on next login.
         </p>
       )}
+
+      <a href={ap('/admin/settings?tab=security')} className="inline-block text-xs text-accent-600 dark:text-accent-400 hover:underline">
+        Manage passkeys and sign-in methods →
+      </a>
     </div>
   )
 }

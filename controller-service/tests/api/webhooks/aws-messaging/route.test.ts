@@ -12,6 +12,7 @@ const m = vi.hoisted(() => ({
   adminRoute: vi.fn(),
   resolveInbound: vi.fn(),
   outreach: vi.fn(),
+  ownerInbound: vi.fn(),
 }))
 
 vi.mock('@controller/lib/shared/messaging/sns', () => ({ verifySns: m.verify, confirmSnsSubscription: m.confirm }))
@@ -19,6 +20,7 @@ vi.mock('@controller/lib/shared/messaging/delivery-status', () => ({ applyDelive
 vi.mock('@/lib/tenant-registry/host-resolution', () => ({ lookupTenantContextById: m.lookup }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ runWithTenantContext: m.runWith }))
 vi.mock('@controller/lib/support/inbound', () => ({ handleInboundWhatsApp: m.inbound }))
+vi.mock('@controller/lib/owner-support/inbound', () => ({ handleOwnerWhatsApp: m.ownerInbound }))
 vi.mock('@/lib/support/agent', () => ({ onCustomerMessage: m.onCustomer }))
 vi.mock('@controller/lib/admin-agent/whatsapp', () => ({ routeAdminWhatsApp: m.adminRoute }))
 vi.mock('@controller/lib/messaging/inbound-number', () => ({ resolveInbound: m.resolveInbound }))
@@ -112,7 +114,17 @@ describe('POST /api/webhooks/aws-messaging', () => {
     m.resolveInbound.mockResolvedValue({ tenantId: null, audience: 'ecom', separateAdminNumber: false })
     await POST(req(env(waEvent({ messages: [TEXT_MSG] }))))
     expect(m.outreach).not.toHaveBeenCalled()
-    expect(m.inbound).toHaveBeenCalledTimes(2)
+    expect(m.inbound).toHaveBeenCalledTimes(1)
+    expect(m.ownerInbound).toHaveBeenCalledTimes(1)
+  })
+
+  it("the ecom number goes to the controller's owner inbox, not the customer chat", async () => {
+    m.resolveInbound.mockResolvedValue({ tenantId: null, audience: 'ecom', separateAdminNumber: false })
+    await POST(req(env(waEvent({ messages: [TEXT_MSG] }))))
+    expect(m.ownerInbound).toHaveBeenCalledWith(expect.objectContaining({ provider: 'aws', providerSid: TEXT_MSG.id }))
+    expect(m.ownerInbound.mock.calls[0][0]).not.toHaveProperty('audience')
+    expect(m.inbound).not.toHaveBeenCalled()
+    expect(m.onCustomer).not.toHaveBeenCalled()
   })
 
   it('503s so SNS retries when handling throws', async () => {

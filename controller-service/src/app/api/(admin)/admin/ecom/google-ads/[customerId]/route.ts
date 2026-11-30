@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { controllerHostRefusal } from '@/lib/controller-auth/gate'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { formatCustomerId, isValidCustomerId } from '@/lib/google-ads/client'
@@ -12,6 +13,8 @@ export const runtime = 'nodejs'
 
 // Platform admins: unlink a client from the manager account (stores using it through the manager are disconnected).
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ customerId: string }> }) {
+  const refused = await controllerHostRefusal(request)
+  if (refused) return refused
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!isPlatformAdmin(admin.role)) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })

@@ -1,9 +1,11 @@
 import { cookieDomainOption } from '@/lib/auth/cookie-domain'
+import { isControllerHost } from '@/lib/tenancy/admin-host'
 
 const PLATFORM_NAME = 'admin_sid'
 const TENANT_NAME = 'admin_sid_t'
+const CONTROLLER_NAME = 'controller_sid'
 
-export const ADMIN_COOKIE_NAMES = [PLATFORM_NAME, TENANT_NAME] as const
+export const ADMIN_COOKIE_NAMES = [PLATFORM_NAME, TENANT_NAME, CONTROLLER_NAME] as const
 
 function isTenantAdminHost(host: string): boolean {
   return /^admin-[^.]+\./.test(host.toLowerCase().split(':')[0].trim())
@@ -12,14 +14,16 @@ function isTenantAdminHost(host: string): boolean {
 /**
  * A tenant admin host gets its own cookie, host-scoped and separately named. admin_sid is
  * issued for .jeffistores.in, so without this a tenant login overwrites the platform
- * operator's session and vice versa.
+ * operator's session and vice versa. controller.<root> has its own host-only cookie and sign-in,
+ * so an admin-panel session is never sent there.
  */
 export function adminCookieNameForHost(host: string): string {
+  if (isControllerHost(host)) return CONTROLLER_NAME
   return isTenantAdminHost(host) ? TENANT_NAME : PLATFORM_NAME
 }
 
 export function adminCookieDomainForHost(host: string): { domain?: string } {
-  return isTenantAdminHost(host) ? {} : cookieDomainOption(host)
+  return isTenantAdminHost(host) || isControllerHost(host) ? {} : cookieDomainOption(host)
 }
 
 async function requestHost(): Promise<string> {

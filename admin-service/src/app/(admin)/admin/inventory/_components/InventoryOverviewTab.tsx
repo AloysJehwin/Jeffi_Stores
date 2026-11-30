@@ -219,7 +219,7 @@ function PeriodPicker({ value, today, onChange }: { value: Range; today: string;
   const active = matchPreset(value, today)
   return (
     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:justify-between">
-      <div className="flex gap-1 p-1 bg-surface-elevated border border-border-default rounded-lg overflow-x-auto max-w-full">
+      <div className="flex w-fit gap-1 p-1 bg-surface-elevated border border-border-default rounded-lg overflow-x-auto max-w-full">
         {PRESETS.map(p => (
           <button
             key={p.id}

@@ -54,10 +54,38 @@ describe('startPreview off a call', () => {
 })
 
 describe('addDetails data', () => {
-  it('gives the LLM what is still missing off voice, nothing extra on voice', async () => {
+  it('gives the LLM what is still missing and the design state off voice, nothing extra on voice', async () => {
     h.mergeBrief.mockResolvedValue({ building: false, missing: ['hours', 'address'] })
     expect((await addDetails.run(ctx(), { hours: '9-9' })).data).toEqual({ building: false, missing: ['hours', 'address'] })
     expect((await addDetails.run(ctx({ channel: 'voice' }), { hours: '9-9' })).data).toBeUndefined()
+    h.mergeBrief.mockResolvedValue({ building: true, missing: [], design: 'designing', aiDown: false })
+    expect((await addDetails.run(ctx({ channel: 'voice' }), { hours: '9-9' })).data).toBeUndefined()
+    expect((await addDetails.run(ctx(), { hours: '9-9' })).data).toMatchObject({ design: 'designing' })
+  })
+
+  it('tells the agent on voice too when the AI design is unavailable and the sketch is what they see', async () => {
+    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'sketch', aiDown: true })
+    const r = await addDetails.run(ctx({ channel: 'voice' }), { highlights: ['cheap'] })
+    expect(r.data).toMatchObject({ design: 'sketch', designNote: expect.stringContaining('unavailable') })
+  })
+
+  it('takes the number being called for "this number" and use_called_number', async () => {
+    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'designing' })
+    const called = { phone: '+919840012345' }
+    await addDetails.run(ctx({}, called), { contact: { phone: 'this number, the one called (WhatsApp number on this call)' } })
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { phone: '+91 9840012345' } })
+    await addDetails.run(ctx({}, called), { contact: { use_called_number: true } })
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { phone: '+91 9840012345' } })
+    await addDetails.run(ctx({}, called), { contact: { whatsapp: 'same number', email: 'a@b.in' } })
+    expect(h.mergeBrief).toHaveBeenLastCalledWith('k1', { contact: { whatsapp: '+91 9840012345', email: 'a@b.in' } })
+  })
+
+  it('never lets a dropped number look saved: it asks again', async () => {
+    const r = await addDetails.run(ctx({}, { phone: null }), { contact: { phone: 'this number' } })
+    expect(h.mergeBrief).not.toHaveBeenCalled()
+    expect(r).toMatchObject({ ok: false, error: 'number_not_saved', say: LINES.en.numberAgain, detail: { dropped: ['phone'] } })
+    h.mergeBrief.mockResolvedValue({ building: false, missing: [], design: 'designing' })
+    expect(await addDetails.run(ctx({ channel: 'voice' }), { hours: '9-9', contact: { phone: 'abc' } })).toMatchObject({ ok: true, say: LINES.en.numberAgain })
   })
 })
 

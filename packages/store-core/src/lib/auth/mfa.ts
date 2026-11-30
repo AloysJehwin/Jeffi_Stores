@@ -1,6 +1,7 @@
 import { generateSecret, generateURI, verify } from 'otplib'
 import { SignJWT, jwtVerify } from 'jose'
 import crypto from 'crypto'
+import type { IdentityMethod, Surface } from '@/lib/auth/factors'
 
 const ALG = 'aes-256-gcm'
 // Shown in the authenticator app beside the code. A tenant owner enrolling on their own
@@ -20,6 +21,15 @@ export type MfaPurpose = 'enroll' | 'verify'
 export interface MfaTicketPayload {
   adminId: string
   purpose: MfaPurpose
+  /** Which sign-in issued it; a ticket never crosses from the admin panel to the controller or back. */
+  surface?: Surface
+  identity?: IdentityMethod
+  /** The identity passkey did user verification. */
+  uv?: boolean
+  /** Factors proven so far (identity first). */
+  amr?: string[]
+  certCN?: string
+  jti?: string
   [key: string]: any
 }
 
@@ -27,16 +37,18 @@ export async function issueMfaTicket(payload: MfaTicketPayload): Promise<string>
   return new SignJWT({ ...payload, type: 'mfa_ticket' })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
+    .setJti(crypto.randomUUID())
     .setExpirationTime(TICKET_TTL)
     .sign(TICKET_SECRET)
 }
 
-export async function verifyMfaTicket(token: string, expectedPurpose: MfaPurpose): Promise<MfaTicketPayload | null> {
+export async function verifyMfaTicket(token: string, expectedPurpose: MfaPurpose, surface: Surface = 'admin'): Promise<MfaTicketPayload | null> {
   try {
     const { payload } = await jwtVerify(token, TICKET_SECRET)
     if (payload.type !== 'mfa_ticket') return null
     if (payload.purpose !== expectedPurpose) return null
     if (!payload.adminId || typeof payload.adminId !== 'string') return null
+    if ((payload.surface ?? 'admin') !== surface) return null
     return payload as MfaTicketPayload
   } catch (err) {
     console.error('[route]', err)

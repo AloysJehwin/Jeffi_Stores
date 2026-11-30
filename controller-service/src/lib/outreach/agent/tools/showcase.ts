@@ -1,7 +1,8 @@
 import { z } from 'zod'
+import { normalizeOwnerPhone } from '@/lib/tenant-registry'
 import * as build from '../../build'
 import { missingOf, readBrief } from '../../build/brief'
-import { readBuild } from '../../build/state'
+import { designOf, readBuild } from '../../build/state'
 import { LINES } from '../../prompt'
 import { LANGUAGES } from '../../types'
 import { sendOutreachTemplate } from '../../whatsapp'
@@ -29,7 +30,7 @@ export const getSiteStatus: ToolDef<typeof getSiteStatusArgs> = {
         published,
         claimed: contact.status === 'claimed',
         previewAvailable: !!contact.showcase_site_id && !published,
-        build: { state: b.state, builds: b.builds, designed: !!b.builtAt, ...(b.error ? { error: b.error.slice(0, 200) } : {}) },
+        build: { state: b.state, builds: b.builds, designed: !!b.builtAt, design: designOf(b), ...(b.waitingOnAi ? { aiUnavailable: true } : {}), ...(b.error ? { error: b.error.slice(0, 200) } : {}) },
         missing: missingOf(readBrief(contact.extra)),
       },
     }
@@ -58,11 +59,33 @@ export const startPreview: ToolDef<typeof startPreviewArgs> = {
   },
 }
 
+/** A spoken or spaced number as a clean one for the site: an Indian mobile as +91 XXXXXXXXXX, else 8-15 digits (a leading + kept); null when it is no number. */
+export function cleanNumber(raw: string): string | null {
+  const indian = normalizeOwnerPhone(raw)
+  if (indian) return `+91 ${indian.local}`
+  const digits = raw.replace(/\D/g, '')
+  if (digits.length < 8 || digits.length > 15) return null
+  return `${raw.trim().startsWith('+') ? '+' : ''}${digits}`
+}
+
+/** Words for the number being called, said instead of digits. */
+const CALLED_WORDS = /\b(this|same|that|current|called|calling|dialled|dialed|whatsapp)\b[^.]*\b(number|mobile|phone|one|call)\b|\bthe one (you|i|we)\b/i
+
+/** What the agent can rely on about the design, in its own words. */
+function designNote(design: string, aiDown: boolean | undefined, needsWhat: boolean): string {
+  if (design === 'designing') return 'The full design is being made now and will show on the preview.'
+  if (design === 'ready') return 'The full design is on the preview.'
+  if (aiDown) return 'AI design is unavailable right now. The preview shows the ready-made design with their details, which can go live as it is. Do not promise the full design.'
+  if (needsWhat) return 'No full design yet: it starts once you know what their business does.'
+  return 'No full design yet; the preview shows the ready-made design, which can go live as it is.'
+}
+
 const addDetailsArgs = z.object({
   what_they_do: s(500).optional(),
   audience: s(500).optional(),
   highlights: z.array(s(200)).max(6).optional(),
-  contact: z.object({ phone: s(20).optional(), email: s(120).optional(), whatsapp: s(20).optional() }).optional(),
+  // A spoken number comes spaced or with a country code, so these take more than a number's length and are cleaned below.
+  contact: z.object({ phone: s(60).optional(), email: s(120).optional(), whatsapp: s(60).optional(), use_called_number: z.boolean().optional() }).optional(),
   hours: s(200).optional(),
   address: s(300).optional(),
   style: s(200).optional(),
@@ -70,7 +93,7 @@ const addDetailsArgs = z.object({
 })
 export const addDetails: ToolDef<typeof addDetailsArgs> = {
   name: 'addDetails',
-  description: 'Save details for their website as they give them. Pass only what they just said; leave out anything unknown.',
+  description: 'Save details for their website as they give them. Pass only what they just said; leave out anything unknown. For "this number" or "the one you called" pass contact.use_called_number true instead of digits. Confirm a detail as saved only when this tool says ok and does not say it was not saved; read design to know what the preview shows.',
   channels: ['voice', 'whatsapp'],
   effect: 'write',
   args: addDetailsArgs,
@@ -82,7 +105,12 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
       highlights: { type: 'array', items: str('one highlight', 200), maxItems: 6 },
       contact: {
         type: 'object',
-        properties: { phone: str('phone to show on the site', 20), email: str('email to show on the site', 120), whatsapp: str('WhatsApp number to show', 20) },
+        properties: {
+          phone: str('phone to show on the site', 60),
+          email: str('email to show on the site', 120),
+          whatsapp: str('WhatsApp number to show', 60),
+          use_called_number: { type: 'boolean', description: 'true when they want the number you called them on shown ("this number", "same number", "the one you called"); no need to pass the digits' },
+        },
       },
       hours: str('opening hours', 200),
       address: str('address or area', 300),
@@ -90,21 +118,67 @@ export const addDetails: ToolDef<typeof addDetailsArgs> = {
       language: { type: 'string', enum: [...LANGUAGES], description: "the website's language, if they asked for one" },
     },
   },
-  async run({ contact, channel }, a) {
+  async run({ contact, channel, language }, a) {
+    const L = LINES[language]
+    // A number that is no number is dropped; the rest of the details are still saved. Words for the number being called
+    // ("this number") and use_called_number take the contact's own number.
+    const dropped: string[] = []
+    const { use_called_number, ...contactRest } = a.contact ?? {}
+    const contactIn = a.contact ? { ...contactRest } : undefined
+    const called = cleanNumber(contact.phone ?? '')
+    for (const k of ['phone', 'whatsapp'] as const) {
+      const raw = contactIn?.[k]
+      if (raw === undefined) continue
+      const clean = cleanNumber(raw) ?? (use_called_number || CALLED_WORDS.test(raw) ? called : null)
+      if (clean) contactIn![k] = clean
+      else {
+        delete contactIn![k]
+        dropped.push(k)
+      }
+    }
+    if (use_called_number && contactIn && !contactIn.phone && !dropped.includes('phone')) {
+      if (called) contactIn.phone = called
+      else dropped.push('phone')
+    }
     const brief: build.OutreachBrief = {
       whatTheyDo: a.what_they_do,
       audience: a.audience,
       highlights: a.highlights,
-      contact: a.contact,
+      contact: contactIn && Object.keys(contactIn).length ? contactIn : undefined,
       hours: a.hours,
       address: a.address,
       style: a.style,
       language: a.language,
     }
     const given = Object.fromEntries(Object.entries(brief).filter(([, v]) => v !== undefined)) as build.OutreachBrief
-    if (!Object.keys(given).length) return { ok: true, detail: { empty: true } }
+    // A number that could not be saved is never confirmed: the say line asks for it again.
+    const again = dropped.length ? { say: L.numberAgain } : {}
+    if (!Object.keys(given).length) return dropped.length ? { ok: false, error: 'number_not_saved', ...again, detail: { empty: true, dropped } } : { ok: true, detail: { empty: true, dropped } }
     const r = await build.mergeBrief(contact.id, given)
-    return { ok: true, ...nv({ channel }, { building: r.building, missing: r.missing }), detail: { building: r.building, missing: r.missing } }
+    const design = r.design && { design: r.design, designNote: designNote(r.design, r.aiDown, r.missing.includes('whatTheyDo')) }
+    // Voice replies carry no data unless the design is not the AI one: the agent must not promise what is not coming.
+    const voiceData = design && design.design === 'sketch' ? { data: { ...design } } : {}
+    return {
+      ok: true,
+      ...again,
+      ...(channel === 'voice' ? voiceData : { data: { building: r.building, missing: r.missing, ...design } }),
+      detail: { building: r.building, missing: r.missing, ...(r.design ? { design: r.design } : {}), ...(dropped.length ? { dropped } : {}) },
+    }
+  },
+}
+
+const setAccountEmailArgs = z.object({ email: s(120) })
+export const setAccountEmail: ToolDef<typeof setAccountEmailArgs> = {
+  name: 'setAccountEmail',
+  description: 'Save the email they want their Jeffi Stores account under, so the website shows in their account when they sign in. Optional: only when they offer one; never press for it. Pass it as they spelled it.',
+  channels: ['voice', 'whatsapp'],
+  effect: 'write',
+  args: setAccountEmailArgs,
+  inputSchema: { type: 'object', properties: { email: str('their email address, as they spelled it', 120) }, required: ['email'] },
+  async run({ contact, channel }, a) {
+    const r = await build.linkOwner(contact.id, a.email)
+    if (!r.ok) return { ok: false, error: r.code, ...nv({ channel }, { note: r.code === 'invalid_email' ? 'That does not look like an email address. Ask them to spell it again, or skip it.' : 'The email could not be saved. Carry on without it.' }), detail: { code: r.code } }
+    return { ok: true, ...nv({ channel }, { linked: true }), detail: { created: r.created, siteId: r.siteId } }
   },
 }
 
@@ -127,7 +201,7 @@ export const requestChange: ToolDef<typeof requestChangeArgs> = {
 const publishSiteArgs = z.object({})
 export const publishSite: ToolDef<typeof publishSiteArgs> = {
   name: 'publishSite',
-  description: 'Make their website live. Only after they say yes to making it live.',
+  description: 'Make their website live. Only after they say yes to making it live. If a design is running it goes live the moment it ends and the links come on WhatsApp; if the AI design failed or is unavailable the ready-made design goes live now. If it says what is missing, ask for that.',
   channels: ['voice', 'whatsapp'],
   effect: 'send',
   args: publishSiteArgs,
@@ -139,11 +213,14 @@ export const publishSite: ToolDef<typeof publishSiteArgs> = {
     const quota = await sendQuota(contact.id, 'template', limits, now)
     // build.publish moves the contact to published. The claim link is a bearer credential: it goes only into the
     // outreach/claim template, never into this reply or its audit row.
-    const r = await build.publish(contact.id)
+    const r = await build.publishOrQueue(contact.id)
+    // Still being designed: it goes live when the build ends, and the links come on WhatsApp then (build/auto-publish.ts).
+    if (r.queued) return { ok: true, say: `${L.buildBusy} ${L.publishLater}`, ...nv({ channel }, { publishQueued: true, design: 'designing' }), detail: { queued: true, started: r.started } }
+    // The sketch (the ready-made design) goes live when the full design failed or the site AI is down; a running design is waited for (queued above).
     if (call) await setCall(call.id, { outcome: 'published' })
     const live = quota ? null : await sendOutreachTemplate(contact.id, { template: 'site_live', url: r.liveUrl, actor, callId: call?.id ?? null })
-    const claim = quota ? null : await sendOutreachTemplate(contact.id, { template: 'claim', url: r.claimUrl, actor, callId: call?.id ?? null })
+    const claim = quota ? null : r.claimUrl ? await sendOutreachTemplate(contact.id, { template: 'claim', url: r.claimUrl, actor, callId: call?.id ?? null }) : { ok: true as const }
     const linksSent = !!live?.ok && !!claim?.ok
-    return { ok: true, say: linksSent ? L.published : L.publishedNoLinks, ...nv({ channel }, { published: true, linksSent }), detail: { liveUrl: r.liveUrl, linksSent } }
+    return { ok: true, say: linksSent ? L.published : L.publishedNoLinks, ...nv({ channel }, { published: true, linksSent, design: r.design }), detail: { liveUrl: r.liveUrl, linksSent, design: r.design } }
   },
 }

@@ -16,19 +16,19 @@ describe('GET /api/admin/tasks/overview', () => {
     vi.mocked(requireAdminScope).mockResolvedValue({
       adminId: 'a1',
       role: 'manager',
-      scopes: ['customers:read'],
+      scopes: ['tasks:read'],
     } as any)
     vi.mocked(queryOne).mockResolvedValue({} as any)
     vi.mocked(queryMany).mockResolvedValue([])
   })
 
-  it('is gated on customers:read', async () => {
+  it('is gated on tasks:read', async () => {
     vi.mocked(requireAdminScope).mockResolvedValue(
       NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
     )
     const res = await GET(req())
     expect(res.status).toBe(403)
-    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'customers:read')
+    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'tasks:read')
     expect(queryOne).not.toHaveBeenCalled()
     expect(queryMany).not.toHaveBeenCalled()
   })

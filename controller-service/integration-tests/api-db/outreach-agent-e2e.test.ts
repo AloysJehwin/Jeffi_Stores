@@ -241,7 +241,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach agent (real DB, scripted model)', () 
     expect(after.last_call_id).toBe(call2)
   }, 120_000)
 
-  it('call 2: continues the conversation; the publish is refused until the site is designed, then goes live with both links captured', async () => {
+  it('call 2: continues the conversation; a yes before the design is done is queued, then goes live with both links captured', async () => {
     const session = (await runtime.buildVoiceSession(call2, later))!
     expect(session.skillRef).toBe(`${skillSlug}@v1`)
     expect(session.greeting).toBe(prompt.LINES.en.greetingAgain(session.persona.name))
@@ -250,8 +250,9 @@ describe.skipIf(!API_DB_ENABLED)('outreach agent (real DB, scripted model)', () 
     expect(session.systemPrompt).toContain('Address: MG Road, Pune')
 
     await events.handleCallEvent(call2, { type: 'answered' }, later)
-    const refused = await tool(call2, 'publishSite', {}, later)
-    expect(refused.body.ok).toBe(false)
+    // The design is still running (call 1 started it), so the yes waits for it rather than going live now.
+    const queued = await tool(call2, 'publishSite', {}, later)
+    expect(queued.body).toMatchObject({ ok: true, say: `${prompt.LINES.en.buildBusy} ${prompt.LINES.en.publishLater}` })
     const c = await contact()
     expect(c.status).toBe('preview_sent')
     expect(await eventsOf('published')).toHaveLength(0)

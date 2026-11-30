@@ -1,16 +1,18 @@
 import type { Block, PageDoc } from '@jeffi/site-blocks'
 import { runStudioWithModel, tweakSection } from '@/lib/site/studio'
 import { askJson } from '@/lib/site/studio/ai'
+import { siteAiKnownDown } from '@/lib/site/ai-status'
 import { getShowcaseById, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 import { parseThemeId } from '@/lib/site/themes/catalog'
 import { studioCtx } from '@controller/lib/site-studio/build'
 import { funded } from '@controller/lib/site-studio/funded'
 import { BUDGET_INR } from '@controller/lib/site-studio/allowance'
-import { claimRebuild, saveStudioPage, settleRebuild, updateStudioSession, type StudioSession } from '@controller/lib/site-studio/sessions'
+import { applyTheme } from '@controller/lib/site-studio/themes'
+import { buildRunning, claimRebuild, getStudioSession, saveStudioPage, settleRebuild, updateStudioSession, type StudioSession } from '@controller/lib/site-studio/sessions'
 import { recordEvent } from '../events'
 import { briefHash, mergeBriefs, readBrief, readyToBuild } from './brief'
-import { outreachModel, pushPage, startRun } from './run'
+import { outreachTweakModel, pushPage, startRun } from './run'
 import { directionOf, namesColourOrLook, pickTheme, wornTheme } from './sketch'
 import { isRunning, MAX_BUILDS, planRun, readBuild, withContact, writeExtra } from './state'
 
@@ -70,19 +72,43 @@ Return JSON {"target": "section" | "colours" | "page", "section": the section's 
   return routeByWords(sections, text)
 }
 
-/** The change kept in the brief for the next generation (started or queued now when the brief is ready). */
+/** A change about the whole look (a style, mood or colour) rather than a detail of the content. */
+const WHOLE_LOOK = /\b(style|look|feel|vibe|mood|colou?rs?|theme|palette|shade|warm|welcoming|friendly|cosy|cozy|traditional|classic|modern|elegant|bold|simple|clean|professional|playful|premium)\b/i
+const wholeLook = (text: string) => namesColourOrLook(text) || WHOLE_LOOK.test(text)
+
+/** The sketch wears the theme the words name (no AI, instant); nothing changes when a design is being made or the look is already worn. */
+async function restyleSketch(contactId: string, siteId: string | null, text: string): Promise<void> {
+  const site = siteId ? await getShowcaseById(siteId) : null
+  const session = site ? await getStudioSession(site.ownerId, 'showcase', site.id) : null
+  if (!session || buildRunning(session)) return
+  const worn = wornTheme(session.direction)
+  const want = pickTheme(text, contactId, worn)
+  if (want !== worn) await applyTheme(session, want, { replace: true })
+}
+
+/**
+ * The change kept in the brief for the next generation (started or queued now when the brief is ready). With no
+ * finished design a change about the whole look goes into the brief's style and the sketch's theme at once. Failed
+ * runs are refunded (build/state.ts), so the budget never refuses a change that only the sketch has seen.
+ */
 export async function noteChange(contactId: string, text: string): Promise<ChangeResult> {
   const r = await withContact(contactId, async (c, tx) => {
-    const brief = mergeBriefs(readBrief(c.extra), { changes: [text] })
     const build = readBuild(c.extra)
-    const plan = readyToBuild(brief) ? planRun(build, briefHash(brief)) : { action: 'none' as const, next: build }
+    const restyle = !build.builtAt && !isRunning(build) && wholeLook(text)
+    const brief = mergeBriefs(readBrief(c.extra), restyle ? { style: text } : { changes: [text] })
+    const plan = readyToBuild(brief) ? planRun(build, briefHash(brief), Date.now(), siteAiKnownDown()) : { action: 'none' as const, next: build }
     await writeExtra(tx, c.id, { brief, build: plan.next })
     if (plan.action !== 'none') await recordEvent(c.id, plan.action === 'start' ? 'build_started' : 'build_queued', { actor: 'build', data: { build: plan.next.builds, change: true } }, tx)
-    return { ready: readyToBuild(brief), plan }
+    if (restyle) await recordEvent(c.id, 'change_applied', { actor: 'build', data: { style: text } }, tx)
+    return { ready: readyToBuild(brief), plan, restyle, siteId: c.showcase_site_id }
   })
+  if (r.restyle) await restyleSketch(contactId, r.siteId, text).catch(err => console.warn(`[outreach-build] restyle failed for ${contactId}: ${errText(err)}`))
   if (r.plan.action === 'start') startRun(contactId, r.plan.next.runId!)
+  if (r.restyle) return { ok: true, summary: "Done. I've changed the look of your preview. Have a look at it now." }
   if (!r.ready) return { ok: true, summary: "Noted. I'll put that in when I design the full site." }
   if (r.plan.action !== 'none' || isRunning(r.plan.next)) return { ok: true, summary: "Got it. I'm working that into the design now; it will show on your preview in a couple of minutes." }
+  if (r.plan.next.waitingOnAi) return { ok: true, summary: "Noted. The full design isn't available right now, so your preview shows the ready-made design. I've kept that for when it is." }
+  if (!r.plan.next.builtAt) return { ok: true, summary: "Noted. I'll keep that for the full design of your page." }
   if (r.plan.next.builds >= MAX_BUILDS) return { ok: false, summary: "I can't redesign the whole page again on this call. Once the site is yours you can change anything from your dashboard." }
   return { ok: true, summary: "Noted. I'll put that in the next version of your page." }
 }
@@ -112,7 +138,7 @@ async function rewrite(contactId: string, site: ShowcaseSiteRow, claimed: Studio
   const t0 = Date.now()
   try {
     const block = doc.blocks[id] as Block
-    await runStudioWithModel(outreachModel(), () =>
+    await runStudioWithModel(outreachTweakModel(), () =>
       funded(claimed.id, BUDGET_INR.small, async () => {
         const next = await tweakSection(studioCtx(claimed), block, text, SHOWCASE_PAGE_KEY)
         await saveStudioPage(claimed.id, SHOWCASE_PAGE_KEY, { ...doc, blocks: { ...doc.blocks, [id]: { ...next, id, ...(block.visibility ? { visibility: block.visibility } : {}) } } })

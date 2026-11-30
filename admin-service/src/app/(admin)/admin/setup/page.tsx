@@ -19,9 +19,7 @@ export default async function SetupGuidePage() {
     const tenantId = await setupTenantId()
     const guide = await getSetupGuide({ role, scopes }, tenantId)
     return (
-      <SetupGuideClient
-        initial={{ ...guide, canWrite: hasScope(role, scopes, 'setup_guide:write'), platform: !tenantId && isPlatformAdmin(role) }}
-      />
+      <SetupGuideClient initial={{ ...guide, canWrite: hasScope(role, scopes, 'setup_guide:write') }} platform={!tenantId && isPlatformAdmin(role)} />
     )
   } catch (e) {
     console.error('[setup-guide] page failed', e)

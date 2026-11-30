@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { requireStepUp } from '@/lib/auth/account-security'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, query } from '@/lib/shared/db'
 import { z } from 'zod'
@@ -19,6 +20,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     if (!hasScope(admin.role, admin.scopes, 'financial:write'))
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const stepUp = await requireStepUp(request, admin, 'payouts')
+    if (stepUp) return stepUp
 
     const body = await request.json()
     const { amount, payment_date, payment_method, reference, notes } = body

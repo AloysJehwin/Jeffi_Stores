@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { requireStepUp, resetAdminFactors } from '@/lib/auth/account-security'
 import { query, queryOne } from '@/lib/shared/db'
 import { NextRequest } from 'next/server'
 import { isPlatformOwner } from '@/lib/auth/scopes'
@@ -28,6 +29,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (!admin || !isPlatformOwner(admin.role)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 })
     }
+    const stepUp = await requireStepUp(request, admin, 'team')
+    if (stepUp) return stepUp
 
     const { id } = await params
     const body = await request.json()
@@ -41,18 +44,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       return NextResponse.json({ success: true })
     }
 
+    // Lost factors: the owner resets them (always behind a fresh confirmation); the admin sets new ones at sign-in.
     if (reset_mfa === true) {
-      if (id === admin.adminId) {
-        return NextResponse.json({ error: 'Cannot reset your own MFA' }, { status: 400 })
-      }
-      const target = await queryOne('SELECT id FROM admins WHERE id = $1 AND is_active = true', [id])
-      if (!target) return NextResponse.json({ error: 'Admin not found' }, { status: 404 })
-      await query(
-        `UPDATE admins SET mfa_secret_enc = NULL, mfa_enabled = false, mfa_enrolled_at = NULL WHERE id = $1`,
-        [id]
-      )
-      await query(`DELETE FROM admin_mfa_recovery_codes WHERE admin_id = $1`, [id])
-      return NextResponse.json({ success: true })
+      const confirm = await requireStepUp(request, admin, 'security')
+      if (confirm) return confirm
+      return await resetAdminFactors(request, admin, id)
     }
 
     const updates: string[] = []
@@ -143,6 +139,8 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     if (!admin || !isPlatformOwner(admin.role)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 })
     }
+    const stepUp = await requireStepUp(request, admin, 'team')
+    if (stepUp) return stepUp
 
     const { id } = await params
 

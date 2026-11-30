@@ -4,6 +4,8 @@ import { createSession, type SessionSignals } from '@/lib/auth/auth-sessions'
 import { adminCookieName, adminCookieDomain } from '@/lib/auth/admin-cookie'
 import { resolveRequestTenantId } from '@/lib/tenancy/request-tenant'
 import { query } from '@/lib/shared/db'
+import { recordSessionAuth } from '@/lib/auth/admin-session-auth'
+import { STRONG_FACTORS, type Surface } from '@/lib/auth/factors'
 
 export interface AdminSessionAdmin {
   id: string
@@ -14,18 +16,25 @@ export interface AdminSessionAdmin {
   scopes?: string[] | null
 }
 
+export interface AdminSessionAuth {
+  surface: Surface
+  /** Factors proven at sign-in, identity first. */
+  methods: string[]
+}
+
 export async function issueAdminSession(
   admin: AdminSessionAdmin,
   certCN?: string,
   extraBody?: Record<string, unknown>,
-  signals?: SessionSignals
+  signals?: SessionSignals,
+  auth: AdminSessionAuth = { surface: 'admin', methods: [] }
 ) {
   const displayName = `${admin.first_name || ''} ${admin.last_name || ''}`.trim() || admin.email || ''
   // Opaque server-side session: the cookie value is the session id (a uuid), NOT a JWT.
   // role/scopes/cert_cn are snapshotted onto the row for the Node middleware's gate.
   // Device-binding signals (UA family, accept-language, sec-ch-ua-platform, ip network, fp
   // hash) are snapshotted too — resolveSession revokes on a clear multi-signal mismatch.
-  const { sid } = await createSession({
+  const { sid, id } = await createSession({
     principalType: 'admin',
     principalId: admin.id,
     ttlSeconds: JWT_MAX_AGE_S,
@@ -39,6 +48,10 @@ export async function issueAdminSession(
     uaPlatform: signals?.uaPlatform || null,
     fpHash: signals?.fpHash || null,
   })
+  // A strong factor at sign-in counts as a fresh step-up. Best-effort: a store DB the table has not reached yet
+  // still signs in.
+  const strong = auth.methods.find(m => (STRONG_FACTORS as string[]).includes(m)) ?? null
+  await recordSessionAuth(id, { adminId: admin.id, surface: auth.surface, methods: auth.methods, stepUpMethod: strong }).catch(() => {})
   // Stamp the real admin login time. Nothing wrote admins.last_login before, so the team page
   // showed it blank/stale; this is the single choke point every completed admin login passes.
   await query(`UPDATE admins SET last_login = NOW() WHERE id = $1`, [admin.id]).catch(() => {})

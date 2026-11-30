@@ -13,6 +13,7 @@ export interface ServiceClaims {
   role?: string
   scopes?: string[]
   space?: 'store' | 'api' // which template copies the caller reads/edits (default by service)
+  standards?: boolean // the controller editing the standard templates (internal, flagship tenant only)
   senderTenant?: string // internal sends as the platform only: go out from this store's numbers (its staff's codes)
   qrIntent?: string // a QR-first sale (store-core qr-intents): 'validate' for its dry run, else the intent it finalises
   exp: number

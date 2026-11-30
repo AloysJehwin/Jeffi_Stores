@@ -51,12 +51,21 @@ export type EditorTemplate = {
   /** SMS: India DLT content template id. */
   dlt_template_id?: string | null
   media_type?: string | null
+  /** WhatsApp approval on Twilio (approval_*) and on AWS End User Messaging (aws_approval_*). */
   approval_status?: string | null
   approval_reason?: string | null
+  aws_approval_status?: string | null
+  aws_approval_reason?: string | null
   needs_resubmission?: boolean
   /** Email: 'none' = no store layout around the body. */
   layout?: 'store' | 'none'
 }
+
+const waTone = (st?: string | null) =>
+  st === 'approved' ? 'bg-green-500/10 text-green-700 dark:text-green-400'
+    : st === 'rejected' ? 'bg-red-500/10 text-red-700 dark:text-red-400'
+      : st === 'pending' || st === 'received' ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
+        : 'bg-surface-secondary text-foreground-muted'
 
 // messaging-service nests the published snapshot under current_version; the editor edits a flat shape.
 export function toEditorTemplate(api: any): EditorTemplate {
@@ -78,6 +87,8 @@ export function toEditorTemplate(api: any): EditorTemplate {
     media_type: api.media_type ?? null,
     approval_status: api.approval_status ?? null,
     approval_reason: api.approval_reason ?? null,
+    aws_approval_status: api.aws_approval_status ?? null,
+    aws_approval_reason: api.aws_approval_reason ?? null,
     needs_resubmission: !!api.needs_resubmission,
     layout: v.layout === 'none' ? 'none' : 'store',
   }
@@ -137,6 +148,14 @@ type Props = {
   galleryMedia?: boolean
   /** WhatsApp submit / re-check / reset with Meta. Admin turns it off with Site Controls' WhatsApp switch. */
   metaActions?: boolean
+  /** Fields disabled and no save, publish, submit, reset or AI actions (a standard template in a store). */
+  readOnly?: boolean
+  /** Shown above the editor, e.g. why it is read-only. */
+  banner?: React.ReactNode
+}
+
+function AIBtn({ hide, ...p }: React.ComponentProps<typeof AIEnrichButton> & { hide?: boolean }) {
+  return hide ? null : <AIEnrichButton {...p} />
 }
 
 const SMS_GSM_LIMIT = 160
@@ -172,6 +191,8 @@ export default function TemplateEditor({
   canResetToPlatform,
   galleryMedia = !assetsBase,
   metaActions = true,
+  readOnly = false,
+  banner,
 }: Props) {
   const derived = campaignKind ?? (value.slug?.startsWith('campaign/') ? value.slug.slice('campaign/'.length) : null)
   const kind = isCampaignKind(derived) && value.channel !== 'whatsapp' ? derived : null
@@ -266,7 +287,7 @@ export default function TemplateEditor({
       </label>
       <div className="relative">
         {children}
-        <AIEnrichButton
+        <AIBtn hide={readOnly}
           placement="in-field"
           anchorClassName={multiline ? 'absolute right-2 bottom-2' : 'absolute right-2 top-1/2 -translate-y-1/2'}
           fieldLabel={field}
@@ -289,6 +310,8 @@ export default function TemplateEditor({
   const [previewing, setPreviewing] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  // Which provider(s) a submit goes to; '' = the store's active WhatsApp provider.
+  const [submitTo, setSubmitTo] = useState<'' | 'twilio' | 'aws' | 'both'>('')
   const [showEmoji, setShowEmoji] = useState(false)
   const { showToast } = useToast()
   // A campaign template can't drop the variables its campaign depends on (e.g. the product gallery).
@@ -626,6 +649,7 @@ export default function TemplateEditor({
 
   return (
     <>
+    {banner && <div className="mb-4">{banner}</div>}
     <div className={embedded ? 'space-y-4' : 'grid grid-cols-1 lg:grid-cols-2 gap-6'}>
       <input ref={fileRef} type="file" accept="image/*" className="hidden" />
       {!embedded && (
@@ -633,8 +657,8 @@ export default function TemplateEditor({
           Templates can be edited on a tablet or computer. Here you can preview them.
         </p>
       )}
-      <div className={embedded ? 'space-y-4' : 'hidden md:block space-y-4'}>
-        {canUseScenarioFill && !value.id && (
+      <fieldset disabled={readOnly} className={`m-0 min-w-0 border-0 p-0 ${embedded ? 'space-y-4' : 'hidden md:block space-y-4'}`}>
+        {canUseScenarioFill && !readOnly && !value.id && (
           <div className="flex items-center justify-between gap-3">
             <button
               type="button"
@@ -743,7 +767,7 @@ export default function TemplateEditor({
                     extraVariables={composerVars}
                   />
                   {/* Bottom corner: the top-right holds the composer's "Edit HTML source" button. */}
-                  <AIEnrichButton
+                  <AIBtn hide={readOnly}
                     placement="in-field"
                     anchorClassName="absolute right-2 bottom-2 z-10"
                     fieldLabel="Email body (HTML)"
@@ -823,7 +847,7 @@ export default function TemplateEditor({
             const waBlocks = (value.blocks as WaBlocks | undefined) ?? {}
             const cards = waBlocks.carousel?.cards ?? []
             const buttons = waBlocks.buttons ?? []
-            const isApproved = value.approval_status === 'approved'
+            const isApproved = value.approval_status === 'approved' || value.aws_approval_status === 'approved'
             const mediaLocked = isApproved && !!value.media_type
 
             const setBlocks = (patch: Partial<WaBlocks>) =>
@@ -907,20 +931,24 @@ export default function TemplateEditor({
                 const r = await fetch(`${apiBase}/wa/submit-approval`, {
                   method: 'POST',
                   headers: { 'content-type': 'application/json' },
-                  body: JSON.stringify({ templateId: saved.id, category: saved.meta_category ?? 'UTILITY' }),
+                  body: JSON.stringify({ templateId: saved.id, category: saved.meta_category ?? 'UTILITY', ...(submitTo ? { provider: submitTo } : {}) }),
                 })
                 const data = await r.json().catch(() => ({}))
                 if (!r.ok) {
                   showToast(data?.message || data?.error || `Submit failed (HTTP ${r.status})`, 'error')
                   return
                 }
+                // Only the provider(s) submitted to change; the other keeps its status.
+                const res = data.results ?? { [data.provider === 'aws' ? 'aws' : 'twilio']: { status: data.status } }
                 onChange({
                   ...saved,
-                  approval_status: data.status ?? 'pending',
-                  approval_reason: null,
+                  ...(res.twilio ? { approval_status: res.twilio.status ?? 'pending', approval_reason: null } : {}),
+                  ...(res.aws ? { aws_approval_status: res.aws.status ?? 'pending', aws_approval_reason: null } : {}),
                   needs_resubmission: false,
                 })
-                showToast(`Submitted to Meta as ${data.name}. Status updates automatically.`, 'success')
+                const failedOn = Object.entries(data.errors ?? {}).map(([k, m]) => `${k === 'aws' ? 'AWS' : 'Twilio'}: ${m}`)
+                if (failedOn.length) showToast(`Submitted to Meta as ${data.name}, but not everywhere — ${failedOn.join('; ')}`, 'error')
+                else showToast(`Submitted to Meta as ${data.name}. Status updates automatically.`, 'success')
               } finally {
                 setSubmitting(false)
               }
@@ -948,6 +976,7 @@ export default function TemplateEditor({
               }
             }
 
+            const rejectedReason = value.approval_status === 'rejected' ? value.approval_reason : value.aws_approval_reason
             const vars = [...new Set([...(value.body || '').matchAll(/\{\{\s*(\d+)\s*\}\}/g)].map(m => m[1]))].sort(
               (x, y) => +x - +y
             )
@@ -1093,7 +1122,7 @@ export default function TemplateEditor({
                             value={btn.label}
                             onChange={e => updateButton(i, { label: e.target.value })}
                           />
-                          <AIEnrichButton
+                          <AIBtn hide={readOnly}
                             placement="in-field"
                             anchorClassName="absolute right-1 top-1/2 -translate-y-1/2"
                             fieldLabel="WhatsApp button label"
@@ -1163,7 +1192,7 @@ export default function TemplateEditor({
                             value={card.title ?? ''}
                             onChange={e => updateCard(i, { title: e.target.value })}
                           />
-                          <AIEnrichButton
+                          <AIBtn hide={readOnly}
                             placement="in-field"
                             anchorClassName="absolute right-1 top-1/2 -translate-y-1/2"
                             fieldLabel={`Carousel card ${i + 1} title`}
@@ -1182,7 +1211,7 @@ export default function TemplateEditor({
                             value={card.body ?? ''}
                             onChange={e => updateCard(i, { body: e.target.value })}
                           />
-                          <AIEnrichButton
+                          <AIBtn hide={readOnly}
                             placement="in-field"
                             anchorClassName="absolute right-1 bottom-1"
                             fieldLabel={`Carousel card ${i + 1} body`}
@@ -1253,21 +1282,31 @@ export default function TemplateEditor({
                 <div className="border border-border-default rounded-lg p-3 bg-surface-elevated space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium text-foreground mr-auto">Meta approval</span>
-                    <span
-                      className={`inline-block px-2 py-0.5 text-xs font-medium rounded ${
-                        value.approval_status === 'approved'
-                          ? 'bg-green-500/10 text-green-700 dark:text-green-400'
-                          : value.approval_status === 'rejected'
-                            ? 'bg-red-500/10 text-red-700 dark:text-red-400'
-                            : value.approval_status === 'pending' || value.approval_status === 'received'
-                              ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                              : 'bg-surface-secondary text-foreground-muted'
-                      }`}
-                    >
-                      {value.approval_status === 'received' ? 'pending' : value.approval_status || 'unsubmitted'}
-                    </span>
-                    {metaActions && (
+                    {(['twilio', 'aws'] as const).map(p => {
+                      const st = p === 'aws' ? value.aws_approval_status : value.approval_status
+                      return (
+                        <span key={p} className="inline-flex items-center gap-1 text-xs text-foreground-muted">
+                          {p === 'aws' ? 'AWS' : 'Twilio'}
+                          <span className={`inline-block px-2 py-0.5 font-medium rounded ${waTone(st)}`}>
+                            {st === 'received' ? 'pending' : st || 'unsubmitted'}
+                          </span>
+                        </span>
+                      )
+                    })}
+                    {metaActions && !readOnly && (
                       <>
+                        <select
+                          aria-label="Submit to provider"
+                          value={submitTo}
+                          disabled={submitting}
+                          onChange={e => setSubmitTo(e.target.value as typeof submitTo)}
+                          className={`${TOOL} text-xs`}
+                        >
+                          <option value="">Active provider</option>
+                          <option value="twilio">Twilio</option>
+                          <option value="aws">AWS</option>
+                          <option value="both">Twilio + AWS</option>
+                        </select>
                         <button
                           type="button"
                           disabled={submitting || !value.slug}
@@ -1287,7 +1326,7 @@ export default function TemplateEditor({
                         </button>
                       </>
                     )}
-                    {metaActions && canResetToPlatform && value.id && (
+                    {metaActions && !readOnly && canResetToPlatform && value.id && (
                       <button
                         type="button"
                         disabled={resetBusy || submitting}
@@ -1310,16 +1349,16 @@ export default function TemplateEditor({
                       until you submit and it&apos;s approved.
                     </p>
                   )}
-                  {(value.approval_status === 'pending' || value.approval_status === 'received') && (
+                  {[value.approval_status, value.aws_approval_status].some(x => x === 'pending' || x === 'received') && (
                     <p className="text-xs text-foreground-muted">
                       Waiting for Meta — checked automatically every 10 minutes. Customers receive the previously
                       approved version meanwhile.
                     </p>
                   )}
-                  {value.approval_status === 'rejected' &&
-                    (value.approval_reason && !/unknown/i.test(value.approval_reason) ? (
+                  {(value.approval_status === 'rejected' || value.aws_approval_status === 'rejected') &&
+                    (rejectedReason && !/unknown/i.test(rejectedReason) ? (
                       <p className="text-xs text-red-700 dark:text-red-400">
-                        <b>Rejected by Meta:</b> {value.approval_reason}. Edit the text and submit again.
+                        <b>Rejected by Meta:</b> {rejectedReason}. Edit the text and submit again.
                       </p>
                     ) : (
                       <div className="text-xs text-red-700 dark:text-red-400">
@@ -1338,7 +1377,7 @@ export default function TemplateEditor({
             )
           })()}
 
-        {embedded && (
+        {embedded && !readOnly && (
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -1353,7 +1392,7 @@ export default function TemplateEditor({
             </span>
           </div>
         )}
-      </div>
+      </fieldset>
 
       {!embedded && (
         <div className="admin-sticky-pane bg-surface-secondary/50 rounded-lg border border-border-default p-4">
@@ -1443,12 +1482,16 @@ export default function TemplateEditor({
                 Preview
               </FormButton>
             )}
-            <FormButton type="button" variant="secondary" onClick={() => onSave(false)} disabled={saving}>
-              Save as Draft
-            </FormButton>
-            <FormButton type="button" onClick={() => onSave(true)} disabled={saving}>
-              Publish
-            </FormButton>
+            {!readOnly && (
+              <>
+                <FormButton type="button" variant="secondary" onClick={() => onSave(false)} disabled={saving}>
+                  Save as Draft
+                </FormButton>
+                <FormButton type="button" onClick={() => onSave(true)} disabled={saving}>
+                  Publish
+                </FormButton>
+              </>
+            )}
           </FormFooter>
         </div>
       )}

@@ -59,7 +59,7 @@ describe('GET /api/admin/filters/[entity]/export', () => {
 
     const csv = new TextDecoder('utf-8', { ignoreBOM: true }).decode(await res.arrayBuffer())
     const lines = csv.trimEnd().split('\r\n')
-    expect(lines[0].startsWith('\uFEFFOrder no,Date,')).toBe(true)
+    expect(lines[0].startsWith('\uFEFFOrder no,Marketplace order ID,Date,')).toBe(true)
     expect(lines).toHaveLength(3)
     expect(lines[2]).toContain(`"'=HYPERLINK(""x"")"`)
     expect(lines[1]).toContain(',-12.50,')

@@ -37,6 +37,7 @@ export const RESERVED_LABELS = new Set([
   'assets',
   'cdn',
   'certificate',
+  'controller',
   // The flagship's slug wherever it acts as a tenant (messaging, documents); no store may take it.
   'platform',
   // public-api-service: public.<root> and public-{slug}.<root>.

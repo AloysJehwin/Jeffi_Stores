@@ -23,6 +23,7 @@ const h = vi.hoisted(() => {
     ownerTenants: [] as [string, string][],
     lines: [] as { tenant_id: string; ref: string; status: string }[],
     events: [] as { contact_id: string; kind: string; data: any; actor: string }[],
+    sessionMoves: [] as [string, string][],
     log: [] as string[],
   }
   const run = async (sql: string, p: any[] = []) => {
@@ -59,6 +60,10 @@ const h = vi.hoisted(() => {
     }
     if (q.startsWith('UPDATE showcase_sites SET owner_id')) {
       Object.assign(db.sites.get(p[0])!, { owner_id: p[1], tenant_id: p[2] })
+      return { rowCount: 1 }
+    }
+    if (q.startsWith('UPDATE site_studio_sessions SET owner_id')) {
+      db.sessionMoves.push([p[0], p[1]])
       return { rowCount: 1 }
     }
     if (q.startsWith('UPDATE billing_lines SET status')) {
@@ -169,6 +174,8 @@ describe('outreach claim', () => {
     expect(h.release).toHaveBeenCalledOnce()
     expect(h.ensureShowcaseWorkspace).toHaveBeenCalledWith({ id: SITE, ownerId: OWNER, slug: 'latte', tenantId: null, business: { name: 'Latte Cafe' } })
     expect(h.syncShowcaseLines).toHaveBeenCalledOnce()
+    // The studio session moves with the site, so the owner can open it in the studio.
+    expect(h.db.sessionMoves).toEqual([[SITE, OWNER]])
   })
 
   it("keeps the site in a workspace that is already the owner's", async () => {

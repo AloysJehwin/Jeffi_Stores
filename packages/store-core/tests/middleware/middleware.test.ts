@@ -13,6 +13,7 @@ const {
   mockGetScopeForPath,
   mockHasScope,
   mockQueryOne,
+  mockControllerSession,
 } = vi.hoisted(() => ({
   mockVerifyToken: vi.fn(),
   mockVerifyBusinessToken: vi.fn(),
@@ -21,6 +22,13 @@ const {
   mockGetScopeForPath: vi.fn().mockReturnValue(null),
   mockHasScope: vi.fn().mockReturnValue(true),
   mockQueryOne: vi.fn(),
+  mockControllerSession: vi.fn(),
+}))
+
+// The controller's own sessions (controller_sessions), resolved by middleware and the principal resolver.
+vi.mock('@/lib/controller-auth/sessions', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  resolveControllerSession: mockControllerSession,
 }))
 
 vi.mock('@/lib/auth/jwt', () => ({
@@ -962,5 +970,157 @@ describe('middleware', () => {
       const loc = res.headers.get('location') ?? ''
       expect(loc).toContain('admin.jeffistores.in')
     })
+  })
+})
+
+describe('controller host', () => {
+  const at = (ago: number) => new Date(Date.now() - ago).toISOString()
+  const member = (over: Record<string, unknown> = {}) => ({
+    sid: 'sid',
+    sessionId: 'sess-1',
+    userId: 'cu-1',
+    email: 'dev@jeffi.test',
+    name: 'Dev',
+    role: 'administrator',
+    methods: ['passkey'],
+    stepUpAt: at(0),
+    certCN: null,
+    certSerial: null,
+    createdAt: at(0),
+    expiresAt: at(-3_600_000),
+    deadlineAt: at(-3_600_000),
+    ...over,
+  })
+  const page = (path = '/tenants', cookie = 'controller_sid') => makeNextRequest(`https://controller.jeffistores.in${path}`, { cookies: { [cookie]: 'sid' } })
+  const call = (path: string, method = 'POST') => {
+    const r = new NextRequest(`https://controller.jeffistores.in${path}`, { method })
+    r.cookies.set('controller_sid', 'sid')
+    return r
+  }
+
+  beforeEach(() => {
+    mockVerifyToken.mockReset()
+    mockControllerSession.mockReset()
+    mockControllerSession.mockResolvedValue(null)
+    mockQueryOne.mockReset()
+    mockQueryOne.mockResolvedValue(null)
+  })
+
+  it('sends a visitor without a session to its own sign-in page, back to the page', async () => {
+    const res = await middleware(makeNextRequest('https://controller.jeffistores.in/tenants?tab=list'))
+    expect(res.status).toBe(307)
+    expect(res.headers.get('location')).toBe('https://controller.jeffistores.in/login?next=' + encodeURIComponent('/tenants?tab=list'))
+  })
+
+  it('serves a controller member from /controller with their role', async () => {
+    mockControllerSession.mockResolvedValue(member({ role: 'developer' }))
+    const res = await middleware(page('/instances'))
+    expect(res.headers.get('x-middleware-rewrite')).toContain('/controller/instances')
+    expect(forwardedRequestHeader(res, 'x-user-role')).toBe('administrator')
+    expect(forwardedRequestHeader(res, 'x-controller-role')).toBe('developer')
+    expect(forwardedRequestHeader(res, 'x-user-id')).toBe('cu-1')
+    expect(mockControllerSession.mock.calls[0][0]).toBe('sid')
+  })
+
+  it('never reads the admin panel cookie or an admin session', async () => {
+    mockVerifyToken.mockResolvedValue({ ...ADMIN_PAYLOAD, role: 'administrator', email: 'admin@jeffistores.in', tenantId: null })
+    const res = await middleware(page('/tenants', 'admin_sid'))
+    expect(res.status).toBe(307)
+    expect(mockVerifyToken).not.toHaveBeenCalled()
+    expect((await middleware(page('/api/admin/ecom/customers/overview', 'admin_sid'))).status).toBe(401)
+  })
+
+  it('shows the no-access page for a page outside the role', async () => {
+    mockControllerSession.mockResolvedValue(member({ role: 'developer' }))
+    const res = await middleware(page('/billing?x=1'))
+    expect(res.headers.get('x-middleware-rewrite')).toContain('/controller/no-access')
+    expect(res.headers.get('x-middleware-rewrite')).not.toContain('x=1')
+  })
+
+  it('refuses admin-API calls outside the role, even in log mode', async () => {
+    mockControllerSession.mockResolvedValue(member({ role: 'developer' }))
+    expect((await middleware(page('/api/admin/ecom/customers/overview'))).status).not.toBe(403)
+    expect((await middleware(page('/api/admin/ecom/billing/overview'))).status).toBe(403)
+    mockControllerSession.mockResolvedValue(member({ role: 'viewer' }))
+    const write = new NextRequest('https://controller.jeffistores.in/api/admin/ecom/kyc/t1/approve', { method: 'POST', headers: { 'x-client-cert-serial': '0AB1' } })
+    write.cookies.set('controller_sid', 'sid')
+    expect((await middleware(write)).status).toBe(403)
+  })
+
+  it('asks for a fresh step-up before a change, not before a read', async () => {
+    mockControllerSession.mockResolvedValue(member({ stepUpAt: at(60 * 60_000) }))
+    mockQueryOne.mockResolvedValue({ passkeys: 1, totp: false })
+    const res = await middleware(call('/api/admin/ecom/kyc/t1/approve'))
+    expect(res.status).toBe(403)
+    expect(await res.json()).toMatchObject({ step_up_required: true, methods: ['passkey'] })
+    expect((await middleware(page('/api/admin/ecom/customers/overview'))).status).not.toBe(403)
+
+    mockControllerSession.mockResolvedValue(member({ stepUpAt: at(60_000) }))
+    expect((await middleware(call('/api/admin/ecom/kyc/t1/approve'))).status).not.toBe(403)
+  })
+
+  it('gates the controller API by role and step-up', async () => {
+    expect((await middleware(call('/api/controller/team/members', 'GET'))).status).toBe(401)
+    mockControllerSession.mockResolvedValue(member({ role: 'viewer' }))
+    expect((await middleware(call('/api/controller/team/members', 'GET'))).status).toBe(403)
+    expect((await middleware(call('/api/controller/profile', 'GET'))).status).not.toBe(403)
+    mockControllerSession.mockResolvedValue(member({ role: 'manager', stepUpAt: null }))
+    expect((await middleware(call('/api/controller/team/members', 'GET'))).status).not.toBe(403)
+    expect((await middleware(call('/api/controller/team/members'))).status).toBe(403)
+  })
+
+  it('binds a session to the certificate serial it signed in with (leading zeros ignored)', async () => {
+    mockControllerSession.mockResolvedValue(member({ certSerial: 'ab1' }))
+    const withSerial = (serial: string, path = '/instances', method = 'GET') => {
+      const r = new NextRequest(`https://controller.jeffistores.in${path}`, { method, headers: { 'x-client-cert-serial': serial } })
+      r.cookies.set('controller_sid', 'sid')
+      return r
+    }
+    // Same certificate, printed with a leading zero: still the session.
+    expect((await middleware(withSerial('00AB1'))).headers.get('x-middleware-rewrite')).toContain('/controller/instances')
+    // A different certificate (e.g. a re-issued one): back to sign-in, and the API refuses.
+    const page = await middleware(withSerial('cd2'))
+    expect(page.status).toBe(307)
+    expect(page.headers.get('location')).toContain('/login')
+    // On the controller API the mismatched session doesn't count at all: sign in again.
+    const api = await middleware(withSerial('cd2', '/api/controller/profile'))
+    expect(api.status).toBe(401)
+    // A session from before serials were recorded keeps working; no certificate presented is not a mismatch here.
+    mockControllerSession.mockResolvedValue(member({ certSerial: null }))
+    expect((await middleware(withSerial('cd2'))).headers.get('x-middleware-rewrite')).toContain('/controller/instances')
+  })
+
+  it('serves its own sign-in page, and sends a signed-in member home', async () => {
+    const res = await middleware(makeNextRequest('https://controller.jeffistores.in/login?next=%2Ftenants'))
+    expect(res.headers.get('x-middleware-rewrite')).toContain('/controller-login?next=%2Ftenants')
+
+    mockControllerSession.mockResolvedValue(member())
+    const signedIn = await middleware(page('/login'))
+    expect(signedIn.status).toBe(307)
+    expect(signedIn.headers.get('location')).toBe('https://controller.jeffistores.in/')
+  })
+
+  it('rate-limits its sign-in API', async () => {
+    mockApplyRateLimit.mockResolvedValueOnce(NextResponse.json({ error: 'slow down' }, { status: 429 }))
+    const res = await middleware(new NextRequest('https://controller.jeffistores.in/api/controller/auth/email-start', { method: 'POST' }))
+    expect(res.status).toBe(429)
+  })
+})
+
+describe('img host short links', () => {
+  it('rewrites /<code> and /JEFFIS/<code> to the redirect route, flagging SMS links', async () => {
+    const wa = await middleware(makeNextRequest('https://img.jeffistores.in/Ab3dE9xY'))
+    expect(wa.headers.get('x-middleware-rewrite')).toMatch(/\/api\/s\/Ab3dE9xY$/)
+    expect(forwardedRequestHeader(wa, 'x-jeffi-sms-link')).toBeNull()
+    const sms = await middleware(makeNextRequest('https://img.jeffistores.in/JEFFIS/Ab3dE9xY'))
+    expect(sms.headers.get('x-middleware-rewrite')).toMatch(/\/api\/s\/Ab3dE9xY$/)
+    expect(forwardedRequestHeader(sms, 'x-jeffi-sms-link')).toBe('1')
+  })
+
+  it('sends the bare JEFFIS prefix to the platform site, and 404s anything else', async () => {
+    const bare = await middleware(makeNextRequest('https://img.jeffistores.in/JEFFIS'))
+    expect(bare.status).toBe(307)
+    expect(bare.headers.get('location')).toBe('https://jeffistores.in/')
+    expect((await middleware(makeNextRequest('https://img.jeffistores.in/JEFFIS/a!b'))).status).toBe(404)
   })
 })

@@ -4,6 +4,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { generateIRN, cancelIRN, EInvoicePayload, EInvoiceItem } from '@/lib/shipping/einvoice'
 import { GstApiNotConnectedError } from '@/lib/shipping/gst-api-creds'
+import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,6 +28,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { id } = await params
     const denied = await authorize(request)
     if (denied) return denied
+    const mpRefusal = await marketplaceRefusalFor(id, 'einvoice')
+    if (mpRefusal) return NextResponse.json({ error: mpRefusal }, { status: 409 })
 
     const order = await queryOne(
       `
@@ -135,6 +138,8 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     const { id } = await params
     const denied = await authorize(request)
     if (denied) return denied
+    const mpRefusal = await marketplaceRefusalFor(id, 'einvoice')
+    if (mpRefusal) return NextResponse.json({ error: mpRefusal }, { status: 409 })
 
     const order = await queryOne('SELECT irn, irn_status FROM orders WHERE id = $1', [id])
     if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })

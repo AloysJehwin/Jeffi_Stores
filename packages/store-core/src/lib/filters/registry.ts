@@ -22,6 +22,8 @@ import { SUPPLIERS_ENTITY } from './entities/suppliers'
 import { TASKS_ENTITY } from './entities/tasks'
 import { AUDIT_ENTITY, EMAIL_LOG_ENTITY, SMS_LOG_ENTITY, WHATSAPP_LOG_ENTITY } from './entities/audit'
 import { AGENT_LOG_ENTITY } from './entities/agent'
+import { PLATFORM_AUDIT_ENTITY } from './entities/platform-audit'
+import { OUTREACH_CONTACTS_ENTITY } from './entities/outreach-contacts'
 
 // Every filterable admin list, by key. Field definitions (client-safe) live in ./fields.
 export const FILTER_ENTITIES: Record<string, FilterEntity> = {
@@ -56,6 +58,10 @@ export const FILTER_ENTITIES: Record<string, FilterEntity> = {
   'logs.sms': SMS_LOG_ENTITY as unknown as FilterEntity,
   'logs.whatsapp': WHATSAPP_LOG_ENTITY as unknown as FilterEntity,
   'agent.actions': AGENT_LOG_ENTITY as unknown as FilterEntity,
+  // controller.<root> › Audit. Its export is a report definition (export/definitions/platform.ts), so none here.
+  [PLATFORM_AUDIT_ENTITY.key]: { ...PLATFORM_AUDIT_ENTITY, export: undefined } as unknown as FilterEntity,
+  // controller.<root> › Outreach › Contacts. Exported by a report definition too (export/definitions/platform.ts).
+  [OUTREACH_CONTACTS_ENTITY.key]: { ...OUTREACH_CONTACTS_ENTITY, export: undefined } as unknown as FilterEntity,
 }
 
 export function getEntity(key: string): FilterEntity | null {

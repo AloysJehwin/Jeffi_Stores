@@ -5,6 +5,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
 import { parseBody } from '@/lib/shared/validate'
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
+import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 
 const Schema = z
   .object({
@@ -28,6 +29,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     if (!hasScope(admin.role, admin.scopes, 'orders:write'))
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const mpRefusal = await marketplaceRefusalFor(id, 'shipment_update')
+    if (mpRefusal) return NextResponse.json({ error: mpRefusal }, { status: 409 })
 
     const TOKEN = await resolveDelhiveryToken()
     if (!TOKEN) return NextResponse.json({ error: 'Delhivery API key not configured' }, { status: 503 })

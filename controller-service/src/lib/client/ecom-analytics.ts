@@ -43,7 +43,7 @@ function planParams(plan: PlanInfo) {
   }
 }
 
-export function trackOwnerAuth(mode: 'signup' | 'signin', method: 'email' | 'google'): void {
+export function trackOwnerAuth(mode: 'signup' | 'signin', method: 'email' | 'google' | 'phone'): void {
   gtag()?.('event', mode === 'signup' ? 'sign_up' : 'login', { method })
 }
 

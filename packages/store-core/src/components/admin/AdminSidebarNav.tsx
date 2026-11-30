@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
-import { Globe, PhoneOutgoing, SlidersHorizontal } from 'lucide-react'
+import { Activity, ClipboardCheck, Cloud, Globe, LayoutDashboard, Megaphone, Phone, PhoneOutgoing, Plug, ScrollText, SlidersHorizontal, Store, Tags, UserCog } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { useAdminHost } from '@/contexts/AdminHostContext'
 
@@ -17,6 +17,18 @@ interface NavLink {
 }
 
 export const NAV_ICONS: Record<string, JSX.Element> = {
+  // Controller (controller.<root>) links.
+  Overview: <LayoutDashboard className="w-4 h-4" strokeWidth={1.8} />,
+  Stores: <Store className="w-4 h-4" strokeWidth={1.8} />,
+  'Store status': <Activity className="w-4 h-4" strokeWidth={1.8} />,
+  'Google Ads accounts': <Megaphone className="w-4 h-4" strokeWidth={1.8} />,
+  Approvals: <ClipboardCheck className="w-4 h-4" strokeWidth={1.8} />,
+  Pricing: <Tags className="w-4 h-4" strokeWidth={1.8} />,
+  Numbers: <Phone className="w-4 h-4" strokeWidth={1.8} />,
+  Providers: <Plug className="w-4 h-4" strokeWidth={1.8} />,
+  'Team & access': <UserCog className="w-4 h-4" strokeWidth={1.8} />,
+  'Clouds & nodes': <Cloud className="w-4 h-4" strokeWidth={1.8} />,
+  Audit: <ScrollText className="w-4 h-4" strokeWidth={1.8} />,
   'Setup guide': (
     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
       <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
@@ -634,7 +646,7 @@ export const NAV_ICONS: Record<string, JSX.Element> = {
   ),
 }
 
-function NavIcon({ label }: { label: string }) {
+export function NavIcon({ label }: { label: string }) {
   return (
     NAV_ICONS[label] ?? (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>

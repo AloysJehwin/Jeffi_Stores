@@ -35,7 +35,7 @@ from .voicemail import Verdict, VoicemailDetector, is_beep
 
 log = get_logger("voice.pipeline")
 
-CONNECTED_NOTE = "[The outbound phone call has connected. You have just greeted the person with the greeting above.]"
+CONNECTED_NOTE = "[The outbound phone call has connected. You opened with the greeting that follows; never greet or introduce yourself again.]"
 CHECK_IN_NOTE = "[The person has been silent for a while. In one short sentence, check whether they are still there.]"
 GOODBYE_NOTE = (
     "[The person is still silent. Say a short, polite goodbye in one sentence and mention you'll follow up on "
@@ -175,6 +175,7 @@ class CallObserver:
     @staticmethod
     def build(rt: CallRuntime) -> Any:
         from pipecat.frames.frames import (
+            MetricsFrame,
             BotStartedSpeakingFrame,
             BotStoppedSpeakingFrame,
             FunctionCallsStartedFrame,
@@ -240,6 +241,8 @@ class CallObserver:
                         await on_voicemail(rt)
                 elif isinstance(f, TTSTextFrame):
                     rt.bot_text.append(f.text)
+                elif isinstance(f, MetricsFrame):
+                    add_usage(rt.call.usage, f.data)
                 elif rt.llm is not None and data.source is rt.llm:
                     if isinstance(f, LLMFullResponseStartFrame):
                         rt.watch.on_llm_started(now)
@@ -247,6 +250,24 @@ class CallObserver:
                         rt.watch.on_llm_output()
 
         return _Observer()
+
+
+def add_usage(usage: dict[str, Any], data: list[Any]) -> None:
+    """Pipecat usage metrics into the call's running totals (calls.Call.usage)."""
+    from pipecat.metrics.metrics import LLMUsageMetricsData, STTUsageMetricsData, TTSUsageMetricsData
+
+    for d in data or []:
+        if isinstance(d, LLMUsageMetricsData) and "llm" in usage:
+            u, v = usage["llm"], d.value
+            u["input"] += v.prompt_tokens or 0
+            u["output"] += v.completion_tokens or 0
+            u["cacheRead"] += v.cache_read_input_tokens or 0
+            u["cacheWrite"] += v.cache_creation_input_tokens or 0
+            u["requests"] += 1
+        elif isinstance(d, STTUsageMetricsData) and "stt" in usage:
+            usage["stt"]["seconds"] += float(getattr(d.value, "audio_seconds", 0) or 0)
+        elif isinstance(d, TTSUsageMetricsData) and "tts" in usage:
+            usage["tts"]["chars"] += int(d.value or 0)
 
 
 def flush_bot_text(rt: CallRuntime) -> None:
@@ -369,6 +390,11 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
     stt, stt_engine = build_stt(cfg, s, lang)
     tts, tts_engine = build_tts(cfg, s, lang, session.language, session.persona.voiceId)
     log.info("speech engines", callId=call.call_id, stt=stt_engine, tts=tts_engine)
+    call.usage = {
+        "llm": {"provider": "anthropic", "model": cfg.llm_model or s.llm_model, "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "requests": 0},
+        "stt": {"provider": stt_engine, "model": (cfg.stt_model or s.stt_model) if stt_engine == "sarvam" else "azure-speech-stt", "seconds": 0.0},
+        "tts": {"provider": tts_engine, "model": (cfg.tts_model or s.tts_model) if tts_engine == "sarvam" else "*", "chars": 0},
+    }
     llm = AnthropicLLMService(
         api_key=cfg.anthropic_api_key,
         client=build_llm_client(cfg),
@@ -385,7 +411,8 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
         FunctionSchema(name=t["name"], description=t["description"], properties=t["properties"], required=t["required"])
         for t in tool_schemas(session.tools)
     ]
-    messages: list[Any] = [{"role": "developer", "content": CONNECTED_NOTE}]
+    # The greeting is in the context from the start: speech heard while it plays must not make Claude greet again.
+    messages: list[Any] = [{"role": "developer", "content": CONNECTED_NOTE}, {"role": "assistant", "content": session.greeting}]
     context = (
         LLMContext(messages=messages, tools=ToolsSchema(standard_tools=schemas)) if schemas else LLMContext(messages)
     )
@@ -444,7 +471,7 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
     )
     worker = PipelineWorker(
         pipeline,
-        params=PipelineParams(audio_in_sample_rate=16000, audio_out_sample_rate=8000, enable_metrics=False),
+        params=PipelineParams(audio_in_sample_rate=16000, audio_out_sample_rate=8000, enable_metrics=True, enable_usage_metrics=True),
         observers=[CallObserver.build(rt)],
         idle_timeout_secs=None,
     )
@@ -481,7 +508,7 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
         if rt.end is None:
             # The greeting carries the recording notice: it plays in full (not interruptible) before recording starts.
             rt.gate.queue_notice()
-            await rt.speak(session.greeting, True, False)
+            await rt.speak(session.greeting, False, False)
 
     @transport.event_handler("on_client_disconnected")
     async def _on_disconnected(_t: Any, _ws: Any) -> None:

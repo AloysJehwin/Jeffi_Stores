@@ -2,20 +2,12 @@ import { queryMany, queryOne } from '@/lib/shared/db'
 import type { Logistics, MarketplaceMode, MarketStatus, OrderChannel, ReturnStatus } from './types'
 import type { ChannelCounts, FulfilmentAction, MarketplaceOrderDetail } from './fulfilment-contract'
 import { actionSpecs } from './order-actions'
+import { BUCKET_STATUSES, QUEUE_BUCKETS, type QueueBucket } from './queue-buckets'
 
 // Read models behind the marketplace consoles and the Orders page: overview KPIs, the orders queue
 // (one channel or all), the per-order fulfilment detail and returns.
 
-export const QUEUE_BUCKETS = ['new', 'to_pack', 'rtd', 'shipped', 'closed'] as const
-export type QueueBucket = (typeof QUEUE_BUCKETS)[number]
-
-export const BUCKET_STATUSES: Record<QueueBucket, MarketStatus[]> = {
-  new: ['created'],
-  to_pack: ['accepted', 'packed'],
-  rtd: ['ready_to_dispatch'],
-  shipped: ['shipped', 'delivered'],
-  closed: ['cancelled', 'rejected', 'returned'],
-}
+export { QUEUE_BUCKETS, BUCKET_STATUSES, type QueueBucket }
 
 const BUCKET_ORDER: Record<QueueBucket, string> = {
   new: 'mo.accept_by ASC NULLS LAST, mo.placed_at ASC NULLS LAST',
@@ -331,4 +323,23 @@ export async function marketplaceOrderDetail(orderId: string, mode: MarketplaceM
     recentEvents: events.map(e => ({ receivedAt: iso(e.received_at)!, type: e.event_type, status: e.status, lastError: e.last_error })),
     portalUrl: PORTAL_URL[row.channel]?.(row.external_order_id) ?? null,
   }
+}
+
+export interface MarketplaceOrderSummary {
+  status: MarketStatus
+  rawStatus: string | null
+  settlement: { net: number; settledOn: string | null; ref: string | null } | null
+}
+
+/** The marketplace's status for an order and what has settled for it so far (null when it isn't a marketplace order). */
+export async function marketplaceOrderSummary(orderId: string): Promise<MarketplaceOrderSummary | null> {
+  const mo = await queryOne<{ id: string; status: MarketStatus; raw_status: string | null }>(`SELECT id, status, raw_status FROM marketplace_orders WHERE order_id = $1 ORDER BY created_at LIMIT 1`, [orderId])
+  if (!mo) return null
+  const s = await queryOne<{ n: string | null; settled_on: string | null; ref: string | null }>(
+    `SELECT SUM(l.net_amount) AS n, MAX(st.settled_on)::text AS settled_on, (array_agg(st.settlement_ref ORDER BY st.settled_on DESC NULLS LAST))[1] AS ref
+       FROM marketplace_settlement_lines l JOIN marketplace_settlements st ON st.id = l.settlement_id
+      WHERE l.marketplace_order_id = $1 OR l.order_id = $2`,
+    [mo.id, orderId]
+  )
+  return { status: mo.status, rawStatus: mo.raw_status, settlement: s?.n == null ? null : { net: Number(s.n), settledOn: s.settled_on, ref: s.ref } }
 }

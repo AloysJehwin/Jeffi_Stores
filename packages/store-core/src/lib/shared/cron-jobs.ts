@@ -200,6 +200,18 @@ export const CRON_JOBS: readonly CronJob[] = [
     tenantScope: null,
   },
   {
+    // Platform job: real bills (controller lib/costs): AWS, Azure, Anthropic, Twilio and Razorpay fees, last 35 days.
+    id: 'cost_sync',
+    name: 'Sync platform bills',
+    path: '/api/cron/cost-sync',
+    method: 'POST',
+    intervalMs: DAY,
+    intervalLabel: 'every 24 h',
+    startDelayMs: 270 * SEC,
+    lockTtlMs: HOUR,
+    tenantScope: null,
+  },
+  {
     // Platform job: a number bought with Get a number starts sending on WhatsApp once its sender is Online.
     id: 'messaging_numbers_online',
     name: 'Turn on new WhatsApp numbers',
@@ -719,6 +731,19 @@ export const CRON_JOBS: readonly CronJob[] = [
     tenantScope: null,
   },
   {
+    // Platform job: controller team access (controller-service lib/team-access): cloud grants past their expiry are revoked;
+    // members past their access end date are suspended, signed out and lose their grants.
+    id: 'access_expiry',
+    name: 'Controller access expiry',
+    path: '/api/cron/access-expiry',
+    method: 'POST',
+    intervalMs: DAY,
+    intervalLabel: 'every 24 h',
+    startDelayMs: 285 * SEC,
+    lockTtlMs: HOUR,
+    tenantScope: null,
+  },
+  {
     // Platform job: store licences (lib/catalog/compliance-expiry.ts): lapsed ones marked expired, owners emailed 30 and 7 days before and once lapsed.
     id: 'compliance_expiry',
     name: 'Licence expiry reminders',
@@ -765,6 +790,8 @@ const DAILY_AT_IST: Record<string, string> = {
   google_ads_audiences: '0 6',
   // Early morning IST: trials and grace periods end before most store traffic.
   billing_sweep: '0 5',
+  // After 05:30 IST (UTC midnight), once yesterday's bills have mostly landed.
+  cost_sync: '30 10',
   domain_renew: '20 5',
   drive_purge_trash: '15 3',
   wallet_drift: '45 3',

@@ -118,7 +118,7 @@ describe('submit via Twilio', () => {
 describe('syncTenant via Twilio', () => {
   it('promotes an approved SID, counts rejected, swallows a bad one', async () => {
     const pool = { query: vi.fn(async (sql: string) =>
-      sql.includes('FROM template_variant v') ? { rows: [{ id: 'a', sid: 'HXa' }, { id: 'b', sid: 'HXb' }, { id: 'c', sid: 'HXc' }] } : { rows: [], rowCount: 1 }) }
+      sql.includes('FROM template_variant v') ? { rows: ['a', 'b', 'c'].map(x => ({ id: x, tw_flight: true, aws_flight: false, tw_sid: `HX${x}`, aws_sid: null })) } : { rows: [], rowCount: 1 }) }
     twContent.getApprovalStatus
       .mockResolvedValueOnce({ whatsapp: { status: 'approved' } })
       .mockResolvedValueOnce({ whatsapp: { status: 'rejected', rejection_reason: 'nope' } })

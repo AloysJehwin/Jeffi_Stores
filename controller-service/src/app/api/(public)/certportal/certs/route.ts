@@ -26,6 +26,7 @@ export async function GET(request: NextRequest) {
   const mobiles = new Map<string, { needsMobile: boolean; mobileHint: string | null }>()
   if (certNeedsMobileCheck())
     for (const r of rows as any[]) {
+      if (r.role === 'controller') continue
       const key = r.tenant_id ?? 'platform'
       if (r.downloaded_at || r.revoked_at || mobiles.has(key)) continue
       const m = await inCertStore(r.tenant_id, r.store_name, session.email, async ({ admin }) => ({
@@ -60,16 +61,24 @@ export async function GET(request: NextRequest) {
       commonName: r.common_name,
       role: r.role,
       storeName: r.store_name,
-      adminHost: r.tenant_id ? hosts.get(r.tenant_id) ?? null : platformAdminHost(),
+      adminHost: r.role === 'controller' ? controllerHost() : r.tenant_id ? hosts.get(r.tenant_id) ?? null : platformAdminHost(),
+      isController: r.role === 'controller',
       expiresAt: r.expires_at,
       downloadedAt: r.downloaded_at,
       status,
-      needsMobile: status === 'available' && !!mobiles.get(r.tenant_id ?? 'platform')?.needsMobile,
+      needsMobile: status === 'available' && r.role !== 'controller' && !!mobiles.get(r.tenant_id ?? 'platform')?.needsMobile,
       mobileHint: mobiles.get(r.tenant_id ?? 'platform')?.mobileHint ?? null,
     }
   })
 
   return NextResponse.json({ email: session.email, name: session.name, certs })
+}
+
+function controllerHost(): string {
+  try {
+    if (process.env.CONTROLLER_PUBLIC_URL) return new URL(process.env.CONTROLLER_PUBLIC_URL).host
+  } catch {}
+  return `controller.${ROOT_DOMAIN}`
 }
 
 function platformAdminHost(): string {

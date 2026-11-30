@@ -89,4 +89,19 @@ describe('GET /api/certportal/certs', () => {
     query.mockResolvedValueOnce({ rows: [row({})] }).mockResolvedValueOnce({ rows: [{ id: 't-1', slug: 'acme', admin_domain: null }] })
     expect((await (await call()).json()).certs[0].needsMobile).toBe(true)
   })
+
+  it('opens controller certificates on the controller host and skips the mobile step', async () => {
+    cm.certNeedsMobileCheck.mockReturnValue(true)
+    vi.stubEnv('CONTROLLER_PUBLIC_URL', '')
+    query.mockResolvedValueOnce({ rows: [row({ tenant_id: null, role: 'controller', store_name: 'Jeffi Controller' })] })
+    const { certs } = await (await call()).json()
+    expect(certs[0]).toMatchObject({ adminHost: 'controller.jeffistores.in', isController: true, needsMobile: false, status: 'available' })
+    expect(cm.inCertStore).not.toHaveBeenCalled()
+  })
+
+  it('uses CONTROLLER_PUBLIC_URL for the controller host', async () => {
+    vi.stubEnv('CONTROLLER_PUBLIC_URL', 'https://controller.custom.test')
+    query.mockResolvedValueOnce({ rows: [row({ tenant_id: null, role: 'controller' })] })
+    expect((await (await call()).json()).certs[0].adminHost).toBe('controller.custom.test')
+  })
 })

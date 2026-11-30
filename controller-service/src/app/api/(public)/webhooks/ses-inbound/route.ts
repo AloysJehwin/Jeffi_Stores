@@ -10,6 +10,8 @@ import { handleUpgAlertEmail } from '@/lib/payments/upi/alerts'
 import { topReply } from '@controller/lib/replies/email-text'
 import { handleInboundEmail } from '@controller/lib/support/email-inbound'
 import { onCustomerMessage } from '@/lib/support/agent'
+import { parseOwnerHelpAddress } from '@controller/lib/owner-support/address'
+import { handleOwnerEmail } from '@controller/lib/owner-support/inbound'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -17,7 +19,8 @@ export const runtime = 'nodejs'
 // SES receiving for reply.<domain>: the rule stores each mail in S3 and announces it over SNS. The
 // reply+<store>.<token> address picks the store and the question; the mail joins the customer's
 // support chat and the reply engine reads it. upi+<store>.<token> is a merchant's forwarded bank
-// credit alert (docs/PAYMENTS_UPI.md), handled in that store's context.
+// credit alert (docs/PAYMENTS_UPI.md), handled in that store's context. help@ / help+<token>@ is a store owner writing
+// to the platform team: it goes to the controller's owner inbox (docs/CONTROLLER_SUPPORT.md), never a store's chat.
 
 interface SesReceived {
   notificationType?: string
@@ -65,6 +68,9 @@ export async function POST(request: NextRequest) {
   const upi = recipients.map(a => parseAlertAddress(a)).find(Boolean)
   if (upi) return upgAlert(n, upi.slug)
 
+  const help = recipients.map(a => parseOwnerHelpAddress(a)).find(Boolean)
+  if (help) return ownerMail(n, help.token)
+
   const addr = recipients.map(parseReplyAddress).find(Boolean)
   if (!addr) return new NextResponse(null, { status: 204 })
   const ctx = addr.slug ? await lookupTenantContextBySlug(addr.slug).catch(() => null) : null
@@ -100,6 +106,42 @@ async function upgAlert(n: SesReceived, slug: string): Promise<NextResponse> {
   }
 }
 
+async function ownerMail(n: SesReceived, token: string | null): Promise<NextResponse> {
+  try {
+    const mail = await readMail(n)
+    const from = mail.from?.value?.[0]?.address?.trim()
+    if (!from || automated(mail)) return new NextResponse(null, { status: 204 })
+    await handleOwnerEmail({
+      sesId: n.mail!.messageId!,
+      messageId: mail.messageId?.replace(/^<|>$/g, '') || null,
+      from,
+      fromName: mail.from?.value?.[0]?.name || null,
+      subject: mail.subject ?? '',
+      text: topReply(mail.text ?? ''),
+      token,
+      verified: verifiedSender(n),
+      attachments: mail.attachments
+        .filter(a => a.contentDisposition !== 'inline' || !a.contentId)
+        .map(a => ({ filename: a.filename ?? null, contentType: a.contentType, size: a.size ?? a.content?.length ?? 0 })),
+    })
+    return new NextResponse(null, { status: 204 })
+  } catch (err) {
+    console.error('[ses-inbound] owner mail failed', err instanceof Error ? err.message : err)
+    // Redelivery is safe: a mail is stored once per SES message id.
+    return NextResponse.json({ error: 'retry' }, { status: 503 })
+  }
+}
+
+async function readMail(n: SesReceived): Promise<ParsedMail> {
+  const action = n.receipt!.action!
+  const obj = await client().send(new GetObjectCommand({ Bucket: action.bucketName, Key: action.objectKey }))
+  return simpleParser(Buffer.from(await obj.Body!.transformToByteArray()))
+}
+
+const pass = (v?: { status?: string }) => v?.status === 'PASS'
+/** The From address is only believed when its domain vouches for it. */
+const verifiedSender = (n: SesReceived) => pass(n.receipt!.dmarcVerdict) || (pass(n.receipt!.spfVerdict) && pass(n.receipt!.dkimVerdict))
+
 /** Out-of-office and other machine replies never act on anything. */
 function automated(mail: ParsedMail): boolean {
   const h = (k: string) => String(mail.headers.get(k) ?? '').toLowerCase()
@@ -108,17 +150,12 @@ function automated(mail: ParsedMail): boolean {
 }
 
 async function handle(n: SesReceived, token: string): Promise<void> {
-  const action = n.receipt!.action!
-  const obj = await client().send(new GetObjectCommand({ Bucket: action.bucketName, Key: action.objectKey }))
-  const raw = Buffer.from(await obj.Body!.transformToByteArray())
-  const mail = await simpleParser(raw)
+  const mail = await readMail(n)
   const from = mail.from?.value?.[0]?.address?.trim()
   if (!from || automated(mail)) return
 
   const refs = [mail.inReplyTo, ...(Array.isArray(mail.references) ? mail.references : mail.references ? [mail.references] : [])].filter((v): v is string => !!v)
-  const pass = (v?: { status?: string }) => v?.status === 'PASS'
-  // The From address is only believed when its domain vouches for it.
-  const authenticated = pass(n.receipt!.dmarcVerdict) || (pass(n.receipt!.spfVerdict) && pass(n.receipt!.dkimVerdict))
+  const authenticated = verifiedSender(n)
 
   const got = await handleInboundEmail({
     sesId: n.mail!.messageId!,

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { queryMany, withTransaction } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { requireStepUp } from '@/lib/auth/account-security'
 import { hasScope } from '@/lib/auth/scopes'
 import { z } from 'zod'
 import { parseBody, zUuid } from '@/lib/shared/validate'
@@ -117,6 +118,8 @@ export async function POST(request: NextRequest) {
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!hasScope(admin.role, admin.scopes, 'inflation:write'))
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+  const stepUp = await requireStepUp(request, admin, 'pricing')
+  if (stepUp) return stepUp
 
   const body = await request.json()
   const { category_id, category_name, percentage, product_ids } = body

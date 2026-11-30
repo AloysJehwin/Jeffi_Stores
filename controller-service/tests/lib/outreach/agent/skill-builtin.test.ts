@@ -27,15 +27,15 @@ describe('builtin skills', () => {
     expect(b.content).not.toMatch(/`|\$\{/)
   })
 
-  it('the default is today\'s flow: one call, 9 voice tools, 3 WhatsApp tools, no follow-up, the code personas and script version', () => {
+  it('the default is today\'s flow: one call, 10 voice tools, 3 WhatsApp tools, no follow-up, the code personas and script version', () => {
     const s = parseSkill(get('showcase-offer').content, { builtin: true }).skill!
     expect(s.meta.flow).toBe('one_call')
     expect(s.meta.channels).toEqual(['voice', 'whatsapp'])
     expect(s.meta.languages).toEqual([...LANGUAGES])
     expect(s.meta.persona).toEqual(PERSONA_NAMES)
     expect(s.meta.scriptVersion).toBe(SCRIPT_VERSION)
-    expect(s.meta.tools.voice).toEqual(['recordConsent', 'startPreview', 'addDetails', 'requestChange', 'publishSite', 'scheduleCallback', 'markOutcome', 'optOut', 'switchLanguage'])
-    expect(s.meta.tools.whatsapp).toEqual(['addDetails', 'requestChange', 'optOut'])
+    expect(s.meta.tools.voice).toEqual(['recordConsent', 'startPreview', 'addDetails', 'setAccountEmail', 'requestChange', 'publishSite', 'scheduleCallback', 'markOutcome', 'optOut', 'switchLanguage'])
+    expect(s.meta.tools.whatsapp).toEqual(['addDetails', 'setAccountEmail', 'requestChange', 'optOut'])
     expect(s.meta.tools.follow_up).toEqual([])
     expect(s.sections.follow_up).toBeUndefined()
     expect(s.preamble).toBe('')

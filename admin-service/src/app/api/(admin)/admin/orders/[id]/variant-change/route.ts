@@ -12,6 +12,7 @@ import { parseBody, zUuid } from '@/lib/shared/validate'
 import { queryMany } from '@/lib/shared/db'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { orderUrlById } from '@/lib/shared/customer-links'
+import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 
 export const dynamic = 'force-dynamic'
 
@@ -90,6 +91,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     if (!hasScope(admin.role, admin.scopes, 'orders:write'))
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    const mpRefusal = await marketplaceRefusalFor(orderId, 'variant_change')
+    if (mpRefusal) return NextResponse.json({ error: mpRefusal }, { status: 409 })
 
     const parsed = parseBody(bodySchema, await request.json())
     if (!parsed.ok) return parsed.response

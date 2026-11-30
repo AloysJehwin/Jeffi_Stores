@@ -4,18 +4,28 @@ import { verifyToken, verifyBusinessToken } from './lib/auth/jwt'
 import { isPassiveAdminRequest } from './lib/auth/passive-admin-paths'
 import { getScopeForPath, hasScope, isPlatformAdmin } from './lib/auth/scopes'
 import { applyRateLimit } from './lib/shared/rate-limit'
+import { imgHostHome, smsLinkCode, SMS_LINK_REQUEST_HEADER } from './lib/shared/sms-links'
 import { extractSessionSignals } from './lib/auth/session-signals-request'
 import { resolveTenantFromHost, appFromHost, slugFromHost, formsHostForSlug } from './lib/tenant-registry'
 import { documentHostForSlug } from './lib/tenancy/forms-host'
 import { currentApp, pinnedHost, servesRequest } from './lib/service-routing'
 import { runWithTenantContext } from './lib/tenancy/tenant-context'
 import { adminCookieNameForHost } from './lib/auth/admin-cookie'
-import { isTenantAdminHost } from './lib/tenancy/admin-host'
+import { isTenantAdminHost, isControllerHost } from './lib/tenancy/admin-host'
+import { controllerPathFor, controllerHostFor } from './lib/tenancy/controller-paths'
+import { controllerApiVerdict, controllerLoginUrl, controllerPageRefusal } from './lib/auth/controller-access'
+import { ROOT_DOMAIN } from './lib/tenant-registry/shared'
 import { bindingGate } from './lib/auth/session-binding-gate'
 import { currentTraceId } from './lib/shared/otel'
 import { clientCertFromProxy, TRAEFIK_CERT_HEADER, TRAEFIK_CERT_INFO_HEADER } from './lib/tenancy/edge-client-cert'
 import { GATEWAY_HEADER } from '@jeffi/service-auth'
 import type { PageKey } from '@jeffi/site-blocks'
+
+// Same rule as admin-principal's normaliseCertSerial (kept inline: that module is loaded lazily): lowercase hex, no leading zeros.
+const normaliseCertSerial = (raw: string | null | undefined): string | null => {
+  const s = (raw || '').trim()
+  return s && /^[0-9a-fA-F]+$/.test(s) ? s.toLowerCase().replace(/^0+/, '') || '0' : null
+}
 
 const SECURITY_HEADERS: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',
@@ -163,10 +173,18 @@ async function handle(request: NextRequest) {
     return new NextResponse('Not found', { status: 404 })
   }
 
-  // img.<domain>: first-party short links (WhatsApp buttons, SMS) — /<code> redirects to its destination.
+  // img.<domain>: first-party short links. /<code> (WhatsApp buttons) and /JEFFIS/<code> (SMS, the DLT CTA prefix)
+  // redirect to their destination; the bare /JEFFIS prefix goes to the platform site.
   if (hostname === 'img.localhost' || hostname.startsWith('img.')) {
-    const code = pathname.slice(1)
-    if (/^[A-Za-z0-9_-]{4,32}$/.test(code) || /^[A-Za-z0-9_-]{8,1500}\.[A-Za-z0-9_-]{16}$/.test(code)) return NextResponse.rewrite(new URL(`/api/s/${code}`, request.url))
+    const sms = smsLinkCode(pathname)
+    if (sms === '') return NextResponse.redirect(imgHostHome(hostname, request.nextUrl.port))
+    const code = sms ?? pathname.slice(1)
+    if (/^[A-Za-z0-9_-]{4,32}$/.test(code) || /^[A-Za-z0-9_-]{8,1500}\.[A-Za-z0-9_-]{16}$/.test(code)) {
+      const headers = new Headers(request.headers)
+      if (sms) headers.set(SMS_LINK_REQUEST_HEADER, '1')
+      else headers.delete(SMS_LINK_REQUEST_HEADER)
+      return NextResponse.rewrite(new URL(`/api/s/${code}`, request.url), { request: { headers } })
+    }
     return new NextResponse('Not found', { status: 404 })
   }
 
@@ -220,6 +238,7 @@ async function handle(request: NextRequest) {
   stripped.delete('x-service-account-name')
   stripped.delete('x-service-account-scopes')
   stripped.delete('x-admin-principal')
+  stripped.delete('x-controller-role')
   // The public gateway's signed principal: restored below only when it verifies for this store and host.
   stripped.delete(GATEWAY_HEADER)
   // Tenant forwarding headers are also client-forgeable — strip before we (maybe) set them.
@@ -285,6 +304,17 @@ async function handle(request: NextRequest) {
     return addSecurityHeaders(new NextResponse('Not found', { status: 404, headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' } }))
   }
 
+  // The platform pages moved to controller.<root>; the old admin-host URLs answer 308 for one release.
+  if (!tenant && !isTenantAdminSubdomain && !isControllerHost(hostname) && !hostname.startsWith('ecom.') && !hostname.startsWith('certificate.') && request.method === 'GET' && !pathname.startsWith('/api/')) {
+    const moved = controllerPathFor(pathname, request.nextUrl.search)
+    const oldForm = pathname.startsWith('/admin/') || isAdminSubdomain
+    if (moved && oldForm) {
+      const target = buildRedirectUrl(request, moved)
+      target.host = controllerHostFor(request.headers.get('x-forwarded-host') || request.headers.get('host') || hostname, ROOT_DOMAIN)
+      return addSecurityHeaders(NextResponse.redirect(target, 308))
+    }
+  }
+
   // Bare NextResponse.next() drops x-tenant-slug, and db.ts then serves the platform pool.
   const passThrough = (extra?: Record<string, string>) => {
     if (extra) for (const [k, v] of Object.entries(extra)) stripped.set(k, v)
@@ -312,6 +342,77 @@ async function handle(request: NextRequest) {
         return addSecurityHeaders(NextResponse.redirect(buildRedirectUrl(request, '/')))
       }
     }
+  }
+
+  // controller.<root>: the platform panel. Pages are served from /controller/*; /api/admin is gated below.
+  // Its own identity (controller_users), host-only cookie (controller_sid) and sign-in page; store admins never sign in
+  // here. Each member is held to their effective scopes (read live with the session), and any change needs a fresh step-up.
+  const onController = isControllerHost(hostname)
+  if (onController && !isAdminApiPath) {
+    const ctlHost = request.headers.get('x-forwarded-host') || request.headers.get('host') || hostname
+    const controllerSession = async () => {
+      const { resolveControllerSession } = await import('./lib/controller-auth/sessions')
+      const s = await resolveControllerSession(request.cookies.get(adminCookie)?.value, reqSignals, { touch: !isPassiveAdminRequest(pathname, request.method) }).catch(() => null)
+      // The session is bound to the platform certificate it signed in with.
+      const certCN = proxyCert.commonName || ''
+      if (s && certCN && !certCN.includes(' ') && s.certCN !== certCN) return null
+      // ...and to its serial, when it recorded one (a re-issued certificate has a new serial under the same CN).
+      const serial = normaliseCertSerial(proxyCert.serial)
+      return s && serial && s.certSerial && s.certSerial !== serial ? null : s
+    }
+    const ctlHeaders = (s: { userId: string; email: string; name: string | null; role: string }) => {
+      stripped.set('x-user-id', s.userId)
+      stripped.set('x-username', s.name || s.email)
+      // Pages written for the admin API check for a platform administrator; the controller role is the real one.
+      stripped.set('x-user-role', 'administrator')
+      stripped.set('x-user-scopes', '[]')
+      stripped.set('x-controller-role', s.role)
+      if (proxyCert.serial) stripped.set('x-client-cert-serial', proxyCert.serial)
+      if (proxyCert.commonName) stripped.set('x-client-cert-cn', proxyCert.commonName)
+    }
+    if (pathname.startsWith('/api/')) {
+      if (pathname.startsWith('/api/controller/auth/')) {
+        const limited = await applyRateLimit(request)
+        if (limited) return limited
+        if (proxyCert.serial) stripped.set('x-client-cert-serial', proxyCert.serial)
+        if (proxyCert.commonName) stripped.set('x-client-cert-cn', proxyCert.commonName)
+        return addSecurityHeaders(passThrough())
+      }
+      if (pathname.startsWith('/api/controller/')) {
+        const s = await controllerSession()
+        if (!s) return addSecurityHeaders(NextResponse.json({ error: 'Sign in to the controller.' }, { status: 401 }))
+        const { actorOf, controllerStepUpVerdict } = await import('./lib/controller-auth/gate')
+        const v = controllerApiVerdict({ kind: 'session', controller: actorOf(s) }, pathname, request.method)
+        if (v) return addSecurityHeaders(NextResponse.json({ error: v.error }, { status: v.status }))
+        const step = await controllerStepUpVerdict(s, request.method, ctlHost)
+        if (step) return addSecurityHeaders(NextResponse.json(step.body, { status: step.status }))
+        ctlHeaders(s)
+        return addSecurityHeaders(passThrough())
+      }
+      return addSecurityHeaders(passThrough())
+    }
+    if (pathname === '/legal' || pathname.startsWith('/legal/')) return addSecurityHeaders(passThrough())
+    const toLogin = () => addSecurityHeaders(NextResponse.redirect(buildRedirectUrl(request, controllerLoginUrl(pathname + request.nextUrl.search))))
+    if (pathname === '/admin/login') return addSecurityHeaders(NextResponse.redirect(buildRedirectUrl(request, '/login')))
+    const session = await controllerSession()
+    if (pathname === '/login') {
+      if (session) {
+        const { homeFor } = await import('./lib/controller-auth/roles')
+        return addSecurityHeaders(NextResponse.redirect(buildRedirectUrl(request, homeFor(session))))
+      }
+      stripped.set('x-pathname', pathname)
+      if (proxyCert.serial) stripped.set('x-client-cert-serial', proxyCert.serial)
+      if (proxyCert.commonName) stripped.set('x-client-cert-cn', proxyCert.commonName)
+      return addSecurityHeaders(NextResponse.rewrite(new URL(`/controller-login${request.nextUrl.search}`, request.url), { request: { headers: stripped } }))
+    }
+    if (!session) return toLogin()
+    ctlHeaders(session)
+    stripped.set('x-pathname', pathname)
+    // A page outside the member's scopes shows the no-access page (the nav already hides it).
+    const target = controllerPageRefusal(session, pathname) ? '/no-access' : pathname
+    return addSecurityHeaders(
+      NextResponse.rewrite(new URL(`/controller${target === '/' ? '' : target}${target === pathname ? request.nextUrl.search : ''}`, request.url), { request: { headers: stripped } })
+    )
   }
 
   if (hostname.startsWith('certificate.')) {
@@ -596,6 +697,9 @@ async function handle(request: NextRequest) {
     '/api/admin/mfa/enroll-start',
     '/api/admin/mfa/enroll-confirm',
     '/api/admin/mfa/verify',
+    '/api/admin/mfa/challenge',
+    '/api/admin/mfa/passkey',
+    '/api/admin/mfa/enroll-passkey',
     // CLI device login (RFC 8628); the protected half lives under /api/admin/cli/, which this prefix doesn't match.
     '/api/admin/cli-auth/start',
     '/api/admin/cli-auth/poll',
@@ -739,7 +843,7 @@ async function handle(request: NextRequest) {
     }
 
     // Log mode: a cert-carrying call goes straight through, as it always has; a sample is checked and logged.
-    if (!gateEnforced && proxyCert.serial && !logSampled()) return addSecurityHeaders(passThrough())
+    if (!gateEnforced && proxyCert.serial && !onController && !logSampled()) return addSecurityHeaders(passThrough())
 
     // One principal for every caller: bearer (session or extension token), cookie session, or a
     // service account's client cert. Session CN check, deny list, path scope, platform-only ecom.
@@ -753,13 +857,22 @@ async function handle(request: NextRequest) {
         : { status: 401, error: 'Unauthorized', reason: 'no_credential' }
     } else {
       const certCN = proxyCert.commonName || ''
+      const presentedSerial = normaliseCertSerial(proxyCert.serial)
+      const serialMismatch = onController && principal.kind === 'session' && !!presentedSerial && !!principal.authCertSerial && principal.authCertSerial !== presentedSerial
       verdict =
-        principal.kind === 'session' && certCN && !certCN.includes(' ') && principal.authCertCN !== certCN
+        (principal.kind === 'session' && certCN && !certCN.includes(' ') && principal.authCertCN !== certCN) || serialMismatch
           ? { status: 403, error: 'Certificate does not match authenticated user', reason: 'cert_cn' }
-          : principalGate(principal, pathname, request.method)
+          : principalGate(principal, pathname, request.method, { controller: onController })
+      // The controller's API takes only controller sessions (principalGate), and any change needs a fresh step-up.
+      if (!verdict && onController && principal.controller) {
+        const { controllerStepUpVerdict } = await import('./lib/controller-auth/gate')
+        const c = await controllerStepUpVerdict(principal.controller, request.method, request.headers.get('x-forwarded-host') || request.headers.get('host') || hostname)
+        if (c) return addSecurityHeaders(NextResponse.json(c.body, { status: c.status }))
+      }
     }
 
-    if (!gateEnforced && proxyCert.serial) {
+    // The controller host never runs in log mode: controller members only, whatever ADMIN_PRINCIPAL_GATE says.
+    if (!gateEnforced && proxyCert.serial && !onController) {
       if (verdict) logGate(verdict, principal?.kind ?? null)
       return addSecurityHeaders(passThrough())
     }

@@ -108,6 +108,41 @@ describe('resolveTemplate', () => {
     const r = await resolveTemplate('t1', 'whatsapp', 's')
     expect(r?.body).toBe('platform approved')
     expect(r?.provider_ref).toBe('HX1')
+    // the fallback never offers the flagship's own (flagship-only) templates
+    expect(tplv2.findBySlug).toHaveBeenCalledWith(p, PLATFORM, 'whatsapp', 's', 'en', 'store', true)
+  })
+})
+
+describe('resolveTemplate per WhatsApp provider', () => {
+  const tenantCopy = (variant: any) => ({
+    family: { tenant_id: 't1', slug: 's' }, template: { channel: 'whatsapp' }, variant: { id: 'v1', meta_category: null, ...variant },
+    version: { body: 'tenant', subject: null, preheader: null, blocks: null, layout: 'store' },
+  })
+  beforeEach(() => {
+    const p = pool()
+    vi.mocked(poolsForTenant).mockReset().mockResolvedValue({ pools: { tenant: p, platform: p } } as any)
+    vi.mocked(tplv2.findBySlugWithDefaults).mockReset()
+    vi.mocked(tplv2.findBySlug).mockReset()
+    vi.mocked(tplv2.liveVersion).mockReset().mockResolvedValue(null)
+    vi.mocked(gov.getSettings).mockReset().mockResolvedValue({ standard_templates: 'all', allowed: [], editing_enabled: true, review_required: false } as any)
+  })
+
+  it('uses the aws ref (and its live version) when AWS sends, the Twilio one otherwise', async () => {
+    vi.mocked(tplv2.findBySlugWithDefaults).mockResolvedValue(tenantCopy({ provider_ref: 'HX1', aws_ref: 'aws:s:en' }) as any)
+    expect((await resolveTemplate('t1', 'whatsapp', 's', 'store', 'aws'))?.provider_ref).toBe('aws:s:en')
+    expect(tplv2.liveVersion).toHaveBeenLastCalledWith(expect.anything(), 'v1', 'aws:s:en', 'aws')
+    expect((await resolveTemplate('t1', 'whatsapp', 's', 'store', 'twilio'))?.provider_ref).toBe('HX1')
+    expect(tplv2.liveVersion).toHaveBeenLastCalledWith(expect.anything(), 'v1', 'HX1', 'twilio')
+  })
+
+  it('a copy approved only on Twilio is not live on AWS: falls back to the standard, never sends the Twilio ref', async () => {
+    vi.mocked(tplv2.findBySlugWithDefaults).mockResolvedValue(tenantCopy({ provider_ref: 'HX1', aws_ref: null }) as any)
+    vi.mocked(tplv2.findBySlug).mockResolvedValue({
+      family: { tenant_id: PLATFORM, slug: 's' }, template: { channel: 'whatsapp' }, variant: { id: 'pv', provider_ref: 'HXp', aws_ref: 'aws:p:en', meta_category: 'UTILITY' },
+      version: { body: 'platform', subject: null, preheader: null, blocks: null, layout: 'store' },
+    } as any)
+    expect((await resolveTemplate('t1', 'whatsapp', 's', 'store', 'aws'))?.provider_ref).toBe('aws:p:en')
+    expect(tplv2.findBySlug).toHaveBeenCalled()
   })
 })
 

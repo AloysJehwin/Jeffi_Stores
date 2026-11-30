@@ -5,7 +5,7 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a hre
 vi.mock('@/components/admin/AutosaveStatusPill', () => ({ default: ({ status }: any) => <span data-testid="pill">{status}</span> }))
 
 import {
-  FormPage, FormSection, FormGrid, FormField, TextInput, NumberInput, MoneyInput, TextArea, FormButton, FormFooter,
+  FormPage, FormSection, FormGrid, FormField, TextInput, NumberInput, MoneyInput, TextArea, FormButton, FormFooter, FileButton,
 } from '@/components/admin/kit/form'
 
 afterEach(() => vi.restoreAllMocks())
@@ -188,5 +188,28 @@ describe('FormFooter', () => {
     expect(discard).toHaveBeenCalledTimes(1)
     rerender(<FormFooter lock={{ ...lock, canDiscard: false }} discard={discard} />)
     expect(screen.queryByRole('button', { name: 'Discard draft' })).toBeNull()
+  })
+})
+
+describe('FileButton', () => {
+  it('opens the hidden input from the button and reports the picked file and its name', () => {
+    const onFile = vi.fn()
+    render(<FileButton aria-label="Agent file" label="Upload .md" accept=".md" showName onFile={onFile} />)
+    const input = screen.getByLabelText('Agent file') as HTMLInputElement
+    expect(input).toHaveClass('sr-only')
+    expect(screen.getByText('No file chosen')).toBeInTheDocument()
+    const click = vi.spyOn(input, 'click')
+    fireEvent.click(screen.getByRole('button', { name: 'Upload .md' }))
+    expect(click).toHaveBeenCalledTimes(1)
+    const file = new File(['# hi'], 'agent.md', { type: 'text/markdown' })
+    fireEvent.change(input, { target: { files: [file] } })
+    expect(onFile).toHaveBeenCalledWith(file)
+    expect(screen.getByText('agent.md')).toBeInTheDocument()
+  })
+
+  it('disables both the button and the input', () => {
+    render(<FileButton aria-label="Jobs file" disabled />)
+    expect(screen.getByRole('button', { name: 'Choose file' })).toBeDisabled()
+    expect(screen.getByLabelText('Jobs file')).toBeDisabled()
   })
 })

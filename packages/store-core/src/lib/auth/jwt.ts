@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { hasScope, getScopeForPath } from '@/lib/auth/scopes'
 import { resolveSession, type SessionSignals } from '@/lib/auth/auth-sessions'
 import { extractSessionSignals, ambientSessionSignals } from '@/lib/auth/session-signals-request'
+import type { ControllerActor } from '@/lib/auth/controller-access'
 
 // OPAQUE SESSIONS: the auth cookie value is the session id (a uuid), NOT a JWT.
 // authenticate*/verify* read the cookie and resolveSession() it (Postgres) — the single
@@ -33,6 +34,8 @@ export interface JWTPayload {
   scopes: string[]
   authCertCN?: string
   tenantId?: string | null
+  /** controller.<root> only: the controller member (getAdminSession there never returns a store admin). */
+  controller?: ControllerActor
   [key: string]: any
 }
 
@@ -73,6 +76,8 @@ export interface AdminJWTPayload {
   sessionId?: string
   deadlineAt?: string
   expiresAt?: string
+  /** controller.<root> only: the controller member (role 'administrator' above is the legacy-handler view). */
+  controller?: ControllerActor
 }
 
 export async function verifyToken(
@@ -158,6 +163,8 @@ export async function requireAdminScope(
   request: NextRequest,
   scope: string | null
 ): Promise<AdminJWTPayload | NextResponse> {
+  const refused = await (await import('@/lib/controller-auth/gate')).controllerHostRefusal(request)
+  if (refused) return refused
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (scope && !hasScope(admin.role, admin.scopes, scope)) {
@@ -185,11 +192,14 @@ export async function authenticateAdmin(
     const strict = p.kind !== 'extension' || !!p.tokenId
     if (principalGate(p, path, request.method || 'GET', { scope: strict, platform: strict })) return null
   }
+  // A controller member: held to their role here too, and recorded as themselves, never as an admin.
+  if (p.controller && path && principalGate(p, path, request.method || 'GET', { controller: true })) return null
   const result = toAdminPayload(p)
   if (result.adminId && typeof process !== 'undefined' && process.versions?.node) {
     try {
       const mod = await import('@/lib/auth/audit-context')
-      mod.setAuditAdminId(result.adminId)
+      if (p.controller) mod.setAuditController({ id: p.controller.userId, email: p.controller.email })
+      else mod.setAuditAdminId(result.adminId)
     } catch {}
   }
   return result

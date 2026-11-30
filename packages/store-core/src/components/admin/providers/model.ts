@@ -37,6 +37,8 @@ export interface SecretRow {
   name: string
   group: SecretGroup
   present: boolean
+  /** The gateway didn't answer, so presence is unknown. */
+  unknown?: boolean
   provider?: string
 }
 export interface TenantRow {
@@ -74,6 +76,8 @@ export interface ProvidersData {
   voice?: VoiceView
   tenants?: TenantRow[]
   messaging?: Record<'sms' | 'whatsapp', Record<'twilio' | 'aws', boolean>>
+  /** Which provider actually sends per channel for this scope, and what the chosen one still needs. */
+  messagingEffective?: Record<'sms' | 'whatsapp', { chosen: 'twilio' | 'aws'; effective: 'twilio' | 'aws' | null; fellBack: boolean; needs: string | null; requires: Record<'twilio' | 'aws', string> }>
   dlt?: DltView
 }
 
@@ -207,6 +211,7 @@ export function secretsFor(secrets: SecretRow[] | undefined, provider: string): 
 /** "Keys in secrets", or the first missing secret's name. null when nothing is known. */
 export function keyStatus(secrets: SecretRow[] | undefined, provider: string, ready?: boolean): { ok: boolean; text: string; secret?: boolean } | null {
   const rows = secretsFor(secrets, provider)
+  if (rows.some(r => r.unknown)) return null
   if (rows.length) {
     const missing = rows.filter(r => !r.present)
     if (!missing.length) return { ok: true, text: 'Keys in secrets' }

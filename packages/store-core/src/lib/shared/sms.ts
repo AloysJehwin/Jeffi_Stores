@@ -6,6 +6,7 @@ import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { getSmsProvider } from '@/lib/shared/messaging'
 import { messagingGateAllows } from '@/lib/shared/messaging/billing'
 import { sendByTemplate } from '@/lib/shared/send-by-template'
+import { smsShortUrl } from '@/lib/messaging/short-links'
 
 // SMS send path. The provider (Twilio today, AWS later) is chosen per-tenant by the Site Controls
 // selector in src/lib/shared/messaging; this file owns the shared concerns: phone normalization,
@@ -140,27 +141,32 @@ export async function sendCampaignSMS(params: {
 
 // ── Notification templates ────────────────────────────────────────────────────
 
+// Links go out as https://img.<root>/JEFFIS/<code>, the DLT-registered CTA prefix.
 async function orderLink(orderNumber: string): Promise<string> {
-  return (await orderUrlByNumber(orderNumber)) ?? `${await storeBaseUrlAsync()}/account/orders`
+  return smsShortUrl((await orderUrlByNumber(orderNumber)) ?? `${await storeBaseUrlAsync()}/account/orders`)
 }
 
 // Each wrapper normalizes the phone, honors the kill switch, resolves store_name + any derived vars,
 // then dispatches via sendByTemplate. Message body lives in the templates library (seed slug shown).
+// A link is a thunk, so no short link is made for a message that the gates above drop.
+type SmsVar = string | number | (() => Promise<string>)
+
 async function sendBySlug(
   phone: string | null | undefined,
   slug: string,
-  variables: Record<string, string | number>,
+  variables: Record<string, SmsVar>,
   reference?: string
 ): Promise<boolean> {
   const normalized = normalizePhone(phone)
   if (!normalized) return false
   if (!(await smsChannelEnabled())) return false
   const { name: store_name } = await storeSignature()
+  const vars = Object.fromEntries(await Promise.all(Object.entries(variables).map(async ([k, v]) => [k, typeof v === 'function' ? await v() : v] as const)))
   const res = await sendByTemplate({
     channel: 'sms',
     slug,
     to: normalized,
-    variables: { store_name, ...variables },
+    variables: { store_name, ...vars },
     reference,
   })
   return res.status !== 'failed' && res.status !== 'skipped'
@@ -176,7 +182,7 @@ export async function sendOrderConfirmedSMS(params: {
   return sendBySlug(params.phone, 'order/confirmed', {
     order_number: params.orderNumber,
     total,
-    short_url: await orderLink(params.orderNumber),
+    short_url: () => orderLink(params.orderNumber),
   })
 }
 
@@ -190,14 +196,14 @@ export async function sendOrderShippedSMS(params: {
     order_number: params.orderNumber,
     courier: params.courier ?? '',
     awb: params.trackingId ?? '',
-    short_url: await orderLink(params.orderNumber),
+    short_url: () => orderLink(params.orderNumber),
   })
 }
 
 export async function sendOrderDeliveredSMS(params: { phone?: string | null; orderNumber: string }): Promise<boolean> {
   return sendBySlug(params.phone, 'order/delivered', {
     order_number: params.orderNumber,
-    short_url: await orderLink(params.orderNumber),
+    short_url: () => orderLink(params.orderNumber),
   })
 }
 
@@ -208,7 +214,7 @@ export async function sendAccessGrantedSMS(params: {
 }): Promise<boolean> {
   return sendBySlug(params.phone, 'order/access-granted', {
     order_number: params.orderNumber,
-    vault_url: params.vaultUrl,
+    vault_url: () => smsShortUrl(params.vaultUrl),
   })
 }
 
@@ -237,14 +243,14 @@ export async function sendVariantChangeRequestedSMS(params: {
 }): Promise<boolean> {
   return sendBySlug(params.phone, 'order/variant-change-requested', {
     order_number: params.orderNumber,
-    order_url: params.orderUrl,
+    order_url: () => smsShortUrl(params.orderUrl),
   })
 }
 
 export async function sendPaymentFailedSMS(params: { phone?: string | null; orderNumber: string }): Promise<boolean> {
   return sendBySlug(params.phone, 'order/payment-failed', {
     order_number: params.orderNumber,
-    short_url: await orderLink(params.orderNumber),
+    short_url: () => orderLink(params.orderNumber),
   })
 }
 

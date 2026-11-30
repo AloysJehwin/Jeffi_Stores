@@ -20,7 +20,7 @@ vi.mock('@controller/components/admin/ecom/detail/KpiStrip', () => ({ default: (
 vi.mock('@controller/components/admin/ecom/TenantActions', () => ({ default: () => <div data-testid="tenant-actions" /> }))
 vi.mock('@controller/components/admin/ecom/PurgeCustomerButton', () => ({ default: () => <div data-testid="purge" /> }))
 
-const back = { href: '/admin/ecom/customers', label: 'Stores' }
+const back = { href: '/tenants', label: 'Stores' }
 
 const data = (over: Record<string, any> = {}): TenantDetailData => {
   const { t: tOver, ...rest } = over

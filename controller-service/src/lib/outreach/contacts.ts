@@ -1,3 +1,5 @@
+import { buildWhere, type FilterQuery } from '@jeffi/list-filters'
+import { OUTREACH_CONTACTS_ENTITY } from '@/lib/filters/entities/outreach-contacts'
 import { outreachPool } from './db'
 import * as runs from './agent/runs'
 import type { AgentRunRow, AgentTaskRow } from './agent/types'
@@ -47,6 +49,22 @@ export async function listContacts(f: ContactFilters = {}): Promise<{ rows: Outr
     pool.query(`SELECT count(*)::int AS n FROM outreach_contacts ${w}`, params),
   ])
   return { rows: rows.rows, total: count.rows[0]?.n ?? 0, page, pageSize }
+}
+
+/** The Contacts tab: `q` is the outreach.contacts filter query (normalizeQuery), scoped to one program. */
+export async function listContactsByQuery(program: string, q: FilterQuery, page = 1, pageSize = 50): Promise<{ rows: OutreachContact[]; total: number; page: number; pageSize: number }> {
+  const size = Math.min(Math.max(pageSize, 1), 200)
+  const p = Math.max(page, 1)
+  const w = buildWhere(OUTREACH_CONTACTS_ENTITY, q, 2)
+  const where = `WHERE c.program = $1${w.conditions.map(c => ` AND ${c}`).join('')}`
+  const params = [program, ...w.params]
+  const root = OUTREACH_CONTACTS_ENTITY.root
+  const pool = outreachPool()
+  const [rows, count] = await Promise.all([
+    pool.query(`SELECT c.* FROM ${root} c ${where} ORDER BY c.updated_at DESC, c.id LIMIT ${size} OFFSET ${(p - 1) * size}`, params),
+    pool.query(`SELECT count(*)::int AS n FROM ${root} c ${where}`, params),
+  ])
+  return { rows: rows.rows, total: count.rows[0]?.n ?? 0, page: p, pageSize: size }
 }
 
 export async function getContact(id: string): Promise<OutreachContact | null> {

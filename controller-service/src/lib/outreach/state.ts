@@ -24,6 +24,9 @@ const BASE: Record<ContactStatus, ContactStatus[]> = {
   suppressed: [],
 }
 
+/** Final statuses an admin can still take back (TransitionOpts.restore): only to `queued`, once the number may be called again. */
+export const RESTORABLE: readonly ContactStatus[] = ['suppressed', 'opted_out']
+
 // Suppress and opt-out are allowed from anywhere that is not already final.
 export function canTransition(from: ContactStatus, to: ContactStatus): boolean {
   if (from === to) return false
@@ -57,6 +60,8 @@ export interface TransitionOpts {
   callId?: string | null
   // extra contact columns written in the same statement (whitelisted)
   set?: Record<string, unknown>
+  /** An admin's explicit restore: also allows suppressed / opted_out → queued (suppress.ts restoreContact). */
+  restore?: boolean
 }
 
 /** Validates against the row's locked current status, then writes the status and an outreach_events row in one transaction. */
@@ -71,7 +76,8 @@ export async function transition(
     const cur = await client.query(`SELECT status FROM outreach_contacts WHERE id = $1 FOR UPDATE`, [contact.id])
     if (!cur.rows[0]) throw new ContactNotFoundError(contact.id)
     const from = cur.rows[0].status as ContactStatus
-    if (!canTransition(from, to)) throw new InvalidTransitionError(from, to)
+    const restoring = opts.restore === true && to === 'queued' && RESTORABLE.includes(from)
+    if (!restoring && !canTransition(from, to)) throw new InvalidTransitionError(from, to)
 
     const cols = Object.keys(opts.set ?? {})
     for (const c of cols) if (!SETTABLE.has(c)) throw new Error(`Column not settable through a transition: ${c}`)

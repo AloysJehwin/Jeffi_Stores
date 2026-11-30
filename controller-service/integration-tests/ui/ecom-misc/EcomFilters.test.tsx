@@ -10,7 +10,7 @@ let search = new URLSearchParams('')
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push }),
-  usePathname: () => '/admin/ecom/customers',
+  usePathname: () => '/tenants',
   useSearchParams: () => search,
 }))
 
@@ -54,7 +54,7 @@ describe('EcomFilters', () => {
   it('pushes the status param immediately on change', () => {
     render(<EcomFilters />)
     fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'active' } })
-    expect(push).toHaveBeenCalledWith('/admin/ecom/customers?status=active')
+    expect(push).toHaveBeenCalledWith('/tenants?status=active')
   })
 
   it('debounces the search box and pushes q after the delay', () => {
@@ -66,7 +66,7 @@ describe('EcomFilters', () => {
       act(() => {
         vi.advanceTimersByTime(400)
       })
-      expect(push).toHaveBeenCalledWith('/admin/ecom/customers?q=acme')
+      expect(push).toHaveBeenCalledWith('/tenants?q=acme')
     } finally {
       vi.useRealTimers()
     }

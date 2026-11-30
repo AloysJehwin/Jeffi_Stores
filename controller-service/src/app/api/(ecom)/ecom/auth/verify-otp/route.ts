@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyOTP, deleteOTP, resetSendOtpCounter } from '@/lib/auth/otp'
 import { issueOwnerSession, setOwnerCookie } from '@/lib/auth/owner-session'
+import { markEmailVerified } from '@/lib/tenant-registry'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { recordOwnerSignIn } from '@controller/lib/attribution/persist'
 import { fireAndForget } from '@controller/lib/attribution/fire'
@@ -17,6 +18,7 @@ export async function POST(request: NextRequest) {
 
     const signals = extractSessionSignals(request)
     const { sid, owner } = await issueOwnerSession({ email, name: name || null, signals })
+    await markEmailVerified(owner.id).catch(() => {})
     fireAndForget('ecom_signup', () => recordOwnerSignIn(owner, request))
     await deleteOTP(email)
     await resetSendOtpCounter(email)

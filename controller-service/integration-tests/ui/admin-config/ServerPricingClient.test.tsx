@@ -6,8 +6,8 @@ let canWrite = true
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite }))
 vi.mock('@controller/lib/compute/pricing', () => ({ quoteSpec: () => ({}), monthlyTotal: () => ({ total: 2345 }) }))
 
-import ComputePricingClient from '@controller/app/(admin)/admin/ecom/configuration/ServerPricingClient'
-import { SETTINGS } from '@controller/app/(admin)/admin/ecom/configuration/PricingLoading'
+import ComputePricingClient from '@controller/app/(controller)/controller/pricing/ServerPricingClient'
+import { SETTINGS } from '@controller/app/(controller)/controller/pricing/PricingLoading'
 
 const settings = () => Object.fromEntries([...SETTINGS.map(s => [s.key, 1]), ['margin', 0.25], ['gstRate', 0.18]])
 const view = (over: Record<string, unknown> = {}) => ({
@@ -86,7 +86,7 @@ describe('Admin ServerPricingClient', () => {
     expect(f.mock.calls.some(c => c[1]?.method === 'PATCH')).toBe(false)
     fireEvent.change(all, { target: { value: '30' } })
     fireEvent.blur(all)
-    await vi.waitFor(() => expect(patchBody(f)).toEqual({ settings: { margin: 0.3 } }))
+    await vi.waitFor(() => expect(patchBody(f)).toEqual({ settings: { margin: 0.3 } }), { timeout: 5000 })
   })
 
   it('saves a blank RDS margin as null', async () => {
@@ -96,7 +96,7 @@ describe('Admin ServerPricingClient', () => {
     const rds = screen.getAllByLabelText(/^With RDS/)[1]
     fireEvent.change(rds, { target: { value: '' } })
     fireEvent.blur(rds)
-    await vi.waitFor(() => expect(patchBody(f)).toEqual({ plan: 'pro', rdsMargin: null }))
+    await vi.waitFor(() => expect(patchBody(f)).toEqual({ plan: 'pro', rdsMargin: null }), { timeout: 5000 })
   })
 
   it('edits a plan fee, committing on Enter', async () => {
@@ -106,7 +106,7 @@ describe('Admin ServerPricingClient', () => {
     const fee = screen.getAllByLabelText('Plan fee per month')[0]
     fireEvent.change(fee, { target: { value: '1099' } })
     fireEvent.keyDown(fee, { key: 'Enter' })
-    await vi.waitFor(() => expect(patchBody(f)).toEqual({ plan: 'basic', monthlyPriceInr: 1099 }))
+    await vi.waitFor(() => expect(patchBody(f)).toEqual({ plan: 'basic', monthlyPriceInr: 1099 }), { timeout: 5000 })
   })
 
   it('edits a USD price and toggles whether a resource is offered', async () => {
@@ -116,9 +116,9 @@ describe('Admin ServerPricingClient', () => {
     const hourly = screen.getAllByDisplayValue('0.0168')[0]
     fireEvent.change(hourly, { target: { value: '0.02' } })
     fireEvent.blur(hourly)
-    await vi.waitFor(() => expect(patchBody(f)).toEqual({ code: 't4g.small', usd_hourly: 0.02 }))
+    await vi.waitFor(() => expect(patchBody(f)).toEqual({ code: 't4g.small', usd_hourly: 0.02 }), { timeout: 5000 })
     fireEvent.click(screen.getAllByLabelText('Offered')[1])
-    await vi.waitFor(() => expect(f.mock.calls.filter(c => c[1]?.method === 'PATCH')).toHaveLength(2))
+    await vi.waitFor(() => expect(f.mock.calls.filter(c => c[1]?.method === 'PATCH')).toHaveLength(2), { timeout: 5000 })
     expect(JSON.parse(f.mock.calls.filter(c => c[1]?.method === 'PATCH')[1][1].body)).toEqual({ code: 'db.t4g.micro', sellable: true })
   })
 

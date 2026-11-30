@@ -15,9 +15,12 @@ interface CertificateResult {
   downloadToken: string
 }
 
-export async function generateClientCertificate(adminUsername: string, _adminId: string): Promise<CertificateResult> {
+export async function generateClientCertificate(adminUsername: string, _adminId: string, ou = 'Admin'): Promise<CertificateResult> {
   if (!/^[a-zA-Z0-9._@-]{1,64}$/.test(adminUsername)) {
     throw new Error('Invalid username format for certificate generation')
+  }
+  if (!/^[A-Za-z0-9 ]{1,32}$/.test(ou)) {
+    throw new Error('Invalid organizational unit for certificate generation')
   }
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cert-'))
@@ -36,7 +39,7 @@ export async function generateClientCertificate(adminUsername: string, _adminId:
   try {
     execFileSync('openssl', ['genrsa', '-out', keyPath, '4096'], { stdio: 'pipe' })
 
-    const subject = `/C=IN/ST=Chhattisgarh/L=Raipur/O=Jeffi Stores/OU=Admin/CN=${adminUsername}`
+    const subject = `/C=IN/ST=Chhattisgarh/L=Raipur/O=Jeffi Stores/OU=${ou}/CN=${adminUsername}`
     execFileSync('openssl', ['req', '-new', '-key', keyPath, '-out', csrPath, '-subj', subject], { stdio: 'pipe' })
 
     fs.writeFileSync(

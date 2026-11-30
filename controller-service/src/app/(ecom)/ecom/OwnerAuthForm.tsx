@@ -19,6 +19,7 @@ export default function OwnerAuthForm({ mode, planQuery = null, returnTo = null 
   const [name, setName] = useState('')
   const [otp, setOtp] = useState('')
   const [busy, setBusy] = useState(false)
+  const [viaPhone, setViaPhone] = useState(false)
   // The forms are noValidate: these replace the browser's own "fill out this field" bubbles.
   const [errors, setErrors] = useState<{ name?: string; email?: string; otp?: string }>({})
   const { leaving, go } = useLeaveTo()
@@ -92,7 +93,19 @@ export default function OwnerAuthForm({ mode, planQuery = null, returnTo = null 
           {mode === 'signup' ? 'Start selling on your own Jeffi-powered store.' : 'Sign in to your store dashboard.'}
         </p>
 
-        {step === 'email' ? (
+        {viaPhone ? (
+          <PhoneFlow
+            mode={mode}
+            field={field}
+            input={input}
+            onDone={() => {
+              trackOwnerAuth(mode, 'phone')
+              go(afterAuth(mode, planQuery, returnTo))
+              router.refresh()
+            }}
+            onBack={() => setViaPhone(false)}
+          />
+        ) : step === 'email' ? (
           <form noValidate onSubmit={sendOtp} className="mt-6 space-y-4">
             {mode === 'signup' && (
               <div>
@@ -181,6 +194,15 @@ export default function OwnerAuthForm({ mode, planQuery = null, returnTo = null 
         </div>
 
         <GoogleButton mode={mode} planQuery={planQuery} returnTo={returnTo} onError={m => showToast(m, 'error')} />
+        {!viaPhone && (
+          <button
+            type="button"
+            onClick={() => setViaPhone(true)}
+            className="org-sand org-sand-hover mt-3 w-full inline-flex items-center justify-center gap-2 rounded-full py-3 text-sm font-semibold text-foreground transition-colors"
+          >
+            Continue with phone
+          </button>
+        )}
 
         <p className="mt-6 text-center text-sm text-foreground-muted">
           {mode === 'signup' ? (
@@ -295,6 +317,164 @@ function GoogleButton({
         {busy || leaving ? 'Signing in…' : 'Continue with Google'}
       </button>
     </>
+  )
+}
+
+// Phone sign-in: number, code, then (only for a number no account holds yet) an email and its code.
+function PhoneFlow({ mode, field, input, onDone, onBack }: { mode: 'signup' | 'signin'; field: string; input: string; onDone: () => void; onBack: () => void }) {
+  const { showToast } = useToast()
+  const [step, setStep] = useState<'phone' | 'code' | 'email' | 'emailCode'>('phone')
+  const [phone, setPhone] = useState('')
+  const [code, setCode] = useState('')
+  const [email, setEmail] = useState('')
+  const [emailCode, setEmailCode] = useState('')
+  const [ticket, setTicket] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | undefined>()
+
+  async function call(url: string, body: object): Promise<any | null> {
+    setBusy(true)
+    try {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        if (res.status === 410) {
+          setTicket('')
+          setStep('phone')
+        }
+        showToast(data.error || 'Something went wrong', 'error')
+        return null
+      }
+      return data
+    } catch {
+      showToast('Network error', 'error')
+      return null
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function sendPhone(e: React.FormEvent) {
+    e.preventDefault()
+    if (!/^(\+?91)?[6-9]\d{9}$/.test(phone.replace(/[\s-]/g, ''))) return setError('Enter a valid 10-digit mobile number')
+    setError(undefined)
+    if (await call('/api/ecom/auth/phone/send-otp', { phone })) setStep('code')
+  }
+  async function verifyPhone(e: React.FormEvent) {
+    e.preventDefault()
+    if (!/^\d{6}$/.test(code)) return setError('Enter the 6-digit code')
+    setError(undefined)
+    const d = await call('/api/ecom/auth/phone/verify-otp', { phone, code })
+    if (!d) return
+    if (d.needEmail) {
+      setTicket(d.ticket)
+      setStep('email')
+    } else onDone()
+  }
+  async function sendEmail(e: React.FormEvent) {
+    e.preventDefault()
+    if (!EMAIL_RE.test(email.trim())) return setError('Enter a valid email address')
+    setError(undefined)
+    if (await call('/api/ecom/auth/phone/email/send-otp', { ticket, email: email.trim() })) setStep('emailCode')
+  }
+  async function verifyEmail(e: React.FormEvent) {
+    e.preventDefault()
+    if (!/^\d{6}$/.test(emailCode)) return setError('Enter the 6-digit code')
+    setError(undefined)
+    if (await call('/api/ecom/auth/phone/email/verify', { ticket, email: email.trim(), code: emailCode })) onDone()
+  }
+
+  const codeInput = (value: string, set: (v: string) => void) => (
+    <div>
+      <input
+        className={`${field} tracking-[0.4em] text-center text-lg`}
+        inputMode="numeric"
+        maxLength={6}
+        placeholder="••••••"
+        aria-label="6-digit code"
+        value={value}
+        onChange={e => {
+          set(e.target.value.replace(/\D/g, ''))
+          setError(undefined)
+        }}
+        aria-invalid={!!error || undefined}
+      />
+      <FieldError id="owner-phone-error" message={error} />
+    </div>
+  )
+  const submit = (label: string, busyLabel: string) => (
+    <button disabled={busy} className="ecom-accent-bg w-full inline-flex items-center justify-center gap-2 rounded-full disabled:opacity-50 text-white font-display font-bold py-3 transition-colors">
+      {busy && <Spinner />}
+      {busy ? busyLabel : label}
+    </button>
+  )
+  const back = (label: string, to: () => void) => (
+    <button type="button" onClick={() => { setError(undefined); to() }} className="w-full min-h-11 sm:min-h-0 text-sm text-foreground-muted hover:text-foreground">
+      {label}
+    </button>
+  )
+
+  if (step === 'phone')
+    return (
+      <form noValidate onSubmit={sendPhone} className="mt-6 space-y-4">
+        <div>
+          <input
+            className={input}
+            type="tel"
+            inputMode="tel"
+            placeholder="Mobile number"
+            aria-label="Mobile number"
+            value={phone}
+            onChange={e => {
+              setPhone(e.target.value)
+              setError(undefined)
+            }}
+            aria-invalid={!!error || undefined}
+          />
+          <FieldError id="owner-phone-error" message={error} />
+        </div>
+        {submit('Send code', 'Sending…')}
+        {back('← Use email instead', onBack)}
+      </form>
+    )
+  if (step === 'code')
+    return (
+      <form noValidate onSubmit={verifyPhone} className="mt-6 space-y-4">
+        <p className="text-sm text-foreground-secondary break-words">Enter the 6-digit code sent to <span className="font-medium">{phone}</span></p>
+        {codeInput(code, setCode)}
+        {submit(mode === 'signup' ? 'Continue' : 'Sign in', 'Checking…')}
+        {back('← Use a different number', () => setStep('phone'))}
+      </form>
+    )
+  if (step === 'email')
+    return (
+      <form noValidate onSubmit={sendEmail} className="mt-6 space-y-4">
+        <p className="text-sm text-foreground-secondary">Your number is verified. Add an email to finish — we will send it a code too.</p>
+        <div>
+          <input
+            className={input}
+            type="email"
+            placeholder="you@business.com"
+            aria-label="Email"
+            value={email}
+            onChange={e => {
+              setEmail(e.target.value)
+              setError(undefined)
+            }}
+            aria-invalid={!!error || undefined}
+          />
+          <FieldError id="owner-phone-error" message={error} />
+        </div>
+        {submit('Send code', 'Sending…')}
+      </form>
+    )
+  return (
+    <form noValidate onSubmit={verifyEmail} className="mt-6 space-y-4">
+      <p className="text-sm text-foreground-secondary break-words">Enter the 6-digit code sent to <span className="font-medium">{email}</span></p>
+      {codeInput(emailCode, setEmailCode)}
+      {submit(mode === 'signup' ? 'Create account' : 'Sign in', 'Signing you in…')}
+      {back('← Use a different email', () => setStep('email'))}
+    </form>
   )
 }
 

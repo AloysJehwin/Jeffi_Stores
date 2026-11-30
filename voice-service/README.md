@@ -202,9 +202,9 @@ Founder steps:
    `ANTHROPIC_SERVICE_ACCOUNT_ID` and `ANTHROPIC_WORKSPACE_ID`. Env wins over the controller's ids; do not edit the
    platform row, the gateway uses it. Set `ANTHROPIC_ORGANIZATION_ID` there too (and on the controller, for the
    admin readiness check).
-5. **Secret.** `kubectl -n jeffi create secret generic voice-service ... --from-file=wif-issuer.pem=$HOME/.jeffi/wif-voice/local-issuer.pem`
-   (or `kubectl patch`/re-create the existing Secret so it keeps `SERVICE_AUTH_SECRET` and `VOICE_WS_KEY`). Optionally add
-   `ANTHROPIC_ORGANIZATION_ID` to it as the env fallback.
+5. **Secret.** `JEFFI_CLOUD=azure bash deploy/k8s/bootstrap/voice-secret.sh --wif-key ~/.jeffi/wif-voice/local-issuer.pem --rule <fdrl_…>`
+   builds it from `jeffi/production` (SERVICE_AUTH_SECRET, the provider keys, ANTHROPIC_ORGANIZATION_ID) and keeps its
+   `VOICE_WS_KEY`; `--switch-url` then points the controller's `VOICE_SERVICE_URL` at the in-cluster service.
 6. Set `replicas: 1` and release. The sidecar log line `wif token renewed` confirms the key is mounted.
 
 ## Local development
@@ -218,13 +218,19 @@ python3.12 -m venv .venv
 
 A real test call (your own phone only):
 
-1. Tunnel port 8080 (`cloudflared tunnel --url http://localhost:8080` or `ngrok http 8080`) and use its `https://` URL
-   as `PUBLIC_BASE_URL`. For Exotel, point a *test* flow's Voicebot applet at `wss://<tunnel>/ws/exotel`.
-2. Run the controller locally (`CONTROLLER_URL=http://localhost:3013`) with the same `SERVICE_AUTH_SECRET`, or set the
-   provider env fallbacks directly.
-3. Start: `PYTHONPATH=src .venv/bin/python -m voice_service.app` (listens on :8080).
+1. Every key lives in the local secret, `jeffi/local` (`npm run dev` writes it to the repo's `.env.local`), including
+   `VOICE_SERVICE_URL=http://localhost:8091` for the controller. Add a missing one with
+   `scripts/set-secret.sh KEY --only local`.
+2. In Controller → Settings → Providers, pick the Twilio test line, its *from* number and your phone as a test number.
+3. Start: `voice-service/.venv/bin/python voice-service/scripts/local_dev.py` (the `voice` entry in
+   `.claude/launch.json`). It reads the keys from `.env.local`, opens a tunnel (a cloudflared quick tunnel, else ngrok;
+   `VOICE_TUNNEL` picks one) as `PUBLIC_BASE_URL`, renews the local WIF token for Claude and listens on `PORT` (8091).
+   For Exotel, point a *test* flow's Voicebot applet at `wss://<tunnel>/ws/exotel?k=<VOICE_WS_KEY>`.
 4. Place the call through the controller's test-call mode (only `test_numbers`), or by hand with a service token
    (`voice_service.auth.sign_service_token`). With `TELEPHONY_PROVIDER=twilio`, only allowlisted numbers ring.
+
+Claude answers through the `jeffi-local` workspace: when it reaches its monthly limit, calls connect and greet but
+cannot reply.
 
 ## Cost model (per connected minute, estimates: check current price sheets)
 

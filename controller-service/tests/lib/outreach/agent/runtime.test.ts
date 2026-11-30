@@ -35,6 +35,7 @@ vi.mock('@controller/lib/outreach/session', () => ({
   readVoiceSettings: h.readVoiceSettings,
   knownBrief: h.knownBrief,
   hadAnsweredCall: h.hadAnsweredCall,
+  previewLinkSent: async () => true,
   MAX_DURATION_S: 720,
   SILENCE_S: 14,
 }))
@@ -192,9 +193,9 @@ describe('buildVoiceSession', () => {
     h.loadCallContext.mockResolvedValue({ call: callRowFor(), contact: contactRow({ language: 'ta', status: 'calling', consent_whatsapp_at: null, showcase_site_id: null }) })
     h.getProgramState.mockResolvedValue(state({ test_numbers: ['+919876543210'] }))
     const s = (await buildVoiceSession(CALL, NOW))!
-    expect(s.skillRef).toBe('showcase-offer/2026-11-24.1')
+    expect(s.skillRef).toBe(SCRIPT_VERSION)
     expect(s.scriptVersion).toBe(SCRIPT_VERSION)
-    expect(s.tools.map(t => t.name).sort()).toEqual(['addDetails', 'handOff', 'markOutcome', 'optOut', 'publishSite', 'recordConsent', 'requestChange', 'scheduleCallback', 'startPreview', 'switchLanguage'])
+    expect(s.tools.map(t => t.name).sort()).toEqual(['addDetails', 'handOff', 'markOutcome', 'optOut', 'publishSite', 'recordConsent', 'requestChange', 'scheduleCallback', 'setAccountEmail', 'startPreview', 'switchLanguage'])
     expect(s.tools.find(t => t.name === 'startPreview')!.input_schema).toBeTruthy()
     expect(s.language).toBe('ta')
     expect(s.persona).toEqual({ name: 'Kavya', voiceId: 'kavya' })
@@ -208,7 +209,7 @@ describe('buildVoiceSession', () => {
     expect(s.systemPrompt).toContain(LINES.ta.aiAnswer)
     expect(s.systemPrompt).toContain('Never claim to be human')
     expect(s.systemPrompt).toContain(`Script version: ${SCRIPT_VERSION}`)
-    expect(h.createRun).toHaveBeenCalledWith({ contactId: 'k1', skillVersionId: null, skillRef: 'showcase-offer/2026-11-24.1' })
+    expect(h.createRun).toHaveBeenCalledWith({ contactId: 'k1', skillVersionId: null, skillRef: SCRIPT_VERSION })
   })
 
   it('renders the skill the run pinned, with the skill\'s own text and tools', async () => {

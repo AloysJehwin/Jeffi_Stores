@@ -27,7 +27,7 @@ vi.mock('../src/db.js', () => ({
   one: vi.fn(async (sql: string, params: any[]) => (sql.startsWith('SELECT * FROM messages') ? rows.get(params[0]) : undefined)),
 }))
 vi.mock('../src/pools.js', () => ({ poolsForTenant: vi.fn().mockResolvedValue({ pools: {} }) }))
-vi.mock('../src/templates-v2.js', () => ({ findBySlugWithDefaults: vi.fn().mockResolvedValue(null), liveVersion: vi.fn().mockResolvedValue(null), PLATFORM_TENANT_ID: '00000000-0000-0000-0000-000000000000' }))
+vi.mock('../src/templates-v2.js', async orig => ({ ...(await orig<any>()), findBySlugWithDefaults: vi.fn().mockResolvedValue(null), liveVersion: vi.fn().mockResolvedValue(null), PLATFORM_TENANT_ID: '00000000-0000-0000-0000-000000000000' }))
 vi.mock('@jeffi/wallet', () => ({ debit: vi.fn(), trueUp: vi.fn() }))
 vi.mock('../src/providers/email.js', () => ({ sendEmail: vi.fn() }))
 vi.mock('../src/providers/twilio.js', () => ({ sendSms: vi.fn(), sendWhatsApp: vi.fn(), normalizePhone: (s: string) => s }))
@@ -52,10 +52,10 @@ import { messagingProvider } from '../src/providers/policy'
 import { encryptToken } from '../src/cipher'
 
 // Shaped like FullTemplate — the subset resolveTemplate reads.
-const v2 = (subject: string | null, body: string, provider_ref: string | null = null) => ({
+const v2 = (subject: string | null, body: string, provider_ref: string | null = null, aws_ref: string | null = null) => ({
   family: { tenant_id: 't1' },
   template: { id: 'tpl1' },
-  variant: { id: 'v1', provider_ref, meta_category: null },
+  variant: { id: 'v1', provider_ref, aws_ref, meta_category: null },
   version: { subject, body, blocks: null, layout: 'store' as const },
 })
 
@@ -200,7 +200,7 @@ describe('sendMessage', () => {
     it('sends an aws: template ref as a Cloud API template with the body variables in order', async () => {
       Object.assign(process.env, env)
       vi.mocked(messagingProvider).mockResolvedValue('aws')
-      vi.mocked(findBySlugWithDefaults).mockResolvedValue(v2(null, 'Your order {{1}} ships on {{2}} — thanks for shopping.', 'aws:acme_order_v1:en') as any)
+      vi.mocked(findBySlugWithDefaults).mockResolvedValue(v2(null, 'Your order {{1}} ships on {{2}} — thanks for shopping.', null, 'aws:acme_order_v1:en') as any)
       awsSend.mockResolvedValue({ messageId: 'wamid.1' })
       const m = await sendMessage(ctx, { channel: 'whatsapp', to: '+919999999999', template: 'order', variables: { 1: 'JS-1', 2: 'Monday' } } as any)
       expect(m).toMatchObject({ status: 'sent', provider: 'aws', provider_ref: 'wamid.1' })
@@ -211,6 +211,19 @@ describe('sendMessage', () => {
         components: [{ type: 'body', parameters: [{ type: 'text', text: 'JS-1' }, { type: 'text', text: 'Monday' }] }],
       })
       expect(sendWhatsApp).not.toHaveBeenCalled()
+    })
+
+    it('sends through the ref of the provider that sends, not the other one\'s', async () => {
+      Object.assign(process.env, env)
+      vi.mocked(messagingProvider).mockResolvedValue('aws')
+      vi.mocked(findBySlugWithDefaults).mockResolvedValue(v2(null, 'Your order {{1}} ships on {{2}} — thanks for shopping.', 'HXold', 'aws:acme_order_v1:en') as any)
+      awsSend.mockResolvedValue({ messageId: 'wamid.2' })
+      await sendMessage(ctx, { channel: 'whatsapp', to: '+919999999999', template: 'order', variables: { 1: 'JS-1', 2: 'Monday' } } as any)
+      expect(JSON.parse(new TextDecoder().decode(awsSend.mock.calls[0][0].input.message)).template.name).toBe('acme_order_v1')
+      vi.mocked(messagingProvider).mockResolvedValue('twilio')
+      vi.mocked(sendWhatsApp).mockResolvedValue('SMtw')
+      await sendMessage(ctx, { channel: 'whatsapp', to: '+919999999999', template: 'order', variables: { 1: 'JS-1', 2: 'Monday' } } as any)
+      expect(vi.mocked(sendWhatsApp).mock.calls[0][0]).toMatchObject({ contentSid: 'HXold' })
     })
 
     it('fails clearly instead of falling back to Twilio when AWS is not configured', async () => {

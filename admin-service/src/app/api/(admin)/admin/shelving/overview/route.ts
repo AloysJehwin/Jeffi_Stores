@@ -6,7 +6,7 @@ import { getShelvingOverview } from '@/lib/overviews/shelving'
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
-  const admin = await requireAdminScope(request, 'inventory:read')
+  const admin = await requireAdminScope(request, 'shelving:read')
   if (admin instanceof NextResponse) return admin
   const sp = request.nextUrl.searchParams
   try {
