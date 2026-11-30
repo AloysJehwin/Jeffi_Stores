@@ -15,7 +15,7 @@ export function StoreProfitCard({ rows, period }: { rows: StoreProfitRow[]; peri
         <p className="py-8 text-center text-xs text-foreground-muted">No store was billed or cost anything in this period.</p>
       ) : (
         <div className="-mx-1 overflow-x-auto px-1">
-          <table className="w-full min-w-[760px]">
+          <table className="w-full min-w-[840px]">
             <thead>
               <tr>
                 <th className={`${th} text-left`}>Store</th>
@@ -24,6 +24,7 @@ export function StoreProfitCard({ rows, period }: { rows: StoreProfitRow[]; peri
                 <th className={th}>Servers</th>
                 <th className={th}>Messaging</th>
                 <th className={th}>Domains</th>
+                <th className={th}>Fees</th>
                 <th className={th}>Spend</th>
                 <th className={th}>Profit</th>
                 <th className={th}>Margin</th>
@@ -42,6 +43,7 @@ export function StoreProfitCard({ rows, period }: { rows: StoreProfitRow[]; peri
                   <td className={td}>{inr(r.servers)}</td>
                   <td className={td}>{inr(r.messaging)}</td>
                   <td className={td}>{inr(r.domains)}</td>
+                  <td className={td}>{inr(r.fees ?? 0)}</td>
                   <td className={td}>{inr(r.cost)}</td>
                   <td className={`${td} font-semibold ${r.net < 0 ? 'text-red-600 dark:text-red-400' : ''}`}>{inr(r.net)}</td>
                   <td className={`${td} text-foreground-muted`}>{pctOf(r.margin)}</td>

@@ -7,6 +7,8 @@ import { estimateFor } from '@/lib/shared/messaging/pricing'
 import { DEFAULT_SETTINGS, getCatalog } from '@controller/lib/compute/catalog'
 import { loadIncome, loadSpend, loadStoreOptions, loadStoreProfit, type SpendOptions } from '@controller/lib/overviews/profitability'
 import { readStoreAiCosts } from '@controller/lib/overviews/profitability-store-ai'
+import { listManualBills } from '@controller/lib/costs/manual'
+import { billSources } from '@controller/lib/costs/sources'
 
 // Per-request memo, so the KPI row and the cards share one run of each loader. `tenant` is '' for all stores
 // (cache keys must be primitives).
@@ -32,3 +34,10 @@ export const getSpend = cache(async (from: string, to: string, tenant: string) =
 export const getStoreProfit = cache(async (from: string, to: string) => loadStoreProfit(controlPlanePool(), { from, to }, await getSpend(from, to, '')))
 
 export const getStoreOptions = cache(() => loadStoreOptions(controlPlanePool()))
+
+/** Each bill source's state and the hand-entered bills overlapping the period. */
+export const getBills = cache(async (from: string, to: string) => {
+  const pool = controlPlanePool()
+  const [sources, bills] = await Promise.all([billSources(pool), listManualBills(pool, { from, to })])
+  return { sources, bills }
+})

@@ -113,3 +113,5 @@ ALTER TABLE ONLY public.owner_support_messages ADD CONSTRAINT owner_support_mess
     FOREIGN KEY (author_controller_user_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.owner_support_canned_replies ADD CONSTRAINT owner_support_canned_replies_created_by_controller_user_id_fkey
     FOREIGN KEY (created_by_controller_user_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.platform_costs ADD CONSTRAINT platform_costs_tenant_id_fkey
+    FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE SET NULL;

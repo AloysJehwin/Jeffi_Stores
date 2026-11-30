@@ -2,7 +2,7 @@ import { DashCard, DeltaChip } from '@/components/admin/dashboard'
 import { Badge } from '@/components/admin/kit/core'
 import { TrendChart, type SeriesDef } from '@/components/admin/kit/charts'
 import { numStr } from '@/components/admin/kit/format'
-import { NOT_RECORDED, SPEND_GROUPS, SPEND_GROUP_LABEL, type Basis, type Spend } from '@controller/lib/overviews/profitability'
+import { SPEND_GROUPS, SPEND_GROUP_LABEL, type Basis, type Spend } from '@controller/lib/overviews/profitability'
 import { SERIES_COLORS, asPct } from '../../../_components/overview/palette'
 import { inr } from './palette'
 
@@ -10,7 +10,8 @@ const th = 'pb-2 text-left text-[11px] font-medium uppercase tracking-wide text-
 const td = 'py-2 text-sm tabular-nums text-foreground'
 
 export function BasisBadge({ basis }: { basis: Basis }) {
-  return basis === 'recorded' ? <Badge tone="green">Recorded</Badge> : <Badge tone="amber">Estimated</Badge>
+  if (basis === 'billed') return <Badge tone="green">Billed</Badge>
+  return basis === 'recorded' ? <Badge tone="blue">Recorded</Badge> : <Badge tone="amber">Estimated</Badge>
 }
 
 /** Every expense line, grouped, with this period, the last and the change. */
@@ -69,8 +70,9 @@ export function SpendLinesCard({ spend, className = '' }: { spend: Spend; classN
         </div>
       )}
       <p className="mt-3 text-[11px] text-foreground-muted">
-        Recorded: the AI gateway&apos;s provider cost per call, and domain costs. Estimated: store servers at each plan&apos;s infra margin, and messages
-        less the {spend.messaging_margin_pct}% message margin.
+        Billed: the provider&apos;s own bill (synced, or entered by hand); where one covers a period it replaces the line below it. Recorded: the AI
+        gateway&apos;s cost per call, and domain costs. Estimated: store servers at each plan&apos;s infra margin, and messages less the{' '}
+        {spend.messaging_margin_pct}% message margin.
       </p>
     </DashCard>
   )
@@ -85,12 +87,13 @@ export function AiProvidersCard({ spend }: { spend: Spend }) {
         <p className="py-8 text-center text-xs text-foreground-muted">No AI calls in this period.</p>
       ) : (
         <div className="-mx-1 overflow-x-auto px-1">
-          <table className="w-full min-w-[480px]">
+          <table className="w-full min-w-[560px]">
             <thead>
               <tr>
                 <th className={th}>Provider</th>
                 <th className={`${th} w-20 text-right`}>Calls</th>
-                <th className={`${th} w-24 text-right`}>Cost</th>
+                <th className={`${th} w-24 text-right`}>Per call</th>
+                <th className={`${th} w-24 text-right`}>Bill</th>
                 <th className={`${th} w-24 text-right`}>Stores</th>
                 <th className={`${th} w-24 text-right`}>Platform</th>
               </tr>
@@ -101,11 +104,12 @@ export function AiProvidersCard({ spend }: { spend: Spend }) {
                   <td className={`${td} pr-2`}>
                     <span className={`block ${p.self_hosted ? 'text-foreground-muted' : ''}`}>{p.label}</span>
                     <span className="block text-[11px] text-foreground-muted">
-                      {p.self_hosted ? 'price-list cost, no provider bill: not in spend' : <DeltaChip value={asPct(p.cost.delta)} invert />}
+                      {p.self_hosted ? 'price-list cost, no provider bill: not in spend' : <DeltaChip value={asPct((p.billed ?? p.cost).delta)} invert />}
                     </span>
                   </td>
                   <td className={`${td} text-right`}>{numStr(p.calls)}</td>
-                  <td className={`${td} text-right font-semibold`}>{inr(p.cost.cur)}</td>
+                  <td className={`${td} text-right ${p.billed ? 'text-foreground-muted' : 'font-semibold'}`}>{inr(p.cost.cur)}</td>
+                  <td className={`${td} text-right ${p.billed ? 'font-semibold' : 'text-foreground-muted'}`}>{p.billed ? inr(p.billed.cur) : '–'}</td>
                   <td className={`${td} text-right`}>{inr(p.for_stores)}</td>
                   <td className={`${td} text-right`}>{inr(p.for_platform)}</td>
                 </tr>
@@ -115,7 +119,8 @@ export function AiProvidersCard({ spend }: { spend: Spend }) {
         </div>
       )}
       <p className="mt-3 text-[11px] text-foreground-muted">
-        Stores: calls charged to a store&apos;s wallet, or made in its own database. Platform: the flagship&apos;s own and free builds.
+        Per call: the gateway&apos;s price list times usage. Bill: the provider&apos;s own bill, which counts in spend where it covers the period.
+        Stores: per-call cost of calls charged to a store&apos;s wallet, or made in its own database. Platform: the flagship&apos;s own and free builds.
         {store_dbs.read + store_dbs.shared > 0 && ` Store databases read: ${store_dbs.read}${store_dbs.shared ? `, ${store_dbs.shared} shared with the flagship` : ''}.`}
         {store_dbs.failed.length > 0 && ` Could not read: ${store_dbs.failed.map(f => `${f.slug} (${f.error})`).join(', ')}.`}
       </p>
@@ -168,26 +173,6 @@ export function AiFeaturesCard({ spend, limit = 12 }: { spend: Spend; limit?: nu
           </tbody>
         </table>
       )}
-    </DashCard>
-  )
-}
-
-/** Bills the platform doesn't store yet, and what pulling each would take. */
-export function NotRecordedCard({ store }: { store?: boolean }) {
-  return (
-    <DashCard title="Not recorded yet" hint={store ? 'shared costs are not split per store' : 'real bills the platform does not store'}>
-      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {NOT_RECORDED.map(n => (
-          <li key={n.key} className="min-w-0 rounded-xl bg-surface-secondary p-3">
-            <p className="text-sm font-semibold text-foreground">{n.title}</p>
-            <p className="mt-1 text-xs text-foreground-muted">{n.body}</p>
-            <p className="mt-2 text-xs text-foreground">
-              <span className="font-medium">To pull it: </span>
-              {n.needs}
-            </p>
-          </li>
-        ))}
-      </ul>
     </DashCard>
   )
 }

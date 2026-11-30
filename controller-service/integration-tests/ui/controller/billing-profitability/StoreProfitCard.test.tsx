@@ -17,9 +17,21 @@ describe('StoreProfitCard', () => {
     for (const v of ['Rs 10,000', 'Rs 1,000', 'Rs 2,000', 'Rs 500', 'Rs 0', 'Rs 3,500', 'Rs 6,500', '65%']) expect(row.getAllByText(v).length).toBeGreaterThan(0)
   })
 
+  it('shows the payment fees in their own column', () => {
+    render(<StoreProfitCard rows={storeRows} period={period} />)
+    expect(screen.getByRole('columnheader', { name: 'Fees' })).toBeInTheDocument()
+    const loss = within(screen.getByRole('link', { name: 'Glass Mint' }).closest('tr') as HTMLElement)
+    expect(loss.getByText('Rs 250')).toBeInTheDocument()
+  })
+
+  it('counts a missing fees figure as zero', () => {
+    render(<StoreProfitCard rows={[{ ...storeRows[0], fees: undefined } as unknown as (typeof storeRows)[number]]} period={period} />)
+    expect(screen.getAllByText('Rs 0').length).toBeGreaterThanOrEqual(2)
+  })
+
   it('marks a loss-making store with a minus and the red tone', () => {
     render(<StoreProfitCard rows={storeRows} period={period} />)
-    const loss = screen.getByText('−Rs 4,500')
+    const loss = screen.getByText('−Rs 4,750')
     expect(loss).toHaveClass('text-red-600')
     expect(screen.getByText('Rs 6,500')).not.toHaveClass('text-red-600')
   })

@@ -1,6 +1,7 @@
 import type { Period } from '@/lib/overview/period'
 import { SectionError, settle } from '../../../_components/overview/sections'
-import { getIncome, getSpend, getStoreOptions, getStoreProfit } from './data'
+import { BillsCard } from './BillsCard'
+import { getBills, getIncome, getSpend, getStoreOptions, getStoreProfit } from './data'
 import { IncomeStreamsCard, WalletCashCard } from './IncomeCards'
 import { FlowTrendCard, ProfitKpis, SpendMixCard } from './ProfitCards'
 import { AiFeaturesCard, AiProvidersCard, AiTrendCard, SpendLinesCard } from './SpendCards'
@@ -75,4 +76,9 @@ export async function AiFeaturesSection({ period, tenant }: P) {
 export async function StoreProfitSection({ period }: { period: Period }) {
   const rows = await settle(getStoreProfit(period.from, period.to), 'profit by store')
   return rows ? <StoreProfitCard rows={rows} period={period} /> : <SectionError title="Profit by store" />
+}
+
+export async function BillsSection({ period, tenant }: P) {
+  const [bills, stores] = await Promise.all([settle(getBills(period.from, period.to), 'bills'), settle(getStoreOptions(), 'store list')])
+  return bills ? <BillsCard sources={bills.sources} bills={bills.bills} period={period} stores={stores ?? []} tenant={tenant} /> : <SectionError title="Bills" />
 }

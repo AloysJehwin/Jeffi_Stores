@@ -16,14 +16,14 @@ sets `?from&to`.
   share; self-hosted providers listed but not totalled), AI spend over time by provider, AI spend by feature.
 - Stores (all-stores view only): income, AI, servers, messaging, domains, spend, profit and margin per store; a row
   opens that store's view.
-- Not recorded yet: the bills the platform doesn't store and what pulling each would take.
+- Bills: each bill source's state and last sync, Sync now, Record a bill, the bills entered by hand, and what still can't be pulled.
 
 ## Where the numbers come from
 
 Loaders: `controller-service/src/lib/overviews/profitability.ts` (`loadIncome`, `loadSpend`, `loadStoreProfit`,
 `loadStoreOptions`) and `profitability-store-ai.ts` (`readStoreAiCosts`). Page data: `billing/_components/profitability/data.ts`.
 
-| Line | Source | Basis |
+| Line | Source | Basis (when no bill covers it) |
 | --- | --- | --- |
 | Income | `REVENUE_ROWS_SQL` (the Overview's platform revenue): `billing_charges` / legacy settlement charges by line kind, wallet debits by category net of refunds, `tenant_transactions.platform_commission` | recorded |
 | Top-ups, balance | `wallet_ledger` recharges, `tenant_wallets.balance` | recorded |
@@ -38,15 +38,49 @@ Per-store spend is direct spend only. Shared platform costs (the Azure cluster, 
 per store. Shipping (Delhivery) wallet debits are pass-through and left out of both sides. Documents, Showcase sites
 and add-ons run on the platform's own servers, so their cost sits in the cloud bills, not in a line of their own.
 
-## Not recorded (what pulling each would take)
+## Real bills
 
-- AWS account bill: Cost Explorer `GetCostAndUsage` (by service and tenant tag) with `ce:GetCostAndUsage` on the controller role.
-- Azure bill: Cost Management Query API, Cost Management Reader on the subscription, via the controller identity.
-- AI provider invoices: each provider's usage/billing API, or a monthly invoice entry.
-- Twilio / AWS messaging bills and outreach call minutes (`outreach_calls.cost_paise` is never written).
-- Razorpay fees on subscription charges and top-ups: settlement reports stored per payment.
+Bills live in `platform_costs` (control plane; `controller-service/database/control-plane/tables/platform-costs.sql`), one
+row per billed line and UTC day, and each source's last sync in `platform_cost_syncs`. Code: `controller-service/src/lib/costs/`.
+
+| Source | What it reads | Settings (controller secrets only; `COSTS_*` never reach store pods) | Set up |
+| --- | --- | --- | --- |
+| AWS | Cost Explorer, daily, by service and by the `jeffi-tenant` tag (store servers, their database volumes and dedicated RDS carry it) | `COSTS_AWS_ROLE_ARN` (assumed with the pod's web identity token), or `COSTS_AWS_ACCESS_KEY_ID` + `COSTS_AWS_SECRET_ACCESS_KEY` | `bash deploy/aws/costs/apply.sh --apply` (role `jeffi-cost-reader`, Cost Explorer read only, activates the cost allocation tag) |
+| Azure | Cost Management query, daily, by service | `COSTS_AZURE_TENANT_ID`, `COSTS_AZURE_CLIENT_ID`, `COSTS_AZURE_SUBSCRIPTION_ID` (fall back to `TEAM_AZURE_*`); the pod's federated token or `COSTS_AZURE_CLIENT_SECRET` | `bash deploy/azure/costs.sh --apply` (Cost Management Reader on the subscription for the app) |
+| Anthropic | Usage and Cost Analytics API (`client.beta.organization.analytics.cost`), daily, by model, the platform's workspaces | `COSTS_ANTHROPIC_ADMIN_KEY` (an Admin API key, `sk-ant-admin01-…`); optional `COSTS_ANTHROPIC_WORKSPACE_IDS` (else `ai_provider_identities`) | An org admin: platform.claude.com/settings/admin-keys → Create admin key (name, expiry) → copy it (shown once) |
+| Twilio | Usage records, daily total incl. subaccounts | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` (already set) | none |
+| Razorpay | Fee per payment for subscription charges and wallet top-ups | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` (already set) | none |
+| By hand | Any bill: Google, Replicate, Sarvam, telephony, credits (negative) | | Bills card → Record a bill |
+
+Store `COSTS_*` settings with `scripts/team-access-secret.sh` (production Secrets Manager + Key Vault and the local
+overrides; never `jeffi/local` or `jeffi/store`), e.g. `scripts/team-access-secret.sh COSTS_ANTHROPIC_ADMIN_KEY` (hidden
+prompt), then restart the controller. Not `scripts/set-secret.sh`: it also writes `jeffi/store` and `jeffi/local`.
+
+AWS Cost Explorer charges $0.01 per request, so the AWS fetcher reserves each request (pages included) in
+`platform_cost_api_calls` first and stops at 10 a UTC day (`lib/costs/budget.ts`; `COSTS_AWS_DAILY_CALL_LIMIT` can lower
+it, never raise it). Past the cap the sync fails cleanly and the last good rows stay; the AWS tile shows today's count.
+
+Syncs: the `cost_sync` cron daily at 10:30 IST (`/api/cron/cost-sync`) and Bills → Sync now
+(`POST /api/admin/ecom/billing/costs/sync`, `ecom_billing:write`), each reading the last 35 days and replacing that
+source's rows for them (bills get revised). A source that isn't set up is skipped. Hand-entered bills:
+`GET/POST/DELETE /api/admin/ecom/billing/costs`. The Anthropic fetcher is the one allowlisted provider-SDK import outside
+the gateway (`scripts/ai-routing-allowlist.txt`): it reads billing with an admin key and makes no model call.
+
+Where a bill covers a period it wins:
+- an AI provider's bill replaces that provider's gateway per-call cost (the AI providers card shows both);
+- the AWS bill replaces the store-server estimate; any messaging bill replaces the message estimates; any domains bill
+  replaces the recorded domain costs;
+- other bills (Azure, AWS services, fees, other) are lines of their own, marked Billed.
+A hand-entered bill is spread evenly over its days, so a period counts its share. Per store: AI by call, servers from
+the AWS bill where it names the store (else estimated), messages estimated, domains recorded, fees from Razorpay.
+
+## Still not pulled
+
+Google, Replicate and Sarvam have no billing API (enter their invoices); outreach call minutes are not recorded;
+shared bills (Azure, Anthropic, Twilio) are not split per store; bills are before credits.
 
 ## Tests
 
 - Loaders: `controller-service/tests/lib/overviews/profitability*.test.ts`, DB-backed `controller-service/integration-tests/api-db/profitability.test.ts`.
+- Bills: `controller-service/tests/lib/costs/*.test.ts` and the route tests for `billing/costs`, `billing/costs/sync` and `cron/cost-sync`.
 - UI: `controller-service/integration-tests/ui/controller/billing-profitability/`.

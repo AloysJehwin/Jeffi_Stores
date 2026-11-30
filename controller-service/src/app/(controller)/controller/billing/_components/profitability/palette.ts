@@ -7,6 +7,8 @@ export const SPEND_COLOR: Record<SpendGroup, string> = {
   cloud: c('accent', 600),
   messaging: c('accent', 300),
   domains: c('secondary', 400),
+  fees: c('primary', 300),
+  other: c('secondary', 300),
 }
 
 export const FLOW_COLOR = { income: c('accent', 600), spend: c('primary', 500), profit: c('secondary', 400) }

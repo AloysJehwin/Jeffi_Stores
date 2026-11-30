@@ -11,6 +11,8 @@ const m = vi.hoisted(() => ({
   loadMessagePricing: vi.fn<(...a: any[]) => any>(),
   estimateFor: vi.fn<(...a: any[]) => any>(),
   usdInr: vi.fn<(...a: any[]) => any>(),
+  billSources: vi.fn<(...a: any[]) => any>(),
+  listManualBills: vi.fn<(...a: any[]) => any>(),
   DEFAULT_SETTINGS: { margin: 0.4 },
 }))
 // React.cache ships only in the react-server build; the test runner loads the client one.
@@ -26,9 +28,11 @@ vi.mock('@controller/lib/overviews/profitability', () => ({
   loadStoreOptions: m.loadStoreOptions,
   loadStoreProfit: m.loadStoreProfit,
 }))
+vi.mock('@controller/lib/costs/sources', () => ({ billSources: m.billSources }))
+vi.mock('@controller/lib/costs/manual', () => ({ listManualBills: m.listManualBills }))
 vi.mock('@controller/lib/overviews/profitability-store-ai', () => ({ readStoreAiCosts: m.readStoreAiCosts }))
 
-import { getIncome, getSpend, getStoreOptions, getStoreProfit } from '@controller/app/(controller)/controller/billing/_components/profitability/data'
+import { getBills, getIncome, getSpend, getStoreOptions, getStoreProfit } from '@controller/app/(controller)/controller/billing/_components/profitability/data'
 
 const RANGE = { from: '2026-11-01', to: '2026-11-07' }
 
@@ -42,6 +46,8 @@ beforeEach(() => {
   m.loadMessagePricing.mockResolvedValue({ marginPct: 20 })
   m.estimateFor.mockImplementation((c: string) => ({ sms: 0.5, whatsapp: 0.8, email: 0.1 })[c as 'sms'])
   m.usdInr.mockReturnValue(83.5)
+  m.billSources.mockResolvedValue('sources')
+  m.listManualBills.mockResolvedValue('bills')
 })
 
 describe('getIncome', () => {
@@ -103,5 +109,18 @@ describe('getStoreProfit', () => {
     expect(await getStoreProfit('2026-11-01', '2026-11-07')).toBe('profit')
     expect(m.loadSpend).toHaveBeenCalledWith(m.pool, RANGE, expect.objectContaining({ tenantId: null }))
     expect(m.loadStoreProfit).toHaveBeenCalledWith(m.pool, RANGE, 'spend')
+  })
+})
+
+describe('getBills', () => {
+  it('pairs the bill sources with the hand-entered bills overlapping the period', async () => {
+    expect(await getBills('2026-11-01', '2026-11-07')).toEqual({ sources: 'sources', bills: 'bills' })
+    expect(m.billSources).toHaveBeenCalledWith(m.pool)
+    expect(m.listManualBills).toHaveBeenCalledWith(m.pool, RANGE)
+  })
+
+  it('fails when the hand-entered bills cannot be listed', async () => {
+    m.listManualBills.mockRejectedValue(new Error('db down'))
+    await expect(getBills('2026-11-01', '2026-11-07')).rejects.toThrow('db down')
   })
 })

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "0be4e37c570f246c248cf8aeaec7a8d734f025abc7f5a3b5c37f10e6f913564c",
+ "manifestHash": "14d8c7c358b74cb97bde1f0edcc00ea3134ed1ceb9c767b57b98aa3fdf117143",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -49694,6 +49694,217 @@
    "bodyContentType": "application/json",
    "summary": "Update AI pricing",
    "command": "platform ai-pricing update"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/billing/costs",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/billing/costs",
+   "gatewayPath": "/v1/platform/ecom/billing/costs",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/billing/costs/route.ts",
+   "pathParams": [],
+   "query": [
+    "from",
+    "to"
+   ],
+   "queryParams": [
+    {
+     "name": "from",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "to",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "ecom_billing:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "ecom_billing:read"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": null,
+   "summary": "List costs (billing)",
+   "command": "platform billing costs"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/billing/costs",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/billing/costs",
+   "gatewayPath": "/v1/platform/ecom/billing/costs",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/billing/costs/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_billing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "ecom_billing:write"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "provider": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9 ._-]{0,31}$"
+     },
+     "service": {
+      "type": "string",
+      "maxLength": 160,
+      "default": ""
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "ai",
+       "cloud",
+       "messaging",
+       "domains",
+       "fees",
+       "other"
+      ]
+     },
+     "tenantId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "from": {
+      "type": "string"
+     },
+     "to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "amount": {
+      "type": "number",
+      "minimum": -10000000,
+      "maximum": 10000000
+     },
+     "currency": {
+      "type": "string",
+      "enum": [
+       "INR",
+       "USD"
+      ]
+     },
+     "ref": {
+      "type": "string",
+      "maxLength": 160,
+      "default": ""
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 1000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "provider",
+     "category",
+     "from",
+     "amount",
+     "currency"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Create a cost (billing)",
+   "command": "platform billing costs-create"
+  },
+  {
+   "id": "platform DELETE /api/admin/ecom/billing/costs",
+   "host": "platform",
+   "method": "DELETE",
+   "path": "/api/admin/ecom/billing/costs",
+   "gatewayPath": "/v1/platform/ecom/billing/costs",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/billing/costs/route.ts",
+   "pathParams": [],
+   "query": [
+    "id"
+   ],
+   "queryParams": [
+    {
+     "name": "id",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "ecom_billing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "ecom_billing:write"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": null,
+   "noBody": true,
+   "summary": "Delete costs (billing)",
+   "command": "platform billing costs-delete"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/billing/costs/sync",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/billing/costs/sync",
+   "gatewayPath": "/v1/platform/ecom/billing/costs/sync",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/billing/costs/sync/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_billing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "ecom_billing:write"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "source": {
+      "type": "string",
+      "enum": [
+       "aws",
+       "azure",
+       "anthropic",
+       "twilio",
+       "razorpay"
+      ]
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Billing → Profitability → Bills → Sync now: pulls one source, or every configured one, for the last 35 days, as the daily cost_sync cron does. Platform admin with ecom_billing:write.",
+   "command": "platform billing-costs sync"
   },
   {
    "id": "platform GET /api/admin/ecom/billing/insights",

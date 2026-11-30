@@ -9,6 +9,7 @@ import {
   AiFeaturesSection,
   AiProvidersSection,
   AiTrendSection,
+  BillsSection,
   FlowSection,
   IncomeStreamsSection,
   KpisSection,
@@ -19,7 +20,6 @@ import {
   StoreScopeSection,
   WalletCashSection,
 } from './sections'
-import { NotRecordedCard } from './SpendCards'
 import { KpisLoading, StorePickerLoading } from './skeletons'
 
 /** The store picker for the tab line's right side (EcomTabs `actions`). */
@@ -94,7 +94,9 @@ export function ProfitabilityBody({ period, tenant }: { period: Period; tenant: 
           </Suspense>
         </>
       )}
-      <NotRecordedCard store={!!tenant} />
+      <Suspense key={`bills:${k}`} fallback={<CardLoading title="Bills" rows={6} />}>
+        <BillsSection {...p} />
+      </Suspense>
     </div>
   )
 }

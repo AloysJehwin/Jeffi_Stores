@@ -132,3 +132,6 @@ CREATE INDEX IF NOT EXISTS idx_owner_support_conv_phone ON public.owner_support_
 CREATE INDEX IF NOT EXISTS idx_owner_support_conv_email ON public.owner_support_conversations USING btree (lower((contact_email)::text)) WHERE (contact_email IS NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_owner_support_msg_conv ON public.owner_support_messages USING btree (conversation_id, created_at);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_owner_support_msg_provider ON public.owner_support_messages USING btree (provider, provider_message_id) WHERE (sender = 'owner' AND provider_message_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_platform_costs_day ON public.platform_costs USING btree (day);
+CREATE INDEX IF NOT EXISTS idx_platform_costs_source_day ON public.platform_costs USING btree (source, day);
+CREATE INDEX IF NOT EXISTS idx_platform_costs_tenant_day ON public.platform_costs USING btree (tenant_id, day) WHERE (tenant_id IS NOT NULL);

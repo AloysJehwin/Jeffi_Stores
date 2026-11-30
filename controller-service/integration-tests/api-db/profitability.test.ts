@@ -15,6 +15,7 @@ const B = P(0xb) // ai, servers, whatsapp
 const TENANTS = [A, B]
 const AIU = { a: P(0x41), plat: P(0x42), ollama: P(0x43), aPrev: P(0x44), b: P(0x45) }
 const ORDER = P(0x51)
+const BILL_REF = 'pftest-bill'
 const MESSAGING = { marginPct: 50, sms: 7, whatsapp: 1, email: 0.05 }
 const OPTS = { margin: 0.25, messaging: MESSAGING }
 
@@ -25,6 +26,7 @@ describe.skipIf(!API_DB_ENABLED)('Profitability loaders (real DB)', () => {
 
   async function cleanup() {
     const q = (sql: string, p: unknown[] = [TENANTS]) => pool.query(sql, p)
+    await pool.query(`DELETE FROM platform_costs WHERE ref = $1 OR tenant_id = ANY($2::uuid[])`, [BILL_REF, TENANTS])
     await q(`DELETE FROM tenant_domain_renewals WHERE tenant_id = ANY($1::uuid[])`)
     await q(`DELETE FROM tenant_domain_orders WHERE tenant_id = ANY($1::uuid[])`)
     await q(`DELETE FROM wallet_ledger WHERE tenant_id = ANY($1::uuid[])`)
@@ -149,7 +151,7 @@ describe.skipIf(!API_DB_ENABLED)('Profitability loaders (real DB)', () => {
     expect(s.ai.for_stores).toBe(3)
     expect(s.ai.for_platform).toBe(0)
     expect(s.ai.features).toEqual([expect.objectContaining({ feature: 'social_caption', calls: 1, cost: 3 })])
-    expect(s.per_tenant).toEqual({ [A]: { ai: 3, servers: 10, messaging: 5, domains: 800 } })
+    expect(s.per_tenant).toEqual({ [A]: { ai: 3, servers: 10, messaging: 5, domains: 800, fees: 0 } })
     expect(s.series).toHaveLength(30)
     expect(s.series.reduce((n, p) => n + p.out, 0)).toBeCloseTo(818, 2)
   })
@@ -174,9 +176,67 @@ describe.skipIf(!API_DB_ENABLED)('Profitability loaders (real DB)', () => {
     const feat = (x: typeof s, f: string) => x.ai.features.find(y => y.feature === f)?.cost
     expect(diff(feat(s, 'admin_agent'), feat(baseSpend, 'admin_agent'))).toBeCloseTo(1.5, 2)
     expect(s.ai.features.some(f => f.feature === 'text' && f.providers.includes('Ollama (self-hosted)'))).toBe(false)
-    expect(s.per_tenant[A]).toEqual({ ai: 3, servers: 10, messaging: 5, domains: 800 })
-    expect(s.per_tenant[B]).toEqual({ ai: 0.75, servers: 20, messaging: 2, domains: 0 })
+    expect(s.per_tenant[A]).toEqual({ ai: 3, servers: 10, messaging: 5, domains: 800, fees: 0 })
+    expect(s.per_tenant[B]).toEqual({ ai: 0.75, servers: 20, messaging: 2, domains: 0, fees: 0 })
     expect(s.series.reduce((n, p) => n + p.out, 0)).toBeCloseTo(s.total.cur, 2)
+  })
+
+  it('real bills win over estimates and records, and a hand-entered bill is prorated by the days in each period', async () => {
+    const before = await loadSpend(pool, PERIOD, OPTS)
+    const billed = (x: typeof before, provider: string) => x.ai.providers.find(p => p.provider === provider)?.billed?.cur ?? 0
+    try {
+      // A's tagged EC2 and Razorpay fee; an untagged Anthropic bill; Google for 30 days from 03-16 (15 in the period, 100 a day);
+      // an 'other' bill 02-20..03-10 (10 days in each period, 100 a day).
+      await pool.query(
+        `INSERT INTO platform_costs (source, provider, service, category, tenant_id, day, period_end, amount, currency, fx_rate, amount_inr, ref) VALUES
+           ('aws', 'aws', 'Amazon EC2', 'cloud', $1, '2020-03-10', NULL, 100, 'INR', 1, 100, $2),
+           ('razorpay', 'razorpay', 'Subscription charge fee', 'fees', $1, '2020-03-15', NULL, 12, 'INR', 1, 12, $2),
+           ('anthropic', 'anthropic', 'claude-test', 'ai', NULL, '2020-03-12', NULL, 100, 'INR', 1, 100, $2),
+           ('manual', 'google', 'Gemini', 'ai', NULL, '2020-03-16', '2020-04-14', 3000, 'INR', 1, 3000, $2),
+           ('manual', 'pfacme', '', 'other', NULL, '2020-02-20', '2020-03-10', 2000, 'INR', 1, 2000, $2)`,
+        [A, BILL_REF]
+      )
+
+      const a = await loadSpend(pool, PERIOD, { ...OPTS, tenantId: A })
+      expect(line(a, 'servers')).toMatchObject({ cur: 0, prev: 4 })
+      expect(line(a, 'servers')?.hint).toContain('replaced by the bill')
+      expect(line(a, 'bill:cloud:aws:Amazon EC2')).toMatchObject({ basis: 'billed', group: 'cloud', cur: 100 })
+      expect(line(a, 'bill:fees:razorpay:Subscription charge fee')).toMatchObject({ basis: 'billed', group: 'fees', cur: 12 })
+      expect(line(a, 'ai:anthropic')).toMatchObject({ basis: 'recorded', cur: 3 }) // an untagged bill is not a store's
+      expect(line(a, 'messages:sms')).toMatchObject({ basis: 'estimated', cur: 5 })
+      expect(a.groups.cloud.cur).toBeCloseTo(100, 2)
+      expect(a.groups.fees.cur).toBeCloseTo(12, 2)
+      expect(a.total.cur).toBeCloseTo(920, 2) // 3 + 100 + 5 + 800 + 12
+      expect(a.total.prev).toBeCloseTo(408, 2)
+      expect(a.basis).toEqual({ billed: 112, recorded: 803, estimated: 5 })
+      expect(a.per_tenant).toEqual({ [A]: { ai: 3, servers: 100, messaging: 5, domains: 800, fees: 12 } })
+      expect(a.series.reduce((n, p) => n + p.out, 0)).toBeCloseTo(920, 2)
+
+      const s = await loadSpend(pool, PERIOD, OPTS)
+      const d = (key: string, k: 'cur' | 'prev') => diff(line(s, key)?.[k], line(before, key)?.[k])
+      expect(line(s, 'ai:anthropic')?.basis).toBe('billed')
+      expect(billed(s, 'anthropic') - billed(before, 'anthropic')).toBeCloseTo(100, 2)
+      expect(line(s, 'ai:anthropic')!.cur).toBeCloseTo(billed(before, 'anthropic') + 100, 2)
+      const anthropic = (x: typeof s) => x.ai.providers.find(p => p.provider === 'anthropic')!.cost.cur
+      expect(anthropic(s)).toBeCloseTo(anthropic(before), 2) // the gateway's per-call cost is still reported
+      expect(line(s, 'ai:google')?.basis).toBe('billed')
+      expect(billed(s, 'google') - billed(before, 'google')).toBeCloseTo(1500, 2) // 15 of its 30 days
+      expect(line(s, 'servers')?.cur ?? 0).toBe(0)
+      expect(line(s, 'servers')?.hint).toContain('replaced by the bill')
+      expect(d('bill:cloud:aws:Amazon EC2', 'cur')).toBeCloseTo(100, 2)
+      expect(d('bill:other:pfacme:Other', 'cur')).toBeCloseTo(1000, 2)
+      expect(d('bill:other:pfacme:Other', 'prev')).toBeCloseTo(1000, 2)
+      expect(d('messages:sms', 'cur')).toBeCloseTo(0, 2)
+      expect(s.groups.fees.cur - before.groups.fees.cur).toBeCloseTo(12, 2)
+      expect(s.groups.other.cur - before.groups.other.cur).toBeCloseTo(1000, 2)
+      // A's servers come from its tagged AWS bill; B has no tagged row, so it keeps its estimate (25 / 1.25).
+      expect(s.per_tenant[A]).toEqual({ ai: 3, servers: 100, messaging: 5, domains: 800, fees: 12 })
+      expect(s.per_tenant[B]).toEqual({ ai: 0.75, servers: 20, messaging: 2, domains: 0, fees: 0 })
+      expect(s.basis.billed + s.basis.recorded + s.basis.estimated).toBeCloseTo(s.total.cur, 2)
+      expect(s.series.reduce((n, p) => n + p.out, 0)).toBeCloseTo(s.total.cur, 2)
+    } finally {
+      await pool.query(`DELETE FROM platform_costs WHERE ref = $1`, [BILL_REF])
+    }
   })
 
   it('loadStoreProfit: billed against the platform cost per store', async () => {

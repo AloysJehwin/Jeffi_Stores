@@ -17,17 +17,23 @@ import { EMPTY_STORE_AI, type StoreAiResult } from './profitability-store-ai'
 // - Messages: each channel's debits less the pricing sheet's margin (estimate). The flagship's own sends use
 //   message_logs.price (the provider's reported price, in INR) where set, else the sheet's per-message cost.
 // - Domains: registration and renewal cost (cost_usd at the order's rate).
-// Cloud and provider invoices aren't stored anywhere; the page says so (NOT_RECORDED).
+// - Real bills (platform_costs, lib/costs): AWS and Azure by service, Anthropic by model, Twilio, Razorpay fees, and bills
+//   entered by hand. Where a bill covers a period it wins: an AI provider's bill replaces its per-call cost, the AWS bill
+//   the store-server estimate, any messaging bill the message estimates, any domains bill the recorded domain costs.
+//   What still can't be pulled is listed on the page (BILL_GAPS).
 
-export type SpendGroup = 'ai' | 'cloud' | 'messaging' | 'domains'
-export type Basis = 'recorded' | 'estimated'
+export type SpendGroup = 'ai' | 'cloud' | 'messaging' | 'domains' | 'fees' | 'other'
+/** billed: the provider's own bill; recorded: the platform's per-call or per-order record; estimated: derived. */
+export type Basis = 'billed' | 'recorded' | 'estimated'
 
-export const SPEND_GROUPS: SpendGroup[] = ['ai', 'cloud', 'messaging', 'domains']
+export const SPEND_GROUPS: SpendGroup[] = ['ai', 'cloud', 'messaging', 'domains', 'fees', 'other']
 export const SPEND_GROUP_LABEL: Record<SpendGroup, string> = {
   ai: 'AI providers',
   cloud: 'Cloud',
   messaging: 'Messaging',
   domains: 'Domains',
+  fees: 'Payment fees',
+  other: 'Other',
 }
 
 export const PROVIDER_LABEL: Record<string, string> = {
@@ -49,6 +55,10 @@ export const SELF_HOSTED = new Set(['ollama', 'razer', 'paddleocr', 'sd-webui'])
 
 export const providerLabel = (p: string) => PROVIDER_LABEL[p] ?? p.replace(/[_-]/g, ' ').replace(/^\w/, c => c.toUpperCase())
 
+const BILLER_LABEL: Record<string, string> = { aws: 'AWS', azure: 'Azure', anthropic: 'Anthropic', twilio: 'Twilio', razorpay: 'Razorpay', google: 'Google', gcp: 'Google Cloud' }
+/** Who sent a (non-AI) bill: AWS, Azure, Twilio, Razorpay, or the provider as typed. */
+export const billerLabel = (p: string) => BILLER_LABEL[p] ?? p.replace(/[_-]/g, ' ').replace(/^\w/, c => c.toUpperCase())
+
 export const CHANNEL_LABEL: Record<string, string> = {
   sms: 'SMS',
   whatsapp: 'WhatsApp',
@@ -59,37 +69,31 @@ export const CHANNEL_LABEL: Record<string, string> = {
   media: 'Message media',
 }
 
-/** Bills the platform doesn't store, and what pulling each would take. */
-export const NOT_RECORDED = [
+/** What the bill sources still can't pull, and what to do about each. */
+export const BILL_GAPS = [
   {
-    key: 'aws',
-    title: 'AWS account bill',
-    body: 'Store EC2 nodes, the tenant edge, snapshots, S3, CloudFront, Route 53, SES and SMS. Only the store-server share billed to wallets is counted, as an estimate.',
-    needs: 'AWS Cost Explorer (GetCostAndUsage by service and by the app/tenant tag, daily) with ce:GetCostAndUsage on the controller role.',
+    key: 'no_api',
+    title: 'Google, Replicate, Sarvam',
+    body: 'No billing API the platform can read. Until a bill is entered, their AI spend is the gateway price list times usage per call.',
+    needs: 'Record each invoice with Record a bill (provider, period, amount).',
   },
   {
-    key: 'azure',
-    title: 'Azure bill',
-    body: 'The platform cluster, its database, Key Vault and Azure OpenAI / Speech capacity. Shared by every store, so not split per store; credits are not netted.',
-    needs: 'Azure Cost Management Query API with Cost Management Reader on the subscription, through the controller identity.',
+    key: 'calls',
+    title: 'Outreach call minutes',
+    body: 'Telephony for outreach calls is not recorded (outreach_calls.cost_paise is never written).',
+    needs: 'Record the telephony invoice by hand, or have the call pipeline write the cost per call.',
   },
   {
-    key: 'ai_invoices',
-    title: 'AI provider invoices',
-    body: 'AI spend is the gateway price list times usage per call, not the invoice, so discounts, minimums and failed-call billing can differ.',
-    needs: 'Each provider’s usage or billing API (Anthropic cost report, Google Cloud billing export, Replicate, Sarvam) or a monthly invoice entry.',
+    key: 'shared',
+    title: 'Shared costs per store',
+    body: 'Azure, Anthropic and Twilio bills are for the whole platform, so a store sees only what is billed to it by name (AWS resources with its tenant tag, its payment fees) and its own usage.',
+    needs: 'Store servers, database volumes and dedicated databases carry the jeffi-tenant tag; activate it as a cost allocation tag. A shared bill is not split.',
   },
   {
-    key: 'messaging',
-    title: 'Messaging and calls bill',
-    body: 'Twilio and AWS SMS / WhatsApp invoices, and outreach call minutes (outreach_calls.cost_paise is never written).',
-    needs: 'Twilio Usage Records API; AWS End User Messaging through Cost Explorer.',
-  },
-  {
-    key: 'fees',
-    title: 'Payment gateway fees',
-    body: 'Razorpay fees on subscription charges and wallet top-ups. Order fees are the seller’s, netted in their settlement.',
-    needs: 'Razorpay settlement reports (fee and tax per payment) stored against billing_charges and top-ups.',
+    key: 'credits',
+    title: 'Credits and tax',
+    body: 'Bills are before credits (Azure sponsorship, provider credits) and include tax as billed.',
+    needs: 'Enter a credit as a negative bill if it should count.',
   },
 ] as const
 
@@ -121,7 +125,10 @@ export interface AiProviderSpend {
   label: string
   self_hosted: boolean
   calls: number
+  /** The gateway's per-call cost. */
   cost: Change
+  /** The provider's bill, where one covers a period. */
+  billed: Change | null
   /** This period's cost on calls charged to a store's wallet, and on the platform's own. */
   for_stores: number
   for_platform: number
@@ -140,7 +147,33 @@ export interface StoreCost {
   servers: number
   messaging: number
   domains: number
+  fees: number
 }
+
+interface LineAcc {
+  key: string
+  label: string
+  group: SpendGroup
+  basis: Basis
+  /** Matches a bill to the estimate it replaces ('*' = any provider). */
+  provider: string
+  hint?: string
+  cur: number
+  prev: number
+  /** Current-period amount per bucket. */
+  buckets: Map<string, number>
+}
+
+const put = (l: LineAcc, isCur: boolean, bucketKey: unknown, v: number) => {
+  if (!isCur) {
+    l.prev += v
+    return
+  }
+  l.cur += v
+  if (bucketKey != null) l.buckets.set(String(bucketKey), (l.buckets.get(String(bucketKey)) ?? 0) + v)
+}
+
+const spendOf = (p: AiProviderSpend) => p.billed?.cur ?? p.cost.cur
 
 const change = (cur: unknown, prev: unknown): Change => {
   const c = round2(num(cur))
@@ -247,7 +280,7 @@ export async function loadSpend(pool: Pool, cur: Period, opts: SpendOptions = {}
   const storeFeatures = tid ? (storeAi.features ?? []).filter(r => r.tenant_id === tid) : storeAi.features ?? []
   const nothing = Promise.resolve({ rows: [] as Record<string, unknown>[] })
 
-  const [buckets, ai, aiFeatures, wallet, flagship, domains] = await Promise.all([
+  const [buckets, ai, aiFeatures, wallet, flagship, domains, bills] = await Promise.all([
     pool.query(`SELECT s.b::text AS bucket FROM (${bucketSeries(bucket, 1, 2)}) s ORDER BY 1`, [cur.from, cur.to]),
     pool.query(
       `WITH ${AI_STORE_REFS}
@@ -310,24 +343,39 @@ export async function loadSpend(pool: Pool, cur: Period, opts: SpendOptions = {}
        GROUP BY 1, 2, 3`,
       [...params, opts.usdInr ?? USD_INR_RATE]
     ),
+    // Bills by UTC day; a hand-entered bill spread evenly over its days. The previous period ends the day before $1.
+    pool.query(
+      `WITH d AS (
+         SELECT c.provider, c.service, c.category, c.tenant_id, g.d::date AS day,
+                c.amount_inr / ((COALESCE(c.period_end, c.day) - c.day) + 1) AS amount
+         FROM platform_costs c
+         CROSS JOIN LATERAL generate_series(c.day, COALESCE(c.period_end, c.day), interval '1 day') AS g(d)
+         WHERE c.day <= $2::date AND COALESCE(c.period_end, c.day) >= $3::date${scoped(tid, 'c.tenant_id', 5)})
+       SELECT provider, service, category, tenant_id::text AS tenant_id, (day BETWEEN $1::date AND $2::date) AS cur,
+              CASE WHEN day BETWEEN $1::date AND $2::date THEN date_trunc('${bucket}', day)::date::text END AS bucket,
+              COALESCE(SUM(amount), 0)::numeric AS amount
+       FROM d WHERE day BETWEEN $3::date AND $2::date AND (day BETWEEN $1::date AND $2::date OR day <= $4::date)
+       GROUP BY 1, 2, 3, 4, 5, 6`,
+      params
+    ),
   ])
 
-  const series = new Map<string, number>(buckets.rows.map(r => [String(r.bucket), 0]))
-  const providerSeries = new Map<string, Map<string, number>>(buckets.rows.map(r => [String(r.bucket), new Map()]))
-  const toSeries = (bucketKey: unknown, v: number) => {
-    if (bucketKey == null) return
-    const k = String(bucketKey)
-    if (series.has(k)) series.set(k, series.get(k)! + v)
-  }
-  const perTenant = new Map<string, StoreCost>()
-  const tenant = (id: string) => {
-    let c = perTenant.get(id)
-    if (!c) perTenant.set(id, (c = { ai: 0, servers: 0, messaging: 0, domains: 0 }))
-    return c
+  const bucketKeys = buckets.rows.map(r => String(r.bucket))
+  const nf = (n: number) => n.toLocaleString('en-IN')
+  const rs = (n: number) => `Rs ${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+
+  // Every spend line, with its current-period buckets, so a line a bill replaces drops out of the chart too.
+  const lineMap = new Map<string, LineAcc>()
+  const line = (key: string, init: Omit<LineAcc, 'key' | 'cur' | 'prev' | 'buckets'>) => {
+    let l = lineMap.get(key)
+    if (!l) lineMap.set(key, (l = { key, ...init, cur: 0, prev: 0, buckets: new Map() }))
+    return l
   }
 
   // AI: the flagship database (store calls matched by wallet_ref), then the own-database stores.
   const providers = new Map<string, Acc & { calls: number; stores: number; platform: number }>()
+  const gateway = new Map<string, LineAcc>()
+  const perTenantAi = new Map<string, number>()
   const aiRows = [
     ...ai.rows.map(r => ({
       provider: String(r.provider),
@@ -344,31 +392,21 @@ export async function loadSpend(pool: Pool, cur: Period, opts: SpendOptions = {}
     const p = providers.get(r.provider) ?? { ...acc(), calls: 0, stores: 0, platform: 0 }
     providers.set(r.provider, p)
     add(p, r.cur, r.cost)
-    if (SELF_HOSTED.has(r.provider)) add(selfHosted, r.cur, r.cost)
+    if (SELF_HOSTED.has(r.provider)) {
+      add(selfHosted, r.cur, r.cost)
+      if (r.cur) p.calls += r.calls
+      continue
+    }
+    let g = gateway.get(r.provider)
+    if (!g) gateway.set(r.provider, (g = { key: `ai:${r.provider}`, label: providerLabel(r.provider), group: 'ai', basis: 'recorded', provider: r.provider, cur: 0, prev: 0, buckets: new Map() }))
+    put(g, r.cur, r.bucket, r.cost)
     if (!r.cur) continue
     p.calls += r.calls
-    if (r.tenant_id) p.stores += r.cost
-    else p.platform += r.cost
-    if (SELF_HOSTED.has(r.provider)) continue
-    if (r.tenant_id) tenant(r.tenant_id).ai += r.cost
-    toSeries(r.bucket, r.cost)
-    const ps = r.bucket == null ? undefined : providerSeries.get(String(r.bucket))
-    if (ps) ps.set(r.provider, (ps.get(r.provider) ?? 0) + r.cost)
+    if (r.tenant_id) {
+      p.stores += r.cost
+      perTenantAi.set(r.tenant_id, (perTenantAi.get(r.tenant_id) ?? 0) + r.cost)
+    } else p.platform += r.cost
   }
-
-  const aiProviders: AiProviderSpend[] = [...providers.entries()]
-    .map(([provider, p]) => ({
-      provider,
-      label: providerLabel(provider),
-      self_hosted: SELF_HOSTED.has(provider),
-      calls: p.calls,
-      cost: change(p.cur, p.prev),
-      for_stores: round2(p.stores),
-      for_platform: round2(p.platform),
-    }))
-    .filter(p => p.calls || p.cost.cur || p.cost.prev)
-    .sort((a, b) => Number(a.self_hosted) - Number(b.self_hosted) || b.cost.cur - a.cost.cur || a.provider.localeCompare(b.provider))
-  const paid = aiProviders.filter(p => !p.self_hosted)
 
   const features = new Map<string, { calls: number; cost: number; providers: Set<string> }>()
   for (const r of [...aiFeatures.rows.map(x => ({ provider: String(x.provider), feature: String(x.feature ?? ''), calls: num(x.calls), cost: num(x.cost) })), ...storeFeatures]) {
@@ -385,77 +423,182 @@ export async function loadSpend(pool: Pool, cur: Period, opts: SpendOptions = {}
     .sort((a, b) => b.cost - a.cost || a.feature.localeCompare(b.feature))
 
   // Store servers and messages, estimated from what the wallets were billed.
-  const servers = acc()
-  const channels = new Map<string, Acc & { n: number; billed: number }>()
+  const estServers = new Map<string, number>()
+  const estMessaging = new Map<string, number>()
+  const channelCounts = new Map<string, number>()
   const msgFactor = 1 / (1 + Math.max(0, msg.marginPct) / 100)
   for (const r of wallet.rows) {
     const isCur = r.cur === true
     const kind = String(r.kind)
     const cost = kind === 'servers' ? num(r.at_plan_margin) : num(r.billed) * msgFactor
-    if (kind === 'servers') add(servers, isCur, cost)
-    else {
-      const ch = channels.get(kind) ?? { ...acc(), n: 0, billed: 0 }
-      channels.set(kind, ch)
-      add(ch, isCur, cost)
-      if (isCur) {
-        ch.n += num(r.n)
-        ch.billed += num(r.billed)
-      }
-    }
+    const l =
+      kind === 'servers'
+        ? line('servers', { label: 'Store servers (AWS)', group: 'cloud', basis: 'estimated', provider: 'aws', hint: 'server debits at the plan margin' })
+        : line(`messages:${kind}`, { label: `Store ${CHANNEL_LABEL[kind] ?? kind}`, group: 'messaging', basis: 'estimated', provider: '*' })
+    put(l, isCur, r.bucket, cost)
     if (!isCur) continue
-    toSeries(r.bucket, cost)
-    if (r.tenant_id) tenant(String(r.tenant_id))[kind === 'servers' ? 'servers' : 'messaging'] += cost
+    if (kind !== 'servers') channelCounts.set(kind, (channelCounts.get(kind) ?? 0) + num(r.n))
+    if (r.tenant_id) {
+      const m = kind === 'servers' ? estServers : estMessaging
+      m.set(String(r.tenant_id), (m.get(String(r.tenant_id)) ?? 0) + cost)
+    }
   }
+  for (const [ch, n] of channelCounts) lineMap.get(`messages:${ch}`)!.hint = `${nf(n)} charged; cost is the charge less the ${msg.marginPct}% margin`
 
-  const flagshipMessages = acc()
   let sends = 0
   let priced = 0
   for (const r of flagship.rows) {
-    add(flagshipMessages, r.cur === true, num(r.cost))
+    const l = line('flagship_messages', { label: 'Flagship messages', group: 'messaging', basis: 'estimated', provider: '*' })
+    put(l, r.cur === true, r.bucket, num(r.cost))
     if (r.cur !== true) continue
     sends += num(r.sends)
     priced += num(r.priced)
-    toSeries(r.bucket, num(r.cost))
+  }
+  const fm = lineMap.get('flagship_messages')
+  if (fm) {
+    fm.basis = sends > 0 && priced === sends ? 'recorded' : 'estimated'
+    fm.hint = `${nf(sends)} sends${priced ? `, ${nf(priced)} at the provider's price` : ''}`
   }
 
-  const domainCost = acc()
+  const recDomains = new Map<string, number>()
   let domainCount = 0
   for (const r of domains.rows) {
-    add(domainCost, r.cur === true, num(r.cost))
+    const l = line('domains', { label: 'Domain registrations', group: 'domains', basis: 'recorded', provider: '*' })
+    put(l, r.cur === true, r.bucket, num(r.cost))
     if (r.cur !== true) continue
     domainCount += num(r.n)
-    toSeries(r.bucket, num(r.cost))
-    if (r.tenant_id) tenant(String(r.tenant_id)).domains += num(r.cost)
+    if (r.tenant_id) recDomains.set(String(r.tenant_id), (recDomains.get(String(r.tenant_id)) ?? 0) + num(r.cost))
+  }
+  if (lineMap.has('domains')) lineMap.get('domains')!.hint = `${domainCount} registered or renewed`
+
+  // Real bills. AI bills fold into their provider's line; the rest are lines of their own, one per billed service.
+  const billAi = new Map<string, LineAcc>()
+  const billTenant = new Map<string, Record<string, number>>()
+  for (const r of bills.rows) {
+    const cat = String(r.category) as SpendGroup
+    const provider = String(r.provider)
+    const isCur = r.cur === true
+    const v = num(r.amount)
+    if (cat === 'ai') {
+      let b = billAi.get(provider)
+      if (!b) billAi.set(provider, (b = { key: `bill:ai:${provider}`, label: providerLabel(provider), group: 'ai', basis: 'billed', provider, cur: 0, prev: 0, buckets: new Map() }))
+      put(b, isCur, r.bucket, v)
+    } else {
+      const service = String(r.service || '') || 'Other'
+      put(line(`bill:${cat}:${provider}:${service}`, { label: `${billerLabel(provider)} · ${service}`, group: cat, basis: 'billed', provider }), isCur, r.bucket, v)
+    }
+    if (isCur && r.tenant_id) {
+      const t = billTenant.get(String(r.tenant_id)) ?? {}
+      billTenant.set(String(r.tenant_id), t)
+      t[cat] = (t[cat] ?? 0) + v
+    }
   }
 
-  const nf = (n: number) => n.toLocaleString('en-IN')
-  const lines: SpendLine[] = [
-    ...paid.map(p => ({ key: `ai:${p.provider}`, label: p.label, group: 'ai' as const, basis: 'recorded' as const, hint: `${nf(p.calls)} call${p.calls === 1 ? '' : 's'}`, ...p.cost })),
-    { key: 'servers', label: 'Store servers (AWS)', group: 'cloud', basis: 'estimated', hint: 'server debits at the plan margin', ...change(servers.cur, servers.prev) },
-    ...[...channels.entries()].map(([ch, c]) => ({
-      key: `messages:${ch}`,
-      label: `Store ${CHANNEL_LABEL[ch] ?? ch}`,
-      group: 'messaging' as const,
-      basis: 'estimated' as const,
-      hint: `${nf(c.n)} charged; cost is the charge less the ${msg.marginPct}% margin`,
-      ...change(c.cur, c.prev),
-    })),
-    ...(tid
-      ? []
-      : [
-          {
-            key: 'flagship_messages',
-            label: 'Flagship messages',
-            group: 'messaging' as const,
-            basis: (sends > 0 && priced === sends ? 'recorded' : 'estimated') as Basis,
-            hint: `${nf(sends)} sends${priced ? `, ${nf(priced)} at the provider's price` : ''}`,
-            ...change(flagshipMessages.cur, flagshipMessages.prev),
-          },
-        ]),
-    { key: 'domains', label: 'Domain registrations', group: 'domains', basis: 'recorded', hint: `${domainCount} registered or renewed`, ...change(domainCost.cur, domainCost.prev) },
-  ]
+  // One AI line per provider: its bill for a period the bill covers, else the gateway's per-call cost.
+  for (const p of new Set([...gateway.keys(), ...billAi.keys()])) {
+    const g = gateway.get(p)
+    const b = billAi.get(p)
+    const useCur = !!b && b.cur !== 0
+    const usePrev = !!b && b.prev !== 0
+    const calls = providers.get(p)?.calls ?? 0
+    lineMap.set(`ai:${p}`, {
+      key: `ai:${p}`,
+      label: providerLabel(p),
+      group: 'ai',
+      basis: useCur ? 'billed' : 'recorded',
+      provider: p,
+      hint: useCur
+        ? `the provider's bill${calls ? `; gateway per-call ${rs(round2(g?.cur ?? 0))} over ${nf(calls)} call${calls === 1 ? '' : 's'}` : ''}`
+        : `${nf(calls)} call${calls === 1 ? '' : 's'}`,
+      cur: useCur ? b!.cur : g?.cur ?? 0,
+      prev: usePrev ? b!.prev : g?.prev ?? 0,
+      buckets: useCur ? b!.buckets : g?.buckets ?? new Map(),
+    })
+  }
+
+  // An estimate or internal record gives way to a bill that covers the same thing in that period.
+  const billed = (isCur: boolean, group: SpendGroup, provider?: string) =>
+    [...lineMap.values()].some(l => l.basis === 'billed' && l.key.startsWith('bill:') && l.group === group && (!provider || l.provider === provider) && (isCur ? l.cur : l.prev) !== 0)
+  const giveWay = (key: string, group: SpendGroup, provider?: string) => {
+    const l = lineMap.get(key)
+    if (!l) return
+    const cur = billed(true, group, provider)
+    const prev = billed(false, group, provider)
+    if (cur) {
+      l.cur = 0
+      l.buckets = new Map()
+    }
+    if (prev) l.prev = 0
+    if (cur || prev) l.hint = `${l.hint ? `${l.hint}; ` : ''}replaced by the bill${cur && prev ? '' : cur ? ' this period' : ' last period'}`
+  }
+  giveWay('servers', 'cloud', 'aws')
+  for (const k of [...lineMap.keys()].filter(k => k.startsWith('messages:') || k === 'flagship_messages')) giveWay(k, 'messaging')
+  giveWay('domains', 'domains')
+
+  // A provider's many billed services: the six largest, the rest as one line.
+  for (const [group, provider] of Array.from(new Set([...lineMap.values()].filter(l => l.key.startsWith('bill:')).map(l => `${l.group}|${l.provider}`)), x => x.split('|'))) {
+    const ls = [...lineMap.values()].filter(l => l.key.startsWith(`bill:${group}:${provider}:`)).sort((a, b) => b.cur - a.cur || b.prev - a.prev)
+    if (ls.length <= 7) continue
+    const rest = line(`bill:${group}:${provider}:*`, { label: `${billerLabel(provider)} · other services`, group: group as SpendGroup, basis: 'billed', provider })
+    for (const l of ls.slice(6)) {
+      rest.cur += l.cur
+      rest.prev += l.prev
+      for (const [k, v] of l.buckets) rest.buckets.set(k, (rest.buckets.get(k) ?? 0) + v)
+      lineMap.delete(l.key)
+    }
+    rest.hint = `${ls.length - 6} more services`
+  }
+
+  const all = [...lineMap.values()]
+  const lines: SpendLine[] = all
+    .filter(l => !SELF_HOSTED.has(l.provider) && (round2(l.cur) || round2(l.prev)))
+    .map(l => ({ key: l.key, label: l.label, group: l.group, basis: l.basis, hint: l.hint, ...change(l.cur, l.prev) }))
+    .sort((a, b) => b.cur - a.cur || a.label.localeCompare(b.label))
   const byGroup = (g?: SpendGroup) => sumChange(lines.filter(l => !g || l.group === g))
-  const seriesKeys = paid.filter(p => p.cost.cur > 0).map(p => p.provider)
+  const basisSum = (b: Basis) => round2(lines.filter(l => l.basis === b).reduce((n, l) => n + l.cur, 0))
+
+  const series = new Map<string, number>(bucketKeys.map(k => [k, 0]))
+  for (const l of all) for (const [k, v] of l.buckets) if (series.has(k)) series.set(k, series.get(k)! + v)
+
+  const aiProviders: AiProviderSpend[] = [...new Set([...providers.keys(), ...billAi.keys()])]
+    .map(provider => {
+      const p = providers.get(provider) ?? { ...acc(), calls: 0, stores: 0, platform: 0 }
+      const b = billAi.get(provider)
+      return {
+        provider,
+        label: providerLabel(provider),
+        self_hosted: SELF_HOSTED.has(provider),
+        calls: p.calls,
+        cost: change(p.cur, p.prev),
+        billed: b && (b.cur || b.prev) ? change(b.cur, b.prev) : null,
+        for_stores: round2(p.stores),
+        for_platform: round2(p.platform),
+      }
+    })
+    .filter(p => p.calls || p.cost.cur || p.cost.prev || p.billed)
+    .sort((a, b) => Number(a.self_hosted) - Number(b.self_hosted) || spendOf(b) - spendOf(a) || a.provider.localeCompare(b.provider))
+  const aiLines = lines.filter(l => l.group === 'ai')
+  const seriesKeys = aiLines.filter(l => l.cur > 0).map(l => l.key.slice(3))
+
+  // Per store: AI by call; servers, messages and domains from a bill that names the store, else its estimate or record
+  // (an untagged store keeps its estimate); gateway fees from the bill.
+  const tenantIds = new Set([...perTenantAi.keys(), ...estServers.keys(), ...estMessaging.keys(), ...recDomains.keys(), ...billTenant.keys()])
+  const pick = (cat: string, est: Map<string, number>, id: string) => {
+    const billed = billTenant.get(id)?.[cat]
+    return billed !== undefined && billed !== 0 ? billed : est.get(id) ?? 0
+  }
+  const perTenant = Object.fromEntries(
+    [...tenantIds].map(id => [
+      id,
+      {
+        ai: round2(perTenantAi.get(id) ?? 0),
+        servers: round2(pick('cloud', estServers, id)),
+        messaging: round2(pick('messaging', estMessaging, id)),
+        domains: round2(pick('domains', recDomains, id)),
+        fees: round2(billTenant.get(id)?.fees ?? 0),
+      },
+    ])
+  ) as Record<string, StoreCost>
 
   return {
     range: cur,
@@ -463,29 +606,24 @@ export async function loadSpend(pool: Pool, cur: Period, opts: SpendOptions = {}
     bucket,
     tenant_id: tid,
     total: byGroup(),
-    groups: { ai: byGroup('ai'), cloud: byGroup('cloud'), messaging: byGroup('messaging'), domains: byGroup('domains') } as Record<SpendGroup, Change>,
-    /** This period's spend that is recorded against estimated. */
-    basis: {
-      recorded: round2(lines.filter(l => l.basis === 'recorded').reduce((n, l) => n + l.cur, 0)),
-      estimated: round2(lines.filter(l => l.basis === 'estimated').reduce((n, l) => n + l.cur, 0)),
-    },
-    lines: lines.filter(l => l.cur || l.prev).sort((a, b) => b.cur - a.cur || a.label.localeCompare(b.label)),
+    groups: Object.fromEntries(SPEND_GROUPS.map(g => [g, byGroup(g)])) as Record<SpendGroup, Change>,
+    /** This period's spend by how it is known: the provider's bill, the platform's own record, or an estimate. */
+    basis: { billed: basisSum('billed'), recorded: basisSum('recorded'), estimated: basisSum('estimated') },
+    lines,
     ai: {
       providers: aiProviders,
-      paid: sumChange(paid.map(p => p.cost)),
+      paid: sumChange(aiLines),
       self_hosted: change(selfHosted.cur, selfHosted.prev),
-      for_stores: round2(paid.reduce((n, p) => n + p.for_stores, 0)),
-      for_platform: round2(paid.reduce((n, p) => n + p.for_platform, 0)),
+      for_stores: round2(aiProviders.filter(p => !p.self_hosted).reduce((n, p) => n + p.for_stores, 0)),
+      for_platform: round2(aiProviders.filter(p => !p.self_hosted).reduce((n, p) => n + p.for_platform, 0)),
       features: aiFeaturesOut,
       series_keys: seriesKeys,
-      series: [...providerSeries.entries()].map(([b, m]) => ({ bucket: b, ...Object.fromEntries(seriesKeys.map(k => [k, round2(m.get(k) ?? 0)])) })) as ({ bucket: string } & Record<string, number | string>)[],
+      series: bucketKeys.map(b => ({ bucket: b, ...Object.fromEntries(seriesKeys.map(k => [k, round2(lineMap.get(`ai:${k}`)?.buckets.get(b) ?? 0)])) })) as ({ bucket: string } & Record<string, number | string>)[],
       store_dbs: { read: storeAi.read, shared: storeAi.shared, failed: storeAi.failed },
     },
     messaging_margin_pct: msg.marginPct,
     series: [...series.entries()].map(([b, v]) => ({ bucket: b, out: round2(v) })),
-    per_tenant: Object.fromEntries(
-      [...perTenant.entries()].map(([id, c]) => [id, { ai: round2(c.ai), servers: round2(c.servers), messaging: round2(c.messaging), domains: round2(c.domains) }])
-    ) as Record<string, StoreCost>,
+    per_tenant: perTenant,
   }
 }
 
@@ -533,11 +671,11 @@ export async function loadStoreProfit(pool: Pool, cur: Period, out: Pick<Spend, 
   return ids
     .filter(id => nameOf.has(id))
     .map(id => {
-      const c = out.per_tenant[id] ?? { ai: 0, servers: 0, messaging: 0, domains: 0 }
+      const c: StoreCost = out.per_tenant[id] ?? { ai: 0, servers: 0, messaging: 0, domains: 0, fees: 0 }
       const b = round2(byTenant.get(id) ?? 0)
-      const cost = round2(c.ai + c.servers + c.messaging + c.domains)
+      const cost = round2(c.ai + c.servers + c.messaging + c.domains + (c.fees ?? 0))
       const net = round2(b - cost)
-      return { id, name: nameOf.get(id)!, billed: b, ...c, cost, net, margin: ratio(net, b) }
+      return { id, name: nameOf.get(id)!, billed: b, ai: c.ai, servers: c.servers, messaging: c.messaging, domains: c.domains, fees: c.fees ?? 0, cost, net, margin: ratio(net, b) }
     })
     .filter(r => r.billed || r.cost)
     .sort((a, b) => b.billed - a.billed || b.cost - a.cost || a.name.localeCompare(b.name))

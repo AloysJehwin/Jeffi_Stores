@@ -151,6 +151,7 @@ export class AwsProvisioningProvider implements ProvisioningProvider {
             Tags: [
               { Key: 'app', Value: 'jeffi-stores' },
               { Key: 'kind', Value: 'tenant-db' },
+              ...Object.entries(args.tags ?? {}).map(([Key, Value]) => ({ Key, Value })),
             ],
           })
         )

@@ -7,7 +7,7 @@ import { GROUPS } from './groups'
 
 // The Profitability page's loading shapes, with the real labels.
 
-export const KPI_LABELS = ['Income', 'Spend', 'Profit', 'Margin', 'AI providers', 'Cloud (AWS servers)', 'Messaging', 'Wallet top-ups']
+export const KPI_LABELS = ['Income', 'Spend', 'Profit', 'Margin', 'AI providers', 'Cloud', 'Messaging', 'Wallet top-ups']
 
 export function KpisLoading() {
   return (
@@ -57,6 +57,7 @@ export function ProfitabilityLoading({ store = false }: { store?: boolean }) {
           <CardLoading title="Profit by store" rows={6} />
         </>
       )}
+      <CardLoading title="Bills" rows={6} />
     </div>
   )
 }

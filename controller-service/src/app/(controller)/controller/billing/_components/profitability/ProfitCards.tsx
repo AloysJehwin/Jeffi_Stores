@@ -1,12 +1,20 @@
 import { DashCard, MetricList } from '@/components/admin/dashboard'
 import { DonutSplit, TrendChart, type SeriesDef } from '@/components/admin/kit/charts'
 import { rsCompact } from '@/components/admin/kit/format'
-import { SPEND_GROUPS, SPEND_GROUP_LABEL, flowSeries, netProfit, type Income, type Spend } from '@controller/lib/overviews/profitability'
+import { SPEND_GROUPS, SPEND_GROUP_LABEL, flowSeries, netProfit, type Income, type Spend, type SpendGroup } from '@controller/lib/overviews/profitability'
 import { KpiCard } from '../../../_components/overview/HeadlineKpis'
 import { asPct } from '../../../_components/overview/palette'
 import { FLOW_COLOR, SPEND_COLOR, inr, pctOf, plural } from './palette'
 
 const NA = 'Unavailable right now'
+
+/** How a group's figure is known this period: all from bills, partly, or not at all. */
+export function basisNote(spend: Spend, group: SpendGroup, otherwise: string): string {
+  const ls = spend.lines.filter(l => l.group === group && l.cur > 0)
+  const billed = ls.filter(l => l.basis === 'billed').length
+  if (!ls.length || !billed) return otherwise
+  return billed === ls.length ? 'from bills' : 'partly from bills'
+}
 
 /** Two rows of four: income, spend, profit and margin; then spend by group and the wallet cash. */
 export function ProfitKpis({ income, spend, storeName }: { income: Income | null; spend: Spend | null; storeName?: string | null }) {
@@ -35,12 +43,12 @@ export function ProfitKpis({ income, spend, storeName }: { income: Income | null
       )}
       {spend ? (
         <>
-          <KpiCard label="AI providers" value={inr(spend.groups.ai.cur)} delta={spend.groups.ai.delta} invert sub="recorded per call" />
-          <KpiCard label="Cloud (AWS servers)" value={inr(spend.groups.cloud.cur)} delta={spend.groups.cloud.delta} invert sub="estimated" />
-          <KpiCard label="Messaging" value={inr(spend.groups.messaging.cur)} delta={spend.groups.messaging.delta} invert sub="estimated" />
+          <KpiCard label="AI providers" value={inr(spend.groups.ai.cur)} delta={spend.groups.ai.delta} invert sub={basisNote(spend, 'ai', 'per-call cost')} />
+          <KpiCard label="Cloud" value={inr(spend.groups.cloud.cur)} delta={spend.groups.cloud.delta} invert sub={basisNote(spend, 'cloud', 'estimated: AWS servers')} />
+          <KpiCard label="Messaging" value={inr(spend.groups.messaging.cur)} delta={spend.groups.messaging.delta} invert sub={basisNote(spend, 'messaging', 'estimated')} />
         </>
       ) : (
-        ['AI providers', 'Cloud (AWS servers)', 'Messaging'].map(l => <KpiCard key={l} label={l} value="–" sub={NA} />)
+        ['AI providers', 'Cloud', 'Messaging'].map(l => <KpiCard key={l} label={l} value="–" sub={NA} />)
       )}
       {income ? (
         <KpiCard label="Wallet top-ups" value={inr(income.topups.cur)} delta={income.topups.delta} sub={`${plural(income.topup_count, 'top-up')} · ${inr(income.wallet_balance)} held`} />
@@ -104,7 +112,7 @@ export function SpendMixCard({ spend }: { spend: Spend }) {
             metrics={SPEND_GROUPS.map(g => ({ label: SPEND_GROUP_LABEL[g], value: inr(spend.groups[g].cur), delta: asPct(spend.groups[g].delta), invertDelta: true }))}
           />
           <p className="mt-3 text-[11px] text-foreground-muted">
-            {inr(spend.basis.recorded)} recorded · {inr(spend.basis.estimated)} estimated
+            {inr(spend.basis.billed)} billed · {inr(spend.basis.recorded)} recorded · {inr(spend.basis.estimated)} estimated
           </p>
         </>
       )}

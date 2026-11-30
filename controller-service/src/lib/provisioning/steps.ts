@@ -238,6 +238,7 @@ const HANDLERS: Record<Step, Handler> = {
           instanceClass: db.class ?? undefined,
           storageGb: db.storageGb,
           multiAz: db.multiAz,
+          tags: { 'jeffi-tenant': slug },
         })
         res.dbInstanceId = created.dbInstanceId
         // AWS may fall back to the same size on t3 when t4g has no capacity.

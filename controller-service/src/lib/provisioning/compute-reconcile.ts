@@ -221,6 +221,7 @@ async function moveDatabase(ctx: Ctx): Promise<Outcome> {
         instanceClass: want.class ?? undefined,
         storageGb: want.storageGb,
         multiAz: want.multiAz,
+        tags: { 'jeffi-tenant': slug },
       })
       m.target = { kind: 'dedicated', id: created.dbInstanceId, dbName: TENANT_DB, role: null, class: created.instanceClass ?? want.class ?? undefined }
     } else if (want.mode === 'node') {

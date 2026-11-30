@@ -1,16 +1,25 @@
 import { describe, it, expect } from 'vitest'
-import { render, screen } from '@testing-library/react'
-import { NOT_RECORDED } from '@controller/lib/overviews/profitability'
-import { AiFeaturesCard, AiProvidersCard, AiTrendCard, BasisBadge, NotRecordedCard, SpendLinesCard } from '@controller/app/(controller)/controller/billing/_components/profitability/SpendCards'
+import { render, screen, within } from '@testing-library/react'
+import { AiFeaturesCard, AiProvidersCard, AiTrendCard, BasisBadge, SpendLinesCard } from '@controller/app/(controller)/controller/billing/_components/profitability/SpendCards'
 import { spend } from './fixtures'
 
 describe('BasisBadge', () => {
-  it('says Recorded or Estimated', () => {
-    const { rerender } = render(<BasisBadge basis="recorded" />)
+  it('says Billed, Recorded or Estimated', () => {
+    const { rerender } = render(<BasisBadge basis="billed" />)
+    expect(screen.getByText('Billed')).toBeInTheDocument()
+    rerender(<BasisBadge basis="recorded" />)
     expect(screen.getByText('Recorded')).toBeInTheDocument()
+    expect(screen.queryByText('Billed')).toBeNull()
     rerender(<BasisBadge basis="estimated" />)
     expect(screen.getByText('Estimated')).toBeInTheDocument()
     expect(screen.queryByText('Recorded')).toBeNull()
+  })
+
+  it('tones billed green and recorded blue', () => {
+    const { rerender } = render(<BasisBadge basis="billed" />)
+    expect(screen.getByText('Billed').className).toMatch(/green/)
+    rerender(<BasisBadge basis="recorded" />)
+    expect(screen.getByText('Recorded').className).toMatch(/blue/)
   })
 })
 
@@ -18,18 +27,20 @@ describe('SpendLinesCard', () => {
   it('groups the expense lines under their group headers with a basis badge each', () => {
     render(<SpendLinesCard spend={spend} />)
     expect(screen.getByText('Every expense')).toBeInTheDocument()
-    for (const g of ['AI providers', 'Cloud', 'Messaging', 'Domains']) expect(screen.getByText(g)).toBeInTheDocument()
-    for (const l of ['Anthropic (Claude)', 'Store servers (AWS)', 'Store WhatsApp', 'Flagship messages', 'Domain registrations']) expect(screen.getByText(l)).toBeInTheDocument()
+    for (const g of ['AI providers', 'Cloud', 'Messaging', 'Domains', 'Payment fees']) expect(screen.getByText(g)).toBeInTheDocument()
+    for (const l of ['Anthropic (Claude)', 'Store servers (AWS)', 'Store WhatsApp', 'Flagship messages', 'Domain registrations', 'Razorpay · Payment fees']) expect(screen.getByText(l)).toBeInTheDocument()
     expect(screen.getByText('server debits at the plan margin')).toBeInTheDocument()
+    expect(screen.getAllByText('Billed')).toHaveLength(1)
     expect(screen.getAllByText('Recorded')).toHaveLength(3)
     expect(screen.getAllByText('Estimated')).toHaveLength(2)
     expect(screen.getAllByText('Rs 20,000').length).toBeGreaterThan(0)
     expect(screen.getAllByRole('status').length).toBeGreaterThan(0)
   })
 
-  it('names the message margin in the note', () => {
+  it('names the message margin in the note, and what a bill replaces', () => {
     render(<SpendLinesCard spend={spend} />)
     expect(screen.getByText(/less the 20% message margin/)).toBeInTheDocument()
+    expect(screen.getByText(/the provider's own bill \(synced, or entered by hand\)/)).toBeInTheDocument()
   })
 
   it('shows the empty state, keeping the note, when there are no lines', () => {
@@ -54,6 +65,24 @@ describe('AiProvidersCard', () => {
     expect(screen.getByText('Anthropic (Claude)')).toBeInTheDocument()
     expect(screen.getByText('300')).toBeInTheDocument()
     expect(screen.getByText('Rs 9,000')).toBeInTheDocument()
+  })
+
+  it('shows the gateway price per call and the provider bill side by side', () => {
+    render(<AiProvidersCard spend={spend} />)
+    for (const h of ['Per call', 'Bill']) expect(screen.getByRole('columnheader', { name: h })).toBeInTheDocument()
+    const row = within(screen.getByText('Anthropic (Claude)').closest('tr') as HTMLElement)
+    expect(row.getByText('Rs 12,000')).toBeInTheDocument()
+    expect(row.getByText('Rs 11,500')).toHaveClass('font-semibold')
+    expect(row.getByText('Rs 12,000')).not.toHaveClass('font-semibold')
+  })
+
+  it('shows a dash in the Bill column for a provider with no bill, and bolds the per-call cost', () => {
+    const { rerender } = render(<AiProvidersCard spend={spend} />)
+    expect(within(screen.getByText('Ollama (self-hosted)').closest('tr') as HTMLElement).getByText('–')).toBeInTheDocument()
+    const noBill = { ...spend, ai: { ...spend.ai, providers: [{ ...spend.ai.providers[0], billed: null }] } }
+    rerender(<AiProvidersCard spend={noBill} />)
+    expect(screen.queryByText('Rs 11,500')).toBeNull()
+    expect(screen.getByText('Rs 12,000', { selector: 'td' })).toHaveClass('font-semibold')
   })
 
   it('notes that a self-hosted provider is not in spend', () => {
@@ -120,25 +149,5 @@ describe('AiFeaturesCard', () => {
   it('shows the empty state without features', () => {
     render(<AiFeaturesCard spend={{ ...spend, ai: { ...spend.ai, features: [] } }} />)
     expect(screen.getByText('No paid AI calls in this period.')).toBeInTheDocument()
-  })
-})
-
-describe('NotRecordedCard', () => {
-  it('lists every bill the platform does not store, with what pulling it takes', () => {
-    render(<NotRecordedCard />)
-    expect(screen.getByText('Not recorded yet')).toBeInTheDocument()
-    expect(NOT_RECORDED.length).toBeGreaterThan(0)
-    for (const n of NOT_RECORDED) expect(screen.getByText(n.title)).toBeInTheDocument()
-    expect(screen.getAllByText('To pull it:')).toHaveLength(NOT_RECORDED.length)
-  })
-
-  it('hints at real bills for the whole platform', () => {
-    render(<NotRecordedCard />)
-    expect(screen.getByText('real bills the platform does not store')).toBeInTheDocument()
-  })
-
-  it('hints that shared costs are not split when a store is selected', () => {
-    render(<NotRecordedCard store />)
-    expect(screen.getByText('shared costs are not split per store')).toBeInTheDocument()
   })
 })

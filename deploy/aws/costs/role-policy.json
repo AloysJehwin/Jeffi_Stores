@@ -1,0 +1,11 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadCosts",
+      "Effect": "Allow",
+      "Action": ["ce:GetCostAndUsage", "ce:GetDimensionValues", "ce:GetTags"],
+      "Resource": "*"
+    }
+  ]
+}

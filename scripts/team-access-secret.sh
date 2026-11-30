@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Sets the controller's team-access connector settings (TEAM_* keys only) where the controller reads them:
+# Sets controller-only settings (TEAM_* team-access connectors, COSTS_* bill sources) where the controller reads them:
 #   prod   jeffi/production in Secrets Manager and jeffi-production in Key Vault (jeffi-prod-kv)
 #   local  .env.local.overrides and .env.local in the main checkout (the founder's machine only)
-# Never jeffi/local: the jeffi-developers group can read it. Never jeffi/store: store-secret-exclude.txt keeps TEAM_* out.
+# Never jeffi/local: the jeffi-developers group can read it. Never jeffi/store: store-secret-exclude.txt keeps TEAM_*/COSTS_* out.
 # Values are never printed: plain settings as KEY=VALUE arguments, a secret by hidden prompt (KEY) or from a file
 # (KEY --file <path>, e.g. the GitHub App's .pem; stored single-line with \n escapes everywhere).
 #
 #   scripts/team-access-secret.sh TEAM_AWS_ROLE_ARN=arn:aws:iam::...:role/jeffi-team-access TEAM_AWS_CONSOLE_URL=https://...
 #   scripts/team-access-secret.sh TEAM_TAILSCALE_API_KEY
 #   scripts/team-access-secret.sh TEAM_GITHUB_PRIVATE_KEY --file ~/Downloads/jeffi-team-access.private-key.pem
+#   scripts/team-access-secret.sh COSTS_ANTHROPIC_ADMIN_KEY        (hidden prompt)
 #   flags: --only prod|local   --dry-run (names and targets only)
 # The controller pod reads its secret at startup: restart it after a prod change (printed at the end).
 set -euo pipefail
@@ -21,7 +22,7 @@ while [ $# -gt 0 ]; do case $1 in
   --only) ONLY=$2; shift ;;
   --dry-run) DRY=true ;;
   --file) FILE=$2; shift ;;
-  -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+  -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
   -*) echo "unknown flag $1" >&2; exit 2 ;;
   *) ARGS+=("$1") ;;
 esac; shift; done
@@ -32,7 +33,7 @@ case $ONLY in '') ;; prod) LOCAL=false ;; local) PROD=false ;; *) echo "--only p
 # Every pair goes into $TMP/new.json; values never reach argv of another process or the terminal.
 python3 -I -c 'import json,sys; json.dump({}, open(sys.argv[1], "w"))' "$TMP/new.json"
 add() { # <key> <file holding the value>
-  [[ $1 =~ ^TEAM_[A-Z0-9_]+$ ]] || { echo "$1: only TEAM_* keys" >&2; exit 2; }
+  [[ $1 =~ ^(TEAM|COSTS)_[A-Z0-9_]+$ ]] || { echo "$1: only TEAM_* or COSTS_* keys" >&2; exit 2; }
   python3 -I -c 'import json,sys
 d = json.load(open(sys.argv[1])); v = open(sys.argv[3]).read().strip()
 if not v: sys.exit(sys.argv[2] + ": empty value")

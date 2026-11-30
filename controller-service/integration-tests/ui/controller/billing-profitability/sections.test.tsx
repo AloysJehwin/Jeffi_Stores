@@ -1,12 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { income, period, spend, storeOptions, storeRows, STORE_A } from './fixtures'
+import { billSources, income, manualBills, period, spend, storeOptions, storeRows, STORE_A } from './fixtures'
 
 const d = vi.hoisted(() => ({
   getIncome: vi.fn<(...a: any[]) => any>(),
   getSpend: vi.fn<(...a: any[]) => any>(),
   getStoreOptions: vi.fn<(...a: any[]) => any>(),
   getStoreProfit: vi.fn<(...a: any[]) => any>(),
+  getBills: vi.fn<(...a: any[]) => any>(),
 }))
 vi.mock('@controller/app/(controller)/controller/billing/_components/profitability/data', () => d)
 vi.mock('@controller/app/(controller)/controller/_components/overview/data', () => ({}))
@@ -19,6 +20,7 @@ import {
   AiFeaturesSection,
   AiProvidersSection,
   AiTrendSection,
+  BillsSection,
   FlowSection,
   IncomeStreamsSection,
   KpisSection,
@@ -39,6 +41,7 @@ beforeEach(() => {
   d.getSpend.mockResolvedValue(spend)
   d.getStoreOptions.mockResolvedValue(storeOptions)
   d.getStoreProfit.mockResolvedValue(storeRows)
+  d.getBills.mockResolvedValue({ sources: billSources, bills: manualBills })
 })
 
 const p = { period, tenant: '' }
@@ -188,5 +191,39 @@ describe('StoreScopeSection', () => {
     d.getStoreOptions.mockImplementation(boom)
     render(await StoreScopeSection({ period, tenant: STORE_A }))
     expect(screen.getByText('an unknown store')).toBeInTheDocument()
+  })
+})
+
+describe('BillsSection', () => {
+  it('loads the bills for the period and renders the Bills card with every bill and store name', async () => {
+    render(await BillsSection(p))
+    expect(d.getBills).toHaveBeenCalledWith('2026-11-01', '2026-11-07')
+    expect(screen.getByText('Bills')).toBeInTheDocument()
+    for (const s of billSources) expect(screen.getByText(s.label)).toBeInTheDocument()
+    expect(screen.getByText('Sarvam')).toBeInTheDocument()
+    expect(screen.getByText('Whole platform')).toBeInTheDocument()
+    expect(screen.getByText('Halo Audio')).toBeInTheDocument()
+    expect(screen.queryByText(COULD_NOT)).toBeNull()
+  })
+
+  it('keeps only the selected store\'s bills', async () => {
+    render(await BillsSection({ period, tenant: STORE_A }))
+    expect(screen.getByText('shared bills are not split per store')).toBeInTheDocument()
+    expect(screen.getByText('Google')).toBeInTheDocument()
+    expect(screen.queryByText('Sarvam')).toBeNull()
+  })
+
+  it('names a bill\'s store a removed store when the store list fails', async () => {
+    d.getStoreOptions.mockImplementation(boom)
+    render(await BillsSection(p))
+    expect(screen.getByText('a removed store')).toBeInTheDocument()
+    expect(screen.queryByText(COULD_NOT)).toBeNull()
+  })
+
+  it('shows the error card when the bills fail to load', async () => {
+    d.getBills.mockImplementation(boom)
+    render(await BillsSection(p))
+    expect(screen.getByText('Bills')).toBeInTheDocument()
+    expect(screen.getByText(COULD_NOT)).toBeInTheDocument()
   })
 })

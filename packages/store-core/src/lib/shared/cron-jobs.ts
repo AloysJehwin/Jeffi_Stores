@@ -200,6 +200,18 @@ export const CRON_JOBS: readonly CronJob[] = [
     tenantScope: null,
   },
   {
+    // Platform job: real bills (controller lib/costs): AWS, Azure, Anthropic, Twilio and Razorpay fees, last 35 days.
+    id: 'cost_sync',
+    name: 'Sync platform bills',
+    path: '/api/cron/cost-sync',
+    method: 'POST',
+    intervalMs: DAY,
+    intervalLabel: 'every 24 h',
+    startDelayMs: 270 * SEC,
+    lockTtlMs: HOUR,
+    tenantScope: null,
+  },
+  {
     // Platform job: a number bought with Get a number starts sending on WhatsApp once its sender is Online.
     id: 'messaging_numbers_online',
     name: 'Turn on new WhatsApp numbers',
@@ -778,6 +790,8 @@ const DAILY_AT_IST: Record<string, string> = {
   google_ads_audiences: '0 6',
   // Early morning IST: trials and grace periods end before most store traffic.
   billing_sweep: '0 5',
+  // After 05:30 IST (UTC midnight), once yesterday's bills have mostly landed.
+  cost_sync: '30 10',
   domain_renew: '20 5',
   drive_purge_trash: '15 3',
   wallet_drift: '45 3',
