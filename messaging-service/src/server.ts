@@ -562,6 +562,11 @@ app.post<{ Querystring: { m?: string }; Body: Record<string, string> }>('/webhoo
 if (!process.env.VITEST) {
   const port = Number(process.env.PORT || 3101)
   await app.listen({ port, host: '0.0.0.0' })
+  // MESSAGING_API_ONLY=1 (local runs on a copy of real data): the API only, no approval sync, delivery sync or bulk sends.
+  if (process.env.MESSAGING_API_ONLY !== '1') startBackground()
+}
+
+function startBackground() {
   wa.startApprovalSync(m => app.log.info(m), scope)
   startDeliverySync(m => app.log.warn(m), scope)
   startWorker(db, 'messages', async (item, job) => {

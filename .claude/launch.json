@@ -33,6 +33,27 @@
         "dev:app:showcase"
       ],
       "port": 3014
+    },
+    {
+      "name": "voice",
+      "runtimeExecutable": "voice-service/.venv/bin/python",
+      "runtimeArgs": [
+        "voice-service/scripts/local_dev.py"
+      ],
+      "port": 8091
+    },
+    {
+      "name": "messaging-api",
+      "runtimeExecutable": "/usr/bin/env",
+      "runtimeArgs": [
+        "MESSAGING_API_ONLY=1",
+        "npm",
+        "--prefix",
+        "messaging-service",
+        "run",
+        "dev"
+      ],
+      "port": 3101
     }
   ]
 }
