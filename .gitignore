@@ -51,6 +51,8 @@ next-env.d.ts
 !deploy/aws/edge/*.sh
 # The controller's team-access connector setup (docs/CONTROLLER_TEAM_ACCESS.md).
 !deploy/aws/team-access/*.sh
+# The controller's bill reader setup (docs/CONTROLLER_PROFITABILITY.md).
+!deploy/aws/costs/*.sh
 # Razer host scripts: the box installs them from the release's GitHub tarball.
 !ai-platform/deploy/**/*.sh
 /scripts/*
