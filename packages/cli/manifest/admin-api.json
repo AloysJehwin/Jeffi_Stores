@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "055a7524c7fa860de652e1a95af7d616a684859217dfaae5d83b26d99b9cf1de",
+ "manifestHash": "a26182182ab7581d622a1690347206b46aa5c892d97262eb7d5de8bbe44a24f1",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -52032,7 +52032,6 @@
       "enum": [
        "suppress",
        "requeue",
-       "restore",
        "not_interested",
        "handoff",
        "resume"
@@ -52049,7 +52048,7 @@
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "PATCH { action } → the manual moves only: suppress (and add to the suppression list), requeue (attempts reset), restore (a suppressed or opted-out contact comes back: off the suppression list and queued), mark not interested, and hand the…",
+   "summary": "PATCH { action } → the manual moves only: suppress (and add to the suppression list), requeue (attempts reset), mark not interested, and hand the lead to the team / resume the agent.",
    "command": "platform outreach-contacts update"
   },
   {
@@ -52828,23 +52827,13 @@
    "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/suppressions/route.ts",
    "pathParams": [],
    "query": [
-    "phone",
-    "restore"
+    "phone"
    ],
    "queryParams": [
     {
      "name": "phone",
      "schema": {
       "type": "string"
-     }
-    },
-    {
-     "name": "restore",
-     "schema": {
-      "type": "string",
-      "examples": [
-       "true"
-      ]
      }
     }
    ],
@@ -52860,9 +52849,6 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 20
-     },
-     "restore": {
-      "type": "boolean"
      }
     },
     "required": [
@@ -52871,7 +52857,7 @@
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "DELETE ?phone=&restore= (or { phone, restore }) → lift the suppression; with restore, the number's suppressed and opted-out contacts are queued again → { ok, restored }. Without it they stay suppressed until restored.",
+   "summary": "DELETE ?phone= (or { phone }) → lift the suppression. Contacts already suppressed stay so until requeued.",
    "command": "platform outreach suppressions-delete"
   },
   {
