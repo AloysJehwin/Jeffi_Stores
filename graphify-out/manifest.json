@@ -5,8 +5,8 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1795976770.8571835,
-    "ast_hash": "00942b53ebfd58ee76e6c4618ab5082f",
+    "mtime": 1796017736.281935,
+    "ast_hash": "633e7577fe9dcb1ad36e0c51d1b3b90a",
     "semantic_hash": ""
   },
   "tsconfig.json": {
@@ -610,8 +610,8 @@
     "semantic_hash": ""
   },
   "deploy/k8s/platform/cronjobs.yaml": {
-    "mtime": 1795967607.513525,
-    "ast_hash": "c7c7602cdf8250d30ffa98610c13f20d",
+    "mtime": 1796018136.2161179,
+    "ast_hash": "e45755227a84ebf8f14452e288d4aa4b",
     "semantic_hash": ""
   },
   "deploy/k8s/platform/kustomization.yaml": {
@@ -10045,8 +10045,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/shared/cron-jobs.ts": {
-    "mtime": 1795967607.8737018,
-    "ast_hash": "f1145e6d067ff4710d530ead68c6f583",
+    "mtime": 1796018132.3150241,
+    "ast_hash": "4e53cf42862bb1ffea30d8ec9fd81b5f",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/shared/cron-record.ts": {
@@ -23260,13 +23260,13 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/provisioning/aws-provider.ts": {
-    "mtime": 1794518173.7307634,
-    "ast_hash": "12577df8017ecd1abe18358a9972a46c",
+    "mtime": 1796018715.9374306,
+    "ast_hash": "59b8f322b0e0641a669ca6ddf587b0bd",
     "semantic_hash": ""
   },
   "controller-service/src/lib/provisioning/compute-reconcile.ts": {
-    "mtime": 1795466310.072313,
-    "ast_hash": "03340833151dc4dafbcc52f081abf2f8",
+    "mtime": 1796018715.9383793,
+    "ast_hash": "93962eef9e4e88ff7a2072c6b0bf49ff",
     "semantic_hash": ""
   },
   "controller-service/src/lib/provisioning/index.ts": {
@@ -23275,8 +23275,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/provisioning/provider.ts": {
-    "mtime": 1794518173.7348616,
-    "ast_hash": "e22eb4c3343c450252e3f46e780b730b",
+    "mtime": 1796018715.937009,
+    "ast_hash": "062388624b10e3cb52d1d64628887556",
     "semantic_hash": ""
   },
   "controller-service/src/lib/provisioning/seed-catalog.ts": {
@@ -23300,8 +23300,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/provisioning/steps.ts": {
-    "mtime": 1795639540.3400953,
-    "ast_hash": "3f942b176bc753cf07d0830f6e67bd8f",
+    "mtime": 1796018715.9379852,
+    "ast_hash": "1f80fd0a686e0a914975666ffa5cb054",
     "semantic_hash": ""
   },
   "controller-service/src/lib/provisioning/stub-provider.ts": {
@@ -23575,8 +23575,8 @@
     "semantic_hash": ""
   },
   "deploy/k8s/bootstrap/store-secret-exclude.txt": {
-    "mtime": 1795976770.1427572,
-    "ast_hash": "5d03b23e68de25c653540c99f1068af1",
+    "mtime": 1796018110.5273416,
+    "ast_hash": "0b344fc1c893515eeb157195956bee68",
     "semantic_hash": ""
   },
   "deploy/k8s/bootstrap/core-room.py": {
@@ -23865,8 +23865,8 @@
     "semantic_hash": ""
   },
   "packages/cli/manifest/admin-api.json": {
-    "mtime": 1796010707.6127539,
-    "ast_hash": "a6b8a34af14d658c2935a6c582cf7b16",
+    "mtime": 1796018933.7006302,
+    "ast_hash": "c549d3f6d20e3b9127361c5e1751c774",
     "semantic_hash": ""
   },
   "packages/cli/manifest/overrides.json": {
@@ -26865,18 +26865,18 @@
     "semantic_hash": ""
   },
   "controller-service/database/control-plane/constraints.sql": {
-    "mtime": 1795967661.9627333,
-    "ast_hash": "537cd27a1a3c8e0145dd06688b0776c5",
+    "mtime": 1796019171.8427062,
+    "ast_hash": "0f68426572a13ff9a527bf8a4dace6f6",
     "semantic_hash": ""
   },
   "controller-service/database/control-plane/foreign-keys.sql": {
-    "mtime": 1795967942.9248343,
-    "ast_hash": "8880a11d61c496bde7f51d7312ed9cfe",
+    "mtime": 1796017782.5116758,
+    "ast_hash": "5bf262266d83fd7e5c480ce4d97f7f14",
     "semantic_hash": ""
   },
   "controller-service/database/control-plane/indexes.sql": {
-    "mtime": 1795967699.226579,
-    "ast_hash": "74c726e882695d6c9d567b1e44f403a1",
+    "mtime": 1796017782.5067465,
+    "ast_hash": "099eebc634ead1e055cbf85af3ae37c4",
     "semantic_hash": ""
   },
   "controller-service/database/control-plane/tables/control-plane.sql": {
@@ -39670,8 +39670,8 @@
     "semantic_hash": ""
   },
   "scripts/ai-routing-allowlist.txt": {
-    "mtime": 1795637813.368794,
-    "ast_hash": "aa72dd88d720adea515b378ed6d69c31",
+    "mtime": 1796018159.835541,
+    "ast_hash": "27284d7594d2a6a8722b51aae654e219",
     "semantic_hash": ""
   },
   "admin-service/integration-tests/api-db/overview-insights.test.ts": {
@@ -44020,8 +44020,8 @@
     "semantic_hash": ""
   },
   "docs/DLT_SMS_TEMPLATES.md": {
-    "mtime": 1796015549.8895054,
-    "ast_hash": "38213f4db1d006c612f50e52ee1c1297",
+    "mtime": 1796018456.4849756,
+    "ast_hash": "3f80e7b26d47866aa05e1159b793ce03",
     "semantic_hash": ""
   },
   "mobile-service/client/.expo/README.md": {
@@ -44870,8 +44870,8 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/api-db/profitability.test.ts": {
-    "mtime": 1796015338.58317,
-    "ast_hash": "1334a9e436731c671ac37d64bfd21cd4",
+    "mtime": 1796019457.6614718,
+    "ast_hash": "7aa9b2550ff85e9244c1a286f495ccd1",
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/billing-profitability/IncomeCards.test.tsx": {
@@ -44880,18 +44880,18 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/billing-profitability/ProfitCards.test.tsx": {
-    "mtime": 1796015277.1710067,
-    "ast_hash": "207446cc804b8ac96bc74b7216597e2f",
+    "mtime": 1796018976.492846,
+    "ast_hash": "7e361de650389ae6c34487ff969c28f1",
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/billing-profitability/ProfitabilityBody.test.tsx": {
-    "mtime": 1796016229.0158253,
-    "ast_hash": "509f0aa159c4ab4259dc220bbd5ed57e",
+    "mtime": 1796019020.1264508,
+    "ast_hash": "1d3e143c90035768bb8186df39abdb55",
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/billing-profitability/SpendCards.test.tsx": {
-    "mtime": 1796015277.1969476,
-    "ast_hash": "c7eae664e1ebe38a2f2e9e864c3d857e",
+    "mtime": 1796019003.979753,
+    "ast_hash": "5bd19cc6387c56c5eac63edb2d97ebd0",
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/billing-profitability/StorePicker.test.tsx": {
@@ -44900,18 +44900,18 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/billing-profitability/StoreProfitCard.test.tsx": {
-    "mtime": 1796015277.2057083,
-    "ast_hash": "a598b5e2b5ee837ab93f2f29356d1641",
+    "mtime": 1796019003.9799738,
+    "ast_hash": "64a7480e86ad1ca9376462815b0ce954",
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/billing-profitability/data.test.ts": {
-    "mtime": 1796015366.7722478,
-    "ast_hash": "de5b4ccf980a0ecda4e070c99ef327c3",
+    "mtime": 1796019036.494191,
+    "ast_hash": "dbfb4d1cdb09a90d6d446a3217bd7a1b",
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/billing-profitability/fixtures.ts": {
-    "mtime": 1796015241.9888372,
-    "ast_hash": "f53cf240e5e83bb7b3be4aa71c14937e",
+    "mtime": 1796018963.3027065,
+    "ast_hash": "4bbfaf0c2798671d9e34fa7c0003cfa8",
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/billing-profitability/page.test.tsx": {
@@ -44925,13 +44925,13 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/billing-profitability/sections.test.tsx": {
-    "mtime": 1796016247.6469376,
-    "ast_hash": "2e0ce952fb07df5bacd754a7992d4024",
+    "mtime": 1796019036.4936879,
+    "ast_hash": "96b2825ff72bd574a138aa335595d2e9",
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/billing-profitability/skeletons.test.tsx": {
-    "mtime": 1796015377.7515266,
-    "ast_hash": "825209c362997126bf732cca0395964f",
+    "mtime": 1796019020.1270134,
+    "ast_hash": "a7a23b887b5f94b5c625a337cb994953",
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/certportal/CertList.test.tsx": {
@@ -44950,18 +44950,18 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/billing/_components/profitability/ProfitCards.tsx": {
-    "mtime": 1796015088.971515,
-    "ast_hash": "0fa1ab06c8f05994e128d9a08e3a9d3b",
+    "mtime": 1796018635.654212,
+    "ast_hash": "5de9e5e22ce3d4c1e0977134c94230c3",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/billing/_components/profitability/ProfitabilityBody.tsx": {
-    "mtime": 1796016178.8984725,
-    "ast_hash": "56c5aebeb599b7a597bb9726c012e532",
+    "mtime": 1796018618.4138942,
+    "ast_hash": "17d701e750753b6ae3b38fe6c20a43ac",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/billing/_components/profitability/SpendCards.tsx": {
-    "mtime": 1796014750.3550982,
-    "ast_hash": "313ae77426cd708c4299c6616396f08b",
+    "mtime": 1796018458.5308046,
+    "ast_hash": "2559d24b3f7d64df0fe1c2286ca7632b",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/billing/_components/profitability/StorePicker.tsx": {
@@ -44970,13 +44970,13 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/billing/_components/profitability/StoreProfitCard.tsx": {
-    "mtime": 1796014784.3117328,
-    "ast_hash": "aa17132428341d0b08fae92c4b7531b4",
+    "mtime": 1796018458.5360532,
+    "ast_hash": "4b49ac49bbde72651d770ded82816869",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/billing/_components/profitability/data.ts": {
-    "mtime": 1796014681.874003,
-    "ast_hash": "3b561c59ecfbec473a6bf183ebb5b706",
+    "mtime": 1796018618.398393,
+    "ast_hash": "6620d02902579e6796772691babfebbb",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/billing/_components/profitability/groups.ts": {
@@ -44985,18 +44985,18 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/billing/_components/profitability/palette.ts": {
-    "mtime": 1796015415.0668461,
-    "ast_hash": "1786bd09c546bf65d3ab16e937a46f54",
+    "mtime": 1796018441.4816058,
+    "ast_hash": "e2ee8b71c2e7bca6bf9cb1bb9271139e",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/billing/_components/profitability/sections.tsx": {
-    "mtime": 1796016178.8010418,
-    "ast_hash": "d42a6933768c5b95f9fab82f425add64",
+    "mtime": 1796018618.4131057,
+    "ast_hash": "8547dc8c960469b87f8a59374cc7c18f",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/billing/_components/profitability/skeletons.tsx": {
-    "mtime": 1796016178.5782433,
-    "ast_hash": "879aa1a66cf8ba124ead526ab31a8d34",
+    "mtime": 1796018635.654539,
+    "ast_hash": "4ea5ef9b82eea417363d362bc7c00d1d",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/billing/profitability/loading.tsx": {
@@ -45020,8 +45020,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/lib/overviews/profitability.ts": {
-    "mtime": 1796015574.1918406,
-    "ast_hash": "e6addac24db432c6b428fd854f0b5bc2",
+    "mtime": 1796019442.6101792,
+    "ast_hash": "79af4070efd6fc49c60d4515855ed129",
     "semantic_hash": ""
   },
   "controller-service/src/lib/team-access/certificates.ts": {
@@ -45035,8 +45035,8 @@
     "semantic_hash": ""
   },
   "controller-service/tests/lib/overviews/profitability.test.ts": {
-    "mtime": 1796015217.9216232,
-    "ast_hash": "10dfd97a8ddf64fd402679b1940e5e90",
+    "mtime": 1796019442.6108165,
+    "ast_hash": "f6492eafba85046b58a11a2895d97ef7",
     "semantic_hash": ""
   },
   "controller-service/tests/lib/team-access/certificates.test.ts": {
@@ -45055,13 +45055,168 @@
     "semantic_hash": ""
   },
   "docs/CONTROLLER_PROFITABILITY.md": {
-    "mtime": 1796016327.6473072,
-    "ast_hash": "d61f5077dc906af696ddeb63aa2e2a30",
+    "mtime": 1796019337.0514889,
+    "ast_hash": "2b1e18bce3dd3cda1eb9c42aa7d34382",
     "semantic_hash": ""
   },
   "controller-service/src/app/(controller)/controller/billing/_components/profitability/StoreScope.tsx": {
     "mtime": 1796016178.686136,
     "ast_hash": "870023fb33fba09114b750f79febe6a7",
+    "semantic_hash": ""
+  },
+  "controller-service/database/control-plane/tables/platform-costs.sql": {
+    "mtime": 1796019171.8421192,
+    "ast_hash": "f9c05e915375757c56263a2393b8a930",
+    "semantic_hash": ""
+  },
+  "controller-service/integration-tests/ui/controller/billing-profitability/BillsActions.test.tsx": {
+    "mtime": 1796019376.7645726,
+    "ast_hash": "862bdb1eff8f7ce4952b89c7fbd48de7",
+    "semantic_hash": ""
+  },
+  "controller-service/integration-tests/ui/controller/billing-profitability/BillsCard.test.tsx": {
+    "mtime": 1796019075.6866593,
+    "ast_hash": "9ac50921170d561c30f3a68e0ca7081d",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(controller)/controller/billing/_components/profitability/BillsActions.tsx": {
+    "mtime": 1796019369.188418,
+    "ast_hash": "23853ef1fc69b4fe9e476d64d3f78a44",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/(controller)/controller/billing/_components/profitability/BillsCard.tsx": {
+    "mtime": 1796019189.9137623,
+    "ast_hash": "5922e6d74fef468efbdeb71fcb9877c4",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/api/(admin)/admin/ecom/billing/costs/route.ts": {
+    "mtime": 1796019404.831763,
+    "ast_hash": "26ae6e00e8e9eababea291a516ebe455",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/api/(admin)/admin/ecom/billing/costs/sync/route.ts": {
+    "mtime": 1796018170.3694096,
+    "ast_hash": "0d85b40c7a6ff9d265589820df957dd3",
+    "semantic_hash": ""
+  },
+  "controller-service/src/app/api/(internal)/cron/cost-sync/route.ts": {
+    "mtime": 1796018145.2023993,
+    "ast_hash": "8e130ec7d4bf6daed30c8ac0be151daa",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/costs/anthropic.ts": {
+    "mtime": 1796019337.0501833,
+    "ast_hash": "52a20157c70bb46fd0cfbdbbe6498a49",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/costs/aws.ts": {
+    "mtime": 1796019337.0507271,
+    "ast_hash": "ba8f6cdd44354241172cb112ae4ad87c",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/costs/azure.ts": {
+    "mtime": 1796018153.1044683,
+    "ast_hash": "5342ed686d63e20c268ab1e7eec2183c",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/costs/budget.ts": {
+    "mtime": 1796019174.463455,
+    "ast_hash": "a4bbf4d34257a8f2f081a4d49e0c6bc4",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/costs/manual.ts": {
+    "mtime": 1796019404.8326478,
+    "ast_hash": "4b61bbed9fa233728b86f48bd211f250",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/costs/razorpay.ts": {
+    "mtime": 1796018159.8971112,
+    "ast_hash": "6b32615586e5e72dd89dbb654829e2b1",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/costs/sources.ts": {
+    "mtime": 1796019189.9133277,
+    "ast_hash": "9037d8c2769d48ef22d0e58e9a174c05",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/costs/sync.ts": {
+    "mtime": 1796019404.832262,
+    "ast_hash": "0087747dff42e871ad5cc88f6d5b4318",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/costs/twilio.ts": {
+    "mtime": 1796018159.8839855,
+    "ast_hash": "fb7a74cc5cbf4f864ee44bb9d048feb0",
+    "semantic_hash": ""
+  },
+  "controller-service/src/lib/costs/types.ts": {
+    "mtime": 1796017805.2073598,
+    "ast_hash": "8f13d35a14a5fe7cb73240960ff6c168",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/api/admin/ecom/billing/costs/route.test.ts": {
+    "mtime": 1796019333.7154493,
+    "ast_hash": "d9186b0305b13ccc8d255a771e5efd96",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/api/admin/ecom/billing/costs/sync/route.test.ts": {
+    "mtime": 1796019312.7566931,
+    "ast_hash": "fcbddecc48443f187aa038a9c6bbec91",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/api/cron/cost-sync/route.test.ts": {
+    "mtime": 1796019312.7455924,
+    "ast_hash": "24ebf364fbc3e01f1b01a6789b8a1180",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/lib/costs/anthropic.test.ts": {
+    "mtime": 1796018197.5425818,
+    "ast_hash": "3dc936114ce62706ef7a51a071834ae1",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/lib/costs/aws.test.ts": {
+    "mtime": 1796019224.4499345,
+    "ast_hash": "716edc394810178a3090a364a7f5356b",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/lib/costs/azure.test.ts": {
+    "mtime": 1796018202.6348739,
+    "ast_hash": "e6a50745e73b059e176242603e779e40",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/lib/costs/budget.test.ts": {
+    "mtime": 1796019244.885173,
+    "ast_hash": "2c2f7f0873a92acb623d764b288a6d92",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/lib/costs/manual.test.ts": {
+    "mtime": 1796019279.4339297,
+    "ast_hash": "290d322b7c11e8fefcc003423e82c811",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/lib/costs/razorpay.test.ts": {
+    "mtime": 1796019575.8688612,
+    "ast_hash": "9c1eaa47f443d8bf83647922a4a2ba25",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/lib/costs/sources.test.ts": {
+    "mtime": 1796019393.1035714,
+    "ast_hash": "c5c65cde6227802fcfd5be2a44e5516f",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/lib/costs/sync.test.ts": {
+    "mtime": 1796019245.6540358,
+    "ast_hash": "2b0486d0dda2d1e9de5a65c6546f1d15",
+    "semantic_hash": ""
+  },
+  "controller-service/tests/lib/costs/twilio.test.ts": {
+    "mtime": 1796018197.5519445,
+    "ast_hash": "ce254c64e5c4812b9b89c65b863eee35",
+    "semantic_hash": ""
+  },
+  "deploy/aws/costs/role-policy.json": {
+    "mtime": 1796018169.6395295,
+    "ast_hash": "f44ef1130c334a97cefb1a4ad88e075d",
     "semantic_hash": ""
   }
 }
