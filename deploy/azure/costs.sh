@@ -19,7 +19,8 @@ ROLE_ID=$(az role definition list --name "$ROLE" --query '[0].name' -o tsv)
 
 echo "== $ROLE for app $CLIENT_ID (sp $SP) at $SCOPE"
 have=$(az role assignment list --assignee "$SP" --scope "$SCOPE" --role "$ROLE_ID" --query 'length(@)' -o tsv)
-if [ "$have" != 0 ]; then
+[[ $have =~ ^[0-9]+$ ]] || { echo "could not list role assignments (got '$have')" >&2; exit 1; }
+if [ "$have" -gt 0 ]; then
   echo "assignment: already exists"
 elif ! $APPLY; then
   echo "Dry run: would assign $ROLE (--apply)."; exit 0
