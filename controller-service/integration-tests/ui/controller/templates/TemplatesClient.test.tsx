@@ -95,16 +95,18 @@ describe('TemplatesClient', () => {
     fetchMock.mockResolvedValue(
       json(true, {
         items: [
-          { id: 'w1', slug: 'a', channel: 'whatsapp', name: 'A', approval_status: 'approved' },
+          { id: 'w1', slug: 'a', channel: 'whatsapp', name: 'A', approval_status: 'approved', aws_approval_status: 'pending' },
           { id: 'w2', slug: 'b', channel: 'whatsapp', name: 'B', approval_status: 'rejected' },
           { id: 'w3', slug: 'c', channel: 'whatsapp', name: 'C', approval_status: 'pending' },
         ],
       })
     )
     render(<TemplatesClient />)
-    expect(await screen.findByText('approved')).toBeInTheDocument()
-    expect(screen.getByText('rejected')).toBeInTheDocument()
-    expect(screen.getByText('pending')).toBeInTheDocument()
+    // One badge per provider: TW for Twilio, AWS for AWS.
+    expect(await screen.findByText('TW approved')).toBeInTheDocument()
+    expect(screen.getByText('AWS pending')).toHaveAttribute('title', 'AWS: pending')
+    expect(screen.getByText('TW rejected')).toBeInTheDocument()
+    expect(screen.getByText('TW pending')).toBeInTheDocument()
   })
 
   it('switching channel updates the URL', async () => {

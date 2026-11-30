@@ -45220,8 +45220,8 @@
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/templates/TemplatesClient.test.tsx": {
-    "mtime": 1796023453.0466561,
-    "ast_hash": "ba1cec768991b74b0b9b42457e0b4d72",
+    "mtime": 1796069566.7998812,
+    "ast_hash": "26b6dbfe96bcf63eac853ef538050961",
     "semantic_hash": ""
   },
   "controller-service/integration-tests/ui/controller/templates/page.test.tsx": {
