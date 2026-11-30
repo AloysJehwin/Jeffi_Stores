@@ -91,19 +91,23 @@ describe.skipIf(!API_DB_ENABLED)('outreach build pipeline (real DB)', () => {
     expect((await cp.query(`SELECT count(*)::int AS n FROM showcase_sites WHERE owner_id = $1 AND business->>'name' = $2`, [s.owner_id, name])).rows[0].n).toBe(1)
   }, 60_000)
 
-  it('fills the site from the brief at once and starts one generation when enough is known', async () => {
+  it('fills the site from the brief at once and starts one generation as soon as it knows what they do', async () => {
     const first = await build.mergeBrief(contactId, { whatTheyDo: 'Eggless cakes and fresh breads, baked every morning.', hours: 'Tue-Sun 8am-9pm', contact: { phone: '9822012345' } })
-    expect(first).toEqual({ building: false, missing: ['audience', 'highlights', 'address', 'style'] })
+    expect(first).toEqual({ building: true, missing: ['audience', 'highlights', 'address', 'style'] })
     expect((await site()).business).toMatchObject({ tagline: 'Eggless cakes and fresh breads, baked every morning', hours: 'Tue-Sun 8am-9pm', phone: '9822012345' })
-    expect(startRun).not.toHaveBeenCalled()
+    let c = await contact()
+    expect(c.extra.build).toMatchObject({ state: 'running', builds: 1 })
+    expect(startRun).toHaveBeenCalledTimes(1)
+    expect(startRun).toHaveBeenCalledWith(contactId, c.extra.build.runId)
 
+    // A detail while it runs is queued behind it, not a second generation.
     const second = await build.mergeBrief(contactId, { audience: 'Families and offices in Kothrud' })
     expect(second.building).toBe(true)
-    const c = await contact()
+    c = await contact()
     expect(c.extra.brief).toMatchObject({ audience: 'Families and offices in Kothrud', contact: { phone: '9822012345' } })
-    expect(c.extra.build).toMatchObject({ state: 'running', builds: 1 })
-    expect(startRun).toHaveBeenCalledWith(contactId, c.extra.build.runId)
-    expect((await kinds()).map((e: any) => e.kind)).toContain('build_started')
+    expect(c.extra.build).toMatchObject({ state: 'running', builds: 1, queued: true })
+    expect(startRun).toHaveBeenCalledTimes(1)
+    expect((await kinds()).map((e: any) => e.kind)).toEqual(expect.arrayContaining(['build_started', 'build_queued']))
     await expect(build.publish(contactId)).rejects.toMatchObject({ code: 'building' })
   }, 60_000)
 
