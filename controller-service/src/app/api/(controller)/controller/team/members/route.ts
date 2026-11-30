@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
     const certs = await memberCertificates(users.map(u => u.id))
     return {
       members: users.map(u => ({ ...u, certificate: certs.get(u.id) ?? null })),
-      me: { id: s.userId, role: s.role, scopes: effectiveScopes(s) },
+      me: { id: s.userId, role: s.role, scopes: effectiveScopes(s), preset: s.preset },
       assignableRoles: assignableRoles(s),
     }
   })

@@ -55,6 +55,15 @@ describe('controller sessions', () => {
     expect(await resolveControllerSession(TOKEN)).toMatchObject({ certSerial: 'ab1' })
   })
 
+  it('carries the role’s edited preset, read with the session', async () => {
+    db.queryOne.mockResolvedValue(row({ role_scopes: ['overview:read', 'billing:write'] }))
+    const s = await resolveControllerSession(TOKEN)
+    expect(String(db.queryOne.mock.calls[0][0])).toContain('LEFT JOIN controller_role_scopes')
+    expect(s).toMatchObject({ scopes: null, preset: ['overview:read', 'billing:read', 'billing:write'] })
+    db.queryOne.mockResolvedValue(row())
+    expect(await resolveControllerSession(TOKEN)).toMatchObject({ preset: null })
+  })
+
   it('resolves a live session of an active member', async () => {
     db.queryOne.mockResolvedValue(row())
     const s = await resolveControllerSession(TOKEN)

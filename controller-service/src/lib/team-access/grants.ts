@@ -73,7 +73,7 @@ function audit(actor: Actor | null, g: Pick<AccessGrant, 'id' | 'user_id' | 'con
 /** May the actor act on this member's grants: themselves, anyone they manage, or anyone for an administrator. */
 function mayHandle(actor: Actor, target: ControllerUser): boolean {
   if (!hasControllerScope(actor, 'team:write')) return false
-  return actor.role === 'administrator' || actor.userId === target.id || canManage({ id: actor.userId, role: actor.role, scopes: actor.scopes }, { id: target.id, role: target.role, owner: target.owner })
+  return actor.role === 'administrator' || actor.userId === target.id || canManage({ id: actor.userId, role: actor.role, scopes: actor.scopes, preset: actor.preset }, { id: target.id, role: target.role, owner: target.owner })
 }
 
 export async function requestGrant(

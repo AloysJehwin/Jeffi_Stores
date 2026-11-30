@@ -48,6 +48,9 @@ ALTER TABLE ONLY public.controller_users ADD CONSTRAINT controller_users_email_c
 ALTER TABLE ONLY public.controller_users ADD CONSTRAINT controller_users_name_check CHECK ((name IS NULL OR char_length(btrim(name)) BETWEEN 1 AND 120));
 ALTER TABLE ONLY public.controller_users ADD CONSTRAINT controller_users_scopes_check CHECK ((scopes IS NULL OR jsonb_typeof(scopes) = 'array'));
 ALTER TABLE ONLY public.controller_users ADD CONSTRAINT controller_users_github_login_check CHECK ((github_login IS NULL OR github_login ~ '^[A-Za-z0-9]([A-Za-z0-9]|-[A-Za-z0-9]){0,38}$'));
+ALTER TABLE ONLY public.controller_role_scopes ADD CONSTRAINT controller_role_scopes_pkey PRIMARY KEY (role);
+ALTER TABLE ONLY public.controller_role_scopes ADD CONSTRAINT controller_role_scopes_role_check CHECK ((role = ANY (ARRAY['administrator'::text, 'manager'::text, 'developer'::text, 'finance'::text, 'support'::text, 'viewer'::text])));
+ALTER TABLE ONLY public.controller_role_scopes ADD CONSTRAINT controller_role_scopes_scopes_check CHECK ((jsonb_typeof(scopes) = 'array'));
 ALTER TABLE ONLY public.controller_passkeys ADD CONSTRAINT controller_passkeys_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.controller_passkeys ADD CONSTRAINT controller_passkeys_credential_id_key UNIQUE (credential_id);
 ALTER TABLE ONLY public.controller_passkeys ADD CONSTRAINT controller_passkeys_name_check CHECK (((char_length(btrim((name)::text)) >= 1) AND (char_length((name)::text) <= 80)));

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const h = vi.hoisted(() => ({ users: new Map<string, any>(), sql: [] as { sql: string; p: any[] }[] }))
+const h = vi.hoisted(() => ({ users: new Map<string, any>(), sql: [] as { sql: string; p: any[] }[], presets: {} as Record<string, string[]> }))
 vi.mock('@/lib/shared/db', () => ({
   query: vi.fn(async (sql: string, p: any[] = []) => {
     h.sql.push({ sql, p })
@@ -14,7 +14,9 @@ vi.mock('@/lib/shared/db', () => ({
     else if (u && sql.startsWith('UPDATE controller_users SET role = $2')) u.role = p[1]
     return { rowCount: 1, rows: [] }
   }),
-  queryOne: vi.fn(),
+  queryOne: vi.fn(async (sql: string, p: any[] = []) =>
+    sql.includes("role = 'administrator' AND status = 'active'") ? { n: [...h.users.values()].filter(u => u.role === 'administrator' && u.status === 'active' && u.id !== p[0]).length } : null
+  ),
   queryMany: vi.fn(async () => [...h.users.values()].filter(u => u.status === 'active' && u.access_expires_at && new Date(u.access_expires_at) <= new Date())),
 }))
 vi.mock('@/lib/controller-auth/users', async () => {
@@ -38,6 +40,7 @@ const certs = vi.hoisted(() => ({
 }))
 vi.mock('@controller/lib/team-access/certificates', () => certs)
 vi.mock('@controller/lib/team-access/grants', () => ({ revokeAllGrantsFor: vi.fn(async () => 1) }))
+vi.mock('@controller/lib/team-access/roles', () => ({ loadRolePresets: vi.fn(async () => h.presets) }))
 
 import { expireDueMembers, inviteMember, reactivateMember, reissueCertificate, removeMember, resendInvite, revokeCertificate, setMemberScopes, suspendMember, updateMember } from '@controller/lib/team-access/members'
 import { sendControllerInvite } from '@/lib/controller-auth/emails'
@@ -52,6 +55,7 @@ const put = (u: Record<string, unknown>) => h.users.set(u.id as string, { name: 
 beforeEach(() => {
   h.users.clear()
   h.sql.length = 0
+  h.presets = {}
   vi.clearAllMocks()
   put({ id: 'a1', email: 'admin@jeffistores.in', role: 'administrator', owner: true })
   put({ id: 'm1', email: 'm@x.test', role: 'manager' })
@@ -210,5 +214,39 @@ describe('member scopes', () => {
     await updateMember(manager, 'v1', { role: 'support' })
     expect(h.sql.at(-1)!.sql).toContain('scopes = ')
     await expect(updateMember(actor(['team:write', 'overview:read']), 'v1', { role: 'viewer' })).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('follows edited role presets: the target’s own and the role being given', async () => {
+    // A developer whose role was edited: a set equal to that preset stores nothing.
+    put({ id: 'd2', email: 'd2@x.test', role: 'developer', scopes: null, preset: ['overview:read', 'billing:read'] })
+    expect((await setMemberScopes(manager, 'd2', ['overview:read', 'billing:read'])).scopes).toBeNull()
+    expect((await setMemberScopes(manager, 'd2', ['overview:read'])).scopes).toEqual(['overview:read'])
+    // Support edited to approve cloud access: a manager (who can't) may no longer invite or move someone into it.
+    h.presets = { support: ['overview:read', 'access:approve'] }
+    await expect(inviteMember(manager, { email: 'x@x.test', role: 'support' })).rejects.toMatchObject({ status: 403 })
+    await expect(updateMember(manager, 'd1', { role: 'support' })).rejects.toMatchObject({ status: 403 })
+    expect((await inviteMember(admin, { email: 'x@x.test', role: 'support' })).role).toBe('support')
+  })
+
+  it('keeps at least one active administrator', async () => {
+    put({ id: 'a2', email: 'a2@x.test', role: 'administrator' })
+    const other = { userId: 'a2', email: 'a2@x.test', role: 'administrator' as const }
+    put({ id: 'a3', email: 'a3@x.test', role: 'administrator' })
+    // Others remain: allowed.
+    await updateMember(other, 'a3', { role: 'manager' })
+    expect(h.users.get('a3').role).toBe('manager')
+    // The owner is the only other administrator and is suspended: a2 is the last active one.
+    h.users.get('a1').status = 'suspended'
+    put({ id: 'a4', email: 'a4@x.test', role: 'administrator' })
+    h.users.get('a4').status = 'active'
+    await suspendMember(other, 'a4')
+    expect(h.users.get('a4').status).toBe('suspended')
+    h.users.get('a2').status = 'suspended'
+    h.users.get('a4').status = 'active'
+    const last = { userId: 'a5', email: 'a5@x.test', role: 'administrator' as const }
+    await expect(suspendMember(last, 'a4')).rejects.toMatchObject({ status: 409 })
+    await expect(removeMember(last, 'a4')).rejects.toMatchObject({ status: 409 })
+    await expect(updateMember(last, 'a4', { role: 'manager' })).rejects.toMatchObject({ status: 409 })
+    expect(h.users.get('a4')).toMatchObject({ role: 'administrator', status: 'active' })
   })
 })

@@ -3,12 +3,14 @@
 import { useState } from 'react'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { btnPrimary, btnGhost } from '@/components/admin/kit/core'
-import { AREA_LABELS, CONTROLLER_AREAS, effectiveScopes, hasControllerScope, isCustomScopes, roleScopes, ROLE_LABELS, sameScopes, type ControllerRole, type ControllerScope } from '@/lib/controller-auth/roles'
+import { AREA_LABELS, CONTROLLER_AREAS, effectiveScopes, hasControllerScope, isCustomScopes, presetScopes, ROLE_LABELS, sameScopes, type ControllerRole, type ControllerScope } from '@/lib/controller-auth/roles'
 
 export interface ScopeMember {
   email: string
   role: ControllerRole
   scopes: ControllerScope[] | null
+  /** The role's edited preset; null/absent = the built-in one. */
+  preset?: ControllerScope[] | null
 }
 
 // One member's scopes: starts from their role's preset, area x Read/Write. Boxes the editor doesn't hold are disabled
@@ -21,14 +23,14 @@ export default function PermissionsDialog({
   onSave,
 }: {
   m: ScopeMember
-  me: { role: ControllerRole; scopes?: ControllerScope[] | null }
+  me: { role: ControllerRole; scopes?: ControllerScope[] | null; preset?: ControllerScope[] | null }
   busy: boolean
   onClose: () => void
   onSave: (scopes: ControllerScope[] | null) => void
 }) {
   const [sel, setSel] = useState<ControllerScope[]>([...effectiveScopes(m)])
-  const preset = roleScopes(m.role)
-  const custom = isCustomScopes({ role: m.role, scopes: sel })
+  const preset = presetScopes(m.role, m.preset)
+  const custom = isCustomScopes({ role: m.role, scopes: sel, preset: m.preset })
   const can = (s: ControllerScope) => hasControllerScope(me, s)
   const toggle = (s: ControllerScope, on: boolean) =>
     setSel(cur => {

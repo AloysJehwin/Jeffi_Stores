@@ -3,6 +3,7 @@ import { PageBody, PageHeader } from '@/components/admin/kit/layout'
 import { TabLinks } from '@/components/admin/kit/core'
 import { controllerPageArea, controllerPageScope } from '@/lib/controller-auth/page'
 import { connectorStatuses } from '@controller/lib/team-access/connectors'
+import { listRoles } from '@controller/lib/team-access/roles'
 import TeamMembersClient from './TeamMembersClient'
 import AccessGrantsClient from './AccessGrantsClient'
 import ConnectorsPanel from './ConnectorsPanel'
@@ -20,7 +21,7 @@ const TABS = [
 type Tab = (typeof TABS)[number]['id']
 
 export default async function TeamPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  await controllerPageArea('team')
+  const me = await controllerPageArea('team')
   const { tab: raw } = await searchParams
   const tab: Tab = TABS.some(t => t.id === raw) ? (raw as Tab) : 'members'
   return (
@@ -37,7 +38,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
       <TabLinks tabs={TABS} value={tab} replace />
       {tab === 'members' && <TeamMembersClient />}
       {tab === 'grants' && <AccessGrantsClient canWrite={!!(await controllerPageScope('team:write'))} />}
-      {tab === 'roles' && <RolesMatrix />}
+      {tab === 'roles' && <RolesMatrix initial={await listRoles(me)} />}
       {tab === 'connectors' && <ConnectorsPanel statuses={connectorStatuses()} />}
     </PageBody>
   )

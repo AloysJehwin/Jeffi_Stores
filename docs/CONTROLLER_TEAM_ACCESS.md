@@ -80,8 +80,16 @@ demoted from the panel.
 | support | Support tool (read and write), stores (read) |
 | viewer | Read only (not the team or the audit) |
 
-Every role also sees the overview and its own profile. The matrix is `ROLE_SCOPES` in `roles.ts`; pages map to areas in
-`PAGE_AREAS`, APIs in `apiArea()`; unknown paths need `platform:*` (administrator and manager only). The sidebar hides
+That table is the built-in preset (`ROLE_SCOPES` in `roles.ts`). Every member also sees their own profile. Pages map to
+areas in `PAGE_AREAS`, APIs in `apiArea()`; unknown paths need `platform:*` (administrator and manager by default).
+
+**Editing roles:** an administrator can change any role's preset, administrator included, on the Roles tab. The edited
+set lives in `controller_role_scopes` (no row = built-in; saving the built-in set deletes the row). Sessions and member
+rows join it and carry it as `preset`, so middleware, `requireController`, page gates, the sidebar and search all use it
+on the member's next request. Members with custom scopes keep theirs. Guards: only administrators edit (`canEditRoles`),
+the administrator role always keeps Team & access read and write (`LOCKED_ROLE_SCOPES`), and demoting, suspending or
+removing the last active administrator is refused (409). Each change is audited as `role_updated` / `role_reset`
+(entity `controller_role`, with before, after, added and removed). The sidebar hides
 links outside the role (`ControllerLayout`); middleware shows `/no-access` for those pages and answers 403 for the APIs.
 
 Hierarchy: higher roles manage lower ones (developer, finance and support are peers); an administrator may manage another
@@ -95,11 +103,14 @@ administrator who isn't a bootstrap owner; nobody changes their own membership.
 - **Cloud access:** grants per member (`access_grants`): `requested → approved → active → revoking → revoked`, plus
   `failed` (retry approve or revoke). Only an administrator approves, behind the step-up. A grant whose connector isn't
   configured stays `requested` (approve answers 409). Expiry is optional (max 365 days).
-- **Roles:** the matrix, read-only.
+- **Roles:** the matrix. Administrators edit a role in place: the pencil at the top of its column turns its cells into
+  None / Read / Write switches (approve: No / Yes); save, use the built-in set, or cancel from the same corner. Read-only
+  for everyone else.
 - **Connectors:** each connector's state (missing setting names only, never values) and the founder's setup steps.
 
 API: `GET|POST /api/controller/team/members`, `PATCH|DELETE …/members/[id]`, `GET|POST …/grants`,
-`PATCH …/grants/[id]` (`approve|reject|revoke`), `GET …/connectors`.
+`PATCH …/grants/[id]` (`approve|reject|revoke`), `GET …/connectors`, `GET …/roles`, `PATCH …/roles/[role]`
+(`{ scopes: [...] | null }`, administrators only).
 
 ## Connectors
 
@@ -159,7 +170,9 @@ API under `/api/controller/profile/*`.
 ## Founder steps
 
 - After merging: `npm install` (adds `@aws-sdk/client-iam`).
-- The schema reaches production through `release-db.sh` (new tables only, no migration).
+- The schema reaches production through `release-db.sh` (new tables only, no migration). `controller_role_scopes`
+  must exist before the new controller code runs: controller sessions join it, and without it nobody can sign in. The
+  release pipeline applies the schema before the rollout, so only a hand-run release needs care.
 - Members reach the controller host through the platform mTLS edge, so a new member also needs a platform client
   certificate; issuing those is still tied to the admin certificate portal (open decision).
 - Connector setup: the scripts above (AWS, Azure), the GitHub App and Tailscale API key (console steps), then the

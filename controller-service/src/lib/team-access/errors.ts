@@ -7,6 +7,8 @@ export interface Actor {
   role: ControllerRole
   /** Custom scopes; null/absent = the role's preset. */
   scopes?: ControllerScope[] | null
+  /** The role's edited preset; null/absent = the built-in one. */
+  preset?: ControllerScope[] | null
 }
 
 /** A refusal the API returns as { error } with this status. */

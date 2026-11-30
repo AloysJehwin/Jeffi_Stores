@@ -21,6 +21,8 @@ export interface Member {
   role: ControllerRole
   /** Custom scopes; null = the role's preset. */
   scopes: ControllerScope[] | null
+  /** The role's edited preset; null/absent = the built-in one. */
+  preset?: ControllerScope[] | null
   status: 'invited' | 'onboarding' | 'active' | 'suspended' | 'removed'
   invited_by_email: string | null
   invited_at: string
@@ -36,7 +38,7 @@ export interface Member {
 
 export interface MembersData {
   members: Member[]
-  me: { id: string; role: ControllerRole; scopes?: ControllerScope[] }
+  me: { id: string; role: ControllerRole; scopes?: ControllerScope[]; preset?: ControllerScope[] | null }
   assignableRoles: ControllerRole[]
 }
 

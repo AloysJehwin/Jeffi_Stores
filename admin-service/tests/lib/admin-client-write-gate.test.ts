@@ -130,6 +130,9 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   // Team & access > Cloud access: request, approve, reject and revoke render only with the page's server-derived
   // canWrite (controllerPageScope('team:write')); every route re-checks team:write (approve/reject also administrator).
   'controller-service/src/app/(controller)/controller/team/AccessGrantsClient.tsx',
+  // Team & access > Roles: the edit controls render only with the server-derived canEdit (canEditRoles: administrator
+  // with team:write); PATCH …/team/roles/[role] re-checks it.
+  'controller-service/src/app/(controller)/controller/team/RolesMatrix.tsx',
   // Gated on the stricter isSuperAdmin, which no tenant :write scope expresses.
   'packages/store-core/src/components/admin/CustomerTagDefinitionsCard.tsx',
 ])

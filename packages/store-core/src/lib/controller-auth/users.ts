@@ -1,7 +1,7 @@
 import crypto from 'crypto'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { controllerOwnerEmails } from '@/lib/auth/controller-access'
-import { customScopesOf, type ControllerRole, type ControllerScope } from '@/lib/controller-auth/roles'
+import { customScopesOf, normalizeScopes, type ControllerRole, type ControllerScope } from '@/lib/controller-auth/roles'
 
 // Controller members (controller_users): who they are, where their onboarding stands and what they have set up.
 
@@ -19,6 +19,8 @@ export interface ControllerUser {
   role: ControllerRole
   /** Custom scopes; null = the role's preset. */
   scopes: ControllerScope[] | null
+  /** The role's edited preset (controller_role_scopes); null = the built-in one. */
+  preset: ControllerScope[] | null
   status: ControllerStatus
   invited_by: string | null
   invited_by_email: string | null
@@ -43,15 +45,16 @@ export interface ControllerUser {
 }
 
 const SELECT = `
-  SELECT u.id::text, u.email, u.name, u.github_login, u.role, u.scopes, u.status, u.invited_by::text, i.email AS invited_by_email, u.invited_at, u.invite_expires_at,
+  SELECT u.id::text, u.email, u.name, u.github_login, u.role, u.scopes, rp.scopes AS role_scopes, u.status, u.invited_by::text, i.email AS invited_by_email, u.invited_at, u.invite_expires_at,
          u.access_expires_at, u.email_verified_at, u.totp_enrolled_at, u.totp_step_at, u.recovery_codes_at, u.terms_accepted_at,
          u.onboarded_at, u.last_sign_in_at, u.suspended_at, u.removed_at, u.created_at, (u.totp_secret_enc IS NOT NULL) AS totp,
          (SELECT count(*)::int FROM controller_passkeys p WHERE p.user_id = u.id) AS passkeys,
          (SELECT count(*)::int FROM controller_recovery_codes c WHERE c.user_id = u.id AND c.used_at IS NULL) AS recovery_remaining
-    FROM controller_users u LEFT JOIN controller_users i ON i.id = u.invited_by`
+    FROM controller_users u LEFT JOIN controller_users i ON i.id = u.invited_by LEFT JOIN controller_role_scopes rp ON rp.role = u.role`
 
-type Raw = Omit<ControllerUser, 'owner' | 'passkeys' | 'recovery_remaining' | 'scopes'> & {
+type Raw = Omit<ControllerUser, 'owner' | 'passkeys' | 'recovery_remaining' | 'scopes' | 'preset'> & {
   scopes: unknown
+  role_scopes?: unknown
   passkeys: number | string; recovery_remaining: number | string }
 
 const normEmail = (e: string) => e.trim().toLowerCase()
@@ -59,7 +62,8 @@ export const isOwnerEmail = (email: string | null | undefined) => !!email && con
 
 function shape(r: Raw | null): ControllerUser | null {
   if (!r) return null
-  return { ...r, scopes: customScopesOf(r.role, r.scopes), passkeys: Number(r.passkeys) || 0, recovery_remaining: Number(r.recovery_remaining) || 0, totp: !!r.totp, owner: isOwnerEmail(r.email) }
+  const { role_scopes, ...rest } = r
+  return { ...rest, scopes: customScopesOf(r.role, r.scopes), preset: normalizeScopes(role_scopes), passkeys: Number(r.passkeys) || 0, recovery_remaining: Number(r.recovery_remaining) || 0, totp: !!r.totp, owner: isOwnerEmail(r.email) }
 }
 
 export async function getControllerUser(id: string): Promise<ControllerUser | null> {

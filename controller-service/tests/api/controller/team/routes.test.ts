@@ -31,6 +31,10 @@ vi.mock('@controller/lib/team-access/grants', () => ({
   revokeGrant: vi.fn(async () => ({ id: 'g1', state: 'revoked' })),
 }))
 vi.mock('@controller/lib/team-access/connectors', () => ({ connectorStatuses: () => [{ id: 'aws', configured: false }] }))
+vi.mock('@controller/lib/team-access/roles', () => ({
+  listRoles: vi.fn(async () => ({ canEdit: true, roles: [{ role: 'developer' }] })),
+  setRoleScopes: vi.fn(async () => ({ canEdit: true, roles: [{ role: 'developer', edited: true }] })),
+}))
 
 import * as members from '@controller/app/api/(controller)/controller/team/members/route'
 import * as member from '@controller/app/api/(controller)/controller/team/members/[id]/route'
@@ -38,6 +42,9 @@ import * as certificate from '@controller/app/api/(controller)/controller/team/m
 import * as grants from '@controller/app/api/(controller)/controller/team/grants/route'
 import * as grant from '@controller/app/api/(controller)/controller/team/grants/[id]/route'
 import * as connectors from '@controller/app/api/(controller)/controller/team/connectors/route'
+import * as roles from '@controller/app/api/(controller)/controller/team/roles/route'
+import * as role from '@controller/app/api/(controller)/controller/team/roles/[role]/route'
+import { listRoles, setRoleScopes } from '@controller/lib/team-access/roles'
 import { inviteMember, reissueCertificate, removeMember, revokeCertificate, setMemberScopes, suspendMember, updateMember } from '@controller/lib/team-access/members'
 import { approveGrant, requestGrant } from '@controller/lib/team-access/grants'
 import { TeamError } from '@controller/lib/team-access/errors'
@@ -149,5 +156,34 @@ describe('access grants API', () => {
 
   it('reports connectors', async () => {
     expect(await (await connectors.GET(req('/connectors'))).json()).toEqual({ connectors: [{ id: 'aws', configured: false }] })
+  })
+})
+
+describe('roles API', () => {
+  const dev = { params: Promise.resolve({ role: 'developer' }) }
+
+  it('lists roles with team:read', async () => {
+    expect(await (await roles.GET(req('/roles'))).json()).toEqual({ canEdit: true, roles: [{ role: 'developer' }] })
+    expect(h.scope).toBe('team:read')
+    expect(vi.mocked(listRoles).mock.calls[0][0]).toMatchObject({ userId: 'u1' })
+  })
+
+  it('edits and resets a role with team:write', async () => {
+    const res = await role.PATCH(req('/roles/developer', 'PATCH', { scopes: ['overview:read'] }), dev)
+    expect(h.scope).toBe('team:write')
+    expect(await res.json()).toMatchObject({ roles: [{ role: 'developer', edited: true }] })
+    expect(vi.mocked(setRoleScopes).mock.calls[0].slice(1, 3)).toEqual(['developer', ['overview:read']])
+    await role.PATCH(req('/roles/developer', 'PATCH', { scopes: null }), dev)
+    expect(vi.mocked(setRoleScopes).mock.calls[1][2]).toBeNull()
+  })
+
+  it('needs scopes, and turns refusals into their status', async () => {
+    expect((await role.PATCH(req('/roles/developer', 'PATCH', { name: 'x' }), dev)).status).toBe(400)
+    vi.mocked(setRoleScopes).mockRejectedValueOnce(new TeamError(403, 'Only an administrator can edit roles.'))
+    const res = await role.PATCH(req('/roles/developer', 'PATCH', { scopes: [] }), dev)
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({ error: 'Only an administrator can edit roles.' })
+    h.session = null
+    expect((await roles.GET(req('/roles'))).status).toBe(401)
   })
 })

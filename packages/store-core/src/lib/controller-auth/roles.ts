@@ -1,6 +1,7 @@
 // Controller roles, their scopes (a role's preset, or a member's own custom set) and which pages and APIs each scope opens. Pure: shared by middleware, the API gate,
-// the controller layout (nav) and the Team & access page. The controller's identity is its own (controller_users), so
-// none of this relates to store-admin roles or scopes.
+// the controller layout (nav) and the Team & access page. A role's preset is ROLE_SCOPES unless an administrator edited
+// it (controller_role_scopes); sessions and member rows carry that edited set as `preset`. The controller's identity is
+// its own (controller_users), so none of this relates to store-admin roles or scopes.
 
 export const CONTROLLER_ROLES = ['administrator', 'manager', 'developer', 'finance', 'support', 'viewer'] as const
 export type ControllerRole = (typeof CONTROLLER_ROLES)[number]
@@ -62,16 +63,36 @@ export const ROLE_SCOPES: Record<ControllerRole, readonly ControllerScope[]> = {
 
 export const isControllerRole = (v: unknown): v is ControllerRole => typeof v === 'string' && (CONTROLLER_ROLES as readonly string[]).includes(v)
 
+/** Scopes a role keeps whatever its edited preset says: administrators always manage the team and roles. */
+export const LOCKED_ROLE_SCOPES: Partial<Record<ControllerRole, readonly ControllerScope[]>> = { administrator: ['team:read', 'team:write'] }
+export const lockedScopes = (role: string): readonly ControllerScope[] => (isControllerRole(role) ? (LOCKED_ROLE_SCOPES[role] ?? []) : [])
+
+/** Edited presets by role (controller_role_scopes); a role without one uses ROLE_SCOPES. */
+export type RolePresets = Partial<Record<ControllerRole, readonly string[] | null>>
+
 /** Every scope in the catalog, in display order. */
 export const ALL_SCOPES: readonly ControllerScope[] = [...rw(...CONTROLLER_AREAS), 'access:approve']
 const SCOPE_SET = new Set<string>(ALL_SCOPES)
 
-/** Whoever holds scopes: a bare role (its preset) or a member with their own custom set (null/absent = the preset). */
-export type ScopeHolder = string | { role: string; scopes?: readonly string[] | null }
+/** Whoever holds scopes: a bare role (its built-in preset) or a member with their own custom set (null/absent = the
+ *  preset) and their role's edited preset (null/absent = the built-in one). */
+export type ScopeHolder = string | { role: string; scopes?: readonly string[] | null; preset?: readonly string[] | null }
 
-export function roleScopes(role: string): readonly ControllerScope[] {
-  return isControllerRole(role) ? ROLE_SCOPES[role] : []
+/** A role's preset: its edited set when one is stored (cleaned, locked scopes kept), else the built-in one. */
+export function presetScopes(role: string, stored?: unknown): readonly ControllerScope[] {
+  if (!isControllerRole(role)) return []
+  const edited = normalizeScopes(stored)
+  if (!edited) return ROLE_SCOPES[role]
+  const locked = lockedScopes(role)
+  return locked.every(x => edited.includes(x)) ? edited : normalizeScopes([...edited, ...locked])!
 }
+
+export function roleScopes(role: string, presets?: RolePresets | null): readonly ControllerScope[] {
+  return presetScopes(role, isControllerRole(role) ? presets?.[role] : null)
+}
+
+export const scopeLabel = (s: ControllerScope) =>
+  s === 'access:approve' ? 'Approve cloud access' : `${AREA_LABELS[s.split(':')[0] as ControllerArea]} (${s.endsWith(':write') ? 'write' : 'read'})`
 
 /** A clean scope set: catalog order, no duplicates, write implies read. Strict (the API) returns null on anything
  *  that isn't an array of known scopes; lenient (reading storage) drops unknown entries and returns null for a non-array. */
@@ -88,18 +109,18 @@ export function customScopesOf(role: string, raw: unknown): ControllerScope[] | 
   return role === 'administrator' ? null : normalizeScopes(raw)
 }
 
-/** What the holder may do: their custom scopes when set, else the role's. An administrator always has everything. */
+/** What the holder may do: their custom scopes when set, else their role's preset. Administrators always use the preset. */
 export function effectiveScopes(who: ScopeHolder): readonly ControllerScope[] {
   if (typeof who === 'string') return roleScopes(who)
   if (!isControllerRole(who.role)) return []
-  return customScopesOf(who.role, who.scopes) ?? ROLE_SCOPES[who.role]
+  return customScopesOf(who.role, who.scopes) ?? presetScopes(who.role, who.preset)
 }
 
 export const sameScopes = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every(x => b.includes(x))
 
 /** True when the member's scopes differ from their role's preset. */
-export function isCustomScopes(who: { role: string; scopes?: readonly string[] | null }): boolean {
-  return !sameScopes(effectiveScopes(who), roleScopes(who.role))
+export function isCustomScopes(who: Exclude<ScopeHolder, string>): boolean {
+  return !sameScopes(effectiveScopes(who), presetScopes(who.role, who.preset))
 }
 
 /** Write implies read. */
@@ -117,11 +138,16 @@ export function ungrantableScopes(actor: ScopeHolder, before: readonly string[],
 
 /** Who may change whom: team:write and strictly higher rank, or an administrator over another administrator who isn't
  *  a bootstrap owner. Nobody manages themselves; bootstrap owners can't be removed or demoted from the panel. */
-export function canManage(actor: { id: string; role: string; scopes?: readonly string[] | null }, target: { id: string; role: string; owner?: boolean }): boolean {
+export function canManage(actor: { id: string } & Exclude<ScopeHolder, string>, target: { id: string; role: string; owner?: boolean }): boolean {
   if (actor.id === target.id || target.owner) return false
   if (!isControllerRole(actor.role) || !isControllerRole(target.role) || !hasControllerScope(actor, 'team:write')) return false
   if (actor.role === 'administrator' && target.role === 'administrator') return true
   return ROLE_RANK[actor.role] > ROLE_RANK[target.role]
+}
+
+/** Only administrators edit role presets (the administrator role always keeps team:write). */
+export function canEditRoles(who: ScopeHolder): boolean {
+  return (typeof who === 'string' ? who : who.role) === 'administrator' && hasControllerScope(who, 'team:write')
 }
 
 /** Roles the actor may give: below their own rank (an administrator may also make administrators). */

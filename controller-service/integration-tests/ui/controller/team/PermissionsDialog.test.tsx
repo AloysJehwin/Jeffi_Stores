@@ -24,6 +24,15 @@ describe('PermissionsDialog', () => {
     expect(save()).toBeDisabled()
   })
 
+  it('starts from the role’s edited preset', () => {
+    view({ role: 'developer', scopes: null, preset: ['overview:read', 'billing:read'] })
+    expect(box('billing:read').checked).toBe(true)
+    expect(box('infrastructure:read').checked).toBe(false)
+    expect(screen.queryByTestId('custom-badge')).toBeNull()
+    fireEvent.click(box('infrastructure:read'))
+    expect(screen.getByTestId('custom-badge')).toBeInTheDocument()
+  })
+
   it('starts from the member’s own scopes when they have them', () => {
     view({ role: 'viewer', scopes: ['pricing:read', 'pricing:write'] })
     expect(box('pricing:write').checked).toBe(true)

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { apiArea, apiRefusal, assignableRoles, canManage, effectiveScopes, hasControllerScope, homeFor, isCustomScopes, normalizeScopes, pageArea, pageRefusal, roleScopes, ROLE_SCOPES, ungrantableScopes } from '@/lib/controller-auth/roles'
+import { apiArea, apiRefusal, assignableRoles, canEditRoles, canManage, effectiveScopes, hasControllerScope, homeFor, isCustomScopes, normalizeScopes, pageArea, pageRefusal, presetScopes, roleScopes, ROLE_SCOPES, scopeLabel, ungrantableScopes } from '@/lib/controller-auth/roles'
 
 describe('controller roles', () => {
   it('gives each role its scopes, write implying read', () => {
@@ -124,5 +124,56 @@ describe('custom scopes', () => {
     expect(ungrantableScopes(editor, ['pricing:read'], [])).toEqual(['pricing:read'])
     expect(ungrantableScopes('manager', [], ['access:approve'])).toEqual(['access:approve'])
     expect(ungrantableScopes('administrator', [], ['access:approve'])).toEqual([])
+  })
+})
+
+describe('edited role presets', () => {
+  it('uses a stored preset, else the built-in one', () => {
+    expect(presetScopes('developer', null)).toEqual(ROLE_SCOPES.developer)
+    expect(presetScopes('developer', 'junk')).toEqual(ROLE_SCOPES.developer)
+    expect(presetScopes('developer', ['billing:write', 'nope'])).toEqual(['billing:read', 'billing:write'])
+    expect(presetScopes('developer', [])).toEqual([])
+    expect(presetScopes('nobody', ['overview:read'])).toEqual([])
+    expect(roleScopes('finance', { finance: ['audit:read'] })).toEqual(['audit:read'])
+    expect(roleScopes('viewer', { finance: ['audit:read'] })).toEqual(ROLE_SCOPES.viewer)
+  })
+
+  it('always keeps Team & access on the administrator role', () => {
+    expect(presetScopes('administrator', ['overview:read'])).toEqual(['overview:read', 'team:read', 'team:write'])
+    expect(hasControllerScope({ role: 'administrator', preset: [] }, 'team:write')).toBe(true)
+    expect(canEditRoles({ role: 'administrator', preset: [] })).toBe(true)
+  })
+
+  it('applies the preset to members without custom scopes, everywhere a scope is checked', () => {
+    const dev = { role: 'developer', scopes: null, preset: ['overview:read', 'billing:read'] }
+    expect(effectiveScopes(dev)).toEqual(['overview:read', 'billing:read'])
+    expect(hasControllerScope(dev, 'infrastructure:read')).toBe(false)
+    expect(pageRefusal(dev, '/billing')).toBeNull()
+    expect(pageRefusal(dev, '/instances')).toBe('infrastructure:read')
+    expect(apiRefusal(dev, '/api/admin/ecom/billing/x', 'GET')).toBeNull()
+    expect(isCustomScopes(dev)).toBe(false)
+    // Custom scopes still win over the preset.
+    expect(effectiveScopes({ ...dev, scopes: ['support:read'] })).toEqual(['support:read'])
+    expect(isCustomScopes({ ...dev, scopes: ['support:read'] })).toBe(true)
+    // Administrators follow their role's preset, never per-member scopes.
+    const admin = { role: 'administrator', scopes: ['overview:read'], preset: ['overview:read', 'team:read', 'team:write'] }
+    expect(hasControllerScope(admin, 'access:approve')).toBe(false)
+    expect(hasControllerScope(admin, 'team:write')).toBe(true)
+    expect(ungrantableScopes(admin, [], ['access:approve'])).toEqual(['access:approve'])
+  })
+
+  it('needs team:write in the preset to manage the team', () => {
+    expect(canManage({ id: 'm', role: 'manager', preset: ['team:read'] }, { id: 'x', role: 'developer' })).toBe(false)
+    expect(assignableRoles({ role: 'manager', preset: ['team:read'] })).toEqual([])
+    expect(canManage({ id: 'd', role: 'developer', preset: ['team:write'] }, { id: 'x', role: 'viewer' })).toBe(true)
+    expect(canManage({ id: 'd', role: 'developer', preset: ['team:write'] }, { id: 'x', role: 'finance' })).toBe(false)
+  })
+
+  it('lets only administrators edit roles', () => {
+    expect(canEditRoles('administrator')).toBe(true)
+    expect(canEditRoles('manager')).toBe(false)
+    expect(canEditRoles({ role: 'manager', preset: ['team:write'] })).toBe(false)
+    expect(scopeLabel('billing:write')).toBe('Billing (write)')
+    expect(scopeLabel('access:approve')).toBe('Approve cloud access')
   })
 })

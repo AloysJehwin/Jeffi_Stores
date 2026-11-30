@@ -29,6 +29,15 @@ CREATE TABLE IF NOT EXISTS public.controller_users (
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
+-- A role's preset as an administrator edited it (a JSON array from the controller scope catalog). No row = the built-in
+-- preset in roles.ts. Members without custom scopes follow it.
+CREATE TABLE IF NOT EXISTS public.controller_role_scopes (
+    role text NOT NULL,
+    scopes jsonb NOT NULL,
+    updated_by uuid,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS public.controller_passkeys (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     user_id uuid NOT NULL,

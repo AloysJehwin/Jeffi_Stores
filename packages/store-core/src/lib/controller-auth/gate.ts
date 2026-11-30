@@ -11,7 +11,7 @@ import { controllerStepUpFresh, resolveControllerSession, type ControllerSession
 export const CONTROLLER_SID = 'controller_sid'
 
 export function actorOf(s: ControllerSession): ControllerActor {
-  return { userId: s.userId, email: s.email, name: s.name, role: s.role, scopes: s.scopes, sessionId: s.sessionId, stepUpAt: s.stepUpAt, methods: s.methods }
+  return { userId: s.userId, email: s.email, name: s.name, role: s.role, scopes: s.scopes, preset: s.preset, sessionId: s.sessionId, stepUpAt: s.stepUpAt, methods: s.methods }
 }
 
 /** The passkey (on this host) and authenticator a member can confirm with. */

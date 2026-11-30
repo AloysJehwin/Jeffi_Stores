@@ -1,7 +1,7 @@
 import crypto from 'crypto'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { evaluateBinding, hashToken, ipNetwork, langPrimary, normPlatform, type SessionSignals } from '@/lib/auth/auth-sessions'
-import { customScopesOf, isControllerRole, type ControllerRole, type ControllerScope } from '@/lib/controller-auth/roles'
+import { customScopesOf, isControllerRole, normalizeScopes, type ControllerRole, type ControllerScope } from '@/lib/controller-auth/roles'
 
 // Controller sessions (controller_sessions). The controller_sid cookie carries a random token; the row keeps only its
 // SHA-256. Same device binding as admin sessions (a replay from a clearly different browser revokes the session).
@@ -23,6 +23,8 @@ export interface ControllerSession {
   role: ControllerRole
   /** The member's own scope set, read live with the session; null = their role's preset. */
   scopes: ControllerScope[] | null
+  /** Their role's edited preset, read live with the session; null = the built-in one. */
+  preset: ControllerScope[] | null
   methods: string[]
   stepUpAt: string | null
   certCN: string | null
@@ -97,6 +99,7 @@ type Row = {
   name: string | null
   role: string
   scopes: unknown
+  role_scopes: unknown
   status: string
   access_expires_at: string | null
 }
@@ -109,8 +112,8 @@ export async function resolveControllerSession(sid: string | null | undefined, s
   try {
     row = await queryOne<Row>(
       `SELECT s.id::text, s.user_id::text, s.methods, s.step_up_at, s.cert_cn, s.cert_serial, s.user_agent, s.accept_lang, s.ua_platform, s.ip_net,
-              s.created_at, s.last_seen_at, s.expires_at, s.revoked_at, u.email, u.name, u.role, u.scopes, u.status, u.access_expires_at
-         FROM controller_sessions s JOIN controller_users u ON u.id = s.user_id
+              s.created_at, s.last_seen_at, s.expires_at, s.revoked_at, u.email, u.name, u.role, u.scopes, rp.scopes AS role_scopes, u.status, u.access_expires_at
+         FROM controller_sessions s JOIN controller_users u ON u.id = s.user_id LEFT JOIN controller_role_scopes rp ON rp.role = u.role
         WHERE s.token_hash = $1`,
       [hashToken(sid)]
     )
@@ -143,6 +146,7 @@ export async function resolveControllerSession(sid: string | null | undefined, s
     name: row.name,
     role: row.role,
     scopes: customScopesOf(row.role, row.scopes),
+    preset: normalizeScopes(row.role_scopes),
     methods: Array.isArray(row.methods) ? (row.methods as string[]) : [],
     stepUpAt: row.step_up_at ? new Date(row.step_up_at).toISOString() : null,
     certCN: row.cert_cn,
