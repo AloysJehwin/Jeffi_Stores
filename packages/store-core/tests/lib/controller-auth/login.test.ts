@@ -29,6 +29,7 @@ vi.mock('@/lib/shared/google-verify', () => ({ verifyGoogle: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: vi.fn(), queryMany: vi.fn() }))
 vi.mock('@/lib/controller-auth/emails', () => ({ CONTROLLER_BRAND: 'Jeffi Controller', sendControllerCode: vi.fn(async (email: string, code: string) => void h.sent.push({ email, code })) }))
 vi.mock('@/lib/controller-auth/audit', () => ({ controllerAudit: vi.fn() }))
+vi.mock('@/lib/controller-auth/cert-gate', () => ({ controllerCertGate: vi.fn(async (_u: unknown, c: { cn: string; serial: string }) => ({ ok: true, cn: c.cn || null, serial: c.serial || null })) }))
 vi.mock('@/lib/auth/session-signals-request', () => ({ extractSessionSignals: () => ({}) }))
 vi.mock('qrcode', () => ({ default: { toDataURL: async () => 'data:image/png;base64,QR' } }))
 vi.mock('@/lib/auth/mfa', () => ({
@@ -108,6 +109,7 @@ import { controllerPasskeys } from '@/lib/auth/passkeys'
 import { createControllerSession, markControllerStepUp } from '@/lib/controller-auth/sessions'
 import { controllerAudit } from '@/lib/controller-auth/audit'
 import { verifyGoogle } from '@/lib/shared/google-verify'
+import { controllerCertGate } from '@/lib/controller-auth/cert-gate'
 
 const req = (headers: Record<string, string> = {}) => new Request('http://controller.localhost/api/controller/auth/x', { method: 'POST', headers: { host: 'controller.localhost', ...headers } })
 const body = async (r: Response) => r.json()
@@ -158,6 +160,34 @@ describe('controller sign-in: identity', () => {
   it('takes the invite link instead of an email', async () => {
     const r = await login.emailStart(req(), { invite: 'invite-token-abcdefghijkl' })
     expect(await body(r)).toMatchObject({ sent: true, to: expect.stringContaining('@jeffi.test') })
+  })
+})
+
+describe('controller sign-in: certificate gate', () => {
+  beforeEach(() => {
+    Object.assign(h.users.get('dev'), { status: 'active', email_verified_at: 'x', name: 'Dev', passkeys: 1, totp: true, secret: 'enc:SECRET', recovery_remaining: 1 })
+  })
+
+  it('stops sign-in before any ticket when the certificate is not the member’s', async () => {
+    vi.mocked(controllerCertGate).mockResolvedValueOnce({ ok: false, status: 403, error: 'This certificate isn’t registered to your account.' })
+    const r = await login.emailVerify(req(), { email: 'dev@jeffi.test', code: '000000' })
+    expect(r.status).toBe(403)
+    expect(await body(r)).toMatchObject({ error: 'This certificate isn’t registered to your account.' })
+    expect([...h.kv.keys()].some(k => k.startsWith('ctl:ticket:'))).toBe(false)
+  })
+
+  it('refuses Google sign-in the same way', async () => {
+    vi.mocked(verifyGoogle).mockResolvedValue({ email: 'dev@jeffi.test' } as never)
+    vi.mocked(controllerCertGate).mockResolvedValueOnce({ ok: false, status: 403, error: 'nope' })
+    expect((await login.googleIdentity(req(), { accessToken: 't' })).status).toBe(403)
+  })
+
+  it('carries the accepted serial through the ticket into the session', async () => {
+    const headers = { 'x-client-cert-cn': 'dev@jeffi.test', 'x-client-cert-serial': '0a1b' }
+    const step = await body(await login.emailVerify(req(headers), { email: 'dev@jeffi.test', code: '000000' }))
+    expect(controllerCertGate).toHaveBeenCalledWith(expect.objectContaining({ email: 'dev@jeffi.test' }), { cn: 'dev@jeffi.test', serial: '0a1b' })
+    await login.verifyCode(req(headers), { ticket: step.ticket, code: '246810' })
+    expect(createControllerSession).toHaveBeenCalledWith(expect.objectContaining({ certCN: 'dev@jeffi.test', certSerial: '0a1b' }))
   })
 })
 

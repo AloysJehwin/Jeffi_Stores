@@ -7,6 +7,7 @@ import { controllerPasskeys, controllerRelyingParty } from '@/lib/auth/passkeys'
 import { verifyGoogle } from '@/lib/shared/google-verify'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { controllerAudit } from '@/lib/controller-auth/audit'
+import { controllerCertGate } from '@/lib/controller-auth/cert-gate'
 import { CONTROLLER_BRAND, sendControllerCode } from '@/lib/controller-auth/emails'
 import { homeFor } from '@/lib/controller-auth/roles'
 import { CONTROLLER_SESSION_TTL_S, createControllerSession, markControllerStepUp, type ControllerSession } from '@/lib/controller-auth/sessions'
@@ -93,17 +94,17 @@ function setSessionCookie(res: NextResponse, sid: string): NextResponse {
   return res
 }
 
-async function finishSession(req: Req, u: ControllerUser, amr: string[], certCN: string | null | undefined): Promise<NextResponse> {
+async function finishSession(req: Req, u: ControllerUser, amr: string[], certCN: string | null | undefined, certSerial?: string | null): Promise<NextResponse> {
   const stepUp = [...amr].reverse().find(m => m === 'passkey' || m === 'totp') ?? null
-  const s = await createControllerSession({ userId: u.id, methods: amr, certCN: certCN || null, signals: extractSessionSignals(req as never), stepUpMethod: stepUp })
+  const s = await createControllerSession({ userId: u.id, methods: amr, certCN: certCN || null, certSerial: certSerial || null, signals: extractSessionSignals(req as never), stepUpMethod: stepUp })
   void audit(u, 'sign_in', `Signed in with ${amr.join(' + ')}`, req, { methods: amr, session_id: s.id })
   return setSessionCookie(json({ success: true, next: homeFor(u) }), s.sid)
 }
 
-async function startOnboarding(req: Req, u: ControllerUser, amr: string[], certCN: string | null | undefined): Promise<NextResponse> {
+async function startOnboarding(req: Req, u: ControllerUser, amr: string[], certCN: string | null | undefined, certSerial?: string | null): Promise<NextResponse> {
   await markEmailVerified(u.id)
   const fresh = (await getControllerUser(u.id))!
-  const ticket = await issueTicket({ userId: u.id, purpose: 'onboard', amr, certCN })
+  const ticket = await issueTicket({ userId: u.id, purpose: 'onboard', amr, certCN, certSerial })
   return json({ onboarding: true, ticket, ...onboardingView(fresh) })
 }
 
@@ -139,19 +140,23 @@ export async function emailVerify(req: Req, body: { email?: unknown; invite?: un
 
 /** Identity proven (email code or Google): onboarding for an unfinished member, else the second factor. */
 async function afterIdentity(req: Req, u: ControllerUser, identity: 'email_otp' | 'google'): Promise<NextResponse> {
-  const certCN = certOf(req).cn || null
+  // Layer 0b: the certificate must be this member's (or their same-email admin certificate), live and unrevoked.
+  const gate = await controllerCertGate(u, certOf(req))
+  if (!gate.ok) return json({ error: gate.error }, gate.status)
+  const certCN = gate.cn
+  const certSerial = gate.serial
   if (u.status !== 'active') {
     // Resuming after a passkey was made: prove it first.
     const rp = controllerRelyingParty(req.headers, CONTROLLER_BRAND)
     if (u.passkeys > 0 && rp && (await controllerPasskeys.count(u.id, rp.rpID)) > 0) {
-      const ticket = await issueTicket({ userId: u.id, purpose: 'verify', amr: [identity], certCN, next: 'onboard' })
+      const ticket = await issueTicket({ userId: u.id, purpose: 'verify', amr: [identity], certCN, certSerial, next: 'onboard' })
       return json({ mfa_required: true, ticket, methods: ['passkey'] })
     }
-    return startOnboarding(req, u, [identity], certCN)
+    return startOnboarding(req, u, [identity], certCN, certSerial)
   }
   const methods = await factorMethods(req, u)
   if (!methods.length) return json({ error: 'No sign-in method is left on this account. Ask an administrator to reset your access.' }, 403)
-  const ticket = await issueTicket({ userId: u.id, purpose: 'verify', amr: [identity], certCN, next: 'session' })
+  const ticket = await issueTicket({ userId: u.id, purpose: 'verify', amr: [identity], certCN, certSerial, next: 'session' })
   return json({ mfa_required: true, ticket, methods })
 }
 
@@ -187,8 +192,8 @@ async function afterSecondFactor(req: Req, ticket: unknown, t: ControllerTicket,
   if (!(await takeTicket(ticket, 'verify'))) return json({ error: 'This sign-in step was already used. Start again.' }, 401)
   await clearFailures(u.id)
   const amr = uniq([...t.amr, method])
-  if (t.next === 'onboard' || u.status !== 'active') return startOnboarding(req, u, amr, t.certCN)
-  return finishSession(req, u, amr, t.certCN)
+  if (t.next === 'onboard' || u.status !== 'active') return startOnboarding(req, u, amr, t.certCN, t.certSerial)
+  return finishSession(req, u, amr, t.certCN, t.certSerial)
 }
 
 async function failed(req: Req, u: ControllerUser, method: Factor): Promise<void> {
@@ -336,7 +341,7 @@ export async function onboardingTerms(req: Req, body: { ticket?: unknown; accept
   await completeOnboarding(o.u.id)
   void audit(o.u, 'onboarded', 'Finished onboarding and accepted the controller terms', req, { step: 'terms', terms_version: TERMS_VERSION })
   const u = (await getControllerUser(o.u.id))!
-  return finishSession(req, u, uniq([...o.t.amr, 'passkey']), o.t.certCN)
+  return finishSession(req, u, uniq([...o.t.amr, 'passkey']), o.t.certCN, o.t.certSerial)
 }
 
 // ── Step-up (a signed-in member confirms before a change) ──

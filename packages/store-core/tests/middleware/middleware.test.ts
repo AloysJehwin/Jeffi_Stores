@@ -985,6 +985,7 @@ describe('controller host', () => {
     methods: ['passkey'],
     stepUpAt: at(0),
     certCN: null,
+    certSerial: null,
     createdAt: at(0),
     expiresAt: at(-3_600_000),
     deadlineAt: at(-3_600_000),
@@ -1066,6 +1067,27 @@ describe('controller host', () => {
     mockControllerSession.mockResolvedValue(member({ role: 'manager', stepUpAt: null }))
     expect((await middleware(call('/api/controller/team/members', 'GET'))).status).not.toBe(403)
     expect((await middleware(call('/api/controller/team/members'))).status).toBe(403)
+  })
+
+  it('binds a session to the certificate serial it signed in with (leading zeros ignored)', async () => {
+    mockControllerSession.mockResolvedValue(member({ certSerial: 'ab1' }))
+    const withSerial = (serial: string, path = '/instances', method = 'GET') => {
+      const r = new NextRequest(`https://controller.jeffistores.in${path}`, { method, headers: { 'x-client-cert-serial': serial } })
+      r.cookies.set('controller_sid', 'sid')
+      return r
+    }
+    // Same certificate, printed with a leading zero: still the session.
+    expect((await middleware(withSerial('00AB1'))).headers.get('x-middleware-rewrite')).toContain('/controller/instances')
+    // A different certificate (e.g. a re-issued one): back to sign-in, and the API refuses.
+    const page = await middleware(withSerial('cd2'))
+    expect(page.status).toBe(307)
+    expect(page.headers.get('location')).toContain('/login')
+    // On the controller API the mismatched session doesn't count at all: sign in again.
+    const api = await middleware(withSerial('cd2', '/api/controller/profile'))
+    expect(api.status).toBe(401)
+    // A session from before serials were recorded keeps working; no certificate presented is not a mismatch here.
+    mockControllerSession.mockResolvedValue(member({ certSerial: null }))
+    expect((await middleware(withSerial('cd2'))).headers.get('x-middleware-rewrite')).toContain('/controller/instances')
   })
 
   it('serves its own sign-in page, and sends a signed-in member home', async () => {

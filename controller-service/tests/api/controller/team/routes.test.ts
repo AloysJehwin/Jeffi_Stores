@@ -17,6 +17,11 @@ vi.mock('@controller/lib/team-access/members', () => ({
   updateMember: vi.fn(async () => ({ id: 'm1', role: 'viewer' })),
   setMemberScopes: vi.fn(async () => ({ id: 'm1', scopes: null })),
   removeMember: vi.fn(async () => ({ member: { id: 'm1' }, sessions: 2, grants: 1 })),
+  reissueCertificate: vi.fn(async () => ({ serial: 'ab1', expires_at: '2027-01-01T00:00:00.000Z', portal_url: 'https://certificate.jeffi.test' })),
+  revokeCertificate: vi.fn(async () => ({ ok: true })),
+}))
+vi.mock('@controller/lib/team-access/certificates', () => ({
+  memberCertificates: vi.fn(async () => new Map([['m1', { serial: 'ab1', expires_at: '2027-01-01T00:00:00.000Z', revoked_at: null, downloaded: false }]])),
 }))
 vi.mock('@controller/lib/team-access/grants', () => ({
   listGrants: vi.fn(async () => [{ id: 'g1' }]),
@@ -29,10 +34,11 @@ vi.mock('@controller/lib/team-access/connectors', () => ({ connectorStatuses: ()
 
 import * as members from '@controller/app/api/(controller)/controller/team/members/route'
 import * as member from '@controller/app/api/(controller)/controller/team/members/[id]/route'
+import * as certificate from '@controller/app/api/(controller)/controller/team/members/[id]/certificate/route'
 import * as grants from '@controller/app/api/(controller)/controller/team/grants/route'
 import * as grant from '@controller/app/api/(controller)/controller/team/grants/[id]/route'
 import * as connectors from '@controller/app/api/(controller)/controller/team/connectors/route'
-import { inviteMember, removeMember, setMemberScopes, suspendMember, updateMember } from '@controller/lib/team-access/members'
+import { inviteMember, reissueCertificate, removeMember, revokeCertificate, setMemberScopes, suspendMember, updateMember } from '@controller/lib/team-access/members'
 import { approveGrant, requestGrant } from '@controller/lib/team-access/grants'
 import { TeamError } from '@controller/lib/team-access/errors'
 
@@ -48,7 +54,7 @@ describe('team members API', () => {
   it('lists members with the roles this member may give', async () => {
     const res = await members.GET(req('/members'))
     expect(h.scope).toBe('team:read')
-    expect(await res.json()).toMatchObject({ members: [{ id: 'm1' }], me: { id: 'u1', role: 'administrator' }, assignableRoles: expect.arrayContaining(['manager', 'viewer']) })
+    expect(await res.json()).toMatchObject({ members: [{ id: 'm1', certificate: { serial: 'ab1', revoked_at: null, downloaded: false } }], me: { id: 'u1', role: 'administrator' }, assignableRoles: expect.arrayContaining(['manager', 'viewer']) })
   })
 
   it('refuses without a session', async () => {
@@ -92,6 +98,34 @@ describe('team members API', () => {
   it('resends and reactivates', async () => {
     expect(await (await member.PATCH(req('/members/m1', 'PATCH', { action: 'resend' }), id)).json()).toMatchObject({ member: { status: 'invited' } })
     expect(await (await member.PATCH(req('/members/m1', 'PATCH', { action: 'reactivate' }), id)).json()).toMatchObject({ member: { status: 'active' } })
+  })
+})
+
+describe('member certificate API', () => {
+  it('re-issues with team:write and returns the portal link', async () => {
+    const res = await certificate.POST(req('/members/m1/certificate', 'POST'), id)
+    expect(h.scope).toBe('team:write')
+    expect(await res.json()).toEqual({ serial: 'ab1', expires_at: '2027-01-01T00:00:00.000Z', portal_url: 'https://certificate.jeffi.test' })
+    expect(vi.mocked(reissueCertificate).mock.calls[0][1]).toBe('m1')
+  })
+
+  it('revokes with team:write', async () => {
+    expect(await (await certificate.DELETE(req('/members/m1/certificate', 'DELETE'), id)).json()).toEqual({ ok: true })
+    expect(h.scope).toBe('team:write')
+    expect(vi.mocked(revokeCertificate).mock.calls[0][1]).toBe('m1')
+  })
+
+  it('refuses without a session, and turns refusals (scope, removed member) into their status', async () => {
+    h.session = null
+    expect((await certificate.POST(req('/members/m1/certificate', 'POST'), id)).status).toBe(401)
+    expect((await certificate.DELETE(req('/members/m1/certificate', 'DELETE'), id)).status).toBe(401)
+    h.session = { userId: 'u1', email: 'a@x.test', role: 'viewer', sessionId: 's1' }
+    vi.mocked(reissueCertificate).mockRejectedValueOnce(new TeamError(403, 'Your role can’t change the team.'))
+    expect((await certificate.POST(req('/members/m1/certificate', 'POST'), id)).status).toBe(403)
+    vi.mocked(reissueCertificate).mockRejectedValueOnce(new TeamError(409, 'A removed member can’t have a certificate.'))
+    const res = await certificate.POST(req('/members/m1/certificate', 'POST'), id)
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: 'A removed member can’t have a certificate.' })
   })
 })
 

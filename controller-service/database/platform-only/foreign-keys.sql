@@ -20,6 +20,8 @@ ALTER TABLE ONLY public.controller_users ADD CONSTRAINT controller_users_invited
 ALTER TABLE ONLY public.controller_passkeys ADD CONSTRAINT controller_passkeys_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.controller_users(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.controller_recovery_codes ADD CONSTRAINT controller_recovery_codes_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.controller_users(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.controller_sessions ADD CONSTRAINT controller_sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.controller_users(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.controller_certificates ADD CONSTRAINT controller_certificates_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.controller_users(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.controller_certificates ADD CONSTRAINT controller_certificates_revoked_by_fkey FOREIGN KEY (revoked_by) REFERENCES public.controller_users(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.controller_audit_log ADD CONSTRAINT controller_audit_log_actor_id_fkey FOREIGN KEY (actor_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.access_grants ADD CONSTRAINT access_grants_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.controller_users(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.access_grants ADD CONSTRAINT access_grants_requested_by_fkey FOREIGN KEY (requested_by) REFERENCES public.controller_users(id) ON DELETE SET NULL;

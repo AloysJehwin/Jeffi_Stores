@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS public.controller_sessions (
     step_up_at timestamp with time zone,
     step_up_method text,
     cert_cn text,
+    cert_serial text,
     user_agent text,
     ip_address text,
     accept_lang text,
@@ -72,6 +73,21 @@ CREATE TABLE IF NOT EXISTS public.controller_sessions (
     expires_at timestamp with time zone NOT NULL,
     revoked_at timestamp with time zone,
     revoke_reason text
+);
+
+-- A member's client certificate (mTLS, OU=Controller). Serial is normalised lowercase hex without leading zeros; the .p12
+-- itself lives encrypted in portal_certs (control plane) until the member downloads it once.
+CREATE TABLE IF NOT EXISTS public.controller_certificates (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    serial text NOT NULL,
+    common_name text NOT NULL,
+    issued_at timestamp with time zone DEFAULT now() NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    revoked_at timestamp with time zone,
+    revoked_by uuid,
+    revoke_reason text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS public.controller_audit_log (

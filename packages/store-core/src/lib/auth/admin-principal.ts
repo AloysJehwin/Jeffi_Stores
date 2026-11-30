@@ -26,6 +26,8 @@ export interface AdminPrincipal extends AdminJWTPayload {
   /** admin_api_tokens.id of a jfc_/jsa_ token (direct or through the gateway). */
   tokenId?: string
   authCertCN?: string
+  /** Controller sessions: normalised serial of the sign-in certificate (null for older sessions). */
+  authCertSerial?: string | null
   displayName?: string
   serviceAccountId?: string
   serviceAccountName?: string
@@ -309,6 +311,7 @@ async function fromControllerSession({ req, opts, signals }: ResolveContext): Pr
     deadlineAt: s.deadlineAt,
     expiresAt: s.expiresAt,
     authCertCN: s.certCN ?? undefined,
+    authCertSerial: s.certSerial,
     displayName: s.name ?? undefined,
     tenantId: null,
     controller: actorOf(s),

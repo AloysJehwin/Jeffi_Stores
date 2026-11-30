@@ -26,6 +26,8 @@ export interface ControllerSession {
   methods: string[]
   stepUpAt: string | null
   certCN: string | null
+  /** Normalised serial of the certificate the session signed in with; null for sessions from before it was recorded. */
+  certSerial: string | null
   createdAt: string
   expiresAt: string
   deadlineAt: string
@@ -45,6 +47,7 @@ export async function createControllerSession(a: {
   userId: string
   methods: string[]
   certCN?: string | null
+  certSerial?: string | null
   signals?: SessionSignals | null
   stepUpMethod?: string | null
 }): Promise<{ sid: string; id: string; expiresAt: string }> {
@@ -52,8 +55,8 @@ export async function createControllerSession(a: {
   const expiresAt = new Date(Date.now() + CONTROLLER_SESSION_TTL_S * 1000).toISOString()
   const s = a.signals || {}
   const row = await queryOne<{ id: string }>(
-    `INSERT INTO controller_sessions (user_id, token_hash, methods, step_up_at, step_up_method, cert_cn, user_agent, ip_address, accept_lang, ua_platform, ip_net, expires_at)
-     VALUES ($1, $2, $3::jsonb, CASE WHEN $4::text IS NULL THEN NULL ELSE now() END, $4, $5, $6, $7, $8, $9, $10, $11)
+    `INSERT INTO controller_sessions (user_id, token_hash, methods, step_up_at, step_up_method, cert_cn, cert_serial, user_agent, ip_address, accept_lang, ua_platform, ip_net, expires_at)
+     VALUES ($1, $2, $3::jsonb, CASE WHEN $4::text IS NULL THEN NULL ELSE now() END, $4, $5, $12, $6, $7, $8, $9, $10, $11)
      RETURNING id::text`,
     [
       a.userId,
@@ -67,6 +70,7 @@ export async function createControllerSession(a: {
       normPlatform(s.uaPlatform),
       ipNetwork(s.ip),
       expiresAt,
+      a.certSerial || null,
     ]
   )
   if (!row) throw new Error('Failed to create controller session')
@@ -80,6 +84,7 @@ type Row = {
   methods: unknown
   step_up_at: string | null
   cert_cn: string | null
+  cert_serial: string | null
   user_agent: string | null
   accept_lang: string | null
   ua_platform: string | null
@@ -103,7 +108,7 @@ export async function resolveControllerSession(sid: string | null | undefined, s
   let row: Row | null
   try {
     row = await queryOne<Row>(
-      `SELECT s.id::text, s.user_id::text, s.methods, s.step_up_at, s.cert_cn, s.user_agent, s.accept_lang, s.ua_platform, s.ip_net,
+      `SELECT s.id::text, s.user_id::text, s.methods, s.step_up_at, s.cert_cn, s.cert_serial, s.user_agent, s.accept_lang, s.ua_platform, s.ip_net,
               s.created_at, s.last_seen_at, s.expires_at, s.revoked_at, u.email, u.name, u.role, u.scopes, u.status, u.access_expires_at
          FROM controller_sessions s JOIN controller_users u ON u.id = s.user_id
         WHERE s.token_hash = $1`,
@@ -141,6 +146,7 @@ export async function resolveControllerSession(sid: string | null | undefined, s
     methods: Array.isArray(row.methods) ? (row.methods as string[]) : [],
     stepUpAt: row.step_up_at ? new Date(row.step_up_at).toISOString() : null,
     certCN: row.cert_cn,
+    certSerial: row.cert_serial,
     createdAt: new Date(row.created_at).toISOString(),
     expiresAt: new Date(row.expires_at).toISOString(),
     deadlineAt: new Date(Math.min(new Date(row.expires_at).getTime(), lastSeen + CONTROLLER_IDLE_MS)).toISOString(),

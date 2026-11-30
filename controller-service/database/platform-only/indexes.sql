@@ -28,6 +28,7 @@ CREATE INDEX IF NOT EXISTS idx_controller_users_invite_token ON public.controlle
 CREATE INDEX IF NOT EXISTS idx_controller_passkeys_user ON public.controller_passkeys (user_id);
 CREATE INDEX IF NOT EXISTS idx_controller_recovery_codes_user ON public.controller_recovery_codes (user_id) WHERE (used_at IS NULL);
 CREATE INDEX IF NOT EXISTS idx_controller_sessions_user ON public.controller_sessions (user_id) WHERE (revoked_at IS NULL);
+CREATE INDEX IF NOT EXISTS idx_controller_certificates_user ON public.controller_certificates (user_id);
 CREATE INDEX IF NOT EXISTS idx_controller_audit_log_created ON public.controller_audit_log (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_controller_audit_log_actor ON public.controller_audit_log (actor_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_controller_audit_log_entity ON public.controller_audit_log (entity_type, entity_id);

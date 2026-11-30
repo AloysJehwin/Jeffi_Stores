@@ -19,6 +19,7 @@ import {
 import { revokeAllControllerSessions } from '@/lib/controller-auth/sessions'
 import { cleanName, getControllerUser, getControllerUserByEmail, isOwnerEmail, newInviteToken, type ControllerUser } from '@/lib/controller-auth/users'
 import { revokeAllGrantsFor } from './grants'
+import { hasLiveCertificate, issueMemberCertificate, revokeMemberCertificates } from './certificates'
 import { TeamError, type Actor } from './errors'
 
 // Controller members: invite, resend, change, suspend, reactivate, remove (offboarding). Higher roles manage lower
@@ -73,6 +74,18 @@ async function sendInvite(actor: Actor, u: Pick<ControllerUser, 'id' | 'email' |
   return inv.expiresAt
 }
 
+/** Gives the member a certificate when they have no live one. Never fails the caller: an administrator can re-issue it. */
+async function ensureCertificate(actor: Actor | null, u: Pick<ControllerUser, 'id' | 'email' | 'name'>): Promise<boolean> {
+  try {
+    if (await hasLiveCertificate(u.id)) return false
+    await issueMemberCertificate({ id: u.id, email: u.email, name: u.name }, actor?.userId ?? null)
+    return true
+  } catch (err) {
+    console.warn('[controller-team] certificate issuance failed for', u.email, (err as Error)?.message)
+    return false
+  }
+}
+
 export async function inviteMember(actor: Actor, input: { email?: unknown; role?: unknown; name?: unknown; accessExpiresAt?: unknown }, req?: Request | null): Promise<ControllerUser> {
   requireTeamWrite(actor)
   const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : ''
@@ -99,7 +112,8 @@ export async function inviteMember(actor: Actor, input: { email?: unknown; role?
   }
   const u = (await getControllerUserByEmail(email))!
   const until = await sendInvite(actor, u)
-  void audit(actor, u, 'member_invited', `Invited ${email} as ${ROLE_LABELS[role]}`, req, { role, invite_expires_at: until, access_expires_at: access })
+  const certificate = await ensureCertificate(actor, u)
+  void audit(actor, u, 'member_invited', `Invited ${email} as ${ROLE_LABELS[role]}`, req, { role, invite_expires_at: until, access_expires_at: access, certificate_issued: certificate })
   return (await getControllerUser(u.id))!
 }
 
@@ -107,7 +121,8 @@ export async function resendInvite(actor: Actor, id: string, req?: Request | nul
   const u = await target(actor, id)
   if (u.status !== 'invited' && u.status !== 'onboarding') throw new TeamError(409, 'Only a pending invitation can be resent.')
   const until = await sendInvite(actor, u)
-  void audit(actor, u, 'invite_resent', `Resent the invitation to ${u.email}`, req, { invite_expires_at: until })
+  const certificate = await ensureCertificate(actor, u)
+  void audit(actor, u, 'invite_resent', `Resent the invitation to ${u.email}`, req, { invite_expires_at: until, certificate_issued: certificate })
   return (await getControllerUser(u.id))!
 }
 
@@ -164,7 +179,8 @@ export async function suspendMember(actor: Actor, id: string, req?: Request | nu
   if (u.status !== 'active') throw new TeamError(409, 'Only an active member can be suspended.')
   await query(`UPDATE controller_users SET status = 'suspended', suspended_at = now(), updated_at = now() WHERE id = $1`, [u.id])
   const sessions = await revokeAllControllerSessions(u.id, 'suspended')
-  void audit(actor, u, 'member_suspended', `Suspended ${u.email}`, req, { sessions_revoked: sessions })
+  const certificates = await revokeMemberCertificates(u.id, actor.userId, 'suspended')
+  void audit(actor, u, 'member_suspended', `Suspended ${u.email}`, req, { sessions_revoked: sessions, certificates_revoked: certificates })
   return (await getControllerUser(u.id))!
 }
 
@@ -173,7 +189,9 @@ export async function reactivateMember(actor: Actor, id: string, req?: Request |
   if (u.status !== 'suspended') throw new TeamError(409, 'Only a suspended member can be reactivated.')
   if (u.access_expires_at && new Date(u.access_expires_at).getTime() <= Date.now()) throw new TeamError(409, 'Their access end date has passed. Set a new one first.')
   await query(`UPDATE controller_users SET status = 'active', suspended_at = NULL, updated_at = now() WHERE id = $1`, [u.id])
-  void audit(actor, u, 'member_reactivated', `Reactivated ${u.email}`, req)
+  // Suspension revoked their certificate: a fresh one goes out with the reactivation.
+  const certificate = await ensureCertificate(actor, u)
+  void audit(actor, u, 'member_reactivated', `Reactivated ${u.email}`, req, { certificate_issued: certificate })
   return (await getControllerUser(u.id))!
 }
 
@@ -184,11 +202,36 @@ export async function removeMember(actor: Actor, id: string, req?: Request | nul
   await query(`UPDATE controller_users SET status = 'removed', removed_at = now(), invite_token_hash = NULL, updated_at = now() WHERE id = $1`, [u.id])
   const sessions = await revokeAllControllerSessions(u.id, 'removed')
   const grants = await revokeAllGrantsFor(u.id, actor, 'offboarded', req)
+  const certificates = await revokeMemberCertificates(u.id, actor.userId, 'removed')
   void audit(actor, u, 'member_removed', u.status === 'active' || u.status === 'suspended' ? `Offboarded ${u.email}` : `Withdrew the invitation to ${u.email}`, req, {
     sessions_revoked: sessions,
     grants_revoked: grants,
+    certificates_revoked: certificates,
   })
   return { member: (await getControllerUser(u.id))!, sessions, grants }
+}
+
+/** Issues a new certificate (the previous one stops working) and mails the portal invite. Unlike the invite hook, a failure shows. */
+export async function reissueCertificate(actor: Actor, id: string, req?: Request | null): Promise<{ serial: string; expires_at: string; portal_url: string }> {
+  const u = await target(actor, id)
+  if (u.status === 'removed') throw new TeamError(409, 'A removed member can’t have a certificate.')
+  let c: Awaited<ReturnType<typeof issueMemberCertificate>>
+  try {
+    c = await issueMemberCertificate({ id: u.id, email: u.email, name: u.name }, actor.userId)
+  } catch (err) {
+    console.error('[controller-team] certificate issuance failed for', u.email, (err as Error)?.message)
+    throw new TeamError(502, 'The certificate could not be issued. Try again.')
+  }
+  void audit(actor, u, 'member_certificate_issued', `Issued a controller certificate to ${u.email}`, req, { serial: c.serial, expires_at: c.expiresAt })
+  return { serial: c.serial, expires_at: c.expiresAt, portal_url: c.portalUrl }
+}
+
+/** Revokes the member's certificate now: it stops working and their sessions end. */
+export async function revokeCertificate(actor: Actor, id: string, req?: Request | null): Promise<{ ok: true }> {
+  const u = await target(actor, id)
+  const revoked = await revokeMemberCertificates(u.id, actor.userId, 'revoked_by_admin')
+  void audit(actor, u, 'member_certificate_revoked', `Revoked ${u.email}'s controller certificate`, req, { certificates_revoked: revoked })
+  return { ok: true }
 }
 
 /** The daily sweep: members past their access end date are suspended, signed out and lose their cloud access. */
@@ -199,7 +242,8 @@ export async function expireDueMembers(): Promise<number> {
     await query(`UPDATE controller_users SET status = 'suspended', suspended_at = now(), updated_at = now() WHERE id = $1 AND status = 'active'`, [u.id])
     const sessions = await revokeAllControllerSessions(u.id, 'access_expired')
     const grants = await revokeAllGrantsFor(u.id, null, 'access_expired')
-    void audit(null, u, 'member_expired', `${u.email}'s controller access ended`, null, { sessions_revoked: sessions, grants_revoked: grants })
+    const certificates = await revokeMemberCertificates(u.id, null, 'access_expired')
+    void audit(null, u, 'member_expired', `${u.email}'s controller access ended`, null, { sessions_revoked: sessions, grants_revoked: grants, certificates_revoked: certificates })
   }
   return due.length
 }

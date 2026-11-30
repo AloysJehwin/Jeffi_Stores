@@ -45,6 +45,16 @@ describe('controller sessions', () => {
     expect(args).not.toContain(s.sid)
   })
 
+  it('records the certificate serial and returns it with the session', async () => {
+    db.queryOne.mockResolvedValueOnce({ id: 's1' })
+    await createControllerSession({ userId: 'u1', methods: ['email_otp'], certCN: 'dev@jeffi.test', certSerial: 'ab1' })
+    const args = db.queryOne.mock.calls[0][1] as unknown[]
+    expect(String(db.queryOne.mock.calls[0][0])).toContain('cert_serial')
+    expect(args[11]).toBe('ab1')
+    db.queryOne.mockResolvedValue(row({ cert_serial: 'ab1' }))
+    expect(await resolveControllerSession(TOKEN)).toMatchObject({ certSerial: 'ab1' })
+  })
+
   it('resolves a live session of an active member', async () => {
     db.queryOne.mockResolvedValue(row())
     const s = await resolveControllerSession(TOKEN)

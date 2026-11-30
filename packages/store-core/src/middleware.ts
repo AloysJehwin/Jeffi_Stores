@@ -21,6 +21,12 @@ import { clientCertFromProxy, TRAEFIK_CERT_HEADER, TRAEFIK_CERT_INFO_HEADER } fr
 import { GATEWAY_HEADER } from '@jeffi/service-auth'
 import type { PageKey } from '@jeffi/site-blocks'
 
+// Same rule as admin-principal's normaliseCertSerial (kept inline: that module is loaded lazily): lowercase hex, no leading zeros.
+const normaliseCertSerial = (raw: string | null | undefined): string | null => {
+  const s = (raw || '').trim()
+  return s && /^[0-9a-fA-F]+$/.test(s) ? s.toLowerCase().replace(/^0+/, '') || '0' : null
+}
+
 const SECURITY_HEADERS: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
@@ -349,7 +355,10 @@ async function handle(request: NextRequest) {
       const s = await resolveControllerSession(request.cookies.get(adminCookie)?.value, reqSignals, { touch: !isPassiveAdminRequest(pathname, request.method) }).catch(() => null)
       // The session is bound to the platform certificate it signed in with.
       const certCN = proxyCert.commonName || ''
-      return s && certCN && !certCN.includes(' ') && s.certCN !== certCN ? null : s
+      if (s && certCN && !certCN.includes(' ') && s.certCN !== certCN) return null
+      // ...and to its serial, when it recorded one (a re-issued certificate has a new serial under the same CN).
+      const serial = normaliseCertSerial(proxyCert.serial)
+      return s && serial && s.certSerial && s.certSerial !== serial ? null : s
     }
     const ctlHeaders = (s: { userId: string; email: string; name: string | null; role: string }) => {
       stripped.set('x-user-id', s.userId)
@@ -848,8 +857,10 @@ async function handle(request: NextRequest) {
         : { status: 401, error: 'Unauthorized', reason: 'no_credential' }
     } else {
       const certCN = proxyCert.commonName || ''
+      const presentedSerial = normaliseCertSerial(proxyCert.serial)
+      const serialMismatch = onController && principal.kind === 'session' && !!presentedSerial && !!principal.authCertSerial && principal.authCertSerial !== presentedSerial
       verdict =
-        principal.kind === 'session' && certCN && !certCN.includes(' ') && principal.authCertCN !== certCN
+        (principal.kind === 'session' && certCN && !certCN.includes(' ') && principal.authCertCN !== certCN) || serialMismatch
           ? { status: 403, error: 'Certificate does not match authenticated user', reason: 'cert_cn' }
           : principalGate(principal, pathname, request.method, { controller: onController })
       // The controller's API takes only controller sessions (principalGate), and any change needs a fresh step-up.

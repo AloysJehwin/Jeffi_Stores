@@ -53,6 +53,10 @@ ALTER TABLE ONLY public.controller_passkeys ADD CONSTRAINT controller_passkeys_n
 ALTER TABLE ONLY public.controller_recovery_codes ADD CONSTRAINT controller_recovery_codes_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.controller_sessions ADD CONSTRAINT controller_sessions_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.controller_sessions ADD CONSTRAINT controller_sessions_token_hash_key UNIQUE (token_hash);
+ALTER TABLE ONLY public.controller_certificates ADD CONSTRAINT controller_certificates_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.controller_certificates ADD CONSTRAINT controller_certificates_serial_key UNIQUE (serial);
+ALTER TABLE ONLY public.controller_certificates ADD CONSTRAINT controller_certificates_serial_check CHECK ((serial ~ '^[0-9a-f]+$' AND serial !~ '^0.'));
+ALTER TABLE ONLY public.controller_certificates ADD CONSTRAINT controller_certificates_common_name_check CHECK ((char_length(btrim(common_name)) BETWEEN 1 AND 128));
 ALTER TABLE ONLY public.controller_audit_log ADD CONSTRAINT controller_audit_log_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.access_grants ADD CONSTRAINT access_grants_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.access_grants ADD CONSTRAINT access_grants_connector_check CHECK ((connector = ANY (ARRAY['aws'::text, 'azure'::text, 'github'::text, 'tailscale'::text])));

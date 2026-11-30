@@ -11,6 +11,8 @@ export interface ControllerTicket {
   /** What this sign-in has proved so far. */
   amr: string[]
   certCN?: string | null
+  /** The normalised serial the certificate gate accepted. */
+  certSerial?: string | null
   /** verify tickets: what the second factor leads to (a session, or back into onboarding). */
   next?: 'session' | 'onboard'
 }

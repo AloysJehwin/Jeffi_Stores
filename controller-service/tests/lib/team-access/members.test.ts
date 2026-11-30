@@ -31,9 +31,15 @@ vi.mock('@/lib/controller-auth/users', async () => {
 vi.mock('@/lib/controller-auth/sessions', () => ({ revokeAllControllerSessions: vi.fn(async () => 2) }))
 vi.mock('@/lib/controller-auth/emails', () => ({ sendControllerInvite: vi.fn() }))
 vi.mock('@/lib/controller-auth/audit', () => ({ controllerAudit: vi.fn() }))
+const certs = vi.hoisted(() => ({
+  hasLiveCertificate: vi.fn(async () => false),
+  issueMemberCertificate: vi.fn(async () => ({ serial: 'ab1', expiresAt: '2027-01-01T00:00:00.000Z', portalUrl: 'https://certificate.jeffi.test' })),
+  revokeMemberCertificates: vi.fn(async () => 1),
+}))
+vi.mock('@controller/lib/team-access/certificates', () => certs)
 vi.mock('@controller/lib/team-access/grants', () => ({ revokeAllGrantsFor: vi.fn(async () => 1) }))
 
-import { expireDueMembers, inviteMember, reactivateMember, removeMember, resendInvite, setMemberScopes, suspendMember, updateMember } from '@controller/lib/team-access/members'
+import { expireDueMembers, inviteMember, reactivateMember, reissueCertificate, removeMember, resendInvite, revokeCertificate, setMemberScopes, suspendMember, updateMember } from '@controller/lib/team-access/members'
 import { sendControllerInvite } from '@/lib/controller-auth/emails'
 import { revokeAllControllerSessions } from '@/lib/controller-auth/sessions'
 import { revokeAllGrantsFor } from '@controller/lib/team-access/grants'
@@ -110,6 +116,60 @@ describe('controller members', () => {
     expect(h.users.get('d1').status).toBe('suspended')
     expect(h.users.get('a1').status).toBe('active')
     expect(revokeAllGrantsFor).toHaveBeenCalledWith('d1', null, 'access_expired')
+  })
+})
+
+describe('member certificates', () => {
+  it('issues a certificate on invite and on resend, only when none is live', async () => {
+    await inviteMember(manager, { email: 'new@x.test', role: 'support' })
+    expect(certs.issueMemberCertificate).toHaveBeenCalledWith(expect.objectContaining({ email: 'new@x.test' }), 'm1')
+    put({ id: 'i1', email: 'i@x.test', role: 'viewer', status: 'invited' })
+    certs.hasLiveCertificate.mockResolvedValueOnce(true)
+    await resendInvite(admin, 'i1')
+    expect(certs.issueMemberCertificate).toHaveBeenCalledTimes(1)
+    await resendInvite(admin, 'i1')
+    expect(certs.issueMemberCertificate).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not fail the invite when issuance fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    certs.issueMemberCertificate.mockRejectedValueOnce(new Error('openssl missing'))
+    await expect(inviteMember(manager, { email: 'new@x.test', role: 'support' })).resolves.toMatchObject({ status: 'invited' })
+    expect(sendControllerInvite).toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it('revokes certificates on suspend, remove and the access-end sweep', async () => {
+    await suspendMember(manager, 'd1')
+    expect(certs.revokeMemberCertificates).toHaveBeenLastCalledWith('d1', 'm1', 'suspended')
+    await reactivateMember(manager, 'd1')
+    expect(certs.issueMemberCertificate).toHaveBeenCalledTimes(1)
+    await removeMember(manager, 'd1')
+    expect(certs.revokeMemberCertificates).toHaveBeenLastCalledWith('d1', 'm1', 'removed')
+    put({ id: 'e1', email: 'e@x.test', role: 'viewer', access_expires_at: new Date(Date.now() - 1000).toISOString() })
+    await expireDueMembers()
+    expect(certs.revokeMemberCertificates).toHaveBeenLastCalledWith('e1', null, 'access_expired')
+  })
+
+  it('re-issues on request, audited, and refuses removed members', async () => {
+    expect(await reissueCertificate(manager, 'd1')).toEqual({ serial: 'ab1', expires_at: '2027-01-01T00:00:00.000Z', portal_url: 'https://certificate.jeffi.test' })
+    expect(vi.mocked(controllerAudit).mock.calls.at(-1)![0]).toMatchObject({ action: 'member_certificate_issued' })
+    put({ id: 'r1', email: 'r@x.test', role: 'viewer', status: 'removed' })
+    await expect(reissueCertificate(manager, 'r1')).rejects.toMatchObject({ status: 409 })
+    await expect(reissueCertificate({ userId: 'd1', email: 'd@x.test', role: 'developer' }, 'm1')).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('reports a failed re-issue as an error the admin sees', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    certs.issueMemberCertificate.mockRejectedValueOnce(new Error('boom'))
+    await expect(reissueCertificate(manager, 'd1')).rejects.toMatchObject({ status: 502 })
+    err.mockRestore()
+  })
+
+  it('revokes on request, audited', async () => {
+    expect(await revokeCertificate(manager, 'd1')).toEqual({ ok: true })
+    expect(certs.revokeMemberCertificates).toHaveBeenCalledWith('d1', 'm1', 'revoked_by_admin')
+    expect(vi.mocked(controllerAudit).mock.calls.at(-1)![0]).toMatchObject({ action: 'member_certificate_revoked' })
   })
 })
 
