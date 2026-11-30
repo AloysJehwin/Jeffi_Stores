@@ -1,11 +1,18 @@
 # DLT SMS templates (Airtel DLT, PE 1001412319353682317)
 
-Status (2026-11-30):
-- **Approved** (2): #15 `jeffis_winback` (Template ID 1077175330015261441) and #14 `jeffis_promo_offer`, which was submitted twice and approved twice (1077130180015242499 and 1077492240015207208; use the first, the second is a duplicate).
-- **Rejected** (5), to resubmit:
-  - #6 `jeffis_delivery_eta`, #7 `jeffis_out_for_delivery`, #9 `jeffis_order_cancelled`: "reduce variable numbers and use more static words". The leading store-name variable has to go.
-  - #1 `jeffis_otp_verify`: "upload template in Transactional category".
-  - #2 `jeffis_otp_login`: Transactional category, and "reduce the variable count as up to 40 characters can be added in single variable".
+Status (2026-11-30, afternoon):
+- **Approved (active)**, with the Template ID to put on each catalog slug:
+  - #1 `jeffis_otp_verify`: **1077026570013983300** (Transactional). Text: `{#numeric#} is your verification code. It is valid for 10 minutes. Do not share this code with anyone. - Jeffi Stores`
+  - #9 `jeffis_order_cancelled_v2`: **1077545070016179117** (Service Implicit). Text: `Your order #{#alphanumeric#} has been cancelled. Any refund will reach your original payment method in 5-7 working days. - Jeffi Stores`
+  - #15 `jeffis_winback`: **1077175330015261441**; #14 `jeffis_promo_offer`: **1077130180015242499** (a duplicate submission was also approved as 1077492240015207208; don't use it).
+  - Also active but not to be used: the original `jeffis_order_cancelled` (1077575690014148782, the old text with the store-name variable).
+- **Pending with the registrar** (new registrations; resubmitting the rejected ones kept failing with an Airtel server error):
+  - #2 `jeffis_otp_login_v2` (Transactional): `{#numeric#} is the OTP to sign in to your account. It is valid for 10 minutes. Do not share this code with anyone. - Jeffi Stores`
+  - #1 `jeffis_otp_verify_v2` (Transactional), a backup in case Airtel wants the purpose stated: `{#numeric#} is the OTP to verify your phone number. It is valid for 10 minutes. Do not share this code with anyone. - Jeffi Stores`
+  - #6 `jeffis_delivery_eta_v2`: `Your order #{#alphanumeric#} is expected to arrive by {#alphanumeric#}. Please keep your phone reachable for the delivery partner. - Jeffi Stores`
+  - #7 `jeffis_out_for_delivery_v2`: `Your order #{#alphanumeric#} is out for delivery today. Please keep your phone reachable for the delivery partner. - Jeffi Stores`
+- **Rejected, replaced by the v2 templates above:** the original `jeffis_out_for_delivery`, `jeffis_delivery_eta` and `jeffis_otp_login`. Airtel's reasons were too many variables (drop the store-name variable), OTPs belong in Transactional, and an OTP must say what it is for.
+- **Code follow-up once approved:** the catalog SMS bodies (`messaging-service/seed/catalog.ts`) must match the approved text word for word, without the store-name variable, and carry these Template IDs.
 - **Waiting on the CTA** (6): #3, #4, #5, #8, #10 and #11 each have a link. On this portal a URL variable must be picked from a registered CTA (DLT → Manage CTA). The domain **jeffistores.in** was added on 2026-11-29, and the CTA **`https://img.jeffistores.in/JEFFIS/`** (type URL, subtype ShortURL, header JEFFIS, actual URL `https://jeffistores.in/`) was submitted the same day and is "Pending for Approval". Once it's approved, submit these six with it as the URL variable.
 - **Not submitted:** #12 and #13 (Service Explicit isn't allowed on JEFFIS). Submit each row below under **DLT → Manage Templates** on the Airtel portal (signed in as admin@jeffistores.in). When one is approved, note its **Template ID** in the last column. Then put it on the matching catalog slug (the SMS template's DLT ID field in the messaging templates editor, or `dltTemplateId` in `messaging-service/seed/catalog.ts`).
 
