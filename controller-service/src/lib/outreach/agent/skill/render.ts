@@ -131,6 +131,17 @@ const knownBlock = (ctx: RenderContext) => {
   return known.length ? ['- Details already collected (never ask for these again):', ...known] : []
 }
 
+// Every voice skill gets these, whatever its uploaded text says.
+const VOICE_CONVERSATION = [
+  '- The greeting already introduced you and asked its question. Never greet or introduce yourself again; if they said hello or something unclear over it, carry on from that question.',
+  "- Never repeat a sentence you already said on this call. If they didn't catch it, say it again shorter and in other words.",
+  '- Talk like a person on the phone: contractions, plain words, and a brief reaction to what they said ("Oh nice", "Got it", "Sure") before your next question. No lists, no formal phrasing.',
+  '- When they agree to something a tool does, call that tool in the same turn. Never ask the same question twice.',
+  '- When they agree to get something on WhatsApp, call the send tool with whatsapp_consent true and their words as consent_quote; that records the consent. Use recordConsent only for a no.',
+  "- If a tool fails, do not call it again the same way. Say briefly that our team will sort it out, and carry on.",
+  "- If you didn't understand them, ask once, briefly, for them to repeat.",
+].join('\n')
+
 function voicePrompt(skill: ParsedSkill, ctx: RenderContext): string {
   const L = LINES[ctx.language]
   const lang = LANGUAGE_NAMES[ctx.language]
@@ -154,7 +165,7 @@ function voicePrompt(skill: ParsedSkill, ctx: RenderContext): string {
   ].join('\n')
   const state = shopper(ctx) ? [consentLine(ctx)] : [consentLine(ctx), siteLine(ctx), ...knownBlock(ctx)]
   const continuing = ctx.continuing ? 'You have spoken with them before (a call back or a language switch). Pick up where things stand below; do not restart the pitch.\n\n' : ''
-  return `${identity}\n\nLANGUAGE\n${languageBlock}\n\nWHO YOU ARE (hard rules; you are the caller)\n${safetyBlock}\n\n${skillText(skill, 'voice', ctx)}\n\n${continuing}WHERE THINGS STAND\n${state.join('\n')}\n\nScript version: ${ctx.scriptVersion}.`
+  return `${identity}\n\nLANGUAGE\n${languageBlock}\n\nWHO YOU ARE (hard rules; you are the caller)\n${safetyBlock}\n\nON THE PHONE (hard rules)\n${VOICE_CONVERSATION}\n\n${skillText(skill, 'voice', ctx)}\n\n${continuing}WHERE THINGS STAND\n${state.join('\n')}\n\nScript version: ${ctx.scriptVersion}.`
 }
 
 /** Lines every non-voice prompt carries, whatever the skill says. */

@@ -12,6 +12,7 @@ import { VoiceServiceError, voiceServiceUrl } from '../voice-client'
 import { sendOutreachText, windowOpen } from '../whatsapp'
 import { callCounts, inCallingWindow, nextWindowTime, place } from '../worker'
 import { allowedTools, llmSchemas } from './catalog'
+import { withConsentArgs } from './consent'
 import { agentCallQuota, deniesBeingAi, istDayStart, turnBudget } from './guards'
 import { invokeTool } from './invoke'
 import { cancelJob, completeJob, failJob, jobOfRun, liveJobOf, phoneBusy, setJobStatus, SHOWCASE_PROGRAM, toJob } from './jobs'
@@ -147,7 +148,7 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
     greeting: shopper
       ? shopperGreeting({ language, personaName, store: STORE_NAME, name: contact.owner_name?.trim().split(/\s+/)[0] ?? null, continuing })
       : greeting({ language, personaName, business: contact.business_name, owner: contact.owner_name, continuing }),
-    tools: llmSchemas(allowedTools('voice', skill.skill.meta.tools.voice)),
+    tools: withConsentArgs(llmSchemas(allowedTools('voice', skill.skill.meta.tools.voice))),
     maxDurationS: MAX_DURATION_S,
     silenceS: SILENCE_S,
     // voice-service's default apology promises a WhatsApp message; only make that promise with consent.

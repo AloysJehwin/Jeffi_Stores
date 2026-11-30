@@ -35,7 +35,7 @@ from .voicemail import Verdict, VoicemailDetector, is_beep
 
 log = get_logger("voice.pipeline")
 
-CONNECTED_NOTE = "[The outbound phone call has connected. You have just greeted the person with the greeting above.]"
+CONNECTED_NOTE = "[The outbound phone call has connected. You opened with the greeting that follows; never greet or introduce yourself again.]"
 CHECK_IN_NOTE = "[The person has been silent for a while. In one short sentence, check whether they are still there.]"
 GOODBYE_NOTE = (
     "[The person is still silent. Say a short, polite goodbye in one sentence and mention you'll follow up on "
@@ -385,7 +385,8 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
         FunctionSchema(name=t["name"], description=t["description"], properties=t["properties"], required=t["required"])
         for t in tool_schemas(session.tools)
     ]
-    messages: list[Any] = [{"role": "developer", "content": CONNECTED_NOTE}]
+    # The greeting is in the context from the start: speech heard while it plays must not make Claude greet again.
+    messages: list[Any] = [{"role": "developer", "content": CONNECTED_NOTE}, {"role": "assistant", "content": session.greeting}]
     context = (
         LLMContext(messages=messages, tools=ToolsSchema(standard_tools=schemas)) if schemas else LLMContext(messages)
     )
@@ -481,7 +482,7 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
         if rt.end is None:
             # The greeting carries the recording notice: it plays in full (not interruptible) before recording starts.
             rt.gate.queue_notice()
-            await rt.speak(session.greeting, True, False)
+            await rt.speak(session.greeting, False, False)
 
     @transport.event_handler("on_client_disconnected")
     async def _on_disconnected(_t: Any, _ws: Any) -> None:

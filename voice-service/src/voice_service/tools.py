@@ -5,12 +5,15 @@ Rules (plan §2, §8):
 - a filler plays if the controller takes longer than `filler_after_s`;
 - `end` hangs up after the speech; `redialLanguage` ends the call too and is reported in the terminal event so the
   controller rings back in that language;
-- no false success: when the controller fails or times out, the LLM sees ok=false and is told not to claim success.
+- no false success: when the controller fails or times out, the LLM sees ok=false and is told not to claim success;
+- no loops: a tool that fails the same way again is not spoken twice, and after two such failures the same call
+  (same arguments) is not made again; changed arguments go through.
 """
 
 from __future__ import annotations
 
 import asyncio
+import json
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
@@ -25,6 +28,12 @@ FAILED_RESULT = {
     "ok": False,
     "error": "Sorry, I couldn't do that just now. Let's continue.",
 }
+REPEAT_NOTE = "It failed the same way as before, so that line was not said again. Do not retry unless something changed."
+BLOCKED_RESULT = {
+    "ok": False,
+    "error": "This failed twice already on this call. Do not call it again; say briefly our team will sort it out, and carry on.",
+}
+MAX_SAME_FAILURES = 2
 
 
 class ToolBackend(Protocol):
@@ -59,8 +68,15 @@ class ToolDispatcher:
     on_started: Hook | None = None
     on_finished: Hook | None = None
     _fillers_played: int = field(default=0, init=False)
+    # tool -> (failure, times in a row, the last failed arguments)
+    _failures: dict[str, tuple[str, int, str]] = field(default_factory=dict, init=False)
 
     async def dispatch(self, name: str, args: dict[str, Any]) -> ToolOutcome:
+        key = _args_key(args)
+        last = self._failures.get(name)
+        if last and last[1] >= MAX_SAME_FAILURES and last[2] == key:
+            log.info("tool blocked", callId=self.call_id, tool=name)
+            return ToolOutcome(result=dict(BLOCKED_RESULT))
         if self.on_started:
             self.on_started()
         try:
@@ -68,7 +84,7 @@ class ToolDispatcher:
         finally:
             if self.on_finished:
                 self.on_finished()
-        outcome = to_outcome(res)
+        outcome = self._unrepeat(name, key, to_outcome(res))
         log.info("tool", callId=self.call_id, tool=name, ok=bool(res and res.ok), end=outcome.end,
                  redial=bool(outcome.redial_language))
         if outcome.say:
@@ -76,6 +92,21 @@ class ToolDispatcher:
         if outcome.end or outcome.redial_language:
             await self.end_call(outcome.redial_language, outcome.say is not None)
         return outcome
+
+    def _unrepeat(self, name: str, key: str, outcome: ToolOutcome) -> ToolOutcome:
+        """Counts a tool's identical failures in a row; the second one is not spoken again, the LLM answers instead."""
+        if outcome.result.get("ok"):
+            self._failures.pop(name, None)
+            return outcome
+        sig = f"{outcome.result.get('error', '')}|{outcome.say or ''}"
+        last = self._failures.get(name)
+        times = last[1] + 1 if last and last[0] == sig else 1
+        self._failures[name] = (sig, times, key)
+        if times < 2 or not outcome.say or outcome.end or outcome.redial_language:
+            return outcome
+        result = {k: v for k, v in outcome.result.items() if k != "said"}
+        result["note"] = REPEAT_NOTE
+        return ToolOutcome(result=result, run_llm=True)
 
     async def _call(self, name: str, args: dict[str, Any]) -> ToolResult | None:
         # Shielded: an interruption that cancels this handler must not abort a controller action half-way.
@@ -95,6 +126,13 @@ class ToolDispatcher:
         except Exception as e:  # noqa: BLE001
             log.warning("tool failed", callId=self.call_id, tool=name, error=type(e).__name__)
             return None
+
+
+def _args_key(args: dict[str, Any]) -> str:
+    try:
+        return json.dumps(args, sort_keys=True, default=str)
+    except (TypeError, ValueError):
+        return repr(args)
 
 
 def to_outcome(res: ToolResult | None) -> ToolOutcome:

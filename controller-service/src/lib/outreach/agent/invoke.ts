@@ -3,7 +3,9 @@ import { recordEvent } from '../events'
 import { LINES } from '../prompt'
 import type { OutreachLanguage } from '../types'
 import { getTool, MANDATORY_TOOLS } from './catalog'
+import { CONSENT_REFUSALS, CONSENT_TOOLS, consentArgs } from './consent'
 import { contactGate } from './guards'
+import { saveWhatsAppConsent } from './tools/lead'
 import type { ToolContext, ToolResult } from './types'
 
 // Every tool call goes through here: the tool exists, the skill allows it on this channel, the args parse, the
@@ -42,8 +44,12 @@ export async function invokeTool(input: InvokeInput): Promise<InvokeOutcome> {
   }
   const done = async (status: InvokeOutcome['status'], result: ToolResult, withArgs = true): Promise<InvokeOutcome> => {
     await audit(result, withArgs)
+    // Tell the model how to get past a missing consent instead of retrying the same call.
+    const hinted = voice && result.error && CONSENT_REFUSALS.has(result.error) && CONSENT_TOOLS.has(name)
+      ? { ...result, error: `${result.error}: ask once; when they agree, call ${name} again with whatsapp_consent true and their words` }
+      : result
     // detail is for the audit row only; off voice a spoken line becomes a note the LLM can read, and nothing ends the turn.
-    const { detail: _detail, ...out } = result
+    const { detail: _detail, ...out } = hinted
     if (!voice) {
       const { say, end: _end, redialLanguage: _redial, ...rest } = out
       return { status, ...rest, ...(say ? { data: { ...rest.data, note: say } } : {}) }
@@ -64,9 +70,16 @@ export async function invokeTool(input: InvokeInput): Promise<InvokeOutcome> {
   const refused = await contactGate(ctx.contact, tool)
   if (refused) return done(200, { ok: false, error: refused, ...(voice ? { say: LINES[ctx.language].optedOut, end: true } : {}) })
 
+  let runCtx = ctx
+  const consent = voice && CONSENT_TOOLS.has(name) ? consentArgs(args) : null
+  if (consent?.agreed && !ctx.contact.consent_whatsapp_at) {
+    await saveWhatsAppConsent(ctx, { whatsapp: true, recordingAck: true, quote: consent.quote, via: name })
+    runCtx = { ...ctx, contact: { ...ctx.contact, consent_whatsapp_at: ctx.now.toISOString() } }
+  }
+
   let result: ToolResult
   try {
-    result = await tool.run(ctx, parsed.data)
+    result = await tool.run(runCtx, parsed.data)
   } catch (e) {
     if (e instanceof build.OutreachBuildError) result = buildRefusal(name, e, ctx.language)
     else {

@@ -77,6 +77,7 @@ CREATE TABLE IF NOT EXISTS public.outreach_calls (
     ended_at timestamp with time zone,
     duration_s integer,
     transcript jsonb,
+    transcript_translation jsonb,
     recording_key text,
     summary text,
     consent jsonb,

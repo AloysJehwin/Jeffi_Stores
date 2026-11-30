@@ -3,7 +3,7 @@ import { LANGUAGES, type OutreachLanguage } from './types'
 // The showcase-offer call script (plan §0, §2): persona, system prompt, greeting and every line the controller speaks
 // itself (tool replies are spoken verbatim by voice-service, so success is only ever claimed from here, after ok).
 // Bump SCRIPT_VERSION on any wording change: consent evidence cites it.
-export const SCRIPT_VERSION = 'showcase-offer/2026-11-24.1'
+export const SCRIPT_VERSION = 'showcase-offer/2026-11-30.1'
 
 /** The persona rule, word for word from the Outreach contract. */
 export const PERSONA_RULE =

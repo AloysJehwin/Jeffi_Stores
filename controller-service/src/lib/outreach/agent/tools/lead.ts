@@ -6,7 +6,7 @@ import { knownBrief } from '../../session'
 import { windowOpen } from '../../whatsapp'
 import { LANGUAGES } from '../../types'
 import { maskPhone } from '../guards'
-import type { ToolDef } from '../types'
+import type { ToolContext, ToolDef } from '../types'
 import { advance, ALL, isPublished, lastMessages, lastTurns, nv, s, setCall, siteOf, str, tryMove } from './common'
 
 const firstName = (n: string | null) => (n?.trim().split(/\s+/)[0] || null)
@@ -127,30 +127,39 @@ export const recordConsent: ToolDef<typeof recordConsentArgs> = {
     },
     required: ['whatsapp', 'recording_ack'],
   },
-  async run({ call, contact, language, now, channel, actor, scriptVersion }, a) {
-    const evidence = {
-      at: now.toISOString(),
-      callId: call?.id ?? null,
-      channel,
-      scriptVersion,
-      language,
-      whatsapp: a.whatsapp,
-      recordingAck: a.recording_ack,
-      question: LINES[language].consentAsk,
-      quote: a.quote ?? null,
-      transcriptExcerpt: call ? lastTurns(call.transcript, 6) : await lastMessages(contact.id, 6),
-    }
-    if (call) await setCall(call.id, { consent: evidence })
-    // A "no" now withdraws an earlier yes.
-    await outreachPool().query(
-      `UPDATE outreach_contacts SET consent_whatsapp_at = CASE WHEN $4::boolean THEN COALESCE(consent_whatsapp_at, $2) ELSE NULL END,
-              consent_evidence = $3, updated_at = now() WHERE id = $1`,
-      [contact.id, now, JSON.stringify(evidence), a.whatsapp]
-    )
-    await recordEvent(contact.id, 'consent_recorded', { callId: call?.id ?? null, actor, data: evidence })
-    await advance(contact.id, 'interested', call?.id ?? null, undefined, actor)
-    return { ok: true, ...nv({ channel }, { consent: a.whatsapp }) }
+  async run(ctx, a) {
+    await saveWhatsAppConsent(ctx, { whatsapp: a.whatsapp, recordingAck: a.recording_ack, quote: a.quote, via: 'recordConsent' })
+    return { ok: true, ...nv(ctx, { consent: a.whatsapp }) }
   },
+}
+
+/** Stores their WhatsApp answer with its evidence; recordConsent and a send carrying whatsapp_consent both land here. */
+export async function saveWhatsAppConsent(
+  { call, contact, language, now, channel, actor, scriptVersion }: Pick<ToolContext, 'call' | 'contact' | 'language' | 'now' | 'channel' | 'actor' | 'scriptVersion'>,
+  a: { whatsapp: boolean; recordingAck: boolean; quote?: string | null; via: string }
+): Promise<void> {
+  const evidence = {
+    at: now.toISOString(),
+    callId: call?.id ?? null,
+    channel,
+    scriptVersion,
+    language,
+    via: a.via,
+    whatsapp: a.whatsapp,
+    recordingAck: a.recordingAck,
+    question: LINES[language].consentAsk,
+    quote: a.quote ?? null,
+    transcriptExcerpt: call ? lastTurns(call.transcript, 6) : await lastMessages(contact.id, 6),
+  }
+  if (call) await setCall(call.id, { consent: evidence })
+  // A "no" now withdraws an earlier yes.
+  await outreachPool().query(
+    `UPDATE outreach_contacts SET consent_whatsapp_at = CASE WHEN $4::boolean THEN COALESCE(consent_whatsapp_at, $2) ELSE NULL END,
+            consent_evidence = $3, updated_at = now() WHERE id = $1`,
+    [contact.id, now, JSON.stringify(evidence), a.whatsapp]
+  )
+  await recordEvent(contact.id, 'consent_recorded', { callId: call?.id ?? null, actor, data: evidence })
+  await advance(contact.id, 'interested', call?.id ?? null, undefined, actor)
 }
 
 const markOutcomeArgs = z.object({ outcome: z.enum(['not_interested', 'wrong_number', 'other']), note: z.string().trim().max(300).optional() })

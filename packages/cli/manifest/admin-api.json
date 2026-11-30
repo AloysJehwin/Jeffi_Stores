@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "5e2ea602c123ac6a984f0ff5924a795a991631f9c8d8036ffffbbde660485082",
+ "manifestHash": "72b4af7ce7fc65afcf5382e68bd2a426837e447620dd2cab9dd6053d642f6bbc",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -51914,6 +51914,32 @@
    "body": null,
    "summary": "GET → { call, recordingUrl, events }: the call row (transcript as { role: agent|caller, text, at }, consent), a 15-minute signed URL for the recording, and the call's audit events. Platform admin only.",
    "command": "platform outreach-calls get"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/calls/{id}/translate",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/calls/{id}/translate",
+   "gatewayPath": "/v1/platform/ecom/outreach/calls/{id}/translate",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/calls/[id]/translate/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "noBody": true,
+   "summary": "POST → { to: 'en', turns: (string|null)[], at }: the transcript's turns in English, one per turn in order (null = that turn failed to translate). Cached on the call row until the turn count changes. Platform admin only.",
+   "command": "platform outreach-calls translate"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/catalog",

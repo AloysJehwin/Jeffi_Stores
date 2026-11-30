@@ -24,10 +24,31 @@ export function transcriptTurns(t: unknown): Turn[] {
     .filter(x => x.text)
 }
 
+const LANGUAGE_NAMES: Record<string, string> = { en: 'English', hi: 'Hindi', ta: 'Tamil', te: 'Telugu', kn: 'Kannada', ml: 'Malayalam', mr: 'Marathi', bn: 'Bengali', gu: 'Gujarati' }
+const isCaller = (who: string) => /user|caller|customer|human/i.test(who)
+
 export default function CallPanelClient({ callId, defaultOpen = false }: { callId: string; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen)
   const [call, setCall] = useState<CallView | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [english, setEnglish] = useState(false)
+  const [translation, setTranslation] = useState<Array<string | null> | null>(null)
+  const [translating, setTranslating] = useState(false)
+  const [translateError, setTranslateError] = useState<string | null>(null)
+
+  const showEnglish = async () => {
+    setEnglish(true)
+    if (translation || translating) return
+    setTranslating(true)
+    setTranslateError(null)
+    const { ok, data } = await api<{ turns?: Array<string | null> }>(`${API}/calls/${callId}/translate`, { method: 'POST' })
+    setTranslating(false)
+    if (!ok || !data.turns) {
+      setEnglish(false)
+      return setTranslateError(data.error || 'Could not translate the transcript')
+    }
+    setTranslation(data.turns)
+  }
 
   useEffect(() => {
     if (!open || call) return
@@ -49,6 +70,11 @@ export default function CallPanelClient({ callId, defaultOpen = false }: { callI
   if (!call) return <div className="h-24 rounded-xl border border-border-default bg-surface-elevated animate-pulse" />
   const turns = transcriptTurns(call.transcript)
   const rec = recordingOf(call)
+  const lang = call.language || null
+  const langName = lang ? LANGUAGE_NAMES[lang] ?? lang : null
+  const canTranslate = !!lang && lang !== 'en' && turns.length > 0
+  const segBtn = (active: boolean) =>
+    `px-2.5 py-1 text-xs font-medium transition-colors ${active ? 'bg-surface-secondary text-foreground' : 'text-foreground-muted hover:text-foreground'}`
   return (
     <Card
       title={`Call ${call.status}${call.outcome ? ` · ${call.outcome.replace(/_/g, ' ')}` : ''}`}
@@ -63,13 +89,29 @@ export default function CallPanelClient({ callId, defaultOpen = false }: { callI
           <p className="text-xs text-foreground-muted">No recording.</p>
         )}
         <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted mb-2">Transcript</h3>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Transcript</h3>
+            {canTranslate && (
+              <div className="inline-flex overflow-hidden rounded-lg border border-border-default" role="group" aria-label="Transcript language">
+                <button type="button" className={segBtn(!english)} aria-pressed={!english} onClick={() => setEnglish(false)}>
+                  Original ({langName})
+                </button>
+                <button type="button" className={`${segBtn(english)} border-l border-border-default`} aria-pressed={english} disabled={translating} onClick={showEnglish}>
+                  {translating ? 'Translating…' : 'English'}
+                </button>
+              </div>
+            )}
+          </div>
+          {translateError && <p className="mb-2 text-sm text-red-600 dark:text-red-400">{translateError}</p>}
           {turns.length ? (
             <ol className="space-y-1.5 text-sm">
               {turns.map((t, i) => (
                 <li key={i} className="flex gap-2">
-                  <Badge tone={/user|caller|customer|human/i.test(t.who) ? 'blue' : 'muted'}>{t.who || '-'}</Badge>
-                  <span className="min-w-0 break-words">{t.text}</span>
+                  <Badge tone={isCaller(t.who) ? 'blue' : 'muted'}>{isCaller(t.who) ? 'Caller' : 'Agent'}</Badge>
+                  <div className="min-w-0 break-words">
+                    <span>{t.text}</span>
+                    {english && translation?.[i] && translation[i] !== t.text && <p className="mt-0.5 text-xs text-foreground-muted">{translation[i]}</p>}
+                  </div>
                 </li>
               ))}
             </ol>

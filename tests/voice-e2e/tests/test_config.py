@@ -18,7 +18,7 @@ def test_override_wins_field_by_field_and_api_key_is_ignored(tmp_path: Path) -> 
                     "ANTHROPIC_IDENTITY_TOKEN_FILE=/tmp/t\nANTHROPIC_API_KEY=fake-ignored\n")
     over = tmp_path / ".env.e2e.local"
     over.write_text("SARVAM_API_KEY=fake-two\nANTHROPIC_ORGANIZATION_ID=\n")
-    k = load_keys(base, over)
+    k = load_keys(base, over, tmp_path / "no-local.env")
     assert k.sarvam == "fake-two"
     assert k.wif["ANTHROPIC_ORGANIZATION_ID"] == "org"  # an empty override doesn't erase
     assert "ANTHROPIC_API_KEY" not in k.claude_env()
