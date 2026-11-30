@@ -6,6 +6,7 @@ import { Plus, RefreshCw, Trash2 } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import DatePicker from '@/components/ui/DatePicker'
 import { btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { Period } from '@/lib/overview/period'
 import type { StoreOption } from '@controller/lib/overviews/profitability'
 
@@ -50,6 +51,7 @@ export default function BillsActions({ period, stores, tenant }: { period: Perio
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
+  const canWrite = useCanWrite('ecom_billing')
 
   const sync = async () => {
     setBusy(true)
@@ -64,6 +66,7 @@ export default function BillsActions({ period, stores, tenant }: { period: Perio
     start(() => router.refresh())
   }
 
+  if (!canWrite) return null
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -202,6 +205,8 @@ export function DeleteBillButton({ id, label }: { id: string; label: string }) {
   const [pending, start] = useTransition()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const canWrite = useCanWrite('ecom_billing')
+  if (!canWrite) return null
   return (
     <span className="inline-flex items-center gap-1">
       <button

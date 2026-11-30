@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
 
 import { BillsCard, SourceTile } from '@controller/app/(controller)/controller/billing/_components/profitability/BillsCard'
 import { BILL_GAPS } from '@controller/lib/overviews/profitability'

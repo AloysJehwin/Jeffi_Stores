@@ -2,7 +2,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 const nav = vi.hoisted(() => ({ refresh: vi.fn() }))
+const scopes = vi.hoisted(() => ({ canWrite: true }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: nav.refresh }) }))
+vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => scopes.canWrite }))
 // Stand-ins for the custom select and date picker: a plain <select> / <input> with the same accessible names.
 vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ ariaLabel, value, options, onChange }: any) => (
@@ -28,6 +30,7 @@ const reply = (ok: boolean, body: unknown, status = ok ? 200 : 500) => ({ ok, st
 const badJson = (status: number) => ({ ok: false, status, json: () => Promise.reject(new Error('not json')) })
 
 beforeEach(() => {
+  scopes.canWrite = true
   fetchMock.mockReset()
   nav.refresh.mockReset()
   vi.stubGlobal('fetch', fetchMock)
@@ -400,5 +403,15 @@ describe('DeleteBillButton', () => {
     render(<DeleteBillButton id="bill-1" label={label} />)
     del()
     expect(await screen.findByText(text)).toBeInTheDocument()
+  })
+})
+
+describe('BillsActions: read-only access', () => {
+  it('offers no Sync now, Record a bill or delete without ecom_billing:write', () => {
+    scopes.canWrite = false
+    const { container } = render(<BillsActions period={period} stores={storeOptions} tenant="" />)
+    expect(container).toBeEmptyDOMElement()
+    render(<DeleteBillButton id="b1" label="Gemini" />)
+    expect(screen.queryByRole('button', { name: 'Delete Gemini' })).toBeNull()
   })
 })

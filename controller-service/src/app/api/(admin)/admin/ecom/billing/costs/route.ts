@@ -13,15 +13,14 @@ export const dynamic = 'force-dynamic'
 // Billing → Profitability → Bills: each bill source's set-up state and last sync (GET), and bills entered by hand
 // (POST records one, DELETE ?id removes one). Platform admin only; writes need ecom_billing:write.
 
-async function platformAdmin(req: NextRequest, scope: string) {
-  const admin = await requireAdminScope(req, scope)
+function platformAdmin(admin: Awaited<ReturnType<typeof requireAdminScope>>) {
   if (admin instanceof NextResponse) return admin
   if (!isPlatformAdmin(admin.role)) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   return admin
 }
 
 export async function GET(req: NextRequest) {
-  const admin = await platformAdmin(req, 'ecom_billing:read')
+  const admin = platformAdmin(await requireAdminScope(req, 'ecom_billing:read'))
   if (admin instanceof NextResponse) return admin
   const from = req.nextUrl.searchParams.get('from')
   const to = req.nextUrl.searchParams.get('to')
@@ -32,7 +31,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const admin = await platformAdmin(req, 'ecom_billing:write')
+  const admin = platformAdmin(await requireAdminScope(req, 'ecom_billing:write'))
   if (admin instanceof NextResponse) return admin
   const parsed = ManualBill.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid bill' }, { status: 400 })
@@ -47,7 +46,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const admin = await platformAdmin(req, 'ecom_billing:write')
+  const admin = platformAdmin(await requireAdminScope(req, 'ecom_billing:write'))
   if (admin instanceof NextResponse) return admin
   const id = req.nextUrl.searchParams.get('id') || ''
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return NextResponse.json({ error: 'id is required' }, { status: 400 })
