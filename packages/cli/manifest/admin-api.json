@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "14d8c7c358b74cb97bde1f0edcc00ea3134ed1ceb9c767b57b98aa3fdf117143",
+ "manifestHash": "015abb875fe4c4df4c48fc32f155f002aebe7c235eeae8e3c37fe808425a79a8",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -49769,7 +49769,8 @@
        "messaging",
        "domains",
        "fees",
-       "other"
+       "other",
+       "credits"
       ]
      },
      "tenantId": {
@@ -49894,6 +49895,7 @@
       "enum": [
        "aws",
        "azure",
+       "gcp",
        "anthropic",
        "twilio",
        "razorpay"

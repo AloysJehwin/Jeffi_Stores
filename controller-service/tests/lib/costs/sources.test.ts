@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => {
   return {
     awsFetcher: make('aws', true),
     azureFetcher: make('azure', false),
+    gcpFetcher: make('gcp', true),
     anthropicFetcher: make('anthropic', true),
     twilioFetcher: make('twilio', false),
     razorpayFetcher: make('razorpay', true),
@@ -23,6 +24,7 @@ const mocks = vi.hoisted(() => {
 })
 vi.mock('@controller/lib/costs/aws', () => ({ awsFetcher: mocks.awsFetcher }))
 vi.mock('@controller/lib/costs/azure', () => ({ azureFetcher: mocks.azureFetcher }))
+vi.mock('@controller/lib/costs/gcp', () => ({ gcpFetcher: mocks.gcpFetcher }))
 vi.mock('@controller/lib/costs/anthropic', () => ({ anthropicFetcher: mocks.anthropicFetcher }))
 vi.mock('@controller/lib/costs/twilio', () => ({ twilioFetcher: mocks.twilioFetcher }))
 vi.mock('@controller/lib/costs/razorpay', () => ({ razorpayFetcher: mocks.razorpayFetcher }))
@@ -43,10 +45,12 @@ beforeEach(() => {
 })
 
 describe('COST_FETCHERS and fetcherFor', () => {
-  it('lists the five sources in sync order', () => {
-    expect(COST_FETCHERS.map(f => f.source)).toEqual(['aws', 'azure', 'anthropic', 'twilio', 'razorpay'])
+  it('lists the six sources in sync order', () => {
+    expect(COST_FETCHERS.map(f => f.source)).toEqual(['aws', 'azure', 'gcp', 'anthropic', 'twilio', 'razorpay'])
     expect(COST_FETCHERS[0]).toBe(mocks.awsFetcher)
-    expect(COST_FETCHERS[4]).toBe(mocks.razorpayFetcher)
+    expect(COST_FETCHERS[2]).toBe(mocks.gcpFetcher)
+    expect(COST_FETCHERS[5]).toBe(mocks.razorpayFetcher)
+    expect(fetcherFor('gcp')).toBe(mocks.gcpFetcher)
   })
 
   it('finds a fetcher by source, null for one that has none', () => {
@@ -62,7 +66,7 @@ describe('billSources', () => {
     mocks.syncRows.mockResolvedValue([sync('aws'), sync('twilio')])
     const out = await billSources(pool)
     expect(mocks.syncRows).toHaveBeenCalledWith(pool)
-    expect(out.map(s => s.source)).toEqual(['aws', 'azure', 'anthropic', 'twilio', 'razorpay'])
+    expect(out.map(s => s.source)).toEqual(['aws', 'azure', 'gcp', 'anthropic', 'twilio', 'razorpay'])
     expect(out[0]).toEqual({
       source: 'aws',
       label: 'aws label',
@@ -77,15 +81,16 @@ describe('billSources', () => {
     expect(mocks.callsToday).toHaveBeenCalledWith(pool, 'aws')
     for (const s of out.slice(1)) expect(s).not.toHaveProperty('calls')
     expect(out[1]).toMatchObject({ source: 'azure', configured: false, missing: ['AZURE_KEY'], setup: ['set up azure'], sync: null })
-    expect(out[3].sync).toEqual(sync('twilio'))
+    expect(out[4].sync).toEqual(sync('twilio'))
     expect(out[2].sync).toBeNull()
-    expect(out[4].sync).toBeNull()
+    expect(out[3].sync).toBeNull()
+    expect(out[5].sync).toBeNull()
   })
 
   it('shows no sync for any source when the sync table cannot be read', async () => {
     mocks.syncRows.mockRejectedValue(new Error('no table'))
     const out = await billSources(pool)
-    expect(out).toHaveLength(5)
+    expect(out).toHaveLength(6)
     expect(out.every(s => s.sync === null)).toBe(true)
   })
 

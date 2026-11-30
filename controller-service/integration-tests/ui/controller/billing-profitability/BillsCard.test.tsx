@@ -126,6 +126,14 @@ describe('BillsCard', () => {
     expect(row.getByText('a removed store')).toBeInTheDocument()
   })
 
+  it('names a credits bill Credit, not its raw category', () => {
+    const credit = { ...manualBills[0], id: 'credit', category: 'credits', amount: -500, amount_inr: -500 }
+    card({ bills: [credit] })
+    const row = rowOf('Sarvam')
+    expect(row.getByText('Credit')).toBeInTheDocument()
+    expect(row.queryByText('credits')).toBeNull()
+  })
+
   it('shows the empty state without hand-entered bills', () => {
     card({ bills: [] })
     expect(screen.getByText('No bill entered by hand overlaps this period.')).toBeInTheDocument()

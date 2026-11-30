@@ -17,7 +17,7 @@ export function basisNote(spend: Spend, group: SpendGroup, otherwise: string): s
 }
 
 /** Two rows of four: income, spend, profit and margin; then spend by group and the wallet cash. */
-export function ProfitKpis({ income, spend, storeName }: { income: Income | null; spend: Spend | null; storeName?: string | null }) {
+export function ProfitKpis({ income, spend, storeName, overhead }: { income: Income | null; spend: Spend | null; storeName?: string | null; overhead?: number | null }) {
   const flow = income && spend ? flowSeries(income, spend) : null
   const profit = income && spend ? netProfit(income.total, spend.total) : null
   const of = storeName ? ` · ${storeName}` : ''
@@ -29,13 +29,26 @@ export function ProfitKpis({ income, spend, storeName }: { income: Income | null
         <KpiCard label="Income" value="–" sub={NA} />
       )}
       {spend ? (
-        <KpiCard label={`Spend${of}`} value={inr(spend.total.cur)} delta={spend.total.delta} invert spark={flow?.map(p => p.spend)} />
+        <KpiCard
+          label={`Spend${of}`}
+          value={inr(spend.total.cur)}
+          delta={spend.total.delta}
+          invert
+          spark={flow?.map(p => p.spend)}
+          sub={spend.credits.total.cur ? `${inr(-spend.credits.total.cur)} credits · ${inr(spend.cash_out.cur)} paid` : undefined}
+        />
       ) : (
         <KpiCard label="Spend" value="–" sub={NA} />
       )}
       {profit ? (
         <>
-          <KpiCard label="Profit" value={inr(profit.cur)} delta={profit.delta} spark={flow?.map(p => p.profit)} sub={`was ${inr(profit.prev)}`} />
+          <KpiCard
+            label="Profit"
+            value={inr(profit.cur)}
+            delta={profit.delta}
+            spark={flow?.map(p => p.profit)}
+            sub={overhead ? `${inr(profit.cur - overhead)} after ${inr(overhead)} overhead` : `was ${inr(profit.prev)}`}
+          />
           <KpiCard label="Margin" value={pctOf(profit.margin)} sub={profit.margin_prev == null ? 'of income' : `of income, was ${pctOf(profit.margin_prev)}`} />
         </>
       ) : (

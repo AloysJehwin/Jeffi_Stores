@@ -24,6 +24,25 @@ describe('StoreProfitCard', () => {
     expect(loss.getByText('Rs 250')).toBeInTheDocument()
   })
 
+  it("shows each store's share of overhead in its own column, and a footnote on how it is shared", () => {
+    const rows = [
+      { ...storeRows[0], overhead: 1234, cost: 4734, net: 5266, margin: 0.5266 },
+      { ...storeRows[1], overhead: 0 },
+    ]
+    render(<StoreProfitCard rows={rows} period={period} />)
+    expect(screen.getByRole('columnheader', { name: 'Overhead' })).toBeInTheDocument()
+    const halo = within(screen.getByRole('link', { name: 'Halo Audio' }).closest('tr') as HTMLElement)
+    expect(halo.getByText('Rs 1,234')).toBeInTheDocument()
+    expect(halo.getByText('Rs 4,734')).toBeInTheDocument()
+    expect(screen.getByText(/Overhead: spend not tied to a store/)).toBeInTheDocument()
+    expect(screen.getByText(/shared by each store's share of income/)).toBeInTheDocument()
+  })
+
+  it('counts a missing overhead figure as zero', () => {
+    render(<StoreProfitCard rows={[{ ...storeRows[0], overhead: undefined } as unknown as (typeof storeRows)[number]]} period={period} />)
+    expect(screen.getAllByText('Rs 0').length).toBeGreaterThanOrEqual(3)
+  })
+
   it('counts a missing fees figure as zero', () => {
     render(<StoreProfitCard rows={[{ ...storeRows[0], fees: undefined } as unknown as (typeof storeRows)[number]]} period={period} />)
     expect(screen.getAllByText('Rs 0').length).toBeGreaterThanOrEqual(2)

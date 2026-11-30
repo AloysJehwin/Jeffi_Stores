@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { AiFeaturesCard, AiProvidersCard, AiTrendCard, BasisBadge, SpendLinesCard } from '@controller/app/(controller)/controller/billing/_components/profitability/SpendCards'
-import { spend } from './fixtures'
+import { spend, spendWithCredits } from './fixtures'
 
 describe('BasisBadge', () => {
   it('says Billed, Recorded or Estimated', () => {
@@ -48,6 +48,23 @@ describe('SpendLinesCard', () => {
     expect(screen.getByText('No spend recorded in this period.')).toBeInTheDocument()
     expect(screen.getByText(/message margin/)).toBeInTheDocument()
     expect(screen.queryByText('Basis')).toBeNull()
+  })
+
+  it('shows the credits applied and what was paid after them', () => {
+    render(<SpendLinesCard spend={spendWithCredits} />)
+    const box = within(screen.getByText('Credits applied').parentElement as HTMLElement)
+    expect(box.getByText('Google Cloud · Startup credit')).toBeInTheDocument()
+    expect(box.getByText('−Rs 1,000')).toBeInTheDocument()
+    expect(box.getByText('Azure · Credit')).toBeInTheDocument()
+    expect(box.getByText('−Rs 200')).toBeInTheDocument()
+    expect(box.getByText('Paid after credits')).toBeInTheDocument()
+    expect(box.getByText('Rs 40,800')).toBeInTheDocument()
+  })
+
+  it('has no credits box without credits', () => {
+    render(<SpendLinesCard spend={spend} />)
+    expect(screen.queryByText('Credits applied')).toBeNull()
+    expect(screen.queryByText('Paid after credits')).toBeNull()
   })
 
   it('skips a group with no lines', () => {

@@ -7,10 +7,10 @@
 --
 CREATE TABLE IF NOT EXISTS public.platform_costs (
     id          uuid DEFAULT public.uuid_generate_v4() NOT NULL,
-    source      character varying(16) NOT NULL,                  -- aws|azure|anthropic|twilio|razorpay|manual
+    source      character varying(16) NOT NULL,                  -- aws|azure|gcp|anthropic|twilio|razorpay|manual
     provider    character varying(32) NOT NULL,                  -- who billed it: aws, azure, anthropic, google, twilio, razorpay, ...
     service     character varying(160) DEFAULT ''::character varying NOT NULL, -- Amazon EC2, Azure OpenAI, a model, top-up fee, ...
-    category    character varying(16) NOT NULL,                  -- ai|cloud|messaging|domains|fees|other
+    category    character varying(16) NOT NULL,                  -- ai|cloud|messaging|domains|fees|other|credits (negative)
     tenant_id   uuid,                                            -- the store it was for, when the bill says
     day         date NOT NULL,                                   -- UTC day billed; a manual bill's first day
     period_end  date,                                            -- a manual bill's last day (inclusive); null = one day

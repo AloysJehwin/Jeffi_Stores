@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { FlowTrendCard, ProfitKpis, SpendMixCard, basisNote } from '@controller/app/(controller)/controller/billing/_components/profitability/ProfitCards'
-import { income, spend } from './fixtures'
+import { income, spend, spendWithCredits } from './fixtures'
 
 const UNAVAILABLE = 'Unavailable right now'
 
@@ -40,6 +40,28 @@ describe('ProfitKpis', () => {
     expect(screen.getByText('from bills')).toBeInTheDocument()
     expect(screen.getByText('partly from bills')).toBeInTheDocument()
     expect(screen.getByText('estimated')).toBeInTheDocument()
+  })
+
+  it('shows the credits and what was paid under Spend when credits were applied', () => {
+    render(<ProfitKpis income={income} spend={spendWithCredits} />)
+    expect(screen.getByText('Rs 1,200 credits · Rs 40,800 paid')).toBeInTheDocument()
+    expect(screen.getByText('Rs 42,000')).toBeInTheDocument()
+  })
+
+  it('has no credits note without credits', () => {
+    render(<ProfitKpis income={income} spend={spend} />)
+    expect(screen.queryByText(/credits ·/)).toBeNull()
+  })
+
+  it('shows profit after overhead when overhead is set, else what profit was', () => {
+    const { rerender } = render(<ProfitKpis income={income} spend={spend} overhead={5000} />)
+    expect(screen.getByText('Rs 78,000 after Rs 5,000 overhead')).toBeInTheDocument()
+    expect(screen.queryByText('was Rs 63,600')).toBeNull()
+    rerender(<ProfitKpis income={income} spend={spend} overhead={0} />)
+    expect(screen.getByText('was Rs 63,600')).toBeInTheDocument()
+    rerender(<ProfitKpis income={income} spend={spend} overhead={null} />)
+    expect(screen.getByText('was Rs 63,600')).toBeInTheDocument()
+    expect(screen.queryByText(/overhead/)).toBeNull()
   })
 
   it('writes a single top-up in the singular', () => {

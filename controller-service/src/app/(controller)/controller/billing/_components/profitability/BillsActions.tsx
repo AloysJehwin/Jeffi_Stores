@@ -30,6 +30,7 @@ const CATEGORIES = [
   ['domains', 'Domains'],
   ['fees', 'Payment fees'],
   ['other', 'Other'],
+  ['credits', 'Credit (lowers what is paid)'],
 ] as const
 
 const DEFAULT_CATEGORY: Record<string, string> = { google: 'ai', replicate: 'ai', sarvam: 'ai', anthropic: 'ai', azure: 'cloud', aws: 'cloud', twilio: 'messaging', razorpay: 'fees' }
@@ -176,7 +177,7 @@ export function BillForm({ period, stores, tenant, onCancel, onSaved }: { period
       </label>
       <label className="block sm:col-span-2 xl:col-span-3">
         <span className={label}>Note (optional)</span>
-        <input value={note} onChange={e => setNote(e.target.value)} placeholder="A credit is a negative amount" className={inputCls} />
+        <input value={note} onChange={e => setNote(e.target.value)} placeholder="e.g. November invoice, Ultra plan credit" className={inputCls} />
       </label>
       <div className="flex items-end gap-2">
         <button type="submit" disabled={saving} className={btnPrimary}>

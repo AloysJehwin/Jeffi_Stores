@@ -245,6 +245,20 @@ describe('BillsActions: Record a bill', () => {
     expect(posted()).toMatchObject({ provider: 'hetzner', amount: -50, note: null, ref: '', service: '', currency: 'INR' })
   })
 
+  it('offers Credit as a category and posts it', async () => {
+    fetchMock.mockResolvedValue(reply(true, {}))
+    actions()
+    openForm()
+    const category = screen.getByRole('combobox', { name: 'Category' }) as HTMLSelectElement
+    expect([...category.options].map(o => o.value)).toContain('credits')
+    expect(screen.getByRole('option', { name: 'Credit (lowers what is paid)' })).toBeInTheDocument()
+    pick('Category', 'credits')
+    type('Amount', '500')
+    save()
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    expect(posted()).toMatchObject({ category: 'credits', amount: 500 })
+  })
+
   it('sends a store picked in the form as tenantId', async () => {
     fetchMock.mockResolvedValue(reply(true, {}))
     actions()

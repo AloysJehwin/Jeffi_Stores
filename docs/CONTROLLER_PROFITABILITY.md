@@ -33,9 +33,11 @@ Loaders: `controller-service/src/lib/overviews/profitability.ts` (`loadIncome`, 
 | Store messages, per channel | message wallet debits ÷ (1 + the message pricing sheet's margin) | estimated |
 | Flagship messages | `message_logs.price` (provider's reported price, INR) where set, else the sheet's per-message cost; `email_logs` sent × the SES cost | estimated (recorded once every send is priced) |
 | Domains | `tenant_domain_orders` (registered) and `tenant_domain_renewals` (done): `cost_usd × usd_inr` | recorded |
+| Outreach calls | `outreach_calls.cost_paise`: what Exotel (INR) or the Twilio test line (USD at the live rate) billed per call, filled by each cost sync (`lib/costs/call-prices.ts`, calls ended 10+ minutes ago) | recorded |
 
-Per-store spend is direct spend only. Shared platform costs (the Azure cluster, AWS account overheads) are not split
-per store. Shipping (Delhivery) wallet debits are pass-through and left out of both sides. Documents, Showcase sites
+Per store: direct spend plus a share of overhead. Overhead is the spend no store's direct cost explains (the Azure
+cluster, untagged AWS, the platform's own AI and messages, bills that name no store), shared by each store's share of
+income (`loadStoreProfit`). A store's own view shows its direct spend, with its overhead share under Profit. Shipping (Delhivery) wallet debits are pass-through and left out of both sides. Documents, Showcase sites
 and add-ons run on the platform's own servers, so their cost sits in the cloud bills, not in a line of their own.
 
 ## Real bills
@@ -45,16 +47,18 @@ row per billed line and UTC day, and each source's last sync in `platform_cost_s
 
 | Source | What it reads | Settings (controller secrets only; `COSTS_*` never reach store pods) | Set up |
 | --- | --- | --- | --- |
+| Google Cloud (Gemini, Veo) | The BigQuery billing export (standard usage cost), daily, by service, with credits as their own rows | `COSTS_GCP_BILLING_TABLE` (`project.dataset.table`), `COSTS_GCP_WIF_AUDIENCE`, `COSTS_GCP_SERVICE_ACCOUNT`, optional `COSTS_GCP_JOB_PROJECT`; signs in with the pod's token through workload identity federation, no keys | Console: Billing → Billing export → BigQuery export (standard usage cost) on. Then `COSTS_GCP_BILLING_DATASET=proj.dataset bash deploy/gcp/costs.sh --apply` (pool `jeffi-pods`, service account `jeffi-cost-reader`) prints the settings |
 | AWS | Cost Explorer, daily, by service and by the `jeffi-tenant` tag (store servers, their database volumes and dedicated RDS carry it) | `COSTS_AWS_ROLE_ARN` (assumed with the pod's web identity token), or `COSTS_AWS_ACCESS_KEY_ID` + `COSTS_AWS_SECRET_ACCESS_KEY` | `bash deploy/aws/costs/apply.sh --apply` (role `jeffi-cost-reader`, Cost Explorer read only, activates the cost allocation tag) |
 | Azure | Cost Management query, daily, by service | `COSTS_AZURE_TENANT_ID`, `COSTS_AZURE_CLIENT_ID`, `COSTS_AZURE_SUBSCRIPTION_ID` (fall back to `TEAM_AZURE_*`); the pod's federated token or `COSTS_AZURE_CLIENT_SECRET` | `bash deploy/azure/costs.sh --apply` (Cost Management Reader on the subscription for the app) |
 | Anthropic (the Console organization "Jeffi Stores", converted to a team organization 2026-11-30 so it has Admin keys) | Usage and Cost Analytics API (`client.beta.organization.analytics.cost`), daily, by model, the platform's workspaces | `COSTS_ANTHROPIC_ADMIN_KEY` (an Admin API key, `sk-ant-admin01-…`); optional `COSTS_ANTHROPIC_WORKSPACE_IDS` (else `ai_provider_identities`) | An org admin: platform.claude.com/settings/admin-keys → Create admin key (name, expiry) → copy it (shown once) |
 | Twilio | Usage records, daily total incl. subaccounts | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` (already set) | none |
 | Razorpay | Fee per payment for subscription charges and wallet top-ups | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` (already set) | none |
-| By hand | Any bill: Google, Replicate, Sarvam, telephony, credits (negative) | | Bills card → Record a bill |
+| By hand | Any bill: Replicate, Sarvam, fixed charges (numbers, DLT, domains), credits | | Bills card → Record a bill |
 
 Store `COSTS_*` settings with `scripts/team-access-secret.sh` (production Secrets Manager + Key Vault and the local
 overrides; never `jeffi/local` or `jeffi/store`), e.g. `scripts/team-access-secret.sh COSTS_ANTHROPIC_ADMIN_KEY` (hidden
-prompt), then restart the controller. Not `scripts/set-secret.sh`: it also writes `jeffi/store` and `jeffi/local`.
+prompt), then restart the controller. AWS, Azure and Google sign in with the controller pod's identity, so off the pod
+(a laptop) their tiles say Production only and the sync skips them. Not `scripts/set-secret.sh`: it also writes `jeffi/store` and `jeffi/local`.
 
 AWS Cost Explorer charges $0.01 per request, so the AWS fetcher reserves each request (pages included) in
 `platform_cost_api_calls` first and stops at 10 a UTC day (`lib/costs/budget.ts`; `COSTS_AWS_DAILY_CALL_LIMIT` can lower
@@ -71,13 +75,18 @@ Where a bill covers a period it wins:
 - the AWS bill replaces the store-server estimate; any messaging bill replaces the message estimates; any domains bill
   replaces the recorded domain costs;
 - other bills (Azure, AWS services, fees, other) are lines of their own, marked Billed.
-A hand-entered bill is spread evenly over its days, so a period counts its share. Per store: AI by call, servers from
-the AWS bill where it names the store (else estimated), messages estimated, domains recorded, fees from Razorpay.
+- a Twilio messaging bill (which includes call charges) replaces the Twilio test-call line.
+A hand-entered bill is spread evenly over its days, so a period counts its share. Per store: AI by call, scaled to the
+provider's bill; servers from the AWS bill where it names the store (else estimated); messages estimated, scaled to a
+platform-wide messaging bill, or a bill that names the store; domains recorded; fees from Razorpay.
+
+Credits (category `credits`, stored negative: Google's credit rows, or a hand-entered credit) are kept apart from spend:
+Spend is before credits, and the Every expense card lists them with what was paid after.
 
 ## Still not pulled
 
-Google, Replicate and Sarvam: their AI spend is the gateway's per-call cost unless a bill is entered; outreach call minutes are not recorded;
-shared bills (Azure, Anthropic, Twilio) are not split per store; bills are before credits.
+Replicate and Sarvam have no billing API: their AI spend is the gateway's per-call cost unless a bill is entered. Fixed
+charges (Exotel and Twilio numbers, DLT fees, domain renewals outside the registrar orders) are entered by hand.
 
 ## Tests
 

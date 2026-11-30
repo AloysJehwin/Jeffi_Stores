@@ -25,12 +25,21 @@ export async function StoreScopeSection({ period, tenant }: P) {
 }
 
 export async function KpisSection({ period, tenant }: P) {
-  const [income, spend, stores] = await Promise.all([
+  const [income, spend, stores, rows] = await Promise.all([
     settle(getIncome(period.from, period.to, tenant), 'income'),
     settle(getSpend(period.from, period.to, tenant), 'spend'),
     tenant ? settle(getStoreOptions(), 'store list') : null,
+    // One store's share of the platform's overhead comes from the whole-platform split.
+    tenant ? settle(getStoreProfit(period.from, period.to), 'profit by store') : null,
   ])
-  return <ProfitKpis income={income} spend={spend} storeName={stores?.find(s => s.id === tenant)?.name ?? null} />
+  return (
+    <ProfitKpis
+      income={income}
+      spend={spend}
+      storeName={stores?.find(s => s.id === tenant)?.name ?? null}
+      overhead={rows?.find(r => r.id === tenant)?.overhead ?? null}
+    />
+  )
 }
 
 export async function FlowSection({ period, tenant, className }: P & { className?: string }) {

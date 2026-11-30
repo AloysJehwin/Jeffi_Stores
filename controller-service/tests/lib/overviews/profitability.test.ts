@@ -296,8 +296,9 @@ describe('loadSpend', () => {
   it('queries with the period parameters and no tenant for the whole platform', async () => {
     const { pool, calls } = fakePool(routes())
     await loadSpend(pool, period, { storeAi, messaging, usdInr: 90 })
-    expect(calls).toHaveLength(7)
+    expect(calls).toHaveLength(8)
     const by = (re: RegExp) => calls.find(c => re.test(c.sql))!
+    expect(by(/FROM outreach_calls/).params).toEqual([period.from, period.to, ...prevPeriod])
     expect(by(/FROM platform_costs/).params).toEqual([period.from, period.to, ...prevPeriod])
     expect(by(/FROM platform_costs/).sql).not.toContain('c.tenant_id =')
     expect(by(/SELECT s\.b::text AS bucket/).params).toEqual([period.from, period.to])
@@ -608,6 +609,7 @@ describe('loadSpend with real bills', () => {
     const domains: [RegExp, Rows] = [/FROM tenant_domain_orders/, [{ tenant_id: T1, cur: true, bucket: '2026-11-02', n: 1, cost: '880' }]]
     const s = await spend([wallet, domains, bills(bill('twilio', 'SMS', 'messaging', 7, { tenant_id: T2 }), bill('godaddy', 'Domains', 'domains', 100, { tenant_id: T1 }))])
     expect(s.per_tenant).toEqual({
+      // a bill that names T2 leaves T1's estimate alone
       [T1]: { ai: 0, servers: 0, messaging: 4, domains: 100, fees: 0 },
       [T2]: { ai: 0, servers: 0, messaging: 7, domains: 0, fees: 0 },
     })
@@ -619,6 +621,146 @@ describe('loadSpend with real bills', () => {
     expect(keys(s)).toEqual(['ai:anthropic'])
     expect(s.groups.fees).toEqual({ cur: 0, prev: 0, delta: null })
     expect(s.groups.other).toEqual({ cur: 0, prev: 0, delta: null })
+  })
+})
+
+describe('loadSpend: outreach calls, credits, overhead and bill scaling', () => {
+  const MSG = { marginPct: 25, sms: 7, whatsapp: 1, email: 0.05 }
+  const BUCKETS: [RegExp, Rows] = [/SELECT s\.b::text AS bucket/, [{ bucket: '2026-11-01' }, { bucket: '2026-11-02' }, { bucket: '2026-11-03' }]]
+  const spend = (routes: [RegExp, Rows][], opts = {}) => loadSpend(fakePool([BUCKETS, ...routes]).pool, period, { messaging: MSG, ...opts })
+  const bill = (provider: string, service: string, category: string, amount: number, o: { cur?: boolean; bucket?: string; tenant_id?: string } = {}) => {
+    const cur = o.cur ?? true
+    return { provider, service, category, tenant_id: o.tenant_id ?? null, cur, bucket: cur ? o.bucket ?? '2026-11-02' : null, amount: String(amount) }
+  }
+  const bills = (...rows: Rows): [RegExp, Rows] => [/FROM platform_costs/, rows]
+  const outreach = (...rows: Rows): [RegExp, Rows] => [/FROM outreach_calls/, rows]
+  const call = (provider: string, cost: number, o: { cur?: boolean; bucket?: string; n?: number } = {}) => {
+    const cur = o.cur ?? true
+    return { provider, cur, bucket: cur ? o.bucket ?? '2026-11-01' : null, n: o.n ?? 1, cost: String(cost) }
+  }
+  const line = (s: Awaited<ReturnType<typeof loadSpend>>, key: string) => s.lines.find(l => l.key === key)!
+  const keys = (s: Awaited<ReturnType<typeof loadSpend>>) => s.lines.map(l => l.key)
+
+  it('adds a recorded line per outreach call provider, Twilio test calls under their own label', async () => {
+    const s = await spend([outreach(call('exotel', 12), call('exotel', 3, { cur: false }), call('twilio_test', 5, { bucket: '2026-11-02' }))])
+    expect(line(s, 'calls:exotel')).toMatchObject({ label: 'Outreach calls (Exotel)', group: 'messaging', basis: 'recorded', cur: 12, prev: 3 })
+    expect(line(s, 'calls:twilio')).toMatchObject({ label: 'Outreach test calls (Twilio)', group: 'messaging', basis: 'recorded', cur: 5, prev: 0 })
+    expect(s.groups.messaging).toMatchObject({ cur: 17, prev: 3 })
+    expect(s.series.map(p => p.out)).toEqual([12, 5, 0])
+  })
+
+  it("a Twilio messaging bill replaces the test calls' cost, and Exotel's calls always stand", async () => {
+    const s = await spend([outreach(call('exotel', 12), call('twilio_test', 5), call('twilio_test', 4, { cur: false })), bills(bill('twilio', 'SMS', 'messaging', 50), bill('twilio', 'SMS', 'messaging', 30, { cur: false }))])
+    expect(keys(s)).toContain('calls:exotel')
+    expect(line(s, 'calls:exotel')).toMatchObject({ cur: 12, prev: 0 })
+    expect(s.lines.some(l => l.key === 'calls:twilio')).toBe(false)
+    expect(s.groups.messaging).toMatchObject({ cur: 62, prev: 30 })
+  })
+
+  it('keeps the test calls when the bill is from another provider', async () => {
+    const s = await spend([outreach(call('twilio_test', 5)), bills(bill('exotel', 'Numbers', 'messaging', 50))])
+    expect(line(s, 'calls:twilio')).toMatchObject({ cur: 5 })
+    const exo = await spend([outreach(call('exotel', 12)), bills(bill('exotel', 'Numbers', 'messaging', 50))])
+    expect(line(exo, 'calls:exotel')).toMatchObject({ cur: 12 })
+  })
+
+  it("has no outreach call query or lines in one store's view", async () => {
+    const { pool, calls } = fakePool([BUCKETS, outreach(call('exotel', 12))])
+    const s = await loadSpend(pool, period, { tenantId: T1, messaging: MSG })
+    expect(calls.some(c => /outreach_calls/.test(c.sql))).toBe(false)
+    expect(s.lines.some(l => l.key.startsWith('calls:'))).toBe(false)
+  })
+
+  it('counts credits apart from spend, and cash out is spend plus credits', async () => {
+    const s = await spend([
+      bills(
+        bill('anthropic', 'claude', 'ai', 300),
+        bill('anthropic', 'claude', 'ai', 100, { cur: false }),
+        bill('gcp', 'Startup credit', 'credits', -120),
+        bill('gcp', 'Startup credit', 'credits', -50, { cur: false }),
+        bill('azure', '', 'credits', -30),
+        bill('aws', 'Promo', 'credits', 0)
+      ),
+    ])
+    expect(s.lines.some(l => l.group === ('credits' as string) || l.key.startsWith('bill:credits') || l.key.startsWith('credit'))).toBe(false)
+    expect(s.total).toMatchObject({ cur: 300, prev: 100 })
+    expect(s.credits.lines.map(l => [l.key, l.label, l.provider, l.cur, l.prev])).toEqual([
+      ['credit:gcp:Startup credit', 'Google Cloud · Startup credit', 'gcp', -120, -50],
+      ['credit:azure:Credit', 'Azure · Credit', 'azure', -30, 0],
+    ])
+    expect(s.credits.total).toMatchObject({ cur: -150, prev: -50 })
+    expect(s.cash_out).toMatchObject({ cur: 150, prev: 50 })
+    expect(s.series.reduce((n, p) => n + p.out, 0)).toBe(300)
+  })
+
+  it('has no credits and cash out equals spend when none were applied', async () => {
+    const s = await spend([bills(bill('anthropic', 'claude', 'ai', 40))])
+    expect(s.credits).toEqual({ total: { cur: 0, prev: 0, delta: null }, lines: [] })
+    expect(s.cash_out).toMatchObject({ cur: 40, prev: 0 })
+  })
+
+  it('credits do not reach a store: its bill-named costs ignore them', async () => {
+    const s = await spend([bills(bill('aws', 'EC2', 'cloud', 30, { tenant_id: T1 }), bill('aws', 'Promo', 'credits', -10, { tenant_id: T1 }))])
+    expect(s.per_tenant).toEqual({ [T1]: { ai: 0, servers: 30, messaging: 0, domains: 0, fees: 0 } })
+    expect(s.credits.total.cur).toBe(-10)
+  })
+
+  const servers: [RegExp, Rows] = [
+    /AS at_plan_margin/,
+    [{ tenant_id: T1, kind: 'servers', cur: true, bucket: '2026-11-01', n: 1, billed: '12.5', at_plan_margin: '10' }],
+  ]
+
+  it("overhead is the spend no store's direct cost explains, never negative, and 0 in a store's view", async () => {
+    const wholeBills = bills(bill('anthropic', 'claude', 'ai', 25))
+    const s = await spend([servers, wholeBills])
+    expect(s.total.cur).toBe(35)
+    expect(s.overhead).toBe(25)
+    const one = await spend([servers, wholeBills], { tenantId: T1 })
+    expect(one.overhead).toBe(0)
+    const tagged = await spend([servers, bills(bill('aws', 'EC2', 'cloud', 30, { tenant_id: T1 }))])
+    expect(tagged.total.cur).toBe(30)
+    expect(tagged.overhead).toBe(0)
+  })
+
+  it("scales a store's AI cost to the provider's bill, whichever the provider", async () => {
+    const gw: [RegExp, Rows] = [
+      /u\.provider, w\.tenant_id::text/,
+      [
+        { provider: 'anthropic', tenant_id: T1, cur: true, bucket: '2026-11-01', calls: 2, cost: '10' },
+        { provider: 'anthropic', tenant_id: null, cur: true, bucket: '2026-11-01', calls: 2, cost: '10' },
+        { provider: 'google', tenant_id: T1, cur: true, bucket: '2026-11-01', calls: 1, cost: '3' },
+        { provider: 'sarvam', tenant_id: T1, cur: true, bucket: '2026-11-01', calls: 1, cost: '4' },
+        { provider: 'replicate', tenant_id: T1, cur: true, bucket: '2026-11-01', calls: 1, cost: '6' },
+      ],
+    ]
+    // anthropic: 40 billed over 20 per-call = x2; google: 9 over 3 = x3; sarvam has none; replicate's bill covers only last period
+    const s = await spend([gw, bills(bill('anthropic', 'claude', 'ai', 40), bill('google', 'gemini', 'ai', 9), bill('replicate', 'r', 'ai', 99, { cur: false }))])
+    expect(s.per_tenant[T1].ai).toBe(20 + 9 + 4 + 6)
+  })
+
+  it('leaves a store AI cost as recorded when the bill nets to nothing or there is no per-call cost', async () => {
+    const gw: [RegExp, Rows] = [/u\.provider, w\.tenant_id::text/, [{ provider: 'anthropic', tenant_id: T1, cur: true, bucket: '2026-11-01', calls: 2, cost: '10' }]]
+    expect((await spend([gw, bills(bill('anthropic', 'claude', 'ai', 0))])).per_tenant[T1].ai).toBe(10)
+    const none: [RegExp, Rows] = [/u\.provider, w\.tenant_id::text/, [{ provider: 'anthropic', tenant_id: T1, cur: true, bucket: '2026-11-01', calls: 2, cost: '0' }]]
+    expect((await spend([none, bills(bill('anthropic', 'claude', 'ai', 40))])).per_tenant[T1].ai).toBe(0)
+  })
+
+  it("scales each store's message estimate by the messaging bill over all estimates, the flagship's included", async () => {
+    const wallet: [RegExp, Rows] = [
+      /AS at_plan_margin/,
+      [
+        { tenant_id: T1, kind: 'sms', cur: true, bucket: '2026-11-01', n: 2, billed: '10', at_plan_margin: '8' },
+        { tenant_id: T2, kind: 'sms', cur: true, bucket: '2026-11-01', n: 1, billed: '5', at_plan_margin: '4' },
+      ],
+    ]
+    const flagship: [RegExp, Rows] = [/FROM message_logs ml/, [{ channel: 'sms', cur: true, bucket: '2026-11-01', sends: 4, priced: 4, cost: '8' }]]
+    // estimates: 8 + 4 + 8 flagship = 20; a bill of 10 halves them
+    const s = await spend([wallet, flagship, bills(bill('twilio', 'SMS', 'messaging', 10))])
+    expect(s.per_tenant[T1].messaging).toBe(4)
+    expect(s.per_tenant[T2].messaging).toBe(2)
+    const plain = await spend([wallet, flagship])
+    expect(plain.per_tenant[T1].messaging).toBe(8)
+    expect(plain.per_tenant[T2].messaging).toBe(4)
   })
 })
 
@@ -677,10 +819,34 @@ describe('loadStoreProfit', () => {
     expect(calls[0].params).toEqual([period.from, period.to])
     expect(calls[1].params[0]).toEqual([T1, T2, T4, T3, T5])
     expect(rows).toEqual([
-      { id: T1, name: 'Halo', billed: 1000, ai: 10, servers: 20, messaging: 5, domains: 0, fees: 0, cost: 35, net: 965, margin: 0.965 },
-      { id: T2, name: 'Mint', billed: 500, ...zero, cost: 0, net: 500, margin: 1 },
-      { id: T3, name: 'Cost Only', billed: 0, ...zero, ai: 100, cost: 100, net: -100, margin: null },
+      { id: T1, name: 'Halo', billed: 1000, ai: 10, servers: 20, messaging: 5, domains: 0, fees: 0, overhead: 0, cost: 35, net: 965, margin: 0.965 },
+      { id: T2, name: 'Mint', billed: 500, ...zero, overhead: 0, cost: 0, net: 500, margin: 1 },
+      { id: T3, name: 'Cost Only', billed: 0, ...zero, ai: 100, overhead: 0, cost: 100, net: -100, margin: null },
     ])
+  })
+
+  it('shares overhead out by income, to stores that were billed only', async () => {
+    const { pool } = fakePool([
+      [/WITH r AS/, billedRows],
+      [/ANY\(\$1::uuid\[\]\)/, nameRows],
+    ])
+    const rows = await loadStoreProfit(pool, period, { per_tenant: perTenant, overhead: 300 })
+    // income is 1500 (the platform's 9 and the idle store's 0 don't count): T1 carries 2/3, T2 1/3
+    expect(rows).toEqual([
+      { id: T1, name: 'Halo', billed: 1000, ai: 10, servers: 20, messaging: 5, domains: 0, fees: 0, overhead: 200, cost: 235, net: 765, margin: 0.765 },
+      { id: T2, name: 'Mint', billed: 500, ...zero, overhead: 100, cost: 100, net: 400, margin: 0.8 },
+      { id: T3, name: 'Cost Only', billed: 0, ...zero, ai: 100, overhead: 0, cost: 100, net: -100, margin: null },
+    ])
+    expect(rows.reduce((n, r) => n + r.overhead, 0)).toBe(300)
+  })
+
+  it('carries no overhead when no store was billed', async () => {
+    const { pool } = fakePool([
+      [/WITH r AS/, [{ tenant_id: PLATFORM_TENANT_ID, billed: '9' }, { tenant_id: T3, billed: '0' }]],
+      [/ANY\(\$1::uuid\[\]\)/, [{ id: T3, name: 'Cost Only' }]],
+    ])
+    const rows = await loadStoreProfit(pool, period, { per_tenant: { [T3]: { ...zero, ai: 100 } }, overhead: 300 })
+    expect(rows).toEqual([{ id: T3, name: 'Cost Only', billed: 0, ...zero, ai: 100, overhead: 0, cost: 100, net: -100, margin: null }])
   })
 
   it('applies the limit', async () => {
@@ -719,7 +885,7 @@ describe('loadStoreOptions and labels', () => {
   it('marks the self-hosted providers and documents every bill gap', () => {
     expect([...SELF_HOSTED].sort()).toEqual(['ollama', 'paddleocr', 'razer', 'sd-webui'])
     expect(SELF_HOSTED.has('anthropic')).toBe(false)
-    expect(BILL_GAPS.map(g => g.key)).toEqual(['no_api', 'calls', 'shared', 'credits'])
+    expect(BILL_GAPS.map(g => g.key)).toEqual(['no_api', 'fixed'])
     expect(new Set(BILL_GAPS.map(n => n.key)).size).toBe(BILL_GAPS.length)
     for (const n of BILL_GAPS) expect([n.title, n.body, n.needs].every(Boolean)).toBe(true)
   })

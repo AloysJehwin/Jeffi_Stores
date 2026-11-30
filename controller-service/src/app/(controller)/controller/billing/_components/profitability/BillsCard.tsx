@@ -124,7 +124,7 @@ export function BillsCard({
                     <span className="block font-medium">{billerLabel(b.provider)}</span>
                     <span className="block text-[11px] text-foreground-muted">{[b.service, b.ref && `#${b.ref}`, b.note].filter(Boolean).join(' · ')}</span>
                   </td>
-                  <td className={td}>{SPEND_GROUP_LABEL[b.category as SpendGroup] ?? b.category}</td>
+                  <td className={td}>{b.category === 'credits' ? 'Credit' : SPEND_GROUP_LABEL[b.category as SpendGroup] ?? b.category}</td>
                   <td className={`${td} tabular-nums`}>{b.from === b.to ? b.from : `${b.from} to ${b.to}`}</td>
                   <td className={td}>{storeName(b.tenant_id)}</td>
                   <td className={`${td} text-right tabular-nums`}>

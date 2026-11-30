@@ -5,17 +5,22 @@ const auth = vi.hoisted(() => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/auth/jwt', () => auth)
 const lib = vi.hoisted(() => ({ syncCosts: vi.fn() }))
 vi.mock('@controller/lib/costs/sync', () => lib)
+const prices = vi.hoisted(() => ({ fillCallPrices: vi.fn() }))
+vi.mock('@controller/lib/costs/call-prices', () => prices)
+vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => 'pool' }))
 
 import { POST } from '@controller/app/api/(admin)/admin/ecom/billing/costs/sync/route'
 
 const post = (body?: unknown) =>
   POST(new NextRequest('http://localhost/api/admin/ecom/billing/costs/sync', { method: 'POST', body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) }))
+const callsOk = { filled: 1, pending: 0, failed: [], skipped: [] }
 const results = [{ source: 'aws', ok: true, rows: 3, dropped: 0, amount_inr: 100, range: { from: '2026-10-26', to: '2026-11-29' } }]
 
 beforeEach(() => {
   vi.clearAllMocks()
   auth.requireAdminScope.mockResolvedValue({ adminId: 'a-1', role: 'administrator', scopes: [] })
   lib.syncCosts.mockResolvedValue(results)
+  prices.fillCallPrices.mockResolvedValue(callsOk)
 })
 
 describe('POST /api/admin/ecom/billing/costs/sync', () => {
@@ -35,7 +40,7 @@ describe('POST /api/admin/ecom/billing/costs/sync', () => {
     expect(lib.syncCosts).not.toHaveBeenCalled()
   })
 
-  it.each([[{ source: 'manual' }], [{ source: 'gcp' }], [{ source: '' }], [{ source: null }], [{ source: 7 }], [{ source: 'AWS' }]])('400s an unknown source %#', async body => {
+  it.each([[{ source: 'manual' }], [{ source: 'oracle' }], [{ source: '' }], [{ source: null }], [{ source: 7 }], [{ source: 'AWS' }]])('400s an unknown source %#', async body => {
     const res = await post(body)
     expect(res.status).toBe(400)
     expect(await res.json()).toEqual({ error: 'Unknown bill source' })
@@ -47,6 +52,7 @@ describe('POST /api/admin/ecom/billing/costs/sync', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ results })
     expect(lib.syncCosts).toHaveBeenCalledWith({ sources: ['azure'] })
+    expect(prices.fillCallPrices).not.toHaveBeenCalled()
   })
 
   it.each([['aws'], ['azure'], ['anthropic'], ['twilio'], ['razorpay']])('accepts %s', async source => {
@@ -60,7 +66,16 @@ describe('POST /api/admin/ecom/billing/costs/sync', () => {
       const res = await post(body)
       expect(res.status).toBe(200)
       expect(lib.syncCosts).toHaveBeenCalledWith({})
+      expect((await res.json()).calls).toEqual(callsOk)
     }
+    expect(prices.fillCallPrices).toHaveBeenCalledWith('pool')
+  })
+
+  it('reports a call-price failure in calls without failing the sync', async () => {
+    prices.fillCallPrices.mockRejectedValue(new Error('db down'))
+    const res = await post({})
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ results, calls: { error: 'db down' } })
   })
 
   it('returns the results even when a source failed', async () => {

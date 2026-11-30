@@ -3,12 +3,13 @@ import { anthropicFetcher } from './anthropic'
 import { awsDailyCallLimit, callsToday } from './budget'
 import { awsFetcher } from './aws'
 import { azureFetcher } from './azure'
+import { gcpFetcher } from './gcp'
 import { syncRows, type SyncRow } from './manual'
 import { razorpayFetcher } from './razorpay'
 import { twilioFetcher } from './twilio'
 import type { CostFetcher, CostSource, SourceStatus } from './types'
 
-export const COST_FETCHERS: CostFetcher[] = [awsFetcher, azureFetcher, anthropicFetcher, twilioFetcher, razorpayFetcher]
+export const COST_FETCHERS: CostFetcher[] = [awsFetcher, azureFetcher, gcpFetcher, anthropicFetcher, twilioFetcher, razorpayFetcher]
 
 export const fetcherFor = (source: string) => COST_FETCHERS.find(f => f.source === source) ?? null
 

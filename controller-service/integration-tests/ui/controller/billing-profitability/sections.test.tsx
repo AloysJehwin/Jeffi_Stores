@@ -77,6 +77,30 @@ describe('KpisSection', () => {
     expect(screen.getByText('Income · Halo Audio')).toBeInTheDocument()
   })
 
+  it("passes the store's share of overhead, loaded from the whole-platform split, only when a tenant is set", async () => {
+    d.getStoreProfit.mockResolvedValue([{ ...storeRows[0], overhead: 5000 }, { ...storeRows[1], overhead: 900 }])
+    render(await KpisSection({ period, tenant: STORE_A }))
+    expect(d.getStoreProfit).toHaveBeenCalledWith('2026-11-01', '2026-11-07')
+    expect(screen.getByText('Rs 78,000 after Rs 5,000 overhead')).toBeInTheDocument()
+  })
+
+  it('does not load the per-store split for all stores', async () => {
+    render(await KpisSection(p))
+    expect(d.getStoreProfit).not.toHaveBeenCalled()
+    expect(screen.getByText('was Rs 63,600')).toBeInTheDocument()
+  })
+
+  it('shows no overhead when the store is not in the split or the split fails', async () => {
+    d.getStoreProfit.mockResolvedValue([{ ...storeRows[1], overhead: 900 }])
+    const { unmount } = render(await KpisSection({ period, tenant: STORE_A }))
+    expect(screen.queryByText(/overhead/)).toBeNull()
+    unmount()
+    d.getStoreProfit.mockImplementation(boom)
+    render(await KpisSection({ period, tenant: STORE_A }))
+    expect(screen.getByText('Income · Halo Audio')).toBeInTheDocument()
+    expect(screen.queryByText(/overhead/)).toBeNull()
+  })
+
   it('drops the suffix for a tenant the list does not know', async () => {
     render(await KpisSection({ period, tenant: 'ffffffff-ffff-4fff-8fff-ffffffffffff' }))
     expect(screen.getByText('Income')).toBeInTheDocument()

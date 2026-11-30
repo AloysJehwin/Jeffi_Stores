@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
+import { controlPlanePool } from '@/lib/tenant-registry'
 import { syncCosts } from '@controller/lib/costs/sync'
+import { fillCallPrices } from '@controller/lib/costs/call-prices'
 import { COST_SOURCES, type CostSource } from '@controller/lib/costs/types'
 
 export const dynamic = 'force-dynamic'
@@ -16,5 +18,12 @@ export async function POST(req: NextRequest) {
   const source = body?.source as string | undefined
   if (source !== undefined && !COST_SOURCES.includes(source as CostSource)) return NextResponse.json({ error: 'Unknown bill source' }, { status: 400 })
   const results = await syncCosts(source ? { sources: [source as CostSource] } : {})
-  return NextResponse.json({ results })
+  if (source) return NextResponse.json({ results })
+  let calls: Awaited<ReturnType<typeof fillCallPrices>> | { error: string }
+  try {
+    calls = await fillCallPrices(controlPlanePool())
+  } catch (e) {
+    calls = { error: e instanceof Error ? e.message : String(e) }
+  }
+  return NextResponse.json({ results, calls })
 }

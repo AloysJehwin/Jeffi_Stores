@@ -20,6 +20,8 @@ import { EMPTY_STORE_AI, type StoreAiResult } from './profitability-store-ai'
 // - Real bills (platform_costs, lib/costs): AWS and Azure by service, Anthropic by model, Twilio, Razorpay fees, and bills
 //   entered by hand. Where a bill covers a period it wins: an AI provider's bill replaces its per-call cost, the AWS bill
 //   the store-server estimate, any messaging bill the message estimates, any domains bill the recorded domain costs.
+//   Credits (category 'credits', negative) are counted apart: spend is before credits, cash out after. Per store,
+//   direct costs come from usage and bills that name the store; the rest is overhead, shared by income.
 //   What still can't be pulled is listed on the page (BILL_GAPS).
 
 export type SpendGroup = 'ai' | 'cloud' | 'messaging' | 'domains' | 'fees' | 'other'
@@ -73,27 +75,15 @@ export const CHANNEL_LABEL: Record<string, string> = {
 export const BILL_GAPS = [
   {
     key: 'no_api',
-    title: 'Google, Replicate, Sarvam',
-    body: 'No billing API the platform can read. Their AI spend is the gateway price list times usage per call.',
-    needs: 'Record each invoice with Record a bill (provider, period, amount) if it should replace the per-call cost.',
+    title: 'Replicate, Sarvam',
+    body: 'Neither has a billing API: their spend is the gateway price list times usage per call, which is what they charge per use.',
+    needs: 'Record an invoice or a prepaid top-up with Record a bill if it should replace the per-call cost.',
   },
   {
-    key: 'calls',
-    title: 'Outreach call minutes',
-    body: 'Telephony for outreach calls is not recorded (outreach_calls.cost_paise is never written).',
-    needs: 'Record the telephony invoice by hand, or have the call pipeline write the cost per call.',
-  },
-  {
-    key: 'shared',
-    title: 'Shared costs per store',
-    body: 'Azure, Anthropic and Twilio bills are for the whole platform, so a store sees only what is billed to it by name (AWS resources with its tenant tag, its payment fees) and its own usage.',
-    needs: 'Store servers, database volumes and dedicated databases carry the jeffi-tenant tag; activate it as a cost allocation tag. A shared bill is not split.',
-  },
-  {
-    key: 'credits',
-    title: 'Credits and tax',
-    body: 'Bills are before credits (Azure sponsorship, provider credits) and include tax as billed.',
-    needs: 'Enter a credit as a negative bill if it should count.',
+    key: 'fixed',
+    title: 'Fixed charges',
+    body: 'Number rentals, plan fees and anything billed monthly rather than per use (Exotel number, DLT, domains renewed outside the platform).',
+    needs: 'Record each with Record a bill over the month it covers.',
   },
 ] as const
 
@@ -280,7 +270,7 @@ export async function loadSpend(pool: Pool, cur: Period, opts: SpendOptions = {}
   const storeFeatures = tid ? (storeAi.features ?? []).filter(r => r.tenant_id === tid) : storeAi.features ?? []
   const nothing = Promise.resolve({ rows: [] as Record<string, unknown>[] })
 
-  const [buckets, ai, aiFeatures, wallet, flagship, domains, bills] = await Promise.all([
+  const [buckets, ai, aiFeatures, wallet, flagship, domains, bills, calls] = await Promise.all([
     pool.query(`SELECT s.b::text AS bucket FROM (${bucketSeries(bucket, 1, 2)}) s ORDER BY 1`, [cur.from, cur.to]),
     pool.query(
       `WITH ${AI_STORE_REFS}
@@ -358,6 +348,16 @@ export async function loadSpend(pool: Pool, cur: Period, opts: SpendOptions = {}
        GROUP BY 1, 2, 3, 4, 5, 6`,
       params
     ),
+    // Outreach calls' telephony at the provider's price per call (lib/costs/call-prices): the platform's own program.
+    tid
+      ? nothing
+      : pool.query(
+          `SELECT c.provider, ${curBucket('c.ended_at', bucket)}, count(*)::int AS n, (COALESCE(SUM(c.cost_paise), 0) / 100.0)::numeric AS cost
+           FROM outreach_calls c
+           WHERE c.cost_paise IS NOT NULL AND ${either('c.ended_at')}
+           GROUP BY 1, 2, 3`,
+          periodParams(cur, prev)
+        ),
   ])
 
   const bucketKeys = buckets.rows.map(r => String(r.bucket))
@@ -375,7 +375,7 @@ export async function loadSpend(pool: Pool, cur: Period, opts: SpendOptions = {}
   // AI: the flagship database (store calls matched by wallet_ref), then the own-database stores.
   const providers = new Map<string, Acc & { calls: number; stores: number; platform: number }>()
   const gateway = new Map<string, LineAcc>()
-  const perTenantAi = new Map<string, number>()
+  const perTenantAi = new Map<string, Map<string, number>>()
   const aiRows = [
     ...ai.rows.map(r => ({
       provider: String(r.provider),
@@ -404,7 +404,9 @@ export async function loadSpend(pool: Pool, cur: Period, opts: SpendOptions = {}
     p.calls += r.calls
     if (r.tenant_id) {
       p.stores += r.cost
-      perTenantAi.set(r.tenant_id, (perTenantAi.get(r.tenant_id) ?? 0) + r.cost)
+      const t = perTenantAi.get(r.tenant_id) ?? new Map<string, number>()
+      perTenantAi.set(r.tenant_id, t)
+      t.set(r.provider, (t.get(r.provider) ?? 0) + r.cost)
     } else p.platform += r.cost
   }
 
@@ -472,13 +474,24 @@ export async function loadSpend(pool: Pool, cur: Period, opts: SpendOptions = {}
   if (lineMap.has('domains')) lineMap.get('domains')!.hint = `${domainCount} registered or renewed`
 
   // Real bills. AI bills fold into their provider's line; the rest are lines of their own, one per billed service.
+  // Credits are kept apart: they don't change what running the platform costs, only what is paid.
   const billAi = new Map<string, LineAcc>()
   const billTenant = new Map<string, Record<string, number>>()
+  let msgBillShared = 0
+  const credits = new Map<string, Acc & { key: string; label: string; provider: string }>()
   for (const r of bills.rows) {
-    const cat = String(r.category) as SpendGroup
+    const cat = String(r.category) as SpendGroup | 'credits'
     const provider = String(r.provider)
     const isCur = r.cur === true
     const v = num(r.amount)
+    if (cat === 'credits') {
+      const service = String(r.service || '') || 'Credit'
+      const key = `credit:${provider}:${service}`
+      const c = credits.get(key) ?? { ...acc(), key, label: `${billerLabel(provider)} · ${service}`, provider }
+      credits.set(key, c)
+      add(c, isCur, v)
+      continue
+    }
     if (cat === 'ai') {
       let b = billAi.get(provider)
       if (!b) billAi.set(provider, (b = { key: `bill:ai:${provider}`, label: providerLabel(provider), group: 'ai', basis: 'billed', provider, cur: 0, prev: 0, buckets: new Map() }))
@@ -487,6 +500,7 @@ export async function loadSpend(pool: Pool, cur: Period, opts: SpendOptions = {}
       const service = String(r.service || '') || 'Other'
       put(line(`bill:${cat}:${provider}:${service}`, { label: `${billerLabel(provider)} · ${service}`, group: cat, basis: 'billed', provider }), isCur, r.bucket, v)
     }
+    if (isCur && !r.tenant_id && cat === 'messaging') msgBillShared += v
     if (isCur && r.tenant_id) {
       const t = billTenant.get(String(r.tenant_id)) ?? {}
       billTenant.set(String(r.tenant_id), t)
@@ -531,8 +545,23 @@ export async function loadSpend(pool: Pool, cur: Period, opts: SpendOptions = {}
     if (prev) l.prev = 0
     if (cur || prev) l.hint = `${l.hint ? `${l.hint}; ` : ''}replaced by the bill${cur && prev ? '' : cur ? ' this period' : ' last period'}`
   }
+  // Flagship and store message estimates, before a messaging bill replaces them: the shares a bill is split by.
+  const msgEstCur = new Map([...lineMap.values()].filter(l => l.key.startsWith('messages:') || l.key === 'flagship_messages').map(l => [l.key, l.cur]))
+  for (const r of calls.rows) {
+    const provider = String(r.provider) === 'twilio_test' ? 'twilio' : String(r.provider)
+    const l = line(`calls:${provider}`, {
+      label: provider === 'twilio' ? 'Outreach test calls (Twilio)' : `Outreach calls (${billerLabel(provider)})`,
+      group: 'messaging',
+      basis: 'recorded',
+      provider,
+      hint: 'telephony at the provider’s price per call',
+    })
+    put(l, r.cur === true, r.bucket, num(r.cost))
+  }
   giveWay('servers', 'cloud', 'aws')
   for (const k of [...lineMap.keys()].filter(k => k.startsWith('messages:') || k === 'flagship_messages')) giveWay(k, 'messaging')
+  // Twilio's bill already holds its test calls; Exotel sends no bill, so its per-call prices stand.
+  giveWay('calls:twilio', 'messaging', 'twilio')
   giveWay('domains', 'domains')
 
   // A provider's many billed services: the six largest, the rest as one line.
@@ -580,32 +609,59 @@ export async function loadSpend(pool: Pool, cur: Period, opts: SpendOptions = {}
   const aiLines = lines.filter(l => l.group === 'ai')
   const seriesKeys = aiLines.filter(l => l.cur > 0).map(l => l.key.slice(3))
 
-  // Per store: AI by call; servers, messages and domains from a bill that names the store, else its estimate or record
-  // (an untagged store keeps its estimate); gateway fees from the bill.
+  // Per store, the direct cost of serving it:
+  // - AI: its calls' per-call cost, scaled to the provider's bill where one covers the period (each caller's share of
+  //   the bill is its share of the per-call cost);
+  // - servers, messages, domains: a bill that names the store, else its estimate or record; a messaging bill is split
+  //   by each sender's share of the message estimates (the flagship's share stays with the platform);
+  // - gateway fees from the bill.
+  // Everything else (Azure, untagged AWS, the platform's own AI and messages, unassigned bills) is overhead, which
+  // loadStoreProfit shares out by income.
+  const aiScale = (p: string) => {
+    const bill = billAi.get(p)?.cur ?? 0
+    const perCall = gateway.get(p)?.cur ?? 0
+    return bill !== 0 && perCall > 0 ? bill / perCall : 1
+  }
+  // A platform-wide messaging bill scales the estimates of senders without a bill of their own.
+  const ownMsgBill = (id: string) => (billTenant.get(id)?.messaging ?? 0) !== 0
+  const msgEst = [...msgEstCur.values()].reduce((n, v) => n + v, 0) - [...estMessaging].reduce((n, [id, v]) => n + (ownMsgBill(id) ? v : 0), 0)
+  const msgScale = msgBillShared !== 0 && msgEst > 0 ? msgBillShared / msgEst : 1
   const tenantIds = new Set([...perTenantAi.keys(), ...estServers.keys(), ...estMessaging.keys(), ...recDomains.keys(), ...billTenant.keys()])
-  const pick = (cat: string, est: Map<string, number>, id: string) => {
+  const pick = (cat: string, est: Map<string, number>, id: string, scale = 1) => {
     const billed = billTenant.get(id)?.[cat]
-    return billed !== undefined && billed !== 0 ? billed : est.get(id) ?? 0
+    return billed !== undefined && billed !== 0 ? billed : (est.get(id) ?? 0) * scale
   }
   const perTenant = Object.fromEntries(
     [...tenantIds].map(id => [
       id,
       {
-        ai: round2(perTenantAi.get(id) ?? 0),
+        ai: round2([...(perTenantAi.get(id) ?? new Map<string, number>())].reduce((n, [p, v]) => n + v * aiScale(p), 0)),
         servers: round2(pick('cloud', estServers, id)),
-        messaging: round2(pick('messaging', estMessaging, id)),
+        messaging: round2(pick('messaging', estMessaging, id, msgScale)),
         domains: round2(pick('domains', recDomains, id)),
         fees: round2(billTenant.get(id)?.fees ?? 0),
       },
     ])
   ) as Record<string, StoreCost>
+  const direct = Object.values(perTenant).reduce((n, c) => n + c.ai + c.servers + c.messaging + c.domains + c.fees, 0)
+  const total = byGroup()
+  const creditLines = [...credits.values()]
+    .map(c => ({ key: c.key, label: c.label, provider: c.provider, ...change(c.cur, c.prev) }))
+    .filter(c => c.cur || c.prev)
+    .sort((a, b) => a.cur - b.cur || a.label.localeCompare(b.label))
+  const creditTotal = sumChange(creditLines)
 
   return {
     range: cur,
     previous_range: prev,
     bucket,
     tenant_id: tid,
-    total: byGroup(),
+    total,
+    /** Credits applied to bills (negative), and what was paid after them. */
+    credits: { total: creditTotal, lines: creditLines },
+    cash_out: change(total.cur + creditTotal.cur, total.prev + creditTotal.prev),
+    /** This period's spend not tied to a store (whole-platform view): loadStoreProfit shares it out by income. */
+    overhead: tid ? 0 : round2(Math.max(0, total.cur - direct)),
     groups: Object.fromEntries(SPEND_GROUPS.map(g => [g, byGroup(g)])) as Record<SpendGroup, Change>,
     /** This period's spend by how it is known: the provider's bill, the platform's own record, or an estimate. */
     basis: { billed: basisSum('billed'), recorded: basisSum('recorded'), estimated: basisSum('estimated') },
@@ -647,6 +703,8 @@ export function flowSeries(income: Pick<Income, 'series'>, spend: Pick<Spend, 's
 // ── Per store ───────────────────────────────────────────────────────────────────────────
 
 export interface StoreProfitRow extends StoreCost {
+  /** Its share of the platform's overhead, by income. */
+  overhead: number
   id: string
   name: string
   billed: number
@@ -656,7 +714,7 @@ export interface StoreProfitRow extends StoreCost {
 }
 
 /** Every store this period: what it was billed, the platform's direct cost of serving it, and the difference. */
-export async function loadStoreProfit(pool: Pool, cur: Period, out: Pick<Spend, 'per_tenant'>, limit = 200): Promise<StoreProfitRow[]> {
+export async function loadStoreProfit(pool: Pool, cur: Period, out: Pick<Spend, 'per_tenant'> & { overhead?: number }, limit = 200): Promise<StoreProfitRow[]> {
   const billed = await pool.query(
     `WITH r AS (${REVENUE_ROWS_SQL})
      SELECT r.tenant_id::text AS tenant_id, COALESCE(SUM(r.amount), 0)::numeric AS billed
@@ -664,6 +722,9 @@ export async function loadStoreProfit(pool: Pool, cur: Period, out: Pick<Spend, 
     [cur.from, cur.to]
   )
   const byTenant = new Map<string, number>(billed.rows.map(r => [String(r.tenant_id), num(r.billed)]))
+  // Overhead shared by income: a store billed 10% of the platform's income carries 10% of it.
+  const income = [...byTenant].filter(([id, b]) => id !== PLATFORM_TENANT_ID && b > 0).reduce((n, [, b]) => n + b, 0)
+  const overheadOf = (b: number) => (income > 0 && b > 0 ? round2(((out.overhead ?? 0) * b) / income) : 0)
   const ids = [...new Set([...byTenant.keys(), ...Object.keys(out.per_tenant)])].filter(id => id !== PLATFORM_TENANT_ID)
   if (!ids.length) return []
   const names = await pool.query(`SELECT t.id::text AS id, COALESCE(t.display_name, t.slug) AS name FROM tenants t WHERE t.id = ANY($1::uuid[])`, [ids])
@@ -673,9 +734,10 @@ export async function loadStoreProfit(pool: Pool, cur: Period, out: Pick<Spend, 
     .map(id => {
       const c: StoreCost = out.per_tenant[id] ?? { ai: 0, servers: 0, messaging: 0, domains: 0, fees: 0 }
       const b = round2(byTenant.get(id) ?? 0)
-      const cost = round2(c.ai + c.servers + c.messaging + c.domains + (c.fees ?? 0))
+      const overhead = overheadOf(byTenant.get(id) ?? 0)
+      const cost = round2(c.ai + c.servers + c.messaging + c.domains + (c.fees ?? 0) + overhead)
       const net = round2(b - cost)
-      return { id, name: nameOf.get(id)!, billed: b, ai: c.ai, servers: c.servers, messaging: c.messaging, domains: c.domains, fees: c.fees ?? 0, cost, net, margin: ratio(net, b) }
+      return { id, name: nameOf.get(id)!, billed: b, ai: c.ai, servers: c.servers, messaging: c.messaging, domains: c.domains, fees: c.fees ?? 0, overhead, cost, net, margin: ratio(net, b) }
     })
     .filter(r => r.billed || r.cost)
     .sort((a, b) => b.billed - a.billed || b.cost - a.cost || a.name.localeCompare(b.name))

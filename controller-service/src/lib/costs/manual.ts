@@ -47,6 +47,8 @@ export interface ManualBillRow {
 /** Records a bill; USD converts at `usdInr`. */
 export async function addManualBill(pool: Pick<Pool, 'query'>, input: ManualBillInput, actor: string | null, usdInr: number): Promise<{ id: string }> {
   const fx = fxRate(input.currency, usdInr)
+  // A credit always lowers what is paid, whichever sign it was typed with.
+  const amount = input.category === 'credits' ? -Math.abs(input.amount) : input.amount
   const r = await pool.query(
     `INSERT INTO platform_costs (source, provider, service, category, tenant_id, day, period_end, amount, currency, fx_rate, amount_inr, ref, note, created_by)
      VALUES ('manual', $1, $2, $3, $4, $5::date, $6::date, $7, $8, $9, $10, $11, $12, $13) RETURNING id::text AS id`,
@@ -57,10 +59,10 @@ export async function addManualBill(pool: Pick<Pool, 'query'>, input: ManualBill
       input.tenantId ?? null,
       input.from,
       input.to && input.to !== input.from ? input.to : null,
-      input.amount,
+      amount,
       input.currency,
       fx,
-      Math.round(input.amount * fx * 10000) / 10000,
+      Math.round(amount * fx * 10000) / 10000,
       input.ref,
       input.note ?? null,
       actor,

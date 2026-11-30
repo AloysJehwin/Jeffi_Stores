@@ -87,6 +87,24 @@ describe('addManualBill', () => {
     expect((query.mock.calls[1][1] as unknown[])[5]).toBeNull()
   })
 
+  it('stores a credit as a negative amount whichever sign was typed', async () => {
+    const { pool, query } = fakePool([{ id: 'c' }])
+    await addManualBill(pool, ManualBill.parse({ ...base, category: 'credits', currency: 'INR', amount: 500 }), null, 88)
+    await addManualBill(pool, ManualBill.parse({ ...base, category: 'credits', currency: 'INR', amount: -500 }), null, 88)
+    for (const i of [0, 1]) {
+      const p = query.mock.calls[i][1] as unknown[]
+      expect([p[6], p[9]]).toEqual([-500, -500])
+    }
+    await addManualBill(pool, ManualBill.parse({ ...base, category: 'credits', amount: 2 }), null, 88)
+    expect((query.mock.calls[2][1] as unknown[]).slice(6, 10)).toEqual([-2, 'USD', 88, -176])
+  })
+
+  it('leaves a non-credit amount as typed', async () => {
+    const { pool, query } = fakePool([{ id: 'c' }])
+    await addManualBill(pool, ManualBill.parse({ ...base, currency: 'INR', amount: -7 }), null, 88)
+    expect((query.mock.calls[0][1] as unknown[])[6]).toBe(-7)
+  })
+
   it('refuses an unsupported currency without a query', async () => {
     const { pool, query } = fakePool([{ id: 'x' }])
     const input = { ...ManualBill.parse(base), currency: 'EUR' } as unknown as Parameters<typeof addManualBill>[1]

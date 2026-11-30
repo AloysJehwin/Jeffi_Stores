@@ -39,6 +39,9 @@ export const spend: Spend = {
   bucket: 'day',
   tenant_id: null,
   total: { cur: 42000, prev: 36400, delta: 0.1538 },
+  credits: { total: { cur: 0, prev: 0, delta: null }, lines: [] },
+  cash_out: { cur: 42000, prev: 36400, delta: 0.1538 },
+  overhead: 0,
   groups: {
     ai: { cur: 12000, prev: 10000, delta: 0.2 },
     cloud: { cur: 20000, prev: 20000, delta: 0 },
@@ -88,8 +91,8 @@ export const spend: Spend = {
 }
 
 export const storeRows: StoreProfitRow[] = [
-  { id: STORE_A, name: 'Halo Audio', billed: 10000, ai: 1000, servers: 2000, messaging: 500, domains: 0, fees: 0, cost: 3500, net: 6500, margin: 0.65 },
-  { id: STORE_B, name: 'Glass Mint', billed: 1000, ai: 3000, servers: 2000, messaging: 100, domains: 400, fees: 250, cost: 5750, net: -4750, margin: -4.75 },
+  { id: STORE_A, name: 'Halo Audio', billed: 10000, ai: 1000, servers: 2000, messaging: 500, domains: 0, fees: 0, overhead: 0, cost: 3500, net: 6500, margin: 0.65 },
+  { id: STORE_B, name: 'Glass Mint', billed: 1000, ai: 3000, servers: 2000, messaging: 100, domains: 400, fees: 250, overhead: 0, cost: 5750, net: -4750, margin: -4.75 },
 ]
 
 export const storeOptions: StoreOption[] = [
@@ -175,3 +178,16 @@ export const manualBills: ManualBillRow[] = [
     created_at: '2026-11-08T11:00:00.000Z',
   },
 ]
+
+/** The spend fixture with a credit applied: Rs 1,200 off, Rs 40,800 paid. */
+export const spendWithCredits: Spend = {
+  ...spend,
+  credits: {
+    total: { cur: -1200, prev: 0, delta: null },
+    lines: [
+      { key: 'credit:gcp:Startup credit', label: 'Google Cloud · Startup credit', provider: 'gcp', cur: -1000, prev: 0, delta: null },
+      { key: 'credit:azure:Credit', label: 'Azure · Credit', provider: 'azure', cur: -200, prev: 0, delta: null },
+    ],
+  },
+  cash_out: { cur: 40800, prev: 36400, delta: 0.1209 },
+}

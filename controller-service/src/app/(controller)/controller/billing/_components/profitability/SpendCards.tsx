@@ -69,6 +69,23 @@ export function SpendLinesCard({ spend, className = '' }: { spend: Spend; classN
           </table>
         </div>
       )}
+      {spend.credits.lines.length > 0 && (
+        <div className="mt-4 rounded-xl bg-surface-secondary p-3">
+          <p className="text-xs font-semibold text-foreground">Credits applied</p>
+          <ul className="mt-1 divide-y divide-border-default">
+            {spend.credits.lines.map(c => (
+              <li key={c.key} className="flex items-center justify-between gap-2 py-1.5 text-sm">
+                <span className="min-w-0 truncate text-foreground">{c.label}</span>
+                <span className="shrink-0 tabular-nums text-foreground">{inr(c.cur)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 flex justify-between text-sm font-semibold text-foreground">
+            <span>Paid after credits</span>
+            <span className="tabular-nums">{inr(spend.cash_out.cur)}</span>
+          </p>
+        </div>
+      )}
       <p className="mt-3 text-[11px] text-foreground-muted">
         Billed: the provider&apos;s own bill (synced, or entered by hand); where one covers a period it replaces the line below it. Recorded: the AI
         gateway&apos;s cost per call, and domain costs. Estimated: store servers at each plan&apos;s infra margin, and messages less the{' '}

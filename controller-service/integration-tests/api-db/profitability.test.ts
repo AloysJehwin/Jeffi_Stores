@@ -230,8 +230,10 @@ describe.skipIf(!API_DB_ENABLED)('Profitability loaders (real DB)', () => {
       expect(s.groups.fees.cur - before.groups.fees.cur).toBeCloseTo(12, 2)
       expect(s.groups.other.cur - before.groups.other.cur).toBeCloseTo(1000, 2)
       // A's servers come from its tagged AWS bill; B has no tagged row, so it keeps its estimate (25 / 1.25).
-      expect(s.per_tenant[A]).toEqual({ ai: 3, servers: 100, messaging: 5, domains: 800, fees: 12 })
-      expect(s.per_tenant[B]).toEqual({ ai: 0.75, servers: 20, messaging: 2, domains: 0, fees: 0 })
+      // Store AI is its per-call cost scaled to the provider's bill.
+      const scale = line(s, 'ai:anthropic')!.cur / anthropic(s)
+      expect(s.per_tenant[A]).toEqual({ ai: Math.round(3 * scale * 100) / 100, servers: 100, messaging: 5, domains: 800, fees: 12 })
+      expect(s.per_tenant[B]).toEqual({ ai: Math.round(0.75 * scale * 100) / 100, servers: 20, messaging: 2, domains: 0, fees: 0 })
       expect(s.basis.billed + s.basis.recorded + s.basis.estimated).toBeCloseTo(s.total.cur, 2)
       expect(s.series.reduce((n, p) => n + p.out, 0)).toBeCloseTo(s.total.cur, 2)
     } finally {
@@ -244,10 +246,16 @@ describe.skipIf(!API_DB_ENABLED)('Profitability loaders (real DB)', () => {
     const rows = await loadStoreProfit(pool, PERIOD, spend, 100000)
     const a = rows.find(r => r.id === A)!
     const b = rows.find(r => r.id === B)!
-    expect(a).toMatchObject({ name: 'Pftest Alpha', billed: 55, ai: 3, servers: 10, messaging: 5, domains: 800, cost: 818, net: -763 })
-    expect(a.margin).toBeCloseTo(-763 / 55, 4)
-    expect(b).toMatchObject({ name: 'Pftest Beta', billed: 29, ai: 0.75, servers: 20, messaging: 2, domains: 0, cost: 22.75, net: 6.25 })
-    expect(b.margin).toBeCloseTo(6.25 / 29, 4)
+    expect(a).toMatchObject({ name: 'Pftest Alpha', billed: 55, ai: 3, servers: 10, messaging: 5, domains: 800, fees: 0 })
+    expect(a.cost).toBeCloseTo(818 + a.overhead, 2)
+    expect(a.net).toBeCloseTo(55 - a.cost, 2)
+    expect(a.margin).toBeCloseTo(a.net / 55, 4)
+    expect(b).toMatchObject({ name: 'Pftest Beta', billed: 29, ai: 0.75, servers: 20, messaging: 2, domains: 0, fees: 0 })
+    expect(b.cost).toBeCloseTo(22.75 + b.overhead, 2)
+    expect(b.margin).toBeCloseTo(b.net / 29, 4)
+    // Overhead is shared by income, and all of it is shared.
+    expect(a.overhead / 55).toBeCloseTo(b.overhead / 29, 2)
+    expect(Math.abs(rows.reduce((n, r) => n + r.overhead, 0) - spend.overhead)).toBeLessThanOrEqual(0.01 * rows.length)
     expect(rows.indexOf(a)).toBeLessThan(rows.indexOf(b))
     const billed = rows.map(r => r.billed)
     expect(billed).toEqual([...billed].sort((x, y) => y - x))

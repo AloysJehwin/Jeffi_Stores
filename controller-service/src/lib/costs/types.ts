@@ -3,11 +3,12 @@ import type { Pool } from 'pg'
 // Real bills (platform_costs). Each source has a fetcher: it reads the provider's billing API for a range of UTC days
 // and returns rows; lib/costs/sync.ts replaces the source's rows for those days.
 
-export type CostSource = 'aws' | 'azure' | 'anthropic' | 'twilio' | 'razorpay'
-export type CostCategory = 'ai' | 'cloud' | 'messaging' | 'domains' | 'fees' | 'other'
+export type CostSource = 'aws' | 'azure' | 'gcp' | 'anthropic' | 'twilio' | 'razorpay'
+/** credits: a credit or refund applied to a bill (amount negative); counted apart from spend. */
+export type CostCategory = 'ai' | 'cloud' | 'messaging' | 'domains' | 'fees' | 'other' | 'credits'
 
-export const COST_SOURCES: CostSource[] = ['aws', 'azure', 'anthropic', 'twilio', 'razorpay']
-export const COST_CATEGORIES: CostCategory[] = ['ai', 'cloud', 'messaging', 'domains', 'fees', 'other']
+export const COST_SOURCES: CostSource[] = ['aws', 'azure', 'gcp', 'anthropic', 'twilio', 'razorpay']
+export const COST_CATEGORIES: CostCategory[] = ['ai', 'cloud', 'messaging', 'domains', 'fees', 'other', 'credits']
 
 export interface CostRow {
   /** Who billed it: aws, azure, anthropic, google, twilio, razorpay, ... */
