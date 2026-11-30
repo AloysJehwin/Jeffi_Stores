@@ -26,7 +26,7 @@ export const ROLE_DESCRIPTIONS: Record<ControllerRole, string> = {
   viewer: 'Read only.',
 }
 
-export const CONTROLLER_AREAS = ['overview', 'tenants', 'billing', 'pricing', 'numbers', 'providers', 'outreach', 'support', 'infrastructure', 'audit', 'team', 'platform'] as const
+export const CONTROLLER_AREAS = ['overview', 'tenants', 'billing', 'pricing', 'numbers', 'templates', 'providers', 'outreach', 'support', 'infrastructure', 'audit', 'team', 'platform'] as const
 export type ControllerArea = (typeof CONTROLLER_AREAS)[number]
 
 export const AREA_LABELS: Record<ControllerArea, string> = {
@@ -35,6 +35,7 @@ export const AREA_LABELS: Record<ControllerArea, string> = {
   billing: 'Billing',
   pricing: 'Pricing and domains',
   numbers: 'Numbers',
+  templates: 'Templates',
   providers: 'Providers',
   outreach: 'Outreach',
   support: 'Support',
@@ -56,7 +57,7 @@ export const ROLE_SCOPES: Record<ControllerRole, readonly ControllerScope[]> = {
   developer: r('overview', 'infrastructure', 'tenants'),
   finance: [...r('overview', 'tenants'), ...rw('billing', 'pricing')],
   support: [...r('overview', 'tenants'), ...rw('support')],
-  viewer: r('overview', 'tenants', 'billing', 'pricing', 'numbers', 'providers', 'outreach', 'support', 'infrastructure'),
+  viewer: r('overview', 'tenants', 'billing', 'pricing', 'numbers', 'templates', 'providers', 'outreach', 'support', 'infrastructure'),
 }
 
 export const isControllerRole = (v: unknown): v is ControllerRole => typeof v === 'string' && (CONTROLLER_ROLES as readonly string[]).includes(v)
@@ -142,6 +143,7 @@ const PAGE_AREAS: Array<[string, ControllerArea]> = [
   ['/pricing', 'pricing'],
   ['/domains', 'pricing'],
   ['/numbers', 'numbers'],
+  ['/templates', 'templates'],
   ['/providers', 'providers'],
   ['/outreach', 'outreach'],
   ['/support', 'support'],
@@ -178,6 +180,7 @@ const ECOM_AREAS: Array<[string, ControllerArea]> = [
   ['messaging-addon-pricing', 'pricing'],
   ['domains', 'pricing'],
   ['numbers', 'numbers'],
+  ['templates', 'templates'],
   ['outreach', 'outreach'],
 ]
 

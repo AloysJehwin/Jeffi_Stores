@@ -20,6 +20,7 @@ export const CONTROLLER_NAV: ControllerNavLink[] = [
   { href: '/pricing', label: 'Pricing', group: 'Pricing' },
   { href: '/domains', label: 'Domains', group: 'Pricing' },
   { href: '/numbers', label: 'Numbers' },
+  { href: '/templates', label: 'Templates' },
   { href: '/providers', label: 'Providers' },
   { href: '/outreach', label: 'Outreach' },
   { href: '/support', label: 'Support' },

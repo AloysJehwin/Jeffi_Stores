@@ -7,8 +7,9 @@ let canWrite = true
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite }))
 vi.mock('@/components/admin/messaging-templates/TemplateEditor', () => ({
   toEditorTemplate: (a: any) => ({ id: a.id, name: a.name, body: a.current_version?.body ?? '' }),
-  default: ({ value, onChange, onSave, saving, campaignKind }: any) => (
-    <div data-testid="editor" data-kind={campaignKind ?? ''}>
+  default: ({ value, onChange, onSave, saving, campaignKind, readOnly, banner }: any) => (
+    <div data-testid="editor" data-kind={campaignKind ?? ''} data-readonly={String(!!readOnly)}>
+      {banner}
       <span>{`editing ${value.name}`}</span>
       <button onClick={() => onChange({ ...value, name: 'Renamed' })}>edit</button>
       <button onClick={() => onSave()} disabled={saving}>save</button>
@@ -67,6 +68,35 @@ describe('LinkedTemplateEditor', () => {
     fetchMock.mockResolvedValueOnce({ ok: false, status: 422, json: async () => ({ message: 'Body too long' }) })
     fireEvent.click(screen.getByText('save'))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Template not saved: Body too long', 'error'))
+  })
+
+  it('toasts the standard_template message on a 409', async () => {
+    render(<LinkedTemplateEditor channel="whatsapp" slug="cart" />)
+    await screen.findByText('editing Cart reminder')
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      status: 409,
+      json: async () => ({ error: 'standard_template', message: 'Standard templates are managed by the platform.' }),
+    })
+    fireEvent.click(screen.getByText('save'))
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Standard templates are managed by the platform.', 'error'))
+  })
+
+  it('opens a standard read-only and makes the store its own copy', async () => {
+    const onCopied = vi.fn()
+    fetchMock.mockImplementation(async (url: string, init?: any) => {
+      if (init?.method === 'POST') return { ok: true, json: async () => ({}) }
+      if (url.startsWith('/api/admin/campaigns')) return { ok: true, json: async () => campaigns }
+      return { ok: true, json: async () => ({ ...tpl, slug: 'cart', standard: true }) }
+    })
+    render(<LinkedTemplateEditor channel="whatsapp" slug="cart" onCopied={onCopied} />)
+    expect(await screen.findByText(/Standard template · managed by the platform/)).toBeInTheDocument()
+    expect(screen.getByTestId('editor').dataset.readonly).toBe('true')
+    fireEvent.click(screen.getByText('Make my own copy'))
+    await waitFor(() => expect(onCopied).toHaveBeenCalledWith(expect.stringMatching(/^cart-copy-/)))
+    const post = fetchMock.mock.calls.find(c => c[1]?.method === 'POST')!
+    expect(post[0]).toBe('/api/admin/messaging-templates')
+    expect(JSON.parse(post[1].body)).toMatchObject({ name: 'Cart reminder (copy)', publish: true })
   })
 
   it('shows a message when the template no longer exists', async () => {

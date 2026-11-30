@@ -588,6 +588,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                     currentKind={kind}
                     campaignKind={varsKind}
                     onMirror={setLinkedEmail}
+                    onCopied={s => setForm(f => (f ? { ...f, email_template_slug: s } : f))}
                   />
                 </div>
                 <div className="mt-4">
@@ -762,6 +763,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                       slug={form.sms_template_slug}
                       currentKind={kind}
                       campaignKind={varsKind}
+                      onCopied={s => setForm(f => (f ? { ...f, sms_template_slug: s } : f))}
                     />
                   ) : (
                     <>

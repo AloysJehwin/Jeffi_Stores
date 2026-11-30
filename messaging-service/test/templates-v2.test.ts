@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import {
   listFamilies, listTemplates, listTemplatesWithDefaults, findBySlug, findBySlugWithDefaults,
   findPlatformBySlug, findById, listVersions, liveVersion, upsertTemplate, publishVersion,
-  archiveTemplate, setApprovalStatus, toApi, PLATFORM_TENANT_ID,
+  archiveTemplate, setApprovalStatus, toApi, isStandard, flagshipFamily, PLATFORM_TENANT_ID,
 } from '../src/templates-v2'
 
 // A fake pg executor: route(sql) returns the rows for a query matched by substring.
@@ -66,33 +66,69 @@ describe('templates-v2 reads', () => {
 describe('listTemplatesWithDefaults (tenant shadows platform)', () => {
   const plat = { tenant: null as any, platform: null as any }
 
-  it('platform tenant: returns its own, all tagged source=platform', async () => {
-    const own = exec(() => [{ slug: 'a', channel: 'email', name: 'A', tags: [] }])
+  it('flagship admin: standards read as platform, its own (flagship_only) rows as its own', async () => {
+    const own = exec(() => [
+      { slug: 'a', channel: 'email', name: 'A', tags: [], flagship_only: false },
+      { slug: 'mine', channel: 'sms', name: 'Mine', tags: [], flagship_only: true },
+    ])
     const r = await listTemplatesWithDefaults({ tenant: own, platform: own } as any, PLATFORM_TENANT_ID)
-    expect(r).toEqual([{ slug: 'a', channel: 'email', name: 'A', tags: [], source: 'platform' }])
+    expect(r.map((x: any) => [x.slug, x.source, x.standard])).toEqual([['a', 'platform', true], ['mine', 'tenant', false]])
+    expect(String(own.query.mock.calls[0][0])).toContain('f.flagship_only')
   })
 
-  it('a tenant merges its rows over the platform defaults by slug|channel, tenant wins', async () => {
-    const tenant = exec(() => [{ slug: 'order', channel: 'email', name: 'Order (custom)', tags: ['page:order'] }])
+  it('master: standards only, the flagship\'s own rows are excluded in SQL', async () => {
+    const own = exec(() => [{ slug: 'a', channel: 'email', name: 'A', tags: [] }])
+    const r = await listTemplatesWithDefaults({ tenant: own, platform: own } as any, PLATFORM_TENANT_ID, 'email', 'store', { master: true })
+    expect(r).toEqual([{ slug: 'a', channel: 'email', name: 'A', tags: [], source: 'platform', standard: true }])
+    expect(String(own.query.mock.calls[0][0])).toContain('f.flagship_only=false')
+  })
+
+  it('flagship in the api space is unchanged: its rows, source=platform, never standard', async () => {
+    const own = exec(() => [{ slug: 'a', channel: 'email', name: 'A', tags: [] }])
+    const r = await listTemplatesWithDefaults({ tenant: own, platform: own } as any, PLATFORM_TENANT_ID, undefined, 'api')
+    expect(r).toEqual([{ slug: 'a', channel: 'email', name: 'A', tags: [], source: 'platform', standard: false }])
+    expect(String(own.query.mock.calls[0][0])).not.toContain('flagship_only')
+  })
+
+  it('a store sees the standards and only its own non-standard rows: a standard wins over a fork', async () => {
+    const tenant = exec(() => [
+      { slug: 'order', channel: 'email', name: 'Order (custom)', tags: ['page:order'] },
+      { slug: 'mine', channel: 'email', name: 'Mine', tags: [] },
+    ])
     const platform = exec(() => [
       { slug: 'order', channel: 'email', name: 'Order', tags: ['page:order'] },
       { slug: 'welcome', channel: 'email', name: 'Welcome', tags: [] },
     ])
     const r = await listTemplatesWithDefaults({ tenant, platform } as any, 'ten1')
-    expect(r.map((x: any) => [x.name, x.source])).toEqual([
-      ['Order (custom)', 'tenant'],
-      ['Welcome', 'platform'],
+    expect(r.map((x: any) => [x.name, x.source, x.standard])).toEqual([
+      ['Mine', 'tenant', false],
+      ['Order', 'platform', true],
+      ['Welcome', 'platform', true],
     ])
+    // the platform defaults never include the flagship's own rows; the tenant query never names the column
+    expect(String(platform.query.mock.calls[0][0])).toContain('f.flagship_only=false')
+    expect(String(tenant.query.mock.calls[0][0])).not.toContain('flagship_only')
   })
 
-  it('a tenant row with no tags inherits its default tags; ?tag filters the result', async () => {
-    const tenant = exec(() => [{ slug: 'order', channel: 'email', name: 'O', tags: [] }])
-    const platform = exec(() => [{ slug: 'order', channel: 'email', name: 'O', tags: ['page:order'] }])
-    const kept = await listTemplatesWithDefaults({ tenant, platform } as any, 'ten1', undefined, 'store', { tag: 'page:order' })
+  it('api space: tenant shadows the platform default as before, a row with no tags inherits its default tags; ?tag filters', async () => {
+    const tenant = exec(() => [{ slug: 'order', channel: 'email', name: 'Order (custom)', tags: [] }])
+    const platform = exec(() => [
+      { slug: 'order', channel: 'email', name: 'Order', tags: ['page:order'] },
+      { slug: 'welcome', channel: 'email', name: 'Welcome', tags: [] },
+    ])
+    const all = await listTemplatesWithDefaults({ tenant, platform } as any, 'ten1', undefined, 'api')
+    expect(all.map((x: any) => [x.name, x.source, x.standard])).toEqual([['Order (custom)', 'tenant', false], ['Welcome', 'platform', false]])
+    expect(String(platform.query.mock.calls[0][0])).toContain('f.flagship_only=false')
+    const kept = await listTemplatesWithDefaults({ tenant, platform } as any, 'ten1', undefined, 'api', { tag: 'page:order' })
     expect(kept).toHaveLength(1)
     expect((kept[0] as any).tags).toEqual(['page:order'])
-    const dropped = await listTemplatesWithDefaults({ tenant, platform } as any, 'ten1', undefined, 'store', { tag: 'page:checkout' })
-    expect(dropped).toEqual([])
+    expect(await listTemplatesWithDefaults({ tenant, platform } as any, 'ten1', undefined, 'api', { tag: 'page:checkout' })).toEqual([])
+  })
+
+  it('?tag filters the store list too', async () => {
+    const platform = exec(() => [{ slug: 'order', channel: 'email', name: 'O', tags: ['page:order'] }, { slug: 'w', channel: 'email', name: 'W', tags: [] }])
+    const r = await listTemplatesWithDefaults({ tenant: exec(() => []), platform } as any, 'ten1', undefined, 'store', { tag: 'page:order' })
+    expect(r.map((x: any) => x.slug)).toEqual(['order'])
   })
 
   it('a tenant DB missing the tables (42P01) yields the platform defaults only', async () => {
@@ -135,10 +171,66 @@ describe('findBySlugWithDefaults / findPlatformBySlug', () => {
     expect(p?.template.id).toBe('pt')
   })
 
+  const famRoute = (tenantId: string, flagshipOnly = false) => (sql: string) => {
+    if (sql.includes('template_family')) return [{ id: 'f-' + tenantId.slice(0, 3), slug: 's', tenant_id: tenantId, space: 'store', flagship_only: flagshipOnly }]
+    if (sql.includes('FROM template WHERE')) return [tmpl({ id: 'tpl-' + tenantId.slice(0, 3), current_variant_id: 'v1' })]
+    if (sql.includes('template_variant WHERE template_id')) return [{ id: 'v1', current_version_id: null }]
+    return []
+  }
+
+  it('store space: the standard wins over the store\'s own fork of the same slug+channel', async () => {
+    const tenant = exec(famRoute('ten1'))
+    const platform = exec(famRoute(PLATFORM_TENANT_ID))
+    const t = await findBySlugWithDefaults({ tenant, platform } as any, 'ten1', 'email', 's')
+    expect(t?.template.id).toBe('tpl-000')
+    expect(tenant.query).not.toHaveBeenCalled()
+    expect(String(platform.query.mock.calls[0][0])).toContain('flagship_only=false')
+  })
+
+  it('api space: the tenant copy still wins; the platform fallback skips flagship-only rows', async () => {
+    const tenant = exec(famRoute('ten1'))
+    const platform = exec(famRoute(PLATFORM_TENANT_ID))
+    expect((await findBySlugWithDefaults({ tenant, platform } as any, 'ten1', 'email', 's', 'en', 'api'))?.template.id).toBe('tpl-ten')
+    const none = exec(() => [])
+    await findBySlugWithDefaults({ tenant: none, platform } as any, 'ten1', 'email', 's', 'en', 'api')
+    expect(platform.query.mock.calls.some(c => String(c[0]).includes('flagship_only=false'))).toBe(true)
+  })
+
+  it('flagship reads its own rows; the master skips flagship-only ones in SQL', async () => {
+    const own = exec(famRoute(PLATFORM_TENANT_ID, true))
+    const pools = { tenant: own, platform: own } as any
+    expect((await findBySlugWithDefaults(pools, PLATFORM_TENANT_ID, 'email', 's'))?.family.flagship_only).toBe(true)
+    expect(String(own.query.mock.calls[0][0])).not.toContain('flagship_only=false')
+    own.query.mockClear()
+    await findBySlugWithDefaults(pools, PLATFORM_TENANT_ID, 'email', 's', 'en', 'store', { master: true })
+    expect(String(own.query.mock.calls[0][0])).toContain('flagship_only=false')
+    own.query.mockClear()
+    await findBySlugWithDefaults(pools, PLATFORM_TENANT_ID, 'email', 's', 'en', 'api', { master: true })
+    expect(String(own.query.mock.calls[0][0])).not.toContain('flagship_only')
+  })
+
   it('a 42P01 on the tenant pool is treated as no tenant copy', async () => {
     const tenant = { query: vi.fn(async () => { throw Object.assign(new Error('x'), { code: '42P01' }) }) }
     const platform = exec(() => [])
     expect(await findBySlugWithDefaults({ tenant, platform } as any, 'ten1', 'email', 's')).toBeNull()
+  })
+})
+
+describe('standards helpers', () => {
+  it('isStandard looks for a live store-space, non-flagship-only family+channel on the flagship pool', async () => {
+    const platform = exec(() => [{ '?column?': 1 }])
+    expect(await isStandard({ tenant: exec(() => []), platform } as any, 'sms', 'order_shipped')).toBe(true)
+    const [sql, params] = platform.query.mock.calls[0]
+    expect(String(sql)).toContain('flagship_only=false')
+    expect(String(sql)).toContain("t.status <> 'archived'")
+    expect(params).toEqual([PLATFORM_TENANT_ID, 'order_shipped', 'sms'])
+    expect(await isStandard({ tenant: null, platform: exec(() => []) } as any, 'sms', 'x')).toBe(false)
+  })
+
+  it('flagshipFamily reads the flag for a slug', async () => {
+    const platform = exec(() => [{ id: 'f1', flagship_only: true }])
+    expect(await flagshipFamily({ tenant: null, platform } as any, 'mine')).toEqual({ id: 'f1', flagship_only: true })
+    expect(platform.query.mock.calls[0][1]).toEqual([PLATFORM_TENANT_ID, 'mine'])
   })
 })
 
@@ -186,6 +278,18 @@ describe('upsertTemplate', () => {
     const keep = pool(baseRoute())
     await upsertTemplate(keep as any, 'ten1', { slug: 's', channel: 'sms', name: 'N', body: 'b' })
     expect(keep.client.query.mock.calls.some(c => String(c[0]).includes('sms_dlt_template') && !String(c[0]).includes('FROM sms_dlt_template t'))).toBe(false)
+  })
+
+  it('names flagship_only only when the flagship passes it (store DBs may lack the column)', async () => {
+    const plain = pool(baseRoute())
+    await upsertTemplate(plain as any, 'ten1', { slug: 's', channel: 'email', name: 'N', body: 'b' })
+    const sqlOf = (p: any) => String(p.client.query.mock.calls.find((c: any) => String(c[0]).includes('INSERT INTO template_family'))![0])
+    expect(sqlOf(plain)).not.toContain('flagship_only')
+    const flag = pool(baseRoute())
+    await upsertTemplate(flag as any, PLATFORM_TENANT_ID, { slug: 's', channel: 'email', name: 'N', body: 'b' }, 'store', { flagshipOnly: true })
+    expect(sqlOf(flag)).toContain('flagship_only')
+    const call = flag.client.query.mock.calls.find((c: any) => String(c[0]).includes('INSERT INTO template_family'))!
+    expect(call[1]![7]).toBe(true)
   })
 
   it('skips the publish UPDATE when publish:false', async () => {
@@ -238,5 +342,15 @@ describe('toApi', () => {
     expect(bare.current_version).toBeNull()
     expect(bare.review_status).toBe('approved')
     expect(bare.tags).toEqual([])
+    expect(bare.standard).toBe(false)
+  })
+
+  it('flags a store-space flagship-DB family as standard unless it is the flagship\'s own or in the api space', () => {
+    const t = (family: any) => toApi({ family: { id: 'f', slug: 's', name: 'N', tags: [], ...family }, template: { id: 't', channel: 'email' }, variant: null, version: null } as any)
+    expect(t({ tenant_id: PLATFORM_TENANT_ID, space: 'store', flagship_only: false }).standard).toBe(true)
+    expect(t({ tenant_id: PLATFORM_TENANT_ID, flagship_only: undefined }).standard).toBe(true)
+    expect(t({ tenant_id: PLATFORM_TENANT_ID, space: 'store', flagship_only: true }).standard).toBe(false)
+    expect(t({ tenant_id: PLATFORM_TENANT_ID, space: 'api' }).standard).toBe(false)
+    expect(t({ tenant_id: 'ten1', space: 'store' }).standard).toBe(false)
   })
 })

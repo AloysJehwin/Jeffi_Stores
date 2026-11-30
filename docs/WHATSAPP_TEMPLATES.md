@@ -36,3 +36,12 @@ header image — see the **WhatsApp message** panel in Marketing → Campaigns w
 - Un-approved / free-form WhatsApp bodies are not deliverable to users outside the 24-hour customer
   service window, which is why the admin picks approved templates rather than authoring text.
 - The `bodyPreview` is for the admin UI only; Twilio sends by `contentSid` + `contentVariables`.
+
+## Standard templates (email, SMS, WhatsApp)
+The Library templates every store sends from are owned by the controller (**Templates** at controller.jeffistores.in), not by each store.
+- **The controller owns the standards.** It lists, drafts, edits and publishes them (rows under the platform tenant in messaging-service's `template_family`, space `store`).
+- **Publish is live everywhere.** Publishing changes the standard's current version; every store and the flagship read it at once (read-time merge, nothing is copied). A WhatsApp body edit goes to Meta first and stores keep sending the approved text until it clears; an SMS must match its DLT template.
+- **Stores can't edit a standard.** The store admin shows it read-only ("Standard template · managed by Jeffi"); a write returns 409 `standard_template`. A store makes its own template with "Make my own copy" (new slug) or "New template". Its own templates stay its own.
+- **`flagship_only = true` is the flagship's own.** A family under the platform tenant with this flag is the flagship store's own template: not a standard, never offered to another store or the API space. Existing rows are `false`, so they are the standards.
+- **Old forks are ignored.** A store row that shares a standard's slug and channel is hidden and never used on reads or sends in the store space. The rows are kept, not deleted.
+- The Messaging API space (governed by its own settings) is unchanged.

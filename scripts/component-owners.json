@@ -1291,7 +1291,7 @@
   "packages/store-core/src/lib/messaging/dlt-sender.ts": ["controller","storefront","admin"],
   "packages/store-core/src/lib/messaging/library.ts": ["controller","storefront","admin"],
   "packages/store-core/src/lib/messaging/placements.ts": ["controller","admin"],
-  "packages/store-core/src/lib/messaging/proxy.ts": ["admin"],
+  "packages/store-core/src/lib/messaging/proxy.ts": ["controller","admin"],
   "packages/store-core/src/lib/messaging/sender-schema.ts": ["controller","admin"],
   "packages/store-core/src/lib/messaging/short-links.ts": ["controller","storefront","admin"],
   "packages/store-core/src/lib/messaging/tenant-senders.ts": ["controller","storefront","admin"],

@@ -75,7 +75,7 @@ interface Ctx {
   senderTenant?: string
 }
 
-// v2 library only (tenant copy → platform default). The legacy message_templates fallback was
+// v2 library only (store space: the standard, else the store's own; api space: tenant copy → platform default). The legacy message_templates fallback was
 // removed in Phase 0 — scripts/backfill-legacy-wa-to-v2.ts migrates any legacy WA row into a v2
 // template_family first, then every tenant has a v2 copy at every slug it ever used.
 export async function resolveTemplate(tenantId: string, channel: string, slug: string, space: tpl.Space = 'store') {
@@ -96,7 +96,7 @@ export async function resolveTemplate(tenantId: string, channel: string, slug: s
   // WhatsApp only delivers approved templates: a tenant copy that isn't approved yet falls back to the
   // standard approved one, and an edited-but-unapproved version sends the approved text it replaces.
   if (channel === 'whatsapp' && t && !t.variant.provider_ref && tenantId !== tpl.PLATFORM_TENANT_ID)
-    t = (await tpl.findBySlug(pools.platform, tpl.PLATFORM_TENANT_ID, channel, slug)) ?? t
+    t = (await tpl.findBySlug(pools.platform, tpl.PLATFORM_TENANT_ID, channel, slug, 'en', 'store', true)) ?? t
   if (t?.version) {
     const pool = t.family.tenant_id === tpl.PLATFORM_TENANT_ID ? pools.platform : pools.tenant
     const live = channel === 'whatsapp' && t.variant.provider_ref

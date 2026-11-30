@@ -137,6 +137,14 @@ type Props = {
   galleryMedia?: boolean
   /** WhatsApp submit / re-check / reset with Meta. Admin turns it off with Site Controls' WhatsApp switch. */
   metaActions?: boolean
+  /** Fields disabled and no save, publish, submit, reset or AI actions (a standard template in a store). */
+  readOnly?: boolean
+  /** Shown above the editor, e.g. why it is read-only. */
+  banner?: React.ReactNode
+}
+
+function AIBtn({ hide, ...p }: React.ComponentProps<typeof AIEnrichButton> & { hide?: boolean }) {
+  return hide ? null : <AIEnrichButton {...p} />
 }
 
 const SMS_GSM_LIMIT = 160
@@ -172,6 +180,8 @@ export default function TemplateEditor({
   canResetToPlatform,
   galleryMedia = !assetsBase,
   metaActions = true,
+  readOnly = false,
+  banner,
 }: Props) {
   const derived = campaignKind ?? (value.slug?.startsWith('campaign/') ? value.slug.slice('campaign/'.length) : null)
   const kind = isCampaignKind(derived) && value.channel !== 'whatsapp' ? derived : null
@@ -266,7 +276,7 @@ export default function TemplateEditor({
       </label>
       <div className="relative">
         {children}
-        <AIEnrichButton
+        <AIBtn hide={readOnly}
           placement="in-field"
           anchorClassName={multiline ? 'absolute right-2 bottom-2' : 'absolute right-2 top-1/2 -translate-y-1/2'}
           fieldLabel={field}
@@ -626,6 +636,7 @@ export default function TemplateEditor({
 
   return (
     <>
+    {banner && <div className="mb-4">{banner}</div>}
     <div className={embedded ? 'space-y-4' : 'grid grid-cols-1 lg:grid-cols-2 gap-6'}>
       <input ref={fileRef} type="file" accept="image/*" className="hidden" />
       {!embedded && (
@@ -633,8 +644,8 @@ export default function TemplateEditor({
           Templates can be edited on a tablet or computer. Here you can preview them.
         </p>
       )}
-      <div className={embedded ? 'space-y-4' : 'hidden md:block space-y-4'}>
-        {canUseScenarioFill && !value.id && (
+      <fieldset disabled={readOnly} className={`m-0 min-w-0 border-0 p-0 ${embedded ? 'space-y-4' : 'hidden md:block space-y-4'}`}>
+        {canUseScenarioFill && !readOnly && !value.id && (
           <div className="flex items-center justify-between gap-3">
             <button
               type="button"
@@ -743,7 +754,7 @@ export default function TemplateEditor({
                     extraVariables={composerVars}
                   />
                   {/* Bottom corner: the top-right holds the composer's "Edit HTML source" button. */}
-                  <AIEnrichButton
+                  <AIBtn hide={readOnly}
                     placement="in-field"
                     anchorClassName="absolute right-2 bottom-2 z-10"
                     fieldLabel="Email body (HTML)"
@@ -1093,7 +1104,7 @@ export default function TemplateEditor({
                             value={btn.label}
                             onChange={e => updateButton(i, { label: e.target.value })}
                           />
-                          <AIEnrichButton
+                          <AIBtn hide={readOnly}
                             placement="in-field"
                             anchorClassName="absolute right-1 top-1/2 -translate-y-1/2"
                             fieldLabel="WhatsApp button label"
@@ -1163,7 +1174,7 @@ export default function TemplateEditor({
                             value={card.title ?? ''}
                             onChange={e => updateCard(i, { title: e.target.value })}
                           />
-                          <AIEnrichButton
+                          <AIBtn hide={readOnly}
                             placement="in-field"
                             anchorClassName="absolute right-1 top-1/2 -translate-y-1/2"
                             fieldLabel={`Carousel card ${i + 1} title`}
@@ -1182,7 +1193,7 @@ export default function TemplateEditor({
                             value={card.body ?? ''}
                             onChange={e => updateCard(i, { body: e.target.value })}
                           />
-                          <AIEnrichButton
+                          <AIBtn hide={readOnly}
                             placement="in-field"
                             anchorClassName="absolute right-1 bottom-1"
                             fieldLabel={`Carousel card ${i + 1} body`}
@@ -1266,7 +1277,7 @@ export default function TemplateEditor({
                     >
                       {value.approval_status === 'received' ? 'pending' : value.approval_status || 'unsubmitted'}
                     </span>
-                    {metaActions && (
+                    {metaActions && !readOnly && (
                       <>
                         <button
                           type="button"
@@ -1287,7 +1298,7 @@ export default function TemplateEditor({
                         </button>
                       </>
                     )}
-                    {metaActions && canResetToPlatform && value.id && (
+                    {metaActions && !readOnly && canResetToPlatform && value.id && (
                       <button
                         type="button"
                         disabled={resetBusy || submitting}
@@ -1338,7 +1349,7 @@ export default function TemplateEditor({
             )
           })()}
 
-        {embedded && (
+        {embedded && !readOnly && (
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -1353,7 +1364,7 @@ export default function TemplateEditor({
             </span>
           </div>
         )}
-      </div>
+      </fieldset>
 
       {!embedded && (
         <div className="admin-sticky-pane bg-surface-secondary/50 rounded-lg border border-border-default p-4">
@@ -1443,12 +1454,16 @@ export default function TemplateEditor({
                 Preview
               </FormButton>
             )}
-            <FormButton type="button" variant="secondary" onClick={() => onSave(false)} disabled={saving}>
-              Save as Draft
-            </FormButton>
-            <FormButton type="button" onClick={() => onSave(true)} disabled={saving}>
-              Publish
-            </FormButton>
+            {!readOnly && (
+              <>
+                <FormButton type="button" variant="secondary" onClick={() => onSave(false)} disabled={saving}>
+                  Save as Draft
+                </FormButton>
+                <FormButton type="button" onClick={() => onSave(true)} disabled={saving}>
+                  Publish
+                </FormButton>
+              </>
+            )}
           </FormFooter>
         </div>
       )}

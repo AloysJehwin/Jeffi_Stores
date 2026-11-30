@@ -1243,6 +1243,7 @@ export default function NewMessagePage() {
                   variableNames={fields}
                   channel={editing}
                   slug={channels[editing]!.slug}
+                  onCopied={s => pickTemplate(editing, s)}
                   onMirror={t =>
                     setLoaded(p => ({
                       ...p,

@@ -108,6 +108,8 @@ describe('resolveTemplate', () => {
     const r = await resolveTemplate('t1', 'whatsapp', 's')
     expect(r?.body).toBe('platform approved')
     expect(r?.provider_ref).toBe('HX1')
+    // the fallback never offers the flagship's own (flagship-only) templates
+    expect(tplv2.findBySlug).toHaveBeenCalledWith(p, PLATFORM, 'whatsapp', 's', 'en', 'store', true)
   })
 })
 

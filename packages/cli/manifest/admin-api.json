@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "015abb875fe4c4df4c48fc32f155f002aebe7c235eeae8e3c37fe808425a79a8",
+ "manifestHash": "5e2ea602c123ac6a984f0ff5924a795a991631f9c8d8036ffffbbde660485082",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -53498,6 +53498,397 @@
    "bodyContentType": "application/json",
    "summary": "Create an action for a tenant",
    "command": "platform support-tenants actions"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/templates",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/templates",
+   "gatewayPath": "/v1/platform/ecom/templates",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/templates/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "templates:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "templates:read"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": null,
+   "summary": "List templates",
+   "command": "platform templates list"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/templates",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/templates",
+   "gatewayPath": "/v1/platform/ecom/templates",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/templates/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "templates:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "templates:write"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "raw": true,
+    "description": "the handler reads the raw body"
+   },
+   "bodyUnknown": true,
+   "summary": "Create a template",
+   "command": "platform templates create"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/templates/{path}",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/templates/{path}",
+   "gatewayPath": "/v1/platform/ecom/templates/{path}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/templates/[...path]/route.ts",
+   "pathParams": [
+    {
+     "name": "path",
+     "catchAll": true,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": "admin",
+   "body": null,
+   "summary": "Get templates by path",
+   "command": "platform templates get"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/templates/{path}",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/templates/{path}",
+   "gatewayPath": "/v1/platform/ecom/templates/{path}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/templates/[...path]/route.ts",
+   "pathParams": [
+    {
+     "name": "path",
+     "catchAll": true,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "raw": true,
+    "description": "the handler reads the raw body"
+   },
+   "bodyUnknown": true,
+   "summary": "Write templates by path",
+   "command": "platform templates post"
+  },
+  {
+   "id": "platform PUT /api/admin/ecom/templates/{path}",
+   "host": "platform",
+   "method": "PUT",
+   "path": "/api/admin/ecom/templates/{path}",
+   "gatewayPath": "/v1/platform/ecom/templates/{path}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/templates/[...path]/route.ts",
+   "pathParams": [
+    {
+     "name": "path",
+     "catchAll": true,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "raw": true,
+    "description": "the handler reads the raw body"
+   },
+   "bodyUnknown": true,
+   "summary": "Write templates by path",
+   "command": "platform templates update"
+  },
+  {
+   "id": "platform DELETE /api/admin/ecom/templates/{path}",
+   "host": "platform",
+   "method": "DELETE",
+   "path": "/api/admin/ecom/templates/{path}",
+   "gatewayPath": "/v1/platform/ecom/templates/{path}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/templates/[...path]/route.ts",
+   "pathParams": [
+    {
+     "name": "path",
+     "catchAll": true,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "raw": true,
+    "description": "the handler reads the raw body"
+   },
+   "bodyUnknown": true,
+   "summary": "Delete templates by path",
+   "command": "platform templates delete"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/templates/ai",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/templates/ai",
+   "gatewayPath": "/v1/platform/ecom/templates/ai",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/templates/ai/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "templates:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "templates:write"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "scope": {
+      "type": "string",
+      "examples": [
+       ""
+      ]
+     },
+     "fieldLabel": {
+      "type": "string"
+     },
+     "value": {
+      "type": "string"
+     },
+     "context": {
+      "type": "string"
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "plain",
+       "subject",
+       "label",
+       "sms",
+       "whatsapp",
+       "html",
+       "image_prompt",
+       "video_prompt"
+      ]
+     },
+     "variables": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "maxLength": {
+      "type": "number"
+     },
+     "write": {
+      "type": "boolean",
+      "examples": [
+       true
+      ]
+     },
+     "broadcast": {
+      "type": "boolean",
+      "examples": [
+       true
+      ]
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "The editor's per-field \"enrich with AI\" for standard templates: the store admin's /admin/ai-enrich-field, run as the platform (this host has no store, so it goes through the AI gateway on the platform's own account at no wallet charge).",
+   "command": "platform templates ai"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/templates/assets/upload",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/templates/assets/upload",
+   "gatewayPath": "/v1/platform/ecom/templates/assets/upload",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/templates/assets/upload/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "templates:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "templates:write"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary"
+     }
+    },
+    "required": [
+     "file"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "multipart/form-data",
+   "summary": "Image upload for a standard template (same limits as the store admin's). Platform administrator only.",
+   "command": "platform templates-assets upload"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/templates/scenario",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/templates/scenario",
+   "gatewayPath": "/v1/platform/ecom/templates/scenario",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/templates/scenario/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "templates:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "templates:write"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "channel": {
+      "type": "string",
+      "enum": [
+       "whatsapp",
+       "sms",
+       "email"
+      ]
+     },
+     "scenarioText": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 500
+     },
+     "templateMode": {
+      "type": "string",
+      "enum": [
+       "marketing",
+       "utility",
+       "authentication",
+       "transactional"
+      ]
+     },
+     "tenantContext": {
+      "type": "object",
+      "properties": {
+       "storeName": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+       },
+       "brandAccent": {
+        "type": "string",
+        "maxLength": 32
+       },
+       "categoryTheme": {
+        "type": "string",
+        "maxLength": 80
+       },
+       "defaultLocale": {
+        "type": "string",
+        "maxLength": 10
+       }
+      },
+      "required": [
+       "storeName"
+      ]
+     },
+     "includeImage": {
+      "type": "boolean",
+      "default": false
+     },
+     "imageAspect": {
+      "type": "string",
+      "enum": [
+       "1:1",
+       "16:9",
+       "9:16",
+       "4:5"
+      ],
+      "default": "1:1"
+     },
+     "isPlatformLibrary": {
+      "type": "boolean",
+      "default": false
+     }
+    },
+    "required": [
+     "channel",
+     "scenarioText",
+     "templateMode",
+     "tenantContext"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "\"Fill from scenario\" for standard templates: the store admin's /admin/ai/template-scenario as the platform library (isPlatformLibrary forced true; no store on this host, so text and image calls are the platform's own, at no wallet charge).",
+   "command": "platform templates scenario"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/templates/short-links",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/templates/short-links",
+   "gatewayPath": "/v1/platform/ecom/templates/short-links",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/templates/short-links/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "templates:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "templates:write"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "raw": true,
+    "description": "the handler reads the raw body"
+   },
+   "bodyUnknown": true,
+   "summary": "The editor's short-link button: { destination_url, kind, variant_id } → messaging-service's shortener as the platform.",
+   "command": "platform templates short-links"
   },
   {
    "id": "storefront POST /api/brands",

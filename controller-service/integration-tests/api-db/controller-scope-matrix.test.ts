@@ -69,6 +69,7 @@ const SKIP_POSITIVE: Array<[RegExp, string]> = [
   [/\/numbers\/available$/, 'searches provider numbers (Twilio/AWS)'],
   [/\/messaging-senders\//, 'calls the messaging provider'],
   [/\/customers\/[^/]+\/messaging\//, 'proxies to messaging-service'],
+  [/\/templates(\/|$)/, 'proxies to messaging-service'],
   [/\/google-ads$/, 'calls the Google Ads API'],
   [/\/kyc\/[^/]+\/(cert|doc)/, 'reads S3 objects'],
   [/\/compute$/, 'reads cluster capacity'],

@@ -232,6 +232,52 @@ const settingsFor = (req: FastifyRequest) => (governed(req) ? gov.getSettings(re
 const isAdmin = (req: FastifyRequest) => !!req.claims.internal
 const by = (req: FastifyRequest) => (req.claims as any).actor ?? (isAdmin(req) ? 'jeffi-admin' : null)
 
+// The controller's master control: only its proxy sets `standards` (with internal and the platform tenant), and only it
+// edits the standard templates. The flagship's own admin edits the flagship's own templates; stores edit their own.
+const isFlagship = (req: FastifyRequest) => req.claims.tenantId === tpl.PLATFORM_TENANT_ID
+const isMaster = (req: FastifyRequest) => !!req.claims.internal && req.claims.standards === true && isFlagship(req)
+const httpErr = (status: number, code: string, message: string) => Object.assign(new Error(message), { status, code })
+const standardErr = () => httpErr(409, 'standard_template', 'Standard templates are managed by the platform. Make your own copy to change it.')
+
+// Store-space write to a template by id: the row it may touch, null = not found; a standard throws 409 for everyone but
+// the master. Other spaces return the caller's own row as before.
+async function writable(req: FastifyRequest, id: string): Promise<tpl.FullTemplate | null> {
+  const { pool, pools } = await poolFor(req)
+  const space = spaceOf(req)
+  const own = await tpl.findById(pool, req.claims.tenantId, id, space)
+  if (space !== 'store') return own
+  if (!isFlagship(req)) {
+    if (!own) { if (await tpl.findById(pools.platform, tpl.PLATFORM_TENANT_ID, id)) throw standardErr(); return null }
+    if (await tpl.isStandard(pools, own.template.channel, own.family.slug)) throw standardErr()
+    return own
+  }
+  if (!own) return null
+  if (isMaster(req)) return own.family.flagship_only ? null : own
+  if (!own.family.flagship_only) throw standardErr()
+  return own
+}
+
+// Store-space create by slug+channel: throws 409 for a standard (or a slug the flagship's two kinds of template share);
+// returns the flag a new flagship family is created with (undefined off the flagship: the column may not exist).
+async function createFlag(req: FastifyRequest, channel: string, slug: string): Promise<{ flagshipOnly?: boolean }> {
+  if (spaceOf(req) !== 'store') return {}
+  const { pools } = await poolFor(req)
+  if (!isFlagship(req)) {
+    if (await tpl.isStandard(pools, channel, slug)) throw standardErr()
+    return {}
+  }
+  const fam = await tpl.flagshipFamily(pools, slug)
+  if (isMaster(req)) {
+    if (fam?.flagship_only) throw httpErr(409, 'slug_taken', 'That slug is used by one of the flagship’s own templates. Pick another.')
+    return { flagshipOnly: false }
+  }
+  if (fam && !fam.flagship_only) {
+    if (await tpl.isStandard(pools, channel, slug)) throw standardErr()
+    throw httpErr(409, 'slug_taken', 'That slug is used by a standard template. Pick another.')
+  }
+  return { flagshipOnly: true }
+}
+
 async function guardEdit(req: FastifyRequest) {
   const s = await settingsFor(req)
   if (s) gov.assertCanEdit(s, isAdmin(req))
@@ -276,7 +322,7 @@ app.get<{ Params: { channel: string; slug: string }; Querystring: { locale?: str
     // ?source=platform: force the platform default (skip tenant override) — "Reset to platform default" uses it.
     const t = req.query.source === 'platform'
       ? await tpl.findPlatformBySlug(pools, channel, req.params.slug, req.query.locale ?? 'en')
-      : await tpl.findBySlugWithDefaults(pools, req.claims.tenantId, channel, req.params.slug, req.query.locale ?? 'en', spaceOf(req))
+      : await tpl.findBySlugWithDefaults(pools, req.claims.tenantId, channel, req.params.slug, req.query.locale ?? 'en', spaceOf(req), { master: isMaster(req) })
     if (!t) return reply.code(404).send({ error: 'not_found' })
     const s = await settingsFor(req)
     if (s && !isAdmin(req) && t.family.tenant_id === tpl.PLATFORM_TENANT_ID && !gov.standardAllowed(s, channel, t.family.slug))
@@ -288,14 +334,14 @@ app.get<{ Params: { channel: string; slug: string }; Querystring: { locale?: str
 app.get<{ Params: { id: string } }>('/v2/templates/:id/versions', async req => {
   const { pool } = await poolFor(req)
   const t = await tpl.findById(pool, req.claims.tenantId, req.params.id, spaceOf(req))
-  if (!t?.variant) return { items: [] }
+  if (!t?.variant || (isMaster(req) && t.family.flagship_only)) return { items: [] }
   return { items: await tpl.listVersions(pool, t.variant.id) }
 })
 
 // ?tag=page:order keeps one page's templates; ?with_body=1 adds each one's body (one call, no N+1).
 app.get<{ Querystring: { channel?: string; tag?: string; with_body?: string } }>('/v2/templates', async req => {
   const { pools } = await poolFor(req)
-  let items = await tpl.listTemplatesWithDefaults(pools, req.claims.tenantId, req.query.channel, spaceOf(req), { tag: req.query.tag || undefined, withBody: req.query.with_body === '1' })
+  let items = await tpl.listTemplatesWithDefaults(pools, req.claims.tenantId, req.query.channel, spaceOf(req), { tag: req.query.tag || undefined, withBody: req.query.with_body === '1', master: isMaster(req) })
   const s = await settingsFor(req)
   if (s && !isAdmin(req)) items = items.filter((i: any) => i.source !== 'platform' || gov.standardAllowed(s, i.channel, i.slug))
   return { items, settings: s ? { editing_enabled: s.editing_enabled, review_required: s.review_required } : null }
@@ -308,14 +354,20 @@ const upsertBody = (req: FastifyRequest, partial = false) =>
 app.post('/v2/templates', async req => {
   const s = await guardEdit(req)
   const { pool } = await poolFor(req)
-  return tpl.toApi(await afterSave(req, pool, await tpl.upsertTemplate(pool, req.claims.tenantId, upsertBody(req), spaceOf(req)), s))
+  const body = upsertBody(req)
+  const flag = await createFlag(req, body.channel, body.slug)
+  return tpl.toApi(await afterSave(req, pool, await tpl.upsertTemplate(pool, req.claims.tenantId, body, spaceOf(req), flag), s))
 })
 
 app.delete<{ Params: { channel: string; slug: string } }>('/v2/templates/:channel/:slug', async (req, reply) => {
   await guardEdit(req)
-  const { pool } = await poolFor(req)
-  const own = await tpl.findBySlug(pool, req.claims.tenantId, Channel.parse(req.params.channel), req.params.slug, 'en', spaceOf(req))
+  const { pool, pools } = await poolFor(req)
+  const channel = Channel.parse(req.params.channel)
+  const store = spaceOf(req) === 'store'
+  if (store && !isMaster(req) && await tpl.isStandard(pools, channel, req.params.slug)) throw standardErr()
+  const own = await tpl.findBySlug(pool, req.claims.tenantId, channel, req.params.slug, 'en', spaceOf(req), store && isMaster(req))
   if (!own) return reply.code(404).send({ error: 'not_found', message: 'No template of yours with that slug (standard templates cannot be deleted)' })
+  if (store && isFlagship(req) && !isMaster(req) && !own.family.flagship_only) throw standardErr()
   await tpl.archiveTemplate(pool, req.claims.tenantId, own.template.id, spaceOf(req))
   return { ok: true }
 })
@@ -323,9 +375,9 @@ app.delete<{ Params: { channel: string; slug: string } }>('/v2/templates/:channe
 app.put<{ Params: { id: string } }>('/v2/templates/:id', async (req, reply) => {
   const s = await guardEdit(req)
   const { pool } = await poolFor(req)
-  // A tenant's first save of a standard template forks it into the tenant's own DB.
-  const existing = await tpl.findById(pool, req.claims.tenantId, req.params.id, spaceOf(req))
-    ?? (req.claims.tenantId !== tpl.PLATFORM_TENANT_ID ? await tpl.findById(db, tpl.PLATFORM_TENANT_ID, req.params.id) : null)
+  // Store space: a standard is never forked or edited here (409). Api space: a tenant's first save forks the platform default into its own DB.
+  const existing = await writable(req, req.params.id)
+    ?? (spaceOf(req) !== 'store' && req.claims.tenantId !== tpl.PLATFORM_TENANT_ID ? await tpl.findById(db, tpl.PLATFORM_TENANT_ID, req.params.id) : null)
   if (!existing) return reply.code(404).send({ error: 'not_found' })
   const patch = upsertBody(req, true) as any
   // An update that leaves out the content (e.g. only tags or the name) keeps the current content.
@@ -347,7 +399,7 @@ app.post<{ Params: { id: string }; Body: { versionId: string } }>(
   async (req, reply) => {
     const s = await guardEdit(req)
     const { pool } = await poolFor(req)
-    const t = await tpl.findById(pool, req.claims.tenantId, req.params.id, spaceOf(req))
+    const t = await writable(req, req.params.id)
     if (!t?.variant) return reply.code(404).send({ error: 'not_found' })
     const ok = await tpl.publishVersion(pool, req.claims.tenantId, t.variant.id, req.body.versionId, spaceOf(req))
     if (!ok) return reply.code(404).send({ error: 'version_not_found' })
@@ -370,7 +422,7 @@ app.post<{ Body: { channel: string; slug: string; locale?: string; versionId?: s
   '/v2/templates/preview',
   async (req, reply) => {
     const { pools } = await poolFor(req)
-    const t = await tpl.findBySlugWithDefaults(pools, req.claims.tenantId, req.body.channel, req.body.slug, req.body.locale ?? 'en', spaceOf(req))
+    const t = await tpl.findBySlugWithDefaults(pools, req.claims.tenantId, req.body.channel, req.body.slug, req.body.locale ?? 'en', spaceOf(req), { master: isMaster(req) })
     if (!t?.version) return reply.code(404).send({ error: 'not_found' })
     const given = { ...(await systemVars(req.claims.tenantId)), ...(req.body.variables ?? {}) }
     // Preview = sample data: anything the caller didn't supply gets a sample value.
@@ -436,6 +488,7 @@ app.get<{ Params: { code: string } }>('/s/:code', async (req, reply) => {
 const submitHandler = async (req: FastifyRequest<{ Body: { templateId: string; name?: string; category?: string } }>) => {
   await guardEdit(req)
   const { pool } = await poolFor(req)
+  if (spaceOf(req) === 'store' && !(await writable(req, req.body.templateId)) && isMaster(req)) throw httpErr(404, 'not_found', 'Template not found')
   // Meta only sees what Jeffi has approved.
   const t = governed(req) ? await tpl.findById(pool, req.claims.tenantId, req.body.templateId, spaceOf(req)) : null
   if (t?.variant && (t.variant as any).review_status !== 'approved')

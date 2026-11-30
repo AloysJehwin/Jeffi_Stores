@@ -1,0 +1,23 @@
+import { Sk } from '@/components/admin/kit/skeleton'
+import { EMBEDDED_PAGE_SIZE } from '@/components/admin/kit/page-size'
+
+export default function TemplatesSkeleton() {
+  return (
+    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[320px_1fr]">
+      <div className="overflow-hidden rounded-lg border border-border-default bg-surface-elevated">
+        <div className="border-b border-border-default p-3">
+          <Sk className="h-control rounded-lg" />
+        </div>
+        {Array.from({ length: EMBEDDED_PAGE_SIZE }).map((_, i) => (
+          <div key={i} className="space-y-2 border-b border-border-default px-4 py-3 last:border-0">
+            <Sk className="h-3.5 w-2/3" />
+            <Sk className="h-3 w-1/3" />
+          </div>
+        ))}
+      </div>
+      <div className="rounded-lg border border-border-default bg-surface-elevated p-6">
+        <Sk className="h-4 w-1/3" />
+      </div>
+    </div>
+  )
+}

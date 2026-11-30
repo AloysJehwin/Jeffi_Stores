@@ -5,10 +5,12 @@ import { tokenKeys } from './render.js'
 // Pool is injected by the caller (control-plane pool today, per-tenant pool tomorrow — see
 // packages/tenancy/pools.ts tenantPool()). tenant_id scopes rows until each tenant moves to its own DB.
 //
-// Platform defaults + tenant overrides: rows under PLATFORM_TENANT_ID live in the flagship
-// (control-plane) DB and are visible to every tenant as read-only defaults. Tenant rows live in
-// the tenant's own DB. Reads merge the two pools (tenant row shadows the platform row with the same
-// slug+channel); writes always go to the tenant pool. See listTemplatesWithDefaults/findBySlugWithDefaults.
+// Standard templates: store-space rows under PLATFORM_TENANT_ID (flagship_only = false) live in the flagship
+// (control-plane) DB and are read-only for every store; only the controller's master edits them. A store's own
+// rows live in its own DB; a store row with a standard's slug+channel is ignored (the standard wins). The flagship's
+// own templates are rows under PLATFORM_TENANT_ID with flagship_only = true. The 'api' space keeps the old order
+// (tenant row shadows the platform default). flagship_only exists only where the DDL ran: read it on the flagship DB only.
+// See listTemplatesWithDefaults/findBySlugWithDefaults.
 
 export const PLATFORM_TENANT_ID = '00000000-0000-0000-0000-000000000000'
 
@@ -21,6 +23,7 @@ const first = async <T extends pg.QueryResultRow = any>(e: Executor, text: strin
 
 export interface FamilyRow {
   id: string; tenant_id: string; slug: string; name: string
+  space?: string; flagship_only?: boolean
   category: string | null; description: string | null; tags: string[]
   created_by: string | null; created_at: string; updated_at: string
 }
@@ -64,10 +67,11 @@ export const listFamilies = (e: Executor, tenantId: string, channel?: string, ca
       ORDER BY f.name`,
     [tenantId, channel ?? null, category ?? null, space])
 
-export const listTemplates = (e: Executor, tenantId: string, channel?: string, space: Space = 'store', withBody = false) =>
+// flagship: 'exclude' drops the flagship's own rows, 'include' returns them flagged; only for queries on the flagship DB.
+export const listTemplates = (e: Executor, tenantId: string, channel?: string, space: Space = 'store', withBody = false, flagship?: 'exclude' | 'include') =>
   rows(e,
     `SELECT t.id, t.family_id, t.channel, t.status, t.current_variant_id, t.tenant_id,
-            f.slug, f.name, f.category, f.tags,
+            f.slug, f.name, f.category, f.tags${flagship === 'include' ? ', f.flagship_only' : ''},
             v.id AS variant_id, v.locale, v.provider_ref, v.approval_status, v.review_status, v.review_note,
             ver.version AS current_version, ver.subject, ver.preheader,
             CASE WHEN $4 THEN ver.body END AS body, CASE WHEN $4 THEN ver.layout END AS layout
@@ -75,40 +79,72 @@ export const listTemplates = (e: Executor, tenantId: string, channel?: string, s
        JOIN template_family f ON f.id=t.family_id
        LEFT JOIN template_variant v ON v.id=t.current_variant_id
        LEFT JOIN template_version ver ON ver.id=v.current_version_id
-      WHERE t.tenant_id=$1 AND f.space=$3 AND t.status <> 'archived' AND ($2::text IS NULL OR t.channel=$2)
+      WHERE t.tenant_id=$1 AND f.space=$3 AND t.status <> 'archived' AND ($2::text IS NULL OR t.channel=$2)${flagship === 'exclude' ? ' AND f.flagship_only=false' : ''}
       ORDER BY f.name, t.channel`,
     [tenantId, channel ?? null, space, withBody])
 
-// Tenant rows (tenant pool) + platform defaults (flagship pool); tenant shadows same slug+channel.
-// A tenant DB that lacks the template tables yet (42P01) just yields no overrides.
+// Standards (flagship pool) + the tenant's own rows (tenant pool). A tenant DB that lacks the template tables yet
+// (42P01) just yields no own rows. master = the controller listing the standards only.
 const noTable = (e: any) => e?.code === '42P01'
-// opts.tag keeps the templates shown on a page ('page:order'); a tenant copy saved before tags existed
-// inherits its default's tags.
-export async function listTemplatesWithDefaults(p: Pools, tenantId: string, channel?: string, space: Space = 'store', opts: { tag?: string; withBody?: boolean } = {}) {
-  const own = await listTemplates(p.tenant, tenantId, channel, space, opts.withBody).catch(e => { if (noTable(e)) return []; throw e })
+// opts.tag keeps the templates shown on a page ('page:order'); in the api space a tenant copy saved before tags
+// existed inherits its default's tags.
+export async function listTemplatesWithDefaults(p: Pools, tenantId: string, channel?: string, space: Space = 'store', opts: { tag?: string; withBody?: boolean; master?: boolean } = {}) {
   const tagged = (list: any[]) => (opts.tag ? list.filter(r => (r.tags ?? []).includes(opts.tag)) : list)
-  if (tenantId === PLATFORM_TENANT_ID) return tagged(own.map(r => ({ ...r, source: 'platform' })))
-  const defaults = await listTemplates(p.platform, PLATFORM_TENANT_ID, channel, 'store', opts.withBody)
+  const byName = (list: any[]) => list.sort((a, b) => a.name.localeCompare(b.name) || a.channel.localeCompare(b.channel))
+  if (tenantId === PLATFORM_TENANT_ID) {
+    if (space !== 'store') {
+      const own = await listTemplates(p.tenant, tenantId, channel, space, opts.withBody).catch(e => { if (noTable(e)) return []; throw e })
+      return tagged(own.map(r => ({ ...r, source: 'platform', standard: false })))
+    }
+    if (opts.master) return tagged((await listTemplates(p.tenant, tenantId, channel, space, opts.withBody, 'exclude')).map(r => ({ ...r, source: 'platform', standard: true })))
+    const all = await listTemplates(p.tenant, tenantId, channel, space, opts.withBody, 'include')
+    return tagged(all.map(r => (r.flagship_only ? { ...r, source: 'tenant', standard: false } : { ...r, source: 'platform', standard: true })))
+  }
+  const own = await listTemplates(p.tenant, tenantId, channel, space, opts.withBody).catch(e => { if (noTable(e)) return []; throw e })
+  const defaults = await listTemplates(p.platform, PLATFORM_TENANT_ID, channel, 'store', opts.withBody, 'exclude')
   const key = (r: any) => `${r.slug}|${r.channel}`
+  if (space === 'store') {
+    const std = new Set(defaults.map(key))
+    return tagged(byName([
+      ...own.filter(r => !std.has(key(r))).map(r => ({ ...r, source: 'tenant', standard: false })),
+      ...defaults.map(r => ({ ...r, source: 'platform', standard: true })),
+    ]))
+  }
   const byKey = new Map(defaults.map(r => [key(r), r]))
   const seen = new Set(own.map(key))
-  return tagged([
-    ...own.map(r => ({ ...r, tags: r.tags?.length ? r.tags : (byKey.get(key(r))?.tags ?? []), source: 'tenant' })),
-    ...defaults.filter(r => !seen.has(key(r))).map(r => ({ ...r, source: 'platform' })),
-  ]).sort((a, b) => a.name.localeCompare(b.name) || a.channel.localeCompare(b.channel))
+  return tagged(byName([
+    ...own.map(r => ({ ...r, tags: r.tags?.length ? r.tags : (byKey.get(key(r))?.tags ?? []), source: 'tenant', standard: false })),
+    ...defaults.filter(r => !seen.has(key(r))).map(r => ({ ...r, source: 'platform', standard: false })),
+  ]))
 }
 
-// Tenant copy first; else the platform default (flagship pool) with the same slug.
-export async function findBySlugWithDefaults(p: Pools, tenantId: string, channel: string, slug: string, locale = 'en', space: Space = 'store'): Promise<FullTemplate | null> {
-  const own = await findBySlug(p.tenant, tenantId, channel, slug, locale, space).catch(e => { if (noTable(e)) return null; throw e })
-  if (own || tenantId === PLATFORM_TENANT_ID) return own
-  return findBySlug(p.platform, PLATFORM_TENANT_ID, channel, slug, locale)
+// Store space: the standard first, else the store's own. Api space: the tenant copy first, else the platform default.
+// Never a flagship-only row for anyone but the flagship itself (master: standards only).
+export async function findBySlugWithDefaults(p: Pools, tenantId: string, channel: string, slug: string, locale = 'en', space: Space = 'store', opts: { master?: boolean } = {}): Promise<FullTemplate | null> {
+  if (tenantId === PLATFORM_TENANT_ID)
+    return findBySlug(p.tenant, tenantId, channel, slug, locale, space, !!opts.master && space === 'store').catch(e => { if (noTable(e)) return null; throw e })
+  const own = () => findBySlug(p.tenant, tenantId, channel, slug, locale, space).catch(e => { if (noTable(e)) return null; throw e })
+  if (space === 'store') return (await findBySlug(p.platform, PLATFORM_TENANT_ID, channel, slug, locale, 'store', true)) ?? own()
+  return (await own()) ?? findBySlug(p.platform, PLATFORM_TENANT_ID, channel, slug, locale, 'store', true)
 }
+
+/** Whether this slug+channel is a standard template (flagship DB), i.e. read-only for stores and the flagship's own admin. */
+export async function isStandard(p: Pools, channel: string, slug: string): Promise<boolean> {
+  return !!(await first(p.platform,
+    `SELECT 1 FROM template_family f JOIN template t ON t.family_id=f.id
+      WHERE f.tenant_id=$1 AND f.space='store' AND f.flagship_only=false AND f.slug=$2 AND t.channel=$3 AND t.status <> 'archived'`,
+    [PLATFORM_TENANT_ID, slug, channel]))
+}
+
+/** The flagship's family row for a slug (store space), if any: a new template must not collide with it. */
+export const flagshipFamily = (p: Pools, slug: string) =>
+  first<{ id: string; flagship_only: boolean }>(p.platform,
+    `SELECT id, flagship_only FROM template_family WHERE tenant_id=$1 AND space='store' AND slug=$2`, [PLATFORM_TENANT_ID, slug])
 
 // Platform default only (skip tenant override). Used by "Reset to platform default" to show the
 // baseline body alongside the tenant copy — the diff dialog gates the overwrite.
 export const findPlatformBySlug = (p: Pools, channel: string, slug: string, locale = 'en') =>
-  findBySlug(p.platform, PLATFORM_TENANT_ID, channel, slug, locale)
+  findBySlug(p.platform, PLATFORM_TENANT_ID, channel, slug, locale, 'store', true)
 
 /** Body/subject of the version Meta approved (the one the live provider_ref points at). */
 export const liveVersion = (e: Executor, variantId: string, providerRef: string) =>
@@ -136,8 +172,9 @@ async function saveDlt(c: Executor, variantId: string, category: string | null, 
     [variantId, id, i.dlt_header ?? null, route, i.dlt_route !== undefined])
 }
 
-export async function findBySlug(e: Executor, tenantId: string, channel: string, slug: string, locale = 'en', space: Space = 'store'): Promise<FullTemplate | null> {
-  const family = await first<FamilyRow>(e, `SELECT * FROM template_family WHERE tenant_id=$1 AND slug=$2 AND space=$3`, [tenantId, slug, space])
+// excludeFlagship: skip the flagship's own families (a query on the flagship DB only).
+export async function findBySlug(e: Executor, tenantId: string, channel: string, slug: string, locale = 'en', space: Space = 'store', excludeFlagship = false): Promise<FullTemplate | null> {
+  const family = await first<FamilyRow>(e, `SELECT * FROM template_family WHERE tenant_id=$1 AND slug=$2 AND space=$3${excludeFlagship ? ' AND flagship_only=false' : ''}`, [tenantId, slug, space])
   if (!family) return null
   const template = await first<TemplateRow>(e, `SELECT * FROM template WHERE family_id=$1 AND channel=$2 AND status <> 'archived'`, [family.id, channel])
   if (!template) return null
@@ -200,20 +237,21 @@ export interface UpsertInput {
   tags?: string[]
 }
 
-export async function upsertTemplate(pool: pg.Pool, tenantId: string, i: UpsertInput, space: Space = 'store'): Promise<FullTemplate> {
+// opts.flagshipOnly (flagship DB callers only): the flag a new family is created with; an existing family keeps its own.
+export async function upsertTemplate(pool: pg.Pool, tenantId: string, i: UpsertInput, space: Space = 'store', opts: { flagshipOnly?: boolean } = {}): Promise<FullTemplate> {
   const c = await pool.connect()
   try {
     await c.query('BEGIN')
     const family = (await c.query<FamilyRow>(
-      `INSERT INTO template_family (tenant_id, slug, name, category, description, space, tags)
-       VALUES ($1,$2,$3,$4,$5,$6,COALESCE($7::text[], '{}'))
+      `INSERT INTO template_family (tenant_id, slug, name, category, description, space, tags${opts.flagshipOnly === undefined ? '' : ', flagship_only'})
+       VALUES ($1,$2,$3,$4,$5,$6,COALESCE($7::text[], '{}')${opts.flagshipOnly === undefined ? '' : ',$8'})
        ON CONFLICT (tenant_id, space, slug) DO UPDATE SET name=EXCLUDED.name,
          category=COALESCE(EXCLUDED.category, template_family.category),
          description=COALESCE(EXCLUDED.description, template_family.description),
          tags=CASE WHEN $7::text[] IS NULL THEN template_family.tags ELSE EXCLUDED.tags END,
          updated_at=now()
        RETURNING *`,
-      [tenantId, i.slug, i.name, i.category ?? null, i.description ?? null, space, i.tags ?? null])).rows[0]
+      [tenantId, i.slug, i.name, i.category ?? null, i.description ?? null, space, i.tags ?? null, ...(opts.flagshipOnly === undefined ? [] : [opts.flagshipOnly])])).rows[0]
 
     const template = (await c.query<TemplateRow>(
       `INSERT INTO template (family_id, tenant_id, channel, status)
@@ -333,6 +371,8 @@ export const toApi = (t: FullTemplate) => ({
   category: t.family.category,
   description: t.family.description,
   tags: t.family.tags ?? [],
+  // A standard: a store-space flagship-DB family that is not the flagship's own. Read-only for everyone but the master.
+  standard: t.family.tenant_id === PLATFORM_TENANT_ID && (t.family.space ?? 'store') === 'store' && !t.family.flagship_only,
   channel: t.template.channel,
   status: t.template.status,
   locale: t.variant?.locale,

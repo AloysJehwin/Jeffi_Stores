@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS public.template_family (
     category character varying(32),
     description text,
     tags text[] NOT NULL DEFAULT '{}',
+    flagship_only boolean NOT NULL DEFAULT false, -- under the flagship (nil tenant): its own template, not a standard
     created_by uuid,
     created_at timestamp with time zone NOT NULL DEFAULT now(),
     updated_at timestamp with time zone NOT NULL DEFAULT now()

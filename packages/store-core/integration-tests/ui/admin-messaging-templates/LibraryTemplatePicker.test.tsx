@@ -49,11 +49,11 @@ describe('LibraryTemplatePicker', () => {
     vi.stubGlobal('fetch', fetchMock)
   })
 
-  it('shows a skeleton, then options with customised and Meta-approval states', async () => {
+  it('shows a skeleton, then options with yours and Meta-approval states', async () => {
     const { container } = render(<LibraryTemplatePicker channel="whatsapp" value={null} onChange={() => {}} noneLabel="Built-in message" />)
     expect(container.querySelector('.animate-pulse')).toBeInTheDocument()
     expect(await screen.findByRole('option', { name: 'Built-in message' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'Cart reminder · customised' })).toBeEnabled()
+    expect(screen.getByRole('option', { name: 'Cart reminder · yours' })).toBeEnabled()
     expect(screen.getByRole('option', { name: 'Promo offer' })).toBeDisabled()
     expect(screen.getByRole('option', { name: 'Draft one' })).toBeDisabled()
     expect(fetchMock.mock.calls[0][0]).toBe('/api/admin/messaging-templates?channel=whatsapp')
