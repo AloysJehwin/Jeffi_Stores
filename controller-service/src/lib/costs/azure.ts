@@ -125,6 +125,7 @@ export const azureFetcher: CostFetcher = {
     return {
       configured: missing.length === 0,
       missing,
+      podOnly: missing.length === 0 && !env('COSTS_AZURE_CLIENT_SECRET') && !tokenFile(),
       notes: [env('COSTS_AZURE_CLIENT_SECRET') ? 'Signs in with a client secret.' : 'Signs in with the controller pod’s federated token (no secret), so it reads only from the pod.'],
       setup: [
         'Run `bash deploy/azure/costs.sh --apply` (gives the app the Cost Management Reader role on the subscription).',

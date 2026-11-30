@@ -100,6 +100,7 @@ export const awsFetcher: CostFetcher = {
     return {
       configured: missing.length === 0,
       missing,
+      podOnly: missing.length === 0 && !!role() && !tokenFile(),
       notes: [
         role()
           ? 'Assumes COSTS_AWS_ROLE_ARN with the controller pod’s web identity token (no access keys), so it reads only from the pod.'

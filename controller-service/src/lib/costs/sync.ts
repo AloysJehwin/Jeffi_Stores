@@ -131,6 +131,10 @@ export async function syncCosts(
       out.push({ ...base, skipped: `Not set up: ${status.missing.join(', ') || 'missing settings'}` })
       continue
     }
+    if (status.podOnly) {
+      out.push({ ...base, skipped: 'Signs in with the controller pod’s identity, so it syncs in production only' })
+      continue
+    }
     let result: SyncResult
     try {
       const fetched = await f.fetch(range, { pool })

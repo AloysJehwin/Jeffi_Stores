@@ -15,6 +15,7 @@ const when = (iso: string | null) =>
 
 function SourceStatus({ s }: { s: BillSource }) {
   if (!s.configured) return <Badge tone="muted">Not set up</Badge>
+  if (s.podOnly) return <Badge tone="blue">Production only</Badge>
   if (s.sync?.last_error) return <Badge tone="red">Last sync failed</Badge>
   if (s.sync?.last_ok_at) return <Badge tone="green">Connected</Badge>
   return <Badge tone="blue">Set up, not synced</Badge>
@@ -29,7 +30,11 @@ export function SourceTile({ s }: { s: BillSource }) {
         <SourceStatus s={s} />
       </div>
       <p className="mt-1 text-xs text-foreground-muted">{s.covers}</p>
-      {s.configured ? (
+      {s.configured && s.podOnly ? (
+        <p className="mt-2 text-xs text-foreground">
+          Signs in with the controller pod&apos;s identity, so it syncs in production, not on this machine.
+        </p>
+      ) : s.configured ? (
         <>
           {s.sync?.last_ok_at && (
             <p className="mt-2 text-xs text-foreground">

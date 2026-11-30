@@ -30,6 +30,14 @@ describe('SourceTile', () => {
     expect(screen.queryByText(/Synced /)).toBeNull()
   })
 
+  it('shows a pod-identity source on this machine as Production only, hiding a stale local error', () => {
+    render(<ul><SourceTile s={{ ...azure, podOnly: true }} /></ul>)
+    expect(screen.getByText('Production only')).toBeInTheDocument()
+    expect(screen.getByText("Signs in with the controller pod's identity, so it syncs in production, not on this machine.")).toBeInTheDocument()
+    expect(screen.queryByText('Last sync failed')).toBeNull()
+    expect(screen.queryByText(/Cost Management returned 429/)).toBeNull()
+  })
+
   it('shows a configured source that never synced as Set up, not synced', () => {
     render(<ul><SourceTile s={razorpay} /></ul>)
     expect(screen.getByText('Set up, not synced')).toBeInTheDocument()

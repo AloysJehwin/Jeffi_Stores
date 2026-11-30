@@ -47,6 +47,10 @@ export interface SourceStatus {
   notes: string[]
   /** What setting it up takes, shown while it isn't configured. */
   setup: string[]
+  /** Set up to sign in with the controller pod's identity, which this process doesn't have (a laptop): it syncs in
+   *  production only, so the sync skips it here. AWS must: a second machine calling Cost Explorer would count against its
+   *  own database's daily cap, not production's. */
+  podOnly?: boolean
 }
 
 export interface CostFetcher {

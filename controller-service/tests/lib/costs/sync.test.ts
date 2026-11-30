@@ -208,6 +208,15 @@ describe('syncCosts', () => {
     expect(query).not.toHaveBeenCalled()
   })
 
+  it('skips a source that signs in with the pod identity it does not have here, without recording a failure', async () => {
+    const { pool, query } = fakePool()
+    const pod = fetcher('azure', { status: () => ({ configured: true, missing: [], notes: [], setup: [], podOnly: true }) })
+    const out = await syncCosts({ pool, range, fetchers: [pod], usdInr: 88 })
+    expect(out).toEqual([{ source: 'azure', ok: false, skipped: 'Signs in with the controller pod’s identity, so it syncs in production only', rows: 0, dropped: 0, amount_inr: 0, range }])
+    expect(pod.fetch).not.toHaveBeenCalled()
+    expect(query).not.toHaveBeenCalled()
+  })
+
   it('fetches, cleans, replaces and records a good run', async () => {
     const { pool, query, client } = fakePool()
     const f = fetcher('aws', { fetch: vi.fn(async () => [row(), row({ day: '2025-01-01' })]) })

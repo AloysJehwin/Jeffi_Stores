@@ -184,3 +184,22 @@ describe('AWS daily call cap', () => {
     expect(awsFetcher.status().notes.join(' ')).toContain('stops at 10 a day')
   })
 })
+
+describe('AWS production-only', () => {
+  it('is production only with the role but no web identity token, and syncs with one', () => {
+    vi.stubEnv('COSTS_AWS_ROLE_ARN', 'arn:role')
+    vi.stubEnv('AWS_WEB_IDENTITY_TOKEN_FILE', '')
+    expect(awsFetcher.status()).toMatchObject({ configured: true, podOnly: true })
+    vi.stubEnv('AWS_WEB_IDENTITY_TOKEN_FILE', '/tok')
+    expect(awsFetcher.status().podOnly).toBe(false)
+  })
+
+  it('static keys run anywhere; nothing set is not production only', () => {
+    vi.stubEnv('COSTS_AWS_ACCESS_KEY_ID', 'k')
+    vi.stubEnv('COSTS_AWS_SECRET_ACCESS_KEY', 's')
+    expect(awsFetcher.status().podOnly).toBe(false)
+    vi.unstubAllEnvs()
+    expect(awsFetcher.status()).toMatchObject({ configured: false, podOnly: false })
+  })
+})
+

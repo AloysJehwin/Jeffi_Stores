@@ -135,3 +135,30 @@ describe('Azure fetch', () => {
     }
   })
 })
+
+describe('Azure production-only', () => {
+  const settings = () => {
+    vi.stubEnv('COSTS_AZURE_TENANT_ID', 't')
+    vi.stubEnv('COSTS_AZURE_CLIENT_ID', 'c')
+    vi.stubEnv('COSTS_AZURE_SUBSCRIPTION_ID', 's')
+    vi.stubEnv('COSTS_AZURE_CLIENT_SECRET', '')
+    vi.stubEnv('COSTS_AZURE_FEDERATED_TOKEN_FILE', '')
+    vi.stubEnv('AZURE_FEDERATED_TOKEN_FILE', '')
+  }
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('is production only without a client secret or federated token file', () => {
+    settings()
+    expect(azureFetcher.status()).toMatchObject({ configured: true, podOnly: true })
+  })
+
+  it('runs with the pod token file or a client secret', () => {
+    settings()
+    vi.stubEnv('AZURE_FEDERATED_TOKEN_FILE', '/var/run/secrets/azure/tokens/azure-identity-token')
+    expect(azureFetcher.status().podOnly).toBe(false)
+    vi.stubEnv('AZURE_FEDERATED_TOKEN_FILE', '')
+    vi.stubEnv('COSTS_AZURE_CLIENT_SECRET', 'secret')
+    expect(azureFetcher.status().podOnly).toBe(false)
+  })
+})
+
