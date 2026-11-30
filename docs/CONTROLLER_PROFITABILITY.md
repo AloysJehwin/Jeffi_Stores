@@ -47,7 +47,7 @@ row per billed line and UTC day, and each source's last sync in `platform_cost_s
 | --- | --- | --- | --- |
 | AWS | Cost Explorer, daily, by service and by the `jeffi-tenant` tag (store servers, their database volumes and dedicated RDS carry it) | `COSTS_AWS_ROLE_ARN` (assumed with the pod's web identity token), or `COSTS_AWS_ACCESS_KEY_ID` + `COSTS_AWS_SECRET_ACCESS_KEY` | `bash deploy/aws/costs/apply.sh --apply` (role `jeffi-cost-reader`, Cost Explorer read only, activates the cost allocation tag) |
 | Azure | Cost Management query, daily, by service | `COSTS_AZURE_TENANT_ID`, `COSTS_AZURE_CLIENT_ID`, `COSTS_AZURE_SUBSCRIPTION_ID` (fall back to `TEAM_AZURE_*`); the pod's federated token or `COSTS_AZURE_CLIENT_SECRET` | `bash deploy/azure/costs.sh --apply` (Cost Management Reader on the subscription for the app) |
-| Anthropic | Usage and Cost Analytics API (`client.beta.organization.analytics.cost`), daily, by model, the platform's workspaces | `COSTS_ANTHROPIC_ADMIN_KEY` (an Admin API key, `sk-ant-admin01-…`); optional `COSTS_ANTHROPIC_WORKSPACE_IDS` (else `ai_provider_identities`) | An org admin: platform.claude.com/settings/admin-keys → Create admin key (name, expiry) → copy it (shown once) |
+| Anthropic (not connected: the Console account is an individual organization, which has no Admin keys; spend stays the gateway's per-call cost) | Usage and Cost Analytics API (`client.beta.organization.analytics.cost`), daily, by model, the platform's workspaces | `COSTS_ANTHROPIC_ADMIN_KEY` (an Admin API key, `sk-ant-admin01-…`); optional `COSTS_ANTHROPIC_WORKSPACE_IDS` (else `ai_provider_identities`) | An org admin: platform.claude.com/settings/admin-keys → Create admin key (name, expiry) → copy it (shown once) |
 | Twilio | Usage records, daily total incl. subaccounts | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` (already set) | none |
 | Razorpay | Fee per payment for subscription charges and wallet top-ups | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` (already set) | none |
 | By hand | Any bill: Google, Replicate, Sarvam, telephony, credits (negative) | | Bills card → Record a bill |
@@ -76,7 +76,7 @@ the AWS bill where it names the store (else estimated), messages estimated, doma
 
 ## Still not pulled
 
-Google, Replicate and Sarvam have no billing API (enter their invoices); outreach call minutes are not recorded;
+Anthropic (individual Console organization: no Admin API keys), Google, Replicate and Sarvam: their AI spend is the gateway's per-call cost unless a bill is entered; outreach call minutes are not recorded;
 shared bills (Azure, Anthropic, Twilio) are not split per store; bills are before credits.
 
 ## Tests

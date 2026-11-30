@@ -73,9 +73,9 @@ export const CHANNEL_LABEL: Record<string, string> = {
 export const BILL_GAPS = [
   {
     key: 'no_api',
-    title: 'Google, Replicate, Sarvam',
-    body: 'No billing API the platform can read. Until a bill is entered, their AI spend is the gateway price list times usage per call.',
-    needs: 'Record each invoice with Record a bill (provider, period, amount).',
+    title: 'Anthropic, Google, Replicate, Sarvam',
+    body: 'No billing the platform reads (Anthropic: an individual Console organization has no Admin API keys). Their AI spend is the gateway price list times usage per call.',
+    needs: 'Record an invoice or a month’s Console total with Record a bill if it should replace the per-call cost.',
   },
   {
     key: 'calls',
