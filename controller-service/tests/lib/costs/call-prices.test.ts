@@ -129,7 +129,7 @@ describe('fillCallPrices', () => {
   })
 
   it('leaves unpriced calls for the next run and counts them pending', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (u: string) => (u.includes('api.twilio.com') ? json({ price: null, price_unit: null }) : json({ Call: { Price: '' } }))))
+    vi.stubGlobal('fetch', vi.fn(async (u: string) => (new URL(u).hostname === 'api.twilio.com' ? json({ price: null, price_unit: null }) : json({ Call: { Price: '' } }))))
     const { pool, updates } = fakePool([call('c1'), call('t1', 'twilio_test')])
     expect(await fillCallPrices(pool)).toEqual({ filled: 0, pending: 2, failed: [], skipped: [] })
     expect(updates).toEqual([])
