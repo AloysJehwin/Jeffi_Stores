@@ -10,6 +10,9 @@ health:                              GET /healthz (liveness), GET /readyz (503 u
                                      and while draining)
 
 SIGTERM (DrainingServer, VOICE_DRAIN_S or SHUTDOWN_GRACE_MS): no new calls, the live ones run on, then uvicorn stops.
+
+More than one replica (routing.py): a callback, hangup, stream or duplicate POST /calls for a call another pod placed
+is forwarded to that pod, and a full pod hands a new call to a peer with a free slot. A draining pod advertises 0 slots.
 """
 
 from __future__ import annotations
@@ -26,6 +29,7 @@ from typing import Any
 from urllib.parse import parse_qsl
 
 import uvicorn
+import httpx
 from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response
 
@@ -34,7 +38,8 @@ from .config import Settings, bootstrap_env, load_settings
 from .controller import ControllerClient
 from .log import get_logger, setup_logging
 from .provider_config import ProviderConfigSource
-from .service import CallService, ServiceError
+from .routing import FORWARDED, MAX_HOPS, RedisDirectory, hops, pod_addr
+from .service import CallService, Elsewhere, ServiceError
 from .transports.twilio import say_twiml, twiml, valid_signature
 
 log = get_logger("voice.app")
@@ -77,12 +82,26 @@ class DrainingServer(uvicorn.Server):
         super().handle_exit(sig, frame)
 
 
+class _Handshake:
+    """The provider socket as pipecat's handshake parser sees it, keeping what it read so a forwarder can replay it."""
+
+    def __init__(self, websocket: WebSocket) -> None:
+        self.websocket = websocket
+        self.seen: list[str] = []
+
+    async def iter_text(self):  # type: ignore[no-untyped-def]
+        async for m in self.websocket.iter_text():
+            self.seen.append(m)
+            yield m
+
+
 def build_service(settings: Settings) -> CallService:
     from .recording import s3_uploader
 
     uploader = s3_uploader(settings.aws_region) if settings.s3_bucket else None
     controller = ControllerClient(settings.controller_url, settings.service_secret, session_timeout_s=settings.session_timeout_s)
-    return CallService(settings, controller, ProviderConfigSource(settings), uploader=uploader)
+    directory = RedisDirectory.from_url(settings.redis_url, pod_addr(settings.pod_ip)) if settings.routed else None
+    return CallService(settings, controller, ProviderConfigSource(settings), uploader=uploader, directory=directory)
 
 
 def create_app(
@@ -107,7 +126,7 @@ def create_app(
             log.exception("preload failed: staying not ready")
             return
         if not svc.draining:
-            app.state.ready = True
+            app.state.ready = svc.ready = True
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):  # type: ignore[no-untyped-def]
@@ -124,7 +143,7 @@ def create_app(
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.service = svc
-    app.state.ready = preload is None
+    app.state.ready = svc.ready = preload is None
 
     async def drain(timeout_s: float, poll_s: float = 0.5) -> bool:
         """Stops taking calls, then waits for the live ones to end. True when they all did within `timeout_s`;
@@ -145,12 +164,28 @@ def create_app(
     def authed(request: Request) -> bool:
         return verify_service_token(bearer(request.headers.get("authorization")), settings.service_secret) is not None
 
+    def can_forward(headers: Any) -> bool:
+        return hops(headers.get(FORWARDED)) < MAX_HOPS
+
+    async def forward(request: Request, addr: str, body: bytes) -> Response | None:
+        """The owning pod's answer to this request, or None when it can't be reached. It checks the auth again."""
+        query = f"?{request.url.query}" if request.url.query else ""
+        headers = {k: v for k in ("authorization", "content-type", "x-twilio-signature") if (v := request.headers.get(k))}
+        headers[FORWARDED] = str(hops(request.headers.get(FORWARDED)) + 1)
+        try:
+            r = await svc.http.post(f"http://{addr}{request.url.path}{query}", content=body, headers=headers, timeout=25.0)
+        except httpx.HTTPError as e:
+            log.warning("not forwarded: pod unreachable", pod=addr, path=request.url.path, error=type(e).__name__)
+            return None
+        return Response(r.content, status_code=r.status_code, media_type=r.headers.get("content-type"))
+
     @app.get("/healthz")
     async def healthz() -> dict[str, Any]:
         return {
             "ok": True,
             "ready": app.state.ready,
             "draining": svc.draining,
+            "routed": svc.directory.enabled,
             "activeCalls": svc.registry.active_count(),
             "maxConcurrentCalls": settings.max_concurrent_calls,
         }
@@ -170,13 +205,23 @@ def create_app(
             return JSONResponse({"error": "invalid json"}, status_code=400)
         if not isinstance(body, dict):
             return JSONResponse({"error": "invalid body"}, status_code=400)
+        fwd = can_forward(request.headers)
         try:
             out = await svc.place(
                 str(body.get("callId") or ""),
                 str(body.get("to") or ""),
                 str(body.get("from") or ""),
                 str(body.get("language") or "en"),
+                spill=fwd,
             )
+        except Elsewhere as e:
+            # Another pod placed this callId (a duplicate), or this pod is full and that one has a slot.
+            res = await forward(request, e.addr, await request.body()) if fwd else None
+            if res is not None:
+                return res
+            if e.spill:
+                return JSONResponse({"error": f"{settings.max_concurrent_calls} calls in progress"}, status_code=429)
+            return JSONResponse({"error": "this callId is placed by another pod, which can't be reached"}, status_code=502)
         except ServiceError as e:
             return JSONResponse({"error": str(e), **e.detail}, status_code=e.status)
         return JSONResponse(out, status_code=200)
@@ -185,6 +230,11 @@ def create_app(
     async def hangup(call_id: str, request: Request) -> Response:
         if not authed(request):
             return _unauthorized()
+        if svc.registry.get(call_id) is None and can_forward(request.headers):
+            owner = await svc.elsewhere(call_id=call_id)
+            res = await forward(request, owner, await request.body()) if owner else None
+            if res is not None:
+                return res
         out = await svc.hangup(call_id)
         return JSONResponse(out, status_code=200 if out.get("ok") else 404)
 
@@ -193,6 +243,11 @@ def create_app(
         if not check_callback_token(settings.service_secret, call_id, request.query_params.get("t")):
             return _unauthorized()
         raw = await request.body()
+        if svc.registry.get(call_id) is None and can_forward(request.headers):
+            owner = await svc.elsewhere(call_id=call_id)
+            res = await forward(request, owner, raw) if owner else None
+            if res is not None:
+                return res
         ctype = request.headers.get("content-type", "")
         payload: dict[str, Any]
         if "json" in ctype:
@@ -252,15 +307,19 @@ def create_app(
         from pipecat.runner.utils import parse_telephony_websocket
 
         await websocket.accept()
+        handshake = _Handshake(websocket)
         try:
-            _kind, data = await parse_telephony_websocket(websocket)
+            _kind, data = await parse_telephony_websocket(handshake)
         except Exception:  # noqa: BLE001
             await websocket.close(code=1003)
             return
         provider_call_id = str(data.get("call_id") or "")
         stream_id = str(data.get("stream_id") or "")
-        call = await svc.find_streamed_call(provider_call_id) if provider_call_id else None
-        if call is None and expect_call_id is None and provider_call_id:
+        call, owner = await svc.locate_stream(provider_call_id, expect_call_id) if provider_call_id else (None, None)
+        if call is None and owner and can_forward(websocket.headers):
+            await _forward_stream(websocket, owner, handshake.seen)
+            return
+        if call is None and owner is None and expect_call_id is None and provider_call_id:
             # Exotel: a stream for no call we placed is someone calling one of our numbers.
             answer = await svc.accept_inbound("exotel", provider_call_id, str(data.get("from") or ""), str(data.get("to") or ""))
             if answer.call is None:
@@ -272,6 +331,58 @@ def create_app(
             await websocket.close(code=1008)
             return
         await svc.run_stream(websocket, call, stream_id)
+
+    async def _forward_stream(websocket: WebSocket, addr: str, handshake: list[str]) -> None:
+        """Pipes the provider's media socket to the pod that owns the call, replaying the handshake already read.
+        Whichever side closes first closes the other (the owner closing is how an Exotel call hangs up)."""
+        from websockets.asyncio.client import connect
+
+        query = f"?{websocket.url.query}" if websocket.url.query else ""
+        try:
+            upstream = await connect(
+                f"ws://{addr}{websocket.url.path}{query}",
+                additional_headers={FORWARDED: str(hops(websocket.headers.get(FORWARDED)) + 1)},
+                open_timeout=5,
+                compression=None,
+            )
+        except Exception as e:  # noqa: BLE001
+            log.warning("stream not forwarded: pod unreachable", pod=addr, error=type(e).__name__)
+            await websocket.close(code=1011)
+            return
+        log.info("stream forwarded to the pod that placed the call", pod=addr)
+
+        async def provider_to_owner() -> None:
+            while True:
+                msg = await websocket.receive()
+                if msg["type"] == "websocket.disconnect":
+                    return
+                if msg.get("text") is not None:
+                    await upstream.send(msg["text"])
+                elif msg.get("bytes") is not None:
+                    await upstream.send(msg["bytes"])
+
+        async def owner_to_provider() -> None:
+            async for m in upstream:
+                if isinstance(m, str):
+                    await websocket.send_text(m)
+                else:
+                    await websocket.send_bytes(m)
+
+        async with upstream:
+            for m in handshake:
+                await upstream.send(m)
+            tasks = [asyncio.ensure_future(provider_to_owner()), asyncio.ensure_future(owner_to_provider())]
+            try:
+                await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            finally:
+                for t in tasks:
+                    t.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
+        code = upstream.close_code
+        try:
+            await websocket.close(code=1000 if code in (None, 1005, 1006) else code)
+        except Exception:  # noqa: BLE001
+            pass  # the provider already hung up
 
     return app
 

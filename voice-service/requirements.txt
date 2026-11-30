@@ -56,6 +56,7 @@ pydantic-core==2.50.4     # via pydantic, sarvamai
 python-dateutil==2.9.0.post0  # via botocore
 python-dotenv==1.2.4      # via pipecat-ai
 pyyaml==6.0.3             # via pipecat-ai
+redis==8.1.0              # via -r voice-service/requirements.in
 requests==2.34.2          # via azure-core
 resampy==0.4.3            # via pipecat-ai
 s3transfer==0.19.3        # via boto3
@@ -71,6 +72,6 @@ typing-extensions==4.16.0  # via aiohttp, aiosignal, anthropic, anyio, azure-cor
 typing-inspection==0.4.5  # via fastapi, pydantic
 urllib3==2.8.0            # via botocore, requests
 uvicorn==0.54.0           # via -r voice-service/requirements.in
-websockets==17.4          # via pipecat-ai, sarvamai
+websockets==17.4          # via pipecat-ai, sarvamai, -r voice-service/requirements.in
 win32-setctime==1.2.1 ; sys_platform == 'win32'  # via loguru
 yarl==1.25.1              # via aiohttp
