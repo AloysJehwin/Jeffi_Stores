@@ -4,20 +4,19 @@ import { render, screen } from '@testing-library/react'
 const { names } = vi.hoisted(() => ({ names: ['KpisSection', 'RevenueTrendSection', 'AttentionSection', 'StoresSection', 'RevenueStreamsSection', 'WalletSection', 'MessagingSection', 'AiSection', 'InfraSection', 'ActivitySection', 'TopStoresSection'] }))
 vi.mock('@controller/app/(controller)/controller/_components/overview/sections', () => Object.fromEntries(names.map(n => [n, (p: any) => <div data-testid={n}>{p.period ? `${p.period.from}..${p.period.to}` : 'no-period'}</div>])))
 vi.mock('@controller/app/(controller)/controller/_components/overview/OverviewPeriodBar', () => ({ default: () => <div data-testid="periodbar" /> }))
-vi.mock('@/components/admin/setup/guide-parts', () => ({ PlatformApps: () => <div data-testid="platform-apps" /> }))
 
 import { OverviewBody } from '@controller/app/(controller)/controller/_components/overview/OverviewBody'
 import { GROUPS } from '@controller/app/(controller)/controller/_components/overview/header'
 import { period } from './fixtures'
 
 describe('OverviewBody', () => {
-  it('lays out quick links, period bar, every section and the setup guide', () => {
+  it('lays out quick links, period bar and every section, without the platform setup guide', () => {
     render(<OverviewBody period={period} />)
     expect(screen.getByRole('navigation', { name: 'Quick links' })).toBeInTheDocument()
     expect(screen.getByTestId('periodbar')).toBeInTheDocument()
     for (const n of names) expect(screen.getByTestId(n)).toBeInTheDocument()
-    expect(screen.getByText('Platform setup guide')).toBeInTheDocument()
-    expect(screen.getByTestId('platform-apps')).toBeInTheDocument()
+    // The platform setup guide lives in the flagship admin's Setup page, not here.
+    expect(screen.queryByText('Platform setup guide')).not.toBeInTheDocument()
   })
 
   it('labels the three groups', () => {

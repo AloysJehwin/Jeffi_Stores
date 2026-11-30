@@ -1,7 +1,5 @@
 import { Suspense } from 'react'
-import { Section } from '@/components/admin/kit/core'
 import { GroupLabel } from '@/components/admin/kit/stats'
-import { PlatformApps } from '@/components/admin/setup/guide-parts'
 import type { Period } from '@/lib/overview/period'
 import { PeriodBarLoading } from '../skeletons'
 import OverviewPeriodBar from './OverviewPeriodBar'
@@ -79,9 +77,6 @@ export function OverviewBody({ period }: { period: Period }) {
         </Suspense>
       </div>
 
-      <Section title="Platform setup guide">
-        <PlatformApps />
-      </Section>
     </>
   )
 }
