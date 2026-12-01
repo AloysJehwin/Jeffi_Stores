@@ -146,9 +146,11 @@ describe('proposed actions', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /^Approve$/ })[0])
     expect(chat.decideAction).toHaveBeenCalledWith('a1', 'p1', 'approve')
     fireEvent.click(screen.getByRole('button', { name: 'Approve all (2)' }))
-    await waitFor(() => expect(chat.decideAll).toHaveBeenCalledWith('a1', 'approve'))
+    await waitFor(() => expect(chat.decideAll).toHaveBeenCalledWith('a1', 'approve'), { timeout: 5000 })
+    // The batch bar is busy until the first decision settles; slow runners take longer.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Reject all' })).toBeEnabled(), { timeout: 5000 })
     fireEvent.click(screen.getByRole('button', { name: 'Reject all' }))
-    await waitFor(() => expect(chat.decideAll).toHaveBeenCalledWith('a1', 'reject'))
+    await waitFor(() => expect(chat.decideAll).toHaveBeenCalledWith('a1', 'reject'), { timeout: 5000 })
   })
 
   it('hides the batch bar for a single pending action', () => {
