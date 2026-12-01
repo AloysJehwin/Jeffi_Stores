@@ -8,6 +8,7 @@ import { afterOrderCommitted } from '@/lib/orders/after-commit'
 import { createDraftInvoice, generateOrderInvoice } from '@/lib/documents/invoice'
 import { notifyAccessGranted } from '@/lib/shared/notify'
 import { recordCapturedPayment } from '@/lib/payments/route-settlement'
+import { isCentralAccount } from '@/lib/payments/account-kind'
 import {
   sendSubscriptionStartedEmail,
   sendSubscriptionPaymentFailedEmail,
@@ -15,7 +16,6 @@ import {
 } from '@/lib/email/subscription'
 import type { SubscriptionRow } from './types'
 
-export const NIL_TENANT_ID = '00000000-0000-0000-0000-000000000000'
 export const ACCESS_GRACE_MS = 3 * 24 * 60 * 60 * 1000
 
 const TERMINAL = new Set(['cancelled', 'completed', 'expired'])
@@ -351,7 +351,7 @@ export async function fireCycleTransfer(opts: {
   gateway?: string
 }): Promise<void> {
   const t = opts.tenant
-  if (!t?.tenantId || t.tenantId === NIL_TENANT_ID) return
+  if (!t?.tenantId || isCentralAccount(t.tenantId)) return // central account: no Route split
 
   // Platform-collect cycles with a snapshotted linked account split via Route; everything else
   // (own-account, or no linked account yet) just records the sale. recordCapturedPayment fires the

@@ -15,12 +15,13 @@ vi.mock('@/lib/payments/route-settlement', () => ({
   applySettlementProcessed: vi.fn().mockResolvedValue(0),
   applyRouteRefund: vi.fn().mockResolvedValue({ status: 'recorded', reversedPaise: 0, unrecoveredPaise: 0 }),
 }))
-vi.mock('@/lib/payments/razorpay', () => ({ getRazorpayInstanceFor: vi.fn().mockRejectedValue(new Error('no keys')) }))
+vi.mock('@/lib/payments/razorpay', () => ({ getRazorpayInstanceFor: vi.fn().mockRejectedValue(new Error('no keys')), getCentralRazorpay: async () => ({ payments: { fetch: async () => ({ notes: {} }) }, orders: { fetch: async () => ({ notes: {} }) } }) }))
 vi.mock('@/lib/tenant-registry/host-resolution', () => ({
   lookupTenantContextById: vi.fn().mockResolvedValue({ tenantId: 't-1', slug: 'acme' }),
 }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({
   getCurrentTenant: vi.fn().mockReturnValue(null),
+  FLAGSHIP_TENANT_ID: '00000000-0000-0000-0000-000000000000',
   runWithTenantContext: vi.fn(async (_ctx: any, fn: any) => fn()),
 }))
 vi.mock('@/lib/tenant-registry', () => ({
@@ -29,6 +30,9 @@ vi.mock('@/lib/tenant-registry', () => ({
 vi.mock('@/lib/email', () => ({}))
 vi.mock('@/lib/google-ads/conversions/queue', () => ({ queueAdsConversion: vi.fn(async () => ({ action: 'none', reason: 'test' })) }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: vi.fn().mockResolvedValue({}) }))
+
+// The central account's webhook secret; the env var stands in for what the controller saves.
+vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: async () => (process.env.RAZORPAY_WEBHOOK_SECRET ? { key_id: 'rzp_test_k', key_secret: 's', webhook_secret: process.env.RAZORPAY_WEBHOOK_SECRET } : null) }))
 
 import { POST } from '@controller/app/api/(public)/webhooks/razorpay/route'
 import * as db from '@/lib/shared/db'

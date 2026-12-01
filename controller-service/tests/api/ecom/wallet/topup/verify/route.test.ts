@@ -1,10 +1,11 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 
-const m = vi.hoisted(() => ({ ownerApi: vi.fn(), fetch: vi.fn(), credit: vi.fn(), start: vi.fn() }))
+const m = vi.hoisted(() => ({ ownerApi: vi.fn(), fetch: vi.fn(), credit: vi.fn(), start: vi.fn(), central: vi.fn() }))
+vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: m.central }))
 vi.mock('@controller/lib/ecom/owner-api', () => ({ ownerApi: m.ownerApi }))
-vi.mock('@/lib/payments/razorpay', () => ({ getRazorpayInstance: () => ({ orders: { fetch: m.fetch } }) }))
+vi.mock('@/lib/payments/razorpay', () => ({ getCentralRazorpay: async () => ({ orders: { fetch: m.fetch } }) }))
 vi.mock('@/lib/billing/topup', () => ({ creditTopup: m.credit }))
 vi.mock('@controller/lib/provisioning/start-store', () => ({ startStoreIfReady: m.start }))
 
@@ -17,20 +18,14 @@ const req = (b: unknown) => new NextRequest('https://ecom.test/api/ecom/wallet/t
 const ORDER = { amount: 59000, amount_paid: 59000, notes: { purpose: 'wallet_topup', tenant_id: 't-1' } }
 
 describe('POST ecom wallet topup verify', () => {
-  const prev = process.env.RAZORPAY_KEY_SECRET
   beforeEach(() => {
     vi.clearAllMocks()
-    process.env.RAZORPAY_KEY_SECRET = SECRET
+    m.central.mockResolvedValue({ key_id: 'rzp_test_k', key_secret: SECRET })
     m.ownerApi.mockResolvedValue({ owner: { id: 'o-1' }, tenant: { id: 't-1' } })
     m.fetch.mockResolvedValue(ORDER)
     m.credit.mockResolvedValue({ ok: true, balance: 500 })
     m.start.mockResolvedValue(true)
   })
-  afterEach(() => {
-    if (prev === undefined) delete process.env.RAZORPAY_KEY_SECRET
-    else process.env.RAZORPAY_KEY_SECRET = prev
-  })
-
   it('passes through the auth rejection', async () => {
     m.ownerApi.mockResolvedValue(NextResponse.json({ error: 'no' }, { status: 401 }))
     expect((await POST(req(body()))).status).toBe(401)
@@ -41,7 +36,7 @@ describe('POST ecom wallet topup verify', () => {
     const bad = await POST(req(body({ razorpay_signature: 'deadbeef' })))
     expect(bad.status).toBe(400)
     expect((await bad.json()).error).toBe('Invalid payment signature')
-    delete process.env.RAZORPAY_KEY_SECRET
+    m.central.mockResolvedValue(null)
     expect((await POST(req(body()))).status).toBe(400)
     expect(m.credit).not.toHaveBeenCalled()
   })

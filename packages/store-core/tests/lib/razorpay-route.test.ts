@@ -2,7 +2,7 @@
  * Tests for src/lib/razorpay-route.ts — Razorpay Route (POBO) linked-account
  * helpers used when a tenant's KYC is approved.
  *
- * The boundary is the Razorpay SDK: we mock ./razorpay's getRazorpayInstance() to
+ * The boundary is the Razorpay SDK: we mock ./razorpay's getCentralRazorpay() to
  * return a fake `rz` whose sub-clients (accounts / stakeholders / products /
  * transfers / api) are vi.fn()s we can drive. recordCodSettlement talks to the
  * control-plane pool, so ./tenant-registry is mocked too.
@@ -23,7 +23,7 @@ const rz = {
   payments: { fetch: vi.fn() },
   api: { post: vi.fn() },
 }
-vi.mock('@/lib/payments/razorpay', () => ({ getRazorpayInstance: () => rz }))
+vi.mock('@/lib/payments/razorpay', () => ({ getCentralRazorpay: async () => rz }))
 
 // ── control-plane pool seam (recordCodSettlement) ─────────────────────────────
 const pool = { query: vi.fn().mockResolvedValue({ rows: [] }) }

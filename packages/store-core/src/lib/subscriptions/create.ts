@@ -6,7 +6,7 @@ import { controlPlanePool } from '@/lib/tenant-registry'
 import { INTERVAL_SPEC } from './intervals'
 import { deriveSubscriptionOffer, snapshotAddress, type OfferInput } from './offer'
 import { getOrCreatePlan } from './plans'
-import { NIL_TENANT_ID } from './cycle'
+import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { SubscriptionError } from './types'
 
 export const CONSENT_VERSION = 'v1'
@@ -71,7 +71,7 @@ export async function createCustomerSubscription(
     quantity: 1,
     customer_notify: 1,
     notes: {
-      tenant_id: tenantId ?? NIL_TENANT_ID,
+      tenant_id: tenantId ?? FLAGSHIP_TENANT_ID,
       local_subscription_id: localId,
       product_id: offer.product.id,
     },
@@ -138,7 +138,7 @@ export async function createCustomerSubscription(
            (razorpay_subscription_id, tenant_id, collecting_account, product_id, local_subscription_id)
          VALUES ($1, $2, 'platform', $3, $4)
          ON CONFLICT (razorpay_subscription_id) DO NOTHING`,
-        [rzpId, tenantId ?? NIL_TENANT_ID, offer.product.id, localId]
+        [rzpId, tenantId ?? FLAGSHIP_TENANT_ID, offer.product.id, localId]
       )
     } catch (err) {
       await abandon()

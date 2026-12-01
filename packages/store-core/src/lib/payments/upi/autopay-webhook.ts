@@ -1,6 +1,7 @@
 import 'server-only'
 import { queryOne } from '@/lib/shared/db'
 import { advanceRedemption, syncAutopaySetup, syncAutopaySubscription, type Store } from '@/lib/subscriptions/autopay'
+import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 
 /**
  * PhonePe Autopay webhook events (docs/PAYMENTS_UPI.md, "PhonePe Autopay"). The dispatcher has already
@@ -13,7 +14,6 @@ export interface AutopayWebhookCtx {
   store?: { tenantId: string; slug?: string } | null
 }
 
-const NIL = '00000000-0000-0000-0000-000000000000'
 const str = (v: unknown) => (v ?? '').toString().trim()
 
 /** True for the event names only Autopay sends (setup orders arrive as checkout.order.* and are matched by id). */
@@ -22,7 +22,7 @@ export const isAutopayEvent = (type: string) => type.startsWith('subscription.')
 export async function handleAutopayWebhook(event: any, ctx: AutopayWebhookCtx = {}): Promise<{ handled: boolean }> {
   const type = str(event?.event ?? event?.type).toLowerCase()
   const payload = event?.payload ?? {}
-  const store: Store = ctx.store?.tenantId && ctx.store.tenantId !== NIL ? { tenantId: ctx.store.tenantId, slug: ctx.store.slug ?? '' } : null
+  const store: Store = ctx.store?.tenantId && ctx.store.tenantId !== FLAGSHIP_TENANT_ID ? { tenantId: ctx.store.tenantId, slug: ctx.store.slug ?? '' } : null
   const moid = str(payload.merchantOrderId)
   const msid = str(payload.merchantSubscriptionId ?? payload.paymentFlow?.merchantSubscriptionId)
 

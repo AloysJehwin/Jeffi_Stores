@@ -6,7 +6,8 @@ vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn(), isPlatformOwner: vi.fn(
 vi.mock('@/lib/crypto/token-cipher', () => ({ encryptToken: vi.fn((s: string) => `enc(${s})`) }))
 vi.mock('@/lib/tenant-registry', () => ({ getIntegrationCredential: vi.fn(), saveIntegrationCredential: vi.fn() }))
 vi.mock('@/lib/tenant-registry/shared', () => ({ ROOT_DOMAIN: 'jeffi.test' }))
-vi.mock('@/lib/integrations/resolve', () => ({ resolveRazorpayCreds: vi.fn(), storedRazorpayKeys: vi.fn() }))
+vi.mock('@/lib/integrations/resolve', () => ({ storedRazorpayKeys: vi.fn() }))
+vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: vi.fn() }))
 vi.mock('@/lib/integrations/test-connection', () => ({ testRazorpay: vi.fn(), verifyRazorpayKeys: vi.fn() }))
 vi.mock('@/lib/payments/rzp-account', () => ({ razorpayAccountFor: vi.fn() }))
 vi.mock('@/lib/payments/rzp-webhook-health', () => ({ lastRazorpayWebhook: vi.fn() }))
@@ -18,7 +19,8 @@ import { GET, POST } from '@admin/app/api/(admin)/admin/integrations/razorpay/ro
 import { authenticateAdmin, requireAdminScope } from '@/lib/auth/jwt'
 import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import { getIntegrationCredential, saveIntegrationCredential } from '@/lib/tenant-registry'
-import { resolveRazorpayCreds, storedRazorpayKeys } from '@/lib/integrations/resolve'
+import { storedRazorpayKeys } from '@/lib/integrations/resolve'
+import { centralRazorpay } from '@/lib/integrations/central'
 import { testRazorpay, verifyRazorpayKeys } from '@/lib/integrations/test-connection'
 import { razorpayAccountFor } from '@/lib/payments/rzp-account'
 import { lastRazorpayWebhook } from '@/lib/payments/rzp-webhook-health'
@@ -54,11 +56,11 @@ describe('integrations/razorpay', () => {
     expect(JSON.stringify(j)).not.toContain('ABCDEFGHIJKL')
   })
 
-  it('GET on the flagship reads platform keys read-only with the platform-only events', async () => {
-    vi.mocked(razorpayAccountFor).mockResolvedValue({ kind: 'platform', ownFlag: false, tenantId: null } as any)
-    vi.mocked(resolveRazorpayCreds).mockResolvedValue({ key_id: 'rzp_test_short' } as any)
+  it('GET on Jeffi Stores shows the central key read-only, with no webhook (managed in the controller)', async () => {
+    vi.mocked(razorpayAccountFor).mockResolvedValue({ kind: 'central', ownFlag: false, tenantId: null } as any)
+    vi.mocked(centralRazorpay).mockResolvedValue({ key_id: 'rzp_test_short', key_secret: 's' } as any)
     const j = await (await GET(get())).json()
-    expect(j).toMatchObject({ editable: false, mode: 'test', keyId: 'rzp_test_…hort', webhookUrl: 'https://hooks.test/api/webhooks/razorpay', events: ['payment.captured', 'platform.only'] })
+    expect(j).toMatchObject({ kind: 'central', editable: false, mode: 'test', keyId: 'rzp_test_…hort', webhookUrl: null, events: [] })
   })
 
   it('GET on a platform-routed store hides keys and webhook health', async () => {

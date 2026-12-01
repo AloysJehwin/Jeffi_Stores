@@ -63,7 +63,7 @@ export default function RazorpayAccountCard() {
           {open ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
           <span className="text-sm font-semibold text-foreground">Razorpay account</span>
           <span className="truncate text-xs text-foreground-muted">
-            {own ? 'Your own account' : 'Platform account'}
+            {own ? 'Your own account' : 'Central account'}
             {data.keyId ? ` · ${data.keyId}` : ''}
           </span>
         </span>
@@ -79,8 +79,8 @@ export default function RazorpayAccountCard() {
 
       {open && (
         <div className="space-y-4 border-t border-border-default px-4 py-4 text-sm">
-          {data.kind === 'platform' && (
-            <p className="text-xs text-foreground-muted">The platform&apos;s keys come from the server settings and can&apos;t be changed here.</p>
+          {data.kind === 'central' && (
+            <p className="text-xs text-foreground-muted">Central account, managed in the controller. Its keys and webhook can&apos;t be changed here.</p>
           )}
           {noKeys && <p className="text-xs text-red-600 dark:text-red-400">This store is set to collect on its own Razorpay account, but no keys are saved. Until they are, payments go through the platform account.</p>}
 

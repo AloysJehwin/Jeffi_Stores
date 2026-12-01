@@ -239,6 +239,7 @@ const ADMIN_AREAS: Array<[string, ControllerArea]> = [
 const CONTROLLER_API_AREAS: Array<[string, ControllerArea]> = [
   ['/api/controller/team', 'team'],
   ['/api/controller/audit', 'audit'],
+  ['/api/controller/providers', 'providers'],
   ['/api/controller/support', 'support'],
   ['/api/controller/infrastructure', 'infrastructure'],
 ]

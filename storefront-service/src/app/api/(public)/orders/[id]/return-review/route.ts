@@ -3,7 +3,7 @@ import { queryOne, query, queryMany, withTransaction, resolveRequestTenant } fro
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { sendReturnStatusEmail, sendPaymentStatusUpdate } from '@/lib/email'
 import { logStockMovement } from '@/lib/orders/inventory'
-import { getRazorpayInstanceFor, isRazorpayEnabled } from '@/lib/payments/razorpay'
+import { getRazorpayForPayment, isRazorpayEnabled } from '@/lib/payments/razorpay'
 import { applyRouteRefund } from '@/lib/payments/route-settlement'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
 import { createAutoTask, completeAutoTask } from '@/lib/shared/auto-tasks'
@@ -243,7 +243,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           // them. A single LIMIT 1 refund under-refunds the buyer whenever the return spans more
           // than one payment. Mirrors the direct-refund route.
           const paymentRecords = await queryMany<any>(
-            `SELECT id, transaction_id, amount, gateway_response FROM payments
+            `SELECT id, transaction_id, amount, gateway_response, gateway_account FROM payments
              WHERE order_id = $1 AND payment_gateway = 'razorpay' AND status = 'completed'
              ORDER BY created_at DESC`,
             [paymentOrderId]
@@ -252,11 +252,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
           if (refundable.length > 0) {
             try {
-              // Tenant-aware: getRazorpayInstanceFor refunds from the account that collected (an
-              // own_razorpay tenant's keys, else platform). applyRouteRefund decides own-vs-platform
-              // ledger effects itself and claws back the tenant's share proportionally.
+              // Each payment refunds on the account that collected it (getRazorpayForPayment). applyRouteRefund
+              // decides own-vs-platform ledger effects itself and claws back the tenant's share proportionally.
               const tenant = await resolveRequestTenant()
-              const { instance: razorpay } = await getRazorpayInstanceFor(tenant?.tenantId)
 
               // Cap the spread at what was actually captured, so we never ask Razorpay to refund
               // more than a payment holds.
@@ -270,6 +268,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
                 const thisRefund = Math.min(captured, remaining)
                 if (!(thisRefund > 0)) continue
                 const amountInPaise = Math.round(thisRefund * 100)
+                const razorpay = await getRazorpayForPayment({ tenantId: tenant?.tenantId, paymentId: paymentRecord.transaction_id, account: paymentRecord.gateway_account })
                 const refund = await razorpay.payments.refund(paymentRecord.transaction_id, {
                   amount: amountInPaise,
                 })

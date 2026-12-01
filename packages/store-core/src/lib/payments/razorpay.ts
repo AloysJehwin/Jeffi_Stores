@@ -1,31 +1,64 @@
 import Razorpay from 'razorpay'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { resolveRazorpayCreds, type RazorpayCreds } from '@/lib/integrations/resolve'
+import { centralRazorpay } from '@/lib/integrations/central'
 
-export function getRazorpayInstance() {
-  if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
-    throw new Error('RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET must be set')
-  }
-  return new Razorpay({
-    key_id: process.env.RAZORPAY_KEY_ID,
-    key_secret: process.env.RAZORPAY_KEY_SECRET,
-  })
+/** The central (platform) Razorpay account: saved in the controller, else env. Async: it may read the saved row. */
+export async function getCentralRazorpay(): Promise<Razorpay> {
+  const c = await centralRazorpay()
+  if (!c) throw new Error('The central Razorpay account is not set (controller > Central providers)')
+  return new Razorpay({ key_id: c.key_id, key_secret: c.key_secret })
 }
 
 /** Per-tenant Razorpay client: uses the tenant's own key_id/key_secret when they have connected
- * their account (own_razorpay), else the platform env keys. Returns the resolved creds alongside
+ * their account (own_razorpay), else the central account. Returns the resolved creds alongside
  * the instance so callers can surface `key_id` to the browser checkout and branch on `isOwn`.
- * The env-only `getRazorpayInstance()` stays for platform-account Route-lifecycle operations
+ * `getCentralRazorpay()` is for central-account Route-lifecycle operations
  * (linked-account create/update/settlement) that must never run on a tenant's keys. */
 export async function getRazorpayInstanceFor(tenantId?: string): Promise<{ instance: Razorpay; creds: RazorpayCreds }> {
   const creds = await resolveRazorpayCreds(tenantId)
   if (!creds.key_id || !creds.key_secret) {
-    throw new Error('RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET must be set')
+    throw new Error('Razorpay keys must be set (the store\'s own, or the central account)')
   }
   return {
     instance: new Razorpay({ key_id: creds.key_id, key_secret: creds.key_secret }),
     creds,
   }
+}
+
+/**
+ * Which Razorpay account took a payment: payments.gateway_account, else the ledger row's gateway
+ * (razorpay_own / razorpay_route / razorpay_central). Null when neither says.
+ */
+async function collectingAccount(tenantId: string | null | undefined, paymentId: string | null | undefined): Promise<'own' | 'platform' | null> {
+  if (!paymentId) return null
+  const { queryOne } = await import('@/lib/shared/db')
+  const p = await queryOne<{ gateway_account: string | null }>(`SELECT gateway_account FROM payments WHERE transaction_id = $1 LIMIT 1`, [paymentId]).catch(() => null)
+  if (p?.gateway_account === 'own' || p?.gateway_account === 'platform') return p.gateway_account
+  if (!tenantId) return null
+  const { controlPlanePool } = await import('@/lib/tenant-registry')
+  const t = await controlPlanePool()
+    .query(`SELECT gateway FROM tenant_transactions WHERE tenant_id = $1 AND payment_id = $2 LIMIT 1`, [tenantId, paymentId])
+    .catch(() => null)
+  const g = t?.rows[0]?.gateway
+  return g === 'razorpay_own' ? 'own' : g === 'razorpay_route' || g === 'razorpay_central' ? 'platform' : null
+}
+
+/**
+ * The Razorpay client to refund a payment on: the account that collected it, not the tenant's current
+ * mode (a store that switched account still refunds on the one that holds the money). When nothing
+ * records the account it falls back to the tenant's current mode.
+ */
+export async function getRazorpayForPayment(opts: { tenantId?: string | null; paymentId?: string | null; account?: string | null }): Promise<Razorpay> {
+  const account = opts.account === 'own' || opts.account === 'platform' ? opts.account : await collectingAccount(opts.tenantId, opts.paymentId)
+  if (account === 'platform') return getCentralRazorpay()
+  if (account === 'own') {
+    const { storedRazorpayKeys } = await import('@/lib/integrations/resolve')
+    const keys = opts.tenantId ? await storedRazorpayKeys(opts.tenantId) : null
+    if (!keys) throw new Error("This payment was collected on the store's own Razorpay account, whose keys are no longer saved")
+    return new Razorpay({ key_id: keys.key_id, key_secret: keys.key_secret })
+  }
+  return (await getRazorpayInstanceFor(opts.tenantId ?? undefined)).instance
 }
 
 export async function isRazorpayEnabled(): Promise<boolean> {

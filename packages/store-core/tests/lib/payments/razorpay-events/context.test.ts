@@ -8,7 +8,7 @@ vi.mock('@/lib/payments/webhook-tenant', () => ({
 }))
 
 import { storeFor, inPaymentStore, TransientWebhookError } from '@/lib/payments/razorpay-events/context'
-import { flagshipScope, runInTenant, scopeForEntity, storeForRazorpayOrder } from '@/lib/payments/webhook-tenant'
+import { runInTenant, scopeForEntity, storeForRazorpayOrder } from '@/lib/payments/webhook-tenant'
 
 const platform = { tenantId: '00000000-0000-0000-0000-000000000000', slug: 'platform', ctx: null }
 const storeA = { tenantId: 'tA', slug: 'a', ctx: null }
@@ -94,15 +94,22 @@ describe('inPaymentStore', () => {
     expect(out).toBe('captured')
   })
 
-  it('uses flagshipScope when the order lookup is undefined', async () => {
+  it("never hands a store's payment to the flagship when the order names no store", async () => {
+    // first is null: the payment's notes named a store that could not be found
     vi.mocked(scopeForEntity).mockResolvedValue(null)
     vi.mocked(storeForRazorpayOrder).mockResolvedValue(undefined)
-    vi.mocked(flagshipScope).mockReturnValue(platform as any)
     const fn = vi.fn(async () => 'captured')
-    const out = await inPaymentStore(ctx(), { id: 'p', order_id: 'o9' }, fn)
-    expect(flagshipScope).toHaveBeenCalled()
-    expect(fn).toHaveBeenCalledWith(platform)
-    expect(out).toBe('captured')
+    const out = await inPaymentStore(ctx(), { id: 'p', order_id: 'o9', notes: { tenant_id: 'tGone' } }, fn)
+    expect(out).toBe('unmatched')
+    expect(fn).not.toHaveBeenCalled()
+  })
+
+  it('leaves a flagship payment that nothing was waiting for unmatched', async () => {
+    vi.mocked(scopeForEntity).mockResolvedValue(platform as any)
+    vi.mocked(storeForRazorpayOrder).mockResolvedValue(undefined)
+    const fn = vi.fn(async () => 'unmatched')
+    expect(await inPaymentStore(ctx(), { id: 'p', order_id: 'o9' }, fn)).toBe('unmatched')
+    expect(fn).toHaveBeenCalledTimes(1)
   })
 
   it('does not re-run when the order store equals the first store', async () => {

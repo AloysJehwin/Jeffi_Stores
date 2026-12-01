@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
-const m = vi.hoisted(() => ({ ownerApi: vi.fn(), create: vi.fn() }))
+const m = vi.hoisted(() => ({ ownerApi: vi.fn(), create: vi.fn(), central: vi.fn() }))
+vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: m.central }))
 vi.mock('@controller/lib/ecom/owner-api', () => ({ ownerApi: m.ownerApi }))
-vi.mock('@/lib/payments/razorpay', () => ({ getRazorpayInstance: () => ({ orders: { create: m.create } }) }))
+vi.mock('@/lib/payments/razorpay', () => ({ getCentralRazorpay: async () => ({ orders: { create: m.create } }) }))
 vi.mock('@/lib/billing/topup', () => ({
   topupAmounts: (n: number) => ({ credit: n, gst: n * 0.18, total: n * 1.18 }),
   topupNotes: (t: { id: string }, n: number) => ({ purpose: 'wallet_topup', tenant_id: t.id, amount: String(n) }),
@@ -16,6 +17,7 @@ const req = (body: unknown) => new NextRequest('https://ecom.test/api/ecom/walle
 describe('POST ecom wallet topup create-order', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    m.central.mockResolvedValue({ key_id: 'rzp_test_k', key_secret: 's' })
     m.ownerApi.mockResolvedValue({ owner: { id: 'o-1' }, tenant: { id: 'tenant-12345678' } })
   })
 
@@ -35,7 +37,7 @@ describe('POST ecom wallet topup create-order', () => {
     m.create.mockResolvedValue({ id: 'order_1', amount: 59000, currency: 'INR' })
     const res = await POST(req({ amountInr: 500 }))
     expect(res.status).toBe(200)
-    expect(await res.json()).toMatchObject({ orderId: 'order_1', amount: 59000, credit: 500, total: 590 })
+    expect(await res.json()).toMatchObject({ orderId: 'order_1', amount: 59000, credit: 500, total: 590, keyId: 'rzp_test_k' })
     const arg = m.create.mock.calls[0][0]
     expect(arg).toMatchObject({ amount: 59000, currency: 'INR', notes: { purpose: 'wallet_topup', tenant_id: 'tenant-12345678' } })
     expect(arg.receipt.length).toBeLessThanOrEqual(40)

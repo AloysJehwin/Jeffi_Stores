@@ -1,20 +1,20 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(), query: vi.fn(async () => ({ rows: [] })) }))
-vi.mock('@/lib/payments/razorpay', () => ({ getRazorpayInstanceFor: vi.fn() }))
+vi.mock('@/lib/payments/razorpay', () => ({ getRazorpayForPayment: vi.fn() }))
 vi.mock('@/lib/payments/route-settlement', () => ({ applyRouteRefund: vi.fn(async () => ({ unrecoveredPaise: 0 })) }))
 vi.mock('@/lib/google-ads/conversions/queue', () => ({ queueAdsConversion: vi.fn(async () => ({ action: 'none', reason: 'test' })) }))
 
 import { refundAcrossPayments } from '@/lib/payments/refund'
 import { queryMany } from '@/lib/shared/db'
-import { getRazorpayInstanceFor } from '@/lib/payments/razorpay'
+import { getRazorpayForPayment } from '@/lib/payments/razorpay'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 
 const refund = vi.fn()
 beforeEach(() => {
   vi.clearAllMocks()
   refund.mockImplementation(async (_id: string, o: { amount: number }) => ({ id: `rfnd_${o.amount}` }))
-  vi.mocked(getRazorpayInstanceFor).mockResolvedValue({ instance: { payments: { refund } } } as any)
+  vi.mocked(getRazorpayForPayment).mockResolvedValue({ payments: { refund } } as any)
 })
 
 describe('refundAcrossPayments', () => {

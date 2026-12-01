@@ -40,6 +40,14 @@ describe('PATCH /api/admin/ecom/[tenantId]/account-mode', () => {
     expect((await call({ own_razorpay: true })).status).toBe(404)
   })
 
+  it('409s for Jeffi Stores: it collects on the central account, there is no switch', async () => {
+    const nil = '00000000-0000-0000-0000-000000000000'
+    reg.getTenant.mockResolvedValue({ id: nil, slug: 'platform' })
+    const res = await PATCH(new NextRequest(`http://localhost/api/admin/ecom/${nil}/account-mode`, { method: 'PATCH', body: JSON.stringify({ own_razorpay: true }) }), { params: Promise.resolve({ tenantId: nil }) })
+    expect(res.status).toBe(409)
+    expect(reg.setOwnRazorpay).not.toHaveBeenCalled()
+  })
+
   it('400s for a bad body', async () => {
     expect((await call({ own_razorpay: 'yes' })).status).toBe(400)
     expect((await call('not json')).status).toBe(400)

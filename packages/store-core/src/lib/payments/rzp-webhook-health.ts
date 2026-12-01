@@ -1,5 +1,6 @@
 import 'server-only'
 import { controlPlanePool } from '@/lib/tenant-registry'
+import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 
 // When each Razorpay webhook last reached us, so the account card can tell a missing webhook apart
 // from a quiet day. Written at most every five minutes per account.
@@ -12,9 +13,12 @@ export function noteRazorpayWebhook(tenantId: string | null) {
   } catch {}
 }
 
+// The central account (Jeffi Stores) keeps its timestamp in platform_infra, not in a store's credential row.
+const centralOrNone = (tenantId: string | null) => !tenantId || tenantId === FLAGSHIP_TENANT_ID
+
 function write(tenantId: string | null) {
   const pool = controlPlanePool()
-  const done = tenantId
+  const done = !centralOrNone(tenantId)
     ? pool.query(
         `UPDATE tenant_integration_credentials
             SET meta = COALESCE(meta, '{}'::jsonb) || jsonb_build_object('last_webhook_at', NOW())
@@ -33,7 +37,7 @@ function write(tenantId: string | null) {
 
 export async function lastRazorpayWebhook(tenantId: string | null): Promise<string | null> {
   const pool = controlPlanePool()
-  const r = tenantId
+  const r = !centralOrNone(tenantId)
     ? await pool
         .query(`SELECT meta->>'last_webhook_at' AS at FROM tenant_integration_credentials WHERE tenant_id = $1 AND provider = 'razorpay'`, [tenantId])
         .catch(() => null)

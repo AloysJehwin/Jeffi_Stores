@@ -31,7 +31,7 @@ vi.mock('@/lib/shared/mail-audit', () => ({
 
 vi.mock('@/lib/payments/razorpay', () => ({
   isRazorpayEnabled: vi.fn().mockReturnValue(false),
-  getRazorpayInstance: vi.fn(),
+  getCentralRazorpay: vi.fn(),
 }))
 
 // ── Imports (after mocks) ─────────────────────────────────────────────────────

@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn(), query: vi.fn(), withTransaction: vi.fn() }))
 vi.mock('@/lib/payments/route-settlement', () => ({ applyRouteRefund: vi.fn(() => Promise.resolve()) }))
+vi.mock('@/lib/payments/account-kind', () => ({ isCentralAccount: vi.fn(() => false) }))
 vi.mock('@/lib/payments/webhook-tenant', () => ({
-  isFlagship: vi.fn(() => false),
   runInTenant: vi.fn((_t: unknown, fn: () => Promise<unknown>) => fn()),
 }))
 vi.mock('@/lib/google-ads/conversions/queue', () => ({ queueAdsConversion: vi.fn(() => Promise.resolve()) }))
@@ -14,7 +14,7 @@ vi.mock('@/lib/orders/entitlements', () => ({ revokeOrderEntitlements: vi.fn(() 
 import { onRefund } from '@/lib/payments/razorpay-events/refunds'
 import { queryOne, query, withTransaction } from '@/lib/shared/db'
 import { applyRouteRefund } from '@/lib/payments/route-settlement'
-import { isFlagship } from '@/lib/payments/webhook-tenant'
+import { isCentralAccount } from '@/lib/payments/account-kind'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { applyRefundEvent } from '@/lib/payments/refund-records'
 import { storeFor } from '@/lib/payments/razorpay-events/context'
@@ -25,7 +25,7 @@ const ctx = (over: Record<string, unknown> = {}) => ({ source: 'platform', store
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(storeFor).mockResolvedValue(store as any)
-  vi.mocked(isFlagship).mockReturnValue(false)
+  vi.mocked(isCentralAccount).mockReturnValue(false)
   vi.mocked(withTransaction).mockImplementation(async (fn: any) =>
     fn({ query: vi.fn(async () => ({ rows: [{ order_number: 'N1', total_amount: '100.00' }] })) })
   )
@@ -86,7 +86,7 @@ describe('onRefund', () => {
   })
 
   it('does not book a Route refund for a flagship store', async () => {
-    vi.mocked(isFlagship).mockReturnValue(true)
+    vi.mocked(isCentralAccount).mockReturnValue(true)
     vi.mocked(queryOne).mockResolvedValueOnce({ order_id: 'ord', amount: '100.00' } as any)
     vi.mocked(query).mockResolvedValue({ rows: [{ order_id: 'ord' }] } as any)
     await onRefund('refund.processed', { payment_id: 'pay_1', id: 'rf', amount: 10000 }, { refund_status: 'full' }, ctx())

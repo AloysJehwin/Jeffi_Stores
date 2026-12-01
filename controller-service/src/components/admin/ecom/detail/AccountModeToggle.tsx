@@ -6,7 +6,7 @@ import { ArrowLeftRight } from 'lucide-react'
 import { ActionButton, useActionToast } from '@/components/admin/kit'
 import SettingRow from './SettingRow'
 
-export default function AccountModeToggle({ tenantId, initial, hasOwnCreds }: { tenantId: string; initial: boolean; hasOwnCreds: boolean }) {
+export default function AccountModeToggle({ tenantId, initial, hasOwnCreds, central = false }: { tenantId: string; initial: boolean; hasOwnCreds: boolean; central?: boolean }) {
   const router = useRouter()
   const toast = useActionToast()
   const [ownRazorpay, setOwnRazorpay] = useState(initial)
@@ -24,9 +24,12 @@ export default function AccountModeToggle({ tenantId, initial, hasOwnCreds }: { 
     const data = await res?.json().catch(() => ({}))
     if (!res?.ok) return toast.error(data?.error || 'Failed to update account mode')
     setOwnRazorpay(next)
-    toast.success(next ? 'Collecting on their own Razorpay' : 'Collecting on the platform account')
+    toast.success(next ? 'Collecting on their own Razorpay' : 'Collecting on the central account')
     router.refresh()
   }
+
+  // Jeffi Stores (tenants.kind='flagship') owns the central account: nothing to switch.
+  if (central) return <SettingRow title="Collection account" value="Central account" hint="Set in Central providers; Jeffi Stores collects on it directly, with no Route transfer." />
 
   return (
     <SettingRow
@@ -40,7 +43,7 @@ export default function AccountModeToggle({ tenantId, initial, hasOwnCreds }: { 
           icon: ArrowLeftRight,
           onClick: toggle,
           disabled: !canEnable,
-          confirm: { title: 'Change collection account?', message: ownRazorpay ? 'New orders will be collected on the platform account and settled to the store via Route.' : 'New orders will be collected on the store’s own Razorpay; the platform takes no charges on them.' },
+          confirm: { title: 'Change collection account?', message: ownRazorpay ? 'New orders will be collected on the central account and settled to the store via Route.' : 'New orders will be collected on the store’s own Razorpay; the platform takes no charges on them.' },
         }}
       />
     </SettingRow>

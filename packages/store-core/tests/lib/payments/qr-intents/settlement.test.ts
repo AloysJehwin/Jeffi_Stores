@@ -11,7 +11,7 @@ const route = vi.hoisted(() => ({
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: vi.fn(), queryMany: vi.fn(), resolveRequestTenant: vi.fn(), withTransaction: vi.fn() }))
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query: cpQuery }) }))
 vi.mock('@/lib/integrations/resolve', () => ({ resolveRazorpayCreds: vi.fn() }))
-vi.mock('@/lib/payments/razorpay', () => ({ getRazorpayInstance: vi.fn(), getRazorpayInstanceFor: vi.fn() }))
+vi.mock('@/lib/payments/razorpay', () => ({ getCentralRazorpay: vi.fn(), getRazorpayInstanceFor: vi.fn() }))
 vi.mock('@/lib/payments/razorpay-route', () => ({
   commissionPct: vi.fn(),
   fetchTransfer: vi.fn(),

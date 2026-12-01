@@ -4,9 +4,10 @@ vi.mock('server-only', () => ({}))
 vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn() }))
 const rzp = { subscriptions: { cancel: vi.fn(async () => ({})), pause: vi.fn(async () => ({})) } }
 vi.mock('@/lib/payments/razorpay', () => ({
-  getRazorpayInstance: () => rzp,
+  getCentralRazorpay: async () => rzp,
   getRazorpayInstanceFor: vi.fn(),
 }))
+vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: async () => ({ key_id: 'rzp_test_k', key_secret: 's' }) }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn() }))
 vi.mock('@/lib/orders/order-commit', () => ({ loadAddress: vi.fn() }))
 vi.mock('@/lib/subscriptions/cycle', () => ({ applySubscriptionState: vi.fn(async () => ({ row: {} })) }))

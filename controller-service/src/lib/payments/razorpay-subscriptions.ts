@@ -1,4 +1,5 @@
-import { getRazorpayInstance } from '@/lib/payments/razorpay'
+import { getCentralRazorpay } from '@/lib/payments/razorpay'
+import { centralRazorpay } from '@/lib/integrations/central'
 import { controlPlanePool } from '@/lib/tenant-registry'
 
 // Razorpay calls for workspace billing (lib/billing). One combined plan per distinct cycle amount, so a workspace's
@@ -14,13 +15,18 @@ export function subscriptionPaise(priceInrMonth: number, interval: BillingInterv
 }
 
 /** test for rzp_test_ keys, so a test plan id is never used with live keys (and the reverse). */
-export function razorpayMode(env: Record<string, string | undefined> = process.env): RazorpayMode {
-  return (env.RAZORPAY_KEY_ID ?? '').startsWith('rzp_test_') ? 'test' : 'live'
+export function razorpayMode(keyId: string | null | undefined): RazorpayMode {
+  return (keyId ?? '').startsWith('rzp_test_') ? 'test' : 'live'
+}
+
+/** The central account's mode, from its key prefix. */
+export async function centralRazorpayMode(): Promise<RazorpayMode> {
+  return razorpayMode((await centralRazorpay())?.key_id)
 }
 
 // BILLING_TEST_PERIOD=weekly makes staging plans weekly (Razorpay's shortest daily plan is 7 days); test mode only.
-function planPeriod(interval: BillingInterval): { period: string; label: string } {
-  if (razorpayMode() === 'test' && process.env.BILLING_TEST_PERIOD === 'weekly') return { period: 'weekly', label: 'Weekly (test)' }
+function planPeriod(interval: BillingInterval, mode: RazorpayMode): { period: string; label: string } {
+  if (mode === 'test' && process.env.BILLING_TEST_PERIOD === 'weekly') return { period: 'weekly', label: 'Weekly (test)' }
   return interval === 'yearly' ? { period: 'yearly', label: 'Yearly' } : { period: 'monthly', label: 'Monthly' }
 }
 
@@ -50,15 +56,16 @@ export const combinedPlanKey = (mode: RazorpayMode, period: string, paise: numbe
 /** The Razorpay plan for one cycle amount, cached in process and in platform_infra 'razorpay_plans'. */
 export async function ensureCombinedPlan(interval: BillingInterval, paise: number): Promise<string> {
   if (!(paise > 0)) throw new Error(`Subscription amount must be positive (got ${paise})`)
-  const { period, label } = planPeriod(interval)
-  const key = combinedPlanKey(razorpayMode(), period, paise)
+  const mode = await centralRazorpayMode()
+  const { period, label } = planPeriod(interval, mode)
+  const key = combinedPlanKey(mode, period, paise)
   const known = planIdCache.get(key) ?? (await storedPlanId(key))
   if (known) {
     planIdCache.set(key, known)
     return known
   }
   const rupees = (paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })
-  const plan = await (getRazorpayInstance().plans as any).create({
+  const plan = await ((await getCentralRazorpay()).plans as any).create({
     period,
     interval: 1,
     item: { name: `Jeffi Commerce, ${label} ₹${rupees}`, amount: paise, unit_amount: paise, currency: 'INR', description: `${label} Jeffi subscription` },
@@ -90,7 +97,7 @@ export async function createBillingSubscription(opts: {
 }): Promise<CreatedSubscription> {
   const planId = await ensureCombinedPlan(opts.interval, opts.amountPaise)
   const upfront = Math.round(opts.upfrontPaise ?? 0)
-  const sub = await (getRazorpayInstance().subscriptions as any).create({
+  const sub = await ((await getCentralRazorpay()).subscriptions as any).create({
     plan_id: planId,
     total_count: opts.interval === 'yearly' ? 10 : 120, // Razorpay requires a count; ~10 years either way
     quantity: 1,
@@ -105,7 +112,7 @@ export async function createBillingSubscription(opts: {
 
 /** A one-time add-on charged with the subscription's next invoice (domain renewals). Returns the add-on id. */
 export async function addSubscriptionAddon(subscriptionId: string, item: { name: string; amountPaise: number; description?: string }): Promise<string> {
-  const rz: any = getRazorpayInstance()
+  const rz: any = await getCentralRazorpay()
   const addon = await rz.subscriptions.createAddon(subscriptionId, {
     item: { name: item.name, amount: Math.round(item.amountPaise), currency: 'INR', description: item.description ?? item.name },
     quantity: 1,
@@ -115,23 +122,23 @@ export async function addSubscriptionAddon(subscriptionId: string, item: { name:
 
 /** An add-on; invoice_id is set once a charge has billed it. */
 export async function fetchAddon(addonId: string): Promise<{ id: string; invoice_id: string | null } | null> {
-  const a = await (getRazorpayInstance() as any).addons.fetch(addonId).catch(() => null)
+  const a = await ((await getCentralRazorpay()) as any).addons.fetch(addonId).catch(() => null)
   return a ? { id: a.id, invoice_id: a.invoice_id ?? null } : null
 }
 
 export async function deleteAddon(addonId: string): Promise<void> {
-  await (getRazorpayInstance() as any).addons.delete(addonId)
+  await ((await getCentralRazorpay()) as any).addons.delete(addonId)
 }
 
 /** Part of a charge back to the payer (lines removed but still on an unapproved, higher mandate). */
 export async function refundPayment(paymentId: string, amountPaise: number, notes: Record<string, string>): Promise<string> {
-  const r = await (getRazorpayInstance().payments as any).refund(paymentId, { amount: Math.round(amountPaise), speed: 'normal', notes })
+  const r = await ((await getCentralRazorpay()).payments as any).refund(paymentId, { amount: Math.round(amountPaise), speed: 'normal', notes })
   return r.id as string
 }
 
 /** Paid invoices of a subscription (the sweep's catch-up for missed charge webhooks). */
 export async function listSubscriptionInvoices(subscriptionId: string): Promise<{ id: string; payment_id: string | null; status: string; amount: number; paid_at: number | null }[]> {
-  const r = await (getRazorpayInstance().invoices as any).all({ subscription_id: subscriptionId, count: 10 })
+  const r = await ((await getCentralRazorpay()).invoices as any).all({ subscription_id: subscriptionId, count: 10 })
   return (r?.items ?? []).map((i: any) => ({ id: i.id, payment_id: i.payment_id ?? null, status: i.status, amount: Number(i.amount_paid ?? i.amount ?? 0), paid_at: i.paid_at ?? null }))
 }
 
@@ -148,7 +155,7 @@ export async function cancelSubscription(
   opts?: { cancelAtCycleEnd?: boolean }
 ): Promise<{ status: string; endsAt: number | null }> {
   const cancelAtCycleEnd = opts?.cancelAtCycleEnd !== false
-  const subs = getRazorpayInstance().subscriptions as any
+  const subs = (await getCentralRazorpay()).subscriptions as any
   // The SDK takes a boolean (true sends cancel_at_cycle_end=1); an options object is truthy, so it always meant cycle end.
   let sub: any
   try {
@@ -164,13 +171,13 @@ export async function cancelSubscription(
 }
 
 export async function getSubscription(subscriptionId: string): Promise<any> {
-  return (getRazorpayInstance().subscriptions as any).fetch(subscriptionId)
+  return ((await getCentralRazorpay()).subscriptions as any).fetch(subscriptionId)
 }
 
 /** Verify a Razorpay webhook signature. Throws if it doesn't match. */
-export function verifyWebhookSignature(rawBody: string, signature: string): void {
-  const secret = process.env.RAZORPAY_WEBHOOK_SECRET
-  if (!secret) throw new Error('RAZORPAY_WEBHOOK_SECRET is not set')
+export async function verifyWebhookSignature(rawBody: string, signature: string): Promise<void> {
+  const secret = (await centralRazorpay())?.webhook_secret
+  if (!secret) throw new Error('The central Razorpay webhook secret is not set')
   const crypto = require('crypto') as typeof import('crypto')
   const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex')
   if (expected !== signature) throw new Error('Webhook signature mismatch')

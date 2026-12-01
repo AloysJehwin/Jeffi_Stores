@@ -14,6 +14,9 @@ vi.mock('@/lib/payments/webhook-tenant', () => ({
 vi.mock('@/lib/subscriptions/cycle', () => ({ processSubscriptionEvent: vi.fn(async () => true) }))
 vi.mock('@controller/lib/billing/webhook', () => ({ onBillingSubscription: vi.fn(async () => {}) }))
 
+// The central account's webhook secret; the env var stands in for what the controller saves.
+vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: async () => (process.env.RAZORPAY_WEBHOOK_SECRET ? { key_id: 'rzp_test_k', key_secret: 's', webhook_secret: process.env.RAZORPAY_WEBHOOK_SECRET } : null) }))
+
 import { POST } from '@controller/app/api/(public)/webhooks/razorpay/route'
 import { resolveSubscriptionTenant, runInTenant } from '@/lib/payments/webhook-tenant'
 import { processSubscriptionEvent } from '@/lib/subscriptions/cycle'

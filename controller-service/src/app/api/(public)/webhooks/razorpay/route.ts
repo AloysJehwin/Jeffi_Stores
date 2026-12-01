@@ -3,9 +3,10 @@ import { runWithAuditActor } from '@/lib/auth/audit-context'
 import { dispatchRazorpayEvent, TransientWebhookError, verifyRazorpaySignature } from '@/lib/payments/razorpay-events/dispatch'
 import { noteRazorpayWebhook } from '@/lib/payments/rzp-webhook-health'
 import { onBillingSubscription } from '@controller/lib/billing/webhook'
+import { centralRazorpay } from '@/lib/integrations/central'
 
 /**
- * The platform Razorpay account's webhook. It hits one fixed URL with no store host, so each handler
+ * The central Razorpay account's webhook (secret saved in the controller, env fallback). It hits one fixed URL with no store host, so each handler
  * finds the store from the event and writes inside it. Own-key stores use /webhooks/razorpay/[tenant].
  * Workspace billing subscriptions (plan, add-ons, sites) go to lib/billing/webhook.ts.
  */
@@ -14,7 +15,7 @@ async function handle(request: NextRequest) {
   const signature = request.headers.get('x-razorpay-signature')
   if (!signature) return NextResponse.json({ error: 'Missing signature' }, { status: 400 })
 
-  const secret = process.env.RAZORPAY_WEBHOOK_SECRET
+  const secret = (await centralRazorpay())?.webhook_secret
   if (!secret) return NextResponse.json({ error: 'Webhook not configured' }, { status: 500 })
   if (!verifyRazorpaySignature(rawBody, signature, secret)) return NextResponse.json({ error: 'Invalid signature' }, { status: 400 })
   noteRazorpayWebhook(null)

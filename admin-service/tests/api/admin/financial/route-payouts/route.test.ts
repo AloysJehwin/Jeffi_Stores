@@ -25,7 +25,7 @@ describe('GET /api/admin/financial/route-payouts', () => {
     expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'financial:read')
   })
 
-  it.each([[{ kind: 'own', tenantId: 't1' }], [{ kind: 'platform' }], [{ kind: 'route', tenantId: null }]])('returns 404 when the store is not a Route store (%j)', async (account) => {
+  it.each([[{ kind: 'own', tenantId: 't1' }], [{ kind: 'central' }], [{ kind: 'route', tenantId: null }]])('returns 404 when the store is not a Route store (%j)', async (account) => {
     vi.mocked(razorpayAccountFor).mockResolvedValue(account as any)
     expect((await GET(req())).status).toBe(404)
     expect(routeOverview).not.toHaveBeenCalled()

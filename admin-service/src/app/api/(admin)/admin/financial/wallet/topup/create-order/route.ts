@@ -4,12 +4,13 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { requireStepUp } from '@/lib/auth/account-security'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
-import { getRazorpayInstance, isRazorpayEnabled } from '@/lib/payments/razorpay'
+import { getCentralRazorpay, isRazorpayEnabled } from '@/lib/payments/razorpay'
+import { centralRazorpay } from '@/lib/integrations/central'
 
 export const dynamic = 'force-dynamic'
 
 // A wallet top-up pays the platform for shared-Delhivery shipping cost, so it always runs on the
-// platform Razorpay account (getRazorpayInstance / env keys) — never the tenant's own keys.
+// central Razorpay account (getCentralRazorpay) — never the tenant's own keys.
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -37,7 +38,7 @@ export async function POST(request: NextRequest) {
   const a = topupAmounts(amountInr)
   const amountInPaise = Math.round(a.total * 100)
   try {
-    const razorpay = getRazorpayInstance()
+    const razorpay = await getCentralRazorpay()
     const receipt = `wtop-${tenant.tenantId.slice(0, 8)}-${Date.now().toString(36)}`.slice(0, 40)
     const order = await razorpay.orders.create({
       amount: amountInPaise,
@@ -49,7 +50,7 @@ export async function POST(request: NextRequest) {
       razorpayOrderId: order.id,
       amount: amountInPaise,
       currency: 'INR',
-      key_id: process.env.RAZORPAY_KEY_ID,
+      key_id: (await centralRazorpay())?.key_id,
       credit: a.credit,
       gst: a.gst,
       total: a.total,

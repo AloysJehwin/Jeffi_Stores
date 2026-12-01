@@ -67,7 +67,7 @@ describe('settlementOverview', () => {
     queryOne.mockResolvedValue(null)
     queryMany.mockResolvedValue([])
     lastRuns.mockResolvedValue({ settlements_day: { finished_at: 'T2', status: 'fail', errors: [] } })
-    const r = await settlementOverview('platform', 'a', 'b')
+    const r = await settlementOverview('central', 'a', 'b')
     expect(r.account).toBe('platform')
     expect(r.totals).toEqual({ settled: 0, fees: 0, tax: 0, count: 0, to_stores: 0 })
     expect(r.sync).toEqual({ running: false, last_at: 'T2', last_status: 'fail', last_error: null })
@@ -143,7 +143,7 @@ describe('awaitingSettlement', () => {
       { payment_id: 'pay_c', slug: 'shopy', gross: '200' },
     ] })
     queryMany.mockResolvedValueOnce([{ payment_id: 'pay_b' }] as any) // already settled
-    const r = await awaitingSettlement('platform')
+    const r = await awaitingSettlement('central')
     expect(r.stores).toEqual([
       { slug: 'shopy', count: 1, amount: 200 },
       { slug: 'shopx', count: 1, amount: 100 },
@@ -152,13 +152,13 @@ describe('awaitingSettlement', () => {
   it('platform: no other-store rows => empty stores', async () => {
     queryMany.mockResolvedValueOnce([])
     poolQuery.mockResolvedValue({ rows: [] })
-    const r = await awaitingSettlement('platform')
+    const r = await awaitingSettlement('central')
     expect(r.stores).toEqual([])
   })
   it('platform: control-plane query failure yields empty stores', async () => {
     queryMany.mockResolvedValueOnce([])
     poolQuery.mockRejectedValue(new Error('cp down'))
-    const r = await awaitingSettlement('platform')
+    const r = await awaitingSettlement('central')
     expect(r.stores).toEqual([])
   })
 })

@@ -54,7 +54,7 @@ vi.mock('@/lib/catalog/site-controls', () => ({
   getFeatureFlags: vi.fn().mockResolvedValue({ gstEnabled: true }),
 }))
 vi.mock('@/lib/payments/razorpay', () => ({
-  getRazorpayInstance: vi.fn(() => ({ orders: { fetch: vi.fn().mockResolvedValue({ amount: 15000 }) } })),
+  getCentralRazorpay: vi.fn(async () => ({ orders: { fetch: vi.fn().mockResolvedValue({ amount: 15000 }) } })),
 }))
 vi.mock('@/lib/orders/variant-change', () => ({
   settleVariantChangePayment: vi.fn(),
@@ -965,8 +965,8 @@ describe('POST /api/razorpay/verify', () => {
   })
 
   it('variant-change: falls back to amount 0 when rzp fetch throws', async () => {
-    const { getRazorpayInstance } = await import('@/lib/payments/razorpay')
-    vi.mocked(getRazorpayInstance).mockReturnValueOnce({
+    const { getCentralRazorpay } = await import('@/lib/payments/razorpay')
+    vi.mocked(getCentralRazorpay).mockResolvedValueOnce({
       orders: { fetch: vi.fn().mockRejectedValue(new Error('rzp down')) },
     } as any)
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)

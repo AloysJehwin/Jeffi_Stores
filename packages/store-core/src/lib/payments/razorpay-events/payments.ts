@@ -38,8 +38,8 @@ async function creditWalletTopup(payment: any) {
   const tenantId = (payment.notes.tenant_id ?? '').toString().trim()
   if (!tenantId || !(Number(payment.amount) > 0)) return
   // The order's notes carry credit_inr (the payment's may not): credit excludes the GST.
-  const { getRazorpayInstance } = await import('@/lib/payments/razorpay')
-  const order = payment.order_id ? await getRazorpayInstance().orders.fetch(payment.order_id).catch(() => null) : null
+  const { getCentralRazorpay } = await import('@/lib/payments/razorpay')
+  const order = payment.order_id ? await (await getCentralRazorpay()).orders.fetch(payment.order_id).catch(() => null) : null
   const { creditTopup } = await import('@/lib/billing/topup')
   await creditTopup({ tenantId, paymentId: payment.id, paidPaise: Number(payment.amount), notes: (order?.notes as any) ?? payment.notes }).catch(() => {})
 }
@@ -128,8 +128,8 @@ export async function onQrCodeCredited(qr: any, payment: any, ctx: EventContext)
 /** The QR a payment was made on, read from the account that took it (null when none or unreadable). */
 async function qrForPayment(paymentId: string, ctx: EventContext): Promise<any | null> {
   try {
-    const { getRazorpayInstance, getRazorpayInstanceFor } = await import('@/lib/payments/razorpay')
-    const rzp: any = ctx.source === 'own' && ctx.store ? (await getRazorpayInstanceFor(ctx.store.tenantId)).instance : getRazorpayInstance()
+    const { getCentralRazorpay, getRazorpayInstanceFor } = await import('@/lib/payments/razorpay')
+    const rzp: any = ctx.source === 'own' && ctx.store ? (await getRazorpayInstanceFor(ctx.store.tenantId)).instance : await getCentralRazorpay()
     const list = await rzp.qrCode.all({ payment_id: paymentId })
     return (Array.isArray(list?.items) ? list.items : [])[0] ?? null
   } catch {

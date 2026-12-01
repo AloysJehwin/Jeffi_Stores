@@ -27,7 +27,7 @@ vi.mock('@/lib/email', () => ({
   sendPaymentStatusUpdate: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock('@/lib/payments/razorpay', () => ({
-  getRazorpayInstance: vi.fn(),
+  getCentralRazorpay: vi.fn(),
   isRazorpayEnabled: vi.fn().mockReturnValue(false),
 }))
 vi.mock('@/lib/shipping/delhivery', () => ({
@@ -136,7 +136,7 @@ describe('POST /api/orders/[id]/cancel-review', () => {
     vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
     vi.mocked(razorpayLib.isRazorpayEnabled).mockResolvedValue(true)
     const mockRefund = vi.fn().mockResolvedValue({ id: 'refund_1' })
-    vi.mocked(razorpayLib.getRazorpayInstance).mockReturnValue({
+    vi.mocked(razorpayLib.getCentralRazorpay).mockResolvedValue({
       payments: { refund: mockRefund },
     } as any)
     vi.mocked(db.queryOne)
@@ -153,7 +153,7 @@ describe('POST /api/orders/[id]/cancel-review', () => {
     vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
     vi.mocked(razorpayLib.isRazorpayEnabled).mockResolvedValue(true)
     const mockRefund = vi.fn().mockResolvedValue({ id: 'refund_1' })
-    vi.mocked(razorpayLib.getRazorpayInstance).mockReturnValue({
+    vi.mocked(razorpayLib.getCentralRazorpay).mockResolvedValue({
       payments: { refund: mockRefund },
     } as any)
     vi.mocked(db.queryOne)

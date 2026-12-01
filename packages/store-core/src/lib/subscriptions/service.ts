@@ -1,6 +1,7 @@
 import 'server-only'
 import { queryOne } from '@/lib/shared/db'
-import { getRazorpayInstance, getRazorpayInstanceFor } from '@/lib/payments/razorpay'
+import { getCentralRazorpay, getRazorpayInstanceFor } from '@/lib/payments/razorpay'
+import { centralRazorpay } from '@/lib/integrations/central'
 import { resolveTenant, resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { loadAddress } from '@/lib/orders/order-commit'
 import { applySubscriptionState } from './cycle'
@@ -29,7 +30,7 @@ async function loadSub(localId: string): Promise<SubscriptionRow> {
   return row
 }
 
-/** The sub lives on the account that created it: platform env keys, or the tenant's own keys. */
+/** The sub lives on the account that created it: the central account, or the tenant's own keys. */
 export async function razorpayForSubscription(
   sub: Pick<SubscriptionRow, 'collecting_account'>
 ): Promise<{ instance: any; keySecret: string }> {
@@ -39,7 +40,8 @@ export async function razorpayForSubscription(
     if (!creds.isOwn) throw new SubscriptionError('Store payment account is not connected', 409)
     return { instance, keySecret: creds.key_secret }
   }
-  return { instance: getRazorpayInstance(), keySecret: process.env.RAZORPAY_KEY_SECRET || '' }
+  const central = await centralRazorpay()
+  return { instance: await getCentralRazorpay(), keySecret: central?.key_secret ?? '' }
 }
 
 /** The store a PhonePe-billed subscription belongs to (null = the flagship). */

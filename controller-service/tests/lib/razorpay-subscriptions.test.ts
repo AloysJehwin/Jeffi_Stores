@@ -13,7 +13,11 @@ const rz = {
   payments: { refund: vi.fn() },
   invoices: { all: vi.fn() },
 }
-vi.mock('@/lib/payments/razorpay', () => ({ getRazorpayInstance: () => rz }))
+vi.mock('@/lib/payments/razorpay', () => ({ getCentralRazorpay: async () => rz }))
+
+// The central account: its key prefix decides test or live, its webhook secret verifies webhooks.
+const central = vi.hoisted(() => ({ account: null as null | { key_id: string; key_secret: string; webhook_secret?: string } }))
+vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: async () => central.account }))
 
 const db = vi.hoisted(() => {
   const stored: Record<string, string> = {}
@@ -29,16 +33,15 @@ const db = vi.hoisted(() => {
 })
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query: db.query }) }))
 
-const env = { key: process.env.RAZORPAY_KEY_ID, period: process.env.BILLING_TEST_PERIOD }
+const env = { period: process.env.BILLING_TEST_PERIOD }
 beforeEach(() => {
   vi.clearAllMocks()
   vi.resetModules()
   for (const k of Object.keys(db.stored)) delete db.stored[k]
-  process.env.RAZORPAY_KEY_ID = 'rzp_test_abc'
+  central.account = { key_id: 'rzp_test_abc', key_secret: 's', webhook_secret: 'test-webhook-secret' }
   delete process.env.BILLING_TEST_PERIOD
 })
 afterEach(() => {
-  process.env.RAZORPAY_KEY_ID = env.key
   if (env.period === undefined) delete process.env.BILLING_TEST_PERIOD
   else process.env.BILLING_TEST_PERIOD = env.period
 })
@@ -56,9 +59,9 @@ describe('subscriptionPaise', () => {
 describe('razorpayMode', () => {
   it('is test for rzp_test_ keys and live otherwise', async () => {
     const { razorpayMode } = await import('@controller/lib/payments/razorpay-subscriptions')
-    expect(razorpayMode({ RAZORPAY_KEY_ID: 'rzp_test_x' })).toBe('test')
-    expect(razorpayMode({ RAZORPAY_KEY_ID: 'rzp_live_x' })).toBe('live')
-    expect(razorpayMode({})).toBe('live')
+    expect(razorpayMode('rzp_test_x')).toBe('test')
+    expect(razorpayMode('rzp_live_x')).toBe('live')
+    expect(razorpayMode(undefined)).toBe('live')
   })
 })
 
@@ -78,7 +81,7 @@ describe('ensureCombinedPlan', () => {
     rz.plans.create.mockResolvedValueOnce({ id: 'plan_test' }).mockResolvedValueOnce({ id: 'plan_live' })
     const mod = await import('@controller/lib/payments/razorpay-subscriptions')
     expect(await mod.ensureCombinedPlan('monthly', 40000)).toBe('plan_test')
-    process.env.RAZORPAY_KEY_ID = 'rzp_live_abc'
+    central.account = { key_id: 'rzp_live_abc', key_secret: 's' }
     expect(await mod.ensureCombinedPlan('monthly', 40000)).toBe('plan_live')
     expect(Object.keys(db.stored).sort()).toEqual(['combo:live:monthly:40000', 'combo:test:monthly:40000'])
   })
@@ -96,7 +99,7 @@ describe('ensureCombinedPlan', () => {
     const mod = await import('@controller/lib/payments/razorpay-subscriptions')
     await mod.ensureCombinedPlan('monthly', 20000)
     expect(rz.plans.create.mock.calls[0][0].period).toBe('weekly')
-    process.env.RAZORPAY_KEY_ID = 'rzp_live_abc'
+    central.account = { key_id: 'rzp_live_abc', key_secret: 's' }
     await mod.ensureCombinedPlan('monthly', 20000)
     expect(rz.plans.create.mock.calls[1][0].period).toBe('monthly')
   })
@@ -232,20 +235,18 @@ describe('verifyWebhookSignature', () => {
     const body = '{"event":"subscription.charged"}'
     const sig = crypto.createHmac('sha256', SECRET).update(body).digest('hex')
     const { verifyWebhookSignature } = await import('@controller/lib/payments/razorpay-subscriptions')
-    expect(() => verifyWebhookSignature(body, sig)).not.toThrow()
+    await expect(verifyWebhookSignature(body, sig)).resolves.toBeUndefined()
   })
 
   it('rejects a tampered body', async () => {
     const sig = crypto.createHmac('sha256', SECRET).update('a').digest('hex')
     const { verifyWebhookSignature } = await import('@controller/lib/payments/razorpay-subscriptions')
-    expect(() => verifyWebhookSignature('b', sig)).toThrow(/signature mismatch/i)
+    await expect(verifyWebhookSignature('b', sig)).rejects.toThrow(/signature mismatch/i)
   })
 
-  it('throws when RAZORPAY_WEBHOOK_SECRET is unset', async () => {
-    const saved = process.env.RAZORPAY_WEBHOOK_SECRET
-    delete process.env.RAZORPAY_WEBHOOK_SECRET
+  it('throws when the central webhook secret is unset', async () => {
+    central.account = { key_id: 'rzp_test_abc', key_secret: 's' }
     const { verifyWebhookSignature } = await import('@controller/lib/payments/razorpay-subscriptions')
-    expect(() => verifyWebhookSignature('x', 'y')).toThrow(/RAZORPAY_WEBHOOK_SECRET is not set/)
-    process.env.RAZORPAY_WEBHOOK_SECRET = saved
+    await expect(verifyWebhookSignature('x', 'y')).rejects.toThrow(/webhook secret is not set/)
   })
 })
