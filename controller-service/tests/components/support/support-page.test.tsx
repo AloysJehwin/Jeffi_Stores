@@ -14,11 +14,11 @@ afterEach(cleanup)
 beforeEach(() => gate.supportPageGate.mockReset().mockResolvedValue({ adminId: 'a1', controllerUserId: null, name: 'Asha Menon', email: 'a@x.com', scopes: [] }))
 
 describe('SupportPage', () => {
-  it('renders the header and passes the controller user and the search params to the tabs', async () => {
+  it('renders the full-page app with no header and passes the controller user and the search params to the tabs', async () => {
     render(await SupportPage({ searchParams: Promise.resolve({ c: 'c9', tab: 'canned' }) }))
     expect(gate.supportPageGate).toHaveBeenCalledWith('read')
-    expect(screen.getByRole('heading', { name: 'Support' })).toBeTruthy()
-    expect(screen.getByText(/conversations from WhatsApp, email and the Help chat/)).toBeTruthy()
+    expect(screen.queryByRole('heading')).toBeNull()
+    expect(screen.getByTestId('tabs').parentElement?.className).toContain('h-full min-h-0')
     expect(JSON.parse(screen.getByTestId('tabs').getAttribute('data-props')!)).toEqual({ me: null, meName: 'Asha Menon', initialId: 'c9', initialTab: 'canned' })
   })
 
@@ -29,8 +29,8 @@ describe('SupportPage', () => {
 })
 
 describe('support loading', () => {
-  it('renders the skeleton under the header', () => {
+  it('renders the three-pane skeleton', () => {
     render(<Loading />)
-    expect(screen.getByRole('heading', { name: 'Support' })).toBeTruthy()
+    expect(screen.getByLabelText('Loading Support').getAttribute('aria-busy')).toBe('true')
   })
 })

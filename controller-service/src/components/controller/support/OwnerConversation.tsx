@@ -1,11 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ChevronDown, Paperclip, Sparkles } from 'lucide-react'
+import { ArrowLeft, ChevronDown, Paperclip, PanelRight, Sparkles } from 'lucide-react'
 import { Badge } from '@/components/admin/kit/core'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { FormButton, TextArea } from '@/components/admin/kit/form'
-import { ago, timeLabel } from '@/components/chat/format'
+import WaAvatar from '@/components/admin/whatsapp/app/avatar'
+import { timeLabel } from '@/components/chat/format'
 import {
   CHANNEL_LABEL,
   MAX_BODY,
@@ -40,12 +41,16 @@ export default function OwnerConversation({
   meName,
   onChange,
   onClose,
+  infoOpen = false,
+  onToggleInfo,
 }: {
   conversationId: string
   me: string | null
   meName: string | null
   onChange: (c: Conversation) => void
   onClose: () => void
+  infoOpen?: boolean
+  onToggleInfo?: () => void
 }) {
   const [conv, setConv] = useState<Conversation | null>(null)
   const [messages, setMessages] = useState<OwnerMessage[]>([])
@@ -209,9 +214,9 @@ export default function OwnerConversation({
 
   if (!conv) {
     return (
-      <div className="flex-1 flex flex-col">
-        <div className="p-3 border-b border-border-default lg:hidden">
-          <button type="button" onClick={onClose} className="inline-flex items-center gap-1 text-xs text-foreground-muted">
+      <div className="flex h-full min-h-0 flex-1 flex-col">
+        <div className="border-b border-border-default bg-surface-elevated p-2 lg:hidden">
+          <button type="button" onClick={onClose} className="inline-flex h-9 items-center gap-1 whitespace-nowrap px-2 text-xs text-foreground-muted">
             <ArrowLeft className="w-4 h-4" /> Inbox
           </button>
         </div>
@@ -236,27 +241,34 @@ export default function OwnerConversation({
   const shownCanned = (canned ?? []).filter(c => c.title.toLowerCase().includes(cannedQ.trim().toLowerCase()))
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col">
-      <header className="p-3 border-b border-border-default space-y-2">
-        <div className="flex items-start gap-2">
-          <button type="button" onClick={onClose} aria-label="Back to inbox" className="lg:hidden mt-0.5 text-foreground-muted">
-            <ArrowLeft className="w-4 h-4" />
+    <div className="flex h-full min-h-0 flex-1 flex-col bg-surface-secondary">
+      <header className="shrink-0 space-y-2 border-b border-border-default bg-surface-elevated px-2 py-2 sm:px-3">
+        <div className="flex items-center gap-x-2">
+          <button type="button" onClick={onClose} aria-label="Back to inbox" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary lg:hidden">
+            <ArrowLeft className="h-5 w-5" />
           </button>
-          <div className="min-w-0 flex-1">
-            <h2 className="truncate text-sm font-semibold text-foreground">{name}</h2>
-            <p className="truncate text-xs text-foreground-muted">{[conv.contactPhone, conv.contactEmail ?? conv.ownerEmail, CHANNEL_LABEL[conv.channel]].filter(Boolean).join(' · ')}</p>
-          </div>
-          {conv.tenantId ? (
-            <a href={`/support/tenants/${conv.tenantId}`} className="shrink-0 text-xs text-accent-600 hover:underline">
-              Tenant 360
-            </a>
-          ) : null}
+          <button type="button" onClick={onToggleInfo} aria-pressed={infoOpen} aria-label="Store info" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-1 py-0.5 text-left hover:bg-surface-secondary">
+            <WaAvatar name={name} colorKey={conv.ownerId ?? conv.id} size="sm" className="!h-9 !w-9" />
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold text-foreground">{name}</span>
+              <span className="block truncate text-[11px] text-foreground-muted">
+                {[conv.tenantId ? conv.tenantName ?? conv.tenantSlug ?? conv.tenantId : null, conv.contactPhone, conv.contactEmail ?? conv.ownerEmail, CHANNEL_LABEL[conv.channel]].filter(Boolean).join(' · ')}
+              </span>
+            </span>
+          </button>
+          {onToggleInfo && (
+            <button
+              type="button"
+              onClick={onToggleInfo}
+              aria-pressed={infoOpen}
+              aria-label={infoOpen ? 'Hide store info' : 'Show store info'}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary"
+            >
+              <PanelRight className="h-4 w-4" />
+            </button>
+          )}
         </div>
-        {conv.tenantId ? (
-          <p className="text-xs text-foreground-muted">
-            Store: <span className="text-foreground">{conv.tenantName ?? conv.tenantSlug ?? conv.tenantId}</span>
-          </p>
-        ) : (
+        {!conv.tenantId && (
           <div className="max-w-sm">
             <p className="mb-1 text-[11px] text-foreground-muted">Not linked to a store. Link one:</p>
             <TenantSearch onPick={linkTenant} placeholder="Link to a store" />
@@ -275,7 +287,7 @@ export default function OwnerConversation({
               aria-haspopup="menu"
               aria-expanded={assignOpen}
               onClick={() => setAssignOpen(o => !o)}
-              className="h-control inline-flex items-center gap-1 rounded-lg border border-border-default bg-surface-elevated px-2.5 text-xs text-foreground-secondary hover:text-foreground"
+              className="h-control inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-border-default bg-surface-elevated px-2.5 text-xs text-foreground-secondary hover:text-foreground"
             >
               Assignee: <span className="font-medium text-foreground">{assignee}</span> <ChevronDown className="w-3 h-3" />
             </button>
@@ -311,7 +323,7 @@ export default function OwnerConversation({
         )}
       </header>
 
-      <div ref={threadRef} className="min-h-0 flex-1 overflow-y-auto p-3 space-y-3">
+      <div ref={threadRef} aria-label="Messages" className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2 py-3 sm:px-4">
         {messages.length === 0 && <p className="py-8 text-center text-xs text-foreground-muted">No messages yet.</p>}
         {messages.map(m => {
           if (m.sender === 'system') {
@@ -324,13 +336,13 @@ export default function OwnerConversation({
           const note = m.kind === 'note'
           const mine = m.sender === 'admin'
           const bubble = note
-            ? 'bg-accent-50 border border-accent-200 text-foreground'
+            ? 'bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 text-foreground rounded-br-md'
             : mine
-              ? 'bg-surface-secondary border border-border-default text-foreground'
-              : 'bg-surface border border-border-default text-foreground'
+              ? 'bg-primary-100 dark:bg-primary-900/40 text-foreground rounded-br-md'
+              : 'bg-surface-elevated border border-border-default text-foreground rounded-bl-md'
           return (
             <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${bubble}`}>
+              <div className={`max-w-[85%] min-w-0 rounded-2xl px-3 py-1.5 text-sm ${bubble}`}>
                 {note && <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">Internal note</p>}
                 <p className="whitespace-pre-wrap break-words">{m.body}</p>
                 {m.attachments.length > 0 && (
@@ -344,7 +356,7 @@ export default function OwnerConversation({
                 )}
                 <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-foreground-muted">
                   {mine && <span>{m.authorId && m.authorId === me ? 'You' : m.authorName ?? 'Team'}</span>}
-                  <span title={m.createdAt}>{timeLabel(m.createdAt)} · {ago(m.createdAt)}</span>
+                  <span title={m.createdAt}>{timeLabel(m.createdAt)}</span>
                   {m.aiDrafted && <Badge tone="blue">AI draft</Badge>}
                   {mine && !note && m.status === 'sending' && <span>Sending...</span>}
                   {mine && !note && m.status === 'sent' && <span>Sent</span>}
@@ -365,7 +377,7 @@ export default function OwnerConversation({
         })}
       </div>
 
-      <footer className="border-t border-border-default p-3 space-y-2">
+      <footer className="shrink-0 space-y-2 border-t border-border-default bg-surface-elevated p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <SegmentedControl<Mode>
             ariaLabel="Message type"
@@ -424,10 +436,10 @@ export default function OwnerConversation({
           </p>
         )}
         <div className="flex flex-wrap items-center gap-2">
-          <FormButton type="button" variant="secondary" pending={drafting} pendingLabel="Drafting..." onClick={draft}>
+          <FormButton type="button" variant="secondary" className="whitespace-nowrap" pending={drafting} pendingLabel="Drafting..." onClick={draft}>
             <Sparkles className="w-3.5 h-3.5 mr-1" /> AI draft
           </FormButton>
-          <FormButton type="button" variant="secondary" aria-expanded={cannedOpen} onClick={toggleCanned}>
+          <FormButton type="button" variant="secondary" className="whitespace-nowrap" aria-expanded={cannedOpen} onClick={toggleCanned}>
             Canned replies
           </FormButton>
           {text.length > MAX_BODY - 400 && (
@@ -435,7 +447,7 @@ export default function OwnerConversation({
               {text.length}/{MAX_BODY}
             </span>
           )}
-          <FormButton type="button" className="ml-auto" pending={sending} pendingLabel="Sending..." disabled={!text.trim()} onClick={send}>
+          <FormButton type="button" className="ml-auto whitespace-nowrap" pending={sending} pendingLabel="Sending..." disabled={!text.trim()} onClick={send}>
             {mode === 'note' ? 'Add note' : 'Send'}
           </FormButton>
         </div>

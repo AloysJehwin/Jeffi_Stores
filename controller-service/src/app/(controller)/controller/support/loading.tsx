@@ -1,30 +1,45 @@
-import { LifeBuoy } from 'lucide-react'
-import { PageBody, PageHeader } from '@/components/admin/kit/layout'
-import { Sk } from '@/components/admin/kit/skeleton'
-
 export default function Loading() {
   return (
-    <PageBody>
-      <PageHeader title="Support" description="Store owners' conversations from WhatsApp, email and the Help chat." media={<LifeBuoy className="w-5 h-5 text-accent-500" />} />
-      <Sk className="h-9 w-56" />
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(300px,360px)_1fr] rounded-xl border border-border-default bg-surface-elevated overflow-hidden h-[calc(100dvh-15rem)] min-h-[520px]">
-        <div className="border-r border-border-default p-3 space-y-3">
-          <Sk className="h-9 w-full" />
-          <Sk className="h-7 w-3/4" />
-          {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="space-y-1.5 py-1.5">
-              <Sk className="h-4 w-2/3" />
-              <Sk className="h-3 w-full" />
+    <div className="h-full min-h-0">
+      <div className="flex h-full min-h-0 bg-surface" aria-busy="true" aria-label="Loading Support">
+        <div className="flex w-full shrink-0 flex-col border-r border-border-default lg:w-[300px] min-[1400px]:w-[340px]">
+          <div className="flex h-14 items-center gap-3 border-b border-border-default px-3">
+            <div className="h-9 w-9 animate-pulse rounded-full bg-border-default/60" />
+            <div className="flex-1 space-y-2">
+              <div className="h-3 w-1/3 animate-pulse rounded bg-border-default/60" />
+              <div className="h-3 w-1/2 animate-pulse rounded bg-border-default/60" />
             </div>
-          ))}
+          </div>
+          <div className="space-y-1 p-3">
+            <div className="mb-3 h-9 animate-pulse rounded-lg bg-surface-secondary" />
+            <div className="mb-3 flex gap-1.5">
+              {[0, 1, 2].map(i => (
+                <div key={i} className="h-7 w-16 animate-pulse rounded-full bg-surface-secondary" />
+              ))}
+            </div>
+            {[0, 1, 2, 3, 4, 5, 6].map(i => (
+              <div key={i} className="flex items-center gap-3 py-2">
+                <div className="h-11 w-11 shrink-0 animate-pulse rounded-full bg-surface-secondary" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="h-3 w-1/2 animate-pulse rounded bg-surface-secondary" />
+                  <div className="h-3 w-4/5 animate-pulse rounded bg-surface-secondary" />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
-        <div className="hidden lg:block p-4 space-y-3">
-          <Sk className="h-6 w-1/3" />
-          <Sk className="h-4 w-1/2" />
-          <Sk className="h-16 w-2/3" />
-          <Sk className="ml-auto h-16 w-1/2" />
+        <div className="hidden min-w-0 flex-1 flex-col bg-surface-secondary lg:flex">
+          <div className="flex h-14 items-center gap-3 border-b border-border-default bg-surface-elevated px-3">
+            <div className="h-9 w-9 animate-pulse rounded-full bg-border-default/60" />
+            <div className="h-3 w-40 animate-pulse rounded bg-border-default/60" />
+          </div>
+          <div className="space-y-3 p-4">
+            <div className="h-12 w-1/2 animate-pulse rounded-2xl bg-surface-elevated" />
+            <div className="ml-auto h-12 w-1/3 animate-pulse rounded-2xl bg-surface-elevated" />
+            <div className="h-12 w-2/5 animate-pulse rounded-2xl bg-surface-elevated" />
+          </div>
         </div>
       </div>
-    </PageBody>
+    </div>
   )
 }

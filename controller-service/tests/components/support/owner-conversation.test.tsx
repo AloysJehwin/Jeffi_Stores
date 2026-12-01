@@ -69,7 +69,7 @@ describe('OwnerConversation', () => {
     expect(screen.getByText('Status changed to open')).toBeTruthy()
     expect(screen.getByText('log.txt')).toBeTruthy()
     expect(screen.getByText('AI draft', { selector: 'span' })).toBeTruthy()
-    expect(screen.getByText('Tenant 360').getAttribute('href')).toBe('/support/tenants/t1')
+    expect(screen.getByRole('button', { name: 'Store info' })).toBeTruthy()
     expect(screen.getByText('Replies go out by WhatsApp')).toBeTruthy()
   })
 
@@ -163,6 +163,7 @@ describe('OwnerConversation', () => {
     fireEvent.click(await screen.findByText('Nine Store'))
     await waitFor(() => expect(callsTo(/\/conversations\/c1$/, 'PATCH')).toHaveLength(1))
     expect(JSON.parse(callsTo(/\/conversations\/c1$/, 'PATCH')[0][1].body)).toEqual({ tenantId: 't9' })
-    expect(await screen.findByText('Tenant 360')).toBeTruthy()
+    expect(await screen.findByText(/Nine Store/)).toBeTruthy()
+    expect(screen.queryByLabelText('Search stores')).toBeNull()
   })
 })

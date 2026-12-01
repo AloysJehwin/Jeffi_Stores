@@ -98,14 +98,14 @@ function Steps({ steps }: { steps: Tenant360Step[] }) {
   )
 }
 
-export default function Tenant360View({ data }: { data: Tenant360 }) {
+export default function Tenant360View({ data, compact = false }: { data: Tenant360; compact?: boolean }) {
   const { tenant, owners, health, provisioning: prov, billing, wallet, kyc, numbers, conversations, recentMessages, emails } = data
   const sub = billing.subscription
   const job = prov.job
   const walletLow = wallet != null && wallet.balance < wallet.minBalance
 
   return (
-    <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+    <div className={`grid grid-cols-1 gap-5 ${compact ? '' : 'xl:grid-cols-2'}`}>
       <Section title="Health" action={<Badge tone={tone(health.status)}>{humanize(health.status)}</Badge>}>
         <Fields>
           <Field label="Status" value={humanize(tenant.status)} />
