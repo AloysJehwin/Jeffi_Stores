@@ -13,7 +13,7 @@ vi.mock('@/lib/payments/razorpay-events/context', () => ({
   inPaymentStore: vi.fn(),
   storeFor: vi.fn(),
 }))
-vi.mock('@/lib/payments/razorpay', () => ({ getRazorpayInstance: vi.fn(), getRazorpayInstanceFor: vi.fn() }))
+vi.mock('@/lib/payments/razorpay', () => ({ getCentralRazorpay: vi.fn(), getRazorpayInstanceFor: vi.fn() }))
 vi.mock('@/lib/payments/qr-intents', () => ({ applyQrIntentPayment: vi.fn(async () => 'unmatched') }))
 vi.mock('@/lib/billing/topup', () => ({ creditTopup: vi.fn(() => Promise.resolve()) }))
 
@@ -28,7 +28,7 @@ import { queryOne } from '@/lib/shared/db'
 import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { applyCapturedPayment, applyLinkPayment, applyQrPayment, recordPaymentDetails } from '@/lib/payments/capture'
 import { inPaymentStore, storeFor } from '@/lib/payments/razorpay-events/context'
-import { getRazorpayInstance, getRazorpayInstanceFor } from '@/lib/payments/razorpay'
+import { getCentralRazorpay, getRazorpayInstanceFor } from '@/lib/payments/razorpay'
 import { applyQrIntentPayment } from '@/lib/payments/qr-intents'
 import { creditTopup } from '@/lib/billing/topup'
 
@@ -50,7 +50,7 @@ describe('onPaymentCaptured', () => {
 
   it('credits a wallet top-up on the platform account', async () => {
     const rzp = { orders: { fetch: vi.fn(async () => ({ notes: { credit_inr: 50 } })) } }
-    vi.mocked(getRazorpayInstance).mockReturnValue(rzp as any)
+    vi.mocked(getCentralRazorpay).mockResolvedValue(rzp as any)
     const r = await onPaymentCaptured({ id: 'p', notes: { purpose: 'wallet_topup', tenant_id: 't1' }, amount: 5000, order_id: 'o1' }, ctx({ source: 'platform' }))
     expect(r).toBe('wallet')
     expect(creditTopup).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 't1', paymentId: 'p', paidPaise: 5000 }))
@@ -91,7 +91,7 @@ describe('onPaymentCaptured', () => {
   })
 
   it('swallows a failed orders.fetch and creditTopup during wallet top-up', async () => {
-    vi.mocked(getRazorpayInstance).mockReturnValue({ orders: { fetch: vi.fn(async () => { throw new Error('rzp') }) } } as any)
+    vi.mocked(getCentralRazorpay).mockResolvedValue({ orders: { fetch: vi.fn(async () => { throw new Error('rzp') }) } } as any)
     vi.mocked(creditTopup).mockRejectedValue(new Error('credit db'))
     const r = await onPaymentCaptured({ id: 'p', notes: { purpose: 'wallet_topup', tenant_id: 't1' }, amount: 5000, order_id: 'o1' }, ctx({ source: 'platform' }))
     expect(r).toBe('wallet')
@@ -181,7 +181,7 @@ describe('onPaymentLinkExpired', () => {
 describe('onPaymentCaptured: UPI QR payments', () => {
   it('finds the QR of an orderless UPI payment and finalises its QR intent (qr_code.credited fallback)', async () => {
     const all = vi.fn(async () => ({ items: [{ id: 'qr_1', notes: { payment_intent_id: 'i1' } }] }))
-    vi.mocked(getRazorpayInstance).mockReturnValue({ qrCode: { all } } as any)
+    vi.mocked(getCentralRazorpay).mockResolvedValue({ qrCode: { all } } as any)
     vi.mocked(applyQrIntentPayment).mockResolvedValue('paid')
     const pay = { id: 'pay_q', amount: 500, method: 'upi', order_id: null }
     const r = await onPaymentCaptured(pay, ctx())
@@ -201,10 +201,10 @@ describe('onPaymentCaptured: UPI QR payments', () => {
   })
 
   it('falls through to the order path when no QR took the payment or Razorpay fails', async () => {
-    vi.mocked(getRazorpayInstance).mockReturnValue({ qrCode: { all: vi.fn(async () => ({ items: [] })) } } as any)
+    vi.mocked(getCentralRazorpay).mockResolvedValue({ qrCode: { all: vi.fn(async () => ({ items: [] })) } } as any)
     vi.mocked(applyCapturedPayment).mockResolvedValue('unmatched' as any)
     expect(await onPaymentCaptured({ id: 'p1', method: 'upi' }, ctx())).toBe('unmatched')
-    vi.mocked(getRazorpayInstance).mockImplementation(() => {
+    vi.mocked(getCentralRazorpay).mockImplementation(async () => {
       throw new Error('no keys')
     })
     expect(await onPaymentCaptured({ id: 'p2', method: 'upi' }, ctx())).toBe('unmatched')
@@ -212,7 +212,7 @@ describe('onPaymentCaptured: UPI QR payments', () => {
   })
 
   it('falls through when the QR is neither an intent nor an invoice QR', async () => {
-    vi.mocked(getRazorpayInstance).mockReturnValue({ qrCode: { all: vi.fn(async () => ({ items: [{ id: 'qr_x' }] })) } } as any)
+    vi.mocked(getCentralRazorpay).mockResolvedValue({ qrCode: { all: vi.fn(async () => ({ items: [{ id: 'qr_x' }] })) } } as any)
     vi.mocked(applyQrPayment).mockResolvedValue('unmatched' as any)
     vi.mocked(applyCapturedPayment).mockResolvedValue('unmatched' as any)
     expect(await onPaymentCaptured({ id: 'p3', method: 'upi' }, ctx())).toBe('unmatched')

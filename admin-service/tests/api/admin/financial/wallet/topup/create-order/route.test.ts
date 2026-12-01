@@ -4,13 +4,15 @@ import { NextRequest } from 'next/server'
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenant: vi.fn() }))
-vi.mock('@/lib/payments/razorpay', () => ({ getRazorpayInstance: vi.fn(), isRazorpayEnabled: vi.fn() }))
+vi.mock('@/lib/payments/razorpay', () => ({ getCentralRazorpay: vi.fn(), isRazorpayEnabled: vi.fn() }))
+vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: vi.fn() }))
 
 import { POST } from '@admin/app/api/(admin)/admin/financial/wallet/topup/create-order/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
-import { getRazorpayInstance, isRazorpayEnabled } from '@/lib/payments/razorpay'
+import { getCentralRazorpay, isRazorpayEnabled } from '@/lib/payments/razorpay'
+import { centralRazorpay } from '@/lib/integrations/central'
 
 const ADMIN = { adminId: 'a1', role: 'admin', scopes: ['delhivery'] }
 const create = vi.fn()
@@ -23,12 +25,12 @@ const req = (body?: unknown) =>
 
 beforeEach(() => {
   vi.resetAllMocks()
-  process.env.RAZORPAY_KEY_ID = 'rzp_test_key'
+  vi.mocked(centralRazorpay).mockResolvedValue({ key_id: 'rzp_test_key', key_secret: 's' } as any)
   vi.mocked(authenticateAdmin).mockResolvedValue(ADMIN as any)
   vi.mocked(hasScope).mockReturnValue(true)
   vi.mocked(resolveTenant).mockResolvedValue({ tenantId: 'abcdef12-0000', slug: 'acme' } as any)
   vi.mocked(isRazorpayEnabled).mockResolvedValue(true)
-  vi.mocked(getRazorpayInstance).mockReturnValue({ orders: { create } } as any)
+  vi.mocked(getCentralRazorpay).mockResolvedValue({ orders: { create } } as any)
   create.mockResolvedValue({ id: 'order_1' })
 })
 

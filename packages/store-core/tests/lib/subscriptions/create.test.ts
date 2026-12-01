@@ -4,7 +4,6 @@ vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: vi.fn() }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getStoreIdentity: vi.fn(async () => ({ name: 'Acme' })) }))
 const cpQuery = vi.fn()
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query: cpQuery }) }))
-vi.mock('@/lib/subscriptions/cycle', () => ({ NIL_TENANT_ID: '00000000-0000-0000-0000-000000000000' }))
 vi.mock('@/lib/subscriptions/plans', () => ({ getOrCreatePlan: vi.fn(async () => 'plan_1') }))
 vi.mock('@/lib/subscriptions/offer', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/subscriptions/offer')>()),

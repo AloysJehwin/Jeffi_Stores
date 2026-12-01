@@ -8,7 +8,7 @@ process.env.GST_PCT = '18'
 process.env.RAZORPAY_GATEWAY_FEE_PCT = '2'
 
 const rz: any = {}
-vi.mock('@/lib/payments/razorpay', () => ({ getRazorpayInstance: () => rz }))
+vi.mock('@/lib/payments/razorpay', () => ({ getCentralRazorpay: async () => rz }))
 
 import {
   PLATFORM_COMMISSION_PCT,

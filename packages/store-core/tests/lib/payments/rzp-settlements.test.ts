@@ -70,7 +70,7 @@ describe('syncRazorpaySettlements', () => {
   })
 
   it('backfills months on the first run, matches other stores and saves the run state', async () => {
-    vi.mocked(razorpayAccountFor).mockResolvedValue({ kind: 'platform', tenantId: null, slug: null, ownFlag: false })
+    vi.mocked(razorpayAccountFor).mockResolvedValue({ kind: 'central', tenantId: null, slug: null, ownFlag: false })
     reports.mockResolvedValueOnce({
       items: [
         line('setl_A', 'pay_1'),

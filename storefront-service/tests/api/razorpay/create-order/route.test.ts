@@ -10,7 +10,7 @@ vi.mock('@/lib/shared/db', () => ({
 }))
 vi.mock('@/lib/payments/razorpay', () => ({
   isRazorpayEnabled: vi.fn(),
-  getRazorpayInstance: vi.fn(),
+  getCentralRazorpay: vi.fn(),
   getRazorpayInstanceFor: vi.fn(),
 }))
 vi.mock('@/lib/orders/order-draft', () => ({

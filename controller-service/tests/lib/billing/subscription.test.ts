@@ -24,7 +24,7 @@ const rz = vi.hoisted(() => ({
   cancelSubscription: vi.fn(),
   getSubscription: vi.fn(),
 }))
-vi.mock('@controller/lib/payments/razorpay-subscriptions', () => ({ ...rz, razorpayMode: () => 'test' }))
+vi.mock('@controller/lib/payments/razorpay-subscriptions', () => ({ ...rz, centralRazorpayMode: async () => 'test' }))
 
 import { applyChange, planChange, isPaying } from '@controller/lib/billing/subscription'
 import { DAY, NOW, T, iso, line, sub } from './fixtures'

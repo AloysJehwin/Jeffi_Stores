@@ -24,7 +24,7 @@ beforeEach(() => {
 describe('phonePeAccountFor', () => {
   it('platform when no tenant resolved', async () => {
     resolveRequestTenant.mockResolvedValue(null)
-    expect(await phonePeAccountFor()).toEqual({ kind: 'platform', tenantId: null, credTenantId: 'PLATFORM', slug: null, upiMode: 'auto' })
+    expect(await phonePeAccountFor()).toEqual({ kind: 'platform', tenantId: null, credTenantId: '00000000-0000-0000-0000-000000000000', slug: null, upiMode: 'auto' })
   })
   it('throws when store pod cannot resolve tenant', async () => {
     resolveRequestTenant.mockResolvedValue(null)
@@ -34,7 +34,7 @@ describe('phonePeAccountFor', () => {
   it('platform for flagship tenant', async () => {
     resolveRequestTenant.mockResolvedValue({ tenantId: 'flag' })
     isFlagship.mockReturnValue(true)
-    expect(await phonePeAccountFor()).toMatchObject({ kind: 'platform', credTenantId: 'PLATFORM' })
+    expect(await phonePeAccountFor()).toMatchObject({ kind: 'platform', credTenantId: '00000000-0000-0000-0000-000000000000' })
   })
   it('store with resolved upi mode', async () => {
     resolveRequestTenant.mockResolvedValue({ tenantId: 't1', slug: 's1' })

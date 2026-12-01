@@ -45,7 +45,7 @@ const rz = vi.hoisted(() => {
     },
   }
 })
-vi.mock('@/lib/payments/razorpay', async orig => ({ ...((await orig()) as object), getRazorpayInstance: () => rz.api }))
+vi.mock('@/lib/payments/razorpay', async orig => ({ ...((await orig()) as object), getCentralRazorpay: async () => rz.api }))
 vi.mock('@/lib/billing/platform-invoice', () => ({ issuePlatformInvoiceLater: vi.fn(), issuePlatformInvoice: vi.fn() }))
 vi.mock('@/lib/shared/ecom-emails', async orig => {
   const mod = (await orig()) as Record<string, unknown>

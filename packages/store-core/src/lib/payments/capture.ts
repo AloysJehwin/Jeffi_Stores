@@ -16,7 +16,7 @@ import { recordCapturedPayment } from '@/lib/payments/route-settlement'
 import { resolveRazorpayCreds } from '@/lib/integrations/resolve'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
-import { isFlagship } from '@/lib/payments/webhook-tenant'
+import { isCentralAccount } from '@/lib/payments/account-kind'
 
 /**
  * One path for a captured Razorpay payment, used by the webhooks, verify, check-pending and the sweep.
@@ -39,7 +39,7 @@ export async function routeCapturedPayment(opts: {
   isCod?: boolean
 }) {
   const store = opts.store
-  if (!store || isFlagship(store)) return // the platform's own store has no tenant billing
+  if (!store || isCentralAccount(store.tenantId)) return // central account: Jeffi Stores' own sale, no Route transfer
 
   // The own_razorpay column and the keys that actually collected can drift. Settle on the account that
   // really holds the money: own column but platform keys → the platform must still transfer; platform
@@ -235,7 +235,7 @@ export async function applyCapturedPayment(payment: any, store: Store): Promise<
   // A product-adjustment top-up whose browser never reached verify.
   if (payment?.notes?.purpose === 'order_adjustment' && rzpOrderId) {
     const { settleAdjustmentPayment } = await import('@/lib/orders/adjustments')
-    const tenant = store && !isFlagship(store) ? { tenantId: store.tenantId, slug: store.slug } : null
+    const tenant = store && !isCentralAccount(store.tenantId) ? { tenantId: store.tenantId, slug: store.slug } : null
     await settleAdjustmentPayment({ razorpayOrderId: rzpOrderId, razorpayPaymentId: paymentId, amountPaise, tenant }).catch(e =>
       console.error('[capture] order adjustment settle failed', e)
     )

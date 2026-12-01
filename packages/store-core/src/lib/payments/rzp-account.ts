@@ -2,17 +2,19 @@ import 'server-only'
 import { resolveRequestTenant } from '@/lib/shared/db'
 import { storedRazorpayKeys } from '@/lib/integrations/resolve'
 import { controlPlanePool } from '@/lib/tenant-registry'
-import { isFlagship } from '@/lib/payments/webhook-tenant'
+import { isCentralAccount, type RazorpayAccountKind } from '@/lib/payments/account-kind'
 import { pinnedTenantSlug } from '@/lib/service-routing'
+
+export { isCentralAccount } from '@/lib/payments/account-kind'
+export type { RazorpayAccountKind }
 
 /**
  * Which Razorpay account collects this store's payments:
- *  - platform: the flagship, on the platform account (its settlements include other stores' sales)
+ *  - central: Jeffi Stores (tenants.kind='flagship') owns the central account (its settlements include other
+ *    stores' sales), so there is no Route transfer
  *  - own: a store with its own account and keys (its own settlements)
- *  - route: a store paid through the platform account; it gets Route payouts, not settlements
+ *  - route: a store paid through the central account; it gets Route payouts, not settlements
  */
-export type RazorpayAccountKind = 'platform' | 'own' | 'route'
-
 export interface RazorpayAccount {
   kind: RazorpayAccountKind
   tenantId: string | null
@@ -23,7 +25,7 @@ export interface RazorpayAccount {
 
 /** What the account card shows (GET /api/admin/integrations/razorpay). */
 export interface RazorpayAccountInfo {
-  kind: 'platform' | 'own' | 'route'
+  kind: RazorpayAccountKind
   ownFlag: boolean
   editable: boolean
   keyId: string | null
@@ -38,7 +40,7 @@ export async function razorpayAccountFor(): Promise<RazorpayAccount> {
   const t = await resolveRequestTenant()
   // A store's own pod with no tenant resolved must not fall through to the platform account.
   if (!t && pinnedTenantSlug()) throw new Error(`Store ${pinnedTenantSlug()} could not be resolved`)
-  if (!t || isFlagship({ tenantId: t.tenantId })) return { kind: 'platform', tenantId: null, slug: null, ownFlag: false }
+  if (!t || isCentralAccount(t.tenantId)) return { kind: 'central', tenantId: null, slug: null, ownFlag: false }
   const row = await controlPlanePool()
     .query(`SELECT own_razorpay FROM tenants WHERE id = $1`, [t.tenantId])
     .catch(() => null)

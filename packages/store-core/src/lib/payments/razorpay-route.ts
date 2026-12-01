@@ -1,4 +1,4 @@
-import { getRazorpayInstance } from '@/lib/payments/razorpay'
+import { getCentralRazorpay } from '@/lib/payments/razorpay'
 
 /**
  * Razorpay Route (POBO) — linked account management and transfer helpers.
@@ -213,12 +213,12 @@ function accountProfilePayload(input: LinkedAccountInput) {
  * a stale detail is better than a failed re-onboard, so a rejected update is swallowed.
  */
 export async function updateLinkedAccount(accountId: string, input: LinkedAccountInput): Promise<void> {
-  const rz = getRazorpayInstance()
+  const rz = await getCentralRazorpay()
   await (rz.accounts as any).edit(accountId, accountProfilePayload(input))
 }
 
 export async function createLinkedAccount(input: LinkedAccountInput): Promise<string> {
-  const rz = getRazorpayInstance()
+  const rz = await getCentralRazorpay()
 
   try {
     const account = await (rz.accounts as any).create({
@@ -256,7 +256,7 @@ export async function createRouteStakeholder(
   accountId: string,
   { name, email, pan }: { name: string; email: string; pan?: string }
 ): Promise<string> {
-  const rz = getRazorpayInstance()
+  const rz = await getCentralRazorpay()
 
   try {
     // email is mandatory — without it Razorpay answers "The email field is required.",
@@ -295,7 +295,7 @@ export async function configureRouteSettlement(
   }: { accountNumber: string | null; ifsc: string | null; beneficiaryName: string | null }
 ): Promise<{ ok: boolean; error?: string }> {
   try {
-    const rz = getRazorpayInstance()
+    const rz = await getCentralRazorpay()
 
     const config = await (rz as any).products.requestProductConfiguration(accountId, {
       product_name: 'route',
@@ -334,7 +334,7 @@ export async function markLinkedAccountDeprovisioned(
   slug: string
 ): Promise<{ ok: boolean; error?: string }> {
   try {
-    const rz = getRazorpayInstance()
+    const rz = await getCentralRazorpay()
     await (rz.accounts as any).edit(accountId, {
       notes: { deprovisioned_at: new Date().toISOString(), deprovisioned_slug: slug },
       customer_facing_business_name: `[closed] ${slug}`.slice(0, 255),
@@ -364,7 +364,7 @@ export async function transferToLinkedAccount(opts: {
   tenantSlug?: string
   dailyPayout?: boolean
 }): Promise<TransferResult> {
-  const rz = getRazorpayInstance()
+  const rz = await getCentralRazorpay()
 
   const platformCommission = Math.round(opts.grossAmountPaise * commissionPct(opts.dailyPayout))
   // Shipping is NOT withheld here. It is charged once, from the tenant's prepaid wallet, at the
@@ -425,7 +425,7 @@ export async function transferToLinkedAccount(opts: {
  * Reverse a transfer (for refunds). Moves money back from linked account to platform.
  */
 export async function reverseTransfer(transferId: string, amountPaise?: number): Promise<{ id?: string } | void> {
-  const rz = getRazorpayInstance()
+  const rz = await getCentralRazorpay()
   return (rz.transfers as any).reverse(transferId, { amount: amountPaise })
 }
 
@@ -454,7 +454,7 @@ export async function fetchTransfersForPayment(
   paymentId: string
 ): Promise<{ ok: true; transfers: RouteTransfer[] } | { ok: false; error: string }> {
   try {
-    const rz = getRazorpayInstance()
+    const rz = await getCentralRazorpay()
     const list = await (rz.payments as any).fetchTransfer(paymentId)
     const items = Array.isArray(list?.items) ? list.items : Array.isArray(list) ? list : []
     const transfers = items
@@ -475,7 +475,7 @@ export async function fetchTransfersForPayment(
 /** Full Route transfer entity, or null on any failure. */
 export async function fetchTransfer(transferId: string): Promise<any | null> {
   try {
-    const rz = getRazorpayInstance()
+    const rz = await getCentralRazorpay()
     return await (rz.transfers as any).fetch(transferId)
   } catch {
     return null
@@ -489,7 +489,7 @@ export async function fetchTransfer(transferId: string): Promise<any | null> {
  */
 export async function fetchTransfersForSettlement(settlementId: string): Promise<any[] | null> {
   try {
-    const rz = getRazorpayInstance()
+    const rz = await getCentralRazorpay()
     const out: any[] = []
     for (let skip = 0; skip < 5000; skip += 100) {
       const page = await (rz.transfers as any).all({ recipient_settlement_id: settlementId, count: 100, skip })
@@ -506,7 +506,7 @@ export async function fetchTransfersForSettlement(settlementId: string): Promise
 /** A linked account's settlement (the store's payout to its bank), read through one transfer it paid. */
 export async function fetchLinkedSettlement(settlementId: string): Promise<{ settlement: any; linkedAccountId: string | null; transferId: string | null } | null> {
   try {
-    const page = await (getRazorpayInstance().transfers as any).all({ recipient_settlement_id: settlementId, 'expand[]': 'recipient_settlement', count: 1 })
+    const page = await ((await getCentralRazorpay()).transfers as any).all({ recipient_settlement_id: settlementId, 'expand[]': 'recipient_settlement', count: 1 })
     const t = Array.isArray(page?.items) ? page.items[0] : null
     if (!t?.recipient_settlement) return null
     return { settlement: t.recipient_settlement, linkedAccountId: t.recipient ?? null, transferId: t.id ?? null }

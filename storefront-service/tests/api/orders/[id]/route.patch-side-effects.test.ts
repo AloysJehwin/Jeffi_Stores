@@ -31,7 +31,7 @@ vi.mock('@/lib/shipping/delhivery', () => ({
   cancelDelhiveryShipment: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock('@/lib/payments/razorpay', () => ({
-  getRazorpayInstance: vi.fn(),
+  getCentralRazorpay: vi.fn(),
   isRazorpayEnabled: vi.fn().mockReturnValue(false),
 }))
 vi.mock('@/lib/orders/inventory-deduct', () => ({
@@ -140,7 +140,7 @@ describe('PATCH /api/orders/[id] async side-effects', () => {
     vi.mocked(db.query).mockResolvedValue({ rows: [], rowCount: 0 } as any)
     vi.mocked(razorpay.isRazorpayEnabled).mockResolvedValue(true)
     const refundFn = vi.fn().mockResolvedValue({ id: 'rfnd_1' })
-    vi.mocked(razorpay.getRazorpayInstance).mockReturnValue({
+    vi.mocked(razorpay.getCentralRazorpay).mockResolvedValue({
       payments: { refund: refundFn },
     } as any)
 
@@ -178,7 +178,7 @@ describe('PATCH /api/orders/[id] async side-effects', () => {
 
     vi.mocked(db.query).mockResolvedValue({ rows: [], rowCount: 0 } as any)
     vi.mocked(razorpay.isRazorpayEnabled).mockResolvedValue(true)
-    vi.mocked(razorpay.getRazorpayInstance).mockReturnValue({
+    vi.mocked(razorpay.getCentralRazorpay).mockResolvedValue({
       payments: { refund: vi.fn().mockResolvedValue({ id: 'rfnd_1' }) },
     } as any)
 

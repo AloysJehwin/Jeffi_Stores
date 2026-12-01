@@ -3,6 +3,7 @@ import { query, queryOne } from '@/lib/shared/db'
 import { commitDraftFromCapture, markOrderPaid, type CaptureGateway, type PaidOrderRecord, type Store } from '@/lib/payments/capture'
 import { recordCapturedPayment } from '@/lib/payments/route-settlement'
 import { isFlagship } from '@/lib/payments/webhook-tenant'
+import { isCentralAccount } from '@/lib/payments/account-kind'
 import { settleVariantChangePayment } from '@/lib/orders/variant-change'
 import { completedPayment, orderStatus, refundStatus, type PhonePeClientCreds } from './phonepe'
 import { platformPhonePeCreds, resolvePhonePeCreds } from './creds'
@@ -54,7 +55,7 @@ export async function recordUpiCapturedPayment(opts: {
   orderRef: string
   via?: UpiVia
 }): Promise<void> {
-  if (!opts.store || isFlagship(opts.store) || WALLET_PURPOSES.has(opts.intent.purpose)) return
+  if (!opts.store || isCentralAccount(opts.store.tenantId) || WALLET_PURPOSES.has(opts.intent.purpose)) return
   await recordCapturedPayment({
     tenantId: opts.store.tenantId,
     tenantSlug: opts.store.slug ?? '',

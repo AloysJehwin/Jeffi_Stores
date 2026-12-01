@@ -1,6 +1,7 @@
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { createSign } from 'crypto'
-import { resolveTenant, resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { resolveTenant, resolveTenantId, FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
+import { centralRazorpay } from '@/lib/integrations/central'
 import { controlPlanePool, getIntegrationCredential, saveIntegrationCredential, deleteIntegrationCredential } from '../tenant-registry'
 import { decryptToken, encryptToken } from '../crypto/token-cipher'
 import { CHANNEL_LABEL, type MarketplaceChannel, type MarketplaceMode } from '@/lib/marketplace/types'
@@ -345,7 +346,7 @@ const ownRzp = new Map<string, { own: boolean; at: number }>()
 // tenants.own_razorpay, cached briefly. Throws when it can't be read: guessing either way would
 // collect into the wrong account.
 async function collectsOnOwnAccount(tenantId: string): Promise<boolean> {
-  if (tenantId === PLATFORM_TENANT_ID) return true
+  if (tenantId === FLAGSHIP_TENANT_ID) return false // Jeffi Stores collects on the central account
   const hit = ownRzp.get(tenantId)
   if (hit && Date.now() - hit.at < OWN_RZP_TTL_MS) return hit.own
   const { rows } = await controlPlanePool().query(`SELECT own_razorpay FROM tenants WHERE id = $1`, [tenantId])
@@ -355,8 +356,8 @@ async function collectsOnOwnAccount(tenantId: string): Promise<boolean> {
 }
 
 /** Resolve Razorpay API credentials: the tenant's own keys when it collects on its own account
- * (tenants.own_razorpay) and has saved them, else the platform env keys. Like Delhivery (and unlike
- * Google/Amazon) this FALLS BACK to the platform account, because the platform collects on behalf of
+ * (tenants.own_razorpay) and has saved them, else the central account (controller-saved, env fallback). Like Delhivery (and unlike
+ * Google/Amazon) this FALLS BACK to the central account, because the platform collects on behalf of
  * every other tenant. Keys saved while the store is on the platform account are ignored, so they can't
  * divert payments away from Route. `isOwn` tells callers whether a tenant account is in use. Pass an
  * explicit `tenantId` for callers off the ALS context; when omitted, the current ALS tenant is used. */
@@ -366,12 +367,8 @@ export async function resolveRazorpayCreds(tenantId?: string): Promise<RazorpayC
     const keys = await storedRazorpayKeys(id)
     if (keys) return { ...keys, isOwn: true }
   }
-  return {
-    key_id: process.env.RAZORPAY_KEY_ID || '',
-    key_secret: process.env.RAZORPAY_KEY_SECRET || '',
-    webhook_secret: process.env.RAZORPAY_WEBHOOK_SECRET || undefined,
-    isOwn: false,
-  }
+  const c = await centralRazorpay()
+  return { key_id: c?.key_id || '', key_secret: c?.key_secret || '', webhook_secret: c?.webhook_secret, isOwn: false }
 }
 
 // ── Marketplaces (Myntra, AJIO, Flipkart) ──────────────────────────────────────────────

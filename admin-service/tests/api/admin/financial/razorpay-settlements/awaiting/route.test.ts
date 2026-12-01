@@ -15,7 +15,7 @@ const req = () => new NextRequest('http://localhost/api/admin/financial/razorpay
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1' } as any)
-  vi.mocked(razorpayAccountFor).mockResolvedValue({ kind: 'platform' } as any)
+  vi.mocked(razorpayAccountFor).mockResolvedValue({ kind: 'central' } as any)
 })
 
 describe('GET /api/admin/financial/razorpay-settlements/awaiting', () => {
@@ -36,7 +36,7 @@ describe('GET /api/admin/financial/razorpay-settlements/awaiting', () => {
     const res = await GET(req())
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ total: 5900, payments: [] })
-    expect(awaitingSettlement).toHaveBeenCalledWith('platform')
+    expect(awaitingSettlement).toHaveBeenCalledWith('central')
   })
 
   it('lets a report failure propagate', async () => {

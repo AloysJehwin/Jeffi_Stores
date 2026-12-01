@@ -45,7 +45,7 @@ async function sweepPayments(instance: any, account: RazorpayAccount): Promise<n
   for (let skip = 0; skip < 2000; skip += 100) {
     const page = await instance.payments.all({ from: now - WINDOW_SEC, to: now - SETTLE_SEC, count: 100, skip })
     const items: any[] = Array.isArray(page?.items) ? page.items : []
-    const elsewhere = account.kind === 'platform' ? await recordedForStores(items.map(p => p.id)) : new Set<string>()
+    const elsewhere = account.kind === 'central' ? await recordedForStores(items.map(p => p.id)) : new Set<string>()
     for (const id of await intentPaymentIds(items.map(p => p.id))) elsewhere.add(id)
     for (const p of items) {
       if (p.status === 'authorized') {

@@ -1,4 +1,5 @@
-import { getRazorpayInstance } from '@/lib/payments/razorpay'
+import { getCentralRazorpay } from '@/lib/payments/razorpay'
+import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import {
   commissionPct,
   fetchTransfer,
@@ -13,9 +14,10 @@ import {
  * Control-plane money bookkeeping for tenant payments (tenant_transactions + settlement_ledger).
  *
  * Collection modes:
- *  - 'platform': collected on the platform Razorpay account. The tenant's share is Route-transferred
+ *  - 'platform': collected on the central Razorpay account. The tenant's share is Route-transferred
  *    to its linked account; the platform keeps commission + Razorpay's fees.
  *  - 'own': collected on the tenant's own Razorpay account. No transfer, no commission, no ledger.
+ *  - 'central': Jeffi Stores' own sale on the central account: not recorded here (see recordCapturedPayment).
  *
  * tenant_transactions.status: captured -> split (transferred, on hold) -> settled (linked account paid
  * out), or partially_refunded / refunded / failed (transfer failed).
@@ -29,8 +31,7 @@ import {
  * its gateway/transfer fee on a refund; the platform absorbs the refunded portion of it.
  */
 
-export type CollectedOn = 'own' | 'platform'
-export const NIL_TENANT_ID = '00000000-0000-0000-0000-000000000000'
+export type CollectedOn = 'own' | 'platform' | 'central'
 
 const toPaise = (v: unknown) => Math.round((Number(v) || 0) * 100)
 const toInr = (p: number) => Math.round(p) / 100
@@ -284,7 +285,8 @@ export async function recordCapturedPayment(opts: {
   gateway?: string
 }): Promise<RecordOutcome> {
   try {
-    if (!opts.tenantId || opts.tenantId === NIL_TENANT_ID || !opts.orderRef || !opts.paymentId) return 'skipped'
+    // Central sales stay out of tenant_transactions: the platform GMV, billing and settlement readers sum it per store.
+    if (opts.collectedOn === 'central' || !opts.tenantId || opts.tenantId === FLAGSHIP_TENANT_ID || !opts.orderRef || !opts.paymentId) return 'skipped'
     const pool = await cpPool()
     const own = opts.collectedOn === 'own'
     const gateway = opts.gateway ?? (own ? 'razorpay_own' : 'razorpay_route')
@@ -721,7 +723,8 @@ export async function reconcileSettlements(opts?: {
     const target = targets.get(row.tenant_id)
     if (!target?.active || !target.linkedAccountId) continue
     const payment = await Promise.resolve()
-      .then(() => (getRazorpayInstance().payments as any).fetch(paymentIdOf(row)))
+      .then(() => getCentralRazorpay())
+      .then(rz => (rz.payments as any).fetch(paymentIdOf(row)))
       .catch(() => null)
     if (!payment || payment.status !== 'captured' || Number(payment.amount_refunded) > 0) continue
     const ok = await transferForTxn(pool, row, { linkedAccountId: target.linkedAccountId, dailyPayout: target.dailyPayout })

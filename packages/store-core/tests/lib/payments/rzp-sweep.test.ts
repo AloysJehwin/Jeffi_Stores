@@ -46,7 +46,7 @@ beforeEach(() => {
 
 describe('sweepRazorpay', () => {
   it('applies captured payments with no record and flags what it cannot place', async () => {
-    vi.mocked(razorpayAccountFor).mockResolvedValue({ kind: 'platform', tenantId: null, slug: null, ownFlag: false })
+    vi.mocked(razorpayAccountFor).mockResolvedValue({ kind: 'central', tenantId: null, slug: null, ownFlag: false })
     inst.payments.all.mockResolvedValueOnce({
       items: [
         { id: 'pay_new', status: 'captured', amount: 50000 },

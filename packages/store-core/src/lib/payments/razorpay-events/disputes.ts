@@ -1,7 +1,8 @@
 import 'server-only'
 import { queryOne, withTransaction } from '@/lib/shared/db'
 import { recordExternalRefund } from '@/lib/payments/refund'
-import { isFlagship, runInTenant } from '@/lib/payments/webhook-tenant'
+import { runInTenant } from '@/lib/payments/webhook-tenant'
+import { isCentralAccount } from '@/lib/payments/account-kind'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { followUpDispute, isNewDisputeAlert, upsertDispute } from '@/lib/payments/dispute-records'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
@@ -20,7 +21,7 @@ export async function onDispute(type: string, dispute: any, payment: any, ctx: E
     return r
   })
   // A Route store's chargeback still comes out of the platform account: the flagship hears of it too.
-  if (row && ctx.source === 'platform' && !isFlagship(store) && isNewDisputeAlert(row, type)) {
+  if (row && ctx.source === 'platform' && !isCentralAccount(store.tenantId) && isNewDisputeAlert(row, type)) {
     createAdminNotification({
       type: 'payment_dispute',
       category: 'finance',
@@ -65,7 +66,7 @@ async function onDisputeLost(dispute: any, payment: any, ctx: EventContext) {
       refund: { method: 'razorpay_dispute', reference: disputeId, note: dispute?.reason_code ? `Dispute lost (${dispute.reason_code})` : 'Dispute lost' },
       purpose: 'dispute',
       orderRef: row.order_number,
-      tenantId: isFlagship(store) ? undefined : store.tenantId,
+      tenantId: isCentralAccount(store.tenantId) ? undefined : store.tenantId,
       transactionId: paymentId,
     })
     if (!full) return

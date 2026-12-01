@@ -18,6 +18,8 @@ vi.mock('razorpay', () => {
 // Control the razorpay feature flag directly. isRazorpayEnabled() now reads
 // from getFeatureFlags() (site-controls) rather than the raw ENABLE_RAZORPAY env.
 const mockGetFeatureFlags = vi.fn()
+const mockCentral = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: mockCentral }))
 vi.mock('@/lib/catalog/site-controls', () => ({
   getFeatureFlags: mockGetFeatureFlags,
 }))
@@ -29,56 +31,22 @@ beforeEach(() => {
   delete process.env.RAZORPAY_KEY_SECRET
   delete process.env.ENABLE_RAZORPAY
   mockGetFeatureFlags.mockReset()
+  mockCentral.mockReset()
 })
 
-describe('razorpay.ts module-level guard', () => {
-  // The guard lives inside getRazorpayInstance(), not at module-load time.
-  // The module always loads successfully; the error is thrown on first call.
-
-  it('throws when RAZORPAY_KEY_ID is missing', async () => {
-    process.env.RAZORPAY_KEY_SECRET = 'secret'
-    const { getRazorpayInstance } = await import('@/lib/payments/razorpay')
-    expect(() => getRazorpayInstance()).toThrow('RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET must be set')
+describe('getCentralRazorpay()', () => {
+  it('throws when no central account is set', async () => {
+    mockCentral.mockResolvedValue(null)
+    const { getCentralRazorpay } = await import('@/lib/payments/razorpay')
+    await expect(getCentralRazorpay()).rejects.toThrow(/central Razorpay account is not set/)
   })
 
-  it('throws when RAZORPAY_KEY_SECRET is missing', async () => {
-    process.env.RAZORPAY_KEY_ID = 'key'
-    const { getRazorpayInstance } = await import('@/lib/payments/razorpay')
-    expect(() => getRazorpayInstance()).toThrow('RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET must be set')
-  })
-
-  it('throws when both env vars are missing', async () => {
-    const { getRazorpayInstance } = await import('@/lib/payments/razorpay')
-    expect(() => getRazorpayInstance()).toThrow('RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET must be set')
-  })
-
-  it('loads without error when both env vars are present', async () => {
-    process.env.RAZORPAY_KEY_ID = 'rzp_test_key'
-    process.env.RAZORPAY_KEY_SECRET = 'rzp_secret'
-    await expect(import('@/lib/payments/razorpay')).resolves.toBeDefined()
-  })
-})
-
-describe('getRazorpayInstance()', () => {
-  beforeEach(() => {
-    process.env.RAZORPAY_KEY_ID = 'rzp_test_key'
-    process.env.RAZORPAY_KEY_SECRET = 'rzp_secret'
-  })
-
-  it('returns a Razorpay instance', async () => {
-    const { getRazorpayInstance } = await import('@/lib/payments/razorpay')
-    const instance = getRazorpayInstance()
-    expect(instance).toBeDefined()
-  })
-
-  it('constructs instance with the correct key_id and key_secret', async () => {
+  it('constructs the instance with the central key_id and key_secret', async () => {
+    mockCentral.mockResolvedValue({ key_id: 'rzp_test_key', key_secret: 'rzp_secret' })
     const { default: Razorpay } = await import('razorpay')
-    const { getRazorpayInstance } = await import('@/lib/payments/razorpay')
-    getRazorpayInstance()
-    expect(Razorpay).toHaveBeenCalledWith({
-      key_id: 'rzp_test_key',
-      key_secret: 'rzp_secret',
-    })
+    const { getCentralRazorpay } = await import('@/lib/payments/razorpay')
+    expect(await getCentralRazorpay()).toBeDefined()
+    expect(Razorpay).toHaveBeenCalledWith({ key_id: 'rzp_test_key', key_secret: 'rzp_secret' })
   })
 })
 

@@ -5,7 +5,7 @@ const mockReverse = vi.fn()
 const pool = { query: vi.fn() }
 
 vi.mock('@/lib/payments/razorpay', () => ({
-  getRazorpayInstance: () => ({
+  getCentralRazorpay: async () => ({
     payments: { fetchTransfer: mockFetchTransfer },
     transfers: { reverse: mockReverse },
   }),

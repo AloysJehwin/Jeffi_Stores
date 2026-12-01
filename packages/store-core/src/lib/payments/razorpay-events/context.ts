@@ -1,6 +1,5 @@
 import 'server-only'
 import {
-  flagshipScope,
   runInTenant,
   scopeForEntity,
   storeForRazorpayOrder,
@@ -71,6 +70,8 @@ export async function inPaymentStore(
   } catch (e) {
     throw new TransientWebhookError('store lookup failed', e)
   }
-  const second = byOrder === undefined ? flagshipScope() : byOrder
+  // No store on the order: nothing more to try. The flagship was already tried when the payment named no
+  // store (storeFor defaults to it only then), and a store's payment is never handed to it.
+  const second = byOrder ?? null
   return second && second.tenantId !== first?.tenantId ? runInTenant(second, () => fn(second)) : out
 }

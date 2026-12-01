@@ -1,7 +1,7 @@
 import 'server-only'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { lookupTenantContextById, lookupTenantContextBySlug } from '@/lib/tenant-registry/host-resolution'
-import { runWithTenantContext, type TenantContext } from '@/lib/tenancy/tenant-context'
+import { runWithTenantContext, FLAGSHIP_TENANT_ID, type TenantContext } from '@/lib/tenancy/tenant-context'
 
 /**
  * Tenant routing for the customer Razorpay webhook.
@@ -67,14 +67,13 @@ export function scopeForTenantId(tenantId: string | null | undefined): Promise<W
   return id ? toWebhookTenant(id) : Promise.resolve(null)
 }
 
-const NIL = '00000000-0000-0000-0000-000000000000'
-
-/** The platform account's own store: the default pool, no tenant context. */
+/** Jeffi Stores, the owner of the central account: the default pool, no tenant context. */
 export function flagshipScope(): WebhookTenant {
-  return { tenantId: NIL, slug: 'platform', ctx: null }
+  return { tenantId: FLAGSHIP_TENANT_ID, slug: 'platform', ctx: null }
 }
 
-export const isFlagship = (t: { tenantId: string } | null | undefined) => !t?.tenantId || t.tenantId === NIL
+/** The tenant on the central account; PhonePe and UPI paths still branch on it. Razorpay paths use isCentralAccount (rzp-account). */
+export const isFlagship = (t: { tenantId: string } | null | undefined) => !t?.tenantId || t.tenantId === FLAGSHIP_TENANT_ID
 
 const str = (v: unknown) => (v ?? '').toString().trim()
 
@@ -88,13 +87,18 @@ export async function storeNamedIn(notes: any): Promise<WebhookTenant | null | u
   return ctx ? { tenantId: ctx.tenantId, slug: ctx.slug, ctx } : null
 }
 
-/** A platform-account read (the webhook has no store context, so never the ALS keys). */
+/**
+ * A central-account read (the webhook has no store context, so never the ALS keys). Null when Razorpay says the
+ * entity doesn't exist; any other failure throws, so the caller retries instead of defaulting a store's payment
+ * to the flagship.
+ */
 async function platformFetch(fn: (rzp: any) => Promise<any>): Promise<any> {
+  const { getCentralRazorpay } = await import('@/lib/payments/razorpay')
   try {
-    const { getRazorpayInstance } = await import('@/lib/payments/razorpay')
-    return await fn(getRazorpayInstance())
-  } catch {
-    return null
+    return await fn(await getCentralRazorpay())
+  } catch (e: any) {
+    if ([400, 404].includes(Number(e?.statusCode))) return null
+    throw e
   }
 }
 
@@ -106,7 +110,7 @@ export async function storeForRazorpayOrder(rzpOrderId: string | null | undefine
 
 /**
  * The store a platform-account event belongs to: the entity's notes, then the payment's, then the
- * payment and its order as Razorpay holds them. The flagship when nothing names a store; null when a
+ * payment and its order as Razorpay holds them. The flagship only when nothing names a store; null when a
  * named store can't be found, so the caller drops the event rather than writing to the flagship DB.
  */
 export async function scopeForEntity(entity: any, opts: { paymentId?: string; payment?: any } = {}): Promise<WebhookTenant | null> {
@@ -124,9 +128,9 @@ export async function scopeForEntity(entity: any, opts: { paymentId?: string; pa
 }
 
 async function toWebhookTenant(tenantId: string): Promise<WebhookTenant | null> {
-  // The flagship (platform) store has no dedicated infra row, so lookupTenantContextById returns
-  // null for it — that's correct, it runs on the default pool with no tenant context.
-  if (tenantId === NIL) return flagshipScope()
+  // The flagship has no dedicated infra row, so lookupTenantContextById returns null for it:
+  // it runs on the default pool with no tenant context.
+  if (tenantId === FLAGSHIP_TENANT_ID) return flagshipScope()
   // A control-plane error throws, so the webhook retries instead of dropping the event.
   const ctx = await lookupTenantContextById(tenantId)
   if (!ctx) return null

@@ -1,4 +1,4 @@
-import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
+import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { controlPlanePool, getTenantUpiId, UPI_MODES, type UpiMode } from '@/lib/tenant-registry'
 import { storedPhonePeCreds as storedPhonePeBlob } from '@/lib/integrations/resolve'
@@ -23,7 +23,7 @@ export interface PhonePeCreds extends PhonePeClientCreds {
 export type UpiProviderName = 'phonepe' | 'upg' | 'none'
 export type UpiProviderChoice = { provider: 'phonepe'; creds: PhonePeCreds } | { provider: 'upg'; vpa: string } | { provider: 'none' }
 
-export const isPlatformMerchant = (id: string | null | undefined) => !id || id === PLATFORM_TENANT_ID
+export const isPlatformMerchant = (id: string | null | undefined) => !id || id === FLAGSHIP_TENANT_ID
 
 /** The platform's PhonePe account from env, or null when not configured. */
 export function envPhonePeCreds(): PhonePeCreds | null {
@@ -57,9 +57,9 @@ export async function storedPhonePeCreds(tenantId: string): Promise<PhonePeCreds
   }
 }
 
-/** The platform's PhonePe account: saved under PLATFORM_TENANT_ID, else env. */
+/** The platform's PhonePe account: saved under FLAGSHIP_TENANT_ID, else env. */
 export async function platformPhonePeCreds(): Promise<PhonePeCreds | null> {
-  return (await storedPhonePeCreds(PLATFORM_TENANT_ID).catch(() => null)) ?? envPhonePeCreds()
+  return (await storedPhonePeCreds(FLAGSHIP_TENANT_ID).catch(() => null)) ?? envPhonePeCreds()
 }
 
 const TTL_MS = 30_000
