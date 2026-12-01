@@ -117,6 +117,9 @@ async function notifyOrderPaid(userId: string | null, orderId: string) {
   attributeConversion(userId, orderId).catch(() => {})
 }
 
+/** A paid order linked to a WhatsApp chat gets its invoice and receipt there (never throws, never awaited). */
+const notifyChatPaid = (orderId: string) => void import('@/lib/whatsapp/paid').then(m => m.afterOrderPaid(orderId)).catch(() => {})
+
 /** Clears the paid-for cart, as checkout does. */
 const CLEAR_CART = 'DELETE FROM cart_items WHERE user_id = $1 AND COALESCE(saved_for_later, FALSE) = FALSE'
 
@@ -199,6 +202,7 @@ export async function markOrderPaid(opts: {
   await notifyOrderPaid(record.user_id, orderId)
 
   if (flipped) void afterOrderPlaced(orderId)
+  if (flipped) notifyChatPaid(orderId)
   if (flipped) {
     bookOf(opts.gw)({
       store: opts.store,
@@ -306,6 +310,7 @@ export async function applyLinkPayment(link: any, payment: any, store: Store): P
   }
 
   if (flipped) void afterOrderPlaced(order.id)
+  if (flipped) notifyChatPaid(order.id)
   if (flipped && paymentId) {
     routeCapturedPayment({ store, paymentId, totalAmountInr: parseFloat(order.total_amount), orderId: order.id, orderRef: order.order_number }).catch(() => {})
   }
@@ -344,6 +349,7 @@ export async function applyQrPayment(qr: any, payment: any, store: Store): Promi
     [order.id, paymentId || qrId, parseFloat(order.total_amount), JSON.stringify({ ...qr, razorpay_payment_id: paymentId })]
   )
   if (flipped) await queueAdsConversion(order.id, order)
+  if (flipped) notifyChatPaid(order.id)
 
   if (flipped && paymentId) {
     routeCapturedPayment({ store, paymentId, totalAmountInr: parseFloat(order.total_amount), orderId: order.id, orderRef: order.order_number }).catch(() => {})

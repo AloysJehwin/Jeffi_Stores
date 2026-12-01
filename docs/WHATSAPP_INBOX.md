@@ -108,6 +108,44 @@ messaging-service. Locally they go in each service's `.env.local.overrides`.
   dues with one-click actions (convert an accepted quotation, payment link, UPI QR, documents), notes, AI history.
 - Read-only members see chats but get no composer or actions. Support shows "Open in WhatsApp" for these chats.
 
+### In-chat actions (staff-driven)
+
+Every action is a staff click and reuses the app's own code; the AI never does any of this by itself.
+
+- **Products panel:** stock state and in-stock variants on each result; **Send as brochure PDF** (the Products ›
+  Brochure PDF, kept in the chat's private Drive folder); a **Links** tab for live offers and categories, each sent as
+  a short link with the inbox UTM tags; **Notify when back** on an out-of-stock item registers the chat's phone (and
+  the customer's email) in `back_in_stock_notify` (`source = 'whatsapp'`). The per-minute sweep
+  (`lib/whatsapp/stock-alerts.ts`) sends when the item is back: into the chat when its window is open, else the
+  approved `restock` template, plus an email. Requests older than 90 days are skipped; a failed send retries after
+  6 hours. Storefront email sign-ups now get their email too.
+- **AI → Quotation** also reads selected photos, PDFs and sheets (the admin assistant's attachment reader); lines
+  show which file they came from. A sent quotation opens a `followup_quote` task (2 days); converting it opens
+  `chase_quote_payment`, closed when the order is paid (tasks need a matched customer account).
+- **Sell** (info pane): reorder the last order, a new order, a cash sale (staff tick "cash received") or a QR-first
+  sale, always at today's catalog prices with a review step. New orders are unpaid and shipped (`processing`,
+  `needs_delivery`); cash and QR-first sales are counter sales like the admin's offline invoices.
+- **Order actions** (info pane): cancel / cancel review, address change, variant change, delivery charge, ask about
+  an unavailable item, refund, return review and pickup, create and track a shipment, all through the order page's
+  own endpoints (their scopes and customer messages apply). "Tell the customer" fills the message box.
+- **Paid → documents:** when an order linked to a chat (a payment link, UPI QR or PDF was sent there, or it was sold
+  from it) is paid by any path, the invoice and a receipt go into the chat once and the assigned staff member gets a
+  "Payment received in chat" bell (`lib/whatsapp/paid.ts`).
+- **Customer record** (info pane, matched customers only): tags, notes, tasks, health/churn, the latest 15 timeline
+  items across channels and the AI summary, through the customer page's own endpoints (`customers:*` scopes).
+- **Dues & credit:** unpaid orders with what is still due and their age (the receivables rules), the credit limit and
+  what is used; **Send statement** posts one message with each order's payment link (up to 10).
+- **Coupons & rewards:** a single-use personal coupon (percent or flat, minimum order, validity; confirm first,
+  `coupons:write`) posted into the chat; loyalty balance, referral link and rewards-game link fill the message box
+  (hidden when that programme is off).
+- **@AI in the composer:** a draft starting with `@AI ` goes to the admin assistant (the dock), never to the
+  customer, with this chat's customer as the page context, so its ~100 tools and YES/NO approvals work on them. Needs
+  `agent:write` and the assistant switched on; otherwise `@AI` is ordinary text. "Ask AI" in the attach menu starts one.
+- **Buttons** (attach menu): reply buttons (up to 3) or a list (up to 10 rows), with presets such as Confirm / Cancel;
+  window open only. A customer's tap comes back as their message (the button's title), quoting the original.
+- **Documents menu** adds receipts, packing slips, e-invoices (the invoice PDF with its IRN), e-way bills (as text)
+  and, in a supplier's chat, purchase orders.
+
 ## API (admin)
 
 Base `/api/admin/whatsapp` (`whatsapp:read`; writes `whatsapp:write`; a chat route only reaches chats on the linked number):
@@ -120,6 +158,10 @@ Base `/api/admin/whatsapp` (`whatsapp:read`; writes `whatsapp:write`; a chat rou
 | `PUT chats/:id/{ai-timer,reminder}` | the AI timer and reminders |
 | `POST chats/:id/products`, `POST chats/:id/ai/quote-draft`, `POST chats/:id/quotations` | product cards, AI → quotation draft, create (and send) the quotation |
 | `chats/:id/{context,customer,notes,assign,template,send,quotations/:qid/convert}`, `chats/:id/ai/**` | the info pane, documents, payment link / UPI QR, AI cards (the same bodies as Support's) |
+| `POST chats/:id/brochure`, `GET/POST chats/:id/links`, `GET/POST chats/:id/stock-alerts` | brochure PDF, offer/category short links, back-in-stock sign-ups |
+| `POST chats/:id/sell`, `GET chats/:id/sell/order`, `GET/POST chats/:id/documents` | sell from the chat (preview, create, cash, QR-first), one order's action details, receipts / packing slips / e-invoice / e-way bill / POs |
+| `GET/POST chats/:id/statement`, `POST chats/:id/coupon`, `GET chats/:id/rewards` | dues view and statement, personal coupon, loyalty / referral / game links |
+| `POST chats/:id/interactive` | reply buttons or a list message |
 | `GET agents`, `GET products`, `POST new-chat`, `POST send-document`, `GET stream` | team list, product search, start a chat, "Send on WhatsApp" from order/quotation/invoice pages, live events |
 
 messaging-service: `POST /wa/meta/templates/sync`, `GET /wa/meta/templates`, `GET /wa/inbox-templates`.
@@ -134,6 +176,11 @@ Webhook: `GET/POST /api/webhooks/meta-whatsapp` (controller; listed in `service-
 - Product suggestions carry stock status, not quantities.
 - Providers › WhatsApp = Meta (a platform-owned number from `META_WHATSAPP_*`) sends free text; templates are only
   submitted for numbers a store links on the WhatsApp page.
+- E-invoices go as the invoice PDF (it carries the IRN and QR); e-way bills go as text (no PDF exists).
+- Cash and QR-first sales from a chat are counter sales (`delivered`, as the offline invoice makes them); use New
+  order for anything that ships. Order actions reach the customer's 10 most recent orders.
+- Back-in-stock keeps one phone row per product: asking again for another variant replaces the first.
+- Follow-up and payment-chase tasks need a customer account on the chat.
 - The AI timer only runs on chats on a store's own Meta number. Twilio/AWS chats keep the existing support assistant
   in Support.
 

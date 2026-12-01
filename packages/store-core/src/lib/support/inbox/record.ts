@@ -10,6 +10,7 @@ import { chatPhone } from './common'
 import { findUserByPhone } from './context'
 import { documentContact, type AdminClaims, type DocKind } from './documents'
 import { isMetaWaChat, waChatHref } from '@/lib/whatsapp/scope'
+import { chaseQuotePayment } from '@/lib/whatsapp/quote-followups'
 import { InboxError } from './errors'
 import { sendDocumentToChat, type SendCtx } from './send'
 
@@ -58,5 +59,6 @@ export async function convertChatQuotation(s: SessionRow, admin: AdminClaims, qu
     entityType: 'order',
     entityId: data.orderId,
   })
+  if (isMetaWaChat(s)) void chaseQuotePayment(s, { orderId: data.orderId, orderNumber: data.orderNumber, quotationId: q.id })
   return { orderId: data.orderId, orderNumber: data.orderNumber, invoiceNumber: data.invoiceNumber ?? null }
 }

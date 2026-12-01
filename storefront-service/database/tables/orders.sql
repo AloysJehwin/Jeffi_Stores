@@ -11,10 +11,15 @@
 CREATE TABLE public.back_in_stock_notify (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     product_id uuid NOT NULL,
-    email text NOT NULL,
+    email text,
     notified boolean DEFAULT false NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    notified_at timestamp with time zone
+    notified_at timestamp with time zone,
+    -- Registered from a WhatsApp chat (docs/WHATSAPP_INBOX.md): the phone, the variant asked for, the chat.
+    phone text,
+    variant_id uuid,
+    session_id uuid,
+    source text DEFAULT 'storefront'::text NOT NULL
 );
 
 

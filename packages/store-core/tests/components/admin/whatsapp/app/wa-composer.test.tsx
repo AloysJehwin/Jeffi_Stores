@@ -3,6 +3,15 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), result: vi.fn() }) }))
 
+const ai = vi.hoisted(() => ({ agent: null as any, allowed: true }))
+vi.mock('@/contexts/AdminAgentContext', () => ({
+  useAdminAgent: () => {
+    if (!ai.agent) throw new Error('useAdminAgent must be used within an AdminAgentProvider')
+    return ai.agent
+  },
+}))
+vi.mock('@/contexts/AdminScopesContext', async orig => ({ ...(await orig<typeof import('@/contexts/AdminScopesContext')>()), useHasScope: (s: string) => s === 'agent:write' && ai.allowed }))
+
 import WaComposer, { fillName } from '@/components/admin/whatsapp/app/thread/WaComposer'
 import { resetTemplateCache } from '@/components/admin/support/templates'
 import type { SupportMessage, SupportSession } from '@/lib/support/types'
@@ -13,6 +22,9 @@ const quoted = { id: 'm1', sessionId: 's1', sender: 'customer', senderName: 'Ash
 const fetchMock = vi.fn()
 const json = (b: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(b), { status }))
 beforeEach(() => {
+  ai.agent = null
+  ai.allowed = true
+  vi.spyOn(console, 'error').mockImplementation(() => {})
   resetTemplateCache()
   localStorage.clear()
   fetchMock.mockImplementation((url: string) => (url.endsWith('/templates') ? json({ provider: 'meta', templates: [{ slug: 'hello', name: 'Hello', body: 'Hi {{1}}', variables: ['name'], category: 'UTILITY', header: null, approved: true }] }) : json({ note: { id: 'n1' } })))
@@ -20,6 +32,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  vi.mocked(console.error).mockRestore()
   vi.unstubAllGlobals()
   fetchMock.mockReset()
 })
@@ -97,5 +110,96 @@ describe('WaComposer', () => {
     expect(screen.getByRole('region', { name: 'Products' })).toBeTruthy()
     fireEvent.click(screen.getByLabelText('Documents'))
     expect(screen.getByRole('region', { name: 'Documents' })).toBeTruthy()
+  })
+
+  describe('@AI goes to the assistant, never to the customer', () => {
+    const withCustomer = { ...base, chat: { ...chat, customer: { ...chat.customer, id: 'c1' } } as unknown as SupportSession }
+    const on = (openAgent = vi.fn()) => {
+      ai.agent = { enabled: true, openAgent }
+      return openAgent
+    }
+
+    it('opens the dock with the text after @AI and the matched customer, clears the box, and sends nothing', async () => {
+      const openAgent = on()
+      const onSend = vi.fn()
+      render(<WaComposer {...withCustomer} onSend={onSend} />)
+      const box = screen.getByLabelText('Message') as HTMLTextAreaElement
+      fireEvent.change(box, { target: { value: '@ai what does she owe?' } })
+      expect(await screen.findByText('Ask the assistant (not sent to the customer)')).toBeTruthy()
+      fireEvent.keyDown(box, { key: 'Enter' })
+      expect(openAgent).toHaveBeenCalledWith({ prompt: 'what does she owe?', context: { path: '/admin/whatsapp', section: 'whatsapp', entity: { kind: 'customer', id: 'c1' } } })
+      expect(onSend).not.toHaveBeenCalled()
+      expect(fetchMock).not.toHaveBeenCalled()
+      expect(box.value).toBe('')
+    })
+
+    it('the send button asks too, and a chat with no matched customer has no entity', async () => {
+      const openAgent = on()
+      const onSend = vi.fn()
+      render(<WaComposer {...base} onSend={onSend} />)
+      fireEvent.change(screen.getByLabelText('Message'), { target: { value: '@AI summarise this chat' } })
+      await screen.findByText('Ask the assistant (not sent to the customer)')
+      fireEvent.click(screen.getByLabelText('Send message'))
+      expect(openAgent).toHaveBeenCalledWith({ prompt: 'summarise this chat', context: { path: '/admin/whatsapp', section: 'whatsapp' } })
+      expect(onSend).not.toHaveBeenCalled()
+    })
+
+    it('"@AI" with no question sends nothing anywhere', async () => {
+      const openAgent = on()
+      const onSend = vi.fn()
+      render(<WaComposer {...base} onSend={onSend} />)
+      const box = screen.getByLabelText('Message')
+      fireEvent.change(box, { target: { value: '@AI ' } })
+      await screen.findByText('Ask the assistant (not sent to the customer)')
+      fireEvent.keyDown(box, { key: 'Enter' })
+      expect(openAgent).not.toHaveBeenCalled()
+      expect(onSend).not.toHaveBeenCalled()
+    })
+
+    it('a word that only starts with ai is a normal message', async () => {
+      on()
+      const onSend = vi.fn()
+      render(<WaComposer {...base} onSend={onSend} />)
+      const box = screen.getByLabelText('Message')
+      fireEvent.change(box, { target: { value: '@AIR conditioner is here' } })
+      fireEvent.keyDown(box, { key: 'Enter' })
+      expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ text: '@AIR conditioner is here' }))
+    })
+
+    it.each([
+      ['there is no assistant provider', () => { ai.agent = null }],
+      ['the assistant is off', () => { ai.agent = { enabled: false, openAgent: vi.fn() } }],
+      ['the admin lacks agent:write', () => { on(); ai.allowed = false }],
+    ])('is a normal message when %s', (_label, setup) => {
+      setup()
+      const onSend = vi.fn()
+      render(<WaComposer {...base} onSend={onSend} />)
+      const box = screen.getByLabelText('Message')
+      fireEvent.change(box, { target: { value: '@AI hello' } })
+      expect(screen.queryByText('Ask the assistant (not sent to the customer)')).toBeNull()
+      fireEvent.keyDown(box, { key: 'Enter' })
+      expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ text: '@AI hello' }))
+    })
+
+    it('the attach menu has Ask AI only with the assistant, and it fills "@AI "', async () => {
+      render(<WaComposer {...base} />)
+      fireEvent.click(screen.getByLabelText('Attach'))
+      expect(screen.queryByRole('menuitem', { name: /Ask AI/ })).toBeNull()
+      cleanup()
+      on()
+      render(<WaComposer {...base} />)
+      fireEvent.click(screen.getByLabelText('Attach'))
+      fireEvent.click(await screen.findByRole('menuitem', { name: /Ask AI/ }))
+      expect((screen.getByLabelText('Message') as HTMLTextAreaElement).value).toBe('@AI ')
+    })
+  })
+
+  it('the attach menu opens the Buttons panel inline', () => {
+    render(<WaComposer {...base} />)
+    fireEvent.click(screen.getByLabelText('Attach'))
+    fireEvent.click(screen.getByRole('menuitem', { name: /Buttons/ }))
+    expect(screen.getByRole('region', { name: 'Buttons' })).toBeTruthy()
+    fireEvent.click(screen.getByLabelText('Close buttons'))
+    expect(screen.queryByRole('region', { name: 'Buttons' })).toBeNull()
   })
 })

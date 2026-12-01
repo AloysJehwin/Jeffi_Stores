@@ -5,8 +5,18 @@ import { Check, Loader2, X } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { inr, type SendBody } from '@/components/admin/support/ops-api'
 import type { OpsContext } from '@/lib/support/inbox-types'
+import type { ChatDocItem, ChatDocKind, ChatDocList } from '@/lib/whatsapp/documents'
 import type { SupportMessage } from '@/lib/support/types'
 import { chatPath, isWindowClosed, WINDOW_CLOSED, wa } from './api'
+
+// The server module is not imported at runtime: only its types.
+const EXTRA: Array<{ kind: ChatDocKind; title: string; action: string }> = [
+  { kind: 'receipt', title: 'Receipts', action: 'Send' },
+  { kind: 'packing_slip', title: 'Packing slips', action: 'Send' },
+  { kind: 'einvoice', title: 'E-invoices', action: 'Send' },
+  { kind: 'ewaybill', title: 'E-way bills', action: 'Send' },
+  { kind: 'purchase_order', title: 'Purchase orders', action: 'Send' },
+]
 
 interface Props {
   chatId: string
@@ -36,9 +46,13 @@ export default function DocumentsMenu({ chatId, windowOpen, onClose, onSent }: P
   const [busy, setBusy] = useState<string | null>(null)
   const [done, setDone] = useState<Record<string, true>>({})
   const [windowNote, setWindowNote] = useState(false)
+  const [docs, setDocs] = useState<Partial<ChatDocList>>({})
 
   useEffect(() => {
     let dead = false
+    wa.api<Partial<ChatDocList>>(chatPath(chatId, 'documents')).then(r => {
+      if (!dead && r.ok) setDocs(r.data ?? {})
+    })
     wa.api<OpsContext>(chatPath(chatId, 'context')).then(r => {
       if (dead) return
       if (r.ok) setCtx(r.data)
@@ -62,7 +76,21 @@ export default function DocumentsMenu({ chatId, windowOpen, onClose, onSent }: P
     else toast.error(r.error ?? 'Could not send that')
   }
 
+  const sendDoc = async (key: string, doc: ChatDocKind, id: string) => {
+    setBusy(key)
+    setWindowNote(false)
+    const r = await wa.api<{ message: SupportMessage }>(chatPath(chatId, 'documents'), 'POST', { doc, id })
+    setBusy(null)
+    if (r.ok) {
+      setDone(d => ({ ...d, [key]: true }))
+      onSent?.(r.data.message ?? null)
+      toast.success('Sent')
+    } else if (isWindowClosed(r)) setWindowNote(true)
+    else toast.error(r.error ?? 'Could not send that')
+  }
+
   const orders = (ctx?.orders ?? []).slice(0, 10)
+  const extra = EXTRA.map(e => ({ ...e, items: (docs[e.kind] ?? []) as ChatDocItem[] })).filter(e => e.items.length > 0)
   const unpaid = orders.filter(o => o.due > 0)
   const invoices = orders.filter(o => o.invoiceNumber)
   const quotes = (ctx?.quotations ?? []).slice(0, 10)
@@ -85,7 +113,7 @@ export default function DocumentsMenu({ chatId, windowOpen, onClose, onSent }: P
           <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading…
         </p>
       )}
-      {ctx && !quotes.length && !orders.length && <p className="text-xs text-foreground-muted">This customer has no quotations or orders yet.</p>}
+      {ctx && !quotes.length && !orders.length && !extra.length && <p className="text-xs text-foreground-muted">This customer has no quotations or orders yet.</p>}
       {quotes.length > 0 && (
         <>
           <Head>Quotations</Head>
@@ -136,6 +164,17 @@ export default function DocumentsMenu({ chatId, windowOpen, onClose, onSent }: P
           </ul>
         </>
       )}
+      {extra.map(e => (
+        <div key={e.kind}>
+          <Head>{e.title}</Head>
+          {e.kind === 'purchase_order' && docs.supplier && <p className="text-[11px] text-foreground-muted truncate">To {docs.supplier}</p>}
+          <ul>
+            {e.items.map(i => (
+              <Row key={i.id} label={i.label} sub={i.sub ?? undefined} busy={busy === `${e.kind}:${i.id}`} done={!!done[`${e.kind}:${i.id}`]} action={e.action} onSend={() => sendDoc(`${e.kind}:${i.id}`, e.kind, i.id)} />
+            ))}
+          </ul>
+        </div>
+      ))}
     </div>
   )
 }

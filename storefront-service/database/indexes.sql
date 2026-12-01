@@ -83,6 +83,13 @@ CREATE INDEX idx_ai_queries_user_time ON public.ai_queries USING btree (user_id,
 CREATE INDEX idx_back_in_stock_notify_product ON public.back_in_stock_notify USING btree (product_id) WHERE (notified = false);
 
 
+--
+-- Name: back_in_stock_notify_product_phone_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX back_in_stock_notify_product_phone_key ON public.back_in_stock_notify USING btree (product_id, phone) WHERE (phone IS NOT NULL);
+
+
 
 --
 -- Name: idx_cart_items_user_saved; Type: INDEX; Schema: public; Owner: -

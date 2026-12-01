@@ -43,6 +43,14 @@ ALTER TABLE ONLY public.back_in_stock_notify
     ADD CONSTRAINT back_in_stock_notify_product_id_email_key UNIQUE (product_id, email);
 
 
+--
+-- Name: back_in_stock_notify back_in_stock_notify_contact_check; Type: CHECK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.back_in_stock_notify
+    ADD CONSTRAINT back_in_stock_notify_contact_check CHECK (email IS NOT NULL OR phone IS NOT NULL);
+
+
 
 --
 -- Name: cart_items cart_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -

@@ -9545,8 +9545,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/payments/capture.ts": {
-    "mtime": 1796121722.9134219,
-    "ast_hash": "b138c529d9d028c41e833ea30d8c6320",
+    "mtime": 1796126213.8719263,
+    "ast_hash": "7dff1abdc6efdd242a6b5baa66b521d0",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/payments/dispute-records.ts": {
@@ -15580,8 +15580,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/orders/[id]/payment-status/route.ts": {
-    "mtime": 1796121721.533467,
-    "ast_hash": "e725871f3ec39af60810a5281f93d07f",
+    "mtime": 1796126213.871653,
+    "ast_hash": "e05badf7e784c305939b290297dc2c6f",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/orders/[id]/refunds/[refundId]/retry/route.ts": {
@@ -16600,8 +16600,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(internal)/cron/support-away-notify/route.ts": {
-    "mtime": 1796122612.9274855,
-    "ast_hash": "1433b1439b1dda4909faa0a98d579a92",
+    "mtime": 1796126154.3897858,
+    "ast_hash": "5ab0bfb598a5f0f070d08894dd4aea1c",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(internal)/cron/sweep-auto-tasks/route.ts": {
@@ -23860,8 +23860,8 @@
     "semantic_hash": ""
   },
   "packages/cli/manifest/admin-api.json": {
-    "mtime": 1796123730.0688722,
-    "ast_hash": "6230677a9a73f892bec7fa0431a39113",
+    "mtime": 1796127140.1410542,
+    "ast_hash": "98d2adb6c893dd40cc0937dfb21583a3",
     "semantic_hash": ""
   },
   "packages/cli/manifest/overrides.json": {
@@ -26995,13 +26995,13 @@
     "semantic_hash": ""
   },
   "storefront-service/database/constraints.sql": {
-    "mtime": 1795945537.0646703,
-    "ast_hash": "7b456153aaea7c17d2d01f81edae3b3b",
+    "mtime": 1796125775.3335164,
+    "ast_hash": "dac2354c9cf4de4c66387622dfdb9735",
     "semantic_hash": ""
   },
   "storefront-service/database/foreign-keys.sql": {
-    "mtime": 1795945537.0674744,
-    "ast_hash": "e5b29c8c047f530797de65fb87dadd9f",
+    "mtime": 1796125775.340112,
+    "ast_hash": "6023f8b1cf664ea71232de7b3a5bce9b",
     "semantic_hash": ""
   },
   "storefront-service/database/functions.sql": {
@@ -27010,8 +27010,8 @@
     "semantic_hash": ""
   },
   "storefront-service/database/indexes.sql": {
-    "mtime": 1795945537.0715115,
-    "ast_hash": "2e7279c7ee33befea3c720d8a4567b9c",
+    "mtime": 1796125775.3377032,
+    "ast_hash": "505a64c953017566d781b225b3f026f5",
     "semantic_hash": ""
   },
   "storefront-service/database/migrations/pending-payment-intents.sql": {
@@ -27045,8 +27045,8 @@
     "semantic_hash": ""
   },
   "storefront-service/database/tables/orders.sql": {
-    "mtime": 1795945537.0968266,
-    "ast_hash": "0ad069aa364c8cebd90c78981bb7a417",
+    "mtime": 1796125775.3317323,
+    "ast_hash": "41c49fa2b1c154506f9ac5ac26cb2e7b",
     "semantic_hash": ""
   },
   "storefront-service/database/tables/payments.sql": {
@@ -35075,8 +35075,8 @@
     "semantic_hash": ""
   },
   "admin-service/tests/api/cron/support-away-notify/route.test.ts": {
-    "mtime": 1796122612.928057,
-    "ast_hash": "927bc2ab37d6895310ed8cef1a7483e0",
+    "mtime": 1796126462.9288714,
+    "ast_hash": "505ed37a7503256d02c29ac112fcdc6d",
     "semantic_hash": ""
   },
   "admin-service/tests/api/cron/upi-sweep/route.test.ts": {
@@ -38520,8 +38520,8 @@
     "semantic_hash": ""
   },
   "scripts/component-owners.json": {
-    "mtime": 1796123770.7858558,
-    "ast_hash": "d47b34f7368cb076041906e9c8768237",
+    "mtime": 1796127143.311616,
+    "ast_hash": "5d0772272e82814b2a8d1e5b5cc3b367",
     "semantic_hash": ""
   },
   "scripts/component-owners.mjs": {
@@ -40565,8 +40565,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/payments/qr-intents/index.ts": {
-    "mtime": 1795945537.844807,
-    "ast_hash": "3c7237d5471ddb8166e5ad83c8e6bae8",
+    "mtime": 1796126213.871258,
+    "ast_hash": "455fed8d314fcae0d218e86294e87637",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/payments/qr-intents/kinds.ts": {
@@ -44730,8 +44730,8 @@
     "semantic_hash": ""
   },
   "controller-service/src/app/api/(public)/webhooks/meta-whatsapp/route.ts": {
-    "mtime": 1796117651.796003,
-    "ast_hash": "655c4a2233c4f647d92eaaf6a522dabf",
+    "mtime": 1796127770.230112,
+    "ast_hash": "ae59ac1ed7e1ae5e41433be0bcc35b56",
     "semantic_hash": ""
   },
   "controller-service/src/lib/messaging/meta-webhook.ts": {
@@ -44740,8 +44740,8 @@
     "semantic_hash": ""
   },
   "controller-service/tests/api/webhooks/meta-whatsapp/route.test.ts": {
-    "mtime": 1796122239.9097269,
-    "ast_hash": "82c82dd5a56e9b6262c9daec8affb226",
+    "mtime": 1796127896.6731215,
+    "ast_hash": "35ab7edd21c8b8bce5b236ddb447dfa9",
     "semantic_hash": ""
   },
   "messaging-service/src/providers/meta.ts": {
@@ -44820,13 +44820,13 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/messaging/meta-connect.ts": {
-    "mtime": 1796122780.551902,
-    "ast_hash": "ba737260e0e5bcb252528c21a7e065c4",
+    "mtime": 1796127770.2292771,
+    "ast_hash": "76af8d2d5eae092ff74cf1734c2ec9c6",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/messaging/meta-graph.ts": {
-    "mtime": 1796122135.6961412,
-    "ast_hash": "00f631aaa3056774e032c0aee836e9a7",
+    "mtime": 1796127770.2285032,
+    "ast_hash": "78b6eba9133c02c09b2def73bb815a5f",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/shared/messaging/meta-provider.ts": {
@@ -44895,8 +44895,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/support/inbox/record.ts": {
-    "mtime": 1796122315.3818345,
-    "ast_hash": "1eebb7a3c77e342e4579270f9f994d95",
+    "mtime": 1796126473.7265906,
+    "ast_hash": "a2482d2a692347de3ee72196cc626562",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/support/inbox/send.ts": {
@@ -45015,8 +45015,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/messaging/meta-graph.test.ts": {
-    "mtime": 1796122284.409946,
-    "ast_hash": "495d7d4a9aa78d086e5dc23e51aa6514",
+    "mtime": 1796127794.548055,
+    "ast_hash": "189ee4192fa898877a9ab2dcc97dcdbd",
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/support/inbox-settings.test.ts": {
@@ -45065,8 +45065,8 @@
     "semantic_hash": ""
   },
   "docs/WHATSAPP_INBOX.md": {
-    "mtime": 1796123667.665071,
-    "ast_hash": "ba399e9130cfd8d95a8ed0b30737c634",
+    "mtime": 1796127207.4496484,
+    "ast_hash": "822eb83438dd68a0273167b082b63231",
     "semantic_hash": ""
   },
   "admin-service/integration-tests/api-db/whatsapp.test.ts": {
@@ -45220,8 +45220,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/whatsapp/products/route.ts": {
-    "mtime": 1796122499.2827597,
-    "ast_hash": "329229353feb517f12edef4af31d2361",
+    "mtime": 1796126172.6923926,
+    "ast_hash": "fdfdf7ff71d187ce111a53231f40ff20",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/whatsapp/profile/route.ts": {
@@ -45355,13 +45355,13 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/whatsapp/app/info/WaInfoPane.tsx": {
-    "mtime": 1796124786.3680117,
-    "ast_hash": "e8a725c81e333ef3df0cc1524523e727",
+    "mtime": 1796125473.7413657,
+    "ast_hash": "63c131c93abe819497d015b4bedcf143",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/whatsapp/app/info/WaQuoteDraftPanel.tsx": {
-    "mtime": 1796123549.0286949,
-    "ast_hash": "5edb194a5045357e2b0047d9a00c6376",
+    "mtime": 1796125952.2281742,
+    "ast_hash": "66896de47dff13936cb2bfb447522efb",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/whatsapp/app/quote-draft-store.ts": {
@@ -45375,8 +45375,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/whatsapp/app/thread/DocumentsMenu.tsx": {
-    "mtime": 1796124786.3704174,
-    "ast_hash": "15d074c697f3971f3a8858e27ba91312",
+    "mtime": 1796126326.246637,
+    "ast_hash": "4e8dd4fa958caa0e0364801dc026a12d",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/whatsapp/app/thread/EmojiPicker.tsx": {
@@ -45395,8 +45395,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/whatsapp/app/thread/ProductPicker.tsx": {
-    "mtime": 1796124786.369211,
-    "ast_hash": "7059e7353a14d1c8ccbb2b712a1bed62",
+    "mtime": 1796127075.0173352,
+    "ast_hash": "289563e2bed80a12463c4ca0686c8987",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/whatsapp/app/thread/TimerMenu.tsx": {
@@ -45410,13 +45410,13 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/whatsapp/app/thread/WaComposer.tsx": {
-    "mtime": 1796123475.6898844,
-    "ast_hash": "7fdd07479671f4647318510882ccf361",
+    "mtime": 1796126881.6790373,
+    "ast_hash": "bd6e1a4c8cb436e43e00719b569cbde3",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/whatsapp/app/thread/WaThread.tsx": {
-    "mtime": 1796124786.369874,
-    "ast_hash": "717e0d0ad71ee1e59b8ebdc0016dcbec",
+    "mtime": 1796125453.335665,
+    "ast_hash": "6bc9fb548a3671e70542f762ac79b065",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/whatsapp/app/thread/api.ts": {
@@ -45495,13 +45495,13 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/whatsapp/products.ts": {
-    "mtime": 1796122906.9840114,
-    "ast_hash": "4b7af78eda760819704274e896fdf434",
+    "mtime": 1796126085.8412433,
+    "ast_hash": "1794effba50d64c59d7489e9c322ee64",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/whatsapp/quote-from-chat.ts": {
-    "mtime": 1796123905.2291262,
-    "ast_hash": "277f1f1dcb185d086da1f604313801a2",
+    "mtime": 1796125940.8375208,
+    "ast_hash": "f1cd8bffbe9a8f391ab0cc57954b2208",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/whatsapp/reminders.ts": {
@@ -45535,8 +45535,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/components/admin/whatsapp/app/documents-menu.test.tsx": {
-    "mtime": 1796123664.4725902,
-    "ast_hash": "25c4cf669940a2ba53cad50d658633ab",
+    "mtime": 1796126684.4988613,
+    "ast_hash": "adab55b6655b38e81c95d3668096a29d",
     "semantic_hash": ""
   },
   "packages/store-core/tests/components/admin/whatsapp/app/emoji-and-store.test.tsx": {
@@ -45570,13 +45570,13 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/components/admin/whatsapp/app/product-picker.test.tsx": {
-    "mtime": 1796123626.7583513,
-    "ast_hash": "3f1e6d849c0d542e1f74b51f93c58d4a",
+    "mtime": 1796126293.3162289,
+    "ast_hash": "57b95a8320b72458d6d67a203e944adf",
     "semantic_hash": ""
   },
   "packages/store-core/tests/components/admin/whatsapp/app/quote-draft-panel.test.tsx": {
-    "mtime": 1796123626.7696416,
-    "ast_hash": "12748235cac95a84103a336463d11209",
+    "mtime": 1796126293.3167067,
+    "ast_hash": "acbb7318d55e1445d19f4ca65eadd110",
     "semantic_hash": ""
   },
   "packages/store-core/tests/components/admin/whatsapp/app/settings-drawer.test.tsx": {
@@ -45585,8 +45585,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/components/admin/whatsapp/app/wa-composer.test.tsx": {
-    "mtime": 1796123597.2383976,
-    "ast_hash": "a04fda411e9e2dcdb8353877907ea373",
+    "mtime": 1796126973.2983923,
+    "ast_hash": "59c1c86397b86fd570219dfd41eaba58",
     "semantic_hash": ""
   },
   "packages/store-core/tests/components/admin/whatsapp/app/wa-info-pane.test.tsx": {
@@ -45640,8 +45640,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/whatsapp/quote-from-chat.test.ts": {
-    "mtime": 1796122810.8638396,
-    "ast_hash": "60604ba4ff3b768a5e4b586917e2ac7c",
+    "mtime": 1796126365.540717,
+    "ast_hash": "0d8be0f811289b7b1181f12fa0591d93",
     "semantic_hash": ""
   },
   "packages/store-core/tests/lib/whatsapp/reminders.test.ts": {
@@ -45652,6 +45652,276 @@
   "packages/store-core/tests/lib/whatsapp/timers.test.ts": {
     "mtime": 1796122755.3330867,
     "ast_hash": "94b5d3fde9390b35285e468bbbf364dc",
+    "semantic_hash": ""
+  },
+  "admin-service/integration-tests/api-db/whatsapp-actions.test.ts": {
+    "mtime": 1796127194.2322714,
+    "ast_hash": "058883be93ec624af1a66e4b60fde57d",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/brochure/route.ts": {
+    "mtime": 1796126147.9183536,
+    "ast_hash": "102b56f9c7026f1a3c3fde1625ee350e",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/coupon/route.ts": {
+    "mtime": 1796126668.9717126,
+    "ast_hash": "15f652e4f1545876eb48e84504c83997",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/documents/route.ts": {
+    "mtime": 1796126314.0679793,
+    "ast_hash": "9876fe5271b556cf5a3b836178d31234",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/interactive/route.ts": {
+    "mtime": 1796126810.5011287,
+    "ast_hash": "1ef8562d89b017781e2be29f3bea9903",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/links/route.ts": {
+    "mtime": 1796126147.9259298,
+    "ast_hash": "a1d5070f73c2302c0749d889bbabe06c",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/rewards/route.ts": {
+    "mtime": 1796126668.979595,
+    "ast_hash": "65e36304ef7d68e18f870f6ae1780ec5",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/sell/order/route.ts": {
+    "mtime": 1796126314.0618434,
+    "ast_hash": "0225b5b3318481010e194f48b2414bab",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/sell/route.ts": {
+    "mtime": 1796126314.0562809,
+    "ast_hash": "7557c994cee7444905ef56497be55524",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/statement/route.ts": {
+    "mtime": 1796126668.9619124,
+    "ast_hash": "32b497eced640a2e0cd548edbeb31eb2",
+    "semantic_hash": ""
+  },
+  "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/stock-alerts/route.ts": {
+    "mtime": 1796126147.9325507,
+    "ast_hash": "562fe6e81e652687e1bf1d1bd4e227d2",
+    "semantic_hash": ""
+  },
+  "admin-service/tests/api/admin/whatsapp/catalog-routes.test.ts": {
+    "mtime": 1796127022.7063293,
+    "ast_hash": "baab4a72ebbc832458d113ed3a407714",
+    "semantic_hash": ""
+  },
+  "admin-service/tests/api/admin/whatsapp/customer-routes.test.ts": {
+    "mtime": 1796126907.183996,
+    "ast_hash": "a7f4c04807c402d7111103e7301bdd6a",
+    "semantic_hash": ""
+  },
+  "admin-service/tests/api/admin/whatsapp/interactive-route.test.ts": {
+    "mtime": 1796126938.7930734,
+    "ast_hash": "bc8e3878b16d1cecb8dd39600b6048f9",
+    "semantic_hash": ""
+  },
+  "admin-service/tests/api/admin/whatsapp/orders-documents-routes.test.ts": {
+    "mtime": 1796126907.1809106,
+    "ast_hash": "4f0a49cf60fe1356877cb615fd9ff38f",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/components/admin/whatsapp/app/composer-bridge.ts": {
+    "mtime": 1796125401.1120858,
+    "ast_hash": "ef6e78b74541af4eb22a13389cbd39cb",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/components/admin/whatsapp/app/info/WaCustomerTools.tsx": {
+    "mtime": 1796126766.4791267,
+    "ast_hash": "c2dc5aeb1f58346f11d799a7d8825514",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/components/admin/whatsapp/app/info/WaOrderTools.tsx": {
+    "mtime": 1796126456.1204348,
+    "ast_hash": "1b6c1cd019115729dc2f16958a6f6d12",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/components/admin/whatsapp/app/info/customer/CustomerDues.tsx": {
+    "mtime": 1796126761.9514234,
+    "ast_hash": "bd268d5ca546ec67a71b875fbbc87069",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/components/admin/whatsapp/app/info/customer/CustomerRecord.tsx": {
+    "mtime": 1796126726.3937893,
+    "ast_hash": "b2fb82d44bc668782befb357aba49112",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/components/admin/whatsapp/app/info/customer/CustomerRewards.tsx": {
+    "mtime": 1796126761.9519696,
+    "ast_hash": "f394edcbb45f5ab17d00250b58d8be8a",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/components/admin/whatsapp/app/info/customer/api.ts": {
+    "mtime": 1796126719.8761797,
+    "ast_hash": "c3dd633d216a153a7269af1941bf6dd3",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/components/admin/whatsapp/app/info/orders/OrderActions.tsx": {
+    "mtime": 1796126446.2259798,
+    "ast_hash": "84b4581e55c74c084ddc610c3299c172",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/components/admin/whatsapp/app/info/orders/SellTools.tsx": {
+    "mtime": 1796126784.2542427,
+    "ast_hash": "487405ef5d38c1cb6756b1adc96cccef",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/components/admin/whatsapp/app/info/orders/call.ts": {
+    "mtime": 1796126371.130497,
+    "ast_hash": "ed9189863506d59fd6f7db00e8286a75",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/components/admin/whatsapp/app/info/orders/ui.tsx": {
+    "mtime": 1796126371.1401641,
+    "ast_hash": "b0c462bd3e296ddc9a823450b062d4e1",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/components/admin/whatsapp/app/thread/composer/AskAiBridge.tsx": {
+    "mtime": 1796126881.6799827,
+    "ast_hash": "6b03d9bdf125c84b075cbed6d87922bd",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/components/admin/whatsapp/app/thread/composer/InteractivePanel.tsx": {
+    "mtime": 1796126865.937238,
+    "ast_hash": "d3a2527729490d6abfb6c59e484923f2",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/components/admin/whatsapp/app/thread/picker/LinksTab.tsx": {
+    "mtime": 1796126229.8349864,
+    "ast_hash": "29f089d55bf2071242cf708a51adb698",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/components/admin/whatsapp/app/thread/picker/StockDetail.tsx": {
+    "mtime": 1796126229.825309,
+    "ast_hash": "f1f1272856426736369afa860f991cd8",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/components/admin/whatsapp/app/thread/picker/types.ts": {
+    "mtime": 1796126229.8150463,
+    "ast_hash": "2cb8db3837eb26ba18b1e72f146ffcaf",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/whatsapp/brochure.ts": {
+    "mtime": 1796126080.587799,
+    "ast_hash": "0990971c396941f9fd4f1f99e7b6dbb1",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/whatsapp/customer-money.ts": {
+    "mtime": 1796126672.454899,
+    "ast_hash": "395d7b61f98a47130db79ee292683999",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/whatsapp/documents.ts": {
+    "mtime": 1796126255.3198957,
+    "ast_hash": "f8870896448b1acab22f0aba4d7a3b27",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/whatsapp/interactive.ts": {
+    "mtime": 1796127022.7067897,
+    "ast_hash": "5b1b3c76aac11ba7b084ca2ca576546c",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/whatsapp/links.ts": {
+    "mtime": 1796126080.603919,
+    "ast_hash": "3164d342fd381c991fdd494b8695e9ca",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/whatsapp/orders.ts": {
+    "mtime": 1796126784.253593,
+    "ast_hash": "9fe1aadeecd203fbe377a801db92dab8",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/whatsapp/paid.ts": {
+    "mtime": 1796126755.555166,
+    "ast_hash": "b4993bb50170896e44da11bf5f7d6ff8",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/whatsapp/quote-followups.ts": {
+    "mtime": 1796125912.9608488,
+    "ast_hash": "e4db1f7045c0005fe7c663c841042f7a",
+    "semantic_hash": ""
+  },
+  "packages/store-core/src/lib/whatsapp/stock-alerts.ts": {
+    "mtime": 1796126449.1638749,
+    "ast_hash": "0169f4d8f745d3cdb691ece80704afd1",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/components/admin/whatsapp/app/interactive-panel.test.tsx": {
+    "mtime": 1796126973.3187928,
+    "ast_hash": "e08d3ca183bcafc683384d91a1aa5710",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/components/admin/whatsapp/app/w3-parts.test.tsx": {
+    "mtime": 1796127120.258961,
+    "ast_hash": "b3caca749e613000e3b0fea51708435d",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/components/admin/whatsapp/app/wa-customer-tools.test.tsx": {
+    "mtime": 1796126876.679998,
+    "ast_hash": "7de44bb3340e2a510acfee70e0b233f0",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/components/admin/whatsapp/app/wa-order-tools.test.tsx": {
+    "mtime": 1796127022.705857,
+    "ast_hash": "b251c699375de406e7378785ede3082a",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/whatsapp/brochure.test.ts": {
+    "mtime": 1796126319.38034,
+    "ast_hash": "d02bbd0d50507f34d9f74d342c54754a",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/whatsapp/customer-money.test.ts": {
+    "mtime": 1796126938.1285026,
+    "ast_hash": "6b7c3a59d900c4f2af154dddac9bf38d",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/whatsapp/documents.test.ts": {
+    "mtime": 1796126543.6727343,
+    "ast_hash": "e31eb37858e8561f70001b150e601d61",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/whatsapp/interactive.test.ts": {
+    "mtime": 1796126938.7800324,
+    "ast_hash": "e7d2009ab06f0b560ee3646ddc51d48f",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/whatsapp/links.test.ts": {
+    "mtime": 1796126887.9197476,
+    "ast_hash": "c7feffcac1a0a5e6a28efbdace836fb2",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/whatsapp/orders.test.ts": {
+    "mtime": 1796126907.194106,
+    "ast_hash": "32d72f0d3337f976fa9f7cf2bdf880d7",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/whatsapp/paid.test.ts": {
+    "mtime": 1796126543.702224,
+    "ast_hash": "23970f195ec4166c5d1c014cb130e120",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/whatsapp/quote-followups.test.ts": {
+    "mtime": 1796126319.4005759,
+    "ast_hash": "9b7b0c8c7889ebdd47667ac436b3aba8",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/lib/whatsapp/stock-alerts.test.ts": {
+    "mtime": 1796126887.918854,
+    "ast_hash": "b96cbbe7151e810b0f178ac7aa19e458",
+    "semantic_hash": ""
+  },
+  "storefront-service/database/migrations/2026-12-01_back_in_stock_phone.sql": {
+    "mtime": 1796125781.146335,
+    "ast_hash": "d5e5ded155e481979d9e62c42a6899b3",
     "semantic_hash": ""
   }
 }

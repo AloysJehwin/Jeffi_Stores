@@ -16,6 +16,8 @@ import { useWaApp } from '../context'
 import { useWaSubscribe } from '../events'
 import LabelEditor from '../LabelEditor'
 import { closeQuoteDraft, useQuoteDraft } from '../quote-draft-store'
+import WaCustomerTools from './WaCustomerTools'
+import WaOrderTools from './WaOrderTools'
 import WaQuoteDraftPanel from './WaQuoteDraftPanel'
 
 const IST_MS = 19_800_000
@@ -168,6 +170,9 @@ export default function WaInfoPane({ chat, onClose, onChatChange }: { chat: Supp
               </span>
             </label>
           </Section>
+
+          <WaCustomerTools chat={chat} onChatChange={onChatChange} />
+          <WaOrderTools chat={chat} onChatChange={onChatChange} />
 
           <SupportOpsPanel sessionId={chat.id} session={chat} subscribe={subscribe} />
         </div>

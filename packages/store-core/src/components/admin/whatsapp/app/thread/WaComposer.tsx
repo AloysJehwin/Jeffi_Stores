@@ -1,7 +1,7 @@
 'use client'
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import { FileText, Image as ImageIcon, Loader2, MessageSquareText, Mic, Package, Paperclip, Pencil, Plus, Receipt, SendHorizontal, Smile, Trash2, X } from 'lucide-react'
+import { FileText, Image as ImageIcon, ListChecks, Loader2, MessageSquareText, Mic, Package, Paperclip, Pencil, Plus, Receipt, SendHorizontal, Smile, Sparkles, Trash2, X } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import TemplatePicker from '@/components/admin/support/TemplatePicker'
 import { firstNameOf } from '@/components/admin/support/templates'
@@ -16,6 +16,8 @@ import DocumentsMenu from './DocumentsMenu'
 import EmojiPicker from './EmojiPicker'
 import OpsApiScope from './OpsApiScope'
 import ProductPicker from './ProductPicker'
+import AskAiBridge, { aiContext, AI_PREFIX, type AskAi } from './composer/AskAiBridge'
+import InteractivePanel from './composer/InteractivePanel'
 import type { SendInput } from './useWaMessages'
 
 export interface WaComposerHandle {
@@ -124,11 +126,12 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
   const toast = useActionToast()
   const [text, setText] = useState('')
   const [mode, setMode] = useState<'reply' | 'note'>('reply')
-  const [panel, setPanel] = useState<'emoji' | 'attach' | 'quick' | 'products' | 'documents' | null>(null)
+  const [panel, setPanel] = useState<'emoji' | 'attach' | 'quick' | 'products' | 'documents' | 'buttons' | null>(null)
   const [pending, setPending] = useState<Pending[]>([])
   const [recording, setRecording] = useState(false)
   const [voiceBusy, setVoiceBusy] = useState(false)
   const [canVoice, setCanVoice] = useState(false)
+  const [ai, setAi] = useState<AskAi | null>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const media = useRef<HTMLInputElement>(null)
   const docs = useRef<HTMLInputElement>(null)
@@ -156,7 +159,9 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
   const note = mode === 'note'
   const uploading = pending.some(p => !p.ready && !p.error)
   const ready = pending.filter(p => p.ready).map(p => p.ready!)
-  const canSend = !uploading && !voiceBusy && (note ? !!text.trim() : !!text.trim() || ready.length > 0)
+  // "@AI <question>" goes to the admin assistant, never to the customer.
+  const askText = !note && ai && AI_PREFIX.test(text) ? text.replace(AI_PREFIX, '').trim() : null
+  const canSend = !uploading && !voiceBusy && (askText !== null ? !!askText : note ? !!text.trim() : !!text.trim() || ready.length > 0)
 
   const addFiles = (files: File[]) => {
     for (const file of files.slice(0, Math.max(0, 10 - pending.length))) {
@@ -173,6 +178,11 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
 
   const send = async () => {
     if (!canSend) return
+    if (askText !== null) {
+      ai!.ask(askText, aiContext(chat.customer.id))
+      setText('')
+      return
+    }
     if (note) {
       const body = text.trim()
       setText('')
@@ -232,8 +242,10 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
 
   return (
     <div className="shrink-0 bg-surface">
+      <AskAiBridge onAi={setAi} />
       {panel === 'products' && !templateMode && <ProductPicker chatId={chat.id} windowOpen={windowOpen} suggested={suggested} onClose={() => setPanel(null)} onSent={m => onSent?.(m)} onUseTemplate={() => setPanel(null)} />}
       {panel === 'documents' && !templateMode && <DocumentsMenu chatId={chat.id} windowOpen={windowOpen} onClose={() => setPanel(null)} onSent={m => m && onSent?.([m])} />}
+      {panel === 'buttons' && !templateMode && <InteractivePanel chatId={chat.id} windowOpen={windowOpen} onClose={() => setPanel(null)} onSent={m => onSent?.([m])} />}
       <div className="flex items-center gap-2 border-t border-border-default px-3 pt-2">
         {modeSwitch}
         {note && <span className="text-[11px] text-amber-700 dark:text-amber-400">Only your team sees notes</span>}
@@ -254,6 +266,11 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
                 <X className="w-4 h-4" />
               </button>
             </div>
+          )}
+          {askText !== null && (
+            <p role="status" className="mb-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full bg-amber-50 dark:bg-amber-900/20 px-2.5 py-1 text-[11px] font-medium text-amber-800 dark:text-amber-300">
+              <Sparkles className="w-3 h-3 shrink-0" /> <span className="min-w-0 truncate">Ask the assistant (not sent to the customer)</span>
+            </p>
           )}
           {pending.length > 0 && !note && (
             <ul className="mb-1.5 flex gap-2 overflow-x-auto pb-1" aria-label="Attachments">
@@ -302,6 +319,14 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
                         <button type="button" role="menuitem" onClick={() => docs.current?.click()} className="w-full flex items-center gap-2 px-3 py-2 text-xs text-foreground hover:bg-surface-secondary">
                           <FileText className="w-4 h-4 text-violet-500" /> Document
                         </button>
+                        <button type="button" role="menuitem" onClick={() => { setPanel('buttons') }} className="w-full flex items-center gap-2 px-3 py-2 text-xs text-foreground hover:bg-surface-secondary">
+                          <ListChecks className="w-4 h-4 text-emerald-500" /> Buttons
+                        </button>
+                        {ai && (
+                          <button type="button" role="menuitem" onClick={() => { setPanel(null); setText('@AI '); setTimeout(() => input.current?.focus(), 0) }} className="w-full flex items-center gap-2 px-3 py-2 text-xs text-foreground hover:bg-surface-secondary">
+                            <Sparkles className="w-4 h-4 text-amber-500" /> Ask AI
+                          </button>
+                        )}
                       </div>
                     )}
                     <input ref={media} type="file" multiple accept="image/*,video/*" aria-label="Choose photos or videos" hidden onChange={e => { addFiles(Array.from(e.target.files ?? [])); e.target.value = '' }} />

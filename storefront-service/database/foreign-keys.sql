@@ -111,6 +111,22 @@ ALTER TABLE ONLY public.back_in_stock_notify
     ADD CONSTRAINT back_in_stock_notify_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
 
 
+--
+-- Name: back_in_stock_notify back_in_stock_notify_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.back_in_stock_notify
+    ADD CONSTRAINT back_in_stock_notify_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE;
+
+
+--
+-- Name: back_in_stock_notify back_in_stock_notify_session_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.back_in_stock_notify
+    ADD CONSTRAINT back_in_stock_notify_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.support_sessions(id) ON DELETE SET NULL;
+
+
 
 --
 -- Name: cart_items cart_items_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
