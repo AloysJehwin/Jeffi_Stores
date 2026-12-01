@@ -63,7 +63,7 @@ certs/               mTLS certs for nginx <-> app (NOT in repo)
    ```
 6. `npm install`
 7. `npm run dev`
-8. Open the storefront at http://localhost:3000 and the admin panel at http://localhost:3000/admin
+8. Open the storefront at http://localhost:3000 and the admin panel at http://admin.localhost:3000 (http://localhost:3000/admin redirects there)
 
 ### Scripts
 

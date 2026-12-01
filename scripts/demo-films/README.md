@@ -34,7 +34,7 @@ The published files are on the CDN at `https://dm9rri2wgl1e.cloudfront.net/marke
 
 You need:
 
-- The local stack on port 3000, serving `ecom.localhost:3000` and `localhost:3000/admin`.
+- The local stack on port 3000, serving `ecom.localhost:3000` and `admin.localhost:3000`.
 - Local Postgres (`jeffi_production_ready`) and local Redis. The sign-in codes are read from Redis.
 - `ffmpeg` and `ffprobe`.
 - Python 3 with Pillow, for the contact sheets and filmstrips.

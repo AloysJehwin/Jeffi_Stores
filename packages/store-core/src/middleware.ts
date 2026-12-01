@@ -908,6 +908,15 @@ async function handle(request: NextRequest) {
       hostname.endsWith('.ngrok-free.app') ||
       hostname.endsWith('.ngrok-free.dev')
 
+    // Local dev serves the admin like production: on admin.localhost:<port>, at the root, beside
+    // controller.localhost and {slug}.localhost. Only LAN IPs and tunnels, which have no subdomains, keep /admin.
+    const loopback = /^(localhost|127\.0\.0\.1)(:\d+)?$/.exec(hostname)
+    if (!isAdminSubdomain && loopback) {
+      const target = buildRedirectUrl(request, (pathname.replace(/^\/admin/, '') || '/') + request.nextUrl.search)
+      target.hostname = 'admin.localhost'
+      return NextResponse.redirect(target, 308)
+    }
+
     if (pathname === '/admin/login') {
       return addSecurityHeaders(passThrough({ 'x-pathname': pathname }))
     }
