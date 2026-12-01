@@ -1,5 +1,8 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
+vi.mock('@/lib/auth/plan-gate', () => ({
+  currentTenantPlanGate: vi.fn(async () => ({ allowed: true, plan: 'pro', upgradeRequired: null })),
+}))
 vi.mock('@/lib/shared/ai-client', () => ({
   aiChat: vi.fn(),
   AiClientError: class AiClientError extends Error {},

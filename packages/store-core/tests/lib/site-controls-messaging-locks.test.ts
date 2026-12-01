@@ -45,7 +45,7 @@ describe('site-controls SMS & WhatsApp add-on locks', () => {
     tenantId = null
     messagingEntitlement.mockResolvedValue({ sms: 'ok', whatsapp: 'ok' })
     const c = await getSiteControls()
-    expect(c.locks).toEqual({ push: 'app' })
+    expect(c.locks).toEqual({})
     expect(c.flags.smsEnabled).toBe(true)
     expect(messagingEntitlement).toHaveBeenCalledWith('00000000-0000-0000-0000-000000000000', expect.anything())
   })

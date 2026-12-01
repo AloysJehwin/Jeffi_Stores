@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
-vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn() }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn(), FLAGSHIP_TENANT_ID: '00000000-0000-0000-0000-000000000000' }))
 vi.mock('@/lib/tenant-registry', () => ({ getIntegrationCredential: vi.fn() }))
 vi.mock('@/lib/crypto/token-cipher', () => ({ decryptToken: (s: string) => s.replace(/^enc:/, '') }))
 vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn() }))

@@ -9,6 +9,8 @@ vi.mock('@controller/lib/compute/change', () => change)
 vi.mock('@controller/lib/compute/schema', () => ({ ComputeSpecSchema: z.object({ preset: z.string() }) }))
 const store = vi.hoisted(() => ({ getTenantCompute: vi.fn(), patchTenantCompute: vi.fn(), saveDesiredCompute: vi.fn() }))
 vi.mock('@controller/lib/compute/store', () => store)
+const registry = vi.hoisted(() => ({ getTenant: vi.fn() }))
+vi.mock('@/lib/tenant-registry', () => registry)
 
 import { GET, PUT } from '@controller/app/api/(admin)/admin/ecom/[tenantId]/compute/route'
 
@@ -20,6 +22,7 @@ const put = (body: unknown) =>
 beforeEach(() => {
   vi.clearAllMocks()
   auth.authenticateAdmin.mockResolvedValue({ adminId: 'a-1', role: 'administrator', scopes: [] })
+  registry.getTenant.mockResolvedValue({ id: 't-1', kind: 'store' })
   store.getTenantCompute.mockResolvedValue({ status: 'failed' })
   change.checkComputeChange.mockResolvedValue({ status: 200, quote: { inr: 100 } })
 })
@@ -49,6 +52,14 @@ describe('PUT /api/admin/ecom/[tenantId]/compute', () => {
     auth.authenticateAdmin.mockResolvedValue({ adminId: 'a-2', role: 'super_admin', scopes: ['ecom_customers:write'] })
     expect((await put({ action: 'retry' })).status).toBe(403)
     expect(store.patchTenantCompute).not.toHaveBeenCalled()
+  })
+
+  it('409s for Jeffi Stores, which runs on its own servers', async () => {
+    registry.getTenant.mockResolvedValue({ id: 't-1', kind: 'flagship' })
+    expect((await put({ action: 'retry' })).status).toBe(409)
+    expect((await put({ spec: { preset: 'xl' } })).status).toBe(409)
+    expect(store.patchTenantCompute).not.toHaveBeenCalled()
+    expect(store.saveDesiredCompute).not.toHaveBeenCalled()
   })
 
   it.each([[{}], [{ spec: { preset: 3 } }], ['not json']])('400s for a bad body %#', async body => {

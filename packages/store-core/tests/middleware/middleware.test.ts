@@ -49,6 +49,13 @@ vi.mock('@/lib/auth/scopes', () => ({
   getScopeForPath: mockGetScopeForPath,
   hasScope: mockHasScope,
   isPlatformAdmin: (role: string) => role === 'administrator',
+  SAFE_CORE_SCOPE_KEYS: [],
+  TENANT_SCOPE_KEYS: [],
+}))
+
+// Jeffi Stores' service accounts go through its plan like any store's; the plan sells every scope here.
+vi.mock('@/lib/auth/plan-gate', () => ({
+  getTenantPlan: vi.fn(async () => ({ scopes: { size: 1, has: () => true }, plan: 'pro' })),
 }))
 
 // Import AFTER mocks are hoisted so the module picks up the stubs

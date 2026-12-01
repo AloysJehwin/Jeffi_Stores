@@ -47,6 +47,7 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   'controller-service/src/components/admin/ecom/detail/AccountModeToggle.tsx',
   'controller-service/src/components/admin/ecom/detail/DeliveryModeToggle.tsx',
   'controller-service/src/components/admin/ecom/detail/UpiModeToggle.tsx',
+  'controller-service/src/components/admin/ecom/detail/UnlimitedWalletToggle.tsx',
   // Outreach skill editor and preview (platform control plane): their only POSTs validate or render a draft on
   // ecom_outreach:read routes that write nothing; saving goes through the parent's useCanWrite('ecom_outreach:write').
   'controller-service/src/app/(controller)/controller/outreach/SkillEditor.tsx',

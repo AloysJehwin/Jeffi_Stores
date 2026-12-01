@@ -32,6 +32,10 @@ vi.mock('@/lib/shared/ai-client', () => ({
   AiClientError,
 }))
 
+vi.mock('@/lib/shared/storefront-ai', () => ({
+  storefrontAiAllowed: vi.fn(async () => true),
+}))
+
 vi.mock('@/lib/queries', () => ({
   VARIANT_MIN_PRICE_INCL_GST_SQL: 'VMIN_PRICE',
   VARIANT_MIN_PRICE_EX_GST_SQL: 'VMIN_PRICE_EX',

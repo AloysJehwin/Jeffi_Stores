@@ -19,6 +19,8 @@ const query = vi.hoisted(() =>
 )
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query }), setSubscriptionStatus: vi.fn(), stopProvisioningJob: vi.fn().mockResolvedValue(true) }))
 vi.mock('@/lib/payments/wallet', () => ({ FLAGSHIP_TENANT_ID: '00000000-0000-0000-0000-000000000000' }))
+const central = vi.hoisted(() => ({ centralRazorpay: vi.fn() }))
+vi.mock('@/lib/integrations/central', () => central)
 vi.mock('@/lib/billing/ad-free', () => ({ AD_FREE_PRICE_INR: 500 }))
 vi.mock('@/lib/billing/messaging-addon', () => ({ getMessagingAddonPricing: vi.fn().mockResolvedValue({ priceInr: 500 }) }))
 const pauseShowcase = vi.hoisted(() => vi.fn(async (id: string) => ({ id, status: 'paused' })))
@@ -56,6 +58,7 @@ const row = (l: any) => ({
 
 beforeEach(() => {
   vi.clearAllMocks()
+  central.centralRazorpay.mockResolvedValue({ key_id: 'rzp_test_x', key_secret: 's' })
   st.calls = []
   st.answers = []
   subs.current = null
@@ -148,8 +151,6 @@ describe('abandoned checkouts and missed webhooks', () => {
   })
 
   it('replays a charge Razorpay made but whose webhook never came', async () => {
-    process.env.RAZORPAY_KEY_ID = 'rzp_test_x'
-    process.env.RAZORPAY_KEY_SECRET = 's'
     st.answers.push({ frag: 'ORDER BY updated_at LIMIT 200', rows: [{ id: 'bs-cur', tenant_id: T, razorpay_subscription_id: 'sub_cur', status: 'active', is_current: true, billing_interval: 'monthly', amount_paise: 20000, created_at: iso(Date.now()) }] })
     rz.getSubscription.mockResolvedValue({ id: 'sub_cur', status: 'active' })
     rz.listSubscriptionInvoices.mockResolvedValue([{ id: 'inv_9', payment_id: 'pay_9', status: 'paid', amount: 20000, paid_at: 1 }])
@@ -160,6 +161,14 @@ describe('abandoned checkouts and missed webhooks', () => {
 })
 
 describe('the run', () => {
+  it('skips the reconcile when the central Razorpay account is not set', async () => {
+    central.centralRazorpay.mockResolvedValue(null)
+    st.answers.push({ frag: 'ORDER BY updated_at LIMIT 200', rows: [{ id: 'bs-cur', tenant_id: T, razorpay_subscription_id: 'sub_cur', status: 'active', is_current: true, billing_interval: 'monthly', amount_paise: 20000, created_at: iso(Date.now()) }] })
+    const run = await runBillingSweep()
+    expect(rz.getSubscription).not.toHaveBeenCalled()
+    expect(run.reconciled).toBe(0)
+  })
+
   it('keeps going when a step fails and reports it', async () => {
     st.answers.push({ frag: 'INSERT INTO billing_lines', rows: [], throws: true })
     const run = await runBillingSweep()

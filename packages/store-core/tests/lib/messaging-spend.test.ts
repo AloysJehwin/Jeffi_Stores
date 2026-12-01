@@ -30,11 +30,13 @@ describe('getMessagingSpend', () => {
     expect(r).toEqual({ rows: [], total: 0, thisMonth: 0, byChannel: {} })
   })
 
-  it('totals the flagship from what its messages cost, not its (never debited) wallet', async () => {
+  it('reads the flagship from the wallet ledger like any tenant, not from message logs', async () => {
     local.mockResolvedValue({ rows: [{ channel: 'whatsapp', month: '2026-10', spent: '0.88' }] })
     q.mockResolvedValue({ rows: [{ channel: 'whatsapp', month: '2026-10', spent: '1.4' }, { channel: 'email', month: '2026-10', spent: '0.07' }] })
     const r = await getMessagingSpend(FLAGSHIP_TENANT_ID)
-    expect(r.byChannel).toEqual({ whatsapp: 2.28, email: 0.07 })
-    expect(q.mock.calls[0][0]).toContain('FROM messages')
+    expect(r.byChannel).toEqual({ whatsapp: 1.4, email: 0.07 })
+    expect(q.mock.calls[0][0]).toContain('FROM wallet_ledger')
+    expect(q.mock.calls[0][1]).toEqual([FLAGSHIP_TENANT_ID])
+    expect(local).not.toHaveBeenCalled()
   })
 })
