@@ -46,7 +46,7 @@ async function loadTenantScopes(tenantId: string): Promise<{ scopes: Set<string>
     // Jeffi Stores before its row exists (a database the flagship migration hasn't reached): Enterprise, so the
     // platform's own admin never locks itself out.
     if (tenantId === FLAGSHIP_TENANT_ID) {
-      console.warn('[plan-gate] no tenants row for Jeffi Stores; using every store scope')
+      console.warn('[plan-gate] no tenants row for the flagship; using every store scope')
       const { TENANT_SCOPE_KEYS } = await import('@/lib/auth/scopes')
       return { scopes: new Set<string>(TENANT_SCOPE_KEYS), plan: 'enterprise' }
     }

@@ -1,4 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+// Jeffi Stores (the flagship) with no saved keys: its env keys apply.
+vi.mock('@/lib/tenancy/tenant-context', () => ({
+  billingTenantId: async () => '00000000-0000-0000-0000-000000000000',
+  FLAGSHIP_TENANT_ID: '00000000-0000-0000-0000-000000000000',
+}))
+vi.mock('@/lib/tenant-registry', () => ({ getIntegrationCredential: async () => null }))
 
 global.fetch = vi.fn()
 
