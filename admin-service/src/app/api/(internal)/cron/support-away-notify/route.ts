@@ -4,6 +4,7 @@ import { sweepUnreadAgentReplies } from '@/lib/support/notify'
 import { sweepQuotationFollowUps } from '@/lib/support/wa-ai'
 import { sweepWaTimers } from '@/lib/whatsapp/timers'
 import { sweepBackInStock } from '@/lib/whatsapp/stock-alerts'
+import { sweepTokenExpiry } from '@/lib/messaging/meta-token'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,7 +28,11 @@ export async function GET(request: NextRequest) {
       console.error('[support-away-notify] back in stock failed', err instanceof Error ? err.message : err)
       return { claimed: 0, sent: 0, released: 0 }
     })
-    return NextResponse.json({ ok: true, notified, followups, waTimers, backInStock })
+    const waLink = await sweepTokenExpiry().catch(err => {
+      console.error('[support-away-notify] whatsapp link expiry failed', err instanceof Error ? err.message : err)
+      return 'none' as const
+    })
+    return NextResponse.json({ ok: true, notified, followups, waTimers, backInStock, waLink })
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Sweep failed' }, { status: 500 })
   }

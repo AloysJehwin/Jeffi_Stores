@@ -19,6 +19,7 @@ export const CONNECTED: WhatsAppConnection = {
     sync: { contacts: null, history: null },
     profilePictureUrl: null,
     about: null,
+    token: { expiresAt: null, needsReconnect: false, expiringSoon: false, reason: null },
   },
 }
 

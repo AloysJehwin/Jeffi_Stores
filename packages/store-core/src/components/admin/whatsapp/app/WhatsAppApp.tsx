@@ -12,6 +12,7 @@ import { WaAppProvider, type WaAppValue, type WaMe } from './context'
 import { WaEventsProvider, useWaEvents } from './events'
 import WaInfoPane from './info/WaInfoPane'
 import LinkPanel from './LinkPanel'
+import ReconnectBanner from './ReconnectBanner'
 import SettingsDrawer from './SettingsDrawer'
 import WaThread from './thread/WaThread'
 import WaAppSkeleton from './WaAppSkeleton'
@@ -162,7 +163,12 @@ export default function WhatsAppApp() {
   return (
     <WaAppProvider value={value}>
       <WaEventsProvider>
-        <Shell />
+        <div className="flex h-full min-h-0 flex-col">
+          <ReconnectBanner connection={boot.connection} me={boot.me} onLinked={connection => setBoot(b => (b ? { ...b, connection } : b))} />
+          <div className="min-h-0 flex-1">
+            <Shell />
+          </div>
+        </div>
       </WaEventsProvider>
     </WaAppProvider>
   )

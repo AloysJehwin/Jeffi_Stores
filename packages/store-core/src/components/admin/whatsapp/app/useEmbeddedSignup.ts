@@ -51,10 +51,11 @@ const STEP_LABEL: Record<string, string> = {
 
 export type SignupNotice = { ok: boolean; text: string } | null
 
-/** State + actions of the link flow: pick a mode (+ PIN for the Cloud API), open the popup, POST /connect on FINISH. */
-export function useEmbeddedSignup(connection: WhatsAppConnection, onConnected: (c: WhatsAppConnection) => void) {
+/** State + actions of the link flow: pick a mode (+ PIN for the Cloud API), open the popup, POST /connect on FINISH.
+ *  `renew` (the linked number's mode): the same flow for that number, no PIN; the server swaps in the new token. */
+export function useEmbeddedSignup(connection: WhatsAppConnection, onConnected: (c: WhatsAppConnection) => void, renew?: SignupMode) {
   const toast = useActionToast()
-  const [mode, setMode] = useState<SignupMode>('coexistence')
+  const [mode, setMode] = useState<SignupMode>(renew ?? 'coexistence')
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState<null | 'opening' | 'saving'>(null)
   const [notice, setNotice] = useState<SignupNotice>(null)
@@ -65,7 +66,7 @@ export function useEmbeddedSignup(connection: WhatsAppConnection, onConnected: (
   const finish = useCallback(async () => {
     if (!code.current || !ids.current || !started.current) return
     const { mode: m, pin: p } = started.current
-    const body = { code: code.current, wabaId: ids.current.wabaId, phoneNumberId: ids.current.phoneNumberId, mode: m, ...(m === 'cloud' ? { pin: p } : {}) }
+    const body = { code: code.current, wabaId: ids.current.wabaId, phoneNumberId: ids.current.phoneNumberId, mode: m, ...(m === 'cloud' && p ? { pin: p } : {}) }
     code.current = null
     ids.current = null
     setBusy('saving')
@@ -73,9 +74,9 @@ export function useEmbeddedSignup(connection: WhatsAppConnection, onConnected: (
     setBusy(null)
     if (r.ok && r.data.connection) {
       onConnected(r.data.connection)
-      toast.success('WhatsApp number linked.')
+      toast.success(renew ? 'WhatsApp reconnected.' : 'WhatsApp number linked.')
     } else setNotice({ ok: false, text: r.error ?? 'Could not link WhatsApp' })
-  }, [onConnected, toast])
+  }, [onConnected, toast, renew])
 
   useEffect(() => {
     const onMessage = (ev: MessageEvent) => {
@@ -116,7 +117,7 @@ export function useEmbeddedSignup(connection: WhatsAppConnection, onConnected: (
 
   const start = useCallback(async () => {
     if (!connection.appId || !connection.configId) return
-    if (mode === 'cloud' && !/^\d{6}$/.test(pin)) {
+    if (mode === 'cloud' && !renew && !/^\d{6}$/.test(pin)) {
       setNotice({ ok: false, text: 'Choose a 6-digit PIN for this number first.' })
       return
     }
@@ -148,7 +149,7 @@ export function useEmbeddedSignup(connection: WhatsAppConnection, onConnected: (
       setBusy(null)
       setNotice({ ok: false, text: e instanceof Error ? e.message : 'Could not start linking' })
     }
-  }, [connection.appId, connection.configId, connection.graphVersion, mode, pin, finish])
+  }, [connection.appId, connection.configId, connection.graphVersion, mode, pin, finish, renew])
 
   return { mode, setMode, pin, setPin, busy, notice, start }
 }

@@ -56,7 +56,17 @@ async function mediaBytes(media: { url: string; s3?: { bucket: string; key: stri
   return Buffer.from(await res.arrayBuffer())
 }
 
-function build(get: () => { token: string; phoneId: string; from: string }): WhatsAppProvider {
+/** A store's own token rejected by Meta (190) marks its link for reconnecting; the error still propagates. */
+async function watch<T>(p: Promise<T>, own: boolean): Promise<T> {
+  try {
+    return await p
+  } catch (e) {
+    if (own) await import('@/lib/messaging/meta-token').then(m => m.reportMetaAuthError(e)).catch(() => {})
+    throw e
+  }
+}
+
+function build(get: () => { token: string; phoneId: string; from: string }, own = false): WhatsAppProvider {
   const need = () => {
     const c = get()
     if (!c.token || !c.phoneId) throw new Error('Meta WhatsApp is not configured (access token / phone number id)')
@@ -74,15 +84,15 @@ function build(get: () => { token: string; phoneId: string; from: string }): Wha
     async sendTemplate(toE164, templateRef, vars) {
       if (!isMetaTemplateRef(templateRef)) throw new Error(`not a Meta template ref: ${templateRef}`)
       const c = need()
-      return sendCloudMessage(c.phoneId, c.token, cloudTemplate(toE164, parseMetaTemplateRef(templateRef), vars))
+      return watch(sendCloudMessage(c.phoneId, c.token, cloudTemplate(toE164, parseMetaTemplateRef(templateRef), vars)), own)
     },
     async sendText(toE164, body, opts) {
       const c = need()
-      return sendCloudMessage(c.phoneId, c.token, withReplyContext(cloudText(toE164, body), opts?.replyTo))
+      return watch(sendCloudMessage(c.phoneId, c.token, withReplyContext(cloudText(toE164, body), opts?.replyTo)), own)
     },
     async sendReaction(toE164, providerMessageId, emoji) {
       const c = need()
-      await sendCloudMessage(c.phoneId, c.token, cloudReaction(toE164, providerMessageId, emoji))
+      await watch(sendCloudMessage(c.phoneId, c.token, cloudReaction(toE164, providerMessageId, emoji)), own)
     },
     // One media message per call (several attachments are several calls, the text first). Audio and stickers take no caption.
     async sendMedia(toE164, media, opts) {
@@ -91,7 +101,7 @@ function build(get: () => { token: string; phoneId: string; from: string }): Wha
       const plan = metaMediaPlan(media.mime, bytes.length, { sticker: media.sticker })
       if (plan.convertToJpeg) bytes = await toJpeg(bytes)
       const filename = media.filename || media.s3?.key.split('/').pop() || (plan.kind === 'document' ? 'document' : 'file')
-      const id = await uploadMedia(c.phoneId, c.token, bytes, plan.mime, filename)
+      const id = await watch(uploadMedia(c.phoneId, c.token, bytes, plan.mime, filename), own)
       if (plan.kind === 'sticker') return sendCloudMessage(c.phoneId, c.token, withReplyContext({ messaging_product: 'whatsapp', recipient_type: 'individual', to: toE164.replace(/^\+/, ''), type: 'sticker', sticker: { id } }, opts?.replyTo))
       const kind = plan.kind as 'image' | 'video' | 'audio' | 'document'
       return sendCloudMessage(c.phoneId, c.token, withReplyContext(cloudMedia(toE164, kind, { id }, { caption: CAPTIONED.has(plan.kind) ? media.caption : undefined, filename: kind === 'document' ? filename : undefined }), opts?.replyTo))
@@ -103,7 +113,7 @@ function build(get: () => { token: string; phoneId: string; from: string }): Wha
     },
     async downloadMedia(mediaId) {
       const c = need()
-      const { bytes, mime } = await downloadMedia(mediaId, c.token)
+      const { bytes, mime } = await watch(downloadMedia(mediaId, c.token), own)
       return { bytes, mime }
     },
   }
@@ -111,7 +121,7 @@ function build(get: () => { token: string; phoneId: string; from: string }): Wha
 
 /** A store's own connected number. */
 export function metaWhatsAppProviderFor(sender: SenderOverride): WhatsAppProvider {
-  return build(() => ({ token: sender.config.access_token || '', phoneId: sender.config.phone_number_id || '', from: sender.sender }))
+  return build(() => ({ token: sender.config.access_token || '', phoneId: sender.config.phone_number_id || '', from: sender.sender }), true)
 }
 
 /** The platform's own number (provider policy 'meta'); env is read per call. */
