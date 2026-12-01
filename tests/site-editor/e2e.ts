@@ -8,8 +8,8 @@ import { runTsx } from '../responsive/tsx'
 export const E2E_ON = process.env.SITE_EDITOR_E2E === '1'
 export const E2E_SKIP = 'set SITE_EDITOR_E2E=1 to run the visual editor end-to-end (it seeds jeffi_test: tests/site-editor/seed.ts)'
 export const STORE_BASE = (process.env.UI_BASE_URL || 'http://localhost:3010').replace(/\/$/, '')
-/** The admin app; behind the dev router (:3000) it shares the storefront's origin, which its canvas needs. */
-export const ADMIN_BASE = (process.env.ADMIN_UI_BASE_URL || STORE_BASE).replace(/\/$/, '')
+/** The admin app: only on its own host, served at the root (admin.localhost behind the dev router, as in production). */
+export const ADMIN_BASE = (process.env.ADMIN_UI_BASE_URL || STORE_BASE.replace('://localhost', '://admin.localhost')).replace(/\/$/, '')
 const SEED_PATH = 'tests/ui-output/site-editor.json'
 
 export interface Seeded {
@@ -65,7 +65,7 @@ export async function openEditor(page: Page, s: Seeded): Promise<FrameLocator> {
   await page.setViewportSize({ width: 1920, height: 1200 })
   // The admin reads the flag through a 15s cache: a first load may come before it sees the seed.
   for (let i = 0; ; i++) {
-    await page.goto(`${ADMIN_BASE}/admin/settings/site-builder?draft=${s.draftId}`)
+    await page.goto(`${ADMIN_BASE}/settings/site-builder?draft=${s.draftId}`)
     const at = new URL(page.url()).pathname
     if (/\/(login|signin)\b/.test(at)) throw new Error(`the seeded admin session was not honoured: sent to ${at}`)
     const visual = await page
@@ -104,7 +104,12 @@ export const expectSaved = (page: Page) => expect(page.locator('[data-site-edito
 type DraftBlock = { type: string; props: Record<string, unknown> }
 /** The draft's desktop home page as saved. */
 export async function draftHome(page: Page, s: Seeded): Promise<{ blocks: Record<string, DraftBlock>; order: string[] }> {
-  const res = await page.request.get(`${ADMIN_BASE}/api/admin/site-builder/drafts/${s.draftId}/editor?key=${encodeURIComponent('store:web:home:')}`)
-  expect(res.ok()).toBe(true)
-  return ((await res.json()) as { doc: { blocks: Record<string, DraftBlock>; order: string[] } }).doc
+  // From the admin page itself (same origin, its session cookie, the browser's own *.localhost resolution).
+  const url = `${ADMIN_BASE}/api/admin/site-builder/drafts/${s.draftId}/editor?key=${encodeURIComponent('store:web:home:')}`
+  const out = await page.evaluate(async u => {
+    const r = await fetch(u, { credentials: 'include' })
+    return { ok: r.ok, body: r.ok ? await r.json() : null }
+  }, url)
+  expect(out.ok).toBe(true)
+  return (out.body as { doc: { blocks: Record<string, DraftBlock>; order: string[] } }).doc
 }

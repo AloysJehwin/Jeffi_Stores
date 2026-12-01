@@ -61,9 +61,13 @@ export async function writeStorageState(app: SessionApp): Promise<string> {
   const file = storageStatePath(app)
   fs.mkdirSync(path.dirname(file), { recursive: true })
   const expires = Math.floor(Date.now() / 1000) + TTL_S
-  // Cookies ignore the port, so one state serves every localhost app the session is valid on. The controller's
-  // platform pages live on controller.localhost, with their own host-only cookie and session.
-  const jar = [{ name, value, domain: 'localhost' }, ...(controller ? [{ name: 'controller_sid', value: controller, domain: 'controller.localhost' }] : [])]
+  // Cookies ignore the port, so one state serves every localhost app the session is valid on. The admin panel lives
+  // only on admin.localhost (as on admin.<root>), and the controller's pages on controller.localhost, each host-only.
+  const jar = [
+    { name, value, domain: 'localhost' },
+    ...(name === 'admin_sid' ? [{ name, value, domain: 'admin.localhost' }] : []),
+    ...(controller ? [{ name: 'controller_sid', value: controller, domain: 'controller.localhost' }] : []),
+  ]
   const cookies = jar.map(c => ({ ...c, path: '/', expires, httpOnly: true, secure: false, sameSite: 'Lax' }))
   fs.writeFileSync(file, JSON.stringify({ cookies, origins: [] }, null, 2))
   return file
