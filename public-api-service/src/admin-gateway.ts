@@ -27,7 +27,7 @@ export interface StoreRef {
   tenantId: string
   slug: string | null // null: the flagship
   name: string
-  planScopes: Set<string> | null // null: never plan-limited (the flagship)
+  planScopes: Set<string> // the tenant's plan scopes; Jeffi Stores' come from its own row (Enterprise)
 }
 
 declare module 'fastify' {
@@ -343,22 +343,28 @@ const STORE_TTL_MS = 60_000
 
 export function storeLookup(q: Query) {
   return async (ph: PublicHost): Promise<StoreRef | null> => {
-    if (ph.kind === 'flagship') return { tenantId: PLATFORM_TENANT_ID, slug: null, name: 'Jeffi Stores', planScopes: null }
-    if (ph.kind !== 'store') return null
-    const hit = storeCache.get(ph.slug)
+    if (ph.kind !== 'flagship' && ph.kind !== 'store') return null
+    const key = ph.kind === 'flagship' ? 'flagship:' : ph.slug
+    const hit = storeCache.get(key)
     if (hit && Date.now() - hit.at < STORE_TTL_MS) return hit.ref
     const r = await q(
       `SELECT t.id, t.slug, t.display_name, t.status, t.instance_state, t.service_types,
               COALESCE(array_agg(pf.scope_key) FILTER (WHERE pf.scope_key IS NOT NULL), '{}') AS scopes
          FROM tenants t LEFT JOIN plan_features pf ON pf.plan_id = t.plan_id
-        WHERE t.slug = $1 GROUP BY t.id`,
-      [ph.slug]
+        WHERE ${ph.kind === 'flagship' ? 't.id = $1' : 't.slug = $1'} GROUP BY t.id`,
+      [ph.kind === 'flagship' ? PLATFORM_TENANT_ID : ph.slug]
     )
     const x = r.rows[0]
-    // Only a live store has an admin to forward to.
-    const live = x && x.status === 'active' && !['paused', 'migrating'].includes(x.instance_state) && (x.service_types ?? ['store']).includes('store')
-    const ref: StoreRef | null = live ? { tenantId: x.id, slug: x.slug, name: x.display_name || x.slug, planScopes: new Set<string>(x.scopes ?? []) } : null
-    storeCache.set(ph.slug, { ref, at: Date.now() })
+    let ref: StoreRef | null
+    if (ph.kind === 'flagship') {
+      // Jeffi Stores always has an admin; a missing row (before the flagship migration) means no plan scopes, not all of them.
+      ref = { tenantId: PLATFORM_TENANT_ID, slug: null, name: 'Jeffi Stores', planScopes: new Set<string>(x?.scopes ?? []) }
+    } else {
+      // Only a live store has an admin to forward to.
+      const live = x && x.status === 'active' && !['paused', 'migrating'].includes(x.instance_state) && (x.service_types ?? ['store']).includes('store')
+      ref = live ? { tenantId: x.id, slug: x.slug, name: x.display_name || x.slug, planScopes: new Set<string>(x.scopes ?? []) } : null
+    }
+    storeCache.set(key, { ref, at: Date.now() })
     return ref
   }
 }

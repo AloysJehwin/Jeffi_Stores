@@ -2,7 +2,7 @@ import type { TenantDetailData } from '@controller/lib/ecom/detail'
 import { DetailHeader } from '@/components/admin/kit/actions'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { archiveRetentionDays } from '@/lib/tenant-registry/archives'
-import { TenantStatus, storeHost } from './cells'
+import { CLOUD_LABEL, FlagshipBadge, TenantStatus, storeHost } from './cells'
 import TenantActions from './TenantActions'
 import PurgeCustomerButton from './PurgeCustomerButton'
 import KpiStrip from './detail/KpiStrip'
@@ -17,6 +17,8 @@ export { apiServices }
  */
 export default function TenantObjectHeader({ d, back, section }: { d: TenantDetailData; back: { href: string; label: string }; section: DetailSection }) {
   const { t, job } = d
+  // Jeffi Stores is a tenant but never provisioned, suspended or torn down from here.
+  const flagship = t.kind === 'flagship'
   return (
     <div className="space-y-4 min-w-0">
       <DetailHeader
@@ -25,16 +27,17 @@ export default function TenantObjectHeader({ d, back, section }: { d: TenantDeta
         status={
           <>
             <TenantStatus status={t.status} />
-            {d.kycPending && <span className={badgeCls('amber')}>Review pending</span>}
+            {flagship && <FlagshipBadge cloud={t.cloud} />}
+            {!flagship && d.kycPending && <span className={badgeCls('amber')}>Review pending</span>}
           </>
         }
-        subtitle={<span className="break-all">{d.isStore ? storeHost(t) : `API workspace · ${apiServices(t)} · no store`}</span>}
+        subtitle={<span className="break-all">{flagship ? `Platform · ${CLOUD_LABEL[t.cloud] ?? t.cloud}` : d.isStore ? storeHost(t) : `API workspace · ${apiServices(t)} · no store`}</span>}
         identifiers={[
           { label: 'Slug', value: t.slug },
           { label: 'ID', value: t.id, copy: true },
         ]}
         actions={
-          d.isStore || d.purgeable ? (
+          !flagship && (d.isStore || d.purgeable) ? (
             <>
               {d.isStore && (
                 <TenantActions

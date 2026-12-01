@@ -37,7 +37,7 @@ export async function checkComputeChange(
 ): Promise<ChangeCheck> {
   if (!computeSpecEnabled()) return { status: 403, error: 'Choosing server sizes is not available yet.' }
   const tenant = await getTenant(tenantId)
-  if (!tenant || tenant.status !== 'active' || !tenant.service_types?.includes('store')) {
+  if (!tenant || tenant.kind === 'flagship' || tenant.status !== 'active' || !tenant.service_types?.includes('store')) {
     return { status: 409, error: 'The store must be live to change its servers.' }
   }
   const row = await getTenantCompute(tenantId)

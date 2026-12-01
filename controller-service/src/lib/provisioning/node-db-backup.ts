@@ -34,7 +34,7 @@ async function nodeDbs(): Promise<NodeDb[]> {
   const r = await controlPlanePool().query(
     `SELECT t.id, t.slug, i.rds_endpoint, i.rds_db, i.db_secret_ref
        FROM tenants t JOIN tenant_infra i ON i.tenant_id = t.id
-      WHERE t.status = 'active' AND i.iam_auth = false AND i.db_secret_ref IS NOT NULL AND i.rds_endpoint IS NOT NULL
+      WHERE t.status = 'active' AND t.kind = 'store' AND i.iam_auth = false AND i.db_secret_ref IS NOT NULL AND i.rds_endpoint IS NOT NULL
       ORDER BY t.slug`
   )
   return r.rows.map(x => ({ tenantId: x.id, slug: x.slug, endpoint: x.rds_endpoint, dbName: x.rds_db, dbSecretRef: x.db_secret_ref }))

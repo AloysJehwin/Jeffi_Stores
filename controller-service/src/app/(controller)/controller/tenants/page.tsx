@@ -30,7 +30,7 @@ export default async function EcomCustomersPage({ searchParams }: { searchParams
       </div>
     )
   const filters = { status: one(sp, 'status'), plan: one(sp, 'plan'), q: one(sp, 'q') }
-  const [{ rows, fleet, totals }, mix, plans] = await Promise.all([loadEcomRows(filters), planMix(), planSlugs()])
+  const [{ rows, fleet, totals }, mix, plans] = await Promise.all([loadEcomRows(filters, { flagship: true }), planMix(), planSlugs()])
 
   return (
     <div className="p-4 sm:p-6 space-y-5">

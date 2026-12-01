@@ -134,6 +134,8 @@ async function driveStubToCompletion(tenantId: string): Promise<string | undefin
  *  - deprovision: backup + teardown via deprovisionTenant
  */
 export async function triggerProvisioning(t: ProvisioningTrigger): Promise<TriggerResult> {
+  // Jeffi Stores is a tenant row but runs outside the controller's provisioning: nothing is built or torn down for it.
+  if ((await getTenant(t.tenantId))?.kind === 'flagship') return { ok: false, error: 'Jeffi Stores is not provisioned by the controller' }
   const provider = getProvisioningProvider()
 
   if (t.action === 'reprovision') {

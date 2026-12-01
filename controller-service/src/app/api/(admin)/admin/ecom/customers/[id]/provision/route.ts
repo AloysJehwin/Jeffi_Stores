@@ -22,6 +22,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { id } = await params
   const tenant = await getTenant(id)
   if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
+  if (tenant.kind === 'flagship') return NextResponse.json({ error: 'Jeffi Stores is not provisioned or managed by the controller' }, { status: 409 })
   // A fresh job on a live store would re-run load_schema / seed_data / seed_settings against its DB.
   if (tenant.status === 'active') {
     return NextResponse.json(

@@ -1,7 +1,7 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { getStorefrontContent, getStoreIdentity } from '@/lib/catalog/site-controls'
 import { copyDefaultsFor, defaultAboutCopy, resolveAboutStats, tileDefaultsFor } from '@/lib/catalog/homepage-sections'
-import { isFlagshipTenant } from '@/lib/payments/wallet'
+import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import type { SectionCopy, SectionType } from '@/lib/catalog/homepage-sections'
 
 // The picker options and counts the section editors show (Homepage editor and Site Builder).
@@ -52,7 +52,9 @@ export async function loadSectionOptions(
 ): Promise<SectionOptions> {
   const [storefront, identity] = await Promise.all([getStorefrontContent(), getStoreIdentity()])
   const { resolveTenantId } = await import('@/lib/tenancy/tenant-context')
-  const flagship = isFlagshipTenant(await resolveTenantId().catch(() => null))
+  // Platform hosts resolve to no tenant context: Jeffi Stores' own copy.
+  const tenantId = await resolveTenantId().catch(() => null)
+  const flagship = !tenantId || tenantId === FLAGSHIP_TENANT_ID
   const counts = await queryOne<{
     featured: string
     new_arrivals: string

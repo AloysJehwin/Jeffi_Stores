@@ -1,6 +1,7 @@
 import crypto from 'crypto'
 import { query, queryOne, queryMany } from '@/lib/shared/db'
 import { storeAdminRole } from '@/lib/auth/scopes'
+import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 
 // Server-side sessions. The cookie value is a random opaque TOKEN; the DB stores only
 // SHA-256(token) in auth_sessions.token_hash and resolveSession() looks it up by that hash —
@@ -345,16 +346,12 @@ export async function effectiveScopes(tenantId: string | null, granted: string[]
 
 /**
  * effectiveScopes plus `locked`: what the role grants but the plan doesn't sell, so the admin panel can show those
- * pages locked with an upgrade path instead of hiding them. Never set on the flagship or when the plan can't be read.
+ * pages locked with an upgrade path instead of hiding them. Never set when the plan can't be read.
  */
 export async function scopeGrant(tenantId: string | null, granted: string[], role: string | null): Promise<{ scopes: string[]; locked: string[] }> {
   const owner = role === 'super_admin' // SUPER_ROLES
-  // The flagship is never plan-limited: its owner holds every store scope (platform pages live in the controller).
-  if (!tenantId) {
-    if (!owner) return { scopes: granted, locked: [] }
-    const { TENANT_SCOPE_KEYS } = await import('@/lib/auth/scopes')
-    return { scopes: [...TENANT_SCOPE_KEYS], locked: [] }
-  }
+  // A session with no tenant is Jeffi Stores' (platform hosts): it goes through its own row's plan like any store.
+  tenantId = tenantId ?? FLAGSHIP_TENANT_ID
   if (granted.length === 0) return { scopes: granted, locked: [] }
   const { SAFE_CORE_SCOPE_KEYS, TENANT_SCOPE_KEYS } = await import('@/lib/auth/scopes')
   try {

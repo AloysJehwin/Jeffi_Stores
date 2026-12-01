@@ -4,7 +4,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { controllerHostRefusal } from '@/lib/controller-auth/gate'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { parseBody } from '@/lib/shared/validate'
-import { getTenant } from '@/lib/tenant-registry'
+import { controlPlanePool, getTenant } from '@/lib/tenant-registry'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { getTenantWallet, rechargeWallet } from '@/lib/payments/wallet'
 
@@ -16,6 +16,8 @@ const CreditSchema = z.object({
   amountInr: z.number().positive().max(1_000_000),
   note: z.string().trim().min(1).max(300),
 })
+
+const UnlimitedSchema = z.object({ unlimited: z.boolean() })
 
 async function gate(request: NextRequest, tenantId: string) {
   const refused = await controllerHostRefusal(request)
@@ -58,4 +60,39 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }).catch(() => {})
 
   return NextResponse.json({ success: true, balance: result.balance })
+}
+
+/**
+ * Grant or withdraw an unlimited wallet: charges are never refused for it but still debit and write the ledger.
+ * Jeffi Stores' (kind 'flagship') is always unlimited and can't be turned off.
+ */
+export async function PUT(request: NextRequest, { params }: { params: Promise<{ tenantId: string }> }) {
+  const { tenantId } = await params
+  const g = await gate(request, tenantId)
+  if ('res' in g) return g.res
+
+  const parsed = parseBody(UnlimitedSchema, await request.json().catch(() => null))
+  if (!parsed.ok) return parsed.response
+  const { unlimited } = parsed.data
+  if (!unlimited && g.tenant.kind === 'flagship') {
+    return NextResponse.json({ error: "Jeffi Stores' wallet is always unlimited" }, { status: 409 })
+  }
+
+  await controlPlanePool().query(
+    `INSERT INTO tenant_wallets (tenant_id, unlimited) VALUES ($1, $2)
+     ON CONFLICT (tenant_id) DO UPDATE SET unlimited = EXCLUDED.unlimited, updated_at = now()`,
+    [tenantId, unlimited]
+  )
+
+  await logAdminAudit({
+    adminId: g.admin.adminId,
+    action: 'update',
+    entityType: 'tenant',
+    entityId: tenantId,
+    summary: `Unlimited wallet ${unlimited ? 'granted to' : 'withdrawn from'} tenant ${g.tenant.slug}`,
+    metadata: { tenantId, unlimited, source: 'platform-admin' },
+    request,
+  }).catch(() => {})
+
+  return NextResponse.json({ success: true, unlimited })
 }

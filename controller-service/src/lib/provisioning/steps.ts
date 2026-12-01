@@ -1271,6 +1271,7 @@ export async function applyK8sStorePart(
 ): Promise<{ ok: boolean; runs: boolean; error: string | null }> {
   const tenant = await getTenant(tenantId)
   if (!tenant || tenant.status !== 'active') return { ok: true, runs: false, error: 'not active' }
+  if (tenant.kind === 'flagship') return { ok: true, runs: false, error: 'flagship' }
   const { computeHold } = await import('@controller/lib/compute/store')
   const hold = await computeHold(tenantId)
   if (hold) return { ok: true, runs: false, error: `pending: ${hold}` }
@@ -1470,6 +1471,7 @@ export interface ReprovisionResult {
 export async function reprovisionDns(tenantId: string, provider: ProvisioningProvider): Promise<ReprovisionResult> {
   const tenant = await getTenant(tenantId)
   if (!tenant) return { ok: false, added: [], removed: [], error: 'tenant not found' }
+  if (tenant.kind === 'flagship') return { ok: false, added: [], removed: [], error: 'Jeffi Stores is not provisioned by the controller' }
   if (tenant.status !== 'active' || !tenant.rds_endpoint) {
     // Only meaningful for a live tenant; a provisioning/suspended one gets DNS from the
     // engine's configure_dns step instead.
@@ -1651,6 +1653,7 @@ export async function deprovisionTenant(
 ): Promise<DeprovisionResult> {
   const tenant = await getTenant(tenantId)
   if (!tenant) return { ok: false, backupKey: null, backedUp: false, error: 'tenant not found' }
+  if (tenant.kind === 'flagship') return { ok: false, backupKey: null, backedUp: false, error: 'Jeffi Stores is not provisioned by the controller' }
 
   // 1. Take the store down FIRST — resolver returns null for any non-active status.
   await setTenantStatus(tenantId, 'terminated')
@@ -1934,6 +1937,7 @@ export async function reconcileK8sPlan(
 ): Promise<ReprovisionResult> {
   const tenant = await getTenant(tenantId)
   if (!tenant) return { ok: false, added: [], removed: [], error: 'tenant not found' }
+  if (tenant.kind === 'flagship') return { ok: false, added: [], removed: [], error: 'Jeffi Stores is not provisioned by the controller' }
   const job = await getProvisioningJob(tenantId)
   const created = (job?.created_resources as Record<string, any>) || {}
   const desired = tenantHostnames(tenant.slug, tenant.plan)

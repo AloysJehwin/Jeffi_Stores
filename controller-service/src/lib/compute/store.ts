@@ -69,7 +69,7 @@ export async function storeLayouts(tenantIds: string[]): Promise<Map<string, Sto
 export async function dueComputeChanges(): Promise<string[]> {
   const r = await controlPlanePool().query<{ tenant_id: string }>(
     `SELECT c.tenant_id FROM tenant_compute c JOIN tenants t ON t.id = c.tenant_id
-     WHERE ((c.status IN ('pending','applying') AND t.status = 'active' AND t.store_request IS NULL) OR c.progress ? 'oldDb')
+     WHERE t.kind = 'store' AND ((c.status IN ('pending','applying') AND t.status = 'active' AND t.store_request IS NULL) OR c.progress ? 'oldDb')
        AND (c.next_at IS NULL OR c.next_at <= now())
        AND NOT COALESCE(c.progress ? 'layout' AND NOT c.progress->'layout' ? 'failed', false)
      ORDER BY c.updated_at LIMIT 20`
@@ -96,7 +96,7 @@ export async function computeHold(tenantId: string): Promise<'switching' | 'paus
 export async function dueLayoutSwitches(): Promise<string[]> {
   const r = await controlPlanePool().query<{ tenant_id: string }>(
     `SELECT c.tenant_id FROM tenant_compute c JOIN tenants t ON t.id = c.tenant_id
-     WHERE t.status = 'active' AND c.progress ? 'layout' AND NOT c.progress->'layout' ? 'failed'
+     WHERE t.status = 'active' AND t.kind = 'store' AND c.progress ? 'layout' AND NOT c.progress->'layout' ? 'failed'
      ORDER BY c.updated_at LIMIT 5`
   )
   return r.rows.map(x => x.tenant_id)

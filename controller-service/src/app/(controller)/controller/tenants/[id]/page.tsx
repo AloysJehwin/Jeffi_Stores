@@ -52,6 +52,8 @@ export default async function TenantObjectPage({ params, searchParams }: { param
   const hiddenTabs: TenantTab[] = [
     ...(d.isStore ? [] : (['provisioning', 'infrastructure', 'commerce', 'shipments', 'access', 'certificates', 'numbers'] as TenantTab[])),
     ...(hasService(t, 'messaging') ? [] : (['messaging'] as TenantTab[])),
+    // Jeffi Stores is not provisioned, reconciled or reviewed by the controller.
+    ...(t.kind === 'flagship' ? (['provisioning', 'infrastructure', 'shipments', 'certificates', 'kyc'] as TenantTab[]) : []),
   ]
   if (hiddenTabs.includes(tab)) redirect(`/tenants/${id}?tab=overview`)
 

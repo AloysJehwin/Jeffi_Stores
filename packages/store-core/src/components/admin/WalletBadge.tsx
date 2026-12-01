@@ -13,12 +13,15 @@ const inr = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigi
 export default function WalletBadge({
   initialBalance,
   initialMinBalance,
+  initialUnlimited = false,
 }: {
   initialBalance: number
   initialMinBalance: number
+  initialUnlimited?: boolean
 }) {
   const [balance, setBalance] = useState(initialBalance)
   const [minBalance, setMinBalance] = useState(initialMinBalance)
+  const [unlimited, setUnlimited] = useState(initialUnlimited)
 
   useEffect(() => {
     let alive = true
@@ -30,6 +33,7 @@ export default function WalletBadge({
         if (!alive) return
         setBalance(Number(w.balance) || 0)
         setMinBalance(Number(w.minBalance) || 0)
+        setUnlimited(w.unlimited === true)
       } catch {
         /* keep the last known balance */
       }
@@ -44,7 +48,7 @@ export default function WalletBadge({
     }
   }, [])
 
-  const low = balance < minBalance
+  const low = !unlimited && balance < minBalance
   return (
     <Link
       href="/admin/wallet"
@@ -62,7 +66,7 @@ export default function WalletBadge({
           d="M3 10h18M3 10a2 2 0 012-2h14a2 2 0 012 2M3 10v8a2 2 0 002 2h14a2 2 0 002-2v-8m-4 4h.01"
         />
       </svg>
-      {inr(balance)}
+      {unlimited ? 'Unlimited' : inr(balance)}
     </Link>
   )
 }

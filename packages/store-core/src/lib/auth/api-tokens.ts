@@ -2,7 +2,7 @@ import crypto from 'node:crypto'
 import type { PoolClient } from 'pg'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { ROOT_DOMAIN } from '@/lib/tenant-registry/shared'
-import { FLAGSHIP_TENANT_ID } from '@/lib/payments/wallet'
+import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { ALL_SCOPE_KEYS, hasScope, TENANT_SCOPE_KEYS } from '@/lib/auth/scopes'
 
 // Admin API credentials in the control plane (admin_api_tokens), so the public gateway can find a

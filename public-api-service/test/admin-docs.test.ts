@@ -4,7 +4,7 @@ import { loadManifest, publicOrigin, storeSpec, flagshipSpec, specFor, adminPath
 import type { PublicHost, StoreRef } from '../src/admin-gateway'
 
 const ACME: StoreRef = { tenantId: 't-acme', slug: 'acme', name: 'Acme', planScopes: new Set(['orders:read']) }
-const FLAG: StoreRef = { tenantId: PLATFORM_TENANT_ID, slug: null, name: 'Jeffi Stores', planScopes: null }
+const FLAG: StoreRef = { tenantId: PLATFORM_TENANT_ID, slug: null, name: 'Jeffi Stores', planScopes: new Set(['orders:read']) }
 const storePh: PublicHost = { kind: 'store', host: 'public-acme.jeffistores.in', slug: 'acme' }
 const storePhLocal: PublicHost = { kind: 'store', host: 'public-acme.localhost:3000', slug: 'acme' }
 const flagPh: PublicHost = { kind: 'flagship', host: 'public.jeffistores.in' }

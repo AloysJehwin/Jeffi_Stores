@@ -7,7 +7,7 @@ import {
   VARIANT_STOCK_TOTAL_SQL,
 } from '@/lib/queries'
 import { getHost } from '@/lib/tenancy/get-host'
-import { isFlagshipTenant } from '@/lib/payments/wallet'
+import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { getStorefrontContent, getFeatureFlags, getStoreIdentity } from '@/lib/catalog/site-controls'
 import {
   AUDIENCE_COLUMN_SQL,
@@ -331,7 +331,9 @@ export async function loadSectionData(
   const { gstEnabled, codEnabled } = await getFeatureFlags()
 
   const { resolveTenantId } = await import('@/lib/tenancy/tenant-context')
-  const flagshipCopy = isFlagshipTenant(await resolveTenantId().catch(() => null))
+  // Platform hosts resolve to no tenant context: Jeffi Stores' own copy.
+  const tenantId = await resolveTenantId().catch(() => null)
+  const flagshipCopy = !tenantId || tenantId === FLAGSHIP_TENANT_ID
   const stats = resolveAboutStats(storefront.statsJson, flagshipCopy)
   // Flagship copy is withheld from tenants; an unset value means a tenant that hasn't written one.
   const identity = await getStoreIdentity()

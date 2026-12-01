@@ -42,8 +42,13 @@ export const isPurgeable = (t: { id: string; status: string; rds_endpoint: strin
 
 const running = (f: TenantFleet | undefined) => (f ? f.servers.filter(s => s.state === 'running' || s.state === 'pending').length : 0)
 
-export async function loadEcomRows(filters?: Parameters<typeof listTenants>[0]): Promise<{ rows: EcomRow[]; fleet: Fleet | null; totals: EcomTotals }> {
-  const [list, fleet] = await Promise.all([listTenants(filters), getFleet()])
+/** `flagship`: keep Jeffi Stores' row (customers and billing lists); the instance and store-status lists have nothing to show for it. */
+export async function loadEcomRows(
+  filters?: Parameters<typeof listTenants>[0],
+  opts: { flagship?: boolean } = {}
+): Promise<{ rows: EcomRow[]; fleet: Fleet | null; totals: EcomTotals }> {
+  const [all, fleet] = await Promise.all([listTenants(filters), getFleet()])
+  const list = opts.flagship ? all : all.filter(t => t.kind !== 'flagship')
   const costs = await costsFor(list)
   const rows = list.map((t): EcomRow => {
     const f = fleet?.tenants[t.slug]
@@ -67,7 +72,8 @@ export function ecomTotals(rows: EcomRow[], fleet: Fleet | null): EcomTotals {
     provisioning: rows.filter(r => r.status === 'provisioning').length,
     review: rows.filter(r => r.needs_review).length,
     inactive: rows.filter(r => r.status !== 'active').length,
-    mrr: sum(rows.filter(r => r.status === 'active').map(monthlyValue)),
+    // Jeffi Stores pays no subscription: it is a customer but not revenue.
+    mrr: sum(rows.filter(r => r.status === 'active' && r.kind !== 'flagship').map(monthlyValue)),
     awsMonth: sum(live.map(r => r.cost.awsMonth)),
     marginMonth: sum(live.map(r => r.cost.marginMonth)),
     mtd: sum(rows.map(r => r.cost.mtdEstimate)),

@@ -1,4 +1,5 @@
 import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
+import { badgeCls } from '@/components/admin/kit/tones'
 import type { EcomRow } from '@controller/lib/ecom/rows'
 import type { TenantFleet } from '@controller/lib/ecom/fleet'
 
@@ -61,15 +62,30 @@ export function TenantStatus({ status }: { status: string }) {
   return <StatusBadge status={status} map={TENANT_STATUS} />
 }
 
+export const CLOUD_LABEL: Record<string, string> = { aws: 'AWS', azure: 'Azure' }
+
+/** Jeffi Stores' mark in lists and headers: the flagship tenant, and where it runs. */
+export function FlagshipBadge({ cloud }: { cloud?: string | null }) {
+  return (
+    <span className="ml-2 inline-flex items-center gap-1 align-middle">
+      <span className={badgeCls('blue')}>Flagship</span>
+      <span className={badgeCls('muted')}>{CLOUD_LABEL[cloud ?? 'azure'] ?? cloud}</span>
+    </span>
+  )
+}
+
 export const storeHost = (t: Pick<EcomRow, 'slug' | 'custom_domain'>) => t.custom_domain?.split(', ')[0] || `${t.slug}.jeffistores.in`
 
 /** Name, host (custom domain first) and owner email. */
-export function StoreCell({ t }: { t: Pick<EcomRow, 'display_name' | 'slug' | 'custom_domain' | 'owner_email' | 'isStore' | 'service_types'> }) {
+export function StoreCell({ t }: { t: Pick<EcomRow, 'display_name' | 'slug' | 'custom_domain' | 'owner_email' | 'isStore' | 'service_types'> & Partial<Pick<EcomRow, 'kind' | 'cloud'>> }) {
   return (
     <div className="min-w-0">
-      <p className="font-medium text-foreground truncate">{t.display_name}</p>
+      <p className="font-medium text-foreground truncate">
+        {t.display_name}
+        {t.kind === 'flagship' && <FlagshipBadge cloud={t.cloud} />}
+      </p>
       <p className="text-xs text-foreground-muted truncate">
-        {t.isStore ? storeHost(t) : `API workspace · ${(t.service_types ?? []).filter(x => x !== 'store').join(' + ') || 'none'}`}
+        {t.kind === 'flagship' ? `Platform · ${CLOUD_LABEL[t.cloud ?? 'azure']}` : t.isStore ? storeHost(t) : `API workspace · ${(t.service_types ?? []).filter(x => x !== 'store').join(' + ') || 'none'}`}
       </p>
       {t.owner_email && <p className="text-xs text-foreground-muted truncate">{t.owner_email}</p>}
     </div>

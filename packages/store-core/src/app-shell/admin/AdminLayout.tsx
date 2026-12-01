@@ -40,7 +40,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   const settingsTabs = visibleSettingsHubTabs(role, scopes)
 
-  // Plan-locked pages stay in their place, flagged; the flagship's lockedScopes is always empty.
+  // Plan-locked pages stay in their place, flagged.
   const lockedScopes = session?.lockedScopes
   const filteredNavLinks = ADMIN_NAV.flatMap(link => {
     if (navLinkVisible(link, role, scopes)) {
@@ -82,19 +82,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   // The shipping wallet pays for Delhivery on the platform account, for EVERY plan — so gate the
   // badge + Wallet nav on platform-Delhivery + delhivery:read (which every plan has), NOT on
-  // financial:* (Pro+ only). getSiteControls already resolved ownDelhivery (flagship reads as own).
-  // AI usage is charged to the wallet too, so every tenant sees it; the flagship has no wallet.
-  const { resolveTenantId } = await import('@/lib/tenancy/tenant-context')
-  const walletTenantId = await resolveTenantId().catch(() => null)
+  // financial:* (Pro+ only). AI, messaging and the rest are charged to the wallet too, so every tenant sees it,
+  // Jeffi Stores (an unlimited wallet) included. A store host that can't be resolved shows none.
+  const { billingTenantId } = await import('@/lib/tenancy/tenant-context')
+  const walletTenantId = await billingTenantId().catch(() => null)
   const showWallet = !!walletTenantId && hasScope(role, scopes, 'delhivery:read')
-  let wallet: { balance: number; minBalance: number } | null = null
-  if (showWallet) {
-    const tenantId = walletTenantId
-    if (tenantId) {
-      const { getWalletBalance } = await import('@/lib/payments/wallet')
-      const w = await getWalletBalance(tenantId).catch(() => null)
-      if (w) wallet = { balance: w.balance, minBalance: w.minBalance }
-    }
+  let wallet: { balance: number; minBalance: number; unlimited: boolean } | null = null
+  if (showWallet && walletTenantId) {
+    const { getWalletBalance } = await import('@/lib/payments/wallet')
+    const w = await getWalletBalance(walletTenantId).catch(() => null)
+    if (w) wallet = { balance: w.balance, minBalance: w.minBalance, unlimited: w.unlimited }
   }
 
   if (showWallet) {

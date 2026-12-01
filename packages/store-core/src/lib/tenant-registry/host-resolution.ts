@@ -85,6 +85,7 @@ export { formsHostForSlug, formsHostForHost } from '@/lib/tenancy/forms-host'
 
 async function lookupTenant(where: 'slug' | 'custom_domain', value: string): Promise<TenantContext | null> {
   const pool = controlPlanePool()
+  // Jeffi Stores (kind 'flagship') is a tenant row but never a store context: platform hosts resolve to no tenant.
   // A custom domain resolves only once verified (DNS proven, certificate issued); a Showcase's is never the store's.
   const whereClause =
     where === 'custom_domain'
@@ -96,7 +97,7 @@ async function lookupTenant(where: 'slug' | 'custom_domain', value: string): Pro
      FROM tenants t
      LEFT JOIN plans p ON p.id = t.plan_id
      LEFT JOIN tenant_infra i ON i.tenant_id = t.id
-     WHERE ${whereClause}
+     WHERE ${whereClause} AND t.kind = 'store'
      LIMIT 1`,
     [value]
   )
@@ -182,7 +183,7 @@ export async function lookupTenantContextById(tenantId: string): Promise<TenantC
      FROM tenants t
      LEFT JOIN plans p ON p.id = t.plan_id
      LEFT JOIN tenant_infra i ON i.tenant_id = t.id
-     WHERE t.id = $1 LIMIT 1`,
+     WHERE t.id = $1 AND t.kind = 'store' LIMIT 1`,
     [tenantId]
   )
   const r = res.rows[0]

@@ -2,8 +2,8 @@ import { effectiveScopes } from '@/lib/auth/auth-sessions'
 import { storeAdminRole } from '@/lib/auth/scopes'
 
 /**
- * An admins row's scopes as a session would hold them (effectiveScopes): the store owner follows the plan, and on
- * the flagship holds every store scope. Use it wherever a role and scopes are read straight from `admins`. If the
+ * An admins row's scopes as a session would hold them (effectiveScopes): the store owner follows the plan (Jeffi
+ * Stores' own, Enterprise, when no tenant is in context). Use it wherever a role and scopes are read straight from `admins`. If the
  * store can't be resolved, the stored scopes stand (never widened).
  */
 export async function storedAdminScopes(role: string | null | undefined, scopes: unknown): Promise<string[]> {
