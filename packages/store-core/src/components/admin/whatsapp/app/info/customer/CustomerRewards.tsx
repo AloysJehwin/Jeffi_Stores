@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Gift, Loader2 } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { inr } from '@/components/admin/support/ops-api'
 import { Btn, Section } from '@/components/admin/support/ops-ui'
@@ -86,10 +87,7 @@ export default function CustomerRewards({ chatId, windowOpen }: { chatId: string
             <div className="space-y-1.5 border-t border-border-default pt-2">
               <p className="flex items-center gap-1 text-xs font-medium text-foreground-secondary"><Gift className="h-3 w-3" /> Personal coupon</p>
               <div className="flex flex-wrap gap-1.5">
-                <select className={`${field} flex-none`} value={type} aria-label="Discount type" onChange={e => { setType(e.target.value as 'percentage' | 'fixed'); setConfirming(false) }}>
-                  <option value="percentage">Percent off</option>
-                  <option value="fixed">₹ off</option>
-                </select>
+                <AdminSelect xs className="w-28 flex-none" ariaLabel="Discount type" value={type} onChange={v => { setType(v as 'percentage' | 'fixed'); setConfirming(false) }} options={[{ value: 'percentage', label: 'Percent off' }, { value: 'fixed', label: '₹ off' }]} />
                 <input className={`${field} w-16 flex-none`} inputMode="decimal" value={value} aria-label="Discount value" onChange={e => { setValue(e.target.value); setConfirming(false) }} />
               </div>
               <div className="flex flex-wrap gap-1.5 text-[11px] text-foreground-muted">

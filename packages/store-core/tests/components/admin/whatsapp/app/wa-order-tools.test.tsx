@@ -9,6 +9,7 @@ vi.mock('@/components/admin/whatsapp/app/composer-bridge', () => ({ fillComposer
 import WaOrderTools from '@/components/admin/whatsapp/app/info/WaOrderTools'
 import { actionsFor } from '@/components/admin/whatsapp/app/info/orders/OrderActions'
 
+const choose = (label: string, option: RegExp) => { fireEvent.click(screen.getByLabelText(label)); fireEvent.click(screen.getByRole('option', { name: option })) }
 const CHAT = { id: 's1' } as any
 const CUSTOMER = { id: 'u1', name: 'Ravi', phone: '9876543210', email: null, business: false, gstin: null, since: null }
 const CTX = {
@@ -117,7 +118,7 @@ describe('WaOrderTools', () => {
   it('order actions: cancel asks for a confirm, calls the order endpoint, then offers "Tell the customer"', async () => {
     render(<WaOrderTools chat={CHAT} onChatChange={vi.fn()} />)
     fireEvent.click(await screen.findByText('Order actions'))
-    fireEvent.change(await screen.findByLabelText('Order'), { target: { value: 'o1' } })
+    await screen.findByLabelText('Order'); choose('Order', /^#1001/)
     fireEvent.click(await screen.findByText('Cancel order'))
     expect(calls('PATCH')).toEqual([])
     fireEvent.click(screen.getByText('Confirm cancel'))
@@ -129,9 +130,9 @@ describe('WaOrderTools', () => {
   it('order actions: ask-unavailable calls its own endpoint and sends no second message of ours', async () => {
     render(<WaOrderTools chat={CHAT} onChatChange={vi.fn()} />)
     fireEvent.click(await screen.findByText('Order actions'))
-    fireEvent.change(await screen.findByLabelText('Order'), { target: { value: 'o1' } })
+    await screen.findByLabelText('Order'); choose('Order', /^#1001/)
     fireEvent.click(await screen.findByText('Ask about an unavailable item'))
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: 'i1' } })
+    choose('Item', /Hammer/)
     fireEvent.click(screen.getByText('Ask the customer'))
     await waitFor(() => expect(calls('POST').some(([u]) => u === '/api/admin/orders/o1/items/i1/ask-unavailable')).toBe(true))
     expect(screen.queryByText('Tell the customer')).toBeNull()

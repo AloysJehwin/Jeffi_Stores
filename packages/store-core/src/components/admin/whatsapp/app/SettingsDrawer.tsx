@@ -2,12 +2,15 @@
 
 import { useState } from 'react'
 import { ArrowLeft, Loader2, RefreshCw } from 'lucide-react'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { Badge, btnGhost, btnPrimary, inputCls, useActionToast, type Tone } from '@/components/admin/kit'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { DEFAULT_INBOX_SETTINGS, type InboxSettings } from '@/lib/support/inbox-types'
 import { waApi } from './api'
 import { useWaApp } from './context'
 
+const TIME_SLOTS = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
+const timeOptions = (v: string) => (v && !TIME_SLOTS.includes(v) ? [...TIME_SLOTS, v].sort() : TIME_SLOTS).map(t => ({ value: t, label: t }))
 const DAYS: Array<[number, string]> = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']]
 const qualityTone = (q: string | null): Tone => (q === 'GREEN' ? 'green' : q === 'YELLOW' ? 'amber' : q === 'RED' ? 'red' : 'muted')
 const syncText = (v: string | null, noun: string) =>
@@ -200,9 +203,9 @@ function AiSettings({ settings, owner, onSaved }: { settings: InboxSettings; own
                 ))}
               </div>
               <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
-                <input type="time" aria-label="From" className={`${inputCls} w-auto`} value={hours.start} disabled={!owner} onChange={e => setHours({ ...hours, start: e.target.value })} />
+                <AdminSelect sm className="w-28" ariaLabel="From" value={hours.start} disabled={!owner} onChange={v => setHours({ ...hours, start: v })} options={timeOptions(hours.start)} />
                 <span className="text-foreground-muted">to</span>
-                <input type="time" aria-label="Until" className={`${inputCls} w-auto`} value={hours.end} disabled={!owner} onChange={e => setHours({ ...hours, end: e.target.value })} />
+                <AdminSelect sm className="w-28" ariaLabel="Until" value={hours.end} disabled={!owner} onChange={v => setHours({ ...hours, end: v })} options={timeOptions(hours.end)} />
               </div>
             </div>
           )}

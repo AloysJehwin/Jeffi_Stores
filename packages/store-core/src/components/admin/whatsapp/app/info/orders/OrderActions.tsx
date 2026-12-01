@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useActionToast } from '@/components/admin/kit/toast'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { inr } from '@/components/admin/support/ops-api'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { OpsContext } from '@/lib/support/inbox-types'
@@ -134,10 +135,7 @@ export default function OrderActions({ chat, ctx, reload }: { chat: SupportSessi
   const needReason = text.trim().length < 3
   const reasonField = (label: string) => <input value={text} onChange={e => setText(e.target.value)} maxLength={300} aria-label={label} placeholder={label} className={inputCls} />
   const itemSelect = (onChange: (id: string) => void) => (
-    <select value={itemId} onChange={e => onChange(e.target.value)} aria-label="Item" className={inputCls}>
-      <option value="">Pick an item</option>
-      {o?.items.map(i => <option key={i.id} value={i.id}>{i.name}{i.variantName ? ` (${i.variantName})` : ''} × {i.qty}</option>)}
-    </select>
+    <AdminSelect xs className="w-full" ariaLabel="Item" value={itemId} onChange={onChange} placeholder="Pick an item" options={(o?.items ?? []).map(i => ({ value: i.id, label: `${i.name}${i.variantName ? ` (${i.variantName})` : ''} × ${i.qty}` }))} />
   )
 
   return (
@@ -145,10 +143,7 @@ export default function OrderActions({ chat, ctx, reload }: { chat: SupportSessi
       {!orders.length ? (
         <Note>{ctx ? 'This customer has no orders yet.' : 'Loading…'}</Note>
       ) : (
-        <select value={orderId} onChange={e => pick(e.target.value)} aria-label="Order" className={inputCls}>
-          <option value="">Pick an order</option>
-          {orders.map(x => <option key={x.id} value={x.id}>#{x.number} · {x.status}{x.paymentStatus ? ` · ${x.paymentStatus}` : ''} · {inr(x.total)}</option>)}
-        </select>
+        <AdminSelect xs className="w-full" ariaLabel="Order" value={orderId} onChange={pick} placeholder="Pick an order" options={orders.map(x => ({ value: x.id, label: `#${x.number} · ${x.status}${x.paymentStatus ? ` · ${x.paymentStatus}` : ''} · ${inr(x.total)}` }))} />
       )}
 
       {o && !actions.length && <Note>Nothing to do on this order from here.</Note>}
@@ -195,10 +190,7 @@ export default function OrderActions({ chat, ctx, reload }: { chat: SupportSessi
           {itemSelect(loadVariants)}
           {itemId && variants && !variants.length && <Note>This item has no other variant to switch to.</Note>}
           {variants && variants.length > 0 && (
-            <select value={variantId} onChange={e => setVariantId(e.target.value)} aria-label="New variant" className={inputCls}>
-              <option value="">Pick the new variant</option>
-              {variants.map(v => <option key={v.id} value={v.id}>{v.name} · {inr(v.effectivePrice)}</option>)}
-            </select>
+            <AdminSelect xs className="w-full" ariaLabel="New variant" value={variantId} onChange={setVariantId} placeholder="Pick the new variant" options={variants.map(v => ({ value: v.id, label: `${v.name} · ${inr(v.effectivePrice)}` }))} />
           )}
           <label className="flex items-start gap-2 text-xs text-foreground">
             <input type="checkbox" className="mt-0.5 h-4 w-4" checked={settle} onChange={e => setSettle(e.target.checked)} />

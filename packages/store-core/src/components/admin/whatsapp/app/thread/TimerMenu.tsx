@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bot, Timer, X } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
+import DateTimePicker from '@/components/ui/DateTimePicker'
 import type { SupportSession } from '@/lib/support/types'
 import { chatPath, wa } from './api'
 
@@ -45,7 +46,7 @@ export default function TimerMenu({ chat, canWrite, aiOn, onChange }: Props) {
   }, [t?.dueAt])
   useEffect(() => {
     if (!open) return
-    const off = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
+    const off = (e: MouseEvent) => !box.current?.contains(e.target as Node) && !(e.target as Element).closest?.('[data-datepicker-popup]') && setOpen(false)
     document.addEventListener('mousedown', off)
     return () => document.removeEventListener('mousedown', off)
   }, [open])
@@ -91,10 +92,10 @@ export default function TimerMenu({ chat, canWrite, aiOn, onChange }: Props) {
               </button>
             ))}
           </div>
-          <label className="block text-[11px] text-foreground-muted">
+          <div className="block text-[11px] text-foreground-muted">
             Until (optional)
-            <input type="datetime-local" value={until} onChange={e => setUntil(e.target.value)} className="mt-0.5 w-full h-8 px-2 rounded-lg border border-border-default bg-surface text-xs text-foreground" />
-          </label>
+            <DateTimePicker value={until} onChange={setUntil} placeholder="No end" className="mt-0.5 block w-full" />
+          </div>
           <button type="button" disabled={busy} onClick={() => put({ minutes, until: until ? new Date(until).toISOString() : null })} className="w-full h-8 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-xs font-semibold disabled:opacity-50">
             Set timer
           </button>

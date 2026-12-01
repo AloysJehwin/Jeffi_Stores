@@ -75,7 +75,9 @@ describe('WaInfoPane', () => {
   it('PUTs a custom reminder with a note', async () => {
     mount()
     fireEvent.click(screen.getByText('Custom…'))
-    fireEvent.change(screen.getByLabelText('Reminder time'), { target: { value: '2030-01-01T10:00' } })
+    fireEvent.click(screen.getByText('Reminder time'))
+    fireEvent.click(screen.getByText('15', { selector: 'button' }))
+    fireEvent.click(screen.getByText('Confirm'))
     fireEvent.change(screen.getByLabelText('Reminder note'), { target: { value: 'Call about the quote' } })
     fireEvent.click(screen.getByText('Set reminder'))
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
