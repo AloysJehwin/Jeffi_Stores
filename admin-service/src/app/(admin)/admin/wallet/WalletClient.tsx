@@ -230,7 +230,7 @@ export default function WalletClient({
 
       {low && <Banner ok={false}>Balance is below the minimum. Shipments may be blocked.</Banner>}
 
-      {canWrite && (
+      {canWrite && !unlimited && (
         <Card title="Top up">
           <div className="flex flex-wrap items-end gap-3">
             <div className="w-40">
