@@ -220,10 +220,10 @@ export default async function SiteControlsPage() {
                             <img
                               src={inv.business_favicon_url}
                               alt="Favicon"
-                              className="h-8 w-8 rounded border border-border-default object-contain"
+                              className="h-8 w-8 shrink-0 rounded border border-border-default object-contain"
                             />
                           ) : null}
-                          <div className="flex-1">
+                          <div className="flex-1 min-w-0">
                             <TextControl
                               settingKey="business_favicon_url"
                               label="Favicon URL"
@@ -353,10 +353,10 @@ export default async function SiteControlsPage() {
                             <img
                               src={inv.business_seal_url}
                               alt="Seal"
-                              className="h-12 w-12 rounded border border-border-default object-contain"
+                              className="h-12 w-12 shrink-0 rounded border border-border-default object-contain"
                             />
                           ) : null}
-                          <div className="flex-1">
+                          <div className="flex-1 min-w-0">
                             <TextControl
                               settingKey="business_seal_url"
                               label="Seal / signature URL"

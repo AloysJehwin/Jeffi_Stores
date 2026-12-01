@@ -54,8 +54,9 @@ describe('Kpi', () => {
     expect(screen.getByText('Revenue')).toBeInTheDocument()
     expect(screen.getByText('₹10')).toBeInTheDocument()
     const d = screen.getByText(/12\.5%/)
-    expect(d).toHaveTextContent('vs previous')
     expect(d).toHaveClass('text-green-600')
+    // The suffix sits beside the delta and truncates in a narrow card.
+    expect(screen.getByText('vs previous')).toHaveClass('truncate')
   })
 
   it('inverts the colour when invert is set and drops the suffix when sub is given', () => {

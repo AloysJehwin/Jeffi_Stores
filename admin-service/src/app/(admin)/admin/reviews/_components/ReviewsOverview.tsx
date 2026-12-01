@@ -332,7 +332,7 @@ export default function ReviewsOverview() {
 
   return (
     <div className={`space-y-5 ${loading ? 'opacity-70 transition-opacity' : ''}`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 [&>*]:min-w-0 [&>*]:max-w-full">
         {header}
         <p className="text-xs text-foreground-muted">
           vs {data.previous.from} to {data.previous.to}. Store rating {rating(data.allTime.avgRating)} from{' '}
