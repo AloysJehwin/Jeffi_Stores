@@ -1,18 +1,19 @@
 import { createHmac } from 'node:crypto'
-import { resolveTenant } from '@/lib/tenancy/tenant-context'
-import { FLAGSHIP_TENANT_ID } from '@/lib/payments/wallet'
+import { billingTenantId, getCurrentTenant, resolveTenant, FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { activeWhatsAppProvider, approvedOnProvider } from './wa-provider'
 
-// Server-side access to the messaging-templates library (messaging-service). The flagship store has
-// no tenant context, so it speaks to messaging-service as the platform tenant (whose templates ARE the
-// standard library) — without this, every flagship send/lookup was silently skipped.
+// Server-side access to the messaging-templates library (messaging-service). Jeffi Stores is a tenant like any
+// store: on the platform hosts it speaks as the flagship tenant (whose templates ARE the standard library).
 
 const MESSAGING_URL = (process.env.MESSAGING_URL || 'http://localhost:3101').replace(/\/$/, '')
 export type Channel = 'email' | 'sms' | 'whatsapp'
 
+/** The tenant a platform-side call acts for: the store on a store host, Jeffi Stores on the platform hosts. Throws when a store can't be resolved (never the flagship by default). */
 export async function messagingTenant(): Promise<{ tenantId: string; slug: string }> {
   const t = await resolveTenant()
-  return t ? { tenantId: t.tenantId, slug: t.slug } : { tenantId: FLAGSHIP_TENANT_ID, slug: 'platform' }
+  if (t) return { tenantId: t.tenantId, slug: t.slug }
+  const tenantId = await billingTenantId()
+  return { tenantId, slug: getCurrentTenant()?.slug ?? (tenantId === FLAGSHIP_TENANT_ID ? 'platform' : tenantId) }
 }
 
 // senderTenant: a send as the platform that goes out from that store's numbers. Internal only: it never reaches the

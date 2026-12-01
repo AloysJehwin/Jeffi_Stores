@@ -55,7 +55,7 @@ async function sendSMS(to: string | null | undefined, body: string, kind: string
     const sid = await provider.sendText(normalized, body)
     const { debitMessageEstimate } = await import('@/lib/shared/messaging/billing')
     const { estimateFor } = await import('@/lib/shared/messaging/pricing')
-    debitMessageEstimate({ channel: 'sms', providerSid: sid }).catch(() => {})
+    await debitMessageEstimate({ channel: 'sms', providerSid: sid, provider: provider.name })
     logMessage({
       channel: 'sms',
       to: normalized,
@@ -65,7 +65,7 @@ async function sendSMS(to: string | null | undefined, body: string, kind: string
       status: 'sent',
       providerSid: sid,
       provider: provider.name,
-      price: estimateFor('sms'),
+      price: estimateFor('sms', provider.name),
       deliveryStatus: 'estimated',
     })
     return true
@@ -104,7 +104,7 @@ export async function sendCampaignSMS(params: {
     const sid = await provider.sendText(normalized, params.body)
     const { debitMessageEstimate } = await import('@/lib/shared/messaging/billing')
     const { estimateFor } = await import('@/lib/shared/messaging/pricing')
-    debitMessageEstimate({ channel: 'sms', providerSid: sid }).catch(() => {})
+    await debitMessageEstimate({ channel: 'sms', providerSid: sid, provider: provider.name })
     logMessage({
       channel: 'sms',
       to: normalized,
@@ -117,7 +117,7 @@ export async function sendCampaignSMS(params: {
       entityType: 'campaign',
       entityId: params.kind,
       provider: provider.name,
-      price: estimateFor('sms'),
+      price: estimateFor('sms', provider.name),
       deliveryStatus: 'estimated',
     })
     return true

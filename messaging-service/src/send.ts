@@ -282,15 +282,15 @@ async function channelsOff(tenantId: string): Promise<Set<string>> {
   return off
 }
 
-// The SMS & WhatsApp add-on (docs/plans/UPI_AND_MESSAGING_ADDON.md §2.3): a store's channel stays locked until
+// The SMS & WhatsApp add-on (docs/plans/UPI_AND_MESSAGING_ADDON.md §2.3): a tenant's channel stays locked until
 // its add-on tier covers the channel ('addon') and the platform has assigned it a sender row ('number'). One
-// control-plane query, cached 30 s; columns/table not there yet, or no tenant row, means not locked. The
-// platform tenant is exempt; API customers ('api') answer to their API settings instead.
+// control-plane query, cached 30 s. Every tenant, Jeffi Stores included, is read from its own row; a tenant with
+// no row, or a lookup that fails, is locked. A tier with no end date doesn't lapse. API customers ('api') answer
+// to their API settings instead.
 export type ChannelLock = 'addon' | 'number'
 type Locks = Partial<Record<'sms' | 'whatsapp', ChannelLock>>
 const lockCache = new Map<string, { at: number; locks: Locks }>()
 export async function channelLocks(tenantId: string): Promise<Locks> {
-  if (tenantId === tpl.PLATFORM_TENANT_ID) return {}
   const hit = lockCache.get(tenantId)
   if (hit && Date.now() - hit.at < 30_000) return hit.locks
   const locks: Locks = {}
@@ -303,7 +303,10 @@ export async function channelLocks(tenantId: string): Promise<Locks> {
         WHERE t.id = $1::uuid
         GROUP BY t.id, t.messaging_addon, t.messaging_addon_until`,
       [tenantId])).rows[0]
-    if (row) {
+    if (!row) {
+      locks.sms = 'addon'
+      locks.whatsapp = 'addon'
+    } else {
       const tier = row.messaging_addon ?? 'none'
       const active = tier !== 'none' && (!row.messaging_addon_until || new Date(row.messaging_addon_until).getTime() > Date.now())
       const senders = new Set(row.senders ?? [])
@@ -314,8 +317,9 @@ export async function channelLocks(tenantId: string): Promise<Locks> {
         else if (!senders.has(ch)) locks[ch] = 'number'
       }
     }
-  } catch {
-    // Not locked when the add-on columns/table aren't there yet or the control plane is down.
+  } catch (e) {
+    console.error(`channel locks unreadable for ${tenantId}, locking both channels:`, e)
+    return { sms: 'addon', whatsapp: 'addon' }
   }
   lockCache.set(tenantId, { at: Date.now(), locks })
   return locks
@@ -358,6 +362,10 @@ export async function sendMessage(ctx: Ctx, req: SendMessageRequest): Promise<Me
     : await outboundSender(ctx, req.channel, req.audience ?? 'customer').catch(e => { throw e instanceof SenderError ? new SendError(500, 'sender_unavailable', e.message) : e })
 
   const id = randomUUID()
+  // Who pays: the tenant, except a platform send from a store's numbers (its staff's sign-in code), which that store
+  // pays and is never refused on balance. Recorded on the row so refunds and true-ups reach the same wallet.
+  const staffCode = !!ctx.senderTenant && ctx.senderTenant !== ctx.tenantId
+  const payer = staffCode ? ctx.senderTenant! : ctx.tenantId
   // Priced by provider and channel from the pricing sheet: the store's own sender's provider, else the policy's.
   const priceProvider = req.channel === 'email' ? 'ses' : sender?.provider ?? (await messagingProvider(ctx.tenantId, req.channel).catch((): MessagingProvider => 'twilio'))
   const priceInr = messagePriceInr(req.channel, ctx.internal, priceProvider)
@@ -367,20 +375,20 @@ export async function sendMessage(ctx: Ctx, req: SendMessageRequest): Promise<Me
   await db.query(
     `INSERT INTO messages (id, tenant_id, api_key_id, batch_id, channel, to_address, from_address, template_slug, subject, body, price_inr, reference, metadata)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
-    [id, ctx.tenantId, ctx.apiKeyId ?? null, ctx.batchId ?? null, req.channel, req.to, from, req.template ?? null, subject, body, priceInr, req.reference ?? null, { ...(req.metadata ?? {}), internal: !!ctx.internal, pricing_provider: priceProvider }]
+    [id, ctx.tenantId, ctx.apiKeyId ?? null, ctx.batchId ?? null, req.channel, req.to, from, req.template ?? null, subject, body, priceInr, req.reference ?? null, { ...(req.metadata ?? {}), internal: !!ctx.internal, pricing_provider: priceProvider, ...(staffCode ? { billed_to: payer } : {}) }]
   )
 
   // Wallet gate — debit before the provider call; idempotent on the message id.
-  const debit = await wallet.debit({ tenantId: ctx.tenantId, amountInr: priceInr, category: req.channel, externalRef: `pub:${id}`, note: `${req.channel} → ${req.to}` })
+  const debit = await wallet.debit({ tenantId: payer, amountInr: priceInr, category: req.channel, externalRef: `pub:${id}`, note: `${req.channel} → ${req.to}`, force: staffCode })
   if (!debit.ok) {
     await db.query(`UPDATE messages SET status='skipped', error=$2, updated_at=now() WHERE id=$1`, [id, 'insufficient_balance'])
     throw new SendError(402, 'insufficient_balance', `Wallet balance ₹${debit.balance.toFixed(2)} is below the ₹${priceInr.toFixed(2)} needed. Top up ₹${debit.needed.toFixed(2)}.`)
   }
   if (mediaHosted) {
     const mediaInr = mediaPriceInr(ctx.internal)
-    const m = await wallet.debit({ tenantId: ctx.tenantId, amountInr: mediaInr, category: 'media', externalRef: `media:${id}`, note: `media re-hosted for ${req.to}` })
+    const m = await wallet.debit({ tenantId: payer, amountInr: mediaInr, category: 'media', externalRef: `media:${id}`, note: `media re-hosted for ${req.to}` })
     if (!m.ok) {
-      await wallet.trueUp({ tenantId: ctx.tenantId, amountInr: 0, externalRef: `pub:${id}`, note: 'refund: media not covered' })
+      await wallet.trueUp({ tenantId: payer, amountInr: 0, externalRef: `pub:${id}`, note: 'refund: media not covered' })
       await db.query(`UPDATE messages SET status='skipped', error=$2, updated_at=now() WHERE id=$1`, [id, 'insufficient_balance'])
       throw new SendError(402, 'insufficient_balance', `Wallet balance ₹${m.balance.toFixed(2)} is below the ₹${mediaInr.toFixed(2)} needed for the image. Top up ₹${m.needed.toFixed(2)}.`)
     }
@@ -420,16 +428,16 @@ export async function sendMessage(ctx: Ctx, req: SendMessageRequest): Promise<Me
   } catch (e: any) {
     if (e instanceof aws.PromoHeaderMissingError) {
       // Nothing was sent: full refund, skipped and logged (template slug only, no number).
-      await wallet.trueUp({ tenantId: ctx.tenantId, amountInr: 0, externalRef: `pub:${id}`, note: 'refund: promotional SMS has no promotional DLT header' })
-      if (mediaHosted) await wallet.trueUp({ tenantId: ctx.tenantId, amountInr: 0, externalRef: `media:${id}`, note: 'refund: media for a skipped send' })
+      await wallet.trueUp({ tenantId: payer, amountInr: 0, externalRef: `pub:${id}`, note: 'refund: promotional SMS has no promotional DLT header' })
+      if (mediaHosted) await wallet.trueUp({ tenantId: payer, amountInr: 0, externalRef: `media:${id}`, note: 'refund: media for a skipped send' })
       await db.query(`UPDATE messages SET status='skipped', error=$2, charged_inr=0, updated_at=now() WHERE id=$1`, [id, 'promotional_header_missing'])
       await db.query(`INSERT INTO message_events (message_id, event, payload) VALUES ($1,'skipped',$2)`, [id, { reason: 'promotional_header_missing' }])
       console.warn(JSON.stringify({ level: 'warn', msg: 'sms_promotional_header_missing', template_slug: req.template ?? null }))
     } else {
       // Provider failed: refund the price minus the non-refundable processing fee (P2); media is fully refunded.
       const fee = processingFeeInr(req.channel, ctx.internal, priceProvider)
-      await wallet.trueUp({ tenantId: ctx.tenantId, amountInr: fee, externalRef: `pub:${id}`, note: `refund: ${req.channel} failed` })
-      if (mediaHosted) await wallet.trueUp({ tenantId: ctx.tenantId, amountInr: 0, externalRef: `media:${id}`, note: 'refund: media for a failed send' })
+      await wallet.trueUp({ tenantId: payer, amountInr: fee, externalRef: `pub:${id}`, note: `refund: ${req.channel} failed` })
+      if (mediaHosted) await wallet.trueUp({ tenantId: payer, amountInr: 0, externalRef: `media:${id}`, note: 'refund: media for a failed send' })
       await db.query(`UPDATE messages SET status='failed', error=$2, charged_inr=$3, updated_at=now() WHERE id=$1`, [id, String(e?.message ?? e).slice(0, 500), debit.charged ? fee : 0])
       await db.query(`INSERT INTO message_events (message_id, event, payload) VALUES ($1,'failed',$2)`, [id, { error: String(e?.message ?? e) }])
       if (fee > 0 && debit.charged) console.log(`processing fee kept: ₹${fee.toFixed(2)} on ${id}`)

@@ -1,4 +1,4 @@
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { AUDIENCE_CHANNELS, PLATFORM_TENANT_ID, audiencesFor, type SenderAudience } from '@/lib/messaging/audiences'
 import { listTenantSenders } from '@/lib/messaging/tenant-senders'
 import { AUDIENCE_LABEL, CHANNEL_LABEL } from '@/components/admin/messaging/SenderCard'
@@ -14,7 +14,7 @@ const USE: Record<SenderAudience, string> = {
 }
 
 export default async function NumbersPanel() {
-  const tenantId = (await resolveTenantId().catch(() => null)) ?? PLATFORM_TENANT_ID
+  const tenantId = await billingTenantId()
   const flagship = tenantId === PLATFORM_TENANT_ID
   // Uncached read: Get a number's router.refresh() shows the bought number at once.
   const senders = await listTenantSenders(tenantId)

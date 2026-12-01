@@ -44,8 +44,9 @@ export async function applyStatus(id: string, status: string, o: { code?: string
     const internal = !!(m.metadata && (m.metadata as Record<string, unknown>).internal)
     await ensurePricing()
     const fee = processingFeeInr(m.channel as MessagingChannel, internal, (m.metadata as any)?.pricing_provider)
-    await wallet.trueUp({ tenantId: m.tenant_id, amountInr: fee, externalRef: `pub:${id}`, note: `refund: ${m.channel} not delivered` })
-    await wallet.trueUp({ tenantId: m.tenant_id, amountInr: 0, externalRef: `media:${id}`, note: 'refund: media for a non-delivered send' })
+    const payer = ((m.metadata as any)?.billed_to as string | undefined) ?? m.tenant_id
+    await wallet.trueUp({ tenantId: payer, amountInr: fee, externalRef: `pub:${id}`, note: `refund: ${m.channel} not delivered` })
+    await wallet.trueUp({ tenantId: payer, amountInr: 0, externalRef: `media:${id}`, note: 'refund: media for a non-delivered send' })
     await db.query(`UPDATE messages SET charged_inr=$2 WHERE id=$1`, [id, fee])
     if (fee > 0) console.log(`processing fee kept: ₹${fee.toFixed(2)} on ${id}`)
   }

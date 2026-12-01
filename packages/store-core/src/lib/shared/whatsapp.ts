@@ -182,10 +182,9 @@ export async function sendWhatsAppDirect(params: {
   try {
     const rest = params.replyTo ? [{ replyTo: params.replyTo }] as const : []
     const sid = params.media ? await provider.sendMedia(normalized, params.media, ...rest) : await provider.sendText(normalized, params.text || '', ...rest)
-    // Meta bills the store's own WhatsApp account directly: no wallet estimate.
-    const billed = provider.name !== 'meta'
-    if (billed) debitMessageEstimate({ channel: 'whatsapp', providerSid: sid }).catch(() => {})
-    logMessage({ channel: 'whatsapp', to: normalized, from: provider.from, body, kind, status: 'sent', providerSid: sid, provider: provider.name, ...(billed ? { price: estimateFor('whatsapp'), deliveryStatus: 'estimated' as const } : {}) })
+    // Every provider is billed from the pricing sheet (Meta included, as messaging-service does); no status callback trues Meta up.
+    await debitMessageEstimate({ channel: 'whatsapp', providerSid: sid, provider: provider.name })
+    logMessage({ channel: 'whatsapp', to: normalized, from: provider.from, body, kind, status: 'sent', providerSid: sid, provider: provider.name, price: estimateFor('whatsapp', provider.name), deliveryStatus: 'estimated' })
     return sid
   } catch (err: any) {
     logMessage({ channel: 'whatsapp', to: normalized, from: provider.from, body, kind, status: 'failed', error: err?.message, provider: provider.name })

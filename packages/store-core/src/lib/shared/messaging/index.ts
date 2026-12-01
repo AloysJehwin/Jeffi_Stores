@@ -1,5 +1,5 @@
 import { getProviderPolicy } from '@/lib/providers/policy'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { getTenantSender, PLATFORM_TENANT_ID, type MessagingChannel, type SenderAudience, type TenantSender } from '@/lib/messaging/tenant-senders'
 import type { ProviderName, SmsProvider, WhatsAppProvider } from './types'
 import { twilioSmsProvider, twilioWhatsAppProvider, twilioSmsProviderFor, twilioWhatsAppProviderFor } from './twilio-provider'
@@ -8,17 +8,19 @@ import { metaWhatsAppProvider, metaWhatsAppProviderFor } from './meta-provider'
 
 // Pick the SMS/WhatsApp provider for the current store. A store with its own sender (control-plane
 // tenant_messaging_senders) sends from that number with its own credentials, and the row's provider wins.
-// The flagship (no tenant) has its rows under PLATFORM_TENANT_ID; without one, the platform provider policy
-// (lib/providers/policy.ts; set on the flagship Site Controls) picks the platform env's account, with Twilio on any
-// resolver failure. A store without a number of its own can't send: the platform env's numbers are the flagship's.
+// Jeffi Stores (the platform hosts) has its rows under PLATFORM_TENANT_ID; without one, the platform provider policy
+// (lib/providers/policy.ts; set on the flagship Site Controls) picks the platform env's account. A store without a
+// number of its own can't send: the platform env's numbers are the flagship's. A store host whose store can't be
+// resolved fails closed (the channel is unconfigured), never falling back to the platform's numbers.
 // A sender row that can't be decrypted also leaves the channel unconfigured.
 
 async function ownSender(channel: MessagingChannel, audience: SenderAudience): Promise<TenantSender | 'platform' | 'none' | 'broken'> {
   let tid: string
   try {
-    tid = (await resolveTenantId()) ?? PLATFORM_TENANT_ID
-  } catch {
-    return 'platform'
+    tid = await billingTenantId()
+  } catch (e) {
+    console.warn(`[messaging] ${channel} sender unavailable, no tenant: ${(e as Error)?.message}`)
+    return 'broken'
   }
   try {
     return (await getTenantSender(tid, channel, audience)) ?? (tid === PLATFORM_TENANT_ID ? 'platform' : 'none')

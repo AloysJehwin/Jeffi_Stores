@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn(), isPlatformAdmin: vi.fn() }))
-vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn() }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: vi.fn() }))
 vi.mock('@/lib/messaging/sender-schema', () => ({
   FlagshipSenderPutSchema: {
     safeParse: (d: any) =>
@@ -25,7 +25,7 @@ vi.mock('@/lib/messaging/tenant-senders', () => ({
 import { GET, PUT, DELETE } from '@admin/app/api/(admin)/admin/settings/messaging-numbers/[channel]/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope, isPlatformAdmin } from '@/lib/auth/scopes'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import * as ts from '@/lib/messaging/tenant-senders'
 
 const admin = { adminId: 'a1', username: 'a', role: 'administrator', scopes: [] }
@@ -40,7 +40,7 @@ describe('/api/admin/settings/messaging-numbers/[channel]', () => {
     vi.mocked(authenticateAdmin).mockResolvedValue(admin)
     vi.mocked(isPlatformAdmin).mockReturnValue(true)
     vi.mocked(hasScope).mockReturnValue(true)
-    vi.mocked(resolveTenantId).mockResolvedValue('platform' as never)
+    vi.mocked(billingTenantId).mockResolvedValue('platform' as never)
     vi.mocked(ts.listTenantSenders).mockResolvedValue([sender] as never)
   })
 
@@ -73,14 +73,14 @@ describe('/api/admin/settings/messaging-numbers/[channel]', () => {
     })
 
     it('returns 403 on a store tenant', async () => {
-      vi.mocked(resolveTenantId).mockResolvedValue('store-1' as never)
+      vi.mocked(billingTenantId).mockResolvedValue('store-1' as never)
       expect((await DELETE(req('DELETE'), ctx('sms'))).status).toBe(403)
       expect(ts.deleteTenantSender).not.toHaveBeenCalled()
     })
 
-    it('treats an unresolvable tenant as the platform', async () => {
-      vi.mocked(resolveTenantId).mockRejectedValue(new Error('none'))
-      expect((await GET(req('GET'), ctx('sms'))).status).toBe(200)
+    it('fails closed (503) when the tenant is unresolvable', async () => {
+      vi.mocked(billingTenantId).mockRejectedValue(new Error('none'))
+      expect((await GET(req('GET'), ctx('sms'))).status).toBe(503)
     })
 
     it('returns 400 for an unknown channel or audience', async () => {

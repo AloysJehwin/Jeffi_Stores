@@ -8,8 +8,8 @@ import { getWhatsAppProvider } from '@/lib/shared/messaging'
 import { cloudInboundText, type CloudHistoryChunk, type CloudInboundMessage } from '@jeffi/api-contracts'
 import { downloadMedia } from '@/lib/messaging/meta-graph'
 import { reportMetaAuthError } from '@/lib/messaging/meta-token'
-import { getTenantSender, updateSenderMeta, PLATFORM_TENANT_ID, type SenderAudience } from '@/lib/messaging/tenant-senders'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { getTenantSender, updateSenderMeta, type SenderAudience } from '@/lib/messaging/tenant-senders'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { storeFile } from '@/lib/drive/files'
 import { supportFolder } from '@/lib/drive/folders'
 import { closeSession, createSession, openContactSession, openSessionFor, updateSession, type SessionRow } from '@/lib/support/sessions'
@@ -92,7 +92,7 @@ async function storeInboundMedia(p: { session: SessionRow; items: InboundMedia[]
 
 /** The store's Meta token for downloading media (its customer WhatsApp row, in the current tenant). */
 async function metaDownloader(): Promise<Download> {
-  const tenantId = (await resolveTenantId().catch(() => null)) ?? PLATFORM_TENANT_ID
+  const tenantId = await billingTenantId()
   const sender = await getTenantSender(tenantId, 'whatsapp', 'customer')
   const token = sender?.provider === 'meta' ? sender.config.access_token : ''
   return async ref => {

@@ -4,7 +4,7 @@ const m = vi.hoisted(() => ({ getTenantSender: vi.fn(), updateSenderMeta: vi.fn(
 vi.mock('@/lib/messaging/tenant-senders', () => ({ getTenantSender: m.getTenantSender, updateSenderMeta: m.updateSenderMeta, PLATFORM_TENANT_ID: 'flagship' }))
 vi.mock('@/lib/shared/admin-notify', () => ({ createAdminNotification: m.notify }))
 vi.mock('@/lib/shared/db', () => ({ queryMany: m.queryMany }))
-vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: async () => 'store-1' }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: async () => 'store-1' }))
 
 import { MetaGraphError } from '@/lib/messaging/meta-graph'
 import { expiryFrom, isMetaAuthError, reportMetaAuthError, sweepTokenExpiry, tokenState } from '@/lib/messaging/meta-token'

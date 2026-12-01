@@ -1,6 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { getTenantSender, PLATFORM_TENANT_ID } from '@/lib/messaging/tenant-senders'
 import { MetaGraphError, sendCloudMessage } from '@/lib/messaging/meta-graph'
 import { postMessage } from '@/lib/support/messages'
@@ -88,12 +88,7 @@ export function interactiveText(input: InteractiveInput): string {
 
 /** The Meta sender for the current store (its own number, else the platform's env on the flagship). */
 async function metaSender(audience: 'admin' | 'customer'): Promise<{ token: string; phoneId: string }> {
-  let tid: string
-  try {
-    tid = (await resolveTenantId()) ?? PLATFORM_TENANT_ID
-  } catch {
-    tid = PLATFORM_TENANT_ID
-  }
+  const tid = await billingTenantId()
   const own = await getTenantSender(tid, 'whatsapp', audience)
   const c = own ? (own.provider === 'meta' ? { token: own.config.access_token, phoneId: own.config.phone_number_id } : null) : tid === PLATFORM_TENANT_ID ? { token: process.env.META_WHATSAPP_TOKEN, phoneId: process.env.META_WHATSAPP_PHONE_NUMBER_ID } : null
   if (!c?.token || !c.phoneId) throw new InboxError('This store has no WhatsApp number connected through Meta.', 409, 'no_meta_sender')
