@@ -1,15 +1,14 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import SupportInboxLoading, { SessionRowsLoading, MessagesLoading, ConversationLoading, INBOX_SPLIT } from '@/components/admin/support/SupportInboxLoading'
+import SupportInboxLoading, { SessionRowsLoading, MessagesLoading, ConversationLoading } from '@/components/admin/support/SupportInboxLoading'
 
 describe('SupportInboxLoading', () => {
-  it('shows the real filter and channel labels with the placeholder pane', () => {
+  it('shows the real filter and channel labels in the three-pane shape', () => {
     render(<SupportInboxLoading />)
     for (const l of ['Needs a person', 'Needs approval', 'Mine', 'Assistant', 'All open', 'Closed', 'All channels', 'Website', 'App', 'WhatsApp', 'Email']) {
       expect(screen.getByText(l)).toBeInTheDocument()
     }
     expect(screen.getByText(/Pick a conversation/)).toBeInTheDocument()
-    expect(INBOX_SPLIT).toEqual({ '--admin-split-offset': '12rem' })
   })
 
   it('SessionRowsLoading renders the requested number of rows', () => {

@@ -4,9 +4,8 @@ import { forwardRef } from 'react'
 
 const showToast = vi.fn()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
-// The inbox's own panels fetch on mount and have their own tests; here they are stubs.
+// The panels fetch on mount and have their own tests; here they are stubs.
 vi.mock('@/components/admin/support/AssignMenu', () => ({ default: () => <i>assign</i> }))
-vi.mock('@/components/admin/support/SupportOpsPanel', () => ({ default: () => <i>ops-panel</i> }))
 vi.mock('@/components/admin/support/TemplatePicker', () => ({ default: () => <i>template-picker</i> }))
 let scopes = { write: true, drive: false }
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => scopes.write, useHasScope: () => scopes.drive }))
@@ -14,16 +13,6 @@ vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ ident
 vi.mock('@/components/admin/AIEnrichButton', () => ({ default: () => <i>ai-enrich</i> }))
 vi.mock('@/components/admin/drive/api', () => ({ driveToAttachment: (x: unknown) => x }))
 vi.mock('@/components/admin/drive/DrivePicker', () => ({ useDrivePicker: () => ({ pick: vi.fn(), node: null }) }))
-vi.mock('@/components/chat/ChatShell', () => ({
-  default: ({ header, banner, composer, children }: any) => (
-    <div>
-      {header}
-      {banner}
-      {children}
-      {composer}
-    </div>
-  ),
-}))
 vi.mock('@/components/chat/Composer', () => ({
   default: forwardRef(function ComposerStub({ notice, placeholder, text, setText, accessory }: any, ref: any) {
     if (ref) ref.current = { focus: vi.fn() }
@@ -128,10 +117,25 @@ describe('SupportConversation', () => {
     expect(screen.queryByRole('button', { name: 'Close chat' })).not.toBeInTheDocument()
   })
 
+  it('shows the back and customer-panel buttons only when the inbox wires them', () => {
+    const { rerender } = render(<SupportConversation sessionId="s1" />)
+    expect(screen.queryByRole('button', { name: 'Back to chats' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /customer panel/ })).not.toBeInTheDocument()
+    const onBack = vi.fn()
+    const onToggleInfo = vi.fn()
+    rerender(<SupportConversation sessionId="s1" onBack={onBack} onToggleInfo={onToggleInfo} infoOpen />)
+    fireEvent.click(screen.getByRole('button', { name: 'Back to chats' }))
+    expect(onBack).toHaveBeenCalled()
+    const toggle = screen.getByRole('button', { name: 'Hide customer panel' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(toggle)
+    expect(onToggleInfo).toHaveBeenCalled()
+  })
+
   it('shows the typing label, the WhatsApp window notice and fills quick replies with the store name', () => {
     chat.typing = { who: 'customer' }
     chat.session = { ...baseSession, channel: 'whatsapp', waWindowExpiresAt: '2020-01-01T00:00:00Z' }
-    render(<SupportConversation sessionId="s1" onClose={vi.fn()} />)
+    render(<SupportConversation sessionId="s1" onBack={vi.fn()} />)
     expect(screen.getByText('Priya is typing')).toBeInTheDocument()
     // A closed window offers the approved templates first; a plain reply still goes out as the support template.
     expect(screen.getByText('template-picker')).toBeInTheDocument()

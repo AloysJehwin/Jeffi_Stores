@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Bot, Globe, Mail, MessageSquareText, PanelRight, Smartphone, Sparkles, Undo2, UserRoundCheck, X } from 'lucide-react'
+import { ArrowLeft, Bot, Globe, Mail, MessageSquareText, PanelRight, Smartphone, Sparkles, Undo2, UserRoundCheck } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -9,7 +9,7 @@ import { useToast } from '@/contexts/ToastContext'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { driveToAttachment } from '@/components/admin/drive/api'
 import { useDrivePicker } from '@/components/admin/drive/DrivePicker'
-import ChatShell from '@/components/chat/ChatShell'
+import WaAvatar from '@/components/admin/whatsapp/app/avatar'
 import Composer, { type ComposerHandle, type ReadyAttachment } from '@/components/chat/Composer'
 import LanguagePicker from '@/components/chat/LanguagePicker'
 import MessageList from '@/components/chat/MessageList'
@@ -17,12 +17,12 @@ import PresenceBadge from '@/components/chat/PresenceBadge'
 import TypingIndicator from '@/components/chat/TypingIndicator'
 import { useSupportChat } from '@/components/chat/useSupportChat'
 import { waChatHref } from '@/lib/whatsapp/scope'
-import { languageLabel, type SupportChannel, type SupportEvent, type SupportMessage, type SupportSession } from '@/lib/support/types'
+import { languageLabel, type SupportChannel, type SupportMessage, type SupportSession } from '@/lib/support/types'
 import type { SupportNote } from '@/lib/support/inbox-types'
 import AssignMenu from './AssignMenu'
 import { useOpsApi } from './ops-api'
 import { ConversationLoading, MessagesLoading } from './SupportInboxLoading'
-import SupportOpsPanel from './SupportOpsPanel'
+import { useSupportBus, type SupportBus } from './support-bus'
 import TemplatePicker from './TemplatePicker'
 import { windowInfo } from './window'
 
@@ -107,20 +107,6 @@ function QuickReplies({ onPick }: { onPick: (t: string) => void }) {
   )
 }
 
-type Listener = (e: SupportEvent) => void
-
-function useMediaQuery(query: string) {
-  const [match, setMatch] = useState(false)
-  useEffect(() => {
-    const m = window.matchMedia(query)
-    const on = () => setMatch(m.matches)
-    on()
-    m.addEventListener('change', on)
-    return () => m.removeEventListener('change', on)
-  }, [query])
-  return match
-}
-
 /** The 24-hour window as a chip that ticks. */
 export function WindowChip({ expiresAt }: { expiresAt: string | null }) {
   const [now, setNow] = useState(() => Date.now())
@@ -163,27 +149,25 @@ function ModeSwitch({ mode, onChange }: { mode: 'reply' | 'note'; onChange: (m: 
 
 interface Props {
   sessionId: string
-  /** The inbox keeps its row in step with what this pane learns. */
+  /** The inbox keeps its row (and the info pane) in step with what this pane learns. */
   onSession?: (s: SupportSession) => void
-  onClose?: () => void
+  /** Phone width: back to the chat list. */
+  onBack?: () => void
+  /** Shows the customer-panel toggle in the header; the panel itself lives beside the thread (see SupportInfoPane). */
+  onToggleInfo?: () => void
+  infoOpen?: boolean
+  /** Where this chat's live events go (the info pane listens); defaults to a private bus. */
+  bus?: SupportBus
   /** Hide the customer link (already on the customer's page). */
   inCustomerPage?: boolean
   onPickFromDrive?: () => Promise<ReadyAttachment[] | null>
-  /** Show the customer & operations panel (default: on in the inbox, off on the customer's own page). */
-  ops?: boolean
 }
 
 /** One support conversation for an agent: the chat, who's handling it, and what they can do. */
-export default function SupportConversation({ sessionId, onSession, onClose, inCustomerPage, onPickFromDrive, ops }: Props) {
+export default function SupportConversation({ sessionId, onSession, onBack, onToggleInfo, infoOpen = false, bus: busProp, inCustomerPage, onPickFromDrive }: Props) {
   const { api } = useOpsApi()
-  const listeners = useRef(new Set<Listener>())
-  const subscribe = useCallback((fn: Listener) => {
-    listeners.current.add(fn)
-    return () => {
-      listeners.current.delete(fn)
-    }
-  }, [])
-  const emit = useCallback((e: SupportEvent) => listeners.current.forEach(l => l(e)), [])
+  const ownBus = useSupportBus()
+  const { emit } = busProp ?? ownBus
   const chat = useSupportChat({ sessionId, role: 'admin', onEvent: emit })
   const s = chat.session
   const canWrite = useCanWrite('customers')
@@ -197,11 +181,7 @@ export default function SupportConversation({ sessionId, onSession, onClose, inC
   const composer = useRef<ComposerHandle>(null)
   const [mode, setMode] = useState<'reply' | 'note'>('reply')
   const [legacyReply, setLegacyReply] = useState(false)
-  const [opsOpen, setOpsOpen] = useState(true)
-  const [tab, setTab] = useState<'chat' | 'customer'>('chat')
   const [now, setNow] = useState(() => Date.now())
-  const isXl = useMediaQuery('(min-width: 1280px)')
-  const showOps = ops ?? !inCustomerPage
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000)
     return () => clearInterval(t)
@@ -276,37 +256,47 @@ export default function SupportConversation({ sessionId, onSession, onClose, inC
   const typingLabel = chat.typing ? (chat.typing.who === 'ai' ? 'Assistant is replying' : chat.typing.who === 'customer' ? `${s.customer.name} is typing` : null) : null
 
   const header = (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 sm:px-4 py-2.5 border-b border-border-default bg-surface-elevated">
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 min-w-0">
-          {inCustomerPage || !s.customer.id ? (
-            <p className="font-semibold text-sm text-foreground truncate">{s.customer.name}</p>
-          ) : (
-            <a href={ap(`/admin/customers/${s.customer.id}/view`)} className="font-semibold text-sm text-foreground truncate hover:underline">
-              {s.customer.name}
-            </a>
-          )}
-          <span title={CHANNEL_LABEL[s.channel]} className="text-foreground-muted">
-            <ChannelIcon className="w-3.5 h-3.5" />
-          </span>
-          {s.ticket && <span className="text-[11px] text-foreground-muted font-mono">{s.ticket}</span>}
-        </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5">
-          {s.channel === 'whatsapp' ? (
-            <span className="text-[11px] text-foreground-muted">{s.customer.phone ?? 'WhatsApp'}</span>
-          ) : (
-            <PresenceBadge lastSeenAt={s.customerLastSeenAt} />
-          )}
-          <span className={`inline-flex items-center gap-1 text-[11px] font-medium ${s.handler === 'ai' ? 'text-violet-600 dark:text-violet-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
-            {s.handler === 'ai' ? <Bot className="w-3.5 h-3.5" /> : <UserRoundCheck className="w-3.5 h-3.5" />}
-            {closed ? 'Closed' : s.handler === 'ai' ? 'Assistant is handling' : mineToHandle ? 'You are handling' : s.adminName ? `${s.adminName} is handling` : 'Waiting for an agent'}
-          </span>
-          {isWa && <WindowChip expiresAt={s.waWindowExpiresAt} />}
-          {isWa && s.waProvider === 'meta' && <span title="Replies go out from your own WhatsApp Business number" className="inline-flex items-center rounded-full bg-primary-50 dark:bg-primary-900/20 px-2 py-0.5 text-[11px] font-medium text-primary-700 dark:text-primary-300">Your number</span>}
-          {s.customerLang && s.customerLang !== chat.lang && <span className="text-[11px] text-foreground-muted">Customer writes in {languageLabel(s.customerLang)}</span>}
+    <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-border-default bg-surface-elevated px-2 py-2 sm:px-3">
+      {onBack && (
+        <button type="button" onClick={onBack} aria-label="Back to chats" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary lg:hidden">
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+      )}
+      <div className="flex min-w-0 flex-1 items-center gap-2.5 px-1">
+        <span className="relative shrink-0">
+          <WaAvatar name={s.customer.name} colorKey={s.customer.phone ?? s.customer.id ?? s.id} size="sm" className="h-9 w-9" />
+        </span>
+        <div className="min-w-0">
+          <div className="flex min-w-0 items-center gap-1.5">
+            {inCustomerPage || !s.customer.id ? (
+              <p className="truncate text-sm font-semibold text-foreground">{s.customer.name}</p>
+            ) : (
+              <a href={ap(`/admin/customers/${s.customer.id}/view`)} className="truncate text-sm font-semibold text-foreground hover:underline">
+                {s.customer.name}
+              </a>
+            )}
+            <span title={CHANNEL_LABEL[s.channel]} className="shrink-0 text-foreground-muted">
+              <ChannelIcon className="h-3.5 w-3.5" />
+            </span>
+            {s.ticket && <span className="shrink-0 font-mono text-[11px] text-foreground-muted">{s.ticket}</span>}
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
+            {s.channel === 'whatsapp' ? (
+              <span className="truncate text-[11px] text-foreground-muted">{s.customer.phone ?? 'WhatsApp'}</span>
+            ) : (
+              <PresenceBadge lastSeenAt={s.customerLastSeenAt} />
+            )}
+            <span className={`inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-medium ${s.handler === 'ai' ? 'text-violet-600 dark:text-violet-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+              {s.handler === 'ai' ? <Bot className="h-3.5 w-3.5" /> : <UserRoundCheck className="h-3.5 w-3.5" />}
+              {closed ? 'Closed' : s.handler === 'ai' ? 'Assistant is handling' : mineToHandle ? 'You are handling' : s.adminName ? `${s.adminName} is handling` : 'Waiting for an agent'}
+            </span>
+            {isWa && <WindowChip expiresAt={s.waWindowExpiresAt} />}
+            {isWa && s.waProvider === 'meta' && <span title="Replies go out from your own WhatsApp Business number" className="inline-flex items-center whitespace-nowrap rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-medium text-primary-700 dark:bg-primary-900/20 dark:text-primary-300">Your number</span>}
+            {s.customerLang && s.customerLang !== chat.lang && <span className="whitespace-nowrap text-[11px] text-foreground-muted">Customer writes in {languageLabel(s.customerLang)}</span>}
+          </div>
         </div>
       </div>
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
         <LanguagePicker value={chat.lang} onChange={chat.setLanguage} title="Your chat language" />
         {!closed && <AssignMenu session={s} me={chat.me} canWrite={canWrite} onAssigned={ns => chat.setSession(() => ns)} />}
         {!closed && canWrite && !mineToHandle && (
@@ -314,9 +304,9 @@ export default function SupportConversation({ sessionId, onSession, onClose, inC
             type="button"
             disabled={!!busy}
             onClick={() => act('join')}
-            className="h-8 px-3 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-xs font-semibold disabled:opacity-60 inline-flex items-center gap-1"
+            className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg bg-primary-500 px-3 text-xs font-semibold text-white hover:bg-primary-600 disabled:opacity-60"
           >
-            <UserRoundCheck className="w-3.5 h-3.5" />
+            <UserRoundCheck className="h-3.5 w-3.5" />
             {someoneElse ? 'Take over' : 'Join chat'}
           </button>
         )}
@@ -327,9 +317,9 @@ export default function SupportConversation({ sessionId, onSession, onClose, inC
             onClick={() => act('handback')}
             title="Hand back to the assistant"
             aria-label="Hand back to the assistant"
-            className="h-8 w-8 rounded-lg border border-border-default flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary disabled:opacity-60"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary disabled:opacity-60"
           >
-            <Undo2 className="w-4 h-4" />
+            <Undo2 className="h-4 w-4" />
           </button>
         )}
         {!closed && canWrite && (
@@ -337,48 +327,31 @@ export default function SupportConversation({ sessionId, onSession, onClose, inC
             type="button"
             disabled={!!busy}
             onClick={() => act('close')}
-            className="h-8 px-2.5 rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-60"
+            className="h-8 whitespace-nowrap rounded-lg border border-border-default px-2.5 text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-60"
           >
             Close chat
           </button>
         )}
-        {showOps && isXl && (
+        {onToggleInfo && (
           <button
             type="button"
-            onClick={() => setOpsOpen(v => !v)}
-            aria-pressed={opsOpen}
-            title={opsOpen ? 'Hide customer panel' : 'Show customer panel'}
-            aria-label={opsOpen ? 'Hide customer panel' : 'Show customer panel'}
-            className={`h-8 w-8 rounded-lg border flex items-center justify-center ${opsOpen ? 'border-primary-300 bg-primary-50 text-primary-600 dark:border-primary-800 dark:bg-primary-900/20' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
+            onClick={onToggleInfo}
+            aria-pressed={infoOpen}
+            title={infoOpen ? 'Hide customer panel' : 'Show customer panel'}
+            aria-label={infoOpen ? 'Hide customer panel' : 'Show customer panel'}
+            className={`flex h-8 w-8 items-center justify-center rounded-full ${infoOpen ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
           >
-            <PanelRight className="w-4 h-4" />
-          </button>
-        )}
-        {onClose && (
-          <button type="button" onClick={onClose} aria-label="Close conversation" className="h-8 w-8 rounded-lg flex items-center justify-center text-foreground-muted hover:bg-surface-secondary lg:hidden">
-            <X className="w-4 h-4" />
+            <PanelRight className="h-4 w-4" />
           </button>
         )}
       </div>
-    </div>
+    </header>
   )
-
-  const tabs =
-    showOps && !isXl ? (
-      <div role="tablist" aria-label="Conversation view" className="flex border-b border-border-default bg-surface-elevated px-3 gap-4 text-xs font-medium">
-        {(['chat', 'customer'] as const).map(t => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`py-2 border-b-2 -mb-px ${tab === t ? 'border-primary-500 text-foreground' : 'border-transparent text-foreground-muted hover:text-foreground'}`}>
-            {t === 'chat' ? 'Chat' : 'Customer'}
-          </button>
-        ))}
-      </div>
-    ) : null
 
   const banner = (
     <>
-      {tabs}
       {s.handler === 'human' && !closed && (s.handoffSummary || s.handoffReason) && (
-        <div className="px-4 py-2 border-b border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-900/15 text-xs text-amber-900 dark:text-amber-200">
+        <div className="px-4 py-2 shrink-0 border-b border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-900/15 text-xs text-amber-900 dark:text-amber-200">
           <p className="font-semibold flex items-center gap-1">
             <Sparkles className="w-3.5 h-3.5" />
             Handed over by the assistant{s.handoffReason ? `: ${s.handoffReason}` : ''}
@@ -451,32 +424,22 @@ export default function SupportConversation({ sessionId, onSession, onClose, inC
     </div>
   )
 
-  const panel = showOps ? <SupportOpsPanel sessionId={sessionId} session={s} subscribe={subscribe} className={isXl ? 'h-full' : 'flex-1'} /> : null
-  const inTab = showOps && !isXl
-  const chatPane = (
-    <ChatShell header={header} banner={banner} composer={inTab && tab === 'customer' ? undefined : composerNode}>
-      <div className={inTab && tab === 'customer' ? 'hidden' : 'contents'}>
-        <MessageList
-          messages={chat.messages}
-          isMine={isMine}
-          labelFor={labelFor}
-          showTicks={showTicks}
-          onRetry={chat.retry}
-          orderHref={orderHref}
-          empty={chat.loading ? <MessagesLoading /> : <p className="text-center text-xs text-foreground-muted pt-8">No messages yet</p>}
-          footer={typingLabel ? <TypingIndicator label={typingLabel} /> : null}
-        />
-      </div>
-      {inTab && tab === 'customer' && panel}
-      {drive.node}
-    </ChatShell>
-  )
-
-  if (!(showOps && isXl)) return chatPane
   return (
-    <div className="flex h-full min-h-0 min-w-0">
-      <div className="min-w-0 flex-1">{chatPane}</div>
-      {opsOpen && <div className="hidden xl:block w-[22rem] shrink-0 border-l border-border-default min-h-0">{panel}</div>}
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-surface-secondary">
+      {header}
+      {banner}
+      <MessageList
+        messages={chat.messages}
+        isMine={isMine}
+        labelFor={labelFor}
+        showTicks={showTicks}
+        onRetry={chat.retry}
+        orderHref={orderHref}
+        empty={chat.loading ? <MessagesLoading /> : <p className="pt-8 text-center text-xs text-foreground-muted">No messages yet</p>}
+        footer={typingLabel ? <TypingIndicator label={typingLabel} /> : null}
+      />
+      {composerNode}
+      {drive.node}
     </div>
   )
 }
