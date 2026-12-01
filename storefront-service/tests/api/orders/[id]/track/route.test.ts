@@ -8,6 +8,8 @@ vi.mock('@/lib/shared/db', () => ({
   query: vi.fn().mockResolvedValue({ rows: [] }),
 }))
 
+vi.mock('@/lib/integrations/resolve', () => ({ resolveDelhiveryToken: vi.fn(async () => 'tok') }))
+
 import { GET } from '@storefront/app/api/(public)/orders/[id]/track/route'
 import * as jwt from '@/lib/auth/jwt'
 import * as db from '@/lib/shared/db'

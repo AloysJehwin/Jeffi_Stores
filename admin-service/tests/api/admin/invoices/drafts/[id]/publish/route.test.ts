@@ -5,7 +5,12 @@ import { NextRequest } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn(), authenticateAnyUser: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
-vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenant: vi.fn(async () => null) }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({
+  resolveTenant: vi.fn(async () => null),
+  getCurrentTenant: vi.fn(() => null),
+  billingTenantId: vi.fn(async () => '00000000-0000-0000-0000-000000000000'),
+  FLAGSHIP_TENANT_ID: '00000000-0000-0000-0000-000000000000',
+}))
 
 import { POST } from '@admin/app/api/(admin)/admin/invoices/drafts/[id]/publish/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'

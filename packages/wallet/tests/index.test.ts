@@ -67,9 +67,9 @@ beforeEach(() => {
 
 // lock() does an INSERT ... ON CONFLICT then a SELECT ... FOR UPDATE.
 // Helper to set the balance/floor returned by that SELECT.
-function setWallet(balance: number, floor = 0) {
+function setWallet(balance: number, floor = 0, unlimited = false) {
   routes.push(['INSERT INTO tenant_wallets', () => row()])
-  routes.push(['SELECT balance, min_balance FROM tenant_wallets', () => row({ balance, min_balance: floor })])
+  routes.push(['SELECT balance, min_balance, unlimited FROM tenant_wallets', () => row({ balance, min_balance: floor, unlimited })])
 }
 // move() UPDATE ... RETURNING balance. Returns the given post-move balance.
 function setMove(newBalance: number) {
@@ -134,11 +134,19 @@ describe('walletTx', () => {
 })
 
 describe('debit (standalone)', () => {
-  it('no-ops for the flagship tenant without touching the pool', async () => {
+  it('charges the flagship tenant like any other', async () => {
+    setWallet(100, 0)
+    routes.push(['SELECT 1 FROM wallet_ledger', () => row()])
+    routes.push(['INSERT INTO wallet_ledger', () => row()])
+    setMove(90)
     const r = await debit({ tenantId: FLAGSHIP, amountInr: 10, category: 'sms', externalRef: 'x', note: 'n' })
-    expect(r).toEqual({ ok: true, charged: false, balance: 0 })
+    expect(r).toEqual({ ok: true, charged: true, balance: 90 })
+    expect(connect).toHaveBeenCalledTimes(1)
+  })
+  it('throws when no tenant id is given', async () => {
+    await expect(debit({ tenantId: '', amountInr: 10, category: 'sms', externalRef: 'x', note: 'n' }))
+      .rejects.toThrow('wallet: a tenant id is required')
     expect(connect).not.toHaveBeenCalled()
-    expect(poolQuery).not.toHaveBeenCalled()
   })
   it('returns current balance uncharged when amount rounds to zero', async () => {
     routes.push(['SELECT balance FROM tenant_wallets', () => row({ balance: 100 })])
@@ -164,13 +172,26 @@ describe('debit (standalone)', () => {
 })
 
 describe('debitIn', () => {
-  it('throws for the flagship tenant', async () => {
-    await expect(debitIn(client as any, { tenantId: FLAGSHIP, amountInr: 10, category: 'sms', externalRef: 'x', note: 'n' }))
-      .rejects.toThrow('positive amount from a paying tenant')
+  it('charges the flagship tenant like any other', async () => {
+    setWallet(100, 0)
+    routes.push(['SELECT 1 FROM wallet_ledger', () => row()])
+    routes.push(['INSERT INTO wallet_ledger', () => row()])
+    setMove(90)
+    const r = await debitIn(client as any, { tenantId: FLAGSHIP, amountInr: 10, category: 'sms', externalRef: 'x', note: 'n' })
+    expect(r).toEqual({ ok: true, charged: true, balance: 90 })
+  })
+  it('never refuses an unlimited wallet, still writing the ledger and moving the balance', async () => {
+    setWallet(5, 0, true)
+    routes.push(['SELECT 1 FROM wallet_ledger', () => row()])
+    routes.push(['INSERT INTO wallet_ledger', () => row()])
+    setMove(-95)
+    const r = await debitIn(client as any, { tenantId: FLAGSHIP, amountInr: 100, category: 'sms', externalRef: 'x', note: 'n' })
+    expect(r).toEqual({ ok: true, charged: true, balance: -95 })
+    expect(seen.some(s => s.sql.includes('INSERT INTO wallet_ledger'))).toBe(true)
   })
   it('throws for a non-positive amount', async () => {
     await expect(debitIn(client as any, { tenantId: T, amountInr: 0, category: 'sms', externalRef: 'x', note: 'n' }))
-      .rejects.toThrow('positive amount from a paying tenant')
+      .rejects.toThrow('positive amount')
   })
   it('skips (charged:false) when the externalRef already has a ledger row', async () => {
     setWallet(100, 0)
@@ -204,9 +225,11 @@ describe('debitIn', () => {
 })
 
 describe('trueUp (standalone)', () => {
-  it('no-ops for the flagship without opening a tx', async () => {
+  it('opens a tx for the flagship like any tenant', async () => {
+    setWallet(100, 0)
+    routes.push(['SELECT amount FROM wallet_ledger', () => row()])
     await trueUp({ tenantId: FLAGSHIP, amountInr: 10, externalRef: 'x', note: 'n' })
-    expect(connect).not.toHaveBeenCalled()
+    expect(connect).toHaveBeenCalledTimes(1)
   })
   it('delegates into a tx for a paying tenant', async () => {
     setWallet(100, 0)
@@ -218,9 +241,15 @@ describe('trueUp (standalone)', () => {
 })
 
 describe('trueUpIn', () => {
-  it('no-ops for the flagship', async () => {
+  it('locks the flagship wallet like any tenant', async () => {
+    setWallet(100, 0)
+    routes.push(['SELECT amount FROM wallet_ledger', () => row()])
     await trueUpIn(client as any, { tenantId: FLAGSHIP, amountInr: 10, externalRef: 'x' })
-    expect(client.query).not.toHaveBeenCalled()
+    expect(client.query).toHaveBeenCalled()
+  })
+  it('throws when no tenant id is given', async () => {
+    await expect(trueUpIn(client as any, { tenantId: '', amountInr: 10, externalRef: 'x' }))
+      .rejects.toThrow('wallet: a tenant id is required')
   })
   it('returns early when no ledger row matches the externalRef', async () => {
     setWallet(100, 0)

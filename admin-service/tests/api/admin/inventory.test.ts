@@ -15,6 +15,9 @@ vi.mock('@/lib/auth/scopes', () => ({
 
 vi.mock('@/lib/tenancy/tenant-context', () => ({
   resolveTenant: vi.fn(async () => null),
+  getCurrentTenant: vi.fn(() => null),
+  billingTenantId: vi.fn(async () => '00000000-0000-0000-0000-000000000000'),
+  FLAGSHIP_TENANT_ID: '00000000-0000-0000-0000-000000000000',
 }))
 
 vi.mock('@/lib/shared/db', () => ({

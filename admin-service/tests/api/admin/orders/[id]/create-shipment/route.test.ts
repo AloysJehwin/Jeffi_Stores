@@ -9,6 +9,21 @@ vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn(), query: vi.fn(), queryMany
 vi.mock('@/lib/catalog/gst', () => ({ round2: (n: number) => Math.round(n * 100) / 100 }))
 vi.mock('@/lib/shipping/shipping', () => ({
   computeShipmentDims: vi.fn(() => ({ chargedWeightGrams: 500, breadth_cm: 10, height_cm: 5, length_cm: 15 })),
+  fallbackShippingRate: vi.fn(() => ({ charge: 40 })),
+}))
+// Jeffi Stores ships on the platform account like any tenant: its wallet is checked and charged.
+vi.mock('@/lib/tenancy/tenant-context', () => ({
+  billingTenantId: vi.fn(async () => '00000000-0000-0000-0000-000000000000'),
+  getCurrentTenant: vi.fn(() => null),
+  FLAGSHIP_TENANT_ID: '00000000-0000-0000-0000-000000000000',
+}))
+vi.mock('@/lib/shipping/delhivery-account', () => ({
+  resolveShippingAccount: vi.fn(async () => ({ ok: true, mode: 'platform' })),
+}))
+vi.mock('@/lib/integrations/resolve', () => ({ resolveDelhiveryToken: vi.fn(async () => process.env.DELHIVERY_API_KEY || null) }))
+vi.mock('@/lib/payments/wallet', () => ({
+  checkWalletForShipment: vi.fn(async () => ({ ok: true, exempt: false, balance: 100, floor: 0 })),
+  chargeDeliveryEstimate: vi.fn(async () => ({ ok: true, chargedInr: 40, balance: 60 })),
 }))
 vi.mock('@/lib/shared/notify', () => ({ notifyOrderShipped: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('@/lib/catalog/site-controls', () => ({
@@ -28,6 +43,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, query, queryMany } from '@/lib/shared/db'
 import { notifyOrderShipped } from '@/lib/shared/notify'
+import { checkWalletForShipment, chargeDeliveryEstimate } from '@/lib/payments/wallet'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -157,6 +173,9 @@ describe('POST /api/admin/orders/[id]/create-shipment', () => {
     expect(body.estimatedDeliveryDate).toBeTruthy()
     expect(mockQuery).toHaveBeenCalled()
     expect(notifyOrderShipped).toHaveBeenCalledWith(null, baseOrder.order_number, 'Delhivery', 'AWB999')
+    const FLAGSHIP = '00000000-0000-0000-0000-000000000000'
+    expect(checkWalletForShipment).toHaveBeenCalledWith(expect.objectContaining({ tenantId: FLAGSHIP }))
+    expect(chargeDeliveryEstimate).toHaveBeenCalledWith(expect.objectContaining({ tenantId: FLAGSHIP, kind: 'forward' }))
   })
 
   it('swallows a notification failure (fire-and-forget catch)', async () => {

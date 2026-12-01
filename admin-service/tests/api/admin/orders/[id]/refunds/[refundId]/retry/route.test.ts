@@ -98,7 +98,7 @@ describe('POST /api/admin/orders/[id]/refunds/[refundId]/retry', () => {
   it('records a non-processed retry as pending and survives a settlement error', async () => {
     const client = useClient([failedRow])
     vi.mocked(getRazorpayForPayment).mockResolvedValue({
-      instance: { payments: { refund: vi.fn().mockResolvedValue({ id: 'rfnd_n', status: 'created' }) } },
+      payments: { refund: vi.fn().mockResolvedValue({ id: 'rfnd_n', status: 'created' }) },
     } as never)
     vi.mocked(applyRouteRefund).mockRejectedValue(new Error('settle'))
     const res = await call()
@@ -110,7 +110,7 @@ describe('POST /api/admin/orders/[id]/refunds/[refundId]/retry', () => {
   it('returns 500 with the gateway description when Razorpay fails', async () => {
     useClient([failedRow])
     vi.mocked(getRazorpayForPayment).mockResolvedValue({
-      instance: { payments: { refund: vi.fn().mockRejectedValue({ error: { description: 'Insufficient balance' } }) } },
+      payments: { refund: vi.fn().mockRejectedValue({ error: { description: 'Insufficient balance' } }) },
     } as never)
     const res = await call()
     expect(res.status).toBe(500)

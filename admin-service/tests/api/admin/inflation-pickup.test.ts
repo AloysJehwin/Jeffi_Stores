@@ -11,6 +11,14 @@ vi.mock('@/lib/shared/db', () => ({
   queryMany: vi.fn(),
   withTransaction: vi.fn(),
 }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({
+  billingTenantId: vi.fn(async () => '00000000-0000-0000-0000-000000000000'),
+  FLAGSHIP_TENANT_ID: '00000000-0000-0000-0000-000000000000',
+  getCurrentTenant: vi.fn(() => null),
+  resolveTenant: vi.fn(async () => null),
+  resolveTenantId: vi.fn(async () => null),
+}))
+vi.mock('@/lib/integrations/resolve', () => ({ resolveDelhiveryToken: vi.fn(async () => 'test-token') }))
 vi.mock('@/lib/shared/validate', async () => {
   const { z } = await import('zod')
   return { parseBody: vi.fn(), zUuid: z.string().uuid() }

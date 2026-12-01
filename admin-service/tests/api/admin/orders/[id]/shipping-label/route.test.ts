@@ -41,6 +41,8 @@ vi.mock('bwip-js', () => ({
 
 // ── Imports ────────────────────────────────────────────────────────────────
 
+vi.mock('@/lib/integrations/resolve', () => ({ resolveDelhiveryToken: vi.fn(async () => process.env.DELHIVERY_API_KEY || null) }))
+
 import { GET } from '@admin/app/api/(admin)/admin/orders/[id]/shipping-label/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'

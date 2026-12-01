@@ -4,7 +4,7 @@ import crypto from 'crypto'
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
-vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenant: vi.fn() }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: vi.fn() }))
 vi.mock('@/lib/payments/razorpay', () => ({ getCentralRazorpay: vi.fn() }))
 vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: vi.fn() }))
 vi.mock('@/lib/billing/topup', () => ({ creditTopup: vi.fn() }))
@@ -13,7 +13,7 @@ vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: vi.fn() }))
 import { POST } from '@admin/app/api/(admin)/admin/financial/wallet/topup/verify/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { resolveTenant } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { getCentralRazorpay } from '@/lib/payments/razorpay'
 import { centralRazorpay } from '@/lib/integrations/central'
 import { creditTopup } from '@/lib/billing/topup'
@@ -35,7 +35,7 @@ beforeEach(() => {
   vi.mocked(centralRazorpay).mockResolvedValue({ key_id: 'rzp_test_key', key_secret: SECRET } as any)
   vi.mocked(authenticateAdmin).mockResolvedValue(ADMIN as any)
   vi.mocked(hasScope).mockReturnValue(true)
-  vi.mocked(resolveTenant).mockResolvedValue({ tenantId: 't1' } as any)
+  vi.mocked(billingTenantId).mockResolvedValue('t1')
   vi.mocked(getCentralRazorpay).mockResolvedValue({ orders: { fetch: fetchOrder } } as any)
   fetchOrder.mockResolvedValue({ amount: 118000, amount_paid: 118000, notes: { purpose: 'wallet_topup', tenant_id: 't1' } })
   vi.mocked(creditTopup).mockResolvedValue({ ok: true, balance: 2000 } as any)
@@ -55,9 +55,10 @@ describe('POST /api/admin/financial/wallet/topup/verify', () => {
     expect(creditTopup).not.toHaveBeenCalled()
   })
 
-  it('returns 400 without a tenant context', async () => {
-    vi.mocked(resolveTenant).mockResolvedValue(null as any)
-    expect((await POST(req(good()))).status).toBe(400)
+  it('returns 503 when the store cannot be resolved', async () => {
+    vi.mocked(billingTenantId).mockRejectedValue(new Error('no store'))
+    expect((await POST(req(good()))).status).toBe(503)
+    expect(creditTopup).not.toHaveBeenCalled()
   })
 
   it.each([[{}], [{ razorpay_order_id: 'o', razorpay_payment_id: 'p' }], [undefined]])('returns 400 for missing payment fields (%j)', async (body) => {
