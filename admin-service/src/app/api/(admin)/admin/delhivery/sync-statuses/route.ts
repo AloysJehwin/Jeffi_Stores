@@ -5,7 +5,7 @@ import { sendOrderStatusUpdate } from '@/lib/email'
 import { createAutoTask, completeAutoTask } from '@/lib/shared/auto-tasks'
 import { resolveShipmentStatus, isAdvancement, shipmentStatusToSyncType, rankOf } from '@/lib/shipping/shipment-status'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
-import { sendOrderDeliveredSMS, sendOutForDeliverySMS } from '@/lib/shared/sms'
+import { notifyOrderDelivered, notifyOutForDelivery } from '@/lib/shared/notify'
 import { fetchDelhiveryInvoiceCharges, chargeableGrams } from '@/lib/shipping/delhivery'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
@@ -323,13 +323,9 @@ async function handle(request: NextRequest) {
           ).catch(() => {})
         }
 
-        if (order.notification_channel === 'sms' && order.phone) {
-          if (syncRule.orderStatus === 'delivered') {
-            sendOrderDeliveredSMS({ phone: order.phone, orderNumber: order.order_number }).catch(() => {})
-          } else if (syncRule.orderStatus === 'out_for_delivery') {
-            sendOutForDeliverySMS({ phone: order.phone, orderNumber: order.order_number }).catch(() => {})
-          }
-        }
+        // The customer's own channel (SMS, or WhatsApp with SMS as its fallback) plus the app inbox.
+        if (syncRule.orderStatus === 'delivered') notifyOrderDelivered(order.user_id, order.order_number).catch(() => {})
+        else if (syncRule.orderStatus === 'out_for_delivery') notifyOutForDelivery(order.user_id, order.order_number).catch(() => {})
 
         if (syncRule.orderStatus === 'returned') {
           restoreOrderStock(order.id).catch(() => {})

@@ -25,6 +25,7 @@ vi.mock('@/lib/shared/sms', () => ({
   sendOrderDeliveredSMS: vi.fn(),
   sendOutForDeliverySMS: vi.fn(),
 }))
+vi.mock('@/lib/shared/notify', () => ({ notifyOrderDelivered: vi.fn().mockResolvedValue(undefined), notifyOutForDelivery: vi.fn().mockResolvedValue(undefined) }))
 
 vi.mock('@/lib/shipping/delhivery', () => ({
   fetchDelhiveryInvoiceCharges: vi.fn(),

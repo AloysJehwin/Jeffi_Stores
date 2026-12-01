@@ -10,7 +10,7 @@ vi.mock('@/lib/catalog/gst', () => ({ round2: (n: number) => Math.round(n * 100)
 vi.mock('@/lib/shipping/shipping', () => ({
   computeShipmentDims: vi.fn(() => ({ chargedWeightGrams: 500, breadth_cm: 10, height_cm: 5, length_cm: 15 })),
 }))
-vi.mock('@/lib/shared/sms', () => ({ sendOrderShippedSMS: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('@/lib/shared/notify', () => ({ notifyOrderShipped: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('@/lib/catalog/site-controls', () => ({
   getBusinessValues: vi.fn().mockResolvedValue({
     delhiveryOriginPincode: '492001',
@@ -27,7 +27,7 @@ import { POST } from '@admin/app/api/(admin)/admin/orders/[id]/create-shipment/r
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, query, queryMany } from '@/lib/shared/db'
-import { sendOrderShippedSMS } from '@/lib/shared/sms'
+import { notifyOrderShipped } from '@/lib/shared/notify'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -128,10 +128,9 @@ describe('POST /api/admin/orders/[id]/create-shipment', () => {
     expect((await res.json()).error).toMatch(/pincode/i)
   })
 
-  it('happy path: creates shipment, updates order, no SMS when channel not sms', async () => {
+  it('happy path: creates shipment, updates order, tells the customer through the dispatcher', async () => {
     mockQueryOne
       .mockResolvedValueOnce(baseOrder) // order lookup
-      .mockResolvedValueOnce({ phone: '9876543210', notification_channel: 'email' }) // sms customer
     mockQueryMany.mockResolvedValue([
       {
         quantity: '2',
@@ -157,38 +156,22 @@ describe('POST /api/admin/orders/[id]/create-shipment', () => {
     expect(body.sortCode).toBe('RIP')
     expect(body.estimatedDeliveryDate).toBeTruthy()
     expect(mockQuery).toHaveBeenCalled()
-    expect(sendOrderShippedSMS).not.toHaveBeenCalled()
+    expect(notifyOrderShipped).toHaveBeenCalledWith(baseOrder.user_id ?? null, baseOrder.order_number, 'Delhivery', 'AWB999')
   })
 
-  it('sends SMS when customer notification channel is sms', async () => {
-    mockQueryOne
-      .mockResolvedValueOnce(baseOrder)
-      .mockResolvedValueOnce({ phone: '9876543210', notification_channel: 'sms' })
-    global.fetch = vi
-      .fn()
-      .mockResolvedValueOnce(okCreateResponse())
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ tat: 0 }) }) // tat 0 → no EDD
-
-    const res = await POST(makeReq(), params)
-    expect(res.status).toBe(200)
-    expect(sendOrderShippedSMS).toHaveBeenCalled()
-  })
-
-  it('swallows SMS send failure (fire-and-forget catch)', async () => {
-    vi.mocked(sendOrderShippedSMS).mockRejectedValueOnce(new Error('sms down'))
-    mockQueryOne
-      .mockResolvedValueOnce(baseOrder)
-      .mockResolvedValueOnce({ phone: '9876543210', notification_channel: 'sms' })
+  it('swallows a notification failure (fire-and-forget catch)', async () => {
+    vi.mocked(notifyOrderShipped).mockRejectedValueOnce(new Error('sms down'))
+    mockQueryOne.mockResolvedValueOnce(baseOrder)
     global.fetch = vi.fn().mockResolvedValueOnce(okCreateResponse()).mockResolvedValueOnce({ ok: false })
 
     const res = await POST(makeReq(), params)
     expect(res.status).toBe(200)
     await new Promise(r => setTimeout(r, 0))
-    expect(sendOrderShippedSMS).toHaveBeenCalled()
+    expect(notifyOrderShipped).toHaveBeenCalled()
   })
 
   it('order item rows with missing dims/fields use fallbacks in map', async () => {
-    mockQueryOne.mockResolvedValueOnce(baseOrder).mockResolvedValueOnce(null)
+    mockQueryOne.mockResolvedValueOnce(baseOrder)
     // rows with null package_type / dims / non-numeric qty & weight → map fallbacks
     mockQueryMany.mockResolvedValue([
       {
@@ -211,7 +194,6 @@ describe('POST /api/admin/orders/[id]/create-shipment', () => {
   it('COD order ships as COD with collectable amount', async () => {
     mockQueryOne
       .mockResolvedValueOnce({ ...baseOrder, payment_mode: 'cod', payment_status: 'pending' })
-      .mockResolvedValueOnce(null) // no sms customer
     global.fetch = vi.fn().mockResolvedValueOnce(okCreateResponse()).mockResolvedValueOnce({ ok: false }) // TAT lookup non-ok → no EDD
 
     const res = await POST(makeReq(), params)
@@ -275,7 +257,7 @@ describe('POST /api/admin/orders/[id]/create-shipment', () => {
   })
 
   it('proceeds without EDD when TAT lookup throws', async () => {
-    mockQueryOne.mockResolvedValueOnce(baseOrder).mockResolvedValueOnce(null)
+    mockQueryOne.mockResolvedValueOnce(baseOrder)
     global.fetch = vi.fn().mockResolvedValueOnce(okCreateResponse()).mockRejectedValueOnce(new Error('TAT down'))
 
     const res = await POST(makeReq(), params)
@@ -295,7 +277,7 @@ describe('POST /api/admin/orders/[id]/create-shipment', () => {
   })
 
   it('normalizes a 12-digit 91-prefixed phone to 10 digits', async () => {
-    mockQueryOne.mockResolvedValueOnce({ ...baseOrder, consignee_phone: '919876543210' }).mockResolvedValueOnce(null)
+    mockQueryOne.mockResolvedValueOnce({ ...baseOrder, consignee_phone: '919876543210' })
     global.fetch = vi.fn().mockResolvedValueOnce(okCreateResponse()).mockResolvedValueOnce({ ok: false })
 
     const res = await POST(makeReq(), params)
