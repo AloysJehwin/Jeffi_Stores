@@ -83,7 +83,7 @@ function ReminderControl({ chat, canWrite, onChatChange }: { chat: SupportSessio
           </div>
           {custom && (
             <div className="space-y-2 rounded-lg bg-surface-secondary p-2.5">
-              <DateTimePicker value={when} onChange={setWhen} placeholder="Reminder time" className="block w-full" />
+              <DateTimePicker size="xs" value={when} onChange={setWhen} placeholder="Reminder time" className="block w-full" />
               <input value={note} onChange={e => setNote(e.target.value)} maxLength={300} aria-label="Reminder note" placeholder="Note (optional)" className="h-8 w-full rounded-lg border border-border-default bg-surface px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400" />
               <button type="button" disabled={busy || !when || Number.isNaN(new Date(when).getTime())} onClick={() => put(new Date(when).toISOString(), note)} className="h-8 rounded-lg bg-primary-500 px-3 text-xs font-medium text-white hover:bg-primary-600 disabled:opacity-50 whitespace-nowrap">
                 Set reminder

@@ -94,7 +94,7 @@ export default function TimerMenu({ chat, canWrite, aiOn, onChange }: Props) {
           </div>
           <div className="block text-[11px] text-foreground-muted">
             Until (optional)
-            <DateTimePicker value={until} onChange={setUntil} placeholder="No end" className="mt-0.5 block w-full" />
+            <DateTimePicker size="xs" value={until} onChange={setUntil} placeholder="No end" className="mt-0.5 block w-full" />
           </div>
           <button type="button" disabled={busy} onClick={() => put({ minutes, until: until ? new Date(until).toISOString() : null })} className="w-full h-8 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-xs font-semibold disabled:opacity-50">
             Set timer
