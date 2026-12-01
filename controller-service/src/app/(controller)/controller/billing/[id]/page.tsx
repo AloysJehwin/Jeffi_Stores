@@ -104,7 +104,6 @@ export default async function TenantBillingPage({ params, searchParams }: { para
   const walletNext = wp < WALLET_PAGES && (wallet?.ledger.length ?? 0) > wp * DETAIL_PAGE_SIZE
   const price = row?.price_inr_month ?? cost.priceMonth
   const cur = sub?.current ?? null
-  const flagship = t.kind === 'flagship' // no subscription or plan of its own; collects and ships on the central accounts
   const due = nextCharge(cur)
 
   return (
@@ -123,16 +122,16 @@ export default async function TenantBillingPage({ params, searchParams }: { para
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
         <Section title="Accounts">
           <div className="divide-y divide-border-default">
-            <AccountModeToggle tenantId={id} initial={t.own_razorpay === true} hasOwnCreds={ownRazorpayCreds} central={flagship} />
-            {d.isStore && !flagship && <UpiModeToggle tenantId={id} initial={t.upi_mode ?? 'auto'} hasPhonePe={phonePeCreds} upiId={upiId} />}
-            {d.isStore && !flagship && <DeliveryModeToggle tenantId={id} initial={t.own_delhivery === true} hasOwnCreds={ownDelhiveryCreds} />}
+            <AccountModeToggle tenantId={id} initial={t.own_razorpay === true} hasOwnCreds={ownRazorpayCreds} />
+            {d.isStore && <UpiModeToggle tenantId={id} initial={t.upi_mode ?? 'auto'} hasPhonePe={phonePeCreds} upiId={upiId} />}
+            {d.isStore && <DeliveryModeToggle tenantId={id} initial={t.own_delhivery === true} hasOwnCreds={ownDelhiveryCreds} />}
             <SettingRow title="Settlements" value="Reconcile captured" hint="Settles captured rows whose transfer already processed at Razorpay.">
               <ReconcileButton tenantId={id} />
             </SettingRow>
           </div>
         </Section>
 
-        {d.isStore && !flagship && (
+        {d.isStore && (
           <Section title="Store plan">
             <FieldGrid>
               <Field label="Plan" value={cap(t.plan)} />
@@ -149,7 +148,6 @@ export default async function TenantBillingPage({ params, searchParams }: { para
         )}
       </div>
 
-      {!flagship && (
       <Section title="Subscription">
         {!sub ? (
           <p className="text-sm text-foreground-muted">The subscription could not be read.</p>
@@ -212,9 +210,6 @@ export default async function TenantBillingPage({ params, searchParams }: { para
         )}
       </Section>
 
-      )}
-
-      {!flagship && (
       <Section title="Subscription charges">
         {!sub ? (
           <p className="text-sm text-foreground-muted">The charges could not be read.</p>
@@ -227,8 +222,6 @@ export default async function TenantBillingPage({ params, searchParams }: { para
           </div>
         )}
       </Section>
-
-      )}
 
       <Section title="Shipping wallet" action={<WalletCredit tenantId={id} />}>
         {!wallet ? (

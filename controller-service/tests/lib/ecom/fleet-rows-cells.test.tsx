@@ -133,6 +133,20 @@ describe('loadEcomRows', () => {
     expect(totals).toMatchObject({ total: 5, active: 2, provisioning: 1, review: 1, inactive: 3, mrr: 2200, awsMonth: 400, marginMonth: 750, mtd: 90, gmv30: 500, commission30: 25, serversRunning: 1, podsReady: 2, podsTotal: 3 })
   })
 
+  it('lists Jeffi Stores like any customer but keeps its plan fee out of MRR', async () => {
+    k8s.inCluster.mockReturnValue(true)
+    cluster()
+    tenants.listTenants.mockResolvedValue([
+      row({ slug: 'alpha', price_inr_month: 1200 }),
+      row({ slug: 'platform', kind: 'flagship', cloud: 'azure', monthly_price_inr: '9999' }),
+    ])
+    cost.costsFor.mockResolvedValue({ alpha: NO_COST, platform: { ...NO_COST, priceMonth: 9999 } })
+    const { loadEcomRows } = await import('@controller/lib/ecom/rows')
+    const { rows, totals } = await loadEcomRows()
+    expect(rows.map(r => r.slug)).toEqual(['alpha', 'platform'])
+    expect(totals).toMatchObject({ total: 2, active: 2, mrr: 1200 })
+  })
+
   it('leaves fleet totals unknown outside the cluster', async () => {
     k8s.inCluster.mockReturnValue(false)
     tenants.listTenants.mockResolvedValue([row({ slug: 'failed', status: 'suspended' })])
@@ -163,6 +177,7 @@ describe('ecom cells', () => {
     expect(c.dateTimeIN('2026-11-03T10:00:00Z')).toContain('Nov')
     expect(c.storeHost({ slug: 'alpha', custom_domain: 'shop.example.com, b.example.com' })).toBe('shop.example.com')
     expect(c.storeHost({ slug: 'alpha', custom_domain: null })).toBe('alpha.jeffistores.in')
+    expect(c.storeHost({ slug: 'platform', custom_domain: null, kind: 'flagship' })).toBe('jeffistores.in')
   })
 
   it('renders the list cells', async () => {
@@ -186,6 +201,9 @@ describe('ecom cells', () => {
     expect(html(<c.ServersCell fleet={null} known={false} />)).toContain('—')
     expect(html(<c.StoreCell t={{ display_name: 'Alpha', slug: 'alpha', custom_domain: null, owner_email: 'o@crm.test', isStore: true, service_types: ['store'] }} />)).toContain('o@crm.test')
     expect(html(<c.StoreCell t={{ display_name: 'Api', slug: 'api', custom_domain: null, owner_email: null, isStore: false, service_types: ['messaging'] }} />)).toContain('API workspace · messaging')
+    const jeffi = html(<c.StoreCell t={{ display_name: 'Jeffi Stores', slug: 'platform', kind: 'flagship', custom_domain: null, owner_email: null, isStore: true, service_types: ['store'] }} />)
+    expect(jeffi).toContain('Jeffi Stores')
+    expect(jeffi).not.toContain('Flagship')
     expect(html(<c.TenantStatus status="pending_approval" />)).toContain('Pending approval')
   })
 })

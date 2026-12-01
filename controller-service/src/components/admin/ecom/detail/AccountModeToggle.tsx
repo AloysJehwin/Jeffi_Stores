@@ -6,7 +6,7 @@ import { ArrowLeftRight } from 'lucide-react'
 import { ActionButton, useActionToast } from '@/components/admin/kit'
 import SettingRow from './SettingRow'
 
-export default function AccountModeToggle({ tenantId, initial, hasOwnCreds, central = false }: { tenantId: string; initial: boolean; hasOwnCreds: boolean; central?: boolean }) {
+export default function AccountModeToggle({ tenantId, initial, hasOwnCreds }: { tenantId: string; initial: boolean; hasOwnCreds: boolean }) {
   const router = useRouter()
   const toast = useActionToast()
   const [ownRazorpay, setOwnRazorpay] = useState(initial)
@@ -27,9 +27,6 @@ export default function AccountModeToggle({ tenantId, initial, hasOwnCreds, cent
     toast.success(next ? 'Collecting on their own Razorpay' : 'Collecting on the central account')
     router.refresh()
   }
-
-  // Jeffi Stores (tenants.kind='flagship') owns the central account: nothing to switch.
-  if (central) return <SettingRow title="Collection account" value="Central account" hint="Set in Central providers; Jeffi Stores collects on it directly, with no Route transfer.">{null}</SettingRow>
 
   return (
     <SettingRow

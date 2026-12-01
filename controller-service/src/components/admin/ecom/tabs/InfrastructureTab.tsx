@@ -7,7 +7,7 @@ import { ServersTable } from '../detail/FleetTables'
 import CostBreakdown from '../detail/CostBreakdown'
 import Copyable from '../detail/Copyable'
 import DnsResyncButton from '../detail/DnsResyncButton'
-import { instanceStateLabel, isDeployed, notDeployedNote } from '../detail/labels'
+import { PIPELINE_REASON, instanceStateLabel, isDeployed, notDeployedNote } from '../detail/labels'
 import K8sWorkloadSection from './K8sWorkloadSection'
 
 const SCHEMA: StatusMap = { behind: { label: 'Behind', tone: 'amber' }, current: { label: 'Current', tone: 'green' } }
@@ -88,8 +88,8 @@ export default function InfrastructureTab({ d, infra }: { d: TenantDetailData; i
 
       <CostBreakdown infra={infra} />
 
-      <Section title="DNS" action={<DnsResyncButton tenantId={t.id} disabled={t.status !== 'active'} />}>
-        <p className="text-xs text-foreground-muted mb-3">Re-sync adds any host the current plan includes (e.g. forms-) and removes hosts it no longer does. Active stores only.</p>
+      <Section title="DNS" action={<DnsResyncButton tenantId={t.id} disabled={t.status !== 'active' || t.kind === 'flagship'} />}>
+        <p className="text-xs text-foreground-muted mb-3">Re-sync adds any host the current plan includes (e.g. forms-) and removes hosts it no longer does. Active stores only.{t.kind === 'flagship' && ` ${PIPELINE_REASON}.`}</p>
         {hosts.length === 0 ? (
           <p className="text-sm text-foreground-muted">No DNS records recorded for this tenant yet.</p>
         ) : (

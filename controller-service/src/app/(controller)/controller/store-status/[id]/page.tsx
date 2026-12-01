@@ -1,4 +1,3 @@
-import { redirect } from 'next/navigation'
 import { getTenantOwners } from '@/lib/tenant-registry'
 import { controllerPageArea } from '@/lib/controller-auth/page'
 import { loadTenantDetail } from '@controller/lib/ecom/detail'
@@ -15,8 +14,6 @@ export default async function StoreStatusDetailPage({ params }: { params: Promis
   await controllerPageArea('tenants')
   const { id } = await params
   const d = await loadTenantDetail(id)
-  // Jeffi Stores has no servers or provisioning here; its page is the customer one.
-  if (d.t.kind === 'flagship') redirect(`/tenants/${id}`)
 
   return (
     <div className="p-4 sm:p-6 space-y-5 w-full max-w-full min-w-0 overflow-x-clip">

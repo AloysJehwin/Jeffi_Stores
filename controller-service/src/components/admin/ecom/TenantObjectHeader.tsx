@@ -2,11 +2,11 @@ import type { TenantDetailData } from '@controller/lib/ecom/detail'
 import { DetailHeader } from '@/components/admin/kit/actions'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { archiveRetentionDays } from '@/lib/tenant-registry/archives'
-import { CLOUD_LABEL, FlagshipBadge, TenantStatus, storeHost } from './cells'
+import { CLOUD_LABEL, TenantStatus, storeHost } from './cells'
 import TenantActions from './TenantActions'
 import PurgeCustomerButton from './PurgeCustomerButton'
 import KpiStrip from './detail/KpiStrip'
-import { apiServices, type DetailSection } from './detail/labels'
+import { PIPELINE_REASON, apiServices, type DetailSection } from './detail/labels'
 
 export { apiServices }
 
@@ -17,8 +17,8 @@ export { apiServices }
  */
 export default function TenantObjectHeader({ d, back, section }: { d: TenantDetailData; back: { href: string; label: string }; section: DetailSection }) {
   const { t, job } = d
-  // Jeffi Stores is a tenant but never provisioned, suspended or torn down from here.
-  const flagship = t.kind === 'flagship'
+  // Jeffi Stores shows the same controls, disabled: the release pipeline deploys it (the API refuses them too).
+  const locked = t.kind === 'flagship' ? PIPELINE_REASON : undefined
   return (
     <div className="space-y-4 min-w-0">
       <DetailHeader
@@ -27,17 +27,17 @@ export default function TenantObjectHeader({ d, back, section }: { d: TenantDeta
         status={
           <>
             <TenantStatus status={t.status} />
-            {flagship && <FlagshipBadge cloud={t.cloud} />}
-            {!flagship && d.kycPending && <span className={badgeCls('amber')}>Review pending</span>}
+            {d.isStore && <span className={badgeCls('muted')}>{CLOUD_LABEL[t.cloud] ?? t.cloud}</span>}
+            {d.kycPending && <span className={badgeCls('amber')}>Review pending</span>}
           </>
         }
-        subtitle={<span className="break-all">{flagship ? `Platform · ${CLOUD_LABEL[t.cloud] ?? t.cloud}` : d.isStore ? storeHost(t) : `API workspace · ${apiServices(t)} · no store`}</span>}
+        subtitle={<span className="break-all">{d.isStore ? storeHost(t) : `API workspace · ${apiServices(t)} · no store`}</span>}
         identifiers={[
           { label: 'Slug', value: t.slug },
           { label: 'ID', value: t.id, copy: true },
         ]}
         actions={
-          !flagship && (d.isStore || d.purgeable) ? (
+          d.isStore || d.purgeable ? (
             <>
               {d.isStore && (
                 <TenantActions
@@ -49,6 +49,7 @@ export default function TenantObjectHeader({ d, back, section }: { d: TenantDeta
                   jobStep={job?.step ?? null}
                   rolledBack={(job?.created_resources as Record<string, unknown> | null)?.rolledBack === true}
                   retentionDays={archiveRetentionDays()}
+                  locked={locked}
                 />
               )}
               {d.purgeable && <PurgeCustomerButton tenantId={t.id} slug={t.slug} afterHref="/tenants?tab=list" />}
