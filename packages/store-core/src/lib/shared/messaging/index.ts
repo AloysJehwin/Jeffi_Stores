@@ -4,6 +4,7 @@ import { getTenantSender, PLATFORM_TENANT_ID, type MessagingChannel, type Sender
 import type { ProviderName, SmsProvider, WhatsAppProvider } from './types'
 import { twilioSmsProvider, twilioWhatsAppProvider, twilioSmsProviderFor, twilioWhatsAppProviderFor } from './twilio-provider'
 import { awsSmsProvider, awsWhatsAppProvider, awsSmsProviderFor, awsWhatsAppProviderFor } from './aws-provider'
+import { metaWhatsAppProvider, metaWhatsAppProviderFor } from './meta-provider'
 
 // Pick the SMS/WhatsApp provider for the current store. A store with its own sender (control-plane
 // tenant_messaging_senders) sends from that number with its own credentials, and the row's provider wins.
@@ -63,9 +64,11 @@ export async function getWhatsAppProvider(audience: SenderAudience = 'customer')
   const own = await ownSender('whatsapp', audience)
   if (own === 'broken') return unavailable('twilio', 'WhatsApp sender credentials unavailable')
   if (own === 'none') return unavailable('twilio', 'This store has no WhatsApp number yet')
-  if (own !== 'platform') return own.provider === 'aws' ? awsWhatsAppProviderFor(own) : twilioWhatsAppProviderFor(own)
+  if (own !== 'platform') return own.provider === 'meta' ? metaWhatsAppProviderFor(own) : own.provider === 'aws' ? awsWhatsAppProviderFor(own) : twilioWhatsAppProviderFor(own)
   try {
-    const aws = (await getProviderPolicy()).whatsappProvider === 'aws'
+    const chosen = (await getProviderPolicy()).whatsappProvider
+    if (chosen === 'meta') return withFallback('whatsapp', metaWhatsAppProvider, twilioWhatsAppProvider)
+    const aws = chosen === 'aws'
     return withFallback('whatsapp', aws ? awsWhatsAppProvider : twilioWhatsAppProvider, aws ? twilioWhatsAppProvider : awsWhatsAppProvider)
   } catch {
     return twilioWhatsAppProvider
@@ -73,28 +76,30 @@ export async function getWhatsAppProvider(audience: SenderAudience = 'customer')
 }
 
 /** Whether each platform provider can actually send (AWS stays unavailable until onboarding completes). */
-export function messagingProviderReadiness(): Record<'sms' | 'whatsapp', Record<'twilio' | 'aws', boolean>> {
+export function messagingProviderReadiness(): { sms: Record<'twilio' | 'aws', boolean>; whatsapp: Record<'twilio' | 'aws' | 'meta', boolean> } {
   return {
     sms: { twilio: twilioSmsProvider.configured, aws: awsSmsProvider.configured },
-    whatsapp: { twilio: twilioWhatsAppProvider.configured, aws: awsWhatsAppProvider.configured },
+    whatsapp: { twilio: twilioWhatsAppProvider.configured, aws: awsWhatsAppProvider.configured, meta: metaWhatsAppProvider.configured },
   }
 }
 
 type Chan = 'sms' | 'whatsapp'
-export type EffectiveProvider = { chosen: 'twilio' | 'aws'; effective: 'twilio' | 'aws' | null; fellBack: boolean; needs: string | null; requires: Record<'twilio' | 'aws', string> }
-const NEEDS: Record<Chan, Record<'twilio' | 'aws', string>> = {
+type Named = 'twilio' | 'aws' | 'meta'
+export type EffectiveProvider = { chosen: Named; effective: Named | null; fellBack: boolean; needs: string | null; requires: Record<'twilio' | 'aws', string> & { meta?: string } }
+const NEEDS: Record<Chan, Record<'twilio' | 'aws', string> & { meta?: string }> = {
   sms: { twilio: 'TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN', aws: 'AWS_SMS_ORIGINATION (a registered sender ID)' },
-  whatsapp: { twilio: 'TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN', aws: 'AWS_WHATSAPP_PHONE_NUMBER_ID (a WhatsApp number linked to AWS)' },
+  whatsapp: { twilio: 'TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN', aws: 'AWS_WHATSAPP_PHONE_NUMBER_ID (a WhatsApp number linked to AWS)', meta: 'META_WHATSAPP_PHONE_NUMBER_ID and META_WHATSAPP_TOKEN (a number on the Meta Cloud API)' },
 }
 
 /** Which platform provider actually sends per channel, given the chosen ones (default Twilio): the chosen one when ready, else the other when ready, else none. `needs` names what the chosen one lacks. */
 export function messagingEffective(chosen?: Partial<Record<Chan, string | null | undefined>>): Record<Chan, EffectiveProvider> {
-  const ready = messagingProviderReadiness()
+  const r = messagingProviderReadiness()
+  const ready: Record<Chan, Partial<Record<Named, boolean>>> = r
   const one = (ch: Chan): EffectiveProvider => {
-    const c: 'twilio' | 'aws' = chosen?.[ch] === 'aws' ? 'aws' : 'twilio'
-    const o = c === 'aws' ? 'twilio' : 'aws'
+    const c: Named = chosen?.[ch] === 'aws' ? 'aws' : chosen?.[ch] === 'meta' && ch === 'whatsapp' ? 'meta' : 'twilio'
+    const o: Named = c === 'twilio' ? 'aws' : 'twilio'
     if (ready[ch][c]) return { chosen: c, effective: c, fellBack: false, needs: null, requires: NEEDS[ch] }
-    return { chosen: c, effective: ready[ch][o] ? o : null, fellBack: ready[ch][o], needs: NEEDS[ch][c], requires: NEEDS[ch] }
+    return { chosen: c, effective: ready[ch][o] ? o : null, fellBack: !!ready[ch][o], needs: NEEDS[ch][c] ?? null, requires: NEEDS[ch] }
   }
   return { sms: one('sms'), whatsapp: one('whatsapp') }
 }

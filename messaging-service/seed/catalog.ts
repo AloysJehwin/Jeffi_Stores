@@ -44,12 +44,25 @@ const wa = (slug: string, name: string, category: string, body: string, metaCate
 // UTILITY with one URL button on the short-link host (the `_action` convention): Meta approves the host only; each
 // send passes button_url and messaging-service fills the code. Stored as {{k+2}}, after the body's k and {{brand_name}}.
 const WA_LINK_HOST = 'https://img.jeffistores.in'
-const waLink = (slug: string, name: string, body: string, label: string, samples: Record<string, string>, locale = 'en'): TemplateSeed => {
+const waLink = (slug: string, name: string, body: string, label: string, samples: Record<string, string>, locale = 'en', tags = ['outreach']): TemplateSeed => {
   const k = new Set(body.match(/\{\{\s*\d+\s*\}\}/g) ?? []).size
   const link = String(k + 2)
   return {
-    slug, channel: 'whatsapp', name, category: 'transactional', locale, body, meta_category: 'UTILITY', blocks_format: 'wa-content', tags: ['outreach'],
+    slug, channel: 'whatsapp', name, category: 'transactional', locale, body, meta_category: 'UTILITY', blocks_format: 'wa-content', tags,
     blocks: { types: { 'twilio/text': { body } }, buttons: [{ type: 'url', label, value: `${WA_LINK_HOST}/{{${link}}}` }], variables: { ...samples, [String(k + 1)]: 'Jeffi Stores', [link]: 'demo' } },
+  }
+}
+
+// UTILITY with a document header (a PDF): the file is uploaded per send (Meta number only), so the header URL is just
+// <CDN>/{{n}} with a .pdf sample; stored as {{k+2}} like waLink's button, after the body's k and {{brand_name}}.
+const WA_DOC_CDN = 'https://dm9rri2wgl1e.cloudfront.net'
+const waDoc = (slug: string, name: string, body: string, samples: Record<string, string>): TemplateSeed => {
+  const k = new Set(body.match(/\{\{\s*\d+\s*\}\}/g) ?? []).size
+  const media = String(k + 2)
+  const media_url = `${WA_DOC_CDN}/{{${media}}}`
+  return {
+    slug, channel: 'whatsapp', name, category: 'transactional', locale: 'en', body, meta_category: 'UTILITY', blocks_format: 'wa-content', tags: ['inbox'],
+    blocks: { types: { 'twilio/text': { body }, 'twilio/media': { body, media: [media_url] } }, variables: { ...samples, [String(k + 1)]: 'Jeffi Stores', [media]: `${slug.split('/')[0]}.pdf` } },
   }
 }
 
@@ -719,6 +732,26 @@ export const CATALOG: TemplateSeed[] = [
   waLink('outreach/trial_ending_hi', 'Outreach: trial ending (Hindi)',
     "नमस्ते {{1}}, {{2}} की वेबसाइट का फ़्री ट्रायल {{3}} को खत्म हो रहा है। इसे चालू रखने और यह देखने के लिए कि कितने लोग आए, नीचे का बटन दबाइए।\n— from {{brand_name}} team",
     'वेबसाइट चालू रखें', { '1': 'रवि', '2': 'शर्मा स्वीट्स', '3': '1 दिसंबर' }, 'hi'),
+  // Inbox (staff messages from the WhatsApp inbox on a store's own Meta number; messaging-service wa-meta.ts submits them
+  // to the store's WABA). {{1}} customer, {{2}} document / topic, {{3}} subject or amount.
+  waDoc('invoice/document', 'Inbox: invoice document',
+    "Hi {{1}}, your invoice {{2}} for {{3}} is attached. Thank you for your business.\n— from {{brand_name}} team",
+    { '1': 'Priya', '2': 'INV-1042', '3': 'order JS-10234' }),
+  waDoc('quotation/document', 'Inbox: quotation document',
+    "Hi {{1}}, please find quotation {{2}} for {{3}} attached. Reply here to accept it or to ask for any changes.\n— from {{brand_name}} team",
+    { '1': 'Priya', '2': 'QT-218', '3': 'your bulk order' }),
+  waDoc('order/document', 'Inbox: order document',
+    "Hi {{1}}, the details of your order {{2}} for {{3}} are attached for your records.\n— from {{brand_name}} team",
+    { '1': 'Priya', '2': 'JS-10234', '3': 'Rs. 2,499' }),
+  waLink('payment/request', 'Inbox: payment request',
+    "Hi {{1}}, the amount due for {{2}} is {{3}}. Tap the button below to pay securely.\n— from {{brand_name}} team",
+    'Pay now', { '1': 'Priya', '2': 'order JS-10234', '3': 'Rs. 2,499' }, 'en', ['inbox']),
+  wa('chat/followup', 'Inbox: follow up', 'transactional',
+    "Hi {{1}}, just following up on {{2}}. Reply here if you have any questions or would like to go ahead.\n— from {{brand_name}} team", 'UTILITY',
+    { '1': 'Priya', '2': 'your enquiry', '3': 'Jeffi Stores' }, ['inbox']),
+  wa('chat/start', 'Inbox: start a chat', 'transactional',
+    "Hi {{1}}, we have an update for you about {{2}}. Reply to this message to continue the conversation.\n— from {{brand_name}} team", 'UTILITY',
+    { '1': 'Priya', '2': 'your order' }, ['inbox']),
   // Imported from campaigns / mailer — regenerate with scripts/import-campaign-templates.ts --generate.
   ...(campaignCatalog as TemplateSeed[]),
 ]

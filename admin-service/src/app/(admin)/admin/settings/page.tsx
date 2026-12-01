@@ -8,10 +8,11 @@ import AccountPanel from './_components/AccountPanel'
 import NumbersPanel from './_components/NumbersPanel'
 import TeamPanel from '../team/_components/TeamPanel'
 import ServiceAccountsPanel from '../service-accounts/_components/ServiceAccountsPanel'
+import WhatsAppSettingsPanel from '@/components/admin/whatsapp/WhatsAppSettingsPanel'
 import AccountSecurityPanel from '@/components/admin/security/AccountSecurityPanel'
 import AuditPanel from '../audit/AuditPanel'
 
-// Settings hub: Account, Team, Numbers, Providers, Service accounts, CLI & tokens and Audit log, picked by ?tab=.
+// Settings hub: Account, Team, Numbers, WhatsApp, Providers, Service accounts, CLI & tokens and Audit log, picked by ?tab=.
 export default async function SettingsPage({
   searchParams,
 }: {
@@ -41,6 +42,14 @@ export default async function SettingsPage({
       <>
         <SettingsHub active="numbers" />
         <NumbersPanel />
+      </>
+    )
+  }
+  if (tab === 'whatsapp') {
+    return (
+      <>
+        <SettingsHub active="whatsapp" />
+        <WhatsAppSettingsPanel />
       </>
     )
   }

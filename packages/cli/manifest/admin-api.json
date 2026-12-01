@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "1f262549643e837c0c560376c79f38017e83d1c52e5772e761830b92ab4c4868",
+ "manifestHash": "85293a387b578b1bffc8597c7e419cc8a4ea48c22bddc45114a29c0f56f06940",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -41951,6 +41951,196 @@
    "command": "settings-providers stock-create"
   },
   {
+   "id": "admin GET /api/admin/settings/whatsapp",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/settings/whatsapp",
+   "gatewayPath": "/v1/admin/settings/whatsapp",
+   "file": "admin-service/src/app/api/(admin)/admin/settings/whatsapp/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Get whatsapp (settings)",
+   "command": "settings whatsapp"
+  },
+  {
+   "id": "admin POST /api/admin/settings/whatsapp/connect",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/settings/whatsapp/connect",
+   "gatewayPath": "/v1/admin/settings/whatsapp/connect",
+   "file": "admin-service/src/app/api/(admin)/admin/settings/whatsapp/connect/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 2000
+     },
+     "wabaId": {
+      "type": "string",
+      "pattern": "^\\d{5,30}$"
+     },
+     "phoneNumberId": {
+      "type": "string",
+      "pattern": "^\\d{5,30}$"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "coexistence",
+       "cloud"
+      ]
+     },
+     "pin": {
+      "type": "string",
+      "pattern": "^\\d{6}$"
+     }
+    },
+    "required": [
+     "code",
+     "wabaId",
+     "phoneNumberId",
+     "mode"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Connect (settings whatsapp)",
+   "command": "settings-whatsapp connect-create"
+  },
+  {
+   "id": "admin DELETE /api/admin/settings/whatsapp/connect",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/settings/whatsapp/connect",
+   "gatewayPath": "/v1/admin/settings/whatsapp/connect",
+   "file": "admin-service/src/app/api/(admin)/admin/settings/whatsapp/connect/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete connect (settings whatsapp)",
+   "command": "settings-whatsapp connect-delete"
+  },
+  {
+   "id": "admin PUT /api/admin/settings/whatsapp/inbox",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/settings/whatsapp/inbox",
+   "gatewayPath": "/v1/admin/settings/whatsapp/inbox",
+   "file": "admin-service/src/app/api/(admin)/admin/settings/whatsapp/inbox/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "autoReply": {
+      "type": "boolean"
+     },
+     "threshold": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 0.99
+     },
+     "hours": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "days": {
+          "type": "array",
+          "items": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 6
+          },
+          "minItems": 1,
+          "maxItems": 7
+         },
+         "start": {
+          "type": "string"
+         },
+         "end": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "days",
+         "start",
+         "end"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "followUpHours": {
+      "type": "integer",
+      "minimum": 0
+     }
+    },
+    "required": [
+     "autoReply",
+     "threshold",
+     "hours",
+     "followUpHours"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "The inbox AI settings (auto-reply off by default).",
+   "command": "settings-whatsapp inbox"
+  },
+  {
+   "id": "admin POST /api/admin/settings/whatsapp/templates",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/settings/whatsapp/templates",
+   "gatewayPath": "/v1/admin/settings/whatsapp/templates",
+   "file": "admin-service/src/app/api/(admin)/admin/settings/whatsapp/templates/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Resubmit the inbox templates to the store's own WhatsApp account (rejected or missing ones).",
+   "command": "settings-whatsapp templates"
+  },
+  {
    "id": "admin GET /api/admin/setup-guide",
    "host": "admin",
    "method": "GET",
@@ -47155,6 +47345,27 @@
    "command": "suppliers overview"
   },
   {
+   "id": "admin GET /api/admin/support/agents",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/support/agents",
+   "gatewayPath": "/v1/admin/support/agents",
+   "file": "admin-service/src/app/api/(admin)/admin/support/agents/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "customers:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "customers:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Team members a chat can be assigned to.",
+   "command": "support agents"
+  },
+  {
    "id": "admin GET /api/admin/support/customers/{userId}",
    "host": "admin",
    "method": "GET",
@@ -47180,6 +47391,65 @@
    "body": null,
    "summary": "The customer's open chat (for the chip and the chat modal on their page).",
    "command": "support-customers get"
+  },
+  {
+   "id": "admin POST /api/admin/support/new-chat",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/support/new-chat",
+   "gatewayPath": "/v1/admin/support/new-chat",
+   "file": "admin-service/src/app/api/(admin)/admin/support/new-chat/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "customers:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "customers:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "phone": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 24
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "variables": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string",
+       "maxLength": 1000
+      }
+     }
+    },
+    "required": [
+     "phone",
+     "slug"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Start a WhatsApp conversation with a number: its open chat (or a new one) gets an approved template.",
+   "command": "support new-chat"
   },
   {
    "id": "admin GET /api/admin/support/preferences",
@@ -47231,6 +47501,79 @@
    "bodyContentType": "application/json",
    "summary": "Update preferences (support)",
    "command": "support preferences-update"
+  },
+  {
+   "id": "admin GET /api/admin/support/products",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/support/products",
+   "gatewayPath": "/v1/admin/support/products",
+   "file": "admin-service/src/app/api/(admin)/admin/support/products/route.ts",
+   "pathParams": [],
+   "query": [
+    "q"
+   ],
+   "queryParams": [
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "customers:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "customers:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Catalog search for the send-product picker (price and stock from the catalog).",
+   "command": "support products"
+  },
+  {
+   "id": "admin POST /api/admin/support/send-document",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/support/send-document",
+   "gatewayPath": "/v1/admin/support/send-document",
+   "file": "admin-service/src/app/api/(admin)/admin/support/send-document/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "customers:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "customers:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "doc": {
+      "type": "string",
+      "enum": [
+       "invoice",
+       "quotation",
+       "order"
+      ]
+     },
+     "id": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "required": [
+     "doc",
+     "id"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "\"Send on WhatsApp\" from an order, invoice or quotation page: opens the customer's chat when there is none.",
+   "command": "support send-document"
   },
   {
    "id": "admin GET /api/admin/support/sessions",
@@ -47374,6 +47717,310 @@
    "command": "support-sessions update"
   },
   {
+   "id": "admin GET /api/admin/support/sessions/{sessionId}/ai",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/support/sessions/{sessionId}/ai",
+   "gatewayPath": "/v1/admin/support/sessions/{sessionId}/ai",
+   "file": "admin-service/src/app/api/(admin)/admin/support/sessions/[sessionId]/ai/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "customers:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "customers:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "What the inbox AI read in this chat (newest insight first) and the chat summary.",
+   "command": "support-sessions ai"
+  },
+  {
+   "id": "admin POST /api/admin/support/sessions/{sessionId}/ai/analyze",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/support/sessions/{sessionId}/ai/analyze",
+   "gatewayPath": "/v1/admin/support/sessions/{sessionId}/ai/analyze",
+   "file": "admin-service/src/app/api/(admin)/admin/support/sessions/[sessionId]/ai/analyze/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "customers:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "customers:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "messageId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Read a customer message now (default: the latest one), e.g. to retry a failed reading.",
+   "command": "support-sessions-ai analyze"
+  },
+  {
+   "id": "admin POST /api/admin/support/sessions/{sessionId}/ai/insights/{insightId}",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/support/sessions/{sessionId}/ai/insights/{insightId}",
+   "gatewayPath": "/v1/admin/support/sessions/{sessionId}/ai/insights/{insightId}",
+   "file": "admin-service/src/app/api/(admin)/admin/support/sessions/[sessionId]/ai/insights/[insightId]/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "insightId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "customers:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "customers:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "send",
+       "dismiss"
+      ]
+     },
+     "text": {
+      "type": "string",
+      "maxLength": 4000
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Send an insight's suggested reply as the agent (optionally edited), or dismiss the card.",
+   "command": "support-sessions-ai-insights post"
+  },
+  {
+   "id": "admin POST /api/admin/support/sessions/{sessionId}/ai/payment",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/support/sessions/{sessionId}/ai/payment",
+   "gatewayPath": "/v1/admin/support/sessions/{sessionId}/ai/payment",
+   "file": "admin-service/src/app/api/(admin)/admin/support/sessions/[sessionId]/ai/payment/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "customers:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "customers:write",
+    "financial:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "insightId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "required": [
+     "insightId"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Put the UTR read from a payment screenshot on the order's UPI payment so it waits on the confirmation card for approval. Never approves: a person decides there.",
+   "command": "support-sessions-ai payment"
+  },
+  {
+   "id": "admin POST /api/admin/support/sessions/{sessionId}/ai/quote",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/support/sessions/{sessionId}/ai/quote",
+   "gatewayPath": "/v1/admin/support/sessions/{sessionId}/ai/quote",
+   "file": "admin-service/src/app/api/(admin)/admin/support/sessions/[sessionId]/ai/quote/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "customers:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "customers:write",
+    "quotations:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "insightId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "productId": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "variantId": {
+         "anyOf": [
+          {
+           "type": "string",
+           "format": "uuid"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "qty": {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 1000000
+        }
+       },
+       "required": [
+        "productId",
+        "qty"
+       ]
+      },
+      "minItems": 1,
+      "maxItems": 50
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "A DRAFT quotation from what the customer asked for (the insight's best matches, or the items given).",
+   "command": "support-sessions-ai quote"
+  },
+  {
+   "id": "admin POST /api/admin/support/sessions/{sessionId}/ai/summary",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/support/sessions/{sessionId}/ai/summary",
+   "gatewayPath": "/v1/admin/support/sessions/{sessionId}/ai/summary",
+   "file": "admin-service/src/app/api/(admin)/admin/support/sessions/[sessionId]/ai/summary/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "customers:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "customers:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "(Re)write the chat summary.",
+   "command": "support-sessions-ai summary"
+  },
+  {
+   "id": "admin POST /api/admin/support/sessions/{sessionId}/assign",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/support/sessions/{sessionId}/assign",
+   "gatewayPath": "/v1/admin/support/sessions/{sessionId}/assign",
+   "file": "admin-service/src/app/api/(admin)/admin/support/sessions/[sessionId]/assign/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "customers:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "customers:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "adminId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "adminId"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Assign the chat to a team member (null = unassign).",
+   "command": "support-sessions assign"
+  },
+  {
    "id": "admin POST /api/admin/support/sessions/{sessionId}/attachments",
    "host": "admin",
    "method": "POST",
@@ -47409,6 +48056,86 @@
    "bodyContentType": "multipart/form-data",
    "summary": "An agent's upload for a reply, kept in the chat's Drive folder.",
    "command": "support-sessions attachments"
+  },
+  {
+   "id": "admin GET /api/admin/support/sessions/{sessionId}/context",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/support/sessions/{sessionId}/context",
+   "gatewayPath": "/v1/admin/support/sessions/{sessionId}/context",
+   "file": "admin-service/src/app/api/(admin)/admin/support/sessions/[sessionId]/context/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "customers:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "customers:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "The operations panel beside a chat: customer, orders, quotations, payments, dues, WhatsApp window.",
+   "command": "support-sessions context"
+  },
+  {
+   "id": "admin POST /api/admin/support/sessions/{sessionId}/customer",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/support/sessions/{sessionId}/customer",
+   "gatewayPath": "/v1/admin/support/sessions/{sessionId}/customer",
+   "file": "admin-service/src/app/api/(admin)/admin/support/sessions/[sessionId]/customer/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "customers:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "customers:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "email",
+        "maxLength": 255
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Create (or link) the customer account for the chat's phone number.",
+   "command": "support-sessions customer"
   },
   {
    "id": "admin POST /api/admin/support/sessions/{sessionId}/handback",
@@ -47597,6 +48324,108 @@
    "command": "support-sessions messages-create"
   },
   {
+   "id": "admin GET /api/admin/support/sessions/{sessionId}/notes",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/support/sessions/{sessionId}/notes",
+   "gatewayPath": "/v1/admin/support/sessions/{sessionId}/notes",
+   "file": "admin-service/src/app/api/(admin)/admin/support/sessions/[sessionId]/notes/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "customers:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "customers:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Internal notes: staff only, never sent to the customer.",
+   "command": "support-sessions notes"
+  },
+  {
+   "id": "admin POST /api/admin/support/sessions/{sessionId}/notes",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/support/sessions/{sessionId}/notes",
+   "gatewayPath": "/v1/admin/support/sessions/{sessionId}/notes",
+   "file": "admin-service/src/app/api/(admin)/admin/support/sessions/[sessionId]/notes/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "customers:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "customers:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+     }
+    },
+    "required": [
+     "body"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Submit notes for a session",
+   "command": "support-sessions notes-create"
+  },
+  {
+   "id": "admin POST /api/admin/support/sessions/{sessionId}/quotations/{quotationId}/convert",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/support/sessions/{sessionId}/quotations/{quotationId}/convert",
+   "gatewayPath": "/v1/admin/support/sessions/{sessionId}/quotations/{quotationId}/convert",
+   "file": "admin-service/src/app/api/(admin)/admin/support/sessions/[sessionId]/quotations/[quotationId]/convert/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "quotationId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "customers:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "customers:write",
+    "quotations:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Turn the customer's accepted quotation into an unpaid order (payment is never marked here).",
+   "command": "support-sessions-quotations convert"
+  },
+  {
    "id": "admin POST /api/admin/support/sessions/{sessionId}/receipts",
    "host": "admin",
    "method": "POST",
@@ -47643,6 +48472,191 @@
    "bodyContentType": "application/json",
    "summary": "The agent saw the customer's messages: ticks on the customer's side (blue ticks on WhatsApp too).",
    "command": "support-sessions receipts"
+  },
+  {
+   "id": "admin POST /api/admin/support/sessions/{sessionId}/send",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/support/sessions/{sessionId}/send",
+   "gatewayPath": "/v1/admin/support/sessions/{sessionId}/send",
+   "file": "admin-service/src/app/api/(admin)/admin/support/sessions/[sessionId]/send/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "customers:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "customers:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "product",
+        "type": "string"
+       },
+       "productId": {
+        "type": "string",
+        "format": "uuid"
+       },
+       "variantId": {
+        "anyOf": [
+         {
+          "type": "string",
+          "format": "uuid"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "kind",
+       "productId"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "document",
+        "type": "string"
+       },
+       "doc": {
+        "type": "string",
+        "enum": [
+         "invoice",
+         "quotation",
+         "order"
+        ]
+       },
+       "id": {
+        "type": "string",
+        "format": "uuid"
+       }
+      },
+      "required": [
+       "kind",
+       "doc",
+       "id"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "payment_link",
+        "type": "string"
+       },
+       "orderId": {
+        "type": "string",
+        "format": "uuid"
+       }
+      },
+      "required": [
+       "kind",
+       "orderId"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "upi_qr",
+        "type": "string"
+       },
+       "orderId": {
+        "type": "string",
+        "format": "uuid"
+       }
+      },
+      "required": [
+       "kind",
+       "orderId"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "order_status",
+        "type": "string"
+       },
+       "orderId": {
+        "type": "string",
+        "format": "uuid"
+       }
+      },
+      "required": [
+       "kind",
+       "orderId"
+      ]
+     }
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Put a product, document, payment request or order update into the chat. 409 window_closed when only the 24 h window allows it.",
+   "command": "support-sessions send"
+  },
+  {
+   "id": "admin POST /api/admin/support/sessions/{sessionId}/template",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/support/sessions/{sessionId}/template",
+   "gatewayPath": "/v1/admin/support/sessions/{sessionId}/template",
+   "file": "admin-service/src/app/api/(admin)/admin/support/sessions/[sessionId]/template/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "customers:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "customers:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "variables": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string",
+       "maxLength": 1000
+      }
+     }
+    },
+    "required": [
+     "slug"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Send an approved WhatsApp template into the chat (works outside the 24 h window).",
+   "command": "support-sessions template"
   },
   {
    "id": "admin POST /api/admin/support/sessions/{sessionId}/translate",
@@ -47740,6 +48754,27 @@
    "body": null,
    "summary": "Every support event in the store, for the inbox and open conversations (?s= narrows to one chat).",
    "command": "support stream"
+  },
+  {
+   "id": "admin GET /api/admin/support/templates",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/support/templates",
+   "gatewayPath": "/v1/admin/support/templates",
+   "file": "admin-service/src/app/api/(admin)/admin/support/templates/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "customers:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "customers:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "WhatsApp templates this store can send from the inbox, with their approval state.",
+   "command": "support templates"
   },
   {
    "id": "admin GET /api/admin/tasks",

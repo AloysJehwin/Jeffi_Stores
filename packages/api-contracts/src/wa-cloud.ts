@@ -29,7 +29,7 @@ export function formatAwsTemplateRef(r: AwsTemplateRef): string {
 
 export function parseAwsTemplateRef(ref: string): AwsTemplateRef {
   const [head, ...parts] = ref.split('|')
-  const m = /^aws:([a-z0-9_]+):([A-Za-z_]{2,8})$/.exec(head)
+  const m = /^(?:aws|meta):([a-z0-9_]+):([A-Za-z_]{2,8})$/.exec(head)
   if (!m) throw new Error(`invalid AWS template ref: ${ref}`)
   const out: AwsTemplateRef = { name: m[1], lang: m[2], buttons: [] }
   for (const p of parts) {
@@ -41,6 +41,18 @@ export function parseAwsTemplateRef(ref: string): AwsTemplateRef {
   }
   return out
 }
+
+/** A template on a store's own WhatsApp Business Account, sent straight through the Meta Cloud API: same grammar as
+ *  the AWS ref with a `meta:` prefix (messaging-service wa_meta_templates.ref). */
+export function isMetaTemplateRef(ref: string | null | undefined): boolean {
+  return !!ref && ref.startsWith('meta:')
+}
+
+export function formatMetaTemplateRef(r: AwsTemplateRef): string {
+  return `meta:${formatAwsTemplateRef(r).slice(4)}`
+}
+
+export const parseMetaTemplateRef = parseAwsTemplateRef
 
 const base = (to: string) => ({ messaging_product: 'whatsapp', recipient_type: 'individual', to: to.replace(/^\+/, '') })
 
@@ -62,14 +74,26 @@ export function cloudRead(messageId: string) {
   return { messaging_product: 'whatsapp', status: 'read', message_id: messageId }
 }
 
+/** Header media uploaded to the Cloud API (`id`, plus a document's filename) instead of a link in the variable map. */
+export interface CloudHeaderMedia {
+  id?: string
+  link?: string
+  filename?: string
+}
+
 /** A template send from the numbered variable map (body slots in order, header media, URL buttons). */
-export function cloudTemplate(to: string, ref: AwsTemplateRef, vars: Record<string, string>) {
+export function cloudTemplate(to: string, ref: AwsTemplateRef, vars: Record<string, string>, opts: { headerMedia?: CloudHeaderMedia } = {}) {
   const special = new Set([ref.header?.slot, ...ref.buttons.map(b => b.slot)].filter(Boolean) as string[])
   const bodyKeys = Object.keys(vars)
     .filter(k => /^\d+$/.test(k) && !special.has(k))
     .sort((a, b) => Number(a) - Number(b))
   const components: any[] = []
-  if (ref.header && vars[ref.header.slot]) {
+  const hm = opts.headerMedia
+  if (ref.header && (hm?.id || hm?.link)) {
+    const media: Record<string, string> = hm.id ? { id: hm.id } : { link: hm.link! }
+    if (hm.filename && ref.header.kind === 'document') media.filename = hm.filename.slice(0, 240)
+    components.push({ type: 'header', parameters: [{ type: ref.header.kind, [ref.header.kind]: media }] })
+  } else if (ref.header && vars[ref.header.slot]) {
     components.push({ type: 'header', parameters: [{ type: ref.header.kind, [ref.header.kind]: { link: vars[ref.header.slot] } }] })
   }
   if (bodyKeys.length) {
@@ -108,6 +132,8 @@ export interface CloudInboundMessage {
   button?: { text?: string; payload?: string }
   interactive?: { type: string; button_reply?: { id: string; title: string }; list_reply?: { id: string; title: string } }
   location?: { latitude: number; longitude: number; name?: string; address?: string }
+  reaction?: { message_id?: string; emoji?: string }
+  contacts?: Array<{ name?: { formatted_name?: string }; phones?: Array<{ phone?: string; wa_id?: string }> }>
   /** Set when the customer used "reply" on one of our messages: that message's id. */
   context?: { from?: string; id?: string }
 }
@@ -126,6 +152,54 @@ export interface CloudWebhookValue {
   contacts?: Array<{ wa_id: string; profile?: { name?: string } }>
   messages?: CloudInboundMessage[]
   statuses?: CloudStatus[]
+}
+
+/** A message the business sent from the WhatsApp Business app on a coexistence number (field smb_message_echoes). */
+export interface CloudEchoMessage extends CloudInboundMessage {
+  /** The customer it went to. */
+  to: string
+}
+
+/** Past chats Meta sends after coexistence onboarding (field `history`), in chunks per phase. */
+export interface CloudHistoryChunk {
+  metadata?: { phase?: number; chunk_order?: number; progress?: number }
+  threads?: Array<{ id: string; messages?: Array<CloudInboundMessage & { to?: string; history_context?: { status?: string } }> }>
+  errors?: Array<{ code?: number; title?: string; message?: string }>
+}
+
+/** The WhatsApp Business app's contacts (field smb_app_state_sync). */
+export interface CloudStateSync {
+  type?: 'contact' | string
+  contact?: { full_name?: string; first_name?: string; phone_number?: string }
+  action?: 'add' | 'remove' | string
+  metadata?: { timestamp?: string }
+}
+
+/** field message_template_status_update. */
+export interface CloudTemplateStatus {
+  event?: string
+  message_template_id?: number | string
+  message_template_name?: string
+  message_template_language?: string
+  reason?: string | null
+}
+
+export interface CloudWebhookChange {
+  field: string
+  value: CloudWebhookValue & {
+    message_echoes?: CloudEchoMessage[]
+    history?: CloudHistoryChunk[]
+    state_sync?: CloudStateSync[]
+  } & CloudTemplateStatus & Record<string, unknown>
+}
+
+/** Every change of one webhook entry with its field (Meta's webhook: messages, smb_message_echoes, history,
+ *  smb_app_state_sync, message_template_status_update, account_update...). */
+export function cloudWebhookChanges(entry: unknown): CloudWebhookChange[] {
+  const e = typeof entry === 'string' ? JSON.parse(entry) : entry
+  const changes = (e as any)?.changes
+  if (!Array.isArray(changes)) return []
+  return changes.filter((c: any) => c?.value && typeof c.field === 'string').map((c: any) => ({ field: c.field, value: c.value }))
 }
 
 /** Flatten a webhook entry (object or JSON string) into its `value` blocks. */

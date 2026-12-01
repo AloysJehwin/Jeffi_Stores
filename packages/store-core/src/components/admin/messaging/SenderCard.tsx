@@ -17,6 +17,12 @@ export type Channel = 'sms' | 'whatsapp'
 type Provider = 'twilio' | 'aws'
 // The form's provider choice: `in_dlt` is an AWS sender on the platform's own account in ap-south-1 (India DLT).
 type FormProvider = Provider | 'in_dlt'
+// A number the store connected itself (Settings › WhatsApp, Meta Cloud API): shown here, never entered here.
+const META_FIELDS: FieldDef[] = [
+  { key: 'phone_number_id', label: 'Phone number ID' },
+  { key: 'waba_id', label: 'WABA ID' },
+  { key: 'verified_name', label: 'Display name' },
+]
 const OWN_HEADER = '__own__'
 interface FieldDef {
   key: string
@@ -68,7 +74,8 @@ export interface SenderBadge {
   label: string
 }
 
-const formProviderOf = (s: TenantSenderMeta | null): FormProvider => (s && isIndiaDltConfig(s.meta) ? 'in_dlt' : (s?.provider ?? 'twilio'))
+const formProviderOf = (s: TenantSenderMeta | null): FormProvider =>
+  s && isIndiaDltConfig(s.meta) ? 'in_dlt' : s?.provider === 'aws' ? 'aws' : 'twilio'
 
 export default function SenderCard({
   url,
@@ -207,7 +214,7 @@ export default function SenderCard({
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-sm min-w-0">
             <div className="min-w-0">
               <dt className="text-xs text-foreground-muted">Provider</dt>
-              <dd className="font-medium text-foreground">{isIndiaDltConfig(sender.meta) ? 'India SMS (DLT) via AWS' : sender.provider === 'aws' ? 'AWS' : 'Twilio'}</dd>
+              <dd className="font-medium text-foreground">{isIndiaDltConfig(sender.meta) ? 'India SMS (DLT) via AWS' : sender.provider === 'meta' ? 'Meta Cloud API (connected by the store)' : sender.provider === 'aws' ? 'AWS' : 'Twilio'}</dd>
             </div>
             <div className="min-w-0">
               <dt className="text-xs text-foreground-muted">{senderLabel}</dt>
@@ -219,7 +226,7 @@ export default function SenderCard({
                 <dd className="text-foreground">Platform Twilio account</dd>
               </div>
             )}
-            {fieldsFor(sender.provider, channel).map(f => {
+            {(sender.provider === 'meta' ? META_FIELDS : fieldsFor(sender.provider, channel)).map(f => {
               const v = stored(sender.meta, f)
               return v ? (
                 <div key={f.key} className="min-w-0">

@@ -167,8 +167,9 @@ ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging
 -- Staff are reached on WhatsApp only: no admin-facing SMS sender.
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_audience_channel_check
     CHECK (audience <> 'admin' OR channel = 'whatsapp');
+-- meta: a WhatsApp number the store connected itself (Settings > WhatsApp, Meta Cloud API direct).
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_provider_check
-    CHECK (provider IN ('twilio','aws'));
+    CHECK (provider IN ('twilio','aws','meta'));
 -- pending: a bought WhatsApp number not used for sending until it is Online (lib/messaging/tenant-numbers).
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_status_check
     CHECK (status IN ('active','pending','disabled'));

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Download, FileText, File as FileIcon, X } from 'lucide-react'
+import { ChevronDown, Download, FileText, File as FileIcon, X } from 'lucide-react'
 import type { SupportAttachment } from '@/lib/support/types'
 import { fileSize } from './format'
 
@@ -48,14 +48,34 @@ function FileTile({ a, mine }: { a: SupportAttachment; mine: boolean }) {
   )
 }
 
+/** WhatsApp stickers arrive as webp images. */
+export const isSticker = (a: SupportAttachment) => a.kind === 'image' && (a.mime === 'image/webp' || /^sticker/i.test(a.name))
+
+function Transcript({ text, mine }: { text: string; mine: boolean }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="max-w-[280px]">
+      <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className={`inline-flex items-center gap-1 text-[11px] font-medium ${mine ? 'text-white/85' : 'text-foreground-muted'} hover:underline`}>
+        Transcript <ChevronDown className={`w-3 h-3 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && <p className="mt-0.5 text-xs whitespace-pre-wrap break-words opacity-90">{text}</p>}
+    </div>
+  )
+}
+
 /** A message's files: images in a grid (tap to enlarge), players for video/audio, tiles for documents. */
 export default function AttachmentView({ items, mine }: { items: SupportAttachment[]; mine: boolean }) {
   const [zoom, setZoom] = useState<SupportAttachment | null>(null)
   if (!items.length) return null
-  const images = items.filter(a => a.kind === 'image')
+  const stickers = items.filter(isSticker)
+  const images = items.filter(a => a.kind === 'image' && !isSticker(a))
   const rest = items.filter(a => a.kind !== 'image')
   return (
     <div className="space-y-1.5">
+      {stickers.map(a => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={a.id} src={a.thumbUrl ?? a.url} alt={a.name || 'Sticker'} loading="lazy" className="h-28 w-28 object-contain" />
+      ))}
       {images.length > 0 && (
         <div className={`grid gap-1 ${images.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
           {images.map(a => (
@@ -76,7 +96,10 @@ export default function AttachmentView({ items, mine }: { items: SupportAttachme
         a.kind === 'video' ? (
           <video key={a.id} src={a.url} controls preload="metadata" className="w-full max-w-[320px] max-h-64 rounded-lg bg-black" />
         ) : a.kind === 'audio' ? (
-          <audio key={a.id} src={a.url} controls preload="metadata" className="w-full max-w-[280px]" />
+          <div key={a.id} className="space-y-1">
+            <audio src={a.url} controls preload="metadata" className="w-full max-w-[280px]" />
+            {a.transcript && <Transcript text={a.transcript} mine={mine} />}
+          </div>
         ) : (
           <FileTile key={a.id} a={a} mine={mine} />
         )

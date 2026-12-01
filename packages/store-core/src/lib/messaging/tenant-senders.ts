@@ -14,7 +14,7 @@ export { AUDIENCE_CHANNELS, PLATFORM_TENANT_ID, audiencesFor, isSenderAudience, 
 // the platform env. The credential blob is AES-GCM encrypted (token-cipher, SOCIAL_TOKEN_ENC_KEY); `meta` keeps
 // masked hints for the UI. messaging-service reads the same rows (src/providers/senders.ts).
 
-export type SenderProvider = 'twilio' | 'aws'
+export type SenderProvider = 'twilio' | 'aws' | 'meta'
 
 export interface TenantSender {
   channel: MessagingChannel
@@ -23,7 +23,8 @@ export interface TenantSender {
   /** DLT header / Twilio number for SMS, the WhatsApp number for WhatsApp. */
   sender: string
   /** Decrypted credentials — twilio: account_sid, auth_token | api_key_sid + api_key_secret, messaging_service_sid?;
-   *  aws: region, access_key_id, secret_access_key, whatsapp_phone_number_id?, waba_id?, sms_origination?, dlt_entity_id?, configuration_set?. */
+   *  aws: region, access_key_id, secret_access_key, whatsapp_phone_number_id?, waba_id?, sms_origination?, dlt_entity_id?, configuration_set?;
+   *  meta (a number the store connected itself, Meta Cloud API direct): access_token, phone_number_id, waba_id, business_id?, mode (coexistence | cloud). */
   config: Record<string, string>
   meta: Record<string, unknown>
 }
@@ -45,11 +46,11 @@ export interface TenantSenderMeta {
 const TTL_MS = 30_000
 const cache = new Map<string, { at: number; sender: TenantSender | null }>()
 
-const SECRET_KEYS = new Set(['auth_token', 'api_key_secret', 'secret_access_key'])
-const LAST4_KEYS = new Set(['account_sid', 'api_key_sid', 'messaging_service_sid', 'access_key_id', 'waba_id', 'whatsapp_phone_number_id'])
+const SECRET_KEYS = new Set(['auth_token', 'api_key_secret', 'secret_access_key', 'access_token'])
+const LAST4_KEYS = new Set(['account_sid', 'api_key_sid', 'messaging_service_sid', 'access_key_id', 'waba_id', 'whatsapp_phone_number_id', 'phone_number_id', 'business_id'])
 
 const isChannel = (v: unknown): v is MessagingChannel => v === 'sms' || v === 'whatsapp'
-const isProvider = (v: unknown): v is SenderProvider => v === 'twilio' || v === 'aws'
+const isProvider = (v: unknown): v is SenderProvider => v === 'twilio' || v === 'aws' || v === 'meta'
 const last4 = (v: string) => (v.length > 4 ? `…${v.slice(-4)}` : '…')
 const digits = (v: string) => v.replace(/\D/g, '')
 
@@ -87,6 +88,11 @@ function validate(channel: MessagingChannel, provider: SenderProvider, sender: s
   if (provider === 'aws' && isIndiaDltConfig(c)) {
     if (channel !== 'sms') throw new Error('The platform AWS account is only for India SMS (DLT)')
     if (c.access_key_id || c.secret_access_key) throw new Error("Do not enter AWS keys with the platform's AWS account")
+    return
+  }
+  if (provider === 'meta') {
+    if (channel !== 'whatsapp') throw new Error('A Meta Cloud API number is for WhatsApp only')
+    if (!c.access_token || !c.phone_number_id || !c.waba_id) throw new Error('Meta needs the access token, phone number id and WhatsApp Business Account id')
     return
   }
   if (provider === 'twilio') {
@@ -185,6 +191,27 @@ export async function findSenderByNumber(number: string, channel: MessagingChann
   }
 }
 
+/** The Meta webhook names the store's number by its Cloud API ids, not the display number: the row whose
+ *  meta.phone_number_id (messages, statuses, echoes, history) or meta.waba_id (template status, account updates) it is.
+ *  Active and pending rows both route, so a number still finishing setup gets its webhooks. */
+export async function findMetaSender(by: { phoneNumberId?: string | null; wabaId?: string | null }): Promise<(TenantSender & { tenantId: string; status: string }) | null> {
+  const [col, val] = by.phoneNumberId ? ['phone_number_id', by.phoneNumberId] : by.wabaId ? ['waba_id', by.wabaId] : [null, null]
+  if (!col || !val) return null
+  try {
+    const row = (await controlPlanePool().query<Row & { tenant_id: string; status: string }>(
+      `SELECT tenant_id::text, audience, provider, sender, config_enc, meta, status FROM tenant_messaging_senders
+        WHERE provider = 'meta' AND meta->>'${col}' = $1 AND channel = 'whatsapp' AND status IN ('active','pending')
+        ORDER BY (status = 'active') DESC, updated_at DESC LIMIT 1`,
+      [String(val)]
+    )).rows[0]
+    if (!row) return null
+    const s = decrypt('whatsapp', row)
+    return s ? { ...s, tenantId: row.tenant_id, status: row.status } : null
+  } catch {
+    return null
+  }
+}
+
 /** Every sender row of a tenant, masked (no credentials). */
 export async function listTenantSenders(tenantId: string): Promise<TenantSenderMeta[]> {
   if (!tenantId) return []
@@ -238,7 +265,7 @@ export async function saveTenantSender(i: {
   if (!isChannel(i.channel)) throw new Error('channel must be sms or whatsapp')
   if (!isSenderAudience(audience) || !audiencesFor(i.tenantId).includes(audience)) throw new Error(`audience ${audience} is not available for this store`)
   if (!AUDIENCE_CHANNELS[audience].includes(i.channel)) throw new Error(`the ${audience} audience has no ${i.channel === 'sms' ? 'SMS' : 'WhatsApp'} number`)
-  if (!isProvider(i.provider)) throw new Error('provider must be twilio or aws')
+  if (!isProvider(i.provider)) throw new Error('provider must be twilio, aws or meta')
   const sender = (i.sender ?? '').trim()
   const config = cleanConfig(i.config ?? {})
   if (i.provider === 'aws' && isIndiaDltConfig(config)) {

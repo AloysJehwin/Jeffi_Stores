@@ -2,6 +2,7 @@ import path from 'path'
 import { numberToWords } from './format'
 import { tenantLogoBuffer } from './store-logo'
 import PDFDocument from 'pdfkit'
+import { whatsappDigitsOf, whatsappLine } from './invoice-pdf'
 
 export interface QuotationBusiness {
   gstin: string
@@ -17,6 +18,8 @@ export interface QuotationBusiness {
   bankIfsc: string
   bankBranch: string
   city?: string
+  /** The store's WhatsApp number: a "Chat on WhatsApp" line. */
+  whatsapp?: string
 }
 
 export interface QuotationItem {
@@ -209,6 +212,11 @@ export async function generateQuotationPDF(
     sy += 10
     if (business.email) {
       doc.font(F).fontSize(7.5).text(`E-Mail : ${business.email}`, bizX, sy, { width: bizW })
+      sy += 10
+    }
+    const wa = whatsappLine(business.whatsapp)
+    if (wa) {
+      doc.font(F).fontSize(7.5).text(wa, bizX, sy, { width: bizW, link: `https://wa.me/${whatsappDigitsOf(business.whatsapp)}` })
       sy += 10
     }
 

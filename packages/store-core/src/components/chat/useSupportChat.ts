@@ -51,8 +51,10 @@ export interface UseSupportChat {
   reload: () => Promise<void>
 }
 
-export function useSupportChat(opts: { sessionId: string | null; role: Role; portal?: 'business' | null; active?: boolean }): UseSupportChat {
+export function useSupportChat(opts: { sessionId: string | null; role: Role; portal?: 'business' | null; active?: boolean; /** Opt-in: every live event, incl. kinds the hook ignores (note, insight). */ onEvent?: (e: SupportEvent) => void }): UseSupportChat {
   const { sessionId: id, role, portal = null, active = true } = opts
+  const extraEvent = useRef(opts.onEvent)
+  extraEvent.current = opts.onEvent
   const [items, setItems] = useState<Item[]>([])
   const [session, setSessionState] = useState<SupportSession | null>(null)
   const [adminLang, setAdminLang] = useState<string | null>(null)
@@ -145,6 +147,7 @@ export function useSupportChat(opts: { sessionId: string | null; role: Role; por
   const onEvent = useRef<(e: SupportEvent | { kind: 'hello' }) => void>(() => {})
   const helloed = useRef(false)
   onEvent.current = e => {
+    if (e.kind !== 'hello') extraEvent.current?.(e)
     switch (e.kind) {
       case 'hello':
         if (helloed.current) catchUp()

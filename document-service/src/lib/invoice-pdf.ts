@@ -2,6 +2,21 @@ import { numberToWords } from './format'
 import PDFDocument from 'pdfkit'
 import QRCode from 'qrcode'
 
+/** The store's WhatsApp number as wa.me digits (a bare 10-digit number is Indian), else null. */
+export function whatsappDigitsOf(raw?: string | null): string | null {
+  const t = String(raw ?? '').trim()
+  let d = (t.match(/wa\.me\/\+?(\d+)/i)?.[1] ?? t).replace(/\D/g, '')
+  if (!t.startsWith('+') && d.length === 11 && d.startsWith('0')) d = d.slice(1)
+  if (!t.startsWith('+') && d.length === 10) d = `91${d}`
+  return d.length >= 11 && d.length <= 15 ? d : null
+}
+
+/** "Chat on WhatsApp : +919876543210", or null without a usable number. */
+export function whatsappLine(raw?: string | null): string | null {
+  const d = whatsappDigitsOf(raw)
+  return d ? `Chat on WhatsApp : +${d}` : null
+}
+
 export interface InvoiceBusinessSettings {
   gstin: string
   legalName: string
@@ -21,6 +36,8 @@ export interface InvoiceBusinessSettings {
   sealUrl?: string
   /** Jurisdiction line; the state when unset. */
   city?: string
+  /** The store's WhatsApp number (site_settings business_whatsapp): a "Chat on WhatsApp" line. */
+  whatsapp?: string
 }
 
 async function fetchImage(url: string | undefined): Promise<Buffer | null> {
@@ -296,6 +313,11 @@ export async function generateInvoicePDF(
     }
     if (business.email) {
       doc.text(`E-Mail : ${business.email}`, sellerX, sy, { width: sellerW - 6 })
+      sy += 9
+    }
+    const wa = whatsappLine(business.whatsapp)
+    if (wa) {
+      doc.text(wa, sellerX, sy, { width: sellerW - 6, link: `https://wa.me/${whatsappDigitsOf(business.whatsapp)}` })
       sy += 9
     }
 

@@ -20,7 +20,7 @@ const TO_TICK: Record<string, MessageStatus> = {
   undelivered: 'failed',
 }
 
-export async function applyDeliveryStatus(p: { providerSid: string; status: string; provider: 'twilio' | 'aws'; error?: string | null; priceInr?: number | null }): Promise<void> {
+export async function applyDeliveryStatus(p: { providerSid: string; status: string; provider: 'twilio' | 'aws' | 'meta'; error?: string | null; priceInr?: number | null }): Promise<void> {
   const status = p.status.toLowerCase()
   await Promise.resolve(query(
     `UPDATE message_logs

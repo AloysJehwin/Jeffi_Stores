@@ -3,7 +3,11 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { forwardRef } from 'react'
 
 const showToast = vi.fn()
-vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
+vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
+// The inbox's own panels fetch on mount and have their own tests; here they are stubs.
+vi.mock('@/components/admin/support/AssignMenu', () => ({ default: () => <i>assign</i> }))
+vi.mock('@/components/admin/support/SupportOpsPanel', () => ({ default: () => <i>ops-panel</i> }))
+vi.mock('@/components/admin/support/TemplatePicker', () => ({ default: () => <i>template-picker</i> }))
 let scopes = { write: true, drive: false }
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => scopes.write, useHasScope: () => scopes.drive }))
 vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ identity: { name: 'Halo' } }) }))
@@ -122,6 +126,9 @@ describe('SupportConversation', () => {
     chat.session = { ...baseSession, channel: 'whatsapp', waWindowExpiresAt: '2020-01-01T00:00:00Z' }
     render(<SupportConversation sessionId="s1" onClose={vi.fn()} />)
     expect(screen.getByText('Priya is typing')).toBeInTheDocument()
+    // A closed window offers the approved templates first; a plain reply still goes out as the support template.
+    expect(screen.getByText('template-picker')).toBeInTheDocument()
+    fireEvent.click(screen.getByText(/Write a reply instead/))
     expect(screen.getByText(/WhatsApp only allows a template message/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Quick replies' }))
     fireEvent.click(screen.getByText(/Hello! Thank you for reaching out to \{store\} support/))

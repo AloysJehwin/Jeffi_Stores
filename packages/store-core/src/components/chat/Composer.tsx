@@ -1,10 +1,11 @@
 'use client'
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from 'react'
-import { FileText, HardDrive, Paperclip, SendHorizontal, X } from 'lucide-react'
+import { FileText, HardDrive, Mic, Paperclip, SendHorizontal, X } from 'lucide-react'
 import AutoGrowTextarea from '@/components/ui/AutoGrowTextarea'
 import type { AttachmentKind } from '@/lib/support/types'
 import { fileSize } from './format'
+import VoiceRecorder, { voiceSupported } from './VoiceRecorder'
 
 /** An uploaded file ready to go out with the next message. */
 export interface ReadyAttachment {
@@ -52,6 +53,12 @@ interface Props {
   inField?: ReactNode
   maxFiles?: number
   accept?: string
+  /** Opt-in: a mic button that records a voice note and attaches it. */
+  allowVoice?: boolean
+  /** An internal note: amber field, no files, never sent to the customer. */
+  note?: boolean
+  /** Called with a short reason when recording can't start (mic blocked, unsupported). */
+  onVoiceError?: (message: string) => void
 }
 
 export const kindOf = (mime: string, name = ''): AttachmentKind =>
@@ -61,11 +68,14 @@ const coarse = () => typeof window !== 'undefined' && window.matchMedia?.('(poin
 
 /** The message box pinned under a chat: grows with the text, takes files by button, paste or drop. */
 const Composer = forwardRef<ComposerHandle, Props>(function Composer(
-  { text, setText, onSend, upload, onPickFromDrive, onTyping, disabled, notice, placeholder = 'Type a message', accessory, inField, maxFiles = 10, accept },
+  { text, setText, onSend, upload, onPickFromDrive, onTyping, disabled, notice, placeholder = 'Type a message', accessory, inField, maxFiles = 10, accept, allowVoice, note, onVoiceError },
   ref
 ) {
   const [pending, setPending] = useState<Pending[]>([])
   const [drag, setDrag] = useState(false)
+  const [recording, setRecording] = useState(false)
+  const [canVoice, setCanVoice] = useState(false)
+  useEffect(() => setCanVoice(!!allowVoice && voiceSupported()), [allowVoice])
   const input = useRef<HTMLTextAreaElement>(null)
   const picker = useRef<HTMLInputElement>(null)
 
@@ -167,6 +177,18 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer(
           ))}
         </div>
       )}
+      {recording ? (
+        <VoiceRecorder
+          onDone={f => {
+            setRecording(false)
+            addFiles([f])
+          }}
+          onCancel={reason => {
+            setRecording(false)
+            if (reason) onVoiceError?.(reason)
+          }}
+        />
+      ) : (
       <div className="flex items-end gap-1.5">
         {upload && (
           <>
@@ -230,20 +252,35 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer(
                 addFiles(files)
               }
             }}
-            className={`block w-full rounded-2xl border border-border-default bg-surface-elevated px-3.5 py-2.5 text-sm leading-5 text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400 disabled:opacity-60 ${inField ? 'pr-10' : ''}`}
+            className={`block w-full rounded-2xl border ${note ? 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/15' : 'border-border-default bg-surface-elevated'} px-3.5 py-2.5 text-sm leading-5 text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400 disabled:opacity-60 ${inField ? 'pr-10' : ''}`}
           />
           {inField}
         </div>
-        <button
-          type="button"
-          onClick={send}
-          disabled={!canSend}
-          aria-label="Send"
-          className="shrink-0 h-10 w-10 rounded-full bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          <SendHorizontal className="w-[18px] h-[18px]" />
-        </button>
+        {canVoice && upload && !text.trim() ? (
+          <button
+            type="button"
+            onClick={() => setRecording(true)}
+            disabled={disabled || pending.length >= maxFiles}
+            aria-label="Record a voice note"
+            title="Record a voice note"
+            className="shrink-0 h-10 w-10 rounded-full bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center disabled:opacity-40"
+          >
+            <Mic className="w-[18px] h-[18px]" />
+          </button>
+        ) : null}
+        {!(canVoice && upload && !text.trim() && ready.length === 0 && pending.length === 0) && (
+          <button
+            type="button"
+            onClick={send}
+            disabled={!canSend}
+            aria-label={note ? 'Save note' : 'Send'}
+            className={`shrink-0 h-10 w-10 rounded-full text-white flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed ${note ? 'bg-amber-500 hover:bg-amber-600' : 'bg-primary-500 hover:bg-primary-600'}`}
+          >
+            <SendHorizontal className="w-[18px] h-[18px]" />
+          </button>
+        )}
       </div>
+      )}
     </div>
   )
 })

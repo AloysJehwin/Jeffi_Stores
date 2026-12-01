@@ -52,6 +52,8 @@ export interface OutboundMedia {
   url: string
   /** The object in our private bucket (AWS uploads straight from S3). */
   s3?: { bucket: string; key: string }
+  /** Meta only: send a small webp as a sticker (otherwise it goes as a JPEG image). */
+  sticker?: boolean
 }
 
-export type ProviderName = 'twilio' | 'aws'
+export type ProviderName = 'twilio' | 'aws' | 'meta'

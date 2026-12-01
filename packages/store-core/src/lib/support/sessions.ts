@@ -32,6 +32,9 @@ export interface SessionRow {
   email_subject: string | null
   /** The WhatsApp number they last wrote to (flagship: customer or ecom); replies go from it. null = customer. */
   wa_audience: 'customer' | 'ecom' | null
+  wa_provider?: 'twilio' | 'aws' | 'meta' | null
+  ai_summary?: string | null
+  ai_summary_at?: string | null
 }
 
 const iso = (v: unknown): string | null => (v ? new Date(v as string).toISOString() : null)
@@ -74,6 +77,7 @@ export function toSessionDto(r: any): SupportSession {
     handoffSummary: r.handoff_summary ?? null,
     handoffAt: iso(r.handoff_at),
     waWindowExpiresAt: iso(r.wa_window_expires_at),
+    waProvider: r.wa_provider ?? null,
     unread: Number(r.unread ?? 0),
     approvals: Number(r.approvals ?? 0),
     lastMessage: r.lm_at ? { sender: r.lm_sender as SupportSender, text: r.lm_text ?? '', at: iso(r.lm_at)! } : null,
@@ -124,15 +128,16 @@ export async function createSession(input: {
   contactEmail?: string | null
   customerLang?: string | null
   waAudience?: 'customer' | 'ecom' | null
+  waProvider?: 'twilio' | 'aws' | 'meta' | null
 }): Promise<SessionRow> {
   const tenantId = await resolveTenantId().catch(() => null)
   const row = await queryOne<SessionRow>(
     `INSERT INTO support_sessions
-       (user_id, tenant_id, channel, handler, contact_phone, contact_name, customer_lang, contact_email, wa_audience, last_message_at, customer_last_seen_at, ticket_number)
-     VALUES ($1, $2, $3::varchar, $4, $5, $6, $7, $8, $9, now(), CASE WHEN $3::varchar IN ('whatsapp', 'email') THEN NULL ELSE now() END,
+       (user_id, tenant_id, channel, handler, contact_phone, contact_name, customer_lang, contact_email, wa_audience, wa_provider, last_message_at, customer_last_seen_at, ticket_number)
+     VALUES ($1, $2, $3::varchar, $4, $5, $6, $7, $8, $9, $10, now(), CASE WHEN $3::varchar IN ('whatsapp', 'email') THEN NULL ELSE now() END,
              'SUP-' || to_char(now() AT TIME ZONE 'Asia/Kolkata', 'YYMM') || '-' || lpad(nextval('support_ticket_seq')::text, 4, '0'))
      RETURNING *`,
-    [input.userId, tenantId, input.channel, input.handler ?? 'ai', input.contactPhone ?? null, input.contactName ?? null, input.customerLang ?? null, input.contactEmail ?? null, input.waAudience ?? null]
+    [input.userId, tenantId, input.channel, input.handler ?? 'ai', input.contactPhone ?? null, input.contactName ?? null, input.customerLang ?? null, input.contactEmail ?? null, input.waAudience ?? null, input.waProvider ?? null]
   )
   if (!row) throw new Error('support session insert failed')
   void emitSession(row.id)

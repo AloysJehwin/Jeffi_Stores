@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { planSlots, type SendMessageRequest, type Channel, type WaSlotPlan } from '@jeffi/api-contracts'
+import { planSlots, parseMetaTemplateRef, type SendMessageRequest, type Channel, type WaSlotPlan } from '@jeffi/api-contracts'
 import { mediaPriceInr, messagePriceInr, processingFeeInr } from '@jeffi/pricing'
 import * as wallet from '@jeffi/wallet'
 import { db, one } from './db.js'
@@ -11,7 +11,8 @@ import { render, missingKeys, type Vars } from './render.js'
 import { sendEmail } from './providers/email.js'
 import { sendSms, sendWhatsApp } from './providers/twilio.js'
 import * as aws from './providers/aws.js'
-import { messagingProvider } from './providers/policy.js'
+import * as meta from './providers/meta.js'
+import { messagingProvider, type MessagingProvider } from './providers/policy.js'
 import { tenantSender, SenderError, type SenderAudience } from './providers/senders.js'
 import { ensurePricing } from './pricing-sheet.js'
 import { wrapEmail } from './mail-shell.js'
@@ -114,13 +115,14 @@ const PH = /\{\{\s*(\d+)\s*\}\}/
 const mediaErr = (e: unknown): never => { throw e instanceof MediaError ? new SendError(e.status, e.code, e.message) : e }
 // Values come back keyed by the submitted slot (plan); `variables` may name either that slot or the
 // stored one when it isn't a body slot.
-async function actionVars(ctx: Ctx, blocks: any, plan: WaSlotPlan, vars: Vars, req: SendMessageRequest): Promise<{ vars: Vars; mediaHosted: boolean }> {
+// metaDirect: a Meta number takes the header file itself (uploaded per send), never a re-hosted CDN path.
+async function actionVars(ctx: Ctx, blocks: any, plan: WaSlotPlan, vars: Vars, req: SendMessageRequest, metaDirect = false): Promise<{ vars: Vars; mediaHosted: boolean }> {
   const out: Vars = {}
   let mediaHosted = false
   const given = (r: { from: string; to: string }) => vars[r.to] ?? (plan.bodySlots.includes(r.from) ? undefined : vars[r.from])
   const media: string = blocks?.types?.['twilio/media']?.media?.[0] ?? ''
-  const mediaSlot = plan.media?.to
-  const mediaGiven = plan.media ? given(plan.media) : undefined
+  const mediaSlot = metaDirect ? undefined : plan.media?.to
+  const mediaGiven = plan.media && !metaDirect ? given(plan.media) : undefined
   if (mediaSlot && mediaGiven) out[mediaSlot] = mediaGiven
   else if (mediaSlot) {
     const prefix = media.slice(0, media.search(PH))
@@ -191,6 +193,17 @@ export async function systemVars(tenantId: string): Promise<Vars> {
   return vars
 }
 
+/** The store's own approved template on its Meta number (wa_meta_templates, submitted by wa-meta.ts), by catalog slug. */
+export async function approvedMetaRef(tenantId: string, slug: string, locale = 'en'): Promise<string> {
+  const { pools } = await poolsForTenant(tenantId)
+  const row = await pools.tenant
+    .query<{ ref: string | null }>(`SELECT ref FROM wa_meta_templates WHERE slug=$1 AND locale=$2 AND status='approved'`, [slug, locale])
+    .then(r => r.rows[0])
+    .catch(() => undefined)
+  if (!row?.ref) throw new SendError(422, 'template_not_approved', `'${slug}' is not approved on your WhatsApp number yet`)
+  return row.ref
+}
+
 /** Resolve template + variables into the final subject/body. */
 async function compose(ctx: Ctx, req: SendMessageRequest) {
   const given = (req.variables ?? {}) as Vars
@@ -210,11 +223,13 @@ async function compose(ctx: Ctx, req: SendMessageRequest) {
   let mediaHosted = false
   let waVars: Record<string, string> | null = null
   let waHeader: string | undefined
+  let metaHeader: { url: string; filename?: string } | undefined
   if (req.template) {
     // The provider that will actually send picks the ref: the store's own sender's, else the tenant's policy.
-    const waProvider: tpl.WaProvider = req.channel !== 'whatsapp' ? 'twilio'
+    const waProvider: MessagingProvider = req.channel !== 'whatsapp' ? 'twilio'
       : (await outboundSender(ctx, 'whatsapp', req.audience ?? 'customer').catch(() => null))?.provider ?? await messagingProvider(ctx.tenantId, 'whatsapp')
-    const t = await resolveTemplate(ctx.tenantId, req.channel, req.template, ctx.space, waProvider)
+    // A Meta number resolves the body like Twilio (catalog / tenant copy); its ref comes from the store's wa_meta_templates.
+    const t = await resolveTemplate(ctx.tenantId, req.channel, req.template, ctx.space, waProvider === 'meta' ? 'twilio' : waProvider)
     if (!t) throw new SendError(404, 'template_not_found', `No ${req.channel} template '${req.template}'`)
     const missing = missingKeys(t.body + ' ' + (t.subject ?? '') + ' ' + (t.preheader ?? ''), vars)
     if (missing.length) throw new SendError(422, 'missing_variables', `Template needs: ${missing.join(', ')}`, { missing })
@@ -222,6 +237,7 @@ async function compose(ctx: Ctx, req: SendMessageRequest) {
     body = t.body
     preheader = t.preheader
     providerRef = providerRef ?? t.provider_ref ?? undefined
+    if (req.channel === 'whatsapp' && waProvider === 'meta') providerRef = await approvedMetaRef(ctx.tenantId, req.template)
     dlt = { templateId: dlt.templateId ?? t.dlt?.dlt_template_id, header: t.dlt?.dlt_header || undefined, messageType: aws.smsMessageType(t.dlt?.dlt_route, t.category) }
     layout = req.layout ?? ((t as any).layout === 'none' ? 'none' : 'store')
     if (req.channel === 'whatsapp') {
@@ -229,7 +245,11 @@ async function compose(ctx: Ctx, req: SendMessageRequest) {
       const blocks = (t as any).blocks
       const plan = planSlots(t.body, blocks)
       waHeader = blocks?.types?.['twilio/media']?.media?.[0]
-      const action = await actionVars(ctx, blocks, plan, vars, req)
+      const action = await actionVars(ctx, blocks, plan, vars, req, waProvider === 'meta')
+      if (waProvider === 'meta' && parseMetaTemplateRef(providerRef!).header) {
+        if (!req.media_url) throw new SendError(422, 'missing_variables', 'This template has a document or image header — pass media_url (and media_filename for a document)', { missing: ['media_url'] })
+        metaHeader = { url: req.media_url, filename: req.media_filename }
+      }
       mediaHosted = action.mediaHosted
       waVars = {}
       for (const v of plan.bodySlots) if (vars[v] != null) waVars[v] = String(vars[v])
@@ -238,7 +258,7 @@ async function compose(ctx: Ctx, req: SendMessageRequest) {
     }
   }
   const html = req.channel === 'email'
-  return { subject: subject ? render(subject, vars) : null, preheader: preheader ? render(preheader, vars) : null, body: render(body, vars, html), providerRef, dlt, vars, waVars, waHeader, layout, mediaHosted }
+  return { subject: subject ? render(subject, vars) : null, preheader: preheader ? render(preheader, vars) : null, body: render(body, vars, html), providerRef, dlt, vars, waVars, waHeader, metaHeader, layout, mediaHosted }
 }
 
 // The store's Site Controls switches (feature_sms_enabled / feature_whatsapp_enabled) have the last word on
@@ -275,8 +295,9 @@ export async function channelLocks(tenantId: string): Promise<Locks> {
   if (hit && Date.now() - hit.at < 30_000) return hit.locks
   const locks: Locks = {}
   try {
-    const row = (await db.query<{ messaging_addon: string | null; messaging_addon_until: string | Date | null; senders: string[] | null }>(
-      `SELECT t.messaging_addon, t.messaging_addon_until, array_remove(array_agg(s.channel), NULL) AS senders
+    const row = (await db.query<{ messaging_addon: string | null; messaging_addon_until: string | Date | null; senders: string[] | null; meta_wa: boolean }>(
+      `SELECT t.messaging_addon, t.messaging_addon_until, array_remove(array_agg(s.channel), NULL) AS senders,
+              COALESCE(bool_or(s.channel = 'whatsapp' AND s.provider = 'meta'), false) AS meta_wa
          FROM tenants t
          LEFT JOIN tenant_messaging_senders s ON s.tenant_id = t.id AND s.status = 'active'
         WHERE t.id = $1::uuid
@@ -287,6 +308,8 @@ export async function channelLocks(tenantId: string): Promise<Locks> {
       const active = tier !== 'none' && (!row.messaging_addon_until || new Date(row.messaging_addon_until).getTime() > Date.now())
       const senders = new Set(row.senders ?? [])
       for (const ch of ['sms', 'whatsapp'] as const) {
+        // A store on its own Meta number pays Meta directly: no add-on needed for WhatsApp.
+        if (ch === 'whatsapp' && row.meta_wa) continue
         if (!active || (tier !== 'both' && tier !== ch)) locks[ch] = 'addon'
         else if (!senders.has(ch)) locks[ch] = 'number'
       }
@@ -327,7 +350,7 @@ async function outboundSender(ctx: Ctx, channel: 'sms' | 'whatsapp', audience: S
 export async function sendMessage(ctx: Ctx, req: SendMessageRequest): Promise<MessageRow> {
   await assertChannelOn(ctx.tenantId, req.channel, ctx.space)
   await ensurePricing()
-  const { subject, preheader, body, providerRef, dlt, vars, waVars, waHeader, layout, mediaHosted } = await compose(ctx, req)
+  const { subject, preheader, body, providerRef, dlt, vars, waVars, waHeader, metaHeader, layout, mediaHosted } = await compose(ctx, req)
   if (req.channel === 'email' && !subject) throw new SendError(422, 'subject_required', 'Email needs a subject')
   // A sender row (number + credentials) when one applies; the platform env otherwise.
   const sender = req.channel === 'email'
@@ -336,7 +359,7 @@ export async function sendMessage(ctx: Ctx, req: SendMessageRequest): Promise<Me
 
   const id = randomUUID()
   // Priced by provider and channel from the pricing sheet: the store's own sender's provider, else the policy's.
-  const priceProvider = req.channel === 'email' ? 'ses' : sender?.provider ?? (await messagingProvider(ctx.tenantId, req.channel).catch(() => 'twilio'))
+  const priceProvider = req.channel === 'email' ? 'ses' : sender?.provider ?? (await messagingProvider(ctx.tenantId, req.channel).catch((): MessagingProvider => 'twilio'))
   const priceInr = messagePriceInr(req.channel, ctx.internal, priceProvider)
   const from =
     req.from ?? (req.channel === 'email' ? `${ctx.tenantSlug ?? 'noreply'}@${PLATFORM_DOMAIN}` : sender?.sender ?? null)
@@ -380,7 +403,9 @@ export async function sendMessage(ctx: Ctx, req: SendMessageRequest): Promise<Me
       // A raw content SID (no template) gets the caller's numbered variables as given.
       const variables = waVars ?? Object.fromEntries(Object.entries(vars).filter(([k]) => /^\d+$/.test(k)).map(([k, v]) => [k, String(v ?? '')]))
       provider = sender?.provider ?? await messagingProvider(ctx.tenantId, 'whatsapp')
-      ref = provider === 'aws'
+      ref = provider === 'meta'
+        ? await meta.sendWhatsApp({ to: req.to, body, contentSid: providerRef, variables, messageId: id, header: metaHeader }, sender ?? undefined)
+        : provider === 'aws'
         ? await aws.sendWhatsApp({ to: req.to, body, contentSid: providerRef, variables, messageId: id, headerUrl: waHeader }, sender ?? undefined)
         : await sendWhatsApp({ to: req.to, body, contentSid: providerRef, variables, messageId: id }, sender ?? undefined)
     }

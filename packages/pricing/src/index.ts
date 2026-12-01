@@ -85,7 +85,7 @@ export const PROCESSING_FEE_INR: Record<MessagingChannel, number> = { whatsapp: 
 // platform_infra 'message_pricing'); each service loads it and calls setMessagePricing. Until then the defaults
 // below (the old fixed values) apply, so nothing changes until someone edits the sheet.
 
-export type PricedProvider = 'twilio' | 'aws' | 'msg91' | 'ses'
+export type PricedProvider = 'twilio' | 'aws' | 'meta' | 'msg91' | 'ses'
 export interface MessageRate {
   costInr: number
   feeInr: number
@@ -102,6 +102,7 @@ export const RATE_ROWS: { key: string; provider: PricedProvider; channel: Messag
   { key: 'twilio:sms', provider: 'twilio', channel: 'sms', label: 'Twilio · SMS' },
   { key: 'aws:whatsapp', provider: 'aws', channel: 'whatsapp', label: 'AWS · WhatsApp' },
   { key: 'aws:sms', provider: 'aws', channel: 'sms', label: 'AWS · SMS' },
+  { key: 'meta:whatsapp', provider: 'meta', channel: 'whatsapp', label: 'Meta Cloud API · WhatsApp (billed by Meta)' },
   { key: 'msg91:sms', provider: 'msg91', channel: 'sms', label: 'MSG91 · SMS (DLT)' },
   { key: 'ses:email', provider: 'ses', channel: 'email', label: 'Amazon SES · Email' },
 ]
@@ -113,6 +114,8 @@ export const DEFAULT_MESSAGE_PRICING: MessagePricing = {
     'twilio:sms': { costInr: MESSAGING_COST_INR.sms, feeInr: PROCESSING_FEE_INR.sms, exact: true },
     'aws:whatsapp': { costInr: MESSAGING_COST_INR.whatsapp, feeInr: PROCESSING_FEE_INR.whatsapp, exact: false },
     'aws:sms': { costInr: MESSAGING_COST_INR.sms, feeInr: PROCESSING_FEE_INR.sms, exact: false },
+    // Meta bills the store's own WhatsApp account directly, so the platform charges nothing.
+    'meta:whatsapp': { costInr: 0, feeInr: 0, exact: false },
     'msg91:sms': { costInr: 0.3, feeInr: 0.1, exact: false },
     'ses:email': { costInr: MESSAGING_COST_INR.email, feeInr: PROCESSING_FEE_INR.email, exact: false },
   },

@@ -142,3 +142,24 @@ CREATE TABLE IF NOT EXISTS public.sms_dlt_template (
     dlt_approval_status character varying(16) NOT NULL DEFAULT 'pending',
     dlt_notes text
 );
+
+--
+-- wa_meta_templates: the store's WhatsApp templates on its OWN WhatsApp Business Account, for a number connected
+-- straight to the Meta Cloud API (Settings > WhatsApp). One row per catalog slug and locale, submitted by
+-- src/wa-meta.ts; ref is what sends use (meta:<name>:<lang>[|h=<slot>:<kind>][|b=<slot>@<i>]), live once approved.
+-- Status changes arrive on the Meta webhook (message_template_status_update) and the periodic sync.
+--
+CREATE TABLE IF NOT EXISTS public.wa_meta_templates (
+    slug character varying(120) NOT NULL,
+    locale character varying(10) DEFAULT 'en'::character varying NOT NULL,
+    meta_name character varying(512) NOT NULL,
+    ref character varying(200),
+    category character varying(16),
+    status character varying(16) DEFAULT 'pending'::character varying NOT NULL,
+    meta_template_id character varying(64),
+    reason text,
+    body text,
+    submitted_at timestamp with time zone,
+    checked_at timestamp with time zone,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);

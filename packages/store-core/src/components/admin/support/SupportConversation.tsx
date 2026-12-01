@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Bot, Globe, Mail, MessageSquareText, Smartphone, Sparkles, Undo2, UserRoundCheck, X } from 'lucide-react'
+import { Bot, Globe, Mail, MessageSquareText, PanelRight, Smartphone, Sparkles, Undo2, UserRoundCheck, X } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -16,8 +16,14 @@ import MessageList from '@/components/chat/MessageList'
 import PresenceBadge from '@/components/chat/PresenceBadge'
 import TypingIndicator from '@/components/chat/TypingIndicator'
 import { useSupportChat } from '@/components/chat/useSupportChat'
-import { languageLabel, type SupportChannel, type SupportMessage, type SupportSession } from '@/lib/support/types'
+import { languageLabel, type SupportChannel, type SupportEvent, type SupportMessage, type SupportSession } from '@/lib/support/types'
+import type { SupportNote } from '@/lib/support/inbox-types'
+import AssignMenu from './AssignMenu'
+import { api } from './ops-api'
 import { ConversationLoading, MessagesLoading } from './SupportInboxLoading'
+import SupportOpsPanel from './SupportOpsPanel'
+import TemplatePicker from './TemplatePicker'
+import { windowInfo } from './window'
 
 const QUICK_REPLIES = [
   { category: 'Greeting', replies: ['Hello! Thank you for reaching out to {store} support. How can I help you today?', "Hi! I'm here to help. Let me look into this for you right away."] },
@@ -100,6 +106,60 @@ function QuickReplies({ onPick }: { onPick: (t: string) => void }) {
   )
 }
 
+type Listener = (e: SupportEvent) => void
+
+function useMediaQuery(query: string) {
+  const [match, setMatch] = useState(false)
+  useEffect(() => {
+    const m = window.matchMedia(query)
+    const on = () => setMatch(m.matches)
+    on()
+    m.addEventListener('change', on)
+    return () => m.removeEventListener('change', on)
+  }, [query])
+  return match
+}
+
+/** The 24-hour window as a chip that ticks. */
+export function WindowChip({ expiresAt }: { expiresAt: string | null }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(t)
+  }, [])
+  const w = windowInfo(expiresAt, now)
+  return (
+    <span
+      title="WhatsApp lets you write freely for 24 hours after the customer's last message; after that only approved templates"
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${w.open ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400' : 'bg-surface-secondary text-foreground-muted'}`}
+    >
+      {w.label}
+    </span>
+  )
+}
+
+function ModeSwitch({ mode, onChange }: { mode: 'reply' | 'note'; onChange: (m: 'reply' | 'note') => void }) {
+  return (
+    <div className="flex items-center gap-2 border-t border-border-default bg-surface px-3 pt-2">
+      <div role="tablist" aria-label="Message type" className="inline-flex rounded-lg bg-surface-secondary p-0.5 text-xs font-medium">
+        {(['reply', 'note'] as const).map(m => (
+          <button
+            key={m}
+            type="button"
+            role="tab"
+            aria-selected={mode === m}
+            onClick={() => onChange(m)}
+            className={`px-3 h-6 rounded-md ${mode === m ? (m === 'note' ? 'bg-amber-500 text-white' : 'bg-surface-elevated text-foreground shadow-sm') : 'text-foreground-muted hover:text-foreground'}`}
+          >
+            {m === 'reply' ? 'Reply' : 'Note'}
+          </button>
+        ))}
+      </div>
+      {mode === 'note' && <span className="text-[11px] text-amber-700 dark:text-amber-400">Only your team sees notes</span>}
+    </div>
+  )
+}
+
 interface Props {
   sessionId: string
   /** The inbox keeps its row in step with what this pane learns. */
@@ -108,11 +168,21 @@ interface Props {
   /** Hide the customer link (already on the customer's page). */
   inCustomerPage?: boolean
   onPickFromDrive?: () => Promise<ReadyAttachment[] | null>
+  /** Show the customer & operations panel (default: on in the inbox, off on the customer's own page). */
+  ops?: boolean
 }
 
 /** One support conversation for an agent: the chat, who's handling it, and what they can do. */
-export default function SupportConversation({ sessionId, onSession, onClose, inCustomerPage, onPickFromDrive }: Props) {
-  const chat = useSupportChat({ sessionId, role: 'admin' })
+export default function SupportConversation({ sessionId, onSession, onClose, inCustomerPage, onPickFromDrive, ops }: Props) {
+  const listeners = useRef(new Set<Listener>())
+  const subscribe = useCallback((fn: Listener) => {
+    listeners.current.add(fn)
+    return () => {
+      listeners.current.delete(fn)
+    }
+  }, [])
+  const emit = useCallback((e: SupportEvent) => listeners.current.forEach(l => l(e)), [])
+  const chat = useSupportChat({ sessionId, role: 'admin', onEvent: emit })
   const s = chat.session
   const canWrite = useCanWrite('customers')
   const canDrive = useHasScope('drive:read')
@@ -123,6 +193,17 @@ export default function SupportConversation({ sessionId, onSession, onClose, inC
   const [text, setText] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const composer = useRef<ComposerHandle>(null)
+  const [mode, setMode] = useState<'reply' | 'note'>('reply')
+  const [legacyReply, setLegacyReply] = useState(false)
+  const [opsOpen, setOpsOpen] = useState(true)
+  const [tab, setTab] = useState<'chat' | 'customer'>('chat')
+  const [now, setNow] = useState(() => Date.now())
+  const isXl = useMediaQuery('(min-width: 1280px)')
+  const showOps = ops ?? !inCustomerPage
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(t)
+  }, [])
 
   useEffect(() => {
     if (s) onSession?.(s)
@@ -147,6 +228,26 @@ export default function SupportConversation({ sessionId, onSession, onClose, inC
     }
   }
 
+  const sendNote = async (body: string) => {
+    const r = await api(`sessions/${sessionId}/notes`, 'POST', { body })
+    if (r.ok && r.data.note) emit({ kind: 'note', sessionId, note: r.data.note as SupportNote })
+    else {
+      showToast(r.error ?? 'Could not save the note', 'error')
+      setText(body)
+    }
+  }
+
+  const sendTemplate = async (slug: string, variables: Record<string, string>) => {
+    const r = await api(`sessions/${sessionId}/template`, 'POST', { slug, variables })
+    if (!r.ok) {
+      showToast(r.error ?? 'Could not send the template', 'error')
+      return false
+    }
+    showToast('Template sent', 'success')
+    chat.reload()
+    return true
+  }
+
   const upload = useCallback(
     (file: File, onProgress: (pct: number) => void) => chat.upload(file, onProgress),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -154,7 +255,7 @@ export default function SupportConversation({ sessionId, onSession, onClose, inC
   )
 
   const isMine = useCallback((m: SupportMessage) => m.sender !== 'customer' && m.sender !== 'system', [])
-  const labelFor = useCallback((m: SupportMessage) => (m.sender === 'customer' ? null : m.senderName === 'You' ? null : m.senderName), [])
+  const labelFor = useCallback((m: SupportMessage) => (m.sender === 'customer' ? null : m.origin === 'phone' ? 'WhatsApp app' : m.origin === 'auto' ? 'Assistant · auto' : m.senderName === 'You' ? null : m.senderName), [])
   const showTicks = useCallback((m: SupportMessage) => m.sender !== 'customer' && m.sender !== 'system', [])
   const orderHref = useCallback((id: string) => ap(`/admin/orders/${id}`), [])
 
@@ -166,6 +267,9 @@ export default function SupportConversation({ sessionId, onSession, onClose, inC
   const someoneElse = s.handler === 'human' && s.assignedAdminId && s.assignedAdminId !== chat.me
   const ChannelIcon = CHANNEL_ICON[s.channel]
   const waClosed = s.channel === 'whatsapp' && s.waWindowExpiresAt && new Date(s.waWindowExpiresAt).getTime() < Date.now()
+  const win = windowInfo(s.waWindowExpiresAt, now)
+  const isWa = s.channel === 'whatsapp'
+  const templateMode = isWa && !closed && canWrite && !win.open && mode === 'reply' && !(s.waProvider !== 'meta' && legacyReply)
   const lastCustomer = [...chat.messages].reverse().find(m => m.sender === 'customer')?.text ?? ''
   const typingLabel = chat.typing ? (chat.typing.who === 'ai' ? 'Assistant is replying' : chat.typing.who === 'customer' ? `${s.customer.name} is typing` : null) : null
 
@@ -195,11 +299,14 @@ export default function SupportConversation({ sessionId, onSession, onClose, inC
             {s.handler === 'ai' ? <Bot className="w-3.5 h-3.5" /> : <UserRoundCheck className="w-3.5 h-3.5" />}
             {closed ? 'Closed' : s.handler === 'ai' ? 'Assistant is handling' : mineToHandle ? 'You are handling' : s.adminName ? `${s.adminName} is handling` : 'Waiting for an agent'}
           </span>
+          {isWa && <WindowChip expiresAt={s.waWindowExpiresAt} />}
+          {isWa && s.waProvider === 'meta' && <span title="Replies go out from your own WhatsApp Business number" className="inline-flex items-center rounded-full bg-primary-50 dark:bg-primary-900/20 px-2 py-0.5 text-[11px] font-medium text-primary-700 dark:text-primary-300">Your number</span>}
           {s.customerLang && s.customerLang !== chat.lang && <span className="text-[11px] text-foreground-muted">Customer writes in {languageLabel(s.customerLang)}</span>}
         </div>
       </div>
       <div className="flex items-center gap-1.5 shrink-0">
         <LanguagePicker value={chat.lang} onChange={chat.setLanguage} title="Your chat language" />
+        {!closed && <AssignMenu session={s} me={chat.me} canWrite={canWrite} onAssigned={ns => chat.setSession(() => ns)} />}
         {!closed && canWrite && !mineToHandle && (
           <button
             type="button"
@@ -233,6 +340,18 @@ export default function SupportConversation({ sessionId, onSession, onClose, inC
             Close chat
           </button>
         )}
+        {showOps && isXl && (
+          <button
+            type="button"
+            onClick={() => setOpsOpen(v => !v)}
+            aria-pressed={opsOpen}
+            title={opsOpen ? 'Hide customer panel' : 'Show customer panel'}
+            aria-label={opsOpen ? 'Hide customer panel' : 'Show customer panel'}
+            className={`h-8 w-8 rounded-lg border flex items-center justify-center ${opsOpen ? 'border-primary-300 bg-primary-50 text-primary-600 dark:border-primary-800 dark:bg-primary-900/20' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
+          >
+            <PanelRight className="w-4 h-4" />
+          </button>
+        )}
         {onClose && (
           <button type="button" onClick={onClose} aria-label="Close conversation" className="h-8 w-8 rounded-lg flex items-center justify-center text-foreground-muted hover:bg-surface-secondary lg:hidden">
             <X className="w-4 h-4" />
@@ -242,8 +361,20 @@ export default function SupportConversation({ sessionId, onSession, onClose, inC
     </div>
   )
 
+  const tabs =
+    showOps && !isXl ? (
+      <div role="tablist" aria-label="Conversation view" className="flex border-b border-border-default bg-surface-elevated px-3 gap-4 text-xs font-medium">
+        {(['chat', 'customer'] as const).map(t => (
+          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`py-2 border-b-2 -mb-px ${tab === t ? 'border-primary-500 text-foreground' : 'border-transparent text-foreground-muted hover:text-foreground'}`}>
+            {t === 'chat' ? 'Chat' : 'Customer'}
+          </button>
+        ))}
+      </div>
+    ) : null
+
   const banner = (
     <>
+      {tabs}
       {s.handler === 'human' && !closed && (s.handoffSummary || s.handoffReason) && (
         <div className="px-4 py-2 border-b border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-900/15 text-xs text-amber-900 dark:text-amber-200">
           <p className="font-semibold flex items-center gap-1">
@@ -253,7 +384,7 @@ export default function SupportConversation({ sessionId, onSession, onClose, inC
           {s.handoffSummary && <p className="mt-0.5 whitespace-pre-wrap">{s.handoffSummary}</p>}
         </div>
       )}
-      {waClosed && !closed && (
+      {waClosed && !closed && s.waProvider !== 'meta' && !templateMode && (
         <div className="px-4 py-1.5 border-b border-border-default bg-surface-secondary text-[11px] text-foreground-muted">
           The customer last wrote over 24 hours ago, so WhatsApp only allows a template message. Your reply goes out as the support template with a link to the chat.
         </div>
@@ -261,48 +392,82 @@ export default function SupportConversation({ sessionId, onSession, onClose, inC
     </>
   )
 
-  return (
-    <ChatShell
-      header={header}
-      banner={banner}
-      composer={
+  const composerNode = (
+    <div className="shrink-0 [&>:last-child]:border-t-0">
+      {!closed && canWrite && <ModeSwitch mode={mode} onChange={setMode} />}
+      {templateMode ? (
+        <>
+          <TemplatePicker
+            onSend={sendTemplate}
+            customerName={s.customer.name}
+            intro={s.waWindowExpiresAt ? 'The customer last wrote over 24 hours ago, so WhatsApp only allows an approved template. Pick one to start the conversation again.' : 'No message from this customer yet, so start with an approved template.'}
+          />
+          {s.waProvider !== 'meta' && (
+            <button type="button" onClick={() => setLegacyReply(true)} className="block w-full border-t border-border-default bg-surface px-3 py-1.5 text-center text-[11px] text-foreground-muted hover:text-foreground">
+              Write a reply instead (sent as the support template with a link to the chat)
+            </button>
+          )}
+        </>
+      ) : (
         <Composer
           ref={composer}
           text={text}
           setText={setText}
-          onSend={(t, a) => chat.send(t, a)}
-          upload={upload}
-          onPickFromDrive={onPickFromDrive ?? (canDrive ? pickFromDrive : undefined)}
-          onTyping={chat.notifyTyping}
+          onSend={(t, a) => (mode === 'note' ? sendNote(t) : chat.send(t, a))}
+          upload={mode === 'note' ? undefined : upload}
+          allowVoice={mode === 'reply'}
+          note={mode === 'note'}
+          onVoiceError={m => showToast(m, 'error')}
+          onPickFromDrive={mode === 'note' ? undefined : onPickFromDrive ?? (canDrive ? pickFromDrive : undefined)}
+          onTyping={mode === 'note' ? undefined : chat.notifyTyping}
           notice={closed ? 'This chat is closed.' : !canWrite ? 'You can read this chat but not reply.' : undefined}
-          placeholder={s.handler === 'ai' ? 'Reply to take over from the assistant…' : 'Type a reply'}
-          accessory={<QuickReplies onPick={t => setText(t.replaceAll('{store}', storeName))} />}
+          placeholder={mode === 'note' ? 'Only your team sees notes' : s.handler === 'ai' ? 'Reply to take over from the assistant…' : 'Type a reply'}
+          accessory={mode === 'note' ? undefined : <QuickReplies onPick={t => setText(t.replaceAll('{store}', storeName))} />}
           inField={
-            <AIEnrichButton
-              placement="in-field"
-              anchorClassName="absolute right-2 bottom-1.5"
-              fieldLabel="Support chat reply"
-              value={text}
-              onChange={setText}
-              scope="customers:write"
-              write={!!lastCustomer}
-              context={`Live support chat reply from ${storeName} to a customer; short and friendly.${lastCustomer ? ` The customer wrote: "${lastCustomer.slice(0, 600)}"` : ''}`}
-            />
+            mode === 'note' ? undefined : (
+              <AIEnrichButton
+                placement="in-field"
+                anchorClassName="absolute right-2 bottom-1.5"
+                fieldLabel="Support chat reply"
+                value={text}
+                onChange={setText}
+                scope="customers:write"
+                write={!!lastCustomer}
+                context={`Live support chat reply from ${storeName} to a customer; short and friendly.${lastCustomer ? ` The customer wrote: "${lastCustomer.slice(0, 600)}"` : ''}`}
+              />
+            )
           }
         />
-      }
-    >
-      <MessageList
-        messages={chat.messages}
-        isMine={isMine}
-        labelFor={labelFor}
-        showTicks={showTicks}
-        onRetry={chat.retry}
-        orderHref={orderHref}
-        empty={chat.loading ? <MessagesLoading /> : <p className="text-center text-xs text-foreground-muted pt-8">No messages yet</p>}
-        footer={typingLabel ? <TypingIndicator label={typingLabel} /> : null}
-      />
+      )}
+    </div>
+  )
+
+  const panel = showOps ? <SupportOpsPanel sessionId={sessionId} session={s} subscribe={subscribe} className={isXl ? 'h-full' : 'flex-1'} /> : null
+  const inTab = showOps && !isXl
+  const chatPane = (
+    <ChatShell header={header} banner={banner} composer={inTab && tab === 'customer' ? undefined : composerNode}>
+      <div className={inTab && tab === 'customer' ? 'hidden' : 'contents'}>
+        <MessageList
+          messages={chat.messages}
+          isMine={isMine}
+          labelFor={labelFor}
+          showTicks={showTicks}
+          onRetry={chat.retry}
+          orderHref={orderHref}
+          empty={chat.loading ? <MessagesLoading /> : <p className="text-center text-xs text-foreground-muted pt-8">No messages yet</p>}
+          footer={typingLabel ? <TypingIndicator label={typingLabel} /> : null}
+        />
+      </div>
+      {inTab && tab === 'customer' && panel}
       {drive.node}
     </ChatShell>
+  )
+
+  if (!(showOps && isXl)) return chatPane
+  return (
+    <div className="flex h-full min-h-0 min-w-0">
+      <div className="min-w-0 flex-1">{chatPane}</div>
+      {opsOpen && <div className="hidden xl:block w-[22rem] shrink-0 border-l border-border-default min-h-0">{panel}</div>}
+    </div>
   )
 }

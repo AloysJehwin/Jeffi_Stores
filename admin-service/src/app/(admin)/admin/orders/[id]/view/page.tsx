@@ -17,6 +17,7 @@ import { unitConversion } from '@/lib/orders/unit-conversion'
 import UpdateOrderStatus from '@admin/app/(admin)/admin/orders/[id]/_components/UpdateOrderStatus'
 import CancelReview from '@admin/app/(admin)/admin/orders/[id]/_components/CancelReview'
 import ReturnReview from '@admin/app/(admin)/admin/orders/[id]/_components/ReturnReview'
+import SendOnWhatsAppButton from '@/components/admin/whatsapp/SendOnWhatsAppButton'
 import GenerateInvoiceButton from '@admin/app/(admin)/admin/orders/[id]/_components/GenerateInvoiceButton'
 import InitiateRefundButton from '@admin/app/(admin)/admin/orders/[id]/_components/InitiateRefundButton'
 import { RecordRefundLink } from '@admin/app/(admin)/admin/orders/[id]/_components/ExternalRefundForm'
@@ -329,6 +330,7 @@ export default async function OrderDetailsPage({
               canGenerateInvoice && <GenerateInvoiceButton orderId={order.id} />
             ))}
           {showRetryEmailButton && <RetryPaymentEmailButton orderId={order.id} />}
+          {!order.original_order_id && <SendOnWhatsAppButton doc={order.invoice_number ? 'invoice' : 'order'} id={order.id} scope="orders" className={pill} />}
         </>
       }
     />

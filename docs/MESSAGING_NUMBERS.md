@@ -2,6 +2,9 @@
 
 _Added 2026-11-14._
 
+A store can also connect its **own** WhatsApp number itself (Settings › WhatsApp, Meta Cloud API, provider `meta` on the
+customer row): see [WHATSAPP_INBOX.md](WHATSAPP_INBOX.md).
+
 Every store sends and receives SMS and WhatsApp on numbers split by **audience**:
 
 | Audience | Who | Channels | Flagship | Store tenant |

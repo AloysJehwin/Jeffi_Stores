@@ -1935,3 +1935,8 @@ CREATE INDEX IF NOT EXISTS idx_entity_ai_log_status ON public.entity_ai_enrichme
 CREATE INDEX idx_site_versions_target ON public.site_versions USING btree (target, target_key, version DESC);
 
 CREATE INDEX idx_site_assets_created ON public.site_assets USING btree (created_at DESC);
+
+CREATE INDEX idx_support_notes_session ON public.support_notes USING btree (session_id, created_at);
+CREATE INDEX idx_support_ai_insights_session ON public.support_ai_insights USING btree (session_id, created_at DESC);
+CREATE UNIQUE INDEX idx_support_ai_insights_message ON public.support_ai_insights USING btree (message_id) WHERE (message_id IS NOT NULL AND (kind)::text = 'message'::text);
+CREATE INDEX idx_support_ai_insights_entity ON public.support_ai_insights USING btree (entity_type, entity_id) WHERE (entity_id IS NOT NULL);

@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 vi.mock('@/lib/support/notify', () => ({ sweepUnreadAgentReplies: vi.fn() }))
+vi.mock('@/lib/support/wa-ai', () => ({ sweepQuotationFollowUps: vi.fn() }))
 
 import { GET } from '@admin/app/api/(internal)/cron/support-away-notify/route'
 import { sweepUnreadAgentReplies } from '@/lib/support/notify'
+import { sweepQuotationFollowUps } from '@/lib/support/wa-ai'
 
 const run = (auth?: string) => GET(new NextRequest('http://localhost/api/cron/support-away-notify', { headers: auth ? { authorization: auth } : {} }))
 const OK = 'Bearer test-cron-secret'
@@ -24,10 +26,18 @@ describe('GET /api/cron/support-away-notify', () => {
 
   it('notifies customers about agent replies left unread (mail and push are mocked)', async () => {
     vi.mocked(sweepUnreadAgentReplies).mockResolvedValue(2 as any)
+    vi.mocked(sweepQuotationFollowUps).mockResolvedValue(1 as any)
     const res = await run(OK)
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ ok: true, notified: 2 })
+    expect(await res.json()).toEqual({ ok: true, notified: 2, followups: 1 })
     expect(sweepUnreadAgentReplies).toHaveBeenCalledWith()
+  })
+
+  it('a failing WhatsApp follow-up sweep never fails the notify sweep', async () => {
+    vi.mocked(sweepUnreadAgentReplies).mockResolvedValue(3 as any)
+    vi.mocked(sweepQuotationFollowUps).mockRejectedValue(new Error('redis down'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(await (await run(OK)).json()).toEqual({ ok: true, notified: 3, followups: 0 })
   })
 
   it('500 with the message when the job throws', async () => {
