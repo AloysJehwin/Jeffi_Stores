@@ -5,12 +5,13 @@ import { slugFromHost } from './hosts'
 const cache = new Map<string, { ctx: TenantContext | null; expires: number }>()
 const TTL = 60_000
 
-const SELECT = `SELECT t.id, t.slug, t.display_name, t.status, t.instance_state, p.slug AS plan,
+// Jeffi Stores (kind 'flagship') is never a store context: its data lives in the platform pool.
+const SELECT = `SELECT t.id, t.slug, t.display_name, t.status, t.instance_state, t.kind, p.slug AS plan,
   i.rds_endpoint, i.rds_db, i.rds_port, i.rds_user, i.db_secret_ref, i.iam_auth, i.s3_bucket, i.region
   FROM tenants t LEFT JOIN plans p ON p.id = t.plan_id LEFT JOIN tenant_infra i ON i.tenant_id = t.id`
 
 function toCtx(r: any): TenantContext | null {
-  if (!r || r.status !== 'active' || r.instance_state === 'migrating') return null
+  if (!r || r.kind === 'flagship' || r.status !== 'active' || r.instance_state === 'migrating') return null
   return {
     tenantId: r.id,
     slug: r.slug,
