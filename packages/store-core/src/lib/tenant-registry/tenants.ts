@@ -11,6 +11,10 @@ export const UPI_MODES: UpiMode[] = ['auto', 'off']
 export interface TenantRow {
   id: string
   slug: string
+  /** 'flagship' is Jeffi Stores (never provisioned or torn down by the controller); every other tenant is a 'store'. */
+  kind: 'store' | 'flagship'
+  /** Where its servers run. */
+  cloud: 'aws' | 'azure'
   custom_domain: string | null
   display_name: string
   status: string
@@ -64,6 +68,8 @@ export interface TenantListRow extends TenantRow {
   /** tenant_compute.status: pending | applying | applied | failed | paused | scheduled. */
   compute_status: string | null
   wallet_balance: number | null
+  /** tenant_wallets.unlimited: the wallet never blocks a charge. */
+  wallet_unlimited: boolean
   owner_email: string | null
   needs_review: boolean
   job_status: string | null
@@ -99,12 +105,12 @@ export async function listTenants(filters?: { status?: string; plan?: string; q?
     where.push(`(lower(t.display_name) LIKE $${args.length} OR lower(t.slug) LIKE $${args.length})`)
   }
   const res = await pool.query(
-    `SELECT t.id, t.slug, (SELECT string_agg(cd.domain, ', ' ORDER BY cd.created_at) FROM tenant_custom_domains cd WHERE cd.tenant_id = t.id AND cd.status = 'verified' AND cd.showcase_site_id IS NULL) AS custom_domain, t.display_name, t.status, t.daily_payout, t.own_delhivery, t.own_razorpay, t.upi_mode, t.service_types, t.store_request, t.created_at,
+    `SELECT t.id, t.slug, t.kind, t.cloud, (SELECT string_agg(cd.domain, ', ' ORDER BY cd.created_at) FROM tenant_custom_domains cd WHERE cd.tenant_id = t.id AND cd.status = 'verified' AND cd.showcase_site_id IS NULL) AS custom_domain, t.display_name, t.status, t.daily_payout, t.own_delhivery, t.own_razorpay, t.upi_mode, t.service_types, t.store_request, t.created_at,
             t.instance_state, t.billing_interval, t.subscription_status,
             p.slug AS plan, p.monthly_price_inr, COALESCE(CASE WHEN COALESCE(tc.applied, tc.desired)->'db'->>'mode' = 'dedicated' THEN p.rds_margin END, p.infra_margin)::float8 AS infra_margin,
             i.rds_endpoint, i.s3_bucket, i.ec2_target, i.ec2_instance_id, i.region, i.s3_usage_bytes::float8 AS s3_usage_bytes,
             tc.applied, tc.price_inr_month, tc.rate_inr_hour::float8 AS rate_inr_hour, ${ISO('tc.applied_at')} AS applied_at, tc.status AS compute_status,
-            w.balance::float8 AS wallet_balance,
+            w.balance::float8 AS wallet_balance, COALESCE(w.unlimited, false) AS wallet_unlimited,
             (SELECT o.email FROM owner_tenants ot JOIN owners o ON o.id = ot.owner_id WHERE ot.tenant_id = t.id ORDER BY (ot.role = 'owner') DESC, ot.created_at LIMIT 1) AS owner_email,
             ${NEEDS_REVIEW_SQL} AS needs_review,
             pj.status AS job_status, pj.step AS job_step, pj.last_error AS job_error, ${ISO('pj.updated_at')} AS job_updated_at,
@@ -137,7 +143,7 @@ export async function tenantSummary(): Promise<{ total: number; active: number; 
   const res = await pool.query(
     `SELECT count(*)::int AS total,
             count(*) FILTER (WHERE t.status='active')::int AS active,
-            COALESCE(SUM(COALESCE(tc.price_inr_month, p.monthly_price_inr, 0) * CASE WHEN t.billing_interval = 'yearly' THEN 10.0 / 12 ELSE 1 END) FILTER (WHERE t.status='active'), 0)::numeric AS mrr
+            COALESCE(SUM(COALESCE(tc.price_inr_month, p.monthly_price_inr, 0) * CASE WHEN t.billing_interval = 'yearly' THEN 10.0 / 12 ELSE 1 END) FILTER (WHERE t.status='active' AND t.kind='store'), 0)::numeric AS mrr
      FROM tenants t
        LEFT JOIN plans p ON p.id = t.plan_id
        LEFT JOIN tenant_compute tc ON tc.tenant_id = t.id`
@@ -146,10 +152,10 @@ export async function tenantSummary(): Promise<{ total: number; active: number; 
   return { total: r.total, active: r.active, mrr: Number(r.mrr) }
 }
 
-/** Count of active tenants — the sole input to pool auto-scaling (see pool-autoscale.ts). */
+/** Count of active stores (Jeffi Stores runs on its own servers) — the sole input to pool auto-scaling (see pool-autoscale.ts). */
 export async function activeTenantCount(): Promise<number> {
   const pool = controlPlanePool()
-  const res = await pool.query(`SELECT count(*)::int AS n FROM tenants WHERE status='active'`)
+  const res = await pool.query(`SELECT count(*)::int AS n FROM tenants WHERE status='active' AND kind='store'`)
   return res.rows[0].n
 }
 
@@ -290,7 +296,7 @@ export async function planMix(): Promise<{ plan: string; count: number }[]> {
   const res = await pool.query(
     `SELECT COALESCE(p.slug,'none') AS plan, count(*)::int AS count
      FROM tenants t LEFT JOIN plans p ON p.id = t.plan_id
-     WHERE t.status <> 'terminated'
+     WHERE t.status <> 'terminated' AND t.kind = 'store'
      GROUP BY p.slug ORDER BY count DESC`
   )
   return res.rows
@@ -327,7 +333,7 @@ export interface TenantDetail extends TenantRow {
 export async function getTenant(id: string): Promise<TenantDetail | null> {
   const pool = controlPlanePool()
   const res = await pool.query(
-    `SELECT t.id, t.slug, (SELECT string_agg(cd.domain, ', ' ORDER BY cd.created_at) FROM tenant_custom_domains cd WHERE cd.tenant_id = t.id AND cd.status = 'verified' AND cd.showcase_site_id IS NULL) AS custom_domain, t.display_name, t.status, t.daily_payout, t.own_delhivery, t.own_razorpay, t.upi_mode, t.service_types, t.store_request, t.requested_addons, t.created_at, t.instance_state,
+    `SELECT t.id, t.slug, t.kind, t.cloud, (SELECT string_agg(cd.domain, ', ' ORDER BY cd.created_at) FROM tenant_custom_domains cd WHERE cd.tenant_id = t.id AND cd.status = 'verified' AND cd.showcase_site_id IS NULL) AS custom_domain, t.display_name, t.status, t.daily_payout, t.own_delhivery, t.own_razorpay, t.upi_mode, t.service_types, t.store_request, t.requested_addons, t.created_at, t.instance_state,
             t.billing_interval, t.payment_required, t.razorpay_subscription_id, t.razorpay_checkout_url, t.subscription_status,
             t.razorpay_linked_account_id,
             p.slug AS plan, p.monthly_price_inr,
@@ -460,8 +466,8 @@ export async function billingSummary(): Promise<{
       (SELECT COALESCE(SUM(COALESCE(tc.price_inr_month, p.monthly_price_inr, 0) * CASE WHEN t.billing_interval = 'yearly' THEN 10.0 / 12 ELSE 1 END),0)
          FROM tenants t LEFT JOIN plans p ON p.id=t.plan_id
          LEFT JOIN tenant_compute tc ON tc.tenant_id = t.id
-         WHERE t.status='active')::numeric AS mrr,
-      (SELECT COUNT(*) FROM tenants WHERE status='active' AND 'store' = ANY(service_types))::int AS paying,
+         WHERE t.status='active' AND t.kind='store')::numeric AS mrr,
+      (SELECT COUNT(*) FROM tenants WHERE status='active' AND kind='store' AND 'store' = ANY(service_types))::int AS paying,
       (SELECT COALESCE(SUM(platform_commission),0) FROM tenant_transactions WHERE occurred_at > now() - interval '30 days')::numeric AS comm,
       (SELECT COALESCE(SUM(gross_amount),0) FROM tenant_transactions WHERE occurred_at > now() - interval '30 days')::numeric AS gmv
   `)

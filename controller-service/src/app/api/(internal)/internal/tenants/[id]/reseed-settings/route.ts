@@ -45,7 +45,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (all) {
     const rows = (
       await controlPlanePool().query<InfraRow>(
-        `${INFRA_SQL} WHERE t.status = 'active' AND i.rds_endpoint IS NOT NULL ORDER BY t.created_at`
+        `${INFRA_SQL} WHERE t.status = 'active' AND t.kind = 'store' AND i.rds_endpoint IS NOT NULL ORDER BY t.created_at`
       )
     ).rows
     const results: Array<{ tenantId: string; slug: string; written?: number; error?: string }> = []

@@ -73,7 +73,8 @@ export async function POST(request: NextRequest) {
   const eligible: { id: string; slug: string }[] = []
   let skippedByPlan = 0
   for (const t of tenants) {
-    if (!t.slug) continue
+    // Jeffi Stores is already the first target (its own pods); its tenant row is not a second run.
+    if (!t.slug || t.kind === 'flagship') continue
     const inPlan = await getTenantPlan(t.id)
       .then(p => p.scopes.has(job.tenantScope!))
       .catch(() => false)

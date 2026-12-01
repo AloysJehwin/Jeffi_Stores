@@ -7,6 +7,7 @@ import { Receipt, Server, Trash2, Radar } from 'lucide-react'
 import { DataTable, badgeCls, StatusBadge, useActionToast, type DataCol } from '@/components/admin/kit'
 import { usePrompt } from '@/contexts/ConfirmContext'
 import {
+  CLOUD_LABEL,
   CostCell,
   JOB_STATUS,
   PlacementCell,
@@ -72,7 +73,7 @@ function Card({ href, title, sub, badges, left, right, action }: { href: string;
   )
 }
 
-const sub = (t: EcomRow) => (t.isStore ? storeHost(t) : 'API workspace')
+const sub = (t: EcomRow) => (t.kind === 'flagship' ? `Platform · ${CLOUD_LABEL[t.cloud] ?? t.cloud}` : t.isStore ? storeHost(t) : 'API workspace')
 
 // ── Customers ────────────────────────────────────────────────────────────────
 
@@ -182,7 +183,7 @@ export function EcomCustomersTable({ rows, fleetKnown }: Props) {
       bulkActions={[{ key: 'delete', label: 'Delete', icon: <Trash2 className="w-4 h-4" />, danger: true, onRun: bulkDelete }]}
       rowActions={t => [
         { key: 'view', kind: 'view', href: view(t) },
-        { key: 'instance', label: 'Instance', icon: Server, href: `/instances/${t.id}`, hidden: !t.isStore },
+        { key: 'instance', label: 'Instance', icon: Server, href: `/instances/${t.id}`, hidden: !t.isStore || t.kind === 'flagship' },
         { key: 'billing', label: 'Billing', icon: Receipt, href: `/billing/${t.id}`, hidden: !t.isStore },
         { key: 'support', label: 'Tenant 360', icon: Radar, href: `/support/tenants/${t.id}` },
         // Not `danger`: that would add a second confirm before the type-the-slug prompt.
@@ -196,6 +197,7 @@ export function EcomCustomersTable({ rows, fleetKnown }: Props) {
           badges={
             <>
               <TenantStatus status={t.status} />
+              {t.kind === 'flagship' && <span className={badgeCls('blue')}>Flagship</span>}
               {t.needs_review && reviewChip}
             </>
           }

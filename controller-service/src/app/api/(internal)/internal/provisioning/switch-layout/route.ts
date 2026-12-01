@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
   if (process.env.PROVISIONING_COMPUTE !== 'k8s') return NextResponse.json({ error: 'Not in k8s mode' }, { status: 400 })
   const slug = request.nextUrl.searchParams.get('slug')
   if (!slug) return NextResponse.json({ error: 'slug is required' }, { status: 400 })
-  const { rows } = await controlPlanePool().query<{ id: string }>(`SELECT id FROM tenants WHERE slug = $1`, [slug])
+  const { rows } = await controlPlanePool().query<{ id: string }>(`SELECT id FROM tenants WHERE slug = $1 AND kind = 'store'`, [slug])
   if (!rows[0]) return NextResponse.json({ error: 'Store not found' }, { status: 404 })
   const r = await reconcileLayout(rows[0].id, { retry: true })
   return NextResponse.json({ success: r.ok, slug, ...r })

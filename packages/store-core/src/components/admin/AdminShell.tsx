@@ -46,7 +46,7 @@ interface Props {
   agentDockButton: boolean
   logoutForm: React.ReactNode
   initialCollapsed: boolean
-  wallet?: { balance: number; minBalance: number } | null
+  wallet?: { balance: number; minBalance: number; unlimited?: boolean } | null
   /** Global search index, already filtered to what this admin can open. */
   searchEntries?: AdminSearchEntry[]
 }
@@ -135,7 +135,7 @@ export default function AdminShell({
               </div>
             </div>
             <NotificationBell />
-            {wallet && <WalletBadge initialBalance={wallet.balance} initialMinBalance={wallet.minBalance} />}
+            {wallet && <WalletBadge initialBalance={wallet.balance} initialMinBalance={wallet.minBalance} initialUnlimited={wallet.unlimited} />}
             <ThemeToggle variant="admin" />
             <AdminAgentTrigger />
             {logoutForm}

@@ -9,7 +9,6 @@ vi.mock('@/lib/queries', () => ({
   VARIANT_STOCK_TOTAL_SQL: 'stock',
 }))
 vi.mock('@/lib/tenancy/get-host', () => ({ getHost: vi.fn(async () => 'shop.example.com') }))
-vi.mock('@/lib/payments/wallet', () => ({ isFlagshipTenant: vi.fn(() => false) }))
 vi.mock('@/lib/catalog/site-controls', () => ({
   getStorefrontContent: vi.fn(async () => ({ aboutCopy: '', statsJson: '' })),
   getFeatureFlags: vi.fn(async () => ({ gstEnabled: true, codEnabled: true })),
@@ -35,7 +34,7 @@ vi.mock('@/lib/catalog/product-card-props', () => ({
 }))
 vi.mock('@/lib/catalog/public-product', () => ({ publicProducts: vi.fn((rows: unknown[]) => rows) }))
 vi.mock('@/lib/site/store', () => ({ siteLayoutState: vi.fn(async () => null) }))
-vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn(async () => 't1') }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn(async () => 't1'), FLAGSHIP_TENANT_ID: 'flagship-id' }))
 vi.mock('@/lib/tenancy/forms-host', () => ({ businessHostForHost: vi.fn(() => 'acme.business.example.com') }))
 vi.mock('@/lib/shipping/delivery-settings', () => ({ getDeliverySettings: vi.fn(async () => ({ freeThreshold: 999 })) }))
 

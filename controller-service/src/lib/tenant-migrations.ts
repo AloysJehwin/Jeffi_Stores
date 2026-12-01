@@ -59,7 +59,7 @@ async function listActiveTenantTargets(slug?: string): Promise<TenantTarget[]> {
     `SELECT t.id, t.slug, i.rds_endpoint, i.rds_port, i.rds_db, i.region, i.iam_auth, i.db_secret_ref
      FROM tenants t
      JOIN tenant_infra i ON i.tenant_id = t.id
-     WHERE t.status = 'active' AND i.rds_endpoint IS NOT NULL${slug ? ' AND t.slug = $1' : ''}`,
+     WHERE t.status = 'active' AND t.kind = 'store' AND i.rds_endpoint IS NOT NULL${slug ? ' AND t.slug = $1' : ''}`,
     slug ? [slug] : undefined
   )
   return res.rows

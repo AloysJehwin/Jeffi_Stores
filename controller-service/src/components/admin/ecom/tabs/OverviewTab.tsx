@@ -2,7 +2,7 @@ import type { TenantDetail, TenantOwner, ServiceApproval } from '@/lib/tenant-re
 import type { TenantDetailData } from '@controller/lib/ecom/detail'
 import { StatusBadge } from '@/components/admin/kit/status'
 import { Field, FieldGrid, Section, Mono, NOT_PROVISIONED } from '../EcomUI'
-import { JOB_STATUS, TenantStatus, dateIN, dateTimeIN, inr } from '../cells'
+import { CLOUD_LABEL, FlagshipBadge, JOB_STATUS, TenantStatus, dateIN, dateTimeIN, inr } from '../cells'
 import RunningNow from '../detail/RunningNow'
 import CostSummary from '../detail/CostSummary'
 import { instanceStateLabel, placementLabel } from '../detail/labels'
@@ -36,6 +36,7 @@ export function ServingBanner({ t }: { t: TenantDetail }) {
 
 export default function OverviewTab({ d, owners }: { d: TenantDetailData; owners: TenantOwner[] }) {
   const { t, job } = d
+  if (t.kind === 'flagship') return <FlagshipOverview d={d} owners={owners} />
   if (!d.isStore) return <ApiOverview tenant={t} owners={owners} approvals={d.approvals} />
 
   return (
@@ -80,6 +81,32 @@ export default function OverviewTab({ d, owners }: { d: TenantDetailData; owners
 
       <Owners owners={owners} />
       <Surfaces t={t} />
+    </div>
+  )
+}
+
+/** Jeffi Stores: a tenant like any store for billing and usage, but its servers and database are not the controller's to run. */
+function FlagshipOverview({ d, owners }: { d: TenantDetailData; owners: TenantOwner[] }) {
+  const { t, row } = d
+  return (
+    <div className="space-y-5 sm:space-y-6 min-w-0">
+      <div className="rounded-xl border border-blue-500/40 bg-blue-500/5 p-4 sm:p-5">
+        <span className="font-semibold text-foreground">Flagship</span>
+        <FlagshipBadge cloud={t.cloud} />
+        <span className="ml-2 text-sm text-foreground-muted">
+          Jeffi Stores runs the same code as any store. Its usage is charged to its wallet (Billing), which never blocks. It is released with the platform, not provisioned here.
+        </span>
+      </div>
+      <Section title="Jeffi Stores">
+        <FieldGrid>
+          <Field label="Status" value={<TenantStatus status={t.status} />} />
+          <Field label="Runs on" value={CLOUD_LABEL[t.cloud] ?? t.cloud} />
+          <Field label="Plan" value={<span className="capitalize">{t.plan || '—'}</span>} />
+          <Field label="Wallet" value={row?.wallet_unlimited ? 'Unlimited' : inr(row?.wallet_balance, 2)} />
+          <Field label="Created" value={dateIN(t.created_at)} />
+        </FieldGrid>
+      </Section>
+      <Owners owners={owners} />
     </div>
   )
 }

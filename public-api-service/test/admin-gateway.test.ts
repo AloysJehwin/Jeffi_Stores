@@ -11,7 +11,7 @@ import { classifyHost, registerAdminGateway, safeSubPath, upstreamsFor, type Adm
 import { adminPaths, adminRoutesFor, type Manifest } from '../src/admin-docs'
 
 const ACME: StoreRef = { tenantId: 't-acme', slug: 'acme', name: 'Acme', planScopes: new Set(['orders:read', 'orders:write']) }
-const FLAG: StoreRef = { tenantId: PLATFORM_TENANT_ID, slug: null, name: 'Jeffi Stores', planScopes: null }
+const FLAG: StoreRef = { tenantId: PLATFORM_TENANT_ID, slug: null, name: 'Jeffi Stores', planScopes: new Set(['orders:read', 'orders:write']) }
 const JFC = 'jfc_' + 'a'.repeat(43)
 const JSA = 'jsa_' + 'b'.repeat(43)
 const token = (o: Partial<AdminTokenRow> = {}): AdminTokenRow => ({ id: 'tok-1', tenantId: 't-acme', kind: 'cli', adminId: 'adm-1', serviceAccountId: null, adminRole: 'admin', scopes: ['*'], ...o })
