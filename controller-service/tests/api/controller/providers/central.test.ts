@@ -15,6 +15,12 @@ vi.mock('@/lib/integrations/central', () => ({
   saveCentralAccount: vi.fn(async () => undefined),
   clearCentralAccount: vi.fn(async () => undefined),
 }))
+const db = vi.hoisted(() => ({ query: vi.fn(), sqls: [] as string[] }))
+vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query: db.query }) }))
+vi.mock('@/lib/tenant-registry/integrations', () => ({
+  getIntegrationCredential: vi.fn(async () => ({ meta: { updated_at: '2026-11-30T10:00:00.000Z', updated_by: 'ops@x.test' }, updated_at: '2026-11-01T00:00:00.000Z' })),
+}))
+vi.mock('@/lib/payments/rzp-webhook-health', () => ({ lastRazorpayWebhook: vi.fn(async () => '2026-12-01T08:00:00.000Z') }))
 vi.mock('@/lib/integrations/test-connection', () => ({ verifyRazorpayKeys: vi.fn() }))
 vi.mock('@/lib/shipping/delhivery', () => ({ verifyDelhiveryToken: vi.fn() }))
 
@@ -36,6 +42,11 @@ beforeEach(() => {
   vi.clearAllMocks()
   h.scopes = []
   h.session = { userId: 'u1', email: 'a@x.test', role: 'admin' }
+  db.sqls = []
+  db.query.mockImplementation(async (sql: string) => {
+    db.sqls.push(sql)
+    return { rows: [{ platform: 3, own: 2 }] }
+  })
   vi.mocked(centralAccount).mockImplementation((async (p: string) =>
     p === 'razorpay' ? { value: rzp, source: 'saved' } : { value: { token: 'DELHIVERY-TOKEN-123456' }, source: 'env' }) as never)
 })
@@ -62,6 +73,21 @@ describe('Central providers API', () => {
     expect(data.razorpay.hint).not.toBe(rzp.key_id)
     expect(data.delhivery).toMatchObject({ source: 'env' })
     for (const secret of [rzp.key_secret, rzp.webhook_secret, 'DELHIVERY-TOKEN-123456']) expect(text).not.toContain(secret)
+  })
+
+  it('GET returns who saved the account, store counts and the last webhook', async () => {
+    const data = await (await GET(req('GET'))).json()
+    expect(data.razorpay).toMatchObject({ savedAt: '2026-11-30T10:00:00.000Z', savedBy: 'ops@x.test', lastWebhookAt: '2026-12-01T08:00:00.000Z', usage: { storesOnRoute: 3, storesOwn: 2 } })
+    expect(data.delhivery).toMatchObject({ source: 'env', savedAt: null, savedBy: null, usage: { storesOnPlatform: 3, storesOwn: 2 } })
+    expect(data.delhivery.lastWebhookAt).toBeUndefined()
+    expect(db.sqls.some(q => q.includes('own_razorpay = false AND razorpay_linked_account_id IS NOT NULL') && q.includes("kind = 'store'") && q.includes("status = 'active'"))).toBe(true)
+    expect(db.sqls.some(q => q.includes('own_delhivery = false'))).toBe(true)
+  })
+
+  it('GET counts zero stores when the control plane query fails', async () => {
+    db.query.mockRejectedValue(new Error('down'))
+    const data = await (await GET(req('GET'))).json()
+    expect(data.razorpay.usage).toEqual({ storesOnRoute: 0, storesOwn: 0 })
   })
 
   it('PUT rejects a missing provider, key id or token with 400', async () => {

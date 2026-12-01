@@ -11,6 +11,21 @@ export interface CentralStatus {
   secretSet?: boolean
   webhookSecretSet?: boolean
   webhookUrl?: string
+  /** When and by whom the saved account was last written; null for env or not set. */
+  savedAt: string | null
+  savedBy: string | null
+  /** Razorpay only: the last webhook receipt on the platform account. */
+  lastWebhookAt?: string | null
+  usage: CentralUsage
+}
+
+/** Active stores on the platform account versus their own. */
+export interface CentralUsage {
+  /** Razorpay: stores paid out through Route (linked account set). */
+  storesOnRoute?: number
+  /** Delhivery: stores shipping on the platform account. */
+  storesOnPlatform?: number
+  storesOwn: number
 }
 
 export interface CentralProvidersPayload {

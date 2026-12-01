@@ -4,10 +4,14 @@ import { TeamError } from '@controller/lib/team-access/errors'
 import { controllerAudit } from '@/lib/controller-auth/audit'
 import type { ControllerSession } from '@/lib/controller-auth/sessions'
 import { centralAccount, clearCentralAccount, saveCentralAccount, type CentralProvider } from '@/lib/integrations/central'
+import { getIntegrationCredential } from '@/lib/tenant-registry/integrations'
+import { controlPlanePool } from '@/lib/tenant-registry'
+import { lastRazorpayWebhook } from '@/lib/payments/rzp-webhook-health'
+import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { verifyRazorpayKeys } from '@/lib/integrations/test-connection'
 import { verifyDelhiveryToken } from '@/lib/shipping/delhivery'
 import { ROOT_DOMAIN } from '@/lib/tenant-registry/shared'
-import type { CentralProvidersPayload, CentralStatus } from '@controller/lib/providers/central-model'
+import type { CentralProvidersPayload, CentralStatus, CentralUsage } from '@controller/lib/providers/central-model'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,8 +24,30 @@ const NAME: Record<CentralProvider, string> = { razorpay: 'Razorpay', delhivery:
 const mask = (k: string) => (k.length > 12 ? `${k.slice(0, 9)}…${k.slice(-4)}` : `…${k.slice(-4)}`)
 const base = () => (process.env.PUBLIC_WEBHOOK_BASE_URL || process.env.APP_URL || `https://${ROOT_DOMAIN}`).replace(/\/$/, '')
 
+// Active stores on the platform account versus their own (the flagship is kind='flagship', not counted).
+async function usage(p: CentralProvider): Promise<CentralUsage> {
+  const own = p === 'razorpay' ? 'own_razorpay' : 'own_delhivery'
+  const route = p === 'razorpay' ? ' AND razorpay_linked_account_id IS NOT NULL' : ''
+  const r = await controlPlanePool()
+    .query(
+      `SELECT COUNT(*) FILTER (WHERE ${own} = false${route})::int AS platform, COUNT(*) FILTER (WHERE ${own} = true)::int AS own
+         FROM tenants WHERE kind = 'store' AND status = 'active'`
+    )
+    .catch(() => null)
+  const n = r?.rows[0]?.platform ?? 0
+  return { ...(p === 'razorpay' ? { storesOnRoute: n } : { storesOnPlatform: n }), storesOwn: r?.rows[0]?.own ?? 0 }
+}
+
+async function saved(p: CentralProvider, source: string) {
+  if (source !== 'saved') return { savedAt: null, savedBy: null }
+  const row = (await getIntegrationCredential(FLAGSHIP_TENANT_ID, `central_${p}`).catch(() => null)) as { meta?: Record<string, any>; updated_at?: string | Date } | null
+  const at = row?.meta?.updated_at ?? row?.updated_at
+  return { savedAt: at ? new Date(at).toISOString() : null, savedBy: (row?.meta?.updated_by as string) ?? null }
+}
+
 async function status(p: CentralProvider): Promise<CentralStatus> {
   const { value, source } = await centralAccount(p)
+  const extra = { ...(await saved(p, source)), usage: await usage(p) }
   if (p === 'razorpay') {
     const v = value as { key_id: string; key_secret: string; webhook_secret?: string } | null
     return {
@@ -31,10 +57,12 @@ async function status(p: CentralProvider): Promise<CentralStatus> {
       secretSet: !!v?.key_secret,
       webhookSecretSet: !!v?.webhook_secret,
       webhookUrl: `${base()}/api/webhooks/razorpay`,
+      lastWebhookAt: await lastRazorpayWebhook(null).catch(() => null),
+      ...extra,
     }
   }
   const v = value as { token: string } | null
-  return { source, hint: v ? mask(v.token) : null }
+  return { source, hint: v ? mask(v.token) : null, ...extra }
 }
 
 const provider = (v: unknown): CentralProvider => {
