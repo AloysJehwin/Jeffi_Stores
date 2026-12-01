@@ -9,7 +9,10 @@ vi.mock('@/lib/messaging/meta-graph', () => ({
   MetaGraphError: class extends Error {},
 }))
 
-import { metaWhatsAppProviderFor } from '@/lib/shared/messaging/meta-provider'
+const t = vi.hoisted(() => ({ report: vi.fn() }))
+vi.mock('@/lib/messaging/meta-token', () => ({ reportMetaAuthError: t.report }))
+
+import { metaWhatsAppProvider, metaWhatsAppProviderFor } from '@/lib/shared/messaging/meta-provider'
 import { withReplyContext, cloudReaction } from '@/lib/shared/messaging/reply-context'
 
 const provider = metaWhatsAppProviderFor({ sender: '+919800000000', config: { access_token: 'tok', phone_number_id: 'PN1' } } as any)
@@ -41,6 +44,21 @@ describe('meta provider replies and reactions', () => {
       messaging_product: 'whatsapp', recipient_type: 'individual', to: '919876543210', type: 'reaction', reaction: { message_id: 'wamid.in', emoji: '\u{1F44D}' },
     })
     expect(g.sendCloudMessage.mock.calls[1][2].reaction).toEqual({ message_id: 'wamid.in', emoji: '' })
+  })
+})
+
+describe('a rejected store token', () => {
+  it('a store number\'s failed send is reported (to flag the link) and still throws; the platform number is not', async () => {
+    const err = Object.assign(new Error('Session has expired'), { code: 190 })
+    g.sendCloudMessage.mockRejectedValue(err)
+    await expect(provider.sendText('+919876543210', 'hi')).rejects.toBe(err)
+    expect(t.report).toHaveBeenCalledWith(err)
+    t.report.mockClear()
+    vi.stubEnv('META_WHATSAPP_TOKEN', 'p')
+    vi.stubEnv('META_WHATSAPP_PHONE_NUMBER_ID', 'PN0')
+    await expect(metaWhatsAppProvider.sendText('+919876543210', 'hi')).rejects.toBe(err)
+    expect(t.report).not.toHaveBeenCalled()
+    vi.unstubAllEnvs()
   })
 })
 

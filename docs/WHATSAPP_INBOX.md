@@ -38,14 +38,18 @@ personal login. Until they are done, the WhatsApp page says "not set up yet" and
 ### Meta Tech Provider checklist
 
 1. **Business verification** of the Jeffi Stores business portfolio in Meta Business Manager.
-2. **The Meta app** (the platform app already in `META_APP_ID`, type Business): add the **WhatsApp** product and
-   **Facebook Login for Business**.
+2. **The Meta app**: "Jeffi Stores", app id `1590445405336310` (type Business), the one the flagship saved in its
+   portal (Settings › Integrations › Meta). Add the **WhatsApp** product and **Facebook Login for Business**.
 3. **Become a Tech Provider** (WhatsApp › Getting started in the app dashboard) and finish the access verification.
 4. **App Review** for advanced access to `whatsapp_business_management`, `whatsapp_business_messaging` and
    `business_management`. Meta wants a screencast: Conversations › WhatsApp › Link, the popup, a message received, a
    reply sent, a template sent.
 5. **Embedded Signup configuration**: Facebook Login for Business › Configurations › Create, login variation
    "WhatsApp Embedded Signup", assets "WhatsApp accounts", the three permissions above. Its id is `META_ES_CONFIG_ID`.
+   Done 2026-12-01: `2232286510652121`, from Meta's template "WhatsApp embedded sign-up configuration with 60-day
+   expiry token" (system-user token, tasks manage / develop / manage_templates / manage_phone_assets / view). That
+   template's token **expires after 60 days** and Meta's editor can't switch it to "never" without breaking the
+   configuration, so the app owns the renewal (see "The 60-day link" below).
    Coexistence (keeping the WhatsApp Business app on the number) is the v4 `whatsapp_business_app_onboarding` flow:
    check Meta's current requirements for the app version and countries before announcing it.
 6. **Webhook**: app dashboard › WhatsApp › Configuration
@@ -61,7 +65,7 @@ personal login. Until they are done, the WhatsApp page says "not set up yet" and
 
 | Key | Who reads it | Notes |
 | --- | --- | --- |
-| `META_APP_ID`, `META_APP_SECRET` | controller, store admin, messaging-service | already set for Social; the same Tech Provider app |
+| `META_APP_ID`, `META_APP_SECRET` | messaging-service; app fallback | the app and webhook use the flagship's saved Meta app (`findMetaConfig(null, 'platform')`), these only when none is saved and the id is valid. messaging-service reads them directly (template sample uploads) |
 | `META_ES_CONFIG_ID` | store admin | Embedded Signup configuration id |
 | `META_WEBHOOK_VERIFY_TOKEN` | controller | webhook verify handshake |
 | `META_GRAPH_VERSION` | all | optional, default `v27.0` |
@@ -70,6 +74,18 @@ personal login. Until they are done, the WhatsApp page says "not set up yet" and
 Set them with `scripts/set-secret.sh <KEY>` (into `jeffi/production`, which `jeffi/store` is rebuilt from; add
 `--also messaging` for `META_APP_ID` and the `META_WHATSAPP_*` keys), then restart the controller, the store pods and
 messaging-service. Locally they go in each service's `.env.local.overrides`.
+
+### The 60-day link
+
+- On connect the business token's expiry is stored on the sender row (`meta.token_expires_at`, from `debug_token`;
+  60 days from now when Meta doesn't say).
+- About 7 days before it, and again once it lapses, every store owner (`super_admin`) gets a bell
+  (`wa_token_expiring` / `wa_token_expired`), checked by the per-minute `/api/cron/support-away-notify`.
+- A Graph 190 (OAuthException) on any call with the store's token (sends, media, profile refresh, buttons) marks
+  the link `needs_reconnect` and rings the owners once, instead of failing silently.
+- The WhatsApp page shows a **Reconnect WhatsApp** banner while the link is lapsed or within the week. The owner
+  runs Embedded Signup again for the same number: the token is replaced in place (no PIN, no re-registration, no
+  history import or template resubmission; the link keeps its date). `lib/messaging/meta-token.ts`.
 
 ## What a store does
 

@@ -7,6 +7,7 @@ import { sendFreeTextWhatsApp } from '@/lib/shared/whatsapp'
 import { getWhatsAppProvider } from '@/lib/shared/messaging'
 import { cloudInboundText, type CloudHistoryChunk, type CloudInboundMessage } from '@jeffi/api-contracts'
 import { downloadMedia } from '@/lib/messaging/meta-graph'
+import { reportMetaAuthError } from '@/lib/messaging/meta-token'
 import { getTenantSender, updateSenderMeta, PLATFORM_TENANT_ID, type SenderAudience } from '@/lib/messaging/tenant-senders'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { storeFile } from '@/lib/drive/files'
@@ -96,7 +97,12 @@ async function metaDownloader(): Promise<Download> {
   const token = sender?.provider === 'meta' ? sender.config.access_token : ''
   return async ref => {
     if (!token) throw new Error('no Meta token for this store')
-    return downloadMedia(ref, token)
+    try {
+      return await downloadMedia(ref, token)
+    } catch (e) {
+      await reportMetaAuthError(e)
+      throw e
+    }
   }
 }
 

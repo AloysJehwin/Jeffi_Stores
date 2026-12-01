@@ -5,8 +5,9 @@ import { messagingTenant, serviceToken } from '@/lib/messaging/library'
 import { STORE_WHATSAPP_KEY } from '@/lib/catalog/store-socials'
 import type { WhatsAppConnection } from '@/lib/support/inbox-types'
 import {
-  MetaGraphError, exchangeSignupCode, getBusinessProfile, getPhoneNumber, grantedWabaIds, metaWhatsAppEnv, registerNumber, startAppSync, subscribeApp, unsubscribeApp,
+  MetaGraphError, debugToken, exchangeSignupCode, getBusinessProfile, getPhoneNumber, metaWhatsAppEnv, registerNumber, startAppSync, subscribeApp, unsubscribeApp,
 } from './meta-graph'
+import { expiryFrom, reportMetaAuthError, tokenState } from './meta-token'
 import { deleteTenantSender, getTenantSender, listTenantSenders, saveTenantSender, updateSenderMeta } from './tenant-senders'
 
 // Settings > WhatsApp: connect a store's own number to the Meta Cloud API through Embedded Signup, show its state,
@@ -68,6 +69,7 @@ export async function whatsappConnection(tenantId: string, viewer: Viewer): Prom
       sync: { contacts: str(meta.sync_contacts), history: str(meta.sync_history) },
       profilePictureUrl: str(meta.profile_picture_url),
       about: str(meta.about),
+      token: tokenState(meta),
     }
   }
   return {
@@ -98,14 +100,25 @@ export interface ConnectInput {
 export async function connectWhatsApp(i: ConnectInput): Promise<WhatsAppConnection> {
   const env = await metaWhatsAppEnv()
   if (!env.configured) throw new WhatsAppConnectError('WhatsApp connect is not set up on this platform yet.', 503)
-  if (i.mode === 'cloud' && !/^\d{6}$/.test(i.pin ?? '')) throw new WhatsAppConnectError('Choose a 6-digit PIN for this number.')
+  // Embedded Signup again for the number already linked renews its token in place: no PIN, re-registration, history
+  // import or template submission, and the link keeps its date and sync state.
+  let old: Record<string, any> | null = null
+  try {
+    const existing = await getTenantSender(i.tenantId, 'whatsapp', 'customer')
+    if (existing?.provider === 'meta') old = (existing.meta ?? {}) as Record<string, any>
+  } catch {
+    /* nothing linked yet */
+  }
+  const renew = !!old && old.phone_number_id === i.phoneNumberId
+  if (i.mode === 'cloud' && !renew && !/^\d{6}$/.test(i.pin ?? '')) throw new WhatsAppConnectError('Choose a 6-digit PIN for this number.')
   try {
     const token = await exchangeSignupCode(i.code)
-    const granted = await grantedWabaIds(token).catch(() => [] as string[])
+    const dbg = await debugToken(token).catch(() => null)
+    const granted = dbg?.wabaIds ?? []
     if (granted.length && !granted.includes(i.wabaId)) throw new WhatsAppConnectError('This WhatsApp account was not shared during sign-up. Connect again and select it.')
     await subscribeApp(i.wabaId, token)
     const number = await getPhoneNumber(i.phoneNumberId, token)
-    if (i.mode === 'cloud') await registerNumber(i.phoneNumberId, token, i.pin!)
+    if (i.mode === 'cloud' && !renew) await registerNumber(i.phoneNumberId, token, i.pin!)
     const profile = await getBusinessProfile(i.phoneNumberId, token).catch(() => ({} as Awaited<ReturnType<typeof getBusinessProfile>>))
     const display = digits(number.display_phone_number || '')
     if (!display) throw new WhatsAppConnectError('Meta returned no phone number for this account.', 502)
@@ -126,10 +139,14 @@ export async function connectWhatsApp(i: ConnectInput): Promise<WhatsAppConnecti
         quality: number.quality_rating ?? null,
         status: number.status ?? null,
         mode: i.mode,
-        connected_at: new Date().toISOString(),
-        connected_by: i.adminId,
+        connected_at: renew ? old!.connected_at ?? new Date().toISOString() : new Date().toISOString(),
+        connected_by: renew ? old!.connected_by ?? i.adminId : i.adminId,
         profile_picture_url: profile.profile_picture_url ?? null,
         about: profile.about ?? null,
+        // The configuration's system-user token lapses after 60 days (debug_token says when).
+        token_expires_at: expiryFrom(dbg?.expiresAt),
+        token_renewed_at: new Date().toISOString(),
+        ...(renew ? { sync_contacts: old!.sync_contacts ?? null, sync_history: old!.sync_history ?? null } : {}),
       },
     })
 
@@ -139,7 +156,7 @@ export async function connectWhatsApp(i: ConnectInput): Promise<WhatsAppConnecti
       [STORE_WHATSAPP_KEY, display]
     ).catch(() => {})
 
-    if (i.mode === 'coexistence') {
+    if (i.mode === 'coexistence' && !renew) {
       const sync: Record<string, string> = {}
       for (const [key, type] of [['sync_contacts', 'smb_app_state_sync'], ['sync_history', 'history']] as const) {
         try {
@@ -153,7 +170,7 @@ export async function connectWhatsApp(i: ConnectInput): Promise<WhatsAppConnecti
     }
 
     // Submitting the inbox templates to Meta takes a while; the page shows their counts as they come in.
-    void resyncTemplates(i.tenantId).catch(e => console.error('[meta-connect] template sync failed', e instanceof Error ? e.message : e))
+    if (!renew) void resyncTemplates(i.tenantId).catch(e => console.error('[meta-connect] template sync failed', e instanceof Error ? e.message : e))
     return whatsappConnection(i.tenantId, i.viewer)
   } catch (e) {
     throw friendly(e)
@@ -179,6 +196,7 @@ export async function refreshProfile(tenantId: string): Promise<void> {
       about: profile.about ?? null,
     })
   } catch (e) {
+    await reportMetaAuthError(e)
     throw friendly(e)
   }
 }

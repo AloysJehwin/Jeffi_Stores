@@ -88,17 +88,24 @@ export async function exchangeSignupCode(code: string): Promise<string> {
   return r.access_token
 }
 
-/** The WABA ids a token was granted (debug_token granular scopes), to check the ids the popup reported. */
-export async function grantedWabaIds(token: string): Promise<string[]> {
+/** debug_token: the WABA ids the token was granted (to check the ids the popup reported) and when it expires
+ *  (seconds since epoch; 0 = never, null = Meta didn't say). */
+export async function debugToken(token: string): Promise<{ wabaIds: string[]; expiresAt: number | null }> {
   const env = await metaWhatsAppEnv()
-  const r = await graph<{ data?: { granular_scopes?: Array<{ scope: string; target_ids?: string[] }> } }>('debug_token', {
+  const r = await graph<{ data?: { expires_at?: number; granular_scopes?: Array<{ scope: string; target_ids?: string[] }> } }>('debug_token', {
     query: { input_token: token, access_token: `${env.appId}|${env.appSecret}` },
   })
   const ids = new Set<string>()
   for (const s of r.data?.granular_scopes ?? []) {
     if (s.scope === 'whatsapp_business_management' || s.scope === 'whatsapp_business_messaging') for (const id of s.target_ids ?? []) ids.add(String(id))
   }
-  return [...ids]
+  const exp = r.data?.expires_at
+  return { wabaIds: [...ids], expiresAt: typeof exp === 'number' ? exp : null }
+}
+
+/** The WABA ids a token was granted (debug_token granular scopes). */
+export async function grantedWabaIds(token: string): Promise<string[]> {
+  return (await debugToken(token)).wabaIds
 }
 
 /** Our app receives the WABA's webhooks (messages, statuses, echoes, template updates). */

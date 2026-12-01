@@ -4,6 +4,7 @@ import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { getTenantSender, PLATFORM_TENANT_ID } from '@/lib/messaging/tenant-senders'
 import { MetaGraphError, sendCloudMessage } from '@/lib/messaging/meta-graph'
 import { postMessage } from '@/lib/support/messages'
+import { reportMetaAuthError } from '@/lib/messaging/meta-token'
 import { chatPhone, isWhatsAppChat, windowOf } from '@/lib/support/inbox/common'
 import { InboxError, windowClosed } from '@/lib/support/inbox/errors'
 import { takeChat } from '@/lib/whatsapp/products'
@@ -111,6 +112,7 @@ export async function sendInteractiveToChat(session: SessionRow, input: Interact
   try {
     sid = await sendCloudMessage(phoneId, token, body)
   } catch (err) {
+    await reportMetaAuthError(err)
     if (err instanceof MetaGraphError) throw new InboxError(err.message, 502)
     throw err
   }

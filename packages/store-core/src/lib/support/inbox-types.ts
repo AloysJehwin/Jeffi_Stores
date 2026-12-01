@@ -208,6 +208,8 @@ export interface WhatsAppConnection {
     /** The WhatsApp Business profile photo (Meta CDN) and about line, when Meta returned them. */
     profilePictureUrl: string | null
     about: string | null
+    /** The business token's state: Meta's 60-day system-user token, renewed by connecting again. */
+    token: { expiresAt: string | null; needsReconnect: boolean; expiringSoon: boolean; reason: string | null }
   }
   /** The store already sends from a Twilio/AWS number Jeffi assigned. */
   otherProvider: null | { provider: 'twilio' | 'aws'; number: string }
