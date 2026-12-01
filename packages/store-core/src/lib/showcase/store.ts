@@ -211,14 +211,11 @@ export async function publishShowcase(siteId: string): Promise<ShowcaseTransitio
   return resumeShowcase(siteId)
 }
 
-/** A tenant with payment_required=false and no subscription is not billed for hosting (an Optional store, Jeffi Stores). */
+/** The central accounts' owner (Jeffi Stores) can't hold a Razorpay subscription on its own account, so its hosting
+ * gets no subscription line. Every store, Optional-payment ones included, is billed as before. */
 export async function tenantIsUnbilled(tenantId: string): Promise<boolean> {
-  const r = await controlPlanePool().query(
-    `SELECT payment_required, razorpay_subscription_id FROM tenants WHERE id = $1`,
-    [tenantId]
-  )
-  const t = r.rows[0]
-  return !!t && t.payment_required === false && !t.razorpay_subscription_id
+  const r = await controlPlanePool().query(`SELECT kind FROM tenants WHERE id = $1`, [tenantId])
+  return r.rows[0]?.kind === 'flagship'
 }
 
 // The billing sweep also opens missed ones (controller lib/billing/sweep.ts syncShowcaseLines). An unbilled tenant's
