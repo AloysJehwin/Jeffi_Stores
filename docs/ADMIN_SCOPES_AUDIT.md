@@ -106,6 +106,8 @@ otherwise. Headings are the scope groups in `ADMIN_SCOPES`, not the sidebar sect
 | `invoices:write` | Create offline invoices, cash sales and manage invoice drafts | (same pages: forms, buttons) | `/api/admin/cash-sale`, `/api/admin/draft-locks`, `/api/admin/invoices` (10), `/api/admin/orders` (handlers) |
 | `customers:read` | View customer accounts, notes, tags, activity and support chats | `/admin/customers` (3), `/admin/support` | `/api/admin/customer-tag-definitions`, `/api/admin/customers` (17), `/api/admin/support` (13) |
 | `customers:write` | Edit customer accounts, add notes, tags, manage CRM tasks and reply in support chats | (same pages: forms, buttons) | `/api/admin/customer-tag-definitions`, `/api/admin/customers` (8), `/api/admin/support` (6), `/api/admin/users` (handlers) |
+| `whatsapp:read` | Read the WhatsApp chats on the store's number, with each customer's orders, quotations and payments | `/admin/whatsapp` | `/api/admin/whatsapp` (all) |
+| `whatsapp:write` | Reply on WhatsApp, send templates, products, documents and payment links, assign chats and use the AI suggestions | (same page: composer, actions) | `/api/admin/whatsapp` (handlers); linking/unlinking the number and the store-wide AI settings also need the store owner |
 | `crm:read` | View the CRM pipeline, deals and customer relationship data | `/admin/crm` | `/api/admin/crm` (3) |
 | `crm:write` | Manage CRM pipeline stages, deals and customer relationships | (same pages: forms, buttons) | `/api/admin/customers` (handlers) |
 | `tasks:read` | View team tasks and follow-ups | `/admin/tasks` | `/api/admin/tasks` (3) |
@@ -237,10 +239,11 @@ otherwise. Headings are the scope groups in `ADMIN_SCOPES`, not the sidebar sect
 - `notifications:read`, `setup_guide:read`: every admin; `setup_guide:write`: the store owner (in `hasScope`).
 - `settings:read`: opens the Settings hub (Account, Account security, Numbers read-only, Providers read-only, CLI & tokens). Team is owner-only, Service accounts needs `service_accounts:read`, Audit log `audit:read`. Site builder and Site controls (sidebar, Online store) need `settings:write` to open at all.
 - `customers:read` also opens Support (Conversations); `customers:write` replies there.
+- `whatsapp:read` opens Conversations > WhatsApp (chats on the store's own number; read-only members get no composer or actions); `whatsapp:write` replies and acts there. Link / unlink and the store-wide AI settings: the store owner with `whatsapp:write`. A `whatsapp:*` gate only reaches chats on the store's linked number (`channel = 'whatsapp'`, `wa_provider = 'meta'`); Support keeps web, app, email and Jeffi-assigned numbers. Sold on every store plan.
 - `invoices:read` also opens Cash sale; `delhivery:read` also opens Wallet (every plan with the platform's Delhivery).
 - `products:read` also opens Data source.
 - `campaigns:read` also opens Programs, Loyalty and Referrals; `mailer:read` Messaging; `templates:read` Templates.
-- Legacy parents (`LEGACY_SCOPE_PARENTS`): `orders:*` still satisfies `delhivery:*`, `inventory:*` `shelving:*`, `mailer:*` `campaigns:*` and `templates:*`, `campaigns:*` `social:*`, `inflation:*` `controls:*`.
+- Legacy parents (`LEGACY_SCOPE_PARENTS`): `orders:*` still satisfies `delhivery:*`, `inventory:*` `shelving:*`, `mailer:*` `campaigns:*` and `templates:*`, `campaigns:*` `social:*`, `inflation:*` `controls:*`, `customers:*` `whatsapp:*` (WhatsApp chats lived in Support before the WhatsApp page).
 - `ecom_*` scopes are controller-only: never offered to a store admin (`TENANT_SCOPE_KEYS`, the team scope grid), and their pages and APIs live on controller.<root>.
 - `admin` and `moderator` differ only in name; both hold exactly the scopes the owner ticks.
 

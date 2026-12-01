@@ -66,6 +66,7 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/business/customers', label: 'Business customers', scope: 'business_customers:read', group: 'Customers' },
   { href: '/admin/business/rfqs', label: 'Business RFQs', scope: 'business_rfqs:read', group: 'Customers' },
   { href: '/admin/support', label: 'Support', scope: 'customers:read', group: 'Conversations' },
+  { href: '/admin/whatsapp', label: 'WhatsApp', scope: 'whatsapp:read', group: 'Conversations' },
   { href: '/admin/campaigns', label: 'Campaigns', scope: 'campaigns:read', group: 'Marketing' },
   { href: '/admin/customer-programs', label: 'Programs', scope: 'campaigns:read', group: 'Marketing' },
   { href: '/admin/marketing/messaging', label: 'Messaging', scope: 'mailer:read', group: 'Marketing' },

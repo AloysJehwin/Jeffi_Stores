@@ -154,6 +154,12 @@ export const NAV_ICONS: Record<string, JSX.Element> = {
       />
     </svg>
   ),
+  WhatsApp: (
+    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M12 3.75a8.25 8.25 0 00-7.08 12.48L3.75 20.25l4.14-1.1A8.25 8.25 0 1012 3.75z" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9.2 8.6c.2-.4.6-.4.8 0l.6 1.3c.1.3 0 .6-.2.8l-.4.4a5 5 0 002.9 2.9l.4-.4c.2-.2.5-.3.8-.2l1.3.6c.4.2.4.6 0 .8-.6.6-1.4.9-2.2.7a7.1 7.1 0 01-4.6-4.6c-.2-.8.1-1.6.6-2.2z" />
+    </svg>
+  ),
   'Social Posts': (
     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
       <path
