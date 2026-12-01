@@ -81,6 +81,7 @@
   "private": true,
   "overrides": {
     "@grpc/grpc-js": "^1.13.6",
+    "cross-spawn@^7.0.0": "^7.1.2",
     "@expo/fingerprint": {
       "minimatch": "^11.0.1"
     }
