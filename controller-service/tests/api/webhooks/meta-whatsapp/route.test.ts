@@ -12,6 +12,9 @@ vi.mock('@/lib/messaging/tenant-senders', () => ({
   updateSenderMeta: vi.fn(),
 }))
 vi.mock('@/lib/support/wa-ai', () => ({ onInboxMessage: vi.fn() }))
+// The platform Meta app the flagship saved (never a raw META_APP_ID): its secret signs the webhook.
+const metaApp = vi.hoisted(() => ({ cfg: null as null | Record<string, string> }))
+vi.mock('@/lib/catalog/meta', () => ({ findMetaConfig: async () => metaApp.cfg }))
 vi.mock('@controller/lib/shared/messaging/delivery-status', () => ({ applyDeliveryStatus: vi.fn() }))
 vi.mock('@controller/lib/admin-agent/whatsapp', () => ({ routeAdminWhatsApp: vi.fn() }))
 vi.mock('@controller/lib/support/inbound', () => ({
@@ -49,8 +52,7 @@ const messagesChange = (value: object) => ({ field: 'messages', value: { messagi
 
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.stubEnv('META_APP_ID', 'app')
-  vi.stubEnv('META_APP_SECRET', SECRET)
+  metaApp.cfg = { appId: '1590445405336310', appSecret: SECRET, source: 'platform' }
   vi.stubEnv('META_ES_CONFIG_ID', 'cfg')
   vi.stubEnv('META_WEBHOOK_VERIFY_TOKEN', 'verify-me')
   vi.mocked(findMetaSender).mockResolvedValue(SENDER)
@@ -84,9 +86,9 @@ describe('GET /api/webhooks/meta-whatsapp', () => {
 })
 
 describe('POST /api/webhooks/meta-whatsapp', () => {
-  it('503 without the app secret, 403 on a bad signature', async () => {
+  it('503 without the platform app, 403 on a bad signature', async () => {
     expect((await POST(post(payload({ field: 'x', value: {} }), 'sha256=00'))).status).toBe(403)
-    vi.stubEnv('META_APP_SECRET', '')
+    metaApp.cfg = null
     expect((await POST(post({}))).status).toBe(503)
     expect(handleInboundWhatsApp).not.toHaveBeenCalled()
   })

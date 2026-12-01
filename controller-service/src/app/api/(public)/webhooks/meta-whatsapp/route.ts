@@ -5,12 +5,12 @@ import { handleMetaEntry } from '@controller/lib/messaging/meta-webhook'
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-// Meta's WhatsApp Cloud API webhook for the stores' own numbers (platform Meta app, Settings > WhatsApp). GET is the
-// subscribe handshake; POST is signed with the app secret. Always 200 once the signature holds: Meta retries a non-200
+// Meta's WhatsApp Cloud API webhook for the stores' own numbers (the platform Meta app, the WhatsApp page). GET is the
+// subscribe handshake; POST is signed with that app's secret. Always 200 once the signature holds: Meta retries a non-200
 // and disables a webhook that keeps failing, and every handler is idempotent on the message id anyway.
 
 export async function GET(request: NextRequest) {
-  const { verifyToken } = metaWhatsAppEnv()
+  const { verifyToken } = await metaWhatsAppEnv()
   if (!verifyToken) return new NextResponse('Not configured', { status: 404 })
   const q = request.nextUrl.searchParams
   if (q.get('hub.mode') === 'subscribe' && q.get('hub.verify_token') === verifyToken) {
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const { appSecret } = metaWhatsAppEnv()
+  const { appSecret } = await metaWhatsAppEnv()
   if (!appSecret) return NextResponse.json({ error: 'Webhook not configured' }, { status: 503 })
   const raw = await request.text()
   if (!verifyMetaSignature(raw, request.headers.get('x-hub-signature-256'), appSecret)) return NextResponse.json({ error: 'Invalid signature' }, { status: 403 })

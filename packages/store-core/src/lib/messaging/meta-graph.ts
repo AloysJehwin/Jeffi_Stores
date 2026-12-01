@@ -1,10 +1,11 @@
 import 'server-only'
 import { createHmac, timingSafeEqual } from 'crypto'
 
-// Meta WhatsApp Cloud API (Graph) for a store's own number, connected through Embedded Signup (Settings > WhatsApp,
-// lib/messaging/meta-connect.ts). The platform's Meta app (META_APP_ID / META_APP_SECRET, the Tech Provider app)
-// owns the webhook; every call for a store uses that store's business token from its tenant_messaging_senders row.
-// Nothing here reads a tenant: callers pass the token and ids.
+// Meta WhatsApp Cloud API (Graph) for a store's own number, connected through Embedded Signup (the WhatsApp page,
+// lib/messaging/meta-connect.ts). The platform's Meta app (the Tech Provider app the flagship saved in its portal, else
+// META_APP_ID / META_APP_SECRET: findMetaConfig in lib/catalog/meta.ts) owns the webhook; every call for a store uses
+// that store's business token from its tenant_messaging_senders row. Nothing here reads a tenant: callers pass the
+// token and ids.
 
 export const META_WA_GRAPH_VERSION = process.env.META_GRAPH_VERSION || 'v27.0'
 const GRAPH = `https://graph.facebook.com/${META_WA_GRAPH_VERSION}`
@@ -24,10 +25,13 @@ export interface MetaWhatsAppEnv {
   missing: string[]
 }
 
-/** The platform Meta app's settings for WhatsApp; `missing` names the env keys still to set. */
-export function metaWhatsAppEnv(): MetaWhatsAppEnv {
-  const appId = (process.env.META_APP_ID || '').trim()
-  const appSecret = (process.env.META_APP_SECRET || '').trim()
+/** The platform Meta app's settings for WhatsApp; `missing` names what is still to set. The app id and secret are the
+ *  app the rest of the platform uses (the flagship's saved Meta app, else valid env keys), never a raw META_APP_ID. */
+export async function metaWhatsAppEnv(): Promise<MetaWhatsAppEnv> {
+  const { findMetaConfig } = await import('@/lib/catalog/meta')
+  const app = await findMetaConfig(null, 'platform').catch(() => null)
+  const appId = app?.appId ?? ''
+  const appSecret = app?.appSecret ?? ''
   const configId = (process.env.META_ES_CONFIG_ID || '').trim()
   const verifyToken = (process.env.META_WEBHOOK_VERIFY_TOKEN || '').trim()
   const missing = [
@@ -77,8 +81,8 @@ async function graph<T = Json>(path: string, init: { method?: string; token?: st
 
 /** The code from FB.login (Embedded Signup) → the business integration token for the customer's WABA. */
 export async function exchangeSignupCode(code: string): Promise<string> {
-  const env = metaWhatsAppEnv()
-  if (!env.appId || !env.appSecret) throw new MetaGraphError('WhatsApp connect is not configured yet (META_APP_ID / META_APP_SECRET)', 503)
+  const env = await metaWhatsAppEnv()
+  if (!env.appId || !env.appSecret) throw new MetaGraphError('WhatsApp connect is not configured yet (no platform Meta app)', 503)
   const r = await graph<{ access_token?: string }>('oauth/access_token', { query: { client_id: env.appId, client_secret: env.appSecret, code } })
   if (!r.access_token) throw new MetaGraphError('Meta returned no access token', 502)
   return r.access_token
@@ -86,7 +90,7 @@ export async function exchangeSignupCode(code: string): Promise<string> {
 
 /** The WABA ids a token was granted (debug_token granular scopes), to check the ids the popup reported. */
 export async function grantedWabaIds(token: string): Promise<string[]> {
-  const env = metaWhatsAppEnv()
+  const env = await metaWhatsAppEnv()
   const r = await graph<{ data?: { granular_scopes?: Array<{ scope: string; target_ids?: string[] }> } }>('debug_token', {
     query: { input_token: token, access_token: `${env.appId}|${env.appSecret}` },
   })
@@ -225,8 +229,8 @@ export async function listTemplates(wabaId: string, token: string): Promise<Meta
 
 /** Resumable Upload API: a header sample (e.g. a PDF) for template review → the header_handle Meta wants. */
 export async function uploadTemplateSample(token: string, bytes: Buffer, mime: string, filename: string): Promise<string> {
-  const { appId } = metaWhatsAppEnv()
-  if (!appId) throw new MetaGraphError('META_APP_ID is not set', 503)
+  const { appId } = await metaWhatsAppEnv()
+  if (!appId) throw new MetaGraphError('No platform Meta app is set', 503)
   const session = await graph<{ id?: string }>(`${appId}/uploads`, {
     method: 'POST',
     query: { file_name: filename, file_length: String(bytes.length), file_type: mime, access_token: token },
@@ -247,7 +251,7 @@ export async function uploadTemplateSample(token: string, bytes: Buffer, mime: s
 // ── webhook ──
 
 /** X-Hub-Signature-256: sha256=<hex HMAC of the raw body with the app secret>. */
-export function verifyMetaSignature(rawBody: string | Buffer, header: string | null | undefined, appSecret = metaWhatsAppEnv().appSecret): boolean {
+export function verifyMetaSignature(rawBody: string | Buffer, header: string | null | undefined, appSecret: string): boolean {
   if (!appSecret || !header?.startsWith('sha256=')) return false
   const expected = createHmac('sha256', appSecret).update(rawBody).digest()
   const given = Buffer.from(header.slice(7), 'hex')

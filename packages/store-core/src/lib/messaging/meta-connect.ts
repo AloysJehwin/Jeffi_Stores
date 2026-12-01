@@ -44,7 +44,7 @@ export interface Viewer {
 export const canManageWhatsApp = (v: Viewer) => isPlatformOwner(v.role) && hasScope(v.role, v.scopes, 'whatsapp:write')
 
 export async function whatsappConnection(tenantId: string, viewer: Viewer): Promise<WhatsAppConnection> {
-  const env = metaWhatsAppEnv()
+  const env = await metaWhatsAppEnv()
   const senders = await listTenantSenders(tenantId)
   const row = senders.find(s => s.channel === 'whatsapp' && s.audience === 'customer' && s.status !== 'disabled')
   const meta = (row?.meta ?? {}) as Record<string, any>
@@ -96,7 +96,7 @@ export interface ConnectInput {
 }
 
 export async function connectWhatsApp(i: ConnectInput): Promise<WhatsAppConnection> {
-  const env = metaWhatsAppEnv()
+  const env = await metaWhatsAppEnv()
   if (!env.configured) throw new WhatsAppConnectError('WhatsApp connect is not set up on this platform yet.', 503)
   if (i.mode === 'cloud' && !/^\d{6}$/.test(i.pin ?? '')) throw new WhatsAppConnectError('Choose a 6-digit PIN for this number.')
   try {
