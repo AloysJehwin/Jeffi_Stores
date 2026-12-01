@@ -3,8 +3,8 @@ import { queryMany, queryOne } from '@/lib/shared/db'
 import { bucketFor, previousPeriod, type Period } from '@/lib/overview/period'
 import { fillSeries } from './overview-period'
 
-// AI usage for Finance (tenant DB ai_usage, written by lib/ai/billing). On the flagship the
-// headline amount is the platform cost; on a tenant it is what was charged to the wallet.
+// AI usage for Finance (tenant DB ai_usage, written by lib/ai/billing). The headline amount is what was
+// charged to the wallet, Jeffi Stores included.
 
 const IST = `'Asia/Kolkata'`
 const inPeriod = `created_at >= ($1::date::timestamp AT TIME ZONE ${IST}) AND created_at < (($2::date + 1)::timestamp AT TIME ZONE ${IST})`
@@ -43,10 +43,10 @@ async function groupBy(col: 'capability' | 'provider' | 'feature', p: Period): P
   return rows.map(r => ({ key: r.key, calls: n(r.calls), cost_inr: n(r.cost_inr), price_inr: n(r.price_inr), failed: n(r.failed) }))
 }
 
-export async function getAiCosts(p: Period, opts: { flagship: boolean }) {
+export async function getAiCosts(p: Period) {
   const prev = previousPeriod(p)
   const bucket = bucketFor(p)
-  const amount = opts.flagship ? 'cost_inr' : `CASE WHEN ${charged} THEN price_inr ELSE 0 END`
+  const amount = `CASE WHEN ${charged} THEN price_inr ELSE 0 END`
   const [current, previous, byCapability, byProvider, byFeature, seriesRows, topRefs] = await Promise.all([
     aiTotals(p),
     aiTotals(prev),
@@ -61,7 +61,7 @@ export async function getAiCosts(p: Period, opts: { flagship: boolean }) {
     queryMany<Record<string, string>>(
       `SELECT ref, MIN(feature) AS feature, COUNT(*) AS calls, COALESCE(SUM(cost_inr), 0) AS cost_inr,
          COALESCE(SUM(price_inr) FILTER (WHERE ${charged}), 0) AS price_inr
-       FROM ai_usage WHERE ${inPeriod} AND ref IS NOT NULL GROUP BY ref ORDER BY ${opts.flagship ? 4 : 5} DESC, 3 DESC LIMIT 10`,
+       FROM ai_usage WHERE ${inPeriod} AND ref IS NOT NULL GROUP BY ref ORDER BY 5 DESC, 3 DESC LIMIT 10`,
       [p.from, p.to]
     ).catch(() => []),
   ])
@@ -70,7 +70,6 @@ export async function getAiCosts(p: Period, opts: { flagship: boolean }) {
     range: p,
     previous_range: prev,
     bucket,
-    flagship: opts.flagship,
     current,
     previous,
     by_capability: byCapability,

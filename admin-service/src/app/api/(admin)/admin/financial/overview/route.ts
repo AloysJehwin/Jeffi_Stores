@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
     const range = asked.from ? asked : presetRange('30d')
     // GST figures follow the GST pages' scope.
     const withGst = hasScope(admin.role, admin.scopes, 'gst:read')
-    return NextResponse.json(await getFinanceOverview(range, { withGst, flagship: false }))
+    return NextResponse.json(await getFinanceOverview(range, { withGst }))
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
   }

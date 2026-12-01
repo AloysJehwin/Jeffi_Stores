@@ -39,7 +39,7 @@ describe('GET /api/admin/financial/ai-costs', () => {
 
   it('reports what was charged to the wallet, whatever the tenant', async () => {
     const j = await (await GET(req('?from=2026-10-01&to=2026-10-10'))).json()
-    expect(j.flagship).toBe(false)
+    expect(j.flagship).toBeUndefined()
     expect(j.current).toEqual({ calls: 5, cost_inr: 4.5, price_inr: 12, failed: 1, unpaid: 2 })
     expect(j.providers).toEqual(['google'])
     expect(j.series).toHaveLength(10)
@@ -51,7 +51,7 @@ describe('GET /api/admin/financial/ai-costs', () => {
 
   it('charts wallet charges on a tenant', async () => {
     const j = await (await GET(req('', '11111111-1111-1111-1111-111111111111'))).json()
-    expect(j.flagship).toBe(false)
+    expect(j.flagship).toBeUndefined()
     const seriesSql = vi.mocked(queryMany).mock.calls.find(c => String(c[0]).includes('AS b'))![0]
     expect(seriesSql).toContain('price_inr')
   })

@@ -58,7 +58,7 @@ interface Overview extends FinanceOverviewContract<Totals, MixRow> {
     refunds: AttRow[]; returns: AttRow[]; adjustments: AttRow[]; payouts: AttRow[]
     cod_stale_days: number
   }
-  ai?: { flagship: boolean; amount: number; previous: number; calls: number }
+  ai?: { amount: number; previous: number; calls: number }
 }
 
 const METHOD: Record<string, { label: string; color: string }> = {
@@ -139,7 +139,7 @@ function Body({ d }: { d: Overview }) {
           <Kpi label="GST payable" value={money(c.gst_payable)} delta={delta(c.gst_payable, p.gst_payable ?? 0)} invert sub={`${money(c.gst_output)} output less ${money(c.gst_itc)} ITC`} />
         )}
         {d.ai && (
-          <Kpi label={d.ai.flagship ? 'AI cost' : 'AI spend'} value={money(d.ai.amount)} delta={delta(d.ai.amount, d.ai.previous)} invert sub={`${count(d.ai.calls)} calls`} />
+          <Kpi label="AI spend" value={money(d.ai.amount)} delta={delta(d.ai.amount, d.ai.previous)} invert sub={`${count(d.ai.calls)} calls`} />
         )}
         <Kpi label="Receivables" value={money(d.receivables.total)} sub={`${count(d.receivables.count)} unpaid, ${money(over30)} over 30 days`} href={ap('/admin/financial?tab=receivables')} />
         <Kpi label="Payables due in 7 days" value={money(d.payables.due_7d)} sub={d.payables.overdue > 0 ? `${money(d.payables.overdue)} overdue` : `${money(d.payables.total)} open`} href={ap('/admin/financial?tab=payables')} />

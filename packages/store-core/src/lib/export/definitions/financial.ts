@@ -78,7 +78,7 @@ export const OVERVIEW_EXPORT = defineExport({
   period: ctx => formatRange(overviewRange(ctx)),
   sections: async ctx => {
     const range = overviewRange(ctx)
-    const d = await getFinanceOverview(range, { withGst: hasScope(ctx.admin.role, ctx.admin.scopes, 'gst:read'), flagship: false })
+    const d = await getFinanceOverview(range, { withGst: hasScope(ctx.admin.role, ctx.admin.scopes, 'gst:read') })
     const channels = narrowed(OV_CHANNEL_FILTER, ctx.filters)
     const methods = narrowed(OV_METHOD_FILTER, ctx.filters)
     const row = (labels: Record<string, string>) => (r: { key: string; amount: number; count: number }): ExportRow => ({ label: labels[r.key] ?? r.key, amount: r.amount, count: r.count })
@@ -759,7 +759,7 @@ export const AI_COSTS_EXPORT = defineExport({
   rangeFromQuery,
   period: periodLine(),
   sections: async ctx => {
-    const d = await getAiCosts(periodOf(ctx), { flagship: false })
+    const d = await getAiCosts(periodOf(ctx))
     const picked = narrowed(AI_PROVIDER_FILTER, ctx.filters)
     // Every tenant, Jeffi Stores included, is charged to its wallet (price).
     const amt = (r: { cost_inr: number; price_inr: number }) => r.price_inr
