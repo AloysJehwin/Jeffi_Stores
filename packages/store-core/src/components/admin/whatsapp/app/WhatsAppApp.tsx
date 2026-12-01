@@ -1,5 +1,6 @@
 'use client'
 
+import { ChatAppShell, ChatEmptyState } from '@/components/admin/chat-app/ChatAppShell'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { MessageCircle } from 'lucide-react'
 import { OpsApiProvider, WHATSAPP_API } from '@/components/admin/support/ops-api'
@@ -86,45 +87,44 @@ function Shell() {
   })
 
   return (
-    <div className="relative flex h-full min-h-0 overflow-hidden bg-surface-elevated">
-      <aside className={`relative min-h-0 w-full shrink-0 flex-col border-r border-border-default lg:w-[300px] min-[1400px]:w-[340px] ${chat ? 'hidden lg:flex' : 'flex'}`}>
-        <BusinessHeader
-          settingsOpen={settingsOpen}
-          onOpenSettings={() => {
-            setSettingsMounted(true)
-            setSettingsOpen(true)
-          }}
-        />
-        <ChatList selectedId={chat?.id ?? null} onSelect={select} externalChat={external} />
-        {settingsMounted && (
+    <ChatAppShell
+      open={!!chat}
+      infoOpen={infoOpen}
+      list={
+        <>
+          <BusinessHeader
+            settingsOpen={settingsOpen}
+            onOpenSettings={() => {
+              setSettingsMounted(true)
+              setSettingsOpen(true)
+            }}
+          />
+          <ChatList selectedId={chat?.id ?? null} onSelect={select} externalChat={external} />
+        </>
+      }
+      listOverlay={
+        settingsMounted && (
           <div className={`absolute inset-0 z-30 transition-transform duration-200 ${settingsOpen ? 'translate-x-0' : 'invisible -translate-x-full'}`} aria-hidden={!settingsOpen}>
             <SettingsDrawer onClose={() => setSettingsOpen(false)} />
           </div>
-        )}
-      </aside>
-
-      <section className={`min-h-0 min-w-0 flex-1 flex-col bg-surface-secondary ${chat ? 'flex' : 'hidden lg:flex'}`}>
-        {chat ? (
+        )
+      }
+      thread={
+        chat && (
           <OpsApiProvider value={WHATSAPP_API}>
             <WaThread key={chat.id} chat={chat} onBack={back} onToggleInfo={() => setInfoOpen(v => !v)} infoOpen={infoOpen} onChatChange={changed} />
           </OpsApiProvider>
-        ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-surface-elevated text-foreground-muted">
-              <MessageCircle className="h-8 w-8" />
-            </span>
-            <p className="text-lg font-medium text-foreground">Your WhatsApp, in the admin</p>
-            <p className="max-w-sm text-sm text-foreground-muted">Pick a chat on the left to reply, or start a new one with the + button. Orders, quotations and payments of the customer stay beside the chat.</p>
-          </div>
-        )}
-      </section>
-
-      {chat && (
-        <aside className={`${infoOpen ? 'flex' : 'hidden'} absolute inset-y-0 right-0 z-20 w-full min-h-0 shrink-0 flex-col border-l border-border-default shadow-2xl sm:w-[360px] min-[1400px]:static min-[1400px]:shadow-none`}>
-          <WaInfoPane key={chat.id} chat={chat} onClose={() => setInfoOpen(false)} onChatChange={changed} />
-        </aside>
-      )}
-    </div>
+        )
+      }
+      empty={
+        <ChatEmptyState
+          icon={<MessageCircle className="h-8 w-8" />}
+          title="Your WhatsApp, in the admin"
+          body="Pick a chat on the left to reply, or start a new one with the + button. Orders, quotations and payments of the customer stay beside the chat."
+        />
+      }
+      info={chat && <WaInfoPane key={chat.id} chat={chat} onClose={() => setInfoOpen(false)} onChatChange={changed} />}
+    />
   )
 }
 
