@@ -12,7 +12,7 @@ const ALLOWED = [...PAYMENT_STATUSES, 'partial']
 
 // Hand-set payment status (receivables "mark paid", the admin agent). Same rules as the order
 // status endpoint: the normal moves only, never a bare "refunded" (that is the refund flow's job),
-// and anything else needs an administrator / super admin override with a reason.
+// and anything else needs a store owner override with a reason.
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params

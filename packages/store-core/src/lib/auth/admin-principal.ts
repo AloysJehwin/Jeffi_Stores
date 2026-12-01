@@ -3,7 +3,7 @@ import { verifyToken, verifyExtensionToken, type AdminJWTPayload } from '@/lib/a
 import { effectiveScopes, type SessionSignals } from '@/lib/auth/auth-sessions'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { adminCookieNameForHost } from '@/lib/auth/admin-cookie'
-import { getScopeForPath, hasScope, isPlatformAdmin, SUPER_ROLES } from '@/lib/auth/scopes'
+import { getScopeForPath, hasScope, isPlatformAdmin, storeAdminRole, SUPER_ROLES } from '@/lib/auth/scopes'
 import { controllerApiVerdict, type ControllerActor } from '@/lib/auth/controller-access'
 import { isControllerHost } from '@/lib/tenancy/admin-host'
 import { getCurrentTenant } from '@/lib/tenancy/tenant-context'
@@ -239,6 +239,7 @@ async function principalFromToken(ctx: ResolveContext, t: TokenGrant, credential
       [t.adminId]
     )
     if (!a || !a.is_active || a.role === 'service_account') return null
+    a.role = storeAdminRole(a.role)
     const base = await effectiveScopes(tenantId, Array.isArray(a.scopes) ? a.scopes : [], a.role)
     const role = all || !(SUPER_ROLES as readonly string[]).includes(a.role) ? a.role : SCOPED_ROLE
     const scopes = all ? base : await effectiveScopes(tenantId, narrow(base, a.role), role)

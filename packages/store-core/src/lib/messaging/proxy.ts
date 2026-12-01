@@ -48,7 +48,7 @@ export async function proxyAdminMessaging(request: NextRequest, path: string, sc
   return forward(request, path, { adminId: admin.adminId, role: admin.role, scopes: admin.scopes }, true)
 }
 
-// The controller's master control of the standard templates: platform administrator only, always as the platform tenant,
+// The controller's master control of the standard templates: controller sessions only, always as the platform tenant,
 // and the only caller that carries `standards: true` (messaging-service lets it edit the standards and nothing else).
 export async function proxyStandardTemplates(request: NextRequest, path: string, scope: string): Promise<NextResponse> {
   const admin = await authenticateAdmin(request)

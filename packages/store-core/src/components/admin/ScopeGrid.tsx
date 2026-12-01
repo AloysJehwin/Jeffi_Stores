@@ -10,7 +10,6 @@ interface Props {
   onSelectAll?: () => void
   onClearAll?: () => void
   variant?: 'card' | 'button'
-  includePlatformScopes?: boolean
   /** Plan entitlement — omit on the platform, where every scope is sellable. */
   allowedKeys?: string[]
 }
@@ -58,14 +57,14 @@ function ScopeButton({ scope, on, tone, onToggle }: { scope: ScopeDefinition; on
   )
 }
 
-export default function ScopeGrid({ selected, onToggle, onSelectAll, onClearAll, includePlatformScopes = false, allowedKeys }: Props) {
+export default function ScopeGrid({ selected, onToggle, onSelectAll, onClearAll, allowedKeys }: Props) {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState<Record<string, boolean>>({})
 
   const grid = useMemo(() => {
-    const base = assignableScopes(includePlatformScopes)
+    const base = assignableScopes(false)
     return buildScopeGrid(allowedKeys ? base.filter(s => allowedKeys.includes(s.key)) : base)
-  }, [includePlatformScopes, allowedKeys])
+  }, [allowedKeys])
 
   const q = query.trim().toLowerCase()
   const match = (s?: ScopeDefinition) => !!s && (s.label.toLowerCase().includes(q) || s.key.includes(q) || s.description.toLowerCase().includes(q))

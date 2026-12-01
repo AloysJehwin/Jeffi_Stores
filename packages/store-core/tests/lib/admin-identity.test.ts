@@ -94,22 +94,20 @@ describe('resolveAdminByEmail', () => {
     expect(res!.scopes).toEqual([])
   })
 
-  // #488: the 'administrator' role is platform-only. The owner email is promoted off-tenant, but
-  // on a tenant host it must stay super_admin (the top of the tenant hierarchy).
+  // The store-admin 'administrator' role is retired: nobody is promoted off the owner email, and a row left with the
+  // old role reads as the store owner.
   const ownerRow = (role: string) =>
     baseAdmin({ id: 'owner-1', role, email: 'admin@jeffistores.in', scopes: [] })
 
-  it('promotes the platform owner to administrator OFF-tenant', async () => {
-    mockResolveTenant.mockResolvedValue(null)
+  it('never promotes the owner email: a super_admin stays super_admin, with no write', async () => {
     mockQueryOne.mockResolvedValueOnce(ownerRow('super_admin'))
     const res = await resolveAdminByEmail('admin@jeffistores.in')
-    expect(res!.role).toBe('administrator')
-    expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining("role = 'administrator'"), ['owner-1'])
+    expect(res!.role).toBe('super_admin')
+    expect(mockQuery).not.toHaveBeenCalled()
   })
 
-  it('does NOT promote the platform owner on a TENANT host', async () => {
-    mockResolveTenant.mockResolvedValue({ tenantId: 't1', slug: 'acme' } as any)
-    mockQueryOne.mockResolvedValueOnce(ownerRow('super_admin'))
+  it('reads a leftover administrator row as super_admin', async () => {
+    mockQueryOne.mockResolvedValueOnce(ownerRow('administrator'))
     const res = await resolveAdminByEmail('admin@jeffistores.in')
     expect(res!.role).toBe('super_admin')
     expect(mockQuery).not.toHaveBeenCalled()

@@ -6,6 +6,7 @@ const LEGACY_SCOPE_PARENTS: Record<string, string> = {
 }
 
 export function hasScope(role: string | undefined, scopes: string[] | undefined, required: string): boolean {
+  // 'administrator' is only what a controller session presents (scopes.ts CONTROLLER_SESSION_ROLE).
   if (role === 'administrator') return true
   const s = scopes ?? []
   if (s.includes(required)) return true

@@ -10,7 +10,7 @@ import { DLT_ENTITY_RE, DLT_HEADER_RE, INDIA_DLT_COST_HINT, IN_DLT_REGION, isInd
 
 // One sender (channel + audience) with its provider credentials: shown masked, assigned or replaced by
 // entering every credential again, removed with a confirm. Used by the platform admin for a store
-// (ecom → store → Numbers) and by the flagship administrator for the flagship's own numbers (Settings → Numbers).
+// (ecom → store → Numbers) and in the controller for the flagship's own numbers (Numbers).
 // The endpoint answers PUT / DELETE with `{ sender, ...extra }`.
 
 export type Channel = 'sms' | 'whatsapp'
@@ -100,7 +100,7 @@ export default function SenderCard({
   dltHeaders?: string[]
   /** GET ?header= → { registered }: the read-only "Check sender ID" on AWS. */
   checkUrl?: string
-  /** Show the sender without Assign / Replace / Remove (only the platform administrator edits). */
+  /** Show the sender without Assign / Replace / Remove (only the controller edits). */
   readOnly?: boolean
 }) {
   const router = useRouter()

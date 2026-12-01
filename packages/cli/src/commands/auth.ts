@@ -36,7 +36,7 @@ export function registerAuth(program: Command, io: Io) {
     .option('--local', 'local dev hosts (*.localhost:3000)')
     .option('--admin-host <url>', "override the store's admin host (the approval page, --direct)")
     .option('--scopes <preset>', 'requested scopes: read, all, or a comma-separated list (you confirm in the browser)')
-    .option('--ttl <ttl>', 'requested lifetime: 1h, 12h or 7d (administrators at most 24h)')
+    .option('--ttl <ttl>', 'requested lifetime: 1h, 12h or 7d (the flagship owner at most 24h)')
     .option('--no-browser', "print the link instead of opening it")
     .option('--cert <p12>', 'client certificate (.p12) for --direct')
     .option('--cert-password <password>', 'password of the .p12')

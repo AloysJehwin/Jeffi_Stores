@@ -29,10 +29,13 @@ describe('POST /api/admin/cli/approve', () => {
     expect(mockApprove).toHaveBeenCalledWith(expect.objectContaining({ userCode: 'BCDF-GHJK', tenantId: 't-acme', adminId: 'a1', scopes: ['orders:write'], ttlSeconds: 604800 }))
   })
 
-  it("caps an administrator's token at a day", async () => {
-    mockSignedIn.mockResolvedValue({ ...ADMIN, role: 'administrator', tenantId: null })
+  it("lets a store owner hold a 7 day token; the flagship owner's lasts a day", async () => {
+    mockSignedIn.mockResolvedValue({ ...ADMIN, role: 'super_admin', tenantId: 't1' })
     await post({ user_code: 'BCDF-GHJK', decision: 'approve', scopes: 'all', ttl: '7d' })
-    expect(mockApprove).toHaveBeenCalledWith(expect.objectContaining({ scopes: ['*'], ttlSeconds: 86400 }))
+    expect(mockApprove).toHaveBeenLastCalledWith(expect.objectContaining({ scopes: ['*'], ttlSeconds: 604800 }))
+    mockSignedIn.mockResolvedValue({ ...ADMIN, role: 'super_admin', tenantId: null })
+    await post({ user_code: 'BCDF-GHJK', decision: 'approve', scopes: 'all', ttl: '7d' })
+    expect(mockApprove).toHaveBeenLastCalledWith(expect.objectContaining({ ttlSeconds: 86400 }))
   })
 
   it('refuses scopes beyond the grant, an unknown lifetime, and an unknown code', async () => {

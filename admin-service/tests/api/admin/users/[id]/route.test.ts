@@ -17,6 +17,7 @@ vi.mock('@/lib/tenancy/request-tenant', () => ({ resolveRequestTenantId: vi.fn(a
 vi.mock('@/lib/auth/scopes', () => ({
   ALL_SCOPE_KEYS: ['orders', 'products', 'invoices', 'inventory', 'mailer', 'customers'],
   TENANT_SCOPE_KEYS: ['orders', 'products', 'invoices', 'inventory', 'mailer', 'customers'],
+  TEAM_ROLES: ['admin', 'moderator'],
   isPlatformOwner: (role: string) => role === 'administrator' || role === 'super_admin',
   // A tenant may only hand out what its plan sells; off-tenant this is the full set.
   assignableScopeKeys: vi.fn(async () => [

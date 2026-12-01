@@ -173,15 +173,9 @@ describe('SetupGuideClient', () => {
     expect(screen.getByText('Missing privacy URL')).toBeInTheDocument()
   })
 
-  it('shows the platform setup guide only to the flagship administrator', async () => {
-    fetchMock.mockImplementation(async (url: string) =>
-      url === '/api/admin/setup-guide/platform' ? json(true, { items: [], counts: { done: 0, todo: 0, skipped: 0, applied: 0, total: 0 } }) : json(true, payload())
-    )
-    const { unmount } = render(asAdmin(<SetupGuideClient initial={payload()} platform />))
-    expect(screen.getByText('Platform setup guide')).toBeInTheDocument()
-    await waitFor(() => expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/setup-guide/platform')).toBe(true))
-    unmount()
+  it('has no platform setup block: platform apps live in the controller', () => {
     render(asAdmin(<SetupGuideClient initial={payload()} />))
     expect(screen.queryByText('Platform setup guide')).not.toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/setup-guide/platform')).toBe(false)
   })
 })

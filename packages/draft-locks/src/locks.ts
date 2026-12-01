@@ -12,7 +12,7 @@ export async function q(c: SqlClient, text: string, params?: unknown[]): Promise
 }
 
 export type HasScopeFn = (role: string, scopes: string[], scope: string) => boolean
-/** Fallback when the caller does not pass its own hasScope (legacy parents etc. live there). */
+/** Fallback when the caller does not pass its own hasScope (legacy parents etc. live there). 'administrator' is the role a controller session presents (scopes.ts CONTROLLER_SESSION_ROLE). */
 export const defaultHasScope: HasScopeFn = (role, scopes, scope) => role === 'administrator' || scopes.includes(scope)
 
 export interface LockActor {

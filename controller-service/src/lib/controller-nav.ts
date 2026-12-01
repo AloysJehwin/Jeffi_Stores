@@ -22,6 +22,7 @@ export const CONTROLLER_NAV: ControllerNavLink[] = [
   { href: '/numbers', label: 'Numbers' },
   { href: '/templates', label: 'Templates' },
   { href: '/providers', label: 'Providers' },
+  { href: '/platform-apps', label: 'Platform apps' },
   { href: '/outreach', label: 'Outreach' },
   { href: '/support', label: 'Support' },
   { href: '/team', label: 'Team & access' },

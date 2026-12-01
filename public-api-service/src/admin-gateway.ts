@@ -7,7 +7,7 @@ import { PLATFORM_TENANT_ID, ROOT_DOMAIN } from '@jeffi/tenancy'
 // The admin API on the public hosts:
 //   public-{slug}.<root>/v1/admin/<path>  → that store's admin-service /api/admin/<path>
 //   public.<root>/v1/admin/<path>         → the flagship store's admin-service
-//   public.<root>/v1/platform/<path>      → the controller's /api/admin/<path> (ecom), platform administrators only
+//   public.<root>/v1/platform/<path>      → refused (410): platform operations moved to the controller
 // The bearer is a jfc_/jsa_ token from admin_api_tokens (control plane). The store authorises it again
 // from the holder's current grant, reading the signed gateway header this attaches.
 
@@ -170,7 +170,7 @@ export function registerAdminGateway(app: FastifyInstance, deps: GatewayDeps) {
       const platform = req.url.startsWith('/v1/platform/')
       const ph = classifyHost(requestHost(req.headers))
       if (ph.kind === 'other') return fail(reply, 404, 'not_found', 'No such endpoint — see /docs')
-      if (platform && ph.kind !== 'flagship') return fail(reply, 404, 'not_found', `The platform API is served on public.${ROOT_DOMAIN}`)
+      if (platform) return fail(reply, 410, 'platform_moved', 'Platform operations moved to the controller')
       if (!gatewayConfigured()) return fail(reply, 503, 'gateway_not_configured', 'The admin API is not available on this host yet')
       const plain = bearer(req) ?? ''
       if (!TOKEN_RE.test(plain)) return fail(reply, 401, 'unauthorized', 'Pass a token as `Authorization: Bearer jsa_…` (service account) or `jfc_…` (jeffi login)')
@@ -179,9 +179,6 @@ export function registerAdminGateway(app: FastifyInstance, deps: GatewayDeps) {
       const store = await deps.resolveStore(ph)
       if (!store) return fail(reply, 404, 'not_found', 'No such store')
       if (token.tenantId !== store.tenantId) return fail(reply, 403, 'wrong_store', "This token belongs to another store; call that store's own public host")
-      if (platform && (token.kind === 'service_account' || token.adminRole !== 'administrator' || !token.scopes.includes('*'))) {
-        return fail(reply, 403, 'platform_forbidden', 'The platform API needs a full-scope token of a platform administrator')
-      }
       req.adminToken = token
       req.adminStore = store
     }

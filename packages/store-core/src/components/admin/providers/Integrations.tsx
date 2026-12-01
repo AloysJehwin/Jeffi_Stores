@@ -27,7 +27,7 @@ import {
 import { asList, asText, clearSettings, keyStatus, putSettings, same, type ProvidersData, type VoiceView } from './model'
 import { Panel, SaveButton, StatusLine, TestButton, TextField, useSectionSave } from './parts'
 
-// Flagship administrator, platform scope: Outreach calling, the test line, the call's voice AI and India SMS DLT.
+// Flagship, platform scope: Outreach calling, the test line, the call's voice AI and India SMS DLT.
 // Configuration only: every key comes from the platform's secrets (jeffi/production), shown by name and presence.
 
 const LANG_LABEL: Record<VoiceLang, string> = { en: 'English', hi: 'Hindi', ta: 'Tamil', te: 'Telugu', kn: 'Kannada', ml: 'Malayalam', mr: 'Marathi', bn: 'Bengali', gu: 'Gujarati' }

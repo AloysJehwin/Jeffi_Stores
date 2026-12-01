@@ -171,6 +171,7 @@ const PAGE_AREAS: Array<[string, ControllerArea]> = [
   ['/numbers', 'numbers'],
   ['/templates', 'templates'],
   ['/providers', 'providers'],
+  ['/platform-apps', 'providers'],
   ['/outreach', 'outreach'],
   ['/support', 'support'],
   ['/team', 'team'],
@@ -226,6 +227,7 @@ const TENANT_SUB_AREAS: Record<string, ControllerArea> = {
 
 const ADMIN_AREAS: Array<[string, ControllerArea]> = [
   ['/api/admin/settings/providers', 'providers'],
+  ['/api/admin/setup-guide/platform', 'providers'],
   ['/api/admin/settings/messaging-numbers', 'numbers'],
   // Audit's filter value help (the shared admin route; the entity holds audit:read itself).
   ['/api/admin/filters/platform.audit', 'audit'],

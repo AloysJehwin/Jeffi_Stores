@@ -926,7 +926,7 @@ export const STEPS: SetupStep[] = [
 
 export const STEP_IDS = new Set(STEPS.map(s => s.id))
 
-// ── Platform apps (administrators, flagship only) ─────────────────────────
+// ── Platform apps (shown in the controller) ─────────────────────────
 
 export interface PlatformItem {
   id: string

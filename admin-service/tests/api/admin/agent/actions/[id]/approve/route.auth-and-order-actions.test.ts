@@ -430,7 +430,7 @@ describe('POST /api/admin/agent/actions/[id]/approve', () => {
 
     const res = await POST(makeReq(), { params: Promise.resolve({ id: ACTION_ID }) })
     expect(res.status).toBe(403)
-    expect((await res.json()).error).toMatch(/administrator or super admin/)
+    expect((await res.json()).error).toMatch(/store owner/)
   })
 
   // ── update_order_status ─────────────────────────────────────────────────
@@ -503,7 +503,7 @@ describe('POST /api/admin/agent/actions/[id]/approve', () => {
 
     const res = await POST(makeReq(), { params: Promise.resolve({ id: ACTION_ID }) })
     expect(res.status).toBe(403)
-    expect((await res.json()).error).toMatch(/administrator or super admin/)
+    expect((await res.json()).error).toMatch(/store owner/)
     expect(fetchMock).not.toHaveBeenCalled()
     const failed = mockQuery.mock.calls.find(c => /status = 'failed'/.test(String(c[0])))
     expect(failed?.[1]).toEqual([ADMIN.adminId, expect.stringMatching(/override/), ACTION_ID])

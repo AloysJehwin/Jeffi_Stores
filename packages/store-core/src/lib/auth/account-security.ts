@@ -274,7 +274,6 @@ export async function resetAdminFactors(request: Req, actor: SecurityAdmin, targ
     [targetId]
   )
   if (!target) return json({ error: 'Admin not found' }, 404)
-  if (target.role === 'administrator' && actor.role !== 'administrator') return json({ error: 'Only an administrator can reset an administrator.' }, 403)
   await query(`UPDATE admins SET mfa_secret_enc = NULL, mfa_enabled = false, mfa_enrolled_at = NULL WHERE id = $1`, [targetId])
   await query(`DELETE FROM admin_mfa_recovery_codes WHERE admin_id = $1`, [targetId])
   await query(`DELETE FROM admin_passkeys WHERE admin_id = $1`, [targetId]).catch(() => {})

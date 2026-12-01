@@ -10,7 +10,6 @@ import { FACTOR_LABELS, normalizePolicy, SECOND_FACTORS, STEP_UP_GROUPS, STEP_UP
 // policy); a store's own Account security only shows it.
 
 const ROLES: { id: string; label: string }[] = [
-  { id: 'administrator', label: 'Administrator (platform operator)' },
   { id: 'super_admin', label: 'Super admin (store owner)' },
   { id: 'admin', label: 'Admin' },
   { id: 'moderator', label: 'Moderator' },

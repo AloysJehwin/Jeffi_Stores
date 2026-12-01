@@ -212,8 +212,8 @@ describe('parseCreateTables', () => {
     expect(sql).toContain('ALTER TABLE public.products ADD COLUMN IF NOT EXISTS color character varying(100);')
   })
 
-  // #488: the platform-only 'administrator' seed in the users.sql topic file must never reach a tenant.
-  it('strips the platform-only administrator seed UPDATE', () => {
+  // The administrator role is retired: no schema file seeds it, so nothing promotes a tenant admin to it.
+  it('carries no administrator seed UPDATE', () => {
     expect(sql).not.toMatch(/SET\s+role\s*=\s*'administrator'\s+FROM\s+public\.users/i)
     expect(sql).not.toMatch(/admin@jeffistores\.in/i)
   })

@@ -50,7 +50,7 @@ async function call<T = any>(url: string, method: string, body?: unknown): Promi
 
 const B = (props: ComponentProps<typeof FormButton>) => <FormButton type="button" variant="secondary" {...props} />
 
-const ROLE_NAMES: Record<string, string> = { administrator: 'Administrators', super_admin: 'Store owners', admin: 'Admins', moderator: 'Moderators' }
+const ROLE_NAMES: Record<string, string> = { super_admin: 'Store owners', admin: 'Admins', moderator: 'Moderators' }
 const list = (xs: string[]) => (xs.length ? xs.join(', ') : 'None')
 
 /** The platform's sign-in policy, read only: it is set in the controller for every store. */

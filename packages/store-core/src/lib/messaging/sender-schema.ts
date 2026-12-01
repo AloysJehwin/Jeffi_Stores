@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-// The body of a sender PUT (platform admin for a store, flagship administrator for the flagship): provider, the
+// The body of a sender PUT (the controller, for a store or the flagship): provider, the
 // number / DLT header, and the provider credentials. auth_token is required for Twilio: it signs incoming
 // messages and the account's delivery callbacks. An India DLT sender is provider `aws` with
 // `credentials: 'platform'`: the platform's AWS account, ap-south-1, no keys.

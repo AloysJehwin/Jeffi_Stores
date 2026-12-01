@@ -5,7 +5,7 @@ import { AUDIENCE_LABEL, CHANNEL_LABEL } from '@/components/admin/messaging/Send
 import { Card } from '@/components/admin/kit/layout'
 
 // Settings → Numbers: the numbers in use, read-only. A store's numbers and their credentials, and the flagship's,
-// are set by the platform administrator in the controller.
+// are set in the controller.
 
 const USE: Record<SenderAudience, string> = {
   customer: 'Shoppers: order updates, OTPs, campaigns, support and the shopping assistant. WhatsApp and SMS.',
@@ -24,7 +24,7 @@ export default async function NumbersPanel() {
     <div className="p-4 sm:p-6 space-y-5">
       <p className="text-sm text-foreground-muted">
         {flagship
-          ? 'The numbers this store sends from. The platform administrator manages them in the controller.'
+          ? 'The numbers this store sends from. The platform team manages them in the controller.'
           : 'The numbers your store sends from. They are assigned to your store by the platform; contact platform support to change one.'}
       </p>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

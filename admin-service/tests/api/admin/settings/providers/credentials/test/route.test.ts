@@ -9,13 +9,13 @@ const tests = vi.hoisted(() => ({
   testSarvamCredentials: vi.fn(),
 }))
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
-vi.mock('@/lib/auth/scopes', () => ({ isPlatformOwner: vi.fn() }))
+vi.mock('@/lib/auth/scopes', () => ({ isPlatformAdmin: vi.fn() }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId }))
 vi.mock('@/lib/providers/voice-config', () => tests)
 
 import { POST } from '@admin/app/api/(admin)/admin/settings/providers/credentials/test/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { isPlatformOwner } from '@/lib/auth/scopes'
+import { isPlatformAdmin } from '@/lib/auth/scopes'
 
 const post = (body: unknown) => new NextRequest('http://localhost/api/admin/settings/providers/credentials/test', { method: 'POST', body: JSON.stringify(body) })
 
@@ -23,7 +23,7 @@ describe('/api/admin/settings/providers/credentials/test', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a', role: 'administrator', scopes: [] } as any)
-    vi.mocked(isPlatformOwner).mockReturnValue(true)
+    vi.mocked(isPlatformAdmin).mockReturnValue(true)
     resolveTenantId.mockResolvedValue(null)
     for (const [name, fn] of Object.entries(tests)) fn.mockResolvedValue({ ok: true, message: name })
   })
@@ -44,7 +44,7 @@ describe('/api/admin/settings/providers/credentials/test', () => {
     expect((await POST(post({ provider: 'anthropic_voice' }))).status).toBe(400)
     expect((await POST(post({ provider: 'toString' }))).status).toBe(400)
     expect((await POST(post({}))).status).toBe(400)
-    vi.mocked(isPlatformOwner).mockReturnValue(false)
+    vi.mocked(isPlatformAdmin).mockReturnValue(false)
     expect((await POST(post({ provider: 'exotel' }))).status).toBe(403)
     for (const mock of Object.values(tests)) expect(mock).not.toHaveBeenCalled()
   })

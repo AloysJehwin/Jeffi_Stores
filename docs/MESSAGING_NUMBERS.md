@@ -34,7 +34,7 @@ Both numbers are in the platform's own Twilio account, which has no sub-accounts
 
 ## Where they are set
 
-- **Flagship**: Settings → Numbers, by the flagship's administrator (`administrator` role, on the flagship). Five cards: customer WhatsApp + SMS, admin WhatsApp, ecom WhatsApp + SMS. Twilio credentials are optional here: blank means the platform's account. API: `PUT|DELETE /api/admin/settings/messaging-numbers/{channel}?audience=`.
+- **Flagship**: the controller's Numbers page (a controller session; the admin panel's Settings → Numbers is read-only). Five cards: customer WhatsApp + SMS, admin WhatsApp, ecom WhatsApp + SMS. Twilio credentials are optional here: blank means the platform's account. API: `PUT|DELETE /api/admin/settings/messaging-numbers/{channel}?audience=`.
   - The admin-facing and ecom cards also have **Get a number**, the same one-step buy as a store's (below), through `/api/admin/ecom/00000000-0000-0000-0000-000000000000/numbers`.
   - The customer-facing number can't be bought there (the API refuses it too). A bought number would take live shopper messages before WhatsApp approves it.
 - **A store**: the platform administrator, Ecom → Stores → the store → Numbers (customer-facing and admin-facing). API: `PUT|DELETE /api/admin/ecom/{tenantId}/messaging-senders/{channel}?audience=`.

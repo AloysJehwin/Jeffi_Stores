@@ -1,5 +1,5 @@
 import { headers } from 'next/headers'
-import { hasScope, isPlatformAdmin } from '@/lib/auth/scopes'
+import { hasScope } from '@/lib/auth/scopes'
 import { ErrorState, PageBody } from '@/components/admin/kit'
 import { getSetupGuide } from '@/lib/setup-guide/status'
 import { setupTenantId } from '@/lib/setup-guide/route'
@@ -19,7 +19,7 @@ export default async function SetupGuidePage() {
     const tenantId = await setupTenantId()
     const guide = await getSetupGuide({ role, scopes }, tenantId)
     return (
-      <SetupGuideClient initial={{ ...guide, canWrite: hasScope(role, scopes, 'setup_guide:write') }} platform={!tenantId && isPlatformAdmin(role)} />
+      <SetupGuideClient initial={{ ...guide, canWrite: hasScope(role, scopes, 'setup_guide:write') }} />
     )
   } catch (e) {
     console.error('[setup-guide] page failed', e)

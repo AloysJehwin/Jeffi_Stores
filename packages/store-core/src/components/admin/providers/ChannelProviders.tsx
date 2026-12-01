@@ -9,7 +9,7 @@ import { asText, clearSettings, isOverridden, keyStatus, providerLabel, putSetti
 import { SaveButton, StatusLine, btnSmall, useSectionSave } from './parts'
 
 // Row 1 of Settings → Providers: who sends SMS and WhatsApp, and who places Outreach calls.
-// The flagship administrator edits them; a store sees its messaging providers read-only and no calling.
+// The controller edits them; a store sees its messaging providers read-only and no calling.
 
 type Key = 'sms_provider' | 'whatsapp_provider' | 'voice_provider'
 const CHANNELS: { key: Key; label: string; icon: typeof MessageSquare; options: string[] }[] = [

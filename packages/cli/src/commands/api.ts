@@ -23,7 +23,7 @@ export function show(io: Io, cmd: Command, data: unknown, contentType: string) {
 export function registerApi(program: Command, io: Io) {
   program
     .command('api <method> <path>')
-    .description('Call any admin endpoint: jeffi api GET /api/admin/products/<id> (or /v1/admin/…, /v1/platform/…)')
+    .description('Call any admin endpoint: jeffi api GET /api/admin/products/<id> (or /v1/admin/…)')
     .option('-d, --data <json>', 'JSON body, @file, or - for stdin')
     .option('-f, --field <key=value>', 'body field (repeatable; values parsed as JSON when they are JSON, a.b=1 nests)', collect)
     .option('-q, --query <key=value>', 'query parameter (repeatable)', collect)

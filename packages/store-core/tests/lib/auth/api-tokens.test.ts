@@ -52,12 +52,14 @@ describe('tokens', () => {
     expect(normaliseUserCode('BCD')).toBeNull()
   })
 
-  it('caps an administrator at a day and rejects unknown lifetimes', () => {
-    expect(tokenTtlSeconds('7d', 'admin')).toBe(604800)
-    expect(tokenTtlSeconds('7d', 'administrator')).toBe(86400)
-    expect(tokenTtlSeconds(undefined, 'admin')).toBe(43200)
-    expect(tokenTtlSeconds('30d', 'admin')).toBeNull()
-    expect(tokenTtlSeconds(10, 'admin')).toBeNull()
+  it('caps the flagship owner at a day and rejects unknown lifetimes', () => {
+    expect(tokenTtlSeconds('7d')).toBe(604800)
+    expect(tokenTtlSeconds('7d', { role: 'super_admin', tenantId: 't1' })).toBe(604800)
+    expect(tokenTtlSeconds('7d', { role: 'super_admin', tenantId: null })).toBe(86400)
+    expect(tokenTtlSeconds('7d', { role: 'admin', tenantId: null })).toBe(604800)
+    expect(tokenTtlSeconds(undefined)).toBe(43200)
+    expect(tokenTtlSeconds('30d')).toBeNull()
+    expect(tokenTtlSeconds(10)).toBeNull()
   })
 
   it('grants only scopes the holder has', () => {

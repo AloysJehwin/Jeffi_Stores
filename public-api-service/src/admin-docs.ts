@@ -6,7 +6,7 @@ import type { PublicHost, StoreRef } from './admin-gateway.js'
 // /openapi.json per public host, from the CLI's admin route manifest (packages/cli/manifest/admin-api.json):
 //   public-{slug}: that store's /v1/admin routes its plan sells, nothing flagship-only (no messaging,
 //                  documents, templates, media, wallet, pricing, designs, /d/:token, /v1/platform)
-//   public.:       today's document plus the flagship's /v1/admin and /v1/platform sections
+//   public.:       today's document plus the flagship's /v1/admin section
 
 export interface ManifestRoute {
   host: 'admin' | 'platform' | 'storefront'
@@ -60,7 +60,8 @@ const NOT_FOR_TOKENS = /^\/v1\/admin\/(auth|mfa|token|sessions?|refresh|logout|c
 export function adminRoutesFor(m: Manifest, store: StoreRef): ManifestRoute[] {
   return m.routes.filter(r => {
     if (!r.gatewayPath || r.hidden || NOT_FOR_TOKENS.test(r.gatewayPath)) return false
-    if (r.host === 'platform') return store.slug === null
+    // The platform API is retired (the gateway answers 410): platform operations moved to the controller.
+    if (r.host === 'platform') return false
     if (r.host !== 'admin') return false
     if (store.slug === null) return true
     // A store: nothing platform-administrator-only, and only what its plan sells.
@@ -100,7 +101,7 @@ function operation(r: ManifestRoute) {
     ...query,
   ]
   const body = requestBody(r)
-  const notes = [r.scope ? `Scope: \`${r.scope}\`.` : null, r.host === 'platform' ? 'Platform administrators only.' : null, `CLI: \`jeffi ${r.command}\``].filter(Boolean)
+  const notes = [r.scope ? `Scope: \`${r.scope}\`.` : null, `CLI: \`jeffi ${r.command}\``].filter(Boolean)
   return {
     operationId: opId(r),
     tags: [tagOf(r)],
@@ -159,7 +160,7 @@ export function storeSpec(m: Manifest | null, ph: PublicHost, store: StoreRef) {
   }
 }
 
-/** Today's flagship document plus its /v1/admin and /v1/platform routes. */
+/** Today's flagship document plus its /v1/admin routes. */
 export function flagshipSpec(base: any, m: Manifest | null, store: StoreRef) {
   const doc = structuredClone(base)
   if (!m) return doc
@@ -167,7 +168,7 @@ export function flagshipSpec(base: any, m: Manifest | null, store: StoreRef) {
   doc.components = { ...(doc.components ?? {}), securitySchemes: { ...(doc.components?.securitySchemes ?? {}), AdminToken: ADMIN_TOKEN } }
   doc.info = {
     ...doc.info,
-    description: `${doc.info?.description ?? ''}\n\n**Store admin & platform** — \`/v1/admin/*\` is the flagship store's admin API, \`/v1/platform/*\` the platform's (administrators only). Every store has its own host, \`public-{slug}.${ROOT_DOMAIN}\`.\n${ADMIN_NOTES.join('\n')}`,
+    description: `${doc.info?.description ?? ''}\n\n**Store admin** — \`/v1/admin/*\` is the flagship store's admin API (platform operations moved to the controller). Every store has its own host, \`public-{slug}.${ROOT_DOMAIN}\`.\n${ADMIN_NOTES.join('\n')}`,
     'x-manifest-hash': m.manifestHash,
   }
   return doc

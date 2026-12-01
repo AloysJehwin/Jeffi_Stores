@@ -7,7 +7,7 @@ export interface AgentActor {
 }
 
 // Scope each tool needs: the one the matching admin API route checks. 'a+b' needs both; 'owner' is
-// administrator / super admin only (tools with no area of their own: raw SQL, repo, generic API).
+// store owner (super admin) only (tools with no area of their own: raw SQL, repo, generic API).
 export const TOOL_SCOPES: Record<string, string | 'owner'> = {
   // Catalogue
   search_products: 'products:read',
@@ -181,7 +181,7 @@ export const ACTION_SCOPES: Record<string, string | 'owner'> = {
 // Kinds that write an order's status / payment status through PATCH /api/orders/[id].
 const STATUS_KINDS = new Set(['update_order_status', 'set_payment_status', 'cancel_order'])
 
-const OWNER_ONLY = 'administrator or super admin'
+const OWNER_ONLY = 'store owner'
 
 function satisfies(required: string, actor: AgentActor): boolean {
   if (required === 'owner') return isPlatformOwner(actor.role)
@@ -212,7 +212,7 @@ const areaOf = (scope: string) => scope.split(':')[0]
 const areaLabel = (scope: string) => AREA_LABELS[areaOf(scope)] ?? areaOf(scope).replace(/_/g, ' ')
 
 function requirementLabel(required: string): string {
-  if (required === 'owner') return `an ${OWNER_ONLY}`
+  if (required === 'owner') return `a ${OWNER_ONLY}`
   return required
     .split('+')
     .map(s => `${areaLabel(s)} (${s.endsWith(':write') ? 'write' : 'read'})`)
@@ -230,14 +230,14 @@ export function actionDenial(kind: string, payload: any, actor: AgentActor): str
   if (required === undefined) return `The agent can't run "${kind}" actions.`
   if (!satisfies(required, actor)) {
     return required === 'owner'
-      ? `Only an ${OWNER_ONLY} can approve this action.`
+      ? `Only a ${OWNER_ONLY} can approve this action.`
       : `Your role doesn't have the ${requirementLabel(required)} permission needed to approve this.`
   }
   if (STATUS_KINDS.has(kind)) {
     const override = payload?.override === true
     if (override) {
       if (!isPlatformOwner(actor.role)) {
-        return `Only an ${OWNER_ONLY} can override the order and payment status rules.`
+        return `Only a ${OWNER_ONLY} can override the order and payment status rules.`
       }
       const reason = typeof payload?.overrideReason === 'string' ? payload.overrideReason.trim() : ''
       if (reason.length < 10 || reason.length > 500) return 'An override needs a reason of 10–500 characters.'
@@ -249,7 +249,6 @@ export function actionDenial(kind: string, payload: any, actor: AgentActor): str
 }
 
 const ROLE_LABELS: Record<string, string> = {
-  administrator: 'Administrator (platform operator)',
   super_admin: 'Super admin (store owner)',
   admin: 'Admin',
   moderator: 'Moderator',
@@ -291,7 +290,7 @@ export function describeActorCapabilities(actor: AgentActor): string {
   lines.push(
     owner
       ? '- Order/payment status overrides: **allowed** (propose_update_order_status / propose_set_payment_status with override and a 10–500 character reason). Only when the user asks to bypass the normal flow; it skips the status rules and is audit-logged.'
-      : `- Order/payment status overrides: **not allowed** — only an ${OWNER_ONLY} can override. Follow the normal status flow; if they need an override, tell them to ask an owner.`
+      : `- Order/payment status overrides: **not allowed** — only a ${OWNER_ONLY} can override. Follow the normal status flow; if they need an override, tell them to ask an owner.`
   )
   lines.push(
     toolAllowed('propose_refund_order', actor)

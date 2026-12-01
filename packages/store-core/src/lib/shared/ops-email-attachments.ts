@@ -35,12 +35,13 @@ export async function buildOpsAttachments(
 
   const actor = await queryOne<{ id: string; role: string; scopes: string[] | null }>(
     `SELECT id::text, role, scopes FROM admins
-      WHERE is_active = TRUE AND (id = $1::uuid OR role IN ('super_admin', 'administrator'))
+      WHERE is_active = TRUE AND (id = $1::uuid OR role = 'super_admin')
       ORDER BY (id = $1::uuid) DESC NULLS LAST, created_at ASC LIMIT 1`,
     [cfg.updatedBy ?? null]
   )
   if (!actor) return { attachments: [], note: '' }
-  const admin = { adminId: actor.id, role: actor.role, scopes: (actor.scopes ?? []).filter(planHas) }
+  const { storedAdminScopes } = await import('@/lib/auth/stored-scopes')
+  const admin = { adminId: actor.id, role: actor.role, scopes: (await storedAdminScopes(actor.role, actor.scopes)).filter(planHas) }
   const docs = wanted.filter(d => !missingDocScope(admin, [d]))
   if (!docs.length) return { attachments: [], note: '' }
 

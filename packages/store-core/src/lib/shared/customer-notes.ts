@@ -377,7 +377,7 @@ export async function searchOrdersForCustomer(userId: string, q?: string, limit 
   }))
 }
 
-/** Owner / administrator emails (active), excluding one address. */
+/** Store owner emails (active), excluding one address. */
 export async function ownerAdminEmails(excludeEmail?: string | null): Promise<{ email: string; name: string }[]> {
   const rows = await queryMany<{ email: string; first_name: string | null; role: string }>(
     `SELECT u.email, u.first_name, a.role FROM admins a JOIN users u ON u.id = a.user_id

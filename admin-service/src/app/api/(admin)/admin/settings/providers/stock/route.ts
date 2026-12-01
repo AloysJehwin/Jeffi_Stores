@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { isPlatformOwner } from '@/lib/auth/scopes'
+import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { onControllerHost } from '@/lib/controller-auth/gate'
 import { STOCK_KEY_PROVIDERS, getStockKeys, removeStockKey, saveStockKey, stockKeyStatus, testStockKey } from '@/lib/integrations/stock-keys'
@@ -18,7 +18,8 @@ async function platformOwner(req: NextRequest, scope: 'settings:read' | 'setting
   const admin = await requireAdminScope(req, scope)
   if (admin instanceof NextResponse) return admin
   const tenant = await resolveTenantId().catch(() => 'unknown' as const)
-  if (tenant || !isPlatformOwner(admin.role)) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403, headers: NO_STORE })
+  // The controller only: a store admin, the flagship's owner included, never reads or tests these keys.
+  if (tenant || !isPlatformAdmin(admin.role)) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403, headers: NO_STORE })
   return admin
 }
 

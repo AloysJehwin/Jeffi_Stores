@@ -41,7 +41,7 @@ Sign-in policy, `team:write` behind a step-up, audited in `controller_audit_log`
 it:
 
 - **Allowed methods**: which second factors admins may use. At least one of passkey and authenticator app stays on.
-- **Passkey required for roles** (e.g. administrators): those admins sign in with a passkey.
+- **Passkey required for roles** (e.g. store owners): those admins sign in with a passkey.
 - **Minimum factors** (1 or 2): set-up second factors each admin must have. An admin who is short sets one up during
   sign-in, before the session is issued. Two factors keeps both passkey and authenticator allowed (they are what
   sign-in can enrol); so does a passkey that counts once (the authenticator).

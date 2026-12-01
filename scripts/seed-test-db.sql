@@ -13,7 +13,7 @@ INSERT INTO users (id, email, first_name, last_name, user_type)
 VALUES ('00000000-0000-4000-a000-0000000000a0', 'apitest-admin@jeffi.test', 'API', 'Admin', 'customer')
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO admins (id, user_id, role, scopes, is_active)
-VALUES ('00000000-0000-4000-a000-0000000000a1', '00000000-0000-4000-a000-0000000000a0', 'administrator', '["*"]'::jsonb, true)
+VALUES ('00000000-0000-4000-a000-0000000000a1', '00000000-0000-4000-a000-0000000000a0', 'super_admin', '["*"]'::jsonb, true)
 ON CONFLICT (id) DO NOTHING;
 
 -- Active products (read fixtures for catalog/cart/wishlist API tests)

@@ -1,5 +1,5 @@
 // Browser UI tests for signed-in admin pages: dashboard, products list, one product editor. The session comes from
-// tests/ui-kit/global-setup.ts (admin_sid for the seeded administrator); data from scripts/seed-test-db.sql.
+// tests/ui-kit/global-setup.ts (admin_sid for the seeded store owner); data from scripts/seed-test-db.sql.
 //   UI_APP=admin npx playwright test -c playwright.ui.config.ts admin-service/ui-tests/pages
 import { test, expect } from '@playwright/test'
 import { expectPageVisible, watchPageErrors } from '../../../tests/ui-kit/visible'
@@ -10,7 +10,7 @@ test.use({ storageState: storageStatePath('admin') })
 const PRODUCT_ID = '00000000-0000-4000-b000-000000000001'
 
 test.describe('admin signed in (UI)', () => {
-  test('dashboard greets the administrator', async ({ page }) => {
+  test('dashboard greets the store owner', async ({ page }) => {
     const errors = watchPageErrors(page)
     const res = await page.goto('/admin/dashboard')
     expect(res?.status()).toBeLessThan(400)

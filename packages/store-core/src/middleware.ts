@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { verifyToken, verifyBusinessToken } from './lib/auth/jwt'
 import { isPassiveAdminRequest } from './lib/auth/passive-admin-paths'
-import { getScopeForPath, hasScope, isPlatformAdmin } from './lib/auth/scopes'
+import { getScopeForPath, hasScope, isPlanLocked, isPlatformAdmin } from './lib/auth/scopes'
 import { applyRateLimit } from './lib/shared/rate-limit'
 import { imgHostHome, smsLinkCode, SMS_LINK_REQUEST_HEADER } from './lib/shared/sms-links'
 import { extractSessionSignals } from './lib/auth/session-signals-request'
@@ -103,6 +103,13 @@ function isAdminWritePath(pathname: string): boolean {
   return /\/admin\/(products|categories|brands|coupons|review-forms|suppliers|inventory\/po|mailer|marketing\/messaging|campaigns|service-accounts|team)\/(?:(?:add|new)(?:\/|$)|(?:[^/]+\/)?edit(?:\/|$))/i.test(
     pathname
   )
+}
+
+// Add / new / edit form pages: a read-only member (the area's :read but not its :write) is sent to the record's view
+// or the list instead of a form they could not save.
+function formPageNeedsWrite(pathname: string, scope: string | null): string | null {
+  if (!scope?.endsWith(':read') || !/^\/admin\/(?:[^/]+\/)+(?:add|new|edit)(?:\/|$)/i.test(pathname)) return null
+  return scope.replace(/:read$/, ':write')
 }
 
 // Derive the parent URL to bounce a mobile user to from a write page.
@@ -239,6 +246,7 @@ async function handle(request: NextRequest) {
   stripped.delete('x-service-account-scopes')
   stripped.delete('x-admin-principal')
   stripped.delete('x-controller-role')
+  stripped.delete('x-plan-locked-scope')
   // The public gateway's signed principal: restored below only when it verifies for this store and host.
   stripped.delete(GATEWAY_HEADER)
   // Tenant forwarding headers are also client-forgeable — strip before we (maybe) set them.
@@ -790,11 +798,16 @@ async function handle(request: NextRequest) {
         // scope they declare. Most admin pages are server components that query directly
         // rather than through /api/admin, whose own gate would not have covered them.
         const pageScope = getScopeForPath(`/admin${slug}`)
-        if (pageScope && !hasScope(payload.role, payload.scopes || [], pageScope)) {
+        const locked = !!pageScope && !hasScope(payload.role, payload.scopes || [], pageScope) && isPlanLocked(payload.lockedScopes, pageScope)
+        if (pageScope && !locked && !hasScope(payload.role, payload.scopes || [], pageScope)) {
           return new NextResponse('Insufficient permissions', {
             status: 403,
             headers: { 'Content-Type': 'text/plain' },
           })
+        }
+        const formWrite = locked ? null : formPageNeedsWrite(`/admin${slug}`, pageScope)
+        if (formWrite && !hasScope(payload.role, payload.scopes || [], formWrite)) {
+          return NextResponse.redirect(buildRedirectUrl(request, adminWritePathParent(slug || '/')))
         }
         // Block mobile users from write-action pages (orders exempt)
         if (isMobileUA(request.headers.get('user-agent')) && isAdminWritePath(`/admin${slug}`)) {
@@ -810,7 +823,9 @@ async function handle(request: NextRequest) {
         stripped.set('x-username', payload.displayName || payload.email || 'Admin')
         stripped.set('x-user-role', payload.role)
         stripped.set('x-user-scopes', JSON.stringify(payload.scopes || []))
-        const response = NextResponse.rewrite(rewriteUrl, { request: { headers: stripped } })
+        // Not in the store's plan (the role would allow it): the page shows the plan-locked screen at its own URL.
+        if (locked) stripped.set('x-plan-locked-scope', pageScope!)
+        const response = NextResponse.rewrite(locked ? new URL('/admin/plan-locked', request.url) : rewriteUrl, { request: { headers: stripped } })
         return addSecurityHeaders(response)
       }
       return addSecurityHeaders(
@@ -933,7 +948,8 @@ async function handle(request: NextRequest) {
     }
 
     const requiredScope = getScopeForPath(pathname)
-    if (requiredScope && !hasScope(payload.role, payload.scopes || [], requiredScope)) {
+    const planLocked = !!requiredScope && !hasScope(payload.role, payload.scopes || [], requiredScope) && isPlanLocked(payload.lockedScopes, requiredScope)
+    if (requiredScope && !planLocked && !hasScope(payload.role, payload.scopes || [], requiredScope)) {
       return new NextResponse('Insufficient permissions', {
         status: 403,
         headers: { 'Content-Type': 'text/plain' },
@@ -947,21 +963,29 @@ async function handle(request: NextRequest) {
       })
     }
 
+    const formWrite = planLocked ? null : formPageNeedsWrite(pathname, requiredScope)
+    if (formWrite && !hasScope(payload.role, payload.scopes || [], formWrite)) {
+      return NextResponse.redirect(buildRedirectUrl(request, adminWritePathParent(pathname)))
+    }
+
     // Block mobile users from write-action pages (orders exempt)
     if (isMobileUA(request.headers.get('user-agent')) && isAdminWritePath(pathname)) {
       const parentPath = adminWritePathParent(pathname)
       return NextResponse.redirect(buildRedirectUrl(request, `${parentPath}?desktop_required=1`))
     }
 
-    return addSecurityHeaders(
-      passThrough({
-        'x-pathname': pathname,
-        'x-user-id': payload.adminId,
-        'x-username': payload.displayName || payload.email || 'Admin',
-        'x-user-role': payload.role,
-        'x-user-scopes': JSON.stringify(payload.scopes || []),
-      })
-    )
+    const identity = {
+      'x-pathname': pathname,
+      'x-user-id': payload.adminId,
+      'x-username': payload.displayName || payload.email || 'Admin',
+      'x-user-role': payload.role,
+      'x-user-scopes': JSON.stringify(payload.scopes || []),
+    }
+    if (planLocked) {
+      for (const [k, v] of Object.entries({ ...identity, 'x-plan-locked-scope': requiredScope! })) stripped.set(k, v)
+      return addSecurityHeaders(NextResponse.rewrite(new URL('/admin/plan-locked', request.url), { request: { headers: stripped } }))
+    }
+    return addSecurityHeaders(passThrough(identity))
   }
 
   return addSecurityHeaders(passThrough())

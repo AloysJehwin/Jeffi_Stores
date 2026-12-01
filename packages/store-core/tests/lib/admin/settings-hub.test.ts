@@ -4,7 +4,7 @@ import { visibleSettingsHubTabs } from '@/lib/admin/settings-hub'
 const ids = (role: string, scopes: string[]) => visibleSettingsHubTabs(role, scopes).map(t => t.id)
 
 describe('settings hub: Providers tab', () => {
-  it('shows to the flagship administrator', () => {
+  it('shows to a controller session', () => {
     expect(ids('administrator', [])).toContain('providers')
   })
 
