@@ -1,6 +1,6 @@
 import 'server-only'
 import { controlPlanePool, getOwnerTenants } from '@/lib/tenant-registry'
-import { getWalletBalance, isFlagshipTenant } from '@/lib/payments/wallet'
+import { walletCanPay } from '@/lib/payments/wallet'
 import { runPaidGeneration } from '@/lib/ai/paid-generation'
 import { ensureShowcaseWorkspace } from '@/lib/showcase/workspace'
 import { showcaseWalletTenant } from '@controller/lib/showcase/billing'
@@ -92,18 +92,16 @@ export async function claimCorrection(s: StudioSession, units: number, shownPric
   const tenantId = await walletTenant(s)
   if (!tenantId)
     return refuse(402, `${usedUp} More changes cost ${inr(CORRECTION_PRICE_INR)} each from an AI wallet, which you get once your store is approved. Come back tomorrow for ${plural(CORRECTIONS_FREE_PER_DAY, 'more free change')}.`, { code: 'wallet_low', topUpUrl: null })
-  if (!isFlagshipTenant(tenantId)) {
-    const w = await getWalletBalance(tenantId).catch(() => null)
-    if (w && w.balance - chargeInr < w.minBalance) {
-      const neededInr = Math.round((chargeInr + w.minBalance - w.balance) * 100) / 100
-      return refuse(402, `${usedUp} ${costs} Add ${inr(neededInr)} to your wallet to make it, or come back tomorrow.`, {
-        code: 'wallet_low',
-        balanceInr: w.balance,
-        minBalanceInr: w.minBalance,
-        neededInr,
-        topUpUrl: WALLET_URL,
-      })
-    }
+  const w = await walletCanPay(tenantId, chargeInr).catch(() => null)
+  if (!w) return refuse(503, `${costs} Your wallet could not be checked just now. Try again in a moment.`, { code: 'wallet_unavailable' })
+  if (!w.ok) {
+    return refuse(402, `${usedUp} ${costs} Add ${inr(w.shortInr)} to your wallet to make it, or come back tomorrow.`, {
+      code: 'wallet_low',
+      balanceInr: w.balance,
+      minBalanceInr: w.floor,
+      neededInr: w.shortInr,
+      topUpUrl: WALLET_URL,
+    })
   }
   return { ok: true, correction: { sessionId: s.id, ownerId: s.owner_id, free, chargeInr, tenantId } }
 }

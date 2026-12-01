@@ -223,7 +223,20 @@ async function gatewayContext(cacheNamespace: string | undefined) {
   }
 }
 
+/** Refuses (AiWalletError, 402) before a billed call when the payer's wallet can't cover its estimated price. */
+async function walletGate(capability: 'text' | 'embed' | 'vision' | 'audio', units: { type: 'token_1k_in' | 'token_1k_out' | 'call' | 'audio_minute' | 'tts_1k_chars'; qty: number }[]): Promise<void> {
+  const { ensureWalletCanPay } = await import('@/lib/ai/billing')
+  await ensureWalletCanPay(capability, units)
+}
+
+const chatGate = (req: AiChatRequest) =>
+  walletGate('text', [
+    { type: 'token_1k_in', qty: estTokens(req.messages.map(m => m.content || '').join('\n')) / 1000 },
+    { type: 'token_1k_out', qty: (req.maxTokens ?? 1000) / 1000 },
+  ])
+
 export async function aiChat(req: AiChatRequest): Promise<AiChatResponse> {
+  if (req.billing !== false) await chatGate(req)
   const ctx = await gatewayContext(req.cacheNamespace)
   const res = (await gatewayPost('/v1/chat', { ...req, ...ctx }, '', true)) as AiChatResponse
   meterAiCost(res.usage?.costInr)
@@ -245,6 +258,7 @@ export async function aiChatStream(
   let emitted = false
   let res: AiChatResponse | null = null
   if (!(await gatewayReachable())) throw new AiClientError(`AI gateway ${GATEWAY_URL} unreachable`, 'gateway')
+  if (req.billing !== false) await chatGate(req)
   try {
     res = await gatewayStream(req, e => {
       emitted = true
@@ -405,6 +419,10 @@ export async function aiEmbedWithModel(
   let usedModel = model || ''
   let usedProvider = ''
   const started = Date.now()
+  if (opts.billing !== false) {
+    const chars = (Array.isArray(input) ? input : [input]).reduce((n, t) => n + String(t).length, 0)
+    await walletGate('embed', [{ type: 'token_1k_in', qty: Math.ceil(chars / 4) / 1000 }])
+  }
   const routing = await routingFor(undefined)
   const provider = routing.embed
   const embedModel = provider ? routing.models?.embed?.[provider] : undefined
@@ -495,6 +513,8 @@ export async function aiTranscribe(opts: {
   cacheNamespace?: string
 }): Promise<AiTranscribeResult> {
   const started = Date.now()
+  // ~16 kB of audio a second is a safe over-estimate for compressed speech.
+  if (opts.billing !== false) await walletGate('audio', [{ type: 'audio_minute', qty: Math.max(1, opts.audio.length / (16_000 * 60)) }])
   const routing = await routingFor(opts.cacheNamespace)
   const r = await gatewayPost(
     '/v1/audio/transcribe',
@@ -533,6 +553,7 @@ export async function aiSpeak(opts: {
   cacheNamespace?: string
 }): Promise<AiSpeakResult> {
   const started = Date.now()
+  if (opts.billing !== false) await walletGate('audio', [{ type: 'tts_1k_chars', qty: opts.text.length / 1000 }])
   const routing = await routingFor(opts.cacheNamespace)
   const r = await gatewayPost(
     '/v1/audio/speak',
@@ -605,6 +626,7 @@ export async function aiVision(
   const started = Date.now()
   let r: AiVisionResult
   try {
+    if (opts.billing !== false) await walletGate('vision', [{ type: 'token_1k_in', qty: 4 }, { type: 'token_1k_out', qty: 1 }, { type: 'call', qty: 1 }])
     const ctx = await gatewayContext(opts.cacheNamespace)
     r = (await gatewayPost('/v1/vision', { images, prompt, model, ...ctx }, 'vision ', false)) as AiVisionResult
   } catch (err) {

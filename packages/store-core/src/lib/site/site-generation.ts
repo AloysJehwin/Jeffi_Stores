@@ -1,8 +1,7 @@
 import { randomUUID } from 'crypto'
 import { query, queryOne } from '@/lib/shared/db'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
-import { isPlatformOwner } from '@/lib/integrations/owner'
-import { getWalletBalance } from '@/lib/payments/wallet'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
+import { walletCanPay } from '@/lib/payments/wallet'
 import {
   estimateGeneration,
   PaidGenerationError,
@@ -78,7 +77,7 @@ async function releaseFreeGeneration(claim: string): Promise<void> {
 }
 
 export interface SiteGenerationQuote {
-  /** The next build is free: the store's first, or the platform's own store. */
+  /** The next build is free: the store's first. */
   free: boolean
   /** The most a paid build charges (₹); this much is held while it runs. */
   capInr: number
@@ -91,13 +90,13 @@ export interface SiteGenerationQuote {
 
 /** What the next whole-site build costs this store, for the button. */
 export async function siteGenerationQuote(): Promise<SiteGenerationQuote> {
-  const tenantId = await resolveTenantId()
+  const tenantId = await billingTenantId()
   const capInr = siteRegenCapInr()
   const { lowInr, highInr } = estimateGeneration('store_site', { capInr })
   const base = { capInr, range: { lowInr, highInr } }
-  if (!tenantId || isPlatformOwner(tenantId) || !(await siteFreeGenerationUsed())) return { ...base, free: true, balanceInr: 0, shortInr: 0 }
-  const w = await getWalletBalance(tenantId)
-  return { ...base, free: false, balanceInr: w.balance, shortInr: Math.max(0, Math.round((capInr + w.minBalance - w.balance) * 100) / 100) }
+  if (!(await siteFreeGenerationUsed())) return { ...base, free: true, balanceInr: 0, shortInr: 0 }
+  const w = await walletCanPay(tenantId, capInr)
+  return { ...base, free: false, balanceInr: w.balance, shortInr: w.shortInr }
 }
 
 /** What a finished build cost, kept beside its progress (lib/site/studio/redesign.ts noteRedesignCharge). */
@@ -133,8 +132,7 @@ export async function startSiteGeneration(
   adminId: string | null,
   opts: { acceptPaid?: boolean; resume?: string } = {}
 ): Promise<{ draftId: string; free: boolean; capInr: number }> {
-  const tenantId = await resolveTenantId()
-  const platform = !tenantId || isPlatformOwner(tenantId)
+  const tenantId = await billingTenantId()
   const capInr = siteRegenCapInr()
   const resumed = opts.resume ? await resumableRedesign(opts.resume) : null
   if (opts.resume && !resumed) throw new SiteGenerationRefused('not_resumable', 'That build has nothing left to carry on with.', opts.resume)
@@ -142,12 +140,12 @@ export async function startSiteGeneration(
   if (!run) throw new SiteGenerationRefused('busy', 'A redesign of your site is already running.', (await activeRedesign().catch(() => null))?.draftId ?? null)
   let claim: string | null = null
   try {
-    if (!platform && !resumed?.freeBudgetInr) claim = await claimFreeGeneration()
+    if (!resumed?.freeBudgetInr) claim = await claimFreeGeneration()
   } catch (err) {
     await releaseRedesign(run).catch(() => {})
     throw err
   }
-  const free = platform || !!resumed?.freeBudgetInr || !!claim
+  const free = !!resumed?.freeBudgetInr || !!claim
   if (!free && !opts.acceptPaid) {
     await releaseRedesign(run).catch(() => {})
     throw new PaidGenerationError('price_changed', 'This build is charged to your AI wallet: check the price and start again.', 0, 0, capInr)
@@ -163,7 +161,7 @@ export async function startSiteGeneration(
   }
   const job: Promise<PaidGenerationResult<{ draftId: string; build: RedesignResult }>> = free
     ? runFreeGeneration('site-builder', resumed?.freeBudgetInr || STUDIO_BUDGET_INR(), build).then(r => ({ ...r, chargedInr: 0 }))
-    : runPaidGeneration({ tenantId: tenantId!, capInr, ref: `site:${randomUUID()}`, label: 'Site redesign (Site Builder)' }, build)
+    : runPaidGeneration({ tenantId, capInr, ref: `site:${randomUUID()}`, label: 'Site redesign (Site Builder)' }, build)
   void job
     .then(
       async ({ result, costInr, chargedInr }) => {

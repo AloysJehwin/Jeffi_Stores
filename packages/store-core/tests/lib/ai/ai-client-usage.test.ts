@@ -9,11 +9,11 @@ vi.mock('@/lib/tenancy/tenant-context', async importOriginal => ({
 }))
 vi.mock('@/lib/ai/billing', async importOriginal => {
   const real = await importOriginal<typeof import('@/lib/ai/billing')>()
-  return { AiWalletError: real.AiWalletError, recordUsage: vi.fn() }
+  return { AiWalletError: real.AiWalletError, recordUsage: vi.fn(), ensureWalletCanPay: vi.fn() }
 })
 
 import { aiChat, aiEmbed, __resetAiClientState } from '@/lib/shared/ai-client'
-import { recordUsage, AiWalletError } from '@/lib/ai/billing'
+import { recordUsage, ensureWalletCanPay, AiWalletError } from '@/lib/ai/billing'
 
 const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) })
 const flush = () => new Promise(r => setTimeout(r, 0))
@@ -21,6 +21,7 @@ const flush = () => new Promise(r => setTimeout(r, 0))
 beforeEach(() => {
   mockFetch.mockReset()
   vi.mocked(recordUsage).mockReset().mockResolvedValue({ usageId: 'u1', priceInr: 0.1 })
+  vi.mocked(ensureWalletCanPay).mockReset().mockResolvedValue(undefined)
   __resetAiClientState()
 })
 
@@ -68,6 +69,15 @@ describe('aiChat usage logging', () => {
     expect(r.content).toBe('kept')
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('unpaid'))
     warn.mockRestore()
+  })
+
+  it('refuses before the gateway when the wallet cannot pay, and skips the check with billing: false', async () => {
+    vi.mocked(ensureWalletCanPay).mockRejectedValueOnce(new AiWalletError('short', 0, 1))
+    await expect(aiChat({ messages: [{ role: 'user', content: 'hi' }] })).rejects.toBeInstanceOf(AiWalletError)
+    expect(mockFetch).not.toHaveBeenCalled()
+    mockFetch.mockResolvedValueOnce(ok({ content: 'x', provider: 'ollama', model: 'm', latencyMs: 1, fallbackUsed: false }))
+    await aiChat({ messages: [{ role: 'user', content: 'hi' }], billing: false })
+    expect(ensureWalletCanPay).toHaveBeenCalledTimes(1)
   })
 
   it('does not send feature or billing to the gateway as unknown fields only', async () => {

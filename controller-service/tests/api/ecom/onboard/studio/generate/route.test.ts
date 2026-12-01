@@ -39,7 +39,12 @@ vi.mock('@controller/lib/showcase-builder/build', () => ({ runShowcaseBuild: m.f
 vi.mock('@controller/lib/showcase-builder/site', () => ({ sessionShowcase: m.site }))
 vi.mock('@controller/lib/showcase/billing', () => ({ showcaseWalletTenant: m.walletTenant }))
 vi.mock('@/lib/showcase/workspace', () => ({ ensureShowcaseWorkspace: m.workspace }))
-vi.mock('@/lib/payments/wallet', () => ({ getWalletBalance: m.balance, isFlagshipTenant: (id: string) => id === '00000000-0000-0000-0000-000000000000' }))
+vi.mock('@/lib/payments/wallet', () => ({
+  walletCanPay: async (id: string, amount: number) => {
+    const w = await m.balance(id)
+    return { ok: w.balance - amount >= w.minBalance, balance: w.balance, floor: w.minBalance, unlimited: false, shortInr: Math.max(0, Math.round((amount + w.minBalance - w.balance) * 100) / 100) }
+  },
+}))
 
 import { POST as generate } from '@controller/app/api/(ecom)/ecom/onboard/studio/generate/route'
 import { POST as regenerate } from '@controller/app/api/(ecom)/ecom/onboard/studio/regenerate-page/route'
@@ -157,12 +162,19 @@ describe('POST /api/ecom/onboard/studio/generate (a Showcase redesign)', () => {
     expect(r.body).toMatchObject({ code: 'wallet_low', priceInr: 50, topUpUrl: null })
   })
 
-  it('never asks the platform’s own workspace to top up', async () => {
+  it('checks the platform’s own workspace wallet like any other (unlimited ones pass in walletCanPay)', async () => {
     m.walletTenant.mockResolvedValue('00000000-0000-0000-0000-000000000000')
     const res = await post(generate, 'generate', { expect: 'paid', priceInr: 50 })
     await res.text()
-    expect(m.balance).not.toHaveBeenCalled()
+    expect(m.balance).toHaveBeenCalledWith('00000000-0000-0000-0000-000000000000')
     expect(m.paidBuild).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses with a 503 when the wallet cannot be read', async () => {
+    m.balance.mockRejectedValue(new Error('db down'))
+    const r = await json(await post(generate, 'generate', { expect: 'paid', priceInr: 50 }))
+    expect(r).toMatchObject({ status: 503, body: { code: 'wallet_unavailable' } })
+    expect(m.claimPaidBuild).not.toHaveBeenCalled()
   })
 
   it('says so when Claude is unreachable, before any price or wallet', async () => {

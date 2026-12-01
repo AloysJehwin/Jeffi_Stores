@@ -8,6 +8,7 @@ const recordUsage = vi.hoisted(() => vi.fn(async (_input: any) => ({ usageId: 'u
 const billedTenantId = vi.hoisted(() => vi.fn((): string | null => null))
 vi.mock('@/lib/ai/billing', () => ({
   recordUsage,
+  ensureWalletCanPay: vi.fn(async () => {}),
   billedTenantId,
   AiWalletError: class AiWalletError extends Error {},
 }))
