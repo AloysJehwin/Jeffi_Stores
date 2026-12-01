@@ -82,8 +82,10 @@
   "overrides": {
     "@grpc/grpc-js": "^1.13.6",
     "cross-spawn@^7.0.0": "^7.1.2",
-    "websocket-driver": "0.8.0",
+    "websocket-driver": "0.8.1",
     "websocket-extensions": "0.2.0",
+    "node-forge": "1.4.4",
+    "terser@^5.0.0": "5.51.3",
     "@expo/fingerprint": {
       "minimatch": "^11.0.1"
     }
