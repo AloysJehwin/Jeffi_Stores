@@ -52,7 +52,7 @@ export default async function SettingsPage({
         <SettingsHub active="whatsapp" />
         <div className="p-4 sm:p-6">
           <Card title="WhatsApp" hint="Link your own WhatsApp number, chat with customers and manage the AI assistant on the WhatsApp page.">
-            <Link href="/admin/whatsapp" className="inline-flex h-control items-center rounded-lg bg-accent-500 px-3 text-sm font-medium text-white hover:bg-accent-600">
+            <Link href="/admin/whatsapp" className="inline-flex h-control whitespace-nowrap items-center rounded-lg bg-accent-500 px-3 text-sm font-medium text-white hover:bg-accent-600">
               Open WhatsApp
             </Link>
           </Card>
