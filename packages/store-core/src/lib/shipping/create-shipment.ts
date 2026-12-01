@@ -2,7 +2,7 @@ import 'server-only'
 import { queryOne, query, queryMany } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
 import { computeShipmentDims, fallbackShippingRate, ShipmentItem, PackageType } from '@/lib/shipping/shipping'
-import { sendOrderShippedSMS } from '@/lib/shared/sms'
+import { notifyOrderShipped } from '@/lib/shared/notify'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
@@ -312,18 +312,8 @@ export async function createOrderShipment(
   // An earlier automatic attempt may have left "Create the shipment" open (lib/orders/placement.ts).
   await completeAutoTask('create_shipment', id).catch(() => {})
 
-  const smsCustomer = await queryOne<{ phone: string | null; notification_channel: string | null }>(
-    `SELECT u.phone, u.notification_channel FROM orders o JOIN users u ON u.id = o.user_id WHERE o.id = $1`,
-    [id]
-  )
-  if (smsCustomer?.notification_channel === 'sms' && smsCustomer.phone) {
-    sendOrderShippedSMS({
-      phone: smsCustomer.phone,
-      orderNumber: order.order_number,
-      trackingId: awb,
-      courier: 'Delhivery',
-    }).catch(() => {})
-  }
+  // The customer's own channel (SMS, or WhatsApp with SMS as its fallback) plus the app inbox.
+  notifyOrderShipped(order.user_id ?? null, order.order_number, 'Delhivery', awb).catch(() => {})
 
   return { ok: true, body: {
     awb,

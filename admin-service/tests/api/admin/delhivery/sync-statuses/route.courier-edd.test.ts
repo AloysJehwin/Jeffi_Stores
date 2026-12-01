@@ -6,6 +6,7 @@ vi.mock('@/lib/email', () => ({ sendOrderStatusUpdate: vi.fn(async () => {}) }))
 vi.mock('@/lib/shared/auto-tasks', () => ({ createAutoTask: vi.fn(async () => {}), completeAutoTask: vi.fn() }))
 vi.mock('@/lib/orders/order-stock', () => ({ restoreOrderStock: vi.fn(async () => {}) }))
 vi.mock('@/lib/shared/sms', () => ({ sendOrderDeliveredSMS: vi.fn(), sendOutForDeliverySMS: vi.fn() }))
+vi.mock('@/lib/shared/notify', () => ({ notifyOrderDelivered: vi.fn().mockResolvedValue(undefined), notifyOutForDelivery: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('@/lib/shipping/delhivery', () => ({
   fetchDelhiveryInvoiceCharges: vi.fn(async () => null),
   chargeableGrams: () => 0,
