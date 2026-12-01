@@ -455,6 +455,15 @@ app.post<{ Body: { channel: string; subject?: string; body: string; variables?: 
   }
 )
 
+// A store's own Meta WhatsApp number: its inbox templates live on its own WABA (wa_meta_templates). Loaded on first use.
+app.post('/wa/meta/templates/sync', async req => {
+  const m = await import('./wa-meta.js')
+  await m.submitStoreTemplates(req.claims.tenantId)
+  return { templates: await m.syncStoreTemplates(req.claims.tenantId) }
+})
+app.get('/wa/meta/templates', async req => ({ templates: await (await import('./wa-meta.js')).listStoreTemplates(req.claims.tenantId) }))
+app.get('/wa/inbox-templates', async req => (await import('./wa-meta.js')).inboxTemplates(req.claims.tenantId))
+
 // Short-link shortener (first-party, lives in messaging-service).
 app.post<{ Body: { destination_url: string; kind?: string; variant_id?: string; expires_at?: string } }>(
   '/short-links',
@@ -571,6 +580,7 @@ if (!process.env.VITEST) {
 
 function startBackground() {
   wa.startApprovalSync(m => app.log.info(m), scope)
+  import('./wa-meta.js').then(m => m.startMetaTemplateSync(msg => app.log.info(msg), scope)).catch(e => app.log.warn({ err: e }, 'meta template sync not started'))
   startDeliverySync(m => app.log.warn(m), scope)
   startWorker(db, 'messages', async (item, job) => {
     const o = job.options as { space?: 'store' | 'api'; tenantSlug?: string }

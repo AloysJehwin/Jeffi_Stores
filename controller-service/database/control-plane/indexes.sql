@@ -93,6 +93,9 @@ CREATE INDEX IF NOT EXISTS idx_platform_setup_progress_state ON public.platform_
 CREATE INDEX IF NOT EXISTS idx_tenant_messaging_senders_tenant ON public.tenant_messaging_senders USING btree (tenant_id);
 -- Inbound routing: which store and audience owns the number a message was sent to (digits only).
 CREATE INDEX IF NOT EXISTS idx_tenant_messaging_senders_number ON public.tenant_messaging_senders USING btree ((regexp_replace(sender, '\D', '', 'g')), channel);
+-- The Meta webhook routes by the Cloud API phone number id (messages, statuses) and the WABA id (template status).
+CREATE INDEX IF NOT EXISTS idx_tenant_messaging_senders_meta_phone ON public.tenant_messaging_senders USING btree ((meta->>'phone_number_id')) WHERE (provider = 'meta');
+CREATE INDEX IF NOT EXISTS idx_tenant_messaging_senders_meta_waba ON public.tenant_messaging_senders USING btree ((meta->>'waba_id')) WHERE (provider = 'meta');
 CREATE INDEX IF NOT EXISTS idx_tenant_archives_owner ON public.tenant_archives USING btree (owner_id, created_at DESC) WHERE (status = 'available');
 CREATE INDEX IF NOT EXISTS idx_tenant_archives_expiry ON public.tenant_archives USING btree (expires_at) WHERE (status <> 'expired');
 -- One live order per domain; failed, cancelled and expired ones free the name.

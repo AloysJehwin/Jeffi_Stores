@@ -1,0 +1,102 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { Check, Trash2 } from 'lucide-react'
+
+const MIMES = ['audio/ogg;codecs=opus', 'audio/mp4', 'audio/webm;codecs=opus']
+const EXT: Record<string, string> = { 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/webm': 'webm' }
+const MAX_SECONDS = 900
+
+/** The best recording format the browser supports (WhatsApp plays ogg/opus and mp4 natively), or null. */
+export function pickVoiceMime(isSupported: (m: string) => boolean = m => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m)): string | null {
+  return MIMES.find(isSupported) ?? null
+}
+
+export const voiceSupported = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined' && pickVoiceMime() !== null
+
+export const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+
+/** Replaces the input row while a voice note is being recorded: timer, cancel, stop. */
+export default function VoiceRecorder({ onDone, onCancel }: { onDone: (file: File) => void; onCancel: (reason?: string) => void }) {
+  const [secs, setSecs] = useState(0)
+  const rec = useRef<MediaRecorder | null>(null)
+  const stream = useRef<MediaStream | null>(null)
+  const chunks = useRef<Blob[]>([])
+  const keep = useRef(true)
+  const done = useRef(onDone)
+  const cancel = useRef(onCancel)
+  done.current = onDone
+  cancel.current = onCancel
+
+  useEffect(() => {
+    let dead = false
+    const mime = pickVoiceMime()
+    if (!mime) {
+      cancel.current('Voice notes are not supported in this browser')
+      return
+    }
+    navigator.mediaDevices
+      .getUserMedia({ audio: true })
+      .then(s => {
+        if (dead) return s.getTracks().forEach(t => t.stop())
+        stream.current = s
+        const r = new MediaRecorder(s, { mimeType: mime })
+        rec.current = r
+        r.ondataavailable = e => e.data.size && chunks.current.push(e.data)
+        r.onstop = () => {
+          s.getTracks().forEach(t => t.stop())
+          if (!keep.current) return
+          const base = mime.split(';')[0]
+          const blob = new Blob(chunks.current, { type: base })
+          if (blob.size) done.current(new File([blob], `voice-note-${Date.now()}.${EXT[base] ?? 'ogg'}`, { type: base }))
+          else cancel.current()
+        }
+        r.start()
+      })
+      .catch(() => !dead && cancel.current('Allow microphone access to record a voice note'))
+    return () => {
+      dead = true
+      keep.current = false
+      if (rec.current && rec.current.state !== 'inactive') rec.current.stop()
+      stream.current?.getTracks().forEach(t => t.stop())
+    }
+  }, [])
+
+  useEffect(() => {
+    const t = setInterval(() => setSecs(x => x + 1), 1000)
+    return () => clearInterval(t)
+  }, [])
+
+  const stop = () => {
+    keep.current = true
+    if (rec.current && rec.current.state !== 'inactive') rec.current.stop()
+  }
+  useEffect(() => {
+    if (secs >= MAX_SECONDS) stop()
+  }, [secs])
+
+  return (
+    <div className="flex items-center gap-2 h-10" role="status" aria-label="Recording voice note">
+      <button
+        type="button"
+        onClick={() => {
+          keep.current = false
+          if (rec.current && rec.current.state !== 'inactive') rec.current.stop()
+          cancel.current()
+        }}
+        title="Cancel recording"
+        aria-label="Cancel recording"
+        className="shrink-0 h-10 w-10 rounded-full flex items-center justify-center text-red-500 hover:bg-surface-secondary"
+      >
+        <Trash2 className="w-5 h-5" />
+      </button>
+      <span className="flex-1 flex items-center gap-2 text-sm text-foreground">
+        <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />
+        Recording <span className="tabular-nums text-foreground-muted">{clock(secs)}</span>
+      </span>
+      <button type="button" onClick={stop} aria-label="Stop and attach" title="Stop and attach" className="shrink-0 h-10 w-10 rounded-full bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center">
+        <Check className="w-[18px] h-[18px]" />
+      </button>
+    </div>
+  )
+}

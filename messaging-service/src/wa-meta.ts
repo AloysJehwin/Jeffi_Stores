@@ -1,0 +1,221 @@
+import type pg from 'pg'
+import { formatMetaTemplateRef, metaSamples, parseAwsTemplateRef, placeholders, planSlots, validateForMeta, type WaBlocks } from '@jeffi/api-contracts'
+import { inScope, type ServiceScope } from '@jeffi/tenancy'
+import { db } from './db.js'
+import { poolsForTenant } from './pools.js'
+import * as tpl from './templates-v2.js'
+import * as meta from './providers/meta.js'
+import { messagingProvider } from './providers/policy.js'
+import { tenantSender, type TenantSender } from './providers/senders.js'
+import { awsTemplate } from './wa-approval.js'
+import { CATALOG, type TemplateSeed } from '../seed/catalog.js'
+
+type Db = pg.Pool | pg.PoolClient
+
+// A store's own WhatsApp templates on its Meta number (tenant_messaging_senders provider 'meta'): the inbox template set is
+// submitted to the STORE'S WABA straight through the Graph API and tracked in the store-DB table wa_meta_templates.
+
+export interface MetaTemplateRow {
+  slug: string; locale: string; meta_name: string; ref: string | null; category: string | null; status: string
+  meta_template_id: string | null; reason: string | null; body: string | null; submitted_at: string | null; checked_at: string | null; updated_at: string
+}
+export interface TemplateOption {
+  slug: string; name: string; body: string; variables: string[]; category: string; header: 'document' | 'image' | null; approved: boolean
+}
+
+const COLS = 'slug, locale, meta_name, ref, category, status, meta_template_id, reason, body, submitted_at, checked_at, updated_at'
+const noTable = (e: any) => e?.code === '42P01'
+const err = (status: number, code: string, message: string) => Object.assign(new Error(message), { status, code })
+
+/** Catalog WhatsApp templates a store may send from the inbox: UTILITY, no outreach, no OTP (the 'inbox' ones plus every utility message). */
+export const inboxCatalog = (): TemplateSeed[] =>
+  CATALOG.filter(t => t.channel === 'whatsapp' && t.meta_category === 'UTILITY' && !t.tags?.includes('outreach') && t.slug !== 'otp/verify' && !t.slug.startsWith('otp/'))
+
+export function mapMetaStatus(s: string | undefined | null): string {
+  switch ((s ?? '').toUpperCase()) {
+    case 'APPROVED': return 'approved'
+    case 'REJECTED': return 'rejected'
+    case 'PAUSED': case 'LIMIT_EXCEEDED': return 'paused'
+    case 'DISABLED': case 'PENDING_DELETION': case 'DELETED': return 'disabled'
+    default: return 'pending' // PENDING, IN_APPEAL
+  }
+}
+
+const rawNameFor = (slug: string, version = 1) => `${slug.toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '')}_v${version}`
+
+/** Meta's template definition and the `meta:` ref sends use, for one catalog entry. */
+export function buildDefinition(entry: Pick<TemplateSeed, 'slug' | 'body' | 'blocks' | 'meta_category' | 'locale'>, opts: { version?: number; headerHandle?: string } = {}) {
+  const blocks = (entry.blocks ?? {}) as WaBlocks
+  const plan = planSlots(entry.body, blocks, metaSamples(entry.body, blocks))
+  const category = entry.meta_category ?? 'UTILITY'
+  const built = awsTemplate(rawNameFor(entry.slug, opts.version), entry.locale ?? 'en', category, plan, opts.headerHandle)
+  const headerFormat = (built.definition.components as any[]).find(c => c.type === 'HEADER')?.format as string | undefined
+  return {
+    name: built.name,
+    ref: formatMetaTemplateRef(parseAwsTemplateRef(built.ref)),
+    definition: built.definition,
+    category,
+    headerKind: headerFormat ? (headerFormat.toLowerCase() as 'document' | 'image' | 'video') : null,
+  }
+}
+
+/** The smallest valid one-page PDF (a header sample Meta reviews). */
+export function minimalPdf(): Buffer {
+  const objs = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>',
+  ]
+  let out = '%PDF-1.4\n'
+  const offsets: number[] = []
+  objs.forEach((o, i) => { offsets.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n` })
+  const xref = out.length
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offsets.map(o => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  return Buffer.from(out, 'latin1')
+}
+
+async function sampleJpeg(): Promise<Buffer> {
+  const sharp = (await import('sharp')).default
+  return sharp({ create: { width: 400, height: 400, channels: 3, background: '#ffffff' } }).jpeg().toBuffer()
+}
+
+async function metaSender(tenantId: string): Promise<TenantSender> {
+  const s = await tenantSender(tenantId, 'whatsapp', 'customer')
+  if (!s || s.provider !== 'meta') throw err(409, 'no_meta_sender', 'Connect your WhatsApp number (Meta Cloud API) first')
+  return s
+}
+
+const rowsOf = (pool: Db) => pool.query<MetaTemplateRow>(`SELECT ${COLS} FROM wa_meta_templates ORDER BY slug, locale`).then(r => r.rows).catch(e => { if (noTable(e)) return []; throw e })
+
+export const listStoreTemplates = async (tenantId: string) => rowsOf((await poolsForTenant(tenantId)).pools.tenant)
+
+async function upsert(pool: Db, r: { slug: string; locale: string; meta_name: string; ref: string | null; category: string; status: string; meta_template_id: string | null; reason: string | null; body: string }) {
+  await pool.query(
+    `INSERT INTO wa_meta_templates (slug, locale, meta_name, ref, category, status, meta_template_id, reason, body, submitted_at, updated_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,now(),now())
+     ON CONFLICT (slug, locale) DO UPDATE SET meta_name=EXCLUDED.meta_name, ref=EXCLUDED.ref, category=EXCLUDED.category, status=EXCLUDED.status,
+       meta_template_id=EXCLUDED.meta_template_id, reason=EXCLUDED.reason, body=EXCLUDED.body, submitted_at=now(), updated_at=now()`,
+    [r.slug, r.locale, r.meta_name, r.ref, r.category, r.status, r.meta_template_id, r.reason, r.body])
+}
+
+const alreadyExists = (e: any) => /already exist|name.*in use|same name/i.test(String(e?.message ?? ''))
+const lang = (locale: string) => locale.replace(/-/g, '_')
+
+/** Submits every inbox template the store has no row for (or whose rejected/failed row needs another go) to its own WABA. */
+export async function submitStoreTemplates(tenantId: string) {
+  const sender = await metaSender(tenantId)
+  const pool = (await poolsForTenant(tenantId)).pools.tenant
+  const existing = new Map((await rowsOf(pool)).map(r => [`${r.slug}|${r.locale}`, r]))
+  const handles = new Map<string, string>()
+  const results: Array<{ slug: string; status: string; reason?: string | null }> = []
+  for (const entry of inboxCatalog()) {
+    const locale = entry.locale ?? 'en'
+    const row = existing.get(`${entry.slug}|${locale}`)
+    const changed = !!row && row.body !== entry.body
+    // failed = never reached Meta (retry as is); rejected = Meta keeps the name, so a changed body goes out as the next version.
+    if (row && !(row.status === 'failed' || (row.status === 'rejected' && changed))) continue
+    const version = row?.status === 'rejected' ? (Number(/_v(\d+)$/.exec(row.meta_name)?.[1] ?? 1) + 1) : Number(/_v(\d+)$/.exec(row?.meta_name ?? '')?.[1] ?? 1)
+    const base = { slug: entry.slug, locale, body: entry.body }
+    try {
+      const errors = validateForMeta(entry.body, entry.blocks as WaBlocks, metaSamples(entry.body, entry.blocks as WaBlocks))
+      if (errors.length) throw new Error(errors.join(' '))
+      let built = buildDefinition(entry, { version })
+      let headerHandle: string | undefined
+      if (built.headerKind) {
+        const kind = built.headerKind
+        headerHandle = handles.get(kind)
+        if (!headerHandle) {
+          const [bytes, mime, name] = kind === 'document' ? [minimalPdf(), 'application/pdf', 'sample.pdf'] as const : [await sampleJpeg(), 'image/jpeg', 'sample.jpg'] as const
+          headerHandle = await meta.uploadTemplateSample(sender, bytes, mime, name)
+          handles.set(kind, headerHandle)
+        }
+        built = buildDefinition(entry, { version, headerHandle })
+      }
+      try {
+        const res = await meta.createTemplate(sender, built.definition)
+        await upsert(pool, { ...base, meta_name: built.name, ref: built.ref, category: res.category ?? built.category, status: mapMetaStatus(res.status), meta_template_id: res.id ?? null, reason: null })
+        results.push({ slug: entry.slug, status: mapMetaStatus(res.status) })
+      } catch (e: any) {
+        if (!alreadyExists(e)) throw e
+        // The name is already on the WABA (an earlier run, or the owner made it): take its state instead of failing.
+        const found = (await meta.listTemplates(sender)).find(t => t.name === built.name && t.language === lang(locale))
+        if (!found) throw e
+        await upsert(pool, { ...base, meta_name: built.name, ref: built.ref, category: found.category ?? built.category, status: mapMetaStatus(found.status), meta_template_id: found.id, reason: found.rejected_reason && found.rejected_reason !== 'NONE' ? found.rejected_reason : null })
+        results.push({ slug: entry.slug, status: mapMetaStatus(found.status) })
+      }
+    } catch (e: any) {
+      const reason = String(e?.message ?? e).slice(0, 500)
+      await upsert(pool, { ...base, meta_name: row?.meta_name ?? rawNameFor(entry.slug), ref: null, category: entry.meta_category ?? 'UTILITY', status: 'failed', meta_template_id: null, reason })
+      results.push({ slug: entry.slug, status: 'failed', reason })
+    }
+  }
+  return results
+}
+
+/** Refreshes status / reason of every tracked template from the WABA's listing. */
+export async function syncStoreTemplates(tenantId: string): Promise<MetaTemplateRow[]> {
+  const sender = await metaSender(tenantId)
+  const pool = (await poolsForTenant(tenantId)).pools.tenant
+  const rows = await rowsOf(pool)
+  if (!rows.length) return rows
+  const list = await meta.listTemplates(sender)
+  for (const r of rows) {
+    const t = list.find(x => (r.meta_template_id && x.id === r.meta_template_id) || (x.name === r.meta_name && x.language === lang(r.locale)))
+    if (!t) continue
+    await pool.query(
+      `UPDATE wa_meta_templates SET status=$3, reason=$4, meta_template_id=COALESCE(meta_template_id,$5), checked_at=now(), updated_at=now() WHERE slug=$1 AND locale=$2`,
+      [r.slug, r.locale, mapMetaStatus(t.status), t.rejected_reason && t.rejected_reason !== 'NONE' ? t.rejected_reason : null, t.id])
+  }
+  return rowsOf(pool)
+}
+
+const headerOf = (blocks: any): 'document' | 'image' | null => {
+  const url: string | undefined = blocks?.types?.['twilio/media']?.media?.[0]
+  return url ? (/\.pdf(\?|$)/i.test(url) ? 'document' : 'image') : null
+}
+const sendable = (slug: string, category?: string | null, tags?: string[] | null) =>
+  !slug.startsWith('otp/') && !slug.startsWith('outreach/') && !tags?.includes('outreach') && String(category ?? '').toUpperCase() !== 'MARKETING'
+
+/** The WhatsApp templates staff can send from the inbox for the provider that carries the store's WhatsApp. */
+export async function inboxTemplates(tenantId: string): Promise<{ provider: string; templates: TemplateOption[] }> {
+  const sender = await tenantSender(tenantId, 'whatsapp', 'customer').catch(() => null)
+  const provider = sender?.provider ?? (await messagingProvider(tenantId, 'whatsapp'))
+  const bySlug = new Map(CATALOG.filter(t => t.channel === 'whatsapp').map(t => [t.slug, t]))
+  if (provider === 'meta') {
+    const templates = (await listStoreTemplates(tenantId)).flatMap((r): TemplateOption[] => {
+      const c = bySlug.get(r.slug)
+      if (!c || !sendable(r.slug, r.category ?? c.meta_category, c.tags)) return []
+      return [{ slug: r.slug, name: c.name, body: r.body ?? c.body, variables: placeholders(r.body ?? c.body), category: r.category ?? c.meta_category ?? 'UTILITY', header: headerOf(c.blocks), approved: r.status === 'approved' }]
+    })
+    return { provider, templates }
+  }
+  const wp: tpl.WaProvider = provider === 'aws' ? 'aws' : 'twilio'
+  const pools = (await poolsForTenant(tenantId)).pools
+  const list = await tpl.listTemplatesWithDefaults(pools, tenantId, 'whatsapp', 'store', { withBody: true })
+  const templates = list
+    .filter(r => r.body && String(r.category ?? '') === 'transactional' && sendable(r.slug, bySlug.get(r.slug)?.meta_category, r.tags))
+    .map((r): TemplateOption => ({
+      slug: r.slug, name: r.name, body: r.body, variables: placeholders(r.body), category: bySlug.get(r.slug)?.meta_category ?? 'UTILITY',
+      header: headerOf(bySlug.get(r.slug)?.blocks), approved: tpl.approvedOn(r, wp),
+    }))
+  return { provider, templates }
+}
+
+/** Every 10 minutes: refresh the template status of each store with a Meta number (best effort; the webhook also reports changes). */
+export function startMetaTemplateSync(log: (m: string) => void, scope: ServiceScope) {
+  const every = Number(process.env.WA_APPROVAL_SYNC_MS || 10 * 60_000)
+  if (!every) return
+  const run = async () => {
+    try {
+      const ids = (await db.query<{ tenant_id: string }>(`SELECT DISTINCT tenant_id FROM tenant_messaging_senders WHERE provider='meta' AND channel='whatsapp' AND status='active'`)).rows
+        .map(r => r.tenant_id).filter(id => inScope(scope, id))
+      for (const id of ids) {
+        try { await syncStoreTemplates(id) } catch (e: any) { log(`meta template sync ${id}: ${e?.message}`) }
+      }
+      if (ids.length) log(`meta template sync: ${ids.length} store(s)`)
+    } catch (e: any) { log(`meta template sync failed: ${e?.message}`) }
+  }
+  setTimeout(run, 20_000)
+  setInterval(run, every).unref()
+}

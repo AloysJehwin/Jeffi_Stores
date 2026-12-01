@@ -26,6 +26,9 @@ export interface SendByTemplateInput {
   senderTenant?: string | null
   /** whatsapp: the destination of the template's URL button; messaging-service fills its link code. */
   buttonUrl?: string
+  /** whatsapp, Meta number: the file a document / image header template carries (uploaded to Meta per send), and a document's file name. */
+  mediaUrl?: string
+  mediaFilename?: string
 }
 
 export interface SendResult {
@@ -78,6 +81,8 @@ export async function sendByTemplate(i: SendByTemplateInput): Promise<SendResult
     locale: i.locale,
     audience: i.channel === 'email' ? undefined : i.audience,
     button_url: i.channel === 'whatsapp' ? i.buttonUrl : undefined,
+    media_url: i.channel === 'whatsapp' ? i.mediaUrl : undefined,
+    media_filename: i.channel === 'whatsapp' ? i.mediaFilename : undefined,
     // Inside a reply scope the customer's email reply comes back to the record that asked.
     reply_to: i.channel === 'email' ? currentReplyScope()?.replyTo : undefined,
     ...extra,

@@ -7,7 +7,7 @@ import { decryptToken } from '../cipher.js'
 // the customer row, and with no row at all the platform env sends, exactly as before.
 
 export type SenderChannel = 'sms' | 'whatsapp'
-export type SenderProvider = 'twilio' | 'aws'
+export type SenderProvider = 'twilio' | 'aws' | 'meta'
 export type SenderAudience = 'customer' | 'admin' | 'ecom'
 
 export interface SenderOverride {
@@ -55,7 +55,7 @@ export async function tenantSender(tenantId: string, channel: SenderChannel, aud
     return null // table not there yet / control plane down: not cached, the next send retries
   }
   let sender: TenantSender | null = null
-  if (row && (row.provider === 'twilio' || row.provider === 'aws')) {
+  if (row && (row.provider === 'twilio' || row.provider === 'aws' || row.provider === 'meta')) {
     let config: Record<string, string>
     try {
       config = JSON.parse(decryptToken(row.config_enc))

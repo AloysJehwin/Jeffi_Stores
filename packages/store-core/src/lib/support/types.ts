@@ -1,6 +1,8 @@
 // Client-safe support chat types, shared by the web widget, the admin inbox, the API routes and the
 // mobile app's API layer (which mirrors them).
 
+import type { AiInsight, SupportNote } from './inbox-types'
+
 export type SupportSender = 'customer' | 'admin' | 'ai' | 'bot' | 'system'
 export type SupportChannel = 'web' | 'app' | 'whatsapp' | 'email'
 export type SupportHandler = 'ai' | 'human'
@@ -25,6 +27,8 @@ export interface SupportAttachment {
   /** Same-origin route that checks access and redirects to a short-lived signed URL. */
   url: string
   thumbUrl: string | null
+  /** A voice note's words (WhatsApp inbox AI). */
+  transcript?: string | null
 }
 
 export interface ConfirmPayload {
@@ -80,6 +84,8 @@ export interface SupportMessage {
   attachments: SupportAttachment[]
   clientId: string | null
   error?: string | null
+  /** WhatsApp inbox: phone = sent from the WhatsApp Business app, history = imported chat, auto = the AI's auto-reply. */
+  origin?: 'phone' | 'history' | 'auto' | null
 }
 
 export interface SupportSession {
@@ -101,6 +107,8 @@ export interface SupportSession {
   handoffSummary: string | null
   handoffAt: string | null
   waWindowExpiresAt: string | null
+  /** The WhatsApp provider the chat came in on; meta = the store's own connected number. */
+  waProvider?: 'twilio' | 'aws' | 'meta' | null
   unread: number
   /** Customer replies waiting for an admin's approval. */
   approvals?: number
@@ -115,6 +123,8 @@ export type SupportEvent =
   | { kind: 'typing'; sessionId: string; who: 'customer' | 'admin' | 'ai'; name?: string | null; on: boolean }
   | { kind: 'presence'; sessionId: string; side: 'customer' | 'admin'; lastSeenAt: string; active: boolean }
   | { kind: 'session'; sessionId: string; session: Partial<SupportSession> & { id: string } }
+  | { kind: 'note'; sessionId: string; note: SupportNote }
+  | { kind: 'insight'; sessionId: string; insight: AiInsight }
 
 export function isActive(lastSeenAt: string | null | undefined, now = Date.now()): boolean {
   return !!lastSeenAt && now - new Date(lastSeenAt).getTime() < PRESENCE_TTL_MS

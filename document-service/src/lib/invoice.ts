@@ -229,6 +229,7 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
     holderName: settings.bank_holder_name || '',
     sealUrl: settings.business_seal_url || '',
     city: settings.business_city || '',
+    whatsapp: settings.business_whatsapp || '',
   }
 
   const updatedItems = await queryMany('SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at', [orderId])

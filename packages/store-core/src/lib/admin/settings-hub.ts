@@ -2,7 +2,7 @@ import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 
 // Tabs of the Settings hub (/admin/settings?tab=). Each tab keeps its old route's gate; the old
 // routes redirect into the hub for admins who can open /admin/settings (settings:read).
-export type SettingsHubTabId = 'account' | 'security' | 'team' | 'numbers' | 'providers' | 'service-accounts' | 'cli' | 'audit'
+export type SettingsHubTabId = 'account' | 'security' | 'team' | 'numbers' | 'whatsapp' | 'providers' | 'service-accounts' | 'cli' | 'audit'
 
 export const SETTINGS_HUB_TABS: {
   id: SettingsHubTabId
@@ -17,6 +17,8 @@ export const SETTINGS_HUB_TABS: {
   { id: 'team', label: 'Team', href: '/admin/team', scope: 'settings:read', ownerOnly: true },
   // The store's SMS / WhatsApp numbers, read-only: the platform sets them in the controller.
   { id: 'numbers', label: 'Numbers', href: '/admin/settings?tab=numbers', scope: 'settings:read' },
+  // The store's own WhatsApp number on the Meta Cloud API (Embedded Signup) and the inbox AI settings.
+  { id: 'whatsapp', label: 'WhatsApp', href: '/admin/settings?tab=whatsapp', scope: 'settings:read' },
   // Flagship: messaging, calling and AI routing platform-wide. A store: its own AI routing and models (messaging read-only).
   { id: 'providers', label: 'Providers', href: '/admin/settings?tab=providers', scope: 'settings:read' },
   { id: 'service-accounts', label: 'Service accounts', href: '/admin/service-accounts', scope: 'service_accounts:read' },

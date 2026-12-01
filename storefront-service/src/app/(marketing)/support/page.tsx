@@ -5,6 +5,7 @@ import { verifyUserToken } from '@/lib/auth/jwt'
 import { getStoreIdentity, getStorefrontContent } from '@/lib/catalog/site-controls'
 import { storeAddressLine } from '@/lib/catalog/brand'
 import type { Metadata } from 'next'
+import QRCode from 'qrcode'
 
 export async function generateMetadata(): Promise<Metadata> {
   const storeIdentity = await getStoreIdentity()
@@ -54,6 +55,9 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
     getAuthUser(),
   ])
   const hours = parseHours(content.businessHours || '')
+  const waQr = storeIdentity.whatsapp
+    ? await QRCode.toDataURL(`https://wa.me/${storeIdentity.whatsapp}`, { margin: 1, width: 192 }).catch(() => null)
+    : null
 
   return (
     <div className={bare ? 'bg-surface' : 'bg-surface min-h-screen'}>
@@ -82,6 +86,25 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
                 >
                   {storeIdentity.phone}
                 </a>
+              </div>
+            )}
+
+            {storeIdentity.whatsapp && (
+              <div>
+                <p className="text-xs text-foreground-muted mb-1">WhatsApp</p>
+                <a
+                  href={`https://wa.me/${storeIdentity.whatsapp}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm font-medium text-foreground hover:text-accent-500 block transition-colors"
+                >
+                  Chat on WhatsApp · +{storeIdentity.whatsapp}
+                </a>
+                {waQr && (
+                  // Scan from a desktop to open the chat on the phone.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={waQr} alt="QR code to chat on WhatsApp" width={96} height={96} className="hidden sm:block mt-2 rounded-md border border-border-default bg-white p-1" />
+                )}
               </div>
             )}
 

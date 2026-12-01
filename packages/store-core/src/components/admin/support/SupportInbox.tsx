@@ -1,13 +1,16 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Bot, MessagesSquare, Search, UserRound } from 'lucide-react'
+import { Bot, MessagesSquare, Plus, Search, UserRound } from 'lucide-react'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import PresenceBadge from '@/components/chat/PresenceBadge'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { ago, previewOf } from '@/components/chat/format'
 import type { SupportChannel, SupportEvent, SupportSession } from '@/lib/support/types'
 import SupportConversation, { CHANNEL_ICON, CHANNEL_LABEL } from './SupportConversation'
+import NewChatPanel from './NewChatPanel'
 import { INBOX_SPLIT, SessionRowsLoading } from './SupportInboxLoading'
+import { resetTemplateCache } from './templates'
 
 type Filter = 'needs_human' | 'approval' | 'mine' | 'ai' | 'open' | 'closed'
 const TABS: Array<{ key: Filter; label: string }> = [
@@ -42,9 +45,17 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
   const [counts, setCounts] = useState<Partial<Record<Filter, number>>>({})
   const [selected, setSelected] = useState<string | null>(initialId ?? null)
   const [loading, setLoading] = useState(true)
+  const [newChat, setNewChat] = useState(false)
+  const canWrite = useCanWrite('customers')
   const [, tick] = useState(0)
   const selectedRef = useRef(selected)
   selectedRef.current = selected
+
+  // Templates are fetched once per inbox visit.
+  useEffect(() => {
+    resetTemplateCache()
+    return resetTemplateCache
+  }, [])
 
   const load = useCallback(async () => {
     const sp = new URLSearchParams({ filter })
@@ -162,7 +173,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
   const visible = useMemo(() => sessions.filter(s => fits(s, filter, me) || s.id === selected), [sessions, filter, me, selected])
 
   return (
-    <div className="admin-split grid grid-cols-1 lg:grid-cols-[minmax(300px,360px)_1fr] gap-0 rounded-xl border border-border-default bg-surface-elevated overflow-hidden h-[calc(100dvh-15rem)] min-h-[520px]" style={INBOX_SPLIT}>
+    <div className="admin-split grid grid-cols-1 lg:grid-cols-[minmax(300px,360px)_1fr] xl:grid-cols-[minmax(280px,320px)_1fr] gap-0 rounded-xl border border-border-default bg-surface-elevated overflow-hidden h-[calc(100dvh-15rem)] min-h-[520px]" style={INBOX_SPLIT}>
       <aside className={`min-h-0 flex-col border-r border-border-default ${selected ? 'hidden lg:flex' : 'flex'}`}>
         <div className="p-3 space-y-2 border-b border-border-default">
           <div className="flex items-center gap-2">
@@ -175,6 +186,18 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
                 className="w-full h-9 pl-8 pr-3 rounded-lg border border-border-default bg-surface text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
               />
             </div>
+            {canWrite && (
+              <button
+                type="button"
+                onClick={() => setNewChat(v => !v)}
+                aria-pressed={newChat}
+                aria-label="New WhatsApp chat"
+                title="New WhatsApp chat"
+                className={`shrink-0 h-9 w-9 rounded-lg border flex items-center justify-center ${newChat ? 'border-primary-300 bg-primary-50 text-primary-600 dark:border-primary-800 dark:bg-primary-900/20' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            )}
             <ExportButton
               exportKey="support.tickets"
               query={`q=${encodeURIComponent(q.trim())}`}
@@ -213,6 +236,17 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
             ))}
           </div>
         </div>
+        {newChat && (
+          <NewChatPanel
+            onClose={() => setNewChat(false)}
+            onCreated={id => {
+              setNewChat(false)
+              setFilter('open')
+              pick(id)
+              load()
+            }}
+          />
+        )}
         <ul className="min-h-0 flex-1 overflow-y-auto divide-y divide-border-default">
           {loading && <SessionRowsLoading />}
           {!loading && visible.length === 0 && (

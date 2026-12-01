@@ -8,7 +8,9 @@ import { VOICE_PROVIDERS, normalizeDltEntityId, normalizeSenderIds, normalizeVoi
 // platform default (tenant_id NULL); with neither, behaviour is unchanged (the store's old Site
 // Controls messaging choice, the gateway's own AI order).
 
-export const MESSAGING_PROVIDERS = ['twilio', 'aws'] as const
+// WhatsApp may also go straight to the Meta Cloud API ('meta'); SMS is twilio | aws.
+export const SMS_PROVIDERS = ['twilio', 'aws'] as const
+export const MESSAGING_PROVIDERS = ['twilio', 'aws', 'meta'] as const
 export const AI_TEXT_PROVIDERS = ['anthropic', 'razer', 'azure'] as const
 export const AI_IMAGE_PROVIDERS = ['razer', 'google', 'replicate', 'azure'] as const
 export const AI_VIDEO_PROVIDERS = ['google', 'replicate', 'azure'] as const
@@ -18,6 +20,7 @@ export const AI_EMBED_PROVIDERS = ['razer', 'azure'] as const
 export const AI_IMAGE_QUALITIES = ['draft', 'standard', 'premium'] as const
 
 export type MessagingProviderName = (typeof MESSAGING_PROVIDERS)[number]
+export type SmsProviderName = (typeof SMS_PROVIDERS)[number]
 export type AiTextProvider = (typeof AI_TEXT_PROVIDERS)[number]
 export type AiImageProvider = (typeof AI_IMAGE_PROVIDERS)[number]
 export type AiVideoProvider = (typeof AI_VIDEO_PROVIDERS)[number]
@@ -66,7 +69,7 @@ export type ProviderSettingKey = (typeof PROVIDER_SETTING_KEYS)[number]
 export type PolicySource = 'tenant' | 'platform' | 'fallback'
 
 export interface ProviderPolicy {
-  smsProvider: MessagingProviderName
+  smsProvider: SmsProviderName
   whatsappProvider: MessagingProviderName
   /** Claude first, Razer as the fallback, unless a setting says otherwise. */
   aiTextProviders: AiTextProvider[]
@@ -138,6 +141,7 @@ function modelsOf(v: unknown): AiModels | null {
 export function normalizeProviderValue(key: ProviderSettingKey, v: unknown): unknown | null {
   switch (key) {
     case 'sms_provider':
+      return SMS_PROVIDERS.includes(v as SmsProviderName) ? v : null
     case 'whatsapp_provider':
       return MESSAGING_PROVIDERS.includes(v as MessagingProviderName) ? v : null
     case 'ai_text_providers':
@@ -210,12 +214,12 @@ export async function getProviderPolicy(tenantId?: string | null): Promise<Provi
     return undefined
   }
 
-  let sms = pick<MessagingProviderName>('sms_provider')
+  let sms = pick<SmsProviderName>('sms_provider')
   let wa = pick<MessagingProviderName>('whatsapp_provider')
   if ((!sms || !wa) && current) {
     const flags = await getFeatureFlags().catch(() => null)
     sms ??= flags?.smsProvider === 'aws' ? 'aws' : undefined
-    wa ??= flags?.whatsappProvider === 'aws' ? 'aws' : undefined
+    wa ??= flags?.whatsappProvider === 'aws' ? 'aws' : (flags?.whatsappProvider as string) === 'meta' ? 'meta' : undefined
   }
 
   return {

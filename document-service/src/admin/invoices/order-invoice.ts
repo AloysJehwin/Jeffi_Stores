@@ -86,6 +86,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       holderName: settings.bank_holder_name || '',
       sealUrl: settings.business_seal_url || '',
       city: settings.business_city || '',
+      whatsapp: settings.business_whatsapp || '',
     }
 
     const invoiceOrder: InvoiceOrder = {

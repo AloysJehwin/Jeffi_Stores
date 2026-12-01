@@ -44,13 +44,20 @@ export interface PostInput {
   entityType?: string | null
   entityId?: string | null
   emailMessageId?: string | null
+  /** WhatsApp inbox: phone = sent from the WhatsApp Business app (echo), history = imported, auto = the AI's auto-reply. */
+  origin?: 'phone' | 'history' | 'auto' | null
+  /** When it was written (history import); default now. */
+  createdAt?: string | null
+  /** History import: no session bump, no realtime event, no delivery. */
+  quiet?: boolean
 }
 
 const MESSAGE_SELECT = `
   SELECT m.*, NULLIF(trim(concat_ws(' ', au.first_name, au.last_name)), '') AS admin_display,
          COALESCE(json_agg(json_build_object(
            'id', a.id, 'kind', a.kind, 'mime', a.mime_type, 'name', a.name, 'size', a.size_bytes,
-           'width', a.width, 'height', a.height, 'duration', a.duration_seconds, 'thumb', df.thumbnail_key IS NOT NULL
+           'width', a.width, 'height', a.height, 'duration', a.duration_seconds, 'thumb', df.thumbnail_key IS NOT NULL,
+           'transcript', a.transcript
          ) ORDER BY a.created_at) FILTER (WHERE a.id IS NOT NULL), '[]') AS attachments
     FROM support_messages m
     LEFT JOIN admins ad ON ad.id = m.admin_id
@@ -76,6 +83,7 @@ function toAttachment(a: any): SupportAttachment {
     duration: a.duration != null ? Number(a.duration) : null,
     url: attachmentUrl(a.id),
     thumbUrl: a.thumb ? attachmentUrl(a.id, true) : null,
+    transcript: a.transcript ?? null,
   }
 }
 
@@ -90,7 +98,9 @@ export function toMessageDto(r: any, brand?: string): SupportMessage {
     sessionId: r.session_id,
     sender,
     senderName:
-      sender === 'admin' ? r.admin_display ?? r.admin_name ?? 'Support' : sender === 'ai' || sender === 'bot' ? (brand ? `${brand} Assistant` : 'Assistant') : null,
+      sender === 'admin'
+        ? r.admin_display ?? r.admin_name ?? (r.origin === 'phone' ? 'WhatsApp app' : 'Support')
+        : sender === 'ai' || sender === 'bot' ? (brand ? `${brand} Assistant` : 'Assistant') : null,
     text: r.message ?? '',
     original: null,
     lang: r.lang ?? null,
@@ -101,6 +111,7 @@ export function toMessageDto(r: any, brand?: string): SupportMessage {
     attachments: (Array.isArray(r.attachments) ? r.attachments : []).map(toAttachment),
     clientId: r.client_id ?? null,
     error: r.error ?? null,
+    origin: r.origin ?? null,
   }
 }
 
@@ -144,8 +155,8 @@ export async function postMessage(input: PostInput): Promise<SupportMessage> {
   const row = await queryOne<{ id: string; inserted: boolean }>(
     `INSERT INTO support_messages
        (session_id, sender, message, admin_id, channel, client_id, payload, lang, translations, status, provider, provider_sid,
-        reply_context_id, entity_type, entity_id, email_message_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+        reply_context_id, entity_type, entity_id, email_message_id, origin, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, COALESCE($18::timestamptz, now()))
      ON CONFLICT (session_id, client_id) WHERE client_id IS NOT NULL DO UPDATE SET client_id = EXCLUDED.client_id
      RETURNING id, (xmax = 0) AS inserted`,
     [
@@ -165,6 +176,8 @@ export async function postMessage(input: PostInput): Promise<SupportMessage> {
       input.entityType ?? null,
       input.entityId ?? null,
       input.emailMessageId ?? null,
+      input.origin ?? null,
+      input.createdAt ?? null,
     ]
   )
   if (!row) throw new Error('support message insert failed')
@@ -178,7 +191,7 @@ export async function postMessage(input: PostInput): Promise<SupportMessage> {
       )
     }
     const fromCustomer = input.sender === 'customer'
-    await query(
+    if (!input.quiet) await query(
       `UPDATE support_sessions SET last_message_at = now()
          ${fromCustomer && channel === 'whatsapp' ? `, wa_window_expires_at = now() + interval '24 hours'` : ''}
          ${fromCustomer && channel !== 'whatsapp' ? `, customer_last_seen_at = now()` : ''}
@@ -189,7 +202,7 @@ export async function postMessage(input: PostInput): Promise<SupportMessage> {
 
   const listed = await getMessage(row.id)
   if (!listed) throw new Error('support message vanished')
-  if (row.inserted) {
+  if (row.inserted && !input.quiet) {
     await publishSupportEvent({ kind: 'message', sessionId: s.id, message: listed.message, translations: listed.translations })
     if (!input.inbound && input.sender !== 'customer') {
       const { deliverOutbound } = await import('./delivery')

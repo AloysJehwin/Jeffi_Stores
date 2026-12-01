@@ -75,9 +75,9 @@ export interface ProvidersData {
   secrets?: SecretRow[]
   voice?: VoiceView
   tenants?: TenantRow[]
-  messaging?: Record<'sms' | 'whatsapp', Record<'twilio' | 'aws', boolean>>
+  messaging?: { sms: Record<'twilio' | 'aws', boolean>; whatsapp: Record<'twilio' | 'aws' | 'meta', boolean> }
   /** Which provider actually sends per channel for this scope, and what the chosen one still needs. */
-  messagingEffective?: Record<'sms' | 'whatsapp', { chosen: 'twilio' | 'aws'; effective: 'twilio' | 'aws' | null; fellBack: boolean; needs: string | null; requires: Record<'twilio' | 'aws', string> }>
+  messagingEffective?: Record<'sms' | 'whatsapp', { chosen: 'twilio' | 'aws' | 'meta'; effective: 'twilio' | 'aws' | 'meta' | null; fellBack: boolean; needs: string | null; requires: Record<'twilio' | 'aws', string> & { meta?: string } }>
   dlt?: DltView
 }
 
@@ -119,6 +119,7 @@ const LABEL: Record<string, string> = {
   sarvam: 'Sarvam',
   twilio: 'Twilio',
   aws: 'AWS',
+  meta: 'Meta Cloud API',
   exotel: 'Exotel',
   twilio_test: 'Twilio test line',
 }

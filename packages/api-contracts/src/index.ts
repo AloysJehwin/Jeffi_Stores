@@ -49,6 +49,8 @@ export const SendMessageRequest = z
     layout: z.enum(['store', 'none']).optional(),
     // WhatsApp templates with an image header / link button: pass full URLs, the service fills their {{n}}.
     media_url: z.string().url().optional(),
+    // a document header's file name on a Meta WhatsApp number
+    media_filename: z.string().max(240).optional(),
     button_url: z.string().url().optional(),
   })
   .refine(m => m.template || m.body, { message: 'Provide template or body' })

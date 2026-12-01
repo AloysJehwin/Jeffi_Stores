@@ -3,17 +3,18 @@ import { poolsForTenant } from '../pools.js'
 import { PLATFORM_TENANT_ID } from '../templates-v2.js'
 import { twilioConfigured } from './twilio.js'
 import { awsSmsConfigured, awsWhatsAppConfigured } from './aws.js'
+import { metaWhatsAppConfigured } from './meta.js'
 
 // Which provider carries a tenant's SMS / WhatsApp, as the app decides it (lib/providers/policy.ts): a
 // tenant row in platform_provider_settings beats the platform default (tenant_id NULL); with neither,
 // the store's own Site Controls choice (feature_*_provider); else Twilio. Any failure means Twilio.
 
-export type MessagingProvider = 'twilio' | 'aws'
+export type MessagingProvider = 'twilio' | 'aws' | 'meta'
 type Policy = { sms: MessagingProvider; whatsapp: MessagingProvider }
 
 const TTL_MS = 30_000
 const cache = new Map<string, { at: number; policy: Policy }>()
-const valid = (v: unknown): MessagingProvider | undefined => (v === 'twilio' || v === 'aws' ? v : undefined)
+const valid = (v: unknown, channel?: string): MessagingProvider | undefined => (v === 'twilio' || v === 'aws' || (v === 'meta' && channel === 'whatsapp') ? v : undefined)
 
 export function invalidateProviderPolicy() {
   cache.clear()
@@ -44,14 +45,16 @@ async function resolve(tenantId: string): Promise<Policy> {
   } catch {
     ok = false // control plane unreachable: not cached, the next send retries
   }
-  const pick = (key: string) =>
-    valid(rows.find(r => r.tenant_id && r.key === key)?.value) ?? valid(rows.find(r => !r.tenant_id && r.key === key)?.value)
+  const pick = (key: string) => {
+    const ch = key === 'whatsapp_provider' ? 'whatsapp' : 'sms'
+    return valid(rows.find(r => r.tenant_id && r.key === key)?.value, ch) ?? valid(rows.find(r => !r.tenant_id && r.key === key)?.value, ch)
+  }
   let sms = pick('sms_provider')
   let whatsapp = pick('whatsapp_provider')
   if (!sms || !whatsapp) {
     const s = await storeChoice(tenantId)
     sms ??= s.feature_sms_provider === 'aws' ? 'aws' : undefined
-    whatsapp ??= s.feature_whatsapp_provider === 'aws' ? 'aws' : undefined
+    whatsapp ??= s.feature_whatsapp_provider === 'aws' ? 'aws' : s.feature_whatsapp_provider === 'meta' ? 'meta' : undefined
   }
   const policy: Policy = { sms: sms ?? 'twilio', whatsapp: whatsapp ?? 'twilio' }
   if (ok) cache.set(tenantId, { at: Date.now(), policy })
@@ -62,11 +65,11 @@ async function resolve(tenantId: string): Promise<Policy> {
 // is, logged once per process; neither configured keeps the choice. Callers skip this for a store's own sender row.
 const warned = new Set<string>()
 const configuredFor = (channel: 'sms' | 'whatsapp'): Record<MessagingProvider, boolean> =>
-  ({ twilio: twilioConfigured(), aws: channel === 'sms' ? awsSmsConfigured() : awsWhatsAppConfigured() })
+  ({ twilio: twilioConfigured(), aws: channel === 'sms' ? awsSmsConfigured() : awsWhatsAppConfigured(), meta: channel === 'whatsapp' && metaWhatsAppConfigured() })
 
 export function withFallback(channel: 'sms' | 'whatsapp', chosen: MessagingProvider): MessagingProvider {
   const ready = configuredFor(channel)
-  const other: MessagingProvider = chosen === 'aws' ? 'twilio' : 'aws'
+  const other: MessagingProvider = chosen === 'twilio' ? 'aws' : 'twilio'
   if (ready[chosen] || !ready[other]) return chosen
   const key = `${channel}:${chosen}`
   if (!warned.has(key)) {

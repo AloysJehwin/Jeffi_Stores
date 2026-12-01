@@ -38,6 +38,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       bankIfsc: s.bank_ifsc || '',
       bankBranch: s.bank_branch || '',
       city: s.business_city || '',
+      whatsapp: s.business_whatsapp || '',
     }
 
     const pdfItems = (items || []).map((item: any) => ({

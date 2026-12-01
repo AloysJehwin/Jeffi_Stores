@@ -179,8 +179,10 @@ export async function sendWhatsAppDirect(params: {
   const body = params.media ? params.media.caption || `[${params.media.filename || params.media.kind}]` : params.text || ''
   try {
     const sid = params.media ? await provider.sendMedia(normalized, params.media) : await provider.sendText(normalized, params.text || '')
-    debitMessageEstimate({ channel: 'whatsapp', providerSid: sid }).catch(() => {})
-    logMessage({ channel: 'whatsapp', to: normalized, from: provider.from, body, kind, status: 'sent', providerSid: sid, provider: provider.name, price: estimateFor('whatsapp'), deliveryStatus: 'estimated' })
+    // Meta bills the store's own WhatsApp account directly: no wallet estimate.
+    const billed = provider.name !== 'meta'
+    if (billed) debitMessageEstimate({ channel: 'whatsapp', providerSid: sid }).catch(() => {})
+    logMessage({ channel: 'whatsapp', to: normalized, from: provider.from, body, kind, status: 'sent', providerSid: sid, provider: provider.name, ...(billed ? { price: estimateFor('whatsapp'), deliveryStatus: 'estimated' as const } : {}) })
     return sid
   } catch (err: any) {
     logMessage({ channel: 'whatsapp', to: normalized, from: provider.from, body, kind, status: 'failed', error: err?.message, provider: provider.name })

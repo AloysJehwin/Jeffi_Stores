@@ -1,0 +1,109 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+
+const g = vi.hoisted(() => ({
+  exchangeSignupCode: vi.fn(), grantedWabaIds: vi.fn(), subscribeApp: vi.fn(), unsubscribeApp: vi.fn(), getPhoneNumber: vi.fn(),
+  registerNumber: vi.fn(), startAppSync: vi.fn(),
+}))
+vi.mock('@/lib/messaging/meta-graph', async () => {
+  class MetaGraphError extends Error {
+    constructor(message: string, readonly status: number, readonly code?: number) { super(message) }
+  }
+  return {
+    MetaGraphError,
+    metaWhatsAppEnv: () => ({ appId: 'app', appSecret: 's', configId: 'cfg', verifyToken: 'v', graphVersion: 'v27.0', configured: true, missing: [] }),
+    ...g,
+  }
+})
+const s = vi.hoisted(() => ({ saveTenantSender: vi.fn(), updateSenderMeta: vi.fn(), listTenantSenders: vi.fn(), getTenantSender: vi.fn(), deleteTenantSender: vi.fn() }))
+vi.mock('@/lib/messaging/tenant-senders', () => s)
+vi.mock('@/lib/shared/db', () => ({ query: vi.fn().mockResolvedValue({ rows: [] }), queryMany: vi.fn().mockResolvedValue([]) }))
+vi.mock('@/lib/messaging/library', () => ({ messagingTenant: async () => ({ tenantId: 'ten', slug: 'shop' }), serviceToken: () => 'tok' }))
+
+import { connectWhatsApp, disconnectWhatsApp, whatsappConnection } from '@/lib/messaging/meta-connect'
+import { query } from '@/lib/shared/db'
+
+const T = '11111111-1111-1111-1111-111111111111'
+const owner = { role: 'super_admin', scopes: ['settings:write'] }
+const base = { tenantId: T, code: 'AQBcode123', wabaId: '9001', phoneNumberId: '8001', mode: 'coexistence' as const, adminId: 'adm-1', viewer: owner }
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ templates: [{}, {}] }) }))
+  g.exchangeSignupCode.mockResolvedValue('biz-token')
+  g.grantedWabaIds.mockResolvedValue(['9001'])
+  g.subscribeApp.mockResolvedValue(undefined)
+  g.unsubscribeApp.mockResolvedValue(undefined)
+  g.registerNumber.mockResolvedValue(undefined)
+  g.getPhoneNumber.mockResolvedValue({ id: '8001', display_phone_number: '+91 98000 00000', verified_name: 'Halo Audio', quality_rating: 'GREEN', status: 'CONNECTED' })
+  g.startAppSync.mockResolvedValue('req')
+  s.listTenantSenders.mockResolvedValue([])
+  s.saveTenantSender.mockResolvedValue({})
+  s.updateSenderMeta.mockResolvedValue(undefined)
+})
+afterEach(() => vi.unstubAllGlobals())
+
+describe('connectWhatsApp', () => {
+  it('saves a meta sender with the full ids in meta, requests the sync and resyncs templates', async () => {
+    await connectWhatsApp(base)
+    expect(g.subscribeApp).toHaveBeenCalledWith('9001', 'biz-token')
+    expect(g.registerNumber).not.toHaveBeenCalled()
+    expect(s.saveTenantSender).toHaveBeenCalledWith(expect.objectContaining({
+      tenantId: T, channel: 'whatsapp', audience: 'customer', provider: 'meta', sender: '+919800000000', createdBy: 'adm-1',
+      config: { access_token: 'biz-token', phone_number_id: '8001', waba_id: '9001', mode: 'coexistence' },
+      extraMeta: expect.objectContaining({ phone_number_id: '8001', waba_id: '9001', verified_name: 'Halo Audio', quality: 'GREEN', mode: 'coexistence' }),
+    }))
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('site_settings'), ['business_whatsapp', '919800000000'])
+    expect(g.startAppSync).toHaveBeenCalledWith('8001', 'biz-token', 'smb_app_state_sync')
+    expect(g.startAppSync).toHaveBeenCalledWith('8001', 'biz-token', 'history')
+    expect(s.updateSenderMeta).toHaveBeenCalledWith(T, 'whatsapp', 'customer', { sync_contacts: 'requested', sync_history: 'requested' })
+    expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/wa/meta/templates/sync'), expect.objectContaining({ method: 'POST' }))
+  })
+
+  it('cloud mode registers the number with the PIN, and needs one', async () => {
+    await expect(connectWhatsApp({ ...base, mode: 'cloud' })).rejects.toThrow(/6-digit PIN/)
+    expect(g.exchangeSignupCode).not.toHaveBeenCalled()
+    await connectWhatsApp({ ...base, mode: 'cloud', pin: '123456' })
+    expect(g.registerNumber).toHaveBeenCalledWith('8001', 'biz-token', '123456')
+    expect(g.startAppSync).not.toHaveBeenCalled()
+  })
+
+  it('refuses a WABA the token was not granted', async () => {
+    g.grantedWabaIds.mockResolvedValue(['7777'])
+    await expect(connectWhatsApp(base)).rejects.toThrow('This WhatsApp account was not shared during sign-up')
+    expect(g.subscribeApp).not.toHaveBeenCalled()
+    expect(s.saveTenantSender).not.toHaveBeenCalled()
+  })
+
+  it('a failed sync request or template sync does not undo the connection', async () => {
+    g.startAppSync.mockRejectedValue(new Error('already requested'))
+    vi.mocked(fetch).mockRejectedValue(new Error('messaging down'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    await expect(connectWhatsApp(base)).resolves.toBeTruthy()
+    expect(s.updateSenderMeta).toHaveBeenCalledWith(T, 'whatsapp', 'customer', { sync_contacts: 'failed: already requested', sync_history: 'failed: already requested' })
+  })
+})
+
+describe('whatsappConnection / disconnectWhatsApp', () => {
+  it('reports a connected number and the viewer\'s rights', async () => {
+    s.listTenantSenders.mockResolvedValue([{ channel: 'whatsapp', audience: 'customer', provider: 'meta', sender: '+919800000000', status: 'active', createdAt: '2026-12-01T00:00:00Z', meta: { phone_number_id: '8001', waba_id: '9001', mode: 'cloud', verified_name: 'Halo' } }])
+    const c = await whatsappConnection(T, owner)
+    expect(c).toMatchObject({ configured: true, canManage: true, connected: { number: '+919800000000', phoneNumberId: '8001', wabaId: '9001', mode: 'cloud', verifiedName: 'Halo' }, otherProvider: null })
+    expect((await whatsappConnection(T, { role: 'manager', scopes: ['settings:read'] })).canManage).toBe(false)
+  })
+
+  it('flags a Twilio/AWS number as the one a connection replaces', async () => {
+    s.listTenantSenders.mockResolvedValue([{ channel: 'whatsapp', audience: 'customer', provider: 'twilio', sender: '+18722179910', status: 'active', createdAt: '2026-01-01T00:00:00Z', meta: {} }])
+    const c = await whatsappConnection(T, owner)
+    expect(c.connected).toBeNull()
+    expect(c.otherProvider).toEqual({ provider: 'twilio', number: '+18722179910' })
+  })
+
+  it('disconnect removes only a meta row', async () => {
+    s.getTenantSender.mockResolvedValue({ provider: 'twilio', config: {} })
+    await expect(disconnectWhatsApp(T)).rejects.toThrow(/No WhatsApp number/)
+    s.getTenantSender.mockResolvedValue({ provider: 'meta', config: { access_token: 't', waba_id: '9001' } })
+    await disconnectWhatsApp(T)
+    expect(g.unsubscribeApp).toHaveBeenCalledWith('9001', 't')
+    expect(s.deleteTenantSender).toHaveBeenCalledWith(T, 'whatsapp', 'customer')
+  })
+})
