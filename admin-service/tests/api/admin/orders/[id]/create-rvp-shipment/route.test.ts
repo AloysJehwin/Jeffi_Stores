@@ -14,7 +14,13 @@ vi.mock('@/lib/shipping/delhivery', () => ({
   listDelhiveryPickupLocations: vi.fn().mockResolvedValue([]),
 }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({
-  resolveTenantId: vi.fn().mockResolvedValue(null),
+  billingTenantId: vi.fn().mockResolvedValue('t1'),
+}))
+vi.mock('@/lib/shipping/delhivery-account', () => ({
+  resolveShippingAccount: vi.fn().mockResolvedValue({ ok: true, mode: 'own' }),
+}))
+vi.mock('@/lib/integrations/resolve', () => ({
+  resolveDelhiveryToken: vi.fn().mockResolvedValue('tok'),
 }))
 
 // ── Imports ───────────────────────────────────────────────────────────────────

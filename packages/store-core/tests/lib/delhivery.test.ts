@@ -21,6 +21,9 @@ vi.mock('@/lib/catalog/site-controls', () => ({
   invalidateSiteControlsCache: vi.fn(),
 }))
 
+vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: vi.fn(async () => 't1') }))
+vi.mock('@/lib/integrations/resolve', () => ({ resolveDelhiveryToken: vi.fn(async () => process.env.DELHIVERY_API_KEY || '') }))
+
 global.fetch = mockFetch
 
 import {

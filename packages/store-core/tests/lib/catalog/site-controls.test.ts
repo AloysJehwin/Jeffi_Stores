@@ -4,11 +4,12 @@ vi.mock('@/lib/shared/db', () => ({
   queryMany: vi.fn().mockResolvedValue([]),
 }))
 
-// Static tenancy import — getCurrentTenant. resolveTenantId is pulled via dynamic
-// import('@/lib/tenancy/tenant-context'), so it must live on the same mocked module.
+// Static tenancy import — getCurrentTenant. resolveTenantId and billingTenantId are pulled via dynamic
+// import('@/lib/tenancy/tenant-context'), so they must live on the same mocked module.
 vi.mock('@/lib/tenancy/tenant-context', () => ({
   getCurrentTenant: vi.fn(() => null),
   resolveTenantId: vi.fn(async () => null),
+  billingTenantId: vi.fn(async () => 't1'),
 }))
 
 vi.mock('@/lib/tenant-registry', () => ({
@@ -191,6 +192,14 @@ describe('tenant scoping', () => {
     const c = await getSiteControls()
     expect(c.ownDelhivery).toBe(false)
     expect(c.flags.codEnabled).toBe(false)
+  })
+
+  it('keeps COD on for the tenant that owns the central Delhivery account', async () => {
+    vi.mocked(controlPlanePool).mockReturnValue({
+      query: vi.fn(async () => ({ rows: [{ own_delhivery: false, kind: 'flagship' }] })),
+    } as any)
+    const c = await getSiteControls()
+    expect(c.ownDelhivery).toBe(true)
   })
 
   it('plan gate strips inventory and birthday when scopes are missing', async () => {

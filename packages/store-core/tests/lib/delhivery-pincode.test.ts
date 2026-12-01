@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { checkPincodeServiceability } from '@/lib/shipping/delhivery'
 
+vi.mock('@/lib/integrations/resolve', () => ({ resolveDelhiveryToken: vi.fn(async () => process.env.DELHIVERY_API_KEY || '') }))
+
 const OK = (postal: Record<string, unknown>) => ({
   ok: true,
   status: 200,

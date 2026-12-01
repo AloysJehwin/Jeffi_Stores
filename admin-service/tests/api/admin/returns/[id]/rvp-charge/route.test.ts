@@ -4,7 +4,7 @@ import { NextRequest } from 'next/server'
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn(), query: vi.fn() }))
-vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn() }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: vi.fn() }))
 vi.mock('@/lib/payments/wallet', () => ({ tenantShipsOnPlatform: vi.fn() }))
 vi.mock('@/lib/shared/activity', () => ({ logActivity: vi.fn(() => Promise.resolve()) }))
 
@@ -12,7 +12,7 @@ import { POST } from '@admin/app/api/(admin)/admin/returns/[id]/rvp-charge/route
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, query } from '@/lib/shared/db'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { tenantShipsOnPlatform } from '@/lib/payments/wallet'
 import { logActivity } from '@/lib/shared/activity'
 
@@ -28,7 +28,7 @@ describe('POST /api/admin/returns/[id]/rvp-charge', () => {
     vi.clearAllMocks()
     vi.mocked(authenticateAdmin).mockResolvedValue(admin)
     vi.mocked(hasScope).mockReturnValue(true)
-    vi.mocked(resolveTenantId).mockResolvedValue('t1' as never)
+    vi.mocked(billingTenantId).mockResolvedValue('t1' as never)
     vi.mocked(tenantShipsOnPlatform).mockResolvedValue(false)
   })
 

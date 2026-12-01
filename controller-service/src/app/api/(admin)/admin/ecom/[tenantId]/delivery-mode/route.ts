@@ -6,6 +6,7 @@ import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { parseBody } from '@/lib/shared/validate'
 import { getTenant, setOwnDelhivery } from '@/lib/tenant-registry'
 import { hasOwnDelhiveryToken } from '@/lib/integrations/resolve'
+import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,8 +27,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (!parsed.ok) return parsed.response
   const { own_delhivery } = parsed.data
 
+  // Jeffi Stores owns the central account: it ships on it, never on an own token.
+  if (own_delhivery && tenantId === FLAGSHIP_TENANT_ID) {
+    return NextResponse.json({ error: 'Jeffi Stores ships on the central Delhivery account.' }, { status: 409 })
+  }
+
   // Enabling own-Delhivery without a connected token would leave the tenant unable to create AWBs
-  // (the resolver would fall back to the platform token, which own-mode is meant to avoid). Refuse it.
+  // (own mode never falls back to the central token). Refuse it.
   if (own_delhivery && !(await hasOwnDelhiveryToken(tenantId))) {
     return NextResponse.json(
       { error: 'Cannot enable own-Delhivery: tenant has no connected Delhivery token.' },

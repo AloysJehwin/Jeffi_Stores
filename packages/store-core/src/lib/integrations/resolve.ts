@@ -1,6 +1,7 @@
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { createSign } from 'crypto'
-import { resolveTenant, resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { resolveTenant, resolveTenantId, billingTenantId } from '@/lib/tenancy/tenant-context'
+import { centralDelhivery } from '@/lib/integrations/central'
 import { controlPlanePool, getIntegrationCredential, saveIntegrationCredential, deleteIntegrationCredential } from '../tenant-registry'
 import { decryptToken, encryptToken } from '../crypto/token-cipher'
 import { CHANNEL_LABEL, type MarketplaceChannel, type MarketplaceMode } from '@/lib/marketplace/types'
@@ -270,22 +271,27 @@ export async function resolveAmazonCreds(): Promise<AmazonCreds> {
   }
 }
 
-/** Resolve the Delhivery API token: the tenant's own if connected, else the platform env token.
- * Delhivery DIVERGES from the Google/Amazon rule — it MUST fall back to the platform token, because
- * the platform resells Delhivery on behalf of tenants who have not brought their own account. Pass
- * an explicit `tenantId` for callers that run off the ALS context (e.g. the sync-statuses cron);
- * when omitted, the current ALS tenant is used. */
+/** Resolve the Delhivery API token by the tenant's delivery mode (tenants.own_delhivery): own mode uses the
+ * tenant's connected token and throws when it has none; platform mode (the flagship included) uses the central
+ * account set in the controller. Without an explicit `tenantId` the billing tenant is used. A failed lookup throws. */
 export async function resolveDelhiveryToken(tenantId?: string): Promise<string> {
-  const id = tenantId ?? (await resolveTenantId())
-  if (id) {
+  const id = tenantId ?? (await billingTenantId())
+  if (await delhiveryIsOwn(id)) {
     const cfg = await tenantConfigFor(id, 'delhivery')
-    if (cfg?.token) return String(cfg.token)
+    if (!cfg?.token) throw new IntegrationNotConnectedError('delhivery', id)
+    return String(cfg.token)
   }
-  return process.env.DELHIVERY_API_KEY || process.env.DELHIVERY_TOKEN || ''
+  return (await centralDelhivery())?.token ?? ''
 }
 
-/** True iff the tenant has a connected, non-empty Delhivery token of their own (ignoring the platform
- * env fallback). Mirrors RazorpayCreds.isOwn for the own_delhivery toggle guard: enabling own-Delhivery
+async function delhiveryIsOwn(tenantId: string): Promise<boolean> {
+  const res = await controlPlanePool().query(`SELECT own_delhivery FROM tenants WHERE id = $1`, [tenantId])
+  if (!res.rows[0]) throw new Error(`Could not read the delivery account for tenant ${tenantId}`)
+  return res.rows[0].own_delhivery === true
+}
+
+/** True iff the tenant has a connected, non-empty Delhivery token of their own (ignoring the central
+ * account). Mirrors RazorpayCreds.isOwn for the own_delhivery toggle guard: enabling own-Delhivery
  * without a connected token would leave the tenant unable to ship. */
 export async function hasOwnDelhiveryToken(tenantId: string): Promise<boolean> {
   if (!tenantId) return false

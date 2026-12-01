@@ -1,4 +1,4 @@
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { resolveTenantId, FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { getIntegrationCredential } from '@/lib/tenant-registry'
 import { decryptToken } from '@/lib/crypto/token-cipher'
 import { queryOne } from '@/lib/shared/db'
@@ -8,7 +8,6 @@ import { queryOne } from '@/lib/shared/db'
 // 'einvoice' in tenant_integration_credentials) under its own business_gstin, and without them it
 // cannot generate: it never falls back to the platform's account.
 
-const PLATFORM_TENANT_ID = '00000000-0000-0000-0000-000000000000'
 
 export type GstApiProvider = 'ewaybill' | 'einvoice'
 export const GST_API_PROVIDERS: GstApiProvider[] = ['ewaybill', 'einvoice']
@@ -60,7 +59,7 @@ export function envGstApiCreds(provider: GstApiProvider, env: Record<string, str
 /** The current store's tenant id, or null on the flagship. */
 export async function gstApiStore(): Promise<string | null> {
   const id = await resolveTenantId()
-  return id && id !== PLATFORM_TENANT_ID ? id : null
+  return id && id !== FLAGSHIP_TENANT_ID ? id : null
 }
 
 /** A store's saved credential blob, or null. */

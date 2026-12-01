@@ -8,6 +8,8 @@ vi.mock('@/lib/shared/db', () => ({
   queryMany: vi.fn(),
 }))
 
+vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: vi.fn(async () => 't1') }))
+vi.mock('@/lib/payments/wallet', () => ({ settleDelhiveryCostToWallet: vi.fn(async () => true) }))
 vi.mock('@/lib/email', () => ({
   sendOrderStatusUpdate: vi.fn(),
 }))

@@ -108,6 +108,15 @@ function OwnDelhiveryNote() {
   )
 }
 
+function CentralDelhiveryNote() {
+  return (
+    <div className="rounded-xl border border-border-default bg-surface-elevated px-6 py-4">
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Delhivery Account</h2>
+      <p className="text-sm text-foreground-secondary mt-1">Central account, managed in the controller.</p>
+    </div>
+  )
+}
+
 type Warehouse = {
   name: string
   pin: string
@@ -405,7 +414,7 @@ const STATUS_STYLES: Record<PickupRequest['pickup_status'], string> = {
   failed: TONE_CLS.red,
 }
 
-export type DeliveryMode = 'flagship' | 'own' | 'platform'
+export type DeliveryMode = 'central' | 'own' | 'platform'
 
 export default function DelhiveryPageClient({
   deliveryMode,
@@ -633,6 +642,7 @@ export default function DelhiveryPageClient({
           Platform-Delhivery tenants are billed by wallet per AWB — the wallet lives on the common
           Wallet page + top-nav badge now, so it is not duplicated here. */}
       {deliveryMode === 'own' && <OwnDelhiveryNote />}
+      {deliveryMode === 'central' && <CentralDelhiveryNote />}
 
       <WarehousesCard defaultWarehouse={defaultWarehouse} />
 

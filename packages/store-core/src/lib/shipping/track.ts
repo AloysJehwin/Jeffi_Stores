@@ -30,7 +30,7 @@ export class TrackingError extends Error {
 
 export async function trackOrder(order: { id: string; awb_number: string | null; shipment_status: string | null }): Promise<Tracking | null> {
   if (!order.awb_number) return null
-  const token = await resolveDelhiveryToken()
+  const token = await resolveDelhiveryToken().catch(() => '')
   if (!token) throw new TrackingError('Tracking service not configured', 503)
   const res = await fetch(`https://track.delhivery.com/api/v1/packages/json/?waybill=${encodeURIComponent(order.awb_number)}`, {
     headers: { Authorization: `Token ${token}` },

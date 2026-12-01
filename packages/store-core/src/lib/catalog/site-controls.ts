@@ -157,8 +157,8 @@ export interface SiteControls {
   marketing: MarketingTags
   // The store's mobile app (EAS project ID). null = no app: every push send and push UI is off.
   mobileApp: { buildId: string | null }
-  // Whether the current tenant ships on its own Delhivery account. Platform store / no tenant in
-  // scope is treated as true. Drives the COD gate and the admin COD-toggle lock.
+  // Whether COD cash remits to the tenant's own Delhivery account: own mode, or the tenant that owns the
+  // central account. Drives the COD gate and the admin COD-toggle lock.
   ownDelhivery: boolean
   // Why SMS / WhatsApp is locked on a tenant store: 'addon' = not bought (ecom portal, Billing),
   // 'number' = bought, waiting for Jeffi to assign the sender. push: 'app' = no store app build ID.
@@ -632,23 +632,19 @@ export async function getSiteControls(): Promise<SiteControls> {
       ) as unknown as MediaLimits,
     }
 
-    // COD is offered only to tenants shipping on their own Delhivery account (own_delhivery). A
-    // platform-Delhivery tenant's shipping cost is fronted by the platform and reconciled post-pickup
-    // against the prepaid wallet, so COD (no upfront collection) would leave that charge unrecoverable.
-    // Gate it here at the single source that flows to the buyer UI, getFeatureFlags, and the order
-    // create/create-direct server checks. The platform's own store (no tenant in scope) is treated as
-    // own_delhivery=true and keeps COD on the site flag alone.
+    // COD is offered only when its cash remits to the tenant's own Delhivery account: a store in own mode, or
+    // the tenant that owns the central account (tenants.kind = 'flagship'). A platform-mode store's shipping
+    // cost is fronted by the platform and reconciled post-pickup against the prepaid wallet, so COD (no upfront
+    // collection) would leave that charge unrecoverable. Gate it here at the single source that flows to the
+    // buyer UI, getFeatureFlags, and the order create/create-direct server checks.
     try {
-      const { resolveTenantId } = await import('@/lib/tenancy/tenant-context')
-      const tenantId = await resolveTenantId()
-      if (tenantId) {
-        const { controlPlanePool } = await import('@/lib/tenant-registry')
-        const cp = await controlPlanePool().query(`SELECT own_delhivery FROM tenants WHERE id = $1`, [tenantId])
-        result.ownDelhivery = !!cp.rows[0]?.own_delhivery
-        if (!result.ownDelhivery) result.flags.codEnabled = false
-      } else {
-        result.ownDelhivery = true
-      }
+      const { billingTenantId } = await import('@/lib/tenancy/tenant-context')
+      const tenantId = await billingTenantId()
+      const { controlPlanePool } = await import('@/lib/tenant-registry')
+      const cp = await controlPlanePool().query(`SELECT own_delhivery, kind FROM tenants WHERE id = $1`, [tenantId])
+      const row = cp.rows[0]
+      result.ownDelhivery = !!row && (row.own_delhivery === true || row.kind === 'flagship')
+      if (!result.ownDelhivery) result.flags.codEnabled = false
     } catch {
       // Control-plane hiccup: fail closed on COD (and the toggle lock) so a platform-Delhivery tenant
       // can't collect COD it can't reconcile.

@@ -3,13 +3,13 @@ import { NextRequest } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
-vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn() }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: vi.fn() }))
 vi.mock('@/lib/shipping/delhivery', () => ({ setDefaultPickupLocation: vi.fn() }))
 
 import { POST } from '@admin/app/api/(admin)/admin/delhivery/pickup-locations/set-default/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { setDefaultPickupLocation } from '@/lib/shipping/delhivery'
 
 const req = (body: unknown) => new NextRequest('http://localhost/x', { method: 'POST', body: JSON.stringify(body) })
@@ -19,7 +19,7 @@ describe('POST delhivery/pickup-locations/set-default', () => {
     vi.clearAllMocks()
     vi.mocked(authenticateAdmin).mockResolvedValue({ adminId: 'a1', role: 'manager', scopes: [] } as any)
     vi.mocked(hasScope).mockReturnValue(true)
-    vi.mocked(resolveTenantId).mockResolvedValue('t1' as any)
+    vi.mocked(billingTenantId).mockResolvedValue('t1' as any)
     vi.mocked(setDefaultPickupLocation).mockResolvedValue({ ok: true } as any)
   })
 

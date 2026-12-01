@@ -7,7 +7,7 @@ vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn(), query: vi.fn() }))
 vi.mock('@/lib/shipping/delhivery', () => ({ fetchDelhiveryInvoiceCharges: vi.fn() }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getBusinessValues: vi.fn() }))
 vi.mock('@/lib/shared/admin-audit', () => ({ logAdminAudit: vi.fn(() => Promise.resolve()) }))
-vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn() }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: vi.fn() }))
 vi.mock('@/lib/payments/wallet', () => ({ tenantShipsOnPlatform: vi.fn() }))
 
 import { POST } from '@admin/app/api/(admin)/admin/orders/[id]/delivery-charge/route'
