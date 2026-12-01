@@ -9,6 +9,7 @@ import { dayLabel, sameDay } from '@/components/chat/format'
 import { useWaApp } from '@/components/admin/whatsapp/app/context'
 import { useWaEvents } from '@/components/admin/whatsapp/app/events'
 import { openQuoteDraft } from '@/components/admin/whatsapp/app/quote-draft-store'
+import { registerComposer } from '@/components/admin/whatsapp/app/composer-bridge'
 import type { SupportEvent, SupportMessage, SupportSession } from '@/lib/support/types'
 import { chatPath, wa } from './api'
 import AiStrip from './AiStrip'
@@ -72,6 +73,7 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
   const prevHeight = useRef<number | null>(null)
   const chatRef = useRef(chat)
   chatRef.current = chat
+  useEffect(() => registerComposer(chat.id, t => composer.current?.fill(t)), [chat.id])
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000)

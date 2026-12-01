@@ -47,7 +47,7 @@ async function fetchImage(url: string): Promise<{ bytes: Buffer; mime: string } 
 }
 
 /** Sending as an agent takes the chat from the assistant, like replying does. */
-async function takeChat(session: SessionRow, agent: AgentRef): Promise<SessionRow> {
+export async function takeChat(session: SessionRow, agent: AgentRef): Promise<SessionRow> {
   if (session.handler === 'human' && session.assigned_admin_id) return session
   const joined = await joinChat(session, agent)
   return (await getSessionRow(session.id)) ?? joined

@@ -73,4 +73,17 @@ describe('WaQuoteDraftPanel', () => {
     const post = fetchMock.mock.calls.find(([u]) => String(u).endsWith('/quotations'))!
     expect(JSON.parse(post[1].body).send).toBe(false)
   })
+
+  it('shows which file each line came from and which files could not be read', async () => {
+    fetchMock.mockImplementation((url: string) =>
+      url.endsWith('/ai/quote-draft')
+        ? json({ ...DRAFT, lines: [{ ...DRAFT.lines[0], source: 'list.pdf' }, DRAFT.lines[1]], files: [{ name: 'list.pdf', ok: true }, { name: 'blurry.jpg', ok: false, note: 'The file has no readable text' }] })
+        : json({})
+    )
+    render(<WaQuoteDraftPanel chatId="s1" messageIds={['m1']} />)
+    expect(await screen.findByText('From list.pdf')).toBeTruthy()
+    expect(screen.getAllByTestId('line-source')).toHaveLength(1)
+    expect(screen.getByText(/blurry.jpg/)).toBeTruthy()
+    expect(screen.getByText(/The file has no readable text/)).toBeTruthy()
+  })
 })

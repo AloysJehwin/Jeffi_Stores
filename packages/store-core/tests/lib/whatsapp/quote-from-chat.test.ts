@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const m = vi.hoisted(() => ({ queryMany: vi.fn(), aiChat: vi.fn(), aiAllowed: vi.fn(), docFetch: vi.fn(), getMessage: vi.fn(), matchItems: vi.fn(), draftQuotation: vi.fn(), sendDoc: vi.fn() }))
+const m = vi.hoisted(() => ({ queryMany: vi.fn(), aiChat: vi.fn(), aiAllowed: vi.fn(), docFetch: vi.fn(), getMessage: vi.fn(), matchItems: vi.fn(), draftQuotation: vi.fn(), sendDoc: vi.fn(), getFileRow: vi.fn(), readBytes: vi.fn(), readAttachment: vi.fn(), followUp: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ queryMany: m.queryMany, queryOne: vi.fn(), query: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/support/events', () => ({ publishSupportEvent: vi.fn() }))
@@ -18,6 +18,9 @@ vi.mock('@/lib/support/wa-ai/quote-draft', () => ({
   },
 }))
 vi.mock('@/lib/support/inbox/send', () => ({ sendDocumentToChat: m.sendDoc }))
+vi.mock('@/lib/drive/files', () => ({ getFileRow: m.getFileRow, readFileBytes: m.readBytes }))
+vi.mock('@/lib/admin-agent/files', () => ({ readAttachment: m.readAttachment }))
+vi.mock('@/lib/whatsapp/quote-followups', () => ({ followUpQuote: m.followUp }))
 
 import { draftQuoteFromMessages, createQuotationFromChat, lineStatus, normaliseQuoteRead } from '@/lib/whatsapp/quote-from-chat'
 import { InboxError } from '@/lib/support/inbox/errors'
@@ -115,6 +118,57 @@ describe('draftQuoteFromMessages', () => {
   })
 })
 
+describe('draftQuoteFromMessages: photos, PDFs and sheets', () => {
+  const att = (id: string, name: string, kind: string, mime: string) => ({ id, name, kind, mime, size: 1000, transcript: null })
+  const ai = (lines: unknown[]) => m.aiChat.mockResolvedValue({ content: JSON.stringify({ summary: 'List', lines }) })
+  beforeEach(() => {
+    m.matchItems.mockImplementation(async (items: any[]) => items.map(i => ({ ...i, matches: [cm(0.95)] })))
+    m.getFileRow.mockResolvedValue({ id: 'd1' })
+    m.readBytes.mockResolvedValue(Buffer.from('x'))
+  })
+
+  it('reads the files with the admin agent\'s reader (purpose quotation) and tags each line with its file', async () => {
+    m.getMessage.mockResolvedValue(msg('m1', { text: '', attachments: [att('a1', 'list.pdf', 'pdf', 'application/pdf'), att('a2', 'rates.xlsx', 'doc', 'application/vnd.ms-excel')] }))
+    m.queryMany.mockImplementation(async (sql: string) => (sql.includes('support_message_attachments') ? [{ id: 'a1', drive_file_id: 'd1' }, { id: 'a2', drive_file_id: 'd2' }] : []))
+    m.readAttachment.mockResolvedValueOnce({ ok: true, text: '10 pcs hammer' }).mockResolvedValueOnce({ ok: true, text: '5 kg nail' })
+    ai([{ text: '10 pcs hammer', name: 'hammer', qty: 10, src: 1 }, { text: '5 kg nail', name: 'nail', qty: 5, src: 2 }, { text: 'saw', name: 'saw', src: 0 }])
+    const out = await draftQuoteFromMessages(session, ['m1'])
+    expect(m.readAttachment).toHaveBeenCalledWith(Buffer.from('x'), 'application/pdf', 'quotation')
+    const call = m.aiChat.mock.calls[0][0]
+    expect(call.messages[0].content).toContain('numbered sources')
+    expect(call.messages[1].content).toContain('[Source 1: file "list.pdf"]\n10 pcs hammer')
+    expect(call.messages[1].content).toContain('[Source 2: file "rates.xlsx"]\n5 kg nail')
+    expect(out.lines.map(l => l.source)).toEqual(['list.pdf', 'rates.xlsx', null])
+    expect(out.files).toEqual([{ name: 'list.pdf', ok: true }, { name: 'rates.xlsx', ok: true }])
+  })
+
+  it('a photo already read for the chat reuses that reading instead of reading it again', async () => {
+    m.getMessage.mockResolvedValue(msg('m1', { text: '', attachments: [att('a1', 'photo.jpg', 'image', 'image/jpeg')] }))
+    m.queryMany.mockImplementation(async (sql: string) => (sql.includes('support_ai_insights') ? [{ message_id: 'm1', image_text: 'handwritten: 3 saw', transcript: null }] : [{ id: 'a1', drive_file_id: 'd1' }]))
+    ai([{ text: '3 saw', name: 'saw', qty: 3, src: 1 }])
+    const out = await draftQuoteFromMessages(session, ['m1'])
+    expect(m.readAttachment).not.toHaveBeenCalled()
+    expect(m.aiChat.mock.calls[0][0].messages[1].content).toContain('handwritten: 3 saw')
+    expect(m.aiChat.mock.calls[0][0].messages[1].content.match(/handwritten/g)).toHaveLength(1)
+    expect(out.lines[0].source).toBe('photo.jpg')
+  })
+
+  it('an unreadable file is reported; with nothing else to read it is a 422, with the AI not called', async () => {
+    m.getMessage.mockResolvedValue(msg('m1', { text: '', attachments: [att('a1', 'blurry.jpg', 'image', 'image/jpeg')] }))
+    m.queryMany.mockImplementation(async (sql: string) => (sql.includes('support_message_attachments') ? [{ id: 'a1', drive_file_id: 'd1' }] : []))
+    m.readAttachment.mockResolvedValue({ ok: false, reason: 'The file has no readable text' })
+    await expect(draftQuoteFromMessages(session, ['m1'])).rejects.toMatchObject({ status: 422, message: expect.stringContaining('no readable text') })
+    expect(m.aiChat).not.toHaveBeenCalled()
+  })
+
+  it('audio and video attachments are not read as files', async () => {
+    m.getMessage.mockResolvedValue(msg('m1', { attachments: [att('a1', 'v.ogg', 'audio', 'audio/ogg'), att('a2', 'c.mp4', 'video', 'video/mp4')] }))
+    ai([{ text: 'a', name: 'a' }])
+    await draftQuoteFromMessages(session, ['m1'])
+    expect(m.readAttachment).not.toHaveBeenCalled()
+  })
+})
+
 describe('createQuotationFromChat', () => {
   const items = [{ productId: 'p1', variantId: null, qty: 2 }]
   beforeEach(() => m.draftQuotation.mockResolvedValue({ quotationId: 'q1', number: 'QT-1', editUrl: '/admin/quotations/q1' }))
@@ -127,6 +181,7 @@ describe('createQuotationFromChat', () => {
     expect(m.docFetch).toHaveBeenCalledWith('/admin/quotations/q1', expect.objectContaining({ adminId: 'a1' }), { method: 'PATCH', body: { status: 'final', notes: 'thanks' } })
     expect(m.sendDoc).toHaveBeenCalledWith({ session, admin, agent }, { doc: 'quotation', id: 'q1' })
     expect(out).toEqual({ quotationId: 'q1', number: 'QT-1', editUrl: '/admin/quotations/q1', message: { id: 'msg1' } })
+    expect(m.followUp).toHaveBeenCalledWith(session, { quotationId: 'q1', number: 'QT-1' })
   })
 
   it('without send there is no message and nothing is sent', async () => {
@@ -135,6 +190,7 @@ describe('createQuotationFromChat', () => {
     expect(m.docFetch.mock.calls[0][2].body).toEqual({ status: 'final' })
     expect(out.message).toBeUndefined()
     expect(m.sendDoc).not.toHaveBeenCalled()
+    expect(m.followUp).not.toHaveBeenCalled()
   })
 
   it('a failed finalise says the draft exists and does not send', async () => {
@@ -147,5 +203,6 @@ describe('createQuotationFromChat', () => {
     m.docFetch.mockResolvedValue({ ok: true })
     m.sendDoc.mockRejectedValue(new InboxError('The 24-hour window is closed.', 409, 'window_closed'))
     await expect(createQuotationFromChat(session, admin, { items, send: true }, agent)).rejects.toMatchObject({ status: 409, code: 'window_closed', message: expect.stringContaining('QT-1 was created') })
+    expect(m.followUp).not.toHaveBeenCalled()
   })
 })

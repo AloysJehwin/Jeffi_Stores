@@ -59,6 +59,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (order.payment_status === payment_status) return NextResponse.json({ success: true, payment_status })
 
     await query('UPDATE orders SET payment_status = $1, updated_at = NOW() WHERE id = $2', [payment_status, id])
+    if (payment_status === 'paid') void import('@/lib/whatsapp/paid').then(m => m.afterOrderPaid(id)).catch(() => {})
 
     await logAdminAudit({
       adminId: admin.adminId,

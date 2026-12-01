@@ -3,6 +3,7 @@ import { verifyCronRequest } from '@/lib/shared/cron-auth'
 import { sweepUnreadAgentReplies } from '@/lib/support/notify'
 import { sweepQuotationFollowUps } from '@/lib/support/wa-ai'
 import { sweepWaTimers } from '@/lib/whatsapp/timers'
+import { sweepBackInStock } from '@/lib/whatsapp/stock-alerts'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,7 +23,11 @@ export async function GET(request: NextRequest) {
       console.error('[support-away-notify] wa timers failed', err instanceof Error ? err.message : err)
       return { replies: 0, reminders: 0 }
     })
-    return NextResponse.json({ ok: true, notified, followups, waTimers })
+    const backInStock = await sweepBackInStock().catch(err => {
+      console.error('[support-away-notify] back in stock failed', err instanceof Error ? err.message : err)
+      return { claimed: 0, sent: 0, released: 0 }
+    })
+    return NextResponse.json({ ok: true, notified, followups, waTimers, backInStock })
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Sweep failed' }, { status: 500 })
   }

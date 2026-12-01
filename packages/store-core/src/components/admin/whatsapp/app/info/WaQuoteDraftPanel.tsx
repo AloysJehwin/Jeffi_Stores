@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ExternalLink, Loader2, Plus, Sparkles, X } from 'lucide-react'
+import { ExternalLink, FileText, Loader2, Plus, Sparkles, X } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { inr } from '@/components/admin/support/ops-api'
@@ -21,16 +21,20 @@ interface DraftLine {
   matches: CatalogMatch[]
   pick: { productId: string; variantId: string | null } | null
   status: 'matched' | 'ambiguous' | 'unmatched'
+  /** The file the line was read from; null/absent = the chat's words. */
+  source?: string | null
 }
 interface Draft {
   summary: string
   lines: DraftLine[]
+  files?: Array<{ name: string; ok: boolean; note?: string }>
 }
 interface Line {
   key: string
   text: string
   specs: Record<string, string>
   unit: string | null
+  source: string | null
   status: DraftLine['status'] | 'added'
   matches: CatalogMatch[]
   picked: CatalogMatch | null
@@ -47,7 +51,7 @@ interface Created {
 const toLines = (d: Draft): Line[] =>
   d.lines.map(l => {
     const picked = l.pick ? l.matches.find(m => m.productId === l.pick!.productId && (m.variantId ?? null) === (l.pick!.variantId ?? null)) ?? l.matches.find(m => m.productId === l.pick!.productId) ?? null : null
-    return { key: l.key, text: l.text || l.name, specs: l.specs ?? {}, unit: l.unit, status: l.status, matches: l.matches, picked, qty: l.qty && l.qty > 0 ? l.qty : 1, changing: false }
+    return { key: l.key, text: l.text || l.name, specs: l.specs ?? {}, unit: l.unit, source: l.source ?? null, status: l.status, matches: l.matches, picked, qty: l.qty && l.qty > 0 ? l.qty : 1, changing: false }
   })
 
 interface Props {
@@ -68,6 +72,7 @@ export default function WaQuoteDraftPanel({ chatId: chatProp, messageIds: idsPro
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [summary, setSummary] = useState('')
+  const [files, setFiles] = useState<NonNullable<Draft['files']>>([])
   const [lines, setLines] = useState<Line[]>([])
   const [notes, setNotes] = useState('')
   const [busy, setBusy] = useState<'create' | 'send' | null>(null)
@@ -86,6 +91,7 @@ export default function WaQuoteDraftPanel({ chatId: chatProp, messageIds: idsPro
       setLoading(false)
       if (!r.ok) return setError(r.error ?? 'Could not read the messages')
       setSummary(r.data.summary ?? '')
+      setFiles(r.data.files ?? [])
       setLines(toLines(r.data))
     })
     return () => {
@@ -99,7 +105,7 @@ export default function WaQuoteDraftPanel({ chatId: chatProp, messageIds: idsPro
   }, [onClose])
   const patch = (key: string, p: Partial<Line>) => setLines(ls => ls.map(l => (l.key === key ? { ...l, ...p } : l)))
   const choose = (key: string, m: CatalogMatch) => setLines(ls => ls.map(l => (l.key === key ? { ...l, picked: m, changing: false, matches: l.matches.some(x => matchKey(x) === matchKey(m)) ? l.matches : [m, ...l.matches] } : l)))
-  const addLine = (m: CatalogMatch) => setLines(ls => [...ls, { key: `add:${Date.now()}:${ls.length}`, text: m.name, specs: {}, unit: m.unit, status: 'added', matches: [m], picked: m, qty: 1, changing: false }])
+  const addLine = (m: CatalogMatch) => setLines(ls => [...ls, { key: `add:${Date.now()}:${ls.length}`, text: m.name, specs: {}, unit: m.unit, source: null, status: 'added', matches: [m], picked: m, qty: 1, changing: false }])
 
   const unresolved = lines.filter(l => !l.picked).length
   const ready = lines.filter(l => l.picked && l.qty > 0)
@@ -154,6 +160,19 @@ export default function WaQuoteDraftPanel({ chatId: chatProp, messageIds: idsPro
           !error && (
             <>
               {summary && <p className="text-xs text-foreground-secondary"><span className="font-medium text-foreground">Customer wants: </span>{summary}</p>}
+              {files.length > 0 && (
+                <ul aria-label="Files read" className="space-y-0.5">
+                  {files.map((f, i) => (
+                    <li key={`${f.name}:${i}`} className="flex items-start gap-1.5 text-[11px] min-w-0">
+                      <FileText className="w-3 h-3 mt-0.5 shrink-0 text-foreground-muted" />
+                      <span className="min-w-0 break-words text-foreground-secondary">
+                        {f.name}
+                        {f.ok ? ' read' : <span className="text-amber-700 dark:text-amber-400">{`: ${f.note ?? 'could not be read'}`}</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {lines.length === 0 && <p className="text-xs text-foreground-muted">The AI found no products in these messages. Add one below.</p>}
               <ul className="space-y-2">
                 {lines.map(l => (
@@ -164,6 +183,11 @@ export default function WaQuoteDraftPanel({ chatId: chatProp, messageIds: idsPro
                         {Object.values(l.specs).map(v => (
                           <span key={v} className="text-foreground-muted"> · {v}</span>
                         ))}
+                        {l.source && (
+                          <span className="block text-[11px] text-violet-700 dark:text-violet-300" data-testid="line-source">
+                            From {l.source}
+                          </span>
+                        )}
                       </p>
                       {l.status !== 'added' && <Pill tone={l.picked ? (l.status === 'matched' ? 'green' : 'amber') : l.status === 'ambiguous' ? 'amber' : 'red'}>{l.picked ? (l.status === 'matched' ? 'Matched' : 'Chosen') : l.status === 'ambiguous' ? 'Choose one' : 'Not found'}</Pill>}
                       <button type="button" onClick={() => setLines(ls => ls.filter(x => x.key !== l.key))} aria-label={`Drop ${l.text}`} title="Drop this line" className="shrink-0 h-6 w-6 rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
