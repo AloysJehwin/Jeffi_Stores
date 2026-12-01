@@ -27,6 +27,7 @@ interface NavLink {
   exactMatch?: boolean
   matchPaths?: string[]
   bottom?: boolean
+  locked?: boolean
 }
 
 interface Props {

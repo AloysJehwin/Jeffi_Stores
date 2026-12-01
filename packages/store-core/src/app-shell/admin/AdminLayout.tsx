@@ -11,7 +11,7 @@ import { getSiteControls, getStoreIdentity } from '@/lib/catalog/site-controls'
 import { getHost } from '@/lib/tenancy/get-host'
 import { LogOut } from 'lucide-react'
 import { SETTINGS_HUB_TABS, visibleSettingsHubTabs } from '@/lib/admin/settings-hub'
-import { ADMIN_NAV, navLinkVisible } from '@/lib/admin/nav'
+import { ADMIN_NAV, navLinkLocked, navLinkVisible } from '@/lib/admin/nav'
 import { buildAdminSearchIndex } from '@/lib/admin/search/registry'
 
 export async function generateMetadata() {
@@ -40,16 +40,22 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   const settingsTabs = visibleSettingsHubTabs(role, scopes)
 
-  const filteredNavLinks = ADMIN_NAV.filter(link => navLinkVisible(link, role, scopes))
-    .map(link =>
-      link.href === '/admin/settings'
-        ? {
-            ...link,
-            href: settingsTabs[0].href,
-            matchPaths: SETTINGS_HUB_TABS.map(t => t.href).filter(h => h !== '/admin/settings'),
-          }
-        : link
-    )
+  // Plan-locked pages stay in their place, flagged; the flagship's lockedScopes is always empty.
+  const lockedScopes = session?.lockedScopes
+  const filteredNavLinks = ADMIN_NAV.flatMap(link => {
+    if (navLinkVisible(link, role, scopes)) {
+      return [
+        link.href === '/admin/settings'
+          ? {
+              ...link,
+              href: settingsTabs[0].href,
+              matchPaths: SETTINGS_HUB_TABS.map(t => t.href).filter(h => h !== '/admin/settings'),
+            }
+          : link,
+      ]
+    }
+    return navLinkLocked(link, role, scopes, lockedScopes) ? [{ ...link, locked: true }] : []
+  })
   const desktopNavLinks = filteredNavLinks.filter(link => !('mobileOnly' in link && link.mobileOnly))
 
   const displayName =
@@ -96,15 +102,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     // financial:* (Pro+) — because the shipping wallet applies to all platform-Delhivery tenants.
     const walletLink = { href: '/admin/wallet', label: 'Wallet', scope: 'delhivery:read', group: 'Finance' }
     const at = (arr: typeof desktopNavLinks) => {
-      // Place it just before Financial when that link is present (Pro+), else at the group's head.
-      const i = arr.findIndex(l => l.href === '/admin/financial')
-      arr.splice(i >= 0 ? i : arr.length, 0, walletLink)
+      // Just after UPI confirmations (or Financial); at the group's head when neither is present.
+      const after = Math.max(arr.findIndex(l => l.href === '/admin/financial/upi'), arr.findIndex(l => l.href === '/admin/financial'))
+      const head = arr.findIndex(l => l.group === 'Finance')
+      arr.splice(after >= 0 ? after + 1 : head >= 0 ? head : arr.length, 0, walletLink)
     }
     at(desktopNavLinks)
     at(filteredNavLinks)
   }
 
-  const searchEntries = buildAdminSearchIndex({ role, scopes, showWallet, shortcuts: controls.shortcuts })
+  const searchEntries = buildAdminSearchIndex({ role, scopes, lockedScopes, showWallet, shortcuts: controls.shortcuts })
 
   return (
     <>

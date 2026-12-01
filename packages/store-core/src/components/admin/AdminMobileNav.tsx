@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
+import { Lock } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { useAdminHost } from '@/contexts/AdminHostContext'
 
@@ -13,6 +14,11 @@ interface NavLink {
   exactMatch?: boolean
   matchPaths?: string[]
   bottom?: boolean
+  locked?: boolean
+}
+
+function LockedMark({ link }: { link: NavLink }) {
+  return link.locked ? <Lock className="ml-auto h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden /> : null
 }
 
 function isMobileNavActive(link: NavLink, currentPath: string | null, host: string): boolean {
@@ -141,13 +147,15 @@ export default function AdminMobileNav({ navLinks, username, role }: AdminMobile
               <a
                 key={link.href}
                 href={ap(link.href, host)}
-                className={`px-4 py-3 rounded-lg font-medium transition-colors ${
+                title={link.locked ? `${link.label} (not in your plan)` : undefined}
+                className={`${link.locked ? 'flex items-center opacity-60 ' : ''}px-4 py-3 rounded-lg font-medium transition-colors ${
                   isMobileNavActive(link, pathname, host)
                     ? 'bg-primary-500/20 text-primary-400'
                     : 'text-gray-300 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 {link.label}
+                <LockedMark link={link} />
               </a>
             ))}
             {Object.entries(groups).map(([groupName, links]) => (
@@ -157,11 +165,12 @@ export default function AdminMobileNav({ navLinks, username, role }: AdminMobile
               <a
                 key={link.href}
                 href={ap(link.href, host)}
-                className={`mt-2 border-t border-white/10 px-4 pt-4 pb-3 font-medium transition-colors ${
+                className={`${link.locked ? 'flex items-center opacity-60 ' : ''}mt-2 border-t border-white/10 px-4 pt-4 pb-3 font-medium transition-colors ${
                   isMobileNavActive(link, pathname, host) ? 'text-primary-400' : 'text-gray-300 hover:text-white'
                 }`}
               >
                 {link.label}
+                <LockedMark link={link} />
               </a>
             ))}
           </nav>
@@ -208,13 +217,15 @@ function MobileNavGroup({
             <a
               key={link.href}
               href={ap(link.href, host)}
-              className={`px-4 py-2.5 rounded-lg font-medium transition-colors ${
+              title={link.locked ? `${link.label} (not in your plan)` : undefined}
+              className={`${link.locked ? 'flex items-center opacity-60 ' : ''}px-4 py-2.5 rounded-lg font-medium transition-colors ${
                 isMobileNavActive(link, pathname, host)
                   ? 'bg-primary-500/20 text-primary-400'
                   : 'text-gray-400 hover:bg-white/10 hover:text-white'
               }`}
             >
               {link.label}
+              <LockedMark link={link} />
             </a>
           ))}
         </div>

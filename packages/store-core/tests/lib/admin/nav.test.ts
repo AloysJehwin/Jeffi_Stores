@@ -1,0 +1,77 @@
+import { describe, it, expect } from 'vitest'
+import { ADMIN_NAV, groupShortLabel, navLinkLocked, navLinkVisible } from '@/lib/admin/nav'
+import { getScopeForPath } from '@/lib/auth/scopes'
+import { humanisePlan, lockedBenefits, lockedFeatureName, planUpgradeUrl } from '@/lib/admin/plan-locked'
+
+const link = (href: string) => ADMIN_NAV.find(l => l.href === href)!
+
+describe('navLinkLocked', () => {
+  const crm = link('/admin/crm')
+
+  it('locks a link the role would see but the plan does not sell', () => {
+    expect(navLinkVisible(crm, 'super_admin', [])).toBe(false)
+    expect(navLinkLocked(crm, 'super_admin', [], ['crm:read'])).toBe(true)
+  })
+
+  it('does not lock a link that is visible, or one the role never had', () => {
+    expect(navLinkLocked(crm, 'super_admin', ['crm:read'], ['crm:read'])).toBe(false)
+    expect(navLinkLocked(crm, 'super_admin', [], [])).toBe(false)
+    expect(navLinkLocked(crm, 'super_admin', [], undefined)).toBe(false)
+    expect(navLinkLocked(link('/admin/orders'), 'super_admin', [], ['crm:read'])).toBe(false)
+  })
+
+  it('never locks the settings hub, or an owner-only link for a non-owner', () => {
+    expect(navLinkLocked(link('/admin/settings'), 'super_admin', [], ['settings:read'])).toBe(false)
+    expect(navLinkLocked({ ...crm, ownerOnly: true }, 'admin', [], ['crm:read'])).toBe(false)
+  })
+})
+
+describe('sidebar groups', () => {
+  it('lists the groups in order, with Setup guide pinned', () => {
+    const groups = [...new Set(ADMIN_NAV.map(l => l.group).filter(Boolean))]
+    expect(groups).toEqual([
+      'Overview',
+      'Orders & fulfilment',
+      'Catalog',
+      'Inventory',
+      'Customers',
+      'Conversations',
+      'Marketing',
+      'Advertising',
+      'Sales channels',
+      'Finance',
+      'AI assistant',
+      'Online store',
+      'Team & settings',
+    ])
+    expect(link('/admin/setup').bottom).toBe(true)
+  })
+
+  it('gives every group a short collapsed caption', () => {
+    for (const g of new Set(ADMIN_NAV.map(l => l.group).filter(Boolean))) expect(groupShortLabel(g!).length).toBeLessThanOrEqual(4)
+    expect(groupShortLabel('Something else')).toBe('Som')
+  })
+
+  it('keeps the plan-locked route out of the scope map', () => {
+    expect(getScopeForPath('/admin/plan-locked')).toBeNull()
+  })
+})
+
+describe('plan-locked copy', () => {
+  it('names the feature from the nav, else the scope', () => {
+    expect(lockedFeatureName('/admin/crm/leads/3', 'crm:read')).toBe('CRM')
+    expect(lockedFeatureName('/admin/unknown', 'crm:read')).toMatch(/^CRM|Customer/i)
+  })
+
+  it('has benefits for plan-gated families only', () => {
+    expect(lockedBenefits('campaigns:read').length).toBeGreaterThanOrEqual(2)
+    expect(lockedBenefits('orders:read')).toEqual([])
+  })
+
+  it('humanises a plan slug and builds the owner upgrade link', () => {
+    expect(humanisePlan('growth')).toBe('Growth')
+    expect(humanisePlan(null)).toBeNull()
+    expect(planUpgradeUrl('https://ecom.example.in', 'acme')).toBe('https://ecom.example.in/dashboard/compute?tenant=acme')
+    expect(planUpgradeUrl('https://ecom.example.in', null)).toBe('https://ecom.example.in/dashboard/compute')
+  })
+})
