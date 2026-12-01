@@ -46,17 +46,19 @@ function addSecurityHeaders(response: NextResponse): NextResponse {
   return response
 }
 
-const PREVIEW_FRAME_ANCESTORS = [
-  `https://*.${process.env.PLATFORM_ROOT_DOMAIN || process.env.NEXT_PUBLIC_PLATFORM_ROOT_DOMAIN || 'jeffistores.in'}`,
-  ...(process.env.NODE_ENV === 'production' ? [] : ['http://localhost:*', 'http://*.localhost:*']),
-].join(' ')
+const PREVIEW_FRAME_ANCESTORS = `https://*.${process.env.PLATFORM_ROOT_DOMAIN || process.env.NEXT_PUBLIC_PLATFORM_ROOT_DOMAIN || 'jeffistores.in'}`
+const LOCAL_FRAME_ANCESTORS = 'http://localhost:* http://*.localhost:*'
+const isLocalHost = (host: string) => host === 'localhost' || host.endsWith('.localhost')
 
 // The admin's homepage preview frames the store page with a signed `?preview=` token (the page
-// verifies it; without one it renders live). Framing opens to the platform's hosts only.
+// verifies it; without one it renders live). Framing opens to the platform's hosts only, plus the local
+// hosts in development or when the store itself is on a local host (a production build in CI).
 function allowPreviewFraming(request: NextRequest, response: NextResponse) {
   if (!request.nextUrl.searchParams.has('preview') || request.nextUrl.pathname.startsWith('/api/')) return
+  const host = (request.headers.get('host') || '').split(':')[0].toLowerCase()
+  const local = process.env.NODE_ENV !== 'production' || isLocalHost(host)
   response.headers.delete('X-Frame-Options')
-  response.headers.set('Content-Security-Policy', `frame-ancestors 'self' ${PREVIEW_FRAME_ANCESTORS}`)
+  response.headers.set('Content-Security-Policy', `frame-ancestors 'self' ${PREVIEW_FRAME_ANCESTORS}${local ? ` ${LOCAL_FRAME_ANCESTORS}` : ''}`)
 }
 
 // Build a redirect URL that ignores the internal Next listener port (3000).
