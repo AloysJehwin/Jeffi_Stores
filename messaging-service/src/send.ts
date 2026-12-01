@@ -319,7 +319,7 @@ export async function channelLocks(tenantId: string): Promise<Locks> {
       }
     }
   } catch (e) {
-    console.error(`channel locks unreadable for ${tenantId}, locking both channels:`, e)
+    console.error('channel locks unreadable, locking both channels:', { tenantId }, e)
     return { sms: 'addon', whatsapp: 'addon' }
   }
   lockCache.set(tenantId, { at: Date.now(), locks })
