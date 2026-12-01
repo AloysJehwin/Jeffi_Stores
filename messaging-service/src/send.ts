@@ -295,13 +295,13 @@ export async function channelLocks(tenantId: string): Promise<Locks> {
   if (hit && Date.now() - hit.at < 30_000) return hit.locks
   const locks: Locks = {}
   try {
-    const row = (await db.query<{ messaging_addon: string | null; messaging_addon_until: string | Date | null; senders: string[] | null; meta_wa: boolean }>(
-      `SELECT t.messaging_addon, t.messaging_addon_until, array_remove(array_agg(s.channel), NULL) AS senders,
+    const row = (await db.query<{ messaging_addon: string | null; messaging_addon_until: string | Date | null; senders: string[] | null; meta_wa: boolean; central: boolean }>(
+      `SELECT t.messaging_addon, t.messaging_addon_until, t.kind = 'flagship' AS central, array_remove(array_agg(s.channel), NULL) AS senders,
               COALESCE(bool_or(s.channel = 'whatsapp' AND s.provider = 'meta'), false) AS meta_wa
          FROM tenants t
          LEFT JOIN tenant_messaging_senders s ON s.tenant_id = t.id AND s.status = 'active'
         WHERE t.id = $1::uuid
-        GROUP BY t.id, t.messaging_addon, t.messaging_addon_until`,
+        GROUP BY t.id, t.messaging_addon, t.messaging_addon_until, t.kind`,
       [tenantId])).rows[0]
     if (!row) {
       locks.sms = 'addon'
@@ -314,7 +314,8 @@ export async function channelLocks(tenantId: string): Promise<Locks> {
         // A store on its own Meta number pays Meta directly: no add-on needed for WhatsApp.
         if (ch === 'whatsapp' && row.meta_wa) continue
         if (!active || (tier !== 'both' && tier !== ch)) locks[ch] = 'addon'
-        else if (!senders.has(ch)) locks[ch] = 'number'
+        // The central accounts' owner (Jeffi Stores) falls back to the platform's providers.
+        else if (!senders.has(ch) && !row.central) locks[ch] = 'number'
       }
     }
   } catch (e) {

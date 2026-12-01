@@ -110,6 +110,7 @@ export async function messagingEntitlement(tenantId: string, opts: { maxAgeMs?: 
   if (hit && Date.now() - hit.at < Math.min(ENTITLEMENT_TTL_MS, opts.maxAgeMs ?? ENTITLEMENT_TTL_MS)) return hit.value
   const r = await controlPlanePool().query(
     `SELECT t.messaging_addon AS tier, (t.messaging_addon <> 'none' AND (t.messaging_addon_until IS NULL OR t.messaging_addon_until > now())) AS active,
+            t.kind = 'flagship' AS central,
             EXISTS (SELECT 1 FROM tenant_messaging_senders s WHERE s.tenant_id = t.id AND s.channel = 'sms' AND s.audience = 'customer' AND s.status = 'active') AS sms_sender,
             EXISTS (SELECT 1 FROM tenant_messaging_senders s WHERE s.tenant_id = t.id AND s.channel = 'whatsapp' AND s.audience = 'customer' AND s.status = 'active') AS wa_sender
        FROM tenants t WHERE t.id = $1`,
@@ -119,7 +120,8 @@ export async function messagingEntitlement(tenantId: string, opts: { maxAgeMs?: 
   const tier: MessagingTier | 'none' = row?.active && isTier(row.tier) ? row.tier : 'none'
   const state = (channel: MessagingChannel, hasSender: boolean): EntitlementState =>
     !tierCovers(tier, channel) ? 'addon' : hasSender ? 'ok' : 'number'
-  const value: MessagingEntitlement = { sms: state('sms', !!row?.sms_sender), whatsapp: state('whatsapp', !!row?.wa_sender) }
+  // The central accounts' owner (Jeffi Stores) sends on the platform's providers when it has no sender row.
+  const value: MessagingEntitlement = { sms: state('sms', !!row?.sms_sender || !!row?.central), whatsapp: state('whatsapp', !!row?.wa_sender || !!row?.central) }
   entitlementCache.set(id, { at: Date.now(), value })
   return value
 }
