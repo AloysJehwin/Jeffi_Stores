@@ -1,0 +1,47 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+
+vi.mock('next/link', () => ({
+  default: ({ href, children, prefetch: _p, ...r }: any) => (
+    <a href={href} {...r}>
+      {children}
+    </a>
+  ),
+}))
+vi.mock('@/contexts/AdminHostContext', () => ({ useAdminHost: () => null }))
+
+import ProductPreviewDialog from '@/components/admin/product-preview/ProductPreviewDialog'
+
+const json = (body: unknown, ok = true) => Promise.resolve({ ok, json: async () => body } as Response)
+
+beforeEach(() => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) =>
+      url.startsWith('/api/admin/shelving/stock')
+        ? json({ locations: [] })
+        : url === '/api/admin/products/p1'
+          ? json({ id: 'p1', name: 'Steel mug', sku: 'MUG-1', product_images: [], product_variants: [] })
+          : json({ error: 'Not found' }, false)
+    )
+  )
+})
+
+describe('ProductPreviewDialog', () => {
+  it('shows the seed, loads the product and offers Expand to its page', async () => {
+    render(<ProductPreviewDialog product={{ id: 'p1', name: 'Mug' }} onClose={() => {}} />)
+    expect((await screen.findAllByText('Steel mug')).length).toBeGreaterThan(0)
+    expect(fetch).toHaveBeenCalledWith('/api/admin/products/p1')
+    expect(screen.getByRole('link', { name: /Expand/ })).toHaveAttribute('href', '/admin/products/p1')
+  })
+
+  it('says when the product could not be loaded', async () => {
+    render(<ProductPreviewDialog product={{ id: 'gone', name: 'Old mug' }} onClose={() => {}} />)
+    await waitFor(() => expect(screen.getByText('This product could not be loaded. It may have been deleted.')).toBeInTheDocument())
+  })
+
+  it('renders nothing without a product', () => {
+    const { container } = render(<ProductPreviewDialog product={null} onClose={() => {}} />)
+    expect(container).toBeEmptyDOMElement()
+  })
+})

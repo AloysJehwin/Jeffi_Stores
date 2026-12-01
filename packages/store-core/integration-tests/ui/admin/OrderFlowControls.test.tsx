@@ -1,0 +1,70 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+
+const showToast = vi.fn()
+const confirmFn = vi.fn()
+const refresh = vi.fn()
+let canWrite = true
+vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirmFn }))
+vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+vi.mock('@/components/admin/AdminSelect', () => ({
+  default: ({ value, options, onChange, disabled, ariaLabel }: any) => (
+    <select aria-label={ariaLabel} value={value} disabled={disabled} onChange={e => onChange(e.target.value)}>
+      {options.map((o: any) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  ),
+}))
+
+import OrderFlowControls from '@/components/admin/site-controls/OrderFlowControls'
+
+const fetchMock = vi.fn()
+const props = { initialStatus: 'confirmed' as const, initialValidation: true, validationLocked: false, initialAutoAwb: false, withoutSync: 3 }
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  canWrite = true
+  fetchMock.mockResolvedValue({ ok: true, json: async () => ({ stockSync: { switched: 3 } }) })
+  vi.stubGlobal('fetch', fetchMock)
+})
+
+describe('OrderFlowControls', () => {
+  it('asks before going to processing with products not synced, then saves', async () => {
+    confirmFn.mockResolvedValue(true)
+    render(<OrderFlowControls {...props} />)
+    fireEvent.change(screen.getByLabelText('Status of a new order'), { target: { value: 'processing' } })
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(confirmFn).toHaveBeenCalledWith(expect.objectContaining({ title: 'Switch on stock sync for every product?' }))
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ key: 'order_default_status', value: 'processing' })
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Status of a new order saved. Stock sync switched on for 3 products.', 'success'))
+  })
+
+  it('saves nothing when the owner backs out', async () => {
+    confirmFn.mockResolvedValue(false)
+    render(<OrderFlowControls {...props} />)
+    fireEvent.change(screen.getByLabelText('Status of a new order'), { target: { value: 'processing' } })
+    await waitFor(() => expect(confirmFn).toHaveBeenCalled())
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('shows the unsynced products in processing and switches them all on', async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ switched: 3 }) })
+    render(<OrderFlowControls {...props} initialStatus="processing" />)
+    expect(screen.getByText(/3 products have stock sync off/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Switch on for every product' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/admin/settings/stock-sync', expect.objectContaining({ method: 'POST' })))
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
+  })
+
+  it('is read-only without settings:write', () => {
+    canWrite = false
+    render(<OrderFlowControls {...props} initialStatus="processing" />)
+    expect(screen.getByLabelText('Status of a new order')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Switch on for every product' })).not.toBeInTheDocument()
+  })
+})
