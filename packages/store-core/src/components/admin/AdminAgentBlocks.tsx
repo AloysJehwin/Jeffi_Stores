@@ -390,7 +390,7 @@ function renderBlock(
       return (
         <Link
           href={b.href}
-          className="inline-flex items-center px-3 h-control-sm rounded text-xs font-semibold bg-accent-500 hover:bg-accent-600 text-white"
+          className="inline-flex items-center px-3 h-control-sm whitespace-nowrap rounded text-xs font-semibold bg-accent-500 hover:bg-accent-600 text-white"
         >
           {b.label}
         </Link>

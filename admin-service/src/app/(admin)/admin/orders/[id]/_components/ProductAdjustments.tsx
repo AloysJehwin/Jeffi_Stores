@@ -220,7 +220,7 @@ export default function ProductAdjustments({ orderId, items }: { orderId: string
 
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => { setOpen(false); setLines({}); setPreview(null) }} className="h-control px-4 rounded-lg text-sm font-semibold border border-border-default text-foreground hover:bg-surface-secondary">Cancel</button>
-            <button type="button" onClick={submit} disabled={busy || !preview} className="h-control px-4 rounded-lg text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white disabled:opacity-50">
+            <button type="button" onClick={submit} disabled={busy || !preview} className="h-control whitespace-nowrap px-4 rounded-lg text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white disabled:opacity-50">
               {busy ? 'Sending…' : 'Send to customer'}
             </button>
           </div>

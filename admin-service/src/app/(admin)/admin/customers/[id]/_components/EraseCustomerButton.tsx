@@ -58,7 +58,7 @@ export default function EraseCustomerButton({
       <button
         onClick={erase}
         disabled={busy}
-        className="mt-3 px-4 h-control rounded-lg border border-red-500/40 text-sm font-medium text-red-600 transition-colors hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400"
+        className="mt-3 px-4 h-control whitespace-nowrap rounded-lg border border-red-500/40 text-sm font-medium text-red-600 transition-colors hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400"
       >
         {busy ? 'Checking…' : 'Erase customer data'}
       </button>

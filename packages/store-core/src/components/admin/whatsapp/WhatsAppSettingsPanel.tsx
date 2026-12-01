@@ -308,7 +308,7 @@ function Connected({ connection, manage, onChange, toast }: { connection: WhatsA
         <div className="mt-4 rounded-lg border border-red-500/40 bg-red-500/5 px-4 py-3 text-sm">
           <p className="text-foreground">Disconnect {c.number}? Chats stay in the inbox, but new messages stop arriving here and your store goes back to the number assigned to it, if any.</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className="inline-flex h-control items-center rounded-lg bg-red-600 px-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50" disabled={!!busy} onClick={() => run('disconnect')}>
+            <button type="button" className="inline-flex h-control whitespace-nowrap items-center rounded-lg bg-red-600 px-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50" disabled={!!busy} onClick={() => run('disconnect')}>
               {busy === 'disconnect' ? 'Disconnecting…' : 'Yes, disconnect'}
             </button>
             <button type="button" className={btnGhost} disabled={!!busy} onClick={() => setConfirming(false)}>Keep it</button>

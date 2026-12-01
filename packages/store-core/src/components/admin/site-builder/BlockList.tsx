@@ -255,7 +255,7 @@ function Row({
 
 function Placeholder({ label }: { label: string }) {
   return (
-    <li className="flex h-9 items-center rounded-lg border-2 border-dashed border-accent-500 bg-accent-500/10 px-2 text-xs font-medium text-accent-600" aria-hidden>
+    <li className="flex h-9 whitespace-nowrap items-center rounded-lg border-2 border-dashed border-accent-500 bg-accent-500/10 px-2 text-xs font-medium text-accent-600" aria-hidden>
       Drop “{label}” here
     </li>
   )

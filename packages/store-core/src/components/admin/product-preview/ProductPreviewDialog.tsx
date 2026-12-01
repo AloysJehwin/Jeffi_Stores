@@ -120,7 +120,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
           href={ap(`/admin/products/${product.id}`, host || undefined)}
           onClick={onClose}
           title="Open the full product page"
-          className="control-sm gap-1.5 px-2 text-xs font-semibold text-foreground-secondary hover:bg-surface-secondary hover:text-foreground"
+          className="control-sm whitespace-nowrap gap-1.5 px-2 text-xs font-semibold text-foreground-secondary hover:bg-surface-secondary hover:text-foreground"
         >
           <Maximize2 className="h-4 w-4" />
           Expand

@@ -487,7 +487,7 @@ export default function QuotationResolver({
             onClick={submitQuotation}
             disabled={!canCreate}
             title={canCreate ? undefined : 'Fix the highlighted quantities first'}
-            className="px-2.5 h-control-sm rounded bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:hover:bg-accent-500 text-white font-semibold shrink-0 text-xs"
+            className="px-2.5 h-control-sm whitespace-nowrap rounded bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:hover:bg-accent-500 text-white font-semibold shrink-0 text-xs"
           >
             Create quotation
           </button>

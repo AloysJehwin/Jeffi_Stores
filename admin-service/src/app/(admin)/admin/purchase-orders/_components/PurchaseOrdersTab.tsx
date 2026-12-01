@@ -1016,7 +1016,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                                       )}
                                       <button
                                         type="button"
-                                        className="text-xs px-2 h-control-sm rounded border border-border-default bg-surface-elevated hover:bg-surface-hover text-foreground-secondary"
+                                        className="text-xs px-2 h-control-sm whitespace-nowrap rounded border border-border-default bg-surface-elevated hover:bg-surface-hover text-foreground-secondary"
                                         onClick={() =>
                                           setReceiveItems(items =>
                                             items.map((r, i) => {
@@ -1340,7 +1340,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                 Mark as Sent
               </button>
               <button
-                className="px-4 h-control rounded-lg text-sm font-medium bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 transition-colors"
+                className="px-4 h-control whitespace-nowrap rounded-lg text-sm font-medium bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 transition-colors"
                 onClick={() => cancelPO(viewPO.po.id)}
               >
                 Cancel PO
@@ -1386,7 +1386,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
           <button
             type="button"
             onClick={printReceivedSerialLabels}
-            className="px-3 h-control-sm rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold transition-colors"
+            className="px-3 h-control-sm whitespace-nowrap rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold transition-colors"
           >
             Print serial labels
           </button>

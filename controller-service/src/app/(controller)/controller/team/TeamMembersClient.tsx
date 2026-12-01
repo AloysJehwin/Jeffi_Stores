@@ -386,7 +386,7 @@ function RevokeCertDialog({ m, busy, onClose, onConfirm }: { m: Member; busy: bo
           <button type="button" className={btnGhost} onClick={onClose}>
             Cancel
           </button>
-          <button type="button" disabled={busy} onClick={onConfirm} className="inline-flex h-control items-center justify-center rounded-lg bg-red-600 px-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50">
+          <button type="button" disabled={busy} onClick={onConfirm} className="inline-flex h-control whitespace-nowrap items-center justify-center rounded-lg bg-red-600 px-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50">
             Revoke
           </button>
         </>
@@ -409,7 +409,7 @@ function OffboardDialog({ m, busy, onClose, onConfirm }: { m: Member; busy: bool
           <button type="button" className={btnGhost} onClick={onClose}>
             Cancel
           </button>
-          <button type="button" disabled={busy} onClick={onConfirm} className="inline-flex h-control items-center justify-center rounded-lg bg-red-600 px-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50">
+          <button type="button" disabled={busy} onClick={onConfirm} className="inline-flex h-control whitespace-nowrap items-center justify-center rounded-lg bg-red-600 px-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50">
             {pending ? 'Withdraw' : 'Offboard'}
           </button>
         </>

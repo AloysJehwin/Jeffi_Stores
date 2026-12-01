@@ -66,14 +66,14 @@ export default function SupportInboxLoading() {
           <Sk className="h-9 w-full rounded-lg" />
           <div className="flex flex-wrap gap-1">
             {FILTERS.map(f => (
-              <span key={f} className={`inline-flex h-7 shrink-0 items-center rounded-full px-2.5 text-xs font-medium ${f === 'All open' ? 'bg-primary-500 text-white' : 'bg-surface-secondary text-foreground-secondary'}`}>
+              <span key={f} className={`inline-flex h-7 whitespace-nowrap shrink-0 items-center rounded-full px-2.5 text-xs font-medium ${f === 'All open' ? 'bg-primary-500 text-white' : 'bg-surface-secondary text-foreground-secondary'}`}>
                 {f}
               </span>
             ))}
           </div>
-          <div className="flex gap-1">
+          <div className="flex gap-1 overflow-hidden">
             {CHANNELS.map(c => (
-              <span key={c} className={`inline-flex h-6 items-center rounded-md px-2 text-[11px] ${c === 'All channels' ? 'bg-foreground text-surface' : 'text-foreground-muted'}`}>
+              <span key={c} className={`shrink-0 whitespace-nowrap inline-flex h-6 items-center rounded-md px-2 text-[11px] ${c === 'All channels' ? 'bg-foreground text-surface' : 'text-foreground-muted'}`}>
                 {c}
               </span>
             ))}

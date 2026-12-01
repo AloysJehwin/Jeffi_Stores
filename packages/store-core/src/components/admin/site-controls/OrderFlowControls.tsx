@@ -177,7 +177,7 @@ export default function OrderFlowControls({
                     type="button"
                     onClick={syncAll}
                     disabled={!!busy}
-                    className="h-control-sm rounded-lg bg-accent-500 px-3 text-xs font-semibold text-white hover:bg-accent-600 disabled:opacity-60"
+                    className="h-control-sm whitespace-nowrap rounded-lg bg-accent-500 px-3 text-xs font-semibold text-white hover:bg-accent-600 disabled:opacity-60"
                   >
                     {busy === 'sync' ? 'Switching on…' : 'Switch on for every product'}
                   </button>

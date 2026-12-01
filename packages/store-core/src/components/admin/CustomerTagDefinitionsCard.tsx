@@ -148,7 +148,7 @@ export default function CustomerTagDefinitionsCard({ isSuperAdmin }: { isSuperAd
                 type="button"
                 onClick={add}
                 disabled={busy || !input.trim()}
-                className="px-3 h-control bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-3 h-control whitespace-nowrap bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Add
               </button>

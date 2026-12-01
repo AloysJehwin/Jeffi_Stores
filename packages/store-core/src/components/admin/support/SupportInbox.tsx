@@ -210,7 +210,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
                 key={t.key}
                 type="button"
                 onClick={() => setFilter(t.key)}
-                className={`shrink-0 h-7 px-2.5 rounded-full text-xs font-medium inline-flex items-center gap-1 ${
+                className={`shrink-0 whitespace-nowrap h-7 px-2.5 rounded-full text-xs font-medium inline-flex items-center gap-1 ${
                   filter === t.key ? 'bg-primary-500 text-white' : 'bg-surface-secondary text-foreground-secondary hover:text-foreground'
                 }`}
               >
@@ -223,13 +223,13 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
               </button>
             ))}
           </div>
-          <div className="flex gap-1">
+          <div className="flex gap-1 overflow-x-auto -mx-1 px-1">
             {(['', 'web', 'app', 'whatsapp', 'email'] as const).map(c => (
               <button
                 key={c || 'all'}
                 type="button"
                 onClick={() => setChannel(c)}
-                className={`h-6 px-2 rounded-md text-[11px] ${channel === c ? 'bg-foreground text-surface' : 'text-foreground-muted hover:bg-surface-secondary'}`}
+                className={`shrink-0 whitespace-nowrap h-6 px-2 rounded-md text-[11px] ${channel === c ? 'bg-foreground text-surface' : 'text-foreground-muted hover:bg-surface-secondary'}`}
               >
                 {c ? CHANNEL_LABEL[c] : 'All channels'}
               </button>

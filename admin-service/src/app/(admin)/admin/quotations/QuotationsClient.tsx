@@ -2503,7 +2503,7 @@ function QuotationDetailModal({ q: maybe, onClose }: { q: Quotation | null; onCl
               href={`/api/admin/quotations/${q.id}/pdf`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 px-3 h-control-sm rounded-lg text-xs font-semibold bg-surface-secondary hover:bg-surface-secondary/70 text-foreground transition-colors border border-border-default"
+              className="flex items-center gap-2 px-3 h-control-sm whitespace-nowrap rounded-lg text-xs font-semibold bg-surface-secondary hover:bg-surface-secondary/70 text-foreground transition-colors border border-border-default"
             >
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -2517,7 +2517,7 @@ function QuotationDetailModal({ q: maybe, onClose }: { q: Quotation | null; onCl
             </a>
             <a
               href={ap(`/admin/quotations/${q.id}/view`)}
-              className="flex items-center gap-2 px-3 h-control-sm rounded-lg text-xs font-semibold bg-accent-500 hover:bg-accent-600 text-white transition-colors"
+              className="flex items-center gap-2 px-3 h-control-sm whitespace-nowrap rounded-lg text-xs font-semibold bg-accent-500 hover:bg-accent-600 text-white transition-colors"
             >
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path

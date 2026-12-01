@@ -91,13 +91,13 @@ export default function ScopeGrid({ selected, onToggle, onSelectAll, onClearAll,
         {(onSelectAll || onClearAll) && (
           <div className="flex items-center gap-1 text-xs font-medium">
             {onSelectAll && (
-              <button type="button" onClick={onSelectAll} className="px-2.5 h-control-sm rounded-md text-secondary-400 hover:text-secondary-300 hover:bg-surface-secondary transition-colors">
+              <button type="button" onClick={onSelectAll} className="px-2.5 h-control-sm whitespace-nowrap rounded-md text-secondary-400 hover:text-secondary-300 hover:bg-surface-secondary transition-colors">
                 Select All
               </button>
             )}
             {onSelectAll && onClearAll && <span className="text-foreground-secondary">|</span>}
             {onClearAll && (
-              <button type="button" onClick={onClearAll} className="px-2.5 h-control-sm rounded-md text-secondary-400 hover:text-secondary-300 hover:bg-surface-secondary transition-colors">
+              <button type="button" onClick={onClearAll} className="px-2.5 h-control-sm whitespace-nowrap rounded-md text-secondary-400 hover:text-secondary-300 hover:bg-surface-secondary transition-colors">
                 Clear All
               </button>
             )}

@@ -219,7 +219,7 @@ export default function NewCampaignClient() {
                 type="button"
                 onClick={generateWithAI}
                 disabled={aiGenerating || !aiPrompt.trim()}
-                className="px-4 h-control bg-secondary-500 hover:bg-secondary-600 text-white rounded-lg text-sm font-semibold transition-all active:scale-95 disabled:opacity-50 shrink-0"
+                className="px-4 h-control whitespace-nowrap bg-secondary-500 hover:bg-secondary-600 text-white rounded-lg text-sm font-semibold transition-all active:scale-95 disabled:opacity-50 shrink-0"
               >
                 {aiGenerating ? 'Generating…' : 'Generate'}
               </button>

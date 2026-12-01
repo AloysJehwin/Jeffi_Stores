@@ -903,7 +903,7 @@ export default function UnitsManager({
                   type="button"
                   onClick={handleSaveExtra}
                   disabled={saving}
-                  className="px-3 h-control-sm text-xs font-medium text-white bg-accent-500 hover:bg-accent-600 rounded disabled:opacity-50"
+                  className="px-3 h-control-sm whitespace-nowrap text-xs font-medium text-white bg-accent-500 hover:bg-accent-600 rounded disabled:opacity-50"
                 >
                   {saving ? 'Saving…' : editingExtraId ? 'Update' : 'Add unit'}
                 </button>

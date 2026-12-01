@@ -246,7 +246,7 @@ export default function ImageUpload({
             <button
               type="button"
               onClick={openGallery}
-              className="px-4 h-control bg-surface-secondary hover:bg-surface-elevated border border-border-default text-foreground-secondary rounded-lg text-sm font-semibold transition-colors"
+              className="px-4 h-control whitespace-nowrap bg-surface-secondary hover:bg-surface-elevated border border-border-default text-foreground-secondary rounded-lg text-sm font-semibold transition-colors"
             >
               Choose from Gallery
             </button>

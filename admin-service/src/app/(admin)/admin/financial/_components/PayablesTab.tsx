@@ -341,7 +341,7 @@ function AddBillDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () 
           <button
             type="button"
             onClick={onClose}
-            className="control-md border border-border-default px-3 text-sm text-foreground hover:bg-surface-secondary"
+            className="control-md whitespace-nowrap border border-border-default px-3 text-sm text-foreground hover:bg-surface-secondary"
           >
             Cancel
           </button>
@@ -349,7 +349,7 @@ function AddBillDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () 
             type="button"
             disabled={!canSubmit}
             onClick={submit}
-            className="control-md bg-accent-500 px-3 text-sm font-medium text-white hover:bg-accent-600 disabled:opacity-50"
+            className="control-md whitespace-nowrap bg-accent-500 px-3 text-sm font-medium text-white hover:bg-accent-600 disabled:opacity-50"
           >
             {saving ? 'Saving…' : 'Save bill'}
           </button>

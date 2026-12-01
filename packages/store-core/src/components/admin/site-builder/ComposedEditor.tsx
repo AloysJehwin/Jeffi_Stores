@@ -121,7 +121,7 @@ export default function ComposedEditor({
         </div>
       )}
       {canWrite && (
-        <button type="button" disabled={saving} onClick={save} className="inline-flex items-center gap-1.5 px-3 h-control text-sm font-medium rounded-lg border border-border-default text-foreground disabled:opacity-50">
+        <button type="button" disabled={saving} onClick={save} className="inline-flex items-center gap-1.5 px-3 h-control whitespace-nowrap text-sm font-medium rounded-lg border border-border-default text-foreground disabled:opacity-50">
           {saving ? 'Saving…' : 'Save to my blocks'}
         </button>
       )}

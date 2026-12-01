@@ -128,7 +128,7 @@ export default function UpiManualDialog({ manual, busy, error, onConfirm, onClos
               {manual.upiUri && (
                 <a
                   href={manual.upiUri}
-                  className="inline-flex h-9 items-center justify-center rounded-lg border border-accent-500 px-3 text-sm font-semibold text-accent-600 hover:bg-accent-50 dark:text-accent-400 dark:hover:bg-accent-900/30 sm:hidden"
+                  className="inline-flex h-9 whitespace-nowrap items-center justify-center rounded-lg border border-accent-500 px-3 text-sm font-semibold text-accent-600 hover:bg-accent-50 dark:text-accent-400 dark:hover:bg-accent-900/30 sm:hidden"
                 >
                   Open UPI app
                 </a>
@@ -167,13 +167,13 @@ export default function UpiManualDialog({ manual, busy, error, onConfirm, onClos
         </div>
 
         <div className="flex flex-col-reverse gap-2 border-t border-border-default px-4 py-3 sm:flex-row sm:justify-end sm:px-5">
-          <button type="button" onClick={onClose} disabled={busy} className="h-10 rounded-lg px-4 text-sm font-medium text-foreground-secondary hover:text-foreground disabled:opacity-50">
+          <button type="button" onClick={onClose} disabled={busy} className="h-10 whitespace-nowrap rounded-lg px-4 text-sm font-medium text-foreground-secondary hover:text-foreground disabled:opacity-50">
             Cancel
           </button>
           <button
             type="submit"
             disabled={busy || (touched && !valid)}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-10 whitespace-nowrap items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
             {busy ? 'Recording…' : 'I have paid'}

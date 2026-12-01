@@ -41,7 +41,7 @@ export function MiniStat({ label, value, tone, href, sub }: { label: string; val
   )
   if (href) {
     return (
-      <Link href={href} className="flex items-center justify-between gap-3 rounded-md px-1 -mx-1 h-control-sm hover:bg-surface-secondary transition-colors">
+      <Link href={href} className="flex items-center justify-between gap-3 rounded-md px-1 -mx-1 h-control-sm whitespace-nowrap hover:bg-surface-secondary transition-colors">
         {inner}
       </Link>
     )

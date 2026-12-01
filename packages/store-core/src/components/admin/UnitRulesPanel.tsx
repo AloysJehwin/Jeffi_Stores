@@ -248,7 +248,7 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
                   type="button"
                   onClick={addTier}
                   disabled={busy}
-                  className="px-3 h-control-sm text-xs font-medium text-white bg-accent-500 hover:bg-accent-600 rounded disabled:opacity-50"
+                  className="px-3 h-control-sm whitespace-nowrap text-xs font-medium text-white bg-accent-500 hover:bg-accent-600 rounded disabled:opacity-50"
                 >
                   + Add Tier
                 </button>

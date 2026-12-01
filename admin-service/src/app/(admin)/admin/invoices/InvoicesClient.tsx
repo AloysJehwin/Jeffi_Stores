@@ -1326,7 +1326,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                     {PAYMENT_MODES.map(m => (
                       <label
                         key={m.value}
-                        className={`flex h-control items-center gap-2 px-3 rounded-lg border cursor-pointer transition-colors ${paymentMode === m.value ? 'border-accent-500 bg-accent-500/10 text-foreground' : 'border-border-default bg-surface text-foreground-secondary hover:border-border-secondary'}`}
+                        className={`flex h-control whitespace-nowrap items-center gap-2 px-3 rounded-lg border cursor-pointer transition-colors ${paymentMode === m.value ? 'border-accent-500 bg-accent-500/10 text-foreground' : 'border-border-default bg-surface text-foreground-secondary hover:border-border-secondary'}`}
                       >
                         <input
                           type="radio"
@@ -1416,7 +1416,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                   <label className={labelCls}>Phone &amp; Email</label>
                   <div className="flex gap-2">
                     <div className="flex flex-1 min-w-0">
-                      <span className="inline-flex h-control items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
+                      <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
                         +91
                       </span>
                       <input
@@ -1571,7 +1571,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                       <label className={labelCls}>Phone &amp; Email</label>
                       <div className="flex gap-2">
                         <div className="flex flex-1 min-w-0">
-                          <span className="inline-flex h-control items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
+                          <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
                             +91
                           </span>
                           <input

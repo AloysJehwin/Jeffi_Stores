@@ -176,7 +176,7 @@ export default function StepUpGuard({ endpoint, setupHint = 'Add one in Settings
                 placeholder="123456"
                 className="flex-1 min-w-0 h-control rounded-lg border border-border-default bg-surface-elevated px-3 text-sm font-mono tracking-widest"
               />
-              <button type="submit" disabled={busy || code.length !== 6} className="text-sm font-medium bg-accent-500 hover:bg-accent-600 text-white rounded-lg px-3 h-control disabled:opacity-50">
+              <button type="submit" disabled={busy || code.length !== 6} className="text-sm font-medium bg-accent-500 hover:bg-accent-600 text-white rounded-lg px-3 h-control whitespace-nowrap disabled:opacity-50">
                 Confirm
               </button>
             </div>

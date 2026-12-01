@@ -931,7 +931,7 @@ export function LinkedLegend({ items }: { items: { label: string; value: string;
     <ul className="mt-3 space-y-0.5">
       {items.map((it, i) => (
         <li key={i}>
-          <Link href={it.href} className="flex items-center gap-2 text-xs rounded-md px-1 -mx-1 h-control-sm hover:bg-surface-secondary transition-colors">
+          <Link href={it.href} className="flex items-center gap-2 text-xs rounded-md px-1 -mx-1 h-control-sm whitespace-nowrap hover:bg-surface-secondary transition-colors">
             <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ background: it.color }} />
             <span className="text-foreground-secondary flex-1 min-w-0 truncate">{it.label}</span>
             <span className="text-foreground font-semibold tabular-nums">{it.value}</span>

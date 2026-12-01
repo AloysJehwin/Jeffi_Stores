@@ -607,7 +607,7 @@ function SlideCard({
               <button
                 type="button"
                 onClick={onDelete}
-                className="px-3 h-control-sm rounded-lg text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                className="px-3 h-control-sm whitespace-nowrap rounded-lg text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
               >
                 Delete slide
               </button>

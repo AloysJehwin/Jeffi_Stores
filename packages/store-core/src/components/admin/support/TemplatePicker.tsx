@@ -163,7 +163,7 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
           type="button"
           onClick={send}
           disabled={!canSend}
-          className="shrink-0 h-9 px-4 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-sm font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="shrink-0 h-9 whitespace-nowrap px-4 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-sm font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizontal className="w-4 h-4" />}
           Send template

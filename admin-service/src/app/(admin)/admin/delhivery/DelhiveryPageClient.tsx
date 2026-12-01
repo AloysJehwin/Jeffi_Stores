@@ -281,7 +281,7 @@ function WarehousesCard({ defaultWarehouse }: { defaultWarehouse: DefaultWarehou
               <button
                 onClick={save}
                 disabled={busy || !form.name || !form.address || !form.phone || !form.pincode}
-                className="px-4 h-control rounded-lg bg-accent-500 hover:bg-accent-600 disabled:opacity-40 text-white text-sm font-semibold transition-colors"
+                className="px-4 h-control whitespace-nowrap rounded-lg bg-accent-500 hover:bg-accent-600 disabled:opacity-40 text-white text-sm font-semibold transition-colors"
               >
                 {busy ? 'Adding…' : 'Add warehouse'}
               </button>
@@ -756,7 +756,7 @@ export default function DelhiveryPageClient({
                 <button
                   onClick={handleSubmit}
                   disabled={submitting || selected.size === 0}
-                  className="px-5 h-control text-sm font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white transition-colors flex items-center gap-2"
+                  className="px-5 h-control whitespace-nowrap text-sm font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white transition-colors flex items-center gap-2"
                 >
                   {submitting ? (
                     <>

@@ -222,7 +222,7 @@ export default function AiSiteBuilder({ onOpen }: { onOpen: (draftId: string) =>
                 <Sparkles className="w-4 h-4" /> {starting ? 'Starting…' : `Design the ${left.length} remaining page${left.length === 1 ? '' : 's'}`}
               </button>
             )}
-            <button type="button" onClick={again} className="px-2 h-control text-sm text-foreground-muted hover:text-foreground">
+            <button type="button" onClick={again} className="px-2 h-control whitespace-nowrap text-sm text-foreground-muted hover:text-foreground">
               Start a new redesign
             </button>
           </div>

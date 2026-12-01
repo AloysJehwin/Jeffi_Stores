@@ -60,7 +60,7 @@ export default function TenantActions({
   return (
     <>
       {inFlight && (
-        <span className="inline-flex max-w-full items-center gap-2 px-3 h-control rounded-lg border border-border-default text-sm text-foreground-secondary min-w-0">
+        <span className="inline-flex max-w-full items-center gap-2 px-3 h-control whitespace-nowrap rounded-lg border border-border-default text-sm text-foreground-secondary min-w-0">
           <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-amber-500 animate-pulse" />
           <span className="truncate">Provisioning{jobStep ? `: ${jobStep}` : ''}</span>
         </span>

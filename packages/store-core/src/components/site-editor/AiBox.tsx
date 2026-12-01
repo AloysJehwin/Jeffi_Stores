@@ -25,7 +25,7 @@ export default function AiBox({ target, note, busy, onAsk }: { target: string; n
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
         {note ? <span className="text-[11px] text-foreground-muted">{note}</span> : <span />}
-        <button type="button" disabled={busy || text.trim().length < 3} onClick={ask} className="inline-flex items-center gap-1.5 rounded-md bg-accent-500 px-2.5 h-7 text-xs font-medium text-white disabled:opacity-50">
+        <button type="button" disabled={busy || text.trim().length < 3} onClick={ask} className="inline-flex items-center gap-1.5 rounded-md bg-accent-500 px-2.5 h-7 whitespace-nowrap text-xs font-medium text-white disabled:opacity-50">
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />} {busy ? 'Changing…' : 'Change'}
         </button>
       </div>

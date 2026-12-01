@@ -261,7 +261,7 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
               type="button"
               onClick={add}
               disabled={busy || !title.trim()}
-              className="px-3 h-control-sm bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-xs font-semibold transition-all active:scale-95 disabled:opacity-50"
+              className="px-3 h-control-sm whitespace-nowrap bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-xs font-semibold transition-all active:scale-95 disabled:opacity-50"
             >
               Create Task
             </button>

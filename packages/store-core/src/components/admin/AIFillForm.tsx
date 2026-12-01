@@ -90,7 +90,7 @@ export default function AIFillForm({ fields, onFill, scope, context }: Props) {
           type="button"
           onClick={handleFill}
           disabled={loading || !scenario.trim()}
-          className="px-4 h-control text-sm font-semibold bg-violet-600 hover:bg-violet-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 flex-shrink-0"
+          className="px-4 h-control whitespace-nowrap text-sm font-semibold bg-violet-600 hover:bg-violet-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 flex-shrink-0"
         >
           {loading ? (
             <>

@@ -891,7 +891,7 @@ export default function NewMessagePage() {
                         type="button"
                         onClick={generateFromScenario}
                         disabled={scenarioLoading || scenarioPrompt.trim().length < 10}
-                        className="inline-flex items-center gap-2 px-4 h-control-sm bg-violet-500 hover:bg-violet-600 text-white rounded-lg font-medium text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="inline-flex items-center gap-2 px-4 h-control-sm whitespace-nowrap bg-violet-500 hover:bg-violet-600 text-white rounded-lg font-medium text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {scenarioLoading ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -995,7 +995,7 @@ export default function NewMessagePage() {
                           type="button"
                           onClick={saveAsTemplate}
                           disabled={savingTemplate || !hasEmailContent(payloadChannels.email)}
-                          className="inline-flex items-center gap-1.5 px-3 h-control-sm rounded-lg border border-border-secondary text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-3 h-control-sm whitespace-nowrap rounded-lg border border-border-secondary text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
                         >
                           {savingTemplate ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />} Save as template
                         </button>
@@ -1170,7 +1170,7 @@ export default function NewMessagePage() {
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <label className={labelClass + ' !mb-0'}>Attachments</label>
-                      <label className={`inline-flex items-center gap-1.5 px-3 h-control-sm rounded-lg border border-border-secondary text-xs font-medium text-foreground-secondary hover:bg-surface-secondary cursor-pointer ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
+                      <label className={`inline-flex items-center gap-1.5 px-3 h-control-sm whitespace-nowrap rounded-lg border border-border-secondary text-xs font-medium text-foreground-secondary hover:bg-surface-secondary cursor-pointer ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
                         {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Paperclip className="w-3 h-3" />} Attach files
                         <input
                           type="file"
@@ -1216,7 +1216,7 @@ export default function NewMessagePage() {
                       type="button"
                       onClick={sendTest}
                       disabled={testSending || !hasEmailContent(payloadChannels.email)}
-                      className="inline-flex items-center gap-1.5 px-3 h-control-sm rounded-lg border border-border-secondary text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-3 h-control-sm whitespace-nowrap rounded-lg border border-border-secondary text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
                     >
                       {testSending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />} Send a test to me
                     </button>
@@ -1375,7 +1375,7 @@ export default function NewMessagePage() {
                   <label className={labelClass}>Find a customer</label>
                   {specificUser ? (
                     <div className="flex items-center gap-2">
-                      <span className="px-3 h-control inline-flex items-center rounded-lg border border-border-default bg-surface-secondary text-sm">
+                      <span className="px-3 h-control whitespace-nowrap inline-flex items-center rounded-lg border border-border-default bg-surface-secondary text-sm">
                         {specificUser.label}
                       </span>
                       <button

@@ -102,7 +102,7 @@ export default function AdminFilters({
           </svg>
           Filters
           {activeCount > 0 && (
-            <span className="inline-flex items-center justify-center h-5 min-w-[1.25rem] px-1.5 rounded-full bg-accent-500 text-white text-xs font-semibold">
+            <span className="inline-flex items-center justify-center h-5 whitespace-nowrap min-w-[1.25rem] px-1.5 rounded-full bg-accent-500 text-white text-xs font-semibold">
               {activeCount}
             </span>
           )}
