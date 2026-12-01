@@ -18,7 +18,7 @@ import { resolveOAuthApp } from '@/lib/integrations/own-apps'
 import { providerFor } from '@/lib/social/providers'
 import { pkceChallenge, pkceVerifier, socialRedirectUri } from '@/lib/social/oauth'
 
-const BACK = 'https://admin.test/admin/social-posts?tab=accounts'
+const BACK = 'https://admin.test/social-posts?tab=accounts'
 const req = () => new NextRequest('http://localhost/api/admin/social/networks/x/connect')
 const ctx = (network: string) => ({ params: Promise.resolve({ network }) })
 const deny = (status: number) => NextResponse.json({ error: 'no' }, { status })

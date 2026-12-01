@@ -103,6 +103,10 @@ describe('sync URL helpers', () => {
     expect(currentAdminBaseUrl()).toBe('https://admin.jeffistores.in')
     process.env.ADMIN_BASE_URL = 'https://panel.x'
     expect(currentAdminBaseUrl()).toBe('https://panel.x')
+    // Locally the OAuth host is localhost; the panel itself is on admin.localhost, like admin.<root> in production.
+    process.env.ADMIN_BASE_URL = 'http://localhost:3000'
+    expect(currentAdminBaseUrl()).toBe('http://admin.localhost:3000')
+    expect(platformOAuthBaseUrl()).toBe('http://localhost:3000')
   })
   it('platformOAuthBaseUrl strips a trailing /admin and slash', () => {
     process.env.ADMIN_BASE_URL = 'https://admin.x/admin/'

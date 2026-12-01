@@ -758,8 +758,9 @@ async function handle(request: NextRequest) {
       // B2B portal pages have no admin equivalent — redirect to the business subdomain
       const BUSINESS_ONLY = ['/business/signin', '/business/signup', '/business/pending']
       if (BUSINESS_ONLY.some(p => pathname.startsWith(p))) {
-        const businessOrigin = hostname.replace(/^admin\./, 'business.').replace(/:\d+$/, '')
-        const proto = process.env.NODE_ENV === 'production' ? 'https' : 'http'
+        const prod = process.env.NODE_ENV === 'production'
+        const businessOrigin = hostname.replace(/^admin\./, 'business.').replace(/:\d+$/, m => (prod ? '' : m))
+        const proto = prod ? 'https' : 'http'
         return NextResponse.redirect(new URL(pathname, `${proto}://${businessOrigin}`))
       }
       // Rewrite subdomain root paths to /admin/* (same pattern as business subdomain)
@@ -896,105 +897,13 @@ async function handle(request: NextRequest) {
     return addSecurityHeaders(passThrough())
   }
 
+  // The admin panel lives only on admin hosts, in development as in production: admin.<root> (admin.localhost
+  // locally) and admin-{slug}.<root>, served at the root. /admin on any other host is refused.
   if (isAdminPath) {
-    const isLocalhost =
-      hostname === 'localhost' ||
-      hostname.startsWith('localhost:') ||
-      hostname === '127.0.0.1' ||
-      hostname.startsWith('127.0.0.1:') ||
-      hostname.startsWith('app:') ||
-      hostname.startsWith('192.168.') ||
-      hostname.startsWith('10.') ||
-      hostname.endsWith('.ngrok-free.app') ||
-      hostname.endsWith('.ngrok-free.dev')
-
-    // Local dev serves the admin like production: on admin.localhost:<port>, at the root, beside
-    // controller.localhost and {slug}.localhost. Only LAN IPs and tunnels, which have no subdomains, keep /admin.
-    const loopback = /^(localhost|127\.0\.0\.1)(:\d+)?$/.exec(hostname)
-    if (!isAdminSubdomain && loopback) {
-      const target = buildRedirectUrl(request, (pathname.replace(/^\/admin/, '') || '/') + request.nextUrl.search)
-      target.hostname = 'admin.localhost'
-      return NextResponse.redirect(target, 308)
-    }
-
-    if (pathname === '/admin/login') {
-      return addSecurityHeaders(passThrough({ 'x-pathname': pathname }))
-    }
-
-    if (!isAdminSubdomain && !isLocalhost) {
-      return new NextResponse('Admin access requires the admin subdomain', {
-        status: 403,
-        headers: { 'Content-Type': 'text/plain' },
-      })
-    }
-
-    const token = request.cookies.get(adminCookie)?.value
-
-    if (!token) {
-      const loginUrl = buildRedirectUrl(request, '/admin/login')
-      loginUrl.searchParams.set('callbackUrl', `${pathname}${request.nextUrl.search}`)
-      return NextResponse.redirect(loginUrl)
-    }
-
-    const payload = await inTenant(() => verifyToken(token, reqSignals))
-
-    if (!payload) {
-      const loginUrl = buildRedirectUrl(request, '/admin/login')
-      loginUrl.searchParams.set('callbackUrl', `${pathname}${request.nextUrl.search}`)
-      const response = NextResponse.redirect(loginUrl)
-      response.cookies.delete(adminCookie)
-      return response
-    }
-
-    const certCN = proxyCert.commonName || ''
-    const tokenCertCN = payload.authCertCN
-    if (certCN && !certCN.includes(' ') && tokenCertCN !== certCN) {
-      const loginUrl = buildRedirectUrl(request, '/admin/login')
-      loginUrl.searchParams.set('callbackUrl', `${pathname}${request.nextUrl.search}`)
-      const response = NextResponse.redirect(loginUrl)
-      response.cookies.delete(adminCookie)
-      return response
-    }
-
-    const requiredScope = getScopeForPath(pathname)
-    const planLocked = !!requiredScope && !hasScope(payload.role, payload.scopes || [], requiredScope) && isPlanLocked(payload.lockedScopes, requiredScope)
-    if (requiredScope && !planLocked && !hasScope(payload.role, payload.scopes || [], requiredScope)) {
-      return new NextResponse('Insufficient permissions', {
-        status: 403,
-        headers: { 'Content-Type': 'text/plain' },
-      })
-    }
-
-    if (pathname.startsWith('/admin/ecom') && !isPlatformAdmin(payload.role)) {
-      return new NextResponse('Insufficient permissions', {
-        status: 403,
-        headers: { 'Content-Type': 'text/plain' },
-      })
-    }
-
-    const formWrite = planLocked ? null : formPageNeedsWrite(pathname, requiredScope)
-    if (formWrite && !hasScope(payload.role, payload.scopes || [], formWrite)) {
-      return NextResponse.redirect(buildRedirectUrl(request, adminWritePathParent(pathname)))
-    }
-
-    // Block mobile users from write-action pages (orders exempt)
-    if (isMobileUA(request.headers.get('user-agent')) && isAdminWritePath(pathname)) {
-      const parentPath = adminWritePathParent(pathname)
-      return NextResponse.redirect(buildRedirectUrl(request, `${parentPath}?desktop_required=1`))
-    }
-
-    const identity = {
-      'x-pathname': pathname,
-      'x-user-id': payload.adminId,
-      'x-username': payload.displayName || payload.email || 'Admin',
-      'x-user-role': payload.role,
-      'x-user-scopes': JSON.stringify(payload.scopes || []),
-    }
-    if (planLocked) {
-      for (const [k, v] of Object.entries({ ...identity, 'x-plan-locked-scope': requiredScope! })) stripped.set(k, v)
-      return addSecurityHeaders(NextResponse.rewrite(new URL('/admin/plan-locked', request.url), { request: { headers: stripped } }))
-    }
-    return addSecurityHeaders(passThrough(identity))
+    return new NextResponse('Admin access requires the admin subdomain', {
+      status: 403,
+      headers: { 'Content-Type': 'text/plain' },
+    })
   }
 
   return addSecurityHeaders(passThrough())

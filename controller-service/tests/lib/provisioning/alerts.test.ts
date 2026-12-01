@@ -29,7 +29,7 @@ const db = vi.hoisted(() => {
   return { state, pool }
 })
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => db.pool }))
-vi.mock('@/lib/catalog/brand', () => ({ currentAdminBaseUrlAsync: async () => 'https://admin.test' }))
+vi.mock('@/lib/controller-auth/emails', () => ({ controllerBaseUrl: () => 'https://controller.test' }))
 
 import {
   decideIncident,
@@ -45,7 +45,7 @@ import { buildPipeline } from '@controller/lib/provisioning/pipeline'
 
 const MIN = 60_000
 const PIPE = buildPipeline({ db: { mode: 'node' } }, 'basic', { engine: 'k8s', provider: 'aws', restore: false, seed: false })
-const LINK = 'https://admin.test/ecom/customers/t-1?tab=provisioning'
+const LINK = 'https://controller.test/tenants/t-1?tab=provisioning'
 
 const job = (over: Partial<JobState> = {}): JobState => ({
   jobId: 'job-1',

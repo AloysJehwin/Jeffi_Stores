@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic'
 export async function GET(request: NextRequest) {
   const admin = await requireAdminScope(request, 'meta_ads:write')
   if (admin instanceof NextResponse) return admin
-  const back = `${await currentAdminBaseUrlAsync()}/admin/meta-ads`
+  const back = `${await currentAdminBaseUrlAsync()}/meta-ads`
   const tenantId = await metaAdsTenantKey()
   const cfg = await findMetaConfig(tenantId)
   if (!cfg || !process.env.CRON_SECRET) {

@@ -96,7 +96,7 @@ export async function alertDocumentSubmitted(
   replaced: boolean
 ): Promise<void> {
   const { sendPlatformAlert } = await import('@controller/lib/provisioning/alerts')
-  const admin = process.env.ADMIN_BASE_URL || `https://admin.${ROOT_DOMAIN}`
+  const { controllerBaseUrl } = await import('@/lib/controller-auth/emails')
   const body = [
     `Store: ${tenant.display_name} (${tenant.slug})`,
     `Document: ${docName(doc.doc_type)}${replaced ? ' (replaces the one on file)' : ''}`,
@@ -104,7 +104,7 @@ export async function alertDocumentSubmitted(
     ...(doc.doc_number ? [`Number: ${doc.doc_number}`] : []),
     ...(doc.expires_on ? [`Valid until: ${doc.expires_on}`] : []),
     '',
-    `${admin}/ecom/customers/${tenant.id}?tab=kyc`,
+    `${controllerBaseUrl()}/tenants/${tenant.id}?tab=kyc`,
   ].join('\n')
   await sendPlatformAlert(`Licence to review: ${docName(doc.doc_type)} for ${tenant.display_name}`, body, {
     kind: 'compliance_review',

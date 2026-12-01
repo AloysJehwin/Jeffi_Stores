@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
 
   const r = await resolveOAuthApp(tenant.tenantId, 'amazon_seller')
   if (!r?.app.applicationId || !process.env.CRON_SECRET) {
-    const back = `${await currentAdminBaseUrlAsync()}/admin/amazon`
+    const back = `${await currentAdminBaseUrlAsync()}/amazon`
     return NextResponse.redirect(`${back}?connected=0&provider=amazon&error=not_configured`)
   }
 

@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic'
 export async function GET(request: NextRequest) {
   const admin = await requireAdminScope(request, 'amazon_ads:write')
   if (admin instanceof NextResponse) return admin
-  const back = `${await currentAdminBaseUrlAsync()}/admin/amazon-ads`
+  const back = `${await currentAdminBaseUrlAsync()}/amazon-ads`
   const tenantId = await amazonAdsTenantKey()
   const r = await resolveOAuthApp(tenantId, 'amazon_ads')
   if (!r || !process.env.CRON_SECRET) return NextResponse.redirect(`${back}?connected=0&error=not_configured`)

@@ -446,26 +446,16 @@ describe('middleware', () => {
   })
 
   // -------------------------------------------------------------------------
-  // /admin/* on localhost moves to admin.localhost; LAN hosts (no subdomains) keep /admin
+  // /admin/* is refused off the admin host, locally as in production
   // -------------------------------------------------------------------------
   describe('/admin/* on localhost', () => {
-    it('moves localhost /admin/* to admin.localhost at the root, like production', async () => {
-      const req = makeNextRequest('http://localhost:3000/admin/wallet?tab=ai', {
-        headers: { 'x-forwarded-host': 'localhost:3000' },
-      })
-      const res = await middleware(req)
-      expect(res.status).toBe(308)
-      expect(res.headers.get('location')).toBe('http://admin.localhost:3000/wallet?tab=ai')
+    it('refuses /admin/* on localhost like production: the panel lives only on admin.localhost', async () => {
+      for (const path of ['/admin/wallet', '/admin/login', '/admin']) {
+        const req = makeNextRequest(`http://localhost:3000${path}`, { headers: { 'x-forwarded-host': 'localhost:3000' } })
+        const res = await middleware(req)
+        expect(res.status).toBe(403)
+      }
       expect(mockVerifyToken).not.toHaveBeenCalled()
-    })
-
-    it('moves localhost /admin/login to admin.localhost/login', async () => {
-      const req = makeNextRequest('http://localhost/admin/login', {
-        headers: { 'x-forwarded-host': 'localhost' },
-      })
-      const res = await middleware(req)
-      expect(res.status).toBe(308)
-      expect(res.headers.get('location')).toBe('http://admin.localhost/login')
     })
 
     it('sends a signed-out visitor on admin.localhost to its login', async () => {

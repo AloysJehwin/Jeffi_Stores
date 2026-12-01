@@ -59,11 +59,10 @@ function alertHtml(
   })
 }
 
-// Absolute link to the platform admin's Ecom customers page (alerts are plain-text mail, where a
-// bare path is not clickable). The admin host serves pages at the root.
+// Absolute link to the controller's customers page (alerts are plain-text mail, where a bare path is not clickable).
 async function ecomAdminUrl(): Promise<string> {
-  const { currentAdminBaseUrlAsync } = await import('@/lib/catalog/brand')
-  return `${await currentAdminBaseUrlAsync()}/ecom/customers`
+  const { controllerBaseUrl } = await import('@/lib/controller-auth/emails')
+  return `${controllerBaseUrl()}/tenants`
 }
 
 /**

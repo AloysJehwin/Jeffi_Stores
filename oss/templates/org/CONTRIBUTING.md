@@ -99,7 +99,7 @@ You need:
    The secrets loader tries AWS, fails, and carries on with your `.env.local`. The dev router serves everything on port 3000:
 
    - http://localhost:3000 is the storefront.
-   - http://admin.localhost:3000 is the admin (http://localhost:3000/admin redirects there). Sign in as `admin@example.test` with the email code `000000` (accepted outside production), then enrol any authenticator app.
+   - http://admin.localhost:3000 is the admin; as in production, /admin on the bare host is refused. Sign in as `admin@example.test` with the email code `000000` (accepted outside production), then enrol any authenticator app.
    - http://ecom.localhost:3000 is the ecom console. Stores run on `<slug>.localhost:3000`.
 
 Not working locally yet: placing orders (shipping needs a local stand-in), product images stored in S3, and AI features. They are part of [workspace#10](https://github.com/Jeffi-ERP/workspace/issues/10).

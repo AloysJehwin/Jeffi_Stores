@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
   const tenant = { tenantId: await credentialOwnerId() }
 
-  const back = `${await currentAdminBaseUrlAsync()}/admin/merchant`
+  const back = `${await currentAdminBaseUrlAsync()}/merchant`
   const merchantId = (request.nextUrl.searchParams.get('merchant_id') || '').trim()
   if (!/^\d{5,20}$/.test(merchantId)) {
     return NextResponse.redirect(`${back}?connected=0&provider=google&error=invalid_merchant_id`)

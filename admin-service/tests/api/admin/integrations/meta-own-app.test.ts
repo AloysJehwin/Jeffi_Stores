@@ -87,7 +87,7 @@ describe("Social sign-in with the store's own Meta app", () => {
     })
     const state = new URL(connect.headers.get('location')!).searchParams.get('state')!
     const back = await landing(await socialCallback(new NextRequest(`https://admin.jeffistores.in/api/admin/social/callback?state=${state}&code=c1`)))
-    expect(back.toString()).toBe('https://admin-acme.jeffistores.in/admin/social-posts?connected=meta')
+    expect(back.toString()).toBe('https://admin-acme.jeffistores.in/social-posts?connected=meta')
     expect(tokenCalls().map(u => [u.searchParams.get('client_id'), u.searchParams.get('client_secret')])).toEqual([
       [OWN.appId, OWN.appSecret],
       [OWN.appId, OWN.appSecret],

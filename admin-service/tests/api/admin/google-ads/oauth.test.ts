@@ -102,7 +102,7 @@ describe('Google Ads connect', () => {
     delete process.env.GOOGLE_ADS_DEVELOPER_TOKEN
     const res = await adsConnect(get('https://admin-acme.jeffistores.in/api/admin/integrations/google-ads/connect'))
     expect(res.headers.get('location')).toBe(
-      'https://admin-acme.jeffistores.in/admin/google-ads?connected=0&provider=google_ads&error=not_configured'
+      'https://admin-acme.jeffistores.in/google-ads?connected=0&provider=google_ads&error=not_configured'
     )
   })
 })
@@ -114,7 +114,7 @@ describe('shared Google callback, Google Ads leg', () => {
     fetchMock.mockResolvedValueOnce(tokenOk())
     const res = await googleCallback(get(`https://admin.jeffistores.in/api/admin/integrations/google/callback?code=c1&state=${state()}`))
     const to = await landing(res)
-    expect(to.toString()).toBe('https://admin-acme.jeffistores.in/admin/google-ads?connected=google_ads&pick=1')
+    expect(to.toString()).toBe('https://admin-acme.jeffistores.in/google-ads?connected=google_ads&pick=1')
     const body = new URLSearchParams(fetchMock.mock.calls[0][1].body)
     expect(body.get('redirect_uri')).toBe('https://admin.jeffistores.in/api/admin/integrations/google/callback')
     const saved = vi.mocked(saveIntegrationCredential).mock.calls[0][0]
@@ -147,7 +147,7 @@ describe('shared Google callback, Google Ads leg', () => {
         .mockResolvedValueOnce(new Response(JSON.stringify({ access_token: 'at2', expires_in: 3600 }), { status: 200 }))
         .mockResolvedValueOnce(customerRow)
       const res = await googleCallback(get(`https://admin.jeffistores.in/api/admin/integrations/google/callback?code=c1&state=${reconnect()}`))
-      expect((await landing(res)).toString()).toBe('https://admin-acme.jeffistores.in/admin/google-ads?connected=google_ads&tab=conversions')
+      expect((await landing(res)).toString()).toBe('https://admin-acme.jeffistores.in/google-ads?connected=google_ads&tab=conversions')
       const search = fetchMock.mock.calls[2]
       expect(String(search[0])).toContain('/customers/1234567890/googleAds:searchStream')
       expect(search[1].headers['login-customer-id']).toBe('5556667778')
@@ -206,7 +206,7 @@ describe('shared Google callback, Google Ads leg', () => {
   it('returns a cancelled consent to the Google Ads page', async () => {
     const res = await googleCallback(get(`https://admin.jeffistores.in/api/admin/integrations/google/callback?error=access_denied&state=${state()}`))
     const to = await landing(res)
-    expect(to.pathname).toBe('/admin/google-ads')
+    expect(to.pathname).toBe('/google-ads')
     expect(to.searchParams.get('error')).toBe('access_denied')
   })
 

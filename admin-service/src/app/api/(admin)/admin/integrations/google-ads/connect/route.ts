@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   const admin = await requireAdminScope(request, 'google_ads:write')
   if (admin instanceof NextResponse) return admin
 
-  const back = `${await currentAdminBaseUrlAsync()}/admin/google-ads`
+  const back = `${await currentAdminBaseUrlAsync()}/google-ads`
   const tenantKey = await adsTenantKey()
   // The store's own developer token stands in for a platform one.
   const own = process.env.GOOGLE_ADS_DEVELOPER_TOKEN ? null : await readAdsConfig(tenantKey).catch(() => null)
