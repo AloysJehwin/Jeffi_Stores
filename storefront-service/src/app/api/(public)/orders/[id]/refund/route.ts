@@ -151,8 +151,19 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     return NextResponse.json({ success: true, refundIds, totalRefunded })
   } catch (err: any) {
-    const message = err?.error?.description || err?.message || 'Failed to initiate refund'
-    return NextResponse.json({ error: message }, { status: 500 })
+    const { id } = await params
+    // Razorpay refusing (low balance, already refunded, amount too high) is its 4xx with a reason the admin can act on.
+    const rzp = err?.error?.description ? { status: Number(err.statusCode) || 0, code: err.error.code, reason: err.error.reason } : null
+    // "Access is forbidden" (403) on the refunds API: Razorpay hasn't enabled refunds by API on this account; the
+    // same key still reads payments, and the dashboard can refund.
+    const apiRefundsOff = rzp && /access (is )?(forbidden|denied)/i.test(err.error.description)
+    const message = apiRefundsOff
+      ? 'Razorpay hasn’t enabled refunds through the API on this account yet. Refund from the Razorpay dashboard and mark it refunded here, and ask Razorpay support to enable API refunds.'
+      : rzp
+        ? `Razorpay refused the refund: ${err.error.description}`
+        : err?.message || 'Failed to initiate refund'
+    console.error('[refund] failed', { orderId: id, ...rzp, message })
+    return NextResponse.json({ error: message, ...(rzp?.code ? { code: rzp.code } : {}) }, { status: rzp && rzp.status >= 400 && rzp.status < 500 ? 400 : 500 })
   }
 }
 
