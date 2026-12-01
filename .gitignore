@@ -156,3 +156,8 @@ tests/ui-output/
 
 # India DLT SMS template sheet (the founder reviews it before registering on the DLT portal).
 !/docs/DLT_SMS_TEMPLATES.csv
+
+# Downloaded onboarding model, onnxruntime files and its training data (the model alone is over GitHub's 100 MB limit).
+/data/
+/storefront-service/public/models/
+/storefront-service/public/ort/
