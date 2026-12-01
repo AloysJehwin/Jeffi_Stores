@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "9bfae626dbf40130d098aed880c62fd8fa6989fe9fda3d85f888e86aad0537c3",
+ "manifestHash": "a476e49e7a31c6f9878e825c61e2a11bd546d94481e2de67a01bc12d7bb995ff",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -1427,9 +1427,9 @@
     "templates:write"
    ],
    "guard": "auth",
-   "platform": "owner",
+   "platform": null,
    "body": null,
-   "summary": "GET /api/admin/ai/price?feature=&quality=[&transparent=1]: per-unit price shown before generating (per image, or per second of video; transparent adds the cutout step). The flagship is never charged, so it quotes 0.",
+   "summary": "GET /api/admin/ai/price?feature=&quality=[&transparent=1]: per-unit price shown before generating (per image, or per second of video; transparent adds the cutout step). Every tenant pays this price.",
    "command": "ai price"
   },
   {
@@ -12877,7 +12877,7 @@
    "guard": "auth",
    "platform": null,
    "body": null,
-   "summary": "Finance → AI costs. No x-tenant-id header (middleware sets it on every tenant host) means the flagship.",
+   "summary": "Finance → AI costs: what the tenant was charged, Jeffi Stores included.",
    "command": "financial ai-costs"
   },
   {
@@ -12914,7 +12914,7 @@
    "guard": "auth",
    "platform": null,
    "body": null,
-   "summary": "Daily AI spend (rupees) by capability, behind the AI costs tab's insights sheet. Mirrors the tab's amount: the platform's cost on the flagship, what the store was charged elsewhere. Same gate as the ai-costs API.",
+   "summary": "Daily AI spend (rupees) by capability, behind the AI costs tab's insights sheet. Mirrors the tab's amount: the what the tenant was charged, Jeffi Stores included. Same gate as the ai-costs API.",
    "command": "financial-ai-costs insights"
   },
   {
@@ -13779,7 +13779,7 @@
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "A wallet top-up pays the platform for shared-Delhivery shipping cost, so it always runs on the platform Razorpay account (getRazorpayInstance / env keys) — never the tenant's own keys.",
+   "summary": "A wallet top-up pays the platform for shared-Delhivery shipping cost, so it always runs on the central Razorpay account (getCentralRazorpay) — never the tenant's own keys.",
    "command": "financial-wallet-topup create-order"
   },
   {
@@ -14073,7 +14073,7 @@
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "Verifies a wallet top-up collected on the PLATFORM Razorpay account, then credits the tenant wallet. HMAC uses the platform key_secret (env).",
+   "summary": "Verifies a wallet top-up collected on the CENTRAL Razorpay account, then credits the tenant wallet. HMAC uses the central key_secret. The credited amount is the authoritative amount on the Razorpay order, not a client-supplied value.",
    "command": "financial-wallet-topup verify"
   },
   {
@@ -53008,6 +53008,43 @@
    "bodyContentType": "application/json",
    "summary": "Submit wallet",
    "command": "platform wallet create"
+  },
+  {
+   "id": "platform PUT /api/admin/ecom/{tenantId}/wallet",
+   "host": "platform",
+   "method": "PUT",
+   "path": "/api/admin/ecom/{tenantId}/wallet",
+   "gatewayPath": "/v1/platform/ecom/{tenantId}/wallet",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/[tenantId]/wallet/route.ts",
+   "pathParams": [
+    {
+     "name": "tenantId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "unlimited": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "unlimited"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Grant or withdraw an unlimited wallet: charges are never refused for it but still debit and write the ledger. Jeffi Stores' (kind 'flagship') is always unlimited and can't be turned off.",
+   "command": "platform wallet update"
   },
   {
    "id": "platform POST /api/admin/ecom/{tenantId}/wallet/reconcile-billing",

@@ -67,11 +67,14 @@ describe('DelhiveryPageClient', () => {
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} }))
   })
 
-  it('shows the own-account note only for own delivery mode', async () => {
-    const { unmount } = draw(['delhivery:write'], 'own')
-    expect(screen.getByText('Delhivery Account')).toBeInTheDocument()
-    unmount()
-    draw()
+  it('names the account for own and central modes, and none on the platform account', async () => {
+    const own = draw(['delhivery:write'], 'own')
+    expect(screen.getByText(/ships on its own Delhivery account/)).toBeInTheDocument()
+    own.unmount()
+    const central = draw()
+    expect(screen.getByText('Central account, managed in the controller.')).toBeInTheDocument()
+    central.unmount()
+    draw(['delhivery:write'], 'platform')
     expect(screen.queryByText('Delhivery Account')).not.toBeInTheDocument()
   })
 
