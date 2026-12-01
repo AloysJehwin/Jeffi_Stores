@@ -123,7 +123,7 @@ export default async function TenantBillingPage({ params, searchParams }: { para
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
         <Section title="Accounts">
           <div className="divide-y divide-border-default">
-            {!flagship && <AccountModeToggle tenantId={id} initial={t.own_razorpay === true} hasOwnCreds={ownRazorpayCreds} />}
+            <AccountModeToggle tenantId={id} initial={t.own_razorpay === true} hasOwnCreds={ownRazorpayCreds} central={flagship} />
             {d.isStore && !flagship && <UpiModeToggle tenantId={id} initial={t.upi_mode ?? 'auto'} hasPhonePe={phonePeCreds} upiId={upiId} />}
             {d.isStore && !flagship && <DeliveryModeToggle tenantId={id} initial={t.own_delhivery === true} hasOwnCreds={ownDelhiveryCreds} />}
             <SettingRow title="Settlements" value="Reconcile captured" hint="Settles captured rows whose transfer already processed at Razorpay.">

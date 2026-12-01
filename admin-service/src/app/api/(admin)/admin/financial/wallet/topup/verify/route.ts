@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { resolveTenant } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { getCentralRazorpay } from '@/lib/payments/razorpay'
 import { centralRazorpay } from '@/lib/integrations/central'
 import { creditTopup } from '@/lib/billing/topup'
@@ -20,10 +20,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   }
 
-  // ALS tenant context is empty at the start of an API handler; resolveTenant() bridges from
-  // the x-tenant-id/slug header the middleware sets (matches the sibling topup GET).
-  const tenant = await resolveTenant()
-  if (!tenant?.tenantId) return NextResponse.json({ error: 'No tenant context' }, { status: 400 })
+  const tenantId = await billingTenantId().catch(() => null)
+  if (!tenantId) return NextResponse.json({ error: 'Store unavailable' }, { status: 503 })
+  const tenant = { tenantId }
 
   const body = await request.json().catch(() => ({}))
   const razorpay_order_id = String(body?.razorpay_order_id || '')

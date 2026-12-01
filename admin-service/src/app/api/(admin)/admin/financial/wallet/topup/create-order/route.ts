@@ -3,7 +3,8 @@ import { topupAmounts, topupNotes } from '@/lib/billing/topup'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { requireStepUp } from '@/lib/auth/account-security'
-import { resolveTenant } from '@/lib/tenancy/tenant-context'
+import { billingTenantId, resolveTenant } from '@/lib/tenancy/tenant-context'
+import { getWalletBalance } from '@/lib/payments/wallet'
 import { getCentralRazorpay, isRazorpayEnabled } from '@/lib/payments/razorpay'
 import { centralRazorpay } from '@/lib/integrations/central'
 
@@ -21,11 +22,12 @@ export async function POST(request: NextRequest) {
   const stepUp = await requireStepUp(request, admin, 'payouts')
   if (stepUp) return stepUp
 
-  // ALS tenant context is empty at the start of an API handler (it is filled as a side effect
-  // of the first db.ts query). resolveTenant() bridges from the x-tenant-id/slug header the
-  // middleware sets, matching the sibling topup GET.
-  const tenant = await resolveTenant()
-  if (!tenant?.tenantId) return NextResponse.json({ error: 'No tenant context' }, { status: 400 })
+  const tenantId = await billingTenantId().catch(() => null)
+  if (!tenantId) return NextResponse.json({ error: 'Store unavailable' }, { status: 503 })
+  const tenant = { tenantId, slug: (await resolveTenant())?.slug ?? 'platform' }
+  if ((await getWalletBalance(tenantId)).unlimited) {
+    return NextResponse.json({ error: 'This wallet is unlimited and never needs a top-up.' }, { status: 409 })
+  }
 
   if (!(await isRazorpayEnabled())) {
     return NextResponse.json({ error: 'Online payments are not available' }, { status: 400 })

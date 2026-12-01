@@ -29,7 +29,7 @@ export default function AccountModeToggle({ tenantId, initial, hasOwnCreds, cent
   }
 
   // Jeffi Stores (tenants.kind='flagship') owns the central account: nothing to switch.
-  if (central) return <SettingRow title="Collection account" value="Central account" hint="Set in Central providers; Jeffi Stores collects on it directly, with no Route transfer." />
+  if (central) return <SettingRow title="Collection account" value="Central account" hint="Set in Central providers; Jeffi Stores collects on it directly, with no Route transfer.">{null}</SettingRow>
 
   return (
     <SettingRow

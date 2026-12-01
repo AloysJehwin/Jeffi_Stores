@@ -226,7 +226,8 @@ const RZP_TO_EVENT: Record<string, string> = {
 
 /** Missed webhooks: compare live subscriptions with Razorpay and replay what changed, charges included. */
 async function reconcile(run: SweepRun): Promise<void> {
-  if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) return
+  const { centralRazorpay } = await import('@/lib/integrations/central')
+  if (!(await centralRazorpay())) return
   const { onBillingSubscription } = await import('./webhook')
   const r = await pool().query(
     `SELECT * FROM billing_subscriptions
