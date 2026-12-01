@@ -1,8 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { createHmac } from 'crypto'
+const app = vi.hoisted(() => ({ cfg: null as null | { appId: string; appSecret: string } }))
+vi.mock('@/lib/catalog/meta', () => ({ findMetaConfig: async () => app.cfg }))
+
 import { metaWhatsAppEnv, verifyMetaSignature, sendCloudMessage, getBusinessProfile, MetaGraphError } from '@/lib/messaging/meta-graph'
 
 const KEYS = ['META_APP_ID', 'META_APP_SECRET', 'META_ES_CONFIG_ID', 'META_WEBHOOK_VERIFY_TOKEN']
+const ENV_KEYS = ['META_ES_CONFIG_ID', 'META_WEBHOOK_VERIFY_TOKEN']
 
 describe('meta-graph', () => {
   const saved: Record<string, string | undefined> = {}
@@ -12,10 +16,19 @@ describe('meta-graph', () => {
     vi.unstubAllGlobals()
   })
 
-  it('names every missing env key, and is configured once all are set', () => {
-    expect(metaWhatsAppEnv()).toMatchObject({ configured: false, missing: KEYS })
-    KEYS.forEach(k => (process.env[k] = 'x'))
-    expect(metaWhatsAppEnv()).toMatchObject({ configured: true, missing: [] })
+  it('names what is missing, and is configured once the platform app, config id and verify token are there', async () => {
+    app.cfg = null
+    expect(await metaWhatsAppEnv()).toMatchObject({ configured: false, missing: KEYS })
+    ENV_KEYS.forEach(k => (process.env[k] = 'x'))
+    expect(await metaWhatsAppEnv()).toMatchObject({ configured: false, missing: ['META_APP_ID', 'META_APP_SECRET'] })
+    app.cfg = { appId: '1590445405336310', appSecret: 's' }
+    expect(await metaWhatsAppEnv()).toMatchObject({ configured: true, missing: [], appId: '1590445405336310', appSecret: 's' })
+  })
+
+  it('takes the app from the platform resolver, not a raw META_APP_ID', async () => {
+    process.env.META_APP_ID = '1612001456985590'
+    app.cfg = { appId: '1590445405336310', appSecret: 's' }
+    expect((await metaWhatsAppEnv()).appId).toBe('1590445405336310')
   })
 
   it('accepts only the body signed with the app secret', () => {
