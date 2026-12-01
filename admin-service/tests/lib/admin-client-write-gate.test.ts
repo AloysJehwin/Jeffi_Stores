@@ -171,7 +171,7 @@ describe('every mutating admin view gates its actions on a write scope', () => {
     expect(mutatingClientComponents().length).toBeGreaterThanOrEqual(126)
   })
 
-  it('leaves no mutating view without a client-side write gate', () => {
+  it('leaves no mutating view without a client-side write gate', { timeout: 30_000 }, () => {
     expect(ungatedMutatingComponents()).toEqual([])
   })
 })

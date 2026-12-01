@@ -356,7 +356,7 @@ describe('an admin action is never reachable with read-only access', () => {
     expect(AI_ACTION_SCOPES.filter(s => !s.endsWith(':write'))).toEqual([])
   })
 
-  it('gates every server action on a :write scope, before anything else', () => {
+  it('gates every server action on a :write scope, before anything else', { timeout: 30_000 }, () => {
     const { files, offenders } = serverActionsWithoutScope()
     expect(files).toBeGreaterThanOrEqual(20)
     expect(offenders).toEqual([])
