@@ -93,3 +93,22 @@ export async function resolveTenant(): Promise<TenantContext | null> {
 export async function resolveTenantId(): Promise<string | null> {
   return (await resolveTenant())?.tenantId ?? null
 }
+
+/** Jeffi Stores: a tenant like any store (kind 'flagship', on Azure) whose wallet is unlimited. */
+export const FLAGSHIP_TENANT_ID = '00000000-0000-0000-0000-000000000000'
+
+/**
+ * The tenant a charge goes to: the store on a store host, Jeffi Stores on the platform hosts and in platform jobs.
+ * Fails closed: a store host whose store can't be resolved, or a store pod with no tenant context, throws
+ * TenantUnavailableError instead of billing the flagship.
+ */
+export async function billingTenantId(): Promise<string> {
+  const existing = getCurrentTenant()
+  if (existing) return existing.tenantId
+  const { resolveRequestTenant, TenantUnavailableError } = await import('@/lib/shared/db')
+  const ctx = await resolveRequestTenant()
+  if (ctx) return ctx.tenantId
+  const pinned = process.env.SERVICE_TENANT_SLUG
+  if (pinned) throw new TenantUnavailableError(pinned, 'no tenant context in its pod')
+  return FLAGSHIP_TENANT_ID
+}
