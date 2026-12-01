@@ -178,7 +178,7 @@ export default function CampaignViewClient({
                 </div>
                 {c.description && <p className="text-sm text-foreground-secondary mt-1">{c.description}</p>}
               </div>
-              {heldDraft ? (
+              {heldDraft && canWrite ? (
                 <span className="hidden md:inline-flex">
                   <ViewDraftLink held={heldDraft} compact />
                 </span>

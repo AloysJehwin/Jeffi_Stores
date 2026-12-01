@@ -12,6 +12,7 @@ import { DraftConflictError, discardDraftRow, getDraftRow, saveDraftContent } fr
 import { getAdminSession } from '@/lib/auth/admin-auth'
 import { findOpenSession, resnapshotSession } from '@/lib/admin/editor-sessions'
 import { closeAfter, guardDraftAction } from '@/lib/admin/draft-locks'
+import { requireActionScope } from '@/lib/auth/action-scope'
 
 // Keep the admin's open editor session's snapshot in step with the draft just saved.
 // After a Save-as-Draft, Cancel should revert to the just-saved draft (A2), not the
@@ -32,6 +33,7 @@ const poolDb = { query: (t: string, p?: unknown[]) => query(t, p) } as any
 
 /** draftId is the draft being edited (null for a create-draft brand, edited in place). */
 export async function updateBrand(brandId: string, draftId: string | null, formData: FormData) {
+  await requireActionScope('brands:write')
   // The discard-draft form posts only `intent`, so name is missing there.
   const name = ((formData.get('name') as string | null) ?? '').trim()
   const slug =

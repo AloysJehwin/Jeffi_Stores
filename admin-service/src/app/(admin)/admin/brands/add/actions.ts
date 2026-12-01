@@ -10,10 +10,12 @@ import { applyBrandProfile } from '@/lib/catalog/brand-draft'
 import { BRAND_PROFILE_FIELDS } from '@/lib/catalog/brand-fields'
 import { parseFields } from '@/lib/catalog/entity-fields'
 import { triggerEntityEnrichment } from '@/lib/catalog/entity-enrichment'
+import { requireActionScope } from '@/lib/auth/action-scope'
 
 const poolDb = { query: (t: string, p?: unknown[]) => query(t, p) } as any
 
 export async function createBrand(formData: FormData) {
+  await requireActionScope('brands:write')
   const name = formData.get('name') as string
   const slug =
     (formData.get('slug') as string) ||

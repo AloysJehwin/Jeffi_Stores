@@ -10,7 +10,7 @@ export default function DispatchCampaignButton({ id, scheduledAt }: { id: string
   const [done, setDone] = useState(false)
   const router = useRouter()
   const { showToast } = useToast()
-  const canWrite = useCanWrite('campaigns:write')
+  const canWrite = useCanWrite('mailer:write')
 
   // Auto-dispatch if scheduled time has passed
   useEffect(() => {

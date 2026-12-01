@@ -12,6 +12,7 @@ import { draftsForView } from '@/lib/admin/draft-branches'
 import { categoryDrafts } from '@/lib/catalog/category-draft'
 import EntityDrafts from '@/components/admin/drafts/EntityDrafts'
 import { startCategoryDraft } from './actions'
+import { RequireWrite } from '@/contexts/AdminScopesContext'
 
 export const dynamic = 'force-dynamic'
 
@@ -122,16 +123,22 @@ export default async function CategoryViewPage({
           subtitle={category.description || undefined}
           identifiers={[{ label: 'Created', value: created }]}
           actions={
+            <RequireWrite scope="categories">
             <form action={startCategoryDraft.bind(null, id)}>
               <input type="hidden" name="_back" value={backUrl} />
               <button type="submit" className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600">
                 {myDraft ? 'Edit my draft' : 'Edit'}
               </button>
             </form>
+            </RequireWrite>
           }
         />
       }
-      notices={drafts.length > 0 && <EntityDrafts drafts={drafts} start={startCategoryDraft.bind(null, id)} back={backUrl} me={me} noun="category" />}
+      notices={drafts.length > 0 && (
+        <RequireWrite scope="categories">
+          <EntityDrafts drafts={drafts} start={startCategoryDraft.bind(null, id)} back={backUrl} me={me} noun="category" />
+        </RequireWrite>
+      )}
       kpis={
         <KpiGrid>
           <Kpi label="Total products" value={totalProducts.toLocaleString('en-IN')} />

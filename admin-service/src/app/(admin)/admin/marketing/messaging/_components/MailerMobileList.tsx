@@ -67,7 +67,7 @@ export default function MailerMobileList({ campaigns, templateLabels, statusStyl
   const router = useRouter()
   const confirm = useConfirm()
   const { showToast } = useToast()
-  const canWrite = useCanWrite('campaigns:write')
+  const canWrite = useCanWrite('mailer:write')
 
   const [selected, setSelected] = useState<Campaign | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
@@ -75,7 +75,7 @@ export default function MailerMobileList({ campaigns, templateLabels, statusStyl
 
   const viewUrl = (c: Campaign) =>
     ap(
-      c.status === 'draft'
+      c.status === 'draft' && canWrite
         ? `/admin/marketing/messaging/new?draftId=${c.id}`
         : `/admin/marketing/messaging/${c.id}/view?back=${encodeURIComponent(currentListUrl)}`,
       host

@@ -1,15 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
 
 export const dynamic = 'force-dynamic'
 
-// Lightweight product resolver for the scan-action popup. Any authenticated admin may
-// look up a scanned product's display fields to choose an action; the action buttons
-// themselves are scope-gated client-side and each target page enforces its own scope.
+// Lightweight product resolver for the scan-action popup. A member who can read products or work a
+// scan-driven flow (stock, orders, invoices, QuickScan) may look up a scanned product's display fields;
+// the action buttons are scope-gated client-side and each target page enforces its own scope.
+const READ_SCOPES = ['products:read', 'inventory:read', 'quick_scan:read', 'orders:read', 'invoices:read']
+
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!READ_SCOPES.some(s => hasScope(admin.role, admin.scopes, s))) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
   const sp = request.nextUrl.searchParams
   const pid = (sp.get('pid') || '').trim()

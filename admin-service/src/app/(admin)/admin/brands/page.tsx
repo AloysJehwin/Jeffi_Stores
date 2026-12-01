@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { buildWhere, normalizeQuery, sortClause, type FilterQuery, type SortDef } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { isListUrl, tabHref } from '@/lib/admin/filter-url'
@@ -136,6 +137,7 @@ async function BrandPendingDrafts() {
                   publishConfirm={`Publish "${d.name}" to the live brand list?`}
                   discardPath={`/api/brands/${d.id}`}
                   discardConfirm={`Delete the draft brand "${d.name}"? This cannot be undone.`}
+                  writeScope="brands:write"
                   entityLabel="brand"
                   lock={locks[d.id]}
                 />
@@ -151,6 +153,7 @@ async function BrandPendingDrafts() {
                   publishPath={`/api/admin/brands/${d.brand_id}/publish?draft=${d.id}`}
                   publishConfirm={d.is_new ? `Publish "${d.name}" to the live brand list?` : undefined}
                   discardPath={`/api/admin/brands/${d.brand_id}/draft?draft=${d.id}`}
+                  writeScope="brands:write"
                   entityLabel="brand"
                   lock={locks[d.id]}
                 />
@@ -209,10 +212,14 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
           scroll={false}
           actions={
             <>
-              <BrochureButton mode="brand" />
-              <Suspense fallback={null}>
-                <AddBrandButton />
-              </Suspense>
+              <RequireWrite scope="products:write">
+                <BrochureButton mode="brand" />
+              </RequireWrite>
+              <RequireWrite scope="brands:write">
+                <Suspense fallback={null}>
+                  <AddBrandButton />
+                </Suspense>
+              </RequireWrite>
             </>
           }
         />

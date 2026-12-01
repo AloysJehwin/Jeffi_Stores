@@ -18,6 +18,8 @@ interface Props {
   editHref: string
   publishPath: string
   discardPath: string
+  /** The page's write scope; publish and discard are hidden without it. */
+  writeScope: string
   entityLabel?: string
   // Defaults suit an edit-draft (POST to publish staged changes). A create-draft overrides these:
   // publish is a PATCH that activates the row, discard DELETEs the row, and the copy differs.
@@ -36,6 +38,7 @@ export default function DraftRowActions({
   editHref,
   publishPath,
   discardPath,
+  writeScope,
   entityLabel = 'item',
   publishMethod = 'POST',
   publishBody,
@@ -118,7 +121,7 @@ export default function DraftRowActions({
         <p className="text-xs text-amber-500 mr-2">
           {new Date(updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
         </p>
-        <RequireWrite scope="orders:write">
+        <RequireWrite scope={writeScope}>
           {!lockedByOther && (
             <button
               onClick={handlePublish}

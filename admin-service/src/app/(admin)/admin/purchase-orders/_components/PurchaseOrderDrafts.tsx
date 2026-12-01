@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { FilePen } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { timeAgo } from '@/lib/client/draft-lock-client'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 
@@ -16,6 +17,7 @@ interface PoDraft {
 
 /** New purchase orders this admin started and hasn't created yet, for the Drafts tab. */
 export default function PurchaseOrderDrafts() {
+  const canWrite = useCanWrite('inventory')
   const [drafts, setDrafts] = useState<PoDraft[] | null>(null)
   const paged = usePagedRows(drafts ?? [])
 
@@ -26,7 +28,7 @@ export default function PurchaseOrderDrafts() {
       .catch(() => setDrafts([]))
   }, [])
 
-  if (!drafts?.length) return null
+  if (!canWrite || !drafts?.length) return null
   return (
     <section className="overflow-hidden rounded-xl border border-amber-500/40 bg-amber-500/5">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/30 px-4 py-3">

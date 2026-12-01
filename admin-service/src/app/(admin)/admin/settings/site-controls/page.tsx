@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { queryOne, queryMany, query } from '@/lib/shared/db'
 import { getSiteControls, SITE_CONTROLS_DEFAULTS, invalidateSiteControlsCache, MESSAGING_LOCK_HINT } from '@/lib/catalog/site-controls'
 import { getDeliverySettings } from '@/lib/shipping/delivery-settings'
+import { storedAdminScopes } from '@/lib/auth/stored-scopes'
 import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import { hasPlanScope } from '@/lib/auth/plan-gate'
 import { ap } from '@/lib/shared/admin-path'
@@ -145,7 +146,8 @@ export default async function SiteControlsPage() {
   const admin = await queryOne<{ role: string; scopes: string[] }>(`SELECT role, scopes FROM admins WHERE id = $1`, [
     adminId,
   ])
-  if (!admin || !hasScope(admin.role, admin.scopes || [], 'settings:write')) {
+  const adminScopes = admin ? await storedAdminScopes(admin.role, admin.scopes) : []
+  if (!admin || !hasScope(admin.role, adminScopes, 'settings:write')) {
     redirect(ap('/admin/settings', host))
   }
 
@@ -165,14 +167,14 @@ export default async function SiteControlsPage() {
   const delivery = await getDeliverySettings()
   const withoutSync = await countProductsWithoutStockSync().catch(() => 0)
   const isTenant = (await resolveTenant().catch(() => null)) != null
-  const hasCrm = hasScope(admin.role, admin.scopes || [], 'crm:read')
-  const hasInventory = hasScope(admin.role, admin.scopes || [], 'inventory:read')
+  const hasCrm = hasScope(admin.role, adminScopes, 'crm:read')
+  const hasInventory = hasScope(admin.role, adminScopes, 'inventory:read')
   // Customer reward programs (loyalty / refer & earn / birthday) ship on the campaigns scope — Pro+
   // only. Gate on the PLAN, not the admin's role scopes: a tenant super_admin's stored scopes are a
   // full set, so hasScope alone would never lock them. hasPlanScope folds in getTenantPlan (and
   // returns true for the flagship, which has no plan limit).
-  const hasCustomerPrograms = await hasPlanScope(admin.role, admin.scopes || [], 'campaigns:read')
-  const hasAgentWrite = await hasPlanScope(admin.role, admin.scopes || [], 'agent:write')
+  const hasCustomerPrograms = await hasPlanScope(admin.role, adminScopes, 'campaigns:read')
+  const hasAgentWrite = await hasPlanScope(admin.role, adminScopes, 'agent:write')
 
   let customShortcuts: CustomShortcut[] = []
   try {
@@ -183,7 +185,7 @@ export default async function SiteControlsPage() {
   // A shortcut is only offered if the admin can reach its destination — same scope map the
   // runtime handler binds against, so the editor never lists an action the session can't use.
   const canShortcut = (field: keyof typeof BUILTIN_SHORTCUT_SCOPES) =>
-    hasScope(admin.role, admin.scopes || [], BUILTIN_SHORTCUT_SCOPES[field].scope)
+    hasScope(admin.role, adminScopes, BUILTIN_SHORTCUT_SCOPES[field].scope)
   const uaHeader = headersList.get('user-agent') || ''
   const isMac = /mac/i.test(uaHeader) && !/iphone|ipad/i.test(uaHeader)
 

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "9463419efbc39db1ad3a60adebc6722a2f74f8b5fad652aacc6ca6f35613658b",
+ "manifestHash": "ceb7d67622abdd51ce102cdb8b2ea18c6dc4bd5ddcd36027dfdd9de53fda41e1",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -27617,8 +27617,10 @@
    "query": [],
    "queryParams": [],
    "scope": "templates:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scopeSource": "literal",
+   "scopes": [
+    "templates:read"
+   ],
    "guard": "auth",
    "platform": null,
    "body": null,
@@ -27641,9 +27643,11 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "templates:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scope": "templates:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "templates:write"
+   ],
    "guard": "auth",
    "platform": null,
    "body": {
@@ -27770,9 +27774,11 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "templates:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scope": "templates:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "templates:write"
+   ],
    "guard": "auth",
    "platform": null,
    "body": {
@@ -27915,9 +27921,11 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "templates:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scope": "templates:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "templates:write"
+   ],
    "guard": "auth",
    "platform": null,
    "body": null,
@@ -33155,10 +33163,10 @@
      }
     }
    ],
-   "scope": "coupons:write",
+   "scope": "coupons:read",
    "scopeSource": "literal",
    "scopes": [
-    "coupons:write"
+    "coupons:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -33661,10 +33669,10 @@
      }
     }
    ],
-   "scope": "coupons:write",
+   "scope": "coupons:read",
    "scopeSource": "literal",
    "scopes": [
-    "coupons:write"
+    "coupons:read"
    ],
    "guard": "auth",
    "platform": null,
@@ -33949,9 +33957,11 @@
    ],
    "query": [],
    "queryParams": [],
-   "scope": "products:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scope": "products:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "products:write"
+   ],
    "guard": "auth",
    "platform": "owner",
    "body": null,
@@ -40931,7 +40941,7 @@
    "guard": "auth",
    "platform": null,
    "body": null,
-   "summary": "Lightweight product resolver for the scan-action popup. Any authenticated admin may look up a scanned product's display fields to choose an action; the action buttons themselves are scope-gated client-side and each target page enforces its…",
+   "summary": "Get product (scan)",
    "command": "scan product"
   },
   {
@@ -41595,7 +41605,7 @@
    "guard": "auth",
    "platform": "admin",
    "body": null,
-   "summary": "Read-only \"Check sender ID\": is ?header= registered on the platform's AWS account in ap-south-1. The flagship's administrator only; a store's numbers are the platform's to manage.",
+   "summary": "Read-only \"Check sender ID\": is ?header= registered on the platform's AWS account in ap-south-1. Controller sessions only; a store's numbers are the platform's to manage.",
    "command": "settings-messaging-numbers check-sender-id"
   },
   {
@@ -41792,7 +41802,7 @@
     "settings:read"
    ],
    "guard": "auth",
-   "platform": "owner",
+   "platform": "admin",
    "body": null,
    "summary": "Get stock (settings providers)",
    "command": "settings-providers stock"
@@ -41811,7 +41821,7 @@
    "scopeSource": null,
    "scopes": [],
    "guard": "auth",
-   "platform": "owner",
+   "platform": "admin",
    "body": {
     "anyOf": [
      {
@@ -43437,9 +43447,11 @@
      }
     }
    ],
-   "scope": null,
-   "scopeSource": null,
-   "scopes": [],
+   "scope": "settings:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "settings:read"
+   ],
    "guard": "auth",
    "platform": null,
    "body": null,
@@ -43701,9 +43713,11 @@
      }
     }
    ],
-   "scope": null,
-   "scopeSource": null,
-   "scopes": [],
+   "scope": "settings:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "settings:read"
+   ],
    "guard": "auth",
    "platform": null,
    "body": null,
@@ -47928,7 +47942,7 @@
    "guard": "auth",
    "platform": null,
    "body": null,
-   "summary": "Every composer reads this, so any authenticated admin may list; edits are Site Controls (settings:write).",
+   "summary": "List template variables",
    "command": "template-variables list"
   },
   {

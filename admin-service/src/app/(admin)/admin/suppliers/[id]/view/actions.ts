@@ -6,10 +6,12 @@ import { getHost } from '@/lib/tenancy/get-host'
 import { actionActor, draftEditUrl, tryAcquireForAction } from '@/lib/admin/draft-locks'
 import { createDraft, draftsOf } from '@/lib/admin/draft-branches'
 import { supplierDrafts } from '@/lib/admin/supplier-drafts'
+import { requireActionScope } from '@/lib/auth/action-scope'
 
 // Opens the admin's own draft of the supplier, or starts one (another alongside with _new=1).
 // Opening someone else's draft (_draft) is read-only unless it is unclaimed.
 export async function startSupplierDraft(id: string, formData: FormData) {
+  await requireActionScope('inventory:write')
   const open = (formData.get('_draft') as string | null) || null
   const actor = await actionActor()
   let draftId = open

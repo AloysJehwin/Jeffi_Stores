@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { normalizeQuery } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { Plus } from 'lucide-react'
@@ -62,11 +63,13 @@ export default async function MailerPage({ searchParams }: { searchParams: Promi
         ]}
         value={tab}
         actions={
-          <TabAction
-            href={ap('/admin/marketing/messaging/new', host)}
-            icon={<Plus className="w-4 h-4" />}
-            label="New message"
-          />
+          <RequireWrite scope="mailer:write">
+            <TabAction
+              href={ap('/admin/marketing/messaging/new', host)}
+              icon={<Plus className="w-4 h-4" />}
+              label="New message"
+            />
+          </RequireWrite>
         }
       />
 

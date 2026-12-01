@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { PageInsights } from '@/components/admin/insights'
 import { RETURNS_INSIGHTS } from './returns-insights'
 import { Kpi, KpiGrid, Section, Banner, Table, Badge, count, money, pct, when } from '@/components/admin/channels/ui'
@@ -96,6 +97,8 @@ export default function ReturnsOverview() {
 }
 
 function Body({ d }: { d: ReturnsData }) {
+  const canEditProducts = useCanWrite('products')
+  const canViewProducts = useHasScope('products:read')
   const c = d.kpis.current
   const p = d.kpis.previous
   const s = d.snapshot
@@ -195,8 +198,8 @@ function Body({ d }: { d: ReturnsData }) {
                 key: 'name',
                 label: 'Product',
                 render: r =>
-                  r.productId ? (
-                    <Link href={ap(`/admin/products/${r.productId}/edit`)} className="hover:text-accent-500">
+                  r.productId && canViewProducts ? (
+                    <Link href={ap(`/admin/products/${r.productId}${canEditProducts ? '/edit' : ''}`)} className="hover:text-accent-500">
                       {r.name}
                     </Link>
                   ) : (

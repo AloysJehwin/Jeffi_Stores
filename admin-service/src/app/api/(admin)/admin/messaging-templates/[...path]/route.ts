@@ -1,14 +1,15 @@
 import { NextRequest } from 'next/server'
 import { proxyAdminMessaging } from '@/lib/messaging/proxy'
 
-const scopeFor = (method: string) => (method === 'GET' ? 'templates:read' : 'templates:write')
+type Ctx = { params: Promise<{ path: string[] }> }
 
-async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
+// proxyAdminMessaging checks the scope before forwarding.
+async function handle(req: NextRequest, ctx: Ctx, scope: string) {
   const { path } = await ctx.params
-  return proxyAdminMessaging(req, `/v2/templates/${path.map(encodeURIComponent).join('/')}`, scopeFor(req.method))
+  return proxyAdminMessaging(req, `/v2/templates/${path.map(encodeURIComponent).join('/')}`, scope)
 }
 
-export const GET = handle
-export const POST = handle
-export const PUT = handle
-export const DELETE = handle
+export const GET = (req: NextRequest, ctx: Ctx) => handle(req, ctx, 'templates:read')
+export const POST = (req: NextRequest, ctx: Ctx) => handle(req, ctx, 'templates:write')
+export const PUT = (req: NextRequest, ctx: Ctx) => handle(req, ctx, 'templates:write')
+export const DELETE = (req: NextRequest, ctx: Ctx) => handle(req, ctx, 'templates:write')

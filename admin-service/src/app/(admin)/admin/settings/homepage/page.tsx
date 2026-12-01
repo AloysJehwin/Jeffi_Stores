@@ -3,6 +3,7 @@ import { Lock } from 'lucide-react'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { queryOne } from '@/lib/shared/db'
+import { storedAdminScopes } from '@/lib/auth/stored-scopes'
 import { hasScope } from '@/lib/auth/scopes'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
@@ -90,7 +91,8 @@ export default async function HomepagePage({
   const admin = await queryOne<{ role: string; scopes: string[] }>(`SELECT role, scopes FROM admins WHERE id = $1`, [
     adminId,
   ])
-  if (!admin || !hasScope(admin.role, admin.scopes || [], 'settings:write')) {
+  const adminScopes = admin ? await storedAdminScopes(admin.role, admin.scopes) : []
+  if (!admin || !hasScope(admin.role, adminScopes, 'settings:write')) {
     redirect(ap('/admin/settings', host))
   }
 

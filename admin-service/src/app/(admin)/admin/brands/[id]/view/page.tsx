@@ -12,6 +12,7 @@ import { draftsForView } from '@/lib/admin/draft-branches'
 import { brandDrafts } from '@/lib/catalog/brand-draft'
 import EntityDrafts from '@/components/admin/drafts/EntityDrafts'
 import { startBrandDraft } from './actions'
+import { RequireWrite } from '@/contexts/AdminScopesContext'
 
 export const dynamic = 'force-dynamic'
 
@@ -95,16 +96,22 @@ export default async function BrandViewPageDetail({
           subtitle={brand.description || undefined}
           identifiers={[{ label: 'Created', value: created }]}
           actions={
+            <RequireWrite scope="brands">
             <form action={startBrandDraft.bind(null, id)}>
               <input type="hidden" name="_back" value={backUrl} />
               <button type="submit" className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600">
                 {myDraft ? 'Edit my draft' : 'Edit'}
               </button>
             </form>
+            </RequireWrite>
           }
         />
       }
-      notices={drafts.length > 0 && <EntityDrafts drafts={drafts} start={startBrandDraft.bind(null, id)} back={backUrl} me={me} noun="brand" />}
+      notices={drafts.length > 0 && (
+        <RequireWrite scope="brands">
+          <EntityDrafts drafts={drafts} start={startBrandDraft.bind(null, id)} back={backUrl} me={me} noun="brand" />
+        </RequireWrite>
+      )}
       kpis={
         <KpiGrid>
           <Kpi label="Total products" value={totalProducts.toLocaleString('en-IN')} />

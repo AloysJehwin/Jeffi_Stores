@@ -21,6 +21,7 @@ import { draftsForView } from '@/lib/admin/draft-branches'
 import { reviewFormDrafts } from '@/lib/catalog/review-form-draft'
 import EntityDrafts from '@/components/admin/drafts/EntityDrafts'
 import { startReviewFormDraft } from './actions'
+import { RequireWrite } from '@/contexts/AdminScopesContext'
 
 export const dynamic = 'force-dynamic'
 
@@ -98,7 +99,8 @@ export default async function ReviewFormViewPage({
             { label: 'Created', value: day(form.created_at) },
           ]}
           actions={
-            form.is_draft ? (
+            <RequireWrite scope="review_forms">
+            {form.is_draft ? (
               <Link
                 href={ap(`/admin/review-forms/${id}/edit?back=${encodeURIComponent(backUrl)}`, host)}
                 className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600"
@@ -112,11 +114,16 @@ export default async function ReviewFormViewPage({
                   {myDraft ? 'Edit my draft' : 'Edit'}
                 </button>
               </form>
-            )
+            )}
+            </RequireWrite>
           }
         />
       }
-      notices={drafts.length > 0 && <EntityDrafts drafts={drafts} start={startReviewFormDraft.bind(null, id)} back={backUrl} me={me} noun="review form" />}
+      notices={drafts.length > 0 && (
+        <RequireWrite scope="review_forms">
+          <EntityDrafts drafts={drafts} start={startReviewFormDraft.bind(null, id)} back={backUrl} me={me} noun="review form" />
+        </RequireWrite>
+      )}
       aside={
         <>
         <Card title="Details">

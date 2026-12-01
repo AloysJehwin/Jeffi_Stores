@@ -183,6 +183,7 @@ async function CouponPendingDrafts() {
                     publishConfirm={`Publish "${d.code}" to the live coupon list?`}
                     discardPath={`/api/admin/coupons/${d.id}`}
                     discardConfirm={`Delete the draft coupon "${d.code}"? This cannot be undone.`}
+                    writeScope="coupons:write"
                     entityLabel="coupon"
                     lock={locks[d.id]}
                   />
@@ -208,6 +209,7 @@ async function CouponPendingDrafts() {
                     publishPath={`/api/admin/coupons/${d.coupon_id}/publish?draft=${d.id}`}
                     publishConfirm={d.is_new ? `Publish "${d.code}" to the live coupon list?` : undefined}
                     discardPath={`/api/admin/coupons/${d.coupon_id}/draft?draft=${d.id}`}
+                    writeScope="coupons:write"
                     entityLabel="coupon"
                     lock={locks[d.id]}
                   />

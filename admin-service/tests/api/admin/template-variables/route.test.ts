@@ -39,8 +39,13 @@ describe('GET /api/admin/template-variables', () => {
     expect((await GET(req('GET', ''))).status).toBe(401)
   })
 
-  it('lists built-ins and custom for any authenticated admin', async () => {
+  it('403 for an admin who edits no messages', async () => {
     vi.mocked(hasScope).mockReturnValue(false)
+    expect((await GET(req('GET', ''))).status).toBe(403)
+  })
+
+  it('lists built-ins and custom for an admin who edits messages', async () => {
+    vi.mocked(hasScope).mockImplementation((_r, _s, scope) => scope === 'templates:read')
     const res = await GET(req('GET', ''))
     expect(res.status).toBe(200)
     const d = await res.json()

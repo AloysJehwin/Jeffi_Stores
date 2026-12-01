@@ -98,7 +98,11 @@ export default async function OfferDetailPage({ params }: { params: Promise<{ id
           </form>
         </RequireWrite>
       }
-      notices={drafts.length > 0 && <EntityDrafts drafts={drafts} start={start} back={back} me={me} noun="offer" />}
+      notices={drafts.length > 0 && (
+        <RequireWrite scope="coupons">
+          <EntityDrafts drafts={drafts} start={start} back={back} me={me} noun="offer" />
+        </RequireWrite>
+      )}
     />
   )
 }

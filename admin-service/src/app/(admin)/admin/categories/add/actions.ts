@@ -13,10 +13,12 @@ import { applyCategoryProfile, reorderIntervalDays } from '@/lib/catalog/categor
 import { CATEGORY_PROFILE_FIELDS } from '@/lib/catalog/category-fields'
 import { parseFields } from '@/lib/catalog/entity-fields'
 import { triggerEntityEnrichment } from '@/lib/catalog/entity-enrichment'
+import { requireActionScope } from '@/lib/auth/action-scope'
 
 const poolDb = { query: (t: string, p?: unknown[]) => query(t, p) } as any
 
 export async function createCategory(formData: FormData) {
+  await requireActionScope('categories:write')
   const name = formData.get('name') as string
   const description = (formData.get('description') as string) || null
   const parentCategoryId = (formData.get('parent_id') as string) || null

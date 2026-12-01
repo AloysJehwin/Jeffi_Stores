@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { hasFilters, normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { isListUrl, tabHref } from '@/lib/admin/filter-url'
@@ -122,6 +123,7 @@ async function CategoryPendingDrafts() {
                     publishConfirm={`Publish "${d.name}" to the live category list?`}
                     discardPath={`/api/categories/${d.id}`}
                     discardConfirm={`Delete the draft category "${d.name}"? This cannot be undone.`}
+                    writeScope="categories:write"
                     entityLabel="category"
                     lock={locks[d.id]}
                   />
@@ -144,6 +146,7 @@ async function CategoryPendingDrafts() {
                     editHref={ap(`/admin/categories/${d.category_id}/edit?draft=${d.id}`, host)}
                     publishPath={`/api/admin/categories/${d.category_id}/publish?draft=${d.id}`}
                     discardPath={`/api/admin/categories/${d.category_id}/draft?draft=${d.id}`}
+                    writeScope="categories:write"
                     entityLabel="category"
                     lock={locks[d.id]}
                   />
@@ -207,7 +210,9 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
           scroll={false}
           actions={
             <>
-              <BrochureButton mode="category" />
+              <RequireWrite scope="products:write">
+                <BrochureButton mode="category" />
+              </RequireWrite>
               <Suspense fallback={null}>
                 <AddCategoryButton />
               </Suspense>

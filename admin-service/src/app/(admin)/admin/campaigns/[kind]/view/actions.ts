@@ -5,6 +5,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { query, queryOne } from '@/lib/shared/db'
 import { draftEditUrl, tryAcquireForAction } from '@/lib/admin/draft-locks'
+import { requireActionScope } from '@/lib/auth/action-scope'
 
 // Create (or reuse) an edit-draft for the campaign kind, then redirect to /edit.
 // Mirrors startCouponDraft / startBrandDraft. The edit page's own guard sends
@@ -12,6 +13,7 @@ import { draftEditUrl, tryAcquireForAction } from '@/lib/admin/draft-locks'
 // Fields selected mirror the editor form shape (CampaignDetailClient) so a brand-new
 // draft already carries the live values when the admin lands on /edit.
 export async function startCampaignDraft(kind: string, formData: FormData) {
+  await requireActionScope('campaigns:write')
   const back = (formData.get('_back') as string | null) || null
   await query(
     `INSERT INTO campaign_drafts (kind, fields, updated_at)

@@ -23,6 +23,7 @@ import { draftsForView } from '@/lib/admin/draft-branches'
 import { couponDrafts } from '@/lib/catalog/coupon-draft'
 import EntityDrafts from '@/components/admin/drafts/EntityDrafts'
 import { startCouponDraft } from './actions'
+import { RequireWrite } from '@/contexts/AdminScopesContext'
 
 export const dynamic = 'force-dynamic'
 
@@ -171,16 +172,22 @@ export default async function CouponViewPage({
           subtitle={coupon.description || undefined}
           identifiers={[{ label: 'Created', value: day(coupon.created_at) }]}
           actions={
+            <RequireWrite scope="coupons">
             <form action={startCouponDraft.bind(null, id)}>
               <input type="hidden" name="_back" value={backUrl} />
               <button type="submit" className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600">
                 {myDraft ? 'Edit my draft' : 'Edit'}
               </button>
             </form>
+            </RequireWrite>
           }
         />
       }
-      notices={drafts.length > 0 && <EntityDrafts drafts={drafts} start={startCouponDraft.bind(null, id)} back={backUrl} me={me} noun="coupon" />}
+      notices={drafts.length > 0 && (
+        <RequireWrite scope="coupons">
+          <EntityDrafts drafts={drafts} start={startCouponDraft.bind(null, id)} back={backUrl} me={me} noun="coupon" />
+        </RequireWrite>
+      )}
       kpis={
         <KpiGrid>
           <Kpi label="Times used" value={`${coupon.times_used}${coupon.usage_limit ? `/${coupon.usage_limit}` : ''}`} />
