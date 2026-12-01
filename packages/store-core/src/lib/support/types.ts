@@ -102,6 +102,8 @@ export interface SupportMessage {
   /** The words as written, when `text` is a translation. */
   original: { text: string; lang: string } | null
   lang: string | null
+  /** WhatsApp inbox: the cached translation into the agent's language, when one exists (`text` stays as written). */
+  translation?: { text: string; lang: string } | null
   at: string
   status: MessageStatus
   channel: SupportChannel

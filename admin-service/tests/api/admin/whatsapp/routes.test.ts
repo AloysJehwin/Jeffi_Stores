@@ -23,6 +23,8 @@ vi.mock('@/lib/support/inbox-settings', () => ({ getInboxSettings: vi.fn(), save
 vi.mock('@/lib/support/events', () => ({ subscribeInbox: vi.fn() }))
 vi.mock('@/lib/support/admin', () => ({ agentAttachments: vi.fn(), agentReply: vi.fn() }))
 vi.mock('@/lib/support/reactions', () => ({ reactToMessage: vi.fn() }))
+vi.mock('@/lib/support/translate', () => ({ detectLang: vi.fn(() => 'en'), translateOne: vi.fn() }))
+vi.mock('@/lib/support/messages', () => ({ saveTranslations: vi.fn() }))
 vi.mock('@/lib/whatsapp/chats', () => ({ WA_FILTERS: ['all', 'unread', 'mine', 'unassigned', 'archived'], listWaChats: vi.fn(), updateWaChat: vi.fn() }))
 vi.mock('@/lib/whatsapp/messages', () => ({ listChatMessages: vi.fn(), markChatRead: vi.fn(), messageInChat: vi.fn() }))
 vi.mock('@/lib/support/http', async orig => ({ ...(await orig<typeof import('@/lib/support/http')>()), sseStream: vi.fn() }))
@@ -54,6 +56,7 @@ import * as chats from '@admin/app/api/(admin)/admin/whatsapp/chats/route'
 import * as chat from '@admin/app/api/(admin)/admin/whatsapp/chats/[sessionId]/route'
 import * as messages from '@admin/app/api/(admin)/admin/whatsapp/chats/[sessionId]/messages/route'
 import * as reaction from '@admin/app/api/(admin)/admin/whatsapp/chats/[sessionId]/messages/[messageId]/reaction/route'
+import * as translate from '@admin/app/api/(admin)/admin/whatsapp/chats/[sessionId]/messages/[messageId]/translate/route'
 import * as attachments from '@admin/app/api/(admin)/admin/whatsapp/chats/[sessionId]/attachments/route'
 import * as read from '@admin/app/api/(admin)/admin/whatsapp/chats/[sessionId]/read/route'
 import * as context from '@admin/app/api/(admin)/admin/whatsapp/chats/[sessionId]/context/route'
@@ -84,6 +87,8 @@ import { reactToMessage } from '@/lib/support/reactions'
 import { listWaChats, updateWaChat } from '@/lib/whatsapp/chats'
 import { listChatMessages, markChatRead, messageInChat } from '@/lib/whatsapp/messages'
 import { sseStream } from '@/lib/support/http'
+import { translateOne } from '@/lib/support/translate'
+import { saveTranslations } from '@/lib/support/messages'
 
 const SID = '11111111-1111-4111-8111-111111111111'
 const MID = '22222222-2222-4222-8222-222222222222'
@@ -110,6 +115,7 @@ const ROUTES: Array<[string, Mod, 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', s
   ['messages', messages, 'GET', `/chats/${SID}/messages`, 'whatsapp:read'],
   ['messages', messages, 'POST', `/chats/${SID}/messages`, 'whatsapp:write'],
   ['reaction', reaction, 'POST', `/chats/${SID}/messages/${MID}/reaction`, 'whatsapp:write'],
+  ['translate', translate, 'POST', `/chats/${SID}/messages/${MID}/translate`, 'whatsapp:read'],
   ['attachments', attachments, 'POST', `/chats/${SID}/attachments`, 'whatsapp:write'],
   ['read', read, 'POST', `/chats/${SID}/read`, 'whatsapp:write'],
   ['context', context, 'GET', `/chats/${SID}/context`, 'whatsapp:read'],
@@ -151,7 +157,7 @@ beforeEach(() => {
 
 describe('every WhatsApp route is gated', () => {
   it('covers every route file', () => {
-    expect(ROUTES.length).toBe(34)
+    expect(ROUTES.length).toBe(35)
   })
 
   describe.each(ROUTES)('%s %s %s', (_label, mod, method, path, scope) => {
@@ -284,7 +290,7 @@ describe('messages', () => {
     vi.mocked(currentBrandNameAsync).mockResolvedValue('Jeffi')
     vi.mocked(listChatMessages).mockResolvedValue({ messages: [], hasMore: true })
     const res = await messages.GET(req('GET', `/chats/${SID}/messages?before=${MID}&limit=20`), PARAMS)
-    expect(await res.json()).toEqual({ messages: [], hasMore: true })
+    expect(await res.json()).toEqual({ messages: [], hasMore: true, lang: 'en' })
     expect(listChatMessages).toHaveBeenCalledWith(SID, { before: MID, limit: 20, lang: 'en', brand: 'Jeffi' })
   })
 
@@ -325,6 +331,50 @@ describe('messages', () => {
     vi.mocked(getSessionRow).mockResolvedValue(metaChat({ status: 'closed' }) as any)
     expect((await messages.POST(req('POST', `/chats/${SID}/messages`, { text: 'hi' }), PARAMS)).status).toBe(409)
     expect(agentReply).not.toHaveBeenCalled()
+  })
+})
+
+describe('translate', () => {
+  const url = `/chats/${SID}/messages/${MID}/translate`
+  const row = (over: Record<string, unknown> = {}) => vi.mocked(queryOne).mockResolvedValue({ message: 'Vanakkam', lang: 'ta', translations: {}, ...over } as any)
+
+  it('translates on demand and caches it', async () => {
+    row()
+    vi.mocked(translateOne).mockResolvedValue('Hello')
+    const res = await translate.POST(req('POST', url, { lang: 'en' }), PARAMS)
+    expect(await res.json()).toEqual({ translation: { text: 'Hello', lang: 'en' }, from: 'ta' })
+    expect(translateOne).toHaveBeenCalledWith('Vanakkam', 'en', 'ta')
+    expect(saveTranslations).toHaveBeenCalledWith(MID, SID, { en: 'Hello' })
+  })
+
+  it('answers from the cache without the AI', async () => {
+    row({ translations: { en: 'Hello' } })
+    const res = await translate.POST(req('POST', url, { lang: 'en' }), PARAMS)
+    expect(await res.json()).toEqual({ translation: { text: 'Hello', lang: 'en' }, from: 'ta' })
+    expect(translateOne).not.toHaveBeenCalled()
+  })
+
+  it('works for a read-only member', async () => {
+    vi.mocked(authenticateAdmin).mockResolvedValue(admin(['whatsapp:read']) as any)
+    row({ translations: { en: 'Hello' } })
+    expect((await translate.POST(req('POST', url, { lang: 'en' }), PARAMS)).status).toBe(200)
+  })
+
+  it('404 for a message of another chat, 400 for a bad language or nothing to translate', async () => {
+    vi.mocked(queryOne).mockResolvedValue(null as any)
+    expect((await translate.POST(req('POST', url, { lang: 'en' }), PARAMS)).status).toBe(404)
+    row()
+    expect((await translate.POST(req('POST', url, { lang: 'xx' }), PARAMS)).status).toBe(400)
+    row({ lang: 'en' })
+    expect((await translate.POST(req('POST', url, { lang: 'en' }), PARAMS)).status).toBe(400)
+    expect(translateOne).not.toHaveBeenCalled()
+  })
+
+  it('502 when the AI fails, and nothing is cached', async () => {
+    row()
+    vi.mocked(translateOne).mockResolvedValue(null)
+    expect((await translate.POST(req('POST', url, { lang: 'en' }), PARAMS)).status).toBe(502)
+    expect(saveTranslations).not.toHaveBeenCalled()
   })
 })
 

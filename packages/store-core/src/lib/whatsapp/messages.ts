@@ -1,9 +1,9 @@
 import 'server-only'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { markWhatsAppRead } from '@/lib/shared/whatsapp'
-import { listMessages, localize, markReceipts, type ListedMessage } from '@/lib/support/messages'
+import { listMessages, markReceipts, type ListedMessage } from '@/lib/support/messages'
 import { emitSession, type SessionRow } from '@/lib/support/sessions'
-import { ensureTranslations } from '@/lib/support/translate'
+import { detectLang } from '@/lib/support/translate'
 import type { SupportMessage } from '@/lib/support/types'
 
 // Message paging and read marks for the WhatsApp page.
@@ -13,20 +13,19 @@ const MAX_PAGE = 100
 
 /**
  * One page of the conversation, oldest first: the newest `limit` messages, or the `limit` before `before`.
- * Translations missing for the agent's language are fetched briefly (late ones arrive on the stream).
+ * Text stays as written; `translation` carries the cached one into `lang` (translating is on demand).
  */
 export async function listChatMessages(sessionId: string, opts: { before?: string | null; limit?: number; lang: string; brand?: string }): Promise<{ messages: SupportMessage[]; hasMore: boolean }> {
   const limit = Math.min(Math.max(opts.limit ?? PAGE_SIZE, 1), MAX_PAGE)
-  const pending = ensureTranslations(sessionId, opts.lang, 40).catch(() => 0)
-  let timer: ReturnType<typeof setTimeout> | undefined
-  await Promise.race([pending, new Promise(r => (timer = setTimeout(r, 6000)))])
-  clearTimeout(timer)
-
   // One query either way: the newest `limit + 1` (before the cursor, if any); the extra one only says there is more.
   let listed: ListedMessage[] = await listMessages(sessionId, { before: opts.before ?? null, limit: limit + 1, brand: opts.brand })
   const hasMore = listed.length > limit
   if (hasMore) listed = listed.slice(listed.length - limit)
-  return { messages: listed.map(l => localize(l.message, l.translations, opts.lang)), hasMore }
+  const messages = listed.map(({ message: m, translations }) => {
+    const t = m.text ? translations[opts.lang] : undefined
+    return { ...m, lang: m.lang ?? (m.text ? detectLang(m.text) : null), translation: t ? { text: t, lang: opts.lang } : null }
+  })
+  return { messages, hasMore }
 }
 
 /** The message belongs to the chat (a reply can only quote its own thread). */

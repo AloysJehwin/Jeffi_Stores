@@ -18,6 +18,9 @@ import { queryOne } from '@/lib/shared/db'
 import { reactToMessage } from '@/lib/support/reactions'
 import { WA_FILTERS, listWaChats, updateWaChat } from './chats'
 import { listChatMessages, markChatRead, messageInChat } from './messages'
+import { saveTranslations } from '@/lib/support/messages'
+import { detectLang, translateOne } from '@/lib/support/translate'
+import { isSupportLanguage } from '@/lib/support/types'
 
 // Post-gate bodies of the WhatsApp page routes that have no Support twin.
 
@@ -186,7 +189,7 @@ export async function messagesGet(request: NextRequest, { admin, session }: Chat
     if (before && !z.string().uuid().safeParse(before).success) return NextResponse.json({ error: 'Bad cursor' }, { status: 400 })
     const lang = await adminLanguage(admin.adminId)
     const page = await listChatMessages(session.id, { before, limit: Number(sp.get('limit')) || undefined, lang, brand: await currentBrandNameAsync() })
-    return NextResponse.json(page)
+    return NextResponse.json({ ...page, lang })
   } catch (err) {
     console.error('[whatsapp] messages GET', err)
     return NextResponse.json({ error: 'Could not load the messages' }, { status: 500 })
@@ -238,6 +241,30 @@ export async function reaction(request: NextRequest, ctx: ChatCtx, messageId: st
     if (known) return known
     console.error('[whatsapp] reaction POST', err)
     return NextResponse.json({ error: 'Could not react to the message' }, { status: 500 })
+  }
+}
+
+const translateSchema = z.object({ lang: z.string().refine(isSupportLanguage, 'Unsupported language') })
+
+// Translate one message into `lang`: the cached translation, or one fresh from the AI (then cached).
+export async function translateMessage(request: NextRequest, ctx: ChatCtx, messageId: string) {
+  try {
+    const parsed = parseBody(translateSchema, await request.json().catch(() => ({})))
+    if (!parsed.ok) return parsed.response
+    const { lang } = parsed.data
+    const row = z.string().uuid().safeParse(messageId).success ? await queryOne<{ message: string; lang: string | null; translations: Record<string, string> | null }>(`SELECT message, lang, translations FROM support_messages WHERE id = $1 AND session_id = $2`, [messageId, ctx.session.id]) : null
+    if (!row) return NextResponse.json({ error: 'Message not found' }, { status: 404 })
+    const from = row.lang ?? detectLang(row.message)
+    const cached = row.translations?.[lang]
+    if (cached) return NextResponse.json({ translation: { text: cached, lang }, from })
+    if (!row.message.trim() || from === lang) return NextResponse.json({ error: 'Nothing to translate' }, { status: 400 })
+    const text = await translateOne(row.message, lang, from)
+    if (!text) return NextResponse.json({ error: 'Could not translate the message' }, { status: 502 })
+    await saveTranslations(messageId, ctx.session.id, { [lang]: text })
+    return NextResponse.json({ translation: { text, lang }, from })
+  } catch (err) {
+    console.error('[whatsapp] translate POST', err)
+    return NextResponse.json({ error: 'Could not translate the message' }, { status: 500 })
   }
 }
 

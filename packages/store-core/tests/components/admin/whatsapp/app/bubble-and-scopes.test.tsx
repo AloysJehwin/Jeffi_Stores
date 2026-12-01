@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
 import { renderHook } from '@testing-library/react'
 import WaBubble, { isMine, senderLabel, type BubbleProps } from '@/components/admin/whatsapp/app/thread/WaBubble'
 import OpsApiScope from '@/components/admin/whatsapp/app/thread/OpsApiScope'
@@ -41,6 +41,45 @@ describe('WaBubble', () => {
     render(<WaBubble {...p} />)
     fireEvent.click(screen.getByText('Hello'))
     expect(p.onToggleSelect).toHaveBeenCalledWith('m1')
+  })
+})
+
+describe('WaBubble translate', () => {
+  const foreign = msg({ text: 'Vanakkam', lang: 'ta' })
+
+  it('shows the text as written, then the translation, then the original again', async () => {
+    const onTranslate = vi.fn().mockResolvedValue('Hello')
+    render(<WaBubble {...props(foreign, { targetLang: 'en', onTranslate })} />)
+    expect(screen.getByText('Vanakkam')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^Translate$/ }))
+    await waitFor(() => expect(screen.getByText('Hello')).toBeTruthy())
+    expect(onTranslate).toHaveBeenCalledWith(foreign, 'en')
+    expect(screen.getByText(/Translated from Tamil/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Show original' }))
+    expect(screen.getByText('Vanakkam')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Show translation' })).toBeTruthy()
+  })
+
+  it('shows an inline error and keeps the bubble when it fails', async () => {
+    render(<WaBubble {...props(foreign, { targetLang: 'en', onTranslate: vi.fn().mockResolvedValue(null) })} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Translate$/ }))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/translate/))
+    expect(screen.getByText('Vanakkam')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Translate$/ })).toBeTruthy()
+  })
+
+  it('resets when the target language changes, and is hidden for the same language or no text', async () => {
+    const onTranslate = vi.fn().mockResolvedValue('Hello')
+    const { rerender } = render(<WaBubble {...props(foreign, { targetLang: 'en', onTranslate })} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Translate$/ }))
+    await waitFor(() => screen.getByText('Hello'))
+    rerender(<WaBubble {...props(foreign, { targetLang: 'hi', onTranslate })} />)
+    expect(screen.getByText('Vanakkam')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Translate$/ })).toBeTruthy()
+    rerender(<WaBubble {...props(foreign, { targetLang: 'ta', onTranslate })} />)
+    expect(screen.queryByRole('button', { name: /^Translate$/ })).toBeNull()
+    rerender(<WaBubble {...props(msg({ text: '', lang: 'ta' }), { targetLang: 'en', onTranslate })} />)
+    expect(screen.queryByRole('button', { name: /^Translate$/ })).toBeNull()
   })
 })
 

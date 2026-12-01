@@ -1,12 +1,12 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, Copy, FileText, ListChecks, Mic, Image as ImageIcon, Plus, RotateCcw, Reply, Sparkles, Video, CheckSquare, Square } from 'lucide-react'
+import { ChevronDown, Copy, Loader2, FileText, ListChecks, Mic, Image as ImageIcon, Plus, RotateCcw, Reply, Sparkles, Video, CheckSquare, Square } from 'lucide-react'
 import PayloadView from '@/components/chat/PayloadView'
 import Ticks from '@/components/chat/Ticks'
 import { isSticker } from '@/components/chat/AttachmentView'
 import { timeLabel, fullTimeLabel } from '@/components/chat/format'
-import type { AttachmentKind, SupportMessage } from '@/lib/support/types'
+import { languageLabel, type AttachmentKind, type SupportMessage } from '@/lib/support/types'
 import EmojiPicker, { QUICK_EMOJIS } from './EmojiPicker'
 import MessageMedia, { ContactCards, LocationCard, type MediaView } from './MessageMedia'
 import { linkify } from './api'
@@ -25,6 +25,9 @@ export interface BubbleProps {
   onRetry: (m: SupportMessage) => void
   onJump: (id: string) => void
   onView: (v: MediaView | null) => void
+  /** The language the agent reads in, and how to get a message in it (null = failed). */
+  targetLang?: string
+  onTranslate?: (m: SupportMessage, to: string) => Promise<string | null>
 }
 
 const KIND_ICON: Partial<Record<AttachmentKind, typeof ImageIcon>> = { image: ImageIcon, video: Video, audio: Mic, pdf: FileText, doc: FileText }
@@ -108,7 +111,30 @@ export default function WaBubble(p: BubbleProps) {
   const { m, canWrite, selectMode, selected, highlighted } = p
   const [menu, setMenu] = useState(false)
   const [original, setOriginal] = useState(false)
+  const [tr, setTr] = useState<string | null>(null)
+  const [showTr, setShowTr] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
   const press = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // A new target language drops the shown translation.
+  useEffect(() => {
+    setTr(null)
+    setShowTr(false)
+    setFailed(false)
+  }, [p.targetLang])
+  const canTranslate = !!p.onTranslate && !!p.targetLang && !!m.text && !!m.lang && m.lang !== p.targetLang && !m.id.startsWith('tmp:')
+  const translate = async () => {
+    if (!p.onTranslate || !p.targetLang) return
+    setBusy(true)
+    setFailed(false)
+    const text = await p.onTranslate(m, p.targetLang).catch(() => null)
+    setBusy(false)
+    if (text) {
+      setTr(text)
+      setShowTr(true)
+    } else setFailed(true)
+  }
 
   if (m.sender === 'system') {
     return (
@@ -158,7 +184,22 @@ export default function WaBubble(p: BubbleProps) {
           {loc?.type === 'location' && <LocationCard p={loc} />}
           {contacts?.type === 'contacts' && <ContactCards p={contacts} canWrite={canWrite} />}
           <PayloadView payloads={m.payloads.filter(x => x.type !== 'location' && x.type !== 'contacts')} />
-          {m.text && <Text text={m.text} />}
+          {m.text && <Text text={showTr && tr ? tr : m.text} />}
+          {canTranslate && (
+            <div className="flex items-center gap-1.5 text-[11px] text-foreground-muted">
+              {tr ? (
+                <>
+                  {showTr && <span>Translated from {languageLabel(m.lang)} ·</span>}
+                  <button type="button" onClick={e => { e.stopPropagation(); setShowTr(v => !v) }} className="hover:underline">{showTr ? 'Show original' : 'Show translation'}</button>
+                </>
+              ) : (
+                <button type="button" disabled={busy} onClick={e => { e.stopPropagation(); void translate() }} className="inline-flex items-center gap-1 hover:underline disabled:opacity-70">
+                  {busy && <Loader2 className="w-3 h-3 animate-spin" aria-hidden />} Translate
+                </button>
+              )}
+              {failed && <span role="alert" className="text-red-600 dark:text-red-400">Couldn’t translate</span>}
+            </div>
+          )}
           {m.original && (
             <div>
               <button type="button" onClick={() => setOriginal(v => !v)} aria-expanded={original} className="text-[11px] text-foreground-muted hover:underline">{original ? 'Hide original' : 'Show original'}</button>

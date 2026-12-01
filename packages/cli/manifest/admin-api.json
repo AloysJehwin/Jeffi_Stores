@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "a476e49e7a31c6f9878e825c61e2a11bd546d94481e2de67a01bc12d7bb995ff",
+ "manifestHash": "018c5c83b121f0b25f85849ae95593ac9c314f36544d4238147541d18f1c2071",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -50601,6 +50601,50 @@
    "command": "whatsapp-chats-messages reaction"
   },
   {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/messages/{messageId}/translate",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/messages/{messageId}/translate",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/messages/{messageId}/translate",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/messages/[messageId]/translate/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "messageId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "lang": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "lang"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Translate a message into the chosen language (reading, so read access is enough).",
+   "command": "whatsapp-chats-messages translate"
+  },
+  {
    "id": "admin GET /api/admin/whatsapp/chats/{sessionId}/notes",
    "host": "admin",
    "method": "GET",
@@ -57191,6 +57235,31 @@
    "body": null,
    "summary": "Stores for the inline search dropdown: by name, slug or owner email; the newest when q is empty.",
    "command": "platform support-tenants list"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/support/tenants/{id}",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/support/tenants/{id}",
+   "gatewayPath": "/v1/platform/ecom/support/tenants/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/support/tenants/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "Tenant 360 for the inbox's info pane (the same data the full page renders).",
+   "command": "platform support-tenants get"
   },
   {
    "id": "platform POST /api/admin/ecom/support/tenants/{id}/actions",

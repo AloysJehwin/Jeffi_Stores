@@ -38,6 +38,9 @@ export function useWaMessages(chatId: string, channel: SupportMessage['channel']
   const [loading, setLoading] = useState(true)
   const [loadingOlder, setLoadingOlder] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // The language messages translate into: the admin's chat language (shared with Support) until they pick another here.
+  const [lang, setLangState] = useState<string | null>(null)
+  const langChosen = useRef(false)
   const [typing, setTyping] = useState<Typing>(null)
   const ref = useRef(messages)
   ref.current = messages
@@ -50,8 +53,9 @@ export function useWaMessages(chatId: string, channel: SupportMessage['channel']
   idRef.current = chatId
 
   const load = useCallback(async () => {
-    const r = await wa.api<{ messages: SupportMessage[]; hasMore: boolean }>(chatPath(chatId, `messages?limit=${PAGE}`))
+    const r = await wa.api<{ messages: SupportMessage[]; hasMore: boolean; lang?: string }>(chatPath(chatId, `messages?limit=${PAGE}`))
     if (idRef.current !== chatId) return
+    if (r.ok && r.data.lang && !langChosen.current) setLangState(r.data.lang)
     if (!r.ok) {
       setError(r.error ?? 'Could not load the messages')
       setLoading(false)
@@ -195,5 +199,21 @@ export function useWaMessages(chatId: string, channel: SupportMessage['channel']
     [chatId, upsert]
   )
 
-  return { messages, hasMore, loading, loadingOlder, error, typing, load, loadOlder, upsert, send, retry, react }
+  const setLang = useCallback((next: string) => {
+    langChosen.current = true
+    setLangState(next)
+    void fetch('/api/admin/support/preferences', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ lang: next }) }).catch(() => {})
+  }, [])
+
+  /** The message in `to`, or null when it could not be translated. Cached server-side per language. */
+  const translate = useCallback(
+    async (m: SupportMessage, to: string): Promise<string | null> => {
+      if (m.translation?.lang === to) return m.translation.text
+      const r = await wa.api<{ translation: { text: string; lang: string } }>(chatPath(chatId, `messages/${m.id}/translate`), 'POST', { lang: to })
+      return r.ok && r.data.translation?.text ? r.data.translation.text : null
+    },
+    [chatId]
+  )
+
+  return { messages, hasMore, loading, loadingOlder, error, typing, lang, setLang, translate, load, loadOlder, upsert, send, retry, react }
 }

@@ -15,6 +15,7 @@ import { chatPath, wa } from './api'
 import AiStrip from './AiStrip'
 import { MediaViewer, type MediaView } from './MessageMedia'
 import TimerMenu from './TimerMenu'
+import LanguagePicker from '@/components/chat/LanguagePicker'
 import WaBubble from './WaBubble'
 import WaComposer, { type WaComposerHandle } from './WaComposer'
 import { useWaInsights } from './useWaInsights'
@@ -240,6 +241,7 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
           </span>
         </button>
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          <LanguagePicker value={m.lang} onChange={m.setLang} title="Translate messages to" />
           <WindowBadge expiresAt={chat.waWindowExpiresAt} />
           {storeAi && (
             <button
@@ -287,6 +289,8 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
               <WaBubble
                 key={r.msg!.id}
                 m={r.msg!}
+                targetLang={m.lang ?? 'en'}
+                onTranslate={m.translate}
                 canWrite={canWrite}
                 selectMode={selecting}
                 selected={selected.has(r.msg!.id)}
