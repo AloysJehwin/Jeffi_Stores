@@ -5,7 +5,9 @@ import { DEFAULT_INBOX_SETTINGS, type InboxSettings } from './inbox-types'
 // The store's WhatsApp inbox AI settings, in its own site_settings (one store, one set).
 
 const KEYS = {
+  aiEnabled: 'wa_ai_enabled',
   autoReply: 'wa_ai_auto_reply',
+  autoReplyAfterMinutes: 'wa_ai_auto_reply_after_minutes',
   threshold: 'wa_ai_auto_reply_threshold',
   hours: 'wa_ai_business_hours',
   followUpHours: 'wa_ai_followup_hours',
@@ -36,7 +38,9 @@ export async function getInboxSettings(): Promise<InboxSettings> {
   const threshold = Number(v[KEYS.threshold])
   const followUp = Number(v[KEYS.followUpHours])
   return {
+    aiEnabled: v[KEYS.aiEnabled] !== 'false',
     autoReply: v[KEYS.autoReply] === 'true',
+    autoReplyAfterMinutes: Number(v[KEYS.autoReplyAfterMinutes]) > 0 ? clamp(Math.round(Number(v[KEYS.autoReplyAfterMinutes])), 1, 1440) : DEFAULT_INBOX_SETTINGS.autoReplyAfterMinutes,
     threshold: Number.isFinite(threshold) && v[KEYS.threshold] ? clamp(threshold, 0.5, 0.99) : DEFAULT_INBOX_SETTINGS.threshold,
     hours: parseHours(v[KEYS.hours]),
     followUpHours: Number.isFinite(followUp) && v[KEYS.followUpHours] !== undefined && v[KEYS.followUpHours] !== '' ? clamp(Math.round(followUp), 0, 24 * 14) : DEFAULT_INBOX_SETTINGS.followUpHours,
@@ -46,7 +50,9 @@ export async function getInboxSettings(): Promise<InboxSettings> {
 export async function saveInboxSettings(next: InboxSettings): Promise<InboxSettings> {
   const hours = next.hours ? parseHours(JSON.stringify(next.hours)) : null
   const values: Record<string, string> = {
+    [KEYS.aiEnabled]: next.aiEnabled === false ? 'false' : 'true',
     [KEYS.autoReply]: next.autoReply ? 'true' : 'false',
+    [KEYS.autoReplyAfterMinutes]: String(clamp(Math.round(Number(next.autoReplyAfterMinutes) || DEFAULT_INBOX_SETTINGS.autoReplyAfterMinutes), 1, 1440)),
     [KEYS.threshold]: String(clamp(Number(next.threshold) || DEFAULT_INBOX_SETTINGS.threshold, 0.5, 0.99)),
     [KEYS.hours]: hours ? JSON.stringify(hours) : 'null',
     [KEYS.followUpHours]: String(clamp(Math.round(Number(next.followUpHours) || 0), 0, 24 * 14)),

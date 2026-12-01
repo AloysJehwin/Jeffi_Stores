@@ -5,15 +5,15 @@ import { phone10 } from '@/lib/orders/by-phone'
 import type { SessionRow } from '../sessions'
 import type { SupportMessage } from '../types'
 import { afterResponse } from '../agent'
+import { getInboxSettings } from '../inbox-settings'
 import { decideAction, leadingYesNo, pendingActionForReply, yesNo } from '../agent/actions'
 import { analyzeMessage } from './analyze'
-import { maybeAutoReply } from './auto-reply'
 import { upsertMessageInsight } from './insights'
 import { thankYouReply } from './reply'
 
 // The WhatsApp inbox AI (docs/WHATSAPP_INBOX.md): for each customer message it reads voice notes and images,
-// classifies the intent, extracts items/specs/qty, matches the catalog, suggests a reply and, when the store turned
-// auto-reply on, answers simple questions itself. Every model call goes through the AI gateway, billed to the store.
+// classifies the intent, extracts items/specs/qty, matches the catalog and suggests a reply. It answers on its own
+// only when a timer on the chat ran out (auto-reply.ts sendDueAutoReply). Every model call goes through the AI gateway, billed to the store.
 // The support assistant (runSupportTurn) never runs for these chats: people answer, the AI suggests.
 
 export interface InboxHints {
@@ -41,6 +41,13 @@ async function acceptedCard(session: SessionRow, m: SupportMessage, hints: Inbox
   if (!q) return
   const reply = await thankYouReply({ brand: await currentBrandNameAsync(), lang: m.lang ?? session.customer_lang, quoteNumber: q.number, customerName: session.contact_name }).catch(() => null)
   await upsertMessageInsight(session.id, m.id, { intent: 'other', confidence: 1, lang: m.lang ?? session.customer_lang, reply, entity: { type: 'quotation', id: q.id }, status: 'ready' })
+}
+
+/** The store's AI switch and this chat's (read fresh: staff flip it while messages arrive). */
+async function aiOn(sessionId: string): Promise<boolean> {
+  if (!(await getInboxSettings()).aiEnabled) return false
+  const r = await queryOne<{ ai_enabled: boolean | null }>(`SELECT ai_enabled FROM support_sessions WHERE id = $1`, [sessionId]).catch(() => null)
+  return r?.ai_enabled !== false
 }
 
 /** A customer's WhatsApp message was stored (webhook, in the store's tenant context). Runs after the response. */
@@ -75,9 +82,10 @@ export async function onInboxMessage(session: SessionRow, message: SupportMessag
         await acceptedCard(session, message, hints)
         return
       }
-      // (c) read it, (d) answer it if the store allows
-      const insight = await analyzeMessage(session.id, message.id)
-      if (insight && insight.status === 'ready') await maybeAutoReply(session, message, insight)
+      // (c) read it so staff see the suggestion; the AI never answers here: only a chat timer (or the store default)
+      // arms an answer, and lib/whatsapp/timers.ts sends it when nobody replied in time
+      if (!(await aiOn(session.id))) return
+      await analyzeMessage(session.id, message.id)
     } catch (err) {
       console.error('[wa-ai] inbox message failed', err instanceof Error ? err.message : err)
     }

@@ -1,0 +1,454 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Archive, ArchiveRestore, Bell, CheckCheck, MoreHorizontal, Paperclip, Pin, PinOff, Plus, Search, Tag, X } from 'lucide-react'
+import { useActionToast } from '@/components/admin/kit/toast'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
+import AssignMenu from '@/components/admin/support/AssignMenu'
+import NewChatPanel from '@/components/admin/support/NewChatPanel'
+import { OpsApiProvider, WHATSAPP_API } from '@/components/admin/support/ops-api'
+import { dayLabel, sameDay, timeLabel } from '@/components/chat/format'
+import type { WaChatFilter, WaChatList } from '@/lib/support/inbox-types'
+import type { SupportEvent, SupportSession } from '@/lib/support/types'
+import { chatTitle, waApi } from './api'
+import WaAvatar, { initialsOf } from './avatar'
+import { useWaApp } from './context'
+import { useWaEvents, useWaReconnect } from './events'
+import LabelEditor from './LabelEditor'
+
+const FILTERS: Array<{ key: WaChatFilter; label: string }> = [
+  { key: 'all', label: 'All' },
+  { key: 'unread', label: 'Unread' },
+  { key: 'mine', label: 'Mine' },
+  { key: 'unassigned', label: 'Unassigned' },
+  { key: 'archived', label: 'Archived' },
+]
+const PAGE = 40
+
+const lastAt = (c: SupportSession) => c.lastMessageAt ?? c.createdAt
+/** Pinned first, then the latest message (the server's order). */
+const sortRows = (rows: SupportSession[]) =>
+  [...rows].sort((a, b) => Number(!!b.pinnedAt) - Number(!!a.pinnedAt) || (a.pinnedAt && b.pinnedAt ? b.pinnedAt.localeCompare(a.pinnedAt) : lastAt(b).localeCompare(lastAt(a))))
+
+function fits(c: SupportSession, filter: WaChatFilter, label: string | null, me: string) {
+  if (label && !(c.labels ?? []).includes(label)) return false
+  if (filter === 'archived') return !!c.archivedAt
+  if (c.archivedAt) return false
+  if (filter === 'unread') return c.unread > 0
+  if (filter === 'mine') return c.assignedAdminId === me
+  if (filter === 'unassigned') return !c.assignedAdminId
+  return true
+}
+
+const rowTime = (iso: string | null) => (!iso ? '' : sameDay(iso, new Date().toISOString()) ? timeLabel(iso) : dayLabel(iso))
+
+function Preview({ c }: { c: SupportSession }) {
+  const m = c.lastMessage
+  if (!m) return <span className="italic">No messages yet</span>
+  const ai = m.sender === 'ai' || m.sender === 'bot'
+  return (
+    <>
+      {m.sender === 'admin' ? 'You: ' : ai ? 'AI: ' : ''}
+      {m.text || (
+        <>
+          <Paperclip className="mr-0.5 inline h-3.5 w-3.5 align-[-2px]" />
+          Attachment
+        </>
+      )}
+    </>
+  )
+}
+
+interface RowProps {
+  c: SupportSession
+  selected: boolean
+  canWrite: boolean
+  me: string
+  labels: string[]
+  onSelect: () => void
+  onPatch: (id: string, body: Record<string, unknown>) => Promise<void>
+  onRead: (id: string) => Promise<void>
+  onSession: (s: SupportSession) => void
+}
+
+function ChatRow({ c, selected, canWrite, me, labels, onSelect, onPatch, onRead, onSession }: RowProps) {
+  const [menu, setMenu] = useState<null | 'main' | 'labels'>(null)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!menu) return
+    const off = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setMenu(null)
+    document.addEventListener('mousedown', off)
+    return () => document.removeEventListener('mousedown', off)
+  }, [menu])
+
+  const title = chatTitle(c)
+  const unread = c.unread > 0
+  const due = c.reminder && new Date(c.reminder.at).getTime() <= Date.now()
+  const act = async (fn: () => Promise<void>) => {
+    setMenu(null)
+    await fn()
+  }
+  const item = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground hover:bg-surface-secondary'
+
+  return (
+    <li className={`group relative border-b border-border-default/40 ${selected ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}>
+      <button type="button" onClick={onSelect} aria-current={selected ? 'true' : undefined} className="flex w-full items-center gap-3 px-3 py-2.5 text-left">
+        <WaAvatar name={title} colorKey={c.customer.phone ?? c.id} />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline gap-2">
+            <span className={`min-w-0 flex-1 truncate text-[15px] ${unread ? 'font-semibold text-foreground' : 'font-medium text-foreground'}`}>{title}</span>
+            <span className={`shrink-0 text-xs ${unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{rowTime(c.lastMessageAt)}</span>
+          </span>
+          <span className="mt-0.5 flex items-center gap-1.5">
+            <span className={`min-w-0 flex-1 truncate text-[13px] ${unread ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>
+              <Preview c={c} />
+            </span>
+            {c.assignedAdminId && (
+              <span title={`Assigned to ${c.assignedAdminId === me ? 'you' : c.adminName ?? 'an agent'}`} className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-surface-secondary px-1 text-[10px] font-semibold text-foreground-secondary ring-1 ring-border-default whitespace-nowrap">
+                {c.assignedAdminId === me ? 'Me' : initialsOf(c.adminName)}
+              </span>
+            )}
+            {c.reminder && <Bell aria-label={due ? 'Reminder due' : 'Reminder set'} className={`h-3.5 w-3.5 shrink-0 ${due ? 'fill-amber-400 text-amber-500' : 'text-foreground-muted'}`} />}
+            {c.pinnedAt && <Pin aria-label="Pinned" className="h-3.5 w-3.5 shrink-0 -rotate-45 text-foreground-muted" />}
+            {unread && (
+              <span aria-label={`${c.unread} unread`} className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary-500 px-1.5 text-[11px] font-semibold text-white whitespace-nowrap">
+                {c.unread > 99 ? '99+' : c.unread}
+              </span>
+            )}
+          </span>
+        </span>
+      </button>
+      {canWrite && (
+        <div ref={box} className="absolute bottom-2.5 right-2">
+          <button
+            type="button"
+            aria-label={`Actions for ${title}`}
+            aria-haspopup="menu"
+            aria-expanded={!!menu}
+            onClick={() => setMenu(m => (m ? null : 'main'))}
+            className={`flex h-6 w-6 items-center justify-center rounded-full bg-surface-elevated text-foreground-secondary shadow ring-1 ring-border-default hover:bg-surface-secondary focus:opacity-100 [@media(hover:none)]:opacity-100 ${menu ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
+          >
+            <MoreHorizontal className="h-4 w-4" />
+          </button>
+          {menu && (
+            <div role="menu" aria-label="Chat actions" className="absolute bottom-7 right-0 z-30 w-60 rounded-xl border border-border-default bg-surface-elevated py-1 shadow-xl">
+              {menu === 'main' ? (
+                <>
+                  <button type="button" role="menuitem" className={item} onClick={() => act(() => onPatch(c.id, { pinned: !c.pinnedAt }))}>
+                    {c.pinnedAt ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />} {c.pinnedAt ? 'Unpin' : 'Pin'}
+                  </button>
+                  <button type="button" role="menuitem" className={item} onClick={() => act(() => onPatch(c.id, { archived: !c.archivedAt }))}>
+                    {c.archivedAt ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />} {c.archivedAt ? 'Unarchive' : 'Archive'}
+                  </button>
+                  {unread && (
+                    <button type="button" role="menuitem" className={item} onClick={() => act(() => onRead(c.id))}>
+                      <CheckCheck className="h-4 w-4" /> Mark read
+                    </button>
+                  )}
+                  <button type="button" role="menuitem" className={item} onClick={() => setMenu('labels')}>
+                    <Tag className="h-4 w-4" /> Labels{c.labels?.length ? ` (${c.labels.length})` : ''}
+                  </button>
+                  <div className="flex items-center justify-between gap-2 px-3 py-1.5 text-sm text-foreground">
+                    <span>Assign</span>
+                    <OpsApiProvider value={WHATSAPP_API}>
+                      <AssignMenu session={c} me={me} canWrite onAssigned={s => (setMenu(null), onSession(s))} />
+                    </OpsApiProvider>
+                  </div>
+                </>
+              ) : (
+                <div className="px-3 py-2">
+                  <p className="mb-2 text-xs font-semibold text-foreground-secondary">Labels</p>
+                  <LabelEditor labels={c.labels ?? []} suggestions={labels} onChange={next => onPatch(c.id, { labels: next })} />
+                  <button type="button" className="mt-3 text-xs font-medium text-primary-600 hover:underline dark:text-primary-400" onClick={() => setMenu(null)}>Done</button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </li>
+  )
+}
+
+/** The chat list column: search, filter + label chips with counts, rows with a "…" menu, infinite scroll, live updates. */
+export default function ChatList({ selectedId, onSelect, externalChat }: { selectedId: string | null; onSelect: (c: SupportSession) => void; externalChat?: SupportSession | null }) {
+  const { me } = useWaApp()
+  const toast = useActionToast()
+  const canWrite = useCanWrite('whatsapp')
+  const [filter, setFilter] = useState<WaChatFilter>('all')
+  const [label, setLabel] = useState<string | null>(null)
+  const [qInput, setQInput] = useState('')
+  const [q, setQ] = useState('')
+  const [rows, setRows] = useState<SupportSession[]>([])
+  const [counts, setCounts] = useState<Record<WaChatFilter, number>>({ all: 0, unread: 0, mine: 0, unassigned: 0, archived: 0 })
+  const [labels, setLabels] = useState<string[]>([])
+  const [cursor, setCursor] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [more, setMore] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [newChat, setNewChat] = useState(false)
+  const scroller = useRef<HTMLDivElement>(null)
+  const sentinel = useRef<HTMLDivElement>(null)
+  const seq = useRef(0)
+  const rowsRef = useRef(rows)
+  rowsRef.current = rows
+  const selectedRef = useRef(selectedId)
+  selectedRef.current = selectedId
+  const query = useRef({ filter, label, q })
+  query.current = { filter, label, q }
+
+  useEffect(() => {
+    const t = setTimeout(() => setQ(qInput.trim()), 300)
+    return () => clearTimeout(t)
+  }, [qInput])
+
+  const url = useCallback((cur: string | null, limit = PAGE) => {
+    const { filter: f, label: l, q: s } = query.current
+    const sp = new URLSearchParams({ filter: f, limit: String(limit) })
+    if (l) sp.set('label', l)
+    if (s) sp.set('q', s)
+    if (cur) sp.set('cursor', cur)
+    return `chats?${sp}`
+  }, [])
+
+  const load = useCallback(async () => {
+    const mine = ++seq.current
+    setLoading(true)
+    const r = await waApi<WaChatList>(url(null))
+    if (mine !== seq.current) return
+    setLoading(false)
+    if (!r.ok) return void setError(r.error)
+    setError(null)
+    setRows(r.data.chats ?? [])
+    setCounts(r.data.counts)
+    setLabels(r.data.labels ?? [])
+    setCursor(r.data.nextCursor ?? null)
+  }, [url])
+
+  useEffect(() => {
+    void load()
+  }, [load, filter, label, q])
+  useWaReconnect(() => void load())
+
+  const loadMore = useCallback(async () => {
+    if (!cursor || more || loading) return
+    const mine = seq.current
+    setMore(true)
+    const r = await waApi<WaChatList>(url(cursor))
+    setMore(false)
+    if (mine !== seq.current) return
+    if (!r.ok) return void toast.error(r.error ?? 'Could not load more chats')
+    setRows(prev => [...prev, ...(r.data.chats ?? []).filter(c => !prev.some(p => p.id === c.id))])
+    setCursor(r.data.nextCursor ?? null)
+  }, [cursor, more, loading, url, toast])
+
+  useEffect(() => {
+    const el = sentinel.current
+    if (!el || !cursor || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(es => es[0]?.isIntersecting && void loadMore(), { root: scroller.current, rootMargin: '200px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [cursor, loadMore])
+
+  // Counts and label chips drift as events arrive; one cheap request, at most every 1.5 s.
+  const countsTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => void (countsTimer.current && clearTimeout(countsTimer.current)), [])
+  const refreshCounts = useCallback(() => {
+    if (countsTimer.current) clearTimeout(countsTimer.current)
+    countsTimer.current = setTimeout(async () => {
+      const r = await waApi<WaChatList>('chats?filter=all&limit=1')
+      if (r.ok) {
+        setCounts(r.data.counts)
+        setLabels(r.data.labels ?? [])
+      }
+    }, 1500)
+  }, [])
+
+  /** Merge a chat (or a partial) into the rows; drop it when it no longer fits the open filter (unless it is open). */
+  const upsert = useCallback(
+    (c: Partial<SupportSession> & { id: string }, opts: { insert?: boolean } = {}) => {
+      setRows(prev => {
+        const i = prev.findIndex(r => r.id === c.id)
+        if (i < 0) {
+          if (!opts.insert) return prev
+          const full = c as SupportSession
+          return query.current.q || !fits(full, query.current.filter, query.current.label, me.adminId) ? prev : sortRows([full, ...prev])
+        }
+        const next = { ...prev[i], ...c }
+        const out = [...prev]
+        if (!fits(next, query.current.filter, query.current.label, me.adminId) && next.id !== selectedRef.current && !query.current.q) out.splice(i, 1)
+        else out[i] = next
+        return sortRows(out)
+      })
+    },
+    [me.adminId]
+  )
+
+  useEffect(() => {
+    if (externalChat) upsert(externalChat, { insert: true })
+  }, [externalChat, upsert])
+
+  const fetchUnknown = useCallback(
+    async (id: string) => {
+      const r = await waApi<{ chat: SupportSession }>(`chats/${id}`)
+      if (r.ok && r.data.chat) upsert(r.data.chat, { insert: true })
+    },
+    [upsert]
+  )
+
+  useWaEvents((e: SupportEvent) => {
+    if (e.kind === 'message') {
+      const m = e.message
+      if (!rowsRef.current.some(r => r.id === e.sessionId)) void fetchUnknown(e.sessionId)
+      setRows(prev => {
+        const i = prev.findIndex(r => r.id === e.sessionId)
+        if (i < 0) return prev
+        const r = prev[i]
+        const fromCustomer = m.sender === 'customer'
+        const next: SupportSession = {
+          ...r,
+          lastMessage: { sender: m.sender, text: m.text, at: m.at },
+          lastMessageAt: m.at,
+          unread: fromCustomer && e.sessionId !== selectedRef.current ? r.unread + 1 : r.unread,
+        }
+        return sortRows([next, ...prev.filter((_, j) => j !== i)])
+      })
+      refreshCounts()
+    } else if (e.kind === 'session') {
+      upsert(e.session)
+      refreshCounts()
+    } else if (e.kind === 'message_update' && e.error) {
+      refreshCounts()
+    }
+  })
+
+  const patch = useCallback(
+    async (id: string, body: Record<string, unknown>) => {
+      const r = await waApi<{ chat: SupportSession }>(`chats/${id}`, 'PATCH', body)
+      if (r.ok && r.data.chat) {
+        upsert(r.data.chat)
+        refreshCounts()
+      } else toast.error(r.error ?? 'Could not update the chat')
+    },
+    [upsert, refreshCounts, toast]
+  )
+  const markRead = useCallback(
+    async (id: string) => {
+      const r = await waApi(`chats/${id}/read`, 'POST')
+      if (r.ok) {
+        upsert({ id, unread: 0 })
+        refreshCounts()
+      } else toast.error(r.error ?? 'Could not mark the chat read')
+    },
+    [upsert, refreshCounts, toast]
+  )
+
+  const created = async (sessionId: string) => {
+    setNewChat(false)
+    const r = await waApi<{ chat: SupportSession }>(`chats/${sessionId}`)
+    if (r.ok && r.data.chat) {
+      upsert(r.data.chat, { insert: true })
+      onSelect(r.data.chat)
+    }
+  }
+
+  const allLabels = useMemo(() => [...new Set([...labels, ...rows.flatMap(r => r.labels ?? [])])].sort((a, b) => a.localeCompare(b)), [labels, rows])
+  const chip = (on: boolean) => `h-7 shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${on ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-secondary text-foreground-secondary hover:bg-border-default/50'}`
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col bg-surface">
+      <div className="space-y-2 px-3 pb-2 pt-2.5">
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+            <input
+              value={qInput}
+              onChange={e => setQInput(e.target.value)}
+              aria-label="Search chats"
+              placeholder="Search name or number"
+              className="h-9 w-full rounded-lg bg-surface-secondary pl-9 pr-8 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
+            />
+            {qInput && (
+              <button type="button" aria-label="Clear search" onClick={() => setQInput('')} className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+          {canWrite && (
+            <button
+              type="button"
+              onClick={() => setNewChat(v => !v)}
+              aria-pressed={newChat}
+              aria-label="New chat"
+              title="New chat"
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${newChat ? 'bg-primary-500 text-white' : 'bg-primary-500/10 text-primary-700 hover:bg-primary-500/20 dark:text-primary-300'}`}
+            >
+              <Plus className="h-5 w-5" />
+            </button>
+          )}
+        </div>
+        <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label="Filter chats">
+          {FILTERS.map(f => (
+            <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)} className={chip(filter === f.key)}>
+              {f.label}
+              {counts[f.key] > 0 && f.key !== 'archived' ? <span className={`ml-1.5 tabular-nums ${f.key === 'unread' ? 'font-semibold' : 'opacity-70'}`}>{counts[f.key]}</span> : null}
+            </button>
+          ))}
+        </div>
+        {allLabels.length > 0 && (
+          <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label="Filter by label">
+            {allLabels.map(l => (
+              <button key={l} type="button" aria-pressed={label === l} onClick={() => setLabel(label === l ? null : l)} className={`${chip(label === l)} inline-flex items-center gap-1`}>
+                <Tag className="h-3 w-3" /> {l}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {newChat && (
+        <OpsApiProvider value={WHATSAPP_API}>
+          <NewChatPanel onCreated={created} onClose={() => setNewChat(false)} />
+        </OpsApiProvider>
+      )}
+
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto border-t border-border-default">
+        {loading && !rows.length ? (
+          <div className="space-y-1 p-3" aria-hidden>
+            {[0, 1, 2, 3, 4, 5].map(i => (
+              <div key={i} className="flex items-center gap-3 py-2">
+                <div className="h-11 w-11 shrink-0 animate-pulse rounded-full bg-surface-secondary" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="h-3 w-1/2 animate-pulse rounded bg-surface-secondary" />
+                  <div className="h-3 w-4/5 animate-pulse rounded bg-surface-secondary" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : error && !rows.length ? (
+          <div className="p-6 text-center text-sm text-foreground-muted">
+            <p>{error}</p>
+            <button type="button" onClick={() => void load()} className="mt-2 font-medium text-primary-600 hover:underline dark:text-primary-400">Try again</button>
+          </div>
+        ) : !rows.length ? (
+          <div className="p-8 text-center text-sm text-foreground-muted">
+            {q || label || filter !== 'all' ? 'No chats match.' : 'No chats yet. Customers who message your number show up here, or start one with the + button.'}
+          </div>
+        ) : (
+          <ul>
+            {rows.map(c => (
+              <ChatRow key={c.id} c={c} selected={c.id === selectedId} canWrite={canWrite} me={me.adminId} labels={allLabels} onSelect={() => onSelect(c)} onPatch={patch} onRead={markRead} onSession={s => upsert(s)} />
+            ))}
+          </ul>
+        )}
+        {cursor && (
+          <div ref={sentinel} className="p-3 text-center">
+            <button type="button" onClick={() => void loadMore()} disabled={more} className="text-xs font-medium text-primary-600 hover:underline disabled:opacity-60 dark:text-primary-400">
+              {more ? 'Loading…' : 'Load more'}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

@@ -6,6 +6,7 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => toast }))
 
 import SupportOpsPanel from '@/components/admin/support/SupportOpsPanel'
+import { OpsApiProvider, WHATSAPP_API } from '@/components/admin/support/ops-api'
 import type { OpsContext } from '@/lib/support/inbox-types'
 import type { SupportSession } from '@/lib/support/types'
 
@@ -52,6 +53,16 @@ describe('SupportOpsPanel', () => {
     expect(screen.queryByText('UPI QR')).toBeNull()
     expect(screen.getByText(/Nothing read yet/)).toBeTruthy()
     expect(fetchMock.mock.calls[0][0]).toBe('/api/admin/support/sessions/s-1/context')
+  })
+
+  it('calls the WhatsApp page API under the provider', async () => {
+    render(
+      <OpsApiProvider value={WHATSAPP_API}>
+        <SupportOpsPanel sessionId="s-1" session={session} subscribe={() => () => {}} />
+      </OpsApiProvider>
+    )
+    expect(await screen.findByText('Asha Verma')).toBeTruthy()
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/admin/whatsapp/chats/s-1/context')
   })
 
   it('shows the context error with a retry', async () => {

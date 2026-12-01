@@ -6,26 +6,28 @@ export interface TemplateList {
 }
 
 // One fetch per inbox mount: the inbox resets it on mount, so a fresh visit sees newly approved templates.
-let cache: Promise<TemplateList> | null = null
+const cache = new Map<string, Promise<TemplateList>>()
 
 export const resetTemplateCache = () => {
-  cache = null
+  cache.clear()
 }
 
-export function loadTemplates(): Promise<TemplateList> {
-  if (!cache) {
-    cache = fetch('/api/admin/support/templates')
+export function loadTemplates(base = '/api/admin/support'): Promise<TemplateList> {
+  let hit = cache.get(base)
+  if (!hit) {
+    hit = fetch(`${base}/templates`)
       .then(async r => {
         const d = await r.json().catch(() => ({}))
         if (!r.ok) throw new Error(d?.error || 'Could not load templates')
         return { provider: d.provider ?? null, templates: (d.templates ?? []) as TemplateOption[] }
       })
       .catch(e => {
-        cache = null
+        cache.delete(base)
         throw e
       })
+    cache.set(base, hit)
   }
-  return cache
+  return hit
 }
 
 const TOKEN = /\{\{\s*([\w.]+)\s*\}\}/g

@@ -156,7 +156,7 @@ describe('POST /api/admin/orders/[id]/create-shipment', () => {
     expect(body.sortCode).toBe('RIP')
     expect(body.estimatedDeliveryDate).toBeTruthy()
     expect(mockQuery).toHaveBeenCalled()
-    expect(notifyOrderShipped).toHaveBeenCalledWith(baseOrder.user_id ?? null, baseOrder.order_number, 'Delhivery', 'AWB999')
+    expect(notifyOrderShipped).toHaveBeenCalledWith(null, baseOrder.order_number, 'Delhivery', 'AWB999')
   })
 
   it('swallows a notification failure (fire-and-forget catch)', async () => {

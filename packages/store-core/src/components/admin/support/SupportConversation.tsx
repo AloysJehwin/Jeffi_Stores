@@ -16,10 +16,11 @@ import MessageList from '@/components/chat/MessageList'
 import PresenceBadge from '@/components/chat/PresenceBadge'
 import TypingIndicator from '@/components/chat/TypingIndicator'
 import { useSupportChat } from '@/components/chat/useSupportChat'
+import { waChatHref } from '@/lib/whatsapp/scope'
 import { languageLabel, type SupportChannel, type SupportEvent, type SupportMessage, type SupportSession } from '@/lib/support/types'
 import type { SupportNote } from '@/lib/support/inbox-types'
 import AssignMenu from './AssignMenu'
-import { api } from './ops-api'
+import { useOpsApi } from './ops-api'
 import { ConversationLoading, MessagesLoading } from './SupportInboxLoading'
 import SupportOpsPanel from './SupportOpsPanel'
 import TemplatePicker from './TemplatePicker'
@@ -174,6 +175,7 @@ interface Props {
 
 /** One support conversation for an agent: the chat, who's handling it, and what they can do. */
 export default function SupportConversation({ sessionId, onSession, onClose, inCustomerPage, onPickFromDrive, ops }: Props) {
+  const { api } = useOpsApi()
   const listeners = useRef(new Set<Listener>())
   const subscribe = useCallback((fn: Listener) => {
     listeners.current.add(fn)
@@ -392,7 +394,14 @@ export default function SupportConversation({ sessionId, onSession, onClose, inC
     </>
   )
 
-  const composerNode = (
+  // A chat on the store's own WhatsApp number lives on the WhatsApp page (the session GET's `movedTo`, derived here).
+  const movedTo = s.channel === 'whatsapp' && s.waProvider === 'meta' ? waChatHref(s.id) : null
+  const composerNode = movedTo ? (
+    <div className="shrink-0 border-t border-border-default bg-surface-secondary px-4 py-3 text-center text-sm text-foreground-secondary">
+      This chat is on your linked WhatsApp number now.{' '}
+      <a href={ap(movedTo)} className="font-medium text-primary-600 hover:underline dark:text-primary-400">Open in WhatsApp</a>
+    </div>
+  ) : (
     <div className="shrink-0 [&>:last-child]:border-t-0">
       {!closed && canWrite && <ModeSwitch mode={mode} onChange={setMode} />}
       {templateMode ? (

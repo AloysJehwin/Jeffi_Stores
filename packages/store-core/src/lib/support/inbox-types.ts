@@ -162,8 +162,12 @@ export interface TemplateOption {
 }
 
 export interface InboxSettings {
-  /** The AI answers simple questions by itself. Off by default. */
+  /** The AI reads WhatsApp messages and suggests replies (store-wide switch; each chat has its own too). */
+  aiEnabled: boolean
+  /** Store-wide default timer: new chats let the AI answer when nobody replies within `autoReplyAfterMinutes`. Off by
+   *  default; staff can also set a timer on any chat. */
   autoReply: boolean
+  autoReplyAfterMinutes: number
   /** Minimum confidence (0.5–0.99) for an automatic answer. */
   threshold: number
   /** IST business hours the auto-reply works in; null = any time. days: 0 = Sunday. */
@@ -173,7 +177,9 @@ export interface InboxSettings {
 }
 
 export const DEFAULT_INBOX_SETTINGS: InboxSettings = {
+  aiEnabled: true,
   autoReply: false,
+  autoReplyAfterMinutes: 10,
   threshold: 0.85,
   hours: { days: [1, 2, 3, 4, 5, 6], start: '09:00', end: '20:00' },
   followUpHours: 48,
@@ -199,9 +205,24 @@ export interface WhatsAppConnection {
     connectedAt: string
     templates: { approved: number; pending: number; rejected: number }
     sync: { contacts: string | null; history: string | null }
+    /** The WhatsApp Business profile photo (Meta CDN) and about line, when Meta returned them. */
+    profilePictureUrl: string | null
+    about: string | null
   }
   /** The store already sends from a Twilio/AWS number Jeffi assigned. */
   otherProvider: null | { provider: 'twilio' | 'aws'; number: string }
   /** The viewer may connect / disconnect (owner with settings:write). */
   canManage: boolean
+}
+
+/** WhatsApp page chat list filters. */
+export type WaChatFilter = 'all' | 'unread' | 'mine' | 'unassigned' | 'archived'
+
+/** GET /api/admin/whatsapp/chats */
+export interface WaChatList {
+  chats: import('./types').SupportSession[]
+  counts: Record<WaChatFilter, number>
+  /** Every label used in the store's chats, for the filter chips. */
+  labels: string[]
+  nextCursor: string | null
 }

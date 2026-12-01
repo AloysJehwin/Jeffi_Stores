@@ -9,17 +9,18 @@ import { findOrCreateWhatsAppChat } from './chat'
 import { chatPhone } from './common'
 import { findUserByPhone } from './context'
 import { documentContact, type AdminClaims, type DocKind } from './documents'
+import { isMetaWaChat, waChatHref } from '@/lib/whatsapp/scope'
 import { InboxError } from './errors'
 import { sendDocumentToChat, type SendCtx } from './send'
 
 /** Send an order / invoice / quotation PDF to its customer's WhatsApp chat (opening one when there is none). */
-export async function sendDocumentToRecord(ctx: Omit<SendCtx, 'session'>, input: { doc: DocKind; id: string }): Promise<{ sessionId: string; message: SupportMessage }> {
+export async function sendDocumentToRecord(ctx: Omit<SendCtx, 'session'>, input: { doc: DocKind; id: string }): Promise<{ sessionId: string; message: SupportMessage; href: string }> {
   const contact = await documentContact(input.doc, input.id)
   if (!contact) throw new InboxError(`${input.doc === 'quotation' ? 'Quotation' : input.doc === 'invoice' ? 'Invoice' : 'Order'} not found`, 404)
   if (!contact.phone) throw new InboxError(`This ${input.doc} has no phone number`, 422)
   const { session } = await findOrCreateWhatsAppChat({ phone: contact.phone, name: contact.name })
   const message = await sendDocumentToChat({ ...ctx, session }, input)
-  return { sessionId: session.id, message }
+  return { sessionId: session.id, message, href: isMetaWaChat(session) ? waChatHref(session.id) : `/admin/support?s=${session.id}` }
 }
 
 /** The quotation must be this chat's customer's: its phone matches the chat's, or an RFQ of the matched account made it. */

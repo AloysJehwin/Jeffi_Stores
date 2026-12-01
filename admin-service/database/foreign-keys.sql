@@ -1026,3 +1026,4 @@ ALTER TABLE ONLY public.channel_brand_approvals ADD CONSTRAINT channel_brand_app
 ALTER TABLE ONLY public.support_notes ADD CONSTRAINT support_notes_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.support_sessions(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.support_ai_insights ADD CONSTRAINT support_ai_insights_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.support_sessions(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.support_ai_insights ADD CONSTRAINT support_ai_insights_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.support_messages(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.support_messages ADD CONSTRAINT support_messages_reply_to_id_fkey FOREIGN KEY (reply_to_id) REFERENCES public.support_messages(id) ON DELETE SET NULL;

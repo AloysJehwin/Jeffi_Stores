@@ -1,4 +1,5 @@
 import { cloudMedia, cloudTemplate, cloudText, isMetaTemplateRef, parseMetaTemplateRef } from '@jeffi/api-contracts'
+import { withReplyContext, cloudReaction } from './reply-context'
 import { downloadMedia, markMessageRead, MetaGraphError, sendCloudMessage, uploadMedia } from '@/lib/messaging/meta-graph'
 import type { TenantSender } from '@/lib/messaging/tenant-senders'
 import type { WhatsAppProvider } from './types'
@@ -75,21 +76,25 @@ function build(get: () => { token: string; phoneId: string; from: string }): Wha
       const c = need()
       return sendCloudMessage(c.phoneId, c.token, cloudTemplate(toE164, parseMetaTemplateRef(templateRef), vars))
     },
-    async sendText(toE164, body) {
+    async sendText(toE164, body, opts) {
       const c = need()
-      return sendCloudMessage(c.phoneId, c.token, cloudText(toE164, body))
+      return sendCloudMessage(c.phoneId, c.token, withReplyContext(cloudText(toE164, body), opts?.replyTo))
+    },
+    async sendReaction(toE164, providerMessageId, emoji) {
+      const c = need()
+      await sendCloudMessage(c.phoneId, c.token, cloudReaction(toE164, providerMessageId, emoji))
     },
     // One media message per call (several attachments are several calls, the text first). Audio and stickers take no caption.
-    async sendMedia(toE164, media) {
+    async sendMedia(toE164, media, opts) {
       const c = need()
       let bytes = await mediaBytes(media)
       const plan = metaMediaPlan(media.mime, bytes.length, { sticker: media.sticker })
       if (plan.convertToJpeg) bytes = await toJpeg(bytes)
       const filename = media.filename || media.s3?.key.split('/').pop() || (plan.kind === 'document' ? 'document' : 'file')
       const id = await uploadMedia(c.phoneId, c.token, bytes, plan.mime, filename)
-      if (plan.kind === 'sticker') return sendCloudMessage(c.phoneId, c.token, { messaging_product: 'whatsapp', recipient_type: 'individual', to: toE164.replace(/^\+/, ''), type: 'sticker', sticker: { id } })
+      if (plan.kind === 'sticker') return sendCloudMessage(c.phoneId, c.token, withReplyContext({ messaging_product: 'whatsapp', recipient_type: 'individual', to: toE164.replace(/^\+/, ''), type: 'sticker', sticker: { id } }, opts?.replyTo))
       const kind = plan.kind as 'image' | 'video' | 'audio' | 'document'
-      return sendCloudMessage(c.phoneId, c.token, cloudMedia(toE164, kind, { id }, { caption: CAPTIONED.has(plan.kind) ? media.caption : undefined, filename: kind === 'document' ? filename : undefined }))
+      return sendCloudMessage(c.phoneId, c.token, withReplyContext(cloudMedia(toE164, kind, { id }, { caption: CAPTIONED.has(plan.kind) ? media.caption : undefined, filename: kind === 'document' ? filename : undefined }), opts?.replyTo))
     },
     async markRead(providerMessageId) {
       const c = get()

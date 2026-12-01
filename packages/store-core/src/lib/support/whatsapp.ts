@@ -35,7 +35,7 @@ export async function payloadText(payloads: SupportPayload[]): Promise<string> {
   return parts.join('\n\n')
 }
 
-async function customerPhone(s: SessionRow): Promise<string | null> {
+export async function customerPhone(s: SessionRow): Promise<string | null> {
   if (s.contact_phone) return s.contact_phone
   if (!s.user_id) return null
   const u = await queryOne<{ phone: string | null }>(`SELECT phone FROM users WHERE id = $1`, [s.user_id])
@@ -68,15 +68,23 @@ export async function relayToWhatsApp(s: SessionRow, m: SupportMessage, textForC
   const provider = await getWhatsAppProvider(audience)
   let firstSid: string | null = null
   let failed: string | null = null
+  // A reply quotes the original on the customer's phone: the text carries it, or the first media when there is no text.
+  const replyTo = await quotedSid(s.id, m.id)
+  let quoteUsed = false
+  const quote = () => {
+    if (!replyTo || quoteUsed) return undefined
+    quoteUsed = true
+    return replyTo
+  }
   if (text) {
-    const sid = await sendWhatsAppDirect({ phone, text, kind: 'support_reply', audience })
+    const sid = await sendWhatsAppDirect({ phone, text, kind: 'support_reply', audience, replyTo: quote() })
     if (sid) firstSid = sid
     else failed = 'WhatsApp send failed'
   }
   for (const a of m.attachments) {
     const fileId = a.id ? await attachmentFileId(a.id) : null
     if (!fileId) continue
-    const out = await sendDriveFileWhatsApp(phone, fileId, 'support_reply', audience)
+    const out = await sendDriveFileWhatsApp(phone, fileId, 'support_reply', audience, quote())
     if (out.sid) firstSid ??= out.sid
     else failed = `Couldn't send ${out.name ?? 'a file'} on WhatsApp`
   }
@@ -92,7 +100,8 @@ export async function sendDriveFileWhatsApp(
   phone: string,
   fileId: string,
   kind: string,
-  audience: SenderAudience = 'customer'
+  audience: SenderAudience = 'customer',
+  replyTo?: string | null
 ): Promise<{ sid: string | null; name: string | null }> {
   const f = await getFileRow(fileId, { withDeleted: true })
   if (!f) return { sid: null, name: null }
@@ -102,6 +111,7 @@ export async function sendDriveFileWhatsApp(
     phone,
     kind,
     audience,
+    ...(replyTo ? { replyTo } : {}),
     media: {
       kind: cloudMediaKind(f.mime_type),
       mime: f.mime_type,
@@ -111,6 +121,16 @@ export async function sendDriveFileWhatsApp(
     },
   })
   return { sid, name: f.name }
+}
+
+/** The provider id of the message this one replies to (it has one once it reached WhatsApp). */
+async function quotedSid(sessionId: string, messageId: string): Promise<string | null> {
+  const r = await queryOne<{ provider_sid: string | null }>(
+    `SELECT q.provider_sid FROM support_messages m JOIN support_messages q ON q.id = m.reply_to_id
+      WHERE m.id = $1 AND q.session_id = $2`,
+    [messageId, sessionId]
+  ).catch(() => null)
+  return r?.provider_sid ?? null
 }
 
 async function attachmentFileId(attachmentId: string): Promise<string | null> {

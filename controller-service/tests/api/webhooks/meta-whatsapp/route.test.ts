@@ -16,8 +16,10 @@ vi.mock('@controller/lib/shared/messaging/delivery-status', () => ({ applyDelive
 vi.mock('@controller/lib/admin-agent/whatsapp', () => ({ routeAdminWhatsApp: vi.fn() }))
 vi.mock('@controller/lib/support/inbound', () => ({
   cloudMessageText: (m: any) => m.text?.body ?? '',
+  cloudMessagePayloads: (m: any) => (m.type === 'location' ? [{ type: 'location', lat: m.location.latitude, lng: m.location.longitude, name: m.location.name ?? null, address: m.location.address ?? null }] : []),
   handleInboundWhatsApp: vi.fn(),
   handleWhatsAppEcho: vi.fn(),
+  handleWhatsAppReaction: vi.fn(),
   importWhatsAppHistory: vi.fn(),
 }))
 
@@ -28,7 +30,7 @@ import { runWithTenantContext } from '@/lib/tenancy/tenant-context'
 import { onInboxMessage } from '@/lib/support/wa-ai'
 import { applyDeliveryStatus } from '@controller/lib/shared/messaging/delivery-status'
 import { routeAdminWhatsApp } from '@controller/lib/admin-agent/whatsapp'
-import { handleInboundWhatsApp, handleWhatsAppEcho } from '@controller/lib/support/inbound'
+import { handleInboundWhatsApp, handleWhatsAppEcho, handleWhatsAppReaction } from '@controller/lib/support/inbound'
 import { query } from '@/lib/shared/db'
 
 const SECRET = 'app-secret'
@@ -104,15 +106,15 @@ describe('POST /api/webhooks/meta-whatsapp', () => {
     expect(await res.json()).toEqual({ ok: true })
     expect(findMetaSender).toHaveBeenCalledWith({ phoneNumberId: 'PNID1', wabaId: null })
     expect(lookupTenantContextById).toHaveBeenCalledWith(STORE)
-    expect(handleInboundWhatsApp).toHaveBeenCalledWith({ provider: 'meta', providerSid: 'wamid.1', from: '+919876543210', to: '+919800000000', text: 'price of the 13mm ring?', profileName: 'Ravi', media: [], audience: 'customer' })
+    expect(handleInboundWhatsApp).toHaveBeenCalledWith({ provider: 'meta', providerSid: 'wamid.1', from: '+919876543210', to: '+919800000000', text: 'price of the 13mm ring?', profileName: 'Ravi', media: [], audience: 'customer', replyToSid: 'wamid.q', payloads: [] })
     expect(onInboxMessage).toHaveBeenCalledWith(SESSION, MESSAGE, { repliedToSid: 'wamid.q', phone: '+919876543210', provider: 'meta' })
   })
 
-  it('an image goes in as media; reactions are skipped; staff messages stop at the assistant', async () => {
+  it('an image goes in as media; reactions are not stored as messages; staff messages stop at the assistant', async () => {
     await POST(post(payload(messagesChange({
       messages: [
         { id: 'w1', from: '919876543210', timestamp: '1', type: 'image', image: { id: 'MEDIA1', mime_type: 'image/jpeg' } },
-        { id: 'w2', from: '919876543210', timestamp: '2', type: 'reaction', reaction: { emoji: 'x' } },
+        { id: 'w2', from: '919876543210', timestamp: '2', type: 'reaction', reaction: { message_id: 'wamid.out', emoji: 'x' } },
       ],
     }))))
     expect(handleInboundWhatsApp).toHaveBeenCalledTimes(1)
@@ -134,7 +136,28 @@ describe('POST /api/webhooks/meta-whatsapp', () => {
 
   it('an echo from the WhatsApp Business app is stored as staff-from-phone', async () => {
     await POST(post(payload({ field: 'smb_message_echoes', value: { metadata: { phone_number_id: 'PNID1' }, message_echoes: [{ id: 'wamid.e', from: '919800000000', to: '919876543210', timestamp: '1700000001', type: 'text', text: { body: 'on its way' } }] } })))
-    expect(handleWhatsAppEcho).toHaveBeenCalledWith({ providerSid: 'wamid.e', to: '919876543210', text: 'on its way', media: [], timestamp: '1700000001' })
+    expect(handleWhatsAppEcho).toHaveBeenCalledWith({ providerSid: 'wamid.e', to: '919876543210', text: 'on its way', media: [], timestamp: '1700000001', replyToSid: null, payloads: [] })
+  })
+
+  it('a customer reaction updates the target message', async () => {
+    await POST(post(payload(messagesChange({ messages: [{ id: 'wamid.r', from: '919876543210', timestamp: '5', type: 'reaction', reaction: { message_id: 'wamid.out', emoji: '\u{1F44D}' } }] }))))
+    expect(handleWhatsAppReaction).toHaveBeenCalledWith({ targetSid: 'wamid.out', emoji: '\u{1F44D}', side: 'customer' })
+    expect(handleInboundWhatsApp).not.toHaveBeenCalled()
+  })
+
+  it('a reaction echo from the business app sets the business side', async () => {
+    await POST(post(payload({ field: 'smb_message_echoes', value: { metadata: { phone_number_id: 'PNID1' }, message_echoes: [{ id: 'wamid.re', from: '919800000000', to: '919876543210', timestamp: '6', type: 'reaction', reaction: { message_id: 'wamid.in', emoji: '\u2764' } }] } })))
+    expect(handleWhatsAppReaction).toHaveBeenCalledWith({ targetSid: 'wamid.in', emoji: '\u2764', side: 'business' })
+    expect(handleWhatsAppEcho).not.toHaveBeenCalled()
+  })
+
+  it('a swipe-reply passes context.id and a location passes a LocationPayload', async () => {
+    await POST(post(payload(messagesChange({
+      messages: [{ id: 'wamid.loc', from: '919876543210', timestamp: '7', type: 'location', location: { latitude: 12.9, longitude: 77.6, name: 'Shop', address: 'MG Road' }, context: { id: 'wamid.prev' } }],
+    }))))
+    const arg = vi.mocked(handleInboundWhatsApp).mock.calls[0][0]
+    expect(arg.replyToSid).toBe('wamid.prev')
+    expect(arg.payloads).toEqual([{ type: 'location', lat: 12.9, lng: 77.6, name: 'Shop', address: 'MG Road' }])
   })
 
   it('a template status update changes the store\'s template row', async () => {

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { Lock } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { useAdminHost } from '@/contexts/AdminHostContext'
+import NavBadge from './NavBadge'
 
 interface NavLink {
   href: string
@@ -15,10 +16,16 @@ interface NavLink {
   matchPaths?: string[]
   bottom?: boolean
   locked?: boolean
+  badge?: 'whatsapp'
 }
 
 function LockedMark({ link }: { link: NavLink }) {
-  return link.locked ? <Lock className="ml-auto h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden /> : null
+  return (
+    <>
+      {link.badge && <NavBadge kind={link.badge} className="ml-2 align-middle" />}
+      {link.locked ? <Lock className="ml-auto h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden /> : null}
+    </>
+  )
 }
 
 function isMobileNavActive(link: NavLink, currentPath: string | null, host: string): boolean {

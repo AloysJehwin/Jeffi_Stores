@@ -125,6 +125,23 @@ export async function getPhoneNumber(phoneNumberId: string, token: string): Prom
   })
 }
 
+export interface MetaBusinessProfile {
+  about?: string
+  profile_picture_url?: string
+  description?: string
+  vertical?: string
+  websites?: string[]
+}
+
+/** The number's public WhatsApp business profile (photo, about...). */
+export async function getBusinessProfile(phoneNumberId: string, token: string): Promise<MetaBusinessProfile> {
+  const r = await graph<{ data?: MetaBusinessProfile[] }>(`${phoneNumberId}/whatsapp_business_profile`, {
+    token,
+    query: { fields: 'about,profile_picture_url,description,vertical,websites' },
+  })
+  return r.data?.[0] ?? {}
+}
+
 /** A number that is not on the WhatsApp Business app is registered for Cloud API with a 6-digit two-step PIN. */
 export async function registerNumber(phoneNumberId: string, token: string, pin: string): Promise<void> {
   await graph(`${phoneNumberId}/register`, { method: 'POST', token, body: { messaging_product: 'whatsapp', pin } })

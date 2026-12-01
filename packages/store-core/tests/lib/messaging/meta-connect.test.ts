@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 const g = vi.hoisted(() => ({
   exchangeSignupCode: vi.fn(), grantedWabaIds: vi.fn(), subscribeApp: vi.fn(), unsubscribeApp: vi.fn(), getPhoneNumber: vi.fn(),
-  registerNumber: vi.fn(), startAppSync: vi.fn(),
+  registerNumber: vi.fn(), startAppSync: vi.fn(), getBusinessProfile: vi.fn(),
 }))
 vi.mock('@/lib/messaging/meta-graph', async () => {
   class MetaGraphError extends Error {
@@ -19,11 +19,11 @@ vi.mock('@/lib/messaging/tenant-senders', () => s)
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn().mockResolvedValue({ rows: [] }), queryMany: vi.fn().mockResolvedValue([]) }))
 vi.mock('@/lib/messaging/library', () => ({ messagingTenant: async () => ({ tenantId: 'ten', slug: 'shop' }), serviceToken: () => 'tok' }))
 
-import { connectWhatsApp, disconnectWhatsApp, whatsappConnection } from '@/lib/messaging/meta-connect'
+import { connectWhatsApp, disconnectWhatsApp, refreshProfile, whatsappConnection } from '@/lib/messaging/meta-connect'
 import { query } from '@/lib/shared/db'
 
 const T = '11111111-1111-1111-1111-111111111111'
-const owner = { role: 'super_admin', scopes: ['settings:write'] }
+const owner = { role: 'super_admin', scopes: ['whatsapp:write'] }
 const base = { tenantId: T, code: 'AQBcode123', wabaId: '9001', phoneNumberId: '8001', mode: 'coexistence' as const, adminId: 'adm-1', viewer: owner }
 
 beforeEach(() => {
@@ -36,6 +36,7 @@ beforeEach(() => {
   g.registerNumber.mockResolvedValue(undefined)
   g.getPhoneNumber.mockResolvedValue({ id: '8001', display_phone_number: '+91 98000 00000', verified_name: 'Halo Audio', quality_rating: 'GREEN', status: 'CONNECTED' })
   g.startAppSync.mockResolvedValue('req')
+  g.getBusinessProfile.mockResolvedValue({ about: 'Hardware, since 1990', profile_picture_url: 'https://pps.whatsapp.net/p.jpg' })
   s.listTenantSenders.mockResolvedValue([])
   s.saveTenantSender.mockResolvedValue({})
   s.updateSenderMeta.mockResolvedValue(undefined)
@@ -50,7 +51,7 @@ describe('connectWhatsApp', () => {
     expect(s.saveTenantSender).toHaveBeenCalledWith(expect.objectContaining({
       tenantId: T, channel: 'whatsapp', audience: 'customer', provider: 'meta', sender: '+919800000000', createdBy: 'adm-1',
       config: { access_token: 'biz-token', phone_number_id: '8001', waba_id: '9001', mode: 'coexistence' },
-      extraMeta: expect.objectContaining({ phone_number_id: '8001', waba_id: '9001', verified_name: 'Halo Audio', quality: 'GREEN', mode: 'coexistence' }),
+      extraMeta: expect.objectContaining({ phone_number_id: '8001', waba_id: '9001', verified_name: 'Halo Audio', quality: 'GREEN', mode: 'coexistence', about: 'Hardware, since 1990', profile_picture_url: 'https://pps.whatsapp.net/p.jpg' }),
     }))
     expect(query).toHaveBeenCalledWith(expect.stringContaining('site_settings'), ['business_whatsapp', '919800000000'])
     expect(g.startAppSync).toHaveBeenCalledWith('8001', 'biz-token', 'smb_app_state_sync')
@@ -83,11 +84,32 @@ describe('connectWhatsApp', () => {
   })
 })
 
+describe('refreshProfile', () => {
+  it('re-reads name, quality, photo and about into the sender meta', async () => {
+    s.getTenantSender.mockResolvedValue({ provider: 'meta', config: { access_token: 't', phone_number_id: '8001' } })
+    g.getPhoneNumber.mockResolvedValue({ id: '8001', display_phone_number: '+91 98000 00000', verified_name: 'Halo Audio Co', quality_rating: 'YELLOW', status: 'CONNECTED' })
+    await refreshProfile(T)
+    expect(g.getPhoneNumber).toHaveBeenCalledWith('8001', 't')
+    expect(s.updateSenderMeta).toHaveBeenCalledWith(T, 'whatsapp', 'customer', {
+      verified_name: 'Halo Audio Co', quality: 'YELLOW', status: 'CONNECTED', about: 'Hardware, since 1990', profile_picture_url: 'https://pps.whatsapp.net/p.jpg',
+    })
+  })
+
+  it('keeps going when the profile read fails, and refuses without a meta number', async () => {
+    s.getTenantSender.mockResolvedValue({ provider: 'meta', config: { access_token: 't', phone_number_id: '8001' } })
+    g.getBusinessProfile.mockRejectedValue(new Error('nope'))
+    await refreshProfile(T)
+    expect(s.updateSenderMeta).toHaveBeenCalledWith(T, 'whatsapp', 'customer', expect.objectContaining({ verified_name: 'Halo Audio', about: null, profile_picture_url: null }))
+    s.getTenantSender.mockResolvedValue({ provider: 'twilio', config: {} })
+    await expect(refreshProfile(T)).rejects.toThrow(/No WhatsApp number/)
+  })
+})
+
 describe('whatsappConnection / disconnectWhatsApp', () => {
   it('reports a connected number and the viewer\'s rights', async () => {
-    s.listTenantSenders.mockResolvedValue([{ channel: 'whatsapp', audience: 'customer', provider: 'meta', sender: '+919800000000', status: 'active', createdAt: '2026-12-01T00:00:00Z', meta: { phone_number_id: '8001', waba_id: '9001', mode: 'cloud', verified_name: 'Halo' } }])
+    s.listTenantSenders.mockResolvedValue([{ channel: 'whatsapp', audience: 'customer', provider: 'meta', sender: '+919800000000', status: 'active', createdAt: '2026-12-01T00:00:00Z', meta: { phone_number_id: '8001', waba_id: '9001', mode: 'cloud', verified_name: 'Halo', profile_picture_url: 'https://pps.whatsapp.net/p.jpg', about: 'Hi' } }])
     const c = await whatsappConnection(T, owner)
-    expect(c).toMatchObject({ configured: true, canManage: true, connected: { number: '+919800000000', phoneNumberId: '8001', wabaId: '9001', mode: 'cloud', verifiedName: 'Halo' }, otherProvider: null })
+    expect(c).toMatchObject({ configured: true, canManage: true, connected: { number: '+919800000000', phoneNumberId: '8001', wabaId: '9001', mode: 'cloud', verifiedName: 'Halo', profilePictureUrl: 'https://pps.whatsapp.net/p.jpg', about: 'Hi' }, otherProvider: null })
     expect((await whatsappConnection(T, { role: 'manager', scopes: ['settings:read'] })).canManage).toBe(false)
   })
 

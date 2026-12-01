@@ -56,6 +56,7 @@ const LABELS: Record<string, string> = {
   wa_inbox_reply: 'WhatsApp inbox: suggested replies',
   wa_inbox_summary: 'WhatsApp inbox: chat summary',
   wa_inbox_followup: 'WhatsApp inbox: follow-ups',
+  wa_inbox_quote: 'WhatsApp inbox: quotation from chat',
 }
 
 export function aiFeatureLabel(feature: string | null | undefined): string {

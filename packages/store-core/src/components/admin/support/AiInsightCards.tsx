@@ -5,7 +5,7 @@ import { ExternalLink, FileText, Loader2, RefreshCw, Send, Sparkles } from 'luci
 import { ap } from '@/lib/shared/admin-path'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { INBOX_INTENT_LABEL, type AiInsight, type CatalogMatch, type ExtractedItem, type OpsContext } from '@/lib/support/inbox-types'
-import { api, inr, sendToChat } from './ops-api'
+import { inr, useOpsApi } from './ops-api'
 import { Btn, Pill, stockText, stockTone } from './ops-ui'
 
 interface Gates {
@@ -64,6 +64,7 @@ function ItemBlock({ item, chosen, onChoose, canSend, sendCard }: { item: Extrac
 
 /** One insight: what the AI read, what it matched, and a reply for the agent to edit and send. */
 export function InsightCard({ insight, sessionId, gates, onInsight, onChanged }: { insight: AiInsight; sessionId: string; gates: Gates; onInsight: (i: AiInsight) => void; onChanged: () => void }) {
+  const { api, sendToChat } = useOpsApi()
   const toast = useActionToast()
   const [reply, setReply] = useState(insight.reply ?? '')
   const [busy, setBusy] = useState<string | null>(null)
@@ -242,6 +243,7 @@ export function InsightCard({ insight, sessionId, gates, onInsight, onChanged }:
 
 /** A quotation the customer accepted: convert it to an order, then send the payment link. */
 export function AcceptedQuotations({ sessionId, ctx, gates, onChanged }: { sessionId: string; ctx: OpsContext; gates: Gates; onChanged: () => void }) {
+  const { api, sendToChat } = useOpsApi()
   const toast = useActionToast()
   const [busy, setBusy] = useState<string | null>(null)
   const [done, setDone] = useState<Record<string, { orderId: string; orderNumber: string }>>({})

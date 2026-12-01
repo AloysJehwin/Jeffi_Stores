@@ -4,20 +4,28 @@ import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown, Loader2, UserRound } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { SupportSession } from '@/lib/support/types'
-import { api } from './ops-api'
+import { makeOpsApi, useOpsApi, type OpsApiConfig } from './ops-api'
 
 type Agent = { id: string; name: string }
-let agentsCache: Promise<Agent[]> | null = null
-const loadAgents = () => (agentsCache ??= api('agents').then(r => {
-  if (!r.ok) {
-    agentsCache = null
-    throw new Error(r.error ?? 'Could not load agents')
+const agentsCache = new Map<string, Promise<Agent[]>>()
+const loadAgents = (cfg: OpsApiConfig) => {
+  let hit = agentsCache.get(cfg.base)
+  if (!hit) {
+    hit = makeOpsApi(cfg).api('agents').then(r => {
+      if (!r.ok) {
+        agentsCache.delete(cfg.base)
+        throw new Error(r.error ?? 'Could not load agents')
+      }
+      return (r.data.agents ?? []) as Agent[]
+    })
+    agentsCache.set(cfg.base, hit)
   }
-  return (r.data.agents ?? []) as Agent[]
-}))
+  return hit
+}
 
 /** Who the chat is assigned to: a button with an attached list (Unassigned, Me, each agent). */
 export default function AssignMenu({ session, me, canWrite, onAssigned }: { session: SupportSession; me: string | null; canWrite: boolean; onAssigned: (s: SupportSession) => void }) {
+  const { api, cfg } = useOpsApi()
   const toast = useActionToast()
   const [open, setOpen] = useState(false)
   const [agents, setAgents] = useState<Agent[] | null>(null)
@@ -27,7 +35,7 @@ export default function AssignMenu({ session, me, canWrite, onAssigned }: { sess
   useEffect(() => {
     if (!open) return
     let dead = false
-    loadAgents().then(a => !dead && setAgents(a), e => !dead && (toast.error(e instanceof Error ? e.message : 'Could not load agents'), setOpen(false)))
+    loadAgents(cfg).then(a => !dead && setAgents(a), e => !dead && (toast.error(e instanceof Error ? e.message : 'Could not load agents'), setOpen(false)))
     const off = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
     document.addEventListener('mousedown', off)
     return () => {

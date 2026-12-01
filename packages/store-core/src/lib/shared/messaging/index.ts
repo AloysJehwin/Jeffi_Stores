@@ -43,7 +43,7 @@ function withFallback<T extends SmsProvider | WhatsAppProvider>(channel: Messagi
 
 const unavailable = (name: ProviderName, why: string): SmsProvider & WhatsAppProvider => {
   const fail = async (): Promise<never> => { throw new Error(why) }
-  return { configured: false, name, from: '', sendText: fail, sendTemplate: fail, sendMedia: fail, markRead: async () => {}, downloadMedia: fail }
+  return { configured: false, name, from: '', sendText: fail, sendTemplate: fail, sendMedia: fail, sendReaction: fail, markRead: async () => {}, downloadMedia: fail }
 }
 
 /** `audience` picks which of the store's numbers sends: customer (default), admin (staff) or ecom (flagship owner portal). */

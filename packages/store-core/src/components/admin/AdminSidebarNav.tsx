@@ -6,6 +6,7 @@ import { Activity, ClipboardCheck, Cloud, Globe, LayoutDashboard, Lock, Megaphon
 import { groupShortLabel } from '@/lib/admin/nav'
 import { ap } from '@/lib/shared/admin-path'
 import { useAdminHost } from '@/contexts/AdminHostContext'
+import NavBadge from './NavBadge'
 
 interface NavLink {
   href: string
@@ -17,6 +18,7 @@ interface NavLink {
   bottom?: boolean
   /** Not in the store's plan: muted, with a lock; still links to the page's upgrade screen. */
   locked?: boolean
+  badge?: 'whatsapp'
 }
 
 export const NAV_ICONS: Record<string, JSX.Element> = {
@@ -682,6 +684,14 @@ function navTitle(link: NavLink): string | undefined {
 
 /** Collapsed-mode icon; a locked page gets a small lock in the corner. */
 function NavLinkIcon({ link }: { link: NavLink }) {
+  if (link.badge) {
+    return (
+      <span className="relative">
+        <NavIcon label={link.label} />
+        <NavBadge kind={link.badge} dot />
+      </span>
+    )
+  }
   if (!link.locked) return <NavIcon label={link.label} />
   return (
     <span className="relative">
@@ -702,6 +712,7 @@ function NavLinkBody({ link }: { link: NavLink }) {
         <NavIcon label={link.label} />
       </span>
       <span className={`min-w-0 flex-1 truncate${mute}`}>{link.label}</span>
+      {link.badge && <NavBadge kind={link.badge} />}
       {link.locked && <Lock className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden />}
     </>
   )

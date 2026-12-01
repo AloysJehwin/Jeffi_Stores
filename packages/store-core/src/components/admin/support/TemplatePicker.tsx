@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, Loader2, Search, SendHorizontal } from 'lucide-react'
 import type { TemplateOption } from '@/lib/support/inbox-types'
+import { useOpsApi } from './ops-api'
 import { bodyTokens, firstNameOf, fillBody, loadTemplates, variableKeys, type TemplateList } from './templates'
 
 interface Props {
@@ -23,6 +24,7 @@ const humanise = (v: string) => v.replace(/[_.]+/g, ' ').replace(/^\w/, c => c.t
 
 /** Inline template chooser: a searchable attached list, a body preview with an input per placeholder, Send. */
 export default function TemplatePicker({ onSend, customerName, blocked, intro, menu = 'up', className = '' }: Props) {
+  const { cfg } = useOpsApi()
   const [list, setList] = useState<TemplateList | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [q, setQ] = useState('')
@@ -34,11 +36,11 @@ export default function TemplatePicker({ onSend, customerName, blocked, intro, m
 
   useEffect(() => {
     let dead = false
-    loadTemplates().then(l => !dead && setList(l), e => !dead && setError(e instanceof Error ? e.message : 'Could not load templates'))
+    loadTemplates(cfg.base).then(l => !dead && setList(l), e => !dead && setError(e instanceof Error ? e.message : 'Could not load templates'))
     return () => {
       dead = true
     }
-  }, [])
+  }, [cfg.base])
 
   useEffect(() => {
     if (!open) return

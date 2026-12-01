@@ -168,6 +168,8 @@ export async function sendWhatsAppDirect(params: {
   kind?: string
   /** Which of the store's numbers sends it; staff conversations use 'admin'. */
   audience?: SenderAudience
+  /** Provider id of the message to quote. */
+  replyTo?: string | null
 }): Promise<string | null> {
   const normalized = normalizePhone(params.phone)
   if (!normalized) return null
@@ -178,7 +180,8 @@ export async function sendWhatsAppDirect(params: {
   const kind = params.kind || 'support_reply'
   const body = params.media ? params.media.caption || `[${params.media.filename || params.media.kind}]` : params.text || ''
   try {
-    const sid = params.media ? await provider.sendMedia(normalized, params.media) : await provider.sendText(normalized, params.text || '')
+    const rest = params.replyTo ? [{ replyTo: params.replyTo }] as const : []
+    const sid = params.media ? await provider.sendMedia(normalized, params.media, ...rest) : await provider.sendText(normalized, params.text || '', ...rest)
     // Meta bills the store's own WhatsApp account directly: no wallet estimate.
     const billed = provider.name !== 'meta'
     if (billed) debitMessageEstimate({ channel: 'whatsapp', providerSid: sid }).catch(() => {})

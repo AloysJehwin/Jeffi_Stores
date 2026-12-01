@@ -12,9 +12,9 @@ import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { storeFile } from '@/lib/drive/files'
 import { supportFolder } from '@/lib/drive/folders'
 import { closeSession, createSession, openContactSession, openSessionFor, updateSession, type SessionRow } from '@/lib/support/sessions'
-import { postMessage, type AttachmentInput } from '@/lib/support/messages'
+import { postMessage, setReactions, type AttachmentInput } from '@/lib/support/messages'
 import { settleCustomerLang } from '@/lib/support/translate'
-import type { SupportMessage } from '@/lib/support/types'
+import type { SupportMessage, SupportPayload } from '@/lib/support/types'
 
 // One inbound WhatsApp message, from either provider's webhook: opt-out commands, then the
 // customer's support chat (their account's, or a contact-only one for unknown numbers), media
@@ -38,6 +38,10 @@ export interface InboundWhatsApp {
   media: InboundMedia[]
   /** The number that received it: customer (shoppers) or ecom (the flagship's store-owner number). */
   audience?: 'customer' | 'ecom'
+  /** The provider id of the message this one swiped-to-reply (Cloud API context.id). */
+  replyToSid?: string | null
+  /** A shared location or contacts, beside the text. */
+  payloads?: SupportPayload[]
 }
 
 const STOP_CMDS = new Set(['STOP', 'STOPALL', 'UNSUBSCRIBE', 'END', 'QUIT'])
@@ -115,6 +119,35 @@ export function cloudMessageText(m: CloudInboundMessage): string {
   if (text) return text
   if (!KNOWN_TYPES.has(m.type)) return m.type === 'unsupported' ? '[unsupported message type]' : `[unsupported message type: ${m.type}]`
   return ''
+}
+
+/** The structured side of a location or contacts message (the text keeps the map link / names for plain readers). */
+export function cloudMessagePayloads(m: CloudInboundMessage): SupportPayload[] {
+  if (m.type === 'location' && m.location && Number.isFinite(Number(m.location.latitude)) && Number.isFinite(Number(m.location.longitude))) {
+    return [{ type: 'location', lat: Number(m.location.latitude), lng: Number(m.location.longitude), name: m.location.name ?? null, address: m.location.address ?? null }]
+  }
+  if ((m.type === 'contacts' || m.contacts?.length) && m.contacts?.length) {
+    return [{
+      type: 'contacts',
+      contacts: m.contacts.map(c => ({ name: c.name?.formatted_name || 'Contact', phones: (c.phones ?? []).map(p => p.phone || p.wa_id || '').filter(Boolean) })),
+    }]
+  }
+  return []
+}
+
+/** The chat message a customer's quote points at (by the provider id WhatsApp reports). */
+async function quotedId(sessionId: string, sid: string | null | undefined): Promise<string | null> {
+  if (!sid) return null
+  const r = await queryOne<{ id: string }>(`SELECT id FROM support_messages WHERE session_id = $1 AND provider_sid = $2 LIMIT 1`, [sessionId, sid]).catch(() => null)
+  return r?.id ?? null
+}
+
+/** A reaction from the customer (or from the business app, as an echo) on a message we know by its provider id; '' removes it. */
+export async function handleWhatsAppReaction(r: { targetSid: string | null | undefined; emoji: string | null | undefined; side: 'customer' | 'business' }): Promise<boolean> {
+  if (!r.targetSid) return false
+  const target = await queryOne<{ id: string }>(`SELECT id FROM support_messages WHERE provider_sid = $1 AND channel = 'whatsapp' LIMIT 1`, [r.targetSid])
+  if (!target) return false
+  return !!(await setReactions(target.id, r.side, (r.emoji ?? '').trim()))
 }
 
 const HISTORY_PLACEHOLDER: Record<string, string> = {
@@ -249,6 +282,8 @@ export async function handleInboundWhatsApp(m: InboundWhatsApp): Promise<{ sessi
     clientId: m.providerSid ? `wa:${m.providerSid}` : null,
     status: 'delivered',
     inbound: true,
+    replyToId: await quotedId(session.id, m.replyToSid),
+    payloads: m.payloads,
   })
   if (userId) logActivity({ userId, kind: 'support_message', referenceId: session.id, referenceType: 'support_sessions', summary: 'Customer message via WhatsApp', metadata: { channel: 'whatsapp', new: isNew } }).catch(() => {})
   return { session, message }
@@ -256,7 +291,7 @@ export async function handleInboundWhatsApp(m: InboundWhatsApp): Promise<{ sessi
 
 /** A message the business sent from the WhatsApp Business app on a coexistence number (smb_message_echoes): it joins
  *  the customer's chat as staff-from-phone. Idempotent on the message id; never opens the customer's 24 h window. */
-export async function handleWhatsAppEcho(e: { providerSid: string; to: string; text: string; media: InboundMedia[]; timestamp?: string | number | null }): Promise<SupportMessage | null> {
+export async function handleWhatsAppEcho(e: { providerSid: string; to: string; text: string; media: InboundMedia[]; timestamp?: string | number | null; replyToSid?: string | null; payloads?: SupportPayload[] }): Promise<SupportMessage | null> {
   if (await queryOne(`SELECT 1 FROM support_messages WHERE provider_sid = $1 LIMIT 1`, [e.providerSid])) return null
   const digits = digitsOf(e.to)
   const last10 = digits.slice(-10)
@@ -285,6 +320,8 @@ export async function handleWhatsAppEcho(e: { providerSid: string; to: string; t
     providerSid: e.providerSid,
     clientId: `wa:${e.providerSid}`,
     createdAt: at,
+    replyToId: await quotedId(session.id, e.replyToSid),
+    payloads: e.payloads,
   })
 }
 

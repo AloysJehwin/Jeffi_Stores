@@ -8,7 +8,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import type { AiInsight, CatalogMatch, OpsContext, OpsOrder, OpsQuotation, SupportNote } from '@/lib/support/inbox-types'
 import type { SupportEvent, SupportSession } from '@/lib/support/types'
 import { AcceptedQuotations, InsightCard } from './AiInsightCards'
-import { api, inr, sendToChat, type SendBody } from './ops-api'
+import { inr, useOpsApi, type SendBody } from './ops-api'
 import { Btn, Pill, Section } from './ops-ui'
 
 type Listener = (e: SupportEvent) => void
@@ -32,6 +32,7 @@ function upsertInsight(list: AiInsight[], i: AiInsight) {
 }
 
 function CustomerBlock({ sessionId, ctx, canWrite, onContext }: { sessionId: string; ctx: OpsContext; canWrite: boolean; onContext: (c: OpsContext) => void }) {
+  const { api } = useOpsApi()
   const toast = useActionToast()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -83,6 +84,7 @@ function CustomerBlock({ sessionId, ctx, canWrite, onContext }: { sessionId: str
 }
 
 function OrdersBlock({ sessionId, ctx, canWrite, windowGate, onSent }: { sessionId: string; ctx: OpsContext; canWrite: boolean; windowGate: { closed: Set<string>; mark: (k: string) => void }; onSent: () => void }) {
+  const { sendToChat } = useOpsApi()
   const toast = useActionToast()
   const [busy, setBusy] = useState<string | null>(null)
   const send = async (key: string, body: SendBody, ok: string) => {
@@ -152,6 +154,7 @@ function OrdersBlock({ sessionId, ctx, canWrite, windowGate, onSent }: { session
 }
 
 function QuotationsBlock({ sessionId, ctx, canChat, canQuote, windowGate, onChanged }: { sessionId: string; ctx: OpsContext; canChat: boolean; canQuote: boolean; windowGate: { closed: Set<string>; mark: (k: string) => void }; onChanged: () => void }) {
+  const { api, sendToChat } = useOpsApi()
   const toast = useActionToast()
   const [busy, setBusy] = useState<string | null>(null)
   const sendPdf = async (q: OpsQuotation) => {
@@ -206,6 +209,7 @@ function QuotationsBlock({ sessionId, ctx, canChat, canQuote, windowGate, onChan
 }
 
 function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canChat: boolean; onSent: () => void }) {
+  const { api, sendToChat } = useOpsApi()
   const toast = useActionToast()
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
@@ -300,6 +304,7 @@ function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canC
 
 /** The operations panel beside a conversation: who the customer is, what the AI read, their orders and quotes, quick sends and notes. */
 export default function SupportOpsPanel({ sessionId, session, subscribe, className = '' }: Props) {
+  const { api } = useOpsApi()
   const toast = useActionToast()
   const canChat = useCanWrite('customers')
   const canQuote = useCanWrite('quotations')

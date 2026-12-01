@@ -15,6 +15,7 @@ vi.mock('@/components/admin/support/SupportConversation', () => ({
 vi.mock('@/components/chat/PresenceBadge', () => ({ default: () => <i>presence</i> }))
 
 import SupportInbox from '@/components/admin/support/SupportInbox'
+import { AdminScopesProvider } from '@/contexts/AdminScopesContext'
 
 const session = (id: string, over: Record<string, unknown> = {}) => ({
   id, channel: 'web', status: 'open', handler: 'ai', assignedAdminId: null, adminName: null, unread: 0, approvals: 0,
@@ -46,6 +47,19 @@ describe('SupportInbox', () => {
     expect(screen.getAllByText('Needs a person').length).toBeGreaterThan(1)
     expect(screen.getAllByText('Needs approval').length).toBeGreaterThan(1)
     expect(fetchMock.mock.calls[0][0]).toBe('/api/admin/support/sessions?filter=open')
+  })
+
+  it('links to the WhatsApp page when the store has a linked number and the admin can read it', async () => {
+    fetchMock.mockImplementation((url: string) => (url === '/api/admin/whatsapp' ? Promise.resolve({ ok: true, json: async () => ({ connection: { connected: { number: '+91' } } }) }) : Promise.resolve(list([session('a')], { open: 1 }))))
+    render(<AdminScopesProvider role="member" scopes={['whatsapp:read']}><SupportInbox me="admin1" initialFilter="open" /></AdminScopesProvider>)
+    expect((await screen.findByRole('link', { name: /Open WhatsApp/ })).getAttribute('href')).toContain('/admin/whatsapp')
+  })
+
+  it('hides the WhatsApp banner on 403', async () => {
+    fetchMock.mockImplementation((url: string) => (url === '/api/admin/whatsapp' ? Promise.resolve({ ok: false, json: async () => ({}) }) : Promise.resolve(list([session('a')], { open: 1 }))))
+    render(<AdminScopesProvider role="member" scopes={['whatsapp:read']}><SupportInbox me="admin1" initialFilter="open" /></AdminScopesProvider>)
+    await screen.findByText('Cust a')
+    expect(screen.queryByRole('link', { name: /Open WhatsApp/ })).not.toBeInTheDocument()
   })
 
   it('shows the empty state', async () => {

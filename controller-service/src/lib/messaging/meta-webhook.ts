@@ -7,7 +7,7 @@ import { findMetaSender, hasOwnAudienceSender, updateSenderMeta, PLATFORM_TENANT
 import { onInboxMessage } from '@/lib/support/wa-ai'
 import { applyDeliveryStatus } from '@controller/lib/shared/messaging/delivery-status'
 import { routeAdminWhatsApp } from '@controller/lib/admin-agent/whatsapp'
-import { cloudMessageText, handleInboundWhatsApp, handleWhatsAppEcho, importWhatsAppHistory, type InboundMedia } from '@controller/lib/support/inbound'
+import { cloudMessagePayloads, cloudMessageText, handleInboundWhatsApp, handleWhatsAppEcho, handleWhatsAppReaction, importWhatsAppHistory, type InboundMedia } from '@controller/lib/support/inbound'
 
 // The Meta Cloud API webhook for stores' own WhatsApp numbers (Settings > WhatsApp): one entry per WABA, each change
 // routed to the store that owns the number (phone_number_id / waba_id on its tenant_messaging_senders row).
@@ -15,7 +15,7 @@ import { cloudMessageText, handleInboundWhatsApp, handleWhatsAppEcho, importWhat
 type MetaSender = TenantSender & { tenantId: string; status: string }
 type Value = CloudWebhookChange['value']
 
-const SKIP_TYPES = new Set(['reaction', 'system', 'request_welcome', 'ephemeral'])
+const SKIP_TYPES = new Set(['system', 'request_welcome', 'ephemeral'])
 const TEMPLATE_STATUS: Record<string, string> = { APPROVED: 'approved', REJECTED: 'rejected', PENDING: 'pending', PAUSED: 'paused', DISABLED: 'disabled', FLAGGED: 'paused' }
 
 const digits = (v: string) => v.replace(/\D/g, '')
@@ -97,6 +97,10 @@ async function onMessages(value: Value, sender: MetaSender): Promise<void> {
   if (!value.messages?.length) return
   const separateAdminNumber = await hasOwnAudienceSender(sender.tenantId, 'whatsapp', 'admin')
   for (const m of value.messages) {
+    if (m.type === 'reaction') {
+      await handleWhatsAppReaction({ targetSid: m.reaction?.message_id, emoji: m.reaction?.emoji, side: 'customer' }).catch(err => console.error('[meta-whatsapp] reaction failed', err instanceof Error ? err.message : err))
+      continue
+    }
     if (SKIP_TYPES.has(m.type)) continue
     try {
       const from = `+${digits(m.from)}`
@@ -113,7 +117,7 @@ async function onMessages(value: Value, sender: MetaSender): Promise<void> {
       const repliedToSid = m.context?.id ?? null
       // Same rules as the Twilio webhook: an admin's verified mobile reaches the assistant on a shared number.
       if (await routeAdminWhatsApp({ providerSid: m.id, from, to: sender.sender, text, hasMedia: media.length > 0, repliedToSid, receivedOn: 'customer', separateAdminNumber })) continue
-      const r = await handleInboundWhatsApp({ provider: 'meta', providerSid: m.id, from, to: sender.sender, text, profileName, media, audience: 'customer' })
+      const r = await handleInboundWhatsApp({ provider: 'meta', providerSid: m.id, from, to: sender.sender, text, profileName, media, audience: 'customer', replyToSid: repliedToSid, payloads: cloudMessagePayloads(m) })
       if (r) await onInboxMessage(r.session, r.message, { repliedToSid, phone: from, provider: 'meta' })
     } catch (err) {
       console.error('[meta-whatsapp] message failed', err instanceof Error ? err.message : err)
@@ -123,9 +127,13 @@ async function onMessages(value: Value, sender: MetaSender): Promise<void> {
 
 async function onEchoes(value: Value): Promise<void> {
   for (const e of value.message_echoes ?? []) {
+    if (e.type === 'reaction') {
+      await handleWhatsAppReaction({ targetSid: e.reaction?.message_id, emoji: e.reaction?.emoji, side: 'business' }).catch(err => console.error('[meta-whatsapp] reaction echo failed', err instanceof Error ? err.message : err))
+      continue
+    }
     if (SKIP_TYPES.has(e.type)) continue
     try {
-      await handleWhatsAppEcho({ providerSid: e.id, to: e.to, text: cloudMessageText(e), media: mediaOf(e), timestamp: e.timestamp })
+      await handleWhatsAppEcho({ providerSid: e.id, to: e.to, text: cloudMessageText(e), media: mediaOf(e), timestamp: e.timestamp, replyToSid: e.context?.id ?? null, payloads: cloudMessagePayloads(e) })
     } catch (err) {
       console.error('[meta-whatsapp] echo failed', err instanceof Error ? err.message : err)
     }

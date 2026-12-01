@@ -17,6 +17,7 @@ import {
 } from '@jeffi/api-contracts'
 import { getProviderPolicy } from '@/lib/providers/policy'
 import type { SmsProvider, WhatsAppProvider } from './types'
+import { withReplyContext, cloudReaction } from './reply-context'
 import type { TenantSender } from '@/lib/messaging/tenant-senders'
 
 // AWS End User Messaging: WhatsApp through Social Messaging (the Cloud API JSON is passed through to
@@ -166,11 +167,14 @@ export function awsWhatsAppProviderFor(ov?: SenderOverride): WhatsAppProvider {
       if (!isAwsTemplateRef(templateRef)) throw new Error(`not an AWS template ref: ${templateRef}`)
       return sendCloud(cloudTemplate(toE164, parseAwsTemplateRef(templateRef), vars), ov)
     },
-    async sendText(toE164, body) {
-      return sendCloud(cloudText(toE164, body), ov)
+    async sendText(toE164, body, opts) {
+      return sendCloud(withReplyContext(cloudText(toE164, body), opts?.replyTo), ov)
+    },
+    async sendReaction(toE164, providerMessageId, emoji) {
+      await sendCloud(cloudReaction(toE164, providerMessageId, emoji), ov)
     },
     // Prefer uploading from our private bucket (no public URL needed); fall back to a link.
-    async sendMedia(toE164, media) {
+    async sendMedia(toE164, media, opts) {
       let id: string | undefined
       if (media.s3) {
         const r = await socialClient(ov).send(
@@ -182,7 +186,7 @@ export function awsWhatsAppProviderFor(ov?: SenderOverride): WhatsAppProvider {
         id = r.mediaId
       }
       if (!id && !/^https:\/\//.test(media.url)) throw new Error('AWS media needs an S3 object or a public https URL')
-      return sendCloud(cloudMedia(toE164, media.kind, id ? { id } : { link: media.url }, { caption: media.caption, filename: media.filename }), ov)
+      return sendCloud(withReplyContext(cloudMedia(toE164, media.kind, id ? { id } : { link: media.url }, { caption: media.caption, filename: media.filename }), opts?.replyTo), ov)
     },
     async markRead(providerMessageId) {
       if (!c.waPhoneId || !providerMessageId.startsWith('wamid.')) return
