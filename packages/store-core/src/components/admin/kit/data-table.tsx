@@ -468,7 +468,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
       )}
       {body}
       {pagerCtl ? (
-        !loading && !props.error && <Pager control={pagerCtl} noun={noun} />
+        !loading && !props.error && (bare ? <Pager className="px-3 pb-3" control={pagerCtl} noun={noun} /> : <Pager dock control={pagerCtl} noun={noun} />)
       ) : (
         !loading && !props.error && !firstPageError && (visible.length > 0 || control.hasMore || control.error) && <InfiniteFooter shown={visible.length} control={control} noun={noun} />
       )}

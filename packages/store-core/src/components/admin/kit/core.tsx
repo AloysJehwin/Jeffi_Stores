@@ -359,7 +359,7 @@ export function Table<T>({ rows, cols, rowKey, empty, pageSize = EMBEDDED_PAGE_S
           </tbody>
         </table>
       </div>
-      <Pager control={pager} noun={noun} />
+      <Pager className="px-2" control={pager} noun={noun} />
     </div>
   )
 }
