@@ -63,6 +63,7 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
   '/admin/cash-sale': ['pos', 'counter'],
   '/admin/customers': ['users', 'buyers'],
   '/admin/support': ['tickets', 'help'],
+  '/admin/whatsapp': ['chat', 'messages', 'whatsapp business', 'inbox'],
   '/admin/tasks': ['todo'],
   '/admin/returns': ['refund', 'rma'],
   '/admin/controls': ['inflation', 'price rules'],

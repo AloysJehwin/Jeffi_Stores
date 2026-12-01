@@ -317,6 +317,22 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
     routes: ['/admin/customers', '/admin/support'],
     group: 'Sales',
   },
+  // The store's own WhatsApp number (Conversations > WhatsApp): its chats with the customer's orders, quotations and
+  // payments beside them. Linking or unlinking the number is the store owner's (handler check).
+  {
+    key: 'whatsapp:read',
+    label: 'WhatsApp (Read)',
+    description: "Read the WhatsApp chats on the store's number, with each customer's orders, quotations and payments",
+    routes: ['/admin/whatsapp'],
+    group: 'Sales',
+  },
+  {
+    key: 'whatsapp:write',
+    label: 'WhatsApp (Write)',
+    description: 'Reply on WhatsApp, send templates, products, documents and payment links, assign chats and use the AI suggestions',
+    routes: ['/admin/whatsapp'],
+    group: 'Sales',
+  },
   // CRM & Tasks — previously piggybacked on customers:read. Dedicated keys for tiering.
   {
     key: 'crm:read',
@@ -1014,6 +1030,7 @@ export function getScopeForPath(pathname: string): string | null {
   if (pathname.startsWith('/api/admin/returns')) return 'returns:read'
   if (pathname.startsWith('/api/admin/replacements')) return 'replacements:read'
   if (pathname.startsWith('/api/admin/delhivery')) return 'delhivery:read'
+  if (pathname.startsWith('/api/admin/whatsapp')) return 'whatsapp:read'
   if (pathname.startsWith('/api/admin/support')) return 'customers:read'
   if (pathname.startsWith('/api/admin/drive')) return 'drive:read'
   if (pathname.startsWith('/api/admin/users')) return 'settings:read'
@@ -1096,6 +1113,9 @@ const LEGACY_SCOPE_PARENTS: Record<string, string> = {
   'templates:write': 'mailer:write',
   'controls:read': 'inflation:read',
   'controls:write': 'inflation:write',
+  // WhatsApp chats lived in Support until the WhatsApp page; both sell on every plan.
+  'whatsapp:read': 'customers:read',
+  'whatsapp:write': 'customers:write',
 }
 
 export function hasScope(role: string, scopes: string[], requiredScope: string): boolean {
