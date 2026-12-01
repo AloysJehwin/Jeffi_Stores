@@ -169,7 +169,8 @@ export async function walletBlocksShipment(tenantId: string): Promise<boolean> {
     )
     .catch(() => null)
   const row = res?.rows[0]
-  if (!row || row.own_delhivery) return false
+  if (!row) return true // unreadable or unknown tenant: hold the pickup
+  if (row.own_delhivery) return false
   return !!row.below
 }
 
