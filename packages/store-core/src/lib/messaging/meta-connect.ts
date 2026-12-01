@@ -5,7 +5,7 @@ import { messagingTenant, serviceToken } from '@/lib/messaging/library'
 import { STORE_WHATSAPP_KEY } from '@/lib/catalog/store-socials'
 import type { WhatsAppConnection } from '@/lib/support/inbox-types'
 import {
-  MetaGraphError, exchangeSignupCode, getPhoneNumber, grantedWabaIds, metaWhatsAppEnv, registerNumber, startAppSync, subscribeApp, unsubscribeApp,
+  MetaGraphError, exchangeSignupCode, getBusinessProfile, getPhoneNumber, grantedWabaIds, metaWhatsAppEnv, registerNumber, startAppSync, subscribeApp, unsubscribeApp,
 } from './meta-graph'
 import { deleteTenantSender, getTenantSender, listTenantSenders, saveTenantSender, updateSenderMeta } from './tenant-senders'
 
@@ -41,7 +41,7 @@ export interface Viewer {
   scopes: string[]
 }
 
-export const canManageWhatsApp = (v: Viewer) => isPlatformOwner(v.role) && hasScope(v.role, v.scopes, 'settings:write')
+export const canManageWhatsApp = (v: Viewer) => isPlatformOwner(v.role) && hasScope(v.role, v.scopes, 'whatsapp:write')
 
 export async function whatsappConnection(tenantId: string, viewer: Viewer): Promise<WhatsAppConnection> {
   const env = metaWhatsAppEnv()
@@ -66,6 +66,8 @@ export async function whatsappConnection(tenantId: string, viewer: Viewer): Prom
       connectedAt: str(meta.connected_at) ?? row.createdAt,
       templates: counts,
       sync: { contacts: str(meta.sync_contacts), history: str(meta.sync_history) },
+      profilePictureUrl: str(meta.profile_picture_url),
+      about: str(meta.about),
     }
   }
   return {
@@ -104,6 +106,7 @@ export async function connectWhatsApp(i: ConnectInput): Promise<WhatsAppConnecti
     await subscribeApp(i.wabaId, token)
     const number = await getPhoneNumber(i.phoneNumberId, token)
     if (i.mode === 'cloud') await registerNumber(i.phoneNumberId, token, i.pin!)
+    const profile = await getBusinessProfile(i.phoneNumberId, token).catch(() => ({} as Awaited<ReturnType<typeof getBusinessProfile>>))
     const display = digits(number.display_phone_number || '')
     if (!display) throw new WhatsAppConnectError('Meta returned no phone number for this account.', 502)
 
@@ -125,6 +128,8 @@ export async function connectWhatsApp(i: ConnectInput): Promise<WhatsAppConnecti
         mode: i.mode,
         connected_at: new Date().toISOString(),
         connected_by: i.adminId,
+        profile_picture_url: profile.profile_picture_url ?? null,
+        about: profile.about ?? null,
       },
     })
 
@@ -150,6 +155,29 @@ export async function connectWhatsApp(i: ConnectInput): Promise<WhatsAppConnecti
     // Submitting the inbox templates to Meta takes a while; the page shows their counts as they come in.
     void resyncTemplates(i.tenantId).catch(e => console.error('[meta-connect] template sync failed', e instanceof Error ? e.message : e))
     return whatsappConnection(i.tenantId, i.viewer)
+  } catch (e) {
+    throw friendly(e)
+  }
+}
+
+/** Re-reads the number's name, quality, status, photo and about from Meta (best effort on the profile). */
+export async function refreshProfile(tenantId: string): Promise<void> {
+  const sender = await getTenantSender(tenantId, 'whatsapp', 'customer')
+  if (sender?.provider !== 'meta') throw new WhatsAppConnectError('No WhatsApp number is connected.', 404)
+  const { access_token: token, phone_number_id: phoneId } = sender.config
+  if (!token || !phoneId) throw new WhatsAppConnectError('No WhatsApp number is connected.', 404)
+  try {
+    const [number, profile] = await Promise.all([
+      getPhoneNumber(phoneId, token),
+      getBusinessProfile(phoneId, token).catch(() => ({} as Awaited<ReturnType<typeof getBusinessProfile>>)),
+    ])
+    await updateSenderMeta(tenantId, 'whatsapp', 'customer', {
+      verified_name: number.verified_name ?? null,
+      quality: number.quality_rating ?? null,
+      status: number.status ?? null,
+      profile_picture_url: profile.profile_picture_url ?? null,
+      about: profile.about ?? null,
+    })
   } catch (e) {
     throw friendly(e)
   }

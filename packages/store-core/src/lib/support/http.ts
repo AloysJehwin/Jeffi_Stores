@@ -1,8 +1,9 @@
 import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin, authenticateAnyUser, authenticateBusiness } from '@/lib/auth/jwt'
-import { hasScope } from '@/lib/auth/scopes'
+import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
+import { isMetaWaChat } from '@/lib/whatsapp/scope'
 import { getSessionRow, type SessionRow } from './sessions'
 import type { SupportChannel, SupportMessage } from './types'
 
@@ -10,7 +11,7 @@ import type { SupportChannel, SupportMessage } from './types'
 // that older app builds still read.
 
 type AuthUser = NonNullable<Awaited<ReturnType<typeof authenticateAnyUser>>>
-type Admin = NonNullable<Awaited<ReturnType<typeof authenticateAdmin>>>
+export type Admin = NonNullable<Awaited<ReturnType<typeof authenticateAdmin>>>
 
 export const fail = (status: number, error: string) => NextResponse.json({ error }, { status })
 
@@ -23,19 +24,34 @@ export async function customerChat(request: NextRequest, sessionId: string): Pro
   return { user, session }
 }
 
-export async function adminFor(request: NextRequest, scope: 'customers:read' | 'customers:write', opts: { passive?: boolean } = {}): Promise<Admin | NextResponse> {
+export type AdminScope = 'customers:read' | 'customers:write' | 'whatsapp:read' | 'whatsapp:write'
+
+export async function adminFor(request: NextRequest, scope: AdminScope, opts: { passive?: boolean } = {}): Promise<Admin | NextResponse> {
   const admin = await authenticateAdmin(request, opts.passive ? { passive: true } : undefined)
   if (!admin) return fail(401, 'Unauthorized')
   if (!hasScope(admin.role, admin.scopes, scope)) return fail(403, 'Insufficient permissions')
   return admin
 }
 
-export async function adminChat(request: NextRequest, sessionId: string, scope: 'customers:read' | 'customers:write', opts: { passive?: boolean } = {}): Promise<{ admin: Admin; session: SessionRow } | NextResponse> {
+/** A WhatsApp page gate on a chat: the chat must be a meta WhatsApp one, whatever the id says. */
+export async function adminChat(request: NextRequest, sessionId: string, scope: AdminScope, opts: { passive?: boolean } = {}): Promise<{ admin: Admin; session: SessionRow } | NextResponse> {
   const admin = await adminFor(request, scope, opts)
   if (admin instanceof NextResponse) return admin
   const session = await getSessionRow(sessionId).catch(() => null)
   if (!session) return fail(404, 'Session not found')
+  if (scope.startsWith('whatsapp:') && !isMetaWaChat(session)) return fail(404, 'Session not found')
   return { admin, session }
+}
+
+/** The store owner with whatsapp:write: linking the number and the store-wide AI settings. */
+export function ownerOnly(admin: Admin): NextResponse | null {
+  return isPlatformOwner(admin.role) ? null : fail(403, 'Only the store owner can change WhatsApp')
+}
+
+export async function ownerFor(request: NextRequest): Promise<Admin | NextResponse> {
+  const admin = await adminFor(request, 'whatsapp:write')
+  if (admin instanceof NextResponse) return admin
+  return ownerOnly(admin) ?? admin
 }
 
 export async function adminLanguage(adminId: string): Promise<string> {

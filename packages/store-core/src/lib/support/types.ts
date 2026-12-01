@@ -65,7 +65,32 @@ export interface LinkPayload {
   links: Array<{ label: string; href: string }>
 }
 
-export type SupportPayload = ConfirmPayload | OrderCardPayload | ChipsPayload | LinkPayload
+/** A shared location (WhatsApp). */
+export interface LocationPayload {
+  type: 'location'
+  lat: number
+  lng: number
+  name?: string | null
+  address?: string | null
+}
+
+/** Shared contact cards (WhatsApp). */
+export interface ContactsPayload {
+  type: 'contacts'
+  contacts: Array<{ name: string; phones: string[] }>
+}
+
+export type SupportPayload = ConfirmPayload | OrderCardPayload | ChipsPayload | LinkPayload | LocationPayload | ContactsPayload
+
+/** The message a reply quotes, short enough for the quote bar. */
+export interface QuotedMessage {
+  id: string
+  sender: SupportSender
+  senderName: string | null
+  text: string
+  /** The quoted message's first attachment kind, for the quote's icon. */
+  kind: AttachmentKind | null
+}
 
 export interface SupportMessage {
   id: string
@@ -86,6 +111,10 @@ export interface SupportMessage {
   error?: string | null
   /** WhatsApp inbox: phone = sent from the WhatsApp Business app, history = imported chat, auto = the AI's auto-reply. */
   origin?: 'phone' | 'history' | 'auto' | null
+  /** The message this one replies to (WhatsApp quote). */
+  replyTo?: QuotedMessage | null
+  /** WhatsApp reactions: the customer's and the business's emoji. */
+  reactions?: { customer?: string; business?: string }
 }
 
 export interface SupportSession {
@@ -109,6 +138,17 @@ export interface SupportSession {
   waWindowExpiresAt: string | null
   /** The WhatsApp provider the chat came in on; meta = the store's own connected number. */
   waProvider?: 'twilio' | 'aws' | 'meta' | null
+  /** WhatsApp page list state. */
+  pinnedAt?: string | null
+  archivedAt?: string | null
+  labels?: string[]
+  /** The AI reads and suggests in this chat (the store's switch must be on too). */
+  aiEnabled?: boolean
+  /** Staff let the AI answer when nobody replies within `minutes` (until `until`, or until cancelled); `dueAt` = the
+   *  pending AI answer to the latest customer message. */
+  aiTimer?: { minutes: number; until: string | null; dueAt: string | null } | null
+  /** A staff reminder on the chat (the bell notifies when it is due). */
+  reminder?: { at: string; note: string | null; adminId: string | null } | null
   unread: number
   /** Customer replies waiting for an admin's approval. */
   approvals?: number
@@ -118,7 +158,7 @@ export interface SupportSession {
 export type SupportEvent =
   | { kind: 'message'; sessionId: string; message: SupportMessage; translations?: Record<string, string> }
   | { kind: 'translation'; sessionId: string; id: string; translations: Record<string, string> }
-  | { kind: 'message_update'; sessionId: string; id: string; status?: MessageStatus; deliveredAt?: string | null; readAt?: string | null; payloads?: SupportPayload[]; error?: string | null }
+  | { kind: 'message_update'; sessionId: string; id: string; status?: MessageStatus; deliveredAt?: string | null; readAt?: string | null; payloads?: SupportPayload[]; error?: string | null; reactions?: { customer?: string; business?: string } }
   | { kind: 'receipts'; sessionId: string; side: 'customer' | 'admin'; state: 'delivered' | 'read'; upTo: string; at: string }
   | { kind: 'typing'; sessionId: string; who: 'customer' | 'admin' | 'ai'; name?: string | null; on: boolean }
   | { kind: 'presence'; sessionId: string; side: 'customer' | 'admin'; lastSeenAt: string; active: boolean }

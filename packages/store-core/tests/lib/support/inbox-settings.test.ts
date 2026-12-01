@@ -22,20 +22,24 @@ describe('inbox settings', () => {
 
   it('reads and clamps saved values', async () => {
     queryMany.mockResolvedValue([
+      { key: 'wa_ai_enabled', value: 'false' },
       { key: 'wa_ai_auto_reply', value: 'true' },
+      { key: 'wa_ai_auto_reply_after_minutes', value: '5000' },
       { key: 'wa_ai_auto_reply_threshold', value: '1.5' },
       { key: 'wa_ai_business_hours', value: 'null' },
       { key: 'wa_ai_followup_hours', value: '0' },
     ])
-    expect(await getInboxSettings()).toEqual({ autoReply: true, threshold: 0.99, hours: null, followUpHours: 0 })
+    expect(await getInboxSettings()).toEqual({ aiEnabled: false, autoReply: true, autoReplyAfterMinutes: 1440, threshold: 0.99, hours: null, followUpHours: 0 })
   })
 
   it('saves every key', async () => {
     queryMany.mockResolvedValue([])
-    await saveInboxSettings({ autoReply: true, threshold: 0.9, hours: { days: [1], start: '10:00', end: '18:00' }, followUpHours: 24 })
+    await saveInboxSettings({ aiEnabled: true, autoReply: true, autoReplyAfterMinutes: 30, threshold: 0.9, hours: { days: [1], start: '10:00', end: '18:00' }, followUpHours: 24 })
     const saved = Object.fromEntries(query.mock.calls.map(c => c[1]))
     expect(saved).toEqual({
+      wa_ai_enabled: 'true',
       wa_ai_auto_reply: 'true',
+      wa_ai_auto_reply_after_minutes: '30',
       wa_ai_auto_reply_threshold: '0.9',
       wa_ai_business_hours: JSON.stringify({ days: [1], start: '10:00', end: '18:00' }),
       wa_ai_followup_hours: '24',

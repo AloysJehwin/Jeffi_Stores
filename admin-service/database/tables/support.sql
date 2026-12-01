@@ -9,6 +9,7 @@
 -- sender: customer | admin | ai | bot | system ('user' is the pre-2026-10 web-chat spelling of customer).
 -- origin (WhatsApp inbox): phone = sent from the WhatsApp Business app (coexistence echo), history = imported
 -- chat history, auto = the inbox AI's auto-reply; null = written here.
+-- reply_to_id: the message this one quotes (WhatsApp reply). reactions: { customer?: emoji, business?: emoji }.
 --
 
 CREATE TABLE public.support_messages (
@@ -33,14 +34,20 @@ CREATE TABLE public.support_messages (
     entity_type character varying(32),
     entity_id uuid,
     email_message_id character varying(255),
-    origin character varying(12)
+    origin character varying(12),
+    reply_to_id uuid,
+    reactions jsonb DEFAULT '{}'::jsonb NOT NULL
 );
 
 
 --
 -- Name: support_sessions; Type: TABLE; Schema: public; Owner: -
 -- wa_provider: the WhatsApp provider the chat came in on (twilio | aws | meta); meta = the store's own number
--- connected in Settings > WhatsApp, where staff answer and the AI suggests (lib/support/wa-ai).
+-- linked on the WhatsApp page (/admin/whatsapp), where staff answer and the AI suggests (lib/support/wa-ai).
+-- pinned_at / archived_at / labels / ai_enabled: that page's chat list and the per-chat AI switch.
+-- ai_timer_minutes / ai_timer_until: staff let the AI answer when nobody replies within N minutes (until a time, or
+-- until cancelled); ai_reply_due_at: the pending AI answer to the latest customer message (a human reply clears it).
+-- remind_at / remind_note / remind_admin_id / reminded_at: a staff reminder on the chat (bell notification when due).
 --
 
 CREATE TABLE public.support_sessions (
@@ -71,7 +78,18 @@ CREATE TABLE public.support_sessions (
     wa_audience character varying(10),
     wa_provider character varying(10),
     ai_summary text,
-    ai_summary_at timestamp with time zone
+    ai_summary_at timestamp with time zone,
+    pinned_at timestamp with time zone,
+    archived_at timestamp with time zone,
+    labels text[] DEFAULT '{}'::text[] NOT NULL,
+    ai_enabled boolean DEFAULT true NOT NULL,
+    ai_timer_minutes integer,
+    ai_timer_until timestamp with time zone,
+    ai_reply_due_at timestamp with time zone,
+    remind_at timestamp with time zone,
+    remind_note text,
+    remind_admin_id uuid,
+    reminded_at timestamp with time zone
 );
 
 

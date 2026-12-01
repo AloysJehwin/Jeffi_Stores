@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSessionDto } from '@/lib/support/sessions'
 import { closeChat } from '@/lib/support/admin'
 import { adminChat, agentRef } from '@/lib/support/http'
+import { isMetaWaChat, waChatHref } from '@/lib/whatsapp/scope'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,7 +10,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { sessionId } = await params
   const ctx = await adminChat(request, sessionId, 'customers:read', { passive: true })
   if (ctx instanceof NextResponse) return ctx
-  return NextResponse.json({ session: await getSessionDto(sessionId) })
+  // A chat on the store's own WhatsApp number is worked on the WhatsApp page.
+  return NextResponse.json({ session: await getSessionDto(sessionId), ...(isMetaWaChat(ctx.session) ? { movedTo: waChatHref(sessionId) } : {}) })
 }
 
 // Close the chat (resolved, or the customer went quiet).

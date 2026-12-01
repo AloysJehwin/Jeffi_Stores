@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { X } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
-import { api } from './ops-api'
+import { useOpsApi } from './ops-api'
 import TemplatePicker from './TemplatePicker'
 
 /** "98765 43210" or "+91 98765 43210" to +919876543210; null when it can't be a mobile number. */
@@ -18,6 +18,7 @@ export function normalizePhone(raw: string): string | null {
 
 /** Starts a WhatsApp chat with someone who hasn't written yet: number, name, an approved template. Inline, not a dialog. */
 export default function NewChatPanel({ onCreated, onClose }: { onCreated: (sessionId: string) => void; onClose: () => void }) {
+  const { api } = useOpsApi()
   const toast = useActionToast()
   const [phone, setPhone] = useState('')
   const [name, setName] = useState('')

@@ -28,6 +28,7 @@ interface NavLink {
   matchPaths?: string[]
   bottom?: boolean
   locked?: boolean
+  badge?: 'whatsapp'
 }
 
 interface Props {

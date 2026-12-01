@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Bot, MessagesSquare, Plus, Search, UserRound } from 'lucide-react'
-import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { MessageCircle } from 'lucide-react'
+import { ap } from '@/lib/shared/admin-path'
+import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import PresenceBadge from '@/components/chat/PresenceBadge'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { ago, previewOf } from '@/components/chat/format'
@@ -34,6 +36,31 @@ function fits(s: SupportSession, f: Filter, me: string | null) {
   if (f === 'mine') return !!me && s.assignedAdminId === me
   if (f === 'ai') return s.handler === 'ai'
   return true
+}
+
+/** One line above the inbox when the store has its own WhatsApp number linked: those chats live on the WhatsApp page. */
+function WhatsAppPageBanner() {
+  const allowed = useHasScope('whatsapp:read')
+  const [linked, setLinked] = useState(false)
+  useEffect(() => {
+    if (!allowed) return
+    let dead = false
+    fetch('/api/admin/whatsapp', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => !dead && setLinked(!!d?.connection?.connected))
+      .catch(() => {})
+    return () => {
+      dead = true
+    }
+  }, [allowed])
+  if (!allowed || !linked) return null
+  return (
+    <a href={ap('/admin/whatsapp')} className="mb-3 flex items-center gap-2 rounded-lg border border-border-default bg-surface-secondary px-3 py-2 text-sm text-foreground-secondary hover:bg-surface-elevated">
+      <MessageCircle className="h-4 w-4 shrink-0 text-primary-500" />
+      <span className="min-w-0 flex-1">WhatsApp chats on your own number now live on the WhatsApp page.</span>
+      <span className="shrink-0 font-medium text-primary-600 dark:text-primary-400">Open WhatsApp</span>
+    </a>
+  )
 }
 
 /** The support inbox: every conversation, the ones needing a person first, and the open one beside it. */
@@ -173,6 +200,8 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
   const visible = useMemo(() => sessions.filter(s => fits(s, filter, me) || s.id === selected), [sessions, filter, me, selected])
 
   return (
+    <>
+    <WhatsAppPageBanner />
     <div className="admin-split grid grid-cols-1 lg:grid-cols-[minmax(300px,360px)_1fr] xl:grid-cols-[minmax(280px,320px)_1fr] gap-0 rounded-xl border border-border-default bg-surface-elevated overflow-hidden h-[calc(100dvh-15rem)] min-h-[520px]" style={INBOX_SPLIT}>
       <aside className={`min-h-0 flex-col border-r border-border-default ${selected ? 'hidden lg:flex' : 'flex'}`}>
         <div className="p-3 space-y-2 border-b border-border-default">
@@ -323,5 +352,6 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
         )}
       </section>
     </div>
+    </>
   )
 }

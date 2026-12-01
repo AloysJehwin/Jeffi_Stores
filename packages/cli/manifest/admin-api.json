@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "c85683d643c7ce18908af959cf990fb6ac8ecfe1dbb5144ae76777a670105a77",
+ "manifestHash": "080a860005e8b0649178846a23dc57fcb7f09927ece523c5262f506de2ab6780",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -41941,206 +41941,6 @@
    "command": "settings stock-sync-create"
   },
   {
-   "id": "admin GET /api/admin/settings/whatsapp",
-   "host": "admin",
-   "method": "GET",
-   "path": "/api/admin/settings/whatsapp",
-   "gatewayPath": "/v1/admin/settings/whatsapp",
-   "file": "admin-service/src/app/api/(admin)/admin/settings/whatsapp/route.ts",
-   "pathParams": [],
-   "query": [],
-   "queryParams": [],
-   "scope": "settings:read",
-   "scopeSource": "literal",
-   "scopes": [
-    "settings:read"
-   ],
-   "guard": "delegated",
-   "platform": null,
-   "body": null,
-   "summary": "Get whatsapp (settings)",
-   "command": "settings whatsapp"
-  },
-  {
-   "id": "admin POST /api/admin/settings/whatsapp/connect",
-   "host": "admin",
-   "method": "POST",
-   "path": "/api/admin/settings/whatsapp/connect",
-   "gatewayPath": "/v1/admin/settings/whatsapp/connect",
-   "file": "admin-service/src/app/api/(admin)/admin/settings/whatsapp/connect/route.ts",
-   "pathParams": [],
-   "query": [],
-   "queryParams": [],
-   "scope": "settings:write",
-   "scopeSource": "literal",
-   "scopes": [
-    "settings:write"
-   ],
-   "guard": "delegated",
-   "platform": null,
-   "body": {
-    "type": "object",
-    "properties": {
-     "code": {
-      "type": "string",
-      "minLength": 8,
-      "maxLength": 2000
-     },
-     "wabaId": {
-      "type": "string",
-      "pattern": "^\\d{5,30}$"
-     },
-     "phoneNumberId": {
-      "type": "string",
-      "pattern": "^\\d{5,30}$"
-     },
-     "mode": {
-      "type": "string",
-      "enum": [
-       "coexistence",
-       "cloud"
-      ]
-     },
-     "pin": {
-      "type": "string",
-      "pattern": "^\\d{6}$"
-     }
-    },
-    "required": [
-     "code",
-     "wabaId",
-     "phoneNumberId",
-     "mode"
-    ]
-   },
-   "bodySource": "zod",
-   "bodyContentType": "application/json",
-   "summary": "Connect (settings whatsapp)",
-   "command": "settings-whatsapp connect-create"
-  },
-  {
-   "id": "admin DELETE /api/admin/settings/whatsapp/connect",
-   "host": "admin",
-   "method": "DELETE",
-   "path": "/api/admin/settings/whatsapp/connect",
-   "gatewayPath": "/v1/admin/settings/whatsapp/connect",
-   "file": "admin-service/src/app/api/(admin)/admin/settings/whatsapp/connect/route.ts",
-   "pathParams": [],
-   "query": [],
-   "queryParams": [],
-   "scope": "settings:write",
-   "scopeSource": "literal",
-   "scopes": [
-    "settings:write"
-   ],
-   "guard": "delegated",
-   "platform": null,
-   "body": null,
-   "noBody": true,
-   "summary": "Delete connect (settings whatsapp)",
-   "command": "settings-whatsapp connect-delete"
-  },
-  {
-   "id": "admin PUT /api/admin/settings/whatsapp/inbox",
-   "host": "admin",
-   "method": "PUT",
-   "path": "/api/admin/settings/whatsapp/inbox",
-   "gatewayPath": "/v1/admin/settings/whatsapp/inbox",
-   "file": "admin-service/src/app/api/(admin)/admin/settings/whatsapp/inbox/route.ts",
-   "pathParams": [],
-   "query": [],
-   "queryParams": [],
-   "scope": "settings:write",
-   "scopeSource": "literal",
-   "scopes": [
-    "settings:write"
-   ],
-   "guard": "delegated",
-   "platform": null,
-   "body": {
-    "type": "object",
-    "properties": {
-     "autoReply": {
-      "type": "boolean"
-     },
-     "threshold": {
-      "type": "number",
-      "minimum": 0.5,
-      "maximum": 0.99
-     },
-     "hours": {
-      "anyOf": [
-       {
-        "type": "object",
-        "properties": {
-         "days": {
-          "type": "array",
-          "items": {
-           "type": "integer",
-           "minimum": 0,
-           "maximum": 6
-          },
-          "minItems": 1,
-          "maxItems": 7
-         },
-         "start": {
-          "type": "string"
-         },
-         "end": {
-          "type": "string"
-         }
-        },
-        "required": [
-         "days",
-         "start",
-         "end"
-        ]
-       },
-       {
-        "type": "null"
-       }
-      ]
-     },
-     "followUpHours": {
-      "type": "integer",
-      "minimum": 0
-     }
-    },
-    "required": [
-     "autoReply",
-     "threshold",
-     "hours",
-     "followUpHours"
-    ]
-   },
-   "bodySource": "zod",
-   "bodyContentType": "application/json",
-   "summary": "The inbox AI settings (auto-reply off by default).",
-   "command": "settings-whatsapp inbox"
-  },
-  {
-   "id": "admin POST /api/admin/settings/whatsapp/templates",
-   "host": "admin",
-   "method": "POST",
-   "path": "/api/admin/settings/whatsapp/templates",
-   "gatewayPath": "/v1/admin/settings/whatsapp/templates",
-   "file": "admin-service/src/app/api/(admin)/admin/settings/whatsapp/templates/route.ts",
-   "pathParams": [],
-   "query": [],
-   "queryParams": [],
-   "scope": "settings:write",
-   "scopeSource": "literal",
-   "scopes": [
-    "settings:write"
-   ],
-   "guard": "delegated",
-   "platform": null,
-   "body": null,
-   "noBody": true,
-   "summary": "Resubmit the inbox templates to the store's own WhatsApp account (rejected or missing ones).",
-   "command": "settings-whatsapp templates"
-  },
-  {
    "id": "admin GET /api/admin/setup-guide",
    "host": "admin",
    "method": "GET",
@@ -47855,8 +47655,7 @@
    "scope": "customers:write",
    "scopeSource": "literal",
    "scopes": [
-    "customers:write",
-    "financial:write"
+    "customers:write"
    ],
    "guard": "delegated",
    "platform": null,
@@ -47874,7 +47673,7 @@
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "Put the UTR read from a payment screenshot on the order's UPI payment so it waits on the confirmation card for approval. Never approves: a person decides there.",
+   "summary": "Put the UTR read from a payment screenshot on the order's UPI payment; never approves it.",
    "command": "support-sessions-ai payment"
   },
   {
@@ -47896,8 +47695,7 @@
    "scope": "customers:write",
    "scopeSource": "literal",
    "scopes": [
-    "customers:write",
-    "quotations:write"
+    "customers:write"
    ],
    "guard": "delegated",
    "platform": null,
@@ -48419,8 +48217,7 @@
    "scope": "customers:write",
    "scopeSource": "literal",
    "scopes": [
-    "customers:write",
-    "quotations:write"
+    "customers:write"
    ],
    "guard": "delegated",
    "platform": null,
@@ -49511,6 +49308,1783 @@
    "noBody": true,
    "summary": "Admin force-logout of another account. The [id] is the target user's id. Audience is selected via ?type=customer|business (default 'customer') and scope-gated per audience.",
    "command": "users revoke-sessions"
+  },
+  {
+   "id": "admin GET /api/admin/whatsapp",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/whatsapp",
+   "gatewayPath": "/v1/admin/whatsapp",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Connection, AI settings and who is asking: what the page needs to start.",
+   "command": "whatsapp get"
+  },
+  {
+   "id": "admin GET /api/admin/whatsapp/agents",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/whatsapp/agents",
+   "gatewayPath": "/v1/admin/whatsapp/agents",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/agents/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Team members a chat can be assigned to.",
+   "command": "whatsapp agents"
+  },
+  {
+   "id": "admin GET /api/admin/whatsapp/chats",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/whatsapp/chats",
+   "gatewayPath": "/v1/admin/whatsapp/chats",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/route.ts",
+   "pathParams": [],
+   "query": [
+    "cursor",
+    "filter",
+    "label",
+    "limit",
+    "q"
+   ],
+   "queryParams": [
+    {
+     "name": "cursor",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "filter",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "all",
+       "unread",
+       "mine",
+       "unassigned",
+       "archived"
+      ]
+     }
+    },
+    {
+     "name": "label",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "limit",
+     "schema": {
+      "type": "number"
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "The chat list: ?filter=all|unread|mine|unassigned|archived&label=&q=&cursor=, pinned first, then latest.",
+   "command": "whatsapp-chats list"
+  },
+  {
+   "id": "admin GET /api/admin/whatsapp/chats/{sessionId}",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/whatsapp/chats/{sessionId}",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Get a chat (whatsapp)",
+   "command": "whatsapp-chats get"
+  },
+  {
+   "id": "admin PATCH /api/admin/whatsapp/chats/{sessionId}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/whatsapp/chats/{sessionId}",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "pinned": {
+      "type": "boolean"
+     },
+     "archived": {
+      "type": "boolean"
+     },
+     "labels": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 24
+      },
+      "maxItems": 10
+     },
+     "aiEnabled": {
+      "type": "boolean"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "open",
+       "closed"
+      ]
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Pin, archive, label, switch the AI or close/reopen the chat.",
+   "command": "whatsapp-chats update"
+  },
+  {
+   "id": "admin GET /api/admin/whatsapp/chats/{sessionId}/ai",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/ai",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/ai",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/ai/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "What the inbox AI read in this chat and the chat summary.",
+   "command": "whatsapp-chats ai"
+  },
+  {
+   "id": "admin PUT /api/admin/whatsapp/chats/{sessionId}/ai-timer",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/ai-timer",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/ai-timer",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/ai-timer/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "minutes": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1440
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "until": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "minutes"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "\"Let the AI reply if nobody answers in N minutes\" (optionally until a time); minutes null cancels the timer.",
+   "command": "whatsapp-chats ai-timer"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/ai/analyze",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/ai/analyze",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/ai/analyze",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/ai/analyze/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "messageId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Read a customer message now (default: the latest one).",
+   "command": "whatsapp-chats-ai analyze"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/ai/insights/{insightId}",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/ai/insights/{insightId}",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/ai/insights/{insightId}",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/ai/insights/[insightId]/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "insightId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "send",
+       "dismiss"
+      ]
+     },
+     "text": {
+      "type": "string",
+      "maxLength": 4000
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Send an insight's suggested reply as the agent (optionally edited), or dismiss the card.",
+   "command": "whatsapp-chats-ai-insights post"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/ai/payment",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/ai/payment",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/ai/payment",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/ai/payment/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "insightId": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "required": [
+     "insightId"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Put the UTR read from a payment screenshot on the order's UPI payment; never approves it.",
+   "command": "whatsapp-chats-ai payment"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/ai/quote",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/ai/quote",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/ai/quote",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/ai/quote/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "insightId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "productId": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "variantId": {
+         "anyOf": [
+          {
+           "type": "string",
+           "format": "uuid"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "qty": {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 1000000
+        }
+       },
+       "required": [
+        "productId",
+        "qty"
+       ]
+      },
+      "minItems": 1,
+      "maxItems": 50
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "A DRAFT quotation from what the customer asked for.",
+   "command": "whatsapp-chats-ai quote"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/ai/quote-draft",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/ai/quote-draft",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/ai/quote-draft",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/ai/quote-draft/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "messageIds": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "minItems": 1,
+      "maxItems": 20
+     }
+    },
+    "required": [
+     "messageIds"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "\"AI → Quotation\": a summary and the lines of what the selected messages ask for, matched to the catalog (nothing is saved).",
+   "command": "whatsapp-chats-ai quote-draft"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/ai/summary",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/ai/summary",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/ai/summary",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/ai/summary/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "(Re)write the chat summary.",
+   "command": "whatsapp-chats-ai summary"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/assign",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/assign",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/assign",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/assign/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "adminId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "adminId"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Assign the chat to a team member (null = unassign).",
+   "command": "whatsapp-chats assign"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/attachments",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/attachments",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/attachments",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/attachments/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "format": "binary",
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "multipart/form-data",
+   "summary": "An agent's upload for a reply, kept in the chat's Drive folder.",
+   "command": "whatsapp-chats attachments"
+  },
+  {
+   "id": "admin GET /api/admin/whatsapp/chats/{sessionId}/context",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/context",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/context",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/context/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "The operations panel beside a chat.",
+   "command": "whatsapp-chats context"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/customer",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/customer",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/customer",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/customer/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "email",
+        "maxLength": 255
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Create (or link) the customer account for the chat's phone number.",
+   "command": "whatsapp-chats customer"
+  },
+  {
+   "id": "admin GET /api/admin/whatsapp/chats/{sessionId}/messages",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/messages",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/messages",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/messages/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "before",
+    "limit"
+   ],
+   "queryParams": [
+    {
+     "name": "before",
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    {
+     "name": "limit",
+     "schema": {
+      "type": "number"
+     }
+    }
+   ],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "The conversation in the agent's language, a page at a time: ?before=<messageId>&limit=50.",
+   "command": "whatsapp-chats-messages list"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/messages",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/messages",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/messages",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/messages/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "maxLength": 4096
+     },
+     "attachments": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "maxItems": 10
+     },
+     "replyToId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "clientId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Reply as the agent: text and/or Drive files, optionally quoting a message.",
+   "command": "whatsapp-chats-messages create"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/messages/{messageId}/reaction",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/messages/{messageId}/reaction",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/messages/{messageId}/reaction",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/messages/[messageId]/reaction/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "messageId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "emoji": {
+      "type": "string",
+      "maxLength": 8
+     }
+    },
+    "required": [
+     "emoji"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "React to a message as the business ('' removes the reaction).",
+   "command": "whatsapp-chats-messages reaction"
+  },
+  {
+   "id": "admin GET /api/admin/whatsapp/chats/{sessionId}/notes",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/notes",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/notes",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/notes/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Internal notes: staff only, never sent to the customer.",
+   "command": "whatsapp-chats notes"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/notes",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/notes",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/notes",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/notes/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+     }
+    },
+    "required": [
+     "body"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Submit notes for a chat",
+   "command": "whatsapp-chats notes-create"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/products",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/products",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/products",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/products/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "productId": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "variantId": {
+         "anyOf": [
+          {
+           "type": "string",
+           "format": "uuid"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "productId"
+       ]
+      },
+      "minItems": 1,
+      "maxItems": 10
+     }
+    },
+    "required": [
+     "items"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Send the picked products: one message each, the image with name, price and the storefront link. Window open only (409 window_closed).",
+   "command": "whatsapp-chats products"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/quotations",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/quotations",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/quotations",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/quotations/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "quotations:write",
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "productId": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "variantId": {
+         "anyOf": [
+          {
+           "type": "string",
+           "format": "uuid"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "qty": {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 1000000
+        }
+       },
+       "required": [
+        "productId",
+        "qty"
+       ]
+      },
+      "minItems": 1,
+      "maxItems": 50
+     },
+     "notes": {
+      "type": "string",
+      "maxLength": 2000
+     },
+     "send": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "items",
+     "send"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Staff confirmed the draft: create the quotation at catalog rates, finalise it and, with send, put its PDF in the chat.",
+   "command": "whatsapp-chats-quotations create"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/quotations/{quotationId}/convert",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/quotations/{quotationId}/convert",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/quotations/{quotationId}/convert",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/quotations/[quotationId]/convert/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "quotationId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Turn the customer's accepted quotation into an unpaid order (payment is never marked here).",
+   "command": "whatsapp-chats-quotations convert"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/read",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/read",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/read",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/read/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "The agent has the chat open: its customer messages are read (blue ticks on WhatsApp). Sends read receipts to the customer, so it takes write access.",
+   "command": "whatsapp-chats read"
+  },
+  {
+   "id": "admin PUT /api/admin/whatsapp/chats/{sessionId}/reminder",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/reminder",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/reminder",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/reminder/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 300
+     },
+     "adminId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "at"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Remind someone (default: whoever has the chat) about this chat; at null clears the reminder.",
+   "command": "whatsapp-chats reminder"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/send",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/send",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/send",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/send/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "product",
+        "type": "string"
+       },
+       "productId": {
+        "type": "string",
+        "format": "uuid"
+       },
+       "variantId": {
+        "anyOf": [
+         {
+          "type": "string",
+          "format": "uuid"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "kind",
+       "productId"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "document",
+        "type": "string"
+       },
+       "doc": {
+        "type": "string",
+        "enum": [
+         "invoice",
+         "quotation",
+         "order"
+        ]
+       },
+       "id": {
+        "type": "string",
+        "format": "uuid"
+       }
+      },
+      "required": [
+       "kind",
+       "doc",
+       "id"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "payment_link",
+        "type": "string"
+       },
+       "orderId": {
+        "type": "string",
+        "format": "uuid"
+       }
+      },
+      "required": [
+       "kind",
+       "orderId"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "upi_qr",
+        "type": "string"
+       },
+       "orderId": {
+        "type": "string",
+        "format": "uuid"
+       }
+      },
+      "required": [
+       "kind",
+       "orderId"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "order_status",
+        "type": "string"
+       },
+       "orderId": {
+        "type": "string",
+        "format": "uuid"
+       }
+      },
+      "required": [
+       "kind",
+       "orderId"
+      ]
+     }
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Put a product, document, payment request or order update into the chat.",
+   "command": "whatsapp-chats send"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/template",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/template",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/template",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/template/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "variables": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string",
+       "maxLength": 1000
+      }
+     }
+    },
+    "required": [
+     "slug"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Send an approved WhatsApp template into the chat (works outside the 24 h window).",
+   "command": "whatsapp-chats template"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/connect",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/connect",
+   "gatewayPath": "/v1/admin/whatsapp/connect",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/connect/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 2000
+     },
+     "wabaId": {
+      "type": "string",
+      "pattern": "^\\d{5,30}$"
+     },
+     "phoneNumberId": {
+      "type": "string",
+      "pattern": "^\\d{5,30}$"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "coexistence",
+       "cloud"
+      ]
+     },
+     "pin": {
+      "type": "string",
+      "pattern": "^\\d{6}$"
+     }
+    },
+    "required": [
+     "code",
+     "wabaId",
+     "phoneNumberId",
+     "mode"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Link the store's own number (Embedded Signup result) / unlink it. Store owner only.",
+   "command": "whatsapp connect-create"
+  },
+  {
+   "id": "admin DELETE /api/admin/whatsapp/connect",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/whatsapp/connect",
+   "gatewayPath": "/v1/admin/whatsapp/connect",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/connect/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete connect (whatsapp)",
+   "command": "whatsapp connect-delete"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/new-chat",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/new-chat",
+   "gatewayPath": "/v1/admin/whatsapp/new-chat",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/new-chat/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "phone": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 24
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "variables": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string",
+       "maxLength": 1000
+      }
+     }
+    },
+    "required": [
+     "phone",
+     "slug"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Start a WhatsApp conversation with a number: its open chat (or a new one) gets an approved template.",
+   "command": "whatsapp new-chat"
+  },
+  {
+   "id": "admin GET /api/admin/whatsapp/products",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/whatsapp/products",
+   "gatewayPath": "/v1/admin/whatsapp/products",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/products/route.ts",
+   "pathParams": [],
+   "query": [
+    "q"
+   ],
+   "queryParams": [
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Catalog search for the send-product picker.",
+   "command": "whatsapp products"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/profile",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/profile",
+   "gatewayPath": "/v1/admin/whatsapp/profile",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/profile/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Pull the display name, photo and about text from Meta again.",
+   "command": "whatsapp profile"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/send-document",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/send-document",
+   "gatewayPath": "/v1/admin/whatsapp/send-document",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/send-document/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "doc": {
+      "type": "string",
+      "enum": [
+       "invoice",
+       "quotation",
+       "order"
+      ]
+     },
+     "id": {
+      "type": "string",
+      "format": "uuid"
+     }
+    },
+    "required": [
+     "doc",
+     "id"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Send an order, invoice or quotation PDF to the customer's chat.",
+   "command": "whatsapp send-document"
+  },
+  {
+   "id": "admin PUT /api/admin/whatsapp/settings",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/whatsapp/settings",
+   "gatewayPath": "/v1/admin/whatsapp/settings",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/settings/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "aiEnabled": {
+      "type": "boolean"
+     },
+     "autoReply": {
+      "type": "boolean"
+     },
+     "autoReplyAfterMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1440
+     },
+     "threshold": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 0.99
+     },
+     "hours": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "days": {
+          "type": "array",
+          "items": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 6
+          },
+          "minItems": 1,
+          "maxItems": 7
+         },
+         "start": {
+          "type": "string"
+         },
+         "end": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "days",
+         "start",
+         "end"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "followUpHours": {
+      "type": "integer",
+      "minimum": 0
+     }
+    },
+    "required": [
+     "aiEnabled",
+     "autoReply",
+     "autoReplyAfterMinutes",
+     "threshold",
+     "hours",
+     "followUpHours"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "The store-wide inbox AI settings. Store owner only.",
+   "command": "whatsapp settings"
+  },
+  {
+   "id": "admin GET /api/admin/whatsapp/stream",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/whatsapp/stream",
+   "gatewayPath": "/v1/admin/whatsapp/stream",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/stream/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Support events of the store's own WhatsApp chats, for the chat list and the open conversation.",
+   "command": "whatsapp stream"
+  },
+  {
+   "id": "admin GET /api/admin/whatsapp/templates",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/whatsapp/templates",
+   "gatewayPath": "/v1/admin/whatsapp/templates",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/templates/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "WhatsApp templates this store can send from the inbox, with their approval state.",
+   "command": "whatsapp templates"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/templates",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/templates",
+   "gatewayPath": "/v1/admin/whatsapp/templates",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/templates/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Resubmit the templates to the store's own WhatsApp account (rejected or missing ones). Store owner only.",
+   "command": "whatsapp templates-create"
   },
   {
    "id": "platform PATCH /api/admin/ecom/{tenantId}/account-mode",

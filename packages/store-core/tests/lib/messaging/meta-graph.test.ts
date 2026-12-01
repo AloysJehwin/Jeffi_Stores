@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { createHmac } from 'crypto'
-import { metaWhatsAppEnv, verifyMetaSignature, sendCloudMessage, MetaGraphError } from '@/lib/messaging/meta-graph'
+import { metaWhatsAppEnv, verifyMetaSignature, sendCloudMessage, getBusinessProfile, MetaGraphError } from '@/lib/messaging/meta-graph'
 
 const KEYS = ['META_APP_ID', 'META_APP_SECRET', 'META_ES_CONFIG_ID', 'META_WEBHOOK_VERIFY_TOKEN']
 
@@ -39,5 +39,16 @@ describe('meta-graph', () => {
     expect(String(url)).toMatch(/\/123\/messages$/)
     expect(init.headers.authorization).toBe('Bearer tok')
     await expect(sendCloudMessage('123', 'tok', {})).rejects.toBeInstanceOf(MetaGraphError)
+  })
+
+  it('reads the first business profile row, with the fields asked for', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: [{ about: 'Hi', profile_picture_url: 'https://pps/p.jpg' }] }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(getBusinessProfile('123', 'tok')).resolves.toEqual({ about: 'Hi', profile_picture_url: 'https://pps/p.jpg' })
+    const url = new URL(String(fetchMock.mock.calls[0][0]))
+    expect(url.pathname).toMatch(/\/123\/whatsapp_business_profile$/)
+    expect(url.searchParams.get('fields')).toBe('about,profile_picture_url,description,vertical,websites')
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ data: [] }), { status: 200 }))
+    await expect(getBusinessProfile('123', 'tok')).resolves.toEqual({})
   })
 })

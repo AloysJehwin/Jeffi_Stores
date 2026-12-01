@@ -109,6 +109,13 @@ describe('SupportConversation', () => {
     expect(screen.getByText('Wants a refund')).toBeInTheDocument()
   })
 
+  it('points a chat on the linked WhatsApp number to the WhatsApp page instead of the composer', () => {
+    chat.session = { ...baseSession, channel: 'whatsapp', waProvider: 'meta' }
+    render(<SupportConversation sessionId="s1" />)
+    expect(screen.getByRole('link', { name: 'Open in WhatsApp' }).getAttribute('href')).toContain('/admin/whatsapp?c=s1')
+    expect(screen.queryByLabelText('composer')).not.toBeInTheDocument()
+  })
+
   it('is read-only without write access, and a closed chat has no actions', () => {
     scopes.write = false
     const { rerender } = render(<SupportConversation sessionId="s1" />)

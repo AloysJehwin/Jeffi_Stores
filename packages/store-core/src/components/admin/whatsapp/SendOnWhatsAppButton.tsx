@@ -23,6 +23,7 @@ export default function SendOnWhatsAppButton({ doc, id, scope, className = DEFAU
   const pageOk = useCanWrite(scope ?? 'customers')
   const [busy, setBusy] = useState(false)
   const [sessionId, setSessionId] = useState<string | null>(null)
+  const [href, setHref] = useState<string | null>(null)
   if (!chatOk || !pageOk) return null
 
   const send = async () => {
@@ -35,6 +36,7 @@ export default function SendOnWhatsAppButton({ doc, id, scope, className = DEFAU
         return
       }
       setSessionId(d.sessionId ?? null)
+      setHref(typeof d.href === 'string' ? d.href : d.sessionId ? `/admin/support?s=${d.sessionId}` : null)
       toast.success('Sent on WhatsApp')
     } catch {
       toast.error('Network problem, try again')
@@ -49,8 +51,8 @@ export default function SendOnWhatsAppButton({ doc, id, scope, className = DEFAU
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageCircle className="h-4 w-4" />}
         {sessionId ? 'Send again' : 'Send on WhatsApp'}
       </button>
-      {sessionId && (
-        <a href={ap(`/admin/support?s=${sessionId}`)} className="text-xs font-medium text-accent-600 dark:text-accent-400 hover:underline whitespace-nowrap">
+      {sessionId && href && (
+        <a href={ap(href)} className="text-xs font-medium text-accent-600 dark:text-accent-400 hover:underline whitespace-nowrap">
           Open chat
         </a>
       )}

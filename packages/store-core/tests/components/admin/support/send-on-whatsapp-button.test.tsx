@@ -29,6 +29,14 @@ describe('SendOnWhatsAppButton', () => {
     expect((screen.getByText('Open chat') as HTMLAnchorElement).getAttribute('href')).toContain('/admin/support?s=s-1')
   })
 
+  it('opens the chat at the href the API returns', async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ sessionId: 's-2', href: '/admin/whatsapp?c=s-2' }), { status: 200 }))
+    render(<SendOnWhatsAppButton doc="invoice" id="o-1" />)
+    fireEvent.click(screen.getByText('Send on WhatsApp'))
+    await waitFor(() => expect(screen.getByText('Open chat')).toBeTruthy())
+    expect((screen.getByText('Open chat') as HTMLAnchorElement).getAttribute('href')).toContain('/admin/whatsapp?c=s-2')
+  })
+
   it('shows the API error readably', async () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ error: 'This customer has no phone number on record' }), { status: 400 }))
     render(<SendOnWhatsAppButton doc="quotation" id="q-1" />)
