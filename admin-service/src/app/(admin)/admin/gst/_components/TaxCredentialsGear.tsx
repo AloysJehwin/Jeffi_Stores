@@ -15,7 +15,6 @@ interface ProviderStatus {
   baseUrl: string | null
 }
 interface Status {
-  flagship: boolean
   gstin: string | null
   defaults: Record<Provider, string>
   providers: ProviderStatus[]
@@ -67,15 +66,13 @@ export default function TaxCredentialsGear() {
       ) : (
         <div className="space-y-4">
           <p className="text-sm text-foreground-secondary">
-            {status.flagship
-              ? "This store generates e-way bills and e-invoices with the platform's credentials (EWAYBILL_* and EINVOICE_*)."
-              : `E-way bills and e-invoices are generated under your GSTIN${status.gstin ? ` ${status.gstin}` : ''} with your own API access from your GSP or the NIC portal. Without it they cannot be generated.`}
+            {`E-way bills and e-invoices are generated under your GSTIN${status.gstin ? ` ${status.gstin}` : ''} with your own API access from your GSP or the NIC portal. Without it they cannot be generated.`}
           </p>
-          {!status.flagship && !status.gstin && (
+          {!status.gstin && (
             <p className="text-sm text-amber-700 dark:text-amber-400">Add your GSTIN in Site Controls (business details) first.</p>
           )}
           {status.providers.map(p => (
-            <ProviderCard key={p.provider} s={p} flagship={status.flagship} defaultBase={status.defaults[p.provider]} onChanged={load} />
+            <ProviderCard key={p.provider} s={p} defaultBase={status.defaults[p.provider]} onChanged={load} />
           ))}
         </div>
       )}
@@ -85,12 +82,10 @@ export default function TaxCredentialsGear() {
 
 function ProviderCard({
   s,
-  flagship,
   defaultBase,
   onChanged,
 }: {
   s: ProviderStatus
-  flagship: boolean
   defaultBase: string
   onChanged: () => Promise<void>
 }) {
@@ -147,7 +142,7 @@ function ProviderCard({
           {s.baseUrl ? ` · ${s.baseUrl}` : ''}
         </p>
       )}
-      {!flagship && canWrite && (editing || !s.connected) && (
+      {canWrite && (editing || !s.connected) && (
         <div className="grid gap-3 sm:grid-cols-2">
           {field('username', 'API username')}
           {field('password', 'API password', true)}
@@ -161,22 +156,22 @@ function ProviderCard({
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        {!flagship && canWrite && (editing || !s.connected) && (
+        {canWrite && (editing || !s.connected) && (
           <button type="button" className={btnPrimary} disabled={!!busy || !ready} onClick={() => run('save')}>
             {busy === 'save' && <Loader2 className="w-4 h-4 animate-spin" />} Save
           </button>
         )}
-        {!flagship && canWrite && s.connected && !editing && (
+        {canWrite && s.connected && !editing && (
           <button type="button" className={btnGhost} onClick={() => setEditing(true)}>
             Replace credentials
           </button>
         )}
-        {(s.connected || flagship) && (
+        {s.connected && (
           <button type="button" className={btnGhost} disabled={!!busy} onClick={() => run('test')}>
             {busy === 'test' ? <Loader2 className="w-4 h-4 animate-spin" /> : <PlugZap className="w-4 h-4" />} Test
           </button>
         )}
-        {!flagship && canWrite && s.connected && (
+        {canWrite && s.connected && (
           <button type="button" className={`${btnGhost} text-red-600`} disabled={!!busy} onClick={() => run('remove')}>
             <Trash2 className="w-4 h-4" /> Remove
           </button>

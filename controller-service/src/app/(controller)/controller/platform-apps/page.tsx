@@ -11,7 +11,7 @@ export default async function PlatformAppsPage() {
     <PageBody>
       <PageHeader
         title="Platform apps"
-        description="The approvals only the platform does (Google, Meta, Amazon and other app reviews) and where each stands."
+        description="Reviews of the platform's own apps (Google, Meta, Amazon and others) that every store signs in through unless it brings its own app, and where each stands."
         media={<ShieldCheck className="h-5 w-5 text-accent-500" />}
       />
       <PlatformApps />

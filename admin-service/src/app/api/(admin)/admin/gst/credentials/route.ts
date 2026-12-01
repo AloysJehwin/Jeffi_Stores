@@ -4,6 +4,7 @@ import { requireAdminScope } from '@/lib/auth/jwt'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { getIntegrationCredential, saveIntegrationCredential, deleteIntegrationCredential } from '@/lib/tenant-registry'
 import { encryptToken } from '@/lib/crypto/token-cipher'
+import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import {
   GST_API_PROVIDERS,
   GST_API_LABEL,
@@ -42,12 +43,11 @@ export async function GET(request: NextRequest) {
   const gstin = await storeGstin().catch(() => null)
   const providers = await Promise.all(
     GST_API_PROVIDERS.map(async p => {
-      if (!tenantId) {
-        const env = envGstApiCreds(p)
-        return { provider: p, connected: !!env, username: env?.username ?? null, baseUrl: env?.baseUrl ?? null }
-      }
       const row = await getIntegrationCredential(tenantId, p).catch(() => null)
       const meta = row?.status === 'connected' ? (row.meta ?? {}) : null
+      // Jeffi Stores' keys from before it was a tenant, until it saves its own here.
+      const env = !meta && tenantId === FLAGSHIP_TENANT_ID ? envGstApiCreds(p) : null
+      if (env) return { provider: p, connected: true, username: env.username, baseUrl: env.baseUrl }
       return {
         provider: p,
         connected: !!meta,
@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
       }
     })
   )
-  return NextResponse.json({ flagship: !tenantId, gstin, defaults: GST_API_DEFAULT_BASE, providers })
+  return NextResponse.json({ gstin, defaults: GST_API_DEFAULT_BASE, providers })
 }
 
 export async function POST(request: NextRequest) {
@@ -66,9 +66,6 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid request' }, { status: 400 })
   const b = parsed.data
   const tenantId = await gstApiStore()
-  if (!tenantId) {
-    return NextResponse.json({ error: `This store uses the platform's ${GST_API_LABEL[b.provider]} credentials.` }, { status: 400 })
-  }
   const config = {
     username: b.username,
     password: b.password,
@@ -93,7 +90,6 @@ export async function DELETE(request: NextRequest) {
   const parsed = z.object({ provider }).safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'Unknown provider' }, { status: 400 })
   const tenantId = await gstApiStore()
-  if (!tenantId) return NextResponse.json({ error: 'Nothing to remove on this store.' }, { status: 400 })
   await deleteIntegrationCredential(tenantId, parsed.data.provider)
   await audit(request, admin.adminId, `Removed the ${GST_API_LABEL[parsed.data.provider]} API credentials`)
   return NextResponse.json({ ok: true })

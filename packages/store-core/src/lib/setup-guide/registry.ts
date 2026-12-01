@@ -1137,19 +1137,6 @@ export const PLATFORM_ITEMS: PlatformItem[] = [
     ],
     approval: [{ step: 'Route enablement', wait: 'about 1 week' }],
   },
-  {
-    id: 'flagship-ewaybill-einvoice',
-    title: 'E-way bill and e-invoice for the flagship',
-    why: 'The flagship generates under the platform GSTIN from these keys.',
-    env: ['EWAYBILL_CLIENT_ID', 'EWAYBILL_CLIENT_SECRET', 'EWAYBILL_USERNAME', 'EWAYBILL_PASSWORD', 'EWAYBILL_GSTIN', 'EINVOICE_CLIENT_ID', 'EINVOICE_CLIENT_SECRET', 'EINVOICE_USERNAME', 'EINVOICE_PASSWORD', 'EINVOICE_GSTIN'],
-    doneWhenKeys: true,
-    consoles: [{ label: 'E-way bill portal', url: 'https://ewaybillgst.gov.in/' }, { label: 'E-invoice portal', url: 'https://einvoice1.gst.gov.in/' }],
-    steps: [
-      'Sign up with a GSP for e-way bill and e-invoice API access under the platform GSTIN.',
-      'Create the API user through that GSP on both portals (e-way bill: Registration → For GSP; e-invoice: API Registration → Create API User).',
-      'Set the EWAYBILL_* and EINVOICE_* keys, and the GSP base URLs (EWAYBILL_BASE_URL, EINVOICE_BASE_URL), in the store secret set.',
-    ],
-  },
 ]
 
 export const PLATFORM_ITEM_IDS = new Set(PLATFORM_ITEMS.map(i => i.id))
