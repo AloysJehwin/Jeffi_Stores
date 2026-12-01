@@ -25,7 +25,6 @@ vi.mock('@jeffi/wallet', () => ({
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn() }))
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query: cpQuery }), lookupTenantContextById: vi.fn() }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenant: vi.fn(), runWithTenantContext: vi.fn((_ctx: unknown, fn: () => unknown) => fn()) }))
-vi.mock('@/lib/integrations/owner', () => ({ isPlatformOwner: (id: string) => id === '00000000-0000-0000-0000-000000000000' }))
 vi.mock('@/lib/ai/billing', () => ({ runPlatformFunded: (_label: string, _budget: number, fn: () => Promise<unknown>) => fn() }))
 
 import { generationCharge, runPaidGeneration, PaidGenerationError, estimateGeneration, sweepStaleHolds } from '@/lib/ai/paid-generation'
@@ -164,15 +163,15 @@ describe('runPaidGeneration', () => {
     expect(trueUpIn).toHaveBeenCalledWith(holdDb, expect.objectContaining({ amountInr: 15 }))
   })
 
-  it('never charges the flagship', async () => {
-    const r = await runPaidGeneration({ ...gen, tenantId: '00000000-0000-0000-0000-000000000000' }, async () => {
+  it('holds and charges the flagship like any tenant', async () => {
+    const FLAGSHIP = '00000000-0000-0000-0000-000000000000'
+    const r = await runPaidGeneration({ ...gen, tenantId: FLAGSHIP }, async () => {
       meterAiCost(40)
       return 1
     })
-    expect(debitIn).not.toHaveBeenCalled()
-    expect(trueUpIn).not.toHaveBeenCalled()
-    expect(holds.size).toBe(0)
-    expect(r).toEqual({ chargedInr: 0, costInr: 40, result: 1 })
+    expect(debitIn).toHaveBeenCalledWith(holdDb, expect.objectContaining({ tenantId: FLAGSHIP }))
+    expect(holds.get(`${FLAGSHIP}|${REF}`)).toBeTruthy()
+    expect(r).toMatchObject({ chargedInr: 60, costInr: 40, result: 1 })
   })
 
   it('writes a services tenant’s charge row to the platform database, not its own', async () => {

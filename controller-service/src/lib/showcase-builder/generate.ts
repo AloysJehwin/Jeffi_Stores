@@ -1,6 +1,6 @@
 import 'server-only'
 import type { Owner } from '@/lib/tenant-registry'
-import { getWalletBalance, isFlagshipTenant } from '@/lib/payments/wallet'
+import { walletCanPay } from '@/lib/payments/wallet'
 import { SHOWCASE_REDESIGN_PRICE_INR } from '@/lib/showcase/types'
 import { aiUnavailable, fail, sseResponse, studioView } from '@controller/lib/site-studio/http'
 import { buildRunning, claimBuild, claimPaidBuild, type StudioSession } from '@controller/lib/site-studio/sessions'
@@ -55,13 +55,14 @@ export async function showcaseGenerate(_owner: Owner, session: StudioSession, bo
   // its first publish would give it, so its wallet can be topped up.
   const tenantId = (await showcaseWalletTenant(site)) ?? (await ensureShowcaseWorkspace(site).catch(() => null))
   if (!tenantId) return fail(`A redesign costs ${inr(priceInr)} from your workspace's wallet, and your workspace isn't ready yet. Try again in a moment.`, 402, { code: 'wallet_low', priceInr, topUpUrl: null })
-  const wallet = isFlagshipTenant(tenantId) ? null : await getWalletBalance(tenantId).catch(() => null)
-  if (wallet && wallet.balance - priceInr < wallet.minBalance) {
-    const short = redesignShortfall(wallet.balance, wallet.minBalance, priceInr)
+  const wallet = await walletCanPay(tenantId, priceInr).catch(() => null)
+  if (!wallet) return fail('Your workspace wallet could not be checked just now. Try again in a moment.', 503, { code: 'wallet_unavailable', priceInr })
+  if (!wallet.ok) {
+    const short = redesignShortfall(wallet.balance, wallet.floor, priceInr)
     return fail(short.message, 402, {
       code: 'wallet_low',
       balanceInr: wallet.balance,
-      minBalanceInr: wallet.minBalance,
+      minBalanceInr: wallet.floor,
       neededInr: short.neededInr,
       priceInr,
       topUpUrl: WALLET_URL,

@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/queries', () => ({ getInsightsSeries: vi.fn() }))
-vi.mock('@/lib/payments/wallet', () => ({ FLAGSHIP_TENANT_ID: 'flagship-id' }))
 
 import { GET } from '@admin/app/api/(admin)/admin/financial/ai-costs/insights/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
@@ -25,17 +24,16 @@ describe('GET /api/admin/financial/ai-costs/insights', () => {
     expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'financial:read')
   })
 
-  it('stacks the platform cost by capability on the flagship', async () => {
+  it('stacks what was charged by capability', async () => {
     expect((await GET(req())).status).toBe(200)
     const spec = vi.mocked(getInsightsSeries).mock.calls[0][0]
     expect(spec).toMatchObject({ table: 'ai_usage', dateColumn: 'created_at', weeks: 26 })
     expect(spec.series?.map(s => s.key)).toEqual(['text', 'vision', 'embed', 'image', 'video', 'audio'])
-    expect(spec.series?.[0]).toMatchObject({ label: 'Text', value: 'SUM(u.cost_inr)', where: `u.capability = 'text'` })
-    await GET(req('', 'flagship-id'))
-    expect(vi.mocked(getInsightsSeries).mock.calls[1][0].series?.[0].value).toBe('SUM(u.cost_inr)')
+    expect(spec.series?.[0]).toMatchObject({ label: 'Text', where: `u.capability = 'text'` })
+    expect(spec.series?.[0].value).toContain('u.price_inr')
   })
 
-  it('sums what was charged to the wallet on a store, not the platform cost', async () => {
+  it('sums what was charged to the wallet, not the platform cost', async () => {
     await GET(req('?weeks=13', 'store-1'))
     const spec = vi.mocked(getInsightsSeries).mock.calls[0][0]
     expect(spec.weeks).toBe(13)

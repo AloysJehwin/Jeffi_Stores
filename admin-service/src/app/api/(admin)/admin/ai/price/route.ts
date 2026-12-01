@@ -7,7 +7,6 @@ import { requireAdminScope } from '@/lib/auth/jwt'
 import { aiDenial, AI_ADMIN_SCOPE } from '@/lib/auth/ai-scope'
 import { currentTenantPlanGate } from '@/lib/auth/plan-gate'
 import { controlPlanePool } from '@/lib/tenant-registry'
-import { credentialOwnerId, isPlatformOwner } from '@/lib/integrations/owner'
 import { AI_IMAGE_FEATURES, AI_VIDEO_FEATURES } from '@/lib/ai/media-features'
 import { AI_FEATURE_SCOPES } from '@/lib/ai/scope-map'
 
@@ -21,7 +20,7 @@ const Query = z.object({
 const PREFERRED: Record<string, string | null> = { draft: 'razer', standard: null, premium: 'google' }
 
 // GET /api/admin/ai/price?feature=&quality=[&transparent=1]: per-unit price shown before generating
-// (per image, or per second of video; transparent adds the cutout step). The flagship is never charged, so it quotes 0.
+// (per image, or per second of video; transparent adds the cutout step). Every tenant pays this price.
 export async function GET(request: NextRequest) {
   const q = Query.safeParse({
     feature: request.nextUrl.searchParams.get('feature') ?? undefined,
@@ -51,7 +50,6 @@ export async function GET(request: NextRequest) {
 
   const capability = (AI_VIDEO_FEATURES as readonly string[]).includes(feature) ? 'video' : 'image'
   const unitType = capability === 'video' ? 'video_second' : 'image'
-  if (isPlatformOwner(await credentialOwnerId())) return NextResponse.json({ priceInr: 0, unitType, charged: false })
 
   const rows = await controlPlanePool()
     .query<{ provider: string; model: string; price_inr: string }>(

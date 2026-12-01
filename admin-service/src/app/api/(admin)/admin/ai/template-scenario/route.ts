@@ -17,8 +17,8 @@ import { AiMediaError } from '@/lib/ai/media'
 // optional header image). Guarded by templates:write + the AI plan scope; rate-limited to one call per
 // 10s per (admin, scenario hash) to stop accidental double-fires from the editor's "Fill from scenario"
 // dialog. Billing is split: text charge via aiChat (feature='template_scenario_fill'), image charge
-// via generateImage (feature='template_scenario_image'). credentialOwnerId() routes the charge to the
-// caller tenant for store templates and to the platform (free) for library templates.
+// via generateImage (feature='template_scenario_image'). Both charge the caller's tenant (billingTenantId()),
+// library templates included: Jeffi Stores pays through its unlimited wallet.
 export async function POST(request: NextRequest) {
   const admin = await requireAdminScope(request, 'templates:write')
   if (admin instanceof NextResponse) return admin
