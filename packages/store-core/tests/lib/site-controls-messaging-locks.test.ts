@@ -6,6 +6,7 @@ let tenantId: string | null = 't-1'
 vi.mock('@/lib/tenancy/tenant-context', () => ({
   getCurrentTenant: () => (tenantId ? { tenantId, slug: 'acme', displayName: 'Acme' } : null),
   resolveTenantId: async () => tenantId,
+  billingTenantId: async () => tenantId ?? 'platform',
 }))
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query: async () => ({ rows: [{ own_delhivery: true }] }) }) }))
 vi.mock('@/lib/auth/plan-gate', () => ({ getTenantPlan: async () => ({ scopes: new Set(['inventory:read', 'campaigns:read']) }) }))

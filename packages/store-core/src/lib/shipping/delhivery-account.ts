@@ -1,39 +1,33 @@
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { hasOwnDelhiveryToken } from '@/lib/integrations/resolve'
-import { isFlagshipTenant } from '@/lib/payments/wallet'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 
-export type ShippingAccountMode = 'flagship' | 'own' | 'platform'
+export type ShippingAccountMode = 'own' | 'platform'
 
 /**
- * Which Delhivery account a NEW shipment for this tenant goes on, or an error when the tenant's
- * mode and its stored token disagree. resolveDelhiveryToken uses a tenant token whenever one is on
- * file and falls back to the platform key otherwise, so a mismatch would either ship on the
- * platform account unpaid (own mode, token removed) or bill the wallet for a shipment Delhivery
- * charges the tenant directly (platform mode, stale own token). Both are refused.
+ * Which Delhivery account a NEW shipment for this tenant goes on: `own` (the store's connected token, no
+ * wallet charge) or `platform` (the central account, wallet-billed; Jeffi Stores is a platform-mode tenant).
+ * Errors when the tenant is in own mode with no token connected, or the mode can't be read. Fails closed.
  */
 export async function resolveShippingAccount(
-  tenantId: string | null | undefined
+  tenantId?: string | null
 ): Promise<{ ok: true; mode: ShippingAccountMode } | { ok: false; error: string }> {
-  if (isFlagshipTenant(tenantId)) return { ok: true, mode: 'flagship' }
-  const res = await controlPlanePool()
-    .query(`SELECT own_delhivery FROM tenants WHERE id = $1`, [tenantId])
-    .catch(() => null)
+  const id = tenantId ?? (await billingTenantId().catch(() => null))
+  const res = id
+    ? await controlPlanePool()
+        .query(`SELECT own_delhivery FROM tenants WHERE id = $1`, [id])
+        .catch(() => null)
+    : null
   if (!res?.rows[0]) return { ok: false, error: 'Could not read the store delivery account. Try again shortly.' }
   const own = res.rows[0].own_delhivery === true
-  const hasToken = await hasOwnDelhiveryToken(tenantId as string).catch(() => null)
+  if (!own) return { ok: true, mode: 'platform' }
+  const hasToken = await hasOwnDelhiveryToken(id as string).catch(() => null)
   if (hasToken == null) return { ok: false, error: 'Could not read the store delivery account. Try again shortly.' }
-  if (own && !hasToken) {
+  if (!hasToken) {
     return {
       ok: false,
       error: 'This store ships on its own Delhivery account but no Delhivery API token is connected. Connect it first.',
     }
   }
-  if (!own && hasToken) {
-    return {
-      ok: false,
-      error:
-        'This store is set to ship on the platform Delhivery account but an own Delhivery token is still connected. Contact support to finish the account switch.',
-    }
-  }
-  return { ok: true, mode: own ? 'own' : 'platform' }
+  return { ok: true, mode: 'own' }
 }

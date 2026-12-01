@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { createDelhiveryPickupLocation, checkPincodeServiceability } from '@/lib/shipping/delhivery'
 
 export const dynamic = 'force-dynamic'
@@ -28,9 +28,9 @@ export async function POST(request: NextRequest) {
   if (phone.length < 10) return NextResponse.json({ error: 'A 10-digit phone number is required.' }, { status: 400 })
   if (!/^\d{6}$/.test(pincode)) return NextResponse.json({ error: 'A six-digit pincode is required.' }, { status: 400 })
 
-  const tenantId = await resolveTenantId()
+  const tenantId = await billingTenantId()
 
-  const serviceability = await checkPincodeServiceability(pincode, tenantId ?? undefined)
+  const serviceability = await checkPincodeServiceability(pincode, tenantId)
   if (!serviceability.pickup) {
     return NextResponse.json(
       { error: serviceability.error || 'Delhivery cannot pick up from this pincode.' },
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
     email,
     city,
     state,
-    tenantId: tenantId ?? undefined,
+    tenantId,
   })
   if (!result.ok)
     return NextResponse.json({ error: result.error || 'Could not create the warehouse.' }, { status: 502 })

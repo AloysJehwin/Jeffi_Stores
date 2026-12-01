@@ -4,7 +4,7 @@ import { round2 } from '@/lib/catalog/gst'
 import { computeShipmentDims, fallbackShippingRate, ShipmentItem, PackageType } from '@/lib/shipping/shipping'
 import { notifyOrderShipped } from '@/lib/shared/notify'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
 import { listDelhiveryPickupLocations, cancelDelhiveryShipment, courierConsignee } from '@/lib/shipping/delhivery'
 import { checkWalletForShipment, chargeDeliveryEstimate } from '@/lib/payments/wallet'
@@ -69,8 +69,8 @@ export async function createOrderShipment(
   if (order.physical_item_count === 0)
     return { ok: false, status: 422, body: { error: 'This order has only digital items — nothing to ship.' } }
 
-  // Platform-account tenants pay from the prepaid wallet; own-account tenants and the flagship don't.
-  const tenantId = (await resolveTenantId()) ?? undefined
+  // Platform-account tenants (Jeffi Stores included) pay from the prepaid wallet; own-account tenants don't.
+  const tenantId = await billingTenantId()
   const account = await resolveShippingAccount(tenantId)
   if (!account.ok) return { ok: false, status: 409, body: { error: account.error } }
 
@@ -282,7 +282,7 @@ export async function createOrderShipment(
 
   // Single deduction point for a forward shipment, keyed to the AWB (idempotent). If a concurrent
   // charge drained the wallet since the pre-check, cancel the AWB rather than ship unpaid.
-  if (account.mode === 'platform' && tenantId) {
+  if (account.mode === 'platform') {
     const charge = await chargeDeliveryEstimate({
       tenantId,
       kind: 'forward',

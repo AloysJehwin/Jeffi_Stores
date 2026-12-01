@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryMany: vi.fn() }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: vi.fn(async () => 't1') }))
+vi.mock('@/lib/payments/wallet', () => ({ settleDelhiveryCostToWallet: vi.fn(async () => true) }))
 vi.mock('@/lib/email', () => ({ sendOrderStatusUpdate: vi.fn(async () => {}) }))
 vi.mock('@/lib/shared/auto-tasks', () => ({ createAutoTask: vi.fn(async () => {}), completeAutoTask: vi.fn() }))
 vi.mock('@/lib/orders/order-stock', () => ({ restoreOrderStock: vi.fn(async () => {}) }))

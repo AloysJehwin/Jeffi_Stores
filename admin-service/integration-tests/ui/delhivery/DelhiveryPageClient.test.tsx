@@ -45,7 +45,7 @@ const json = (ok: boolean, body: unknown = {}) => ({ ok, json: async () => body,
 let history: any[]
 const reload = vi.fn()
 
-const draw = (scopes = ['delhivery:write'], mode: 'flagship' | 'own' | 'platform' = 'flagship') =>
+const draw = (scopes = ['delhivery:write'], mode: 'central' | 'own' | 'platform' = 'central') =>
   render(asMember(<DelhiveryPageClient deliveryMode={mode} defaultWarehouse={dw} />, scopes))
 
 describe('DelhiveryPageClient', () => {

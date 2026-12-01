@@ -7,7 +7,7 @@ import { sendOrderStatusUpdate } from '@/lib/email'
 import { resolveShipmentStatus, isAdvancement, shipmentStatusToSyncType } from '@/lib/shipping/shipment-status'
 import { fetchDelhiveryInvoiceCharges, chargeableGrams } from '@/lib/shipping/delhivery'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { settleDelhiveryCostToWallet } from '@/lib/payments/wallet'
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
 import { applyCourierEdd, extractCourierEdd } from '@/lib/shipping/courier-edd'
@@ -271,15 +271,17 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ id: 
         // Gate delhivery_billed_at on a durable wallet debit: settle first, and only stamp billed_at
         // when the charge is on the books (or no wallet applies). A transient debit failure leaves
         // billed_at NULL so the next 'delivered' sync retries instead of losing the charge.
-        const tenantId = await resolveTenantId()
+        const tenantId = await billingTenantId().catch(() => null)
         const settled =
-          tenantId && order.awb_number && invoiceCharges.total > 0
-            ? await settleDelhiveryCostToWallet({
-                tenantId,
-                awb: order.awb_number,
-                orderRef: order.order_number,
-                amountInr: invoiceCharges.total,
-              }).catch(() => false)
+          order.awb_number && invoiceCharges.total > 0
+            ? tenantId
+              ? await settleDelhiveryCostToWallet({
+                  tenantId,
+                  awb: order.awb_number,
+                  orderRef: order.order_number,
+                  amountInr: invoiceCharges.total,
+                }).catch(() => false)
+              : false
             : true
         await query(
           `UPDATE orders SET

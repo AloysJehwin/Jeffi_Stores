@@ -7,7 +7,7 @@ import { parseBody } from '@/lib/shared/validate'
 import { fetchDelhiveryInvoiceCharges } from '@/lib/shipping/delhivery'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { tenantShipsOnPlatform } from '@/lib/payments/wallet'
 
 export const dynamic = 'force-dynamic'
@@ -42,9 +42,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }
 
   // A tenant must not price its own wallet charges: platform-account shipments are settled from
-  // Delhivery's invoice (sync) or corrected by the platform (admin/ecom). Own-account and flagship
+  // Delhivery's invoice (sync) or corrected by the platform (admin/ecom). Own-account
   // shipments are billed by Delhivery directly, so this route only records the figures for them.
-  const tenantId = await resolveTenantId()
+  const tenantId = await billingTenantId()
   const onPlatform = await tenantShipsOnPlatform(tenantId)
   if (onPlatform !== false) {
     return NextResponse.json(

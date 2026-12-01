@@ -8,9 +8,9 @@ import { restoreOrderStock } from '@/lib/orders/order-stock'
 import { notifyOrderDelivered, notifyOutForDelivery } from '@/lib/shared/notify'
 import { fetchDelhiveryInvoiceCharges, chargeableGrams } from '@/lib/shipping/delhivery'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
-import { settleDelhiveryCostToWallet, isFlagshipTenant } from '@/lib/payments/wallet'
+import { settleDelhiveryCostToWallet } from '@/lib/payments/wallet'
 import { verifyCronRequest } from '@/lib/shared/cron-auth'
 import { applyCourierEdd, extractCourierEdd } from '@/lib/shipping/courier-edd'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
@@ -113,9 +113,9 @@ async function handle(request: NextRequest) {
 
   // Origin pincode is the same for every shipment — resolve once, not per order.
   const originPin = (await getBusinessValues()).delhiveryOriginPincode
-  const tenantId = await resolveTenantId()
+  const tenantId = await billingTenantId()
 
-  const DELHIVERY_TOKEN = await resolveDelhiveryToken(tenantId ?? undefined)
+  const DELHIVERY_TOKEN = await resolveDelhiveryToken(tenantId)
   if (!DELHIVERY_TOKEN) {
     return NextResponse.json({ error: 'Delhivery API key not configured' }, { status: 503 })
   }
@@ -144,11 +144,11 @@ async function handle(request: NextRequest) {
       originPin,
       destPin: (order as any).dest_pin ?? '',
       paymentType: order.payment_mode === 'cod' ? 'COD' : 'Pre-paid',
-      tenantId: tenantId ?? undefined,
+      tenantId,
     }).catch(() => null)
     if (!invoiceCharges) return 'skipped'
     const settled =
-      tenantId && invoiceCharges.total > 0
+      invoiceCharges.total > 0
         ? await settleDelhiveryCostToWallet({
             tenantId,
             awb,
@@ -267,7 +267,6 @@ async function handle(request: NextRequest) {
           if (
             billStatus === 'RTO' &&
             billed !== 'settled' &&
-            !isFlagshipTenant(tenantId) &&
             syncRule?.onlyIfCurrent?.includes(order.status) &&
             !(rtoAgeDays > 7)
           ) {

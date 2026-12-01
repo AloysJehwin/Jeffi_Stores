@@ -9,7 +9,7 @@ import {
 } from '@/lib/shipping/shipping'
 import { getDeliverySettings, applyDeliveryRules } from '@/lib/shipping/delivery-settings'
 import { getBusinessValues, type BusinessValues } from '@/lib/catalog/site-controls'
-import { getCurrentTenantId, resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { getCurrentTenantId } from '@/lib/tenancy/tenant-context'
 import { listDelhiveryPickupLocations, checkPincodeServiceability } from '@/lib/shipping/delhivery'
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
 import { piecesPerUnit } from '@/lib/catalog/unit-factor'
@@ -49,8 +49,7 @@ export interface RateInput {
 // Ship-from pincode is the tenant's default pickup warehouse pin; fall back to the
 // configured origin pincode (env-defaulted) when no warehouse matches.
 async function resolveOriginPin(defaultOriginPin: string, pickupLocationName: string): Promise<string> {
-  const tenantId = await resolveTenantId()
-  const locations = await listDelhiveryPickupLocations(tenantId ?? undefined).catch(() => [])
+  const locations = await listDelhiveryPickupLocations().catch(() => [])
   const match = locations.find(l => l.name === pickupLocationName) ?? locations[0]
   return match?.pin || defaultOriginPin
 }
@@ -151,7 +150,7 @@ export async function computeShippingRate(input: RateInput): Promise<RateBreakdo
 
 async function computePhysicalShippingRate(input: RateInput): Promise<RateBreakdown> {
   const { destinationPin, cartItems, subtotal, isCod } = input
-  const TOKEN = await resolveDelhiveryToken()
+  const TOKEN = await resolveDelhiveryToken().catch(() => '')
   const bv = await getBusinessValues()
   const originPin = await resolveOriginPin(bv.delhiveryOriginPincode, bv.pickupLocation)
 
