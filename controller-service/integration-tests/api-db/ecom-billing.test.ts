@@ -94,6 +94,7 @@ describe.skipIf(!API_DB_ENABLED)('controller ecom billing API (real DB, owner se
     requireTestDb()
     process.env.RAZORPAY_WEBHOOK_SECRET = SECRET
     process.env.RAZORPAY_KEY_ID = 'rzp_test_dbtier'
+    process.env.RAZORPAY_KEY_SECRET = 'rzp_secret_dbtier' // centralRazorpay() needs both keys (mode, webhook secret)
     db = await import('@/lib/shared/db')
     const ownerSession = await import('@/lib/auth/owner-session')
     const reg = await import('@/lib/tenant-registry')

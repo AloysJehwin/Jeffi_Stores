@@ -9,8 +9,8 @@
 // Scenario 2: another order, rating 2 with a comment -> a staff task, outcome complaint.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import crypto from 'crypto'
-import { API_DB_ENABLED, requireTestDb, FIXTURES } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
+import { apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
 
 const h = vi.hoisted(() => ({ placeCall: vi.fn(), hangupCall: vi.fn() }))
 vi.mock('@controller/lib/outreach/voice-client', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/voice-client')>()), placeCall: h.placeCall, hangupCall: h.hangupCall }))
@@ -38,7 +38,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach task agent: post-order-review (real D
   const order2 = { id: crypto.randomUUID(), number: `APIT-${suffix}-2` }
   const customerName = 'Asha Rao'
   let sid = ''
-  let sessionRowId = ''
+  let controllerUserId = ''
   let skillId = ''
   let skillSlug = ''
   let programBefore: { enabled: boolean; daily_cap: number; concurrency: number; test_numbers: string[] } | null = null
@@ -53,7 +53,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach task agent: post-order-review (real D
 
   const tool = async (callId: string, name: string, args: Record<string, unknown>) => toolsMod.runTool(callId, name, args, noonTomorrow)
   const body = async (res: Response) => ({ status: res.status, json: await res.json() })
-  const adminReq = (method: string, path: string, b?: unknown) => apiRequest(method, `http://localhost/api/admin/ecom/outreach/${path}`, { sid, body: b }) as any
+  const adminReq = (method: string, path: string, b?: unknown) => apiRequest(method, `http://localhost/api/admin/ecom/outreach/${path}`, { headers: { 'x-forwarded-host': 'controller.localhost' }, cookies: { controller_sid: sid }, body: b }) as any
   const job = async (id: string) => (await cp.query(`SELECT * FROM outreach_jobs WHERE id = $1`, [id])).rows[0]
   const jobInputs = (o: { number: string }) => ({
     customer_phone: phone,
@@ -85,8 +85,16 @@ describe.skipIf(!API_DB_ENABLED)('outreach task agent: post-order-review (real D
     skillsRoute = await import('@controller/app/api/(admin)/admin/ecom/outreach/skills/route')
     skillRoute = await import('@controller/app/api/(admin)/admin/ecom/outreach/skills/[id]/route')
     jobsRoute = await import('@controller/app/api/(admin)/admin/ecom/outreach/agents/[id]/jobs/route')
-    const auth = await import('@/lib/auth/auth-sessions')
-    ;({ sid, id: sessionRowId } = await makeAdminSession(auth, FIXTURES.adminId, ['*'], 'administrator'))
+    // The platform administrator is a controller session (controller_sid) holding every scope, with a fresh step-up.
+    const { ALL_SCOPES } = await import('@/lib/controller-auth/roles')
+    const { createControllerSession } = await import('@/lib/controller-auth/sessions')
+    const member = await db.queryOne<{ id: string }>(
+      `INSERT INTO controller_users (email, name, role, status, scopes, email_verified_at, totp_step_at, recovery_codes_at, terms_accepted_at, onboarded_at)
+       VALUES ($1, 'Outreach Test', 'viewer', 'active', $2::jsonb, now(), now(), now(), now(), now()) RETURNING id::text`,
+      [`outreach-jobs-${suffix}@ctl-outreach.test`, JSON.stringify(ALL_SCOPES)]
+    )
+    controllerUserId = member!.id
+    sid = (await createControllerSession({ userId: controllerUserId, methods: ['totp'], stepUpMethod: 'totp' })).sid
 
     // The program must be enabled and the number a test number (the dialler accepts it in any voice mode); restored in afterAll.
     const ps = await (await import('@controller/lib/outreach/program-state')).getProgramState(PROGRAM)
@@ -126,7 +134,10 @@ describe.skipIf(!API_DB_ENABLED)('outreach task agent: post-order-review (real D
       await db.query(`DELETE FROM orders WHERE id = ANY($1::uuid[])`, [[order1.id, order2.id]]).catch(() => {})
       await db.query(`DELETE FROM products WHERE id = $1`, [productId]).catch(() => {})
       await db.query(`DELETE FROM users WHERE id = $1`, [userId]).catch(() => {})
-      if (sessionRowId) await db.query(`DELETE FROM auth_sessions WHERE id = $1`, [sessionRowId]).catch(() => {})
+      if (controllerUserId) {
+        await db.query(`DELETE FROM controller_sessions WHERE user_id = $1`, [controllerUserId]).catch(() => {})
+        await db.query(`DELETE FROM controller_users WHERE id = $1`, [controllerUserId]).catch(() => {})
+      }
     }
     await endPool()
   })
