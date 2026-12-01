@@ -5,6 +5,7 @@ import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { getRazorpayInstanceFor, isRazorpayEnabled } from '@/lib/payments/razorpay'
 import { verifyDraftToken, hashCartItems } from '@/lib/orders/order-draft'
 import { loadActiveCart, cartSubtotal, cartItemsForHash, validateCouponForUser } from '@/lib/orders/order-commit'
+import { checkoutStockError } from '@/lib/orders/placement'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
 
@@ -61,8 +62,27 @@ async function handleDraftToken(token: string, userId: string) {
         { status: 409 }
       )
     }
+    // Orders go straight to processing with stock checks: never take payment the shelves can't fill.
+    const stockError = await checkoutStockError(
+      cart.map(i => ({
+        product_id: i.product_id,
+        variant_id: i.variant_id,
+        sub_variant_id: i.sub_variant_id,
+        quantity: i.quantity,
+        buy_unit: i.buy_unit,
+        product_name: i.products?.name,
+        variant_name: i.sub_variant?.sub_variant_name || i.variant?.variant_name,
+        is_digital: i.products?.is_digital,
+      }))
+    )
+    if (stockError) return NextResponse.json({ error: stockError }, { status: 409 })
     subtotal = cartSubtotal(cart, gstEnabled)
   } else if (draft.mode === 'buyNow' && draft.buyNowItem) {
+    const b = draft.buyNowItem
+    const stockError = b.isDigital
+      ? null
+      : await checkoutStockError([{ product_id: b.productId, variant_id: b.variantId, sub_variant_id: b.subVariantId, quantity: b.qty, buy_unit: b.buyUnit }])
+    if (stockError) return NextResponse.json({ error: stockError }, { status: 409 })
     subtotal = draft.buyNowItem.price * draft.buyNowItem.qty
   } else {
     return NextResponse.json({ error: 'Invalid draft' }, { status: 400 })

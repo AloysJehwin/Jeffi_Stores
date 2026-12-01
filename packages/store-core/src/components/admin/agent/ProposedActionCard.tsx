@@ -4,6 +4,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { ArrowUpRight, Ban, CheckCircle2, Loader2, ShieldCheck, XCircle } from 'lucide-react'
 import AdminAgentBlocks, { type UiBlock } from '../AdminAgentBlocks'
+import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import type { ActionStatus, ProposedAction } from '@/hooks/useAdminAgentChat'
 import { badgeCls, type Tone } from '../kit/tones'
 import { adminHref, fmtINR, humanizeKind, parseNumber } from './format'
@@ -35,6 +36,7 @@ export function splitProposalBlocks(blocks: UiBlock[] | undefined, actions: Prop
 interface Outcome {
   text?: string
   href?: string
+  productId?: string
   linkLabel?: string
 }
 
@@ -58,7 +60,7 @@ export function describeResult(kind: string, result: unknown): Outcome | null {
   if (str('orderId'))
     return { text: join(str('orderNumber') && `Order ${str('orderNumber')}`, money), href: `/admin/orders/${str('orderId')}/view`, linkLabel: 'Open order' }
   const productId = str('productId') ?? (/product/.test(kind) ? str('id') : null)
-  if (productId) return { text: join(str('summary'), str('name')), href: `/admin/products/${productId}`, linkLabel: 'Open product' }
+  if (productId) return { text: join(str('summary'), str('name')), href: `/admin/products/${productId}`, productId, linkLabel: 'Open product' }
   if (str('customerId')) return { text: join(str('summary'), str('title')), href: `/admin/customers/${str('customerId')}/view`, linkLabel: 'Open customer' }
   const href = str('href')
   return {
@@ -142,11 +144,15 @@ export default function ProposedActionCard({ action, blocks, onDecide, approveWr
                 {outcome?.text ? ` — ${outcome.text}` : ''}
               </span>
             </span>
-            {outcome?.href && (
+            {outcome?.href && outcome.productId ? (
+              <ProductLink productId={outcome.productId} className="inline-flex shrink-0 items-center gap-0.5 font-semibold hover:underline">
+                {outcome.linkLabel ?? 'Open'} <ArrowUpRight className="h-3 w-3" />
+              </ProductLink>
+            ) : outcome?.href ? (
               <Link href={adminHref(outcome.href)} className="inline-flex shrink-0 items-center gap-0.5 font-semibold hover:underline">
                 {outcome.linkLabel ?? 'Open'} <ArrowUpRight className="h-3 w-3" />
               </Link>
-            )}
+            ) : null}
           </div>
         )}
 

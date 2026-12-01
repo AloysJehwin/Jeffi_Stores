@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
+import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { queryOne, queryMany } from '@/lib/shared/db'
@@ -193,9 +194,9 @@ export default async function CategoryViewPage({
                     {products.map(p => (
                       <tr key={p.id} className="border-b border-border-default/60 last:border-0 hover:bg-surface-secondary/40">
                         <td className="px-5 py-2.5">
-                          <Link href={ap(`/admin/products/${p.id}`, host)} className="font-medium text-accent-500 hover:underline">
+                          <ProductLink productId={p.id} className="font-medium text-accent-500 hover:underline">
                             {p.name}
-                          </Link>
+                          </ProductLink>
                         </td>
                         <td className="px-3 py-2.5 font-mono text-xs text-foreground-muted">
                           <span className="inline-flex items-center gap-1">

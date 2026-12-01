@@ -1,4 +1,4 @@
-// Admin sign-in factors and the policy that sets their minimum. Pure: shared by the routes, the login pages and
+// Admin sign-in factors and the platform policy (set in the controller) that sets their minimum. Pure: shared by the routes, the login pages and
 // Account security. Layer 0 is the platform mTLS certificate (unchanged); layer 1 is identity (email code, Google or
 // a passkey); layer 2 is the admin's chosen second factor, with fallbacks.
 
@@ -69,7 +69,7 @@ const uniq = <T>(a: T[]) => [...new Set(a)]
 export function normalizePolicy(raw: unknown): AuthPolicy {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const allowed = Array.isArray(r.allowedMethods) ? uniq(r.allowedMethods.filter(isFactor)) : DEFAULT_ADMIN_POLICY.allowedMethods
-  // A store can never switch every strong factor off: admins would have nothing to enrol.
+  // The policy can never switch every strong factor off: admins would have nothing to enrol.
   const allowedMethods = allowed.some(m => STRONG_FACTORS.includes(m)) ? allowed : uniq([...allowed, 'totp' as SecondFactor])
   const roles = Array.isArray(r.requirePasskeyRoles) ? uniq(r.requirePasskeyRoles.filter((x): x is string => typeof x === 'string' && /^[a-z_]{2,40}$/.test(x))) : []
   const minutes = Number(r.stepUpMinutes)
@@ -205,11 +205,11 @@ export function removalBlocked(state: FactorState, policy: AuthPolicy, role: str
       : method === 'totp'
         ? { ...state, totp: false }
         : { ...state, preferred: state.preferred.filter(m => m !== method) }
-  if (requiresPasskey(policy, role) && next.passkeys === 0) return 'Your store requires a passkey for your role. Add another passkey before removing this one.'
+  if (requiresPasskey(policy, role) && next.passkeys === 0) return 'The sign-in policy requires a passkey for your role. Add another passkey before removing this one.'
   const left = orderedFactors(next, policy)
   if (left.length < policy.minFactors) {
     return policy.minFactors === 2
-      ? 'Your store requires two sign-in methods. Add another before removing this one.'
+      ? 'The sign-in policy requires two sign-in methods. Add another before removing this one.'
       : 'You need at least one sign-in method. Add another before removing this one.'
   }
   if (!left.some(m => STRONG_FACTORS.includes(m))) return 'Keep a passkey or an authenticator app: one of them is needed to confirm sensitive changes.'

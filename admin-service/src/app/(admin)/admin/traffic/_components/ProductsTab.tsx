@@ -1,16 +1,16 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import Link from 'next/link'
+import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import { Empty, Kpi, KpiGrid, Section, Table, count, inputCls, money, type Col } from '@/components/admin/channels/ui'
 import type { ProductRow, ProductsData } from '@/lib/traffic/types'
 import { HBars } from '@/components/admin/traffic/charts'
-import { Note, productHref, rateText, ratio } from './shared'
+import { Note, rateText, ratio } from './shared'
 
 const name = (id: string, n: string) => (
-  <Link href={productHref(id)} className="hover:text-accent-600">
+  <ProductLink productId={id} name={n} className="hover:text-accent-600">
     {n}
-  </Link>
+  </ProductLink>
 )
 
 export default function ProductsTab({ data }: { data: ProductsData }) {

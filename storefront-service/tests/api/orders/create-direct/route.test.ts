@@ -697,8 +697,8 @@ describe('POST /api/orders/create-direct — targeted fallback branches', () => 
     const res = await POST(makeRequest({ ...VALID_BODY, paymentMethod: 'cod' }) as any)
     expect(res.status).toBe(200)
     expect(vi.mocked(db.query)).toHaveBeenCalledWith(
-      expect.stringMatching(/UPDATE orders SET status = 'confirmed'/),
-      expect.any(Array)
+      expect.stringMatching(/UPDATE orders SET status = \$2/),
+      [expect.anything(), 'confirmed']
     )
     expect(vi.mocked(sendOrderConfirmationEmail)).toHaveBeenCalled()
     expect(vi.mocked(sendNewOrderNotification)).toHaveBeenCalled()

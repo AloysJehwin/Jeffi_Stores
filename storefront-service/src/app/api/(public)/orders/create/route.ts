@@ -17,6 +17,7 @@ import { parseBody, zNonEmpty } from '@/lib/shared/validate'
 import { sendOrderConfirmedSMS } from '@/lib/shared/sms'
 import { checkPincodeServiceability } from '@/lib/shipping/delhivery'
 import { attributionFromRequest, attachOrderAttribution, attachMetaClickIds, metaClicksFromRequest, adsConsentFromRequest } from '@/lib/orders/attribution'
+import { afterOrderPlaced, checkoutStockError, placedOrderStatus } from '@/lib/orders/placement'
 
 const CreateOrderSchema = z.object({
   // 'manual' is accepted only from the business (B2B) portal — a server check below
@@ -142,6 +143,21 @@ export async function POST(request: NextRequest) {
         { status: 422 }
       )
     }
+
+    // Orders go straight to processing with stock checks: never take an order the shelves can't fill.
+    const stockError = await checkoutStockError(
+      cartItems.map((item: any) => ({
+        product_id: item.product_id,
+        variant_id: item.variant_id,
+        sub_variant_id: item.sub_variant_id,
+        quantity: item.quantity,
+        buy_unit: item.buy_unit,
+        product_name: item.products?.name,
+        variant_name: item.sub_variant?.sub_variant_name || item.variant?.variant_name,
+        is_digital: item.products?.is_digital,
+      }))
+    )
+    if (stockError) return NextResponse.json({ error: stockError }, { status: 409 })
 
     // Digital lines are granted only by the online-payment commit (draft → verify), which this
     // place-then-pay route never reaches — so it takes no digital line on any payment method.
@@ -544,8 +560,11 @@ export async function POST(request: NextRequest) {
     })
 
     if (isCod) {
-      await query(`UPDATE orders SET status = 'confirmed', updated_at = NOW() WHERE id = $1`, [order.id])
-      const confirmedOrder = { ...order, status: 'confirmed' }
+      // COD starts where Site Controls says: pending, or confirmed (then processing when that's the default).
+      const placed = await placedOrderStatus()
+      await query(`UPDATE orders SET status = $2, updated_at = NOW() WHERE id = $1`, [order.id, placed])
+      const confirmedOrder = { ...order, status: placed }
+      if (placed === 'confirmed') void afterOrderPlaced(order.id)
       createDraftInvoice(order.id).catch(() => {})
       sendOrderConfirmationEmail(user.email, confirmedOrder, orderItems).catch(() => {})
       sendNewOrderNotification(confirmedOrder, orderItems, user).catch(() => {})

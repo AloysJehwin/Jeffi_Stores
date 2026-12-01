@@ -93,6 +93,25 @@ export async function recomputeStockStatusForProduct(
   )
 }
 
+/** Physical products whose stock status is set by hand (stock sync off). */
+export async function countProductsWithoutStockSync(): Promise<number> {
+  const r = await queryOne<{ n: number }>(`SELECT count(*)::int AS n FROM products WHERE inventory_sync = FALSE AND NOT COALESCE(is_digital, FALSE)`)
+  return r?.n ?? 0
+}
+
+/** Switch stock sync on for every physical product, then let each one's stock status follow its units
+ *  (recomputeStockStatusForProduct). Used when orders go straight to processing with stock checks. */
+export async function enableStockSyncForAllProducts(): Promise<{ switched: number }> {
+  const r = await query<{ id: string }>(
+    `UPDATE products SET inventory_sync = TRUE WHERE inventory_sync = FALSE AND NOT COALESCE(is_digital, FALSE) RETURNING id`
+  )
+  const ids = (r?.rows ?? []).map(x => x.id)
+  for (let i = 0; i < ids.length; i += 8) {
+    await Promise.all(ids.slice(i, i + 8).map(id => recomputeStockStatusForProduct(null, id).catch(err => console.error('[stock-sync]', id, (err as Error)?.message))))
+  }
+  return { switched: ids.length }
+}
+
 export async function logStockMovement(
   client: PoolClient | null,
   params: {

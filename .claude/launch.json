@@ -54,6 +54,28 @@
         "dev"
       ],
       "port": 3101
+    },
+    {
+      "name": "admin-only",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "concurrently",
+        "-k",
+        "npm:dev:router",
+        "npm:dev:app:admin"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "controller-only",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "concurrently",
+        "-k",
+        "npm:dev:router",
+        "npm:dev:app:controller"
+      ],
+      "port": 3000
     }
   ]
 }

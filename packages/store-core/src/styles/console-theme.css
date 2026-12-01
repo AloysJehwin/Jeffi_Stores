@@ -1,8 +1,7 @@
-/* controller.<root> has its own look, apart from the storefront (amber + lime) and the store admin: cool slate
-   surfaces, an indigo accent and a deep navy bar. RootLayout puts .controller-theme on <body> on that host only,
-   so portals and dialogs match. Brand scales are "R G B" channels (tailwind.preset.ts); fills read --accent-*. */
+/* Shared by the controller and the store admin panel: cool slate surfaces, an indigo accent and a deep navy bar.
+   RootLayout puts .console-theme on <body>, so portals and dialogs match. Brand scales are "R G B" channels (tailwind.preset.ts). */
 
-body.controller-theme {
+body.console-theme {
   --c-accent-50: 238 242 255;
   --c-accent-100: 224 231 255;
   --c-accent-200: 199 210 254;
@@ -55,10 +54,10 @@ body.controller-theme {
   --color-border-secondary: #a0a8bf;
   --color-card-shadow: 0 1px 3px 0 rgb(15 23 42 / 0.08), 0 1px 2px -1px rgb(15 23 42 / 0.06);
 
-  --controller-bar: #11162b;
+  --console-bar: #11162b;
 }
 
-.dark body.controller-theme {
+.dark body.console-theme {
   --accent-500: #6366f1;
   --accent-600: #4f46e5;
   --primary-500: #0891b2;
@@ -74,13 +73,13 @@ body.controller-theme {
   --color-border-secondary: #485270;
   --color-card-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.3);
 
-  --controller-bar: #070a16;
+  --console-bar: #070a16;
 }
 
 /* The top bar, the left nav and the phone drawer: one deep navy, in place of the store admin's grey frame.
    Only the shell's own sidebar: an <aside> inside a page (a list panel, an inbox) keeps its surface. */
-body.controller-theme .controller-bar,
-body.controller-theme .admin-shell > div > aside,
-body.controller-theme [data-admin-drawer] {
-  background-color: var(--controller-bar);
+body.console-theme .console-bar,
+body.console-theme .admin-shell > div > aside,
+body.console-theme [data-admin-drawer] {
+  background-color: var(--console-bar);
 }

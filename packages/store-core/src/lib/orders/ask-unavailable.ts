@@ -31,7 +31,9 @@ export async function askAboutUnavailableItem(
   const whatsapp = !!o.phone && (await whatsappTemplateApproved('order/out-of-stock'))
   if (!o.email && !whatsapp) return { ok: false, error: 'No customer email or WhatsApp number for this order', status: 400 }
 
-  const item = `${o.product_name}${o.variant_name ? ` (${o.variant_name})` : ''}`
+  // The variant only when the product name doesn't already carry it ("M12 - 120 mm", not "… 120 mm (120 mm)").
+  const v = (o.variant_name || '').trim()
+  const item = v && !String(o.product_name || '').toLowerCase().includes(v.toLowerCase()) ? `${o.product_name} (${v})` : String(o.product_name || '')
   const [brand, from, link] = await Promise.all([currentBrandNameAsync(), customerMailFromAsync(), orderUrlById(orderId)])
   const html = mailShell({
     brand,

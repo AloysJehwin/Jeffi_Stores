@@ -36,6 +36,8 @@ export interface FeatureFlags {
   // Basic plan tenants have no inventory module so this defaults to false for them.
   // Can be toggled per-tenant from the site settings page.
   inventoryValidationEnabled: boolean
+  // Register the Delhivery shipment (AWB) as soon as an order reaches processing (lib/orders/placement.ts).
+  autoAwbEnabled: boolean
   // SMS and WhatsApp notification channels — Growth+ only.
   // When off, these channels are hidden from the storefront signin/signup page.
   smsEnabled: boolean
@@ -79,12 +81,17 @@ export interface FeatureFlags {
   subscriptionsEnabled: boolean
 }
 
+export type DefaultOrderStatus = 'pending' | 'confirmed' | 'processing'
+export const DEFAULT_ORDER_STATUSES: DefaultOrderStatus[] = ['pending', 'confirmed', 'processing']
+
 export interface BusinessValues {
   codSurchargeFlat: number
   codSurchargePct: number
   shippingMinCharge: number
   shippingMaxCharge: number
   orderAutoCancelMinutes: number
+  // The status a placed (paid or COD) online order starts in. 'confirmed' is the long-standing behaviour.
+  defaultOrderStatus: DefaultOrderStatus
   returnStandardCharge: number
   delhiveryOriginPincode: string
   businessStateCode: string
@@ -192,6 +199,7 @@ const DEFAULTS: SiteControls = {
     codEnabled: true,
     gstEnabled: envBool(process.env.ENABLE_GST),
     inventoryValidationEnabled: true,
+    autoAwbEnabled: false,
     smsEnabled: process.env.SMS_DISABLED !== 'true',
     whatsappEnabled: process.env.WHATSAPP_DISABLED !== 'true',
     smsProvider: 'twilio',
@@ -236,6 +244,7 @@ const DEFAULTS: SiteControls = {
     shippingMinCharge: envNum(process.env.SHIPPING_MIN_CHARGE, 0),
     shippingMaxCharge: envNum(process.env.SHIPPING_MAX_CHARGE, 200),
     orderAutoCancelMinutes: 10,
+    defaultOrderStatus: 'confirmed',
     returnStandardCharge: envNum(process.env.RETURN_STANDARD_CHARGE, 100),
     delhiveryOriginPincode: process.env.DELHIVERY_ORIGIN_PINCODE || '492001',
     businessStateCode: process.env.BUSINESS_STATE_CODE || '22',
@@ -318,6 +327,7 @@ const KEYS = [
   'feature_cod_enabled',
   'feature_gst_enabled',
   'feature_inventory_validation_enabled',
+  'feature_auto_awb_enabled',
   'feature_sms_enabled',
   'feature_whatsapp_enabled',
   'feature_sms_provider',
@@ -343,6 +353,7 @@ const KEYS = [
   'shipping_min_charge',
   'shipping_max_charge',
   'order_auto_cancel_minutes',
+  'order_default_status',
   'delhivery_origin_pincode',
   'business_state_code',
   'return_standard_charge',
@@ -520,6 +531,7 @@ export async function getSiteControls(): Promise<SiteControls> {
         codEnabled: bool('feature_cod_enabled', d.flags.codEnabled),
         gstEnabled: bool('feature_gst_enabled', d.flags.gstEnabled),
         inventoryValidationEnabled: bool('feature_inventory_validation_enabled', d.flags.inventoryValidationEnabled),
+        autoAwbEnabled: bool('feature_auto_awb_enabled', d.flags.autoAwbEnabled),
         smsEnabled: bool('feature_sms_enabled', d.flags.smsEnabled),
         whatsappEnabled: bool('feature_whatsapp_enabled', d.flags.whatsappEnabled),
         smsProvider: str('feature_sms_provider', d.flags.smsProvider) === 'aws' ? 'aws' : 'twilio',
@@ -559,6 +571,7 @@ export async function getSiteControls(): Promise<SiteControls> {
         shippingMinCharge: Math.max(0, num('shipping_min_charge', d.values.shippingMinCharge)),
         shippingMaxCharge: Math.max(0, num('shipping_max_charge', d.values.shippingMaxCharge)),
         orderAutoCancelMinutes: Math.max(1, num('order_auto_cancel_minutes', d.values.orderAutoCancelMinutes)),
+        defaultOrderStatus: (DEFAULT_ORDER_STATUSES as string[]).includes(str('order_default_status', '')) ? (str('order_default_status', '') as DefaultOrderStatus) : d.values.defaultOrderStatus,
         returnStandardCharge: Math.max(0, num('return_standard_charge', d.values.returnStandardCharge)),
         delhiveryOriginPincode: str('delhivery_origin_pincode', d.values.delhiveryOriginPincode),
         businessStateCode: str('business_state_code', d.values.businessStateCode),

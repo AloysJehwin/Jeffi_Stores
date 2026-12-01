@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { topupAmounts, topupNotes } from '@/lib/billing/topup'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
+import { requireStepUp } from '@/lib/auth/account-security'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
 import { getRazorpayInstance, isRazorpayEnabled } from '@/lib/payments/razorpay'
 
@@ -15,6 +16,9 @@ export async function POST(request: NextRequest) {
   if (!hasScope(admin.role, admin.scopes, 'delhivery:write')) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   }
+  // Confirm it's you first when the sign-in policy asks for it on payouts and top-ups.
+  const stepUp = await requireStepUp(request, admin, 'payouts')
+  if (stepUp) return stepUp
 
   // ALS tenant context is empty at the start of an API handler (it is filled as a side effect
   // of the first db.ts query). resolveTenant() bridges from the x-tenant-id/slug header the

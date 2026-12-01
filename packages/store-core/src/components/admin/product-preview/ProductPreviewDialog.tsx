@@ -2,15 +2,27 @@
 
 import React, { useEffect, useCallback, useState } from 'react'
 import Link from 'next/link'
-import { Package, Star } from 'lucide-react'
+import { Maximize2, Package, Star } from 'lucide-react'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import { ap } from '@/lib/shared/admin-path'
+import { useAdminHost } from '@/contexts/AdminHostContext'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import CopySku from '@/components/ui/CopySku'
 import { Dialog, badgeCls } from '@/components/admin/kit'
 
+// The product popup every admin screen opens from a product name (ProductLink) or a products-list row. Expand opens
+// the full product page in this tab.
+
+/** At least the id; a list row's other fields fill the header while the full product loads. */
+export interface ProductSeed {
+  id: string
+  name?: string | null
+  sku?: string | null
+  [k: string]: any
+}
+
 interface Props {
-  product: any | null
+  product: ProductSeed | null
   onClose: () => void
 }
 
@@ -52,18 +64,24 @@ function ShelfLocationsSection({ productId }: { productId: string }) {
   )
 }
 
-export default function ProductDetailModal({ product, onClose }: Props) {
+export default function ProductPreviewDialog({ product, onClose }: Props) {
+  const host = useAdminHost()
   const [detail, setDetail] = useState<any>(null)
+  const [failed, setFailed] = useState(false)
   const [imgIdx, setImgIdx] = useState(0)
   const [loading, setLoading] = useState(false)
 
   const fetchDetail = useCallback(async (id: string) => {
     setLoading(true)
     setDetail(null)
+    setFailed(false)
     setImgIdx(0)
     try {
       const res = await fetch(`/api/admin/products/${id}`)
       if (res.ok) setDetail(await res.json())
+      else setFailed(true)
+    } catch {
+      setFailed(true)
     } finally {
       setLoading(false)
     }
@@ -87,17 +105,25 @@ export default function ProductDetailModal({ product, onClose }: Props) {
       open={!!product}
       onClose={onClose}
       size="xl"
-      zIndex="z-[300]"
-      title={product.name}
+      zIndex="z-[1100]"
+      title={p.name || 'Product'}
       description={
-        <span className="inline-flex items-center gap-1 font-mono">
-          {product.sku}
-          {product.sku && <CopySku sku={product.sku} />}
-        </span>
+        p.sku ? (
+          <span className="inline-flex items-center gap-1 font-mono">
+            {p.sku}
+            <CopySku sku={p.sku} />
+          </span>
+        ) : undefined
       }
-      footer={
-        <Link href={ap(`/admin/products/${product.id}`)} className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600">
-          View Product
+      headerActions={
+        <Link
+          href={ap(`/admin/products/${product.id}`, host || undefined)}
+          onClick={onClose}
+          title="Open the full product page"
+          className="control-sm gap-1.5 px-2 text-xs font-semibold text-foreground-secondary hover:bg-surface-secondary hover:text-foreground"
+        >
+          <Maximize2 className="h-4 w-4" />
+          Expand
         </Link>
       }
     >
@@ -485,6 +511,7 @@ export default function ProductDetailModal({ product, onClose }: Props) {
 
         {/* Placeholder height while loading so the dialog isn't tiny */}
         {loading && !detail && <div className="h-64" />}
+        {failed && !loading && <p className="p-5 text-sm text-foreground-muted">This product could not be loaded. It may have been deleted.</p>}
       </div>
     </Dialog>
   )

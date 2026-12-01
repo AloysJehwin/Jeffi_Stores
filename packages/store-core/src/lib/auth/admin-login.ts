@@ -19,8 +19,9 @@ import {
   sendSecondFactorCode,
   type AdminFactorState,
 } from '@/lib/auth/admin-factors'
+import { factorStateHere } from '@/lib/auth/account-security'
 import { enrollAfterVerify, FACTOR_LABELS, planSecondFactor, type AuthPolicy, type FactorMethod, type IdentityMethod, type Surface } from '@/lib/auth/factors'
-import { countPasskeys, passkeyAuthenticationOptions, passkeyRegistrationOptions, relyingPartyFor, verifyPasskeyAuthentication, verifyPasskeyRegistration } from '@/lib/auth/passkeys'
+import { passkeyAuthenticationOptions, passkeyRegistrationOptions, relyingPartyFor, verifyPasskeyAuthentication, verifyPasskeyRegistration } from '@/lib/auth/passkeys'
 
 // The sign-in steps after layer 0 (mTLS) for /admin/login. The controller has its own (lib/controller-auth/login.ts).
 // Layer 1 (identity) ends in continueAfterIdentity; layer 2 in one of the verify* functions; every path that
@@ -65,15 +66,7 @@ function hints(state: AdminFactorState) {
   return { phone: state.mobile ? maskMobile(state.mobile) : null, email: state.email ? maskEmail(state.email) : null }
 }
 
-/** Factor state for this host: only passkeys made for its relying party count (a store can have two admin hosts). */
-async function stateFor(request: Req, adminId: string): Promise<AdminFactorState> {
-  const state = await loadFactorState(adminId)
-  if (!state.passkeys) return state
-  const rp = relyingPartyFor(request.headers)
-  if (!rp) return { ...state, passkeys: 0 }
-  const here = await countPasskeys(adminId, rp.rpID).catch(() => state.passkeys)
-  return { ...state, passkeys: here }
-}
+const stateFor = factorStateHere
 
 type Progress = Pick<MfaTicketPayload, 'surface' | 'identity' | 'uv' | 'amr' | 'certCN' | 'jti'>
 

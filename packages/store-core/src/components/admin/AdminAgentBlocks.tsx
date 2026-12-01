@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import { Package, ShoppingBag, User, AlertTriangle, Info, CheckCircle, XCircle } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { ap } from '@/lib/shared/admin-path'
@@ -231,9 +232,9 @@ function renderBlock(
           {b.products.map(p => {
             const stockInfo = fmtStockStatus(p)
             return (
-              <Link
+              <ProductLink
                 key={p.id}
-                href={ap(`/admin/products/${p.id}`)}
+                productId={p.id}
                 className="flex gap-3 p-2 rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary transition-colors"
               >
                 <div className="w-12 h-12 rounded bg-surface-secondary flex items-center justify-center shrink-0 overflow-hidden">
@@ -269,7 +270,7 @@ function renderBlock(
                   </div>
                   {p.subtitle && <p className="text-[10px] text-foreground-muted mt-0.5">{p.subtitle}</p>}
                 </div>
-              </Link>
+              </ProductLink>
             )
           })}
         </div>

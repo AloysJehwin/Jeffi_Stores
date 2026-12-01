@@ -18,6 +18,8 @@ import {
 } from '@/components/admin/site-controls/controls'
 import LogoUploader from '@/components/admin/site-controls/LogoUploader'
 import CustomShortcutsCard, { CustomShortcut } from '@/components/admin/site-controls/CustomShortcutsCard'
+import OrderFlowControls from '@/components/admin/site-controls/OrderFlowControls'
+import { countProductsWithoutStockSync } from '@/lib/orders/inventory'
 import DeliverySettingsForm from '@/components/admin/DeliverySettingsForm'
 import CustomerTagDefinitionsCard from '@/components/admin/CustomerTagDefinitionsCard'
 import TemplateVariablesPanel from '@/components/admin/site-controls/TemplateVariablesPanel'
@@ -161,6 +163,7 @@ export default async function SiteControlsPage() {
     signInHosts().then(signInRedirectUris),
   ])
   const delivery = await getDeliverySettings()
+  const withoutSync = await countProductsWithoutStockSync().catch(() => 0)
   const isTenant = (await resolveTenant().catch(() => null)) != null
   const hasCrm = hasScope(admin.role, admin.scopes || [], 'crm:read')
   const hasInventory = hasScope(admin.role, admin.scopes || [], 'inventory:read')
@@ -477,13 +480,13 @@ export default async function SiteControlsPage() {
                         initial={c.values.returnStandardCharge}
                       />
                       <FullSpan>
-                        <ToggleControl
-                          settingKey="feature_inventory_validation_enabled"
-                          label="Stock validation on order creation"
-                          hint="When on, orders with insufficient stock are saved as drafts. Requires Growth plan."
-                          initial={hasInventory ? c.flags.inventoryValidationEnabled : false}
-                          locked={!hasInventory}
-                          lockedHint="Requires Growth plan — stock validation is disabled for Basic plan."
+                        <OrderFlowControls
+                          initialStatus={c.values.defaultOrderStatus}
+                          initialValidation={hasInventory ? c.flags.inventoryValidationEnabled : false}
+                          validationLocked={!hasInventory}
+                          validationLockedHint="Requires Growth plan — stock validation is disabled for Basic plan."
+                          initialAutoAwb={c.flags.autoAwbEnabled}
+                          withoutSync={withoutSync}
                         />
                       </FullSpan>
                     </SectionCard>

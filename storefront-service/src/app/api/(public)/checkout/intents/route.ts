@@ -61,6 +61,7 @@ export async function POST(req: NextRequest) {
     qty: parsed.data.qty,
     buyMode: parsed.data.buyMode ?? undefined,
     buyUnit: parsed.data.buyUnit ?? null,
+    checkStock: true,
     gstEnabled,
   })
   if (!resolved.ok) return NextResponse.json({ error: resolved.error }, { status: 400 })

@@ -13,6 +13,7 @@ import { parseBody, zUuid } from '@/lib/shared/validate'
 import { verifyIntent } from '@/lib/orders/checkout-intent'
 import { checkPincodeServiceability } from '@/lib/shipping/delhivery'
 import { attributionFromRequest, attachOrderAttribution, attachMetaClickIds, metaClicksFromRequest, adsConsentFromRequest } from '@/lib/orders/attribution'
+import { afterOrderPlaced, placedOrderStatus } from '@/lib/orders/placement'
 
 const DirectItemSchema = z.object({
   productId: zUuid,
@@ -135,6 +136,7 @@ export async function POST(request: NextRequest) {
       qty: Number(item.qty),
       buyMode: item.buyMode ?? undefined,
       buyUnit: item.buyUnit ?? null,
+      checkStock: true,
       gstEnabled: isGSTEnabled,
     })
     if (!resolved.ok) return NextResponse.json({ error: resolved.error }, { status: 400 })
@@ -443,8 +445,10 @@ export async function POST(request: NextRequest) {
     if (isCod) {
       // COD orders confirm on placement (payment is collected on delivery).
       // Mirrors the cart path (orders/create). Razorpay confirms only after HMAC verify.
-      await query(`UPDATE orders SET status = 'confirmed', updated_at = NOW() WHERE id = $1`, [order.id])
-      order.status = 'confirmed'
+      const placed = await placedOrderStatus()
+      await query(`UPDATE orders SET status = $2, updated_at = NOW() WHERE id = $1`, [order.id, placed])
+      order.status = placed
+      if (placed === 'confirmed') void afterOrderPlaced(order.id)
       sendOrderConfirmationEmail(user.email, order, orderItems).catch(() => {})
       sendNewOrderNotification(order, orderItems, user).catch(() => {})
     }

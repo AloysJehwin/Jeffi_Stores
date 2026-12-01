@@ -38,8 +38,6 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   'account/security/passkeys/[id]',
   'account/security/totp',
   'account/security/step-up',
-  // The store's sign-in policy: owner-only (isPlatformOwner) behind a step-up, not a scoped action.
-  'account/security/policy',
   'account/mobile/send-otp',
   'account/mobile/verify-otp',
   'sessions/[id]/revoke',

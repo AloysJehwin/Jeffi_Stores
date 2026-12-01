@@ -71,6 +71,8 @@ export interface DialogProps {
   zIndex?: string
   /** False keeps it open on backdrop click and Esc (multi-step wizards); the X still closes. */
   dismissible?: boolean
+  /** Icon actions at the top right, before the X. */
+  headerActions?: ReactNode
 }
 
 // Portals land on <body>, outside the ecom layout's `.ecom-scope`, whose CSS restyles the accent
@@ -79,7 +81,7 @@ const portalScope = () => (document.querySelector('.ecom-scope') ? ' ecom-scope'
 const portalStyle = { backgroundColor: 'transparent' } // .ecom-scope paints a surface; the backdrop child does the dimming
 
 /** Centred modal: backdrop click and Esc close it, focus is trapped and page scroll locked. */
-export function Dialog({ open, onClose, title, description, size = 'md', footer, children, onKeyDown, hideClose, zIndex = 'z-[1000]', dismissible = true }: DialogProps) {
+export function Dialog({ open, onClose, title, description, size = 'md', footer, children, onKeyDown, hideClose, zIndex = 'z-[1000]', dismissible = true, headerActions }: DialogProps) {
   const panel = useRef<HTMLDivElement>(null)
   const titleId = useId()
   useScrollLock(open)
@@ -115,10 +117,15 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
             </h2>
             {description && <p className="mt-0.5 text-xs text-foreground-muted">{description}</p>}
           </div>
-          {!hideClose && (
-            <button type="button" onClick={onClose} aria-label="Close" className="control-sm control-icon -mr-1 -mt-1 text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
-              <X className="h-4 w-4" />
-            </button>
+          {(headerActions || !hideClose) && (
+            <div className="-mr-1 -mt-1 flex shrink-0 items-center gap-1">
+              {headerActions}
+              {!hideClose && (
+                <button type="button" onClick={onClose} aria-label="Close" className="control-sm control-icon text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
           )}
         </div>
         {children != null && <div className={size === 'full' ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'min-h-0 flex-1 overflow-y-auto p-5'}>{children}</div>}

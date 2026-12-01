@@ -13,7 +13,7 @@ beforeEach(() => {
 
 describe('AuthPolicyCard', () => {
   it('PUTs the edited policy', async () => {
-    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ ok: true }) })
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ updatedAt: '2026-12-01T10:00:00Z' }) })
     const onSaved = vi.fn()
     render(<AuthPolicyCard policy={policy} onSaved={onSaved} />)
     fireEvent.click(screen.getByLabelText('Admin'))
@@ -22,10 +22,10 @@ describe('AuthPolicyCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save policy' }))
     await waitFor(() => expect(onSaved).toHaveBeenCalled())
     const [url, init] = fetchMock.mock.calls[0]
-    expect(url).toBe('/api/admin/account/security/policy')
+    expect(url).toBe('/api/controller/team/sign-in-policy')
     expect(init.method).toBe('PUT')
     expect(JSON.parse(init.body)).toMatchObject({ requirePasskeyRoles: ['admin'], stepUp: ['team'], minFactors: 2, stepUpMinutes: 10 })
-    expect(await screen.findByText('Saved')).toBeInTheDocument()
+    expect(await screen.findByText(/^Saved\./)).toBeInTheDocument()
   })
 
   it('does not let the last passkey or authenticator factor be unchecked', () => {
@@ -38,6 +38,8 @@ describe('AuthPolicyCard', () => {
   it('shows the server error', async () => {
     fetchMock.mockResolvedValue({ ok: false, json: async () => ({ error: 'Nope' }) })
     render(<AuthPolicyCard policy={policy} />)
+    expect(screen.getByRole('button', { name: 'Save policy' })).toBeDisabled()
+    fireEvent.click(screen.getByLabelText('Team changes'))
     fireEvent.click(screen.getByRole('button', { name: 'Save policy' }))
     expect(await screen.findByText('Nope')).toBeInTheDocument()
   })

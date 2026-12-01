@@ -3,14 +3,13 @@
 import { useEffect, useState, Fragment } from 'react'
 import { ProposedFills } from '@/components/admin/enrichment/ProposedFills'
 import { CheckCircle, XCircle, Loader2, Sparkles, Play, ChevronDown, ChevronUp } from 'lucide-react'
-import Link from 'next/link'
+import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import { useToast } from '@/contexts/ToastContext'
 import { EmptyState, ErrorState, InfiniteFooter, PageBody, PageHeader, badgeCls, fetchJson, useInfiniteList } from '@/components/admin/kit'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { ExportButton } from '@/components/admin/export/ExportButton'
-import { ap } from '@/lib/shared/admin-path'
 import EnrichmentOverview from './EnrichmentOverview'
 import EntityEnrichmentPanel from './EntityEnrichmentPanel'
 import { useSearchParams } from 'next/navigation'
@@ -342,12 +341,12 @@ export default function CatalogEnrichmentPage() {
                             </td>
                           )}
                           <td className="px-4 py-3">
-                            <Link
-                              href={ap(`/admin/products/${item.product_id}`)}
+                            <ProductLink
+                              productId={item.product_id}
                               className="text-sm font-medium text-foreground hover:text-accent-500 transition-colors"
                             >
                               {item.product_name}
-                            </Link>
+                            </ProductLink>
                             {item.ai_product_type && (
                               <p className="text-[10px] text-accent-500 font-medium mt-0.5">
                                 {item.ai_product_type}

@@ -8,6 +8,8 @@ const opts = (pairs: [string, string][]): FilterOption[] => pairs.map(([value, l
 export const TASK_KIND_SEGMENTS: Record<string, string[]> = {
   orders: [
     'process_confirmed',
+    'stock_short',
+    'create_shipment',
     'stuck_processing',
     'stuck_shipment',
     'ndr_check',

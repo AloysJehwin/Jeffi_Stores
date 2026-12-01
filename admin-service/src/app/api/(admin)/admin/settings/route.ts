@@ -5,7 +5,9 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { query } from '@/lib/shared/db'
 import { invalidateDeliverySettingsCache } from '@/lib/shipping/delivery-settings'
-import { getSiteControls, invalidateSiteControlsCache, MESSAGING_LOCK_HINT } from '@/lib/catalog/site-controls'
+import { DEFAULT_ORDER_STATUSES, getSiteControls, invalidateSiteControlsCache, MESSAGING_LOCK_HINT } from '@/lib/catalog/site-controls'
+import { stockFollowsInventory } from '@/lib/orders/placement'
+import { enableStockSyncForAllProducts } from '@/lib/orders/inventory'
 import { isGoogleTagSettingKey, validateGoogleTagSetting } from '@/lib/analytics/google-tag'
 import { NO_APP_ERROR, storeHasApp } from '@/lib/site/app-surface'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
@@ -60,6 +62,7 @@ const EDITABLE_KEYS = [
   'feature_cod_enabled',
   'feature_gst_enabled',
   'feature_inventory_validation_enabled',
+  'feature_auto_awb_enabled',
   'feature_sms_enabled',
   'feature_whatsapp_enabled',
   'feature_push_enabled',
@@ -85,6 +88,7 @@ const EDITABLE_KEYS = [
   'shipping_min_charge',
   'shipping_max_charge',
   'order_auto_cancel_minutes',
+  'order_default_status',
   'return_standard_charge',
   'delhivery_origin_pincode',
   'default_product_weight_g',
@@ -137,6 +141,8 @@ const EDITABLE_KEYS = [
 ]
 
 const EDITABLE_SET = new Set(EDITABLE_KEYS)
+/** Keys whose change can start "orders go straight to processing with stock checks" (lib/orders/placement.ts). */
+const STOCK_SYNC_KEYS = new Set(['order_default_status', 'feature_inventory_validation_enabled'])
 
 // Upsert a single key/value pair. site_settings has a UNIQUE(key) constraint.
 // NOTE: updated_by is intentionally NOT written — its FK references users(id),
@@ -307,10 +313,13 @@ export async function PATCH(request: NextRequest) {
       if (batchLock) return NextResponse.json({ error: batchLock }, { status: 409 })
       const tagError = normaliseTagSettings(updates) ?? normaliseJsonSettings(updates, admin.adminId) ?? normaliseStoreLinks(updates)
       if (tagError) return NextResponse.json({ error: tagError }, { status: 400 })
+      const badStatus = updates.find(u => u.key === 'order_default_status' && !(DEFAULT_ORDER_STATUSES as string[]).includes(String(u.value)))
+      if (badStatus) return NextResponse.json({ error: 'The status of a new order must be pending, confirmed or processing.' }, { status: 400 })
       for (const u of updates) await upsert(u.key, String(u.value))
       invalidateFor(updates.map(u => u.key))
       const firstPass = await loyaltyFirstPass(updates)
-      return NextResponse.json({ success: true, count: updates.length, firstPass })
+      const stockSync = updates.some(u => STOCK_SYNC_KEYS.has(u.key)) && (await stockFollowsInventory()) ? await enableStockSyncForAllProducts() : undefined
+      return NextResponse.json({ success: true, count: updates.length, firstPass, ...(stockSync ? { stockSync } : {}) })
     }
 
     // Single mode: { key, value }
@@ -352,10 +361,15 @@ export async function PATCH(request: NextRequest) {
       if (err) return NextResponse.json({ error: err }, { status: 400 })
       value = single[0].value
     }
+    if (key === 'order_default_status' && !(DEFAULT_ORDER_STATUSES as string[]).includes(String(value))) {
+      return NextResponse.json({ error: 'The status of a new order must be pending, confirmed or processing.' }, { status: 400 })
+    }
     await upsert(key, String(value))
     invalidateFor([key])
     const firstPass = await loyaltyFirstPass([{ key, value }])
-    return NextResponse.json({ success: true, firstPass })
+    // Orders now go straight to processing with stock checks: every product's storefront stock must follow its units.
+    const stockSync = STOCK_SYNC_KEYS.has(key) && (await stockFollowsInventory()) ? await enableStockSyncForAllProducts() : undefined
+    return NextResponse.json({ success: true, firstPass, ...(stockSync ? { stockSync } : {}) })
   } catch {
     return NextResponse.json({ error: 'Failed to update setting' }, { status: 500 })
   }

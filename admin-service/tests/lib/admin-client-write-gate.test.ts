@@ -23,7 +23,7 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   'packages/store-core/src/components/admin/MobileNumberCard.tsx',
   // Confirming it's the member (passkey or authenticator) before a sensitive change the route then gates.
   'packages/store-core/src/components/admin/security/StepUpGuard.tsx',
-  // The store's sign-in policy: owner-only (isPlatformOwner on the route), not a tenant :write scope.
+  // The platform sign-in policy editor: only the controller renders it (Team & access write), not a tenant :write scope.
   'packages/store-core/src/components/admin/security/AuthPolicyCard.tsx',
   'packages/store-core/src/components/admin/AdminSupportChat.tsx',
   // The member approving their own CLI login and revoking their own tokens (owners: anyone's).

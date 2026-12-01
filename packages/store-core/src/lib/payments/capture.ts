@@ -8,6 +8,7 @@ import { loadActiveCart, cartItemsForHash, cartSubtotal, cartTaxAmount, validate
 import { notifyAccessGranted } from '@/lib/shared/notify'
 import { createDraftInvoice, generateOrderInvoice } from '@/lib/documents/invoice'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
+import { afterOrderPlaced, placedOrderStatus } from '@/lib/orders/placement'
 import { settleVariantChangePayment } from '@/lib/orders/variant-change'
 import { logActivity } from '@/lib/shared/activity'
 import { recordImplicitSignalsForProducts } from '@/lib/shared/ai-feedback'
@@ -166,14 +167,16 @@ export async function markOrderPaid(opts: {
   const { record, paymentId } = opts
   const gateway = opts.gw?.gateway ?? 'razorpay'
   const orderId = record.order_id
+  // A storefront order starts where Site Controls says (pending, or confirmed and then processing).
+  const placed = await placedOrderStatus()
   let flipped = false
   await withTransaction(async client => {
     const upd = await client.query(
       `UPDATE orders SET payment_status = 'paid',
-        status = CASE WHEN status = 'pending' THEN 'confirmed' ELSE status END,
+        status = CASE WHEN status = 'pending' THEN (CASE WHEN source = 'online' THEN $2 ELSE 'confirmed' END) ELSE status END,
         updated_at = NOW()
        WHERE id = $1 AND payment_status != 'paid'`,
-      [orderId]
+      [orderId, placed]
     )
     flipped = (upd.rowCount ?? 0) > 0
     const pu = await client.query(
@@ -195,6 +198,7 @@ export async function markOrderPaid(opts: {
   await queueAdsConversion(orderId, record)
   await notifyOrderPaid(record.user_id, orderId)
 
+  if (flipped) void afterOrderPlaced(orderId)
   if (flipped) {
     bookOf(opts.gw)({
       store: opts.store,
@@ -271,16 +275,17 @@ export async function applyLinkPayment(link: any, payment: any, store: Store): P
   // The link entity carries no payment list; the event's payment entity does.
   const paymentId = payment?.id || link.payments?.[0]?.payment_id || null
 
+  const placed = await placedOrderStatus()
   let flipped = false
   await withTransaction(async client => {
     const upd = await client.query(
       `UPDATE orders SET
         payment_status = 'paid',
-        status = CASE WHEN status = 'pending' THEN 'confirmed' ELSE status END,
+        status = CASE WHEN status = 'pending' THEN (CASE WHEN source = 'online' THEN $2 ELSE 'confirmed' END) ELSE status END,
         payment_link_status = 'paid',
         updated_at = NOW()
        WHERE id = $1 AND payment_status != 'paid'`,
-      [order.id]
+      [order.id, placed]
     )
     flipped = (upd.rowCount ?? 0) > 0
     await client.query(
@@ -300,6 +305,7 @@ export async function applyLinkPayment(link: any, payment: any, store: Store): P
     if (user && fullOrder) sendPaidNotifications(user, fullOrder, items || [])
   }
 
+  if (flipped) void afterOrderPlaced(order.id)
   if (flipped && paymentId) {
     routeCapturedPayment({ store, paymentId, totalAmountInr: parseFloat(order.total_amount), orderId: order.id, orderRef: order.order_number }).catch(() => {})
   }

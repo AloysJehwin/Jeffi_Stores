@@ -242,10 +242,7 @@ describe('POST /api/orders/create — additional branch coverage', () => {
     const body = await res.json()
     expect(body.requiresPayment).toBe(true)
     // For razorpay, status UPDATE should NOT be called (order stays pending)
-    expect(vi.mocked(db.query)).not.toHaveBeenCalledWith(
-      expect.stringContaining("status = 'confirmed'"),
-      expect.anything()
-    )
+    expect(vi.mocked(db.query)).not.toHaveBeenCalledWith(expect.stringContaining('UPDATE orders SET status = $2'), expect.anything())
   })
 
   it('confirms order and sets status=confirmed for cod payment', async () => {
@@ -266,10 +263,8 @@ describe('POST /api/orders/create — additional branch coverage', () => {
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.requiresPayment).toBe(false)
-    // The top-level query call should update status to confirmed
-    expect(vi.mocked(db.query)).toHaveBeenCalledWith(expect.stringContaining("status = 'confirmed'"), [
-      CREATED_ORDER.id,
-    ])
+    // COD starts in Site Controls' status of a new order: confirmed by default
+    expect(vi.mocked(db.query)).toHaveBeenCalledWith(expect.stringContaining('UPDATE orders SET status = $2'), [CREATED_ORDER.id, 'confirmed'])
   })
 
   it('creates auto-task for high-value order (>= 50000)', async () => {

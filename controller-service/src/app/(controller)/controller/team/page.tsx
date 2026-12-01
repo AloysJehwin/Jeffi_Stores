@@ -4,6 +4,8 @@ import { TabLinks } from '@/components/admin/kit/core'
 import { controllerPageArea, controllerPageScope } from '@/lib/controller-auth/page'
 import { connectorStatuses } from '@controller/lib/team-access/connectors'
 import { listRoles } from '@controller/lib/team-access/roles'
+import { readSignInPolicy } from '@controller/lib/team-access/sign-in-policy'
+import AuthPolicyCard from '@/components/admin/security/AuthPolicyCard'
 import TeamMembersClient from './TeamMembersClient'
 import AccessGrantsClient from './AccessGrantsClient'
 import ConnectorsPanel from './ConnectorsPanel'
@@ -16,6 +18,7 @@ const TABS = [
   { id: 'grants', label: 'Cloud access', href: '/team?tab=grants' },
   { id: 'roles', label: 'Roles', href: '/team?tab=roles' },
   { id: 'connectors', label: 'Connectors', href: '/team?tab=connectors' },
+  { id: 'sign-in', label: 'Sign-in policy', href: '/team?tab=sign-in' },
 ] as const
 
 type Tab = (typeof TABS)[number]['id']
@@ -28,7 +31,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
     <PageBody>
       <PageHeader
         title="Team & access"
-        description="Controller members, their roles and their cloud access."
+        description="Controller members, their roles and cloud access, and the sign-in policy every store's admins follow."
         media={
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-secondary text-foreground-muted">
             <UsersRound className="h-5 w-5" />
@@ -40,6 +43,19 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
       {tab === 'grants' && <AccessGrantsClient canWrite={!!(await controllerPageScope('team:write'))} />}
       {tab === 'roles' && <RolesMatrix initial={await listRoles(me)} />}
       {tab === 'connectors' && <ConnectorsPanel statuses={connectorStatuses()} />}
+      {tab === 'sign-in' && <SignInPolicyTab />}
     </PageBody>
+  )
+}
+
+async function SignInPolicyTab() {
+  const [{ policy, updatedAt }, writer] = await Promise.all([readSignInPolicy(), controllerPageScope('team:write')])
+  return (
+    <div className="space-y-3">
+      <AuthPolicyCard policy={policy} updatedAt={updatedAt} canWrite={!!writer} />
+      <p className="text-xs text-foreground-muted">
+        Controller members sign in to the controller with their own rules: a passkey or authenticator code every time, and a fresh one before any change.
+      </p>
+    </div>
   )
 }

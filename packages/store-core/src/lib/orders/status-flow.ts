@@ -56,7 +56,8 @@ export const PAYMENT_STATUS_TRANSITIONS: Record<string, string[]> = {
 
 // Payment statuses that fit each order status.
 export const PAYMENT_ALLOWED_FOR_STATUS: Record<string, string[]> = {
-  pending: ['pending', 'unpaid', 'cod_pending', 'failed'],
+  // paid: a paid order waits here when Site Controls' status of a new order is Pending.
+  pending: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
   confirmed: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
   processing: ['paid', 'unpaid', 'cod_pending'],
   shipped: ['paid', 'cod_pending', 'cod_collected'],

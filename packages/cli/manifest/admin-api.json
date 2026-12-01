@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "1f262549643e837c0c560376c79f38017e83d1c52e5772e761830b92ab4c4868",
+ "manifestHash": "9463419efbc39db1ad3a60adebc6722a2f74f8b5fad652aacc6ca6f35613658b",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -277,72 +277,6 @@
    "noBody": true,
    "summary": "Delete a passkey (account / security)",
    "command": "account-security-passkeys delete"
-  },
-  {
-   "id": "admin PUT /api/admin/account/security/policy",
-   "host": "admin",
-   "method": "PUT",
-   "path": "/api/admin/account/security/policy",
-   "gatewayPath": "/v1/admin/account/security/policy",
-   "file": "admin-service/src/app/api/(admin)/admin/account/security/policy/route.ts",
-   "pathParams": [],
-   "query": [],
-   "queryParams": [],
-   "scope": null,
-   "scopeSource": null,
-   "scopes": [],
-   "guard": "auth",
-   "platform": "owner",
-   "body": {
-    "type": "object",
-    "properties": {
-     "allowedMethods": {
-      "type": "array",
-      "items": {
-       "type": "string",
-       "enum": [
-        "passkey",
-        "totp",
-        "phone",
-        "email_otp"
-       ]
-      }
-     },
-     "requirePasskeyRoles": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     },
-     "stepUpMinutes": {
-      "type": "number"
-     },
-     "minFactors": {
-      "type": "number"
-     },
-     "passkeyTwoFactor": {
-      "type": "boolean",
-      "examples": [
-       false
-      ]
-     },
-     "stepUp": {
-      "type": "array",
-      "items": {
-       "type": "string",
-       "enum": [
-        "team",
-        "payouts",
-        "pricing"
-       ]
-      }
-     }
-    }
-   },
-   "bodySource": "inferred",
-   "bodyContentType": "application/json",
-   "summary": "The store's admin sign-in policy (owner only): allowed methods, passkey-required roles, minimum factors and step-ups.",
-   "command": "account-security policy"
   },
   {
    "id": "admin GET /api/admin/account/security/step-up",
@@ -30406,7 +30340,10 @@
     "type": "object",
     "properties": {
      "pickupLocation": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      }
     }
    },
@@ -41949,6 +41886,49 @@
    "bodyContentType": "application/json",
    "summary": "Submit stock (settings providers)",
    "command": "settings-providers stock-create"
+  },
+  {
+   "id": "admin GET /api/admin/settings/stock-sync",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/settings/stock-sync",
+   "gatewayPath": "/v1/admin/settings/stock-sync",
+   "file": "admin-service/src/app/api/(admin)/admin/settings/stock-sync/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "settings:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "settings:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Stock sync for every product (Site Controls › Orders): GET = how many physical products still have it off; POST = switch it on for all of them, so each one's storefront stock status follows its units.",
+   "command": "settings stock-sync"
+  },
+  {
+   "id": "admin POST /api/admin/settings/stock-sync",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/settings/stock-sync",
+   "gatewayPath": "/v1/admin/settings/stock-sync",
+   "file": "admin-service/src/app/api/(admin)/admin/settings/stock-sync/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "settings:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "settings:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Submit stock sync (settings)",
+   "command": "settings stock-sync-create"
   },
   {
    "id": "admin GET /api/admin/setup-guide",

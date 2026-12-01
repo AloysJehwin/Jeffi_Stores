@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { ProductLink as PreviewLink } from '@/components/admin/product-preview/ProductPreview'
 import type { FilterField } from '@jeffi/list-filters/client'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit'
 import { PRODUCT_SEARCH } from '@/lib/filters/fields/products'
@@ -80,12 +81,11 @@ interface ProductsOverviewData {
   attention: AttentionItem[]
 }
 
-const productHref = (id: string) => ap(`/admin/products/${id}`)
 const ProductLink = ({ id, name }: { id: string | null; name: string | null }) =>
   id ? (
-    <Link href={productHref(id)} className="text-foreground hover:text-accent-500 break-words">
+    <PreviewLink productId={id} name={name} className="text-foreground hover:text-accent-500 break-words">
       {name || 'Unnamed product'}
-    </Link>
+    </PreviewLink>
   ) : (
     <span className="text-foreground-muted">{name || 'Deleted product'}</span>
   )
