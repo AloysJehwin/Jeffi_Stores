@@ -9,7 +9,7 @@ vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn(), isPlatformOwner: vi.fn(
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: vi.fn(), queryMany: vi.fn(), withTransaction: vi.fn() }))
 vi.mock('@/lib/support/sessions', () => ({ getSessionRow: vi.fn(), getSessionDto: vi.fn() }))
 vi.mock('@/lib/catalog/brand', () => ({ currentBrandNameAsync: vi.fn() }))
-vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn(), resolveTenant: vi.fn() }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: vi.fn(), resolveTenant: vi.fn() }))
 vi.mock('@/lib/messaging/tenant-senders', () => ({ PLATFORM_TENANT_ID: 'platform' }))
 vi.mock('@/lib/messaging/meta-connect', () => {
   class WhatsAppConnectError extends Error {
@@ -75,7 +75,7 @@ import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
 import { getSessionRow, getSessionDto } from '@/lib/support/sessions'
 import { currentBrandNameAsync } from '@/lib/catalog/brand'
-import { resolveTenantId, resolveTenant } from '@/lib/tenancy/tenant-context'
+import { billingTenantId, resolveTenant } from '@/lib/tenancy/tenant-context'
 import { connectWhatsApp, whatsappConnection, resyncTemplates, refreshProfile } from '@/lib/messaging/meta-connect'
 import { getInboxSettings, saveInboxSettings } from '@/lib/support/inbox-settings'
 import { subscribeInbox } from '@/lib/support/events'
@@ -145,7 +145,7 @@ beforeEach(() => {
   vi.mocked(hasScope).mockImplementation(((_r: string, scopes: string[], scope: string) => scopes.includes(scope)) as any)
   vi.mocked(isPlatformOwner).mockReturnValue(true)
   vi.mocked(getSessionRow).mockResolvedValue(metaChat() as any)
-  vi.mocked(resolveTenantId).mockResolvedValue('t1')
+  vi.mocked(billingTenantId).mockResolvedValue('t1')
   vi.mocked(queryOne).mockImplementation((async (sql: string) => (sql.includes('concat_ws') ? { name: 'Priya Agent', support_language: 'en' } : { support_language: 'en' })) as any)
 })
 

@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
+vi.mock('@/lib/shared/messaging/billing', () => ({
+  messagingGateAllows: vi.fn(async () => true),
+  debitMessageEstimate: vi.fn(async () => {}),
+  debitEmailCost: vi.fn(async () => {}),
+}))
+
 const sendMail = vi.fn()
 vi.mock('nodemailer', () => ({ default: { createTransport: vi.fn(() => ({ sendMail })) } }))
 vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn(), queryMany: vi.fn(), query: vi.fn() }))

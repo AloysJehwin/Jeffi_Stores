@@ -702,5 +702,7 @@ export async function debitMessaging(opts: {
       [opts.tenantId, opts.externalRef, -amount, opts.note]
     )
     await moveBalance(client, opts.tenantId, -delta)
-  }).catch(() => {})
+  }).catch(e => {
+    console.error(`[wallet] messaging debit failed tenant=${opts.tenantId} ref=${opts.externalRef}`, e)
+  })
 }

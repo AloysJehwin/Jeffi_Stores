@@ -64,7 +64,8 @@ export function walletTx<T>(fn: (c: pg.PoolClient) => Promise<T>): Promise<T> {
   return tx(fn)
 }
 
-type DebitOpts = { tenantId: string; amountInr: number; category: WalletCategory; externalRef: string; note: string }
+/** `force`: a charge that must not be refused (a staff sign-in code): written and moved even below the floor. */
+type DebitOpts = { tenantId: string; amountInr: number; category: WalletCategory; externalRef: string; note: string; force?: boolean }
 
 /** Debit once per externalRef. Returns ok:false (nothing written) when the balance can't cover it. */
 export async function debit(opts: DebitOpts) {
@@ -81,7 +82,7 @@ export async function debitIn(c: pg.PoolClient, opts: DebitOpts) {
   const { balance, floor } = await lock(c, opts.tenantId)
   const dup = await c.query(`SELECT 1 FROM wallet_ledger WHERE tenant_id=$1 AND external_ref=$2 LIMIT 1`, [opts.tenantId, opts.externalRef])
   if (dup.rowCount) return { ok: true as const, charged: false, balance }
-  if (balance - amount < floor) return { ok: false as const, error: 'insufficient_balance', balance, needed: round2(amount + floor - balance) }
+  if (!opts.force && balance - amount < floor) return { ok: false as const, error: 'insufficient_balance', balance, needed: round2(amount + floor - balance) }
   await c.query(`INSERT INTO wallet_ledger (tenant_id, entry_type, category, amount, external_ref, note) VALUES ($1,'debit',$2,$3,$4,$5)`,
     [opts.tenantId, opts.category, -amount, opts.externalRef, opts.note])
   return { ok: true as const, charged: true, balance: await move(c, opts.tenantId, -amount) }

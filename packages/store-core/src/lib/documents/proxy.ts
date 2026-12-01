@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createHmac } from 'node:crypto'
 import { authenticateAdmin, authenticateAnyUser } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { resolveTenant } from '@/lib/tenancy/tenant-context'
-import { FLAGSHIP_TENANT_ID } from '@/lib/payments/wallet'
+import { messagingTenant } from '@/lib/messaging/library'
 
 // Invoice / quotation / purchase-order APIs live in document-service. These Next routes keep their
 // URLs (same-origin cookie auth), authenticate here, then forward with the admin's identity in the
@@ -18,9 +17,10 @@ function token(claims: Record<string, unknown>) {
   return `${Buffer.from(payload).toString('base64url')}.${sig.toString('base64url')}`
 }
 
-// The platform's own store has no tenant; document-service serves it from the main DB.
+// Jeffi Stores is the tenant on the platform hosts (document-service serves it from the main DB); a store host whose
+// store can't be resolved throws instead of becoming the platform.
 async function tenantClaims() {
-  const tenant = (await resolveTenant()) ?? { tenantId: FLAGSHIP_TENANT_ID, slug: 'platform' }
+  const tenant = await messagingTenant()
   return { tenantId: tenant.tenantId, tenantSlug: tenant.slug }
 }
 

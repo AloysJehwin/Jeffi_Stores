@@ -4,7 +4,7 @@ import redis from '@/lib/shared/redis'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { lookupTenantContextById } from '@/lib/tenant-registry/host-resolution'
-import { getCurrentTenant, runWithTenantContext, type TenantContext } from '@/lib/tenancy/tenant-context'
+import { billingTenantId, getCurrentTenant, runWithTenantContext, type TenantContext } from '@/lib/tenancy/tenant-context'
 import { getTenantPlan } from '@/lib/auth/plan-gate'
 import { hasScope } from '@/lib/auth/scopes'
 import { normalizeAdminMobile } from '@/lib/auth/admin-mobile'
@@ -120,7 +120,7 @@ async function staffOnly(m: AdminWhatsAppMessage): Promise<true> {
   const once = await redis.set(`adminwa:staffonly:${from.replace(/\D/g, '')}`, '1', 'EX', 86400, 'NX').catch(() => null)
   if (!once) return true
   const brand = await currentBrandNameAsync().catch(() => 'the store')
-  const tenantId = getCurrentTenant()?.tenantId ?? PLATFORM_TENANT_ID
+  const tenantId = await billingTenantId()
   const customer = (await getTenantSender(tenantId, 'whatsapp', 'customer').catch(() => null))?.sender ?? (tenantId === PLATFORM_TENANT_ID ? process.env.TWILIO_WHATSAPP_FROM : '') ?? ''
   const digits = customer.replace(/\D/g, '')
   const where = digits ? `https://wa.me/${digits}` : 'the number on our website'

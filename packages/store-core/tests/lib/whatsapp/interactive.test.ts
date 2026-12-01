@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const m = vi.hoisted(() => ({ send: vi.fn(), getTenantSender: vi.fn(), resolveTenantId: vi.fn(), postMessage: vi.fn(), takeChat: vi.fn() }))
+const m = vi.hoisted(() => ({ send: vi.fn(), getTenantSender: vi.fn(), billingTenantId: vi.fn(), postMessage: vi.fn(), takeChat: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn(), queryMany: vi.fn(), query: vi.fn() }))
 vi.mock('@/lib/shared/messaging', () => ({ getWhatsAppProvider: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
-vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: m.resolveTenantId }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: m.billingTenantId }))
 vi.mock('@/lib/messaging/tenant-senders', () => ({ PLATFORM_TENANT_ID: 'platform', getTenantSender: m.getTenantSender }))
 vi.mock('@/lib/messaging/meta-graph', () => ({
   MetaGraphError: class MetaGraphError extends Error {
@@ -29,7 +29,7 @@ const list = { type: 'list' as const, body: 'Pick a slot', button: 'Choose', row
 
 beforeEach(() => {
   vi.resetAllMocks()
-  m.resolveTenantId.mockResolvedValue('t1')
+  m.billingTenantId.mockResolvedValue('t1')
   m.getTenantSender.mockResolvedValue({ provider: 'meta', sender: '+1', config: { access_token: 'tok', phone_number_id: 'pn1' } })
   m.send.mockResolvedValue('wamid.X')
   m.takeChat.mockImplementation(async (s: any) => s)
@@ -120,7 +120,7 @@ describe('sendInteractiveToChat', () => {
   })
 
   it('the flagship falls back to the platform env number', async () => {
-    m.resolveTenantId.mockResolvedValue(null)
+    m.billingTenantId.mockResolvedValue('platform')
     m.getTenantSender.mockResolvedValue(null)
     vi.stubEnv('META_WHATSAPP_TOKEN', 'ptok')
     vi.stubEnv('META_WHATSAPP_PHONE_NUMBER_ID', 'ppn')

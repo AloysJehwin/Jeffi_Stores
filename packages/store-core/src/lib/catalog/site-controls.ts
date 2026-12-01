@@ -675,25 +675,26 @@ export async function getSiteControls(): Promise<SiteControls> {
     // SMS & WhatsApp add-on: a tenant store sends on a channel only once it has bought the add-on and
     // Jeffi has assigned its sender. Forced off here so every consumer (flags API, login channels,
     // composer, campaigns, sms.ts / whatsapp.ts / sendByTemplate) hides and refuses a locked channel.
-    // The flagship (no tenant in scope) is exempt.
+    // Read from the tenant's own row, Jeffi Stores' included. A lookup that fails locks both channels.
     try {
-      const { resolveTenantId } = await import('@/lib/tenancy/tenant-context')
-      const tenantId = await resolveTenantId()
-      if (tenantId) {
-        const { messagingEntitlement } = await import('@/lib/billing/messaging-addon')
-        // Fresher than its own 60 s cache, so with this 30 s cache a purchase shows within a minute.
-        const e = await messagingEntitlement(tenantId, { maxAgeMs: TTL_MS })
-        if (e.sms !== 'ok') {
-          result.locks.sms = e.sms
-          result.flags.smsEnabled = false
-        }
-        if (e.whatsapp !== 'ok') {
-          result.locks.whatsapp = e.whatsapp
-          result.flags.whatsappEnabled = false
-        }
+      const { billingTenantId } = await import('@/lib/tenancy/tenant-context')
+      const tenantId = await billingTenantId()
+      const { messagingEntitlement } = await import('@/lib/billing/messaging-addon')
+      // Fresher than its own 60 s cache, so with this 30 s cache a purchase shows within a minute.
+      const e = await messagingEntitlement(tenantId, { maxAgeMs: TTL_MS })
+      if (e.sms !== 'ok') {
+        result.locks.sms = e.sms
+        result.flags.smsEnabled = false
+      }
+      if (e.whatsapp !== 'ok') {
+        result.locks.whatsapp = e.whatsapp
+        result.flags.whatsappEnabled = false
       }
     } catch {
-      // Control-plane hiccup: leave the stored flags; messaging-service enforces the lock on send.
+      result.locks.sms = 'addon'
+      result.locks.whatsapp = 'addon'
+      result.flags.smsEnabled = false
+      result.flags.whatsappEnabled = false
     }
 
     // No store app, no push: forced off so every sender (notifyPush, broadcasts, campaign push) and

@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
+vi.mock('@/lib/shared/messaging/billing', () => ({
+  messagingGateAllows: vi.fn(async () => true),
+  debitMessageEstimate: vi.fn(async () => {}),
+  debitEmailCost: vi.fn(async () => {}),
+}))
+
 // twilio default export is a factory: twilio(sid, token) => client (campaign SMS still sends inline)
 const messagesCreate = vi.hoisted(() => vi.fn())
 vi.mock('twilio', () => ({

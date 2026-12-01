@@ -2,8 +2,7 @@ import 'server-only'
 import { controlPlanePool, getOwnerById, getOwnerTenants } from '@/lib/tenant-registry'
 import { ROOT_DOMAIN } from '@/lib/tenant-registry/shared'
 import { sendShowcaseEmail } from '@/lib/shared/ecom-emails'
-import { isFlagshipTenant } from '@/lib/payments/wallet'
-import { getShowcaseById, resumeShowcase, type ShowcaseSiteRow } from '@/lib/showcase/store'
+import { getShowcaseById, resumeShowcase, tenantIsUnbilled, type ShowcaseSiteRow } from '@/lib/showcase/store'
 import { ensureShowcaseWorkspace } from '@/lib/showcase/workspace'
 import { showcaseHost } from '@/lib/showcase/host'
 import { SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
@@ -100,8 +99,8 @@ export async function addShowcaseToSubscription(siteId: string): Promise<Showcas
   if (site.workspaceSuspended) return { ok: false, code: 'no_wallet', error: 'This workspace is suspended. Please contact support.', site }
   const tenantId = site.tenantId ?? (await ensureShowcaseWorkspace(site).catch(() => null))
   if (!tenantId) return { ok: false, code: 'no_wallet', error: 'This site has no workspace to bill.', site }
-  if (isFlagshipTenant(tenantId)) {
-    // The platform's own sites are not billed: a month at a time, like before.
+  if (await tenantIsUnbilled(tenantId)) {
+    // No payment required and no subscription (Jeffi Stores, an Optional store): hosting is a free month at a time.
     await controlPlanePool().query(FREE_MONTH_SQL, [site.id])
     return { ok: true, charged: false, resumed: false, site: (await getShowcaseById(site.id)) ?? site }
   }

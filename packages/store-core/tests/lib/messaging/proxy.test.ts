@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server'
 
 const auth = vi.hoisted(() => ({ authenticateAdmin: vi.fn(), authenticateAnyUser: vi.fn() }))
 vi.mock('@/lib/auth/jwt', () => auth)
-const tenancy = vi.hoisted(() => ({ resolveTenant: vi.fn() }))
+const tenancy = vi.hoisted(() => ({ resolveTenant: vi.fn(), billingTenantId: vi.fn(), getCurrentTenant: vi.fn(), FLAGSHIP_TENANT_ID: '00000000-0000-0000-0000-000000000000' }))
 vi.mock('@/lib/tenancy/tenant-context', () => tenancy)
 vi.mock('@/lib/payments/wallet', () => ({ FLAGSHIP_TENANT_ID: '00000000-0000-0000-0000-000000000000' }))
 

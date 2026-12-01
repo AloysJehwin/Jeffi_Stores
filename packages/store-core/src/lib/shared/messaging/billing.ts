@@ -1,12 +1,6 @@
 import { processingFeeInr } from '@jeffi/pricing'
-import {
-  debitWallet,
-  debitMessaging,
-  getWalletBalance,
-  isFlagshipTenant,
-  type WalletCategory,
-} from '@/lib/payments/wallet'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { debitWallet, debitMessaging, walletCanPay, type WalletCategory } from '@/lib/payments/wallet'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { estimateFor, channelCategory, type MessagingChannel } from './pricing'
 import { loadMessagePricing } from '@/lib/billing/message-pricing'
@@ -14,6 +8,7 @@ import { loadMessagePricing } from '@/lib/billing/message-pricing'
 // Messaging uses a ₹0 floor (block only when the balance can't cover the charge), independent of the
 // ₹500 shipping floor. Marketing sends are blocked on low balance; transactional (OTP/order/payment)
 // are never blocked. A control-plane read failure fails OPEN for transactional, CLOSED for marketing.
+// Every tenant, Jeffi Stores included, is billed the same way; its wallet is unlimited, so it never blocks.
 const MESSAGING_FLOOR_INR = 0
 
 export interface MessagingGate {
@@ -22,46 +17,55 @@ export interface MessagingGate {
 }
 
 export async function checkMessagingBalance(params: {
-  tenantId: string | null | undefined
+  tenantId: string
   channel: MessagingChannel
   isMarketing: boolean
 }): Promise<MessagingGate> {
   await loadMessagePricing()
   const { tenantId, channel, isMarketing } = params
-  if (isFlagshipTenant(tenantId)) return { ok: true }
   const estimate = estimateFor(channel)
   try {
-    const { balance } = await getWalletBalance(tenantId as string)
-    if (balance - estimate < MESSAGING_FLOOR_INR) {
-      return isMarketing
-        ? { ok: false, reason: `Insufficient wallet balance to send ${channel}. Recharge to continue.` }
-        : { ok: true }
+    const pay = await walletCanPay(tenantId, estimate, MESSAGING_FLOOR_INR)
+    if (!pay.ok && isMarketing) {
+      return { ok: false, reason: `Insufficient wallet balance to send ${channel}. Recharge to continue.` }
     }
     return { ok: true }
-  } catch {
+  } catch (e) {
     // Control plane unreadable: don't drop OTP/order (fail open); hold marketing (fail closed).
+    console.error(`[messaging-billing] wallet read failed tenant=${tenantId} channel=${channel}`, e)
     return isMarketing ? { ok: false, reason: 'Wallet unavailable.' } : { ok: true }
   }
 }
 
+function logBillingFailure(what: string, tenantId: string | null, ref: string | null | undefined, e: unknown): void {
+  console.error(`[messaging-billing] ${what} failed tenant=${tenantId ?? 'unresolved'} ref=${ref ?? '-'}`, e)
+}
+
 // Debit the send-time ESTIMATE for a sent SMS/WhatsApp, idempotent on the provider message id, so
 // spend is visible immediately (local dev has no delivery callback). The status callback later trues
-// this up to the exact price via debitMessageCost. Resolves the current tenant; flagship exempt.
+// this up to the exact price via debitMessageCost. Bills the current billing tenant (the store, or Jeffi Stores on platform hosts).
 export async function debitMessageEstimate(params: {
   channel: MessagingChannel
   providerSid: string | null | undefined
+  /** The provider that sent it (priced from the sheet); Twilio when omitted. */
+  provider?: string | null
 }): Promise<void> {
   await loadMessagePricing()
-  if (!gateEnabled() || !params.providerSid) return
-  const tenantId = await resolveTenantId().catch(() => null)
-  if (!tenantId || isFlagshipTenant(tenantId)) return
-  await debitMessaging({
-    tenantId,
-    category: channelCategory(params.channel) as WalletCategory,
-    amountInr: estimateFor(params.channel),
-    externalRef: `msg:${params.providerSid}`,
-    note: `${params.channel} message ${params.providerSid} (estimated)`,
-  }).catch(() => {})
+  if (!params.providerSid) return
+  const ref = `msg:${params.providerSid}`
+  let tenantId: string | null = null
+  try {
+    tenantId = await billingTenantId()
+    await debitMessaging({
+      tenantId,
+      category: channelCategory(params.channel) as WalletCategory,
+      amountInr: estimateFor(params.channel, params.provider),
+      externalRef: ref,
+      note: `${params.channel} message ${params.providerSid} (estimated)`,
+    })
+  } catch (e) {
+    logBillingFailure('estimate debit', tenantId, ref, e)
+  }
 }
 
 // True-up to the EXACT provider price (already converted to INR) on the status callback, keyed by the
@@ -92,7 +96,7 @@ const TERMINAL_FAILURE_STATUSES: ReadonlySet<string> = new Set(['failed', 'undel
 
 // On a terminal failure, true-up the send-time estimate (msg:<sid> ledger row) down to the processing
 // fee, so the net wallet charge equals the fee and the rest is credited back. Idempotent on retries
-// (keyed by provider sid). No-op for non-terminal status, flagship, or when the gate is off. Returns
+// (keyed by provider sid). No-op for non-terminal status. Returns
 // the amounts for the caller to persist on the message row / metrics.
 export async function refundMessageEstimate(params: {
   tenantId?: string | null
@@ -102,10 +106,16 @@ export async function refundMessageEstimate(params: {
   internal?: boolean
 }): Promise<{ refundedInr: number; keptInr: number }> {
   await loadMessagePricing()
-  if (!gateEnabled() || !params.sid) return { refundedInr: 0, keptInr: 0 }
+  if (!params.sid) return { refundedInr: 0, keptInr: 0 }
   if (!TERMINAL_FAILURE_STATUSES.has(params.status)) return { refundedInr: 0, keptInr: 0 }
-  const tenantId = params.tenantId ?? (await resolveTenantId().catch(() => null))
-  if (!tenantId || isFlagshipTenant(tenantId)) return { refundedInr: 0, keptInr: 0 }
+  const ref = `msg:${params.sid}`
+  let tenantId: string | null = params.tenantId ?? null
+  try {
+    tenantId = tenantId ?? (await billingTenantId())
+  } catch (e) {
+    logBillingFailure('refund tenant lookup', null, ref, e)
+    return { refundedInr: 0, keptInr: 0 }
+  }
   const keptInr = processingFeeInr(params.channel, params.internal)
   const estimatedInr = estimateFor(params.channel)
   const refundedInr = Math.max(0, Math.round((estimatedInr - keptInr) * 100) / 100)
@@ -113,10 +123,10 @@ export async function refundMessageEstimate(params: {
     tenantId,
     category: channelCategory(params.channel) as WalletCategory,
     amountInr: keptInr,
-    externalRef: `msg:${params.sid}`,
+    externalRef: ref,
     note: `${params.channel} message ${params.sid} (${params.status}; refund)`,
     trueUp: true,
-  }).catch(() => {})
+  }).catch(e => logBillingFailure('refund true-up', tenantId, ref, e))
   return { refundedInr, keptInr }
 }
 
@@ -164,22 +174,22 @@ export function isMarketingKind(kind: string): boolean {
 // idempotent on the SES message id.
 export async function debitEmailCost(messageId: string | null | undefined): Promise<void> {
   await loadMessagePricing()
-  if (!gateEnabled() || !messageId) return
-  const tenantId = await resolveTenantId().catch(() => null)
-  if (!tenantId || isFlagshipTenant(tenantId)) return
-  await debitWallet({
-    tenantId,
-    amountInr: estimateFor('email'),
-    category: 'email',
-    externalRef: `mail:${messageId}`,
-    note: `email ${messageId}`,
-    floorInr: MESSAGING_FLOOR_INR,
-  }).catch(() => {})
-}
-
-// Master kill-switch for dark launch; when off the gate always allows (no metering/blocking).
-function gateEnabled(): boolean {
-  return process.env.MESSAGING_WALLET_GATE !== 'off'
+  if (!messageId) return
+  const ref = `mail:${messageId}`
+  let tenantId: string | null = null
+  try {
+    tenantId = await billingTenantId()
+    await debitWallet({
+      tenantId,
+      amountInr: estimateFor('email'),
+      category: 'email',
+      externalRef: ref,
+      note: `email ${messageId}`,
+      floorInr: MESSAGING_FLOOR_INR,
+    })
+  } catch (e) {
+    logBillingFailure('email debit', tenantId, ref, e)
+  }
 }
 
 async function notifyLowBalanceOnce(tenantId: string, channel: MessagingChannel): Promise<void> {
@@ -198,9 +208,15 @@ async function notifyLowBalanceOnce(tenantId: string, channel: MessagingChannel)
 // Pre-send gate used by the send cores. Resolves the current tenant, checks balance, and on a blocked
 // marketing send fires a deduped admin notification. Returns true when the send may proceed.
 export async function messagingGateAllows(channel: MessagingChannel, isMarketing: boolean): Promise<boolean> {
-  if (!gateEnabled()) return true
-  const tenantId = await resolveTenantId().catch(() => null)
+  let tenantId: string
+  try {
+    tenantId = await billingTenantId()
+  } catch (e) {
+    // No billing tenant: hold marketing, never drop an OTP/order message.
+    logBillingFailure('gate tenant lookup', null, channel, e)
+    return !isMarketing
+  }
   const gate = await checkMessagingBalance({ tenantId, channel, isMarketing })
-  if (!gate.ok && tenantId) await notifyLowBalanceOnce(tenantId, channel)
+  if (!gate.ok) await notifyLowBalanceOnce(tenantId, channel)
   return gate.ok
 }

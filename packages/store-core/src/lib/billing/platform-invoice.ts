@@ -60,7 +60,7 @@ async function buyer(pool: ReturnType<typeof controlPlanePool>, tenantId: string
 }
 
 export async function issuePlatformInvoice(c: PlatformCharge): Promise<void> {
-  if (!c.tenantId || c.tenantId === FLAGSHIP_TENANT_ID || !c.externalRef || !(c.amountInr > 0)) return
+  if (!c.tenantId || !c.externalRef || !(c.amountInr > 0)) return
   const pool = controlPlanePool()
   const db = await pool.connect()
   try {

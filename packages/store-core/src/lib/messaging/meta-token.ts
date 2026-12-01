@@ -1,9 +1,9 @@
 import 'server-only'
 import { queryMany } from '@/lib/shared/db'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { MetaGraphError } from './meta-graph'
-import { getTenantSender, updateSenderMeta, PLATFORM_TENANT_ID } from './tenant-senders'
+import { getTenantSender, updateSenderMeta } from './tenant-senders'
 
 // The store's WhatsApp business token comes from Embedded Signup. The platform's configuration (Meta's "60-day expiry
 // token" template) gives a system-user token that expires after 60 days, so the app owns the refresh: the expiry is
@@ -46,13 +46,7 @@ export function expiryFrom(expiresAtSec: number | null | undefined, now = Date.n
 /** Graph's OAuthException: the token is invalid, expired or revoked. */
 export const isMetaAuthError = (e: unknown): boolean => e instanceof MetaGraphError && e.code === 190
 
-async function tenantOf(): Promise<string> {
-  try {
-    return (await resolveTenantId()) ?? PLATFORM_TENANT_ID
-  } catch {
-    return PLATFORM_TENANT_ID
-  }
-}
+const tenantOf = (): Promise<string> => billingTenantId()
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
 

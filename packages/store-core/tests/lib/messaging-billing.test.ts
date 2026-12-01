@@ -2,13 +2,10 @@ import { vi, describe, it, expect, beforeEach } from 'vitest'
 
 const debitWallet = vi.hoisted(() => vi.fn())
 const debitMessaging = vi.hoisted(() => vi.fn())
-const getWalletBalance = vi.hoisted(() => vi.fn())
-vi.mock('@/lib/payments/wallet', () => ({
-  debitWallet,
-  debitMessaging,
-  getWalletBalance,
-  isFlagshipTenant: (id: string | null | undefined) => !id || id === '00000000-0000-0000-0000-000000000000',
-}))
+const walletCanPay = vi.hoisted(() => vi.fn())
+const billingTenantId = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/payments/wallet', () => ({ debitWallet, debitMessaging, walletCanPay }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId }))
 
 import { checkMessagingBalance, debitMessageCost, refundMessageEstimate } from '@/lib/shared/messaging/billing'
 
@@ -16,30 +13,30 @@ beforeEach(() => vi.clearAllMocks())
 
 describe('checkMessagingBalance', () => {
   it('passes when balance covers the estimate', async () => {
-    getWalletBalance.mockResolvedValue({ balance: 100 })
+    walletCanPay.mockResolvedValue({ ok: true })
     expect(await checkMessagingBalance({ tenantId: 't1', channel: 'sms', isMarketing: true })).toEqual({ ok: true })
   })
 
   it('blocks a MARKETING send when balance cannot cover the estimate', async () => {
-    getWalletBalance.mockResolvedValue({ balance: 1 }) // < ₹7 sms estimate
+    walletCanPay.mockResolvedValue({ ok: false }) // balance < ₹7 sms estimate
     const r = await checkMessagingBalance({ tenantId: 't1', channel: 'sms', isMarketing: true })
     expect(r.ok).toBe(false)
   })
 
   it('never blocks a TRANSACTIONAL send even on empty balance', async () => {
-    getWalletBalance.mockResolvedValue({ balance: 0 })
+    walletCanPay.mockResolvedValue({ ok: false })
     expect(await checkMessagingBalance({ tenantId: 't1', channel: 'sms', isMarketing: false })).toEqual({ ok: true })
   })
 
-  it('exempts flagship', async () => {
-    expect(await checkMessagingBalance({ tenantId: null, channel: 'whatsapp', isMarketing: true })).toEqual({
-      ok: true,
-    })
-    expect(getWalletBalance).not.toHaveBeenCalled()
+  it('checks the flagship like any store (its wallet is unlimited, so walletCanPay passes)', async () => {
+    walletCanPay.mockResolvedValue({ ok: true, unlimited: true })
+    const nil = '00000000-0000-0000-0000-000000000000'
+    expect(await checkMessagingBalance({ tenantId: nil, channel: 'whatsapp', isMarketing: true })).toEqual({ ok: true })
+    expect(walletCanPay).toHaveBeenCalledWith(nil, expect.any(Number), 0)
   })
 
   it('fails OPEN for transactional and CLOSED for marketing when the wallet read throws', async () => {
-    getWalletBalance.mockRejectedValue(new Error('cp down'))
+    walletCanPay.mockRejectedValue(new Error('cp down'))
     expect((await checkMessagingBalance({ tenantId: 't1', channel: 'sms', isMarketing: false })).ok).toBe(true)
     expect((await checkMessagingBalance({ tenantId: 't1', channel: 'sms', isMarketing: true })).ok).toBe(false)
   })
@@ -92,8 +89,16 @@ describe('refundMessageEstimate', () => {
     expect(debitMessaging).not.toHaveBeenCalled()
   })
 
-  it('exempts flagship (null tenant)', async () => {
-    const r = await refundMessageEstimate({ tenantId: null, sid: 'SM1', channel: 'sms', status: 'failed' })
+  it('resolves the billing tenant when none is given', async () => {
+    debitMessaging.mockResolvedValue(undefined)
+    billingTenantId.mockResolvedValue('t9')
+    await refundMessageEstimate({ sid: 'SM1', channel: 'sms', status: 'failed' })
+    expect(debitMessaging).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 't9' }))
+  })
+
+  it('does nothing when the billing tenant cannot be resolved', async () => {
+    billingTenantId.mockRejectedValue(new Error('no tenant'))
+    const r = await refundMessageEstimate({ sid: 'SM1', channel: 'sms', status: 'failed' })
     expect(r).toEqual({ refundedInr: 0, keptInr: 0 })
     expect(debitMessaging).not.toHaveBeenCalled()
   })

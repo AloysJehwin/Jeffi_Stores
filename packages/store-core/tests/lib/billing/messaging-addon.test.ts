@@ -2,9 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const query = vi.fn()
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query }) }))
-vi.mock('@/lib/payments/wallet', () => ({
-  isFlagshipTenant: (id: string | null | undefined) => !id || id === '00000000-0000-0000-0000-000000000000',
-}))
 
 import {
   getMessagingAddon,
@@ -22,10 +19,10 @@ beforeEach(() => {
 })
 
 describe('messagingEntitlement', () => {
-  it('is ok for the flagship without reading the control plane', async () => {
-    expect(await messagingEntitlement(null)).toEqual({ sms: 'ok', whatsapp: 'ok' })
+  it('reads the flagship row like any store (tier both, no end date, its senders)', async () => {
+    query.mockResolvedValueOnce(row({ tier: 'both', active: true, sms_sender: true, wa_sender: true }))
     expect(await messagingEntitlement('00000000-0000-0000-0000-000000000000')).toEqual({ sms: 'ok', whatsapp: 'ok' })
-    expect(query).not.toHaveBeenCalled()
+    expect(query).toHaveBeenCalledTimes(1)
   })
 
   it('locks both channels on the add-on when none is bought, or it has lapsed', async () => {

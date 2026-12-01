@@ -565,7 +565,7 @@ app.post<{ Querystring: { m?: string }; Body: Record<string, string> }>('/webhoo
   if (usd !== null && status !== 'failed' && status !== 'undelivered' && followsProviderPrice(m.channel as any, (m.metadata as any)?.pricing_provider ?? 'twilio')) {
     const { withMargin } = await import('@jeffi/pricing')
     const exact = (m.metadata as any)?.internal ? usdToInr(usd) : withMargin(usdToInr(usd))
-    await wallet.trueUp({ tenantId: m.tenant_id, amountInr: exact, externalRef: `pub:${id}`, note: `${m.channel} → ${m.to_address} (exact)` })
+    await wallet.trueUp({ tenantId: (m.metadata as any)?.billed_to ?? m.tenant_id, amountInr: exact, externalRef: `pub:${id}`, note: `${m.channel} → ${m.to_address} (exact)` })
     await db.query(`UPDATE messages SET charged_inr=$2, updated_at=now() WHERE id=$1`, [id, exact])
   }
   return { ok: true }

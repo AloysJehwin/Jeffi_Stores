@@ -3,10 +3,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import { currentBrandNameAsync } from '@/lib/catalog/brand'
-import { PLATFORM_TENANT_ID } from '@/lib/messaging/tenant-senders'
 import { WhatsAppConnectError, connectWhatsApp, disconnectWhatsApp, refreshProfile, resyncTemplates, whatsappConnection } from '@/lib/messaging/meta-connect'
 import { parseBody } from '@/lib/shared/validate'
-import { resolveTenant, resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId, resolveTenant } from '@/lib/tenancy/tenant-context'
 import { agentAttachments, agentReply } from '@/lib/support/admin'
 import { adminLanguage, agentRef, sseStream, type Admin } from '@/lib/support/http'
 import { getInboxSettings, saveInboxSettings } from '@/lib/support/inbox-settings'
@@ -23,7 +22,7 @@ import { listChatMessages, markChatRead, messageInChat } from './messages'
 // Post-gate bodies of the WhatsApp page routes that have no Support twin.
 
 const viewerOf = (admin: Admin) => ({ role: admin.role, scopes: admin.scopes ?? [] })
-const tenantIdOf = async () => (await resolveTenantId().catch(() => null)) ?? PLATFORM_TENANT_ID
+const tenantIdOf = () => billingTenantId()
 
 function connectError(e: unknown) {
   if (e instanceof WhatsAppConnectError) return NextResponse.json({ error: e.message }, { status: e.status })
