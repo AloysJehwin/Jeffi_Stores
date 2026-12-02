@@ -3,7 +3,7 @@ import { createHmac } from 'crypto'
 const app = vi.hoisted(() => ({ cfg: null as null | { appId: string; appSecret: string } }))
 vi.mock('@/lib/catalog/meta', () => ({ findMetaConfig: async () => app.cfg }))
 
-import { metaWhatsAppEnv, verifyMetaSignature, sendCloudMessage, getBusinessProfile, exchangeSignupCode, MetaGraphError } from '@/lib/messaging/meta-graph'
+import { metaWhatsAppEnv, verifyMetaSignature, sendCloudMessage, getBusinessProfile, exchangeSignupCode, subscribeApp, MetaGraphError } from '@/lib/messaging/meta-graph'
 
 const KEYS = ['META_APP_ID', 'META_APP_SECRET', 'META_ES_CONFIG_ID', 'META_WEBHOOK_VERIFY_TOKEN']
 const ENV_KEYS = ['META_ES_CONFIG_ID', 'META_WEBHOOK_VERIFY_TOKEN']
@@ -87,6 +87,34 @@ describe('meta-graph', () => {
       vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => mismatch()))
       await expect(exchangeSignupCode('c0de', ['a', 'a'])).rejects.toMatchObject({ subcode: 36008, traceId: 't1' })
       expect(vi.mocked(fetch)).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  describe('subscribeApp', () => {
+    const body = (call: unknown[]) => JSON.parse(String((call[1] as RequestInit).body))
+    const ok = () => new Response(JSON.stringify({ success: true }), { status: 200 })
+
+    it("points the WABA's webhook at the platform's endpoint, and falls back to the app callback when Meta refuses", async () => {
+      process.env.META_WEBHOOK_VERIFY_TOKEN = 'vt'
+      const fetchMock = vi.fn().mockResolvedValueOnce(ok())
+      vi.stubGlobal('fetch', fetchMock)
+      await subscribeApp('9001', 'tok')
+      expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/9001\/subscribed_apps$/)
+      expect(body(fetchMock.mock.calls[0])).toEqual({ override_callback_uri: 'https://jeffistores.in/api/webhooks/meta-whatsapp', verify_token: 'vt' })
+
+      const refused = new Response(JSON.stringify({ error: { message: 'Callback verification failed', code: 2200 } }), { status: 400 })
+      const fallback = vi.fn().mockResolvedValueOnce(refused).mockResolvedValueOnce(ok())
+      vi.stubGlobal('fetch', fallback)
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      await subscribeApp('9001', 'tok')
+      expect(fallback.mock.calls.map(body)).toEqual([{ override_callback_uri: 'https://jeffistores.in/api/webhooks/meta-whatsapp', verify_token: 'vt' }, {}])
+    })
+
+    it('subscribes plainly without a verify token', async () => {
+      const fetchMock = vi.fn().mockResolvedValueOnce(ok())
+      vi.stubGlobal('fetch', fetchMock)
+      await subscribeApp('9001', 'tok')
+      expect(body(fetchMock.mock.calls[0])).toEqual({})
     })
   })
 })

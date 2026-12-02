@@ -56,12 +56,19 @@ interface Conn {
   igId: string
 }
 
+const GRAPH_TIMEOUT_MS = 20_000
+
 async function graph(path: string, token: string, opts: { method?: 'GET' | 'POST'; params?: Record<string, string>; json?: unknown } = {}): Promise<any> {
   const method = opts.method ?? 'GET'
   const qs = new URLSearchParams({ ...(opts.params ?? {}), ...(method === 'GET' ? { access_token: token } : {}) })
+  // Meta can deliver a message and still not answer: never leave the reply box waiting.
   const res = await fetch(method === 'GET' ? `${META_GRAPH}/${path}?${qs}` : `${META_GRAPH}/${path}`, {
     method,
+    signal: AbortSignal.timeout(GRAPH_TIMEOUT_MS),
     ...(method === 'POST' ? { headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(opts.json ?? {}) } : {}),
+  }).catch(e => {
+    if (e?.name === 'TimeoutError') throw new DmError(method === 'POST' ? 'Instagram did not confirm in time. Open the conversation again to check whether it was sent.' : 'Instagram did not answer in time. Try again.', 504)
+    throw e
   })
   const json: any = await res.json().catch(() => ({}))
   if (!res.ok || json?.error) {
