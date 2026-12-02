@@ -14,6 +14,9 @@ export const inr = (v: unknown, digits = 0) => {
 }
 export const inrHr = (v: unknown) => (n(v) == null ? '—' : `${inr(v, 2)}/h`)
 
+/** CPU cores: whole or fractional cores from 1 up, millicores below. Shared by server and client components. */
+export const cores = (v: number | null | undefined) => (v == null ? '—' : v >= 1 ? `${+v.toFixed(2)}` : `${Math.round(v * 1000)}m`)
+
 export const bytes = (v: unknown) => {
   const x = n(v)
   if (!x) return '—'

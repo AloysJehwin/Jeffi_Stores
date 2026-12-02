@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 
 vi.mock('@controller/components/admin/ecom/detail/FlagshipTables', () => ({
-  cores: (v: number | null) => (v == null ? '—' : String(v)),
   WorkloadsTable: ({ workloads }: any) => <div data-testid="workloads">{workloads.length} workloads</div>,
   NodesTable: ({ nodes }: any) => <div data-testid="nodes">{nodes.length} nodes</div>,
   VolumesTable: ({ volumes }: any) => <div data-testid="volumes">{volumes.length} volumes</div>,
