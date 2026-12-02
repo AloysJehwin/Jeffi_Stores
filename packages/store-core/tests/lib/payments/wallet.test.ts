@@ -8,6 +8,10 @@ const client = { query: clientQuery, release }
 const pool = { query: poolQuery, connect: vi.fn(async () => client) }
 
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => pool }))
+vi.mock('@/lib/billing/margins', () => ({
+  loadMargins: vi.fn(async () => ({ ai: 200, shipping: 40 })),
+  withPlatformMargin: (_k: string, c: number) => Math.round(c * 1.4 * 10000) / 10000,
+}))
 
 const dbQuery = vi.fn(async (..._a: any[]) => ({ rows: [] as any[] }))
 vi.mock('@/lib/shared/db', () => ({ query: (...a: any[]) => dbQuery(...a) }))
@@ -150,25 +154,31 @@ describe('checkWalletForShipment', () => {
   })
   it('passes when balance - estimate stays at/above the floor (max of 500/min)', async () => {
     poolQuery.mockResolvedValueOnce({ rows: [{ own_delhivery: false, balance: '700', min_balance: '0' }] })
-    // 700 - 100 = 600 >= 500 floor
+    // 700 - 140 (estimate 100 x 1.4) = 560 >= 500 floor
     const r = await checkWalletForShipment({ tenantId: T, estimateInr: 100 })
     expect(r).toEqual({ ok: true, exempt: false, balance: 700, floor: 500 })
   })
   it('fails when the charge would drop below the floor, reporting the shortfall', async () => {
     poolQuery.mockResolvedValueOnce({ rows: [{ own_delhivery: false, balance: '550', min_balance: '0' }] })
-    // 550 - 100 = 450 < 500 floor
+    // 550 - 140 (estimate 100 x 1.4) = 410 < 500 floor
     const r = await checkWalletForShipment({ tenantId: T, estimateInr: 100, what: 'pickup' })
     expect(r.ok).toBe(false)
     if (!r.ok) {
-      expect(r.neededInr).toBe(100)
+      expect(r.neededInr).toBe(140)
       expect(r.balanceInr).toBe(550)
       expect(r.floorInr).toBe(500)
       expect(r.error).toContain('pickup')
     }
   })
+  it('holds the estimate x 1.4: 600 - 140 = 460 < 500 fails, though 100 alone would pass', async () => {
+    poolQuery.mockResolvedValueOnce({ rows: [{ own_delhivery: false, balance: '600', min_balance: '0' }] })
+    const r = await checkWalletForShipment({ tenantId: T, estimateInr: 100 })
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.neededInr).toBe(140)
+  })
   it('honours a configured minimum above 500', async () => {
     poolQuery.mockResolvedValueOnce({ rows: [{ own_delhivery: false, balance: '1200', min_balance: '1000' }] })
-    // floor = max(500,1000)=1000; 1200-100=1100 >= 1000 ok
+    // floor = max(500,1000)=1000; 1200-140=1060 >= 1000 ok
     const r = await checkWalletForShipment({ tenantId: T, estimateInr: 100 })
     expect(r).toMatchObject({ ok: true, floor: 1000 })
   })
@@ -234,7 +244,10 @@ describe('chargeDeliveryEstimate', () => {
       { rows: [{ balance: '700' }] }, // moveBalance after -300
     ])
     const r = await chargeDeliveryEstimate({ tenantId: T, items: [{ awb: 'A1', estimateInr: 100 }, { awb: 'A2', estimateInr: 200 }] })
-    expect(r).toEqual({ ok: true, chargedInr: 300, balance: 700 })
+    // each hold is estimate x 1.4: 140 + 280
+    expect(r).toEqual({ ok: true, chargedInr: 420, balance: 700 })
+    const debits = clientQuery.mock.calls.filter(c => /INSERT INTO wallet_ledger/.test(c[0])).map(c => c[1][1])
+    expect(debits).toEqual([-140, -280])
   })
   it('returns chargedInr 0 when all AWBs already exist', async () => {
     poolQuery.mockResolvedValueOnce({ rows: [{ own_delhivery: false }] })
@@ -445,5 +458,76 @@ describe('getMessagingSpend (tenant path)', () => {
     poolQuery.mockRejectedValueOnce(new Error('down'))
     const r = await getMessagingSpend(T)
     expect(r).toEqual({ rows: [], total: 0, thisMonth: 0, byChannel: {} })
+  })
+})
+
+describe('shipping margin: every Delhivery-cost target nets to cost x 1.4', () => {
+  const ledgerInserts = () => clientQuery.mock.calls.filter(c => /INSERT INTO wallet_ledger/.test(c[0]))
+
+  it('settles a Delhivery invoice: cost 100 on a 56 hold posts -84 (net -140)', async () => {
+    poolQuery.mockResolvedValueOnce({ rows: [{ own_delhivery: false }] })
+    txScript([
+      { rowCount: 0 }, // lock insert
+      { rows: [{ balance: '1000', min_balance: '0' }] }, // lock select
+      { rows: [{ net: '-56', n: 1 }] }, // awbNet
+      { rowCount: 1 }, // adjustment insert
+      { rows: [{ balance: '916' }] }, // moveBalance
+    ])
+    expect(await settleDelhiveryCostToWallet({ tenantId: T, awb: 'A1', amountInr: 100 })).toBe(true)
+    expect(ledgerInserts()[0][1][2]).toBe(-84)
+  })
+
+  it('applies an admin correction: cost 200 on net -140 posts -140 (net -280)', async () => {
+    poolQuery.mockResolvedValueOnce({ rows: [{ own_delhivery: false }] })
+    txScript([
+      { rowCount: 0 },
+      { rows: [{ balance: '1000', min_balance: '0' }] },
+      { rows: [{ net: '-140', n: 1 }] },
+      { rowCount: 1 },
+      { rows: [{ balance: '860' }] },
+    ])
+    const r = await correctWalletDebitForAwb({ tenantId: T, awb: 'A1', newAmountInr: 200 })
+    expect(r).toEqual({ ok: true, outcome: 'adjusted', delta: -140 })
+  })
+
+  it('charges the flagship tenant the same margin (no special case)', async () => {
+    poolQuery.mockResolvedValueOnce({ rows: [{ own_delhivery: false }] })
+    txScript([
+      { rowCount: 0 },
+      { rows: [{ balance: '0', min_balance: '0', unlimited: true }] },
+      { rows: [{ net: '0', n: 0 }] },
+      { rowCount: 1 },
+      { rows: [{ balance: '-140' }] },
+    ])
+    const r = await correctWalletDebitForAwb({ tenantId: FLAGSHIP_TENANT_ID, awb: 'A1', newAmountInr: 100 })
+    expect(r).toEqual({ ok: true, outcome: 'adjusted', delta: -140 })
+  })
+
+  it('reconciles a billing-export row: billed 100 on a 56 hold posts -84', async () => {
+    poolQuery.mockResolvedValueOnce({ rows: [{ own_delhivery: false }] })
+    txScript([
+      { rowCount: 0 }, // lock insert
+      { rows: [{ balance: '1000', min_balance: '0' }] }, // lock select
+      { rowCount: 0, rows: [] }, // dup check
+      { rows: [{ net: '-56', n: 1 }] }, // awbNet
+      { rowCount: 1 }, // adjustment insert
+      { rows: [{ balance: '916' }] }, // moveBalance
+    ])
+    const r = await reconcileDelhiveryBilling([{ awb: 'A1', billedAmount: 100 }], T, '2026-11')
+    expect(r).toEqual([{ awb: 'A1', outcome: 'adjusted', delta: 84 }])
+    expect(ledgerInserts()[0][1][1]).toBe(-84)
+  })
+
+  it('reconcile is a no-op once the AWB already nets to billed x 1.4', async () => {
+    poolQuery.mockResolvedValueOnce({ rows: [{ own_delhivery: false }] })
+    txScript([
+      { rowCount: 0 },
+      { rows: [{ balance: '1000', min_balance: '0' }] },
+      { rowCount: 0, rows: [] },
+      { rows: [{ net: '-140', n: 1 }] },
+    ])
+    const r = await reconcileDelhiveryBilling([{ awb: 'A1', billedAmount: 100 }], T, '2026-11')
+    expect(r).toEqual([{ awb: 'A1', outcome: 'skipped', delta: 0 }])
+    expect(ledgerInserts()).toHaveLength(0)
   })
 })

@@ -118,7 +118,7 @@ app.post('/messages/batch', async req => {
 
 // ── media: host an image/video/PDF (a URL from anywhere, or uploaded base64) on the CDN for WhatsApp headers ──
 app.post<{ Body: { url?: string; data?: string; content_type?: string } }>('/media', { bodyLimit: 22_000_000 }, async req => {
-  const { tenantId, internal } = req.claims
+  const { tenantId } = req.claims
   const b = req.body ?? {}
   if (!b.url && !b.data) throw new SendError(422, 'invalid_request', 'Pass url, or data (base64) with content_type')
   const host = b.url
@@ -126,7 +126,7 @@ app.post<{ Body: { url?: string; data?: string; content_type?: string } }>('/med
     : hostMedia(Buffer.from(b.data!, 'base64'), (b.content_type ?? '').toLowerCase()).then(h => h.url)
   const url = await host.catch(e => { throw e instanceof MediaError ? new SendError(e.status, e.code, e.message) : e })
   const id = randomUUID()
-  const priceInr = mediaPriceInr(internal)
+  const priceInr = mediaPriceInr()
   const debit = await wallet.debit({ tenantId, amountInr: priceInr, category: 'media', externalRef: `media:${id}`, note: 'media hosted' })
   if (!debit.ok) throw new SendError(402, 'insufficient_balance', `Wallet balance ₹${debit.balance.toFixed(2)} is below the ₹${priceInr.toFixed(2)} needed.`)
   return { id, url, charged_inr: debit.charged ? priceInr : 0 }
@@ -564,7 +564,7 @@ app.post<{ Querystring: { m?: string }; Body: Record<string, string> }>('/webhoo
   // The pricing sheet decides whether Twilio's reported price replaces the fixed one for this provider and channel.
   if (usd !== null && status !== 'failed' && status !== 'undelivered' && followsProviderPrice(m.channel as any, (m.metadata as any)?.pricing_provider ?? 'twilio')) {
     const { withMargin } = await import('@jeffi/pricing')
-    const exact = (m.metadata as any)?.internal ? usdToInr(usd) : withMargin(usdToInr(usd))
+    const exact = withMargin(usdToInr(usd))
     await wallet.trueUp({ tenantId: (m.metadata as any)?.billed_to ?? m.tenant_id, amountInr: exact, externalRef: `pub:${id}`, note: `${m.channel} → ${m.to_address} (exact)` })
     await db.query(`UPDATE messages SET charged_inr=$2, updated_at=now() WHERE id=$1`, [id, exact])
   }

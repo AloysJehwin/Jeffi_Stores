@@ -56,7 +56,7 @@ export default function MessagePricingClient() {
         <p className="mt-1 text-xs text-foreground-muted">
           What each provider costs per message, and what a store pays from its wallet: the cost plus the margin. The processing fee is kept when a
           message fails. With &quot;Provider&apos;s price&quot;, the charge is corrected to the price the provider reports once the message is
-          delivered (Twilio reports it); otherwise the fixed cost stands. The platform&apos;s own messages are charged at cost.
+          delivered (Twilio reports it), plus the margin; otherwise the fixed price stands. Every message, Jeffi Stores&apos; own included, carries the margin.
         </p>
       </div>
 

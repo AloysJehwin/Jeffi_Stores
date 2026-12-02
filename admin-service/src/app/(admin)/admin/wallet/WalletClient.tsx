@@ -1,24 +1,30 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { topupAmounts } from '@/lib/billing/topup-amounts'
-import { aiFeatureLabel, aiLedgerNote } from '@/lib/ai/feature-labels'
+import { aiFeatureLabel } from '@/lib/ai/feature-labels'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Banner, Card, DataTable, FormButton, FormField, Kpi, KpiGrid, ListFilters, PageBody, PageHeader, badgeCls, fetchJson, fieldInputCls, useActionToast, useFilterQuery, useInfiniteList, useListSort, type DataCol } from '@/components/admin/kit'
+import { Banner, Card, DataTable, FormButton, FormField, Kpi, KpiGrid, ListFilters, PageBody, PageHeader, badgeCls, fieldInputCls, useActionToast, useFilterQuery, type DataCol, type LoadPage } from '@/components/admin/kit'
 import { WALLET_FIELDS, WALLET_SEARCH } from '@/lib/filters/fields/wallet'
+import type { WalletEntryDetail } from '@/lib/admin/wallet-entry-detail'
 import { ap } from '@/lib/shared/admin-path'
 import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, useUpiPayment, type PaymentChoice } from '@/components/payments'
 
-type LedgerEntry = {
+export type LedgerEntry = {
   id: string
   entry_type: 'recharge' | 'debit' | 'adjustment'
   category: string | null
   amount: string
+  external_ref?: string | null
   order_ref: string | null
   awb: string | null
   note: string | null
   occurred_at: string
+  detail?: WalletEntryDetail
 }
+/** The ledger's first page, rendered on the server; later pages come through loadPage. */
+export type LedgerPage = { rows: LedgerEntry[]; total: number; credit: number; debit: number; pageSize: number }
 type Wallet = { balance: number; minBalance: number; currency: string; unlimited?: boolean }
 /** paidBy: the platform's name on calls it paid for (spent is then 0 to the store). */
 export type AiSpendRow = { feature: string; calls: number; spent: number; unpaid: number; paidBy?: string }
@@ -47,9 +53,7 @@ const CATEGORY_LABEL: Record<string, string> = {
 }
 const catOf = (e: LedgerEntry) => e.category || e.entry_type
 const catLabel = (c: string) => CATEGORY_LABEL[c] || c
-const noteOf = (e: LedgerEntry) => (e.category === 'ai' ? aiLedgerNote(e.note) : e.note)
-
-const PAGE_SIZE = 50
+const STATUS_TONE: Record<string, 'green' | 'amber' | 'red' | 'muted'> = { ok: 'green', sent: 'green', delivered: 'green', read: 'green', pending: 'amber', queued: 'amber', unpaid: 'red', failed: 'red', undelivered: 'red', error: 'red' }
 
 function loadRazorpayScript(): Promise<boolean> {
   return new Promise(resolve => {
@@ -67,12 +71,16 @@ export default function WalletClient({
   aiSpend = [],
   aiSpendDays = 30,
   upiEnabled = false,
+  ledger,
+  loadPage,
 }: {
   initial: Wallet | null
   aiSpend?: AiSpendRow[]
   aiSpendDays?: number
   /** The platform takes UPI for top-ups (walletUpiAvailable). */
   upiEnabled?: boolean
+  ledger: LedgerPage
+  loadPage?: LoadPage<LedgerEntry>
 }) {
   const canWrite = useCanWrite('delhivery:write')
   const [wallet, setWallet] = useState<Wallet | null>(initial)
@@ -84,33 +92,16 @@ export default function WalletClient({
   const [method, setMethod] = useState<PaymentChoice>(upiEnabled ? 'upi' : 'razorpay')
   const upi = useUpiPayment({ returnTo: ap('/admin/wallet'), returnPath: id => ap(`/admin/pay/upi/${id}/return`), apiBase: '/api/admin/financial/wallet/topup/upi' })
 
-  // The ledger's filters live in the URL and are applied on the server, 50 entries a page; the
-  // credit / debit cards total every matching entry.
+  // The ledger's filters and sort live in the URL and are applied on the server; the credit / debit cards
+  // total every matching entry.
   const filters = useFilterQuery(WALLET_FIELDS)
-  const [totals, setTotals] = useState({ credit: 0, debit: 0 })
-  const ledgerSort = useListSort('ledger')
-  const list = useInfiniteList<LedgerEntry>({
-    key: `${filters}|${ledgerSort.sort ?? ''}|${ledgerSort.dir}`,
-    pageSize: PAGE_SIZE,
-    getKey: e => e.id,
-    fetchPage: async (p, signal) => {
-      const params = new URLSearchParams(filters)
-      params.set('page', String(p))
-      if (ledgerSort.sort) {
-        params.set('sort', ledgerSort.sort)
-        params.set('dir', ledgerSort.dir)
-      }
-      const data = await fetchJson(`/api/admin/financial/wallet/topup/ledger?${params}`, signal)
-      if (p === 1) setTotals({ credit: Number(data.credit) || 0, debit: Number(data.debit) || 0 })
-      return { rows: data.rows || [], total: data.total ?? 0 }
-    },
-  })
+  const router = useRouter()
 
   async function refresh() {
     try {
       const r = await fetch('/api/admin/financial/wallet/topup', { cache: 'no-store' })
       if (r.ok) setWallet(await r.json())
-      list.reload()
+      router.refresh()
       window.dispatchEvent(new Event('wallet:changed'))
     } catch {
       /* keep current */
@@ -179,17 +170,19 @@ export default function WalletClient({
   const when = (iso: string) =>
     new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })
   const cols: DataCol<LedgerEntry>[] = [
-    { key: 'date', label: 'Date', sortParam: 'date', sortType: 'date', render: e => <span className="whitespace-nowrap text-foreground-secondary">{when(e.occurred_at)}</span> },
+    { key: 'date', label: 'When', sortParam: 'date', sortType: 'date', render: e => <span className="whitespace-nowrap text-foreground-secondary">{when(e.occurred_at)}</span> },
     { key: 'cat', label: 'Category', sortParam: 'cat', render: e => <span className={badgeCls('muted')}>{catLabel(catOf(e))}</span> },
+    { key: 'what', label: 'What', render: e => <EntryWhat e={e} /> },
     {
       key: 'ref',
       label: 'Reference',
       sortParam: 'ref',
+      hideBelow: 'md',
       render: e => (
         <span className="text-foreground-secondary">
           {e.order_ref && <span className="mr-2">{e.order_ref}</span>}
           {e.awb && <span className="text-foreground-muted">{e.awb}</span>}
-          {e.note && <span className="block text-xs text-foreground-muted">{noteOf(e)}</span>}
+          {!e.order_ref && !e.awb && <span className="text-foreground-muted">-</span>}
         </span>
       ),
     },
@@ -224,8 +217,8 @@ export default function WalletClient({
           sub={unlimited ? `net ${inr(balance)} · every charge is still recorded` : low ? `below minimum ${inr(wallet?.minBalance ?? 0)}` : `minimum ${inr(wallet?.minBalance ?? 0)}`}
           highlight
         />
-        <Kpi label={filters ? 'Credits (filtered)' : 'Credits'} value={inr(totals.credit)} sub="recharges + credits" />
-        <Kpi label={filters ? 'Debits (filtered)' : 'Debits'} value={inr(totals.debit)} sub="shipping + charges" />
+        <Kpi label={filters ? 'Credits (filtered)' : 'Credits'} value={inr(ledger.credit)} sub="recharges + credits" />
+        <Kpi label={filters ? 'Debits (filtered)' : 'Debits'} value={inr(ledger.debit)} sub="shipping + charges" />
       </KpiGrid>
 
       {low && <Banner ok={false}>Balance is below the minimum. Shipments may be blocked.</Banner>}
@@ -262,9 +255,26 @@ export default function WalletClient({
         <div className="px-5 pb-4">
           <ListFilters entity="wallet" fields={WALLET_FIELDS} search={WALLET_SEARCH} noun="Entries" exportable />
         </div>
-        <DataTable<LedgerEntry> bare sortNs="ledger" rows={list.rows} infinite={list} cols={cols} rowKey={e => e.id} exportKey="wallet" empty="No matching entries." />
+        <DataTable<LedgerEntry> bare mode="server" loadPage={loadPage} rows={ledger.rows} total={ledger.total} page={1} pageSize={ledger.pageSize} noun="entries" cols={cols} rowKey={e => e.id} exportKey="wallet" empty="No matching entries." />
       </Card>
     </PageBody>
+  )
+}
+
+/** One ledger entry in words: what it paid for, with the model / channel, units and status when the usage log has them. */
+function EntryWhat({ e }: { e: LedgerEntry }) {
+  const d = e.detail
+  // The Category column already names the kind; with no detail or note there is nothing more to say.
+  const label = d?.label || e.note || '-'
+  const meta = d ? [d.model, d.channel && d.kind !== 'email' ? d.channel : null, d.units].filter(Boolean).join(' · ') : ''
+  const status = d?.status
+  return (
+    <span className="block min-w-0">
+      <span className="text-foreground">{label}</span>
+      {status && <span className={`ml-2 ${badgeCls(STATUS_TONE[status.toLowerCase()] ?? 'muted')}`}>{status}</span>}
+      {meta && <span className="block text-xs text-foreground-muted">{meta}</span>}
+      {(e.order_ref || e.awb) && <span className="block text-xs text-foreground-muted md:hidden">{[e.order_ref, e.awb].filter(Boolean).join(' · ')}</span>}
+    </span>
   )
 }
 

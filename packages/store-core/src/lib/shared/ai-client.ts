@@ -393,8 +393,8 @@ function chatUnits(req: Pick<AiChatRequest, 'messages'>, res: Pick<AiChatRespons
 /** The payer's wallet debit for a chat response (what logChatUsage charges, rounded like the ledger); 0 when unbilled. */
 export async function chatPriceInr(req: AiChatRequest, res: AiChatResponse): Promise<number> {
   if (req.billing === false) return 0
-  const { priceOfUnits } = await import('@/lib/ai/billing')
-  const price = await priceOfUnits('text', res.provider || 'ollama', res.model || '', chatUnits(req, res))
+  const { aiChargeInr } = await import('@/lib/ai/billing')
+  const price = await aiChargeInr('text', res.provider || 'ollama', res.model || '', chatUnits(req, res), Number(res.usage?.costInr ?? 0))
   return Math.round(price * 100) / 100
 }
 
@@ -442,6 +442,7 @@ export async function aiEmbedWithModel(
   const out = r.embeddings as number[][]
   usedModel = r.model || usedModel
   usedProvider = r.provider || provider || ''
+  meterAiCost(usage?.costInr)
   if (opts.billing !== false) {
     void (async () => {
       const { recordUsage, AiWalletError } = await import('@/lib/ai/billing')
@@ -546,6 +547,7 @@ export async function aiTranscribe(opts: {
     provider: String(r.provider ?? ''),
     model: String(r.model ?? ''),
   }
+  meterAiCost(r.usage?.costInr)
   if (opts.billing !== false) {
     void logAudioUsage(opts.feature, { ...res, usage: r.usage }, { type: 'audio_minute', qty: res.durationSeconds / 60 }, Date.now() - started)
   }
@@ -586,6 +588,7 @@ export async function aiSpeak(opts: {
     provider: String(r.provider ?? ''),
     model: String(r.model ?? ''),
   }
+  meterAiCost(r.usage?.costInr)
   if (opts.billing !== false) {
     const chars = Number(r.characters ?? opts.text.length)
     void logAudioUsage(opts.feature, { ...res, usage: r.usage }, { type: 'tts_1k_chars', qty: chars / 1000 }, Date.now() - started)
@@ -648,6 +651,7 @@ export async function aiVision(
       error: err instanceof Error ? err.message : 'vision request failed',
     }
   }
+  if (r.ok) meterAiCost(r.usage?.costInr)
   if (r.ok && opts.billing !== false) void logVisionUsage(r, opts.feature ?? 'vision', Date.now() - started)
   return r
 }
@@ -655,8 +659,9 @@ export async function aiVision(
 async function logVisionUsage(r: AiVisionResult, feature: string, latencyMs: number): Promise<void> {
   try {
     const { recordUsage, AiWalletError } = await import('@/lib/ai/billing')
-    const claude = r.provider === 'anthropic'
-    const units = claude
+    // Claude and Azure report tokens; the Razer box (priced as ollama) is one call.
+    const tokens = r.provider === 'anthropic' || r.provider === 'azure'
+    const units = tokens
       ? [
           { type: 'token_1k_in' as const, qty: Number(r.usage?.billedPromptTokens ?? r.usage?.promptTokens ?? 0) / 1000 },
           { type: 'token_1k_out' as const, qty: Number(r.usage?.completionTokens ?? 0) / 1000 },
@@ -665,7 +670,7 @@ async function logVisionUsage(r: AiVisionResult, feature: string, latencyMs: num
     await recordUsage({
       feature,
       capability: 'vision',
-      provider: claude ? 'anthropic' : 'ollama',
+      provider: tokens ? r.provider! : 'ollama',
       model: r.model || '',
       units,
       costInr: Number(r.usage?.costInr ?? 0),

@@ -18,6 +18,8 @@ import {
   seriesFromRows,
   type Row,
 } from '@/lib/overviews/orders'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
+import { shippingChargeFactor } from '@/lib/payments/wallet'
 import { COD_STALE_DAYS, IN_TRANSIT_STATUSES, delhiveryAttention, zoneStats } from '@/lib/overviews/delhivery'
 
 export const dynamic = 'force-dynamic'
@@ -152,6 +154,8 @@ export async function GET(request: NextRequest) {
     const delKpi = byPeriod(delivered, r => r)
     const codKpi = byPeriod(cod, r => r)
     const pickKpi = byPeriod(pickups, r => r)
+    // Freight and extra weight are what the wallet is charged: Delhivery's cost × the shipping margin.
+    const factor = (await billingTenantId().then(shippingChargeFactor).catch(() => null)) ?? 1
     const kpi = (s: Row | undefined, d: Row | undefined, c: Row | undefined, p: Row | undefined) => {
       const shipments = n(s?.shipments)
       const billed = n(s?.billed)
@@ -164,10 +168,10 @@ export async function GET(request: NextRequest) {
         onTimeRate: withPromise ? n(d?.on_time) / withPromise : null,
         rto: n(s?.rto),
         rtoRate: shipments ? n(s?.rto) / shipments : null,
-        freight: n(s?.freight),
+        freight: n(s?.freight) * factor,
         billed,
-        freightPerOrder: billed ? n(s?.freight) / billed : null,
-        extraCharges: n(s?.extra),
+        freightPerOrder: billed ? (n(s?.freight) * factor) / billed : null,
+        extraCharges: n(s?.extra) * factor,
         weightDisputes: n(s?.weight_disputes),
         codCollected: n(c?.collected),
         codCollectedOrders: n(c?.collected_n),

@@ -28,6 +28,7 @@ vi.mock('@/lib/payments/razorpay', () => ({ getCentralRazorpay: async () => rz }
 // ── control-plane pool seam (recordCodSettlement) ─────────────────────────────
 const pool = { query: vi.fn().mockResolvedValue({ rows: [] }) }
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => pool }))
+vi.mock('@/lib/billing/margins', () => ({ loadMargins: async () => ({ ai: 200, shipping: 40 }), withPlatformMargin: (_k: string, c: number) => Math.round(c * 1.4 * 10000) / 10000 }))
 
 const baseInput = {
   businessName: 'Acme Traders',
@@ -447,8 +448,8 @@ describe('recordCodSettlement', () => {
     expect(pool.query).toHaveBeenCalledTimes(2)
     const [txnSql, txnParams] = pool.query.mock.calls[0]
     expect(txnSql).toMatch(/INSERT INTO tenant_transactions/)
-    // gross 1000 → commission 5% = 50 → tenant share = 1000 - 50 - 50 = 900
-    expect(txnParams).toEqual(['t-1', 'ORD-1', 1000, 900, 50])
+    // gross 1000 → commission 5% = 50, shipping 50 × 1.4 margin = 70 → tenant share = 1000 - 50 - 70 = 880
+    expect(txnParams).toEqual(['t-1', 'ORD-1', 1000, 880, 50])
     const [ledgerSql] = pool.query.mock.calls[1]
     expect(ledgerSql).toMatch(/INSERT INTO settlement_ledger/)
   })

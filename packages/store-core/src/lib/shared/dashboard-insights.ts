@@ -157,6 +157,17 @@ export function rangeDays(range: AnalyticsRange): number {
 
 type PaidRevenue = { revenue: number; revenuePrev: number }
 
+// What the store's wallet pays per rupee Delhivery bills: the shipping margin on the platform's account, 1 on its own.
+async function shippingChargeMultiplier(): Promise<number> {
+  try {
+    const { billingTenantId } = await import('@/lib/tenancy/tenant-context')
+    const { shippingChargeFactor } = await import('@/lib/payments/wallet')
+    return (await shippingChargeFactor(await billingTenantId())) ?? 1
+  } catch {
+    return 1
+  }
+}
+
 export async function getDashboardInsights(
   w: RangeWindow,
   paid: PaidRevenue | Promise<PaidRevenue>
@@ -566,7 +577,7 @@ export async function getDashboardInsights(
     cash: {
       gstCollected: num(promo?.gst_collected),
       shippingCharged: num(promo?.shipping_charged),
-      shippingCost: num(promo?.shipping_cost),
+      shippingCost: Math.round(num(promo?.shipping_cost) * (await shippingChargeMultiplier()) * 100) / 100,
       shippedViaDelhivery: int(promo?.shipped_via_delhivery),
       codFees: num(promo?.cod_fees),
       cashSales: int(cash?.cash_sales),

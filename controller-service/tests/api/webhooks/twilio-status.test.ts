@@ -30,13 +30,13 @@ beforeEach(() => {
 })
 
 describe('twilio status webhook', () => {
-  it('debits the exact USD→INR price once for a priced SMS callback', async () => {
+  it('debits the exact USD→INR price plus the margin once for a priced SMS callback', async () => {
     const res = await POST(req({ MessageSid: 'SM1', MessageStatus: 'delivered', Price: '-0.0832', From: '+1' }))
     expect(res.status).toBe(204)
     expect(debitMessageCost).toHaveBeenCalledWith(
       expect.objectContaining({ tenantId: 't1', channel: 'sms', providerSid: 'SM1' })
     )
-    expect(debitMessageCost.mock.calls[0][0].priceInr).toBeCloseTo(0.0832 * 88, 2)
+    expect(debitMessageCost.mock.calls[0][0].priceInr).toBeCloseTo(0.0832 * 88 * 1.4, 2)
   })
 
   it('does not debit when the callback carries no price', async () => {

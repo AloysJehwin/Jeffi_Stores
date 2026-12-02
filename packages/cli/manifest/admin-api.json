@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "2bdd2c2c1a2d910fef1e97fbb4f51ac5deb024bacd8e288ff22f1eba7c162484",
+ "manifestHash": "ccf01c4136d47cba32ea08135da2b0981379e0627ddca2a4b1eac3b1f6d1b1a5",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -53855,10 +53855,6 @@
       "type": "number",
       "default": 0
      },
-     "price_inr": {
-      "type": "number",
-      "default": 0
-     },
      "active": {
       "type": "boolean",
       "examples": [
@@ -53894,6 +53890,9 @@
     "properties": {
      "id": {
       "type": "string"
+     },
+     "cost_inr": {
+      "type": "number"
      },
      "active": {
       "type": "boolean"
@@ -55645,6 +55644,68 @@
    "bodyContentType": "application/json",
    "summary": "Reject a KYC",
    "command": "platform kyc reject"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/margins",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/margins",
+   "gatewayPath": "/v1/platform/ecom/margins",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/margins/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_billing:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "ecom_billing:read"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": null,
+   "summary": "List margins",
+   "command": "platform margins get"
+  },
+  {
+   "id": "platform PUT /api/admin/ecom/margins",
+   "host": "platform",
+   "method": "PUT",
+   "path": "/api/admin/ecom/margins",
+   "gatewayPath": "/v1/platform/ecom/margins",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/margins/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_billing:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "ecom_billing:write"
+   ],
+   "guard": "auth",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "ai",
+       "shipping"
+      ]
+     },
+     "marginPct": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "kind",
+     "marginPct"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Update margins",
+   "command": "platform margins update"
   },
   {
    "id": "platform GET /api/admin/ecom/message-pricing",

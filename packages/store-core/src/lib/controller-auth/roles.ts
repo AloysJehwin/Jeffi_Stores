@@ -205,6 +205,7 @@ const ECOM_AREAS: Array<[string, ControllerArea]> = [
   ['ai-pricing', 'pricing'],
   ['compute-pricing', 'pricing'],
   ['message-pricing', 'pricing'],
+  ['margins', 'pricing'],
   ['messaging-addon-pricing', 'pricing'],
   ['domains', 'pricing'],
   ['numbers', 'numbers'],
