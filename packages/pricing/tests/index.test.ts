@@ -305,24 +305,23 @@ describe('withMargin', () => {
 })
 
 describe('messagePriceInr', () => {
-  it('adds margin for external sends (default provider twilio)', () => {
+  it('adds the margin (default provider twilio)', () => {
     expect(messagePriceInr('sms')).toBe(9.8) // 7 * 1.4
     expect(messagePriceInr('whatsapp')).toBe(1.4) // 1 * 1.4
     expect(messagePriceInr('email')).toBe(0.07) // 0.05 * 1.4
   })
-  it('returns the bare rounded cost when internal', () => {
-    expect(messagePriceInr('sms', true)).toBe(7)
-    expect(messagePriceInr('whatsapp', true)).toBe(1)
-  })
   it('honours a specific provider rate', () => {
-    expect(messagePriceInr('sms', true, 'msg91')).toBe(0.3) // msg91 cost 0.3
-    expect(messagePriceInr('sms', false, 'msg91')).toBe(round2(0.3 * 1.4)) // 0.42
+    expect(messagePriceInr('sms', 'msg91')).toBe(round2(0.3 * 1.4)) // 0.42
   })
   it('falls back to the twilio row for an unknown provider', () => {
-    expect(messagePriceInr('whatsapp', true, 'unknown')).toBe(1) // twilio:whatsapp cost
+    expect(messagePriceInr('whatsapp', 'unknown')).toBe(1.4) // twilio:whatsapp
   })
   it('routes email to ses regardless of provider arg', () => {
-    expect(messagePriceInr('email', true, 'twilio')).toBe(0.05)
+    expect(messagePriceInr('email', 'twilio')).toBe(0.07)
+  })
+  it('tracks the sheet margin', () => {
+    setMessagePricing({ marginPct: 50 })
+    expect(messagePriceInr('sms')).toBe(10.5)
   })
 })
 
@@ -342,9 +341,8 @@ describe('followsProviderPrice', () => {
 })
 
 describe('mediaPriceInr', () => {
-  it('adds margin externally, bare cost internally', () => {
+  it('adds the margin', () => {
     expect(mediaPriceInr()).toBe(0.7) // 0.5 * 1.4
-    expect(mediaPriceInr(true)).toBe(0.5)
   })
 })
 

@@ -3,6 +3,7 @@ import { query } from '@/lib/shared/db'
 import { controlPlanePool, lookupTenantContextById } from '@/lib/tenant-registry'
 import { resolveTenant, runWithTenantContext, type TenantContext } from '@/lib/tenancy/tenant-context'
 import { runPlatformFunded } from './billing'
+import { loadMargins, marginFactor } from '@/lib/billing/margins'
 import { metered, runMetered } from './cost-meter'
 import { noteHoldError, openHold, recordHoldCost, settleHold, staleHolds, type HoldTerms, type OpenHold, type Settlement } from './generation-holds'
 
@@ -18,16 +19,19 @@ import { noteHoldError, openHold, recordHoldCost, settleHold, staleHolds, type H
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
-/** Provider cost × this is what a generation charges (env AI_REGEN_MARGIN, default 1.5; below 1 is ignored). */
+/** Provider cost × this is what a generation charges: the AI margin every AI call carries (controller › Pricing,
+ *  3× by default); the last loaded value, so call loadMargins() first. */
 export function aiRegenMargin(): number {
-  const m = Number(process.env.AI_REGEN_MARGIN)
-  return Number.isFinite(m) && m >= 1 ? m : 1.5
+  return marginFactor('ai')
 }
 
-/** The most a store's paid whole-site generation charges (env SITE_REGEN_CAP_INR, default ₹1,500: ₹1,000 of AI at the 1.5× margin, enough for every page). */
+// The provider cost a whole-site build may spend: enough for every page.
+const SITE_AI_BUDGET_INR = 1000
+
+/** The most a store's paid whole-site generation charges (env SITE_REGEN_CAP_INR, default ₹1,000 of AI at the AI margin). */
 export function siteRegenCapInr(): number {
   const n = Number(process.env.SITE_REGEN_CAP_INR)
-  return Number.isFinite(n) && n > 0 ? n : 1500
+  return Number.isFinite(n) && n > 0 ? n : Math.round(SITE_AI_BUDGET_INR * aiRegenMargin())
 }
 
 /** What a generation charges: provider cost × margin to the paisa, never more than the cap. */
@@ -120,6 +124,7 @@ export async function runPaidGeneration<T>(g: PaidGeneration, fn: () => Promise<
   const walletRef = `aigen:${g.ref}`
   if (!(capInr > 0) || !g.ref || walletRef.length > 64) throw new Error('runPaidGeneration needs a positive capInr and a ref of 1 to 58 characters')
   if (g.flat && !(g.flat.budgetInr > 0)) throw new Error('A flat-priced generation needs a positive budgetInr')
+  await loadMargins()
   const margin = aiRegenMargin()
   const note = `AI: ${g.label}`
   const feature = (g.feature ?? 'site_generation').slice(0, 64)

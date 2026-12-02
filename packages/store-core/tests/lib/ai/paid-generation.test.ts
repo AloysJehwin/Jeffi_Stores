@@ -5,6 +5,7 @@ type Hold = Record<string, any>
 const holds = new Map<string, Hold>()
 const holdDb = { query: vi.fn(async (sql: string, p: any[] = []) => holdSql(sql, p)) }
 const cpQuery = vi.fn()
+const margin = vi.hoisted(() => ({ ai: 3 }))
 
 vi.mock('@jeffi/wallet', () => ({
   trueUp: vi.fn(),
@@ -25,9 +26,10 @@ vi.mock('@jeffi/wallet', () => ({
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn() }))
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query: cpQuery }), lookupTenantContextById: vi.fn() }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenant: vi.fn(), runWithTenantContext: vi.fn((_ctx: unknown, fn: () => unknown) => fn()) }))
+vi.mock('@/lib/billing/margins', () => ({ loadMargins: async () => ({ ai: (margin.ai - 1) * 100, shipping: 40 }), marginFactor: (kind: string) => (kind === 'ai' ? margin.ai : 1.4) }))
 vi.mock('@/lib/ai/billing', () => ({ runPlatformFunded: (_label: string, _budget: number, fn: () => Promise<unknown>) => fn() }))
 
-import { generationCharge, runPaidGeneration, PaidGenerationError, estimateGeneration, sweepStaleHolds } from '@/lib/ai/paid-generation'
+import { generationCharge, aiRegenMargin, siteRegenCapInr, runPaidGeneration, PaidGenerationError, estimateGeneration, sweepStaleHolds } from '@/lib/ai/paid-generation'
 import { meterAiCost, metered } from '@/lib/ai/cost-meter'
 import { debitIn, trueUp, trueUpIn } from '@jeffi/wallet'
 import { query } from '@/lib/shared/db'
@@ -65,14 +67,15 @@ function holdSql(sql: string, p: any[]) {
 
 /** An open hold taken three hours ago, as a run that died leaves it. */
 const seedHold = (over: Hold = {}) =>
-  holds.set(KEY, { tenant_id: TENANT, external_ref: REF, cap_inr: '900', margin: '1.5', cost_inr: '10', feature: 'site_generation', usage_db: 'store', started: Date.now() - 3 * 3600_000, settled_by: null, charged_inr: null, last_error: null, ...over })
+  holds.set(KEY, { tenant_id: TENANT, external_ref: REF, cap_inr: '900', margin: '3', cost_inr: '10', feature: 'site_generation', usage_db: 'store', started: Date.now() - 3 * 3600_000, settled_by: null, charged_inr: null, last_error: null, ...over })
 
 const usageRows = () => [...vi.mocked(query).mock.calls, ...cpQuery.mock.calls].filter(c => /INSERT INTO ai_usage/.test(String(c[0])))
 
 beforeEach(() => {
   vi.clearAllMocks()
   holds.clear()
-  delete process.env.AI_REGEN_MARGIN
+  margin.ai = 3
+  delete process.env.SITE_REGEN_CAP_INR
   vi.mocked(debitIn).mockResolvedValue({ ok: true, charged: true, balance: 100 } as any)
   vi.mocked(trueUpIn).mockResolvedValue(undefined)
   vi.mocked(trueUp).mockResolvedValue(undefined)
@@ -89,27 +92,36 @@ describe('generationCharge', () => {
     expect(generationCharge(-3, 900, 1.5)).toBe(0)
   })
 
-  it('reads the margin from AI_REGEN_MARGIN, ignoring one below 1', () => {
-    process.env.AI_REGEN_MARGIN = '2'
+  it('follows the AI margin module (3× by default), not an env var', () => {
+    expect(aiRegenMargin()).toBe(3)
+    expect(generationCharge(10, 900)).toBe(30)
+    margin.ai = 2
+    expect(aiRegenMargin()).toBe(2)
     expect(generationCharge(10, 900)).toBe(20)
-    process.env.AI_REGEN_MARGIN = '0.5'
-    expect(generationCharge(10, 900)).toBe(15)
+  })
+
+  it('caps a site regeneration at ₹1,000 × the AI margin, unless SITE_REGEN_CAP_INR overrides', () => {
+    expect(siteRegenCapInr()).toBe(3000)
+    margin.ai = 2
+    expect(siteRegenCapInr()).toBe(2000)
+    process.env.SITE_REGEN_CAP_INR = '750'
+    expect(siteRegenCapInr()).toBe(750)
   })
 })
 
 describe('runPaidGeneration', () => {
   it('holds and records the cap, runs on a budget of cap / margin, and trues the hold up to cost × margin', async () => {
     const r = await runPaidGeneration(gen, async () => {
-      expect(metered()?.remainingInr).toBe(600)
+      expect(metered()?.remainingInr).toBe(300)
       meterAiCost(20)
       meterAiCost(5.2)
       return 'site'
     })
     expect(debitIn).toHaveBeenCalledWith(holdDb, { tenantId: TENANT, amountInr: 900, category: 'ai', externalRef: REF, note: 'AI: Site generation (Site Builder)' })
-    expect(trueUpIn).toHaveBeenCalledWith(holdDb, { tenantId: TENANT, amountInr: 37.8, externalRef: REF })
-    expect(r).toEqual({ chargedInr: 37.8, costInr: 25.2, result: 'site' })
-    expect(holds.get(KEY)).toMatchObject({ cap_inr: '900', margin: '1.5', feature: 'site_generation', usage_db: 'store', cost_inr: '25.2', settled_by: 'run', charged_inr: '37.8' })
-    expect(usageRows().map(c => c[1])).toEqual([['site_generation', 37.8, REF, 'site:abc']])
+    expect(trueUpIn).toHaveBeenCalledWith(holdDb, { tenantId: TENANT, amountInr: 75.6, externalRef: REF })
+    expect(r).toEqual({ chargedInr: 75.6, costInr: 25.2, result: 'site' })
+    expect(holds.get(KEY)).toMatchObject({ cap_inr: '900', margin: '3', feature: 'site_generation', usage_db: 'store', cost_inr: '25.2', settled_by: 'run', charged_inr: '75.6' })
+    expect(usageRows().map(c => c[1])).toEqual([['site_generation', 75.6, REF, 'site:abc']])
   })
 
   it('checkpoints the running cost on its hold, one write at a time', async () => {
@@ -160,7 +172,7 @@ describe('runPaidGeneration', () => {
         throw boom
       })
     ).rejects.toBe(boom)
-    expect(trueUpIn).toHaveBeenCalledWith(holdDb, expect.objectContaining({ amountInr: 15 }))
+    expect(trueUpIn).toHaveBeenCalledWith(holdDb, expect.objectContaining({ amountInr: 30 }))
   })
 
   it('holds and charges the flagship like any tenant', async () => {
@@ -171,7 +183,7 @@ describe('runPaidGeneration', () => {
     })
     expect(debitIn).toHaveBeenCalledWith(holdDb, expect.objectContaining({ tenantId: FLAGSHIP }))
     expect(holds.get(`${FLAGSHIP}|${REF}`)).toBeTruthy()
-    expect(r).toMatchObject({ chargedInr: 60, costInr: 40, result: 1 })
+    expect(r).toMatchObject({ chargedInr: 120, costInr: 40, result: 1 })
   })
 
   it('writes a services tenant’s charge row to the platform database, not its own', async () => {
@@ -181,7 +193,7 @@ describe('runPaidGeneration', () => {
     })
     expect(holds.get(KEY)).toMatchObject({ usage_db: 'platform', feature: 'showcase_generation' })
     expect(query).not.toHaveBeenCalled()
-    expect(cpQuery).toHaveBeenCalledWith(expect.stringMatching(/INSERT INTO ai_usage/), ['showcase_generation', 15, REF, 'site:abc'])
+    expect(cpQuery).toHaveBeenCalledWith(expect.stringMatching(/INSERT INTO ai_usage/), ['showcase_generation', 30, REF, 'site:abc'])
   })
 
   it('reports the whole hold as charged and leaves it to the sweep when the true-up keeps failing', async () => {
@@ -205,8 +217,8 @@ describe('runPaidGeneration', () => {
       meterAiCost(10)
       holds.clear()
     })
-    expect(r.chargedInr).toBe(15)
-    expect(trueUp).toHaveBeenCalledWith({ tenantId: TENANT, amountInr: 15, externalRef: REF, note: 'AI: Site generation (Site Builder)' })
+    expect(r.chargedInr).toBe(30)
+    expect(trueUp).toHaveBeenCalledWith({ tenantId: TENANT, amountInr: 30, externalRef: REF, note: 'AI: Site generation (Site Builder)' })
   })
 })
 
@@ -286,14 +298,14 @@ describe('runPaidGeneration, flat (a Showcase redesign)', () => {
 })
 
 describe('sweepStaleHolds', () => {
-  it('settles a hold open two hours on: recorded cost × margin, the rest refunded, one charge row', async () => {
+  it('settles a hold open two hours on: recorded cost × margin (3×), the rest refunded, one charge row', async () => {
     seedHold()
     const s = await sweepStaleHolds()
-    expect(s).toEqual({ settled: [{ tenantId: TENANT, walletRef: REF, costInr: 10, chargedInr: 15, refundedInr: 885 }], failed: [] })
-    expect(trueUpIn).toHaveBeenCalledWith(holdDb, { tenantId: TENANT, amountInr: 15, externalRef: REF })
-    expect(holds.get(KEY)).toMatchObject({ settled_by: 'sweep', charged_inr: '15' })
+    expect(s).toEqual({ settled: [{ tenantId: TENANT, walletRef: REF, costInr: 10, chargedInr: 30, refundedInr: 870 }], failed: [] })
+    expect(trueUpIn).toHaveBeenCalledWith(holdDb, { tenantId: TENANT, amountInr: 30, externalRef: REF })
+    expect(holds.get(KEY)).toMatchObject({ settled_by: 'sweep', charged_inr: '30' })
     expect(runWithTenantContext).toHaveBeenCalledWith(STORE, expect.any(Function))
-    expect(usageRows().map(c => c[1])).toEqual([['site_generation', 15, REF, 'site:abc']])
+    expect(usageRows().map(c => c[1])).toEqual([['site_generation', 30, REF, 'site:abc']])
     // Settled once: the next run has nothing to do.
     expect(await sweepStaleHolds()).toEqual({ settled: [], failed: [] })
     expect(trueUpIn).toHaveBeenCalledTimes(1)
@@ -335,25 +347,29 @@ describe('sweepStaleHolds', () => {
     const r = await runPaidGeneration(gen, async () => {
       meterAiCost(10)
       await new Promise(res => setTimeout(res, 0))
-      expect((await sweepStaleHolds(0)).settled).toMatchObject([{ chargedInr: 15, refundedInr: 885 }])
+      expect((await sweepStaleHolds(0)).settled).toMatchObject([{ chargedInr: 30, refundedInr: 870 }])
       // Spent after the sweep settled: not charged.
       meterAiCost(30)
       return 'late'
     })
-    expect(r).toEqual({ chargedInr: 15, costInr: 40, result: 'late' })
+    expect(r).toEqual({ chargedInr: 30, costInr: 40, result: 'late' })
     expect(trueUpIn).toHaveBeenCalledTimes(1)
-    expect(holds.get(KEY)).toMatchObject({ settled_by: 'sweep', charged_inr: '15', cost_inr: '10' })
+    expect(holds.get(KEY)).toMatchObject({ settled_by: 'sweep', charged_inr: '30', cost_inr: '10' })
     expect(usageRows()).toHaveLength(1)
   })
 })
 
 describe('estimateGeneration', () => {
-  it('gives a typical range in rupees, never above the cap', () => {
-    const e = estimateGeneration('store_site', { capInr: 1500 })
-    expect(e.lowInr).toBeGreaterThan(0)
-    expect(e.highInr).toBeGreaterThanOrEqual(e.lowInr)
-    expect(e.highInr).toBeLessThanOrEqual(1500)
-    expect(estimateGeneration('store_site', { capInr: 1500, images: true }).highInr).toBeGreaterThan(e.highInr)
+  it('gives a typical range in rupees at the AI margin, never above the cap', () => {
+    const e = estimateGeneration('store_site', { capInr: 5000 })
+    expect(e).toEqual({ lowInr: 1350, highInr: 2400, capInr: 5000 })
+    expect(estimateGeneration('store_site', { capInr: 5000, images: true }).highInr).toBe(2520)
     expect(estimateGeneration('store_site', { capInr: 600 }).highInr).toBe(600)
+    margin.ai = 2
+    expect(estimateGeneration('store_site', { capInr: 5000 })).toMatchObject({ lowInr: 900, highInr: 1600 })
+  })
+
+  it('defaults the cap to the site regeneration cap', () => {
+    expect(estimateGeneration('store_site').capInr).toBe(3000)
   })
 })

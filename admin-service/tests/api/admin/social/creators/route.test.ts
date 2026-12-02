@@ -40,9 +40,10 @@ describe('GET /api/admin/social/creators', () => {
     expect((await GET(get())).status).toBe(200)
     expect(loadCreators).toHaveBeenCalledWith('t1')
   })
-  it('400s without a store', async () => {
+  it("serves the platform's own admin (no store id) through the platform connection", async () => {
     vi.mocked(resolveTenantId).mockResolvedValueOnce(null)
-    expect((await GET(get())).status).toBe(400)
+    expect((await GET(get())).status).toBe(200)
+    expect(loadCreators).toHaveBeenCalledWith(null)
   })
 })
 

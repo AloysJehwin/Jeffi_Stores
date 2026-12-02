@@ -10,7 +10,8 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }))
 
-import { cores, WorkloadsTable, NodesTable, VolumesTable, CertificatesTable } from '@controller/components/admin/ecom/detail/FlagshipTables'
+import { WorkloadsTable, NodesTable, VolumesTable, CertificatesTable } from '@controller/components/admin/ecom/detail/FlagshipTables'
+import { cores } from '@controller/components/admin/ecom/cells'
 import FlagshipInfrastructure from '@controller/components/admin/ecom/detail/FlagshipInfrastructure'
 import type { FlagshipInfra } from '@controller/lib/infrastructure/flagship'
 

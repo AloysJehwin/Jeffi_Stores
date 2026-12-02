@@ -752,7 +752,7 @@ export const AI_COSTS_EXPORT = defineExport({
   title: 'AI costs',
   noun: 'Rows',
   scope: SCOPE,
-  columns: [{ key: 'label', label: 'Feature', id: true, width: 1.5 }, int('calls', 'Calls'), money('amount', 'Amount'), money('cost_inr', 'Platform cost', { optional: true }), int('failed', 'Failed')],
+  columns: [{ key: 'label', label: 'Feature', id: true, width: 1.5 }, int('calls', 'Calls'), money('amount', 'Amount'), int('failed', 'Failed')],
   filters: [AI_PROVIDER_FILTER],
   scopes: ['filtered'],
   dateRange: true,
@@ -762,9 +762,9 @@ export const AI_COSTS_EXPORT = defineExport({
     const d = await getAiCosts(periodOf(ctx))
     const picked = narrowed(AI_PROVIDER_FILTER, ctx.filters)
     // Every tenant, Jeffi Stores included, is charged to its wallet (price).
-    const amt = (r: { cost_inr: number; price_inr: number }) => r.price_inr
+    const amt = (r: { price_inr: number }) => r.price_inr
     const label = 'Charged to wallet'
-    const cols = (first: string): ExportColumn[] => [{ key: 'label', label: first, id: true, width: 1.5 }, int('calls', 'Calls'), money('amount', label), money('cost_inr', 'Platform cost'), int('failed', 'Failed')]
+    const cols = (first: string): ExportColumn[] => [{ key: 'label', label: first, id: true, width: 1.5 }, int('calls', 'Calls'), money('amount', label), int('failed', 'Failed')]
     const rowsOf = (rows: typeof d.by_feature, labels: (k: string) => string) => rows.map(r => ({ ...r, label: labels(r.key), amount: amt(r) }))
     const providers = keep(d.by_provider, picked, r => r.key)
     const out: ExportSection[] = []
@@ -790,7 +790,6 @@ export const AI_COSTS_EXPORT = defineExport({
       : [
           { label, value: c.price_inr, type: 'money' },
           { label: 'Calls', value: c.calls, type: 'int' },
-          { label: 'Platform cost', value: c.cost_inr, type: 'money' as const },
           { label: 'Failed', value: c.failed, type: 'int' },
           { label: 'Unpaid', value: c.unpaid, type: 'int' as const },
         ]

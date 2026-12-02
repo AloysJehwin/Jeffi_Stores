@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn(), queryMany: vi.fn() }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: vi.fn(async () => 't1') }))
+vi.mock('@/lib/payments/wallet', () => ({ shippingChargeFactor: vi.fn(async () => 1.4) }))
 vi.mock('@/lib/catalog/site-controls', () => ({
   getBusinessValues: vi.fn(async () => ({ eddSettingsJson: '{"handlingDays":3}', delhiveryOriginPincode: '492001' })),
 }))
@@ -99,5 +101,17 @@ describe('returns overview type', () => {
     vi.mocked(queryMany).mockResolvedValue([])
     await replacementsGET(req('replacements'))
     expect(vi.mocked(queryMany).mock.calls[0][1]).toEqual(['2026-09-21', '2026-10-01', '2026-10-10', 'replacement'])
+  })
+})
+
+describe('delhivery overview freight', () => {
+  it('shows freight and extra weight as charged to the wallet (Delhivery cost x 1.4)', async () => {
+    vi.mocked(queryMany).mockImplementation(async (sql: string) => {
+      if (sql.includes('AS freight'))
+        return [{ period: 'cur', shipments: '4', billed: '2', freight: '200', extra: '50' }] as any
+      return []
+    })
+    const j = await (await delhiveryGET(req('delhivery'))).json()
+    expect(j.kpis.current).toMatchObject({ freight: 280, freightPerOrder: 140, extraCharges: 70 })
   })
 })

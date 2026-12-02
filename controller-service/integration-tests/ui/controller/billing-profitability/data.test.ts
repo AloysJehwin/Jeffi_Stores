@@ -19,7 +19,7 @@ const m = vi.hoisted(() => ({
 vi.mock('react', async orig => ({ ...((await orig()) as object), cache: <T>(fn: T) => fn }))
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => m.pool }))
 vi.mock('@/lib/billing/message-pricing', () => ({ loadMessagePricing: m.loadMessagePricing }))
-vi.mock('@/lib/shared/messaging/pricing', () => ({ estimateFor: m.estimateFor }))
+vi.mock('@/lib/shared/messaging/pricing', () => ({ costFor: m.estimateFor }))
 vi.mock('@controller/lib/compute/catalog', () => ({ getCatalog: m.getCatalog, DEFAULT_SETTINGS: m.DEFAULT_SETTINGS }))
 vi.mock('@jeffi/pricing', () => ({ usdInr: m.usdInr }))
 vi.mock('@controller/lib/overviews/profitability', () => ({

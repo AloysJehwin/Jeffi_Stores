@@ -2,7 +2,7 @@ import { callService } from '@/lib/ecom/service-client'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 
 // MESSAGING_INLINE (default 'true') keeps sends in-process. Set to 'false' to route the monolith's own
-// transactional SMS / WhatsApp / email through messaging-service at provider cost (internal=true).
+// transactional SMS / WhatsApp / email through messaging-service (internal=true), priced like any send.
 export const messagingInline = () => process.env.MESSAGING_INLINE !== 'false'
 
 export async function remoteSend(req: {

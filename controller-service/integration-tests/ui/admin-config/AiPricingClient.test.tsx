@@ -16,7 +16,8 @@ const rows = () => [
   row({ id: 'r3', capability: 'video', provider: 'veo', model: '*', unit_type: 'video_second', cost_inr: 5, price_inr: 0, active: false }),
 ]
 function mockFetch(list: any, extra?: { patch?: { ok: boolean; body: any }; post?: { ok: boolean; body: any } }) {
-  const f = vi.fn<(...a: any[]) => any>(async (_u: string, init?: any) => {
+  const f = vi.fn<(...a: any[]) => any>(async (u: string, init?: any) => {
+    if (u === '/api/admin/ecom/margins') return { ok: true, json: async () => ({ ai: 100, shipping: 40 }) }
     if (init?.method === 'PATCH') return { ok: extra?.patch?.ok ?? true, json: async () => extra?.patch?.body ?? { row: row() } }
     if (init?.method === 'POST') return { ok: extra?.post?.ok ?? true, json: async () => extra?.post?.body ?? { row: row({ id: 'r9', provider: 'newco' }) } }
     if (!Array.isArray(list)) return { ok: false, json: async () => list }
@@ -37,15 +38,19 @@ describe('Admin AiPricingClient', () => {
     canWrite = true
   })
 
-  it('lists every price with provider, unit and margin badges (green, free)', async () => {
+  it('lists every price with provider, unit and the single AI margin', async () => {
     mockFetch(rows())
     renderIt()
     expect(await screen.findByText('razer')).toBeInTheDocument()
     expect(screen.getAllByText('default').length).toBe(2)
     expect(screen.getByText('gpt-image')).toBeInTheDocument()
     expect(screen.getByText('per 1k input tokens')).toBeInTheDocument()
-    expect(screen.getByText('50.0%')).toBeInTheDocument()
-    expect(screen.getByText('Free')).toBeInTheDocument()
+    expect(screen.getByText('2× cost')).toBeInTheDocument()
+    expect(screen.getAllByText('100%').length).toBe(3)
+    expect(screen.getByText('Store price')).toBeInTheDocument()
+    expect(screen.getByText('₹1.00')).toBeInTheDocument()
+    expect(screen.getByText('₹6.00')).toBeInTheDocument()
+    expect(screen.getByText('₹10.00')).toBeInTheDocument()
   })
 
   it('filters by capability tab and shows an empty message', async () => {
@@ -79,18 +84,18 @@ describe('Admin AiPricingClient', () => {
     expect(await screen.findByText('Not allowed to read prices')).toBeInTheDocument()
   })
 
-  it('saves an edited price on blur and shows Saved', async () => {
-    const f = mockFetch(rows(), { patch: { ok: true, body: { row: row({ price_inr: 2 }) } } })
+  it('saves an edited cost on blur and recomputes the store price live', async () => {
+    const f = mockFetch(rows(), { patch: { ok: true, body: { row: row({ cost_inr: 2, price_inr: 4 }) } } })
     renderIt()
     await screen.findByText('razer')
-    const price = screen.getAllByLabelText('Amount in INR')[1]
-    fireEvent.change(price, { target: { value: '2' } })
-    fireEvent.blur(price)
+    const cost = screen.getAllByLabelText('Amount in INR')[0]
+    fireEvent.change(cost, { target: { value: '2' } })
+    fireEvent.blur(cost)
     expect(await screen.findByText('Saved')).toBeInTheDocument()
     const patch = f.mock.calls.find(c => c[1]?.method === 'PATCH')!
     expect(patch[0]).toBe('/api/admin/ecom/ai-pricing')
-    expect(JSON.parse(patch[1].body)).toEqual({ id: 'r1', price_inr: 2 })
-    expect(await screen.findByText('75.0%')).toBeInTheDocument()
+    expect(JSON.parse(patch[1].body)).toEqual({ id: 'r1', cost_inr: 2 })
+    expect(await screen.findByText('₹4.00')).toBeInTheDocument()
   })
 
   it('does not call the API when the value is unchanged or invalid', async () => {
@@ -128,7 +133,8 @@ describe('Admin AiPricingClient', () => {
     fireEvent.click(add)
     expect(await screen.findByText('Row added')).toBeInTheDocument()
     const post = f.mock.calls.find(c => c[1]?.method === 'POST')!
-    expect(JSON.parse(post[1].body)).toMatchObject({ provider: 'newco', capability: 'image', unit_type: 'image', model: '*', cost_inr: 1.5, price_inr: 0 })
+    expect(JSON.parse(post[1].body)).toMatchObject({ provider: 'newco', capability: 'image', unit_type: 'image', model: '*', cost_inr: 1.5 })
+    expect(JSON.parse(post[1].body)).not.toHaveProperty('price_inr')
     expect(screen.getByText('newco')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add' })).toBeNull()
   })
@@ -143,6 +149,15 @@ describe('Admin AiPricingClient', () => {
     expect(await screen.findByText('Duplicate price')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByPlaceholderText('razer')).toBeNull()
+  })
+
+  it('has no price field in the new-row form', async () => {
+    mockFetch(rows())
+    renderIt()
+    await screen.findByText('razer')
+    fireEvent.click(screen.getByRole('button', { name: /Add row/ }))
+    expect(screen.queryByText('Price (INR)')).toBeNull()
+    expect(screen.getByText('Cost (INR)')).toBeInTheDocument()
   })
 
   it('without write access prices are read-only text', async () => {

@@ -91,7 +91,7 @@ recordUsage(input: UsageInput): Promise<{ usageId: string; priceInr: number }>
 class AiWalletError extends Error { status = 402; balanceInr; neededInr }  // "Top up your wallet" in the UI
 ```
 
-Price list (control plane, platform-wide, editable by the platform admin): `ai_price_list(capability, provider, model, unit_type, cost_inr, price_inr, active)`. The **Razer rows carry a non-zero price** (compute price) so tenants are charged for local inference too; `cost_inr` for Razer is the amortised compute estimate. Flagship: `price_inr` is logged as 0 and no wallet entry.
+**Charge (since 2026-12-02): our cost × the AI margin** (controller › Pricing, `platform_infra` `ai_pricing`, default 200% = 3×; `lib/billing/margins.ts`). The cost is the gateway's reported cost for the call (exact model, cache use, live USD rate); with none (an estimate before the call, a cache hit) it is the price list's `cost_inr` × units. Price list (control plane, platform-wide, editable by the platform admin): `ai_price_list(capability, provider, model, unit_type, cost_inr, price_inr, active)`; `price_inr` is kept at `cost_inr` × the margin for quotes. Razer rows carry a compute cost so tenants are charged for local inference too. Jeffi Stores is billed like any tenant (unlimited wallet). Paid generations charge cost × the same margin, capped.
 
 Usage log (tenant DB): `ai_usage(id, feature, capability, provider, model, units jsonb, cost_inr, price_inr, wallet_ref, status, error, ref, actor, latency_ms, cache, created_at)`. Wallet entries use `external_ref = 'ai:' || usage.id`, category `ai`.
 

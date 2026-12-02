@@ -1,9 +1,10 @@
 import type { TenantDetailData, InfraDetail } from '@controller/lib/ecom/detail'
 import type { FlagshipInfra } from '@controller/lib/infrastructure/flagship'
 import { Field, FieldGrid, Section, Mono } from '../EcomUI'
-import { FLEET_UNKNOWN, bytes } from '../cells'
+import { FLEET_UNKNOWN, bytes, cores } from '../cells'
 import { ActualCost } from './CostBreakdown'
-import { CertificatesTable, NodesTable, VolumesTable, WorkloadsTable, cores } from './FlagshipTables'
+// A server component: only components come from the client module FlagshipTables, never plain functions.
+import { CertificatesTable, NodesTable, VolumesTable, WorkloadsTable } from './FlagshipTables'
 
 const CLOUD: Record<string, string> = { aws: 'AWS', azure: 'Azure', unknown: 'Unknown' }
 const CONSOLE = 'https://k8s.jeffistores.in'

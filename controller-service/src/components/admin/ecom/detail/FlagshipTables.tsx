@@ -2,7 +2,7 @@
 
 import { DataTable, StatusBadge, type DataCol, type StatusMap } from '@/components/admin/kit'
 import type { FlagshipCert, FlagshipNode, FlagshipVolume, FlagshipWorkload } from '@controller/lib/infrastructure/flagship'
-import { bytes, dateIN } from '../cells'
+import { bytes, cores, dateIN } from '../cells'
 
 // Jeffi Stores' live infrastructure as tables: workloads, cluster nodes, volumes and TLS certificates.
 
@@ -10,7 +10,6 @@ const TONE_OK = 'text-green-600 dark:text-green-400'
 const TONE_WARN = 'text-amber-600 dark:text-amber-400'
 const TONE_BAD = 'text-red-600 dark:text-red-400'
 
-export const cores = (v: number | null | undefined) => (v == null ? '—' : v >= 1 ? `${+v.toFixed(2)}` : `${Math.round(v * 1000)}m`)
 const mem = (v: number | null | undefined) => (v == null || v === 0 ? '—' : bytes(v))
 const sum = (xs: (number | null)[]) => (xs.some(x => x != null) ? xs.reduce<number>((n, x) => n + (x ?? 0), 0) : null)
 const pair = (a: string, b: string) => (a === '—' && b === '—' ? '—' : `${a} / ${b}`)

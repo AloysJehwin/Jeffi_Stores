@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('@/lib/crypto/token-cipher', () => ({ decryptToken: (s: string) => `dec:${s}`, encryptToken: (s: string) => `enc:${s}` }))
 vi.mock('@/lib/tenant-registry', () => ({ getTenantSocialAccounts: vi.fn() }))
+vi.mock('@/lib/social/accounts', () => ({ authFor: vi.fn(async () => null) }))
 vi.mock('@/lib/import/jobs', () => ({ PLATFORM_TENANT_ID: '00000000-0000-0000-0000-000000000000' }))
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryMany: vi.fn(), queryOne: vi.fn() }))
 vi.mock('@/lib/catalog/product-media', () => ({ loadProductMediaMany: vi.fn(async () => new Map()), resolveImageUrls: () => [] }))
@@ -9,6 +10,7 @@ vi.mock('@/lib/channels/brand-approvals', () => ({ loadBrandGate: vi.fn(async ()
 vi.mock('@/lib/shared/customer-links', () => ({ catalogBaseUrl: vi.fn(async () => 'https://shop.test') }))
 
 import { getTenantSocialAccounts } from '@/lib/tenant-registry'
+import { authFor } from '@/lib/social/accounts'
 import { query, queryOne } from '@/lib/shared/db'
 import {
   CatalogError,
@@ -136,5 +138,7 @@ describe('saved catalog', () => {
     vi.mocked(getTenantSocialAccounts).mockResolvedValue([])
     expect(await catalogAccess(null)).toBeNull()
     expect(getTenantSocialAccounts).toHaveBeenCalledWith('00000000-0000-0000-0000-000000000000')
+    vi.mocked(authFor).mockResolvedValueOnce({ accessToken: 'envtok', targetId: 'pg9' } as any)
+    expect(await catalogAccess(null)).toEqual({ pageId: 'pg9', token: 'envtok', scopes: null })
   })
 })

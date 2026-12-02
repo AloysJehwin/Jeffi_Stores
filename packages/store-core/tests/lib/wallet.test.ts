@@ -4,6 +4,10 @@ const client = { query: vi.fn(), release: vi.fn() }
 const pool = { query: vi.fn(), connect: vi.fn().mockResolvedValue(client) }
 
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => pool }))
+vi.mock('@/lib/billing/margins', () => ({
+  loadMargins: vi.fn(async () => ({ ai: 200, shipping: 40 })),
+  withPlatformMargin: (_k: string, c: number) => Math.round(c * 1.4 * 10000) / 10000,
+}))
 
 import { rechargeWallet, correctWalletDebitForAwb, debitMessaging } from '@/lib/payments/wallet'
 
@@ -63,26 +67,29 @@ describe('correctWalletDebitForAwb — post-pickup reprice', () => {
       .mockResolvedValueOnce({ rows: [] }) // COMMIT
   }
 
-  it('posts the delta that reaches the corrected amount (40 -> 100)', async () => {
+  // newAmountInr is Delhivery's cost; the AWB is netted to cost × 1.4 (the shipping margin).
+  it('posts the delta that reaches cost × 1.4 (hold 56 -> cost 100 = 140)', async () => {
     pool.query.mockResolvedValueOnce({ rows: [{ own_delhivery: false }] })
-    seedNet(-40)
+    seedNet(-56)
     const res = await correctWalletDebitForAwb({
       tenantId: 't1',
       awb: 'AWB1',
       newAmountInr: 100,
     })
-    expect(res).toEqual({ ok: true, outcome: 'adjusted', delta: -60 })
+    expect(res).toEqual({ ok: true, outcome: 'adjusted', delta: -84 })
+    const ins = client.query.mock.calls.find(c => /INSERT INTO wallet_ledger/.test(c[0]))
+    expect(ins![1][2]).toBe(-84)
   })
 
-  it('credits back when the corrected amount is LOWER (100 -> 75)', async () => {
+  it('credits back when the corrected cost is LOWER (net 140 -> cost 75 = 105)', async () => {
     pool.query.mockResolvedValueOnce({ rows: [{ own_delhivery: false }] })
-    seedNet(-100)
+    seedNet(-140)
     const res = await correctWalletDebitForAwb({
       tenantId: 't1',
       awb: 'AWB1',
       newAmountInr: 75,
     })
-    expect(res).toEqual({ ok: true, outcome: 'adjusted', delta: 25 })
+    expect(res).toEqual({ ok: true, outcome: 'adjusted', delta: 35 })
   })
 
   it('is a noop when re-applying the same correction', async () => {
@@ -91,7 +98,7 @@ describe('correctWalletDebitForAwb — post-pickup reprice', () => {
       .mockResolvedValueOnce({ rows: [] }) // BEGIN
       .mockResolvedValueOnce({ rows: [] }) // lockWallet: ensure wallet
       .mockResolvedValueOnce({ rows: [{ balance: '1000', min_balance: '0' }] }) // lockWallet: SELECT FOR UPDATE
-      .mockResolvedValueOnce({ rows: [{ net: '-100', n: 1 }] }) // awbNet: already at target
+      .mockResolvedValueOnce({ rows: [{ net: '-140', n: 1 }] }) // awbNet: already at cost 100 × 1.4
       .mockResolvedValueOnce({ rows: [] }) // COMMIT
     const res = await correctWalletDebitForAwb({
       tenantId: 't1',

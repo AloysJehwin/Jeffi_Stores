@@ -369,7 +369,7 @@ export async function sendMessage(ctx: Ctx, req: SendMessageRequest): Promise<Me
   const payer = staffCode ? ctx.senderTenant! : ctx.tenantId
   // Priced by provider and channel from the pricing sheet: the store's own sender's provider, else the policy's.
   const priceProvider = req.channel === 'email' ? 'ses' : sender?.provider ?? (await messagingProvider(ctx.tenantId, req.channel).catch((): MessagingProvider => 'twilio'))
-  const priceInr = messagePriceInr(req.channel, ctx.internal, priceProvider)
+  const priceInr = messagePriceInr(req.channel, priceProvider)
   const from =
     req.from ?? (req.channel === 'email' ? `${ctx.tenantSlug ?? 'noreply'}@${PLATFORM_DOMAIN}` : sender?.sender ?? null)
 
@@ -386,7 +386,7 @@ export async function sendMessage(ctx: Ctx, req: SendMessageRequest): Promise<Me
     throw new SendError(402, 'insufficient_balance', `Wallet balance ₹${debit.balance.toFixed(2)} is below the ₹${priceInr.toFixed(2)} needed. Top up ₹${debit.needed.toFixed(2)}.`)
   }
   if (mediaHosted) {
-    const mediaInr = mediaPriceInr(ctx.internal)
+    const mediaInr = mediaPriceInr()
     const m = await wallet.debit({ tenantId: payer, amountInr: mediaInr, category: 'media', externalRef: `media:${id}`, note: `media re-hosted for ${req.to}` })
     if (!m.ok) {
       await wallet.trueUp({ tenantId: payer, amountInr: 0, externalRef: `pub:${id}`, note: 'refund: media not covered' })

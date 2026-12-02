@@ -152,17 +152,16 @@ export const usdToInr = (usd: number) => Math.round(Math.abs(usd) * fx.rate * 10
 export function withMargin(costInr: number): number {
   return round2(costInr * (1 + sheet.marginPct / 100))
 }
-/** What a store pays per message on this provider: its cost, plus the margin unless internal (the platform's own sends). */
-export function messagePriceInr(channel: MessagingChannel, internal = false, provider?: string | null): number {
-  const cost = rateFor(channel, provider).costInr
-  return internal ? round2(cost) : withMargin(cost)
+/** What a tenant pays per message on this provider: its cost plus the margin, for every send (the platform's included). */
+export function messagePriceInr(channel: MessagingChannel, provider?: string | null): number {
+  return withMargin(rateFor(channel, provider).costInr)
 }
 /** Whether the charge follows the provider's reported price once delivered (else the fixed price stands). */
 export function followsProviderPrice(channel: MessagingChannel, provider?: string | null): boolean {
   return rateFor(channel, provider).exact
 }
-export function mediaPriceInr(internal = false): number {
-  return internal ? round2(sheet.mediaInr) : withMargin(sheet.mediaInr)
+export function mediaPriceInr(): number {
+  return withMargin(sheet.mediaInr)
 }
 export function documentPriceInr(type: DocumentType): number {
   return withMargin(DOCUMENT_COST_INR[type])

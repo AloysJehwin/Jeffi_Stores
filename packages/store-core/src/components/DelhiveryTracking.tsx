@@ -31,6 +31,7 @@ type TrackingData = {
   shippingAmount?: number | null
   extraCharge?: number | null
   billedAmount?: number | null
+  chargedAmount?: number | null // billedAmount × the shipping margin: what the store's wallet was charged
   billedAt?: string | null
   freightCharge?: number | null
   codCharge?: number | null
@@ -497,7 +498,7 @@ export default function DelhiveryTracking({
             // The "final" figure differs by state: actual billed, or quoted+estimate, or just quoted.
             const estExtra =
               !hasBilled && tracking.extraCharge != null && tracking.extraCharge > 0 ? Number(tracking.extraCharge) : 0
-            const finalAmount = hasBilled ? Number(tracking.billedAmount) : quoted != null ? quoted + estExtra : null
+            const finalAmount = hasBilled ? Number(tracking.chargedAmount ?? tracking.billedAmount) : quoted != null ? quoted + estExtra : null
             const diff = quoted != null && finalAmount != null ? Math.round((finalAmount - quoted) * 100) / 100 : null
             const overWeight =
               tracking.quotedWeightKg != null &&
@@ -546,7 +547,7 @@ export default function DelhiveryTracking({
                     className={`flex-1 rounded-lg border px-3 py-2 ${diff && diff > 0 ? 'border-orange-300 dark:border-orange-700 bg-orange-50 dark:bg-orange-900/20' : hasBilled ? 'border-accent-300 dark:border-accent-700 bg-accent-50 dark:bg-accent-900/20' : 'border-border-default bg-surface'}`}
                   >
                     <p className="text-[10px] text-foreground-muted uppercase tracking-wide">
-                      {hasBilled ? 'Billed' : estExtra > 0 ? 'Est. total' : 'Charged'}
+                      {hasBilled ? (tracking.chargedAmount != null ? 'Charged' : 'Billed') : estExtra > 0 ? 'Est. total' : 'Charged'}
                     </p>
                     <p className="text-base font-bold text-foreground tabular-nums">
                       {finalAmount != null ? inr(finalAmount) : '—'}
@@ -626,16 +627,24 @@ export default function DelhiveryTracking({
                       </div>
                     )}
                     <div className="flex justify-between px-3 py-1.5">
-                      <dt className="text-foreground font-semibold">Total billed</dt>
+                      <dt className="text-foreground font-semibold">Delhivery&apos;s invoice</dt>
                       <dd className="text-foreground font-bold tabular-nums">{inr(tracking.billedAmount!)}</dd>
                     </div>
+                    {tracking.chargedAmount != null && (
+                      <div className="flex justify-between px-3 py-1.5">
+                        <dt className="text-foreground font-semibold">Charged to your wallet</dt>
+                        <dd className="text-foreground font-bold tabular-nums">{inr(tracking.chargedAmount)}</dd>
+                      </div>
+                    )}
                   </dl>
                 )}
 
                 <p className="text-[10px] text-foreground-muted mt-2 leading-relaxed">
                   {hasBilled ? (
                     <>
-                      Actual charges from Delhivery&apos;s invoice
+                      {tracking.chargedAmount != null
+                        ? 'Charged is Delhivery’s invoice plus the shipping margin'
+                        : 'Actual charges from Delhivery’s invoice'}
                       {tracking.billedAt ? ` · billed ${new Date(tracking.billedAt).toLocaleDateString('en-IN')}` : ''}.
                     </>
                   ) : estExtra > 0 ? (

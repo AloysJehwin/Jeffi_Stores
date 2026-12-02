@@ -37,13 +37,21 @@ export async function downloadableCert(serial: string, email: string) {
 /** Controller certificates (tenant_id NULL, role 'controller') belong to a controller member, not an admin: no mobile step. */
 export const isControllerCert = (c: { role: string | null } | null | undefined) => c?.role === 'controller'
 
-/** A controller certificate may only be downloaded by a member who can still sign in: active or onboarding, access not ended. */
-export async function activeControllerMember(email: string): Promise<boolean> {
-  const row = await queryOne(
-    `SELECT 1 FROM controller_users
-      WHERE lower(email) = lower($1) AND status IN ('active', 'onboarding') AND removed_at IS NULL AND suspended_at IS NULL
-        AND (access_expires_at IS NULL OR access_expires_at > now())`,
+const NOT_ACTIVE = 'Your controller access is not active. Ask an administrator.'
+
+/** Why this email can't download its controller certificate, or null when it can: a member who can sign in (active or
+ *  onboarding), or an invited one whose invitation is still open. The controller host needs the certificate at the
+ *  edge, so an invited member can't reach the sign-in that starts onboarding without it. Suspended, removed and
+ *  past-end-date members never can. */
+export async function controllerCertRefusal(email: string): Promise<string | null> {
+  const row = await queryOne<{ status: string; invite_open: boolean; ended: boolean }>(
+    `SELECT status, (invite_expires_at IS NOT NULL AND invite_expires_at > now()) AS invite_open,
+            (removed_at IS NOT NULL OR suspended_at IS NOT NULL OR (access_expires_at IS NOT NULL AND access_expires_at <= now())) AS ended
+       FROM controller_users WHERE lower(email) = lower($1)`,
     [email]
   )
-  return !!row
+  if (!row || row.ended) return NOT_ACTIVE
+  if (row.status === 'active' || row.status === 'onboarding') return null
+  if (row.status === 'invited') return row.invite_open ? null : 'Your controller invitation has expired. Ask an administrator to resend it.'
+  return NOT_ACTIVE
 }

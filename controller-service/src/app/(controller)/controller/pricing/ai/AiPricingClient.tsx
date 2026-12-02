@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Badge, Empty, TabAction, Tabs, api, btnGhost, btnPrimary, inputCls, pct } from '@/components/admin/kit/core'
+import { Badge, Empty, TabAction, Tabs, api, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { AI_CAPABILITY_LABEL } from '@/lib/ai/feature-labels'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
 import { AI_PRICE_COLUMNS } from './columns'
+import MarginCard from '../MarginCard'
 
 const ctl = `${inputCls} h-control py-0`
 
@@ -36,9 +37,9 @@ const UNIT_LABEL: Record<string, string> = {
   audio_minute: 'per audio minute',
   tts_1k_chars: 'per 1k spoken characters',
 }
-const margin = (r: { cost_inr: number; price_inr: number }) => (r.price_inr > 0 ? (r.price_inr - r.cost_inr) / r.price_inr : null)
+const storePrice = (cost: number, aiPct: number) => Math.round(cost * (1 + aiPct / 100) * 10000) / 10000
 const fmt = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`
-const EMPTY_NEW = { capability: 'image', provider: '', model: '*', unit_type: 'image', cost_inr: '', price_inr: '' }
+const EMPTY_NEW = { capability: 'image', provider: '', model: '*', unit_type: 'image', cost_inr: '' }
 
 export default function AiPricingClient() {
   const canWrite = useCanWrite('ecom_billing:write')
@@ -48,6 +49,7 @@ export default function AiPricingClient() {
   const setMsg = (m: { ok: boolean; text: string }) => toast.result(m)
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState(EMPTY_NEW)
+  const [aiPct, setAiPct] = useState<number | null>(null)
 
   useEffect(() => {
     api<{ rows: Row[] }>('/api/admin/ecom/ai-pricing').then(({ ok, data }) => {
@@ -58,7 +60,7 @@ export default function AiPricingClient() {
 
   const shown = useMemo(() => (rows ?? []).filter(r => cap === 'all' || r.capability === cap), [rows, cap])
 
-  async function patch(id: string, body: Partial<Pick<Row, 'cost_inr' | 'price_inr' | 'active'>>) {
+  async function patch(id: string, body: Partial<Pick<Row, 'cost_inr' | 'active'>>) {
     const { ok, data } = await api<{ row: Row }>('/api/admin/ecom/ai-pricing', { method: 'PATCH', json: { id, ...body } })
     if (!ok) return setMsg({ ok: false, text: data.error || 'Update failed' })
     setRows(rs => (rs ?? []).map(r => (r.id === id ? data.row : r)))
@@ -68,7 +70,7 @@ export default function AiPricingClient() {
   async function add() {
     const { ok, data } = await api<{ row: Row }>('/api/admin/ecom/ai-pricing', {
       method: 'POST',
-      json: { ...draft, cost_inr: Number(draft.cost_inr || 0), price_inr: Number(draft.price_inr || 0) },
+      json: { ...draft, cost_inr: Number(draft.cost_inr || 0) },
     })
     if (!ok) return setMsg({ ok: false, text: data.error || 'Could not add the row' })
     setRows(rs => [...(rs ?? []), data.row])
@@ -79,6 +81,7 @@ export default function AiPricingClient() {
 
   return (
     <div className="space-y-4">
+      <MarginCard kind="ai" onChange={setAiPct} />
       <Tabs
         tabs={CAPS.map(c => ({ id: c, label: c === 'all' ? 'All' : AI_CAPABILITY_LABEL[c] }))}
         value={cap}
@@ -87,7 +90,7 @@ export default function AiPricingClient() {
       />
 
       {adding && canWrite && (
-        <div className="bg-surface-elevated border border-border-default rounded-xl p-4 grid gap-3 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-7 items-end">
+        <div className="bg-surface-elevated border border-border-default rounded-xl p-4 grid gap-3 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 items-end">
           <Field label="Capability">
             <AdminSelect
               value={draft.capability}
@@ -110,9 +113,6 @@ export default function AiPricingClient() {
           </Field>
           <Field label="Cost (INR)">
             <input className={ctl} type="number" min="0" step="0.0001" value={draft.cost_inr} onChange={e => setDraft({ ...draft, cost_inr: e.target.value })} />
-          </Field>
-          <Field label="Price (INR)">
-            <input className={ctl} type="number" min="0" step="0.0001" value={draft.price_inr} onChange={e => setDraft({ ...draft, price_inr: e.target.value })} />
           </Field>
           <div className="flex gap-2">
             <button type="button" className={`${btnPrimary} h-control py-0`} onClick={add} disabled={!draft.provider.trim()}>
@@ -138,14 +138,14 @@ export default function AiPricingClient() {
                 <th className="text-left px-4 py-3 font-medium">Provider / model</th>
                 <th className="text-left px-4 py-3 font-medium">Unit</th>
                 <th className="text-right px-4 py-3 font-medium">Cost</th>
-                <th className="text-right px-4 py-3 font-medium">Price</th>
+                <th className="text-right px-4 py-3 font-medium">Store price</th>
                 <th className="text-right px-4 py-3 font-medium">Margin</th>
                 <th className="text-center px-4 py-3 font-medium">Active</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-default">
               {shown.map(r => {
-                const m = margin(r)
+                const price = aiPct == null ? r.price_inr : storePrice(r.cost_inr, aiPct)
                 return (
                   <tr key={r.id} className={r.active ? '' : 'opacity-60'}>
                     <td className="px-4 py-2.5 text-foreground">{AI_CAPABILITY_LABEL[r.capability] ?? r.capability}</td>
@@ -158,10 +158,10 @@ export default function AiPricingClient() {
                       <MoneyCell value={r.cost_inr} editable={canWrite} onSave={v => patch(r.id, { cost_inr: v })} />
                     </td>
                     <td className="px-4 py-2.5 text-right">
-                      <MoneyCell value={r.price_inr} editable={canWrite} onSave={v => patch(r.id, { price_inr: v })} />
+                      <span className="tabular-nums text-foreground">{fmt(price)}</span>
                     </td>
                     <td className="px-4 py-2.5 text-right tabular-nums">
-                      {m == null ? <Badge tone="red">Free</Badge> : <Badge tone={m < 0 ? 'red' : m < 0.2 ? 'amber' : 'green'}>{pct(m)}</Badge>}
+                      {aiPct == null ? '' : <Badge tone="green">{`${aiPct}%`}</Badge>}
                     </td>
                     <td className="px-4 py-2.5 text-center">
                       <input

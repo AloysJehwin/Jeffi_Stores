@@ -1,4 +1,6 @@
-// AI billing: price-list lookup, wallet pre-authorise and true-up, ai_usage write.
+// AI billing: wallet pre-authorise and true-up, ai_usage write. A call is charged our cost × the AI margin (controller ›
+// Pricing, lib/billing/margins.ts; 200% = 3× by default): the gateway's reported cost when it has one, else the price
+// list's cost_inr for the units (estimates before a call, cache hits). price_inr on the list follows cost × margin.
 // Contract: docs/plans/AI_MEDIA_PLATFORM_PLAN.md ("App billing"). The payer is billingTenantId() (or the
 // runBilledTo tenant): every tenant, Jeffi Stores included, is debited on preauthorize and trued-up on
 // settle, keyed idempotently by external_ref = 'ai:' || usage.id; an unlimited wallet never blocks but
@@ -13,6 +15,7 @@ import { debit, trueUp } from '@jeffi/wallet'
 import { walletCanPay } from '@/lib/payments/wallet'
 import { aiFeatureLabel } from './feature-labels'
 import { meterAiCost } from './cost-meter'
+import { loadMargins, marginFactor } from '@/lib/billing/margins'
 
 export type Capability = 'text' | 'embed' | 'vision' | 'image' | 'video' | 'audio'
 export type UnitType = 'token_1k_in' | 'token_1k_out' | 'image' | 'video_second' | 'call' | 'audio_minute' | 'tts_1k_chars'
@@ -89,21 +92,22 @@ export function billedTenantId(): string | null {
 const billingOwner = async () => billedTo.getStore() ?? (await billingTenantId())
 const billedRef = (ref: string | null | undefined) => ref ?? (billedTo.getStore() ? `tenant:${billedTo.getStore()}` : null)
 
-type PriceRow = { price_inr: number; cost_inr: number; model: string }
+type PriceRow = { cost_inr: number; model: string }
 
 // 5-min in-process price cache. Keyed by capability+unit_type (the lookup granularity below). A failed read is
 // never cached: the last good list keeps serving, and with none the call fails.
-const priceCache = new Map<string, { at: number; rows: Array<{ provider: string; model: string; price_inr: number; cost_inr: number }> }>()
+const priceCache = new Map<string, { at: number; rows: Array<{ provider: string; model: string; cost_inr: number }> }>()
 const PRICE_TTL_MS = 5 * 60_000
 
-async function loadPrices(capability: Capability, unitType: UnitType): Promise<{ provider: string; model: string; price_inr: number; cost_inr: number }[]> {
+async function loadPrices(capability: Capability, unitType: UnitType): Promise<{ provider: string; model: string; cost_inr: number }[]> {
   const key = `${capability}:${unitType}`
   const cached = priceCache.get(key)
   if (cached && Date.now() - cached.at < PRICE_TTL_MS) return cached.rows
   const res = await controlPlanePool()
-    .query<{ provider: string; model: string; price_inr: string; cost_inr: string }>(
-      `SELECT provider, model, price_inr, cost_inr FROM ai_price_list
-        WHERE active = true AND capability = $1 AND unit_type = $2`,
+    .query<{ provider: string; model: string; cost_inr: string }>(
+      `SELECT provider, model, cost_inr FROM ai_price_list
+        WHERE active = true AND capability = $1 AND unit_type = $2
+        ORDER BY provider, model`,
       [capability, unitType]
     )
     .catch(() => null)
@@ -111,7 +115,7 @@ async function loadPrices(capability: Capability, unitType: UnitType): Promise<{
     if (cached) return cached.rows
     throw new Error(`[ai-billing] ai_price_list unreadable for ${capability}/${unitType}`)
   }
-  const rows = res.rows.map(r => ({ provider: r.provider, model: r.model, price_inr: Number(r.price_inr), cost_inr: Number(r.cost_inr) }))
+  const rows = res.rows.map(r => ({ provider: r.provider, model: r.model, cost_inr: Number(r.cost_inr) }))
   priceCache.set(key, { at: Date.now(), rows })
   return rows
 }
@@ -121,24 +125,25 @@ export function __resetAiBillingCache(): void {
   priceCache.clear()
 }
 
-/** Price for one unit of {capability, provider, model, unit_type}. Falls back to the provider's '*'
- *  row, then to any row for (capability, unit_type), warning rather than failing the call. */
+/** Our cost for one unit of {capability, provider, model, unit_type}. Falls back to the provider's '*' row, then to
+ *  the dearest row for (capability, unit_type) (also used for provider 'auto', an estimate before routing), warning
+ *  rather than failing the call. */
 async function unitPrice(capability: Capability, provider: string, model: string, unitType: UnitType): Promise<PriceRow> {
   const rows = await loadPrices(capability, unitType)
   const exact = rows.find(r => r.provider === provider && r.model === model)
-  if (exact) return { price_inr: exact.price_inr, cost_inr: exact.cost_inr, model: exact.model }
+  if (exact) return { cost_inr: exact.cost_inr, model: exact.model }
   const providerAny = rows.find(r => r.provider === provider && r.model === '*')
-  if (providerAny) return { price_inr: providerAny.price_inr, cost_inr: providerAny.cost_inr, model: providerAny.model }
-  const any = rows.find(r => r.model === '*') ?? rows[0]
-  if (any) {
-    console.warn(`[ai-billing] no price row for ${capability}/${provider}/${model}/${unitType}; using ${any.provider}/${any.model}`)
-    return { price_inr: any.price_inr, cost_inr: any.cost_inr, model: any.model }
+  if (providerAny) return { cost_inr: providerAny.cost_inr, model: providerAny.model }
+  const dearest = rows.reduce<(typeof rows)[number] | null>((m, r) => (!m || r.cost_inr > m.cost_inr ? r : m), null)
+  if (dearest) {
+    if (provider !== 'auto') console.warn(`[ai-billing] no price row for ${capability}/${provider}/${model}/${unitType}; using ${dearest.provider}/${dearest.model}`)
+    return { cost_inr: dearest.cost_inr, model: dearest.model }
   }
   console.warn(`[ai-billing] no price row for ${capability}/${provider}/${model}/${unitType}; charging 0`)
-  return { price_inr: 0, cost_inr: 0, model: '*' }
+  return { cost_inr: 0, model: '*' }
 }
 
-/** Our cost (cost_inr, falling back like the price) for units used outside the gateway, e.g. voice calls. */
+/** Our cost for units from the price list's cost_inr (estimates, cache hits, voice calls outside the gateway). */
 export async function costOfUnits(capability: Capability, provider: string, model: string, units: UsageUnits[]): Promise<number> {
   let total = 0
   for (const u of units) {
@@ -148,17 +153,20 @@ export async function costOfUnits(capability: Capability, provider: string, mode
   return total
 }
 
-/** Sum of unit price × qty across the units array. */
-async function priceUnits(capability: Capability, provider: string, model: string, units: UsageUnits[]): Promise<number> {
-  let total = 0
-  for (const u of units) {
-    const p = await unitPrice(capability, u.provider ?? provider, u.model ?? model, u.type)
-    total += p.price_inr * (u.qty || 0)
-  }
-  return Math.round(total * 10000) / 10000
+const round4 = (n: number) => Math.round(n * 10000) / 10000
+
+/** What a call is charged: costInr (the gateway's figure) × the AI margin, or, with no cost (an estimate, a cache hit),
+ *  the price list's cost for the units × the margin. */
+async function priceUnits(capability: Capability, provider: string, model: string, units: UsageUnits[], costInr = 0): Promise<number> {
+  await loadMargins()
+  const cost = costInr > 0 ? costInr : await costOfUnits(capability, provider, model, units)
+  return round4(cost * marginFactor('ai'))
 }
 
-const round4 = (n: number) => Math.round(n * 10000) / 10000
+/** What recordUsage charges the wallet for a call (0 inside a paid generation); writes nothing. */
+export async function aiChargeInr(capability: Capability, provider: string, model: string, units: UsageUnits[], costInr = 0): Promise<number> {
+  return funded.getStore()?.walletRef ? 0 : priceUnits(capability, provider, model, units, costInr)
+}
 
 /** Pre-authorise an AI call: insert ai_usage(pending), estimate price, debit the wallet keyed to
  *  'ai:' || id. */
@@ -218,7 +226,7 @@ export async function settle(
   if (!current) return
 
   const isFailed = input.status === 'failed'
-  const finalPrice = isFailed ? 0 : await priceUnits(current.capability, current.provider, current.model, input.units)
+  const finalPrice = isFailed ? 0 : await priceUnits(current.capability, current.provider, current.model, input.units, input.costInr)
   const walletRef = current.wallet_ref ?? `ai:${usageId}`
   const f = funded.getStore()
 
@@ -257,7 +265,7 @@ export async function settle(
 export async function recordUsage(input: UsageInput): Promise<{ usageId: string; priceInr: number }> {
   const f = funded.getStore()
   const ownerId = f ? '' : await billingOwner()
-  const price = f?.walletRef ? 0 : await priceUnits(input.capability, input.provider, input.model, input.units)
+  const price = f?.walletRef ? 0 : await priceUnits(input.capability, input.provider, input.model, input.units, input.costInr)
   const row = await queryOne<{ id: string }>(
     `INSERT INTO ai_usage (feature, capability, provider, model, units, cost_inr, price_inr, wallet_ref, status, ref, actor, latency_ms, cache)
      VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,NULL,'pending',$8,$9,$10,$11)
@@ -310,8 +318,8 @@ export async function recordUsage(input: UsageInput): Promise<{ usageId: string;
   return { usageId, priceInr: price }
 }
 
-const maxUnitPrice = async (capability: Capability, unitType: UnitType) =>
-  Math.max(0, ...(await loadPrices(capability, unitType)).map(r => r.price_inr))
+const maxUnitCost = async (capability: Capability, unitType: UnitType) =>
+  Math.max(0, ...(await loadPrices(capability, unitType)).map(r => r.cost_inr))
 
 /** Before a call that is charged after it (text, vision, embeddings, speech): refuses with AiWalletError when the
  *  payer's wallet can't cover the estimate (the dearest price row of each unit, the call's likely size). An unlimited
@@ -319,9 +327,10 @@ const maxUnitPrice = async (capability: Capability, unitType: UnitType) =>
 export async function ensureWalletCanPay(capability: Capability, estimateUnits: UsageUnits[]): Promise<void> {
   if (funded.getStore()) return
   const ownerId = await billingOwner()
-  let price = 0
-  for (const u of estimateUnits) price += (await maxUnitPrice(capability, u.type)) * (u.qty || 0)
-  price = round4(price)
+  await loadMargins()
+  let cost = 0
+  for (const u of estimateUnits) cost += (await maxUnitCost(capability, u.type)) * (u.qty || 0)
+  const price = round4(cost * marginFactor('ai'))
   const w = await walletCanPay(ownerId, price)
   if (!w.ok) throw new AiWalletError('Insufficient wallet balance for AI call', w.balance, w.shortInr)
 }

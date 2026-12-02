@@ -4,8 +4,7 @@ import type { AttentionItem } from '@/lib/overview/attention'
 import { kpi, n, periodSql, plural, snapshot, type OverviewKpi } from './ops-kpi'
 
 // AI agent strip. Conversations and tool calls come from admin_agent_messages, actions from
-// admin_agent_actions. The agent's own model cost is not logged; AI spend is the storefront AI
-// search (ai_queries.cost_inr), the only AI cost the store records.
+// admin_agent_actions. Agent spend is what the store was charged for the admin agent (ai_usage.price_inr).
 
 export const TOOL_ERROR_RATE = 0.2
 
@@ -83,10 +82,10 @@ export async function getAgentOverview(period: Period) {
               (SELECT COUNT(*) FROM admin_agent_proposed_tools WHERE status = 'proposed') AS proposed_tools`
     ),
     queryOne<Record<string, unknown>>(
-      `SELECT COALESCE(SUM(cost_inr) FILTER (WHERE ${ps.cur('created_at')}), 0) AS spend,
-              COALESCE(SUM(cost_inr) FILTER (WHERE ${ps.prev('created_at')}), 0) AS prev_spend,
-              COUNT(*) FILTER (WHERE ${ps.cur('created_at')}) AS queries
-       FROM ai_queries WHERE ${ps.span('created_at')}`,
+      `SELECT COALESCE(SUM(price_inr) FILTER (WHERE ${ps.cur('created_at')}), 0) AS spend,
+              COALESCE(SUM(price_inr) FILTER (WHERE ${ps.prev('created_at')}), 0) AS prev_spend,
+              COUNT(*) FILTER (WHERE ${ps.cur('created_at')}) AS calls
+       FROM ai_usage WHERE feature = 'admin_agent' AND status <> 'failed' AND ${ps.span('created_at')}`,
       ps.params
     ),
     queryMany<Record<string, unknown>>(
@@ -114,9 +113,9 @@ export async function getAgentOverview(period: Period) {
       sub: `${n(actions?.proposed)} proposed`,
     }),
     snapshot('pending', 'Awaiting approval', s.pending, 'count', { invert: true }),
-    kpi('spend', 'AI search spend', n(spend?.spend), n(spend?.prev_spend), 'money', {
+    kpi('spend', 'Agent spend', n(spend?.spend), n(spend?.prev_spend), 'money', {
       invert: true,
-      sub: plural(n(spend?.queries), 'query', 'queries'),
+      sub: plural(n(spend?.calls), 'call'),
     }),
   ]
   return {

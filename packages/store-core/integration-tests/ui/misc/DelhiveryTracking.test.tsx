@@ -156,7 +156,16 @@ describe('DelhiveryTracking (admin view)', () => {
     expect(screen.getByText('COD handling')).toBeInTheDocument()
     expect(screen.getByText('ODA surcharge')).toBeInTheDocument()
     expect(screen.getByText('₹120.00')).toBeInTheDocument()
-    expect(screen.getByText('Total billed')).toBeInTheDocument()
+    expect(screen.getByText("Delhivery's invoice")).toBeInTheDocument()
+    expect(screen.queryByText('Charged to your wallet')).toBeNull()
+  })
+
+  it('shows what the wallet was charged (the invoice plus the shipping margin) beside the invoice', async () => {
+    respond(tracking({ shippingAmount: 100, billedAmount: 160, chargedAmount: 224, billedAt: '2026-03-10T00:00:00Z', freightCharge: 160 }))
+    render(<DelhiveryTracking orderId="o1" variant="admin" />)
+    expect(await screen.findByText('Charged to your wallet')).toBeInTheDocument()
+    expect(screen.getAllByText('₹224.00').length).toBeGreaterThan(0)
+    expect(screen.getByText("Delhivery's invoice")).toBeInTheDocument()
   })
 
   it('shows an estimate when only an extra charge is known, and an under-quote delta when billed less', async () => {

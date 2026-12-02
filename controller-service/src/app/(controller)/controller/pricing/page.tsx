@@ -5,6 +5,7 @@ import ServerPricingClient from './ServerPricingClient'
 import MessagingAddonPricingClient from './MessagingAddonPricingClient'
 import MessagePricingClient from './MessagePricingClient'
 import AiPricingClient from './ai/AiPricingClient'
+import MarginCard from './MarginCard'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,10 +25,15 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
     <PageBody>
       <PageHeader
         title="Pricing"
-        description="Server pricing and margins, AI unit prices (the flagship is never charged), the SMS & WhatsApp add-on fee and message prices."
+        description="Server pricing and margins, AI margin and unit costs, the SMS & WhatsApp add-on fee, message prices and the shipping margin."
       />
       <TabLinks tabs={TABS} value={tab} replace />
-      {tab === 'ai' ? <AiPricingClient /> : tab === 'messaging' ? <MessagingAddonPricingClient /> : tab === 'message-pricing' ? <MessagePricingClient /> : <ServerPricingClient />}
+      {tab === 'ai' ? <AiPricingClient /> : tab === 'messaging' ? <MessagingAddonPricingClient /> : tab === 'message-pricing' ? (
+        <div className="space-y-4">
+          <MarginCard kind="shipping" />
+          <MessagePricingClient />
+        </div>
+      ) : <ServerPricingClient />}
     </PageBody>
   )
 }

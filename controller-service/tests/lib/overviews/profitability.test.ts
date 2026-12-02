@@ -305,7 +305,8 @@ describe('loadSpend', () => {
     expect(by(/u\.provider, w\.tenant_id::text/).params).toEqual([period.from, period.to, ...prevPeriod])
     expect(by(/u\.provider, u\.feature/).params).toEqual([period.from, period.to, prevPeriod[0]])
     expect(by(/AS at_plan_margin/).params).toEqual([period.from, period.to, ...prevPeriod])
-    expect(by(/FROM message_logs ml/).params).toEqual([period.from, period.to, ...prevPeriod, 7, 1, 0.05])
+    // logged prices are charges: the trailing factor takes the sheet's margin (25% here) back off to get our cost
+    expect(by(/FROM message_logs ml/).params).toEqual([period.from, period.to, ...prevPeriod, 7, 1, 0.05, 1 / 1.25])
     expect(by(/FROM tenant_domain_orders/).params).toEqual([period.from, period.to, ...prevPeriod, 90])
     expect(by(/FROM tenant_domain_orders/).sql).toContain('COALESCE(o.usd_inr, $5::numeric)')
     expect(by(/AS at_plan_margin/).sql).toContain('p.infra_margin, 0.25)')

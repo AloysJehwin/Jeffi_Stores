@@ -1,5 +1,6 @@
 import type { PoolClient } from 'pg'
 import { controlPlanePool } from '@/lib/tenant-registry'
+import { loadMargins, withPlatformMargin } from '@/lib/billing/margins'
 
 // Prepaid shipping wallet for tenants on the PLATFORM Delhivery account.
 //
@@ -12,6 +13,9 @@ import { controlPlanePool } from '@/lib/tenant-registry'
 // Who pays: every tenant, Jeffi Stores (FLAGSHIP_TENANT_ID) included; an unlimited wallet never blocks but still
 // records. An AWB that already has ledger rows was shipped on the platform account and stays wallet-billed even
 // if the tenant later switched to its own account; an AWB with no rows follows the tenant's own_delhivery flag.
+//
+// What is charged: Delhivery's cost × the shipping margin (billing/margins.ts, 40% by default). The wallet functions
+// below take Delhivery's cost (or the estimate) and apply the margin once; callers never do.
 
 export { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 export const WALLET_PICKUP_MIN_FLOOR_INR = 500 // balance must stay at/above this after a shipment charge
@@ -96,6 +100,17 @@ export async function tenantShipsOnPlatform(tenantId: string): Promise<boolean |
   needTenant(tenantId)
   const mode = await tenantMode(tenantId)
   return mode === null ? null : mode === 'platform'
+}
+
+/**
+ * What the wallet charges per rupee of Delhivery's cost (1.4 by default), for showing the store its spend. Null when
+ * the tenant ships on its own Delhivery account (nothing is charged) or the mode is unreadable.
+ */
+export async function shippingChargeFactor(tenantId: string): Promise<number | null> {
+  needTenant(tenantId)
+  if (!(await tenantShipsOnPlatform(tenantId))) return null
+  await loadMargins()
+  return withPlatformMargin('shipping', 1)
 }
 
 async function lockWallet(
@@ -212,7 +227,8 @@ export async function checkWalletForShipment(opts: {
   const balance = Number(row.balance) || 0
   if (row.unlimited) return { ok: true, exempt: false, balance, floor: -Infinity }
   const floor = Math.max(WALLET_PICKUP_MIN_FLOOR_INR, Number(row.min_balance) || 0)
-  const needed = round2(Math.max(0, opts.estimateInr))
+  await loadMargins()
+  const needed = round2(withPlatformMargin('shipping', Math.max(0, opts.estimateInr)))
   if (balance - needed < floor) {
     return {
       ok: false,
@@ -266,7 +282,7 @@ export interface PickupEstimateItem {
  * Charge the estimated Delhivery cost for one or more freshly created AWBs (forward or RVP) as one
  * 'debit' per AWB. AWBs already carrying ledger rows are skipped (retry / label regeneration /
  * re-submit). The balance must stay >= max(Rs 500, min_balance) after the sum, else nothing moves.
- * The estimate is a hold: settle/correct/reconcile later net the AWB to the real charge.
+ * The hold is the estimate × the shipping margin; settle/correct/reconcile later net the AWB to the real charge.
  */
 export async function chargeDeliveryEstimate(opts: {
   tenantId: string
@@ -274,7 +290,10 @@ export async function chargeDeliveryEstimate(opts: {
   kind?: 'forward' | 'rvp'
 }): Promise<{ ok: true; skipped?: boolean; chargedInr: number; balance: number } | { ok: false; error: string }> {
   needTenant(opts.tenantId)
-  const items = (opts.items || []).filter(i => i.awb && i.estimateInr > 0)
+  await loadMargins()
+  const items = (opts.items || [])
+    .filter(i => i.awb && i.estimateInr > 0)
+    .map(i => ({ ...i, estimateInr: withPlatformMargin('shipping', i.estimateInr) }))
 
   const mode = await tenantMode(opts.tenantId)
   if (!mode) return { ok: false, error: 'Failed to read tenant delivery mode.' }
@@ -359,8 +378,9 @@ export async function refundEstimateForAwbs(opts: {
 
 /**
  * Net one AWB to exactly -newAmountInr with a single 'adjustment' (debit kept as audit trail). Used
- * for invoice settlement, admin re-pricing, RVP charge entry. Exempt when the AWB has no ledger rows
- * and the tenant ships on its own account, or for the flagship.
+ * for invoice settlement, admin re-pricing, RVP charge entry. `newAmountInr` is Delhivery's cost; the AWB
+ * is netted to cost × the shipping margin. Exempt only when the AWB has no ledger rows and the tenant ships on
+ * its own account (the flagship is charged like any tenant).
  */
 export async function correctWalletDebitForAwb(opts: {
   tenantId: string
@@ -374,13 +394,15 @@ export async function correctWalletDebitForAwb(opts: {
 
   const mode = await tenantMode(opts.tenantId)
   if (!mode) return { ok: false, error: 'Failed to read tenant delivery mode.' }
+  await loadMargins()
+  const charged = withPlatformMargin('shipping', Math.abs(opts.newAmountInr))
 
   try {
     return await withWalletTx(opts.tenantId, async client => {
       await lockWallet(client, opts.tenantId)
       const { net, rows } = await awbNet(client, opts.tenantId, opts.awb)
       if (rows === 0 && mode === 'own') return { ok: true as const, outcome: 'exempt' as const, delta: 0 }
-      const delta = round2(-Math.abs(opts.newAmountInr) - net)
+      const delta = round2(-charged - net)
       if (Math.abs(delta) < 0.01) return { ok: true as const, outcome: 'noop' as const, delta: 0 }
       // First movement on an AWB is its debit row (keeps the one-debit-per-AWB index meaningful).
       const entryType = rows === 0 ? 'debit' : 'adjustment'
@@ -405,8 +427,8 @@ export async function correctWalletDebitForAwb(opts: {
 }
 
 /**
- * Settle Delhivery's real invoiced cost for an AWB (delivery / RTO). Nets the AWB to the real amount
- * (refunding the estimate hold and debiting the actual in one movement). Returns true when durably
+ * Settle Delhivery's real invoiced cost for an AWB (delivery / RTO). Nets the AWB to that cost × the shipping
+ * margin (refunding the estimate hold and debiting the actual in one movement). Returns true when durably
  * settled or exempt, false on a transient failure so the caller retries.
  */
 export async function settleDelhiveryCostToWallet(opts: {
@@ -442,7 +464,7 @@ export interface ReconcileResult {
 
 /**
  * True up AWBs against Delhivery's billing export (platform admin only). Each row's billed amount is
- * treated as the AWB's total charge: the AWB is netted to it. Idempotent per (awb, period) via an
+ * Delhivery's total cost for the AWB: the AWB is netted to it × the shipping margin. Idempotent per (awb, period) via an
  * external_ref key, and per value via netting. An AWB with no ledger rows is 'unmatched' — ledger
  * presence is the only proof it belongs to this tenant, so it is never debited blind.
  */
@@ -455,6 +477,7 @@ export async function reconcileDelhiveryBilling(
   if (!tenantId || !period || rows.length === 0) return results
   const mode = await tenantMode(tenantId)
   if (!mode) return rows.map(r => ({ awb: r.awb, outcome: 'error' as const }))
+  await loadMargins()
 
   for (const row of rows) {
     const awb = String(row.awb || '').trim()
@@ -475,7 +498,7 @@ export async function reconcileDelhiveryBilling(
         if (dup.rowCount) return { awb, outcome: 'skipped' as const }
         const { net, rows: n } = await awbNet(client, tenantId, awb)
         if (n === 0) return { awb, outcome: mode === 'own' ? ('exempt' as const) : ('unmatched' as const) }
-        const delta = round2(-billed - net)
+        const delta = round2(-withPlatformMargin('shipping', billed) - net)
         if (Math.abs(delta) < 0.01) return { awb, outcome: 'skipped' as const, delta: 0 }
         const ins = await client.query(
           `INSERT INTO wallet_ledger (tenant_id, entry_type, category, amount, awb, external_ref, note)
