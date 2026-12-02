@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { verifyPortalToken, PORTAL_COOKIE } from '@/lib/auth/portal-session'
 import { decryptPortalSecret } from '@/lib/tenancy/portal-certs'
-import { activeControllerMember, certNeedsMobileCheck, downloadableCert, inCertStore, isControllerCert } from '@controller/lib/auth/cert-mobile'
+import { certNeedsMobileCheck, controllerCertRefusal, downloadableCert, inCertStore, isControllerCert } from '@controller/lib/auth/cert-mobile'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,12 +18,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const pool = controlPlanePool()
 
-  // A controller certificate needs an active controller member instead of a mobile number. Both checks run before
-  // the claim so the one download isn't used up.
+  // A controller certificate needs a member who may sign in (or an open invitation) instead of a mobile number. Both
+  // checks run before the claim so the one download isn't used up.
   const cert = await downloadableCert(serial, session.email)
   if (isControllerCert(cert)) {
-    if (!(await activeControllerMember(session.email)))
-      return NextResponse.json({ error: 'Your controller access is not active. Ask an administrator.' }, { status: 403 })
+    const refusal = await controllerCertRefusal(session.email)
+    if (refusal) return NextResponse.json({ error: refusal }, { status: 403 })
   } else if (cert && certNeedsMobileCheck()) {
     // A verified mobile number comes first for an admin certificate.
     const verified = await inCertStore(cert.tenant_id, cert.store_name, session.email, async ({ admin }) => !!admin?.mobile_verified_at)

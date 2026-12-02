@@ -7,7 +7,7 @@ const query = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query }) }))
 const crypt = vi.hoisted(() => ({ decryptPortalSecret: vi.fn() }))
 vi.mock('@/lib/tenancy/portal-certs', () => crypt)
-const cm = vi.hoisted(() => ({ certNeedsMobileCheck: vi.fn(), downloadableCert: vi.fn(), inCertStore: vi.fn(), activeControllerMember: vi.fn(), isControllerCert: (c: any) => c?.role === 'controller' }))
+const cm = vi.hoisted(() => ({ certNeedsMobileCheck: vi.fn(), downloadableCert: vi.fn(), inCertStore: vi.fn(), controllerCertRefusal: vi.fn(), isControllerCert: (c: any) => c?.role === 'controller' }))
 vi.mock('@controller/lib/auth/cert-mobile', () => cm)
 
 import { GET } from '@controller/app/api/(public)/certportal/certs/[serial]/download/route'
@@ -73,23 +73,24 @@ describe('GET /api/certportal/certs/[serial]/download', () => {
       cm.downloadableCert.mockResolvedValue({ tenant_id: null, store_name: 'Jeffi Controller', role: 'controller' })
     })
 
-    it('skips the mobile step for an active controller member', async () => {
-      cm.activeControllerMember.mockResolvedValue(true)
+    it('skips the mobile step for a member who may download', async () => {
+      cm.controllerCertRefusal.mockResolvedValue(null)
       expect((await call()).status).toBe(200)
-      expect(cm.activeControllerMember).toHaveBeenCalledWith('a@b.co')
+      expect(cm.controllerCertRefusal).toHaveBeenCalledWith('a@b.co')
       expect(cm.inCertStore).not.toHaveBeenCalled()
     })
 
-    it('refuses a suspended, removed or expired member before claiming', async () => {
-      cm.activeControllerMember.mockResolvedValue(false)
+    it('refuses with the reason before claiming', async () => {
+      cm.controllerCertRefusal.mockResolvedValue('Your controller invitation has expired. Ask an administrator to resend it.')
       const res = await call()
       expect(res.status).toBe(403)
+      expect(await res.json()).toEqual({ error: 'Your controller invitation has expired. Ask an administrator to resend it.' })
       expect(query).not.toHaveBeenCalled()
     })
 
     it('still applies when the mobile check is switched off', async () => {
       cm.certNeedsMobileCheck.mockReturnValue(false)
-      cm.activeControllerMember.mockResolvedValue(false)
+      cm.controllerCertRefusal.mockResolvedValue('Your controller access is not active. Ask an administrator.')
       expect((await call()).status).toBe(403)
     })
   })
@@ -99,7 +100,7 @@ describe('GET /api/certportal/certs/[serial]/download', () => {
     cm.downloadableCert.mockResolvedValue({ tenant_id: 't-1', store_name: 'Acme', role: 'admin' })
     cm.inCertStore.mockResolvedValue(true)
     expect((await call()).status).toBe(200)
-    expect(cm.activeControllerMember).not.toHaveBeenCalled()
+    expect(cm.controllerCertRefusal).not.toHaveBeenCalled()
   })
 
   describe('when the claim matches nothing', () => {
