@@ -25,13 +25,16 @@ export const META_INSIGHTS_SCOPES = [
   'instagram_manage_insights',
   'instagram_manage_comments',
 ]
-/** Catalog, Instagram product tags and creator partnerships; connections made before these were asked for lack them. */
+/** Catalog, Instagram product tags, creator partnerships, Instagram messages and Page webhooks; connections made before these were asked for lack them. */
 export const META_COMMERCE_SCOPES = [
   'catalog_management',
   'instagram_shopping_tag_products',
   'instagram_branded_content_brand',
   'instagram_branded_content_ads_brand',
   'facebook_branded_content_ads_brand',
+  'instagram_manage_messages',
+  'instagram_manage_contents',
+  'pages_manage_metadata',
 ]
 /** Social Posts sign-in (a classic app; a Business-type app sends its login configuration instead). */
 export const META_SOCIAL_SCOPES = [

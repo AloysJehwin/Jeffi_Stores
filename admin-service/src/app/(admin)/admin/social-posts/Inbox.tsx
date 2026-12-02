@@ -7,6 +7,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { Badge, Empty, Section, api, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/channels/ui'
 import { CardsLoading } from './loading-parts'
+import DirectMessages from './DirectMessages'
 
 interface Item {
   id: string
@@ -75,6 +76,7 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
   }
 
   return (
+    <div className="space-y-6">
     <Section
       title="Comments and reviews"
       action={
@@ -183,5 +185,7 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
         </ul>
       )}
     </Section>
+    <DirectMessages reloadKey={reloadKey} />
+    </div>
   )
 }

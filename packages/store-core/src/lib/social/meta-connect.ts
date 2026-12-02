@@ -8,7 +8,7 @@ import {
   saveTenantSocialAccount,
 } from '@/lib/tenant-registry'
 import { decryptToken, encryptToken } from '@/lib/crypto/token-cipher'
-import { META_INSIGHTS_SCOPES, findMetaConfig, tokenScopes, type MetaAppSource, type MetaPage } from '@/lib/catalog/meta'
+import { META_GRAPH, META_INSIGHTS_SCOPES, findMetaConfig, tokenScopes, type MetaAppSource, type MetaPage } from '@/lib/catalog/meta'
 
 // Facebook sign-in for Social Posts: the store picks a Page when the user manages more than one, and
 // connections that lack the insights and comments permissions are flagged for a reconnect.
@@ -37,9 +37,48 @@ export async function saveMetaPage(tenantId: string, page: MetaPage, s: { fbUser
     grantedScopes: s.granted,
   }
   await saveTenantSocialAccount({ ...base, provider: 'facebook' })
+  await subscribeMetaPage(page.pageId, page.pageAccessToken)
   if (page.igUserId) await saveTenantSocialAccount({ ...base, provider: 'instagram', igUserId: page.igUserId })
   // The Page has no linked IG business account any more; drop a stale IG row.
   else await deleteTenantSocialAccount(tenantId, 'instagram')
+}
+
+/** Page webhook fields the platform Meta app receives for a connected Page: feed (posts and comments) and messages (Instagram Direct). */
+export const META_PAGE_WEBHOOK_FIELDS = ['feed', 'messages']
+
+async function pageSubscription(pageId: string, token: string, method: 'POST' | 'DELETE'): Promise<boolean> {
+  const body = new URLSearchParams(method === 'POST' ? { subscribed_fields: META_PAGE_WEBHOOK_FIELDS.join(',') } : {})
+  try {
+    const res = await fetch(`${META_GRAPH}/${pageId}/subscribed_apps`, {
+      method,
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: `Bearer ${token}` },
+      body,
+    })
+    const json: any = await res.json().catch(() => ({}))
+    if (!res.ok || json?.error) console.warn('[meta-connect] subscribed_apps', method, 'failed:', json?.error?.message ?? res.status)
+    return res.ok && !json?.error
+  } catch (e) {
+    console.warn('[meta-connect] subscribed_apps', method, 'failed:', e instanceof Error ? e.message : e)
+    return false
+  }
+}
+
+/** Subscribes the Page to the app's webhooks (POST /{page-id}/subscribed_apps, needs pages_manage_metadata). Best-effort: connecting never fails on it. */
+export function subscribeMetaPage(pageId: string, pageToken: string): Promise<boolean> {
+  return pageSubscription(pageId, pageToken, 'POST')
+}
+
+/** Drops the Page's webhook subscription when the store disconnects Facebook. Best-effort. */
+export async function unsubscribeMetaPage(tenantId: string): Promise<void> {
+  const row = (await getTenantSocialAccounts(tenantId).catch(() => [])).find(r => r.provider === 'facebook' && r.page_id)
+  if (!row?.page_id) return
+  let token: string
+  try {
+    token = decryptToken(row.access_token_enc)
+  } catch {
+    return
+  }
+  await pageSubscription(row.page_id, token, 'DELETE')
 }
 
 export async function savePendingPagePick(tenantId: string, s: MetaSignIn): Promise<void> {

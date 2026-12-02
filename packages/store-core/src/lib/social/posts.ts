@@ -124,7 +124,7 @@ export async function retryPost(tenantId: string | null, id: string): Promise<bo
   const r = await controlPlanePool().query(
     `UPDATE scheduled_social_posts SET status = 'pending', attempts = 0, last_error = NULL, next_attempt_at = NULL,
        scheduled_at = LEAST(scheduled_at, now()), updated_at = now()
-     WHERE id = $1 AND ${s.sql} AND status IN ('failed','cancelled')`,
+     WHERE id = $1 AND ${s.sql} AND status IN ('failed','cancelled') AND COALESCE(last_error, '') <> 'Deleted from Instagram'`,
     [id, ...s.args]
   )
   return (r.rowCount ?? 0) > 0

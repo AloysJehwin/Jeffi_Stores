@@ -5,6 +5,7 @@ import { credentialOwnerId } from '@/lib/integrations/owner'
 import { saveTenantSocialAccount, deleteTenantSocialAccount } from '@/lib/tenant-registry'
 import { getPageInfo } from '@/lib/catalog/meta'
 import { encryptToken } from '@/lib/crypto/token-cipher'
+import { unsubscribeMetaPage } from '@/lib/social/meta-connect'
 
 export const dynamic = 'force-dynamic'
 
@@ -70,6 +71,7 @@ export async function POST(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   const g = await gate(request)
   if ('error' in g) return g.error
+  await unsubscribeMetaPage(g.tenantId).catch(() => {})
   await deleteTenantSocialAccount(g.tenantId)
   return NextResponse.json({ ok: true })
 }

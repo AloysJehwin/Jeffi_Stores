@@ -1,0 +1,151 @@
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import { useToast } from '@/contexts/ToastContext'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { Badge, Empty, Section, api, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/channels/ui'
+import { CardsLoading } from './loading-parts'
+
+interface Message {
+  id: string
+  text: string | null
+  fromName: string | null
+  mine: boolean
+  createdAt: string | null
+  hasAttachment: boolean
+}
+interface Thread {
+  id: string
+  withName: string | null
+  updatedAt: string | null
+  lastText: string | null
+  windowOpen: boolean
+  windowClosesAt: string | null
+  messages?: Message[]
+}
+interface Overview {
+  state: 'ready' | 'not_connected' | 'reconnect'
+  threads: Thread[]
+  error?: string
+}
+
+const RECONNECT = 'Reconnect Facebook in Accounts to allow Instagram messages'
+
+export default function DirectMessages({ reloadKey }: { reloadKey: number }) {
+  const canWrite = useCanWrite('social')
+  const { showToast } = useToast()
+  const [data, setData] = useState<Overview | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [thread, setThread] = useState<Thread | null>(null)
+  const [text, setText] = useState('')
+  const [sending, setSending] = useState(false)
+
+  const load = useCallback(async () => {
+    setError(null)
+    const r = await api<Overview>('/api/admin/social/messages')
+    if (r.ok) setData(r.data)
+    else if (r.data.error === RECONNECT) setData({ state: 'reconnect', threads: [] })
+    else setError(r.data.error || 'Could not load messages')
+  }, [])
+  useEffect(() => {
+    load()
+  }, [load, reloadKey])
+
+  const open = useCallback(async (id: string) => {
+    setOpenId(id)
+    setThread(null)
+    setText('')
+    const r = await api<{ thread: Thread }>(`/api/admin/social/messages?thread=${encodeURIComponent(id)}`)
+    if (r.ok) setThread(r.data.thread)
+    else setError(r.data.error || 'Could not open the conversation')
+  }, [])
+
+  async function send() {
+    if (!openId) return
+    setSending(true)
+    const r = await api('/api/admin/social/messages', { method: 'POST', json: { threadId: openId, text: text.trim() } })
+    setSending(false)
+    if (!r.ok) return showToast(r.data.error || 'Message failed', 'error')
+    showToast('Message sent', 'success')
+    setText('')
+    open(openId)
+    load()
+  }
+
+  return (
+    <Section title="Instagram messages">
+      {error ? (
+        <p className="text-sm text-red-500">{error}</p>
+      ) : !data ? (
+        <CardsLoading />
+      ) : data.state === 'not_connected' ? (
+        <Empty msg="Connect Instagram in Accounts to see your Direct messages here." />
+      ) : data.state === 'reconnect' ? (
+        <Empty msg={RECONNECT} />
+      ) : data.error ? (
+        <p className="text-sm text-red-500">{data.error}</p>
+      ) : !data.threads.length ? (
+        <Empty msg="No Instagram conversations yet." />
+      ) : (
+        <ul className="space-y-2">
+          {data.threads.map(t => (
+            <li key={t.id} className="rounded-lg border border-border-default p-3 space-y-2">
+              <button type="button" className="w-full text-left space-y-1" onClick={() => (openId === t.id ? setOpenId(null) : open(t.id))}>
+                <div className="flex items-center gap-2 flex-wrap text-sm">
+                  <span className="font-medium">{t.withName ?? 'Someone'}</span>
+                  {!t.windowOpen && <Badge>Reply window closed</Badge>}
+                  <span className="text-xs text-foreground-muted ml-auto">{when(t.updatedAt)}</span>
+                </div>
+                {t.lastText && <p className="text-sm text-foreground-muted truncate">{t.lastText}</p>}
+              </button>
+              {openId === t.id &&
+                (!thread ? (
+                  <CardsLoading />
+                ) : (
+                  <div className="space-y-2">
+                    <ul className="space-y-1.5 max-h-80 overflow-y-auto">
+                      {(thread.messages ?? []).map(m => (
+                        <li key={m.id} className={`flex ${m.mine ? 'justify-end' : 'justify-start'}`}>
+                          <div className={`max-w-[85%] rounded-lg px-3 py-1.5 text-sm ${m.mine ? 'bg-accent-500 text-white' : 'bg-surface-secondary'}`}>
+                            <p className="whitespace-pre-line break-words">{m.text ?? (m.hasAttachment ? 'Attachment' : '')}</p>
+                            <p className={`text-[11px] ${m.mine ? 'text-white/80' : 'text-foreground-muted'}`}>{when(m.createdAt)}</p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                    {!thread.windowOpen ? (
+                      <p className="text-xs text-foreground-muted">
+                        This conversation is outside Instagram&apos;s 24-hour messaging window. You can reply once the customer writes again.
+                      </p>
+                    ) : (
+                      canWrite && (
+                        <div className="space-y-2">
+                          <textarea
+                            rows={2}
+                            maxLength={1000}
+                            className={inputCls}
+                            value={text}
+                            onChange={e => setText(e.target.value)}
+                            placeholder="Write a message"
+                          />
+                          <div className="flex gap-2 justify-end">
+                            <button type="button" className={btnGhost} onClick={() => setOpenId(null)}>
+                              Close
+                            </button>
+                            <button type="button" className={btnPrimary} disabled={sending || !text.trim()} onClick={send}>
+                              {sending ? 'Sending...' : 'Send message'}
+                            </button>
+                          </div>
+                        </div>
+                      )
+                    )}
+                  </div>
+                ))}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  )
+}

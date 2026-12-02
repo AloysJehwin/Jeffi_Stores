@@ -1,0 +1,85 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+
+const showToast = vi.fn()
+vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
+let canWrite = true
+vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite }))
+const apiMock = vi.fn()
+vi.mock('@/components/admin/channels/ui', () => ({
+  api: (...a: any[]) => apiMock(...a),
+  btnGhost: '',
+  btnPrimary: '',
+  inputCls: '',
+  when: (v: string | null) => v ?? '-',
+  Badge: ({ children }: any) => <span>{children}</span>,
+}))
+vi.mock('@/components/ui/IconButton', () => ({ default: ({ label, onClick }: any) => <button onClick={onClick}>{label}</button> }))
+vi.mock('@/components/ui/DateTimePicker', () => ({ default: () => <div /> }))
+vi.mock('@/components/admin/ImageUrlInput', () => ({ default: () => <div /> }))
+vi.mock('@/components/admin/AIEnrichButton', () => ({ default: ({ children }: any) => <div>{children}</div> }))
+vi.mock('@/components/admin/media/VideoUrlInput', () => ({ default: () => <div /> }))
+
+import PostGroup from '@admin/app/(admin)/admin/social-posts/PostGroup'
+
+const post = (o: any = {}) => ({
+  id: 'p1', group_id: null, platform: 'ig', caption: 'Hi', hashtags: null, title: null, link_url: null, image_url: null, image_urls: null,
+  video_url: null, scheduled_at: '2026-12-01T10:00:00Z', status: 'posted', approval_status: 'none', attempts: 1, last_error: null,
+  next_attempt_at: null, posted_id: 'm1', permalink: null, source: 'manual', ...o,
+})
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  canWrite = true
+})
+
+describe('PostGroup delete from Instagram', () => {
+  it('only offers it on a posted Instagram post with a media id, for writers', () => {
+    const { rerender } = render(<PostGroup posts={[post()]} onChange={vi.fn()} />)
+    expect(screen.getByText('Delete from Instagram')).toBeTruthy()
+    rerender(<PostGroup posts={[post({ platform: 'fb' })]} onChange={vi.fn()} />)
+    expect(screen.queryByText('Delete from Instagram')).toBeNull()
+    rerender(<PostGroup posts={[post({ posted_id: null })]} onChange={vi.fn()} />)
+    expect(screen.queryByText('Delete from Instagram')).toBeNull()
+    rerender(<PostGroup posts={[post({ status: 'pending' })]} onChange={vi.fn()} />)
+    expect(screen.queryByText('Delete from Instagram')).toBeNull()
+    canWrite = false
+    rerender(<PostGroup posts={[post()]} onChange={vi.fn()} />)
+    expect(screen.queryByText('Delete from Instagram')).toBeNull()
+  })
+
+  it('asks first, and keeping the post sends nothing', () => {
+    render(<PostGroup posts={[post()]} onChange={vi.fn()} />)
+    fireEvent.click(screen.getByText('Delete from Instagram'))
+    expect(screen.getByRole('alertdialog')).toBeTruthy()
+    fireEvent.click(screen.getByText('Keep post'))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(apiMock).not.toHaveBeenCalled()
+  })
+
+  it('deletes after confirming and refreshes', async () => {
+    apiMock.mockResolvedValue({ ok: true, data: { ok: true } })
+    const onChange = vi.fn()
+    render(<PostGroup posts={[post()]} onChange={onChange} />)
+    fireEvent.click(screen.getByText('Delete from Instagram'))
+    fireEvent.click(screen.getAllByText('Delete from Instagram').pop()!)
+    await waitFor(() => expect(onChange).toHaveBeenCalled())
+    expect(apiMock).toHaveBeenCalledWith('/api/admin/social-posts/p1/instagram', { method: 'DELETE' })
+    expect(showToast).toHaveBeenCalledWith('Deleted from Instagram', 'success')
+  })
+
+  it('shows the reconnect message when the permission is missing', async () => {
+    apiMock.mockResolvedValue({ ok: false, data: { error: 'x', code: 'reconnect' } })
+    const onChange = vi.fn()
+    render(<PostGroup posts={[post()]} onChange={onChange} />)
+    fireEvent.click(screen.getByText('Delete from Instagram'))
+    fireEvent.click(screen.getAllByText('Delete from Instagram').pop()!)
+    expect(await screen.findByText('Reconnect Facebook in Accounts to allow deleting Instagram posts')).toBeTruthy()
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('notes a removed post', () => {
+    render(<PostGroup posts={[post({ status: 'cancelled', last_error: 'Deleted from Instagram' })]} onChange={vi.fn()} />)
+    expect(screen.getByText('Deleted from Instagram')).toBeTruthy()
+  })
+})
