@@ -885,7 +885,8 @@ function SidebarGroup({
         onClick={() => setIsOpen(o => !o)}
         className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-gray-300 hover:bg-white/10 hover:text-white transition-colors"
       >
-        <span>{groupName}</span>
+        {/* One line, left-aligned: a long group name must not wrap (a wrapped label centres inside the button). */}
+        <span className="min-w-0 truncate text-left">{groupName}</span>
         <svg
           className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
           fill="none"
