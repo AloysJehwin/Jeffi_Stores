@@ -66,3 +66,12 @@ ALTER TABLE ONLY public.access_grants ADD CONSTRAINT access_grants_pkey PRIMARY 
 ALTER TABLE ONLY public.access_grants ADD CONSTRAINT access_grants_connector_check CHECK ((connector = ANY (ARRAY['aws'::text, 'azure'::text, 'github'::text, 'tailscale'::text])));
 ALTER TABLE ONLY public.access_grants ADD CONSTRAINT access_grants_state_check CHECK ((state = ANY (ARRAY['requested'::text, 'approved'::text, 'active'::text, 'revoking'::text, 'revoked'::text, 'failed'::text])));
 ALTER TABLE ONLY public.access_grants ADD CONSTRAINT access_grants_target_check CHECK ((char_length(target) BETWEEN 1 AND 200));
+ALTER TABLE ONLY public.access_grants ADD CONSTRAINT access_grants_origin_check CHECK ((origin = ANY (ARRAY['manual'::text, 'role'::text])));
+ALTER TABLE ONLY public.access_grants ADD CONSTRAINT access_grants_attempts_check CHECK ((attempts >= 0));
+ALTER TABLE ONLY public.team_access_settings ADD CONSTRAINT team_access_settings_pkey PRIMARY KEY (system);
+ALTER TABLE ONLY public.team_access_settings ADD CONSTRAINT team_access_settings_system_check CHECK ((system = ANY (ARRAY['aws'::text, 'azure'::text, 'github'::text, 'tailscale'::text, 'certificate'::text])));
+ALTER TABLE ONLY public.team_access_settings ADD CONSTRAINT team_access_settings_mode_check CHECK ((mode = ANY (ARRAY['off'::text, 'dry_run'::text, 'live'::text])));
+ALTER TABLE ONLY public.team_activity_events ADD CONSTRAINT team_activity_events_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.team_activity_events ADD CONSTRAINT team_activity_events_external_key UNIQUE (system, external_id);
+ALTER TABLE ONLY public.team_activity_events ADD CONSTRAINT team_activity_events_system_check CHECK ((system = ANY (ARRAY['aws'::text, 'azure'::text, 'github'::text])));
+ALTER TABLE ONLY public.team_activity_cursors ADD CONSTRAINT team_activity_cursors_pkey PRIMARY KEY (system, source);

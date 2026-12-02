@@ -132,6 +132,20 @@ function guard(target: string): Parsed {
   return t
 }
 
+/** Resource groups the allowlisted targets sit in (the Activity Log is read per resource group). */
+export function azureResourceGroups(): string[] {
+  return [...new Set(parsedTargets().map(p => p.scope.split('/')[4]).filter(Boolean))]
+}
+
+/** Read-only ARM GET with the connector's credential (the activity feed); follows nothing, the caller pages. */
+export async function azureArmGet(url: string): Promise<any> {
+  ready()
+  if (!url.startsWith(`${ARM}/`)) throw new Error('Not an Azure Resource Manager URL.')
+  return (await call('GET', url, await accessToken('arm'))).json
+}
+
+export const azureSubscriptionId = () => process.env.TEAM_AZURE_SUBSCRIPTION_ID?.trim() || ''
+
 const assignmentUrl = (scope: string, name: string) => `${ARM}${scope}/providers/Microsoft.Authorization/roleAssignments/${name}?api-version=2022-04-01`
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 

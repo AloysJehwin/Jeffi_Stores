@@ -18,10 +18,12 @@ vi.mock('@/lib/controller-auth/login', () => ({
   stepUpVerify: ok('step-up-verify'),
 }))
 vi.mock('@/lib/controller-auth/gate', () => ({ controllerSessionOf: vi.fn() }))
+vi.mock('@controller/lib/team-access/provisioning/reconcile', () => ({ reconcileNewlyActive: vi.fn() }))
 
 import { GET, POST } from '@controller/app/api/(controller)/controller/auth/[action]/route'
 import { controllerSessionOf } from '@/lib/controller-auth/gate'
-import { emailStart, stepUpVerify } from '@/lib/controller-auth/login'
+import { emailStart, onboardingTerms, stepUpVerify } from '@/lib/controller-auth/login'
+import { reconcileNewlyActive } from '@controller/lib/team-access/provisioning/reconcile'
 
 const post = (action: string, body: unknown = {}) =>
   POST(new NextRequest(`http://controller.localhost/api/controller/auth/${action}`, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }), {
@@ -39,6 +41,17 @@ describe('controller sign-in route', () => {
       expect(await (await post(action, { a: 1 })).json()).toEqual({ tag: action })
     }
   )
+
+  it('gives a newly active member their role’s access once onboarding finishes', async () => {
+    vi.mocked(reconcileNewlyActive).mockClear()
+    await post('onboarding-name', { name: 'A' })
+    expect(reconcileNewlyActive).not.toHaveBeenCalled()
+    vi.mocked(onboardingTerms).mockResolvedValueOnce(Response.json({ error: 'Accept the terms to finish.' }, { status: 400 }) as never)
+    await post('onboarding-terms', { accept: false })
+    expect(reconcileNewlyActive).not.toHaveBeenCalled()
+    await post('onboarding-terms', { accept: true })
+    expect(reconcileNewlyActive).toHaveBeenCalledTimes(1)
+  })
 
   it('no longer has a passkey-only sign-in', async () => {
     expect((await post('passkey', {})).status).toBe(404)

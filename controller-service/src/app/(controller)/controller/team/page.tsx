@@ -4,10 +4,13 @@ import { TabLinks } from '@/components/admin/kit/core'
 import { controllerPageArea, controllerPageScope } from '@/lib/controller-auth/page'
 import { connectorStatuses } from '@controller/lib/team-access/connectors'
 import { listRoles } from '@controller/lib/team-access/roles'
+import { listControllerUsers } from '@/lib/controller-auth/users'
 import { readSignInPolicy } from '@controller/lib/team-access/sign-in-policy'
 import AuthPolicyCard from '@/components/admin/security/AuthPolicyCard'
 import TeamMembersClient from './TeamMembersClient'
 import AccessGrantsClient from './AccessGrantsClient'
+import AccessPanel from './AccessPanel'
+import TeamActivityClient from './TeamActivityClient'
 import ConnectorsPanel from './ConnectorsPanel'
 import RolesMatrix from './RolesMatrix'
 
@@ -15,6 +18,8 @@ export const dynamic = 'force-dynamic'
 
 const TABS = [
   { id: 'members', label: 'Members', href: '/team' },
+  { id: 'access', label: 'Access', href: '/team?tab=access' },
+  { id: 'activity', label: 'Activity', href: '/team?tab=activity' },
   { id: 'grants', label: 'Cloud access', href: '/team?tab=grants' },
   { id: 'roles', label: 'Roles', href: '/team?tab=roles' },
   { id: 'connectors', label: 'Connectors', href: '/team?tab=connectors' },
@@ -23,9 +28,9 @@ const TABS = [
 
 type Tab = (typeof TABS)[number]['id']
 
-export default async function TeamPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function TeamPage({ searchParams }: { searchParams: Promise<{ tab?: string; member?: string }> }) {
   const me = await controllerPageArea('team')
-  const { tab: raw } = await searchParams
+  const { tab: raw, member } = await searchParams
   const tab: Tab = TABS.some(t => t.id === raw) ? (raw as Tab) : 'members'
   return (
     <PageBody>
@@ -40,6 +45,8 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
       />
       <TabLinks tabs={TABS} value={tab} replace />
       {tab === 'members' && <TeamMembersClient />}
+      {tab === 'access' && <AccessPanel />}
+      {tab === 'activity' && <TeamActivityClient members={(await listControllerUsers()).map(u => ({ id: u.id, email: u.email, name: u.name }))} initialMember={typeof member === 'string' ? member : null} />}
       {tab === 'grants' && <AccessGrantsClient canWrite={!!(await controllerPageScope('team:write'))} />}
       {tab === 'roles' && <RolesMatrix initial={await listRoles(me)} />}
       {tab === 'connectors' && <ConnectorsPanel statuses={connectorStatuses()} />}

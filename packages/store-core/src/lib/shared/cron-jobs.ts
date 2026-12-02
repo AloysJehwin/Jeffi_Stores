@@ -744,6 +744,32 @@ export const CRON_JOBS: readonly CronJob[] = [
     tenantScope: null,
   },
   {
+    // Platform job: controller team access (controller-service lib/team-access/provisioning): every member's GitHub, Azure
+    // and AWS access in line with their role; failed steps retried with backoff. Systems in dry run only plan.
+    id: 'team_access_reconcile',
+    name: 'Team access reconcile',
+    path: '/api/cron/team-access-reconcile',
+    method: 'POST',
+    intervalMs: 15 * MIN,
+    intervalLabel: 'every 15 min',
+    startDelayMs: 295 * SEC,
+    lockTtlMs: 15 * MIN - 30 * SEC,
+    tenantScope: null,
+  },
+  {
+    // Platform job: team activity (controller-service lib/team-access/activity): members' GitHub repo events, Azure
+    // Activity Log and AWS CloudTrail events, cached for the Team & access Activity tab; older than 180 days purged.
+    id: 'team_activity',
+    name: 'Team activity refresh',
+    path: '/api/cron/team-activity',
+    method: 'POST',
+    intervalMs: 30 * MIN,
+    intervalLabel: 'every 30 min',
+    startDelayMs: 305 * SEC,
+    lockTtlMs: 30 * MIN - 30 * SEC,
+    tenantScope: null,
+  },
+  {
     // Platform job: store licences (lib/catalog/compliance-expiry.ts): lapsed ones marked expired, owners emailed 30 and 7 days before and once lapsed.
     id: 'compliance_expiry',
     name: 'Licence expiry reminders',

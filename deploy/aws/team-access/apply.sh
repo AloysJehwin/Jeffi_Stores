@@ -8,6 +8,7 @@
 #                            jeffi-ops (ViewOnlyAccess + jeffi-team-ops + self-service); never an admin group
 #   jeffi-team-access        role assumed by the controller's service account through oidc.jeffistores.in (no keys);
 #                            may only manage users under /jeffi/team/, only with the boundary, only in those groups
+#                            and read CloudTrail event history (cloudtrail:LookupEvents) for the members' activity
 # Dry run by default (prints what it would do); --apply creates or updates. Idempotent.
 # Usage: bash deploy/aws/team-access/apply.sh [--apply]
 set -euo pipefail

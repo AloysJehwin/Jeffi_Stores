@@ -40,12 +40,14 @@ const certs = vi.hoisted(() => ({
 }))
 vi.mock('@controller/lib/team-access/certificates', () => certs)
 vi.mock('@controller/lib/team-access/grants', () => ({ revokeAllGrantsFor: vi.fn(async () => 1) }))
+vi.mock('@controller/lib/team-access/provisioning/reconcile', () => ({ reconcileSoon: vi.fn() }))
 vi.mock('@controller/lib/team-access/roles', () => ({ loadRolePresets: vi.fn(async () => h.presets) }))
 
 import { expireDueMembers, inviteMember, reactivateMember, reissueCertificate, removeMember, resendInvite, revokeCertificate, setMemberScopes, suspendMember, updateMember } from '@controller/lib/team-access/members'
 import { sendControllerInvite } from '@/lib/controller-auth/emails'
 import { revokeAllControllerSessions } from '@/lib/controller-auth/sessions'
 import { revokeAllGrantsFor } from '@controller/lib/team-access/grants'
+import { reconcileSoon } from '@controller/lib/team-access/provisioning/reconcile'
 import { controllerAudit } from '@/lib/controller-auth/audit'
 
 const admin = { userId: 'a1', email: 'admin@jeffistores.in', role: 'administrator' as const }
@@ -93,13 +95,17 @@ describe('controller members', () => {
     await expect(suspendMember(manager, 'm1')).rejects.toMatchObject({ status: 403 })
     await expect(updateMember(manager, 'd1', { role: 'manager' })).rejects.toMatchObject({ status: 403 })
     expect(await updateMember(manager, 'd1', { role: 'viewer' })).toBeTruthy()
+    // The new role's cloud access follows.
+    expect(reconcileSoon).toHaveBeenCalledWith('d1', 'role_changed', manager, undefined)
   })
 
   it('suspends with sign-out, reactivates, and offboards everything in one action', async () => {
     expect(await suspendMember(manager, 'd1')).toMatchObject({ status: 'suspended' })
     expect(revokeAllControllerSessions).toHaveBeenCalledWith('d1', 'suspended')
-    expect(revokeAllGrantsFor).not.toHaveBeenCalled()
+    // Suspension takes every cloud grant back; reactivation gives the role's access again.
+    expect(revokeAllGrantsFor).toHaveBeenCalledWith('d1', manager, 'suspended', undefined)
     expect(await reactivateMember(manager, 'd1')).toMatchObject({ status: 'active' })
+    expect(reconcileSoon).toHaveBeenCalledWith('d1', 'reactivated', manager, undefined)
     const out = await removeMember(manager, 'd1')
     expect(out).toMatchObject({ member: { status: 'removed' }, sessions: 2, grants: 1 })
     expect(revokeAllGrantsFor).toHaveBeenCalledWith('d1', manager, 'offboarded', undefined)

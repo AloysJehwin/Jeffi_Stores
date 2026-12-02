@@ -27,6 +27,12 @@
         "arn:aws:iam::__ACCOUNT__:group/jeffi-readonly",
         "arn:aws:iam::__ACCOUNT__:group/jeffi-ops"
       ]
+    },
+    {
+      "Sid": "ReadTeamActivity",
+      "Effect": "Allow",
+      "Action": "cloudtrail:LookupEvents",
+      "Resource": "*"
     }
   ]
 }

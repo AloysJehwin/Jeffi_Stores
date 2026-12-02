@@ -1,4 +1,4 @@
-import { queryOne } from '@/lib/shared/db'
+import { query, queryOne } from '@/lib/shared/db'
 import { normaliseCertSerial } from '@/lib/auth/admin-principal'
 
 // The controller's client-certificate gate (the admin panel's enforceCertGate, for controller_users). Production only.
@@ -21,7 +21,17 @@ export async function controllerCertGate(u: { id: string; email: string }, cert:
     `SELECT id::text FROM controller_certificates WHERE serial = $1 AND user_id = $2 AND revoked_at IS NULL AND expires_at > now()`,
     [serial, u.id]
   )
-  if (own) return { ok: true, cn, serial }
+  if (own) {
+    // A rotated certificate overlaps its successor (team-access/provisioning/certificates.ts): the first sign-in with
+    // the newer one retires the older ones. Never fails the sign-in.
+    await query(
+      `UPDATE controller_certificates SET revoked_at = now(), revoke_reason = 'rotated'
+        WHERE user_id = $1 AND revoked_at IS NULL AND serial <> $2
+          AND issued_at < (SELECT issued_at FROM controller_certificates WHERE serial = $2 AND user_id = $1)`,
+      [u.id, serial]
+    ).catch(err => console.warn('[controller-certs] retiring older certificates failed', (err as Error)?.message))
+    return { ok: true, cn, serial }
+  }
 
   const admin = await queryOne<{ id: string }>(
     `SELECT ac.id::text FROM admin_certificates ac
