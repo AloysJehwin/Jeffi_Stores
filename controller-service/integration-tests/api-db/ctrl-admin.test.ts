@@ -115,7 +115,9 @@ describe.skipIf(!API_DB_ENABLED)('controller admin/ecom API — platform gate + 
         [provider, model]
       )
       expect(check.rows).toHaveLength(1)
-      expect(check.rows[0]).toMatchObject({ cost: 1.5, price: 3 })
+      // price_inr ignores the posted value: it is cost × the AI margin (controller › Pricing).
+      const { withPlatformMargin } = await import('@/lib/billing/margins')
+      expect(check.rows[0]).toMatchObject({ cost: 1.5, price: withPlatformMargin('ai', 1.5) })
     })
 
     it('PATCH 400 without a valid id', async () => {
