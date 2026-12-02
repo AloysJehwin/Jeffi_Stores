@@ -53,14 +53,14 @@ describe('server', () => {
     expect((await app.inject({ url: '/templates', headers: auth() })).statusCode).toBe(200)
   })
 
-  it('Twilio status webhook trues the wallet up to the exact price (public margin vs internal cost)', async () => {
+  it('Twilio status webhook trues the wallet up to the exact price plus the margin, internal sends included', async () => {
     rows.set('m1', { id: 'm1', tenant_id: 't1', channel: 'sms', to_address: '+91', metadata: {} })
     rows.set('m2', { id: 'm2', tenant_id: 't1', channel: 'sms', to_address: '+91', metadata: { internal: true } })
     const body = 'MessageStatus=delivered&Price=-0.05'
     expect((await app.inject({ method: 'POST', url: '/webhooks/twilio/status?m=m1', headers: twilioHeaders('m1', body), payload: body })).statusCode).toBe(200)
     expect((await app.inject({ method: 'POST', url: '/webhooks/twilio/status?m=m2', headers: twilioHeaders('m2', body), payload: body })).statusCode).toBe(200)
     const [pub, int] = vi.mocked(wallet.trueUp).mock.calls.map(c => c[0].amountInr)
-    expect(int).toBeCloseTo(0.05 * 88, 5)
+    expect(int).toBeCloseTo(0.05 * 88 * 1.4, 5)
     expect(pub).toBeCloseTo(0.05 * 88 * 1.4, 5)
     expect(rows.get('m1').status).toBe('delivered')
   })

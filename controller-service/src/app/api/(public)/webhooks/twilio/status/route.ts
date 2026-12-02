@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import twilio from 'twilio'
 import { debitMessageCost, refundMessageEstimate } from '@/lib/shared/messaging/billing'
 import { usdToInr } from '@/lib/shared/messaging/pricing'
-import { followsProviderPrice } from '@jeffi/pricing'
+import { followsProviderPrice, withMargin } from '@jeffi/pricing'
 import { loadMessagePricing } from '@/lib/billing/message-pricing'
 import { lookupTenantContextById } from '@/lib/tenant-registry/host-resolution'
 import { runWithTenantContext } from '@/lib/tenancy/tenant-context'
@@ -11,8 +11,8 @@ import { applyDeliveryStatus } from '@controller/lib/shared/messaging/delivery-s
 
 export const dynamic = 'force-dynamic'
 
-// Twilio delivery/price status callback. On a priced success the exact provider price (USD→INR) is
-// trued up on the wallet; on a terminal failure (failed / undelivered — Twilio sends Price=0 there,
+// Twilio delivery/price status callback. On a priced success the exact provider price (USD→INR) plus the
+// messaging margin is trued up on the wallet; on a terminal failure (failed / undelivered — Twilio sends Price=0 there,
 // so the old priceInr>0 branch never refunded) the send-time estimate is refunded except for the
 // non-refundable processing fee. Tenant id travels on ?t= (webhook has no Host).
 export async function POST(request: Request) {
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
 
   // The pricing sheet decides the USD rate and whether Twilio's reported price replaces the fixed one (Ecom → Configuration).
   await loadMessagePricing()
-  const priceInr = price && followsProviderPrice(channel, 'twilio') ? usdToInr(price) : 0
+  const priceInr = price && followsProviderPrice(channel, 'twilio') ? withMargin(usdToInr(price)) : 0
   const terminalFailure = status === 'failed' || status === 'undelivered'
 
   try {

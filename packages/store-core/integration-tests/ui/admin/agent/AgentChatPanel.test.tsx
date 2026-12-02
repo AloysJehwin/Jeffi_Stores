@@ -69,13 +69,13 @@ describe('transcript', () => {
     const chat = mkChat({
       turns: [
         { id: 'u1', role: 'user', content: 'Show orders' },
-        { id: 'a1', role: 'assistant', content: '3 orders found', provider: 'anthropic', model: 'sonnet', usage: { promptTokens: 1500, completionTokens: 200, costInr: 0.5 } },
+        { id: 'a1', role: 'assistant', content: '3 orders found', provider: 'anthropic', model: 'sonnet', usage: { promptTokens: 1500, completionTokens: 200, priceInr: 0.5 } },
       ],
     })
     panel(chat)
     expect(screen.getByText('Show orders')).toBeInTheDocument()
     expect(screen.getByTestId('assistant-text')).toHaveTextContent('3 orders found')
-    expect(screen.getByText(/Claude · sonnet · 1\.5k in · 200 out · ₹0\.500/)).toBeInTheDocument()
+    expect(screen.getByText(/Claude · sonnet · 1\.5k in · 200 out · ₹0\.50/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Copy message' }))
     await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith('3 orders found'))
   })

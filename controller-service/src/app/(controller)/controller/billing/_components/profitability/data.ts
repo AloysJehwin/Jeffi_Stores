@@ -3,7 +3,7 @@ import { cache } from 'react'
 import { usdInr } from '@jeffi/pricing'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { loadMessagePricing } from '@/lib/billing/message-pricing'
-import { estimateFor } from '@/lib/shared/messaging/pricing'
+import { costFor } from '@/lib/shared/messaging/pricing'
 import { DEFAULT_SETTINGS, getCatalog } from '@controller/lib/compute/catalog'
 import { loadIncome, loadSpend, loadStoreOptions, loadStoreProfit, type SpendOptions } from '@controller/lib/overviews/profitability'
 import { readStoreAiCosts } from '@controller/lib/overviews/profitability-store-ai'
@@ -17,7 +17,7 @@ const pricing = cache(async (): Promise<Pick<SpendOptions, 'margin' | 'messaging
   const [margin, sheet] = await Promise.all([getCatalog().then(c => c.settings.margin, () => DEFAULT_SETTINGS.margin), loadMessagePricing().catch(() => null)])
   return {
     margin,
-    messaging: sheet ? { marginPct: sheet.marginPct, sms: estimateFor('sms'), whatsapp: estimateFor('whatsapp'), email: estimateFor('email') } : undefined,
+    messaging: sheet ? { marginPct: sheet.marginPct, sms: costFor('sms'), whatsapp: costFor('whatsapp'), email: costFor('email') } : undefined,
     usdInr: usdInr(),
   }
 })

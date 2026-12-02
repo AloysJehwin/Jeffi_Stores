@@ -16,6 +16,7 @@ vi.mock('@/lib/shared/db', () => ({
 }))
 vi.mock('@/lib/shared/ai-client', () => ({
   aiChat: vi.fn(),
+  chatPriceInr: async () => 1.25,
   AiClientError: class AiClientError extends Error {
     constructor(
       message: string,
@@ -189,6 +190,7 @@ describe('POST /api/admin/agent/chat', () => {
     expect(data.toolCalls).toEqual([])
     expect(data.proposedActions).toEqual([])
     expect(data.pickers).toEqual([])
+    expect(data.usage).toMatchObject({ calls: 1, priceInr: 1.25 })
   })
 
   it('generates a conversationId when none provided', async () => {
@@ -1172,6 +1174,7 @@ describe('POST /api/admin/agent/chat', () => {
     const systemMsg = mockAiChat.mock.calls[0][0].messages.find((m: any) => m.role === 'system')
     expect(systemMsg!.content).not.toMatch(/STORE DATA CONTEXT/)
     expect(systemMsg!.content).not.toMatch(/Flagship Customer/)
+    expect((await res.json()).usage.priceInr).toBe(1.25)
   })
 
   // ── No model: an explicit "unavailable", never provider internals ───────────

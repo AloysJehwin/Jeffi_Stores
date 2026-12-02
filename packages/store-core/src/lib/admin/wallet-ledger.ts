@@ -1,6 +1,7 @@
 import { buildWhere, sortClause, type FilterQuery, type SortDef } from '@jeffi/list-filters'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { WALLET_ENTITY } from '@/lib/filters/entities/wallet'
+import { walletEntryDetails, type WalletEntryDetail } from './wallet-entry-detail'
 
 // This store's wallet ledger (control-plane DB), one page over the list's filters, newest first,
 // with the credit / debit totals of every matching entry.
@@ -10,10 +11,12 @@ export interface LedgerRow {
   entry_type: 'recharge' | 'debit' | 'adjustment'
   category: string | null
   amount: string
+  external_ref: string | null
   order_ref: string | null
   awb: string | null
   note: string | null
   occurred_at: string
+  detail?: WalletEntryDetail
 }
 
 const SORT: SortDef = {
@@ -33,7 +36,7 @@ export async function listWalletLedger(q: FilterQuery, page: number, pageSize: n
   const pool = controlPlanePool()
   const [rows, sums] = await Promise.all([
     pool.query<LedgerRow>(
-      `SELECT wl.id, wl.entry_type, wl.category, wl.amount, wl.order_ref, wl.awb, wl.note, wl.occurred_at
+      `SELECT wl.id, wl.entry_type, wl.category, wl.amount, wl.external_ref, wl.order_ref, wl.awb, wl.note, wl.occurred_at
          FROM wallet_ledger wl ${w.where}
         ${sortClause(sort ?? new URLSearchParams(), SORT)}
         LIMIT $${w.nextIdx} OFFSET $${w.nextIdx + 1}`,
@@ -48,8 +51,9 @@ export async function listWalletLedger(q: FilterQuery, page: number, pageSize: n
     ),
   ])
   const s = sums.rows[0]
+  const details = await walletEntryDetails(rows.rows).catch(() => new Map<string, WalletEntryDetail>())
   return {
-    rows: rows.rows,
+    rows: rows.rows.map(r => ({ ...r, occurred_at: new Date(r.occurred_at).toISOString(), detail: details.get(r.id) })),
     total: s?.total ?? 0,
     credit: Number(s?.credit ?? 0),
     debit: Number(s?.debit ?? 0),

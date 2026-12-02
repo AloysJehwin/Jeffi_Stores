@@ -7,7 +7,7 @@ const billingTenantId = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/payments/wallet', () => ({ debitWallet, debitMessaging, walletCanPay }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId }))
 
-import { checkMessagingBalance, debitMessageCost, refundMessageEstimate } from '@/lib/shared/messaging/billing'
+import { checkMessagingBalance, debitEmailCost, debitMessageCost, debitMessageEstimate, refundMessageEstimate } from '@/lib/shared/messaging/billing'
 
 beforeEach(() => vi.clearAllMocks())
 
@@ -42,6 +42,16 @@ describe('checkMessagingBalance', () => {
   })
 })
 
+describe('store sends are charged cost plus the 40% margin', () => {
+  it('debits SMS and email at the margined price', async () => {
+    billingTenantId.mockResolvedValue('t1')
+    await debitMessageEstimate({ channel: 'sms', providerSid: 'SM9' })
+    expect(debitMessaging).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 't1', amountInr: 9.8, externalRef: 'msg:SM9' }))
+    await debitEmailCost('ses-1')
+    expect(debitWallet).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 't1', amountInr: 0.07, externalRef: 'mail:ses-1' }))
+  })
+})
+
 describe('debitMessageCost', () => {
   it('trues up to the exact price on a sid-keyed external ref', async () => {
     debitMessaging.mockResolvedValue(undefined)
@@ -61,7 +71,7 @@ describe('refundMessageEstimate', () => {
   it('trues up down to the SMS processing fee on failed', async () => {
     debitMessaging.mockResolvedValue(undefined)
     const r = await refundMessageEstimate({ tenantId: 't1', sid: 'SM1', channel: 'sms', status: 'failed' })
-    expect(r).toEqual({ refundedInr: 6.5, keptInr: 0.5 })
+    expect(r).toEqual({ refundedInr: 9.3, keptInr: 0.5 }) // ₹9.80 charged (₹7 + 40%)
     expect(debitMessaging).toHaveBeenCalledWith(
       expect.objectContaining({ tenantId: 't1', amountInr: 0.5, category: 'sms', externalRef: 'msg:SM1', trueUp: true })
     )
@@ -70,7 +80,7 @@ describe('refundMessageEstimate', () => {
   it('trues up down to the WhatsApp processing fee on undelivered', async () => {
     debitMessaging.mockResolvedValue(undefined)
     const r = await refundMessageEstimate({ tenantId: 't1', sid: 'WA1', channel: 'whatsapp', status: 'undelivered' })
-    expect(r).toEqual({ refundedInr: 0.8, keptInr: 0.2 })
+    expect(r).toEqual({ refundedInr: 1.2, keptInr: 0.2 }) // ₹1.40 charged
     expect(debitMessaging).toHaveBeenCalledWith(
       expect.objectContaining({ amountInr: 0.2, externalRef: 'msg:WA1', trueUp: true })
     )
@@ -79,7 +89,7 @@ describe('refundMessageEstimate', () => {
   it('fully refunds internal/platform tier (zero processing fee)', async () => {
     debitMessaging.mockResolvedValue(undefined)
     const r = await refundMessageEstimate({ tenantId: 't1', sid: 'SM2', channel: 'sms', status: 'failed', internal: true })
-    expect(r).toEqual({ refundedInr: 7, keptInr: 0 })
+    expect(r).toEqual({ refundedInr: 9.8, keptInr: 0 })
     expect(debitMessaging).toHaveBeenCalledWith(expect.objectContaining({ amountInr: 0, trueUp: true }))
   })
 

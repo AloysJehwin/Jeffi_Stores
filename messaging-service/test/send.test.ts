@@ -90,9 +90,9 @@ describe('sendMessage', () => {
     expect(m.charged_inr).toBeCloseTo(0.07, 5)
   })
 
-  it('charges cost price for internal (platform) sends', async () => {
+  it('charges internal (store and platform) sends the same price, margin included', async () => {
     await sendMessage({ ...ctx, internal: true }, { channel: 'sms', to: '+919999999999', body: 'hello' } as any)
-    expect(vi.mocked(wallet.debit).mock.calls[0][0].amountInr).toBe(7)
+    expect(vi.mocked(wallet.debit).mock.calls[0][0].amountInr).toBe(9.8)
   })
 
   it('422s when template variables are missing', async () => {

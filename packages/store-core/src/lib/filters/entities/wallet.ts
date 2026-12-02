@@ -25,8 +25,9 @@ export const WALLET_ENTITY: FilterEntity<WalletKey> = {
   alias: 'wl',
   boundBase: [(ctx, bind) => (typeof ctx.tenantId === 'string' && ctx.tenantId ? `wl.tenant_id = ${bind(ctx.tenantId)}::uuid` : 'FALSE')],
   context: async () => {
-    const { resolveTenantId } = await import('@/lib/tenancy/tenant-context')
-    return { tenantId: await resolveTenantId().catch(() => null) }
+    // billingTenantId: the flagship on platform hosts; throws on an unresolvable store host rather than showing another tenant.
+    const { billingTenantId } = await import('@/lib/tenancy/tenant-context')
+    return { tenantId: await billingTenantId() }
   },
   fields: WALLET_FIELDS,
   sql: SQL,

@@ -1,11 +1,23 @@
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { getTenantWallet } from '@/lib/payments/wallet'
 import { queryMany } from '@/lib/shared/db'
-import WalletClient, { type AiSpendRow } from './WalletClient'
+import { normalizeQuery } from '@jeffi/list-filters'
+import { requireListAccess } from '@/lib/admin/list-access'
+import { listWalletLedger } from '@/lib/admin/wallet-ledger'
+import { WALLET_ENTITY } from '@/lib/filters/entities/wallet'
+import WalletClient, { type AiSpendRow, type LedgerEntry } from './WalletClient'
 import { walletUpiAvailable } from '@/lib/payments/upi/creds'
 import { platformBrandName } from '@/lib/catalog/brand'
 
 const AI_SPEND_DAYS = 30
+const LEDGER_PAGE_SIZE = 50
+
+type SP = Record<string, string | string[] | undefined>
+const toParams = (sp: SP) => {
+  const u = new URLSearchParams()
+  for (const [k, v] of Object.entries(sp)) for (const x of Array.isArray(v) ? v : v == null ? [] : [v]) u.append(k, x)
+  return u
+}
 
 // AI charged to this store's wallet by feature (ai_usage, written by lib/ai/billing). Calls the platform paid for (a free
 // first site build: wallet_ref platform:<label>) keep their list price for the platform's books; here they are free.
@@ -27,14 +39,32 @@ export const revalidate = 0
 
 // Every tenant, Jeffi Stores included: the wallet pays for platform Delhivery shipping, messaging and AI usage.
 // An unlimited wallet shows "Unlimited" and still records every charge.
-export default async function WalletPage() {
+export default async function WalletPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = toParams(await searchParams)
   const tenantId = await billingTenantId()
-  const [wallet, ai, upiEnabled] = await Promise.all([
-    // Balance only; the ledger pages in from the server with the list's filters.
+  const ledgerPage = (p: number) => listWalletLedger(normalizeQuery(WALLET_ENTITY, sp), p, LEDGER_PAGE_SIZE, sp)
+  async function loadPage(p: number) {
+    'use server'
+    await requireListAccess('/admin/wallet')
+    const res = await ledgerPage(p)
+    return { rows: res.rows as LedgerEntry[], total: res.total }
+  }
+  const [wallet, ai, upiEnabled, ledger] = await Promise.all([
+    // Balance only; the ledger's first page renders here, later pages come through loadPage.
     getTenantWallet(tenantId, 0).catch(() => null),
     aiSpend(),
     walletUpiAvailable().catch(() => false),
+    ledgerPage(1),
   ])
 
-  return <WalletClient initial={wallet} aiSpend={ai} aiSpendDays={AI_SPEND_DAYS} upiEnabled={upiEnabled} />
+  return (
+    <WalletClient
+      initial={wallet}
+      aiSpend={ai}
+      aiSpendDays={AI_SPEND_DAYS}
+      upiEnabled={upiEnabled}
+      ledger={{ rows: ledger.rows as LedgerEntry[], total: ledger.total, credit: ledger.credit, debit: ledger.debit, pageSize: LEDGER_PAGE_SIZE }}
+      loadPage={loadPage}
+    />
+  )
 }

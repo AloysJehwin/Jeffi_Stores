@@ -16,12 +16,12 @@ describe('GET /api/admin/financial/ai-costs', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(requireAdminScope).mockResolvedValue(admin as any)
-    vi.mocked(queryOne).mockResolvedValue({ calls: '5', cost_inr: '4.5', price_inr: '12', failed: '1', unpaid: '2' } as any)
+    vi.mocked(queryOne).mockResolvedValue({ calls: '5', price_inr: '12', failed: '1', unpaid: '2' } as any)
     vi.mocked(queryMany).mockImplementation(async (sql: string) => {
       if (sql.includes('AS b')) return [{ b: '2026-10-02', k: 'google', v: '6' }] as any
-      if (sql.includes('GROUP BY ref')) return [{ ref: 'p1', feature: 'product_image', calls: '2', cost_inr: '3', price_inr: '6' }] as any
-      if (sql.includes('provider AS key')) return [{ key: 'google', calls: '3', cost_inr: '4', price_inr: '10', failed: '0' }] as any
-      return [{ key: 'image', calls: '3', cost_inr: '4', price_inr: '10', failed: '0' }] as any
+      if (sql.includes('GROUP BY ref')) return [{ ref: 'p1', feature: 'product_image', calls: '2', price_inr: '6' }] as any
+      if (sql.includes('provider AS key')) return [{ key: 'google', calls: '3', price_inr: '10', failed: '0' }] as any
+      return [{ key: 'image', calls: '3', price_inr: '10', failed: '0' }] as any
     })
   })
 
@@ -40,13 +40,24 @@ describe('GET /api/admin/financial/ai-costs', () => {
   it('reports what was charged to the wallet, whatever the tenant', async () => {
     const j = await (await GET(req('?from=2026-10-01&to=2026-10-10'))).json()
     expect(j.flagship).toBeUndefined()
-    expect(j.current).toEqual({ calls: 5, cost_inr: 4.5, price_inr: 12, failed: 1, unpaid: 2 })
+    expect(j.current).toEqual({ calls: 5, price_inr: 12, failed: 1, unpaid: 2 })
     expect(j.providers).toEqual(['google'])
     expect(j.series).toHaveLength(10)
     expect(j.series[1]).toMatchObject({ label: '2026-10-02', google: 6 })
     expect(j.top_refs[0]).toMatchObject({ ref: 'p1', price_inr: 6 })
     const seriesSql = vi.mocked(queryMany).mock.calls.find(c => String(c[0]).includes('AS b'))![0]
     expect(seriesSql).toContain('price_inr')
+  })
+
+  it('never selects or returns the provider cost, and sorts by the charged price', async () => {
+    const res = await GET(req('?from=2026-10-01&to=2026-10-10'))
+    expect(JSON.stringify(await res.json())).not.toContain('cost_inr')
+    const sqls = [...vi.mocked(queryOne).mock.calls, ...vi.mocked(queryMany).mock.calls].map(c => String(c[0]))
+    expect(sqls.length).toBeGreaterThan(0)
+    for (const q of sqls) expect(q).not.toContain('cost_inr')
+    const grouped = vi.mocked(queryMany).mock.calls.map(c => String(c[0])).filter(q => q.includes('GROUP BY 1 ORDER BY'))
+    expect(grouped.length).toBe(3)
+    for (const q of grouped) expect(q).toContain('AS price_inr')
   })
 
   it('charts wallet charges on a tenant', async () => {

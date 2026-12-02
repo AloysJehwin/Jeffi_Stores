@@ -1,13 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const cpQuery = vi.fn()
+const margin = vi.hoisted(() => ({ ai: 3 }))
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query: cpQuery }) }))
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: vi.fn() }))
+vi.mock('@/lib/billing/margins', () => ({ loadMargins: async () => ({ ai: (margin.ai - 1) * 100, shipping: 40 }), marginFactor: (kind: string) => (kind === 'ai' ? margin.ai : 1.4) }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: vi.fn() }))
 vi.mock('@jeffi/wallet', () => ({ debit: vi.fn(), trueUp: vi.fn() }))
 vi.mock('@/lib/payments/wallet', () => ({ walletCanPay: vi.fn() }))
 
-import { preauthorize, settle, recordUsage, ensureWalletCanPay, runBilledTo, billedTenantId, AiWalletError, __resetAiBillingCache } from '@/lib/ai/billing'
+import { preauthorize, settle, recordUsage, ensureWalletCanPay, aiChargeInr, runPlatformFunded, runBilledTo, billedTenantId, AiWalletError, __resetAiBillingCache } from '@/lib/ai/billing'
 import { query, queryOne } from '@/lib/shared/db'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { walletCanPay } from '@/lib/payments/wallet'
@@ -17,14 +19,14 @@ const TENANT = '11111111-1111-1111-1111-111111111111'
 const FLAGSHIP = '00000000-0000-0000-0000-000000000000'
 const USAGE = '22222222-2222-2222-2222-222222222222'
 
-const PRICES: Record<string, { provider: string; model: string; price_inr: string; cost_inr: string }[]> = {
+const PRICES: Record<string, { provider: string; model: string; cost_inr: string }[]> = {
   'image:image': [
-    { provider: 'razer', model: '*', price_inr: '2', cost_inr: '0.3' },
-    { provider: 'google', model: 'gemini-3.1-flash-image', price_inr: '6', cost_inr: '3.3' },
+    { provider: 'razer', model: '*', cost_inr: '0.3' },
+    { provider: 'google', model: 'gemini-3.1-flash-image', cost_inr: '3.3' },
   ],
-  'text:token_1k_in': [{ provider: 'ollama', model: '*', price_inr: '0.06', cost_inr: '0.02' }],
-  'text:token_1k_out': [{ provider: 'ollama', model: '*', price_inr: '0.06', cost_inr: '0.02' }],
-  'video:video_second': [{ provider: 'google', model: '*', price_inr: '15', cost_inr: '8.5' }],
+  'text:token_1k_in': [{ provider: 'ollama', model: '*', cost_inr: '0.02' }],
+  'text:token_1k_out': [{ provider: 'ollama', model: '*', cost_inr: '0.02' }],
+  'video:video_second': [{ provider: 'google', model: '*', cost_inr: '8.5' }],
 }
 
 const imageInput = { feature: 'social_image', capability: 'image' as const, provider: 'google', model: 'gemini-3.1-flash-image' }
@@ -32,6 +34,7 @@ const imageInput = { feature: 'social_image', capability: 'image' as const, prov
 beforeEach(() => {
   vi.clearAllMocks()
   __resetAiBillingCache()
+  margin.ai = 3
   cpQuery.mockImplementation(async (_sql: string, [cap, unit]: string[]) => ({ rows: PRICES[`${cap}:${unit}`] ?? [] }))
   vi.mocked(billingTenantId).mockResolvedValue(TENANT)
   vi.mocked(walletCanPay).mockResolvedValue({ ok: true, balance: 100, floor: 0, unlimited: false, shortInr: 0 })
@@ -47,11 +50,11 @@ beforeEach(() => {
 })
 
 describe('preauthorize', () => {
-  it('prices the estimate and debits the wallet keyed to ai:<usageId>', async () => {
+  it('prices the estimate at cost × margin and debits the wallet keyed to ai:<usageId>', async () => {
     const r = await preauthorize({ ...imageInput, estimateUnits: [{ type: 'image', qty: 2 }] })
-    expect(r).toEqual({ usageId: USAGE, priceInr: 12 })
+    expect(r).toEqual({ usageId: USAGE, priceInr: 19.8 })
     expect(debit).toHaveBeenCalledWith(
-      expect.objectContaining({ tenantId: TENANT, amountInr: 12, category: 'ai', externalRef: `ai:${USAGE}` })
+      expect.objectContaining({ tenantId: TENANT, amountInr: 19.8, category: 'ai', externalRef: `ai:${USAGE}` })
     )
   })
 
@@ -68,8 +71,8 @@ describe('preauthorize', () => {
   it('debits the flagship like any tenant', async () => {
     vi.mocked(billingTenantId).mockResolvedValue(FLAGSHIP)
     const r = await preauthorize({ ...imageInput, estimateUnits: [{ type: 'image', qty: 1 }] })
-    expect(r.priceInr).toBe(6)
-    expect(debit).toHaveBeenCalledWith(expect.objectContaining({ tenantId: FLAGSHIP, amountInr: 6 }))
+    expect(r.priceInr).toBe(9.9)
+    expect(debit).toHaveBeenCalledWith(expect.objectContaining({ tenantId: FLAGSHIP, amountInr: 9.9 }))
   })
 
   it('fails closed when the billing tenant cannot be resolved', async () => {
@@ -82,20 +85,25 @@ describe('preauthorize', () => {
     cpQuery.mockRejectedValue(new Error('db down'))
     await expect(preauthorize({ ...imageInput, estimateUnits: [{ type: 'image', qty: 1 }] })).rejects.toThrow('ai_price_list unreadable')
     cpQuery.mockImplementation(async (_sql: string, [cap, unit]: string[]) => ({ rows: PRICES[`${cap}:${unit}`] ?? [] }))
-    expect((await preauthorize({ ...imageInput, estimateUnits: [{ type: 'image', qty: 1 }] })).priceInr).toBe(6)
+    expect((await preauthorize({ ...imageInput, estimateUnits: [{ type: 'image', qty: 1 }] })).priceInr).toBe(9.9)
     vi.useFakeTimers()
     vi.setSystemTime(Date.now() + 10 * 60_000)
     cpQuery.mockRejectedValue(new Error('db down'))
-    expect((await preauthorize({ ...imageInput, estimateUnits: [{ type: 'image', qty: 1 }] })).priceInr).toBe(6)
+    expect((await preauthorize({ ...imageInput, estimateUnits: [{ type: 'image', qty: 1 }] })).priceInr).toBe(9.9)
     vi.useRealTimers()
   })
 
-  it('falls back to the provider default row, then any same-capability row, without failing', async () => {
+  it('follows the AI margin', async () => {
+    margin.ai = 2
+    expect((await preauthorize({ ...imageInput, estimateUnits: [{ type: 'image', qty: 1 }] })).priceInr).toBe(6.6)
+  })
+
+  it('falls back to the provider default row, then the dearest same-capability row, without failing', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const razer = await preauthorize({ ...imageInput, provider: 'razer', model: 'sdxl-checkpoint-v9', estimateUnits: [{ type: 'image', qty: 1 }] })
-    expect(razer.priceInr).toBe(2)
+    expect(razer.priceInr).toBe(0.9)
     const unknown = await preauthorize({ ...imageInput, provider: 'newvendor', model: 'x', estimateUnits: [{ type: 'image', qty: 1 }] })
-    expect(unknown.priceInr).toBe(2)
+    expect(unknown.priceInr).toBe(9.9)
     expect(warn).toHaveBeenCalled()
     warn.mockRestore()
   })
@@ -109,11 +117,11 @@ describe('preauthorize', () => {
 })
 
 describe('settle', () => {
-  it('trues the wallet up to the exact price', async () => {
+  it('trues the wallet up to the exact charge (gateway cost × margin)', async () => {
     await settle(USAGE, { units: [{ type: 'image', qty: 3 }], costInr: 9.9, latencyMs: 1200, cache: null, status: 'ok' })
-    expect(trueUp).toHaveBeenCalledWith(expect.objectContaining({ tenantId: TENANT, amountInr: 18, externalRef: `ai:${USAGE}` }))
+    expect(trueUp).toHaveBeenCalledWith(expect.objectContaining({ tenantId: TENANT, amountInr: 29.7, externalRef: `ai:${USAGE}` }))
     const upd = vi.mocked(query).mock.calls.find(c => /UPDATE ai_usage SET units/.test(c[0]))!
-    expect(upd[1]).toEqual([USAGE, JSON.stringify([{ type: 'image', qty: 3 }]), 9.9, 18, 1200, null, 'ok', null])
+    expect(upd[1]).toEqual([USAGE, JSON.stringify([{ type: 'image', qty: 3 }]), 9.9, 29.7, 1200, null, 'ok', null])
   })
 
   it('refunds to 0 on a failed call', async () => {
@@ -124,7 +132,7 @@ describe('settle', () => {
   it('trues the flagship up like any tenant', async () => {
     vi.mocked(billingTenantId).mockResolvedValue(FLAGSHIP)
     await settle(USAGE, { units: [{ type: 'image', qty: 1 }], costInr: 3.3, status: 'ok' })
-    expect(trueUp).toHaveBeenCalledWith(expect.objectContaining({ tenantId: FLAGSHIP, amountInr: 6 }))
+    expect(trueUp).toHaveBeenCalledWith(expect.objectContaining({ tenantId: FLAGSHIP, amountInr: 9.9 }))
   })
 
   it('charges the real price when the estimate wrote no ledger row', async () => {
@@ -133,7 +141,7 @@ describe('settle', () => {
     )
     await settle(USAGE, { units: [{ type: 'image', qty: 2 }], costInr: 6.6, status: 'ok' })
     expect(trueUp).not.toHaveBeenCalled()
-    expect(debit).toHaveBeenCalledWith(expect.objectContaining({ tenantId: TENANT, amountInr: 12, externalRef: `ai:${USAGE}` }))
+    expect(debit).toHaveBeenCalledWith(expect.objectContaining({ tenantId: TENANT, amountInr: 19.8, externalRef: `ai:${USAGE}` }))
     expect(vi.mocked(query).mock.calls.some(c => /SET wallet_ref/.test(c[0]))).toBe(true)
   })
 
@@ -141,17 +149,17 @@ describe('settle', () => {
     vi.mocked(queryOne).mockImplementation(async (sql: string) =>
       /SELECT feature, capability/.test(sql) ? ({ feature: 'social_image', capability: 'image', provider: 'google', model: 'gemini-3.1-flash-image', wallet_ref: null } as any) : null
     )
-    vi.mocked(debit).mockResolvedValue({ ok: false, error: 'insufficient_balance', balance: 0, needed: 12 } as any)
+    vi.mocked(debit).mockResolvedValue({ ok: false, error: 'insufficient_balance', balance: 0, needed: 19.8 } as any)
     await settle(USAGE, { units: [{ type: 'image', qty: 2 }], costInr: 6.6, status: 'ok' })
     expect(vi.mocked(query).mock.calls.some(c => /status = 'unpaid'/.test(c[0]))).toBe(true)
   })
 
-  it('preauthorize then settle nets to the exact price', async () => {
+  it('preauthorize then settle nets to the exact charge', async () => {
     const { usageId, priceInr } = await preauthorize({ ...imageInput, estimateUnits: [{ type: 'image', qty: 1 }] })
-    expect(priceInr).toBe(6)
+    expect(priceInr).toBe(9.9)
     await settle(usageId, { units: [{ type: 'image', qty: 2 }], costInr: 6.6, status: 'ok' })
     expect(debit).toHaveBeenCalledTimes(1)
-    expect(vi.mocked(trueUp).mock.calls[0][0].amountInr).toBe(12)
+    expect(vi.mocked(trueUp).mock.calls[0][0].amountInr).toBe(19.8)
   })
 })
 
@@ -168,7 +176,7 @@ describe('recordUsage', () => {
     costInr: 0.05,
   }
 
-  it('debits the exact price once', async () => {
+  it('debits the gateway cost × margin once', async () => {
     const r = await recordUsage(text)
     expect(r.priceInr).toBeCloseTo(0.15, 4)
     expect(debit).toHaveBeenCalledTimes(1)
@@ -186,6 +194,48 @@ describe('recordUsage', () => {
     const r = await recordUsage(text)
     expect(r.priceInr).toBeCloseTo(0.15, 4)
     expect(debit).toHaveBeenCalledWith(expect.objectContaining({ tenantId: FLAGSHIP }))
+  })
+})
+
+describe('recordUsage cost basis', () => {
+  const img = { ...imageInput, units: [{ type: 'image' as const, qty: 1 }] }
+  const insertParams = () => vi.mocked(queryOne).mock.calls.find(c => /INSERT INTO ai_usage/.test(c[0]))![1] as unknown[]
+
+  it('charges the gateway costInr × 3, storing cost_inr = costInr and price_inr = cost × 3', async () => {
+    const r = await recordUsage({ ...img, costInr: 1 })
+    expect(r.priceInr).toBe(3)
+    expect(debit).toHaveBeenCalledWith(expect.objectContaining({ tenantId: TENANT, amountInr: 3 }))
+    expect(insertParams().slice(5, 7)).toEqual([1, 3])
+  })
+
+  it('with costInr 0 (a cache hit) charges the price list cost × units × 3', async () => {
+    const r = await recordUsage({ ...img, units: [{ type: 'image', qty: 2 }], costInr: 0 })
+    expect(r.priceInr).toBe(19.8)
+    expect(insertParams().slice(5, 7)).toEqual([0, 19.8])
+  })
+
+  it('a missing row prices at the dearest row, whatever order the list comes back in', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const unknown = { ...img, provider: 'newvendor', model: 'x', costInr: 0 }
+    expect((await recordUsage(unknown)).priceInr).toBe(9.9)
+    __resetAiBillingCache()
+    cpQuery.mockImplementation(async (_sql: string, [cap, unit]: string[]) => ({ rows: [...(PRICES[`${cap}:${unit}`] ?? [])].reverse() }))
+    expect((await recordUsage(unknown)).priceInr).toBe(9.9)
+    warn.mockRestore()
+  })
+})
+
+describe('aiChargeInr', () => {
+  const units = [{ type: 'image' as const, qty: 1 }]
+
+  it('is cost × margin: the gateway cost when given, else the price list', async () => {
+    expect(await aiChargeInr('image', 'google', 'gemini-3.1-flash-image', units, 1)).toBe(3)
+    expect(await aiChargeInr('image', 'google', 'gemini-3.1-flash-image', units)).toBe(9.9)
+  })
+
+  it('is 0 inside runPlatformFunded with a walletRef, since the generation is charged once', async () => {
+    const inside = await runPlatformFunded('x', 100, () => aiChargeInr('image', 'google', 'gemini-3.1-flash-image', units, 3.3), 'aigen:site:abc')
+    expect(inside).toBe(0)
   })
 })
 
@@ -239,7 +289,7 @@ describe('runBilledTo (store work outside its own request scope)', () => {
       expect(billedTenantId()).toBe(OTHER)
       await preauthorize({ ...imageInput, estimateUnits: [{ type: 'image', qty: 1 }] })
     })
-    expect(debit).toHaveBeenCalledWith(expect.objectContaining({ tenantId: OTHER, amountInr: 6 }))
+    expect(debit).toHaveBeenCalledWith(expect.objectContaining({ tenantId: OTHER, amountInr: 9.9 }))
     expect(billedTenantId()).toBeNull()
   })
 })

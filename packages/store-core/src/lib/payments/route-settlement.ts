@@ -1,5 +1,6 @@
 import { getCentralRazorpay } from '@/lib/payments/razorpay'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
+import { loadMargins, withPlatformMargin } from '@/lib/billing/margins'
 import {
   commissionPct,
   fetchTransfer,
@@ -853,7 +854,9 @@ export async function recordCodSettlement(opts: {
     const grossPaise = toPaise(opts.grossAmountInr)
     const rate = opts.collectedOn === 'own' ? 0 : commissionPct(opts.dailyPayout)
     const commissionPaise = Math.round(grossPaise * rate)
-    const delhiveryPaise = opts.walletBilled || opts.ownDelhivery ? 0 : toPaise(opts.actualDelhiveryChargeInr)
+    // Shipping the wallet hasn't charged is withheld here at Delhivery's cost × the shipping margin, like the wallet.
+    if (!opts.walletBilled && !opts.ownDelhivery) await loadMargins()
+    const delhiveryPaise = opts.walletBilled || opts.ownDelhivery ? 0 : toPaise(withPlatformMargin('shipping', opts.actualDelhiveryChargeInr))
     const sharePaise = Math.max(0, grossPaise - commissionPaise - delhiveryPaise)
 
     const ins = await pool.query(
@@ -871,7 +874,7 @@ export async function recordCodSettlement(opts: {
         ? []
         : [{ tenantId: opts.tenantId, type: 'cod_remittance', amountInr: opts.grossAmountInr, txnId, note: `COD collected — order ${opts.orderRef}`, ref }]),
       { tenantId: opts.tenantId, type: 'commission', amountInr: -toInr(commissionPaise), txnId, note: `Platform commission (${(rate * 100).toFixed(1)}%) — order ${opts.orderRef}`, ref },
-      { tenantId: opts.tenantId, type: 'delhivery_correction', amountInr: -toInr(delhiveryPaise), txnId, note: `Delhivery charge (actual) — order ${opts.orderRef}`, ref },
+      { tenantId: opts.tenantId, type: 'delhivery_correction', amountInr: -toInr(delhiveryPaise), txnId, note: `Shipping charge — order ${opts.orderRef}`, ref },
     ])
   } catch (e: any) {
     console.error('[route-settlement] recordCodSettlement failed', opts.orderRef, e?.message)

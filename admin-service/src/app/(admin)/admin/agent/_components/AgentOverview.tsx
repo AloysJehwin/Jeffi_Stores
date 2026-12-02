@@ -15,7 +15,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { LoadingKpis, LoadingSection, LoadingTable } from '@/components/admin/kit/skeleton'
 import { LoadingAttention } from '../../products/_components/loading-parts'
 
-const KPIS = ['Conversations', 'Questions asked', 'Tool calls', 'Actions taken', 'Awaiting approval', 'AI search spend']
+const KPIS = ['Conversations', 'Questions asked', 'Tool calls', 'Actions taken', 'Awaiting approval', 'Agent spend']
 
 interface Data {
   kpis: OverviewKpi[]
@@ -23,7 +23,7 @@ interface Data {
   attention: AttentionItem[]
 }
 
-// Agent usage strip: conversations, tool calls, actions, approvals and AI spend.
+// Agent usage strip: conversations, tool calls, actions, approvals and agent spend.
 export default function AgentOverview() {
   const [period, setPeriod] = usePeriod()
   const { data, error, loading, reload } = useOverviewData<Data>(

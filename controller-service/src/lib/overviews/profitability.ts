@@ -307,7 +307,7 @@ export async function loadSpend(pool: Pool, cur: Period, opts: SpendOptions = {}
       : pool.query(
           `SELECT ml.channel, ${curBucket('ml.sent_at', bucket)}, count(*)::int AS sends,
                   count(*) FILTER (WHERE ml.price IS NOT NULL)::int AS priced,
-                  COALESCE(SUM(CASE WHEN ml.price IS NOT NULL THEN ABS(ml.price)
+                  COALESCE(SUM(CASE WHEN ml.price IS NOT NULL THEN ABS(ml.price) * $8::numeric
                                     WHEN ml.delivery_status IN ('failed', 'undelivered') THEN 0
                                     WHEN ml.channel = 'sms' THEN $5::numeric ELSE $6::numeric END), 0)::numeric AS cost
            FROM message_logs ml
@@ -318,7 +318,7 @@ export async function loadSpend(pool: Pool, cur: Period, opts: SpendOptions = {}
            FROM email_logs e
            WHERE e.status = 'sent' AND ${either('e.sent_at')}
            GROUP BY 1, 2, 3`,
-          [...periodParams(cur, prev), msg.sms, msg.whatsapp, msg.email]
+          [...periodParams(cur, prev), msg.sms, msg.whatsapp, msg.email, 1 / (1 + Math.max(0, msg.marginPct) / 100)]
         ),
     pool.query(
       `SELECT d.tenant_id::text AS tenant_id, ${curBucket('d.at', bucket)}, count(*)::int AS n, COALESCE(SUM(d.cost), 0)::numeric AS cost

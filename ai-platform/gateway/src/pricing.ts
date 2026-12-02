@@ -40,7 +40,7 @@ const imageRows = (model: string, cells: Record<string, PriceCells>) =>
 const buildDefaults = (): PriceTable => ({
   anthropic: {
     'claude-opus-5-5': claude(4, 20, 0.2),
-    'claude-sonnet-5-5': claude(2, 10, 0.2),
+    'claude-sonnet-5-5': claude(2, 10, 0.1),
     // Prompts up to 100K tokens; longer prompts bill at $0.50 / $2.50.
     'claude-haiku-5-5': claude(0.1, 0.5, 0.01),
     'claude-opus-5': claude(5, 25, 0.5),

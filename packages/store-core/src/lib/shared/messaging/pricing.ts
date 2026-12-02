@@ -1,5 +1,5 @@
 import type { WalletCategory } from '@/lib/payments/wallet'
-import { messagePricing, usdInr } from '@jeffi/pricing'
+import { messagePriceInr, messagePricing, usdInr } from '@jeffi/pricing'
 
 export type MessagingChannel = 'sms' | 'whatsapp' | 'email'
 
@@ -17,8 +17,13 @@ export function usdToInr(usd: number): number {
   return Math.round(Math.abs(usd) * usdInr() * 10000) / 10000
 }
 
-/** Send-time estimate at cost from the pricing sheet (provider defaults to Twilio); load it with loadMessagePricing. */
+/** What a send is charged: the pricing sheet's cost plus its margin (provider defaults to Twilio); load it with loadMessagePricing. */
 export function estimateFor(channel: MessagingChannel, provider?: string | null): number {
+  return messagePriceInr(channel, provider)
+}
+
+/** Our cost per send from the pricing sheet, without the margin (platform reports). */
+export function costFor(channel: MessagingChannel, provider?: string | null): number {
   const rates = messagePricing().rates
   const r = channel === 'email' ? rates['ses:email'] : rates[`${provider || 'twilio'}:${channel}`] ?? rates[`twilio:${channel}`]
   return r?.costInr ?? MESSAGING_ESTIMATE_INR[channel]

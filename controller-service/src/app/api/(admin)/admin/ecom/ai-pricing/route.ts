@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
 import { controlPlanePool } from '@/lib/tenant-registry'
+import { loadMargins, marginFactor } from '@/lib/billing/margins'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,6 +21,8 @@ const money = (v: unknown) => {
   const n = Number(v)
   return Number.isFinite(n) && n >= 0 && n < 1_000_000 ? Math.round(n * 10000) / 10000 : null
 }
+// price_inr is never hand-set: it is cost_inr × the AI margin factor (controller › Pricing)
+const priceOf = (cost: number) => Math.round(cost * marginFactor('ai') * 10000) / 10000
 const text = (v: unknown, max: number) => (typeof v === 'string' && v.trim() && v.trim().length <= max ? v.trim() : null)
 
 export async function GET(req: NextRequest) {
@@ -42,16 +45,16 @@ export async function POST(req: NextRequest) {
   const provider = text(b.provider, 32)
   const model = text(b.model ?? '*', 128)
   const cost = money(b.cost_inr ?? 0)
-  const price = money(b.price_inr ?? 0)
-  if (!capability || !unitType || !provider || !model || cost == null || price == null)
-    return NextResponse.json({ error: 'capability, provider, model, unit_type and non-negative cost/price are required' }, { status: 400 })
+  if (!capability || !unitType || !provider || !model || cost == null)
+    return NextResponse.json({ error: 'capability, provider, model, unit_type and a non-negative cost are required' }, { status: 400 })
   try {
+    await loadMargins()
     const r = await controlPlanePool().query(
       `INSERT INTO ai_price_list (capability, provider, model, unit_type, cost_inr, price_inr, active)
        VALUES ($1,$2,$3,$4,$5,$6,$7)
        ON CONFLICT (capability, provider, model, unit_type) DO NOTHING
        RETURNING ${COLS}`,
-      [capability, provider.toLowerCase(), model, unitType, cost, price, b.active !== false]
+      [capability, provider.toLowerCase(), model, unitType, cost, priceOf(cost), b.active !== false]
     )
     if (!r.rowCount) return NextResponse.json({ error: 'A row for that capability, provider, model and unit already exists' }, { status: 409 })
     return NextResponse.json({ row: r.rows[0] }, { status: 201 })
@@ -67,12 +70,12 @@ export async function PATCH(req: NextRequest) {
   if (typeof b.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(b.id)) return NextResponse.json({ error: 'id is required' }, { status: 400 })
   const sets: string[] = []
   const vals: unknown[] = [b.id]
-  for (const k of ['cost_inr', 'price_inr'] as const) {
-    if (b[k] === undefined) continue
-    const v = money(b[k])
-    if (v == null) return NextResponse.json({ error: `${k} must be a non-negative number` }, { status: 400 })
-    vals.push(v)
-    sets.push(`${k} = $${vals.length}`)
+  if (b.cost_inr !== undefined) {
+    const v = money(b.cost_inr)
+    if (v == null) return NextResponse.json({ error: 'cost_inr must be a non-negative number' }, { status: 400 })
+    await loadMargins()
+    vals.push(v, priceOf(v))
+    sets.push(`cost_inr = $${vals.length - 1}`, `price_inr = $${vals.length}`)
   }
   if (b.active !== undefined) {
     if (typeof b.active !== 'boolean') return NextResponse.json({ error: 'active must be true or false' }, { status: 400 })

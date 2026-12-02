@@ -8,7 +8,7 @@ import { resolveShipmentStatus, isAdvancement, shipmentStatusToSyncType } from '
 import { fetchDelhiveryInvoiceCharges, chargeableGrams } from '@/lib/shipping/delhivery'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
-import { settleDelhiveryCostToWallet } from '@/lib/payments/wallet'
+import { settleDelhiveryCostToWallet, shippingChargeFactor } from '@/lib/payments/wallet'
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
 import { applyCourierEdd, extractCourierEdd } from '@/lib/shipping/courier-edd'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
@@ -67,6 +67,14 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ id: 
     if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     if (!hasScope(admin.role, admin.scopes, 'orders:read'))
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+
+    // What the wallet charged for the invoice (cost × shipping margin); null off the platform account.
+    const chargedFor = async (billed: number | string | null | undefined) => {
+      if (billed == null) return null
+      const tid = await billingTenantId().catch(() => null)
+      const factor = tid ? await shippingChargeFactor(tid).catch(() => null) : null
+      return factor == null ? null : Math.round(Number(billed) * factor * 100) / 100
+    }
 
     const order = await queryOne<{
       awb_number: string | null
@@ -132,6 +140,7 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ id: 
           shippingAmount: order.shipping_amount ?? null,
           extraCharge: order.delhivery_extra_charge ?? null,
           billedAmount: order.delhivery_billed_amount ?? null,
+          chargedAmount: await chargedFor(order.delhivery_billed_amount),
           billedAt: order.delhivery_billed_at ?? null,
           freightCharge: order.delhivery_freight_charge ?? null,
           codCharge: order.delhivery_cod_charge ?? null,
@@ -322,6 +331,7 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ id: 
         shippingAmount: order.shipping_amount ?? null,
         extraCharge: extraCharge ?? order.delhivery_extra_charge ?? null,
         billedAmount,
+        chargedAmount: await chargedFor(billedAmount),
         billedAt,
         freightCharge,
         codCharge,

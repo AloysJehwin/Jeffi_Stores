@@ -11,8 +11,8 @@ import { AI_CAPABILITY_LABEL, aiFeatureLabel } from '@/lib/ai/feature-labels'
 import { KeyedTrendCard, MixDonutCard, type TrendPoint } from '@/components/admin/kit/charts'
 import { SplitRow } from '@/components/admin/kit'
 
-type Totals = { calls: number; cost_inr: number; price_inr: number; failed: number; unpaid: number }
-type Grouped = { key: string; calls: number; cost_inr: number; price_inr: number; failed: number }
+type Totals = { calls: number; price_inr: number; failed: number; unpaid: number }
+type Grouped = { key: string; calls: number; price_inr: number; failed: number }
 type AiCosts = {
   range: { from: string; to: string }
   bucket: 'day' | 'week' | 'month'
@@ -23,7 +23,7 @@ type AiCosts = {
   by_feature: Grouped[]
   providers: string[]
   series: TrendPoint[]
-  top_refs: { ref: string; feature: string; calls: number; cost_inr: number; price_inr: number }[]
+  top_refs: { ref: string; feature: string; calls: number; price_inr: number }[]
 }
 
 const PROVIDER_LABEL: Record<string, string> = { anthropic: 'Anthropic (Claude)', ollama: 'Razer (Ollama)', razer: 'Razer (SD)', google: 'Google', replicate: 'Replicate', openai: 'OpenAI' }
@@ -51,14 +51,13 @@ export function AiCostsTab() {
 function Body({ d }: { d: AiCosts }) {
   const c = d.current
   const p = d.previous
-  const amt = (t: { cost_inr: number; price_inr: number }) => t.price_inr
+  const amt = (t: { price_inr: number }) => t.price_inr
   const label = 'Charged to wallet'
 
   const cols: Col<Grouped>[] = [
     { key: 'feature', label: 'Feature', render: r => aiFeatureLabel(r.key) },
     { key: 'calls', label: 'Calls', num: true, render: r => count(r.calls) },
     { key: 'amount', label, num: true, render: r => money(amt(r), 2) },
-    { key: 'cost', label: 'Platform cost', num: true, render: (r: Grouped) => money(r.cost_inr, 2) },
     { key: 'failed', label: 'Failed', num: true, render: r => count(r.failed) },
   ]
   const refCols: Col<AiCosts['top_refs'][number]>[] = [
@@ -73,7 +72,6 @@ function Body({ d }: { d: AiCosts }) {
       <KpiGrid>
         <Kpi label={label} value={money(amt(c), 2)} delta={delta(amt(c), amt(p))} invert highlight />
         <Kpi label="Calls" value={count(c.calls)} delta={delta(c.calls, p.calls)} />
-        <Kpi label="Platform cost" value={money(c.cost_inr, 2)} sub="What the providers cost" />
         {d.by_capability.slice(0, 3).map(g => (
           <Kpi key={g.key} label={AI_CAPABILITY_LABEL[g.key] ?? g.key} value={money(amt(g), 2)} sub={`${count(g.calls)} calls`} />
         ))}
