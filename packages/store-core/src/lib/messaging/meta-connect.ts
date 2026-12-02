@@ -5,7 +5,8 @@ import { messagingTenant, serviceToken } from '@/lib/messaging/library'
 import { STORE_WHATSAPP_KEY } from '@/lib/catalog/store-socials'
 import type { WhatsAppConnection } from '@/lib/support/inbox-types'
 import {
-  MetaGraphError, debugToken, exchangeSignupCode, getBusinessProfile, getPhoneNumber, listPhoneNumbers, metaWhatsAppEnv, registerNumber, startAppSync, subscribeApp, unsubscribeApp,
+  MetaGraphError, REDIRECT_MISMATCH, debugToken, exchangeSignupCode, getBusinessProfile, getPhoneNumber, listPhoneNumbers, metaWhatsAppEnv, registerNumber, startAppSync,
+  subscribeApp, unsubscribeApp,
 } from './meta-graph'
 import { expiryFrom, reportMetaAuthError, tokenState } from './meta-token'
 import { deleteTenantSender, getTenantSender, listTenantSenders, saveTenantSender, updateSenderMeta } from './tenant-senders'
@@ -27,7 +28,12 @@ export class WhatsAppConnectError extends Error {
 function friendly(e: unknown): WhatsAppConnectError {
   if (e instanceof WhatsAppConnectError) return e
   if (e instanceof MetaGraphError) {
-    if (e.code === 190 || (e.code === 100 && /code/i.test(e.message))) return new WhatsAppConnectError('Meta did not accept the sign-in. Start the connection again.')
+    const ref = e.traceId ? ` (Meta ref ${e.traceId})` : ''
+    if (e.code === 100 && e.subcode === 36007) return new WhatsAppConnectError(`Meta's sign-in expired before it reached us${ref}. Start the connection again.`)
+    if (e.code === 100 && e.subcode === 36009) return new WhatsAppConnectError(`That sign-in was already used${ref}. Start the connection again.`)
+    if (e.code === 190 || (e.code === 100 && (e.subcode === REDIRECT_MISMATCH || /verification code|authorization code/i.test(e.message)))) {
+      return new WhatsAppConnectError(`Meta did not accept the sign-in: ${e.message}${ref}. Start the connection again.`)
+    }
     if (e.code === 133005) return new WhatsAppConnectError('The two-step verification PIN does not match the one already set on this number.')
     if (e.code === 133006) return new WhatsAppConnectError('This number needs to be verified in WhatsApp Manager first.')
     if (e.code === 133016) return new WhatsAppConnectError('Too many registration attempts for this number. Try again later.', 429)
@@ -95,8 +101,28 @@ export interface ConnectInput {
   /** coexistence: the number stays on the WhatsApp Business app; cloud: a number not on WhatsApp, registered with a PIN. */
   mode: 'coexistence' | 'cloud'
   pin?: string
+  /** The redirect_uri and fallback_redirect_uri of the OAuth dialog the Facebook SDK opened, and the page that opened
+   *  it: candidates for the code exchange when Meta refuses it for a redirect mismatch. */
+  dialogRedirects?: string[]
+  pageUrl?: string
   adminId: string | null
   viewer: Viewer
+}
+
+/** redirect_uri forms to try after none: the dialog's exact ones (then without a fragment), empty, the page, the site root. */
+export function redirectCandidates(i: Pick<ConnectInput, 'dialogRedirects' | 'pageUrl'>): string[] {
+  const dialog = i.dialogRedirects ?? []
+  const out: string[] = [...dialog, ...dialog.map(r => r.split('#')[0])]
+  out.push('')
+  if (i.pageUrl) {
+    try {
+      const u = new URL(i.pageUrl)
+      out.push(`${u.origin}${u.pathname}`, `${u.origin}/`)
+    } catch {
+      /* not a URL */
+    }
+  }
+  return [...new Set(out)]
 }
 
 const PICK_IN_META = 'Meta did not say which WhatsApp number to link. Start again and, in the Meta window, choose Edit settings (not Continue), then pick the WhatsApp account and number.'
@@ -126,7 +152,7 @@ export async function connectWhatsApp(i: ConnectInput): Promise<WhatsAppConnecti
   // A known number can fail fast on the PIN before the single-use code is spent.
   if (i.mode === 'cloud' && i.phoneNumberId && !(old && old.phone_number_id === i.phoneNumberId) && !/^\d{6}$/.test(i.pin ?? '')) throw new WhatsAppConnectError('Choose a 6-digit PIN for this number.')
   try {
-    const token = await exchangeSignupCode(i.code)
+    const token = await exchangeSignupCode(i.code, redirectCandidates(i))
     const dbg = await debugToken(token).catch(() => null)
     const granted = dbg?.wabaIds ?? []
     const { wabaId, phoneNumberId } = await resolveSignupIds(i, granted, token)
@@ -190,6 +216,7 @@ export async function connectWhatsApp(i: ConnectInput): Promise<WhatsAppConnecti
     if (!renew) void resyncTemplates(i.tenantId).catch(e => console.error('[meta-connect] template sync failed', e instanceof Error ? e.message : e))
     return whatsappConnection(i.tenantId, i.viewer)
   } catch (e) {
+    if (e instanceof MetaGraphError) console.error('[meta-connect] connect failed', { status: e.status, code: e.code, subcode: e.subcode, message: e.message, trace: e.traceId })
     throw friendly(e)
   }
 }

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "a6b1ccf10bb9cffcd49cccdb608a3c65c11f06504922d7e9fc1366c36a8aef2b",
+ "manifestHash": "a62c11ce3c2e52ee9784a3a0379e058cc29d83e2be790b3d331c7741232766ee",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -51642,6 +51642,20 @@
      "pin": {
       "type": "string",
       "pattern": "^\\d{6}$"
+     },
+     "dialogRedirects": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 2000,
+       "pattern": "^https?:\\/\\/"
+      },
+      "maxItems": 4
+     },
+     "pageUrl": {
+      "type": "string",
+      "maxLength": 2000,
+      "pattern": "^https?:\\/\\/"
      }
     },
     "required": [

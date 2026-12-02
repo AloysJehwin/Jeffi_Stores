@@ -6,10 +6,11 @@ const g = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/messaging/meta-graph', async () => {
   class MetaGraphError extends Error {
-    constructor(message: string, readonly status: number, readonly code?: number) { super(message) }
+    constructor(message: string, readonly status: number, readonly code?: number, readonly subcode?: number, readonly traceId?: string) { super(message) }
   }
   return {
     MetaGraphError,
+    REDIRECT_MISMATCH: 36008,
     metaWhatsAppEnv: () => ({ appId: 'app', appSecret: 's', configId: 'cfg', verifyToken: 'v', graphVersion: 'v27.0', configured: true, missing: [] }),
     ...g,
   }
@@ -19,7 +20,8 @@ vi.mock('@/lib/messaging/tenant-senders', () => s)
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn().mockResolvedValue({ rows: [] }), queryMany: vi.fn().mockResolvedValue([]) }))
 vi.mock('@/lib/messaging/library', () => ({ messagingTenant: async () => ({ tenantId: 'ten', slug: 'shop' }), serviceToken: () => 'tok' }))
 
-import { connectWhatsApp, disconnectWhatsApp, refreshProfile, whatsappConnection } from '@/lib/messaging/meta-connect'
+import { connectWhatsApp, disconnectWhatsApp, redirectCandidates, refreshProfile, whatsappConnection } from '@/lib/messaging/meta-connect'
+import { MetaGraphError } from '@/lib/messaging/meta-graph'
 import { query } from '@/lib/shared/db'
 
 const T = '11111111-1111-1111-1111-111111111111'
@@ -101,6 +103,13 @@ describe('connectWhatsApp', () => {
     expect(s.saveTenantSender).toHaveBeenCalledWith(expect.objectContaining({ config: expect.objectContaining({ phone_number_id: '8001', waba_id: '9001' }) }))
   })
 
+  it('with only the account id from Meta, links that account\'s one number', async () => {
+    g.listPhoneNumbers.mockResolvedValue([{ id: '8001', display_phone_number: '+91 98000 00000' }])
+    await connectWhatsApp({ ...base, phoneNumberId: undefined })
+    expect(g.listPhoneNumbers).toHaveBeenCalledWith('9001', 'biz-token')
+    expect(s.saveTenantSender).toHaveBeenCalledWith(expect.objectContaining({ config: expect.objectContaining({ phone_number_id: '8001', waba_id: '9001' }) }))
+  })
+
   it('without the ids, asks the owner to pick in Meta when the code covers several numbers or accounts', async () => {
     g.listPhoneNumbers.mockResolvedValue([{ id: '8001', display_phone_number: '1' }, { id: '8002', display_phone_number: '2' }])
     await expect(connectWhatsApp({ ...base, wabaId: undefined, phoneNumberId: undefined })).rejects.toThrow(/Edit settings/)
@@ -109,6 +118,23 @@ describe('connectWhatsApp', () => {
     g.debugToken.mockResolvedValueOnce({ wabaIds: [], expiresAt: null })
     await expect(connectWhatsApp({ ...base, wabaId: undefined, phoneNumberId: undefined })).rejects.toThrow(/No WhatsApp account was shared/)
     expect(s.saveTenantSender).not.toHaveBeenCalled()
+  })
+
+  it("passes the popup's redirect_uri, the page and the root as exchange candidates", async () => {
+    const xd = 'https://staticxx.facebook.com/x/connect/xd_arbiter/?version=46#cb=f1'
+    await connectWhatsApp({ ...base, dialogRedirects: [xd, 'https://shop.in/admin/whatsapp'], pageUrl: 'https://shop.in/admin/whatsapp?x=1' })
+    expect(g.exchangeSignupCode).toHaveBeenCalledWith('AQBcode123', [
+      xd, 'https://shop.in/admin/whatsapp', 'https://staticxx.facebook.com/x/connect/xd_arbiter/?version=46', '', 'https://shop.in/',
+    ])
+    expect(redirectCandidates({ pageUrl: 'not a url' })).toEqual([''])
+  })
+
+  it("shows Meta's own reason and reference when the sign-in is refused", async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    g.exchangeSignupCode.mockRejectedValueOnce(new MetaGraphError('Error validating verification code.', 400, 100, 36008, 'AbC'))
+    await expect(connectWhatsApp(base)).rejects.toThrow('Meta did not accept the sign-in: Error validating verification code. (Meta ref AbC). Start the connection again.')
+    g.exchangeSignupCode.mockRejectedValueOnce(new MetaGraphError('This authorization code has been used.', 400, 100, 36009))
+    await expect(connectWhatsApp(base)).rejects.toThrow('That sign-in was already used. Start the connection again.')
   })
 
   it('a failed sync request or template sync does not undo the connection', async () => {
