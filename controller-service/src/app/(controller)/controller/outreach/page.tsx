@@ -3,6 +3,7 @@ import { controllerPageArea } from '@/lib/controller-auth/page'
 import { notFound, redirect } from 'next/navigation'
 import { PageBody, PageHeader, TabLinks } from '@/components/admin/kit'
 import { BASE, TABS, type OutreachTab } from './shared'
+import WorkflowsClient from '@controller/components/outreach/workflows/WorkflowsClient'
 import OutreachProgramClient from './OutreachProgramClient'
 import OutreachListsClient from './OutreachListsClient'
 import OutreachSkillsClient from './OutreachSkillsClient'
@@ -23,6 +24,7 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
       <div className="mb-5">
         <TabLinks tabs={TABS.map(t => ({ ...t, href: t.id === 'program' ? BASE : `${BASE}?tab=${t.id}` }))} value={tab} />
       </div>
+      {tab === 'workflows' && <WorkflowsClient />}
       {tab === 'program' && <OutreachProgramClient />}
       {tab === 'lists' && <OutreachListsClient />}
       {tab === 'skills' && <OutreachSkillsClient />}

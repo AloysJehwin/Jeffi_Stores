@@ -24,6 +24,7 @@ export const CONTROLLER_PAGE_TABS: Record<string, AdminPageTab[]> = {
     { id: 'overrides', label: 'Store overrides', keywords: ['tenant', 'per store'] },
   ],
   '/outreach': [
+    { id: 'workflows', label: 'Workflows', keywords: ['automation', 'n8n', 'flows', 'canvas', 'triggers'] },
     { id: 'program', label: 'Program', href: '', keywords: ['calls', 'campaign'] },
     { id: 'lists', label: 'Lists' },
     { id: 'skills', label: 'Agents', keywords: ['skills', 'ai caller', 'prompts'] },

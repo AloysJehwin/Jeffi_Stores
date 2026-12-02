@@ -208,6 +208,10 @@ export async function handleCallEvent(callId: string, input: CallEventInput, now
     } catch (e) {
       console.error('[outreach] onCallEnded failed:', (e as Error)?.message)
     }
+    // A workflow's call node waits for this; fire and forget, never an error here.
+    void import('./workflows/engine')
+      .then(m => m.emitWorkflowEvent({ kind: 'call.ended', subjectType: 'contact', subjectId: row.contact_id, data: { callId, answered: !!call.answered_at, outcome: call.outcome ?? null, status: TERMINAL[type] } }))
+      .catch(() => {})
   }
   return { status: 200, body: { ok: true } }
 }

@@ -15,3 +15,18 @@ ALTER TABLE ONLY public.admin_agent_actions
 
 ALTER TABLE ONLY public.delhivery_pickup_locations
     ADD CONSTRAINT delhivery_pickup_locations_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.workflows ADD CONSTRAINT workflows_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.workflows ADD CONSTRAINT workflows_scope_check CHECK ((scope = ANY (ARRAY['outreach'::text, 'store'::text, 'platform'::text])));
+ALTER TABLE ONLY public.workflows ADD CONSTRAINT workflows_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'active'::text, 'paused'::text])));
+ALTER TABLE ONLY public.workflows ADD CONSTRAINT workflows_audience_check CHECK (((audience IS NULL) OR (audience = ANY (ARRAY['lead'::text, 'shopper'::text]))));
+ALTER TABLE ONLY public.workflows ADD CONSTRAINT workflows_outreach_audience_check CHECK (((scope <> 'outreach'::text) OR (audience IS NOT NULL)));
+ALTER TABLE ONLY public.workflow_versions ADD CONSTRAINT workflow_versions_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.workflow_versions ADD CONSTRAINT workflow_versions_workflow_version_key UNIQUE (workflow_id, version);
+ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_subject_type_check CHECK ((subject_type = ANY (ARRAY['contact'::text, 'customer'::text, 'order'::text, 'product'::text, 'store'::text, 'none'::text])));
+ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_subject_id_check CHECK (((subject_type = 'none'::text) = (subject_id IS NULL)));
+ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_status_check CHECK ((status = ANY (ARRAY['running'::text, 'waiting'::text, 'completed'::text, 'failed'::text, 'cancelled'::text])));
+ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_source_check CHECK ((source = ANY (ARRAY['manual'::text, 'list'::text, 'event'::text, 'webhook'::text, 'test'::text])));
+ALTER TABLE ONLY public.workflow_steps ADD CONSTRAINT workflow_steps_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.workflow_steps ADD CONSTRAINT workflow_steps_status_check CHECK ((status = ANY (ARRAY['ok'::text, 'error'::text, 'waiting'::text, 'blocked'::text, 'skipped'::text])));

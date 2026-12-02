@@ -13,6 +13,12 @@ import { API, BASE, isE164, LANGUAGE_LABEL, STATUS_LABEL, type SkillSummary } fr
 type View = { program: { key: string; title: string }; state: OutreachProgramState; counts: Record<string, number> }
 
 const MAX_TEST_NUMBERS = 10
+const Req = ({ children }: { children: React.ReactNode }) => (
+  <span className="flex flex-wrap items-center gap-1.5">
+    {children}
+    <Badge tone="blue">Required</Badge>
+  </span>
+)
 const parseNumbers = (s: string) => s.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean)
 
 export default function OutreachProgramClient() {
@@ -24,6 +30,9 @@ export default function OutreachProgramClient() {
   const [form, setForm] = useState({ daily_cap: 0, concurrency: 1, window_start: '09:30', window_end: '20:30', numbers: '' })
   const [testPhone, setTestPhone] = useState('')
   const [testLang, setTestLang] = useState('en')
+  const [lead, setLead] = useState({ businessName: '', source: '', category: '', city: '', ownerName: '' })
+  const [testSkill, setTestSkill] = useState<string | null>(null)
+  const [testInputs, setTestInputs] = useState<Record<string, string>>({})
   const [calling, setCalling] = useState(false)
   const [callId, setCallId] = useState<string | null>(null)
   const [skills, setSkills] = useState<SkillSummary[]>([])
@@ -58,10 +67,23 @@ export default function OutreachProgramClient() {
   const badNumber = numbers.find(n => !isE164(n))
   const numbersError = badNumber ? `${badNumber} is not in E.164 form (+919876543210)` : numbers.length > MAX_TEST_NUMBERS ? `At most ${MAX_TEST_NUMBERS} test numbers` : null
 
+  // The agent that takes the call (default: the program's) and what it needs beyond the lead fields.
+  const agentId = testSkill ?? state.default_skill_id ?? ''
+  const agent = skills.find(s => s.id === agentId)
+  const extraInputs = Object.entries(agent?.inputs ?? {}).filter(([, s]) => s.required && !s.role)
+  const leadFields = [
+    ['businessName', 'Business name'], ['source', 'Source'], ['category', 'Category'], ['city', 'City'], ['ownerName', 'Owner name'],
+  ] as const
+  const testMissing = [...leadFields.filter(([k]) => !lead[k].trim()).map(([, l]) => l), ...extraInputs.filter(([k]) => !testInputs[k]?.trim()).map(([k]) => k)]
+
   async function testCall() {
     setCalling(true)
     setCallId(null)
-    const { ok, data } = await api<{ callId: string }>(`${API}/test-call`, { method: 'POST', json: { phone: testPhone, language: testLang } })
+    const json = {
+      phone: testPhone, language: testLang, ...Object.fromEntries(leadFields.map(([k]) => [k, lead[k].trim()])),
+      ...(agentId ? { skillId: agentId } : {}), inputs: Object.fromEntries(extraInputs.map(([k]) => [k, testInputs[k].trim()])),
+    }
+    const { ok, data } = await api<{ callId: string }>(`${API}/test-call`, { method: 'POST', json })
     setCalling(false)
     if (!ok) return toast.error(data.error || 'Could not start the test call')
     setCallId(data.callId)
@@ -116,9 +138,9 @@ export default function OutreachProgramClient() {
         </div>
       </Card>
 
-      <Card title="Default agent" hint="What the agent follows for contacts whose list has no agent of its own. Applies to new runs; calls in progress keep theirs.">
+      <Card title="Default agent for leads outside a workflow" hint="What the agent follows for leads whose list has no agent of its own and that no workflow handles. Applies to new runs; calls in progress keep theirs.">
         <label className="text-xs text-foreground-muted space-y-1 block sm:w-96">
-          Default agent
+          Default agent for leads outside a workflow
           <Select
             aria-label="Default agent"
             className="w-full"
@@ -151,27 +173,55 @@ export default function OutreachProgramClient() {
         </div>
       </Card>
 
-      <Card title="Test call" hint="Dials one of your test numbers with the live caller, in the language you pick.">
+      <Card title="Test call" hint="Dials one of your test numbers like a real lead from a list: same fields, same agent, same dialler. Every field is required.">
         {!state.test_numbers.length ? (
           <p className="text-sm text-foreground-muted">Add a test number above first.</p>
         ) : (
-          <div className="flex flex-col sm:flex-row sm:items-end gap-3">
-            <label className="text-xs text-foreground-muted space-y-1 sm:w-56">
-              Number
-              <Select aria-label="Test number" className="w-full" value={testPhone} onChange={setTestPhone} options={state.test_numbers.map(n => ({ value: n, label: n }))} />
-            </label>
-            <label className="text-xs text-foreground-muted space-y-1 sm:w-44">
-              Language
-              <Select aria-label="Test language" className="w-full" value={testLang} onChange={setTestLang} options={LANGUAGES.map(l => ({ value: l, label: LANGUAGE_LABEL[l] }))} />
-            </label>
-            <button type="button" className={btnPrimary} disabled={!canWrite || calling || !testPhone} onClick={testCall}>
-              {calling ? 'Calling…' : 'Test call'}
-            </button>
-            {callId && (
-              <Link href={`${BASE}/calls/${callId}`} className="text-sm text-accent-500 hover:underline">
-                View call
-              </Link>
-            )}
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <label className="text-xs text-foreground-muted space-y-1 block">
+                <Req>Number</Req>
+                <Select aria-label="Test number" className="w-full" value={testPhone} onChange={setTestPhone} options={state.test_numbers.map(n => ({ value: n, label: n }))} />
+              </label>
+              <label className="text-xs text-foreground-muted space-y-1 block">
+                <Req>Language</Req>
+                <Select aria-label="Test language" className="w-full" value={testLang} onChange={setTestLang} options={LANGUAGES.map(l => ({ value: l, label: LANGUAGE_LABEL[l] }))} />
+              </label>
+              <label className="text-xs text-foreground-muted space-y-1 block">
+                <Req>Agent</Req>
+                <Select
+                  aria-label="Test agent"
+                  className="w-full"
+                  value={agentId}
+                  onChange={setTestSkill}
+                  options={[{ value: '', label: 'Builtin: Showcase offer' }, ...skills.map(s => ({ value: s.id, label: s.title }))]}
+                />
+              </label>
+              {leadFields.map(([k, label]) => (
+                <label key={k} className="text-xs text-foreground-muted space-y-1 block">
+                  <Req>{label}</Req>
+                  <input aria-label={label} className={inputCls} value={lead[k]} onChange={e => setLead({ ...lead, [k]: e.target.value })} />
+                </label>
+              ))}
+              {extraInputs.map(([k, spec]) => (
+                <label key={k} className="text-xs text-foreground-muted space-y-1 block">
+                  <Req><span className="font-mono">{k}</span></Req>
+                  <input aria-label={k} className={inputCls} value={testInputs[k] ?? ''} onChange={e => setTestInputs({ ...testInputs, [k]: e.target.value })} />
+                  {spec.description && <span className="block">{spec.description}</span>}
+                </label>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" className={btnPrimary} disabled={!canWrite || calling || !testPhone || !!testMissing.length} onClick={testCall}>
+                {calling ? 'Calling…' : 'Test call'}
+              </button>
+              {callId && (
+                <Link href={`${BASE}/calls/${callId}`} className="text-sm text-accent-500 hover:underline">
+                  View call
+                </Link>
+              )}
+              {!!testMissing.length && <p className="text-xs text-foreground-muted">{`Fill in: ${testMissing.join(', ')}`}</p>}
+            </div>
           </div>
         )}
       </Card>

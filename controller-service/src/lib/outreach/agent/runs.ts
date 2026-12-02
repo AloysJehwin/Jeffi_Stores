@@ -1,5 +1,6 @@
 import { outreachPool, type Queryable } from '../db'
 import { recordEvent } from '../events'
+import { agentFinished } from './finished'
 import type { AgentChannel, AgentRunRow, AgentRunStatus, AgentTaskKind, AgentTaskRow } from './types'
 
 // outreach_agent_runs / outreach_agent_tasks: one open run per contact (partial unique index), tasks the agent leaves
@@ -50,12 +51,14 @@ export async function handOff(input: { contactId: string; reason: string; channe
   const pool = outreachPool()
   await pool.query(`UPDATE outreach_contacts SET handoff_at = $2, handoff_reason = $3, updated_at = now() WHERE id = $1`, [input.contactId, input.now, input.reason])
   await pool.query(`UPDATE outreach_agent_runs SET status = 'handed_off', updated_at = $2 WHERE contact_id = $1 AND status = 'active'`, [input.contactId, input.now])
-  await pool.query(
-    `UPDATE outreach_jobs SET status = 'handed_off', updated_at = $2 WHERE status IN ('active', 'waiting') AND id IN (SELECT job_id FROM outreach_agent_runs WHERE contact_id = $1 AND status = 'handed_off' AND job_id IS NOT NULL)`,
+  const jobs = await pool.query(
+    `UPDATE outreach_jobs SET status = 'handed_off', updated_at = $2 WHERE status IN ('active', 'waiting') AND id IN (SELECT job_id FROM outreach_agent_runs WHERE contact_id = $1 AND status = 'handed_off' AND job_id IS NOT NULL) RETURNING id`,
     [input.contactId, input.now]
   )
   await cancelTasks(input.contactId, 'handoff')
   await recordEvent(input.contactId, 'handoff', { actor: input.actor, data: { reason: input.reason, channel: input.channel } })
+  // A workflow's AI agent node waits for its job to finish; a hand-off is one way it does.
+  for (const j of (jobs?.rows ?? []) as { id: string }[]) agentFinished({ id: j.id, contact_id: input.contactId }, 'handed_off', null)
 }
 
 /** An admin resumes the agent. False when nothing was handed off. */

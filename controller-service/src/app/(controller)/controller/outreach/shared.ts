@@ -28,6 +28,7 @@ export const LANGUAGE_LABEL: Record<string, string> = {
 export const isE164 = (s: string) => /^\+[1-9]\d{7,14}$/.test(s.trim())
 
 export const TABS = [
+  { id: 'workflows', label: 'Workflows' },
   { id: 'program', label: 'Program' },
   { id: 'lists', label: 'Lists' },
   { id: 'skills', label: 'Agents' },

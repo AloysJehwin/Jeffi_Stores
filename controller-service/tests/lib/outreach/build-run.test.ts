@@ -31,6 +31,14 @@ const h = vi.hoisted(() => ({
   directions: vi.fn(),
 }))
 
+vi.mock('@controller/lib/outreach/workflows/engine', () => ({
+  emitWorkflowEvent: vi.fn(async () => ({ resumed: 0 })),
+  emitSiteEvent: vi.fn(async () => ({ resumed: 0 })),
+  findWaitingContactByPhone: vi.fn(async () => null),
+  advanceRun: vi.fn(async () => null),
+  runDueWorkflows: vi.fn(async () => ({ listStarted: 0, resumed: 0, timedOut: 0, failed: 0 })),
+  startEventTriggeredRuns: vi.fn(async () => ({ workflows: 0, candidates: 0, started: 0, skipped: 0 })),
+}))
 vi.mock('@controller/lib/outreach/contacts', () => ({ getContact: async () => structuredClone(h.contact) }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: async (_c: string, kind: string, o: { data?: unknown }) => void h.events.push({ kind, data: o?.data }) }))
 vi.mock('@controller/lib/outreach/claim', () => ({ ensureOutreachSystemOwner: async () => SYSTEM, siteHolderId: async (c: any) => c?.owner_id ?? SYSTEM.id }))

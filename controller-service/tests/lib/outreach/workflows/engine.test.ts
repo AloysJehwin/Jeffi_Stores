@@ -1,0 +1,598 @@
+// @vitest-environment node
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+
+const h = vi.hoisted(() => ({
+  pool: null as any,
+  executors: {} as Record<string, any>,
+  workflows: new Map<string, any>(),
+  versions: new Map<string, any>(),
+  state: vi.fn(),
+  suppressed: vi.fn(),
+  phoneBusy: vi.fn(),
+  startRun: vi.fn(),
+  upsert: vi.fn(),
+  find: vi.fn(),
+}))
+
+vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => h.pool }))
+vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: vi.fn(async () => {}) }))
+vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: (...a: unknown[]) => h.suppressed(...a) }))
+vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: (...a: unknown[]) => h.state(...a) }))
+vi.mock('@controller/lib/outreach/agent/jobs', () => ({ phoneBusy: (...a: unknown[]) => h.phoneBusy(...a) }))
+vi.mock('@controller/lib/outreach/agent/runtime', () => ({ settingsProgram: () => 'showcase-offer' }))
+vi.mock('@controller/lib/outreach/agent/store/triggers', () => ({ findTriggerCandidates: (...a: unknown[]) => h.find(...a) }))
+vi.mock('@controller/lib/outreach/workflows/nodes', () => ({ NODE_EXECUTORS: h.executors }))
+vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({ NIL_UUID: '00000000-0000-0000-0000-000000000000' }))
+vi.mock('@controller/lib/outreach/workflows/store', () => ({
+  getWorkflowRow: async (id: string) => h.workflows.get(id) ?? null,
+  getVersion: async (id: string) => h.versions.get(id) ?? null,
+  toWorkflow: (r: unknown) => r,
+}))
+vi.mock('@controller/lib/outreach/workflows/runs', () => ({
+  toRun: (r: unknown) => ({ ...(r as object) }),
+  startRun: (...a: unknown[]) => h.startRun(...a),
+  upsertWorkflowContact: (...a: unknown[]) => h.upsert(...a),
+}))
+
+import { advanceRun, emitWorkflowEvent, emitSiteEvent, findWaitingContactByPhone, runDueWorkflows, startEventTriggeredRuns } from '@controller/lib/outreach/workflows/engine'
+import { MAX_STEPS_PER_ADVANCE, MAX_STEPS_PER_RUN, type WorkflowGraph } from '@controller/lib/outreach/workflows/types'
+
+const NOW = new Date('2026-12-02T06:00:00.000Z')
+const min = (n: number) => new Date(NOW.getTime() + n * 60_000)
+const iso = (d: Date) => d.toISOString()
+
+interface Db {
+  runs: Record<string, any>
+  steps: any[]
+  contacts: Record<string, any>
+  liveCall: boolean
+  active: any[]
+  listContacts: any[]
+  known: string[]
+  tick: number
+  statements: string[]
+}
+
+let db: Db
+
+function makePool(d: Db) {
+  const q = vi.fn(async (sql: string, p: any[] = []) => {
+    const s = sql.replace(/\s+/g, ' ').trim()
+    d.statements.push(s)
+    if (/^(BEGIN|COMMIT|ROLLBACK)/.test(s)) return { rows: [] }
+    if (s.startsWith('SELECT pg_advisory_xact_lock')) return { rows: [] }
+    if (s.startsWith('SELECT 1 FROM outreach_calls')) return { rows: d.liveCall ? [{}] : [] }
+    if (s.startsWith('SELECT * FROM outreach_contacts WHERE id')) return { rows: d.contacts[p[0]] ? [d.contacts[p[0]]] : [] }
+    if (s.startsWith('SELECT showcase_site_id')) return { rows: [{ showcase_site_id: 'site-1' }] }
+    if (s.startsWith('SELECT c.* FROM outreach_contacts c JOIN workflow_runs w')) {
+      const waiting = Object.values(d.runs).find((r: any) => r.status === 'waiting' && r.wait?.event === 'whatsapp.reply')
+      return { rows: waiting ? [d.contacts[waiting.subject_id]] : [] }
+    }
+    if (s.startsWith('UPDATE workflow_runs SET lease_until = $2, updated_at = now() WHERE id = $1')) {
+      const r = d.runs[p[0]]
+      const open = r && (r.status === 'running' || r.status === 'waiting')
+      if (!open || (r.lease_until && new Date(r.lease_until) >= p[2])) return { rows: [] }
+      r.lease_until = p[1]
+      return { rows: [{ ...r }] }
+    }
+    if (s.startsWith('UPDATE workflow_runs SET lease_until = $2 WHERE id = $1')) {
+      d.runs[p[0]].lease_until = p[1]
+      return { rows: [] }
+    }
+    if (s.startsWith('UPDATE workflow_runs SET lease_until = NULL WHERE id = $1')) {
+      d.runs[p[0]].lease_until = null
+      return { rows: [] }
+    }
+    if (s.startsWith('UPDATE workflow_runs SET status = $2, current_node_id = $3')) {
+      Object.assign(d.runs[p[0]], {
+        status: p[1],
+        current_node_id: p[2],
+        context: JSON.parse(p[3]),
+        wait: p[4] ? JSON.parse(p[4]) : null,
+        wake_at: p[5],
+        steps: p[6],
+        outcome: p[7],
+        error: p[8],
+        finished_at: p[9],
+        lease_until: p[10],
+        updated_at: new Date(d.tick++).toISOString(),
+      })
+      return { rows: [] }
+    }
+    if (s.startsWith('INSERT INTO workflow_steps')) {
+      d.steps.push({ run_id: p[0], node_id: p[1], node_type: p[2], status: p[3], port: p[4], input: p[5] && JSON.parse(p[5]), output: p[6] && JSON.parse(p[6]), error: p[7] })
+      return { rows: [] }
+    }
+    if (s.startsWith("SELECT * FROM workflow_runs WHERE subject_type = 'contact'")) {
+      const rows = Object.values(d.runs).filter((r: any) => r.subject_id === p[0] && r.status === 'waiting' && r.wait?.event === p[1])
+      return { rows: rows.sort((a: any, b: any) => (a.updated_at < b.updated_at ? 1 : -1)).map((r: any) => ({ ...r })) }
+    }
+    if (s.startsWith("SELECT * FROM workflow_runs WHERE status IN ('running', 'waiting')")) {
+      const rows = Object.values(d.runs).filter((r: any) => {
+        const open = r.status === 'running' || r.status === 'waiting'
+        const free = !r.lease_until || new Date(r.lease_until) < p[0]
+        const wake = (r.wake_at && new Date(r.wake_at) <= p[0]) || (r.status === 'running' && !r.wake_at)
+        return open && free && wake
+      })
+      return { rows: rows.map((r: any) => ({ ...r })) }
+    }
+    if (s.startsWith('SELECT w.*, v.graph AS version_graph')) return { rows: d.active }
+    if (s.startsWith('SELECT c.id FROM outreach_contacts c WHERE c.list_id')) return { rows: d.listContacts }
+    if (s.startsWith('SELECT source_ref FROM workflow_runs')) return { rows: d.known.map(source_ref => ({ source_ref })) }
+    throw new Error(`fake db: unexpected SQL ${s.slice(0, 90)}`)
+  })
+  return { query: q, connect: async () => ({ query: q, release: vi.fn() }) }
+}
+
+const node = (id: string, type: string, config: Record<string, unknown> = {}) => ({ id, type, config, position: { x: 0, y: 0 } })
+const edge = (from: string, fromPort: string, to: string) => ({ id: `${from}.${fromPort}.${to}`, from, fromPort, to })
+
+const CONTACT = { id: 'c1', phone: '+919876543210', status: 'interested', kind: 'lead', opted_out_at: null, handoff_at: null, owner_name: 'Ravi', business_name: 'Sharma Sweets', extra: {} }
+
+function addWorkflow(graph: WorkflowGraph, wfId = 'w1', versionId = 'v1') {
+  h.workflows.set(wfId, { id: wfId, slug: wfId, scope: 'outreach', audience: 'lead', status: 'active', current_version_id: versionId, draft_graph: graph })
+  h.versions.set(versionId, { id: versionId, workflow_id: wfId, version: 1, graph })
+}
+
+function addRun(runId = 'r1', wfId = 'w1', versionId = 'v1', over: Record<string, unknown> = {}) {
+  const trigger = h.versions.get(versionId).graph.nodes.find((n: any) => n.type.startsWith('trigger.'))
+  db.runs[runId] = {
+    id: runId, workflow_id: wfId, version_id: versionId, subject_type: 'contact', subject_id: 'c1', status: 'running', current_node_id: trigger.id,
+    context: { trigger: { kind: trigger.type, data: {} }, vars: {}, nodes: {} }, wait: null, wake_at: null, lease_until: null, source: 'manual', source_ref: null,
+    outcome: null, error: null, steps: 0, started_at: iso(NOW), updated_at: new Date(db.tick++).toISOString(), finished_at: null, ...over,
+  }
+  return db.runs[runId]
+}
+
+const start = (id = 'r1') => advanceRun(id)
+const stepStatuses = () => db.steps.map(s => `${s.node_id}:${s.status}${s.port ? ':' + s.port : ''}`)
+
+const line = (nodes: ReturnType<typeof node>[], edges: ReturnType<typeof edge>[]): WorkflowGraph => ({ nodes, edges })
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(NOW)
+  db = { runs: {}, steps: [], contacts: { c1: { ...CONTACT } }, liveCall: false, active: [], listContacts: [], known: [], tick: 1_800_000_000_000, statements: [] }
+  h.pool = makePool(db)
+  h.workflows.clear()
+  h.versions.clear()
+  h.state.mockResolvedValue({ enabled: true })
+  h.suppressed.mockResolvedValue(false)
+  h.phoneBusy.mockResolvedValue(false)
+  h.startRun.mockResolvedValue({ skipped: 'x' })
+  h.upsert.mockResolvedValue({ id: 'c9' })
+  h.find.mockResolvedValue([])
+  for (const k of Object.keys(h.executors)) delete h.executors[k]
+  Object.assign(h.executors, {
+    'trigger.manual': { execute: async () => ({ kind: 'next', port: 'out', output: {} }) },
+    'trigger.list': { execute: async () => ({ kind: 'next', port: 'out', output: {} }) },
+    set: { execute: vi.fn(async (ctx: any) => ({ kind: 'next', port: 'out', vars: ctx.config.values, output: ctx.config.values })) },
+    end: { execute: vi.fn(async (ctx: any) => ({ kind: 'end', outcome: String(ctx.config.outcome) })) },
+    'wait.reply': {
+      execute: async () => ({ kind: 'wait', wait: { event: 'whatsapp.reply', match: {}, timeoutAt: '2026-12-02T08:00:00.000Z' } }),
+      resume: (_c: unknown, ev: any) => (ev === 'timeout' ? { port: 'timeout', output: { timedOut: true } } : { port: 'reply', output: { text: ev.data.text } }),
+    },
+    'wait.event': {
+      execute: async () => ({ kind: 'wait', wait: { event: 'call.ended', match: { callId: 'a' }, timeoutAt: null } }),
+      resume: (_c: unknown, ev: any) => (ev === 'timeout' ? { port: 'timeout' } : { port: 'event', output: ev.data }),
+    },
+    delay: { execute: vi.fn(async (ctx: any) => ({ kind: 'delay', until: iso(new Date(ctx.now.getTime() + 60 * 60_000)) })) },
+    'whatsapp.template': { execute: vi.fn(async () => ({ kind: 'next', port: 'ok', output: { sent: true } })) },
+    'ai.agent': { execute: vi.fn(async () => ({ kind: 'next', port: 'done', output: {} })) },
+  })
+})
+afterEach(() => vi.useRealTimers())
+
+const straight = () =>
+  line([node('t', 'trigger.manual'), node('s', 'set', { values: { x: '1' } }), node('e', 'end', { outcome: 'done-{{vars.x}}' })], [edge('t', 'out', 's'), edge('s', 'out', 'e')])
+
+describe('advanceRun', () => {
+  it('runs a straight line to its end, saving every step', async () => {
+    addWorkflow(straight())
+    addRun()
+    expect(await start()).toEqual({ status: 'completed' })
+    const r = db.runs.r1
+    expect(r).toMatchObject({ status: 'completed', outcome: 'done-1', current_node_id: 'e', steps: 3, lease_until: null })
+    expect(r.context.vars).toEqual({ x: '1' })
+    expect(r.finished_at).toBeTruthy()
+    expect(stepStatuses()).toEqual(['t:ok:out', 's:ok:out', 'e:ok'])
+  })
+
+  it('renders the config from the run and fills manifest defaults', async () => {
+    addWorkflow(line([node('t', 'trigger.manual'), node('e', 'end', {})], [edge('t', 'out', 'e')]))
+    addRun()
+    await start()
+    expect(db.runs.r1.outcome).toBe('done')
+  })
+
+  it('completes with outcome done when the exit taken has no edge', async () => {
+    addWorkflow(line([node('t', 'trigger.manual'), node('s', 'set', { values: { a: '1' } })], [edge('t', 'out', 's')]))
+    addRun()
+    await start()
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'done' })
+  })
+
+  it('parks on a wait; an event of the right kind resumes it and the reply is {{nodes.last_reply.*}}', async () => {
+    addWorkflow(
+      line([node('t', 'trigger.manual'), node('w', 'wait.reply', { timeoutMinutes: 120 }), node('e', 'end', { outcome: '{{nodes.last_reply.text}}' })], [edge('t', 'out', 'w'), edge('w', 'reply', 'e')])
+    )
+    addRun()
+    expect(await start()).toEqual({ status: 'waiting' })
+    expect(db.runs.r1).toMatchObject({ status: 'waiting', current_node_id: 'w', wake_at: '2026-12-02T08:00:00.000Z', lease_until: null })
+    expect(db.runs.r1.wait).toEqual({ event: 'whatsapp.reply', match: {}, timeoutAt: '2026-12-02T08:00:00.000Z', nodeId: 'w' })
+    expect(stepStatuses()).toEqual(['t:ok:out', 'w:waiting'])
+
+    expect(await emitWorkflowEvent({ kind: 'call.ended', subjectType: 'contact', subjectId: 'c1', data: {} })).toEqual({ resumed: 0 })
+    expect(await emitWorkflowEvent({ kind: 'whatsapp.reply', subjectType: 'contact', subjectId: 'c1', data: { text: 'hello' } })).toEqual({ resumed: 1 })
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'hello', wait: null, wake_at: null })
+    expect(db.runs.r1.context.nodes.last_reply).toEqual({ text: 'hello' })
+    expect(stepStatuses()).toEqual(['t:ok:out', 'w:waiting', 'w:ok:reply', 'e:ok'])
+  })
+
+  it('only resumes a wait whose match keys equal the event data', async () => {
+    addWorkflow(line([node('t', 'trigger.manual'), node('w', 'wait.event', { event: 'call.ended' }), node('e', 'end', { outcome: 'x' })], [edge('t', 'out', 'w'), edge('w', 'event', 'e')]))
+    addRun()
+    await start()
+    const ev = (callId: string) => ({ kind: 'call.ended' as const, subjectType: 'contact' as const, subjectId: 'c1', data: { callId } })
+    expect(await emitWorkflowEvent(ev('b'))).toEqual({ resumed: 0 })
+    expect(db.runs.r1.status).toBe('waiting')
+    expect(await emitWorkflowEvent(ev('a'))).toEqual({ resumed: 1 })
+    expect(db.runs.r1.status).toBe('completed')
+  })
+
+  it('resumes only the newest wait when several runs wait for the same event', async () => {
+    const g = line([node('t', 'trigger.manual'), node('w', 'wait.reply', {}), node('e', 'end', { outcome: 'x' })], [edge('t', 'out', 'w'), edge('w', 'reply', 'e')])
+    addWorkflow(g, 'w1', 'v1')
+    addWorkflow(g, 'w2', 'v2')
+    addRun('old', 'w1', 'v1')
+    addRun('new', 'w2', 'v2')
+    await start('old')
+    await start('new')
+    expect(await emitWorkflowEvent({ kind: 'whatsapp.reply', subjectType: 'contact', subjectId: 'c1', data: { text: 'hi' } })).toEqual({ resumed: 1 })
+    expect(db.runs.new.status).toBe('completed')
+    expect(db.runs.old.status).toBe('waiting')
+  })
+
+  it('never throws out of emitWorkflowEvent', async () => {
+    h.pool = { query: vi.fn().mockRejectedValue(new Error('db down')) }
+    expect(await emitWorkflowEvent({ kind: 'whatsapp.reply', subjectType: 'contact', subjectId: 'c1', data: {} })).toEqual({ resumed: 0 })
+    expect(await emitWorkflowEvent({ kind: 'webhook', subjectType: 'order', subjectId: 'o1', data: {} })).toEqual({ resumed: 0 })
+    expect(await emitSiteEvent('c1', 'site.ready')).toEqual({ resumed: 0 })
+  })
+
+  it('emitSiteEvent carries the contact’s site id', async () => {
+    addWorkflow(line([node('t', 'trigger.manual'), node('w', 'wait.event', { event: 'site.ready' }), node('e', 'end', { outcome: 'x' })], [edge('t', 'out', 'w'), edge('w', 'event', 'e')]))
+    addRun()
+    h.executors['wait.event'].execute = async () => ({ kind: 'wait', wait: { event: 'site.ready', match: {}, timeoutAt: null } })
+    await start()
+    expect(await emitSiteEvent('c1', 'site.ready', { ok: true })).toEqual({ resumed: 1 })
+    expect(db.runs.r1.context.nodes.w).toEqual({ siteId: 'site-1', ok: true })
+  })
+})
+
+describe('delays', () => {
+  const delayed = () => line([node('t', 'trigger.manual'), node('d', 'delay', { minutes: 60 }), node('e', 'end', { outcome: 'after' })], [edge('t', 'out', 'd'), edge('d', 'out', 'e')])
+
+  it('holds the run until the time, then continues from the node after the delay', async () => {
+    addWorkflow(delayed())
+    addRun()
+    expect(await start()).toEqual({ status: 'waiting' })
+    expect(db.runs.r1).toMatchObject({ status: 'waiting', wait: null, wake_at: iso(min(60)), current_node_id: 'e' })
+
+    expect(await runDueWorkflows(min(30))).toMatchObject({ resumed: 0, timedOut: 0 })
+    expect(db.runs.r1.status).toBe('waiting')
+    expect(await runDueWorkflows(min(61))).toMatchObject({ resumed: 1 })
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'after' })
+  })
+
+  it('does not wait when the time has already come', async () => {
+    addWorkflow(delayed())
+    h.executors.delay.execute = async () => ({ kind: 'delay', until: iso(min(-5)) })
+    addRun()
+    expect(await start()).toEqual({ status: 'completed' })
+  })
+
+  it('a delay with nothing after it ends the run', async () => {
+    addWorkflow(line([node('t', 'trigger.manual'), node('d', 'delay', { minutes: 60 })], [edge('t', 'out', 'd')]))
+    addRun()
+    expect(await start()).toEqual({ status: 'completed' })
+    expect(db.runs.r1.outcome).toBe('done')
+  })
+})
+
+describe('timeouts', () => {
+  const g = () =>
+    line(
+      [node('t', 'trigger.manual'), node('w', 'wait.reply', {}), node('ok', 'end', { outcome: 'replied' }), node('late', 'end', { outcome: 'timeout' })],
+      [edge('t', 'out', 'w'), edge('w', 'reply', 'ok'), edge('w', 'timeout', 'late')]
+    )
+
+  it('the cron times a wait out through the node’s timeout exit once its time has passed', async () => {
+    addWorkflow(g())
+    addRun()
+    await start()
+    expect(await runDueWorkflows(min(60))).toMatchObject({ timedOut: 0 })
+    expect(db.runs.r1.status).toBe('waiting')
+    expect(await runDueWorkflows(min(130))).toMatchObject({ timedOut: 1 })
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'timeout' })
+  })
+
+  it('leaves a run alone while another caller holds its lease', async () => {
+    addWorkflow(g())
+    addRun('r1', 'w1', 'v1', { status: 'waiting', current_node_id: 'w', wait: { event: 'whatsapp.reply', match: {}, timeoutAt: iso(min(-1)), nodeId: 'w' }, wake_at: iso(min(-1)), lease_until: min(5) })
+    expect(await runDueWorkflows(NOW)).toMatchObject({ timedOut: 0, resumed: 0 })
+    expect(db.runs.r1.status).toBe('waiting')
+  })
+})
+
+describe('the gate for channel nodes', () => {
+  const g = () => line([node('t', 'trigger.manual'), node('m', 'whatsapp.template', { template: 'details_needed' }), node('e', 'end', { outcome: 'sent' })], [edge('t', 'out', 'm'), edge('m', 'ok', 'e')])
+
+  it('ends opted_out for an opted-out, suppressed or number-suppressed contact, without sending', async () => {
+    for (const make of [() => (db.contacts.c1.opted_out_at = '2026-12-01'), () => (db.contacts.c1.status = 'suppressed'), () => h.suppressed.mockResolvedValue(true)]) {
+      db = { ...db, runs: {}, steps: [], contacts: { c1: { ...CONTACT } } }
+      h.pool = makePool(db)
+      h.suppressed.mockResolvedValue(false)
+      make()
+      addWorkflow(g())
+      addRun()
+      await start()
+      expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'opted_out' })
+    }
+    expect(h.executors['whatsapp.template'].execute).not.toHaveBeenCalled()
+  })
+
+  it('ends handed_off for a contact the team has taken over', async () => {
+    db.contacts.c1.handoff_at = '2026-12-01'
+    addWorkflow(g())
+    addRun()
+    await start()
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'handed_off' })
+    expect(h.executors['whatsapp.template'].execute).not.toHaveBeenCalled()
+  })
+
+  it('holds the node 30 minutes while the program is off, logs it once, and goes on when it is back', async () => {
+    h.state.mockResolvedValue({ enabled: false })
+    addWorkflow(g())
+    addRun()
+    expect(await start()).toEqual({ status: 'waiting' })
+    expect(db.runs.r1).toMatchObject({ status: 'waiting', current_node_id: 'm', wake_at: iso(min(30)), steps: 1 })
+    expect(stepStatuses()).toEqual(['t:ok:out', 'm:blocked'])
+
+    await runDueWorkflows(min(31))
+    expect(db.runs.r1).toMatchObject({ status: 'waiting', current_node_id: 'm' })
+    expect(stepStatuses().filter(s => s === 'm:blocked')).toHaveLength(1)
+    expect(h.executors['whatsapp.template'].execute).not.toHaveBeenCalled()
+
+    h.state.mockResolvedValue({ enabled: true })
+    await runDueWorkflows(min(70))
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'sent' })
+    expect(h.executors['whatsapp.template'].execute).toHaveBeenCalledTimes(1)
+  })
+
+  it('takes the per-phone lock around the node and runs it', async () => {
+    addWorkflow(g())
+    addRun()
+    await start()
+    expect(db.statements).toContain('SELECT pg_advisory_xact_lock(hashtext($1))')
+    expect(db.statements.indexOf('BEGIN')).toBeLessThan(db.statements.indexOf('COMMIT'))
+    expect(h.phoneBusy).not.toHaveBeenCalled()
+  })
+
+  it('holds a message node 5 minutes while a call is live', async () => {
+    db.liveCall = true
+    addWorkflow(g())
+    addRun()
+    await start()
+    expect(db.runs.r1).toMatchObject({ status: 'waiting', current_node_id: 'm', wake_at: iso(min(5)) })
+    expect(db.statements).toContain('ROLLBACK')
+    expect(h.executors['whatsapp.template'].execute).not.toHaveBeenCalled()
+  })
+
+  it('holds an agent node 5 minutes while a job or agent run holds the phone', async () => {
+    h.phoneBusy.mockResolvedValue(true)
+    addWorkflow(line([node('t', 'trigger.manual'), node('a', 'ai.agent', { skillId: 's1' }), node('e', 'end', { outcome: 'x' })], [edge('t', 'out', 'a'), edge('a', 'done', 'e')]))
+    addRun()
+    await start()
+    expect(h.phoneBusy).toHaveBeenCalledWith('+919876543210', '00000000-0000-0000-0000-000000000000', expect.anything())
+    expect(db.runs.r1).toMatchObject({ status: 'waiting', current_node_id: 'a', wake_at: iso(min(5)) })
+    expect(h.executors['ai.agent'].execute).not.toHaveBeenCalled()
+  })
+
+  it('does not gate nodes that are not channel nodes', async () => {
+    h.state.mockResolvedValue({ enabled: false })
+    addWorkflow(straight())
+    addRun()
+    await start()
+    expect(db.runs.r1.status).toBe('completed')
+  })
+})
+
+describe('failures and caps', () => {
+  it('fails the run when a node without an error exit throws', async () => {
+    addWorkflow(straight())
+    h.executors.set.execute = async () => {
+      throw new Error('boom')
+    }
+    addRun()
+    expect(await start()).toEqual({ status: 'failed' })
+    expect(db.runs.r1).toMatchObject({ status: 'failed', error: 'boom', outcome: 'failed' })
+    expect(stepStatuses()).toEqual(['t:ok:out', 's:error'])
+  })
+
+  it('routes a throw to the error exit when the node has one', async () => {
+    addWorkflow(line([node('t', 'trigger.manual'), node('m', 'whatsapp.template', { template: 'x' }), node('e', 'end', { outcome: 'sent' }), node('f', 'end', { outcome: 'send-failed' })], [edge('t', 'out', 'm'), edge('m', 'ok', 'e'), edge('m', 'error', 'f')]))
+    h.executors['whatsapp.template'].execute = async () => {
+      throw new Error('provider down')
+    }
+    addRun()
+    await start()
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'send-failed' })
+    expect(db.steps.find(s => s.node_id === 'm')).toMatchObject({ status: 'error', port: 'error', error: 'provider down' })
+  })
+
+  it('fails the run on an executor’s fail result', async () => {
+    addWorkflow(straight())
+    h.executors.set.execute = async () => ({ kind: 'fail', error: 'bad config' })
+    addRun()
+    await start()
+    expect(db.runs.r1).toMatchObject({ status: 'failed', error: 'bad config' })
+  })
+
+  it('fails a run whose node, workflow or contact is gone', async () => {
+    addWorkflow(straight())
+    addRun('a', 'w1', 'v1', { current_node_id: 'nope' })
+    await start('a')
+    expect(db.runs.a).toMatchObject({ status: 'failed', error: 'node_missing' })
+    addRun('b')
+    delete db.contacts.c1
+    await start('b')
+    expect(db.runs.b).toMatchObject({ status: 'failed', error: 'no_contact' })
+  })
+
+  it('stops after MAX_STEPS_PER_ADVANCE and fails at MAX_STEPS_PER_RUN, so a loop cannot spin', async () => {
+    addWorkflow(
+      line([node('t', 'trigger.manual'), node('a', 'set', { values: { a: '1' } }), node('b', 'set', { values: { b: '2' } })], [edge('t', 'out', 'a'), edge('a', 'out', 'b'), edge('b', 'out', 'a')])
+    )
+    addRun()
+    expect(await start()).toEqual({ status: 'running' })
+    expect(db.runs.r1.steps).toBe(MAX_STEPS_PER_ADVANCE)
+    let last: { status: string } | null = { status: 'running' }
+    for (let i = 0; i < 12 && last?.status === 'running'; i++) last = await start()
+    expect(last).toEqual({ status: 'failed' })
+    expect(db.runs.r1).toMatchObject({ status: 'failed', error: 'step_limit' })
+    expect(db.runs.r1.steps).toBeGreaterThanOrEqual(MAX_STEPS_PER_RUN)
+  })
+
+  it('the cron picks a run that stopped at the step budget back up', async () => {
+    addWorkflow(
+      line([node('t', 'trigger.manual'), node('a', 'set', { values: { a: '1' } }), node('b', 'set', { values: { b: '2' } })], [edge('t', 'out', 'a'), edge('a', 'out', 'b'), edge('b', 'out', 'a')])
+    )
+    addRun()
+    await start()
+    const before = db.runs.r1.steps
+    await runDueWorkflows(min(1))
+    expect(db.runs.r1.steps).toBeGreaterThan(before)
+  })
+})
+
+describe('leases', () => {
+  it('does nothing for a run another caller holds, and takes it once the lease lapses', async () => {
+    addWorkflow(straight())
+    addRun('r1', 'w1', 'v1', { lease_until: min(5) })
+    expect(await start()).toBeNull()
+    expect(db.runs.r1.status).toBe('running')
+    vi.setSystemTime(min(6))
+    expect(await start()).toEqual({ status: 'completed' })
+  })
+
+  it('does nothing for a finished run', async () => {
+    addWorkflow(straight())
+    addRun('r1', 'w1', 'v1', { status: 'completed' })
+    expect(await start()).toBeNull()
+  })
+
+  it('claims the lease while it works and releases it at the end', async () => {
+    addWorkflow(straight())
+    addRun()
+    h.executors.set.execute = vi.fn(async () => {
+      expect(db.runs.r1.lease_until).toBeTruthy()
+      return { kind: 'next', port: 'out', output: {} }
+    })
+    await start()
+    expect(db.runs.r1.lease_until).toBeNull()
+  })
+
+  it('backs off instead of throwing when saving fails', async () => {
+    addWorkflow(straight())
+    addRun()
+    const real = h.pool.query
+    h.pool.query = vi.fn(async (sql: string, p?: any[]) => {
+      if (String(sql).startsWith('INSERT INTO workflow_steps')) throw new Error('disk full')
+      return real(sql, p)
+    })
+    expect(await start()).toBeNull()
+    expect(new Date(db.runs.r1.lease_until).getTime()).toBeGreaterThan(NOW.getTime())
+  })
+})
+
+describe('starting runs from the cron', () => {
+  const listGraph = () => line([node('t', 'trigger.list', { listId: 'L1' }), node('e', 'end', { outcome: 'x' })], [edge('t', 'out', 'e')])
+
+  it('starts a run for each new contact on an active list workflow', async () => {
+    const g = listGraph()
+    db.active = [{ id: 'w1', slug: 'w1', scope: 'outreach', audience: 'lead', status: 'active', version_graph: g }]
+    db.listContacts = [{ id: 'c1' }, { id: 'c2' }]
+    h.startRun.mockResolvedValue({ run: { id: 'rx' } })
+    expect(await runDueWorkflows(NOW)).toMatchObject({ listStarted: 2 })
+    expect(h.startRun).toHaveBeenCalledWith({ workflowId: 'w1', subject: { type: 'contact', id: 'c1' }, source: 'list', sourceRef: 'list:L1:c1', triggerData: { listId: 'L1' }, advance: false })
+  })
+
+  it('advances the runs it just started in the same tick', async () => {
+    addWorkflow(straight())
+    addRun()
+    expect(await runDueWorkflows(NOW)).toMatchObject({ resumed: 1 })
+    expect(db.runs.r1.status).toBe('completed')
+  })
+
+  it('a failing step is counted, not thrown', async () => {
+    h.pool = { query: vi.fn().mockRejectedValue(new Error('db down')), connect: vi.fn() }
+    expect(await runDueWorkflows(NOW)).toMatchObject({ failed: 2 })
+  })
+
+  const eventGraph = () => line([node('t', 'trigger.event', { event: 'order.placed_cod' }), node('e', 'end', { outcome: 'x' })], [edge('t', 'out', 'e')])
+  const cand = { sourceRef: 'JS-1', inputs: { phone: '9876543210', first_name: 'Asha', order: 'JS-1', total: 500 }, dueAt: NOW }
+
+  it('starts a store-event run per new occurrence, keyed <event>:<order>', async () => {
+    db.active = [{ id: 'w2', slug: 'cod', scope: 'outreach', audience: 'shopper', status: 'active', version_graph: eventGraph() }]
+    h.find.mockResolvedValue([cand])
+    h.startRun.mockResolvedValue({ run: { id: 'rx' } })
+    expect(await startEventTriggeredRuns(NOW)).toEqual({ workflows: 1, candidates: 1, started: 1, skipped: 0 })
+    expect(h.find).toHaveBeenCalledWith(
+      { event: 'order.placed', delayMinutes: 0, lookbackMinutes: 180, dedupe: null, when: { payment_method: 'cod' } },
+      expect.objectContaining({ phone: expect.objectContaining({ role: 'contact' }) }),
+      NOW
+    )
+    expect(h.upsert).toHaveBeenCalledWith('shopper', { phone: '9876543210', name: 'Asha' })
+    expect(h.startRun).toHaveBeenCalledWith({ workflowId: 'w2', subject: { type: 'contact', id: 'c9' }, source: 'event', sourceRef: 'order.placed_cod:JS-1', triggerData: { order: 'JS-1', total: 500 }, advance: true })
+  })
+
+  it('never starts the same occurrence twice, and skips lead workflows', async () => {
+    db.active = [
+      { id: 'w2', slug: 'cod', scope: 'outreach', audience: 'shopper', status: 'active', version_graph: eventGraph() },
+      { id: 'w3', slug: 'lead', scope: 'outreach', audience: 'lead', status: 'active', version_graph: eventGraph() },
+    ]
+    h.find.mockResolvedValue([cand])
+    db.known = ['order.placed_cod:JS-1']
+    expect(await startEventTriggeredRuns(NOW)).toEqual({ workflows: 1, candidates: 1, started: 0, skipped: 0 })
+    expect(h.startRun).not.toHaveBeenCalled()
+  })
+
+  it('one workflow’s failing poll does not stop the next', async () => {
+    db.active = [
+      { id: 'w2', slug: 'a', scope: 'outreach', audience: 'shopper', status: 'active', version_graph: eventGraph() },
+      { id: 'w4', slug: 'b', scope: 'outreach', audience: 'shopper', status: 'active', version_graph: eventGraph() },
+    ]
+    h.find.mockRejectedValueOnce(new Error('poll down')).mockResolvedValueOnce([cand])
+    h.startRun.mockResolvedValue({ run: { id: 'rx' } })
+    expect(await startEventTriggeredRuns(NOW)).toMatchObject({ workflows: 2, started: 1 })
+  })
+})
+
+describe('findWaitingContactByPhone', () => {
+  it('finds the contact of a run waiting for a reply, by normalised phone', async () => {
+    addWorkflow(line([node('t', 'trigger.manual'), node('w', 'wait.reply', {}), node('e', 'end', { outcome: 'x' })], [edge('t', 'out', 'w'), edge('w', 'reply', 'e')]))
+    addRun()
+    await start()
+    expect((await findWaitingContactByPhone('whatsapp:+919876543210'))?.id).toBe('c1')
+  })
+
+  it('is null for a bad number, no waiting run, or a failing lookup', async () => {
+    expect(await findWaitingContactByPhone('12345')).toBeNull()
+    expect(await findWaitingContactByPhone('+919876543210')).toBeNull()
+    h.pool = { query: vi.fn().mockRejectedValue(new Error('down')) }
+    expect(await findWaitingContactByPhone('+919876543210')).toBeNull()
+  })
+})

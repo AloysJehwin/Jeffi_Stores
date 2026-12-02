@@ -1,0 +1,60 @@
+'use client'
+
+import { Handle, Position, type NodeProps } from '@xyflow/react'
+import { nodePorts, nodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
+import type { WorkflowNode } from '@controller/lib/outreach/workflows/types'
+import { CATEGORY_ICON, CATEGORY_STYLE, isTrigger, nodeLabel } from './graph-utils'
+
+export interface WfNodeData extends Record<string, unknown> {
+  node: WorkflowNode
+  invalid?: boolean
+  /** Run view: how the run treated this node. */
+  state?: 'visited' | 'current' | 'failed'
+  summary?: string
+}
+
+const STATE_RING: Record<string, string> = {
+  visited: 'ring-2 ring-green-500',
+  current: 'ring-2 ring-blue-500',
+  failed: 'ring-2 ring-red-500',
+}
+
+/** A node card: category icon and colour, label, one line of config, a target handle and a labelled source handle per port. */
+export default function WfNode({ data, selected }: NodeProps) {
+  const d = data as WfNodeData
+  const n = d.node
+  const spec = nodeSpec(n.type)
+  const category = spec?.category ?? 'logic'
+  const Icon = CATEGORY_ICON[category]
+  const ports = nodePorts(n)
+  const ring = d.state ? STATE_RING[d.state] : d.invalid ? 'ring-2 ring-red-500' : selected ? 'ring-2 ring-accent-500' : ''
+  return (
+    <div
+      data-testid={`wf-node-${n.id}`}
+      data-invalid={d.invalid ? 'true' : undefined}
+      className={`w-[224px] rounded-lg border border-border-default border-l-4 bg-surface-elevated text-foreground shadow-sm ${CATEGORY_STYLE[category].stripe} ${ring}`}
+    >
+      {!isTrigger(n) && <Handle type="target" position={Position.Left} id="in" className="!h-2.5 !w-2.5 !border-2 !border-border-default !bg-surface" />}
+      <div className="flex items-start gap-2 px-3 py-2">
+        <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded ${CATEGORY_STYLE[category].tile}`}>
+          <Icon size={14} aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <p className="truncate text-xs font-semibold">{nodeLabel(n)}</p>
+          <p className="truncate text-[11px] text-foreground-muted">{d.summary || spec?.label || n.type}</p>
+          {!spec && <p className="text-[11px] text-red-600 dark:text-red-400">Unknown node type</p>}
+        </div>
+      </div>
+      {ports.length > 0 && (
+        <ul className="border-t border-border-default py-1">
+          {ports.map(p => (
+            <li key={p} className="relative flex h-5 items-center justify-end pr-3 text-[10px] text-foreground-muted">
+              {p}
+              <Handle type="source" position={Position.Right} id={p} className="!h-2.5 !w-2.5 !border-2 !border-border-default !bg-accent-500" />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}

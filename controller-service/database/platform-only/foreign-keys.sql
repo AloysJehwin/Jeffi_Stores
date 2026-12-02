@@ -29,3 +29,6 @@ ALTER TABLE ONLY public.access_grants ADD CONSTRAINT access_grants_user_id_fkey 
 ALTER TABLE ONLY public.access_grants ADD CONSTRAINT access_grants_requested_by_fkey FOREIGN KEY (requested_by) REFERENCES public.controller_users(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.access_grants ADD CONSTRAINT access_grants_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES public.controller_users(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.access_grants ADD CONSTRAINT access_grants_revoked_by_fkey FOREIGN KEY (revoked_by) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.outreach_messages ADD CONSTRAINT outreach_messages_workflow_run_id_fkey FOREIGN KEY (workflow_run_id) REFERENCES public.workflow_runs(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.outreach_calls ADD CONSTRAINT outreach_calls_workflow_run_id_fkey FOREIGN KEY (workflow_run_id) REFERENCES public.workflow_runs(id) ON DELETE SET NULL;

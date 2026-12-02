@@ -1,0 +1,187 @@
+// @vitest-environment node
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+const h = vi.hoisted(() => ({ query: vi.fn(), getAgent: vi.fn() }))
+vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query }) }))
+vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: vi.fn(async () => {}) }))
+vi.mock('@controller/lib/outreach/agent/skill/store', () => ({ getAgent: (...a: unknown[]) => h.getAgent(...a) }))
+vi.mock('@controller/lib/outreach/agent/catalog', () => ({ TOOL_NAMES: ['sendReviewLink', 'confirmCodOrder'] }))
+vi.mock('@controller/lib/outreach/agent/guards', () => ({ istDayStart: () => new Date('2026-12-01T18:30:00Z') }))
+
+import {
+  archiveWorkflow,
+  cleanGraph,
+  createWorkflow,
+  hashToken,
+  publishWorkflow,
+  rotateWebhookToken,
+  setWorkflowStatus,
+  updateDraft,
+  verifyWebhookToken,
+  WorkflowError,
+} from '@controller/lib/outreach/workflows/store'
+
+const actor = { id: 'u1', label: 'admin' }
+const GOOD = { nodes: [{ id: 't', type: 'trigger.manual', config: {}, position: { x: 0, y: 0 } }, { id: 'e', type: 'end', config: { outcome: 'x' }, position: { x: 0, y: 0 } }], edges: [{ id: 'a', from: 't', fromPort: 'out', to: 'e' }] }
+const row = (over: Record<string, unknown> = {}) => ({ id: 'w1', scope: 'outreach', slug: 'w', name: 'W', audience: 'lead', status: 'draft', draft_graph: GOOD, current_version_id: null, webhook_token_hash: null, created_at: new Date(), updated_at: new Date(), archived_at: null, ...over })
+const sqls = () => h.query.mock.calls.map(c => String(c[0]).replace(/\s+/g, ' '))
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  h.query.mockResolvedValue({ rows: [] })
+})
+
+describe('webhook token', () => {
+  it('returns the token once and stores only its sha256', async () => {
+    h.query.mockResolvedValueOnce({ rows: [{ id: 'w1' }] })
+    const { token } = await rotateWebhookToken('w1', actor)
+    expect(token).toMatch(/^wfk_[A-Za-z0-9_-]{32}$/)
+    const params = h.query.mock.calls[0][1]
+    expect(params).toEqual(['w1', hashToken(token)])
+    expect(JSON.stringify(h.query.mock.calls)).not.toContain(token)
+  })
+
+  it('verifies in constant time against the stored hash', async () => {
+    h.query.mockResolvedValue({ rows: [{ webhook_token_hash: hashToken('wfk_secret') }] })
+    expect(await verifyWebhookToken('w1', 'wfk_secret')).toBe(true)
+    expect(await verifyWebhookToken('w1', 'wfk_secreT')).toBe(false)
+    expect(await verifyWebhookToken('w1', '')).toBe(false)
+  })
+
+  it('refuses when no token was ever set or the workflow is gone', async () => {
+    h.query.mockResolvedValueOnce({ rows: [{ webhook_token_hash: null }] })
+    expect(await verifyWebhookToken('w1', 'x')).toBe(false)
+    h.query.mockResolvedValueOnce({ rows: [] })
+    expect(await verifyWebhookToken('w1', 'x')).toBe(false)
+  })
+
+  it('rotating an unknown workflow is a 404', async () => {
+    await expect(rotateWebhookToken('nope', actor)).rejects.toMatchObject({ status: 404 })
+  })
+})
+
+describe('cleanGraph', () => {
+  it('keeps only nodes and edges, with the fields the engine reads', () => {
+    const out = cleanGraph({ nodes: [{ id: 'a', type: 'end', label: ' Done ', config: 'bad', position: { x: '3', y: 'x' }, extra: 1 }], edges: [{ id: 'e', from: 'a', fromPort: 'out', to: 'b', junk: true }], other: 1 })
+    expect(out).toEqual({ nodes: [{ id: 'a', type: 'end', label: 'Done', config: {}, position: { x: 3, y: 0 } }], edges: [{ id: 'e', from: 'a', fromPort: 'out', to: 'b' }] })
+  })
+  it('tolerates junk and bounds the size', () => {
+    expect(cleanGraph(null)).toEqual({ nodes: [], edges: [] })
+    expect(() => cleanGraph({ nodes: Array.from({ length: 201 }, (_, i) => ({ id: String(i), type: 'end' })) })).toThrow(WorkflowError)
+  })
+})
+
+describe('createWorkflow', () => {
+  it('needs a name and knows its templates', async () => {
+    await expect(createWorkflow({ name: '  ' }, actor)).rejects.toThrow('A workflow needs a name')
+    await expect(createWorkflow({ name: 'x', templateKey: 'nope' }, actor)).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('clones a template with the stock showcase agent looked up now', async () => {
+    h.query.mockResolvedValueOnce({ rows: [{ id: 'agent-9' }] })
+    h.query.mockResolvedValueOnce({ rows: [row({ name: 'Mine', slug: 'mine' })] })
+    const w = await createWorkflow({ name: 'Mine', templateKey: 'showcase-whatsapp' }, actor)
+    expect(w.slug).toBe('mine')
+    expect(sqls()[0]).toContain("slug = 'showcase-offer'")
+    const insert = h.query.mock.calls[1]
+    expect(insert[0]).toContain("INSERT INTO workflows (scope, slug, name, description, audience, draft_graph, created_by)")
+    expect(insert[0]).toContain("VALUES ('outreach'")
+    expect(insert[1][0]).toBe('mine')
+    expect(insert[1][3]).toBe('lead')
+    expect(JSON.parse(insert[1][4]).nodes.find((n: any) => n.type === 'ai.agent').config.skillId).toBe('agent-9')
+  })
+
+  it('finds a free slug when the name is taken', async () => {
+    h.query.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [row({ slug: 'mine-2' })] })
+    await createWorkflow({ name: 'Mine' }, actor)
+    expect(h.query.mock.calls[0][1][0]).toBe('mine')
+    expect(h.query.mock.calls[1][1][0]).toBe('mine-2')
+  })
+})
+
+describe('updateDraft', () => {
+  it('saves a cleaned graph and returns its validation', async () => {
+    h.query.mockResolvedValueOnce({ rows: [row()] }).mockResolvedValueOnce({ rows: [row({ draft_graph: GOOD })] })
+    const r = await updateDraft('w1', { graph: GOOD }, actor)
+    expect(r.validation.ok).toBe(true)
+    expect(sqls()[1]).toContain('UPDATE workflows SET draft_graph = $2')
+  })
+  it('will not change the audience of an active workflow', async () => {
+    h.query.mockResolvedValueOnce({ rows: [row({ status: 'active' })] })
+    await expect(updateDraft('w1', { audience: 'shopper' }, actor)).rejects.toMatchObject({ status: 409 })
+  })
+  it('404s an unknown workflow', async () => {
+    await expect(updateDraft('nope', { name: 'x' }, actor)).rejects.toMatchObject({ status: 404 })
+  })
+})
+
+describe('publishWorkflow', () => {
+  it('refuses a graph that does not validate, handing back the problems', async () => {
+    h.query.mockResolvedValueOnce({ rows: [row({ draft_graph: { nodes: [], edges: [] } })] })
+    const err = await publishWorkflow('w1', actor).catch(e => e)
+    expect(err).toBeInstanceOf(WorkflowError)
+    expect(err.status).toBe(422)
+    expect(err.validation.errors.length).toBeGreaterThan(0)
+    expect(sqls().some(s => s.startsWith('INSERT INTO workflow_versions'))).toBe(false)
+  })
+
+  it('freezes the draft as the next version and points the workflow at it', async () => {
+    h.query
+      .mockResolvedValueOnce({ rows: [row()] })
+      .mockResolvedValueOnce({ rows: [{ id: 'v1', workflow_id: 'w1', version: 3, graph: GOOD, validation: { ok: true, errors: [], warnings: [] }, created_at: new Date() }] })
+      .mockResolvedValueOnce({ rows: [row({ current_version_id: 'v1' })] })
+    const r = await publishWorkflow('w1', actor)
+    expect(r.version.version).toBe(3)
+    expect(r.workflow.current_version_id).toBe('v1')
+    expect(sqls()[1]).toContain('COALESCE((SELECT max(version) FROM workflow_versions WHERE workflow_id = $1), 0) + 1')
+  })
+})
+
+describe('setWorkflowStatus', () => {
+  const published = (graph: unknown = GOOD) => {
+    h.query.mockImplementation(async (sql: string) => {
+      if (String(sql).includes('FROM workflows WHERE id')) return { rows: [row({ current_version_id: 'v1' })] }
+      if (String(sql).includes('FROM workflow_versions WHERE id')) return { rows: [{ id: 'v1', workflow_id: 'w1', version: 1, graph, validation: {}, created_at: new Date() }] }
+      if (String(sql).startsWith('UPDATE workflows SET status')) return { rows: [row({ status: 'active' })] }
+      return { rows: [] }
+    })
+  }
+
+  it('needs a published version to activate', async () => {
+    h.query.mockResolvedValueOnce({ rows: [row()] })
+    await expect(setWorkflowStatus('w1', 'active', actor)).rejects.toMatchObject({ status: 409 })
+  })
+
+  it('activates a valid published version', async () => {
+    published()
+    expect((await setWorkflowStatus('w1', 'active', actor)).status).toBe('active')
+  })
+
+  it('needs every agent the graph uses to be active', async () => {
+    published({ nodes: [GOOD.nodes[0], { id: 'a', type: 'ai.agent', config: { skillId: 's1' }, position: { x: 0, y: 0 } }, GOOD.nodes[1]], edges: [{ id: '1', from: 't', fromPort: 'out', to: 'a' }, { id: '2', from: 'a', fromPort: 'done', to: 'e' }] })
+    h.getAgent.mockResolvedValue({ archived: false, status: 'paused', resolved: { skill: { meta: { title: 'Showcase agent' } } } })
+    await expect(setWorkflowStatus('w1', 'active', actor)).rejects.toThrow('Activate the agents this workflow uses first: Showcase agent (paused)')
+    h.getAgent.mockResolvedValue({ archived: false, status: 'active', resolved: { skill: { meta: { title: 'Showcase agent' } } } })
+    expect((await setWorkflowStatus('w1', 'active', actor)).status).toBe('active')
+  })
+
+  it('pausing needs nothing', async () => {
+    h.query.mockResolvedValueOnce({ rows: [row({ status: 'active' })] }).mockResolvedValueOnce({ rows: [row({ status: 'paused' })] })
+    expect((await setWorkflowStatus('w1', 'paused', actor)).status).toBe('paused')
+  })
+
+  it('rejects an unknown status', async () => {
+    await expect(setWorkflowStatus('w1', 'weird' as never, actor)).rejects.toThrow('Unknown status')
+  })
+})
+
+describe('archiveWorkflow', () => {
+  it('archives and cancels the open runs', async () => {
+    h.query.mockResolvedValueOnce({ rows: [{ id: 'w1' }] })
+    await archiveWorkflow('w1', actor)
+    expect(sqls()[1]).toContain("UPDATE workflow_runs SET status = 'cancelled', outcome = 'workflow_archived'")
+  })
+  it('404s an unknown or archived workflow', async () => {
+    await expect(archiveWorkflow('nope', actor)).rejects.toMatchObject({ status: 404 })
+  })
+})

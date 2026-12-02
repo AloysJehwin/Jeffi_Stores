@@ -1,0 +1,341 @@
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import { getAgent } from '../agent/skill/store'
+import { TOOL_NAMES } from '../agent/catalog'
+import { istDayStart } from '../agent/guards'
+import { outreachPool } from '../db'
+import { recordEvent } from '../events'
+import { graphAgentIds, triggerNode } from './graph'
+import { getWorkflowTemplate, EMPTY_GRAPH } from './templates'
+import { validateGraph } from './validate'
+import {
+  WORKFLOW_AUDIENCES,
+  type GraphValidation,
+  type WorkflowActor,
+  type WorkflowAudience,
+  type WorkflowGraph,
+  type WorkflowRowFull,
+  type WorkflowStatus,
+  type WorkflowVersionRow,
+} from './types'
+
+// Workflows and their published versions (workflows / workflow_versions), flagship scope. Plain SQL.
+
+export class WorkflowError extends Error {
+  constructor(
+    message: string,
+    public status = 400,
+    public validation?: GraphValidation
+  ) {
+    super(message)
+    this.name = 'WorkflowError'
+  }
+}
+
+const MAX_NODES = 200
+const MAX_EDGES = 400
+const iso = (v: unknown): string => (v instanceof Date ? v.toISOString() : String(v))
+const isoOrNull = (v: unknown): string | null => (v == null ? null : iso(v))
+const COLS = `id, tenant_id, scope, slug, name, description, audience, status, draft_graph, current_version_id, webhook_token_hash, created_by, created_at, updated_at, archived_at`
+
+export function toWorkflow(r: any): WorkflowRowFull {
+  return {
+    id: r.id,
+    tenant_id: r.tenant_id ?? null,
+    scope: r.scope ?? 'outreach',
+    slug: r.slug,
+    name: r.name,
+    description: r.description ?? null,
+    audience: r.audience === 'shopper' ? 'shopper' : r.audience === 'lead' ? 'lead' : null,
+    status: r.status,
+    draft_graph: r.draft_graph ?? EMPTY_GRAPH,
+    current_version_id: r.current_version_id ?? null,
+    webhook_token_hash: r.webhook_token_hash ?? null,
+    created_by: r.created_by ?? null,
+    created_at: iso(r.created_at),
+    updated_at: iso(r.updated_at),
+    archived_at: isoOrNull(r.archived_at),
+  }
+}
+
+export function toVersion(r: any): WorkflowVersionRow {
+  return { id: r.id, workflow_id: r.workflow_id, version: Number(r.version), graph: r.graph, validation: r.validation ?? { ok: true, errors: [], warnings: [] }, created_by: r.created_by ?? null, created_at: iso(r.created_at) }
+}
+
+const validate = (graph: WorkflowGraph) => validateGraph(graph, { toolNames: TOOL_NAMES })
+
+/** A graph from the editor: only nodes and edges, bounded, with the fields the engine reads. */
+export function cleanGraph(raw: unknown): WorkflowGraph {
+  const g = (raw && typeof raw === 'object' ? raw : {}) as Partial<WorkflowGraph>
+  const nodes = Array.isArray(g.nodes) ? g.nodes : []
+  const edges = Array.isArray(g.edges) ? g.edges : []
+  if (nodes.length > MAX_NODES) throw new WorkflowError(`A workflow can have at most ${MAX_NODES} steps`, 422)
+  if (edges.length > MAX_EDGES) throw new WorkflowError(`A workflow can have at most ${MAX_EDGES} connections`, 422)
+  return {
+    nodes: nodes.map(n => ({
+      id: String(n?.id ?? ''),
+      type: String(n?.type ?? ''),
+      ...(typeof n?.label === 'string' && n.label.trim() ? { label: n.label.trim().slice(0, 80) } : {}),
+      config: n?.config && typeof n.config === 'object' && !Array.isArray(n.config) ? n.config : {},
+      position: { x: Number(n?.position?.x) || 0, y: Number(n?.position?.y) || 0 },
+    })),
+    edges: edges.map(e => ({ id: String(e?.id ?? ''), from: String(e?.from ?? ''), fromPort: String(e?.fromPort ?? ''), to: String(e?.to ?? '') })),
+  }
+}
+
+const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'workflow'
+
+// ---- reading ----
+
+export interface WorkflowSummary {
+  id: string
+  slug: string
+  name: string
+  description: string | null
+  audience: WorkflowAudience | null
+  status: WorkflowStatus
+  published: boolean
+  /** The draft's trigger node type, null for an empty draft. */
+  trigger: string | null
+  updated_at: string
+  /** Runs by status, all time. */
+  runs: Record<'running' | 'waiting' | 'completed' | 'failed' | 'cancelled', number>
+  /** Finished since IST midnight. */
+  today: { completed: number; failed: number }
+}
+
+export async function listWorkflows(now: Date = new Date()): Promise<WorkflowSummary[]> {
+  const pool = outreachPool()
+  const [ws, counts, today] = await Promise.all([
+    pool.query(`SELECT ${COLS} FROM workflows WHERE scope = 'outreach' AND archived_at IS NULL ORDER BY updated_at DESC`),
+    pool.query(`SELECT r.workflow_id, r.status, count(*)::int AS n FROM workflow_runs r JOIN workflows w ON w.id = r.workflow_id WHERE w.scope = 'outreach' AND w.archived_at IS NULL GROUP BY r.workflow_id, r.status`),
+    pool.query(
+      `SELECT r.workflow_id, r.status, count(*)::int AS n FROM workflow_runs r JOIN workflows w ON w.id = r.workflow_id
+        WHERE w.scope = 'outreach' AND w.archived_at IS NULL AND r.status IN ('completed', 'failed') AND r.finished_at >= $1 GROUP BY r.workflow_id, r.status`,
+      [istDayStart(now)]
+    ),
+  ])
+  const by = new Map<string, WorkflowSummary['runs']>()
+  const day = new Map<string, WorkflowSummary['today']>()
+  for (const c of counts.rows as { workflow_id: string; status: keyof WorkflowSummary['runs']; n: number }[]) {
+    const cur = by.get(c.workflow_id) ?? { running: 0, waiting: 0, completed: 0, failed: 0, cancelled: 0 }
+    cur[c.status] = Number(c.n)
+    by.set(c.workflow_id, cur)
+  }
+  for (const c of today.rows as { workflow_id: string; status: 'completed' | 'failed'; n: number }[]) {
+    const cur = day.get(c.workflow_id) ?? { completed: 0, failed: 0 }
+    cur[c.status] = Number(c.n)
+    day.set(c.workflow_id, cur)
+  }
+  return ws.rows.map((r: any) => {
+    const w = toWorkflow(r)
+    return {
+      id: w.id,
+      slug: w.slug,
+      name: w.name,
+      description: w.description,
+      audience: w.audience,
+      status: w.status,
+      published: !!w.current_version_id,
+      trigger: triggerNode(w.draft_graph)?.type ?? null,
+      updated_at: w.updated_at,
+      runs: by.get(w.id) ?? { running: 0, waiting: 0, completed: 0, failed: 0, cancelled: 0 },
+      today: day.get(w.id) ?? { completed: 0, failed: 0 },
+    }
+  })
+}
+
+export interface WorkflowDetail {
+  workflow: Omit<WorkflowRowFull, 'webhook_token_hash'> & { has_webhook: boolean }
+  /** Newest first; without their graphs (read one with getVersion). */
+  versions: Omit<WorkflowVersionRow, 'graph'>[]
+  /** The draft, checked now. */
+  validation: GraphValidation
+}
+
+const publicRow = (w: WorkflowRowFull): WorkflowDetail['workflow'] => {
+  const { webhook_token_hash, ...rest } = w
+  return { ...rest, has_webhook: !!webhook_token_hash }
+}
+
+export async function getWorkflowRow(id: string): Promise<WorkflowRowFull | null> {
+  const r = await outreachPool().query(`SELECT ${COLS} FROM workflows WHERE id = $1 AND scope = 'outreach' AND archived_at IS NULL`, [id])
+  return r.rows[0] ? toWorkflow(r.rows[0]) : null
+}
+
+export async function getVersion(versionId: string): Promise<WorkflowVersionRow | null> {
+  const r = await outreachPool().query(`SELECT * FROM workflow_versions WHERE id = $1`, [versionId])
+  return r.rows[0] ? toVersion(r.rows[0]) : null
+}
+
+export async function getWorkflow(id: string): Promise<WorkflowDetail | null> {
+  const w = await getWorkflowRow(id)
+  if (!w) return null
+  const v = await outreachPool().query(`SELECT id, workflow_id, version, validation, created_by, created_at FROM workflow_versions WHERE workflow_id = $1 ORDER BY version DESC`, [id])
+  return {
+    workflow: publicRow(w),
+    versions: v.rows.map((r: any) => {
+      const { graph: _g, ...rest } = toVersion({ ...r, graph: null })
+      return rest
+    }),
+    validation: validate(w.draft_graph),
+  }
+}
+
+// ---- writing ----
+
+/** The stock showcase-offer agent of the flagship, if its row exists. */
+async function showcaseAgentId(): Promise<string> {
+  const r = await outreachPool().query(`SELECT id FROM outreach_skills WHERE slug = 'showcase-offer' AND tenant_id IS NULL AND archived_at IS NULL ORDER BY created_at LIMIT 1`)
+  return r.rows[0]?.id ?? ''
+}
+
+export interface CreateWorkflowInput {
+  name: string
+  description?: string
+  audience?: WorkflowAudience
+  templateKey?: string
+}
+
+export async function createWorkflow(input: CreateWorkflowInput, actor: WorkflowActor): Promise<WorkflowRowFull> {
+  const name = String(input.name ?? '').trim().slice(0, 100)
+  if (!name) throw new WorkflowError('A workflow needs a name')
+  if (input.audience && !WORKFLOW_AUDIENCES.includes(input.audience)) throw new WorkflowError('Audience must be lead or shopper')
+  const template = input.templateKey ? getWorkflowTemplate(input.templateKey) : null
+  if (input.templateKey && !template) throw new WorkflowError('Unknown template', 404)
+  const graph = template ? template.build({ showcaseAgentId: await showcaseAgentId() }) : EMPTY_GRAPH
+  const audience = input.audience ?? template?.audience ?? 'lead'
+  const pool = outreachPool()
+  const base = slugify(name)
+  for (let i = 0; i < 20; i++) {
+    const slug = i === 0 ? base : `${base}-${i + 1}`
+    const r = await pool.query(
+      `INSERT INTO workflows (scope, slug, name, description, audience, draft_graph, created_by)
+       VALUES ('outreach', $1, $2, $3, $4, $5, $6)
+       ON CONFLICT (scope, slug) WHERE archived_at IS NULL DO NOTHING RETURNING ${COLS}`,
+      [slug, name, input.description?.trim().slice(0, 500) || template?.description || null, audience, JSON.stringify(graph), actor.id ?? actor.label]
+    )
+    if (r.rows[0]) {
+      const w = toWorkflow(r.rows[0])
+      await recordEvent(null, 'workflow_created', { actor: actor.label, data: { workflowId: w.id, slug, template: template?.key ?? null } })
+      return w
+    }
+  }
+  throw new WorkflowError('Could not find a free name for this workflow', 409)
+}
+
+export interface DraftPatch {
+  name?: string
+  description?: string | null
+  audience?: WorkflowAudience
+  graph?: unknown
+}
+
+export async function updateDraft(id: string, patch: DraftPatch, actor: WorkflowActor): Promise<{ workflow: WorkflowRowFull; validation: GraphValidation }> {
+  const cur = await getWorkflowRow(id)
+  if (!cur) throw new WorkflowError('Workflow not found', 404)
+  const sets: string[] = []
+  const params: unknown[] = [id]
+  const set = (col: string, v: unknown) => {
+    params.push(v)
+    sets.push(`${col} = $${params.length}`)
+  }
+  if (patch.name !== undefined) {
+    const name = String(patch.name).trim().slice(0, 100)
+    if (!name) throw new WorkflowError('A workflow needs a name')
+    set('name', name)
+  }
+  if (patch.description !== undefined) set('description', patch.description ? String(patch.description).trim().slice(0, 500) : null)
+  if (patch.audience !== undefined) {
+    if (!WORKFLOW_AUDIENCES.includes(patch.audience)) throw new WorkflowError('Audience must be lead or shopper')
+    if (patch.audience !== cur.audience && cur.status === 'active') throw new WorkflowError('Pause the workflow before changing who it talks to', 409)
+    set('audience', patch.audience)
+  }
+  let graph = cur.draft_graph
+  if (patch.graph !== undefined) {
+    graph = cleanGraph(patch.graph)
+    set('draft_graph', JSON.stringify(graph))
+  }
+  if (!sets.length) return { workflow: cur, validation: validate(graph) }
+  const r = await outreachPool().query(`UPDATE workflows SET ${sets.join(', ')}, updated_at = now() WHERE id = $1 AND archived_at IS NULL RETURNING ${COLS}`, params)
+  if (!r.rows[0]) throw new WorkflowError('Workflow not found', 404)
+  void actor
+  return { workflow: toWorkflow(r.rows[0]), validation: validate(graph) }
+}
+
+/** Freezes the draft as the next version. Refuses a graph that does not validate. */
+export async function publishWorkflow(id: string, actor: WorkflowActor): Promise<{ workflow: WorkflowRowFull; version: WorkflowVersionRow }> {
+  const cur = await getWorkflowRow(id)
+  if (!cur) throw new WorkflowError('Workflow not found', 404)
+  const validation = validate(cur.draft_graph)
+  if (!validation.ok) throw new WorkflowError('Fix the problems in the workflow before publishing', 422, validation)
+  const pool = outreachPool()
+  const v = await pool.query(
+    `INSERT INTO workflow_versions (workflow_id, version, graph, validation, created_by)
+     VALUES ($1, COALESCE((SELECT max(version) FROM workflow_versions WHERE workflow_id = $1), 0) + 1, $2, $3, $4) RETURNING *`,
+    [id, JSON.stringify(cur.draft_graph), JSON.stringify(validation), actor.id ?? actor.label]
+  )
+  const version = toVersion(v.rows[0])
+  const w = await pool.query(`UPDATE workflows SET current_version_id = $2, updated_at = now() WHERE id = $1 RETURNING ${COLS}`, [id, version.id])
+  await recordEvent(null, 'workflow_published', { actor: actor.label, data: { workflowId: id, version: version.version } })
+  return { workflow: toWorkflow(w.rows[0]), version }
+}
+
+export async function setWorkflowStatus(id: string, status: WorkflowStatus, actor: WorkflowActor): Promise<WorkflowRowFull> {
+  if (status !== 'active' && status !== 'paused' && status !== 'draft') throw new WorkflowError('Unknown status')
+  const cur = await getWorkflowRow(id)
+  if (!cur) throw new WorkflowError('Workflow not found', 404)
+  if (status === 'active') {
+    if (!cur.current_version_id) throw new WorkflowError('Publish the workflow before activating it', 409)
+    const version = await getVersion(cur.current_version_id)
+    if (!version) throw new WorkflowError('The published version is missing', 409)
+    const validation = validate(version.graph)
+    if (!validation.ok) throw new WorkflowError('The published version has problems; fix and publish again', 422, validation)
+    const bad: string[] = []
+    for (const agentId of graphAgentIds(version.graph)) {
+      const a = await getAgent(agentId)
+      if (!a) bad.push('an agent that no longer exists')
+      else if (a.archived) bad.push(`${a.resolved.skill.meta.title} (archived)`)
+      else if (a.status !== 'active') bad.push(`${a.resolved.skill.meta.title} (${a.status})`)
+    }
+    if (bad.length) throw new WorkflowError(`Activate the agents this workflow uses first: ${[...new Set(bad)].join(', ')}`, 409)
+  }
+  const r = await outreachPool().query(`UPDATE workflows SET status = $2, updated_at = now() WHERE id = $1 AND archived_at IS NULL RETURNING ${COLS}`, [id, status])
+  await recordEvent(null, 'workflow_status', { actor: actor.label, data: { workflowId: id, from: cur.status, to: status } })
+  return toWorkflow(r.rows[0])
+}
+
+/** Archives the workflow and cancels its open runs. */
+export async function archiveWorkflow(id: string, actor: WorkflowActor): Promise<void> {
+  const pool = outreachPool()
+  const r = await pool.query(`UPDATE workflows SET archived_at = now(), status = 'paused', updated_at = now() WHERE id = $1 AND archived_at IS NULL RETURNING id`, [id])
+  if (!r.rows[0]) throw new WorkflowError('Workflow not found', 404)
+  await pool.query(
+    `UPDATE workflow_runs SET status = 'cancelled', outcome = 'workflow_archived', wait = NULL, wake_at = NULL, lease_until = NULL, finished_at = now(), updated_at = now() WHERE workflow_id = $1 AND status IN ('running', 'waiting')`,
+    [id]
+  )
+  await recordEvent(null, 'workflow_archived', { actor: actor.label, data: { workflowId: id } })
+}
+
+// ---- webhook token ----
+
+export const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex')
+
+/** A new secret for trigger.webhook: returned once, only its sha256 is kept. */
+export async function rotateWebhookToken(id: string, actor: WorkflowActor): Promise<{ token: string }> {
+  const token = `wfk_${randomBytes(24).toString('base64url')}`
+  const r = await outreachPool().query(`UPDATE workflows SET webhook_token_hash = $2, updated_at = now() WHERE id = $1 AND archived_at IS NULL RETURNING id`, [id, hashToken(token)])
+  if (!r.rows[0]) throw new WorkflowError('Workflow not found', 404)
+  await recordEvent(null, 'workflow_webhook_rotated', { actor: actor.label, data: { workflowId: id } })
+  return { token }
+}
+
+/** Constant-time check of a presented token against the stored hash. */
+export async function verifyWebhookToken(id: string, token: string): Promise<boolean> {
+  if (!token || typeof token !== 'string') return false
+  const r = await outreachPool().query(`SELECT webhook_token_hash FROM workflows WHERE id = $1 AND archived_at IS NULL`, [id])
+  const stored: string | undefined = r.rows[0]?.webhook_token_hash
+  if (!stored) return false
+  const a = Buffer.from(hashToken(token), 'hex')
+  const b = Buffer.from(stored, 'hex')
+  return a.length === b.length && timingSafeEqual(a, b)
+}

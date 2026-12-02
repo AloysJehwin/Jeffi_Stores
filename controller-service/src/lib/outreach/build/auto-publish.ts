@@ -28,6 +28,7 @@ export async function publishWhenBuilt(contactId: string): Promise<void> {
   try {
     const r = await publish(contactId)
     await recordEvent(contactId, 'publish_when_ready', { actor: 'build', data: { liveUrl: r.liveUrl, design: r.design } })
+    void import('../workflows/engine').then(m => m.emitSiteEvent(contactId, 'site.published')).catch(() => {})
     // Over the template limit the site is live and the links wait for the team, as for publishSite.
     if (await sendQuota(contactId, 'template', effectiveLimits(), new Date())) {
       await recordEvent(contactId, 'publish_links_held', { actor: 'build', data: { reason: 'template_limit' } })

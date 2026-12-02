@@ -19,7 +19,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | --- | ---: | ---: |
 | admin-service | 206 | 0 |
 | business-service | 3 | 0 |
-| controller-service | 4 | 48 |
+| controller-service | 8 | 48 |
 | document-service | 23 | 0 |
 | messaging-service | 27 | 0 |
 | showcase-service | 2 | 0 |
@@ -312,6 +312,10 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `tenant_wallets` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `tenants` | `control-plane/tables/control-plane.sql` | control-plane set |
 | `wallet_ledger` | `control-plane/tables/control-plane.sql` | control-plane set |
+| `workflow_runs` | `tables/workflows.sql` | writes: controller (outreach workflows engine) |
+| `workflow_steps` | `tables/workflows.sql` | writes: controller (outreach workflows engine) |
+| `workflow_versions` | `tables/workflows.sql` | writes: controller (outreach workflows engine) |
+| `workflows` | `tables/workflows.sql` | writes: controller (outreach workflows engine) |
 
 ## document-service
 

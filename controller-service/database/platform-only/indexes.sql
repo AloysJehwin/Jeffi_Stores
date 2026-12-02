@@ -36,3 +36,6 @@ CREATE INDEX IF NOT EXISTS idx_controller_audit_log_entity ON public.controller_
 CREATE INDEX IF NOT EXISTS idx_access_grants_user ON public.access_grants (user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_access_grants_expiry ON public.access_grants (expires_at) WHERE (state = 'active' AND expires_at IS NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_access_grants_open ON public.access_grants (user_id, connector, target) WHERE (state = ANY (ARRAY['requested'::text, 'approved'::text, 'active'::text, 'revoking'::text]));
+
+CREATE INDEX IF NOT EXISTS idx_outreach_messages_workflow_run ON public.outreach_messages (workflow_run_id) WHERE workflow_run_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_outreach_calls_workflow_run ON public.outreach_calls (workflow_run_id) WHERE workflow_run_id IS NOT NULL;

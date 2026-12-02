@@ -1,0 +1,191 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+
+vi.mock('@/components/ui/Select', () => ({
+  default: ({ value, onChange, options, ...rest }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
+    <select aria-label={(rest as { 'aria-label'?: string })['aria-label']} value={value} onChange={e => onChange(e.target.value)}>
+      {options.map(o => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  ),
+}))
+
+import Inspector, { FieldInput } from '@controller/components/outreach/workflows/Inspector'
+import Palette from '@controller/components/outreach/workflows/Palette'
+import { connectEdge, nodeSummary, pruneEdges, makeNode } from '@controller/components/outreach/workflows/graph-utils'
+import { missingFields, setTestValue, testValue } from '@controller/components/outreach/workflows/run-inputs'
+import { NODE_MANIFEST, nodeSpec, type FieldSpec } from '@controller/lib/outreach/workflows/node-manifest'
+import type { Options } from '@controller/components/outreach/workflows/types'
+
+afterEach(cleanup)
+
+const options: Options = {
+  agents: [{ id: 'a1', title: 'Offer agent', status: 'active', audience: 'lead' }, { id: 'a2', title: 'Shopper agent', status: 'active', audience: 'shopper' }],
+  lists: [{ id: 'l1', name: 'Pune leads' }],
+  whatsappTemplates: [{ slug: 'outreach/callback', name: 'Callback' }],
+  smsTemplates: [{ slug: 'sms1', name: 'Order SMS' }],
+  tools: [{ name: 'getOrder', effect: 'read' }, { name: 'sendReviewLink', effect: 'send' }],
+}
+const field = (key: string, type: string) => nodeSpec(type)!.fields.find(f => f.key === key) as FieldSpec
+
+describe('FieldInput by kind', () => {
+  it('text and textarea show the template paths, and a chip appends its path', () => {
+    const onChange = vi.fn()
+    render(<FieldInput spec={field('text', 'whatsapp.text')} value="Hi " onChange={onChange} options={options} nodeIds={['reply']} />)
+    const hint = screen.getByTestId('template-hint')
+    for (const p of ['{{contact.business_name}}', '{{trigger.data.}}', '{{vars.}}', '{{nodes.reply.}}']) expect(within(hint).getByText(p)).toBeTruthy()
+    fireEvent.click(within(hint).getByText('{{contact.city}}'))
+    expect(onChange).toHaveBeenCalledWith('Hi {{contact.city}}')
+  })
+
+  it('minutes and number emit numbers', () => {
+    const onChange = vi.fn()
+    render(<FieldInput spec={field('minutes', 'delay')} value={60} onChange={onChange} options={options} />)
+    fireEvent.change(screen.getByLabelText('Minutes'), { target: { value: '90' } })
+    expect(onChange).toHaveBeenCalledWith(90)
+  })
+
+  it('boolean is a switch', () => {
+    const onChange = vi.fn()
+    render(<FieldInput spec={field('callingHoursOnly', 'delay')} value={false} onChange={onChange} options={options} />)
+    fireEvent.click(screen.getByRole('switch'))
+    expect(onChange).toHaveBeenCalledWith(true)
+  })
+
+  it('select lists the manifest options', () => {
+    const onChange = vi.fn()
+    render(<FieldInput spec={field('op', 'logic.if')} value="equals" onChange={onChange} options={options} />)
+    const sel = screen.getByLabelText('Is') as HTMLSelectElement
+    expect([...sel.options].map(o => o.value)).toEqual(['', 'equals', 'not_equals', 'contains', 'empty', 'not_empty', 'gt', 'lt'])
+    fireEvent.change(sel, { target: { value: 'contains' } })
+    expect(onChange).toHaveBeenCalledWith('contains')
+  })
+
+  it('labels is a chip list you add to and remove from', () => {
+    const onChange = vi.fn()
+    render(<FieldInput spec={field('labels', 'ai.classify')} value={['interested', 'later']} onChange={onChange} options={options} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove later' }))
+    expect(onChange).toHaveBeenLastCalledWith(['interested'])
+    fireEvent.change(screen.getByLabelText('Add to Labels'), { target: { value: 'angry' } })
+    fireEvent.keyDown(screen.getByLabelText('Add to Labels'), { key: 'Enter' })
+    expect(onChange).toHaveBeenLastCalledWith(['interested', 'later', 'angry'])
+  })
+
+  it('args is key/value rows', () => {
+    const onChange = vi.fn()
+    render(<FieldInput spec={field('variables', 'whatsapp.template')} value={{ name: '{{contact.business_name}}' }} onChange={onChange} options={options} />)
+    expect((screen.getByLabelText('Variables value 1') as HTMLInputElement).value).toBe('{{contact.business_name}}')
+    fireEvent.click(screen.getByRole('button', { name: 'Add row' }))
+    fireEvent.change(screen.getByLabelText('Variables name 2'), { target: { value: 'city' } })
+    expect(onChange).toHaveBeenLastCalledWith({ name: '{{contact.business_name}}', city: '' })
+  })
+
+  it('skill, list, template, sms_template and tool are pickers fed by /options', () => {
+    const onChange = vi.fn()
+    const { rerender } = render(<FieldInput spec={field('skillId', 'ai.agent')} value="" onChange={onChange} options={options} audience="lead" />)
+    fireEvent.focus(screen.getByLabelText('Agent'))
+    expect(screen.getByText('Offer agent')).toBeTruthy()
+    expect(screen.queryByText('Shopper agent')).toBeNull()
+    fireEvent.mouseDown(screen.getByText('Offer agent'))
+    fireEvent.click(screen.getByText('Offer agent'))
+    expect(onChange).toHaveBeenCalledWith('a1')
+
+    rerender(<FieldInput spec={field('listId', 'trigger.list')} value="l1" onChange={onChange} options={options} />)
+    expect((screen.getByLabelText('List') as HTMLInputElement).value).toBe('Pune leads')
+    rerender(<FieldInput spec={field('template', 'whatsapp.template')} value="" onChange={onChange} options={options} />)
+    fireEvent.focus(screen.getByLabelText('Template'))
+    expect(screen.getByText('Callback')).toBeTruthy()
+    rerender(<FieldInput spec={field('template', 'sms.template')} value="" onChange={onChange} options={options} />)
+    fireEvent.focus(screen.getByLabelText('SMS template'))
+    expect(screen.getByText('Order SMS')).toBeTruthy()
+    rerender(<FieldInput spec={field('tool', 'tool')} value="" onChange={onChange} options={options} />)
+    const tool = screen.getByLabelText('Tool')
+    fireEvent.focus(tool)
+    fireEvent.change(tool, { target: { value: 'review' } })
+    expect(screen.getByText('sendReviewLink')).toBeTruthy()
+    expect(screen.queryByText('getOrder')).toBeNull()
+  })
+})
+
+describe('Inspector', () => {
+  it('renders the node name, a control and Required badge per manifest field, and deletes', () => {
+    const onDelete = vi.fn()
+    const onChange = vi.fn()
+    const node = { id: 'wait_reply', type: 'wait.reply', config: { timeoutMinutes: 1440 }, position: { x: 0, y: 0 } }
+    render(<Inspector node={node} nodeIds={['wait_reply']} options={options} onChange={onChange} onDelete={onDelete} />)
+    expect(screen.getByText('Wait for WhatsApp reply')).toBeTruthy()
+    expect(screen.getAllByText('Required').length).toBe(1)
+    fireEvent.change(screen.getByLabelText('Node name'), { target: { value: 'Await answer' } })
+    expect(onChange).toHaveBeenCalledWith({ label: 'Await answer' })
+    fireEvent.change(screen.getByLabelText('Time out after (minutes)'), { target: { value: '30' } })
+    expect(onChange).toHaveBeenLastCalledWith({ config: { timeoutMinutes: 30 } })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete node' }))
+    expect(onDelete).toHaveBeenCalled()
+  })
+
+  it('has a form for every manifest node type', () => {
+    for (const [type, spec] of Object.entries(NODE_MANIFEST)) {
+      const { unmount } = render(<Inspector node={{ id: 'n', type, config: {}, position: { x: 0, y: 0 } }} nodeIds={['n']} options={options} onChange={() => {}} onDelete={() => {}} />)
+      expect(screen.getByText(spec.label)).toBeTruthy()
+      unmount()
+    }
+  })
+
+  it('is read-only without write access', () => {
+    render(<Inspector node={{ id: 'n', type: 'end', config: { outcome: 'done' }, position: { x: 0, y: 0 } }} nodeIds={['n']} options={options} disabled onChange={() => {}} onDelete={() => {}} />)
+    expect((screen.getByLabelText('Outcome') as HTMLInputElement).disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Delete node' })).toBeNull()
+  })
+})
+
+describe('Palette', () => {
+  it('groups by category, filters with its search, and adds on click', () => {
+    const onAdd = vi.fn()
+    render(<Palette onAdd={onAdd} />)
+    expect(screen.getByText('Triggers')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Search nodes'), { target: { value: 'delay' } })
+    expect(screen.queryByText('Triggers')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Delay' }))
+    expect(onAdd).toHaveBeenCalledWith('delay')
+  })
+})
+
+describe('graph helpers', () => {
+  it('keeps one edge per source port, and prunes edges whose port went away', () => {
+    const e1 = connectEdge([], 'a', 'ok', 'b')
+    const e2 = connectEdge(e1, 'a', 'ok', 'c')
+    expect(e2.map(e => e.to)).toEqual(['c'])
+    expect(connectEdge(e2, 'a', 'a', 'a')).toEqual(e2)
+    const sw = { ...makeNode('logic.switch', [], { x: 0, y: 0 }), id: 'sw', config: { value: 'x', cases: ['a', 'b'] } }
+    const g = { nodes: [sw, { ...makeNode('end', [], { x: 0, y: 0 }), id: 'e' }], edges: [{ id: '1', from: 'sw', fromPort: 'b', to: 'e' }, { id: '2', from: 'sw', fromPort: 'default', to: 'e' }] }
+    const pruned = pruneEdges({ ...g, nodes: [{ ...sw, config: { value: 'x', cases: ['a'] } }, g.nodes[1]] })
+    expect(pruned.edges.map(e => e.id)).toEqual(['2'])
+  })
+
+  it('summarises a node on one line, and snaps new nodes to the grid', () => {
+    expect(nodeSummary({ id: 'd', type: 'delay', config: { minutes: 30, callingHoursOnly: true }, position: { x: 0, y: 0 } })).toBe('30 min (calling hours)')
+    expect(makeNode('end', [], { x: 21, y: 9 }).position).toEqual({ x: 16, y: 16 })
+    expect(makeNode('end', ['end'], { x: 0, y: 0 }).id).toBe('end_2')
+  })
+})
+
+describe('run-inputs', () => {
+  const fields = [
+    { path: 'phone', label: 'Phone', required: true },
+    { path: 'contact.business_name', label: 'Business', required: true },
+    { path: 'trigger.data.order', label: 'Order', required: true },
+    { path: 'contact.city', label: 'City', required: false },
+  ]
+  it('reads and writes by path and lists what is missing', () => {
+    let t = {}
+    expect(missingFields(fields, t).map(f => f.path)).toEqual(['phone', 'contact.business_name', 'trigger.data.order'])
+    t = setTestValue(t, 'phone', '+919876543210')
+    t = setTestValue(t, 'contact.business_name', ' ')
+    t = setTestValue(t, 'trigger.data.order', '1001')
+    expect(testValue(t, 'trigger.data.order')).toBe('1001')
+    expect(missingFields(fields, t).map(f => f.path)).toEqual(['contact.business_name'])
+  })
+})

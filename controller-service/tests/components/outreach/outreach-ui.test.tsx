@@ -71,10 +71,12 @@ describe('OutreachProgramClient', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Disable' })).toBeTruthy())
     expect(JSON.parse(calls.find(c => c.init?.method === 'PATCH')!.init!.body as string)).toEqual({ enabled: true })
 
+    expect((screen.getByRole('button', { name: 'Test call' }) as HTMLButtonElement).disabled).toBe(true)
+    for (const [label, value] of [['Business name', 'Acme'], ['Source', 'maps'], ['Category', 'Sweets'], ['City', 'Pune'], ['Owner name', 'Asha']]) fireEvent.change(screen.getByLabelText(label), { target: { value } })
     fireEvent.click(screen.getByRole('button', { name: 'Test call' }))
     const link = await screen.findByRole('link', { name: 'View call' })
     expect(link.getAttribute('href')).toBe('/outreach/calls/call9')
-    expect(JSON.parse(calls.find(c => c.url.endsWith('/test-call'))!.init!.body as string)).toEqual({ phone: '+919876543210', language: 'en' })
+    expect(JSON.parse(calls.find(c => c.url.endsWith('/test-call'))!.init!.body as string)).toEqual({ phone: '+919876543210', language: 'en', businessName: 'Acme', source: 'maps', category: 'Sweets', city: 'Pune', ownerName: 'Asha', inputs: {} })
   })
 
   it('blocks a test number that is not E.164', async () => {
