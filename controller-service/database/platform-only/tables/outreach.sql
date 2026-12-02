@@ -66,7 +66,8 @@ CREATE TABLE IF NOT EXISTS public.outreach_contacts (
     handoff_at timestamp with time zone,
     handoff_reason text,
     created_at timestamp with time zone NOT NULL DEFAULT now(),
-    updated_at timestamp with time zone NOT NULL DEFAULT now()
+    updated_at timestamp with time zone NOT NULL DEFAULT now(),
+    tenant_id uuid                                     -- kind 'owner': the store this owner contact is about (control-plane tenants)
 );
 
 CREATE TABLE IF NOT EXISTS public.outreach_calls (

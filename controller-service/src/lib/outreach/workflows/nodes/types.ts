@@ -22,8 +22,19 @@ export interface ResumeResult {
   output?: Record<string, unknown>
 }
 
+/** A waiting node that has not heard everything yet: its progress is saved on the run and the wait goes on. */
+export interface KeepWaiting {
+  keepWaiting: true
+  /** Merged into the node's output on the run ({{nodes.<id>.*}}). */
+  progress?: Record<string, unknown>
+  /** Replaces the wait's match keys, e.g. to drop an event already counted. */
+  match?: Record<string, unknown>
+}
+
+export const isKeepWaiting = (r: ResumeResult | KeepWaiting): r is KeepWaiting => (r as KeepWaiting).keepWaiting === true
+
 export interface NodeExecutor {
   execute(ctx: NodeContext): Promise<NodeResult>
   /** A waiting node turns the event (or its timeout) into the exit to take. Without it the first port is taken. */
-  resume?(ctx: NodeContext, event: WorkflowEvent | 'timeout'): ResumeResult | Promise<ResumeResult>
+  resume?(ctx: NodeContext, event: WorkflowEvent | 'timeout'): ResumeResult | KeepWaiting | Promise<ResumeResult | KeepWaiting>
 }

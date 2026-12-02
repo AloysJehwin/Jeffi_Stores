@@ -13,7 +13,7 @@ export type SkillFlow = (typeof FLOWS)[number]
 
 export type ToolEffect = 'read' | 'write' | 'send' | 'call'
 
-export const TOOL_GROUPS = ['core', 'messaging', 'orders', 'reviews', 'checkout', 'catalog', 'support', 'showcase', 'voice'] as const
+export const TOOL_GROUPS = ['core', 'messaging', 'orders', 'reviews', 'checkout', 'catalog', 'support', 'showcase', 'voice', 'owner'] as const
 export type ToolGroup = (typeof TOOL_GROUPS)[number]
 
 /** Hard limits live in code (guards.ts HARD_LIMITS); a skill may only lower them. */
@@ -214,10 +214,10 @@ export interface LlmToolSchema {
 export const PURPOSES = ['transactional', 'promotional'] as const
 export type AgentPurpose = (typeof PURPOSES)[number]
 
-/** Who the agent talks to: a business lead (Showcase, program 'showcase') or a flagship-store shopper (program 'store'). */
-export const AUDIENCES = ['lead', 'shopper'] as const
+/** Who the agent talks to: a business lead (Showcase, program 'showcase'), a flagship-store shopper (program 'store') or a store owner (program 'owners'). */
+export const AUDIENCES = ['lead', 'shopper', 'owner'] as const
 export type AgentAudience = (typeof AUDIENCES)[number]
-export const PROGRAM_OF: Record<AgentAudience, string> = { lead: 'showcase', shopper: 'store' }
+export const PROGRAM_OF: Record<AgentAudience, string> = { lead: 'showcase', shopper: 'store', owner: 'owners' }
 
 export const INPUT_TYPES = [
   'text', 'phone', 'email', 'number', 'money', 'date', 'datetime', 'url', 'enum', 'boolean', 'language',
@@ -281,6 +281,8 @@ export interface SkillMeta {
   limits: Partial<AgentLimits>
   /** Builtin skills only: the script version cited in consent evidence. Ignored on uploads. */
   scriptVersion: string | null
+  /** Front matter `modules:` (skill/modules): the playbook, rendered as numbered steps before the skill's own section. Absent for a plain skill. */
+  modules?: string[]
 }
 
 export interface ParsedSkill {

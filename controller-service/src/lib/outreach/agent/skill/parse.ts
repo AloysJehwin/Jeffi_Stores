@@ -7,11 +7,12 @@ import {
   type SkillFlow, type SkillIssue, type SkillMeta, type TriggerEvent, type TriggerSpec,
 } from '../types'
 import { parseFrontmatter } from './frontmatter'
+import { MODULE_NAMES, moduleByName, moduleKey, moduleTools } from './modules'
 
 const err = (code: string, message: string, line?: number): SkillIssue => ({ level: 'error', code, message, line })
 const warn = (code: string, message: string, line?: number): SkillIssue => ({ level: 'warning', code, message, line })
 
-const KNOWN_KEYS = ['name', 'title', 'description', 'flow', 'channels', 'languages', 'default_language', 'persona', 'tone', 'tools', 'limits', 'script_version', 'version', 'audience', 'purpose', 'inputs', 'trigger', 'outcomes']
+const KNOWN_KEYS = ['name', 'title', 'description', 'flow', 'channels', 'languages', 'default_language', 'persona', 'tone', 'tools', 'limits', 'script_version', 'version', 'audience', 'purpose', 'inputs', 'trigger', 'outcomes', 'modules']
 
 /** snake_case, camelCase and kebab-case keys all mean the same key. */
 const snake = (k: string) => k.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/-/g, '_').toLowerCase()
@@ -237,6 +238,7 @@ export function parseSkill(raw: string, opts: { builtin?: boolean } = {}): { ski
 
   // channels: the live ones; follow_up comes from its section
   let channels: ('voice' | 'whatsapp')[] = (['voice', 'whatsapp'] as const).filter(c => split.sections[c] !== undefined)
+  let followUpListed = false
   if (data.channels != null) {
     const list = asList(data.channels)
     if (!list) issues.push(err('bad_channels', 'channels must be a list such as [voice, whatsapp]'))
@@ -245,10 +247,29 @@ export function parseSkill(raw: string, opts: { builtin?: boolean } = {}): { ski
       for (const c of list.map(x => snake(x))) {
         if (c === 'voice' || c === 'whatsapp') {
           if (!ok.includes(c)) ok.push(c)
-        } else if (c !== 'follow_up') issues.push(err('unknown_channel', `Unknown channel "${c}"; use voice or whatsapp (follow_up comes from a "## Follow-up" section)`))
+        } else if (c === 'follow_up') followUpListed = true
+        else issues.push(err('unknown_channel', `Unknown channel "${c}"; use voice or whatsapp (follow_up comes from a "## Follow-up" section)`))
       }
       channels = ok
     }
+  }
+
+  // modules: the playbook. Their text for a channel comes before the skill's own section, so a modular skill may have none.
+  const modules: string[] = []
+  if (data.modules != null) {
+    const list = asList(data.modules)
+    if (!list) issues.push(err('bad_modules', 'modules must be a list such as [greeting, identity, consent]'))
+    else {
+      for (const raw of list) {
+        const key = moduleKey(raw)
+        if (moduleByName(key)) modules.push(key)
+        else issues.push(err('unknown_module', `Unknown module "${raw}"; use one of ${MODULE_NAMES.join(', ')}`))
+      }
+    }
+  }
+  const sections: Partial<Record<AgentChannel, string>> = { ...split.sections }
+  if (modules.length) {
+    for (const ch of [...channels, ...(followUpListed ? (['follow_up'] as const) : [])]) sections[ch] ??= ''
   }
 
   // persona
@@ -285,8 +306,14 @@ export function parseSkill(raw: string, opts: { builtin?: boolean } = {}): { ski
         else tools[ch as AgentChannel] = dedupe(list)
       }
     } else issues.push(err('bad_tools', 'tools must be a list or a map of channel to a list'))
-  } else {
+  } else if (!modules.length) {
     issues.push(warn('no_tools', 'No tools listed: the agent only gets optOut and handOff'))
+  }
+  // a modular skill may use what its modules use, on the channels it runs on, plus what it lists itself
+  if (modules.length) {
+    const used = [...channels, ...(sections.follow_up !== undefined ? (['follow_up'] as const) : [])]
+    const gained = moduleTools(modules, used)
+    for (const ch of used) tools[ch] = dedupe([...gained[ch], ...tools[ch]])
   }
 
   // limits
@@ -338,6 +365,7 @@ export function parseSkill(raw: string, opts: { builtin?: boolean } = {}): { ski
     tools,
     limits,
     scriptVersion: opts.builtin ? asText(data.script_version) : null,
+    ...(modules.length ? { modules } : {}),
   }
-  return { skill: { meta, preamble: split.preamble, sections: split.sections, raw }, issues }
+  return { skill: { meta, preamble: split.preamble, sections, raw }, issues }
 }

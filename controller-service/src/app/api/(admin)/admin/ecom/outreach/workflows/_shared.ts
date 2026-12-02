@@ -24,4 +24,4 @@ const Node = z.object({
 })
 const Edge = z.object({ id: z.string().min(1).max(128), from: z.string().min(1).max(64), fromPort: z.string().min(1).max(64), to: z.string().min(1).max(64) })
 export const GraphSchema = z.object({ nodes: z.array(Node).max(200), edges: z.array(Edge).max(600) })
-export const AudienceSchema = z.enum(['lead', 'shopper'])
+export const AudienceSchema = z.enum(['lead', 'shopper', 'owner'])

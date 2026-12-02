@@ -1,21 +1,12 @@
-import { headers } from 'next/headers'
+import { redirect } from 'next/navigation'
 import { controllerPageArea } from '@/lib/controller-auth/page'
-import { notFound } from 'next/navigation'
-import { BackLink, PageBody } from '@/components/admin/kit'
-import WorkflowEditorClient from '@controller/components/outreach/workflows/WorkflowEditorClient'
-import { BASE } from '../../shared'
 
 export const dynamic = 'force-dynamic'
 
-export default async function OutreachWorkflowPage({ params }: { params: Promise<{ id: string }> }) {
-  const h = await headers()
-  if (h.get('x-tenant-id')) notFound()
+export default async function OutreachWorkflowRedirect({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ [k: string]: string | undefined }> }) {
   await controllerPageArea('outreach')
   const { id } = await params
-  return (
-    <PageBody>
-      <BackLink href={`${BASE}?tab=workflows`} label="Workflows" />
-      <WorkflowEditorClient workflowId={id} />
-    </PageBody>
-  )
+  const sp = await searchParams
+  const q = new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (v === undefined ? [] : [[k, v]]))).toString()
+  redirect(`/workflows/${encodeURIComponent(id)}${q ? `?${q}` : ''}`)
 }

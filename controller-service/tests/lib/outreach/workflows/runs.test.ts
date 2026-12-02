@@ -35,7 +35,7 @@ vi.mock('@controller/lib/outreach/workflows/store', () => {
   return { WorkflowError, getWorkflowRow: async (id: string) => h.workflows.get(id) ?? null, getVersion: async (id: string) => h.versions.get(id) ?? null }
 })
 
-import { requiredRunInputs, startRun, startRunsForContacts, startTestRun, TestRunInputError, upsertWorkflowContact } from '@controller/lib/outreach/workflows/runs'
+import { requiredRunInputs, startRun, startRunsForContacts, upsertWorkflowContact } from '@controller/lib/outreach/workflows/runs'
 import type { WorkflowGraph } from '@controller/lib/outreach/workflows/types'
 
 const node = (id: string, type: string, config: Record<string, unknown> = {}) => ({ id, type, config, position: { x: 0, y: 0 } })
@@ -137,54 +137,6 @@ describe('requiredRunInputs', () => {
   })
 })
 
-describe('startTestRun', () => {
-  const graph = () => g([node('t', 'trigger.webhook'), node('m', 'whatsapp.text', { text: '{{contact.city}} {{trigger.data.plan}}' })])
-
-  it('is refused, naming each missing field, unless the test carries everything a real run would', async () => {
-    addWorkflow(graph())
-    const err = await startTestRun('w1', { phone: '9876543210', contact: { business_name: 'Sharma Sweets' } }, { id: null, label: 'admin' }).catch(e => e)
-    expect(err).toBeInstanceOf(TestRunInputError)
-    expect(err.status).toBe(422)
-    expect(err.missing.map((f: any) => f.path)).toEqual(['source', 'city', 'plan'])
-    expect(err.message).toBe('A test run needs everything a real run carries. Missing: Lead source, City, plan')
-    expect(h.query).not.toHaveBeenCalled()
-  })
-
-  it('refuses a blank phone as missing', async () => {
-    addWorkflow(graph())
-    const err = await startTestRun('w1', { phone: ' ', contact: { business_name: 'S', source: 'x', city: 'Pune' }, triggerData: { plan: 'pro' } }, { id: null, label: 'admin' }).catch(e => e)
-    expect(err.missing.map((f: any) => f.path)).toEqual(['phone'])
-  })
-
-  it('needs the workflow published', async () => {
-    addWorkflow(graph(), { current_version_id: null })
-    await expect(startTestRun('w1', { phone: '9876543210' }, { id: null, label: 'a' })).rejects.toMatchObject({ status: 409 })
-  })
-
-  const full = { phone: '9876543210', contact: { business_name: 'Sharma Sweets', source: 'webhook', city: 'Jaipur' }, triggerData: { plan: 'pro' } }
-
-  it('runs a complete test through startRun with source test and the same trigger data', async () => {
-    addWorkflow(graph())
-    h.query.mockImplementation(async (sql: string) => {
-      if (sql.includes('INSERT INTO outreach_contacts')) return { rows: [{ ...CONTACT }] }
-      if (sql.includes('INSERT INTO workflow_runs')) return { rows: [{ id: 'r1', workflow_id: 'w1', version_id: 'v-w1', subject_type: 'contact', subject_id: 'c1', status: 'running', context: {}, started_at: new Date(), updated_at: new Date() }] }
-      return { rows: [] }
-    })
-    const r: any = await startTestRun('w1', full, { id: null, label: 'admin' })
-    expect(r.run.id).toBe('r1')
-    const insert = h.query.mock.calls.find(c => String(c[0]).includes('INSERT INTO workflow_runs'))!
-    expect(insert[1]).toEqual(['w1', 'v-w1', 'c1', 't', JSON.stringify({ trigger: { kind: 'trigger.webhook', data: { plan: 'pro' } }, vars: {}, nodes: {} }), 'test', null])
-    expect(h.advance).toHaveBeenCalledWith('r1')
-  })
-
-  it('only ever goes to the program’s test numbers, before any contact is made', async () => {
-    addWorkflow(graph())
-    h.state.mockResolvedValue({ enabled: true, test_numbers: ['+919000000000'] })
-    expect(await startTestRun('w1', full, { id: null, label: 'admin' })).toEqual({ skipped: 'not_test_number' })
-    expect(h.query).not.toHaveBeenCalled()
-  })
-})
-
 describe('startRun', () => {
   beforeEach(() => addWorkflow(g([node('t', 'trigger.manual')])))
   const subject = { type: 'contact' as const, id: 'c1' }
@@ -196,7 +148,7 @@ describe('startRun', () => {
     expect(r.run.id).toBe('r1')
     const [sql, params] = h.query.mock.calls[0]
     expect(sql).toContain('ON CONFLICT DO NOTHING')
-    expect(params).toEqual(['w1', 'v-w1', 'c1', 't', JSON.stringify({ trigger: { kind: 'trigger.manual', data: {} }, vars: {}, nodes: {} }), 'manual', null])
+    expect(params).toEqual(['w1', 'v-w1', 'c1', 't', JSON.stringify({ trigger: { kind: 'trigger.manual', data: {} }, vars: {}, nodes: {} }), 'manual', null, null])
     expect(h.advance).toHaveBeenCalledWith('r1')
   })
 

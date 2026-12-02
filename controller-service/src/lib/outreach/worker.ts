@@ -1,19 +1,14 @@
 import { randomUUID } from 'crypto'
 import { outreachPool } from './db'
-import { validateRow } from './import'
 import { recordEvent } from './events'
-import { createList, setListSkill } from './lists'
 import { getProgramState, WINDOW_MAX, WINDOW_MIN } from './program-state'
-import { listPrograms } from './programs/_registry'
 import { readVoiceSettings } from './session'
-import { InvalidTransitionError, MAX_ATTEMPTS, nextAttemptAt, transition } from './state'
+import { nextAttemptAt, InvalidTransitionError, transition } from './state'
 import { placeCall, voiceServiceUrl, VoiceServiceError } from './voice-client'
-import type { OutreachContact, OutreachLanguage, OutreachProgramState } from './types'
+import type { OutreachContact, OutreachProgramState } from './types'
 
-// The outreach dialler (plan §1), run by the outreach_calls cron. Compliance is enforced here, not only defaulted:
-// calls only inside 09:30–20:30 IST (and the program's own window), never DND or unknown-DND numbers, never
-// suppressed or opted-out ones, at most MAX_ATTEMPTS, within daily_cap and concurrency. With the twilio_test provider
-// (test mode) only the program's test numbers are dialled, and none when that list is empty.
+// Call plumbing shared by the workflow dialler (agent/runtime.ts), call-events and the admin's call-now: the calling
+// window, placing and re-dialling, retries and the stale-call sweep. Compliance is enforced there, not only defaulted.
 
 const IST_MS = 330 * 60_000
 const DAY_MS = 86_400_000
@@ -183,24 +178,6 @@ export async function sweepStaleCalls(now: Date): Promise<number> {
   return r.rows.length
 }
 
-async function dueContacts(program: string, now: Date, limit: number, maxAttempts: number, testNumbers: string[] | null): Promise<OutreachContact[]> {
-  const r = await outreachPool().query(
-    `SELECT c.* FROM outreach_contacts c
-      WHERE c.program = $1
-        AND c.status IN ('queued', 'no_answer', 'callback')
-        AND (c.next_attempt_at IS NULL OR c.next_attempt_at <= $2)
-        AND c.attempts < $3
-        AND c.opted_out_at IS NULL
-        AND c.dnd_status <> 'dnd'
-        AND (CASE WHEN $5::text[] IS NULL THEN c.dnd_status = 'clear' ELSE c.phone = ANY($5::text[]) END)
-        AND NOT EXISTS (SELECT 1 FROM outreach_suppressions s WHERE s.phone = c.phone)
-      ORDER BY c.next_attempt_at NULLS FIRST, c.created_at
-      LIMIT $4`,
-    [program, now, maxAttempts, limit, testNumbers]
-  )
-  return r.rows
-}
-
 export async function callCounts(program: string, now: Date): Promise<{ today: number; active: number }> {
   const r = await outreachPool().query(
     `SELECT count(*) FILTER (WHERE c.created_at >= $2 AND (c.error IS NULL OR c.error NOT LIKE 'dial_failed%'))::int AS today,
@@ -212,126 +189,8 @@ export async function callCounts(program: string, now: Date): Promise<{ today: n
   return { today: r.rows[0]?.today ?? 0, active: r.rows[0]?.active ?? 0 }
 }
 
-export interface ProgramRun {
-  program: string
-  placed: number
-  failed: number
-  skipped?: 'disabled' | 'outside_window' | 'test_mode_without_numbers' | 'daily_cap' | 'concurrency'
-}
-
 export interface WorkerRun {
   swept: number
-  testMode?: boolean
-  skipped?: 'not_configured'
-  programs: ProgramRun[]
-}
-
-export const MAX_TEST_NUMBERS = 10
-
-export class TestCallError extends Error {
-  constructor(message: string, public status: number, public callId?: string) {
-    super(message)
-    this.name = 'TestCallError'
-  }
-}
-
-const TEST_LIST_NAME = 'Test calls'
-
-/** The agent's own test list (one per agent, so concurrent tests of different agents never re-point each other's), so the call runs that agent like a real lead's would. */
-async function testCallList(program: string, skillId: string, actor: string): Promise<string> {
-  const name = `${TEST_LIST_NAME} · ${skillId.slice(0, 8)}`
-  const found = await outreachPool().query(`SELECT id FROM outreach_lists WHERE program = $1 AND name = $2 AND mode IS DISTINCT FROM 'jobs' ORDER BY created_at LIMIT 1`, [program, name])
-  if (found.rows[0]?.id) return found.rows[0].id
-  const id = (await createList({ program, name, source: 'upload', createdBy: actor })).id
-  await setListSkill(id, skillId, null, actor)
-  return id
-}
-
-/**
- * Admin test call: only to one of the program's test numbers (the first MAX_TEST_NUMBERS), whatever the program's
- * enabled flag or window. A test contact (source test_call) is reset to queued for each run; a real lead on that
- * number is dialled only from a dialable status.
- */
-export async function startTestCall(
-  input: {
-    phone: string
-    language: OutreachLanguage
-    program: string
-    businessName?: string
-    ownerName?: string
-    /** Showcase parity: the fields a list row gives a lead, the agent that takes the call and its inputs. */
-    source?: string
-    category?: string
-    city?: string
-    skillId?: string | null
-    inputs?: Record<string, unknown>
-  },
-  actor: string
-): Promise<{ callId: string }> {
-  const state = await getProgramState(input.program)
-  if (!(state.test_numbers ?? []).slice(0, MAX_TEST_NUMBERS).includes(input.phone)) {
-    throw new TestCallError("Only the program's test numbers can get a test call", 403)
-  }
-  if (!voiceServiceUrl()) throw new TestCallError('voice-service is not configured (VOICE_SERVICE_URL)', 503)
-  const pool = outreachPool()
-  const sup = await pool.query(`SELECT 1 FROM outreach_suppressions WHERE phone = $1`, [input.phone])
-  if (sup.rows.length) throw new TestCallError('This number is on the suppression list; remove it there first', 409)
-  // The row goes through the import's normaliser, so a test lead looks exactly like a list row. The column `source`
-  // stays 'test_call' (it marks a resettable test contact); the lead's own source lives in extra.
-  const norm = validateRow(
-    0,
-    { business_name: input.businessName || 'Test Business', phone: input.phone, source: input.source || 'test_call', owner_name: input.ownerName ?? '', category: input.category ?? '', city: input.city ?? '', language: input.language },
-    new Set()
-  )
-  if (!norm.ok) throw new TestCallError(norm.rejection.reason, 400)
-  const row = norm.contact
-  const extra = { ...row.extra, lead_source: row.source, ...(input.inputs && Object.keys(input.inputs).length ? { inputs: input.inputs } : {}) }
-  const listId = input.skillId ? await testCallList(input.program, input.skillId, actor) : null
-  const up = await pool.query(
-    `INSERT INTO outreach_contacts (program, phone, business_name, owner_name, category, city, language, source, status, dnd_status, extra, list_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, 'test_call', 'queued', 'clear', $8, $9)
-     ON CONFLICT (program, phone) DO UPDATE SET language = EXCLUDED.language,
-       business_name = CASE WHEN outreach_contacts.source = 'test_call' THEN EXCLUDED.business_name ELSE outreach_contacts.business_name END,
-       owner_name = CASE WHEN outreach_contacts.source = 'test_call' THEN EXCLUDED.owner_name ELSE outreach_contacts.owner_name END,
-       category = CASE WHEN outreach_contacts.source = 'test_call' THEN EXCLUDED.category ELSE outreach_contacts.category END,
-       city = CASE WHEN outreach_contacts.source = 'test_call' THEN EXCLUDED.city ELSE outreach_contacts.city END,
-       extra = CASE WHEN outreach_contacts.source = 'test_call' THEN EXCLUDED.extra ELSE outreach_contacts.extra END,
-       list_id = CASE WHEN outreach_contacts.source = 'test_call' AND EXCLUDED.list_id IS NOT NULL THEN EXCLUDED.list_id ELSE outreach_contacts.list_id END,
-       updated_at = now()
-     RETURNING *`,
-    [input.program, input.phone, row.business_name, row.owner_name, row.category, row.city, input.language, JSON.stringify(extra), listId]
-  )
-  let contact = up.rows[0] as OutreachContact
-  if (contact.last_call_id) {
-    const live = await pool.query(`SELECT 1 FROM outreach_calls WHERE id = $1 AND ended_at IS NULL`, [contact.last_call_id])
-    if (live.rows.length) throw new TestCallError('A call to this number is already in progress', 409)
-  }
-  if (contact.source === 'test_call' && (contact.status !== 'queued' || contact.attempts > 0 || contact.opted_out_at)) {
-    const r = await pool.query(
-      `UPDATE outreach_contacts SET status = 'queued', attempts = 0, next_attempt_at = NULL, opted_out_at = NULL, updated_at = now() WHERE id = $1 RETURNING *`,
-      [contact.id]
-    )
-    await recordEvent(contact.id, 'test_reset', { actor, data: { from: contact.status, attempts: contact.attempts } })
-    contact = r.rows[0]
-  }
-  if (!['queued', 'no_answer', 'callback'].includes(contact.status) || contact.opted_out_at) {
-    throw new TestCallError(`This number belongs to a lead in status ${contact.status}; it cannot get a test call now`, 409)
-  }
-  const { provider, settings } = await readVoiceSettings()
-  const from = provider === 'twilio_test' ? settings.twilioTest.from : settings.exotel.callerId
-  let callId: string | undefined
-  try {
-    const r = await dialContact(contact, { language: input.language, actor, from, provider, test: true })
-    callId = r.callId
-  } catch (e) {
-    if (e instanceof VoiceServiceError) {
-      const last = await pool.query(`SELECT last_call_id FROM outreach_contacts WHERE id = $1`, [contact.id])
-      throw new TestCallError(e.message, e.status === 503 ? 503 : 502, last.rows[0]?.last_call_id ?? undefined)
-    }
-    throw e
-  }
-  await recordEvent(contact.id, 'test_call', { callId, actor, data: { language: input.language } })
-  return { callId }
 }
 
 export class CallNowError extends Error {
@@ -385,57 +244,10 @@ export async function callContactNow(contactId: string, actor: string, now: Date
   }
 }
 
+/**
+ * The cron's call housekeeping. Lists are no longer dialled from here: workflows (executions) place their own calls
+ * through the runtime's dialler, and call-events retries what they placed. Only the stale-call sweep remains.
+ */
 export async function runOutreachWorker(now: Date = new Date()): Promise<WorkerRun> {
-  const swept = await sweepStaleCalls(now)
-  if (!voiceServiceUrl()) return { swept, skipped: 'not_configured', programs: [] }
-  const { provider, settings } = await readVoiceSettings()
-  const testMode = provider === 'twilio_test'
-  const from = testMode ? settings.twilioTest.from : settings.exotel.callerId
-  const programs: ProgramRun[] = []
-  let stop = false
-  for (const def of listPrograms()) {
-    const run: ProgramRun = { program: def.key, placed: 0, failed: 0 }
-    programs.push(run)
-    if (stop) continue
-    const state = await getProgramState(def.key)
-    if (!state.enabled) {
-      run.skipped = 'disabled'
-      continue
-    }
-    if (!inCallingWindow(now, state)) {
-      run.skipped = 'outside_window'
-      continue
-    }
-    const tests = testMode ? state.test_numbers ?? [] : null
-    if (tests && !tests.length) {
-      run.skipped = 'test_mode_without_numbers'
-      continue
-    }
-    const { today, active } = await callCounts(def.key, now)
-    const byCap = state.daily_cap - today
-    const bySlots = state.concurrency - active
-    if (byCap <= 0 || bySlots <= 0) {
-      run.skipped = byCap <= 0 ? 'daily_cap' : 'concurrency'
-      continue
-    }
-    const due = await dueContacts(def.key, now, Math.min(byCap, bySlots), Math.min(def.maxAttempts, MAX_ATTEMPTS), tests)
-    const { planFirstTouch } = await import('./agent/runtime')
-    for (const contact of due) {
-      try {
-        // The contact's skill decides: ring it, start on WhatsApp, or skip it (no consent for a WhatsApp-only skill).
-        if ((await planFirstTouch(contact, now)) !== 'call') continue
-        await dialContact(contact, { language: contact.language ?? 'en', actor: 'worker', from, provider, test: testMode })
-        run.placed++
-      } catch (e) {
-        run.failed++
-        if (e instanceof InvalidTransitionError) continue
-        // Not configured, or at capacity: nothing else will get through this run.
-        if (e instanceof VoiceServiceError && (e.status === 503 || e.status === 429 || e.status === 0)) {
-          stop = true
-          break
-        }
-      }
-    }
-  }
-  return { swept, testMode, programs }
+  return { swept: await sweepStaleCalls(now) }
 }

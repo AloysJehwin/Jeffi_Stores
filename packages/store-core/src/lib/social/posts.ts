@@ -9,6 +9,15 @@ import { PLATFORM_NETWORK } from './providers/types'
 
 export const PLATFORMS = Object.keys(PLATFORM_NETWORK) as SocialPlatform[]
 
+export const ProductTagSchema = z.object({
+  productId: z.string().trim().min(1).max(64),
+  name: z.string().max(300).nullish(),
+  imageUrl: z.string().max(2000).nullish(),
+  x: z.number().min(0).max(1).optional(),
+  y: z.number().min(0).max(1).optional(),
+  slide: z.number().int().min(0).max(9).optional(),
+})
+
 const url = z.string().trim().url().max(2000)
 
 export const ComposeSchema = z.object({
@@ -21,6 +30,7 @@ export const ComposeSchema = z.object({
   imageUrl: url.nullish(),
   imageUrls: z.array(url).max(10).nullish(),
   videoUrl: url.nullish(),
+  productTags: z.array(ProductTagSchema).max(30).nullish(),
   scheduledAt: z.string().datetime({ offset: true }).nullish(),
   draft: z.boolean().optional(),
   requestApproval: z.boolean().optional(),
@@ -50,6 +60,7 @@ export async function composePosts(tenantId: string | null, input: ComposeInput,
         imageUrl: input.imageUrl ?? null,
         imageUrls: input.imageUrls ?? null,
         videoUrl: input.videoUrl ?? null,
+        productTags: platform === 'ig' || platform === 'ig_reel' ? input.productTags ?? null : null,
         scheduledAt: input.scheduledAt ? new Date(input.scheduledAt) : null,
         groupId,
         status: input.draft ? 'draft' : 'pending',
@@ -78,6 +89,7 @@ export async function editPost(tenantId: string | null, id: string, patch: z.inf
     image_url: patch.imageUrl,
     image_urls: patch.imageUrls === undefined ? undefined : patch.imageUrls?.length ? patch.imageUrls : null,
     video_url: patch.videoUrl,
+    product_tags: patch.productTags === undefined ? undefined : patch.productTags?.length ? JSON.stringify(patch.productTags) : null,
     scheduled_at: patch.scheduledAt,
     status: patch.status,
   }
@@ -112,7 +124,7 @@ export async function retryPost(tenantId: string | null, id: string): Promise<bo
   const r = await controlPlanePool().query(
     `UPDATE scheduled_social_posts SET status = 'pending', attempts = 0, last_error = NULL, next_attempt_at = NULL,
        scheduled_at = LEAST(scheduled_at, now()), updated_at = now()
-     WHERE id = $1 AND ${s.sql} AND status IN ('failed','cancelled')`,
+     WHERE id = $1 AND ${s.sql} AND status IN ('failed','cancelled') AND COALESCE(last_error, '') <> 'Deleted from Instagram'`,
     [id, ...s.args]
   )
   return (r.rowCount ?? 0) > 0

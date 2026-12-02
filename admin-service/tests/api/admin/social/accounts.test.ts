@@ -6,6 +6,7 @@ vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenant: vi.fn() }))
 vi.mock('@/lib/tenant-registry', () => ({ saveTenantSocialAccount: vi.fn(), deleteTenantSocialAccount: vi.fn() }))
 vi.mock('@/lib/crypto/token-cipher', () => ({ encryptToken: (s: string) => `enc:${s}` }))
 vi.mock('@/lib/catalog/meta', () => ({ getPageInfo: vi.fn() }))
+vi.mock('@/lib/social/meta-connect', () => ({ unsubscribeMetaPage: vi.fn(async () => {}) }))
 
 import { POST, DELETE } from '@admin/app/api/(admin)/admin/social/accounts/route'
 import { requireAdminScope } from '@/lib/auth/jwt'

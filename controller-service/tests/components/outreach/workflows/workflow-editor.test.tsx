@@ -26,7 +26,7 @@ vi.mock('@xyflow/react', () => ({
 vi.mock('@xyflow/react/dist/style.css', () => ({}))
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
-  usePathname: () => '/outreach/workflows/w1',
+  usePathname: () => '/workflows/w1',
   useSearchParams: () => new URLSearchParams(),
 }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))

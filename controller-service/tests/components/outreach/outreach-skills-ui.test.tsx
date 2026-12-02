@@ -6,11 +6,12 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: str
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(''), useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }) }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
 
-import OutreachSkillsClient from '@controller/app/(controller)/controller/outreach/OutreachSkillsClient'
-import OutreachListsClient from '@controller/app/(controller)/controller/outreach/OutreachListsClient'
-import OutreachProgramClient from '@controller/app/(controller)/controller/outreach/OutreachProgramClient'
-import ContactDetailClient from '@controller/app/(controller)/controller/outreach/ContactDetailClient'
-import { TABS } from '@controller/app/(controller)/controller/outreach/shared'
+import OutreachSkillsClient from '@controller/app/(controller)/controller/workflows/OutreachSkillsClient'
+import SkillTemplates from '@controller/app/(controller)/controller/workflows/SkillTemplates'
+import { delayText, templateUse } from '@controller/app/(controller)/controller/workflows/template-groups'
+import OutreachListsClient from '@controller/app/(controller)/controller/workflows/OutreachListsClient'
+import ContactDetailClient from '@controller/app/(controller)/controller/workflows/ContactDetailClient'
+import { TABS } from '@controller/app/(controller)/controller/workflows/shared'
 
 const calls: { url: string; init?: RequestInit }[] = []
 let routes: Record<string, (init?: RequestInit) => unknown> = {}
@@ -116,7 +117,7 @@ describe('OutreachSkillsClient', () => {
   })
 })
 
-describe('Lists and Program skill selects', () => {
+describe('Lists skill select', () => {
   it('sets a list skill', async () => {
     routes = {
       [`GET ${B}/lists`]: () => ({ lists: [{ id: 'l1', name: 'Pune', source: 'file', row_count: 4, last_synced_at: null, created_at: '', skill_id: null, skill_version_id: null, skill_title: null }] }),
@@ -126,24 +127,112 @@ describe('Lists and Program skill selects', () => {
     render(<OutreachListsClient />)
     await screen.findByText('Pune')
     fireEvent.click(screen.getByRole('combobox', { name: 'Agent for Pune' }))
-    fireEvent.click(await screen.findByRole('option', { name: /Showcase offer/ }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Showcase offer' }))
     await waitFor(() => expect(calls.some(c => c.init?.method === 'PATCH')).toBe(true))
     expect(JSON.parse(calls.find(c => c.init?.method === 'PATCH')!.init!.body as string)).toEqual({ skill_id: 's1', skill_version_id: null })
     expect(await screen.findByLabelText('Pin version for Pune')).toBeTruthy()
   })
 
-  it('saves the program default skill', async () => {
-    const state = { program: 'showcase-offer', enabled: false, daily_cap: 1, concurrency: 1, window_start: '09:30', window_end: '20:30', test_numbers: [], default_skill_id: null, updated_at: '', updated_by: null }
+  it('names the fallback after what happens, and clears the agent', async () => {
     routes = {
-      [`GET ${B}/program`]: () => ({ program: { key: 'showcase-offer', title: 'Showcase offer' }, state, counts: {} }),
-      [`PATCH ${B}/program`]: () => ({ state: { ...state, default_skill_id: 's1' } }),
+      [`GET ${B}/lists`]: () => ({ lists: [{ id: 'l1', name: 'Pune', source: 'file', row_count: 4, last_synced_at: null, created_at: '', skill_id: 's1', skill_version_id: null, skill_title: 'Showcase offer' }] }),
+      [`PATCH ${B}/lists/l1`]: () => ({ list: { id: 'l1', skill_id: null, skill_version_id: null } }),
+      [`GET ${B}/skills/s1`]: () => ({ skill: skill(), versions: [version(2, 'v2')], lists: [] }),
       [`GET ${B}/skills`]: () => listing,
     }
-    render(<OutreachProgramClient />)
-    fireEvent.click(await screen.findByRole('combobox', { name: 'Default agent' }))
-    fireEvent.click(await screen.findByRole('option', { name: 'Showcase offer' }))
+    render(<OutreachListsClient />)
+    await screen.findByText('Pune')
+    fireEvent.click(screen.getByRole('combobox', { name: 'Agent for Pune' }))
+    expect(screen.queryByRole('option', { name: /program/i })).toBeNull()
+    fireEvent.click(await screen.findByRole('option', { name: 'Showcase offer (default)' }))
     await waitFor(() => expect(calls.some(c => c.init?.method === 'PATCH')).toBe(true))
-    expect(JSON.parse(calls.find(c => c.init?.method === 'PATCH')!.init!.body as string)).toEqual({ default_skill_id: 's1' })
+    expect(JSON.parse(calls.find(c => c.init?.method === 'PATCH')!.init!.body as string)).toEqual({ skill_id: null, skill_version_id: null })
+    expect(document.body.textContent).not.toMatch(/program default/i)
+  })
+})
+
+const tpl = (o: object) => ({ slug: 'x', title: 'X', description: 'd', content: '---\nname: x\n---\nhi', audience: 'lead', channels: ['voice'], trigger: null, toolCount: 3, ...o })
+const templates = [
+  tpl({ slug: 'showcase-offer', title: 'Showcase offer (default)', description: 'Pitches the free site', channels: ['voice', 'whatsapp'], toolCount: 10 }),
+  tpl({ slug: 'lead-qualifier', title: 'Lead qualifier', description: 'Qualifies a lead', toolCount: 1 }),
+  tpl({ slug: 'owner-wallet-topup', title: 'Owner wallet top-up', description: 'Tells an owner the wallet is low', audience: 'owner', channels: ['voice', 'whatsapp', 'follow_up'], trigger: { event: 'wallet.low', delayMinutes: 120 }, toolCount: 6 }),
+  tpl({ slug: 'owner-store-reactivation', title: 'Owner store reactivation', description: 'Re-engages a lapsed owner', audience: 'owner', channels: ['whatsapp'], toolCount: 4 }),
+  tpl({ slug: 'payment-reminder', title: 'Payment reminder', description: 'Chases a failed payment', audience: 'shopper', channels: ['voice', 'whatsapp'], trigger: { event: 'payment.failed', delayMinutes: 120 }, toolCount: 6 }),
+]
+
+describe('SkillTemplates', () => {
+  it('groups by audience then use, and shows channels, trigger and tool count', () => {
+    render(<SkillTemplates templates={templates} canWrite onUse={() => {}} onDownload={() => {}} />)
+    const headings = screen.getAllByRole('heading', { level: 4 }).map(h => h.textContent)
+    expect(headings).toEqual(['Business leads', 'Store owners'])
+    for (const use of ['Showcase', 'Sales', 'Billing', 'Support']) expect(screen.getByText(use)).toBeTruthy()
+    expect(screen.queryByText('Shoppers')).toBeNull()
+    expect(screen.queryByText('Payment reminder')).toBeNull()
+    expect(screen.getByText('Trigger: on wallet low, after 2h · 6 tools')).toBeTruthy()
+    expect(screen.getByText('1 tool', { exact: false })).toBeTruthy()
+    expect(screen.getAllByText('Follow-up').length).toBe(1)
+  })
+
+  it('filters as you type, by title, use or trigger, and says when nothing matches', () => {
+    render(<SkillTemplates templates={templates} canWrite onUse={() => {}} onDownload={() => {}} />)
+    const box = screen.getByLabelText('Search templates')
+    fireEvent.change(box, { target: { value: 'wallet' } })
+    expect(screen.getByText('Owner wallet top-up')).toBeTruthy()
+    expect(screen.queryByText('Lead qualifier')).toBeNull()
+    expect(screen.queryByText('Store owners')).toBeTruthy()
+    expect(screen.queryByText('Business leads')).toBeNull()
+    fireEvent.change(box, { target: { value: 'support lapsed' } })
+    expect(screen.getByText('Owner store reactivation')).toBeTruthy()
+    expect(screen.queryByText('Owner wallet top-up')).toBeNull()
+    fireEvent.change(box, { target: { value: 'zzz' } })
+    expect(screen.getByText('No templates match "zzz".')).toBeTruthy()
+  })
+
+  it('uses a template or downloads it', () => {
+    const onUse = vi.fn()
+    const onDownload = vi.fn()
+    render(<SkillTemplates templates={templates} canWrite onUse={onUse} onDownload={onDownload} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Use Lead qualifier as a starting point' }))
+    expect(onUse).toHaveBeenCalledWith(expect.objectContaining({ slug: 'lead-qualifier' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Download Owner store reactivation' }))
+    expect(onDownload).toHaveBeenCalledWith(expect.objectContaining({ slug: 'owner-store-reactivation' }))
+  })
+
+  it('maps a slug to its use, falls back to the trigger and formats delays', () => {
+    expect(templateUse({ slug: 'customer-support' })).toBe('support')
+    expect(templateUse({ slug: 'custom', trigger: { event: 'order.delivered' } })).toBe('retention')
+    expect(templateUse({ slug: 'custom' })).toBe('sales')
+    expect([delayText(30), delayText(120), delayText(2880), delayText(90)]).toEqual(['30m', '2h', '2d', '90m'])
+  })
+})
+
+describe('OutreachSkillsClient templates', () => {
+  it('lists the templates grouped inside New agent and starts an agent from one', async () => {
+    routes = { [`GET ${B}/skills`]: () => ({ ...listing, builtins: templates }) }
+    render(<OutreachSkillsClient />)
+    fireEvent.click(await screen.findByRole('button', { name: 'New agent' }))
+    expect(screen.getByText('Business leads')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Search templates'), { target: { value: 'qualif' } })
+    expect(screen.queryByText('Owner wallet top-up')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Use Lead qualifier as a starting point' }))
+    expect((screen.getByLabelText('Agent content') as HTMLTextAreaElement).value).toContain('name: x')
+  })
+
+  it('downloads a template as Markdown', async () => {
+    const create = vi.fn(() => 'blob:x')
+    const revoke = vi.fn()
+    Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke })
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    routes = { [`GET ${B}/skills`]: () => ({ ...listing, builtins: templates }) }
+    render(<OutreachSkillsClient />)
+    fireEvent.click(await screen.findByRole('button', { name: 'New agent' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Download Owner store reactivation' }))
+    expect(create).toHaveBeenCalled()
+    expect(click).toHaveBeenCalled()
+    expect(revoke).toHaveBeenCalled()
+    click.mockRestore()
+    delete (URL as unknown as Record<string, unknown>).createObjectURL
+    delete (URL as unknown as Record<string, unknown>).revokeObjectURL
   })
 })
 

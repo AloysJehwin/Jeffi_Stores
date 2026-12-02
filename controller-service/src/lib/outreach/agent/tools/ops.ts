@@ -3,8 +3,18 @@ import { LINES, spokenTime } from '../../prompt'
 import { nextWindowTime } from '../../worker'
 import { agentCallQuota, taskQuota, taskTime } from '../guards'
 import * as runs from '../runs'
+import type { OutreachContact } from '../../types'
 import type { ToolDef } from '../types'
 import { ALL, applyOptOut, callbackTime, isEngaged, nv, refusal, s, setCall, str, tryMove } from './common'
+
+/** An owner handed to the team also lands in the owner inbox, so staff see it where they answer owners. */
+async function raiseOwnerHandOff(contact: OutreachContact, reason: string): Promise<void> {
+  if (contact.kind !== 'owner') return
+  const [{ ownerRefOf }, { raiseOwnerTicket }] = await Promise.all([import('../../owners/ref'), import('../../owners/state')])
+  const ref = ownerRefOf(contact)
+  if (!ref) return
+  await raiseOwnerTicket({ ...ref, phone: contact.phone, name: contact.owner_name, summary: `Handed off by the outreach agent: ${reason}` }).catch(() => {})
+}
 
 const optOutArgs = z.object({})
 export const optOut: ToolDef<typeof optOutArgs> = {
@@ -41,6 +51,7 @@ export const handOff: ToolDef<typeof handOffArgs> = {
   inputSchema: { type: 'object', properties: { reason: str('why the team should take over', 300) }, required: ['reason'] },
   async run({ contact, channel, actor, now }, a) {
     await runs.handOff({ contactId: contact.id, reason: a.reason, channel, actor, now })
+    await raiseOwnerHandOff(contact, a.reason)
     return { ok: true, end: true, data: { handedOff: true } }
   },
 }

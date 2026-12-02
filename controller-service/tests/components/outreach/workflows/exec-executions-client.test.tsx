@@ -1,0 +1,124 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+
+vi.mock('@/components/ui/Select', () => ({
+  default: ({ value, onChange, options, ...rest }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
+    <select aria-label={(rest as { 'aria-label'?: string })['aria-label']} value={value} onChange={e => onChange(e.target.value)}>
+      <option value="">-</option>
+      {options.filter(o => o.value !== '').map(o => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  ),
+}))
+vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
+vi.mock('@xyflow/react', () => ({
+  ReactFlow: () => null, ReactFlowProvider: ({ children }: { children?: unknown }) => children, Background: () => null, Handle: () => null, Position: { Left: 'left', Right: 'right' },
+}))
+vi.mock('@xyflow/react/dist/style.css', () => ({}))
+
+const calls: { url: string; init?: RequestInit }[] = []
+let routes: Record<string, (init?: RequestInit) => unknown> = {}
+
+beforeEach(() => {
+  calls.length = 0
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, init })
+      const key = Object.keys(routes).find(k => `${init?.method ?? 'GET'} ${url}`.startsWith(k))
+      const body = key ? routes[key](init) : { error: 'no route' }
+      return { ok: !(body && typeof body === 'object' && 'error' in (body as object)), json: async () => body } as Response
+    }),
+  )
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+const body = (method: string) => JSON.parse([...calls].reverse().find(c => c.init?.method === method)!.init!.body as string)
+
+const API = '/api/admin/ecom/outreach'
+const FIELDS = [
+  { path: 'phone', label: 'Phone', required: true, source: 'contact' },
+  { path: 'business_name', label: 'Business name', required: true, source: 'contact' },
+]
+
+import ExecutionsClient from '@controller/components/outreach/executions/ExecutionsClient'
+import ExecutionDetail from '@controller/components/outreach/executions/ExecutionDetail'
+
+const row = (o: object = {}) => ({
+  id: 'x1', workflowId: 'w1', workflowName: 'Intro', version: 2, mode: 'production', status: 'running', source: { kind: 'list', listId: 'l1', listName: 'Pune leads' }, total: 40, started: 25,
+  counts: { running: 3, waiting: 4, completed: 15, failed: 3, cancelled: 0 }, scheduledAt: '2026-12-05T04:30:00Z', repeat: 'daily', createdBy: 'asha@jeffi.in', createdAt: '2026-12-02T10:00:00Z',
+  startedAt: '2026-12-02T10:01:00Z', finishedAt: null, error: null, ...o,
+})
+const run = { id: 'r1', workflow_id: 'w1', version_id: 'v1', status: 'running', current_node_id: 'n1', started_at: '2026-12-02T10:01:00Z', outcome: null, error: null, contact: { id: 'c1', name: 'Acme', phone: '••••3210' }, subject: { type: 'contact', id: 'c1', label: 'Acme' } }
+
+describe('ExecutionsClient', () => {
+  it('lists executions with mode, status, source, progress, schedule and who started it, and filters by workflow and status', async () => {
+    routes = {
+      [`GET ${API}/executions?`]: () => ({ executions: [row(), row({ id: 'x2', mode: 'test', status: 'completed', source: { kind: 'rows' }, total: 2, started: 2, counts: { running: 0, waiting: 0, completed: 2, failed: 0, cancelled: 0 }, scheduledAt: null, repeat: null })] }),
+      [`GET ${API}/workflows`]: () => ({ workflows: [{ id: 'w1', name: 'Intro', scope: 'outreach', archived_at: null }] }),
+    }
+    render(<ExecutionsClient />)
+    expect(await screen.findByText('Pune leads')).toBeTruthy()
+    expect(screen.getByText('Production')).toBeTruthy()
+    expect(screen.getByText('Test')).toBeTruthy()
+    expect(screen.getByText('25 of 40 started')).toBeTruthy()
+    expect(screen.getByText('3 running · 4 waiting · 15 completed · 3 failed')).toBeTruthy()
+    expect(screen.getByText('2 rows')).toBeTruthy()
+    expect(screen.getAllByText('asha@jeffi.in')).toHaveLength(2)
+    await waitFor(() => expect(screen.getByRole('option', { name: 'Intro' })).toBeTruthy())
+    fireEvent.change(screen.getByLabelText('Filter by workflow'), { target: { value: 'w1' } })
+    fireEvent.change(screen.getByLabelText('Filter by status'), { target: { value: 'failed' } })
+    await waitFor(() => expect(calls.some(c => c.url.includes('workflowId=w1') && c.url.includes('status=failed'))).toBe(true))
+  })
+
+  it('opens the settings panel and the new-execution form inline, and an execution below the list', async () => {
+    routes = {
+      [`GET ${API}/executions/x1`]: () => ({ execution: row(), runs: [run] }),
+      [`GET ${API}/executions?`]: () => ({ executions: [row()] }),
+      [`GET ${API}/workflows`]: () => ({ workflows: [] }),
+      [`GET ${API}/program`]: () => ({ state: { enabled: false, daily_cap: 1, concurrency: 1, window_start: '09:30', window_end: '20:30', test_numbers: [] } }),
+    }
+    render(<ExecutionsClient />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Settings' }))
+    expect(await screen.findByTestId('execution-settings')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'New execution' }))
+    expect(await screen.findByTestId('new-execution')).toBeTruthy()
+    fireEvent.click(screen.getAllByRole('button', { name: /Intro/ })[0])
+    expect(await screen.findByTestId('execution-detail')).toBeTruthy()
+  })
+})
+
+describe('ExecutionDetail', () => {
+  it('shows progress and runs, and cancels the execution after a confirm', async () => {
+    routes = {
+      [`GET ${API}/executions/x1`]: () => ({ execution: row(), runs: [run] }),
+      [`GET ${API}/workflows/w1`]: () => ({ workflow: {}, versions: [] }),
+      [`POST ${API}/executions/x1/cancel`]: () => ({ execution: row({ status: 'cancelled' }) }),
+    }
+    const onChanged = vi.fn()
+    render(<ExecutionDetail executionId="x1" onClose={vi.fn()} onChanged={onChanged} />)
+    expect(await screen.findByText('25 of 40')).toBeTruthy()
+    expect(screen.getByText(/Acme/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel execution' }))
+    expect(calls.some(c => c.init?.method === 'POST')).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm cancel' }))
+    await waitFor(() => expect(onChanged).toHaveBeenCalled())
+    expect(calls.some(c => c.url.endsWith('/executions/x1/cancel') && c.init?.method === 'POST')).toBe(true)
+  })
+
+  it('offers no cancel once the execution has finished, and shows an error when it cannot load', async () => {
+    routes = { [`GET ${API}/executions/x1`]: () => ({ execution: row({ status: 'completed' }), runs: [] }), [`GET ${API}/workflows/w1`]: () => ({ versions: [] }) }
+    const { unmount } = render(<ExecutionDetail executionId="x1" onClose={vi.fn()} />)
+    await screen.findByText('25 of 40')
+    expect(screen.queryByRole('button', { name: 'Cancel execution' })).toBeNull()
+    unmount()
+    routes = { [`GET ${API}/executions/x1`]: () => ({ error: 'Not found' }) }
+    render(<ExecutionDetail executionId="x1" onClose={vi.fn()} />)
+    expect(await screen.findByText('Not found')).toBeTruthy()
+  })
+})

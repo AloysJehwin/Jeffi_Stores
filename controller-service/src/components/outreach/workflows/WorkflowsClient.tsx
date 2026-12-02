@@ -9,10 +9,11 @@ import { api, Badge, btnGhost, btnPrimary, inputCls } from '@/components/admin/k
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
+import Select from '@/components/ui/Select'
 import Toggle from '@/components/ui/Toggle'
-import { BASE, AUDIENCE_LABEL } from '@controller/app/(controller)/controller/outreach/shared'
+import { BASE, AUDIENCE_LABEL, NEW_AUDIENCES } from '@controller/app/(controller)/controller/workflows/shared'
 import { TRIGGER_NAME, triggerOf } from './graph-utils'
-import { WF_API, WF_STATUS_LABEL, WF_STATUS_TONE, type WorkflowItem, type WorkflowTemplate } from './types'
+import { WF_API, workflowState, type Audience, type WorkflowItem, type WorkflowTemplate } from './types'
 
 const triggerLabel = (w: WorkflowItem) => {
   const t = w.trigger ?? triggerOf(w.draft_graph)?.type
@@ -31,6 +32,7 @@ export default function WorkflowsClient() {
   const [templates, setTemplates] = useState<WorkflowTemplate[]>([])
   const [pick, setPick] = useState<string>('')
   const [name, setName] = useState('')
+  const [audience, setAudience] = useState<Audience>('lead')
   const [busy, setBusy] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
 
@@ -45,7 +47,8 @@ export default function WorkflowsClient() {
   }, [load])
   useEffect(() => {
     if (!creating || templates.length) return
-    api<{ templates: WorkflowTemplate[] }>(`${WF_API}/templates`).then(({ ok, data }) => ok && setTemplates(data.templates))
+    // Shopper templates are not offered: shopper workflows belong to each store's admin panel.
+    api<{ templates: WorkflowTemplate[] }>(`${WF_API}/templates`).then(({ ok, data }) => ok && setTemplates(data.templates.filter(t => t.audience !== 'shopper')))
   }, [creating, templates.length])
 
   async function toggle(w: WorkflowItem, on: boolean) {
@@ -68,10 +71,10 @@ export default function WorkflowsClient() {
   async function create() {
     setBusy('new')
     const tpl = templates.find(t => t.key === pick)
-    const { ok, data } = await api<{ workflow: { id: string } }>(WF_API, { method: 'POST', json: { name: name.trim(), ...(tpl ? { templateKey: tpl.key, audience: tpl.audience } : {}) } })
+    const { ok, data } = await api<{ workflow: { id: string } }>(WF_API, { method: 'POST', json: { name: name.trim(), ...(tpl ? { templateKey: tpl.key, audience: tpl.audience } : { audience }) } })
     setBusy(null)
     if (!ok) return toast.error(data.error || 'Could not create the workflow')
-    router.push(`${BASE}/workflows/${data.workflow.id}`)
+    router.push(`${BASE}/${data.workflow.id}`)
   }
 
   if (error) return <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
@@ -90,6 +93,12 @@ export default function WorkflowsClient() {
               Name
               <input aria-label="Workflow name" className={`${inputCls} sm:w-96`} value={name} onChange={e => setName(e.target.value)} placeholder="e.g. WhatsApp intro for new leads" />
             </label>
+            {!pick && (
+              <label className="block space-y-1 text-xs text-foreground-muted">
+                Who is it for?
+                <Select aria-label="Audience" className="sm:w-48" value={audience} onChange={v => setAudience(v as Audience)} options={NEW_AUDIENCES.map(a => ({ value: a.value, label: a.label }))} />
+              </label>
+            )}
             <div role="radiogroup" aria-label="Starting point" className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {[{ key: '', name: 'Blank', description: 'Start with just a trigger.', audience: null }, ...templates].map(t => (
                 <button
@@ -122,15 +131,16 @@ export default function WorkflowsClient() {
         )}
       </Card>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {rows.map(w => {
           const c = countsOf(w)
-          const published = !!w.current_version_id
+          // The list API sends `published` (it does not send the version id).
+          const published = w.published ?? !!w.current_version_id
           return (
             <section key={w.id} className="min-w-0 rounded-xl border border-border-default bg-surface-elevated p-5" data-testid={`workflow-${w.id}`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <Link href={`${BASE}/workflows/${w.id}`} className="block truncate text-sm font-semibold text-foreground hover:underline">
+                  <Link href={`${BASE}/${w.id}`} className="block truncate text-sm font-semibold text-foreground hover:underline">
                     {w.name}
                   </Link>
                   <p className="mt-0.5 text-xs text-foreground-muted">
@@ -138,7 +148,10 @@ export default function WorkflowsClient() {
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <Badge tone={WF_STATUS_TONE[w.status]}>{WF_STATUS_LABEL[w.status]}</Badge>
+                  {(() => {
+                    const st = workflowState(w.status, published)
+                    return <Badge tone={st.tone}>{st.label}</Badge>
+                  })()}
                   {canWrite &&
                     (confirming === w.id ? (
                       <button type="button" className={`${btnGhost} !h-7 text-xs`} onClick={() => archive(w)}>
@@ -159,7 +172,7 @@ export default function WorkflowsClient() {
               </dl>
               <div className="mt-4 flex items-center justify-between gap-3">
                 <Toggle
-                  label={w.status === 'active' ? 'Active' : 'Paused'}
+                  label="Active"
                   checked={w.status === 'active'}
                   disabled={!canWrite || busy === w.id || (!published && w.status !== 'active')}
                   onChange={on => toggle(w, on)}

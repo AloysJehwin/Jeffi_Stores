@@ -62,8 +62,10 @@ export interface OutreachContact {
   phone: string
   /** Null for a shopper contact (kind 'shopper'): it has a name, not a business. */
   business_name: string
-  /** 'lead' (a Showcase business) when absent. */
-  kind?: 'lead' | 'shopper'
+  /** 'lead' (a Showcase business) when absent; 'owner' is the owner of a store on the platform (tenant_id, owner_id). */
+  kind?: 'lead' | 'shopper' | 'owner'
+  /** kind 'owner': the store (control-plane tenant) this contact is about. */
+  tenant_id?: string | null
   user_id?: string | null
   owner_name: string | null
   category: string | null

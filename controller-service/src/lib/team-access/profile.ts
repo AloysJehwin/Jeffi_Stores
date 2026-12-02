@@ -8,6 +8,7 @@ import { listControllerSessions, type ControllerSession } from '@/lib/controller
 import { cleanName, getControllerUser, markRecoveryCodesSaved, replaceRecoveryCodes, saveTotp, setGithubLogin, setName } from '@/lib/controller-auth/users'
 import { isGithubLogin } from './connectors/github'
 import { TeamError } from './errors'
+import { reconcileSoon } from './provisioning/reconcile'
 
 // My profile: a controller member's own name, passkeys, authenticator app, recovery codes and sessions. Every change
 // is behind the controller step-up (middleware) and audited. Not the admin panel's Account security.
@@ -56,6 +57,8 @@ export async function setGithubLoginSelf(req: Request, s: ControllerSession, raw
   const login = v || null
   await setGithubLogin(s.userId, login)
   void audit(s, 'profile_updated', login ? 'Set their GitHub username' : 'Removed their GitHub username', req)
+  // GitHub access follows the username: given to a new one, taken from an old one.
+  reconcileSoon(s.userId, 'github_login', null, req)
   return { ok: true, githubLogin: login }
 }
 

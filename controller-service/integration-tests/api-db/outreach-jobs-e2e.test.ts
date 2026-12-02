@@ -22,7 +22,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach task agent: post-order-review (real D
   let cp: any
   let db: typeof import('@/lib/shared/db')
   let runtime: typeof import('@controller/lib/outreach/agent/runtime')
-  let builtin: typeof import('@controller/lib/outreach/agent/skill/builtin')
+  let parked: typeof import('@controller/lib/outreach/agent/skill/shopper-library')
   let toolsMod: typeof import('@controller/lib/outreach/tools')
   let events: typeof import('@controller/lib/outreach/call-events')
   let skillsRoute: typeof import('@controller/app/api/(admin)/admin/ecom/outreach/skills/route')
@@ -79,7 +79,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach task agent: post-order-review (real D
     cp = (await import('@/lib/tenant-registry')).controlPlanePool()
     db = await import('@/lib/shared/db')
     runtime = await import('@controller/lib/outreach/agent/runtime')
-    builtin = await import('@controller/lib/outreach/agent/skill/builtin')
+    parked = await import('@controller/lib/outreach/agent/skill/shopper-library')
     toolsMod = await import('@controller/lib/outreach/tools')
     events = await import('@controller/lib/outreach/call-events')
     skillsRoute = await import('@controller/app/api/(admin)/admin/ecom/outreach/skills/route')
@@ -143,7 +143,7 @@ describe.skipIf(!API_DB_ENABLED)('outreach task agent: post-order-review (real D
   })
 
   it('creates the agent from the builtin through the admin route and activates it', async () => {
-    const builtinSkill = builtin.BUILTIN_SKILLS.find(b => b.slug === 'post-order-review')!
+    const builtinSkill = parked.SHOPPER_SKILLS.find(b => b.slug === 'post-order-review')!
     const content = builtinSkill.content.replace('name: post-order-review', `name: apitest-post-order-review-${suffix}`)
     expect(content).not.toBe(builtinSkill.content)
 

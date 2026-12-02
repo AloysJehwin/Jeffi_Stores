@@ -4,7 +4,8 @@ import { TOOL_NAMES } from '../agent/catalog'
 import { istDayStart } from '../agent/guards'
 import { outreachPool } from '../db'
 import { recordEvent } from '../events'
-import { graphAgentIds, triggerNode } from './graph'
+import { graphAgentIds, graphListedAgents, triggerNode } from './graph'
+import { resolveAgent } from './nodes/agent-pick'
 import { getWorkflowTemplate, EMPTY_GRAPH } from './templates'
 import { validateGraph } from './validate'
 import {
@@ -45,7 +46,7 @@ export function toWorkflow(r: any): WorkflowRowFull {
     slug: r.slug,
     name: r.name,
     description: r.description ?? null,
-    audience: r.audience === 'shopper' ? 'shopper' : r.audience === 'lead' ? 'lead' : null,
+    audience: r.audience === 'shopper' || r.audience === 'lead' || r.audience === 'owner' ? r.audience : null,
     status: r.status,
     draft_graph: r.draft_graph ?? EMPTY_GRAPH,
     current_version_id: r.current_version_id ?? null,
@@ -146,8 +147,8 @@ export async function listWorkflows(now: Date = new Date()): Promise<WorkflowSum
 
 export interface WorkflowDetail {
   workflow: Omit<WorkflowRowFull, 'webhook_token_hash'> & { has_webhook: boolean }
-  /** Newest first; without their graphs (read one with getVersion). */
-  versions: Omit<WorkflowVersionRow, 'graph'>[]
+  /** Newest first (the last 50), with their graphs. */
+  versions: WorkflowVersionRow[]
   /** The draft, checked now. */
   validation: GraphValidation
 }
@@ -170,13 +171,11 @@ export async function getVersion(versionId: string): Promise<WorkflowVersionRow 
 export async function getWorkflow(id: string): Promise<WorkflowDetail | null> {
   const w = await getWorkflowRow(id)
   if (!w) return null
-  const v = await outreachPool().query(`SELECT id, workflow_id, version, validation, created_by, created_at FROM workflow_versions WHERE workflow_id = $1 ORDER BY version DESC`, [id])
+  // With graphs: the editor compares the current version with the draft, and a run is drawn on the version it ran.
+  const v = await outreachPool().query(`SELECT id, workflow_id, version, graph, validation, created_by, created_at FROM workflow_versions WHERE workflow_id = $1 ORDER BY version DESC LIMIT 50`, [id])
   return {
     workflow: publicRow(w),
-    versions: v.rows.map((r: any) => {
-      const { graph: _g, ...rest } = toVersion({ ...r, graph: null })
-      return rest
-    }),
+    versions: v.rows.map(toVersion),
     validation: validate(w.draft_graph),
   }
 }
@@ -189,6 +188,14 @@ async function showcaseAgentId(): Promise<string> {
   return r.rows[0]?.id ?? ''
 }
 
+/** The flagship's stock agents by slug, so a template can pick the ones this store has. */
+async function stockAgents(): Promise<Record<string, string>> {
+  const r = await outreachPool().query(`SELECT slug, id FROM outreach_skills WHERE tenant_id IS NULL AND archived_at IS NULL ORDER BY created_at DESC`)
+  const out: Record<string, string> = {}
+  for (const row of r.rows ?? []) out[row.slug] = row.id
+  return out
+}
+
 export interface CreateWorkflowInput {
   name: string
   description?: string
@@ -199,10 +206,10 @@ export interface CreateWorkflowInput {
 export async function createWorkflow(input: CreateWorkflowInput, actor: WorkflowActor): Promise<WorkflowRowFull> {
   const name = String(input.name ?? '').trim().slice(0, 100)
   if (!name) throw new WorkflowError('A workflow needs a name')
-  if (input.audience && !WORKFLOW_AUDIENCES.includes(input.audience)) throw new WorkflowError('Audience must be lead or shopper')
+  if (input.audience && !WORKFLOW_AUDIENCES.includes(input.audience)) throw new WorkflowError('Audience must be lead, shopper or owner')
   const template = input.templateKey ? getWorkflowTemplate(input.templateKey) : null
   if (input.templateKey && !template) throw new WorkflowError('Unknown template', 404)
-  const graph = template ? template.build({ showcaseAgentId: await showcaseAgentId() }) : EMPTY_GRAPH
+  const graph = template ? template.build({ showcaseAgentId: await showcaseAgentId(), agents: await stockAgents().catch(() => ({})) }) : EMPTY_GRAPH
   const audience = input.audience ?? template?.audience ?? 'lead'
   const pool = outreachPool()
   const base = slugify(name)
@@ -246,7 +253,7 @@ export async function updateDraft(id: string, patch: DraftPatch, actor: Workflow
   }
   if (patch.description !== undefined) set('description', patch.description ? String(patch.description).trim().slice(0, 500) : null)
   if (patch.audience !== undefined) {
-    if (!WORKFLOW_AUDIENCES.includes(patch.audience)) throw new WorkflowError('Audience must be lead or shopper')
+    if (!WORKFLOW_AUDIENCES.includes(patch.audience)) throw new WorkflowError('Audience must be lead, shopper or owner')
     if (patch.audience !== cur.audience && cur.status === 'active') throw new WorkflowError('Pause the workflow before changing who it talks to', 409)
     set('audience', patch.audience)
   }
@@ -291,8 +298,16 @@ export async function setWorkflowStatus(id: string, status: WorkflowStatus, acto
     const validation = validate(version.graph)
     if (!validation.ok) throw new WorkflowError('The published version has problems; fix and publish again', 422, validation)
     const bad: string[] = []
-    for (const agentId of graphAgentIds(version.graph)) {
-      const a = await getAgent(agentId)
+    const listed = new Set(graphListedAgents(version.graph))
+    for (const ref of graphAgentIds(version.graph)) {
+      // A router's or team's list holds slugs (the flagship's agents) or ids; a skill field holds an id.
+      if (listed.has(ref)) {
+        const p = await resolveAgent(ref)
+        if (!p) bad.push(`${ref} (gone or archived)`)
+        else if (p.status !== 'active') bad.push(`${p.title} (${p.status})`)
+        continue
+      }
+      const a = await getAgent(ref)
       if (!a) bad.push('an agent that no longer exists')
       else if (a.archived) bad.push(`${a.resolved.skill.meta.title} (archived)`)
       else if (a.status !== 'active') bad.push(`${a.resolved.skill.meta.title} (${a.status})`)

@@ -10,13 +10,12 @@ vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
 vi.mock('@/components/admin/kit/list-filters', () => ({ ListFilters: (p: { entity: string; noun?: string }) => createElement('div', { 'data-testid': 'list-filters', 'data-entity': p.entity }, p.noun) }))
 vi.mock('@/components/admin/export/export-rows', () => ({ useExportRows: () => {} }))
 
-import OutreachProgramClient from '@controller/app/(controller)/controller/outreach/OutreachProgramClient'
-import OutreachListsClient from '@controller/app/(controller)/controller/outreach/OutreachListsClient'
-import OutreachContactsClient from '@controller/app/(controller)/controller/outreach/OutreachContactsClient'
-import OutreachSuppressionsClient from '@controller/app/(controller)/controller/outreach/OutreachSuppressionsClient'
-import ContactDetailClient, { linksFromEvents } from '@controller/app/(controller)/controller/outreach/ContactDetailClient'
-import CallPanelClient, { transcriptTurns } from '@controller/app/(controller)/controller/outreach/CallPanelClient'
-import { maskPhone } from '@controller/app/(controller)/controller/outreach/shared'
+import OutreachListsClient from '@controller/app/(controller)/controller/workflows/OutreachListsClient'
+import OutreachContactsClient from '@controller/app/(controller)/controller/workflows/OutreachContactsClient'
+import OutreachSuppressionsClient from '@controller/app/(controller)/controller/workflows/OutreachSuppressionsClient'
+import ContactDetailClient, { linksFromEvents } from '@controller/app/(controller)/controller/workflows/ContactDetailClient'
+import CallPanelClient, { transcriptTurns } from '@controller/app/(controller)/controller/workflows/CallPanelClient'
+import { maskPhone } from '@controller/app/(controller)/controller/workflows/shared'
 
 const calls: { url: string; init?: RequestInit }[] = []
 let routes: Record<string, (init?: RequestInit) => unknown> = {}
@@ -39,7 +38,6 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const state = { program: 'showcase-offer', enabled: false, daily_cap: 100, concurrency: 2, window_start: '09:30', window_end: '20:30', test_numbers: ['+919876543210'], updated_at: '', updated_by: null }
 const contact = (o: object = {}) => ({
   id: 'c1', list_id: null, program: 'showcase-offer', phone: '+919876543210', business_name: 'Acme Sweets', owner_name: null, category: null, city: 'Pune', address: null, language: 'hi',
   source: 'upload', extra: {}, status: 'interested', attempts: 1, next_attempt_at: null, last_call_id: null, showcase_site_id: 's1', claim_token_hash: 'x', claimed_owner_id: null,
@@ -56,35 +54,6 @@ describe('helpers', () => {
     expect(transcriptTurns('not json')).toEqual([])
     const ev = (data: Record<string, unknown>) => ({ id: 1, contact_id: 'c1', call_id: null, kind: 'k', data, actor: null, created_at: '' })
     expect(linksFromEvents([ev({ previewUrl: 'https://p' }), ev({ liveUrl: 'https://l' }), ev({ previewUrl: 'https://old' })])).toEqual({ preview: 'https://p', live: 'https://l' })
-  })
-})
-
-describe('OutreachProgramClient', () => {
-  it('saves the enable switch and fires a test call', async () => {
-    routes = {
-      'GET /api/admin/ecom/outreach/program': () => ({ program: { key: 'showcase-offer', title: 'Showcase offer' }, state, counts: { queued: 3 } }),
-      'PATCH /api/admin/ecom/outreach/program': () => ({ state: { ...state, enabled: true } }),
-      'POST /api/admin/ecom/outreach/test-call': () => ({ callId: 'call9' }),
-    }
-    render(<OutreachProgramClient />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Enable' }))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Disable' })).toBeTruthy())
-    expect(JSON.parse(calls.find(c => c.init?.method === 'PATCH')!.init!.body as string)).toEqual({ enabled: true })
-
-    expect((screen.getByRole('button', { name: 'Test call' }) as HTMLButtonElement).disabled).toBe(true)
-    for (const [label, value] of [['Business name', 'Acme'], ['Source', 'maps'], ['Category', 'Sweets'], ['City', 'Pune'], ['Owner name', 'Asha']]) fireEvent.change(screen.getByLabelText(label), { target: { value } })
-    fireEvent.click(screen.getByRole('button', { name: 'Test call' }))
-    const link = await screen.findByRole('link', { name: 'View call' })
-    expect(link.getAttribute('href')).toBe('/outreach/calls/call9')
-    expect(JSON.parse(calls.find(c => c.url.endsWith('/test-call'))!.init!.body as string)).toEqual({ phone: '+919876543210', language: 'en', businessName: 'Acme', source: 'maps', category: 'Sweets', city: 'Pune', ownerName: 'Asha', inputs: {} })
-  })
-
-  it('blocks a test number that is not E.164', async () => {
-    routes = { 'GET /api/admin/ecom/outreach/program': () => ({ program: { key: 'k', title: 'T' }, state, counts: {} }) }
-    render(<OutreachProgramClient />)
-    fireEvent.change(await screen.findByLabelText('Test numbers'), { target: { value: '98765' } })
-    expect(screen.getByText(/not in E.164 form/)).toBeTruthy()
-    expect((screen.getByRole('button', { name: 'Save numbers' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })
 
@@ -114,6 +83,7 @@ describe('OutreachListsClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Connect and sync' }))
     expect(await screen.findByText('Not a valid Indian mobile number')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Sync now' })).toBeTruthy()
+    expect(screen.getAllByText('Showcase offer (default)').length).toBeGreaterThan(0)
   })
 })
 
@@ -194,7 +164,7 @@ describe('Contact detail and call panel', () => {
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText(/its Showcase on ecom/)).toBeTruthy()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete data' }))
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/outreach?tab=contacts'))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/workflows?tab=contacts'))
     expect(calls.some(c => c.init?.method === 'DELETE' && c.url === '/api/admin/ecom/outreach/contacts/c1')).toBe(true)
   })
 

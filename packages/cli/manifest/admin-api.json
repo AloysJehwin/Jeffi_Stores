@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "a62c11ce3c2e52ee9784a3a0379e058cc29d83e2be790b3d331c7741232766ee",
+ "manifestHash": "2bdd2c2c1a2d910fef1e97fbb4f51ac5deb024bacd8e288ff22f1eba7c162484",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -45390,6 +45390,67 @@
        }
       ]
      },
+     "productTags": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "productId": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 64
+          },
+          "name": {
+           "anyOf": [
+            {
+             "type": "string",
+             "maxLength": 300
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "imageUrl": {
+           "anyOf": [
+            {
+             "type": "string",
+             "maxLength": 2000
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "x": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "y": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "slide": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 9
+          }
+         },
+         "required": [
+          "productId"
+         ]
+        },
+        "maxItems": 30
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "scheduledAt": {
       "anyOf": [
        {
@@ -45528,6 +45589,67 @@
        }
       ]
      },
+     "productTags": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "productId": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 64
+          },
+          "name": {
+           "anyOf": [
+            {
+             "type": "string",
+             "maxLength": 300
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "imageUrl": {
+           "anyOf": [
+            {
+             "type": "string",
+             "maxLength": 2000
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "x": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "y": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "slide": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 9
+          }
+         },
+         "required": [
+          "productId"
+         ]
+        },
+        "maxItems": 30
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "scheduledAt": {
       "anyOf": [
        {
@@ -45623,6 +45745,34 @@
    "bodyContentType": "application/json",
    "summary": "Approve or reject a post waiting for approval (and the other networks in its group).",
    "command": "social-posts approve"
+  },
+  {
+   "id": "admin DELETE /api/admin/social-posts/{id}/instagram",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/social-posts/{id}/instagram",
+   "gatewayPath": "/v1/admin/social-posts/{id}/instagram",
+   "file": "admin-service/src/app/api/(admin)/admin/social-posts/[id]/instagram/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "social:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete instagram for a social post",
+   "command": "social-posts instagram"
   },
   {
    "id": "admin POST /api/admin/social-posts/{id}/publish",
@@ -45951,6 +46101,80 @@
    "command": "social-autopost delete"
   },
   {
+   "id": "admin GET /api/admin/social/catalog",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/social/catalog",
+   "gatewayPath": "/v1/admin/social/catalog",
+   "file": "admin-service/src/app/api/(admin)/admin/social/catalog/route.ts",
+   "pathParams": [],
+   "query": [
+    "products"
+   ],
+   "queryParams": [
+    {
+     "name": "products",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "social:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Get catalog (social)",
+   "command": "social catalog"
+  },
+  {
+   "id": "admin POST /api/admin/social/catalog",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/social/catalog",
+   "gatewayPath": "/v1/admin/social/catalog",
+   "file": "admin-service/src/app/api/(admin)/admin/social/catalog/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "social:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "select",
+       "sync",
+       "delete"
+      ]
+     },
+     "catalogId": {
+      "type": "string"
+     },
+     "productIds": {
+      "type": "array"
+     },
+     "retailerId": {
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Submit catalog (social)",
+   "command": "social catalog-create"
+  },
+  {
    "id": "admin GET /api/admin/social/connect/{provider}",
    "host": "admin",
    "method": "GET",
@@ -45976,6 +46200,179 @@
    "body": null,
    "summary": "Store-admin \"Connect Facebook/Instagram\". Signs a state carrying the tenant and the Meta app (the store's own, else the platform's) and sends the user to that app's Meta OAuth dialog, which returns to the fixed platform redirect URI.",
    "command": "social-connect get"
+  },
+  {
+   "id": "admin GET /api/admin/social/creators",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/social/creators",
+   "gatewayPath": "/v1/admin/social/creators",
+   "file": "admin-service/src/app/api/(admin)/admin/social/creators/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "social:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "List creators (social)",
+   "command": "social creators"
+  },
+  {
+   "id": "admin POST /api/admin/social/creators",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/social/creators",
+   "gatewayPath": "/v1/admin/social/creators",
+   "file": "admin-service/src/app/api/(admin)/admin/social/creators/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "social:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "network": {
+        "type": "string",
+        "const": "instagram"
+       },
+       "action": {
+        "type": "string",
+        "const": "approve"
+       },
+       "username": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "network",
+       "action",
+       "username"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "network": {
+        "type": "string",
+        "const": "instagram"
+       },
+       "action": {
+        "type": "string",
+        "const": "remove"
+       },
+       "creatorId": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "network",
+       "action",
+       "creatorId"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "network": {
+        "type": "string",
+        "const": "instagram"
+       },
+       "action": {
+        "type": "string",
+        "const": "request_ad_permission"
+       },
+       "username": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "network",
+       "action",
+       "username"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "network": {
+        "type": "string",
+        "const": "instagram"
+       },
+       "action": {
+        "type": "string",
+        "const": "revoke_ad_permission"
+       },
+       "creatorId": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "network",
+       "action",
+       "creatorId"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "network": {
+        "type": "string",
+        "const": "facebook"
+       },
+       "action": {
+        "type": "string",
+        "const": "request_ad_permission"
+       },
+       "partnerPageId": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "network",
+       "action",
+       "partnerPageId"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "network": {
+        "type": "string",
+        "const": "facebook"
+       },
+       "action": {
+        "type": "string",
+        "const": "revoke_ad_permission"
+       },
+       "partnerPageId": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "network",
+       "action",
+       "partnerPageId"
+      ]
+     }
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Create a creator (social)",
+   "command": "social creators-create"
   },
   {
    "id": "admin POST /api/admin/social/hashtags",
@@ -46105,6 +46502,72 @@
    "body": null,
    "summary": "Get insights (social)",
    "command": "social insights"
+  },
+  {
+   "id": "admin GET /api/admin/social/messages",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/social/messages",
+   "gatewayPath": "/v1/admin/social/messages",
+   "file": "admin-service/src/app/api/(admin)/admin/social/messages/route.ts",
+   "pathParams": [],
+   "query": [
+    "thread"
+   ],
+   "queryParams": [
+    {
+     "name": "thread",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "social:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "List messages (social)",
+   "command": "social messages"
+  },
+  {
+   "id": "admin POST /api/admin/social/messages",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/social/messages",
+   "gatewayPath": "/v1/admin/social/messages",
+   "file": "admin-service/src/app/api/(admin)/admin/social/messages/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "social:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "threadId": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "threadId"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Create a message (social)",
+   "command": "social messages-create"
   },
   {
    "id": "admin GET /api/admin/social/meta",
@@ -46378,6 +46841,196 @@
    "bodyContentType": "application/json",
    "summary": "Credentials entered by hand (a token from the network's own tools, optionally with the store's own app so it can be refreshed). Saved connected; the target is checked when the token can list.",
    "command": "social-networks manual"
+  },
+  {
+   "id": "admin GET /api/admin/social/product-tags",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/social/product-tags",
+   "gatewayPath": "/v1/admin/social/product-tags",
+   "file": "admin-service/src/app/api/(admin)/admin/social/product-tags/route.ts",
+   "pathParams": [],
+   "query": [
+    "after",
+    "catalogId",
+    "mediaId",
+    "postId",
+    "q"
+   ],
+   "queryParams": [
+    {
+     "name": "after",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "catalogId",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "mediaId",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "postId",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "social:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "List product tags (social)",
+   "command": "social product-tags"
+  },
+  {
+   "id": "admin POST /api/admin/social/product-tags",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/social/product-tags",
+   "gatewayPath": "/v1/admin/social/product-tags",
+   "file": "admin-service/src/app/api/(admin)/admin/social/product-tags/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "social:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "allOf": [
+     {
+      "type": "object",
+      "properties": {
+       "postId": {
+        "type": "string",
+        "format": "uuid"
+       },
+       "mediaId": {
+        "type": "string",
+        "pattern": "^\\d{5,30}$"
+       }
+      }
+     },
+     {
+      "type": "object",
+      "properties": {
+       "tags": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "productId": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 64
+          },
+          "x": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "y": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          }
+         },
+         "required": [
+          "productId"
+         ]
+        },
+        "minItems": 1,
+        "maxItems": 30
+       }
+      },
+      "required": [
+       "tags"
+      ]
+     }
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Create a product tag (social)",
+   "command": "social product-tags-create"
+  },
+  {
+   "id": "admin DELETE /api/admin/social/product-tags",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/social/product-tags",
+   "gatewayPath": "/v1/admin/social/product-tags",
+   "file": "admin-service/src/app/api/(admin)/admin/social/product-tags/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "social:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "allOf": [
+     {
+      "type": "object",
+      "properties": {
+       "postId": {
+        "type": "string",
+        "format": "uuid"
+       },
+       "mediaId": {
+        "type": "string",
+        "pattern": "^\\d{5,30}$"
+       }
+      }
+     },
+     {
+      "type": "object",
+      "properties": {
+       "productIds": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 64
+        },
+        "minItems": 1,
+        "maxItems": 30
+       }
+      },
+      "required": [
+       "productIds"
+      ]
+     }
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Delete product tags (social)",
+   "command": "social product-tags-delete"
   },
   {
    "id": "admin POST /api/admin/social/sync",
@@ -55675,6 +56328,256 @@
    "command": "platform outreach events"
   },
   {
+   "id": "platform GET /api/admin/ecom/outreach/executions",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/executions",
+   "gatewayPath": "/v1/platform/ecom/outreach/executions",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/executions/route.ts",
+   "pathParams": [],
+   "query": [
+    "before",
+    "limit",
+    "status",
+    "workflowId"
+   ],
+   "queryParams": [
+    {
+     "name": "before",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "limit",
+     "schema": {
+      "type": "number"
+     }
+    },
+    {
+     "name": "status",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "scheduled",
+       "starting",
+       "running",
+       "completed",
+       "cancelled",
+       "failed"
+      ]
+     }
+    },
+    {
+     "name": "workflowId",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET ?workflowId=&status=&limit=&before= → { executions } newest first (before = createdAt of the last row of the previous page).",
+   "command": "platform outreach-executions list"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/executions",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/executions",
+   "gatewayPath": "/v1/platform/ecom/outreach/executions",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/executions/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "workflowId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "test",
+       "production"
+      ]
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "const": "rows",
+          "type": "string"
+         },
+         "rows": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "additionalProperties": {}
+          },
+          "minItems": 1,
+          "maxItems": 5000
+         }
+        },
+        "required": [
+         "kind",
+         "rows"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "const": "list",
+          "type": "string"
+         },
+         "listId": {
+          "type": "string",
+          "format": "uuid"
+         }
+        },
+        "required": [
+         "kind",
+         "listId"
+        ]
+       }
+      ]
+     },
+     "schedule": {
+      "type": "object",
+      "properties": {
+       "at": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 40
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "repeat": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "daily",
+           "weekly"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      }
+     }
+    },
+    "required": [
+     "workflowId",
+     "mode",
+     "source"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { workflowId, mode: 'test' | 'production', source: { kind: 'rows', rows } | { kind: 'list', listId }, schedule?: { at?, repeat? } } → 201 { execution }. A test takes 1 to 5 rows; a list is production only.",
+   "command": "platform outreach-executions create"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/executions/{id}",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/executions/{id}",
+   "gatewayPath": "/v1/platform/ecom/outreach/executions/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/executions/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET → { execution, runs } with the execution's newest 200 runs, phones masked.",
+   "command": "platform outreach-executions get"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/executions/{id}/cancel",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/executions/{id}/cancel",
+   "gatewayPath": "/v1/platform/ecom/outreach/executions/{id}/cancel",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/executions/[id]/cancel/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "noBody": true,
+   "summary": "POST → { execution }: cancels the open runs, marks it cancelled and stops its repeat. 409 when it is already over.",
+   "command": "platform outreach-executions cancel"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/executions/inputs",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/executions/inputs",
+   "gatewayPath": "/v1/platform/ecom/outreach/executions/inputs",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/executions/inputs/route.ts",
+   "pathParams": [],
+   "query": [
+    "workflowId"
+   ],
+   "queryParams": [
+    {
+     "name": "workflowId",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET ?workflowId= → { fields: { path, label, required, source }[], listColumns }: what every subject of an execution must carry, and the column names a list must cover for it.",
+   "command": "platform outreach-executions inputs"
+  },
+  {
    "id": "platform GET /api/admin/ecom/outreach/jobs/{jobId}",
    "host": "platform",
    "method": "GET",
@@ -56273,7 +57176,7 @@
    "guard": "delegated",
    "platform": "admin",
    "body": null,
-   "summary": "GET ?program&archived=1 → the skills, the builtin starting points and the program's default skill id.",
+   "summary": "GET ?program&archived=1 → the skills, the builtin templates (with channels, trigger and tool count) and the program's default skill id.",
    "command": "platform outreach-skills list"
   },
   {
@@ -56681,98 +57584,6 @@
    "command": "platform outreach suppressions-delete"
   },
   {
-   "id": "platform POST /api/admin/ecom/outreach/test-call",
-   "host": "platform",
-   "method": "POST",
-   "path": "/api/admin/ecom/outreach/test-call",
-   "gatewayPath": "/v1/platform/ecom/outreach/test-call",
-   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/test-call/route.ts",
-   "pathParams": [],
-   "query": [],
-   "queryParams": [],
-   "scope": "ecom_outreach:read",
-   "scopeSource": "path",
-   "scopes": [],
-   "guard": "delegated",
-   "platform": "admin",
-   "body": {
-    "type": "object",
-    "properties": {
-     "phone": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 20
-     },
-     "language": {
-      "type": "string",
-      "enum": [
-       "en",
-       "hi",
-       "ta",
-       "te",
-       "kn",
-       "ml",
-       "mr",
-       "bn",
-       "gu"
-      ]
-     },
-     "program": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 64,
-      "default": "showcase-offer"
-     },
-     "businessName": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 120
-     },
-     "source": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 120
-     },
-     "category": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 120
-     },
-     "city": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 120
-     },
-     "ownerName": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 120
-     },
-     "skillId": {
-      "type": "string",
-      "format": "uuid"
-     },
-     "inputs": {
-      "type": "object",
-      "additionalProperties": {}
-     }
-    },
-    "required": [
-     "phone",
-     "language",
-     "businessName",
-     "source",
-     "category",
-     "city",
-     "ownerName"
-    ]
-   },
-   "bodySource": "zod",
-   "bodyContentType": "application/json",
-   "summary": "POST { phone, language, businessName, source, category, city, ownerName, skillId?, inputs? } → { callId }: a real call to one of the program's test numbers (platform admin only), built like a list row and run by the chosen agent.",
-   "command": "platform outreach test-call"
-  },
-  {
    "id": "platform GET /api/admin/ecom/outreach/workflows",
    "host": "platform",
    "method": "GET",
@@ -56822,7 +57633,8 @@
       "type": "string",
       "enum": [
        "lead",
-       "shopper"
+       "shopper",
+       "owner"
       ]
      },
      "templateKey": {
@@ -56902,7 +57714,8 @@
       "type": "string",
       "enum": [
        "lead",
-       "shopper"
+       "shopper",
+       "owner"
       ]
      },
      "graph": {
@@ -57147,33 +57960,12 @@
      "listId": {
       "type": "string",
       "format": "uuid"
-     },
-     "test": {
-      "type": "object",
-      "properties": {
-       "phone": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 20
-       },
-       "contact": {
-        "type": "object",
-        "additionalProperties": {}
-       },
-       "triggerData": {
-        "type": "object",
-        "additionalProperties": {}
-       }
-      },
-      "required": [
-       "phone"
-      ]
      }
     }
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "POST { contactIds? | listId? | test?: { phone, contact, triggerData } } → starts runs. A test must carry every field a real run gets from its source (400 names the missing ones) and goes only to one of the program's test numbers.",
+   "summary": "POST { contactIds? | listId? } → starts runs for existing contacts. Tests and inputs-carrying starts are executions.",
    "command": "platform outreach-workflows runs-create"
   },
   {
@@ -57258,7 +58050,7 @@
    "guard": "delegated",
    "platform": "admin",
    "body": null,
-   "summary": "GET → the pickers the editor needs: agents, lists, approved WhatsApp templates, DLT SMS templates and usable tools.",
+   "summary": "GET → the pickers the editor needs: agents (with their slugs), other workflows, lists, approved WhatsApp templates, DLT SMS templates and usable tools.",
    "command": "platform outreach-workflows options"
   },
   {
@@ -57311,6 +58103,58 @@
    "noBody": true,
    "summary": "Cancels an open run.",
    "command": "platform outreach-workflows-runs delete"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/runs/{runId}/decision",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/runs/{runId}/decision",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/runs/{runId}/decision",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/runs/[runId]/decision/route.ts",
+   "pathParams": [
+    {
+     "name": "runId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "nodeId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "decision": {
+      "type": "string",
+      "enum": [
+       "approve",
+       "reject",
+       "done"
+      ]
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 500
+     }
+    },
+    "required": [
+     "nodeId",
+     "decision"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { nodeId, decision: 'approve' | 'reject' | 'done', note? } → decides the run's pending step: a Human approval node takes approve (counts one) or reject (ends it at once), an Assign a task node takes done.",
+   "command": "platform outreach-workflows-runs decision"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/workflows/templates",

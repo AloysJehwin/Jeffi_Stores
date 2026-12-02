@@ -25,6 +25,7 @@ export default function Toggle({ checked, onChange, disabled, label, id, size = 
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-label={label}
         disabled={disabled}
         onClick={() => !disabled && onChange(!checked)}
         style={trackStyle}

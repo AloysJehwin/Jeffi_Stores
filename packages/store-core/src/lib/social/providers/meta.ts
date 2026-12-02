@@ -96,10 +96,10 @@ export const instagramProvider: SocialProvider = {
   async publish(auth, input) {
     const caption = input.caption
     const r = input.videoUrl
-      ? await publishInstagramReel({ igUserId: auth.targetId, videoUrl: input.videoUrl, caption, accessToken: auth.accessToken })
+      ? await publishInstagramReel({ igUserId: auth.targetId, videoUrl: input.videoUrl, caption, accessToken: auth.accessToken, productTags: input.productTags })
       : input.imageUrls.length >= 2
-        ? await publishInstagramCarousel({ igUserId: auth.targetId, imageUrls: input.imageUrls, caption, accessToken: auth.accessToken })
-        : await publishInstagramImage({ igUserId: auth.targetId, imageUrl: input.imageUrls[0], caption, accessToken: auth.accessToken })
+        ? await publishInstagramCarousel({ igUserId: auth.targetId, imageUrls: input.imageUrls, caption, accessToken: auth.accessToken, productTags: input.productTags })
+        : await publishInstagramImage({ igUserId: auth.targetId, imageUrl: input.imageUrls[0], caption, accessToken: auth.accessToken, productTags: input.productTags })
     const link = await graph('instagram', r.id, { fields: 'permalink' }, auth.accessToken).catch(() => null)
     return { externalId: r.id, url: link?.permalink ?? null }
   },

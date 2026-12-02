@@ -4,7 +4,9 @@ import { createJob } from '@controller/lib/outreach/agent/jobs'
 import { activeTriggerAgents } from '@controller/lib/outreach/agent/skill/store'
 import { findTriggerCandidates } from '@controller/lib/outreach/agent/store/triggers'
 import { outreachPool } from '@controller/lib/outreach/db'
+import { startOwnerEventRuns } from '@controller/lib/outreach/owners/triggers'
 import { startEventTriggeredRuns } from '@controller/lib/outreach/workflows/engine'
+import { startDueExecutions } from '@controller/lib/outreach/workflows/executions'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -56,5 +58,19 @@ export async function GET(req: NextRequest) {
   } catch (e) {
     errors.push(`workflows: ${(e as Error)?.message || 'event poll failed'}`)
   }
-  return NextResponse.json({ ...out, workflows, ...(errors.length ? { errors } : {}) }, { status: errors.length && !out.created ? 500 : 200 })
+  // Platform events (trial ending, low wallet, KYB, setup, inactivity, WhatsApp) start the store-owner workflows.
+  let owners: Awaited<ReturnType<typeof startOwnerEventRuns>> | null = null
+  try {
+    owners = await startOwnerEventRuns(now)
+  } catch (e) {
+    errors.push(`owners: ${(e as Error)?.message || 'owner event poll failed'}`)
+  }
+  // Executions that are due get their next batch of runs (50 each); a failure here never costs the others.
+  let executions: Awaited<ReturnType<typeof startDueExecutions>> | null = null
+  try {
+    executions = await startDueExecutions(now)
+  } catch (e) {
+    errors.push(`executions: ${(e as Error)?.message || 'execution start failed'}`)
+  }
+  return NextResponse.json({ ...out, workflows, owners, executions, ...(errors.length ? { errors } : {}) }, { status: errors.length && !out.created ? 500 : 200 })
 }

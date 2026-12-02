@@ -1,4 +1,18 @@
+import { agentRouter, agentTeam } from './agents'
+import { aiExtract, aiGenerate, aiSentiment, aiSummarize, aiTranslate } from './ai'
+import { emailSend, notifyStaff, whatsappButtons, whatsappMedia } from './channels'
+import { aiAnswer, aiDecide, aiModerate, aiScore } from './ai-extra'
 import { aiClassify } from './classify'
+import { contactCheck } from './contact-check'
+import { dataJson, dataMath, dataRandom } from './data-extra'
+import { eventEmit, flowBusinessHours, flowDedupe } from './flow-extra'
+import { humanTask } from './human-task'
+import { storeCheckoutLink, storeCodConfirm, storePaymentLink, storeProductLink, storeProductSearch, storeReviewRequest, storeTrackShipment, supportTicket } from './store-tools'
+import { waitAny } from './wait-any'
+import { contactNote, contactTag, dataDate, dataLookup, dataTransform, listAdd } from './data'
+import { flowSplit, flowStop, flowSubworkflow, flowWaitUntil } from './flow'
+import { humanApproval } from './people'
+import { storeOrder } from './store-nodes'
 import { contactHandoff, contactOptout, contactUpdate, toolNode } from './contact'
 import { httpRequest } from './http'
 import { endNode, logicIf, logicSwitch, setValues } from './logic'
@@ -34,6 +48,50 @@ export const NODE_EXECUTORS: Record<string, NodeExecutor> = {
   'contact.optout': contactOptout,
   tool: toolNode,
   'http.request': httpRequest,
+  'agent.router': agentRouter,
+  'agent.team': agentTeam,
+  'flow.subworkflow': flowSubworkflow,
+  'flow.split': flowSplit,
+  'flow.wait_until': flowWaitUntil,
+  'flow.stop': flowStop,
+  'data.lookup': dataLookup,
+  'data.transform': dataTransform,
+  'data.date': dataDate,
+  'list.add': listAdd,
+  'contact.tag': contactTag,
+  'contact.note': contactNote,
+  'ai.extract': aiExtract,
+  'ai.summarize': aiSummarize,
+  'ai.translate': aiTranslate,
+  'ai.sentiment': aiSentiment,
+  'ai.generate': aiGenerate,
+  'whatsapp.media': whatsappMedia,
+  'whatsapp.buttons': whatsappButtons,
+  'email.send': emailSend,
+  'notify.staff': notifyStaff,
+  'human.approval': humanApproval,
+  'store.order': storeOrder,
+  'flow.dedupe': flowDedupe,
+  'flow.business_hours': flowBusinessHours,
+  'wait.any': waitAny,
+  'event.emit': eventEmit,
+  'data.math': dataMath,
+  'data.random': dataRandom,
+  'data.json': dataJson,
+  'ai.score': aiScore,
+  'ai.decide': aiDecide,
+  'ai.answer': aiAnswer,
+  'ai.moderate': aiModerate,
+  'contact.check': contactCheck,
+  'store.payment_link': storePaymentLink,
+  'store.review_request': storeReviewRequest,
+  'store.track_shipment': storeTrackShipment,
+  'store.product_search': storeProductSearch,
+  'store.product_link': storeProductLink,
+  'store.checkout_link': storeCheckoutLink,
+  'store.cod_confirm': storeCodConfirm,
+  'support.ticket': supportTicket,
+  'human.task': humanTask,
 }
 
-export type { NodeContext, NodeExecutor, ResumeResult } from './types'
+export type { KeepWaiting, NodeContext, NodeExecutor, ResumeResult } from './types'

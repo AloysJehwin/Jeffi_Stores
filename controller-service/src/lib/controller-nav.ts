@@ -1,4 +1,5 @@
-// The controller sidebar. Single links sit ungrouped; the rest are grouped as AdminSidebarNav expects.
+// The controller sidebar, grouped like the admin panel's (AdminSidebarNav draws the groups in first-link order; the
+// collapsed captions are in lib/admin/nav.ts GROUP_SHORT). Each page keeps its own access-area gate (controllerPageRefusal).
 export interface ControllerNavLink {
   href: string
   label: string
@@ -12,24 +13,24 @@ export interface ControllerNavLink {
 
 export const CONTROLLER_NAV: ControllerNavLink[] = [
   { href: '/', label: 'Overview', exactMatch: true },
-  { href: '/tenants', label: 'Stores', group: 'Tenants' },
-  { href: '/store-status', label: 'Store status', group: 'Tenants' },
-  { href: '/google-ads', label: 'Google Ads accounts', group: 'Tenants', requiresManagedAds: true },
-  { href: '/approvals', label: 'Approvals' },
-  { href: '/billing', label: 'Billing' },
-  { href: '/pricing', label: 'Pricing', group: 'Pricing' },
-  { href: '/domains', label: 'Domains', group: 'Pricing' },
-  { href: '/numbers', label: 'Numbers' },
-  { href: '/templates', label: 'Templates' },
-  { href: '/providers', label: 'Providers', exactMatch: true },
-  { href: '/providers/central', label: 'Central providers' },
-  { href: '/platform-apps', label: 'Platform apps' },
-  { href: '/outreach', label: 'Outreach' },
-  { href: '/support', label: 'Support' },
-  { href: '/team', label: 'Team & access' },
+  { href: '/tenants', label: 'Stores', group: 'Stores' },
+  { href: '/approvals', label: 'Approvals', group: 'Stores' },
+  { href: '/store-status', label: 'Store status', group: 'Stores' },
+  { href: '/support', label: 'Support', group: 'Stores' },
+  { href: '/google-ads', label: 'Google Ads accounts', group: 'Stores', requiresManagedAds: true },
+  { href: '/billing', label: 'Billing', group: 'Billing & pricing' },
+  { href: '/pricing', label: 'Pricing', group: 'Billing & pricing' },
+  { href: '/domains', label: 'Domains', group: 'Billing & pricing' },
+  { href: '/workflows', label: 'Workflows', group: 'Workflows & messaging' },
+  { href: '/templates', label: 'Templates', group: 'Workflows & messaging' },
+  { href: '/numbers', label: 'Numbers', group: 'Workflows & messaging' },
+  { href: '/providers', label: 'Providers', group: 'Providers', exactMatch: true },
+  { href: '/providers/central', label: 'Central providers', group: 'Providers' },
+  { href: '/platform-apps', label: 'Platform apps', group: 'Providers' },
   { href: '/instances', label: 'Instances', group: 'Infrastructure' },
   { href: '/infrastructure', label: 'Clouds & nodes', group: 'Infrastructure' },
-  { href: '/audit', label: 'Audit' },
+  { href: '/team', label: 'Team & access', group: 'Team & access' },
+  { href: '/audit', label: 'Audit', group: 'Team & access' },
 ]
 
 /** Settings: every member's own, pinned under the sidebar. Not in CONTROLLER_NAV (it isn't gated by a scope). */

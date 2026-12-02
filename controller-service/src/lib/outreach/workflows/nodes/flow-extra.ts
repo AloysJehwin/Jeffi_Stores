@@ -1,0 +1,73 @@
+import { outreachPool } from '../../db'
+import { DEFAULT_DAYS, hhmmToMinutes, nextBusinessTime } from './hours'
+import { errText } from './shared'
+import type { NodeExecutor } from './types'
+
+const DAY_MS = 86_400_000
+const EVENT_NAME = /^[A-Za-z0-9_.-]{1,60}$/
+const BLOCKED_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+
+/**
+ * Once per contact in a window. A run that came through "first" earlier (this workflow, this node, this contact, same
+ * key, inside the window) makes this one a "repeat". It reads the earlier runs' steps, so nothing new is stored. Test
+ * runs only count against test runs, so trying a workflow never uses up a real contact's turn.
+ */
+export const flowDedupe: NodeExecutor = {
+  async execute(ctx) {
+    const raw = Number(ctx.config.window)
+    const days = Number.isFinite(raw) && raw >= 0 ? raw : 30
+    const key = String(ctx.config.key ?? '').trim().slice(0, 200) || ctx.workflow.id
+    const subject = ctx.run.subject_id ?? ctx.contact.id
+    const since = days > 0 ? new Date(ctx.now.getTime() - days * DAY_MS) : null
+    try {
+      const r = await outreachPool().query(
+        `SELECT s.started_at FROM workflow_steps s JOIN workflow_runs r ON r.id = s.run_id
+          WHERE r.workflow_id = $1 AND r.subject_id = $2 AND s.node_id = $3 AND s.node_type = 'flow.dedupe'
+            AND s.port = 'first' AND s.output->>'key' = $4 AND s.run_id <> $5 AND (r.source = 'test') = $6
+            AND ($7::timestamptz IS NULL OR s.started_at >= $7)
+          ORDER BY s.started_at DESC LIMIT 1`,
+        [ctx.workflow.id, subject, ctx.node.id, key, ctx.run.id, ctx.run.source === 'test', since]
+      )
+      const last = r.rows?.[0]?.started_at
+      if (last) return { kind: 'next', port: 'repeat', output: { key, windowDays: days, first: false, lastAt: last instanceof Date ? last.toISOString() : String(last) } }
+      return { kind: 'next', port: 'first', output: { key, windowDays: days, first: true } }
+    } catch (e) {
+      // Not knowing is not "first": a repeat holds back a possible second message to the same person.
+      return { kind: 'next', port: 'repeat', output: { key, windowDays: days, first: false, error: errText(e) } }
+    }
+  },
+}
+
+/** Inside the hours the run goes straight on; outside it waits for the next opening (the engine holds a 'delay'). */
+export const flowBusinessHours: NodeExecutor = {
+  async execute(ctx) {
+    const days = Array.isArray(ctx.config.days) ? (ctx.config.days as unknown[]).filter((d): d is string => typeof d === 'string') : [...DEFAULT_DAYS]
+    const start = hhmmToMinutes(ctx.config.start ?? '10:00')
+    const end = hhmmToMinutes(ctx.config.end ?? '19:00')
+    if (start === null || end === null || end <= start) return { kind: 'fail', error: 'invalid_hours' }
+    const until = nextBusinessTime(ctx.now, days, start, end)
+    if (!until) return { kind: 'fail', error: 'no_business_days' }
+    return { kind: 'delay', until: until.toISOString() }
+  },
+}
+
+/**
+ * Raises a custom event for this contact. Runs of the same contact waiting on that name (Wait for event, Wait for the
+ * first of several) resume from it; this run is not waiting, so it never answers itself.
+ */
+export const eventEmit: NodeExecutor = {
+  async execute(ctx) {
+    const name = String(ctx.config.name ?? '').trim()
+    if (!EVENT_NAME.test(name)) return { kind: 'fail', error: 'invalid_event_name' }
+    const given = ctx.config.data && typeof ctx.config.data === 'object' && !Array.isArray(ctx.config.data) ? (ctx.config.data as Record<string, unknown>) : {}
+    const data: Record<string, unknown> = {}
+    for (const [k, v] of Object.entries(given)) if (k.trim() && !BLOCKED_KEYS.has(k.trim())) data[k.trim()] = v
+    try {
+      const { emitWorkflowEvent } = await import('../engine')
+      const r = await emitWorkflowEvent({ kind: 'custom', subjectType: 'contact', subjectId: ctx.contact.id, data: { ...data, name, fromRunId: ctx.run.id } })
+      return { kind: 'next', port: 'out', output: { name, emitted: true, resumed: r.resumed } }
+    } catch (e) {
+      return { kind: 'next', port: 'out', output: { name, emitted: false, resumed: 0, error: errText(e) } }
+    }
+  },
+}

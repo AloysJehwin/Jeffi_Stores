@@ -1,0 +1,506 @@
+import type { WorkflowEvent, WorkflowEventKind } from '@controller/lib/outreach/workflows/types'
+
+// One fixture per NODE_MANIFEST type: the minimal valid config, what the node does on healthy boundaries, and (for waiting
+// nodes) the events that resume it. conformance.test.ts (mocked boundaries) and integration-tests/api-db/workflow-nodes-e2e
+// .test.ts (real DB) both read this table, and both fail with a message naming the type when a new node has no entry.
+// Adding a node type: add its entry here, nothing else.
+
+export const IDS = {
+  agent: '11111111-1111-4111-8111-111111111111',
+  agent2: '22222222-2222-4222-8222-222222222222',
+  list: '33333333-3333-4333-8333-333333333333',
+  workflow: '44444444-4444-4444-8444-444444444444',
+}
+
+export const ev = (kind: WorkflowEventKind, data: Record<string, unknown> = {}): WorkflowEvent => ({ kind, subjectType: 'contact', subjectId: 'c1', data })
+
+/** How the healthy boundaries answer for this node (conformance only). */
+export interface Env {
+  /** What the AI gateway says. */
+  ai?: string
+  /** Data the tool runner returns with ok: true. */
+  toolData?: Record<string, unknown>
+}
+
+export type Happy = { kind: 'next'; port: string } | { kind: 'wait' } | { kind: 'delay' } | { kind: 'end' } | { kind: 'fail' }
+
+export interface E2eCheck {
+  q: (sql: string, params?: unknown[]) => Promise<{ rows: any[] }>
+  contactId: string
+  runId: string
+  workflowId: string
+  phone: string
+}
+
+export interface NodeE2e {
+  /** Why this node has no DB end-to-end run (it must still be listed). */
+  skip?: string
+  audience?: 'lead' | 'shopper'
+  /** The node runs real agents: the test creates them and swaps IDS.agent / IDS.agent2 for their ids. */
+  agents?: boolean
+  /** Extra fields on the submitted row (trigger data). */
+  row?: Record<string, unknown>
+  /** The contact before the run: consent and an open 24-hour window by default. */
+  contact?: { consent?: boolean; window?: boolean }
+  /** What the AI gateway says. */
+  ai?: string
+  /** Allowed run outcomes when the run completes ('port:<exit>' for the end node of that exit, else the node's own outcome). */
+  outcomes: string[]
+  /** Allowed run statuses after the first advance. */
+  status: ('completed' | 'waiting' | 'failed')[]
+  /** For a run left waiting: an event (or the timeout) and the outcomes after it. A string '$node.<path>' in the event data is read from the waiting node's output; '$run' is the run's id. */
+  after?: { event: WorkflowEvent | 'timeout'; outcomes: string[]; status: ('completed' | 'waiting' | 'failed')[] }
+  /** Side effects in the DB. */
+  check?: (c: E2eCheck) => Promise<void>
+}
+
+export interface NodeFixture {
+  /** Minimal valid config. */
+  config: Record<string, unknown>
+  /** What execute() returns with this config on healthy boundaries. */
+  happy: Happy
+  /** A node with no exits: it ends or fails the run itself. */
+  terminal?: boolean
+  env?: Env
+  /** The node's own output on the run when it is resumed (what execute() saved). */
+  prior?: Record<string, unknown>
+  /** Boundary answers under which a node that only sometimes waits does wait (showcase.publish). */
+  waitingEnv?: Env
+  /** Event that resumes it, and the exit it takes. */
+  resume?: { event: WorkflowEvent; port: string }
+  /** An event the node must not be moved by (keeps waiting) or must route safely. */
+  stray?: WorkflowEvent
+  trigger?: Record<string, unknown>
+  e2e: NodeE2e
+}
+
+const out = (port: string): Happy => ({ kind: 'next', port })
+const portOut = (...ports: string[]) => ports.map(p => `port:${p}`)
+
+export const NODE_FIXTURES: Record<string, NodeFixture> = {
+  'trigger.manual': { config: {}, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'trigger.list': { config: { listId: IDS.list }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'trigger.event': {
+    config: { event: 'order.delivered' },
+    happy: out('out'),
+    trigger: { order: 'JS-1' },
+    e2e: { audience: 'shopper', row: { order: 'JS-E2E-1' }, outcomes: portOut('out'), status: ['completed'] },
+  },
+  'trigger.webhook': { config: {}, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+
+  'whatsapp.template': {
+    config: { template: 'details_needed' },
+    happy: out('ok'),
+    e2e: {
+      outcomes: portOut('ok', 'error'),
+      status: ['completed'],
+      check: async ({ q, contactId }) => {
+        // Sent (captured) or refused by the tool; never two messages.
+        const n = (await q(`SELECT count(*)::int AS n FROM outreach_messages WHERE contact_id = $1 AND direction = 'out'`, [contactId])).rows[0].n
+        if (n > 1) throw new Error(`whatsapp.template sent ${n} messages`)
+      },
+    },
+  },
+  'whatsapp.text': {
+    config: { text: 'Hello from the workflow' },
+    happy: out('ok'),
+    e2e: {
+      outcomes: portOut('ok'),
+      status: ['completed'],
+      check: async ({ q, contactId, runId }) => {
+        const r = await q(`SELECT body, status, workflow_run_id::text AS run FROM outreach_messages WHERE contact_id = $1 AND direction = 'out'`, [contactId])
+        if (r.rows.length !== 1 || r.rows[0].body !== 'Hello from the workflow') throw new Error(`expected one captured text, got ${JSON.stringify(r.rows)}`)
+        if (r.rows[0].status !== 'captured') throw new Error(`a test run must capture, not send: status ${r.rows[0].status}`)
+        if (r.rows[0].run !== runId) throw new Error('the message is not tied to the run')
+      },
+    },
+  },
+  'sms.template': {
+    config: { template: 'order/shipped' },
+    happy: out('ok'),
+    // SMS templates are the store's: for a lead the tool refuses, and that is the error exit.
+    e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] },
+  },
+  'link.send': {
+    config: { link: 'preview' },
+    happy: out('ok'),
+    // A new lead has no preview yet: the tool refuses (no_draft) and the node takes its error exit.
+    e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] },
+  },
+
+  'call.place': {
+    config: { skillId: IDS.agent },
+    happy: { kind: 'wait' },
+    prior: { callId: 'call1', jobId: 'job1' },
+    resume: { event: ev('call.ended', { callId: 'call1', answered: true }), port: 'answered' },
+    // Outside the calling window the dialler reschedules (the run waits, blocked); inside it the call is placed (voice client mocked) and it waits for the end.
+    e2e: { agents: true, outcomes: portOut('failed', 'no_answer'), status: ['waiting', 'completed'] },
+  },
+
+  'wait.reply': {
+    config: { timeoutMinutes: 30 },
+    happy: { kind: 'wait' },
+    resume: { event: ev('whatsapp.reply', { text: 'hi', messageId: 'm1' }), port: 'reply' },
+    e2e: { outcomes: [], status: ['waiting'], after: { event: ev('whatsapp.reply', { text: 'hi' }), outcomes: portOut('reply'), status: ['completed'] } },
+  },
+  'wait.event': {
+    config: { event: 'webhook', timeoutMinutes: 30 },
+    happy: { kind: 'wait' },
+    resume: { event: ev('webhook', { x: 1 }), port: 'event' },
+    e2e: { outcomes: [], status: ['waiting'], after: { event: ev('webhook', { x: 1 }), outcomes: portOut('event'), status: ['completed'] } },
+  },
+  delay: {
+    config: { minutes: 5 },
+    happy: { kind: 'delay' },
+    e2e: { outcomes: [], status: ['waiting'], after: { event: 'timeout', outcomes: portOut('out'), status: ['completed'] } },
+  },
+
+  'logic.if': { config: { value: 'a', op: 'equals', compare: 'a' }, happy: out('true'), e2e: { outcomes: portOut('true'), status: ['completed'] } },
+  'logic.switch': { config: { value: 'b', cases: ['a', 'b'] }, happy: out('b'), e2e: { outcomes: portOut('b'), status: ['completed'] } },
+  set: { config: { values: { x: '1' } }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  end: { config: { outcome: 'done' }, happy: { kind: 'end' }, terminal: true, e2e: { outcomes: ['done'], status: ['completed'] } },
+
+  'ai.agent': {
+    config: { skillId: IDS.agent },
+    happy: { kind: 'wait' },
+    prior: { jobId: 'job1' },
+    resume: { event: ev('agent.finished', { jobId: 'job1', status: 'completed', outcome: 'sold' }), port: 'done' },
+    e2e: { agents: true, outcomes: [], status: ['waiting'], after: { event: ev('agent.finished', { jobId: '$node.jobId', status: 'completed', outcome: 'sold' }), outcomes: portOut('done'), status: ['completed'] } },
+  },
+  'ai.classify': {
+    config: { text: 'I want to buy it', labels: ['interested', 'later'] },
+    happy: out('interested'),
+    env: { ai: 'interested' },
+    e2e: { ai: 'interested', outcomes: portOut('interested'), status: ['completed'] },
+  },
+  'ai.respond': {
+    config: { instruction: 'Say hello' },
+    happy: out('ok'),
+    env: { ai: 'Hello, how can we help?' },
+    e2e: {
+      ai: 'Hello, how can we help?',
+      outcomes: portOut('ok'),
+      status: ['completed'],
+      check: async ({ q, contactId }) => {
+        const r = await q(`SELECT body FROM outreach_messages WHERE contact_id = $1 AND direction = 'out'`, [contactId])
+        if (r.rows.length !== 1 || r.rows[0].body !== 'Hello, how can we help?') throw new Error(`expected the AI text captured once, got ${JSON.stringify(r.rows)}`)
+      },
+    },
+  },
+
+  'flow.subworkflow': {
+    config: { workflowId: IDS.workflow },
+    happy: { kind: 'wait' },
+    prior: { runId: 'child' },
+    resume: { event: ev('workflow.finished', { runId: 'child', status: 'completed', outcome: 'done' }), port: 'completed' },
+    e2e: { skip: 'needs a second published workflow; the dedicated flow.subworkflow tests in workflow-nodes-e2e build one', outcomes: [], status: [] },
+  },
+  'flow.split': { config: { percent: 100 }, happy: out('a'), e2e: { outcomes: portOut('a'), status: ['completed'] } },
+  'flow.wait_until': {
+    config: { mode: 'time_of_day', time: '10:00' },
+    happy: { kind: 'delay' },
+    e2e: { outcomes: [], status: ['waiting'], after: { event: 'timeout', outcomes: portOut('out'), status: ['completed'] } },
+  },
+  'flow.stop': { config: { reason: 'Stopped on purpose' }, happy: { kind: 'fail' }, terminal: true, e2e: { outcomes: [], status: ['failed'] } },
+
+  'data.lookup': {
+    config: { kind: 'contact' },
+    happy: out('found'),
+    e2e: { outcomes: portOut('found'), status: ['completed'] },
+  },
+  'data.transform': { config: { values: { a: '1', b: 'two' } }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'data.date': { config: { op: 'add', amount: 1, unit: 'days' }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'list.add': {
+    config: { listId: IDS.list },
+    happy: out('ok'),
+    // The list does not exist on the test DB: the node refuses with list_not_found.
+    e2e: { outcomes: portOut('error'), status: ['completed'] },
+  },
+  'contact.tag': {
+    config: { tags: ['vip'] },
+    happy: out('ok'),
+    e2e: {
+      outcomes: portOut('ok'),
+      status: ['completed'],
+      check: async ({ q, contactId }) => {
+        const r = await q(`SELECT extra->'tags' AS tags FROM outreach_contacts WHERE id = $1`, [contactId])
+        if (JSON.stringify(r.rows[0].tags) !== JSON.stringify(['vip'])) throw new Error(`tags are ${JSON.stringify(r.rows[0].tags)}`)
+      },
+    },
+  },
+  'contact.note': {
+    config: { text: 'Called back, wants a demo' },
+    happy: out('ok'),
+    e2e: {
+      outcomes: portOut('ok'),
+      status: ['completed'],
+      check: async ({ q, contactId }) => {
+        const r = await q(`SELECT extra->'notes' AS notes FROM outreach_contacts WHERE id = $1`, [contactId])
+        if (!JSON.stringify(r.rows[0].notes).includes('wants a demo')) throw new Error(`notes are ${JSON.stringify(r.rows[0].notes)}`)
+      },
+    },
+  },
+
+  'agent.router': {
+    config: { agents: [IDS.agent, IDS.agent2], text: 'I need a refund' },
+    happy: out(IDS.agent),
+    env: { ai: `{"agent":"${IDS.agent}","reason":"billing"}` },
+    e2e: { agents: true, ai: `{"agent":"${IDS.agent}","reason":"billing"}`, outcomes: portOut(IDS.agent), status: ['completed'] },
+  },
+  'agent.team': {
+    config: { agents: [IDS.agent] },
+    happy: { kind: 'wait' },
+    prior: { results: [{ skillId: IDS.agent, agent: IDS.agent, jobId: 'job1', status: 'running', outcome: null }] },
+    resume: { event: ev('agent.finished', { jobId: 'job1', status: 'completed', outcome: 'ok' }), port: 'done' },
+    stray: ev('agent.finished', { jobId: 'not-mine', status: 'completed' }),
+    e2e: { agents: true, outcomes: [], status: ['waiting'], after: { event: ev('agent.finished', { jobId: '$node.results.0.jobId', status: 'completed', outcome: 'ok' }), outcomes: portOut('done'), status: ['completed'] } },
+  },
+
+  'ai.extract': {
+    config: { text: 'Order A1 for Pune', fields: ['city'] },
+    happy: out('ok'),
+    env: { ai: '{"city":"Pune"}' },
+    e2e: { ai: '{"city":"Pune"}', outcomes: portOut('ok'), status: ['completed'] },
+  },
+  'ai.summarize': { config: { text: 'A long customer message about a late delivery.' }, happy: out('ok'), env: { ai: 'Late delivery.' }, e2e: { ai: 'Late delivery.', outcomes: portOut('ok'), status: ['completed'] } },
+  'ai.translate': { config: { text: 'Hello', language: 'Hindi' }, happy: out('ok'), env: { ai: 'नमस्ते' }, e2e: { ai: 'नमस्ते', outcomes: portOut('ok'), status: ['completed'] } },
+  'ai.sentiment': { config: { text: 'Great service' }, happy: out('positive'), env: { ai: 'positive' }, e2e: { ai: 'positive', outcomes: portOut('positive'), status: ['completed'] } },
+  'ai.generate': { config: { prompt: 'Thank them for ordering' }, happy: out('ok'), env: { ai: 'Thank you for ordering!' }, e2e: { ai: 'Thank you for ordering!', outcomes: portOut('ok'), status: ['completed'] } },
+
+  'whatsapp.media': {
+    config: { mediaKind: 'image', url: 'https://cdn.example.com/menu.jpg', caption: 'Our menu' },
+    happy: out('ok'),
+    e2e: {
+      outcomes: portOut('ok'),
+      status: ['completed'],
+      check: async ({ q, contactId }) => {
+        const r = await q(`SELECT body, status FROM outreach_messages WHERE contact_id = $1 AND direction = 'out'`, [contactId])
+        if (r.rows.length !== 1 || r.rows[0].body !== 'Our menu') throw new Error(`expected one captured image, got ${JSON.stringify(r.rows)}`)
+      },
+    },
+  },
+  'whatsapp.buttons': {
+    config: { body: 'Happy with it?', buttons: ['Yes', 'No'], timeoutMinutes: 30 },
+    happy: { kind: 'wait' },
+    prior: { buttons: ['Yes', 'No'] },
+    resume: { event: ev('whatsapp.reply', { text: 'Yes' }), port: 'Yes' },
+    stray: ev('whatsapp.reply', { text: 'banana' }),
+    e2e: { outcomes: [], status: ['waiting'], after: { event: ev('whatsapp.reply', { text: 'No' }), outcomes: portOut('No'), status: ['completed'] } },
+  },
+  'email.send': {
+    config: { to: 'owner@example.com', subject: 'Hello', body: 'A short note.' },
+    happy: out('ok'),
+    e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] },
+  },
+  'notify.staff': {
+    config: { title: 'Look at this run', message: 'Details', severity: 'warning' },
+    happy: out('ok'),
+    e2e: {
+      outcomes: portOut('ok'),
+      status: ['completed'],
+      check: async ({ q, runId }) => {
+        // createAdminNotification swallows its own errors, so the row is the only proof the bell got it.
+        const r = await q(`SELECT severity, link FROM admin_notifications WHERE entity_type = 'workflow_run' AND entity_id LIKE $1`, [`${runId}:%`])
+        if (r.rows.length !== 1 || r.rows[0].severity !== 'warning') throw new Error(`expected one warning notification, got ${JSON.stringify(r.rows)}`)
+      },
+    },
+  },
+  'human.approval': {
+    config: { title: 'Refund 500', timeoutMinutes: 60 },
+    happy: { kind: 'wait' },
+    prior: { status: 'pending', approvalsNeeded: 1, approvals: [] },
+    resume: { event: ev('approval.decided', { decision: 'approve', by: 'staff1' }), port: 'approved' },
+    stray: ev('approval.decided', { decision: 'maybe', by: 'staff1' }),
+    e2e: { outcomes: [], status: ['waiting'], after: { event: ev('approval.decided', { runId: '$run', nodeId: 'n', decision: 'approve', by: 'staff1' }), outcomes: portOut('approved'), status: ['completed'] } },
+  },
+
+  'store.order': {
+    config: { order: 'JS-1' },
+    happy: out('found'),
+    // The order does not exist for this phone on the test DB: not_found is the safe, real answer.
+    e2e: { outcomes: portOut('not_found'), status: ['completed'] },
+  },
+
+  'showcase.build': {
+    config: {},
+    happy: { kind: 'wait' },
+    resume: { event: ev('site.ready', { siteId: 's1' }), port: 'ready' },
+    e2e: { skip: 'starts a real site build; covered by outreach-build.test and node-logic.test', outcomes: [], status: [] },
+  },
+  'showcase.publish': {
+    config: {},
+    happy: out('ok'),
+    waitingEnv: { toolData: { publishQueued: true } },
+    resume: { event: ev('site.published', { siteId: 's1' }), port: 'ok' },
+    e2e: { skip: 'publishes a real site; covered by outreach-build.test', outcomes: [], status: [] },
+  },
+
+  'contact.update': {
+    config: { fields: { city: 'Pune' } },
+    happy: out('ok'),
+    e2e: {
+      outcomes: portOut('ok'),
+      status: ['completed'],
+      check: async ({ q, contactId }) => {
+        const r = await q(`SELECT city FROM outreach_contacts WHERE id = $1`, [contactId])
+        if (r.rows[0].city !== 'Pune') throw new Error(`city is ${r.rows[0].city}`)
+      },
+    },
+  },
+  'contact.handoff': {
+    config: { reason: 'Wants a person' },
+    happy: out('out'),
+    e2e: {
+      outcomes: portOut('out'),
+      status: ['completed'],
+      check: async ({ q, contactId }) => {
+        const r = await q(`SELECT handoff_at FROM outreach_contacts WHERE id = $1`, [contactId])
+        if (!r.rows[0].handoff_at) throw new Error('the contact was not flagged for a person')
+      },
+    },
+  },
+  'contact.optout': {
+    config: {},
+    happy: { kind: 'end' },
+    terminal: true,
+    e2e: {
+      outcomes: ['opted_out'],
+      status: ['completed'],
+      check: async ({ q, contactId }) => {
+        const r = await q(`SELECT opted_out_at, status FROM outreach_contacts WHERE id = $1`, [contactId])
+        if (!r.rows[0].opted_out_at && r.rows[0].status !== 'opted_out') throw new Error('the contact was not opted out')
+      },
+    },
+  },
+  tool: {
+    config: { tool: 'readMessages', args: { limit: 3 } },
+    happy: out('ok'),
+    e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] },
+  },
+  'http.request': {
+    config: { url: 'https://hooks.example.com/run', method: 'POST', body: { source: 'jeffi' } },
+    happy: out('ok'),
+    e2e: { outcomes: portOut('ok'), status: ['completed'] },
+  },
+
+  // ---- second wave ----
+
+  'flow.dedupe': {
+    config: { window: 30, key: 'e2e-key' },
+    happy: out('first'),
+    // A fresh workflow and contact: the first time through. The repeat is in the dedicated test of workflow-nodes-e2e.
+    e2e: { outcomes: portOut('first'), status: ['completed'] },
+  },
+  'flow.business_hours': {
+    config: { days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'], start: '10:00', end: '19:00' },
+    happy: { kind: 'delay' },
+    // Inside the hours it passes straight through, outside it waits for the opening: both are right, depending on the clock.
+    e2e: { outcomes: portOut('out'), status: ['completed', 'waiting'] },
+  },
+  'wait.any': {
+    config: { events: ['whatsapp.reply', 'webhook'], timeoutMinutes: 30 },
+    happy: { kind: 'wait' },
+    resume: { event: ev('whatsapp.reply', { text: 'hi' }), port: 'whatsapp.reply' },
+    stray: ev('call.ended', { callId: 'x' }),
+    e2e: { outcomes: [], status: ['waiting'], after: { event: ev('webhook', { x: 1 }), outcomes: portOut('webhook'), status: ['completed'] } },
+  },
+  'event.emit': {
+    config: { name: 'e2e.helpdesk.closed', data: { reason: 'resolved' } },
+    happy: out('out'),
+    // Nothing waits on the name here; the dedicated test makes a second run wait for it.
+    e2e: { outcomes: portOut('out'), status: ['completed'] },
+  },
+  'data.math': {
+    config: { expression: '(2 + 3) * 4', name: 'total', decimals: 2 },
+    happy: out('ok'),
+    e2e: {
+      outcomes: portOut('ok'),
+      status: ['completed'],
+      check: async ({ q, runId }) => {
+        const r = await q(`SELECT output FROM workflow_steps WHERE run_id = $1 AND node_id = 'n'`, [runId])
+        if (r.rows[0].output.result !== 20) throw new Error(`the sum is ${JSON.stringify(r.rows[0].output)}`)
+        const v = await q(`SELECT context->'vars'->'total' AS total FROM workflow_runs WHERE id = $1`, [runId])
+        if (Number(v.rows[0].total) !== 20) throw new Error(`vars.total is ${JSON.stringify(v.rows[0].total)}`)
+      },
+    },
+  },
+  'data.random': {
+    config: { mode: 'integer', min: 5, max: 5, values: ['a', 'b'], name: 'pick' },
+    happy: out('out'),
+    e2e: {
+      outcomes: portOut('out'),
+      status: ['completed'],
+      check: async ({ q, runId }) => {
+        const r = await q(`SELECT context->'vars'->'pick' AS pick FROM workflow_runs WHERE id = $1`, [runId])
+        if (Number(r.rows[0].pick) !== 5) throw new Error(`pick is ${JSON.stringify(r.rows[0].pick)}`)
+      },
+    },
+  },
+  'data.json': {
+    config: { mode: 'parse', source: '{"city":"Pune","count":2}' },
+    happy: out('ok'),
+    e2e: {
+      outcomes: portOut('ok'),
+      status: ['completed'],
+      check: async ({ q, runId }) => {
+        const r = await q(`SELECT context->'vars' AS vars FROM workflow_runs WHERE id = $1`, [runId])
+        if (r.rows[0].vars.city !== 'Pune' || r.rows[0].vars.count !== 2) throw new Error(`vars are ${JSON.stringify(r.rows[0].vars)}`)
+      },
+    },
+  },
+
+  'ai.score': {
+    config: { text: 'I want 100 pieces today', rubric: 'High when they want to buy now' },
+    happy: out('hot'),
+    env: { ai: '{"score": 85, "reason": "wants to buy now"}' },
+    e2e: { ai: '{"score": 85, "reason": "wants to buy now"}', outcomes: portOut('hot'), status: ['completed'] },
+  },
+  'ai.decide': {
+    config: { question: 'Is the customer asking for a refund?', text: 'I want my money back' },
+    happy: out('yes'),
+    env: { ai: 'yes' },
+    e2e: { ai: 'yes', outcomes: portOut('yes'), status: ['completed'] },
+  },
+  'ai.answer': {
+    config: { question: 'Do you deliver to Pune?' },
+    happy: out('answered'),
+    env: { ai: '{"answer":"We deliver to Pune in 3 days.","confidence":90}' },
+    // The store facts come from the real read tools: with none to draw on the node says "unsure" rather than guess.
+    e2e: { ai: '{"answer":"We deliver to Pune in 3 days.","confidence":90}', outcomes: portOut('answered', 'unsure'), status: ['completed'] },
+  },
+  'ai.moderate': {
+    config: { text: 'Where is my order?' },
+    happy: out('safe'),
+    env: { ai: 'safe' },
+    e2e: { ai: 'safe', outcomes: portOut('safe'), status: ['completed'] },
+  },
+
+  'contact.check': {
+    config: { channel: 'whatsapp' },
+    happy: out('ok'),
+    e2e: { outcomes: portOut('ok'), status: ['completed'] },
+  },
+
+  'store.payment_link': { config: {}, happy: out('ok'), e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] } },
+  'store.review_request': { config: { product: 'p1' }, happy: out('ok'), e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] } },
+  'store.track_shipment': { config: { order: 'JS-1' }, happy: out('ok'), e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] } },
+  'store.product_search': {
+    config: { query: 'kurta', limit: 3 },
+    happy: out('found'),
+    env: { toolData: { products: [{ id: 'p1', name: 'Kurta' }] } },
+    e2e: { outcomes: portOut('found', 'none', 'error'), status: ['completed'] },
+  },
+  'store.product_link': { config: { product: 'kurta-blue' }, happy: out('ok'), e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] } },
+  'store.checkout_link': { config: { via: 'whatsapp' }, happy: out('ok'), e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] } },
+  'store.cod_confirm': { config: { confirmed: 'yes', note: 'Confirmed on the call' }, happy: out('ok'), e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] } },
+  'support.ticket': { config: { summary: 'The customer asks for a refund', priority: 'high' }, happy: out('ok'), e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] } },
+
+  'human.task': {
+    config: { title: 'Call the customer back', details: 'They asked for a call', assignee: 'Support', timeoutMinutes: 60 },
+    happy: { kind: 'wait' },
+    prior: { status: 'pending', task: true, title: 'Call the customer back' },
+    resume: { event: ev('approval.decided', { decision: 'done', by: 'staff1' }), port: 'done' },
+    stray: ev('approval.decided', { decision: 'approve', by: 'staff1' }),
+    e2e: { outcomes: [], status: ['waiting'], after: { event: ev('approval.decided', { runId: '$run', nodeId: 'n', decision: 'done', by: 'staff1' }), outcomes: portOut('done'), status: ['completed'] } },
+  },
+}

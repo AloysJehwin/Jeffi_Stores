@@ -2,6 +2,7 @@ import { MANIFEST_MANDATORY, manifestTool } from '../tool-manifest'
 import { HARD_LIMITS } from '../limits'
 import { CHANNELS, type AgentChannel, type InputType, type SkillIssue, type SkillMeta, type SkillValidation, type TriggerEvent } from '../types'
 import { parseFrontmatter } from './frontmatter'
+import { moduleIssues } from './modules'
 import { parseSkill } from './parse'
 import { PLACEHOLDER_REFS, PLACEHOLDERS } from './render'
 
@@ -80,6 +81,7 @@ function taskAgentIssues(meta: SkillMeta, issues: SkillIssue[]): void {
   const shopper = meta.audience === 'shopper'
   if (contacts.length > 1) issues.push(err('many_contact_inputs', 'Only one input may have role: contact'))
   if (shopper && contacts.length === 0) issues.push(err('no_contact_input', 'A shopper agent needs one input with role: contact (the phone to reach), e.g. customer_phone: { type: phone, required: true, role: contact }'))
+  if (meta.audience === 'owner' && contacts.length === 0) issues.push(err('no_contact_input', 'A store-owner agent needs one input with role: contact (the owner\'s phone), e.g. owner_phone: { type: phone, required: true, role: contact }'))
   for (const [n, i] of entries) {
     if (i.role === 'contact' && i.type !== 'phone') issues.push(err('bad_input_role', `inputs.${n}: the contact input must have type phone`))
     if (i.role === 'name' && i.type !== 'text') issues.push(err('bad_input_role', `inputs.${n}: a name input must have type text`))
@@ -146,7 +148,13 @@ export function validateSkill(raw: string, opts: { builtin?: boolean } = {}): Sk
     for (const ch of meta.channels) {
       if (sections[ch] === undefined && !(ch === 'voice' && voiceFlow)) issues.push(err('missing_section', `channels lists ${ch} but there is no "## ${ch === 'voice' ? 'Voice' : 'WhatsApp'}" section`))
     }
-    for (const ch of CHANNELS) if (sections[ch] === '') issues.push(warn('empty_section', `The ${ch} section is empty`))
+    // modules supply the text of a modular skill, so its own section may be empty
+    const modular = !!meta.modules?.length
+    for (const ch of CHANNELS) if (sections[ch] === '' && !modular) issues.push(warn('empty_section', `The ${ch} section is empty`))
+    if (modular) {
+      const used = CHANNELS.filter(ch => (ch === 'follow_up' ? sections.follow_up !== undefined : meta.channels.includes(ch)))
+      for (const i of moduleIssues(meta.modules!, used)) issues.push(err(i.code, i.message))
+    }
 
     // limits above the hard limit are clamped at run time
     for (const [k, v] of Object.entries(meta.limits)) {

@@ -30,6 +30,8 @@ const TABLE: [string, AgentChannel[]][] = [
   ['confirmCodOrder', ALL], ['sendReviewLink', ALL], ['recordRating', ALL], ['getReviewStatus', ALL], ['getAbandonedCheckout', ALL],
   ['sendCheckoutLink', ALL], ['sendPaymentLink', ALL], ['checkDelivery', ALL], ['searchProducts', ALL], ['getProduct', ALL],
   ['sendProductLink', ALL], ['getStoreInfo', ALL], ['createSupportTicket', ALL], ['createStaffTask', ALL], ['sendSms', ALL],
+  // store-owner tools (platform agents)
+  ['getStoreStatus', ALL], ['getSetupChecklist', ALL], ['getKybStatus', ALL], ['getWalletStatus', ALL], ['getPlanOptions', ALL], ['sendOwnerLink', ALL], ['createOwnerTicket', ALL],
 ]
 
 describe('catalog', () => {

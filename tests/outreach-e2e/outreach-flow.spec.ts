@@ -1,4 +1,4 @@
-// Outreach, end to end on a local stack (docs/OUTREACH_E2E.md, part B): CSV import -> test mode -> the worker dials ->
+// Outreach, end to end on a local stack (docs/OUTREACH_E2E.md, part B): CSV import -> test mode -> a test execution of a call workflow dials ->
 // the simulated owner goes through the happy path -> the tools build and publish the site -> the captured WhatsApp
 // links -> the preview page -> claim on ecom with an email OTP -> the site in the owner's workspace on a trial.
 // A step skips with its reason when something it needs isn't running locally; anything that runs and misbehaves fails.
@@ -19,7 +19,7 @@ let admin: APIRequestContext
 let settings: APIRequestContext | null = null
 let sim: VoiceSim | null = null
 const restore: { program?: { enabled: boolean; test_numbers: string[] }; provider?: string | null } = {}
-const state: { contactId?: string; callId?: string; preview?: string; claim?: string; siteId?: string } = {}
+const state: { workflowId?: string; executionId?: string; contactId?: string; callId?: string; preview?: string; claim?: string; siteId?: string } = {}
 
 async function step(name: string, fn: () => Promise<void>): Promise<void> {
   await test.step(name, async () => {
@@ -41,6 +41,7 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   await sim?.stop()
+  if (state.workflowId) await admin.delete(`/api/admin/ecom/outreach/workflows/${state.workflowId}`).catch(() => {})
   if (restore.program) await admin.patch('/api/admin/ecom/outreach/program', { data: { program: PROGRAM, ...restore.program } })
   if (settings && restore.provider !== undefined) await setVoiceProvider(settings, restore.provider)
   await settings?.dispose()
@@ -49,7 +50,7 @@ test.afterAll(async () => {
 })
 
 test('a lead goes from CSV to a claimed Showcase site with a trial', async ({ page }) => {
-  await step('the program is in test mode: twilio_test provider, the test number listed, enabled', async () => {
+  await step('outreach is in test mode: twilio_test provider, the test number listed, enabled', async () => {
     const r = await admin.get(`/api/admin/ecom/outreach/program?program=${PROGRAM}`)
     expect(r.status(), await r.text()).toBe(200)
     const before = (await r.json()).state
@@ -65,9 +66,9 @@ test('a lead goes from CSV to a claimed Showcase site with a trial', async ({ pa
     expect(await voiceProvider()).toBe('twilio_test')
   })
 
-  await step('a CSV of leads imports into a list as a queued contact', async () => {
+  await step('a CSV of leads imports into a list', async () => {
     await resetTestContact(TEST_PHONE)
-    // No dnd_status column: unknown DND, which the dialler skips for real leads; test numbers are exempt in test mode.
+    // No dnd_status column: unknown DND, which a production execution skips for real leads; test numbers are exempt in test mode.
     const file = csv([{ business_name: BUSINESS, phone: TEST_PHONE, source: 'e2e-test', owner_name: 'Ramesh', category: 'sweet shop', city: 'Madurai', language: 'en' }])
     const r = await admin.post('/api/admin/ecom/outreach/lists', {
       multipart: { name: `e2e ${RUN}`, program: PROGRAM, file: { name: 'leads.csv', mimeType: 'text/csv', buffer: file } },
@@ -84,22 +85,38 @@ test('a lead goes from CSV to a claimed Showcase site with a trial', async ({ pa
     expect(await reachable(`${sim.voiceUrl}/healthz`)).toBe(true)
   })
 
-  await step('the worker dials the lead (the test-call API outside the calling window)', async () => {
+  await step('a published workflow with a call node is ready (Showcase by call)', async () => {
+    const t = await admin.get('/api/admin/ecom/outreach/workflows/templates')
+    expect(t.status(), await t.text()).toBe(200)
+    expect((await t.json()).templates.map((x: { key: string }) => x.key)).toContain('showcase-call')
+    const c = await admin.post('/api/admin/ecom/outreach/workflows', { data: { name: `e2e call ${RUN}`, audience: 'lead', templateKey: 'showcase-call' } })
+    expect(c.status(), await c.text()).toBe(201)
+    state.workflowId = String((await c.json()).workflow.id)
+    const p = await admin.post(`/api/admin/ecom/outreach/workflows/${state.workflowId}/publish`)
+    expect(p.status(), await p.text()).toBe(201)
+  })
+
+  await step('a test execution carries the lead through the call node and the cron advances it', async () => {
+    // The old dialler is gone: lists are not dialled; an execution starts a run, and the run's call.place node dials.
+    const r = await admin.post('/api/admin/ecom/outreach/executions', {
+      data: {
+        workflowId: state.workflowId,
+        mode: 'test',
+        source: { kind: 'rows', rows: [{ phone: TEST_PHONE, business_name: BUSINESS, source: 'e2e-test', owner_name: 'Ramesh', category: 'sweet shop', city: 'Madurai', language: 'en' }] },
+      },
+    })
+    expect(r.status(), await r.text()).toBe(201)
+    state.executionId = String((await r.json()).execution.id)
     const w = await runWorker()
     needs(w.status !== 401, 'CRON_SECRET in .env.local does not match the controller')
     expect(w.status, JSON.stringify(w.body)).toBe(200)
     needs(w.body.skipped !== 'not_configured', 'the controller has no VOICE_SERVICE_URL (set it to the simulator, http://127.0.0.1:8095)')
-    expect(w.body.testMode, 'worker in test mode').toBe(true)
-    const run = (w.body.programs ?? []).find((p: { program: string }) => p.program === PROGRAM)
-    if (run?.skipped === 'outside_window') {
-      test.info().annotations.push({ type: 'note', description: 'outside 09:30-20:30 IST: placed through the test-call API instead' })
-      const r = await admin.post('/api/admin/ecom/outreach/test-call', { data: { phone: TEST_PHONE, language: 'en' } })
-      expect(r.status(), await r.text()).toBe(200)
-      state.callId = String((await r.json()).callId)
-    } else {
-      expect(run, JSON.stringify(w.body)).toMatchObject({ placed: 1 })
-      state.callId = String((await contactByPhone(TEST_PHONE))!.last_call_id)
-    }
+    const ex = await poll('the execution to place the call', async () => {
+      const c = await contactByPhone(TEST_PHONE)
+      return c?.last_call_id ? c : null
+    }, 60_000)
+    state.contactId = String(ex.id)
+    state.callId = String(ex.last_call_id)
     await poll('the simulator to receive the call', async () => (await sim!.calls()).find(c => c.callId === state.callId), 30_000)
   })
 

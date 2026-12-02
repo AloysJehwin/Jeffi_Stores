@@ -30,7 +30,7 @@ const PAGE_SIZE = 50
 export const SHOWCASE_PROGRAM = 'showcase-offer'
 
 /** The contact program a job's person belongs to. Shopper contacts are their own program; leads stay in the registered Showcase program. */
-export const contactProgram = (audience: AgentAudience): string => (audience === 'shopper' ? PROGRAM_OF.shopper : SHOWCASE_PROGRAM)
+export const contactProgram = (audience: AgentAudience): string => (audience === 'shopper' || audience === 'owner' ? PROGRAM_OF[audience] : SHOWCASE_PROGRAM)
 
 const iso = (v: unknown): string => (v instanceof Date ? v.toISOString() : String(v))
 const isoOrNull = (v: unknown): string | null => (v == null ? null : iso(v))
@@ -111,7 +111,15 @@ export async function createJob(input: CreateJobInput): Promise<CreateJobResult>
     refs = r.refs
   }
 
-  const contact = await upsertContact(contactProgram(meta.audience), meta.audience, phone, name, language)
+  let contact: OutreachContact
+  if (meta.audience === 'owner') {
+    // An owner job is about one store: the `tenant` (slug or id) input, else the store the number's contact is already about.
+    const { resolveOwnerContact, OWNER_REFUSAL_TEXT } = await import('../owners/contacts')
+    const known = await outreachPool().query(`SELECT tenant_id FROM outreach_contacts WHERE program = $1 AND phone = $2`, [PROGRAM_OF.owner, phone])
+    const r = await resolveOwnerContact({ tenant: inputs.tenant ?? inputs.tenant_slug ?? inputs.tenant_id ?? known.rows[0]?.tenant_id, owner: inputs.owner ?? inputs.owner_email, phone })
+    if (!r.ok) return refresh([OWNER_REFUSAL_TEXT[r.reason]])
+    contact = r.contact
+  } else contact = await upsertContact(contactProgram(meta.audience), meta.audience, phone, name, language)
   if (contact.opted_out_at || contact.status === 'opted_out' || contact.status === 'suppressed') return refresh(['This person has opted out'])
 
   const dedupeValue = meta.trigger.dedupe ? inputs[meta.trigger.dedupe] : undefined
@@ -259,7 +267,7 @@ async function endJobRun(job: JobRow, runStatus: 'completed' | 'stopped', reason
   await pool.query(`UPDATE outreach_agent_runs SET status = $2, updated_at = $3, ended_at = $3 WHERE job_id = $1 AND status IN ('active', 'handed_off')`, [job.id, runStatus, now])
   await runs.cancelTasks(job.contact_id, reason)
   const c = await pool.query(`SELECT kind, status FROM outreach_contacts WHERE id = $1`, [job.contact_id])
-  if (c.rows[0]?.kind === 'shopper' && ['interested', 'calling'].includes(c.rows[0].status)) {
+  if ((c.rows[0]?.kind === 'shopper' || c.rows[0]?.kind === 'owner') && ['interested', 'calling'].includes(c.rows[0].status)) {
     await transition({ id: job.contact_id }, 'queued', { actor: 'outreach:jobs', data: { reason: 'job_ended', jobId: job.id } }).catch(e => {
       if (!(e instanceof InvalidTransitionError)) throw e
     })

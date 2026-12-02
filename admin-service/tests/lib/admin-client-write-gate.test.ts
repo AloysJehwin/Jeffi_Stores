@@ -50,8 +50,8 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   'controller-service/src/components/admin/ecom/detail/UnlimitedWalletToggle.tsx',
   // Outreach skill editor and preview (platform control plane): their only POSTs validate or render a draft on
   // ecom_outreach:read routes that write nothing; saving goes through the parent's useCanWrite('ecom_outreach:write').
-  'controller-service/src/app/(controller)/controller/outreach/SkillEditor.tsx',
-  'controller-service/src/app/(controller)/controller/outreach/SkillPreview.tsx',
+  'controller-service/src/app/(controller)/controller/workflows/SkillEditor.tsx',
+  'controller-service/src/app/(controller)/controller/workflows/SkillPreview.tsx',
   // A store's / the flagship's SMS & WhatsApp numbers: rendered only for the platform administrator (ecom → store →
   // Numbers, isPlatformAdmin) and the flagship's administrator (Settings → Numbers); both endpoints check that role.
   'packages/store-core/src/components/admin/messaging/SenderCard.tsx',
@@ -131,6 +131,7 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   // Team & access > Cloud access: request, approve, reject and revoke render only with the page's server-derived
   // canWrite (controllerPageScope('team:write')); every route re-checks team:write (approve/reject also administrator).
   'controller-service/src/app/(controller)/controller/team/AccessGrantsClient.tsx',
+  'controller-service/src/app/(controller)/controller/team/AccessPanel.tsx',
   // Team & access > Roles: the edit controls render only with the server-derived canEdit (canEditRoles: administrator
   // with team:write); PATCH …/team/roles/[role] re-checks it.
   'controller-service/src/app/(controller)/controller/team/RolesMatrix.tsx',

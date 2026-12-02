@@ -12,6 +12,7 @@ const m = vi.hoisted(() => ({
   adminRoute: vi.fn(),
   resolveInbound: vi.fn(),
   outreach: vi.fn(),
+  ownerOutreach: vi.fn(),
   ownerInbound: vi.fn(),
 }))
 
@@ -24,7 +25,7 @@ vi.mock('@controller/lib/owner-support/inbound', () => ({ handleOwnerWhatsApp: m
 vi.mock('@/lib/support/agent', () => ({ onCustomerMessage: m.onCustomer }))
 vi.mock('@controller/lib/admin-agent/whatsapp', () => ({ routeAdminWhatsApp: m.adminRoute }))
 vi.mock('@controller/lib/messaging/inbound-number', () => ({ resolveInbound: m.resolveInbound }))
-vi.mock('@controller/lib/outreach/inbound', () => ({ routeOutreachWhatsApp: m.outreach }))
+vi.mock('@controller/lib/outreach/inbound', () => ({ routeOutreachWhatsApp: m.outreach, routeOwnerOutreachReply: m.ownerOutreach }))
 
 import { POST } from '@controller/app/api/(public)/webhooks/aws-messaging/route'
 import { POST as STATUS_POST } from '@controller/app/api/(public)/webhooks/aws-messaging/status/route'
@@ -95,7 +96,7 @@ describe('POST /api/webhooks/aws-messaging', () => {
   it('an active outreach contact on the flagship number is handled there, before the admin agent and the shopper bot', async () => {
     m.outreach.mockResolvedValue(true)
     await POST(req(env(waEvent({ messages: [TEXT_MSG] }))))
-    expect(m.outreach).toHaveBeenCalledWith({ from: '+919876543210', text: 'hello', providerMessageId: 'wamid.1', hasMedia: false })
+    expect(m.outreach).toHaveBeenCalledWith(expect.objectContaining({ from: '+919876543210', text: 'hello', providerMessageId: 'wamid.1', hasMedia: false }))
     expect(m.adminRoute).not.toHaveBeenCalled()
     expect(m.inbound).not.toHaveBeenCalled()
     expect(m.onCustomer).not.toHaveBeenCalled()
@@ -125,6 +126,16 @@ describe('POST /api/webhooks/aws-messaging', () => {
     expect(m.ownerInbound.mock.calls[0][0]).not.toHaveProperty('audience')
     expect(m.inbound).not.toHaveBeenCalled()
     expect(m.onCustomer).not.toHaveBeenCalled()
+  })
+
+  it('an owner the outreach side is waiting on is offered to it first, and the inbox still gets its copy', async () => {
+    m.resolveInbound.mockResolvedValue({ tenantId: null, audience: 'ecom', separateAdminNumber: false })
+    m.ownerOutreach.mockResolvedValue(true)
+    await POST(req(env(waEvent({ messages: [TEXT_MSG] }))))
+    expect(m.ownerOutreach).toHaveBeenCalledWith(expect.objectContaining({ from: '+919876543210', text: 'hello', providerMessageId: TEXT_MSG.id }))
+    expect(m.ownerOutreach.mock.invocationCallOrder[0]).toBeLessThan(m.ownerInbound.mock.invocationCallOrder[0])
+    expect(m.ownerInbound).toHaveBeenCalledTimes(1)
+    expect(m.outreach).not.toHaveBeenCalled()
   })
 
   it('503s so SNS retries when handling throws', async () => {

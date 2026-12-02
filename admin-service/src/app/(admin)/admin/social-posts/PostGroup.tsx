@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { CalendarClock, ExternalLink, Pencil, RotateCcw, Send, X } from 'lucide-react'
+import { CalendarClock, ExternalLink, Pencil, RotateCcw, Send, Trash2, X } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import DateTimePicker from '@/components/ui/DateTimePicker'
 import ImageUrlInput from '@/components/admin/ImageUrlInput'
@@ -13,6 +13,8 @@ import { Badge, api, btnGhost, btnPrimary, inputCls, when } from '@/components/a
 import { APPROVAL_TONE, EDITABLE, STATUS_TONE, TITLE_PLATFORMS, fromLocalInput, label, metricsLine, toLocalInput, type Post } from './shared'
 
 const BASE = '/api/admin/social-posts'
+const IG_REMOVED_NOTE = 'Deleted from Instagram'
+const RECONNECT_NOTE = 'Reconnect Facebook in Accounts to allow deleting Instagram posts'
 
 /** One compose (all its networks) with per-post actions. */
 export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange: () => void }) {
@@ -20,6 +22,8 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
   const { showToast } = useToast()
   const [busy, setBusy] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
+  const [notice, setNotice] = useState<Record<string, string>>({})
   const head = posts[0]
   const thumb = head.image_url
 
@@ -35,6 +39,21 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
     const failed = !r.ok || (kind === 'publish' && r.data.ok === false)
     if (failed) showToast(r.data.error || 'Failed', 'error')
     else showToast({ publish: 'Posted', retry: 'Queued again', cancel: 'Cancelled', schedule: 'Scheduled' }[kind], 'success')
+    onChange()
+  }
+
+  async function deleteFromInstagram(id: string) {
+    setBusy(`igdelete:${id}`)
+    const r = await api(`${BASE}/${id}/instagram`, { method: 'DELETE' })
+    setBusy(null)
+    setConfirmDelete(null)
+    if (!r.ok) {
+      const msg = r.data.code === 'reconnect' ? RECONNECT_NOTE : r.data.error || 'Could not delete from Instagram'
+      setNotice(n => ({ ...n, [id]: msg }))
+      return showToast(msg, 'error')
+    }
+    setNotice(n => ({ ...n, [id]: '' }))
+    showToast(IG_REMOVED_NOTE, 'success')
     onChange()
   }
 
@@ -68,6 +87,9 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
                   {p.permalink && (
                     <IconButton icon={ExternalLink} size="sm" label="View post" href={p.permalink} target="_blank" />
                   )}
+                  {canWrite && p.status === 'posted' && p.posted_id && (p.platform === 'ig' || p.platform === 'ig_reel') && (
+                    <IconButton icon={Trash2} size="sm" variant="danger" label="Delete from Instagram" onClick={() => setConfirmDelete(c => (c === p.id ? null : p.id))} />
+                  )}
                   {canWrite && EDITABLE.has(p.status) && (
                     <IconButton icon={Pencil} size="sm" label="Edit" onClick={() => setEditing(e => (e === p.id ? null : p.id))} />
                   )}
@@ -77,7 +99,7 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
                   {canWrite && (p.status === 'pending' || p.status === 'draft') && p.approval_status !== 'pending' && p.approval_status !== 'rejected' && (
                     <IconButton icon={Send} size="sm" label="Post now" busy={busy === `publish:${p.id}`} onClick={() => act(p.id, 'publish')} />
                   )}
-                  {canWrite && (p.status === 'failed' || p.status === 'cancelled') && (
+                  {canWrite && (p.status === 'failed' || p.status === 'cancelled') && p.last_error !== IG_REMOVED_NOTE && (
                     <IconButton icon={RotateCcw} size="sm" label="Retry" busy={busy === `retry:${p.id}`} onClick={() => act(p.id, 'retry')} />
                   )}
                   {canWrite && (p.status === 'draft' || p.status === 'pending' || p.status === 'failed') && (
@@ -85,6 +107,23 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
                   )}
                 </div>
               </div>
+              {confirmDelete === p.id && (
+                <div role="alertdialog" aria-label="Confirm delete from Instagram" className="rounded-lg bg-surface-secondary p-3 space-y-2">
+                  <p className="text-xs text-foreground-secondary">
+                    This removes the post from Instagram, along with its likes and comments. It stays in Social Posts as a record. This cannot be undone.
+                  </p>
+                  <div className="flex gap-2 justify-end">
+                    <button type="button" className={btnGhost} onClick={() => setConfirmDelete(null)}>
+                      Keep post
+                    </button>
+                    <button type="button" className={btnPrimary} disabled={busy === `igdelete:${p.id}`} onClick={() => deleteFromInstagram(p.id)}>
+                      {busy === `igdelete:${p.id}` ? 'Deleting...' : 'Delete from Instagram'}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {notice[p.id] && <p className="text-xs text-red-500 break-words">{notice[p.id]}</p>}
+              {p.status === 'cancelled' && p.last_error === IG_REMOVED_NOTE && <p className="text-xs text-foreground-muted">{IG_REMOVED_NOTE}</p>}
               {metrics && <p className="text-xs text-foreground-muted tabular-nums">{metrics}</p>}
               {p.last_error && (p.status === 'failed' || (p.status === 'pending' && p.attempts > 0)) && (
                 <p className="text-xs text-red-500 break-words">

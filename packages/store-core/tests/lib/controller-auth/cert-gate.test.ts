@@ -3,8 +3,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 const h = vi.hoisted(() => ({
   own: [] as { serial: string; user_id: string; live: boolean }[],
   admin: [] as { serial: string; email: string; live: boolean }[],
+  retired: [] as any[][],
 }))
 vi.mock('@/lib/shared/db', () => ({
+  query: vi.fn(async (_sql: string, p: any[]) => {
+    h.retired.push(p)
+    return { rowCount: 0, rows: [] }
+  }),
   queryOne: vi.fn(async (sql: string, p: any[]) => {
     if (sql.includes('FROM controller_certificates')) {
       const r = h.own.find(c => c.serial === p[0] && c.user_id === p[1] && c.live)
@@ -30,6 +35,7 @@ const me = { id: 'u1', email: 'Dev@Jeffi.test' }
 beforeEach(() => {
   h.own.length = 0
   h.admin.length = 0
+  h.retired.length = 0
   vi.stubEnv('NODE_ENV', 'production')
 })
 afterEach(() => vi.unstubAllEnvs())
@@ -47,9 +53,19 @@ describe('controllerCertGate', () => {
     expect(await controllerCertGate(me, { cn: 'Admin User', serial: '' })).toMatchObject({ ok: false, status: 403 })
   })
 
-  it('accepts the member’s own live controller certificate', async () => {
+  it('accepts the member’s own live controller certificate, retiring older ones', async () => {
     h.own.push({ serial: 'abc123', user_id: 'u1', live: true })
     expect(await controllerCertGate(me, { cn: 'dev@jeffi.test', serial: 'ABC123' })).toEqual({ ok: true, cn: 'dev@jeffi.test', serial: 'abc123' })
+    expect(h.retired).toEqual([['u1', 'abc123']])
+  })
+
+  it('still signs in when retiring older certificates fails', async () => {
+    const { query } = await import('@/lib/shared/db')
+    vi.mocked(query).mockRejectedValueOnce(new Error('db down'))
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    h.own.push({ serial: 'abc123', user_id: 'u1', live: true })
+    expect(await controllerCertGate(me, { cn: 'x', serial: 'abc123' })).toMatchObject({ ok: true })
+    warn.mockRestore()
   })
 
   it('refuses a revoked or expired certificate (the query only matches live rows)', async () => {

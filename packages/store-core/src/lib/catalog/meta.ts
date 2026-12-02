@@ -25,6 +25,17 @@ export const META_INSIGHTS_SCOPES = [
   'instagram_manage_insights',
   'instagram_manage_comments',
 ]
+/** Catalog, Instagram product tags, creator partnerships, Instagram messages and Page webhooks; connections made before these were asked for lack them. */
+export const META_COMMERCE_SCOPES = [
+  'catalog_management',
+  'instagram_shopping_tag_products',
+  'instagram_branded_content_brand',
+  'instagram_branded_content_ads_brand',
+  'facebook_branded_content_ads_brand',
+  'instagram_manage_messages',
+  'instagram_manage_contents',
+  'pages_manage_metadata',
+]
 /** Social Posts sign-in (a classic app; a Business-type app sends its login configuration instead). */
 export const META_SOCIAL_SCOPES = [
   'pages_show_list',
@@ -34,6 +45,7 @@ export const META_SOCIAL_SCOPES = [
   'instagram_content_publish',
   'business_management',
   ...META_INSIGHTS_SCOPES,
+  ...META_COMMERCE_SCOPES,
 ]
 export const META_ADS_SCOPES = ['ads_read', 'ads_management', 'business_management']
 
@@ -371,16 +383,28 @@ async function publishIgContainer(igUserId: string, creationId: string, accessTo
   return { id: r.id }
 }
 
+/** A product tagged on IG media. x/y (0..1 from the top-left) are for images; Reels take the product only. slide is the carousel image index. */
+export interface IgProductTag {
+  product_id: string
+  x?: number
+  y?: number
+  slide?: number
+}
+
+const imageTags = (tags: IgProductTag[]) => tags.map(t => ({ product_id: t.product_id, x: t.x ?? 0.5, y: t.y ?? 0.5 }))
+
 /** Single-image IG feed post. imageUrl MUST be publicly reachable by Meta. */
 export async function publishInstagramImage(opts: {
   igUserId: string
   imageUrl: string
   caption: string
   accessToken: string
+  productTags?: IgProductTag[]
 }): Promise<{ id: string }> {
   const container = await graphPost(`${opts.igUserId}/media`, {
     image_url: opts.imageUrl,
     caption: opts.caption,
+    ...(opts.productTags?.length ? { product_tags: JSON.stringify(imageTags(opts.productTags)) } : {}),
     access_token: opts.accessToken,
   })
   return publishIgContainer(opts.igUserId, container.id, opts.accessToken)
@@ -392,15 +416,18 @@ export async function publishInstagramCarousel(opts: {
   imageUrls: string[]
   caption: string
   accessToken: string
+  productTags?: IgProductTag[]
 }): Promise<{ id: string }> {
   if (opts.imageUrls.length < 2 || opts.imageUrls.length > 10) {
     throw new Error('IG carousel needs 2–10 images')
   }
   const children: string[] = []
-  for (const url of opts.imageUrls) {
+  for (const [i, url] of opts.imageUrls.entries()) {
+    const slideTags = (opts.productTags ?? []).filter(t => (t.slide ?? 0) === i)
     const c = await graphPost(`${opts.igUserId}/media`, {
       image_url: url,
       is_carousel_item: 'true',
+      ...(slideTags.length ? { product_tags: JSON.stringify(imageTags(slideTags)) } : {}),
       access_token: opts.accessToken,
     })
     children.push(c.id)
@@ -425,11 +452,13 @@ export async function publishInstagramReel(opts: {
   caption: string
   accessToken: string
   coverUrl?: string
+  productTags?: IgProductTag[]
 }): Promise<{ id: string }> {
   const container = await graphPost(`${opts.igUserId}/media`, {
     media_type: 'REELS',
     video_url: opts.videoUrl,
     caption: opts.caption,
+    ...(opts.productTags?.length ? { product_tags: JSON.stringify(opts.productTags.map(t => ({ product_id: t.product_id }))) } : {}),
     ...(opts.coverUrl ? { cover_url: opts.coverUrl } : {}),
     access_token: opts.accessToken,
   })

@@ -4,6 +4,7 @@ import { recordEvent } from '../../events'
 import type { OutreachContact } from '../../types'
 import type { AgentAudience, AgentPurpose, AgentRunRow, InputSpec, JobRow, ParsedSkill, ResolvedSkill, SkillFlow, SkillMeta, SkillValidation } from '../types'
 import { BUILTIN_SKILLS, DEFAULT_SKILL_SLUG } from './builtin'
+import { SHOPPER_SKILLS } from './shopper-library'
 import { parseSkill } from './parse'
 import { validateSkill } from './validate'
 
@@ -248,9 +249,9 @@ export async function getVersion(versionId: string): Promise<SkillVersionRow | n
 
 const builtinCache = new Map<string, ResolvedSkill>()
 
-/** A builtin skill, parsed. The default when the slug is omitted or unknown. */
+/** A builtin skill, parsed. The default when the slug is omitted or unknown. Parked shopper skills still resolve, for runs that pinned one. */
 export function builtinSkill(slug?: string): ResolvedSkill {
-  const entry = BUILTIN_SKILLS.find(b => b.slug === slug) ?? BUILTIN_SKILLS.find(b => b.slug === DEFAULT_SKILL_SLUG)!
+  const entry = BUILTIN_SKILLS.find(b => b.slug === slug) ?? SHOPPER_SKILLS.find(b => b.slug === slug) ?? BUILTIN_SKILLS.find(b => b.slug === DEFAULT_SKILL_SLUG)!
   const hit = builtinCache.get(entry.slug)
   if (hit) return hit
   const { skill } = parseSkill(entry.content, { builtin: true })

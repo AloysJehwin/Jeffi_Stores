@@ -30,7 +30,15 @@ beforeEach(() => {
 describe('the workflow hook in handleOutreachInbound', () => {
   it('emits whatsapp.reply with the text, message id and media flag, once the message is stored', async () => {
     await handleOutreachInbound(db.contact as any, msg('Yes please', 'wamid.9', { hasMedia: true }))
-    expect(h.emit).toHaveBeenCalledWith({ kind: 'whatsapp.reply', subjectType: 'contact', subjectId: CONTACT.id, data: { text: 'Yes please', messageId: 'm1', hasMedia: true } })
+    expect(h.emit).toHaveBeenCalledWith({ kind: 'whatsapp.reply', subjectType: 'contact', subjectId: CONTACT.id, data: { text: 'Yes please', messageId: 'm1', hasMedia: true, buttonId: null } })
+  })
+
+  it('hands the tapped button id to the workflow (null for typed text)', async () => {
+    await handleOutreachInbound(db.contact as any, msg('Great', 'wamid.10', { buttonId: 'b1' }))
+    expect(h.emit).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ text: 'Great', buttonId: 'b1' }) }))
+    h.emit.mockClear()
+    await handleOutreachInbound(db.contact as any, msg('typed', 'wamid.11'))
+    expect(h.emit).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ buttonId: null }) }))
   })
 
   it('skips the legacy agent turn when a workflow took the reply', async () => {

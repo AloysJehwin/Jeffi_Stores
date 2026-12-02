@@ -14,7 +14,7 @@ import { LANGUAGES, type OutreachContact } from '../types'
 import { graphAgentIds, triggerNode } from './graph'
 import { getVersion, getWorkflowRow, WorkflowError } from './store'
 import { templatePaths } from './template'
-import { EVENT_FIELDS, eventFamily } from './trigger-inputs'
+import { eventFieldList, ownerSubjectFields } from './trigger-inputs'
 import {
   type WorkflowActor,
   type WorkflowAudience,
@@ -92,6 +92,13 @@ const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : typeof 
  * legacy dialler (which only takes queued contacts) leaves it alone.
  */
 export async function upsertWorkflowContact(audience: WorkflowAudience, input: WorkflowContactInput): Promise<OutreachContact> {
+  if (audience === 'owner') {
+    // An owner subject is (store, owner): the tenant and owner in the row's extra; the number is the owner's verified phone.
+    const { resolveOwnerContact, OWNER_REFUSAL_TEXT } = await import('../owners/contacts')
+    const r = await resolveOwnerContact({ tenant: input.extra?.tenant, owner: input.extra?.owner, phone: input.phone })
+    if (!r.ok) throw new WorkflowError(OWNER_REFUSAL_TEXT[r.reason])
+    return r.contact
+  }
   const phone = normalizePhone(input.phone)
   if (!phone) throw new WorkflowError(`Not a valid Indian mobile number: ${text(input.phone) || '(blank)'}`)
   const pool = outreachPool()
@@ -145,6 +152,8 @@ export interface StartRunInput {
   triggerData?: Record<string, unknown>
   /** Run the first steps now (default). Bulk starts pass false and leave them to the cron's next tick. */
   advance?: boolean
+  /** The execution starting it: the run is linked to it, and a published workflow need not be active. */
+  executionId?: string
 }
 
 export type StartRunResult = { run: WorkflowRunRow } | { skipped: string }
@@ -159,7 +168,7 @@ export async function startRun(input: StartRunInput): Promise<StartRunResult> {
   if (!wf || wf.scope !== 'outreach') return { skipped: 'not_found' }
   const test = input.source === 'test'
   if (!wf.current_version_id) return { skipped: 'not_published' }
-  if (!test && wf.status !== 'active') return { skipped: 'not_active' }
+  if (!test && !input.executionId && wf.status !== 'active') return { skipped: 'not_active' }
   const version = await getVersion(wf.current_version_id)
   if (!version) return { skipped: 'not_published' }
   const contact = await getContact(input.subject.id)
@@ -174,9 +183,9 @@ export async function startRun(input: StartRunInput): Promise<StartRunResult> {
   if (!trigger) return { skipped: 'no_trigger' }
   const context = { trigger: { kind: trigger.type, data: input.triggerData ?? {} }, vars: {}, nodes: {} }
   const r = await outreachPool().query(
-    `INSERT INTO workflow_runs (workflow_id, version_id, subject_type, subject_id, current_node_id, context, source, source_ref)
-     VALUES ($1, $2, 'contact', $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING RETURNING *`,
-    [wf.id, version.id, contact.id, trigger.id, JSON.stringify(context), input.source, input.sourceRef ?? null]
+    `INSERT INTO workflow_runs (workflow_id, version_id, subject_type, subject_id, current_node_id, context, source, source_ref, execution_id)
+     VALUES ($1, $2, 'contact', $3, $4, $5, $6, $7, $8) ON CONFLICT DO NOTHING RETURNING *`,
+    [wf.id, version.id, contact.id, trigger.id, JSON.stringify(context), input.source, input.sourceRef ?? null, input.executionId ?? null]
   )
   if (!r.rows[0]) return { skipped: input.sourceRef ? 'duplicate_or_open' : 'already_running' }
   const run = toRun(r.rows[0])
@@ -232,12 +241,16 @@ export type WorkflowRunListRow = WorkflowRunRow & { subject: RunSubjectView; con
 const contactLabel = (c: { owner_name: string | null; business_name: string | null; phone: string }) => c.owner_name || c.business_name || maskPhone(c.phone)
 
 /** Newest first; `before` is the started_at of the last row of the previous page. */
-export async function listRuns(workflowId: string, f: { status?: WorkflowRunStatus; limit?: number; before?: string } = {}): Promise<WorkflowRunListRow[]> {
+export async function listRuns(workflowId: string, f: { status?: WorkflowRunStatus; limit?: number; before?: string; executionId?: string } = {}): Promise<WorkflowRunListRow[]> {
   const params: unknown[] = [workflowId]
   const where = ['r.workflow_id = $1']
   if (f.status) {
     params.push(f.status)
     where.push(`r.status = $${params.length}`)
+  }
+  if (f.executionId) {
+    params.push(f.executionId)
+    where.push(`r.execution_id = $${params.length}`)
   }
   if (f.before && !Number.isNaN(Date.parse(f.before))) {
     params.push(new Date(f.before))
@@ -301,6 +314,14 @@ export async function cancelRun(runId: string, actor: WorkflowActor): Promise<Wo
     await cancelJob(jobId, actor.label, 'workflow_cancelled').catch(() => {})
   }
   if (run.subject_id) await recordEvent(run.subject_id, 'workflow_run_cancelled', { actor: actor.label, data: { runId, workflowId: run.workflow_id } }).catch(() => {})
+  // A cancelled sub-workflow child tells the parent that waits for it (a failure from its point of view), so the parent
+  // does not sit out its timeout. The engine imports this file, hence the late import.
+  if (run.source_ref?.startsWith('sub:')) {
+    try {
+      const { emitWorkflowEvent } = await import('./engine')
+      await emitWorkflowEvent({ kind: 'workflow.finished', subjectType: 'contact', subjectId: run.subject_id, data: { runId: run.id, status: 'cancelled', outcome: run.outcome } })
+    } catch {}
+  }
   return run
 }
 
@@ -347,18 +368,22 @@ export async function requiredRunInputs(workflowId: string): Promise<{ fields: R
   const usedTrigger = [...used].filter(p => p.startsWith('trigger.data.')).map(p => p.split('.')[2])
 
   const contact = (path: string, required: boolean) => add({ path, label: CONTACT_LABELS[path] ?? path, required, source: 'contact' })
-  contact('phone', true)
-  if (wf.audience === 'shopper') contact('name', true)
-  else {
-    contact('business_name', true)
-    contact('source', true)
+  if (wf.audience === 'owner') {
+    // A store owner is found from the store (and owner) given, not typed in: no phone or business fields.
+    for (const f of ownerSubjectFields()) add({ path: f.key, label: f.label, required: !!f.required, source: 'trigger' })
+  } else {
+    contact('phone', true)
+    if (wf.audience === 'shopper') contact('name', true)
+    else {
+      contact('business_name', true)
+      contact('source', true)
+    }
+    for (const p of usedContact) if (CONTACT_FIELDS.has(p) && p !== 'name') contact(p, true)
   }
-  for (const p of usedContact) if (CONTACT_FIELDS.has(p) && p !== 'name') contact(p, true)
 
   const trigger = triggerNode(graph)
   if (trigger?.type === 'trigger.event') {
-    const fam = eventFamily(String(trigger.config?.event ?? ''))
-    EVENT_FIELDS[fam].forEach((f, i) => add({ path: f.key, label: f.label, required: i === 0 || usedTrigger.includes(f.key), source: 'trigger' }))
+    for (const f of eventFieldList(String(trigger.config?.event ?? ''))) add({ path: f.key, label: f.label, required: !!f.required || usedTrigger.includes(f.key), source: 'trigger' })
   } else if (trigger?.type === 'trigger.list' && typeof trigger.config?.listId === 'string' && trigger.config.listId) {
     const list = await getList(trigger.config.listId).catch(() => null)
     for (const key of Object.keys(list?.mapping ?? {})) if (!CONTACT_FIELDS.has(key)) add({ path: key, label: key, required: true, source: 'trigger' })
@@ -367,8 +392,9 @@ export async function requiredRunInputs(workflowId: string): Promise<{ fields: R
 
   for (const id of graphAgentIds(graph)) {
     const nodes = graph.nodes.filter(n => (n.type === 'ai.agent' || n.type === 'call.place') && n.config?.skillId === id)
+    if (!nodes.length) continue // a router's or team's slug, not an agent a node was given inputs for
     const agent = await getAgent(id).catch(() => null)
-    if (!agent || !nodes.length) continue
+    if (!agent) continue
     for (const [name, spec] of Object.entries(agent.resolved.skill.meta.inputs)) {
       if (!spec.required || spec.role) continue
       const filled = nodes.every(n => {
@@ -379,48 +405,4 @@ export async function requiredRunInputs(workflowId: string): Promise<{ fields: R
     }
   }
   return { fields: [...fields.values()] }
-}
-
-export class TestRunInputError extends WorkflowError {
-  constructor(public missing: RunInputField[]) {
-    super(`A test run needs everything a real run carries. Missing: ${missing.map(f => f.label).join(', ')}`, 422)
-    this.name = 'TestRunInputError'
-  }
-}
-
-export interface TestRunInput {
-  phone: string
-  contact?: Record<string, unknown>
-  triggerData?: Record<string, unknown>
-}
-
-const present = (v: unknown) => v !== undefined && v !== null && !(typeof v === 'string' && v.trim() === '')
-
-/**
- * A test run through the same startRun as a real one, for a number on the program's test list. Refused, naming each
- * missing field, unless the test carries every required field a real run would.
- */
-export async function startTestRun(workflowId: string, input: TestRunInput, actor: WorkflowActor): Promise<StartRunResult> {
-  const wf = await getWorkflowRow(workflowId)
-  if (!wf) throw new WorkflowError('Workflow not found', 404)
-  if (!wf.current_version_id) throw new WorkflowError('Publish the workflow before testing it', 409)
-  const contact = { ...(input.contact ?? {}), phone: input.phone } as Record<string, unknown>
-  const trigger = input.triggerData ?? {}
-  const { fields } = await requiredRunInputs(workflowId)
-  const missing = fields.filter(f => {
-    if (!f.required) return false
-    if (f.source === 'contact') return !present(contact[f.path])
-    if (f.source === 'trigger') return !present(trigger[f.path])
-    return !present(trigger[f.path]) && !present(contact[f.path])
-  })
-  if (missing.length) throw new TestRunInputError(missing)
-  const phone = normalizePhone(input.phone)
-  if (!phone) throw new WorkflowError('Not a valid Indian mobile number')
-  const audience = wf.audience ?? 'lead'
-  const probe = await getProgramState(settingsProgram({ program: contactProgram(audience) })).catch(() => null)
-  if (!(probe?.test_numbers ?? []).includes(phone)) return { skipped: 'not_test_number' }
-  const { phone: _p, name, owner_name, business_name, ...rest } = contact
-  const made = await upsertWorkflowContact(audience, { phone, name: text(name) || text(owner_name) || null, businessName: text(business_name) || null, extra: { ...rest, ...(owner_name ? { owner_name } : {}) } })
-  void actor
-  return startRun({ workflowId, subject: { type: 'contact', id: made.id }, source: 'test', triggerData: trigger })
 }

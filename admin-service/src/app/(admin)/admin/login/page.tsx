@@ -178,7 +178,8 @@ export default function AdminLogin() {
     if (data.mfa_required && data.ticket) {
       const list = data.methods?.length ? data.methods : null
       const ordered = list && data.primary && list.includes(data.primary) ? [data.primary, ...list.filter(m => m !== data.primary)] : list
-      const usable = ordered?.filter(m => m !== 'passkey' || passkeyOk)
+      // Read support now, not from state: Google returns to this page and runs this from the first render's closure.
+      const usable = ordered?.filter(m => m !== 'passkey' || passkeysSupported())
       const first = usable?.[0] ?? ordered?.[0] ?? 'totp'
       setTicket(data.ticket)
       setMethods(list)

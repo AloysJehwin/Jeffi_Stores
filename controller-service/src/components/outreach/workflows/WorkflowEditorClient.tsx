@@ -24,10 +24,12 @@ import Palette, { DRAG_TYPE } from './Palette'
 import { RunsTable, RunView } from './RunsPanel'
 import TestRunForm from './TestRunForm'
 import WfNode, { type WfNodeData } from './WfNode'
-import { EMPTY_OPTIONS, WF_API, WF_STATUS_LABEL, WF_STATUS_TONE, type Audience, type Options, type WorkflowDetail } from './types'
+import { NEW_AUDIENCES } from '@controller/app/(controller)/controller/workflows/shared'
+import { EMPTY_OPTIONS, WF_API, stableJson, workflowState, type Audience, type Options, type WorkflowDetail } from './types'
 
 const nodeTypes = { wf: WfNode }
 const AUTOSAVE_MS = 1200
+const RETRY_MS = 5000
 
 type Panel = 'test' | 'webhook' | null
 type SaveState = 'saved' | 'dirty' | 'saving' | 'error'
@@ -70,7 +72,7 @@ function Editor({ workflowId }: { workflowId: string }) {
   const added = useRef(0)
 
   const wf = detail?.workflow
-  const audience: Audience = wf?.audience === 'shopper' ? 'shopper' : 'lead'
+  const audience: Audience = wf?.audience === 'shopper' ? 'shopper' : wf?.audience === 'owner' ? 'owner' : 'lead'
 
   const load = useCallback(async () => {
     const { ok, data } = await api<WorkflowDetail>(`${WF_API}/${workflowId}`)
@@ -96,7 +98,11 @@ function Editor({ workflowId }: { workflowId: string }) {
   const validation = useMemo(() => validateGraph(graph, optionsLoaded ? { toolNames: options.tools.map(t => t.name) } : undefined), [graph, options.tools, optionsLoaded])
   const invalidIds = useMemo(() => new Set(validation.errors.map(i => i.nodeId).filter((x): x is string => !!x)), [validation])
   const names = useMemo(
-    () => ({ agents: Object.fromEntries(options.agents.map(a => [a.id, a.title])), lists: Object.fromEntries(options.lists.map(l => [l.id, l.name])) }),
+    () => ({
+      agents: Object.fromEntries(options.agents.map(a => [a.id, a.title])),
+      lists: Object.fromEntries(options.lists.map(l => [l.id, l.name])),
+      workflows: Object.fromEntries((options.workflows ?? []).map(w => [w.id, w.name])),
+    }),
     [options]
   )
 
@@ -189,24 +195,42 @@ function Editor({ workflowId }: { workflowId: string }) {
   }
 
   // ---- saving ----
+  const failures = useRef(0)
   const saveNow = useCallback(async (): Promise<boolean> => {
     const sent = rev.current
     setSave('saving')
     const { ok, data } = await api<Partial<WorkflowDetail>>(`${WF_API}/${workflowId}`, { method: 'PATCH', json: { graph: graphRef.current } })
     if (!ok) {
       setSave('error')
-      toast.error(data.error || 'Could not save the draft')
+      if (failures.current++ === 0) toast.error(data.error || 'Could not save the draft')
       return false
     }
+    failures.current = 0
     if (data.workflow) setDetail(d => (d ? { ...d, workflow: { ...d.workflow, ...data.workflow! } } : d))
     setSave(rev.current === sent ? 'saved' : 'dirty')
     return true
   }, [workflowId, toast])
   useEffect(() => {
-    if (save !== 'dirty' || !canWrite) return
+    if (!canWrite) return
+    // A failed save is tried once more on its own; after that the Retry button does it.
+    if (save === 'error' && failures.current === 1) {
+      const t = setTimeout(() => void saveNow(), RETRY_MS)
+      return () => clearTimeout(t)
+    }
+    if (save !== 'dirty') return
     const t = setTimeout(() => void saveNow(), AUTOSAVE_MS)
     return () => clearTimeout(t)
   }, [save, graph, canWrite, saveNow])
+  // Leaving with edits that have not reached the server asks first.
+  useEffect(() => {
+    if (save === 'saved' || !canWrite) return
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [save, canWrite])
 
   async function patchMeta(body: Record<string, unknown>) {
     const { ok, data } = await api<Partial<WorkflowDetail>>(`${WF_API}/${workflowId}`, { method: 'PATCH', json: body })
@@ -251,23 +275,32 @@ function Editor({ workflowId }: { workflowId: string }) {
 
   const current = detail.versions.find(v => v.id === wf.current_version_id)
   const published = !!current
-  const changed = published && JSON.stringify(current!.graph) !== JSON.stringify(graph)
+  // The saved draft against the published version (both as the server stores them); an unsaved edit is a change too.
+  const changed = published && (save !== 'saved' || stableJson(wf.draft_graph) !== stableJson(current!.graph))
+  const state = workflowState(wf.status, published)
   const hasWebhook = graph.nodes.some(n => n.type === 'trigger.webhook')
   const issues = [...validation.errors.map(i => ({ ...i, level: 'error' as const })), ...validation.warnings.map(i => ({ ...i, level: 'warning' as const }))]
-  const saveText = save === 'saving' ? 'Saving…' : save === 'dirty' ? 'Unsaved changes' : save === 'error' ? 'Save failed' : 'Saved'
+  const saveText = !canWrite ? 'Read only' : save === 'saving' ? 'Saving…' : save === 'dirty' ? 'Unsaved changes' : save === 'error' ? 'Save failed' : 'Saved'
   const dis = !canWrite
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <input aria-label="Workflow name" className={`${inputCls} !w-64`} disabled={dis} value={name} onChange={e => setName(e.target.value)} onBlur={() => name.trim() && name.trim() !== wf.name && patchMeta({ name: name.trim() })} />
-        <Select aria-label="Audience" className="w-32" disabled={dis} value={audience} onChange={v => patchMeta({ audience: v })} options={[{ value: 'lead', label: 'Leads' }, { value: 'shopper', label: 'Shoppers' }]} />
-        <Badge tone={WF_STATUS_TONE[wf.status]}>{WF_STATUS_LABEL[wf.status]}</Badge>
-        <Badge tone={published ? (changed ? 'amber' : 'green') : 'muted'}>{published ? `Published v${current!.version}${changed ? ' · unpublished changes' : ''}` : 'Draft'}</Badge>
-        <span className="text-xs text-foreground-muted" aria-live="polite">{saveText}</span>
+        <Select aria-label="Audience" className="w-36" disabled={dis} value={audience} onChange={v => patchMeta({ audience: v })} options={[...NEW_AUDIENCES.map(a => ({ value: a.value, label: a.label })), ...(audience === 'shopper' ? [{ value: 'shopper', label: 'Shoppers' }] : [])]} />
+        <Badge tone={state.tone}>{state.label}</Badge>
+        {published && <Badge tone={changed ? 'amber' : 'green'}>{`Published v${current!.version}${changed ? ' · unpublished changes' : ''}`}</Badge>}
+        <span className={`text-xs ${save === 'error' ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`} aria-live="polite">
+          {saveText}
+          {save === 'error' && canWrite && (
+            <button type="button" className="ml-1.5 underline" onClick={() => void saveNow()}>
+              Retry
+            </button>
+          )}
+        </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <Toggle
-            label={wf.status === 'active' ? 'Active' : 'Paused'}
+            label="Active"
             checked={wf.status === 'active'}
             disabled={dis || !!busy || (!published && wf.status !== 'active')}
             onChange={on => setStatus(on ? 'active' : 'paused')}
@@ -281,7 +314,7 @@ function Editor({ workflowId }: { workflowId: string }) {
         </div>
       </div>
 
-      {panel === 'test' && <TestRunForm workflowId={workflowId} audience={audience} disabled={dis} onStarted={id => { setRunsKey(k => k + 1); router.replace(`${pathname}?run=${id}`) }} />}
+      {panel === 'test' && <TestRunForm workflowId={workflowId} disabled={dis} onStarted={() => setRunsKey(k => k + 1)} />}
       {panel === 'webhook' && hasWebhook && (
         <Card
           title="Webhook"
@@ -306,12 +339,12 @@ function Editor({ workflowId }: { workflowId: string }) {
       )}
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-[208px_minmax(0,1fr)_288px]">
-        <aside className="max-h-[640px] overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-3 lg:order-1">
+        <aside className="max-h-[calc(100vh-16rem)] min-h-[520px] overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-3 lg:order-1">
           <Palette onAdd={t => addNode(t)} disabled={dis} />
         </aside>
         <div
           ref={wrapRef}
-          className="h-[640px] min-w-0 overflow-hidden rounded-xl border border-border-default bg-surface lg:order-2"
+          className="h-[calc(100vh-16rem)] min-h-[520px] min-w-0 overflow-hidden rounded-xl border border-border-default bg-surface lg:order-2"
           data-testid="wf-canvas"
           onDragOver={e => {
             if (canWrite && e.dataTransfer.types.includes(DRAG_TYPE)) {
@@ -350,7 +383,7 @@ function Editor({ workflowId }: { workflowId: string }) {
             <MiniMap pannable zoomable />
           </ReactFlow>
         </div>
-        <aside className="max-h-[640px] overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-4 lg:order-3" aria-label="Inspector">
+        <aside className="max-h-[calc(100vh-16rem)] min-h-[520px] overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-4 lg:order-3" aria-label="Inspector">
           {selected ? (
             <Inspector key={selected.id} node={selected} nodeIds={graph.nodes.map(n => n.id)} options={options} audience={audience} disabled={dis} onChange={p => patchNode(selected.id, p)} onDelete={() => edit(g => removeNode(g, selected.id))} />
           ) : (

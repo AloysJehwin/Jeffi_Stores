@@ -1,0 +1,414 @@
+import { outreachPool } from '../db'
+import { recordEvent } from '../events'
+import { getList } from '../lists'
+import { normalizePhone } from '../phone'
+import { cancelRun, listRuns, requiredRunInputs, startRun, upsertWorkflowContact, type RunInputField, type WorkflowRunListRow } from './runs'
+import { getWorkflowRow, WorkflowError } from './store'
+import type { WorkflowActor } from './types'
+
+// Executions: one start of a workflow's published version for a set of subjects (workflow_executions). Test and
+// production run the same way; a test only takes 1 to 5 subjects. Runs are created in batches by the cron (50 a tick),
+// so a list of thousands is fine; a test due now starts in the request. Plan: docs/plans/WORKFLOWS_PLATFORM.md.
+
+export const EXECUTION_MODES = ['test', 'production'] as const
+export type ExecutionMode = (typeof EXECUTION_MODES)[number]
+export const EXECUTION_STATUSES = ['scheduled', 'starting', 'running', 'completed', 'cancelled', 'failed'] as const
+export type ExecutionStatus = (typeof EXECUTION_STATUSES)[number]
+export type ExecutionRepeat = 'daily' | 'weekly'
+
+export const TEST_MAX = 5
+export const ROWS_MAX = 5000
+export const BATCH = 50
+const DUE_PER_TICK = 20
+const DAY_MS = 86_400_000
+
+export interface ExecutionRow {
+  id: string
+  workflowId: string
+  workflowName: string
+  version: number | null
+  mode: ExecutionMode
+  status: ExecutionStatus
+  source: { kind: 'rows' | 'list'; listId?: string; listName?: string | null }
+  total: number
+  started: number
+  counts: { running: number; waiting: number; completed: number; failed: number; cancelled: number }
+  scheduledAt: string
+  repeat: ExecutionRepeat | null
+  createdBy: string | null
+  createdAt: string
+  startedAt: string | null
+  finishedAt: string | null
+  error: string | null
+}
+
+export type ExecutionSourceInput = { kind: 'rows'; rows: Record<string, unknown>[] } | { kind: 'list'; listId: string }
+
+export interface CreateExecutionInput {
+  workflowId: string
+  mode: ExecutionMode
+  source: ExecutionSourceInput
+  schedule?: { at?: string | null; repeat?: ExecutionRepeat | null }
+}
+
+/** A refusal the route answers with 400 { error, missing?, rows? }. `row` is the index into the submitted rows. */
+export class ExecutionInputError extends WorkflowError {
+  constructor(message: string, public missing?: string[], public rows?: { row: number; missing: string[] }[]) {
+    super(message, 400)
+    this.name = 'ExecutionInputError'
+  }
+}
+
+const iso = (v: unknown): string => (v instanceof Date ? v.toISOString() : String(v))
+const isoOrNull = (v: unknown): string | null => (v == null ? null : iso(v))
+const present = (v: unknown) => v !== undefined && v !== null && !(typeof v === 'string' && v.trim() === '')
+const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '')
+
+const CONTACT_FIELDS = new Set(['phone', 'name', 'owner_name', 'business_name', 'source', 'category', 'city', 'address', 'language'])
+
+/** A row as typed or uploaded: `contact.city` and `trigger.data.plan` mean `city` and `plan`. */
+function flatten(row: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(row)) out[k.replace(/^contact\./, '').replace(/^trigger\.data\./, '')] = v
+  return out
+}
+
+const SELECT = `SELECT e.*, w.name AS workflow_name, v.version AS version_number, l.name AS list_name,
+  (SELECT COALESCE(jsonb_object_agg(s.status, s.n), '{}'::jsonb) FROM (SELECT status, count(*)::int AS n FROM workflow_runs WHERE execution_id = e.id GROUP BY status) s) AS counts
+  FROM workflow_executions e
+  JOIN workflows w ON w.id = e.workflow_id
+  LEFT JOIN workflow_versions v ON v.id = e.version_id
+  LEFT JOIN outreach_lists l ON e.source->>'kind' = 'list' AND l.id::text = e.source->>'listId'`
+
+function toExecution(r: any): ExecutionRow {
+  const src = (r.source ?? { kind: 'rows' }) as { kind?: string; listId?: string }
+  const c = (r.counts ?? {}) as Record<string, number>
+  return {
+    id: r.id,
+    workflowId: r.workflow_id,
+    workflowName: r.workflow_name,
+    version: r.version_number == null ? null : Number(r.version_number),
+    mode: r.mode,
+    status: r.status,
+    source: src.kind === 'list' ? { kind: 'list', listId: src.listId, listName: r.list_name ?? null } : { kind: 'rows' },
+    total: Number(r.total),
+    started: Number(r.started),
+    counts: { running: Number(c.running ?? 0), waiting: Number(c.waiting ?? 0), completed: Number(c.completed ?? 0), failed: Number(c.failed ?? 0), cancelled: Number(c.cancelled ?? 0) },
+    scheduledAt: iso(r.scheduled_at),
+    repeat: r.repeat ?? null,
+    createdBy: r.created_by ?? null,
+    createdAt: iso(r.created_at),
+    startedAt: isoOrNull(r.started_at),
+    finishedAt: isoOrNull(r.finished_at),
+    error: r.error ?? null,
+  }
+}
+
+async function fetchExecution(id: string): Promise<ExecutionRow | null> {
+  const r = await outreachPool().query(`${SELECT} WHERE e.id = $1`, [id])
+  return r.rows[0] ? toExecution(r.rows[0]) : null
+}
+
+// ---- inputs ----
+
+/** What every subject must carry, and the columns a list must cover for it (the required fields' names). */
+export async function executionInputs(workflowId: string): Promise<{ fields: RunInputField[]; listColumns?: string[] }> {
+  const { fields } = await requiredRunInputs(workflowId)
+  return { fields, listColumns: fields.filter(f => f.required).map(f => f.path) }
+}
+
+/** The columns a list's contacts carry: the mapped fields, plus the number and lead source every contact has. */
+const listCoverage = (mapping: Record<string, string> | undefined, audience?: string | null): Set<string> =>
+  new Set([...Object.keys(mapping ?? {}), 'phone', 'source', ...(audience === 'owner' ? ['tenant', 'owner'] : [])])
+
+// ---- creating ----
+
+export async function createExecution(input: CreateExecutionInput, actor: WorkflowActor): Promise<ExecutionRow> {
+  const wf = await getWorkflowRow(input.workflowId)
+  if (!wf) throw new WorkflowError('Workflow not found', 404)
+  if (!wf.current_version_id) throw new WorkflowError('Publish the workflow before running it', 409)
+  if (!(EXECUTION_MODES as readonly string[]).includes(input.mode)) throw new ExecutionInputError('mode must be test or production')
+
+  const { fields } = await requiredRunInputs(input.workflowId)
+  const required = fields.filter(f => f.required)
+  let source: { kind: 'rows' } | { kind: 'list'; listId: string }
+  let inputs: Record<string, unknown>[] = []
+  let total: number
+
+  if (input.source.kind === 'list') {
+    if (input.mode === 'test') throw new ExecutionInputError('A test takes 1 to 5 subjects typed in; a list is for a production execution')
+    const list = await getList(input.source.listId)
+    if (!list) throw new WorkflowError('List not found', 404)
+    const have = listCoverage(list.mapping, wf.audience)
+    const missing = required.filter(f => !have.has(f.path)).map(f => f.path)
+    if (missing.length) throw new ExecutionInputError(`The list does not have every column the workflow needs. Missing: ${missing.join(', ')}`, missing)
+    total = Number((await outreachPool().query(`SELECT count(*)::int AS n FROM outreach_contacts WHERE list_id = $1`, [list.id])).rows[0]?.n ?? 0)
+    if (total < 1) throw new ExecutionInputError('The list has no contacts yet')
+    source = { kind: 'list', listId: list.id }
+  } else {
+    const rows = input.source.rows
+    if (!Array.isArray(rows) || rows.length < 1) throw new ExecutionInputError('Give at least one row')
+    const max = input.mode === 'test' ? TEST_MAX : ROWS_MAX
+    if (rows.length > max) throw new ExecutionInputError(input.mode === 'test' ? `A test takes 1 to ${TEST_MAX} subjects` : `At most ${ROWS_MAX} rows; use a list for more`)
+    inputs = rows.map(r => flatten(r && typeof r === 'object' ? r : {}))
+    const bad: { row: number; missing: string[] }[] = []
+    inputs.forEach((row, i) => {
+      const missing = required.filter(f => !present(row[f.path])).map(f => f.path)
+      if (present(row.phone) && !normalizePhone(row.phone) && !missing.includes('phone')) missing.push('phone')
+      if (missing.length) bad.push({ row: i, missing })
+    })
+    if (bad.length) {
+      const names = [...new Set(bad.flatMap(b => b.missing))]
+      throw new ExecutionInputError(`Every subject needs everything a real run carries. Missing: ${names.map(n => fields.find(f => f.path === n)?.label ?? n).join(', ')}`, names, bad)
+    }
+    source = { kind: 'rows' }
+    total = inputs.length
+  }
+
+  const now = new Date()
+  let at = now
+  if (input.schedule?.at) {
+    at = new Date(input.schedule.at)
+    if (Number.isNaN(at.getTime())) throw new ExecutionInputError('schedule.at is not a date')
+  }
+  const repeat = input.schedule?.repeat ?? null
+  if (repeat && repeat !== 'daily' && repeat !== 'weekly') throw new ExecutionInputError('schedule.repeat must be daily or weekly')
+
+  const ins = await outreachPool().query(
+    `INSERT INTO workflow_executions (workflow_id, version_id, mode, source, inputs, total, scheduled_at, repeat, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+    [wf.id, wf.current_version_id, input.mode, JSON.stringify(source), JSON.stringify(inputs), total, at, repeat, actor.label]
+  )
+  const id = ins.rows[0].id as string
+  await recordEvent(null, 'execution_created', { actor: actor.label, data: { executionId: id, workflowId: wf.id, mode: input.mode, source: source.kind, total, scheduledAt: at.toISOString(), repeat } }).catch(() => {})
+
+  // A test due now starts in the request (at most 5 subjects), its runs advancing at once.
+  if (input.mode === 'test' && at.getTime() <= now.getTime()) {
+    await processExecution(id, now, true).catch(e => console.error('[executions] immediate start failed:', (e as Error)?.message))
+    await refreshExecution(id).catch(() => {})
+  }
+  return (await fetchExecution(id))!
+}
+
+// ---- starting ----
+
+export interface BatchSummary {
+  started: number
+  skipped: number
+  finishedStarting: boolean
+}
+
+/**
+ * Creates up to BATCH runs of one execution under its row lock (a concurrent tick skips it). Every subject that was
+ * tried counts as started; one that could not start (an open run of this workflow, opted out, a bad number) is skipped.
+ * When everyone has been started the execution is `running` and a repeat inserts its next occurrence.
+ */
+async function processExecution(id: string, now: Date, advance: boolean): Promise<BatchSummary | null> {
+  const client = await outreachPool().connect()
+  try {
+    await client.query('BEGIN')
+    // NO KEY UPDATE, not UPDATE: each run is inserted on another connection with a foreign key to this row, and its
+    // key-share check would wait behind a FOR UPDATE lock held here until this transaction ends (it never would).
+    const locked = await client.query(
+      `SELECT * FROM workflow_executions WHERE id = $1 AND status IN ('scheduled', 'starting') AND scheduled_at <= $2 FOR NO KEY UPDATE SKIP LOCKED`,
+      [id, now]
+    )
+    const e = locked.rows[0]
+    if (!e) {
+      await client.query('ROLLBACK')
+      return null
+    }
+    const wf = await getWorkflowRow(e.workflow_id)
+    if (!wf || !wf.current_version_id) {
+      await client.query(`UPDATE workflow_executions SET status = 'failed', error = $2, finished_at = now() WHERE id = $1`, [id, wf ? 'The workflow is not published' : 'The workflow was archived or deleted'])
+      await client.query('COMMIT')
+      return { started: 0, skipped: 0, finishedStarting: true }
+    }
+    const audience = wf.audience ?? 'lead'
+    const source = e.source as { kind: string; listId?: string }
+    const startedSoFar = Number(e.started)
+    const sum: BatchSummary = { started: 0, skipped: 0, finishedStarting: false }
+    let cursor: string | null = e.cursor ?? null
+    let tried = 0
+
+    const start = async (n: number, subjectId: string, triggerData: Record<string, unknown>) => {
+      const r = await startRun({ workflowId: wf.id, subject: { type: 'contact', id: subjectId }, source: 'manual', sourceRef: `exec:${id}:${n}`, triggerData, advance, executionId: id })
+      if ('run' in r) sum.started++
+      else sum.skipped++
+    }
+
+    if (source.kind === 'list' && source.listId) {
+      const page = await client.query(
+        `SELECT id, extra FROM outreach_contacts WHERE list_id = $1 AND ($2::uuid IS NULL OR id > $2::uuid) ORDER BY id LIMIT ${BATCH}`,
+        [source.listId, cursor]
+      )
+      // An owners list's runs carry the store as the trigger's `tenant`, the way rows of an execution do.
+      const tenants = new Map<string, string>()
+      if (audience === 'owner' && page.rows.length) {
+        const t = await client.query(`SELECT id, tenant_id FROM outreach_contacts WHERE id = ANY($1::uuid[]) AND tenant_id IS NOT NULL`, [page.rows.map((r: { id: string }) => r.id)])
+        for (const r of t.rows as { id: string; tenant_id: string }[]) tenants.set(r.id, r.tenant_id)
+      }
+      for (const row of page.rows as { id: string; extra: Record<string, unknown> | null }[]) {
+        await start(startedSoFar + tried, row.id, { ...(row.extra ?? {}), ...(tenants.has(row.id) ? { tenant: tenants.get(row.id) } : {}), listId: source.listId }).catch(() => {
+          sum.skipped++
+        })
+        tried++
+        cursor = row.id
+      }
+      sum.finishedStarting = page.rows.length < BATCH
+    } else {
+      const rows = ((e.inputs ?? []) as Record<string, unknown>[]).slice(startedSoFar, startedSoFar + BATCH)
+      for (const row of rows) {
+        await (async () => {
+          const { phone, name, owner_name, business_name, ...rest } = row
+          const made = await upsertWorkflowContact(audience, { phone: text(phone), name: text(name) || text(owner_name) || null, businessName: text(business_name) || null, extra: { ...rest, ...(owner_name ? { owner_name } : {}) } })
+          const trigger: Record<string, unknown> = {}
+          for (const [k, v] of Object.entries(rest)) if (!CONTACT_FIELDS.has(k)) trigger[k] = v
+          await start(startedSoFar + tried, made.id, trigger)
+        })().catch(() => {
+          sum.skipped++
+        })
+        tried++
+      }
+    }
+
+    const started = startedSoFar + tried
+    const done = sum.finishedStarting || started >= Number(e.total)
+    sum.finishedStarting = done
+    // A list that shrank since it was counted: the total follows what was really there.
+    const total = done ? started : Number(e.total)
+    await client.query(
+      `UPDATE workflow_executions SET started = $2, total = $3, cursor = $4, status = $5, started_at = COALESCE(started_at, now()) WHERE id = $1`,
+      [id, started, total, cursor, done ? 'running' : 'starting']
+    )
+    if (done && e.repeat) await insertNextOccurrence(client, e, now)
+    await client.query('COMMIT')
+    if (startedSoFar === 0) await recordEvent(null, 'execution_started', { actor: 'executions', data: { executionId: id, workflowId: wf.id, mode: e.mode } }).catch(() => {})
+    return sum
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {})
+    throw err
+  } finally {
+    client.release()
+  }
+}
+
+/** Same workflow, mode, source and inputs, a day or a week after this one; never twice for the same time. */
+async function insertNextOccurrence(client: { query: (sql: string, params?: unknown[]) => Promise<{ rows: any[] }> }, e: any, now: Date): Promise<void> {
+  const step = (e.repeat === 'weekly' ? 7 : 1) * DAY_MS
+  let next = new Date(new Date(e.scheduled_at).getTime() + step)
+  while (next.getTime() <= now.getTime()) next = new Date(next.getTime() + step)
+  const parentId = e.parent_id ?? e.id
+  const source = e.source as { kind: string; listId?: string }
+  const total = source.kind === 'list' ? Number((await client.query(`SELECT count(*)::int AS n FROM outreach_contacts WHERE list_id = $1`, [source.listId])).rows[0]?.n ?? 0) : e.total
+  if (total < 1) return
+  const dup = await client.query(`SELECT 1 FROM workflow_executions WHERE parent_id = $1 AND scheduled_at = $2 LIMIT 1`, [parentId, next])
+  if (dup.rows.length) return
+  const r = await client.query(
+    `INSERT INTO workflow_executions (workflow_id, version_id, mode, source, inputs, total, scheduled_at, repeat, parent_id, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+    [e.workflow_id, e.version_id, e.mode, JSON.stringify(e.source), JSON.stringify(e.inputs ?? []), total, next, e.repeat, parentId, e.created_by]
+  )
+  await recordEvent(null, 'execution_repeat_scheduled', { actor: 'executions', data: { executionId: r.rows[0].id, parentId, workflowId: e.workflow_id, scheduledAt: next.toISOString() } }, client as never).catch(() => {})
+}
+
+/** running → completed once none of its runs is running or waiting. */
+async function refreshExecution(id: string): Promise<void> {
+  const r = await outreachPool().query(
+    `UPDATE workflow_executions e SET status = 'completed', finished_at = now()
+      WHERE e.id = $1 AND e.status = 'running'
+        AND NOT EXISTS (SELECT 1 FROM workflow_runs r WHERE r.execution_id = e.id AND r.status IN ('running', 'waiting')) RETURNING e.id, e.workflow_id`,
+    [id]
+  )
+  if (r.rows[0]) await recordEvent(null, 'execution_completed', { actor: 'executions', data: { executionId: id, workflowId: r.rows[0].workflow_id } }).catch(() => {})
+}
+
+export interface DueExecutions {
+  picked: number
+  started: number
+  skipped: number
+  completed: number
+  failed: number
+}
+
+/**
+ * The cron's executions step: each scheduled or still-starting execution that is due gets up to BATCH runs created
+ * (its row locked meanwhile), then every running execution with no open run is completed. Runs are left to the
+ * engine's tick to advance.
+ */
+export async function startDueExecutions(now: Date = new Date()): Promise<DueExecutions> {
+  const sum: DueExecutions = { picked: 0, started: 0, skipped: 0, completed: 0, failed: 0 }
+  const pool = outreachPool()
+  const due = await pool.query(`SELECT id FROM workflow_executions WHERE status IN ('scheduled', 'starting') AND scheduled_at <= $1 ORDER BY scheduled_at LIMIT ${DUE_PER_TICK}`, [now])
+  for (const { id } of (due.rows ?? []) as { id: string }[]) {
+    try {
+      const b = await processExecution(id, now, false)
+      if (!b) continue
+      sum.picked++
+      sum.started += b.started
+      sum.skipped += b.skipped
+    } catch (e) {
+      sum.failed++
+      console.error(`[executions] ${id} failed:`, (e as Error)?.message)
+    }
+  }
+  const done = await pool.query(
+    `UPDATE workflow_executions e SET status = 'completed', finished_at = now()
+      WHERE e.status = 'running' AND NOT EXISTS (SELECT 1 FROM workflow_runs r WHERE r.execution_id = e.id AND r.status IN ('running', 'waiting')) RETURNING e.id, e.workflow_id`
+  )
+  sum.completed = done.rows?.length ?? 0
+  for (const r of (done.rows ?? []) as { id: string; workflow_id: string }[]) {
+    await recordEvent(null, 'execution_completed', { actor: 'executions', data: { executionId: r.id, workflowId: r.workflow_id } }).catch(() => {})
+  }
+  return sum
+}
+
+// ---- reading and cancelling ----
+
+export async function listExecutions(f: { workflowId?: string; status?: ExecutionStatus; limit?: number; before?: string } = {}): Promise<ExecutionRow[]> {
+  const params: unknown[] = []
+  const where: string[] = []
+  if (f.workflowId) {
+    params.push(f.workflowId)
+    where.push(`e.workflow_id = $${params.length}`)
+  }
+  if (f.status) {
+    params.push(f.status)
+    where.push(`e.status = $${params.length}`)
+  }
+  if (f.before && !Number.isNaN(Date.parse(f.before))) {
+    params.push(new Date(f.before))
+    where.push(`e.created_at < $${params.length}`)
+  }
+  const limit = Math.min(Math.max(f.limit ?? 50, 1), 200)
+  const r = await outreachPool().query(`${SELECT} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY e.created_at DESC, e.id LIMIT ${limit}`, params)
+  return r.rows.map(toExecution)
+}
+
+/** The execution and its newest 200 runs (the shape listRuns returns). */
+export async function getExecution(id: string): Promise<{ execution: ExecutionRow; runs: WorkflowRunListRow[] } | null> {
+  await refreshExecution(id).catch(() => {})
+  const execution = await fetchExecution(id)
+  if (!execution) return null
+  return { execution, runs: await listRuns(execution.workflowId, { executionId: id, limit: 200 }) }
+}
+
+/** Stops an execution that has not finished: its open runs are cancelled, its repeat (and the next occurrences waiting) stop. Null when it was already over. */
+export async function cancelExecution(id: string, actor: WorkflowActor): Promise<ExecutionRow | null> {
+  const pool = outreachPool()
+  const r = await pool.query(
+    `UPDATE workflow_executions SET status = 'cancelled', repeat = NULL, finished_at = now() WHERE id = $1 AND status IN ('scheduled', 'starting', 'running') RETURNING id, workflow_id, parent_id`,
+    [id]
+  )
+  const row = r.rows[0]
+  if (!row) return null
+  const open = await pool.query(`SELECT id FROM workflow_runs WHERE execution_id = $1 AND status IN ('running', 'waiting')`, [id])
+  for (const { id: runId } of (open.rows ?? []) as { id: string }[]) await cancelRun(runId, actor).catch(() => {})
+  // The series: occurrences not yet started are cancelled with it.
+  await pool.query(
+    `UPDATE workflow_executions SET status = 'cancelled', repeat = NULL, finished_at = now() WHERE status = 'scheduled' AND id <> $1 AND repeat IS NOT NULL AND COALESCE(parent_id, id) = $2`,
+    [id, row.parent_id ?? id]
+  )
+  await recordEvent(null, 'execution_cancelled', { actor: actor.label, data: { executionId: id, workflowId: row.workflow_id } }).catch(() => {})
+  return fetchExecution(id)
+}

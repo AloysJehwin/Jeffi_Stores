@@ -49,17 +49,20 @@ export function awsUserName(m: GrantMember): string {
   return /^[\w+=,.@-]{1,64}$/.test(e) ? e : `jeffi-team-${m.id.slice(0, 8)}`
 }
 
-function client(): IAMClient {
+/** The connector's own credential (role via web identity, or static keys); also reads CloudTrail for the activity feed. */
+export function teamAwsCredentials(): () => Promise<{ accessKeyId: string; secretAccessKey: string; sessionToken?: string }> {
   if (awsMissing().length) throw new ConnectorNotConfigured('aws')
   if (!liveCallsAllowed()) throw new Error('Live AWS calls are off outside production (set TEAM_ACCESS_LIVE=1 to allow).')
   if (role()) {
     if (!tokenFile()) throw new Error('No web identity token to assume TEAM_AWS_ROLE_ARN with: the AWS connector acts from the controller pod.')
-    return new IAMClient({ region: 'us-east-1', credentials: fromTokenFile({ roleArn: role(), webIdentityTokenFile: tokenFile(), roleSessionName: 'jeffi-team-access' }) })
+    return fromTokenFile({ roleArn: role(), webIdentityTokenFile: tokenFile(), roleSessionName: 'jeffi-team-access' })
   }
-  return new IAMClient({
-    region: 'us-east-1',
-    credentials: { accessKeyId: process.env.TEAM_AWS_ACCESS_KEY_ID!, secretAccessKey: process.env.TEAM_AWS_SECRET_ACCESS_KEY! },
-  })
+  const keys = { accessKeyId: process.env.TEAM_AWS_ACCESS_KEY_ID!, secretAccessKey: process.env.TEAM_AWS_SECRET_ACCESS_KEY! }
+  return async () => keys
+}
+
+function client(): IAMClient {
+  return new IAMClient({ region: 'us-east-1', credentials: teamAwsCredentials() })
 }
 
 const errName = (err: unknown) => (err as { name?: string })?.name || ''

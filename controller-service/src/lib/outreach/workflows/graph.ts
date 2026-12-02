@@ -4,7 +4,7 @@ import type { WorkflowEdge, WorkflowGraph, WorkflowNode } from './types'
 // Small readers over a graph, shared by the store, the runs and the engine. Import-free.
 
 /** The tool a node runs, when its type is a thin wrapper over a tool. */
-const NODE_TOOL: Record<string, string> = {
+const NODE_TOOL: Record<string, string | string[]> = {
   'whatsapp.template': 'sendWhatsAppTemplate',
   'whatsapp.text': 'sendWhatsAppText',
   'ai.respond': 'sendWhatsAppText',
@@ -14,6 +14,15 @@ const NODE_TOOL: Record<string, string> = {
   'contact.handoff': 'handOff',
   'contact.optout': 'optOut',
   'showcase.publish': 'publishSite',
+  'store.payment_link': 'sendPaymentLink',
+  'store.review_request': 'sendReviewLink',
+  'store.track_shipment': 'trackShipment',
+  'store.product_search': 'searchProducts',
+  'store.product_link': 'sendProductLink',
+  'store.checkout_link': 'sendCheckoutLink',
+  'store.cod_confirm': 'confirmCodOrder',
+  'support.ticket': 'createSupportTicket',
+  'ai.answer': ['getStoreInfo', 'searchProducts'],
 }
 
 export const nodeById = (graph: WorkflowGraph): Map<string, WorkflowNode> => new Map(graph.nodes.map(n => [n.id, n]))
@@ -28,18 +37,33 @@ export function graphTools(graph: WorkflowGraph): string[] {
   const out = new Set<string>()
   for (const n of graph.nodes) {
     const t = NODE_TOOL[n.type]
-    if (t) out.add(t)
+    if (t) for (const name of Array.isArray(t) ? t : [t]) out.add(name)
     if (n.type === 'tool' && typeof n.config?.tool === 'string' && n.config.tool) out.add(n.config.tool)
   }
   return [...out]
 }
 
-/** outreach_skills ids the graph's nodes run (ai.agent, call.place, and the optional voice of ai.respond). */
+/** The agents agent.router and agent.team list: slugs, or ids when an agent has none. */
+export function graphListedAgents(graph: WorkflowGraph): string[] {
+  const out = new Set<string>()
+  for (const n of graph.nodes) {
+    if ((n.type === 'agent.router' || n.type === 'agent.team') && Array.isArray(n.config?.agents)) {
+      for (const a of n.config.agents) if (typeof a === 'string' && a.trim()) out.add(a.trim())
+    }
+  }
+  return [...out]
+}
+
+/**
+ * Every agent the graph runs: ai.agent, call.place and the optional voice of ai.respond by id, plus the lists of
+ * agent.router and agent.team. Activation checks all of them.
+ */
 export function graphAgentIds(graph: WorkflowGraph): string[] {
   const out = new Set<string>()
   for (const n of graph.nodes) {
     if ((n.type === 'ai.agent' || n.type === 'call.place' || n.type === 'ai.respond') && typeof n.config?.skillId === 'string' && n.config.skillId.trim()) out.add(n.config.skillId.trim())
   }
+  for (const a of graphListedAgents(graph)) out.add(a)
   return [...out]
 }
 

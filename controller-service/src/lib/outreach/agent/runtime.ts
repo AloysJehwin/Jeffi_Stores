@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto'
 import { outreachPool } from '../db'
 import { recordEvent } from '../events'
 import { getProgramState } from '../program-state'
+import { mayReach } from '../reach'
 import { getProgram } from '../programs/_registry'
 import { asLanguage, greeting, LINES, shopperGreeting } from '../prompt'
 import { hadAnsweredCall, knownBrief, loadCallContext, MAX_DURATION_S, previewLinkSent, readVoiceSettings, SILENCE_S, type CallSession } from '../session'
@@ -53,6 +54,9 @@ async function stopped(c: Pick<OutreachContact, 'status' | 'opted_out_at' | 'pho
 /** Where a contact's program settings (window, caps, test numbers) live: shopper contacts use the Showcase program's. */
 export const settingsProgram = (contact: Pick<OutreachContact, 'program'>): string => (getProgram(contact.program) ? contact.program : SHOWCASE_PROGRAM)
 
+/** Shopper and store-owner contacts run their live job's agent (no Showcase lead run). */
+const isTaskContact = (c: Pick<OutreachContact, 'kind'>): boolean => c.kind === 'shopper' || c.kind === 'owner'
+
 /** A shopper contact runs its live job's agent; the job's latest run stands in when the job just ended (a late tool call). */
 async function shopperRun(contact: OutreachContact): Promise<{ run: AgentRunRow; skill: ResolvedSkill; job: JobRow | null }> {
   const job = await liveJobOf(contact.id)
@@ -72,7 +76,7 @@ export async function ensureRun(contact: OutreachContact, now: Date = new Date()
   void now
   const open = await runs.getOpenRun(contact.id)
   if (open) return { run: open, skill: await loadRunSkill(open), job: await jobOfRun(open) }
-  if (contact.kind === 'shopper') return shopperRun(contact)
+  if (isTaskContact(contact)) return shopperRun(contact)
   const skill = await resolveSkillForContact(contact)
   const run = await runs.createRun({ contactId: contact.id, skillVersionId: skill.versionId, skillRef: skill.ref })
   // Another process may have opened the run first with a different skill.
@@ -119,7 +123,7 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
   const ctx = await voiceAgentContext(callId, now)
   if (!ctx) return null
   const { call, contact, skill, language, job } = ctx
-  const shopper = skill.skill.meta.audience === 'shopper' && !!job
+  const shopper = (skill.skill.meta.audience === 'shopper' || skill.skill.meta.audience === 'owner') && !!job
   const [{ settings }, testNumbers, known, continuing, sent] = await Promise.all([
     readVoiceSettings(),
     getProgramState(settingsProgram(contact)).then(s => s.test_numbers ?? [], () => [] as string[]),
@@ -321,7 +325,7 @@ export async function onCallEnded(callId: string, type: string, now: Date = new 
     const call = c.rows[0] as { id: string; contact_id: string; answered_at: string | null } | undefined
     if (!call) return
     const contact = await freshContact(call.contact_id)
-    if (contact?.kind === 'shopper') {
+    if (contact && isTaskContact(contact)) {
       const open = await runs.getOpenRun(contact.id)
       if (open?.job_id) return await onJobCallEnded(call, type, contact, open, now)
     }
@@ -401,7 +405,7 @@ async function callsToday(contactId: string, now: Date): Promise<number> {
 async function dialFor(contact: OutreachContact, what: DialFor, now: Date): Promise<DialAgentResult> {
   if (!voiceServiceUrl()) return { reschedule: new Date(now.getTime() + 30 * 60_000), reason: 'voice_not_configured' }
   const state = await getProgramState(settingsProgram(contact)).catch(() => null)
-  if (!state?.enabled) return { fail: 'program_disabled' }
+  if (!state || !mayReach(state, contact.phone)) return { fail: 'program_disabled' }
   if (!inCallingWindow(now, state)) return { reschedule: nextWindowTime(now, state), reason: 'outside_window' }
   if (contact.dnd_status === 'dnd') return { fail: 'dnd' }
   if (contact.status === 'suppressed' || (await isSuppressed(contact.phone))) return { fail: 'suppressed' }
@@ -595,7 +599,7 @@ async function startJob(job: JobRow, now: Date, sum: JobsRun): Promise<void> {
   }
   if (await stopped(contact)) return cancel('opted_out')
   const state = await getProgramState(settingsProgram(contact)).catch(() => null)
-  if (!state?.enabled) return deferJob(job, new Date(now.getTime() + 3600_000), now, sum)
+  if (!state || !mayReach(state, contact.phone)) return deferJob(job, new Date(now.getTime() + 3600_000), now, sum)
   if (!inCallingWindow(now, state)) return deferJob(job, nextWindowTime(now, state), now, sum)
   const voiceFirst = meta.flow !== 'whatsapp_only' && meta.channels.includes('voice')
   if (meta.purpose === 'promotional') {
@@ -607,7 +611,7 @@ async function startJob(job: JobRow, now: Date, sum: JobsRun): Promise<void> {
 
   const run = await runs.createRun({ contactId: contact.id, skillVersionId: skill.versionId, skillRef: skill.ref, jobId: job.id })
   if (run.job_id !== job.id) return deferJob(job, new Date(now.getTime() + JOB_DEFER_MS), now, sum)
-  if (contact.kind === 'shopper' && contact.status !== 'interested') {
+  if (isTaskContact(contact) && contact.status !== 'interested') {
     await outreachPool().query(`UPDATE outreach_contacts SET status = 'interested', updated_at = now() WHERE id = $1 AND status NOT IN ('opted_out', 'suppressed')`, [contact.id])
     await recordEvent(contact.id, 'status_change', { actor: AGENT_ACTOR, data: { from: contact.status, to: 'interested', jobId: job.id } })
   }

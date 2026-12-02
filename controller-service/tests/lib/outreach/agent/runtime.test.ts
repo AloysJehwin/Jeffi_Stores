@@ -553,6 +553,11 @@ describe('dialAgentCall', () => {
     expect(h.place).not.toHaveBeenCalled()
   })
 
+  it('with live outreach off still rings a test number', async () => {
+    h.getProgramState.mockResolvedValueOnce(state({ enabled: false, test_numbers: ['+919876543210'] }))
+    expect(await dial()).toEqual({ callId: expect.any(String) })
+  })
+
   it('fails a disabled program, and in test mode a number that is not a test number', async () => {
     h.getProgramState.mockResolvedValueOnce(state({ enabled: false }))
     expect(await dial()).toEqual({ fail: 'program_disabled' })

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { WORKFLOW_EVENT_KINDS } from '@controller/lib/outreach/workflows/types'
 import { NODE_CATEGORIES, NODE_MANIFEST, nodePorts, nodeSpec, WORKFLOW_TOOL_EXCLUDE } from '@controller/lib/outreach/workflows/node-manifest'
 
 describe('NODE_MANIFEST', () => {
@@ -10,6 +11,7 @@ describe('NODE_MANIFEST', () => {
       for (const f of spec.fields) {
         expect(f.key && f.label, `${type}.${f.key}`).toBeTruthy()
         if (f.kind === 'select') expect(f.options?.length, `${type}.${f.key} needs options`).toBeGreaterThan(0)
+        if (f.kind === 'multiselect') expect(f.options?.length, `${type}.${f.key} needs options`).toBeGreaterThan(0)
         if (f.kind === 'select' && f.default !== undefined) expect(f.options!.map(o => o.value), `${type}.${f.key} default`).toContain(f.default)
       }
     }
@@ -21,7 +23,11 @@ describe('NODE_MANIFEST', () => {
 
   it('channel nodes are the ones that touch the phone', () => {
     const channel = Object.keys(NODE_MANIFEST).filter(t => NODE_MANIFEST[t].channel).sort()
-    expect(channel).toEqual(['ai.agent', 'ai.respond', 'call.place', 'link.send', 'showcase.publish', 'sms.template', 'whatsapp.template', 'whatsapp.text'])
+    expect(channel).toEqual([
+      'agent.team', 'ai.agent', 'ai.respond', 'call.place', 'link.send', 'showcase.publish', 'sms.template',
+      'store.checkout_link', 'store.payment_link', 'store.product_link', 'store.review_request',
+      'whatsapp.buttons', 'whatsapp.media', 'whatsapp.template', 'whatsapp.text',
+    ])
   })
 
   it('the AI agent node leaves the channel to the agent’s own skill', () => {
@@ -34,6 +40,21 @@ describe('NODE_MANIFEST', () => {
     expect(nodePorts({ type: 'end', config: {} })).toEqual([])
     expect(nodePorts({ type: 'contact.optout', config: {} })).toEqual([])
     expect(nodePorts({ type: 'nope', config: {} })).toEqual([])
+  })
+
+  it('wait.any has one exit per chosen event and always a timeout', () => {
+    expect(nodePorts({ type: 'wait.any', config: { events: ['whatsapp.reply', 'call.ended'] } })).toEqual(['whatsapp.reply', 'call.ended', 'timeout'])
+    expect(nodePorts({ type: 'wait.any', config: { events: ['custom', 'custom'] } })).toEqual(['custom', 'timeout'])
+  })
+
+  it('wait events include the custom event, and wait.any leaves out approvals and sub-workflows', () => {
+    const waitEvents = nodeSpec('wait.event')!.fields.find(f => f.key === 'event')!.options!.map(o => o.value)
+    expect(waitEvents).toContain('custom')
+    const anyEvents = nodeSpec('wait.any')!.fields.find(f => f.key === 'events')!.options!.map(o => o.value)
+    expect(anyEvents).toContain('custom')
+    expect(anyEvents).not.toContain('approval.decided')
+    expect(anyEvents).not.toContain('workflow.finished')
+    expect(WORKFLOW_EVENT_KINDS).toContain('custom')
   })
 
   it('does not look up inherited properties as node types', () => {

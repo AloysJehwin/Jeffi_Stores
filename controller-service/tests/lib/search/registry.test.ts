@@ -41,8 +41,8 @@ describe('buildControllerSearchIndex', () => {
   })
 
   it('links tabs with ?tab= and gives each a parent page', () => {
-    const tab = buildControllerSearchIndex('administrator').find(e => e.id === 'tab:/outreach:skills')!
-    expect(tab).toMatchObject({ href: '/outreach?tab=skills', parent: 'Outreach', label: 'Agents' })
+    const tab = buildControllerSearchIndex('administrator').find(e => e.id === 'tab:/workflows:skills')!
+    expect(tab).toMatchObject({ href: '/workflows?tab=skills', parent: 'Workflows', label: 'Agents' })
   })
 })
 

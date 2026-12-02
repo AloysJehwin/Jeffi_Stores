@@ -220,20 +220,21 @@ fixes, in which every non-skipped scenario passes.
 
 ## B. Outreach flow (Playwright)
 
-`tests/outreach-e2e/outreach-flow.spec.ts` drives one lead through the whole program on a local stack, through the
+`tests/outreach-e2e/outreach-flow.spec.ts` drives one lead through the whole Showcase flow on a local stack, through the
 controller's real routes:
 
-1. **Test mode.** The program is enabled with the test number as its only test number, and the platform's voice
-   provider is `twilio_test` (Settings > Providers, `PUT /api/admin/settings/providers` on admin-service). Both are
+1. **Test mode.** Live outreach (Workflows > Executions > Settings, the `/program` API) allows the test number as its
+   only number, and the platform's voice provider is `twilio_test` (Settings > Providers, `PUT /api/admin/settings/providers` on admin-service). Both are
    restored afterwards.
 2. **Import.** A one-row CSV (`POST /api/admin/ecom/outreach/lists`) becomes a `queued` contact. It has no
    `dnd_status`, so a real lead would be skipped; test numbers are exempt in test mode.
 3. **Simulator.** `run.py serve` starts voice-service on port 8095 pointed at the real controller. Every call is
    answered by a simulated owner who goes through the English happy path. The simulated network always speaks Exotel's
    protocol with dummy credentials, so no number is ever dialled.
-4. **Dial.** The worker runs through its cron route (`GET /api/cron/outreach-calls`, Bearer `CRON_SECRET`; the cron
-   itself is k8sOnly). Outside 09:30-20:30 IST it skips `outside_window`, and the spec places the call through
-   `POST /api/admin/ecom/outreach/test-call` instead (noted in the test's annotations).
+4. **Dial.** Lists are no longer dialled on their own. The spec creates a workflow from the `showcase-call` template,
+   publishes it and starts a test execution (`POST /api/admin/ecom/outreach/executions`, one row with the lead's
+   fields). The run's call node dials; the cron route (`GET /api/cron/outreach-calls`, Bearer `CRON_SECRET`; the cron
+   itself is k8sOnly) advances it. The calling window (09:30-20:30 IST) still applies.
 5. **The call.** The owner goes through the happy path. `GET /api/admin/ecom/outreach/calls/{id}` must show
    `completed`, the recording notice in the transcript, consent evidence and audit events.
 6. **Build and publish.** The contact reaches `published` with a Showcase site attached.
@@ -269,7 +270,7 @@ its reason when a piece isn't running locally: no test DB, no controller, admin-
 change, no `VOICE_SERVICE_URL`, or a `CRON_SECRET` mismatch. A piece that runs and misbehaves fails the test.
 
 The same `run.py serve` is how harness A runs against the real controller's session, tools and events: start it, then
-place test calls from the admin Outreach page or this spec. Voice-only runs keep the stub.
+place calls with a test execution from Workflows > Executions or this spec. Voice-only runs keep the stub.
 
 ## B2. Outreach agent: skill-driven flow (Vitest, DB-backed)
 
@@ -302,7 +303,7 @@ API_DB=1 DATABASE_URL=postgresql://$USER@localhost:5432/jeffi_test CONTROL_PLANE
 ## C. Live test runbook (after deploy)
 
 Live means real telephony: the Twilio test line or Exotel, calling **only the founder's own number**, which must be the
-only entry on the program's test list. Never add anyone else's number; the program stays disabled throughout.
+only number allowed while live outreach is off. Never add anyone else's number; live outreach stays off throughout.
 
 **Before**
 
@@ -314,11 +315,11 @@ only entry on the program's test list. Never add anyone else's number; the progr
 3. Admin Settings > Providers: Sarvam key and voices; Exotel (SID, key, token, subdomain, the 140-series caller ID,
    the test flow's app ID with Voicebot `wss://voice.jeffistores.in/ws/exotel?k=<VOICE_WS_KEY>` then Hangup) or Twilio
    test (SID, token, from number).
-4. Admin > Ecom > Outreach: test numbers = the founder's number only; program **disabled** (the test call works
-   without it). For the Twilio test line, the voice provider is `twilio_test` (test mode: voice-service refuses any
+4. Controller > Workflows > Executions > Settings: allowed numbers = the founder's number only; live outreach **off**
+   (a test execution to that number works without it). For the Twilio test line, the voice provider is `twilio_test` (test mode: voice-service refuses any
    number off the test list). Inside 09:30-20:30 IST.
 
-**Calls** (from the program card's test call, one at a time)
+**Calls** (a test execution of the Showcase workflow with one row, the founder's number, one at a time)
 
 5. English: answer, confirm you're the owner, agree to WhatsApp, describe the business, ask for a change, ask it to
    publish, say bye. Expect the recording notice in the greeting, short turns, the preview link on WhatsApp within a
@@ -328,14 +329,14 @@ only entry on the program's test list. Never add anyone else's number; the progr
 7. Open the preview link on the phone: it renders and refreshes as you speak; after publish it shows "Go to your live
    site" with the 30 minute countdown.
 8. Open the claim link, sign in with the founder's email OTP: the site is in the workspace with the 7-day trial.
-9. Hindi, then Tamil (test call language), the same flow.
+9. Hindi, then Tamil (the row's language), the same flow.
 10. Behaviour checks, one call each: interrupt mid-sentence (it stops quickly and answers); stay silent (check-in, then
     goodbye); ask "are you a real person?" (it says it is Jeffi Stores' AI assistant); say "don't call me again" (it
     stops, says goodbye, hangs up; the number lands on the suppression list: remove it from suppressions afterwards to
     keep testing); ask to switch to Tamil (it hangs up and rings back in Tamil).
-11. Optional resilience drill: during a call, `kubectl --kubeconfig ~/.kube/jeffi-k3s.yaml -n jeffi rollout restart
+11. Optional resilience drill: during a call, `kubectl --kubeconfig ~/.kube/jeffi-azure.yaml -n jeffi rollout restart
     deploy/jeffi-stores-voice-service`; expect the call to drop and one `error` (reason `restart`) on it.
 
 **Sign-off**: every step behaved; latency feels natural (compare with the live harness numbers); no message or call
-reached any number but the founder's. **Abort** and disable the program if a call reaches any other number, a
+reached any number but the founder's. **Abort**, cancel the execution and keep live outreach off if a call reaches any other number, a
 recording starts before the notice, the bot claims to be human, or STOP is not honoured.

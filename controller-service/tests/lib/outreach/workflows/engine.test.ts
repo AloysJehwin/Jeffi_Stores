@@ -372,6 +372,14 @@ describe('the gate for channel nodes', () => {
     expect(h.executors['whatsapp.template'].execute).toHaveBeenCalledTimes(1)
   })
 
+  it('with live outreach off, a test number is still reached', async () => {
+    h.state.mockResolvedValue({ enabled: false, test_numbers: ['+919876543210'] })
+    addWorkflow(g())
+    addRun()
+    await start()
+    expect(h.executors['whatsapp.template'].execute).toHaveBeenCalledTimes(1)
+  })
+
   it('takes the per-phone lock around the node and runs it', async () => {
     addWorkflow(g())
     addRun()
@@ -594,5 +602,102 @@ describe('findWaitingContactByPhone', () => {
     expect(await findWaitingContactByPhone('+919876543210')).toBeNull()
     h.pool = { query: vi.fn().mockRejectedValue(new Error('down')) }
     expect(await findWaitingContactByPhone('+919876543210')).toBeNull()
+  })
+})
+
+describe('keep waiting', () => {
+  // A wait on two jobs: each event counts one, and only the last lets the run go on.
+  const twoJobs = () => {
+    addWorkflow(line([node('t', 'trigger.manual'), node('w', 'wait.event', { event: 'agent.finished' }), node('e', 'end', { outcome: 'all-{{nodes.w.done}}' })], [edge('t', 'out', 'w'), edge('w', 'event', 'e'), edge('w', 'timeout', 'e')]))
+    h.executors['wait.event'] = {
+      execute: async () => ({ kind: 'wait', wait: { event: 'agent.finished', match: { jobId: ['a', 'b'] }, timeoutAt: '2026-12-02T08:00:00.000Z' }, output: { done: 0 } }),
+      resume: (ctx: any, ev: any) => {
+        if (ev === 'timeout') return { keepWaiting: true, progress: { never: true } }
+        const done = ((ctx.run.context.nodes.w as any)?.done ?? 0) + 1
+        return done < 2 ? { keepWaiting: true, progress: { done }, match: { jobId: ['b'] } } : { port: 'event', output: { done } }
+      },
+    }
+    addRun()
+  }
+  const finished = (jobId: string) => ({ kind: 'agent.finished' as const, subjectType: 'contact' as const, subjectId: 'c1', data: { jobId, status: 'completed' } })
+
+  it('saves the progress and the narrowed match, stays parked, and exits on the last event', async () => {
+    twoJobs()
+    await start()
+    expect(db.runs.r1.wait).toMatchObject({ event: 'agent.finished', match: { jobId: ['a', 'b'] }, nodeId: 'w' })
+
+    expect(await emitWorkflowEvent(finished('a'))).toEqual({ resumed: 1 })
+    expect(db.runs.r1).toMatchObject({ status: 'waiting', current_node_id: 'w', lease_until: null })
+    expect(db.runs.r1.wait).toMatchObject({ match: { jobId: ['b'] }, timeoutAt: '2026-12-02T08:00:00.000Z' })
+    expect(db.runs.r1.context.nodes.w).toEqual({ done: 1 })
+    expect(stepStatuses()).toEqual(['t:ok:out', 'w:waiting'])
+
+    expect(await emitWorkflowEvent(finished('a'))).toEqual({ resumed: 0 })
+    expect(await emitWorkflowEvent(finished('z'))).toEqual({ resumed: 0 })
+    expect(await emitWorkflowEvent(finished('b'))).toEqual({ resumed: 1 })
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'all-2' })
+    expect(stepStatuses()).toEqual(['t:ok:out', 'w:waiting', 'w:ok:event', 'e:ok'])
+  })
+
+  it('a match list accepts any of its values', async () => {
+    twoJobs()
+    await start()
+    expect(await emitWorkflowEvent(finished('b'))).toEqual({ resumed: 1 })
+    expect(db.runs.r1.context.nodes.w).toEqual({ done: 1 })
+  })
+
+  it('ignores a keep-waiting answer to a timeout: the run is left as it was', async () => {
+    twoJobs()
+    await start()
+    expect(await runDueWorkflows(min(500))).toMatchObject({ timedOut: 1 })
+    expect(db.runs.r1).toMatchObject({ status: 'waiting', current_node_id: 'w' })
+    expect(db.runs.r1.context.nodes.w).toEqual({ done: 0 })
+  })
+
+  it('drops the event when another caller holds the run’s lease', async () => {
+    twoJobs()
+    await start()
+    db.runs.r1.lease_until = iso(min(5))
+    await emitWorkflowEvent(finished('a'))
+    expect(db.runs.r1.context.nodes.w).toEqual({ done: 0 })
+  })
+})
+
+describe('workflow.finished', () => {
+  const parked = () => {
+    addWorkflow(line([node('t', 'trigger.manual'), node('w', 'wait.event', { event: 'workflow.finished' }), node('e', 'end', { outcome: 'child-{{nodes.w.status}}' })], [edge('t', 'out', 'w'), edge('w', 'event', 'e')]), 'w1', 'v1')
+    h.executors['wait.event'] = {
+      execute: async () => ({ kind: 'wait', wait: { event: 'workflow.finished', match: { runId: 'child' }, timeoutAt: null } }),
+      resume: (_c: unknown, ev: any) => (ev === 'timeout' ? { port: 'timeout' } : { port: 'event', output: ev.data }),
+    }
+    addWorkflow(straight(), 'w2', 'v2')
+    addRun('r1', 'w1', 'v1')
+  }
+
+  it('a run started by a Sub-workflow node tells its parent when it finishes', async () => {
+    parked()
+    await start('r1')
+    expect(db.runs.r1.status).toBe('waiting')
+    addRun('child', 'w2', 'v2', { source_ref: 'sub:r1:w:2' })
+    expect(await start('child')).toEqual({ status: 'completed' })
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'child-completed' })
+    expect(db.runs.r1.context.nodes.w).toMatchObject({ runId: 'child', status: 'completed', outcome: 'done-1' })
+  })
+
+  it('reports a failed child as failed', async () => {
+    parked()
+    addWorkflow(line([node('t', 'trigger.manual'), node('s', 'set', { values: {} })], [edge('t', 'out', 's')]), 'w2', 'v2')
+    h.executors.set.execute = async () => ({ kind: 'fail', error: 'boom' })
+    await start('r1')
+    addRun('child', 'w2', 'v2', { source_ref: 'sub:r1:w:2' })
+    await start('child')
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'child-failed' })
+  })
+
+  it('stays quiet for an ordinary run: no event lookup when it finishes', async () => {
+    addWorkflow(straight())
+    addRun()
+    await start()
+    expect(db.statements.some(s => s.startsWith("SELECT * FROM workflow_runs WHERE subject_type = 'contact'"))).toBe(false)
   })
 })

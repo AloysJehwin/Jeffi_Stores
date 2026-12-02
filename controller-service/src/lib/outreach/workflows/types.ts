@@ -96,6 +96,8 @@ export interface RunContext {
 export interface WaitSpec {
   /** A WorkflowEventKind. */
   event: WorkflowEventKind
+  /** Further events that also resume it (wait.any listens for several); `event` is the first. */
+  events?: WorkflowEventKind[]
   /** Every key must equal the event's data at that key (e.g. { callId }). */
   match: Record<string, unknown>
   nodeId: string
@@ -139,7 +141,7 @@ export interface WorkflowStepRow {
   finished_at: string | null
 }
 
-export const WORKFLOW_EVENT_KINDS = ['whatsapp.reply', 'call.ended', 'site.ready', 'site.published', 'agent.finished', 'webhook'] as const
+export const WORKFLOW_EVENT_KINDS = ['whatsapp.reply', 'call.ended', 'site.ready', 'site.published', 'agent.finished', 'webhook', 'workflow.finished', 'approval.decided', 'custom'] as const
 export type WorkflowEventKind = (typeof WORKFLOW_EVENT_KINDS)[number]
 
 export interface WorkflowEvent {
@@ -165,7 +167,7 @@ export const MAX_STEPS_PER_RUN = 200
 
 // ---- additions used by store.ts, runs.ts and the API ----
 
-export const WORKFLOW_AUDIENCES = ['lead', 'shopper'] as const
+export const WORKFLOW_AUDIENCES = ['lead', 'shopper', 'owner'] as const
 export type WorkflowAudience = (typeof WORKFLOW_AUDIENCES)[number]
 
 export const RUN_SOURCES = ['manual', 'list', 'event', 'webhook', 'test'] as const

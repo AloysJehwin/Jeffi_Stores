@@ -50,7 +50,11 @@ export const showcaseBuild: NodeExecutor = {
 /** Takes the site live through the publishSite tool (consent, quotas and the link templates are its own). */
 export const showcasePublish: NodeExecutor = {
   async execute(ctx) {
-    await engage(ctx.contact.id, ctx.contact.status, `workflow:${ctx.workflow.id}`)
+    try {
+      await engage(ctx.contact.id, ctx.contact.status, `workflow:${ctx.workflow.id}`)
+    } catch (e) {
+      return { kind: 'next', port: 'error', output: { ok: false, error: errText(e) } }
+    }
     // publishSite exists for voice and WhatsApp only, so it runs as the WhatsApp channel it would use with this contact.
     const out = await callTool(ctx, 'publishSite', {}, 'whatsapp')
     if (!out.ok) return { kind: 'next', port: 'error', output: { ok: false, error: out.error ?? 'failed' } }

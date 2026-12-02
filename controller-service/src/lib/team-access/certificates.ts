@@ -23,11 +23,13 @@ const STORE_NAME = 'Jeffi Controller'
 
 export async function issueMemberCertificate(
   member: { id: string; email: string; name: string | null },
-  byUserId: string | null
+  byUserId: string | null,
+  opts: { keepCurrent?: boolean } = {}
 ): Promise<{ serial: string; expiresAt: string; portalUrl: string }> {
   const cn = member.email.replace(/[^a-zA-Z0-9._@-]/g, '_')
-  // One live certificate per member: the previous one stops working before the new one exists.
-  await revokeLive(member.id, byUserId, 'replaced', false)
+  // One live certificate per member: the previous one stops working before the new one exists. A rotation before
+  // expiry keeps it until it ends or the member first signs in with the new one (controller-auth/cert-gate).
+  if (!opts.keepCurrent) await revokeLive(member.id, byUserId, 'replaced', false)
   const cert = await generateClientCertificate(cn, member.id, 'Controller')
   const serial = normaliseCertSerial(cert.serialNumber)!
   await query(`INSERT INTO controller_certificates (user_id, serial, common_name, expires_at) VALUES ($1, $2, $3, $4)`, [member.id, serial, cn, cert.expiresAt])

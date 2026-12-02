@@ -131,5 +131,10 @@ CREATE TABLE IF NOT EXISTS public.access_grants (
     external_ref jsonb DEFAULT '{}'::jsonb NOT NULL,
     error text,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    -- manual = asked for and approved one by one; role = given by the role's access (team-access/provisioning)
+    origin text DEFAULT 'manual' NOT NULL,
+    attempts integer DEFAULT 0 NOT NULL,
+    last_attempt_at timestamp with time zone,
+    next_attempt_at timestamp with time zone
 );

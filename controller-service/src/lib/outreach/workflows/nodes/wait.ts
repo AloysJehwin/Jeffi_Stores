@@ -1,12 +1,12 @@
-import type { WorkflowEventKind } from '../types'
+import { WORKFLOW_EVENT_KINDS, type WorkflowEventKind } from '../types'
 import { at, minutesOf } from './shared'
 import type { NodeContext, NodeExecutor, ResumeResult } from './types'
 
 const timeout = (): ResumeResult => ({ port: 'timeout', output: { timedOut: true } })
 
 /** Parks the run on one event for this subject, with a timeout. */
-const park = (ctx: NodeContext, event: WorkflowEventKind) =>
-  ({ kind: 'wait' as const, wait: { event, match: {}, timeoutAt: at(ctx.now, minutesOf(ctx.config.timeoutMinutes, 1440)).toISOString() } })
+const park = (ctx: NodeContext, event: WorkflowEventKind, match: Record<string, unknown> = {}) =>
+  ({ kind: 'wait' as const, wait: { event, match, timeoutAt: at(ctx.now, minutesOf(ctx.config.timeoutMinutes, 1440)).toISOString() } })
 
 export const waitReply: NodeExecutor = {
   async execute(ctx) {
@@ -21,6 +21,13 @@ export const waitReply: NodeExecutor = {
 
 export const waitEvent: NodeExecutor = {
   async execute(ctx) {
+    // A wait on an event nothing emits would only ever end by its timeout: refuse it.
+    if (!(WORKFLOW_EVENT_KINDS as readonly string[]).includes(String(ctx.config.event))) return { kind: 'fail', error: 'invalid_event' }
+    // A custom event is told apart by its name (Emit event raises it).
+    if (ctx.config.event === 'custom') {
+      const name = String(ctx.config.name ?? '').trim()
+      return name ? park(ctx, 'custom', { name }) : { kind: 'fail', error: 'no_event_name' }
+    }
     return park(ctx, ctx.config.event as WorkflowEventKind)
   },
   resume(_ctx, event) {
@@ -33,11 +40,15 @@ export const delay: NodeExecutor = {
   async execute(ctx) {
     let until = at(ctx.now, minutesOf(ctx.config.minutes, 60))
     if (ctx.config.callingHoursOnly === true || ctx.config.callingHoursOnly === 'true') {
-      const { getProgramState } = await import('../../program-state')
-      const { inCallingWindow, nextWindowTime } = await import('../../worker')
-      const { settingsProgram } = await import('../../agent/runtime')
-      const state = await getProgramState(settingsProgram(ctx.contact)).catch(() => null)
-      if (!inCallingWindow(until, state)) until = nextWindowTime(until, state)
+      try {
+        const { getProgramState } = await import('../../program-state')
+        const { inCallingWindow, nextWindowTime } = await import('../../worker')
+        const { settingsProgram } = await import('../../agent/runtime')
+        const state = await getProgramState(settingsProgram(ctx.contact)).catch(() => null)
+        if (!inCallingWindow(until, state)) until = nextWindowTime(until, state)
+      } catch {
+        // The window could not be read: the plain delay still holds the run; the dialler enforces its own window.
+      }
     }
     return { kind: 'delay', until: until.toISOString() }
   },

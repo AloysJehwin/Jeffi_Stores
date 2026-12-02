@@ -15,6 +15,7 @@ import {
   verifyPasskey,
 } from '@/lib/controller-auth/login'
 import { controllerSessionOf } from '@/lib/controller-auth/gate'
+import { reconcileNewlyActive } from '@controller/lib/team-access/provisioning/reconcile'
 
 export const dynamic = 'force-dynamic'
 
@@ -49,7 +50,10 @@ export async function POST(request: NextRequest, ctx: Ctx) {
     }
     const handler = POSTS[action]
     if (!handler) return NextResponse.json({ error: 'Not found' }, { status: 404 })
-    return await handler(request, body)
+    const res = await handler(request, body)
+    // Onboarding finished: the member is active, so their role's GitHub, Azure and AWS access follows.
+    if (action === 'onboarding-terms' && res.ok) reconcileNewlyActive()
+    return res
   } catch (err) {
     console.error('[controller-auth]', action, (err as Error)?.message)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })

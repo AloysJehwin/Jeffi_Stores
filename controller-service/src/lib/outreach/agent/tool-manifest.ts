@@ -53,6 +53,13 @@ export const TOOL_MANIFEST: Readonly<Record<string, ToolManifestEntry>> = {
   createSupportTicket: { channels: ['voice', 'whatsapp', 'follow_up'], effect: 'write', mandatory: false, group: 'support' },
   createStaffTask: { channels: ['voice', 'whatsapp', 'follow_up'], effect: 'write', mandatory: false, group: 'support' },
   sendSms: { channels: ['voice', 'whatsapp', 'follow_up'], effect: 'send', mandatory: false, group: 'messaging' },
+  getStoreStatus: { channels: ['voice', 'whatsapp', 'follow_up'], effect: 'read', mandatory: false, group: 'owner' },
+  getSetupChecklist: { channels: ['voice', 'whatsapp', 'follow_up'], effect: 'read', mandatory: false, group: 'owner' },
+  getKybStatus: { channels: ['voice', 'whatsapp', 'follow_up'], effect: 'read', mandatory: false, group: 'owner' },
+  getWalletStatus: { channels: ['voice', 'whatsapp', 'follow_up'], effect: 'read', mandatory: false, group: 'owner' },
+  getPlanOptions: { channels: ['voice', 'whatsapp', 'follow_up'], effect: 'read', mandatory: false, group: 'owner' },
+  sendOwnerLink: { channels: ['voice', 'whatsapp', 'follow_up'], effect: 'send', mandatory: false, group: 'owner' },
+  createOwnerTicket: { channels: ['voice', 'whatsapp', 'follow_up'], effect: 'write', mandatory: false, group: 'owner' },
 }
 
 export const manifestTool = (name: string): ToolManifestEntry | null => (Object.prototype.hasOwnProperty.call(TOOL_MANIFEST, name) ? TOOL_MANIFEST[name] : null)

@@ -10,7 +10,8 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
 import Select from '@/components/ui/Select'
 import { OPEN_RUN_STATUSES, type WorkflowGraph, type WorkflowStepRow } from '@controller/lib/outreach/workflows/types'
-import { BASE, maskPhone } from '@controller/app/(controller)/controller/outreach/shared'
+import { BASE, maskPhone } from '@controller/app/(controller)/controller/workflows/shared'
+import ApprovalBar from './ApprovalBar'
 import { nodeLabel, nodeSummary } from './graph-utils'
 import WfNode, { type WfNodeData } from './WfNode'
 import { RUN_STATUS_TONE, WF_API, type RunDetail, type RunListRow } from './types'
@@ -28,34 +29,17 @@ const FILTERS = [
   { value: 'cancelled', label: 'Cancelled' },
 ]
 
-/** The workflow's runs: contact (masked), status, where it is, when it started, how it ended, Cancel and a link to the run view. */
-export function RunsTable({ workflowId, graph, canWrite, refreshKey = 0 }: { workflowId: string; graph: WorkflowGraph | null; canWrite: boolean; refreshKey?: number }) {
+/** Run rows: contact (masked), status, where it is, when it started, how it ended, Cancel and a way into the run view. */
+export function RunsRows({ rows, workflowId, graph, canWrite, onChanged, onView }: { rows: RunListRow[]; workflowId: string; graph: WorkflowGraph | null; canWrite: boolean; onChanged: () => void; onView?: (runId: string) => void }) {
   const toast = useActionToast()
-  const [status, setStatus] = useState('')
-  const [rows, setRows] = useState<RunListRow[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
-
-  const load = useCallback(async () => {
-    const { ok, data } = await api<{ runs: RunListRow[] }>(`${WF_API}/${workflowId}/runs${status ? `?status=${status}` : ''}`)
-    if (!ok) return setError(data.error || 'Could not load the runs')
-    setError(null)
-    setRows(data.runs)
-  }, [workflowId, status])
-  useEffect(() => {
-    load()
-  }, [load, refreshKey])
-  useEffect(() => {
-    const t = setInterval(load, 15000)
-    return () => clearInterval(t)
-  }, [load])
 
   async function cancel(id: string) {
     const { ok, data } = await api(`${WF_API}/runs/${id}`, { method: 'DELETE' })
     setConfirming(null)
     if (!ok) return toast.error(data.error || 'Could not cancel the run')
     toast.success('Run cancelled')
-    load()
+    onChanged()
   }
 
   const labelOf = (id: string | null) => {
@@ -73,7 +57,7 @@ export function RunsTable({ workflowId, graph, canWrite, refreshKey = 0 }: { wor
       label: '',
       render: r => (
         <span className="flex items-center justify-end gap-1">
-          <IconButton icon={Eye} label="View run" size="sm" href={`${BASE}/workflows/${workflowId}?run=${r.id}`} />
+          {onView ? <IconButton icon={Eye} label="View run" size="sm" onClick={() => onView(r.id)} /> : <IconButton icon={Eye} label="View run" size="sm" href={`${BASE}/${workflowId}?run=${r.id}`} />}
           {canWrite && OPEN_RUN_STATUSES.includes(r.status) &&
             (confirming === r.id ? (
               <button type="button" className={`${btnGhost} !h-7 text-xs`} onClick={() => cancel(r.id)}>
@@ -87,6 +71,29 @@ export function RunsTable({ workflowId, graph, canWrite, refreshKey = 0 }: { wor
     },
   ]
 
+  return <Table rows={rows} cols={cols} rowKey={r => r.id} empty="No runs yet." noun="runs" />
+}
+
+/** The workflow's runs: contact (masked), status, where it is, when it started, how it ended, Cancel and a link to the run view. */
+export function RunsTable({ workflowId, graph, canWrite, refreshKey = 0 }: { workflowId: string; graph: WorkflowGraph | null; canWrite: boolean; refreshKey?: number }) {
+  const [status, setStatus] = useState('')
+  const [rows, setRows] = useState<RunListRow[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    const { ok, data } = await api<{ runs: RunListRow[] }>(`${WF_API}/${workflowId}/runs${status ? `?status=${status}` : ''}`)
+    if (!ok) return setError(data.error || 'Could not load the runs')
+    setError(null)
+    setRows(data.runs)
+  }, [workflowId, status])
+  useEffect(() => {
+    load()
+  }, [load, refreshKey])
+  useEffect(() => {
+    const t = setInterval(load, 15000)
+    return () => clearInterval(t)
+  }, [load])
+
   return (
     <Card
       title="Runs"
@@ -98,7 +105,7 @@ export function RunsTable({ workflowId, graph, canWrite, refreshKey = 0 }: { wor
         </div>
       }
     >
-      {error ? <p className="text-sm text-red-600 dark:text-red-400">{error}</p> : !rows ? <div className="h-24 animate-pulse rounded-lg bg-surface-secondary" /> : <Table rows={rows} cols={cols} rowKey={r => r.id} empty="No runs yet." noun="runs" />}
+      {error ? <p className="text-sm text-red-600 dark:text-red-400">{error}</p> : !rows ? <div className="h-24 animate-pulse rounded-lg bg-surface-secondary" /> : <RunsRows rows={rows} workflowId={workflowId} graph={graph} canWrite={canWrite} onChanged={load} />}
     </Card>
   )
 }
@@ -126,6 +133,7 @@ export function runHighlights(graph: WorkflowGraph, steps: Pick<WorkflowStepRow,
 export function RunView({ runId, graphFor, onClose }: { runId: string; graphFor: (versionId: string) => WorkflowGraph | null; onClose: () => void }) {
   const [d, setD] = useState<RunDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [reload, setReload] = useState(0)
   const graph = d ? graphFor(d.run.version_id) : null
   useEffect(() => {
     let live = true
@@ -137,7 +145,7 @@ export function RunView({ runId, graphFor, onClose }: { runId: string; graphFor:
     return () => {
       live = false
     }
-  }, [runId])
+  }, [runId, reload])
 
   const view = useMemo(() => {
     if (!d || !graph) return null
@@ -175,6 +183,7 @@ export function RunView({ runId, graphFor, onClose }: { runId: string; graphFor:
             {[d.subject?.label ?? d.contact?.name ?? d.contact?.business_name, d.contact?.phone ? maskPhone(d.contact.phone) : null].filter(Boolean).join(' · ') || '-'}
             {d.run.error && <span className="ml-2 text-red-600 dark:text-red-400">{d.run.error}</span>}
           </p>
+          <ApprovalBar run={d.run} onDecided={() => setReload(n => n + 1)} />
           {view && (
             <div className="h-[360px] rounded-lg border border-border-default" data-testid="run-graph">
               <ReactFlowProvider>

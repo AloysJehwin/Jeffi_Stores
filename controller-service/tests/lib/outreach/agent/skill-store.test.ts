@@ -6,6 +6,7 @@ vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: h.recordEvent }
 vi.mock('@controller/lib/outreach/agent/catalog', async () => await import('./skill-fake-catalog'))
 
 import { BUILTIN_SKILLS } from '@controller/lib/outreach/agent/skill/builtin'
+import { SHOPPER_SKILLS } from '@controller/lib/outreach/agent/skill/shopper-library'
 import {
   SkillError,
   addSkillVersion,
@@ -292,6 +293,16 @@ describe('loadRunSkill', () => {
   it('a pinned version that is gone falls back to the builtin named by the ref', async () => {
     sql([[/WHERE v\.id = \$1/, []]])
     expect((await loadRunSkill({ skill_version_id: VER_ID, skill_ref: 'showcase-offer/2026-11-24.1' })).builtin).toBe(true)
+  })
+
+  it('a parked shopper skill still resolves by slug and through its run ref, for runs and installs that name it', async () => {
+    for (const b of SHOPPER_SKILLS) {
+      const r = builtinSkill(b.slug)
+      expect(r).toMatchObject({ slug: b.slug, builtin: true, ref: `${b.slug}@builtin` })
+      expect(r.skill.meta.audience).toBe('shopper')
+      expect((await loadRunSkill({ skill_version_id: null, skill_ref: r.ref })).slug).toBe(b.slug)
+    }
+    expect(BUILTIN_SKILLS.some(b => b.slug === 'post-order-review')).toBe(false)
   })
 
   it('every builtin round-trips through its ref', async () => {

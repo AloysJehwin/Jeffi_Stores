@@ -1,6 +1,7 @@
 import { LANGUAGE_NAMES, LINES, PERSONA_NAMES, PERSONA_RULE, isLanguage, istStamp, knownLines } from '../../prompt'
 import type { OutreachLanguage } from '../../types'
 import type { AgentChannel, AgentTrigger, InputSpec, ParsedSkill, RenderContext } from '../types'
+import { moduleBlocks } from './modules'
 
 export const PLACEHOLDERS: readonly string[] = ['business', 'owner', 'persona', 'city', 'category', 'language', 'now_ist', 'pitch', 'consent_ask', 'ai_answer', 'trial_days', 'store']
 
@@ -16,6 +17,9 @@ export const PLACEHOLDER_REFS: Record<string, readonly string[]> = {
 export const STORE_NAME = 'Jeffi Stores'
 
 const shopper = (ctx: RenderContext) => ctx.audience === 'shopper'
+const ownerAud = (ctx: RenderContext) => ctx.audience === 'owner'
+/** A store owner is spoken to by the platform team about their own store (ctx.business). */
+const ownerWho = (ctx: RenderContext) => `the owner of ${ctx.business ? `"${ctx.business}"` : 'a store'} on Jeffi Stores`
 const storeOf = (ctx: RenderContext) => ctx.store ?? STORE_NAME
 
 /** "2 hours ago", "yesterday"; "recently" when the time is unknown. */
@@ -109,10 +113,13 @@ function fill(text: string, ctx: RenderContext, skill: ParsedSkill): string {
   })
 }
 
-/** The preamble plus the channel's section, filled. */
+/** The preamble plus the channel's section, filled. A skill with modules gets their steps between the two (modules/index.ts). */
 function skillText(skill: ParsedSkill, channel: AgentChannel, ctx: RenderContext): string {
-  const parts = [skill.preamble, skill.sections[channel] ?? ''].filter(p => p.trim())
-  return fill(parts.join('\n\n'), ctx, skill).trim()
+  const mods = skill.meta.modules?.length ? moduleBlocks(skill.meta.modules, channel, skill.meta.tools[channel]) : null
+  const parts = mods
+    ? [skill.preamble, mods.before, mods.steps, skill.sections[channel] ?? '', mods.after]
+    : [skill.preamble, skill.sections[channel] ?? '']
+  return fill(parts.filter(p => p.trim()).join('\n\n'), ctx, skill).trim()
 }
 
 const consentLine = (ctx: RenderContext) => `- WhatsApp consent: ${ctx.consentWhatsApp ? 'already given; do not ask again' : 'not given yet'}`
@@ -148,7 +155,9 @@ function voicePrompt(skill: ParsedSkill, ctx: RenderContext): string {
   const about = [ctx.category, ctx.city].filter(Boolean).join(', ')
   const others = skill.meta.languages.filter(l => l !== ctx.language).map(l => `${LANGUAGE_NAMES[l].english} (${l})`).join(', ')
   const canSwitch = skill.meta.tools.voice.includes('switchLanguage') && others
-  const identity = shopper(ctx)
+  const identity = ownerAud(ctx)
+    ? `You are ${ctx.personaName} of the platform team of Jeffi Stores, phoning ${ownerWho(ctx)}${ctx.owner ? ` (${ctx.owner})` : ''}.`
+    : shopper(ctx)
     ? `You are ${ctx.personaName}, phoning on behalf of ${storeOf(ctx)}, an online store, ${shopperSubject(ctx)}. This is an outbound call to ${ctx.owner || 'a customer'}.`
     : `You are ${ctx.personaName}, phoning on behalf of Jeffi Stores, an Indian company that builds websites for small businesses. This is an outbound call to ${ctx.business}${ctx.owner ? ` (owner: ${ctx.owner})` : ''}${about ? `, ${about}` : ''}.`
   const languageBlock =
@@ -163,7 +172,7 @@ function voicePrompt(skill: ParsedSkill, ctx: RenderContext): string {
     `- Do not volunteer that you are an AI. If the person sincerely asks whether you are a person, a bot or an AI, say truthfully: "${L.aiAnswer}" Never claim to be human.`,
     '- The greeting already said the call may be recorded so we get their details right. Say it again only if asked.',
   ].join('\n')
-  const state = shopper(ctx) ? [consentLine(ctx)] : [consentLine(ctx), siteLine(ctx), ...knownBlock(ctx)]
+  const state = shopper(ctx) || ownerAud(ctx) ? [consentLine(ctx)] : [consentLine(ctx), siteLine(ctx), ...knownBlock(ctx)]
   const continuing = ctx.continuing ? 'You have spoken with them before (a call back or a language switch). Pick up where things stand below; do not restart the pitch.\n\n' : ''
   return `${identity}\n\nLANGUAGE\n${languageBlock}\n\nWHO YOU ARE (hard rules; you are the caller)\n${safetyBlock}\n\nON THE PHONE (hard rules)\n${VOICE_CONVERSATION}\n\n${skillText(skill, 'voice', ctx)}\n\n${continuing}WHERE THINGS STAND\n${state.join('\n')}\n\nScript version: ${ctx.scriptVersion}.`
 }
@@ -171,6 +180,14 @@ function voicePrompt(skill: ParsedSkill, ctx: RenderContext): string {
 /** Lines every non-voice prompt carries, whatever the skill says. */
 function safetyLines(ctx: RenderContext): string[] {
   const L = LINES[ctx.language]
+  if (ownerAud(ctx)) {
+    return [
+      `If they sincerely ask whether you are a person, a bot or an AI, say truthfully: "${L.aiAnswer}" Never claim to be human or deny being an AI.`,
+      'Never say something worked (link sent, ticket raised) unless the tool you called returned ok.',
+      'Never invent facts about their store, plan, wallet or prices; use only what tools returned. Never ask for passwords, OTPs or card details.',
+      'If they ask us to stop messaging or contacting them, call optOut at once and nothing else.',
+    ]
+  }
   if (shopper(ctx)) {
     return [
       `If they sincerely ask whether you are a person, a bot or an AI, say truthfully: "${L.aiAnswer}" Never claim to be human or deny being an AI.`,
@@ -191,7 +208,7 @@ const who = (ctx: RenderContext) => (shopper(ctx) ? ctx.owner || 'a customer' : 
 
 function stateBlock(ctx: RenderContext): string {
   const windowLine = ctx.windowOpen === undefined ? [] : [`- WhatsApp window: ${ctx.windowOpen ? 'open (free text allowed)' : 'closed (approved templates only)'}`]
-  const lines = shopper(ctx)
+  const lines = shopper(ctx) || ownerAud(ctx)
     ? [consentLine(ctx), ...windowLine]
     : [`- Status: ${ctx.status}`, consentLine(ctx), ...windowLine, siteLine(ctx), ...knownBlock(ctx)]
   return `WHERE THINGS STAND\n${lines.join('\n')}`
@@ -212,6 +229,17 @@ function triggerLine(t: AgentTrigger | undefined): string {
 }
 
 function whatsappPrompt(skill: ParsedSkill, ctx: RenderContext): string {
+  if (ownerAud(ctx)) {
+    return [
+      `You are the WhatsApp assistant of the platform team of Jeffi Stores, chatting with ${ctx.owner || 'the owner'}, ${ownerWho(ctx)}.`,
+      `Reply in ${LANGUAGE_NAMES[ctx.language].english}.`,
+      ...safetyLines(ctx),
+      '',
+      skillText(skill, 'whatsapp', ctx),
+      '',
+      stateBlock(ctx),
+    ].join('\n')
+  }
   if (shopper(ctx)) {
     return [
       `You are the WhatsApp assistant of ${storeOf(ctx)}, chatting with ${who(ctx)} ${shopperSubject(ctx)}.`,
@@ -241,7 +269,7 @@ function whatsappPrompt(skill: ParsedSkill, ctx: RenderContext): string {
 
 function followUpPrompt(skill: ParsedSkill, ctx: RenderContext): string {
   return [
-    shopper(ctx) ? `You are the customer assistant of ${storeOf(ctx)}, deciding the next step for ${who(ctx)} ${shopperSubject(ctx)}.` : `You are the outreach assistant of Jeffi Stores, deciding the next step for ${who(ctx)}.`,
+    ownerAud(ctx) ? `You are the assistant of the platform team of Jeffi Stores, deciding the next step for ${ctx.owner || 'the owner'}, ${ownerWho(ctx)}.` : shopper(ctx) ? `You are the customer assistant of ${storeOf(ctx)}, deciding the next step for ${who(ctx)} ${shopperSubject(ctx)}.` : `You are the outreach assistant of Jeffi Stores, deciding the next step for ${who(ctx)}.`,
     'You are not in a conversation: act only through tools; nothing you write is sent.',
     triggerLine(ctx.trigger),
     `It is now ${istStamp(ctx.now)} IST. Anything you send goes out in ${LANGUAGE_NAMES[ctx.language].english}.`,

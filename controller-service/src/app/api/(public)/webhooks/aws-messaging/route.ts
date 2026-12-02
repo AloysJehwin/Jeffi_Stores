@@ -9,7 +9,7 @@ import { handleOwnerWhatsApp } from '@controller/lib/owner-support/inbound'
 import { onCustomerMessage } from '@/lib/support/agent'
 import { routeAdminWhatsApp } from '@controller/lib/admin-agent/whatsapp'
 import { resolveInbound } from '@controller/lib/messaging/inbound-number'
-import { routeOutreachWhatsApp } from '@controller/lib/outreach/inbound'
+import { routeOutreachWhatsApp, routeOwnerOutreachReply } from '@controller/lib/outreach/inbound'
 import type { TenantContext } from '@/lib/tenancy/tenant-context'
 
 export const dynamic = 'force-dynamic'
@@ -108,11 +108,13 @@ async function handle(raw: string, hintCtx: TenantContext | null, hint: string |
           return
         }
         if (target.audience === 'ecom') {
+          // An owner an outreach workflow or agent is waiting on is handled there first; the inbox still gets its copy.
+          await routeOwnerOutreachReply({ from, text: inbound.text, providerMessageId: m.id, hasMedia: !!media, buttonId: m.interactive?.button_reply?.id ?? m.button?.payload ?? null })
           await handleOwnerWhatsApp(inbound)
           return
         }
         // An owner the outreach program is talking to (flagship customer number): handled there, never by the shopper bot.
-        if (!target.tenantId && (await routeOutreachWhatsApp({ from, text: inbound.text, providerMessageId: m.id, hasMedia: !!media }))) return
+        if (!target.tenantId && (await routeOutreachWhatsApp({ from, text: inbound.text, providerMessageId: m.id, hasMedia: !!media, buttonId: m.interactive?.button_reply?.id ?? m.button?.payload ?? null }))) return
         if (await routeAdminWhatsApp({ providerSid: m.id, from, to: ours, text: inbound.text, hasMedia: !!media, repliedToSid, receivedOn: 'customer', separateAdminNumber: target.separateAdminNumber })) return
         const r = await handleInboundWhatsApp(inbound)
         if (r) await onCustomerMessage(r.session, r.message, { repliedToSid, phone: m.from })

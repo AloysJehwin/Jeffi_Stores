@@ -4,6 +4,8 @@ import { getAgent } from '../../agent/skill/store'
 import { transcript } from '../../agent/wa-lines'
 import { LINES } from '../../prompt'
 import { asLanguage } from '../../prompt'
+import type { NodeResult } from '../types'
+import { sendOnce } from './send-once'
 import { attributeMessage, callTool, errText, fromTool } from './shared'
 import type { NodeExecutor } from './types'
 
@@ -12,8 +14,12 @@ import type { NodeExecutor } from './types'
 
 const sent = (ctx: Parameters<NodeExecutor['execute']>[0], since: Date) => attributeMessage(ctx, since)
 
+// A replayed step (a crash after the send, before the step was saved) takes the ok exit without sending again; see send-once.ts.
+const REPLAYED: NodeResult = { kind: 'next', port: 'ok', output: { ok: true, replayed: true } }
+const once = (ctx: Parameters<NodeExecutor['execute']>[0], channel: 'whatsapp' | 'other', send: () => Promise<NodeResult>) => sendOnce(ctx, { channel, replayed: REPLAYED }, send)
+
 export const whatsappTemplate: NodeExecutor = {
-  async execute(ctx) {
+  execute: ctx => once(ctx, 'whatsapp', async () => {
     const t0 = new Date(ctx.now.getTime() - 1000)
     const vars = (ctx.config.variables && typeof ctx.config.variables === 'object' ? ctx.config.variables : {}) as Record<string, unknown>
     // The tool fills every template detail itself; only "missing" (details_needed) takes a value from the node.
@@ -21,36 +27,34 @@ export const whatsappTemplate: NodeExecutor = {
     const out = await callTool(ctx, 'sendWhatsAppTemplate', { template: ctx.config.template, ...(missing ? { missing } : {}) })
     if (out.ok) await sent(ctx, t0)
     return fromTool(out)
-  },
+  }),
 }
 
 export const whatsappText: NodeExecutor = {
-  async execute(ctx) {
+  execute: ctx => once(ctx, 'whatsapp', async () => {
     const t0 = new Date(ctx.now.getTime() - 1000)
     const out = await callTool(ctx, 'sendWhatsAppText', { text: ctx.config.text })
     if (out.ok) await sent(ctx, t0)
     return fromTool(out)
-  },
+  }),
 }
 
 export const smsTemplate: NodeExecutor = {
-  async execute(ctx) {
-    return fromTool(await callTool(ctx, 'sendSms', { template: ctx.config.template }))
-  },
+  execute: ctx => once(ctx, 'other', async () => fromTool(await callTool(ctx, 'sendSms', { template: ctx.config.template }))),
 }
 
 export const linkSend: NodeExecutor = {
-  async execute(ctx) {
+  execute: ctx => once(ctx, 'whatsapp', async () => {
     const t0 = new Date(ctx.now.getTime() - 1000)
     const out = await callTool(ctx, 'sendLink', { kind: ctx.config.link })
     if (out.ok) await sent(ctx, t0)
     return fromTool(out)
-  },
+  }),
 }
 
 /** Writes one message with the gateway model from the instruction and the chat so far, then sends it as free text. */
 export const aiRespond: NodeExecutor = {
-  async execute(ctx) {
+  execute: ctx => once(ctx, 'whatsapp', async () => {
     const t0 = new Date(ctx.now.getTime() - 1000)
     try {
       const language = asLanguage(ctx.contact.language)
@@ -86,5 +90,5 @@ export const aiRespond: NodeExecutor = {
     } catch (e) {
       return { kind: 'next', port: 'error', output: { ok: false, error: errText(e) } }
     }
-  },
+  }),
 }
