@@ -3,7 +3,7 @@ import { createHmac } from 'crypto'
 const app = vi.hoisted(() => ({ cfg: null as null | { appId: string; appSecret: string } }))
 vi.mock('@/lib/catalog/meta', () => ({ findMetaConfig: async () => app.cfg }))
 
-import { metaWhatsAppEnv, verifyMetaSignature, sendCloudMessage, getBusinessProfile, MetaGraphError } from '@/lib/messaging/meta-graph'
+import { metaWhatsAppEnv, verifyMetaSignature, sendCloudMessage, getBusinessProfile, exchangeSignupCode, MetaGraphError } from '@/lib/messaging/meta-graph'
 
 const KEYS = ['META_APP_ID', 'META_APP_SECRET', 'META_ES_CONFIG_ID', 'META_WEBHOOK_VERIFY_TOKEN']
 const ENV_KEYS = ['META_ES_CONFIG_ID', 'META_WEBHOOK_VERIFY_TOKEN']
@@ -63,5 +63,30 @@ describe('meta-graph', () => {
     expect(url.searchParams.get('fields')).toBe('about,profile_picture_url,description,vertical,websites')
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ data: [] }), { status: 200 }))
     await expect(getBusinessProfile('123', 'tok')).resolves.toEqual({})
+  })
+  describe('exchangeSignupCode', () => {
+    const mismatch = () => new Response(JSON.stringify({ error: { message: 'Error validating verification code. Please make sure your redirect_uri is identical', code: 100, error_subcode: 36008, fbtrace_id: 't1' } }), { status: 400 })
+    const ok = () => new Response(JSON.stringify({ access_token: 'biz' }), { status: 200 })
+    const redirectOf = (call: unknown[]) => new URL(String(call[0])).searchParams.get('redirect_uri')
+    beforeEach(() => { app.cfg = { appId: 'app', appSecret: 's' } })
+
+    it('tries no redirect_uri first, then each candidate after a redirect mismatch only', async () => {
+      const fetchMock = vi.fn().mockResolvedValueOnce(mismatch()).mockResolvedValueOnce(mismatch()).mockResolvedValueOnce(ok())
+      vi.stubGlobal('fetch', fetchMock)
+      await expect(exchangeSignupCode('c0de', ['https://staticxx.facebook.com/x/connect/xd_arbiter/?version=46#cb=f1', '', 'https://x.in/admin'])).resolves.toBe('biz')
+      expect(fetchMock.mock.calls.map(redirectOf)).toEqual([null, 'https://staticxx.facebook.com/x/connect/xd_arbiter/?version=46#cb=f1', ''])
+      expect(new URL(String(fetchMock.mock.calls[0][0])).searchParams.get('code')).toBe('c0de')
+    })
+
+    it('stops at any other refusal, and reports the last mismatch when every form is refused', async () => {
+      const used = new Response(JSON.stringify({ error: { message: 'This authorization code has been used.', code: 100, error_subcode: 36009 } }), { status: 400 })
+      const fetchMock = vi.fn().mockResolvedValueOnce(mismatch()).mockResolvedValueOnce(used)
+      vi.stubGlobal('fetch', fetchMock)
+      await expect(exchangeSignupCode('c0de', ['a', 'b'])).rejects.toMatchObject({ subcode: 36009 })
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+      vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => mismatch()))
+      await expect(exchangeSignupCode('c0de', ['a', 'a'])).rejects.toMatchObject({ subcode: 36008, traceId: 't1' })
+      expect(vi.mocked(fetch)).toHaveBeenCalledTimes(2)
+    })
   })
 })

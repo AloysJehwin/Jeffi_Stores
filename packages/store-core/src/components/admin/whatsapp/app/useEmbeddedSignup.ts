@@ -51,6 +51,17 @@ const STEP_LABEL: Record<string, string> = {
 
 export type SignupNotice = { ok: boolean; text: string } | null
 
+/** The redirect_uri and fallback_redirect_uri of a Facebook OAuth dialog URL, if that is what the SDK opened. */
+function dialogRedirectsOf(url: unknown): string[] {
+  try {
+    const u = new URL(String(url))
+    if (!/(^|\.)facebook\.com$/.test(u.hostname)) return []
+    return ['redirect_uri', 'fallback_redirect_uri'].map(k => u.searchParams.get(k)).filter((v): v is string => !!v)
+  } catch {
+    return []
+  }
+}
+
 /** State + actions of the link flow: pick a mode (+ PIN for the Cloud API), open the popup, POST /connect on FINISH.
  *  `renew` (the linked number's mode): the same flow for that number, no PIN; the server swaps in the new token. */
 export function useEmbeddedSignup(connection: WhatsAppConnection, onConnected: (c: WhatsAppConnection) => void, renew?: SignupMode) {
@@ -62,6 +73,8 @@ export function useEmbeddedSignup(connection: WhatsAppConnection, onConnected: (
   const code = useRef<string | null>(null)
   const ids = useRef<{ phoneNumberId?: string; wabaId?: string } | null>(null)
   const started = useRef<{ mode: SignupMode; pin: string } | null>(null)
+  const dialogRedirects = useRef<string[]>([])
+  const sentCode = useRef<string | null>(null)
 
   // Sends once both halves are in: the code (FB.login) and the ids (the FINISH event). `force` sends the code alone:
   // Meta's "Continue with your previous settings" can skip the number step and post no ids; the server then uses the
@@ -70,7 +83,15 @@ export function useEmbeddedSignup(connection: WhatsAppConnection, onConnected: (
     if (!code.current || !started.current) return
     if (!ids.current && !force) return
     const { mode: m, pin: p } = started.current
-    const body = { code: code.current, ...(ids.current ? { wabaId: ids.current.wabaId, phoneNumberId: ids.current.phoneNumberId } : {}), mode: m, ...(m === 'cloud' && p ? { pin: p } : {}) }
+    const body = {
+      code: code.current,
+      ...(ids.current ? { wabaId: ids.current.wabaId, phoneNumberId: ids.current.phoneNumberId } : {}),
+      mode: m,
+      ...(m === 'cloud' && p ? { pin: p } : {}),
+      ...(dialogRedirects.current.length ? { dialogRedirects: dialogRedirects.current } : {}),
+      pageUrl: `${window.location.origin}${window.location.pathname}`,
+    }
+    sentCode.current = code.current
     code.current = null
     ids.current = null
     setBusy('saving')
@@ -129,28 +150,42 @@ export function useEmbeddedSignup(connection: WhatsAppConnection, onConnected: (
     setBusy('opening')
     code.current = null
     ids.current = null
+    dialogRedirects.current = []
+    sentCode.current = null
     started.current = { mode, pin }
     try {
       const FB = await loadFacebookSdk(connection.appId, connection.graphVersion)
-      FB.login(
-        (response: any) => {
-          if (!response?.authResponse?.code) {
-            setBusy(null)
-            setNotice(prev => prev ?? { ok: false, text: 'Linking was cancelled before WhatsApp shared the account.' })
-            return
-          }
-          code.current = response.authResponse.code
-          void finish()
-          // No FINISH event within a few seconds (Meta skipped its number step): send the code alone.
-          setTimeout(() => void finish(true), 5000)
-        },
-        {
+      // Meta ties the code to the redirect_uri of the popup the SDK opens, which the server can't see: note it while
+      // FB.login opens the window, for the server's code exchange.
+      const onLogin = (response: any) => {
+        if (!response?.authResponse?.code) {
+          setBusy(null)
+          setNotice(prev => prev ?? { ok: false, text: 'Linking was cancelled before WhatsApp shared the account.' })
+          return
+        }
+        // The SDK can call back twice; a code already sent is single-use.
+        if (response.authResponse.code === sentCode.current || response.authResponse.code === code.current) return
+        code.current = response.authResponse.code
+        void finish()
+        // No FINISH event within a few seconds (Meta skipped its number step): send the code alone.
+        setTimeout(() => void finish(true), 5000)
+      }
+      const open = window.open
+      window.open = function (this: Window, ...args: Parameters<Window['open']>) {
+        const r = dialogRedirectsOf(args[0])
+        if (r.length) dialogRedirects.current = r
+        return open.apply(this, args)
+      } as Window['open']
+      try {
+        FB.login(onLogin, {
           config_id: connection.configId,
           response_type: 'code',
           override_default_response_type: true,
           extras: { setup: {}, ...(mode === 'coexistence' ? { featureType: 'whatsapp_business_app_onboarding' } : {}), sessionInfoVersion: '3' },
-        }
-      )
+        })
+      } finally {
+        window.open = open
+      }
     } catch (e) {
       setBusy(null)
       setNotice({ ok: false, text: e instanceof Error ? e.message : 'Could not start linking' })

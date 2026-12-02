@@ -55,6 +55,9 @@ const connectSchema = z.object({
   phoneNumberId: z.string().regex(/^\d{5,30}$/).optional(),
   mode: z.enum(['coexistence', 'cloud']),
   pin: z.string().regex(/^\d{6}$/).optional(),
+  // Only sent to Meta as redirect_uri candidates for the code exchange.
+  dialogRedirects: z.array(z.string().max(2000).regex(/^https?:\/\//)).max(4).optional(),
+  pageUrl: z.string().max(2000).regex(/^https?:\/\//).optional(),
 })
 
 // Link the store's own number (Embedded Signup result). Credentials are stored encrypted, never returned.

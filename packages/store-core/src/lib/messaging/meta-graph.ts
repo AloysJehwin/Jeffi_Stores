@@ -79,13 +79,32 @@ async function graph<T = Json>(path: string, init: { method?: string; token?: st
 
 // ── Embedded Signup ──
 
-/** The code from FB.login (Embedded Signup) → the business integration token for the customer's WABA. */
-export async function exchangeSignupCode(code: string): Promise<string> {
+/** Meta's "redirect_uri is not identical to the one used in the OAuth dialog" refusal of a code exchange. */
+export const REDIRECT_MISMATCH = 36008
+
+/** The code from FB.login (Embedded Signup) → the business integration token for the customer's WABA.
+ *  Meta ties a JS-SDK code to the redirect_uri of its popup, which the server never sees: no redirect_uri first (Meta's
+ *  documented call), then each of `redirects` in turn, moving on only after a redirect mismatch. */
+export async function exchangeSignupCode(code: string, redirects: string[] = []): Promise<string> {
   const env = await metaWhatsAppEnv()
   if (!env.appId || !env.appSecret) throw new MetaGraphError('WhatsApp connect is not configured yet (no platform Meta app)', 503)
-  const r = await graph<{ access_token?: string }>('oauth/access_token', { query: { client_id: env.appId, client_secret: env.appSecret, code } })
-  if (!r.access_token) throw new MetaGraphError('Meta returned no access token', 502)
-  return r.access_token
+  const forms: Array<string | null> = [null, ...new Set(redirects)]
+  let last: unknown
+  for (const [n, redirect] of forms.entries()) {
+    try {
+      const r = await graph<{ access_token?: string }>('oauth/access_token', {
+        query: { client_id: env.appId, client_secret: env.appSecret, code, ...(redirect === null ? {} : { redirect_uri: redirect }) },
+      })
+      if (!r.access_token) throw new MetaGraphError('Meta returned no access token', 502)
+      if (n > 0) console.info('[meta-graph] signup code accepted with redirect form', n)
+      return r.access_token
+    } catch (e) {
+      last = e
+      if (!(e instanceof MetaGraphError && e.subcode === REDIRECT_MISMATCH)) throw e
+      console.warn('[meta-graph] signup code refused (redirect mismatch) with form', n, 'trace', e.traceId ?? '-')
+    }
+  }
+  throw last
 }
 
 /** debug_token: the WABA ids the token was granted (to check the ids the popup reported) and when it expires
