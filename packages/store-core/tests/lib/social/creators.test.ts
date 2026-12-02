@@ -2,9 +2,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('@/lib/social/accounts', () => ({ authFor: vi.fn() }))
 vi.mock('@/lib/tenant-registry', () => ({ getTenantSocialAccounts: vi.fn() }))
+vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: vi.fn() }))
 
 import { authFor } from '@/lib/social/accounts'
 import { getTenantSocialAccounts } from '@/lib/tenant-registry'
+import { query, queryOne } from '@/lib/shared/db'
 import { loadCreators, runCreatorAction } from '@/lib/social/creators'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
@@ -15,6 +17,7 @@ const on = (m: RegExp, r: (url: string, init: RequestInit) => Response) => route
 const IG = { accessToken: 'igtok', targetId: 'ig1' }
 const FB = { accessToken: 'fbtok', targetId: 'pg1' }
 const ALL = ['instagram_branded_content_brand', 'instagram_branded_content_ads_brand', 'facebook_branded_content_ads_brand']
+const remember = (list: unknown[]) => vi.mocked(queryOne).mockResolvedValue({ value: JSON.stringify(list) } as any)
 const connect = (granted: string[] | null = ALL) => {
   vi.mocked(authFor).mockImplementation(async (_t, n) => (n === 'instagram' ? IG : FB) as any)
   vi.mocked(getTenantSocialAccounts).mockResolvedValue([{ provider: 'facebook', granted_scopes: granted }] as any)
@@ -22,6 +25,8 @@ const connect = (granted: string[] | null = ALL) => {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.mocked(queryOne).mockResolvedValue(null)
+  vi.mocked(query).mockResolvedValue({ rows: [] } as any)
   calls.length = 0
   routes = []
   vi.stubGlobal(
@@ -53,6 +58,7 @@ describe('loadCreators', () => {
 
   it('maps creators, permissions and posts', async () => {
     connect()
+    remember([{ id: '9', username: 'maker' }])
     on(/branded_content_tag_approval/, () => json({ data: [{ id: '9', username: 'maker' }] }))
     on(/branded_content_ad_permissions/, () => json({ data: [{ id: 'p1', creator_id: '9', creator_username: 'maker', permission_status: 'APPROVED' }] }))
     on(/\/pg1\?fields=business/, () => json({ business: { id: 'biz1' } }))
@@ -66,6 +72,8 @@ describe('loadCreators', () => {
     on(/branded-content-posts/, () => json([{ fb_post_id: 'fp1', creator_page_name: 'Creator Page', created_at: '2026-11-02' }]))
     const o = await loadCreators('t1')
     expect(o.instagram.extra?.creators).toEqual([{ id: '9', username: 'maker' }])
+    // Meta only answers for given ids: the remembered creators are asked about.
+    expect(decodeURIComponent(calls.find(c => c.url.includes('branded_content_tag_approval'))!.url)).toContain('user_ids=["9"]')
     expect(o.instagram.permissions[0]).toMatchObject({ creator: 'maker', status: 'APPROVED' })
     expect(o.instagram.posts[0]).toMatchObject({ id: 'c1', adEligibility: 'AD_READY' })
     expect(o.facebook.permissions[0]).toMatchObject({ creatorId: '77', status: 'APPROVED (sent)' })
@@ -85,6 +93,7 @@ describe('loadCreators', () => {
 
   it('keeps a section error local', async () => {
     connect()
+    remember([{ id: '9', username: 'maker' }])
     on(/branded_content_tag_approval/, () => json({ error: { message: 'nope' } }, 400))
     on(/branded_content_ad_permissions/, () => json({ data: [] }))
     on(/\/pg1\?fields=business/, () => json({}))
@@ -104,6 +113,8 @@ describe('runCreatorAction', () => {
     const r = await runCreatorAction('t1', { network: 'instagram', action: 'approve', username: '@maker' })
     expect(r.ok).toBe(true)
     expect(String(calls[1].init.body)).toContain('user_ids=%5B%229%22%5D')
+    // The approved creator is remembered so the list can ask Meta about it.
+    expect(vi.mocked(query).mock.calls[0][1]).toEqual(['ig_approved_creators', JSON.stringify([{ id: '9', username: 'maker' }])])
   })
 
   it('removes with DELETE and surfaces a rejected change', async () => {
