@@ -12,7 +12,6 @@ export async function GET(request: NextRequest) {
   const admin = await requireAdminScope(request, 'social:read')
   if (admin instanceof NextResponse) return admin
   const tenantId = await resolveTenantId()
-  if (!tenantId) return NextResponse.json({ error: 'No store selected' }, { status: 400 })
   return NextResponse.json(await loadCreators(tenantId))
 }
 
@@ -20,7 +19,6 @@ export async function POST(request: NextRequest) {
   const admin = await requireAdminScope(request, 'social:write')
   if (admin instanceof NextResponse) return admin
   const tenantId = await resolveTenantId()
-  if (!tenantId) return NextResponse.json({ error: 'No store selected' }, { status: 400 })
   const body = await readJson(request)
   if ((body?.network !== 'instagram' && body?.network !== 'facebook') || !ACTIONS.includes(body?.action)) {
     return NextResponse.json({ error: 'Unknown action' }, { status: 400 })

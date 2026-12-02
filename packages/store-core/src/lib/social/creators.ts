@@ -1,5 +1,6 @@
 import { META_GRAPH } from '@/lib/catalog/meta'
 import { getTenantSocialAccounts } from '@/lib/tenant-registry'
+import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { authFor } from './accounts'
 
 // Creators (branded content / partnership ads), read live from Meta; nothing is stored.
@@ -87,8 +88,8 @@ const rowsOf = (j: any): any[] => (Array.isArray(j) ? j : Array.isArray(j?.data)
 const cleanUsername = (u: string) => u.trim().replace(/^@/, '')
 
 /** Permissions Meta granted to the store's connection; null when it was never recorded (don't block then). */
-async function grantedScopes(tenantId: string): Promise<string[] | null> {
-  const rows = await getTenantSocialAccounts(tenantId).catch(() => [])
+async function grantedScopes(tenantId: string | null): Promise<string[] | null> {
+  const rows = await getTenantSocialAccounts(tenantId ?? PLATFORM_TENANT_ID).catch(() => [])
   const row = rows.find(r => r.provider === 'instagram') ?? rows.find(r => r.provider === 'facebook')
   return row?.granted_scopes ?? null
 }
@@ -166,7 +167,7 @@ const settled = async <T>(p: Promise<T>, fallback: T): Promise<[T, string | unde
   }
 }
 
-export async function loadCreators(tenantId: string): Promise<CreatorsOverview> {
+export async function loadCreators(tenantId: string | null): Promise<CreatorsOverview> {
   const [ig, fb, granted] = await Promise.all([authFor(tenantId, 'instagram'), authFor(tenantId, 'facebook'), grantedScopes(tenantId)])
   const missing = (...need: string[]) => (granted ? need.filter(s => !granted.includes(s)) : [])
   const empty = <E,>(connected: boolean, missingScopes: string[], extra?: E): CreatorsSection<E> => ({ connected, missingScopes, posts: [], permissions: [], extra })
@@ -219,7 +220,7 @@ export type CreatorAction =
   | { network: 'facebook'; action: 'request_ad_permission'; partnerPageId: string }
   | { network: 'facebook'; action: 'revoke_ad_permission'; partnerPageId: string }
 
-async function requireAuth(tenantId: string, network: 'instagram' | 'facebook') {
+async function requireAuth(tenantId: string | null, network: 'instagram' | 'facebook') {
   const auth = await authFor(tenantId, network)
   if (!auth) throw new CreatorsError(`Connect ${network === 'instagram' ? 'Instagram' : 'Facebook'} in Accounts first.`, 409)
   return { auth, granted: await grantedScopes(tenantId) }
@@ -241,7 +242,7 @@ export async function resolveInstagramUser(igUserId: string, username: string, t
   return { id: String(bd.id), username: bd.username ?? name }
 }
 
-export async function runCreatorAction(tenantId: string, a: CreatorAction): Promise<{ ok: true; message: string }> {
+export async function runCreatorAction(tenantId: string | null, a: CreatorAction): Promise<{ ok: true; message: string }> {
   if (a.network === 'instagram') {
     const { auth, granted } = await requireAuth(tenantId, 'instagram')
     const ig = auth.targetId

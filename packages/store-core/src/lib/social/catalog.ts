@@ -1,6 +1,7 @@
 import { META_GRAPH } from '@/lib/catalog/meta'
 import { decryptToken } from '@/lib/crypto/token-cipher'
 import { getTenantSocialAccounts } from '@/lib/tenant-registry'
+import { authFor } from './accounts'
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { loadProductMediaMany, resolveImageUrls } from '@/lib/catalog/product-media'
@@ -68,8 +69,10 @@ export async function catalogAccess(tenantId: string | null): Promise<CatalogAcc
   // The flagship's Social Posts connection is stored under the platform key.
   const rows = await getTenantSocialAccounts(tenantId ?? PLATFORM_TENANT_ID)
   const row = rows.find(r => r.provider === 'facebook')
-  if (!row?.page_id || !row.access_token_enc) return null
-  return { pageId: row.page_id, token: decryptToken(row.access_token_enc), scopes: row.granted_scopes ?? null }
+  if (row?.page_id && row.access_token_enc) return { pageId: row.page_id, token: decryptToken(row.access_token_enc), scopes: row.granted_scopes ?? null }
+  // No stored sign-in: the same Page token the rest of Social Posts posts with (the flagship's env Page), grants unknown.
+  const auth = await authFor(tenantId, 'facebook').catch(() => null)
+  return auth?.targetId && auth.accessToken ? { pageId: auth.targetId, token: auth.accessToken, scopes: null } : null
 }
 
 /** True when the connection is known to lack catalog_management (unknown grants are tried, not blocked). */
