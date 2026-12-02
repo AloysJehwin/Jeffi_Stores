@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "cadf271380e3ed1886ad545c8c0dc79f9314da66a6d3eabf60e97aa81f3ed9b7",
+ "manifestHash": "b3baf644ade1cc76d59963e93f23689cbf099efe7ba8bcdaa60d948ddee56058",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -45390,6 +45390,67 @@
        }
       ]
      },
+     "productTags": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "productId": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 64
+          },
+          "name": {
+           "anyOf": [
+            {
+             "type": "string",
+             "maxLength": 300
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "imageUrl": {
+           "anyOf": [
+            {
+             "type": "string",
+             "maxLength": 2000
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "x": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "y": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "slide": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 9
+          }
+         },
+         "required": [
+          "productId"
+         ]
+        },
+        "maxItems": 30
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "scheduledAt": {
       "anyOf": [
        {
@@ -45522,6 +45583,67 @@
         "type": "string",
         "format": "uri",
         "maxLength": 2000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "productTags": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "productId": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 64
+          },
+          "name": {
+           "anyOf": [
+            {
+             "type": "string",
+             "maxLength": 300
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "imageUrl": {
+           "anyOf": [
+            {
+             "type": "string",
+             "maxLength": 2000
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "x": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "y": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "slide": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 9
+          }
+         },
+         "required": [
+          "productId"
+         ]
+        },
+        "maxItems": 30
        },
        {
         "type": "null"
@@ -45951,6 +46073,80 @@
    "command": "social-autopost delete"
   },
   {
+   "id": "admin GET /api/admin/social/catalog",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/social/catalog",
+   "gatewayPath": "/v1/admin/social/catalog",
+   "file": "admin-service/src/app/api/(admin)/admin/social/catalog/route.ts",
+   "pathParams": [],
+   "query": [
+    "products"
+   ],
+   "queryParams": [
+    {
+     "name": "products",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "social:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "Get catalog (social)",
+   "command": "social catalog"
+  },
+  {
+   "id": "admin POST /api/admin/social/catalog",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/social/catalog",
+   "gatewayPath": "/v1/admin/social/catalog",
+   "file": "admin-service/src/app/api/(admin)/admin/social/catalog/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "social:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "select",
+       "sync",
+       "delete"
+      ]
+     },
+     "catalogId": {
+      "type": "string"
+     },
+     "productIds": {
+      "type": "array"
+     },
+     "retailerId": {
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Submit catalog (social)",
+   "command": "social catalog-create"
+  },
+  {
    "id": "admin GET /api/admin/social/connect/{provider}",
    "host": "admin",
    "method": "GET",
@@ -45976,6 +46172,179 @@
    "body": null,
    "summary": "Store-admin \"Connect Facebook/Instagram\". Signs a state carrying the tenant and the Meta app (the store's own, else the platform's) and sends the user to that app's Meta OAuth dialog, which returns to the fixed platform redirect URI.",
    "command": "social-connect get"
+  },
+  {
+   "id": "admin GET /api/admin/social/creators",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/social/creators",
+   "gatewayPath": "/v1/admin/social/creators",
+   "file": "admin-service/src/app/api/(admin)/admin/social/creators/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "social:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "List creators (social)",
+   "command": "social creators"
+  },
+  {
+   "id": "admin POST /api/admin/social/creators",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/social/creators",
+   "gatewayPath": "/v1/admin/social/creators",
+   "file": "admin-service/src/app/api/(admin)/admin/social/creators/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "social:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "network": {
+        "type": "string",
+        "const": "instagram"
+       },
+       "action": {
+        "type": "string",
+        "const": "approve"
+       },
+       "username": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "network",
+       "action",
+       "username"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "network": {
+        "type": "string",
+        "const": "instagram"
+       },
+       "action": {
+        "type": "string",
+        "const": "remove"
+       },
+       "creatorId": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "network",
+       "action",
+       "creatorId"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "network": {
+        "type": "string",
+        "const": "instagram"
+       },
+       "action": {
+        "type": "string",
+        "const": "request_ad_permission"
+       },
+       "username": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "network",
+       "action",
+       "username"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "network": {
+        "type": "string",
+        "const": "instagram"
+       },
+       "action": {
+        "type": "string",
+        "const": "revoke_ad_permission"
+       },
+       "creatorId": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "network",
+       "action",
+       "creatorId"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "network": {
+        "type": "string",
+        "const": "facebook"
+       },
+       "action": {
+        "type": "string",
+        "const": "request_ad_permission"
+       },
+       "partnerPageId": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "network",
+       "action",
+       "partnerPageId"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "network": {
+        "type": "string",
+        "const": "facebook"
+       },
+       "action": {
+        "type": "string",
+        "const": "revoke_ad_permission"
+       },
+       "partnerPageId": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "network",
+       "action",
+       "partnerPageId"
+      ]
+     }
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Create a creator (social)",
+   "command": "social creators-create"
   },
   {
    "id": "admin POST /api/admin/social/hashtags",
@@ -46378,6 +46747,196 @@
    "bodyContentType": "application/json",
    "summary": "Credentials entered by hand (a token from the network's own tools, optionally with the store's own app so it can be refreshed). Saved connected; the target is checked when the token can list.",
    "command": "social-networks manual"
+  },
+  {
+   "id": "admin GET /api/admin/social/product-tags",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/social/product-tags",
+   "gatewayPath": "/v1/admin/social/product-tags",
+   "file": "admin-service/src/app/api/(admin)/admin/social/product-tags/route.ts",
+   "pathParams": [],
+   "query": [
+    "after",
+    "catalogId",
+    "mediaId",
+    "postId",
+    "q"
+   ],
+   "queryParams": [
+    {
+     "name": "after",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "catalogId",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "mediaId",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "postId",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "social:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:read"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "List product tags (social)",
+   "command": "social product-tags"
+  },
+  {
+   "id": "admin POST /api/admin/social/product-tags",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/social/product-tags",
+   "gatewayPath": "/v1/admin/social/product-tags",
+   "file": "admin-service/src/app/api/(admin)/admin/social/product-tags/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "social:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "allOf": [
+     {
+      "type": "object",
+      "properties": {
+       "postId": {
+        "type": "string",
+        "format": "uuid"
+       },
+       "mediaId": {
+        "type": "string",
+        "pattern": "^\\d{5,30}$"
+       }
+      }
+     },
+     {
+      "type": "object",
+      "properties": {
+       "tags": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "productId": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 64
+          },
+          "x": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "y": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          }
+         },
+         "required": [
+          "productId"
+         ]
+        },
+        "minItems": 1,
+        "maxItems": 30
+       }
+      },
+      "required": [
+       "tags"
+      ]
+     }
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Create a product tag (social)",
+   "command": "social product-tags-create"
+  },
+  {
+   "id": "admin DELETE /api/admin/social/product-tags",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/social/product-tags",
+   "gatewayPath": "/v1/admin/social/product-tags",
+   "file": "admin-service/src/app/api/(admin)/admin/social/product-tags/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "social:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "social:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "allOf": [
+     {
+      "type": "object",
+      "properties": {
+       "postId": {
+        "type": "string",
+        "format": "uuid"
+       },
+       "mediaId": {
+        "type": "string",
+        "pattern": "^\\d{5,30}$"
+       }
+      }
+     },
+     {
+      "type": "object",
+      "properties": {
+       "productIds": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 64
+        },
+        "minItems": 1,
+        "maxItems": 30
+       }
+      },
+      "required": [
+       "productIds"
+      ]
+     }
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Delete product tags (social)",
+   "command": "social product-tags-delete"
   },
   {
    "id": "admin POST /api/admin/social/sync",
