@@ -110,7 +110,7 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
               {confirmDelete === p.id && (
                 <div role="alertdialog" aria-label="Confirm delete from Instagram" className="rounded-lg bg-surface-secondary p-3 space-y-2">
                   <p className="text-xs text-foreground-secondary">
-                    This removes the post from Instagram, along with its likes and comments. It stays in Jeffi Stores as a record. This cannot be undone.
+                    This removes the post from Instagram, along with its likes and comments. It stays in Social Posts as a record. This cannot be undone.
                   </p>
                   <div className="flex gap-2 justify-end">
                     <button type="button" className={btnGhost} onClick={() => setConfirmDelete(null)}>
