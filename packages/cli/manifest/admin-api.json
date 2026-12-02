@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "3425c248dbacd5d8c893a4d0c4047356753e185c6e394e3b4f55a9ae45fe5b16",
+ "manifestHash": "a6b1ccf10bb9cffcd49cccdb608a3c65c11f06504922d7e9fc1366c36a8aef2b",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -57295,7 +57295,7 @@
    "platform": "admin",
    "body": null,
    "noBody": true,
-   "summary": "DELETE → cancels an open run.",
+   "summary": "Cancels an open run.",
    "command": "platform outreach-workflows-runs delete"
   },
   {

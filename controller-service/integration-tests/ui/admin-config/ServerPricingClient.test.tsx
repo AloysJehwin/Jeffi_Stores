@@ -40,7 +40,8 @@ const renderIt = () =>
   )
 const patchBody = (f: any) => JSON.parse(f.mock.calls.find((c: any[]) => c[1]?.method === 'PATCH')![1].body)
 
-describe('Admin ServerPricingClient', () => {
+// The waits below allow 5 s on slow runners; the test's own limit must exceed them (vitest's default is 5 s).
+describe('Admin ServerPricingClient', { timeout: 20_000 }, () => {
   beforeEach(() => {
     canWrite = true
   })
