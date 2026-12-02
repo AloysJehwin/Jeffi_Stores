@@ -18,7 +18,9 @@ runs:
         LIMIT: ${{ inputs.timeout-minutes }}
       run: |
         set -euo pipefail
-        url="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs"
+        # An explicit page size: --paginate otherwise asks for 100 a page, which GitHub answers with a 502 once the run
+        # has over 100 jobs.
+        url="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=30"
         end=$(( $(date +%s) + LIMIT * 60 ))
         while :; do
           # A GitHub API blip (5xx) is retried until the deadline, not treated as the other job failing.
