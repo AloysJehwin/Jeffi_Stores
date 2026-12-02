@@ -177,7 +177,7 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
             type="button"
             onClick={loadEligible}
             disabled={loading}
-            className="px-3 h-control-sm text-xs font-semibold rounded-lg border border-border-default text-foreground hover:bg-surface-secondary disabled:opacity-50"
+            className="px-3 h-control-sm whitespace-nowrap text-xs font-semibold rounded-lg border border-border-default text-foreground hover:bg-surface-secondary disabled:opacity-50"
           >
             {loading ? 'Refreshing…' : 'Refresh'}
           </button>

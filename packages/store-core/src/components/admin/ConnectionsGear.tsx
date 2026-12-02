@@ -112,7 +112,7 @@ export function NotConnectedState({ provider, onOpen }: { provider: string; onOp
       <button
         type="button"
         onClick={onOpen}
-        className="inline-flex items-center gap-1.5 px-3 h-control-sm rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary text-sm font-medium transition-colors"
+        className="inline-flex items-center gap-1.5 px-3 h-control-sm whitespace-nowrap rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary text-sm font-medium transition-colors"
       >
         <Settings className="w-4 h-4" /> Connect
       </button>

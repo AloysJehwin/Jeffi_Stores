@@ -60,9 +60,12 @@ pg_docker pg_dump -d jeffi_control_plane --data-only --no-owner --no-privileges 
   $(for t in $COPY_TABLES; do printf -- '-t public.%s ' "$t"; done) > "$OUT_DIR/cp-data.sql"
 {
   echo "TRUNCATE $(for t in $TABLES; do printf 'public.%s, ' "$t"; done | sed 's/, $//');"
+  # An old platform sentinel row in the source would arrive as kind 'store'; drop it and write Jeffi Stores' row.
+  echo "ALTER TABLE public.tenants DROP CONSTRAINT IF EXISTS tenants_flagship_id_check;"
   cat "$OUT_DIR/cp-data.sql"
-  # The old platform sentinel row, if the source still has one: the flagship has no tenants row.
   echo "DELETE FROM public.tenants WHERE id = '00000000-0000-0000-0000-000000000000';"
+  cat "$REPO/controller-service/database/platform-only/migrations/2026-12-01_flagship_tenant_row.sql"
+  echo "ALTER TABLE ONLY public.tenants ADD CONSTRAINT tenants_flagship_id_check CHECK ((kind = 'flagship') = (id = '00000000-0000-0000-0000-000000000000'::uuid));"
 } | dst -1 -q
 
 say "3/4 Foreign keys"

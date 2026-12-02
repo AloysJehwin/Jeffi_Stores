@@ -331,7 +331,7 @@ export default function CustomShortcutsCard({ initial, isMac }: { initial: Custo
           type="button"
           disabled={saving || !canWrite || !newLabel.trim() || !newPath.trim()}
           onClick={handleAdd}
-          className="shrink-0 px-3 h-control-sm text-sm font-medium rounded-lg bg-accent-500 text-white hover:bg-accent-600 disabled:opacity-50 transition-colors"
+          className="shrink-0 px-3 h-control-sm whitespace-nowrap text-sm font-medium rounded-lg bg-accent-500 text-white hover:bg-accent-600 disabled:opacity-50 transition-colors"
         >
           Add
         </button>

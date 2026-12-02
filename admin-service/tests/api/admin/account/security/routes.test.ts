@@ -14,7 +14,6 @@ vi.mock('@/lib/auth/account-security', () => ({
   removeTotp: vi.fn(),
   stepUpChallenge: vi.fn(),
   stepUpVerify: vi.fn(),
-  updatePolicy: vi.fn(),
 }))
 
 import * as overview from '@admin/app/api/(admin)/admin/account/security/route'
@@ -22,7 +21,6 @@ import * as passkeys from '@admin/app/api/(admin)/admin/account/security/passkey
 import * as passkey from '@admin/app/api/(admin)/admin/account/security/passkeys/[id]/route'
 import * as totp from '@admin/app/api/(admin)/admin/account/security/totp/route'
 import * as stepUp from '@admin/app/api/(admin)/admin/account/security/step-up/route'
-import * as policy from '@admin/app/api/(admin)/admin/account/security/policy/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import * as sec from '@/lib/auth/account-security'
 
@@ -38,7 +36,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(authenticateAdmin).mockResolvedValue(session as never)
   vi.mocked(sec.requireStepUp).mockResolvedValue(null)
-  for (const f of ['securityOverview', 'savePreferredOrder', 'addPasskey', 'renameOwnPasskey', 'removeOwnPasskey', 'startTotp', 'confirmTotp', 'removeTotp', 'stepUpChallenge', 'stepUpVerify', 'updatePolicy'] as const) {
+  for (const f of ['securityOverview', 'savePreferredOrder', 'addPasskey', 'renameOwnPasskey', 'removeOwnPasskey', 'startTotp', 'confirmTotp', 'removeTotp', 'stepUpChallenge', 'stepUpVerify'] as const) {
     vi.mocked(sec[f] as any).mockResolvedValue(f === 'securityOverview' ? { order: ['totp'] } : ok)
   }
 })
@@ -55,7 +53,6 @@ describe('Account security routes', () => {
     expect((await totp.DELETE(req('DELETE'))).status).toBe(401)
     expect((await stepUp.GET(req('GET'))).status).toBe(401)
     expect((await stepUp.POST(req('POST', {}))).status).toBe(401)
-    expect((await policy.PUT(req('PUT', {}))).status).toBe(401)
   })
 
   it('return the overview', async () => {
@@ -105,14 +102,5 @@ describe('Account security routes', () => {
     expect(sec.stepUpChallenge).toHaveBeenCalled()
     await stepUp.POST(req('POST', { method: 'totp', code: '123456' }))
     expect(vi.mocked(sec.stepUpVerify).mock.calls[0][2]).toEqual({ method: 'totp', code: '123456' })
-  })
-
-  it('let only an owner change the policy, behind a step-up', async () => {
-    expect((await policy.PUT(req('PUT', { minFactors: 2 }))).status).toBe(403)
-    expect(sec.updatePolicy).not.toHaveBeenCalled()
-    vi.mocked(authenticateAdmin).mockResolvedValue({ ...session, role: 'super_admin' } as never)
-    await policy.PUT(req('PUT', { minFactors: 2 }))
-    expect(vi.mocked(sec.updatePolicy).mock.calls[0][2]).toEqual({ minFactors: 2 })
-    expect(vi.mocked(sec.requireStepUp).mock.calls[0][2]).toBe('security')
   })
 })

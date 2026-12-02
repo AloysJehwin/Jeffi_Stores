@@ -178,7 +178,7 @@ export default function CampaignViewClient({
                 </div>
                 {c.description && <p className="text-sm text-foreground-secondary mt-1">{c.description}</p>}
               </div>
-              {heldDraft ? (
+              {heldDraft && canWrite ? (
                 <span className="hidden md:inline-flex">
                   <ViewDraftLink held={heldDraft} compact />
                 </span>
@@ -186,7 +186,7 @@ export default function CampaignViewClient({
                 (hasDraft ? (
                   <Link
                     href={ap(`/admin/campaigns/${kind}/edit`)}
-                    className="hidden md:inline-flex items-center gap-1.5 h-control-sm px-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold"
+                    className="hidden md:inline-flex items-center gap-1.5 h-control-sm whitespace-nowrap px-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold"
                   >
                     <Pencil className="w-3.5 h-3.5" /> Edit Draft
                   </Link>
@@ -194,7 +194,7 @@ export default function CampaignViewClient({
                   <form action={startCampaignDraft.bind(null, kind)} className="hidden md:block">
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-1.5 h-control-sm px-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold"
+                      className="inline-flex items-center gap-1.5 h-control-sm whitespace-nowrap px-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold"
                     >
                       <Pencil className="w-3.5 h-3.5" /> Edit
                     </button>

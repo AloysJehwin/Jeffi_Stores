@@ -16,6 +16,8 @@ interface DatePickerProps {
   triggerClassName?: string
   /** Shows Clear (sets '') and Today under the month grid. */
   clearable?: boolean
+  /** Trigger size, matching AdminSelect: xs / sm for dense panes, md (default) for forms. */
+  size?: 'xs' | 'sm' | 'md'
   'aria-label'?: string
 }
 
@@ -79,6 +81,7 @@ export default function DatePicker({
   placeholder = 'Select date',
   triggerClassName,
   clearable,
+  size = 'md',
   'aria-label': ariaLabel,
 }: DatePickerProps) {
   const parsed = parseDateVal(value)
@@ -276,9 +279,9 @@ export default function DatePicker({
         aria-haspopup="dialog"
         aria-expanded={open}
         data-datepicker-trigger
-        className={`w-full flex items-center justify-between text-left text-sm transition-colors ${
+        className={`w-full flex items-center justify-between text-left ${size === 'md' ? 'text-sm' : ''} transition-colors ${
           triggerClassName ? `${triggerClassName} ${open ? 'ring-2 ring-accent-400' : ''}` :
-          `h-control px-4 rounded-lg border bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 dark:focus:ring-accent-400 ${
+          `${size === 'xs' ? 'field-xs gap-1 rounded' : size === 'sm' ? 'field-sm gap-2 rounded-lg' : 'h-control px-4 rounded-lg'} border bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 dark:focus:ring-accent-400 ${
             open ? 'border-accent-500 ring-2 ring-accent-500 dark:ring-accent-400' : 'border-border-secondary hover:border-border-default'
           }`
         } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
@@ -287,7 +290,7 @@ export default function DatePicker({
           {displayVal || placeholder}
         </span>
         <svg
-          className="w-4 h-4 text-foreground-muted shrink-0 ml-2"
+          className={`${size === 'md' ? 'w-4 h-4 ml-2' : 'w-3 h-3 ml-1'} text-foreground-muted shrink-0`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"

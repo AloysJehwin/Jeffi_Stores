@@ -695,8 +695,8 @@ jobs:
     needs: [init, lint, typecheck, api-db-tests, test] # stage 3: after stage 2, whatever its result
     # Advisory, like the responsive sweep: not in `checks`' needs and continue-on-error, skipped on a release run.
     # The visual editor in a real browser (docs/plans/SITE_EDITOR_PLAN.md phase 6): the canvas bridge on the storefront
-    # and the editor in the admin Site Builder, behind the dev router so both share an origin as the editor's canvas
-    # needs. tests/site-editor/seed.ts seeds jeffi_test (flag on, a draft, an admin session). Promote once reliable.
+    # and the editor in the admin Site Builder, behind the dev router: the editor on admin.localhost:3000 frames the store
+    # on localhost:3000. tests/site-editor/seed.ts seeds jeffi_test (flag on, a draft, an admin session). Promote once reliable.
     if: ${{ !cancelled() && needs.init.result == 'success' && needs.init.outputs.release != 'true' }}
     continue-on-error: true
     timeout-minutes: 45

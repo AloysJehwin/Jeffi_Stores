@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   // Google returns to the fixed platform OAuth host with no tenant in context, so this default
   // resolves to the platform admin. The verified state carries the tenant's own admin URL; we
   // switch backTo over to it as soon as state is verified so the user lands on their own admin.
-  let backTo = `${currentAdminBaseUrl()}/admin/data-source`
+  let backTo = `${currentAdminBaseUrl()}/data-source`
 
   const err = params.get('error')
   if (err) return returnToAdmin(`${backTo}?tab=google_sheet&connected=0&error=${encodeURIComponent(err)}`)
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
   const tenant = await getTenant(state.tenantId)
   if (tenant?.slug) {
     const expected = tenantAdminUrl(tenant.slug)
-    backTo = `${safeReturnBase(state.returnBase, expected) ?? expected}/admin/data-source`
+    backTo = `${safeReturnBase(state.returnBase, expected) ?? expected}/data-source`
   }
 
   try {

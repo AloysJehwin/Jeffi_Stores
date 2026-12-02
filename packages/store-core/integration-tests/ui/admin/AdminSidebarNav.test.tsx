@@ -135,3 +135,30 @@ describe('AdminSidebarNav collapsed', () => {
     expect(screen.queryByTitle('Settings')).toBeNull()
   })
 })
+
+describe('AdminSidebarNav locked links', () => {
+  const locked = [
+    { href: '/admin/dashboard', label: 'Dashboard' },
+    { href: '/admin/crm', label: 'CRM', group: 'Customers', locked: true },
+    { href: '/admin/tasks', label: 'Tasks', group: 'Customers', locked: true },
+  ]
+
+  it('shows a locked link muted with a lock, still linking to the page', () => {
+    pathname = '/admin/crm'
+    mount(false, 'shop.test', locked)
+    const a = screen.getByRole('link', { name: 'CRM' })
+    expect(a).toHaveAttribute('href', '/admin/crm')
+    expect(a).toHaveAttribute('title', 'CRM (not in your plan)')
+    expect(a.querySelector('svg.lucide-lock')).not.toBeNull()
+    expect(screen.getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('title')
+  })
+
+  it('still shows a group whose links are all locked, and locks them when collapsed', () => {
+    pathname = '/admin/dashboard'
+    const { unmount } = mount(false, 'shop.test', locked)
+    expect(screen.getByRole('button', { name: 'Customers' })).toBeInTheDocument()
+    unmount()
+    mount(true, 'shop.test', locked)
+    expect(screen.getByTitle('CRM (not in your plan)').querySelector('svg.lucide-lock')).not.toBeNull()
+  })
+})

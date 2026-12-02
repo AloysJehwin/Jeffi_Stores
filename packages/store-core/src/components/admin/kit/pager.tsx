@@ -26,7 +26,7 @@ export interface PagerControl {
 }
 
 /** "11–20 of 240 orders" with previous and next arrows. Hidden when everything fits on one page. */
-export function Pager({ control, noun = 'rows', className = '' }: { control: PagerControl; noun?: string; className?: string }) {
+export function Pager({ control, noun = 'rows', className = '', dock = false }: { control: PagerControl; noun?: string; className?: string; dock?: boolean }) {
   const { page, pageSize, total, hasNext, loading, error, setPage, retry } = control
   if (page <= 1 && !hasNext && !error) return null
   const from = (page - 1) * pageSize + 1
@@ -34,10 +34,10 @@ export function Pager({ control, noun = 'rows', className = '' }: { control: Pag
   const btn =
     'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-default text-foreground-secondary transition-colors hover:bg-surface-secondary disabled:cursor-not-allowed disabled:opacity-40'
   return (
-    // A page-level pager keeps its arrows clear of the assistant's floating button (--dock-offset); one
-    // inside a card (a className with its own padding) lines up with the card's rows instead.
+    // Lines up with the table cells (px-3). `dock`: a page-level list keeps its arrows clear of the
+    // assistant's floating button (--dock-offset).
     <div
-      className={`flex flex-wrap items-center justify-between gap-2 pt-3 text-xs text-foreground-muted ${className || 'pl-1 pr-[calc(0.25rem+var(--dock-offset,0px))]'}`}
+      className={`flex flex-wrap items-center justify-between gap-2 pt-3 text-xs text-foreground-muted ${className || (dock ? 'pl-3 pr-[calc(0.75rem+var(--dock-offset,0px))]' : 'px-3')}`}
     >
       {error ? (
         <span role="alert" className="flex items-center gap-2 text-red-600 dark:text-red-400">

@@ -68,6 +68,8 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     const { id } = await params
     const admin = await authenticateAdmin(request)
     if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!hasScope(admin.role, admin.scopes, 'products:write'))
+      return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
     if (!isPlatformOwner(admin.role))
       return NextResponse.json({ error: 'Only platform owners can delete products' }, { status: 403 })
 

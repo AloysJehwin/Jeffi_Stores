@@ -12,7 +12,7 @@ import { verifyAccount } from './accounts'
 // account on the Google Ads page. A reconnect (state.keepAccount) keeps the account it had when
 // the new sign-in can still read it, so adding the Data Manager scope needs no re-pick.
 export async function completeGoogleAdsOAuth(params: URLSearchParams, state: AdminOAuthState): Promise<NextResponse> {
-  const backTo = `${await tenantAdminBase(state)}/admin/google-ads`
+  const backTo = `${await tenantAdminBase(state)}/google-ads`
   const fail = (reason: string) => returnToAdmin(`${backTo}?connected=0&provider=google_ads&error=${reason}`)
 
   const err = params.get('error')

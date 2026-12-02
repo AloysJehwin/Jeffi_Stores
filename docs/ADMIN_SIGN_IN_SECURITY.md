@@ -28,25 +28,31 @@ its own: they sign in with the email code and use the passkey as the second fact
 | Email code | the account email | A separate code namespace from the identity code. The admin turns it on. |
 | Recovery codes | `admin_mfa_recovery_codes` (HMAC) | Ten, one-time, shown once. Fallback only. |
 
-`admin_mfa_preferences.methods` is the admin's order: the first is asked at sign-in, the rest are fallbacks
-("Try another way"). Without a row, the order is passkey, then authenticator app.
+`admin_mfa_preferences.methods` is the admin's order: after the email code or Google, the first is asked (a passkey
+starts by itself), the rest are fallbacks ("Try another way"). Without a row, the order is passkey, then authenticator
+app. Only passkeys made for the host's relying party count, at sign-in and in Account security's order alike: a passkey
+made on another address is listed as not usable there and left out of the order.
 
 ## Policy
 
-`admin_auth_policy`, one row per surface, edited by the owner (super_admin / administrator) in Account security:
+`admin_auth_policy` (flagship DB, `platform-only/`): one platform-wide row (`surface = 'admin'`) that every store's admin
+panel reads through the control-plane pool, cached 30 s per process. It is edited in the controller (Team & access ›
+Sign-in policy, `team:write` behind a step-up, audited in `controller_audit_log`); a store's Account security only shows
+it:
 
 - **Allowed methods**: which second factors admins may use. At least one of passkey and authenticator app stays on.
-- **Passkey required for roles** (e.g. administrators): those admins sign in with a passkey.
+- **Passkey required for roles** (e.g. store owners): those admins sign in with a passkey.
 - **Minimum factors** (1 or 2): set-up second factors each admin must have. An admin who is short sets one up during
   sign-in, before the session is issued. Two factors keeps both passkey and authenticator allowed (they are what
   sign-in can enrol); so does a passkey that counts once (the authenticator).
-- **Passkey counts as two factors** (default on).
-- **Step-up groups**: team changes (`/api/admin/users` writes), payouts (`financial/payables/[id]/pay`), bulk price changes
-  (`inflation`, `inflation/rollback`). Changing one's own sign-in methods, the policy, and an owner reset of another
+- **Passkey counts as two factors** (default on; not shown since a passkey is only ever the second step).
+- **Step-up groups**: team changes (`/api/admin/users` writes), payouts and wallet top-ups (`financial/payables/[id]/pay`, `financial/wallet/topup/create-order`,
+  `financial/wallet/topup/upi/start`), bulk price changes
+  (`inflation`, `inflation/rollback`). Changing one's own sign-in methods and an owner reset of another
   admin always need a step-up. The window is `step_up_minutes` (default 10). A sign-in with a passkey or authenticator
   code counts as a fresh step-up.
 
-Per store for store admins (each store's own DB). The controller has its own sign-in with a fixed floor (passkey or
+One policy for every store's admins. The controller has its own sign-in with a fixed floor (passkey or
 authenticator every sign-in, a fresh step-up within 15 min for any write): `docs/CONTROLLER_TEAM_ACCESS.md`.
 
 A policy change that leaves an admin with nothing allowed asks them to prove a factor they already have, then set up
@@ -89,7 +95,7 @@ Settings › Account security. Every change except renaming a passkey needs a st
 - `POST /api/admin/mfa/recovery-codes` → new codes (old ones stop working)
 - `GET|POST /api/admin/account/security/step-up` → methods (+ passkey options) / `{method:'totp', code}` or
   `{method:'passkey', challengeId, response}`
-- `PUT /api/admin/account/security/policy` (owner)
+- `GET|PUT /api/controller/team/sign-in-policy` (controller, `team:read` / `team:write`) → the platform policy
 
 A route that needs a step-up answers `403 { error, step_up_required: true, methods }`. The admin shell's step-up guard
 catches that response, asks for a passkey or authenticator code, and retries the request once.

@@ -116,6 +116,11 @@ export async function costsFor(
       c.marginMonth = round2(fee / (1 + catalog.settings.gstRate) - c.awsMonth)
       c.mtdEstimate = null
     }
+    // Nothing applied (no tenant_compute row: Jeffi Stores, or a store not built yet): the plan fee is the price.
+    if (!r.applied && p && p.monthlyPriceInr > 0) {
+      c.priceMonth = p.monthlyPriceInr
+      c.marginMonth = round2(p.monthlyPriceInr / (1 + catalog.settings.gstRate))
+    }
     out[r.id] = c
   }
   return out

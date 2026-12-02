@@ -8,6 +8,7 @@ const recordUsage = vi.hoisted(() => vi.fn(async (_input: any) => ({ usageId: 'u
 const billedTenantId = vi.hoisted(() => vi.fn((): string | null => null))
 vi.mock('@/lib/ai/billing', () => ({
   recordUsage,
+  ensureWalletCanPay: vi.fn(async () => {}),
   billedTenantId,
   AiWalletError: class AiWalletError extends Error {},
 }))
@@ -74,6 +75,7 @@ describe('aiChat (gateway client)', () => {
     mockFetch.mockResolvedValueOnce(okJson(GATEWAY_REPLY))
     await aiChat({ messages: [{ role: 'user', content: 'hi' }] })
     expect(sentBody()).toMatchObject({ providers: ['anthropic', 'razer'], models: { anthropic: 'claude-sonnet-5-5', razer: 'llama3.1:8b' } })
+    await new Promise(r => setTimeout(r, 20)) // let the first call's background usage log finish its imports
     vi.mocked(getAiRouting).mockResolvedValue({ text: ['anthropic'] })
     mockFetch.mockClear()
     mockFetch.mockResolvedValueOnce(okJson(GATEWAY_REPLY))

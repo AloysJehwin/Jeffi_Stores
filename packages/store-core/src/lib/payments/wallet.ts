@@ -9,15 +9,15 @@ import { controlPlanePool } from '@/lib/tenant-registry'
 // 'adjustment' rows. Netting is naturally idempotent: re-applying the same target posts nothing.
 // Every mutation locks the tenant_wallets row (FOR UPDATE) so concurrent syncs/retries serialise.
 //
-// Who pays: the flagship (no tenant / NIL id) never does. An AWB that already has ledger rows was
-// shipped on the platform account and stays wallet-billed even if the tenant later switched to its
-// own account; an AWB with no rows follows the tenant's current own_delhivery flag.
+// Who pays: every tenant, Jeffi Stores (FLAGSHIP_TENANT_ID) included; an unlimited wallet never blocks but still
+// records. An AWB that already has ledger rows was shipped on the platform account and stays wallet-billed even
+// if the tenant later switched to its own account; an AWB with no rows follows the tenant's own_delhivery flag.
 
-export const FLAGSHIP_TENANT_ID = '00000000-0000-0000-0000-000000000000'
+export { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 export const WALLET_PICKUP_MIN_FLOOR_INR = 500 // balance must stay at/above this after a shipment charge
 
-export function isFlagshipTenant(tenantId: string | null | undefined): boolean {
-  return !tenantId || tenantId === FLAGSHIP_TENANT_ID
+function needTenant(tenantId: string | null | undefined): asserts tenantId is string {
+  if (!tenantId) throw new Error('wallet: a tenant id is required')
 }
 
 export interface WalletLedgerEntry {
@@ -55,6 +55,7 @@ export interface TenantWallet {
   balance: number
   minBalance: number
   currency: string
+  unlimited: boolean
   ledger: WalletLedgerEntry[]
 }
 
@@ -62,7 +63,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100
 
 export async function getTenantWallet(tenantId: string, ledgerLimit = 50): Promise<TenantWallet> {
   const pool = controlPlanePool()
-  const w = await pool.query(`SELECT balance, min_balance, currency FROM tenant_wallets WHERE tenant_id = $1`, [
+  const w = await pool.query(`SELECT balance, min_balance, currency, unlimited FROM tenant_wallets WHERE tenant_id = $1`, [
     tenantId,
   ])
   const row = w.rows[0]
@@ -76,6 +77,7 @@ export async function getTenantWallet(tenantId: string, ledgerLimit = 50): Promi
     balance: row ? Number(row.balance) : 0,
     minBalance: row ? Number(row.min_balance) : 0,
     currency: row ? row.currency.trim() : 'INR',
+    unlimited: row?.unlimited === true,
     ledger: ledger.rows,
   }
 }
@@ -90,9 +92,9 @@ async function tenantMode(tenantId: string): Promise<'own' | 'platform' | null> 
 }
 
 /** True when this tenant's new shipments are paid from the wallet; null when unreadable. */
-export async function tenantShipsOnPlatform(tenantId: string | null | undefined): Promise<boolean | null> {
-  if (isFlagshipTenant(tenantId)) return false
-  const mode = await tenantMode(tenantId as string)
+export async function tenantShipsOnPlatform(tenantId: string): Promise<boolean | null> {
+  needTenant(tenantId)
+  const mode = await tenantMode(tenantId)
   return mode === null ? null : mode === 'platform'
 }
 
@@ -101,14 +103,15 @@ async function lockWallet(
   tenantId: string,
   floorInr: number = WALLET_PICKUP_MIN_FLOOR_INR
 ): Promise<{ balance: number; floor: number }> {
+  needTenant(tenantId)
   await client.query(`INSERT INTO tenant_wallets (tenant_id) VALUES ($1) ON CONFLICT (tenant_id) DO NOTHING`, [
     tenantId,
   ])
-  const r = await client.query(`SELECT balance, min_balance FROM tenant_wallets WHERE tenant_id = $1 FOR UPDATE`, [
+  const r = await client.query(`SELECT balance, min_balance, unlimited FROM tenant_wallets WHERE tenant_id = $1 FOR UPDATE`, [
     tenantId,
   ])
   const balance = Number(r.rows[0]?.balance ?? 0)
-  const floor = Math.max(floorInr, Number(r.rows[0]?.min_balance ?? 0))
+  const floor = r.rows[0]?.unlimited === true ? -Infinity : Math.max(floorInr, Number(r.rows[0]?.min_balance ?? 0))
   return { balance, floor }
 }
 
@@ -151,14 +154,14 @@ function shortfallMessage(what: string, needed: number, balance: number, floor: 
 
 /**
  * Pickup-time gate: block when the balance is below the tenant's configured minimum. Charges were
- * already taken at AWB creation, so this is only a floor check. own/flagship are never blocked.
+ * already taken at AWB creation, so this is only a floor check. Own-account and unlimited wallets are never blocked.
  */
 export async function walletBlocksShipment(tenantId: string): Promise<boolean> {
-  if (isFlagshipTenant(tenantId)) return false
+  needTenant(tenantId)
   const res = await controlPlanePool()
     .query(
       `SELECT t.own_delhivery,
-            COALESCE(w.balance, 0) < COALESCE(w.min_balance, 0) AS below
+            COALESCE(w.balance, 0) < COALESCE(w.min_balance, 0) AND NOT COALESCE(w.unlimited, false) AS below
        FROM tenants t
        LEFT JOIN tenant_wallets w ON w.tenant_id = t.id
       WHERE t.id = $1`,
@@ -166,7 +169,8 @@ export async function walletBlocksShipment(tenantId: string): Promise<boolean> {
     )
     .catch(() => null)
   const row = res?.rows[0]
-  if (!row || row.own_delhivery) return false
+  if (!row) return true // unreadable or unknown tenant: hold the pickup
+  if (row.own_delhivery) return false
   return !!row.below
 }
 
@@ -180,14 +184,15 @@ export type WalletCheck =
  * Fails closed when the control plane is unreachable (never ship unpaid).
  */
 export async function checkWalletForShipment(opts: {
-  tenantId: string | null | undefined
+  tenantId: string
   estimateInr: number
   what?: string
 }): Promise<WalletCheck> {
-  if (isFlagshipTenant(opts.tenantId)) return { ok: true, exempt: true, balance: 0, floor: 0 }
+  needTenant(opts.tenantId)
   const res = await controlPlanePool()
     .query(
-      `SELECT t.own_delhivery, COALESCE(w.balance, 0) AS balance, COALESCE(w.min_balance, 0) AS min_balance
+      `SELECT t.own_delhivery, COALESCE(w.balance, 0) AS balance, COALESCE(w.min_balance, 0) AS min_balance,
+              COALESCE(w.unlimited, false) AS unlimited
        FROM tenants t LEFT JOIN tenant_wallets w ON w.tenant_id = t.id
       WHERE t.id = $1`,
       [opts.tenantId]
@@ -205,6 +210,7 @@ export async function checkWalletForShipment(opts: {
   }
   if (row.own_delhivery) return { ok: true, exempt: true, balance: 0, floor: 0 }
   const balance = Number(row.balance) || 0
+  if (row.unlimited) return { ok: true, exempt: false, balance, floor: -Infinity }
   const floor = Math.max(WALLET_PICKUP_MIN_FLOOR_INR, Number(row.min_balance) || 0)
   const needed = round2(Math.max(0, opts.estimateInr))
   if (balance - needed < floor) {
@@ -267,7 +273,7 @@ export async function chargeDeliveryEstimate(opts: {
   items: PickupEstimateItem[]
   kind?: 'forward' | 'rvp'
 }): Promise<{ ok: true; skipped?: boolean; chargedInr: number; balance: number } | { ok: false; error: string }> {
-  if (isFlagshipTenant(opts.tenantId)) return { ok: true, skipped: true, chargedInr: 0, balance: 0 }
+  needTenant(opts.tenantId)
   const items = (opts.items || []).filter(i => i.awb && i.estimateInr > 0)
 
   const mode = await tenantMode(opts.tenantId)
@@ -325,7 +331,8 @@ export async function refundEstimateForAwbs(opts: {
   reason?: string
 }): Promise<{ ok: boolean; refundedInr: number }> {
   const awbs = [...new Set((opts.awbs || []).filter(Boolean))]
-  if (isFlagshipTenant(opts.tenantId) || awbs.length === 0) return { ok: true, refundedInr: 0 }
+  needTenant(opts.tenantId)
+  if (awbs.length === 0) return { ok: true, refundedInr: 0 }
   try {
     return await withWalletTx(opts.tenantId, async client => {
       await lockWallet(client, opts.tenantId)
@@ -364,7 +371,6 @@ export async function correctWalletDebitForAwb(opts: {
 }): Promise<{ ok: true; outcome: 'adjusted' | 'noop' | 'exempt'; delta: number } | { ok: false; error: string }> {
   if (!opts.tenantId || !opts.awb) return { ok: false, error: 'tenantId and awb are required.' }
   if (!(opts.newAmountInr >= 0)) return { ok: false, error: 'Corrected amount must be zero or positive.' }
-  if (isFlagshipTenant(opts.tenantId)) return { ok: true, outcome: 'exempt', delta: 0 }
 
   const mode = await tenantMode(opts.tenantId)
   if (!mode) return { ok: false, error: 'Failed to read tenant delivery mode.' }
@@ -411,7 +417,6 @@ export async function settleDelhiveryCostToWallet(opts: {
   note?: string
 }): Promise<boolean> {
   if (!opts.tenantId || !opts.awb || !(opts.amountInr > 0)) return false
-  if (isFlagshipTenant(opts.tenantId)) return true
   const res = await correctWalletDebitForAwb({
     tenantId: opts.tenantId,
     awb: opts.awb,
@@ -448,7 +453,6 @@ export async function reconcileDelhiveryBilling(
 ): Promise<ReconcileResult[]> {
   const results: ReconcileResult[] = []
   if (!tenantId || !period || rows.length === 0) return results
-  if (isFlagshipTenant(tenantId)) return rows.map(r => ({ awb: r.awb, outcome: 'exempt' as const }))
   const mode = await tenantMode(tenantId)
   if (!mode) return rows.map(r => ({ awb: r.awb, outcome: 'error' as const }))
 
@@ -494,17 +498,40 @@ export async function reconcileDelhiveryBilling(
 /** Balance + floor only (no ledger) — for the top-nav badge. */
 export async function getWalletBalance(
   tenantId: string
-): Promise<{ balance: number; minBalance: number; currency: string }> {
+): Promise<{ balance: number; minBalance: number; currency: string; unlimited: boolean }> {
   const pool = controlPlanePool()
   const r = await pool
-    .query(`SELECT balance, min_balance, currency FROM tenant_wallets WHERE tenant_id = $1`, [tenantId])
+    .query(`SELECT balance, min_balance, currency, unlimited FROM tenant_wallets WHERE tenant_id = $1`, [tenantId])
     .catch(() => null)
   const row = r?.rows[0]
   return {
     balance: row ? Number(row.balance) : 0,
     minBalance: row ? Number(row.min_balance) : 0,
     currency: row ? String(row.currency).trim() : 'INR',
+    unlimited: row?.unlimited === true,
   }
+}
+
+/**
+ * Pre-flight for any charge: can the wallet pay `amountInr` and keep max(floorInr, min_balance)? An unlimited
+ * wallet always can. Throws when the wallet can't be read, so callers fail closed.
+ */
+export async function walletCanPay(
+  tenantId: string,
+  amountInr: number,
+  floorInr = 0
+): Promise<{ ok: boolean; balance: number; floor: number; unlimited: boolean; shortInr: number }> {
+  needTenant(tenantId)
+  const r = await controlPlanePool().query(
+    `SELECT balance, min_balance, unlimited FROM tenant_wallets WHERE tenant_id = $1`,
+    [tenantId]
+  )
+  const row = r.rows[0]
+  const balance = row ? Number(row.balance) : 0
+  const unlimited = row?.unlimited === true
+  const floor = Math.max(floorInr, row ? Number(row.min_balance) : 0)
+  const shortInr = unlimited ? 0 : Math.max(0, round2(amountInr + floor - balance))
+  return { ok: unlimited || shortInr === 0, balance, floor, unlimited, shortInr }
 }
 
 export interface MessagingSpendRow {
@@ -513,42 +540,12 @@ export interface MessagingSpendRow {
   spent: number
 }
 
-// The flagship's sends are never debited, so its spend is what they cost: in-process sends from
-// message_logs (Twilio's price once the status callback lands, else the estimate) plus
-// messaging-service sends from messages (their message_logs rows are skipped so none count twice).
-async function flagshipSpendRows(): Promise<{ channel: string; month: string; spent: string }[]> {
-  const { query } = await import('@/lib/shared/db')
-  const { MESSAGING_ESTIMATE_INR } = await import('@/lib/shared/messaging/pricing')
-  const [logs, service] = await Promise.all([
-    query(
-      `SELECT channel, to_char(date_trunc('month', sent_at), 'YYYY-MM') AS month,
-         SUM(COALESCE(price, CASE WHEN delivery_status IN ('failed','undelivered') THEN 0 WHEN channel = 'sms' THEN $1::numeric ELSE $2::numeric END)) AS spent
-       FROM message_logs
-       WHERE direction = 'outbound' AND status = 'sent' AND channel IN ('sms','whatsapp')
-         AND provider IS DISTINCT FROM 'messaging-service'
-       GROUP BY channel, 2`,
-      [MESSAGING_ESTIMATE_INR.sms, MESSAGING_ESTIMATE_INR.whatsapp]
-    ).catch(() => null),
-    controlPlanePool().query(
-      `SELECT channel, to_char(date_trunc('month', created_at), 'YYYY-MM') AS month,
-         SUM(CASE WHEN charged_inr > 0 THEN charged_inr ELSE price_inr END) AS spent
-       FROM messages
-       WHERE tenant_id = $1 AND status IN ('sent','delivered') AND channel IN ('sms','whatsapp','email')
-       GROUP BY channel, 2`,
-      [FLAGSHIP_TENANT_ID]
-    ).catch(() => null),
-  ])
-  return [...(logs?.rows ?? []), ...(service?.rows ?? [])]
-}
-
 // Messaging spend for the Finance → Messaging tab: control-plane wallet_ledger debits (unlike the
-// tenant-DB finance readers), or the flagship's message costs. Per-channel+month plus totals.
+// tenant-DB finance readers). Per-channel+month plus totals.
 export async function getMessagingSpend(
   tenantId: string
 ): Promise<{ rows: MessagingSpendRow[]; total: number; thisMonth: number; byChannel: Record<string, number> }> {
-  const raw = isFlagshipTenant(tenantId)
-    ? await flagshipSpendRows()
-    : ((
+  const raw = ((
         await controlPlanePool()
           .query(
             `SELECT category AS channel, to_char(date_trunc('month', occurred_at), 'YYYY-MM') AS month, SUM(-amount) AS spent
@@ -582,7 +579,7 @@ export async function getMessagingSpend(
 /**
  * Generic categorised debit for future paid features (campaigns, AI, …). Not wired to any caller
  * yet — the one call those features make. Idempotent on externalRef. Blocks when the balance would
- * drop below max(Rs 500, min_balance). Flagship exempt; own-Delhivery tenants have no platform
+ * drop below max(Rs 500, min_balance) unless the wallet is unlimited. Own-Delhivery tenants have no platform
  * wallet, but a non-shipping charge still applies (the exemption is shipping-specific), so this does
  * not gate on delivery mode.
  */
@@ -599,7 +596,7 @@ export async function debitWallet(opts: {
   // Runs in the debit's transaction, only when this call charged; a throw rolls the debit back.
   onCharged?: (client: PoolClient) => Promise<void>
 }): Promise<{ ok: true; charged: boolean; balance: number } | { ok: false; error: string }> {
-  if (isFlagshipTenant(opts.tenantId)) return { ok: true, charged: false, balance: 0 }
+  needTenant(opts.tenantId)
   if (!(opts.amountInr > 0)) return { ok: false, error: 'Debit amount must be positive.' }
   try {
     return await withWalletTx(opts.tenantId, async client => {
@@ -628,7 +625,7 @@ export async function debitWallet(opts: {
 }
 
 /**
- * Credit back a charge (a refund for something not delivered). Idempotent on externalRef. Flagship exempt.
+ * Credit back a charge (a refund for something not delivered). Idempotent on externalRef.
  */
 export async function creditWallet(opts: {
   tenantId: string
@@ -637,7 +634,7 @@ export async function creditWallet(opts: {
   externalRef: string
   note: string
 }): Promise<{ ok: true; credited: boolean; balance: number } | { ok: false; error: string }> {
-  if (isFlagshipTenant(opts.tenantId)) return { ok: true, credited: false, balance: 0 }
+  needTenant(opts.tenantId)
   if (!(opts.amountInr > 0)) return { ok: false, error: 'Credit amount must be positive.' }
   try {
     return await withWalletTx(opts.tenantId, async client => {
@@ -666,7 +663,7 @@ export async function creditWallet(opts: {
  *    the row's amount, so the net charge equals `amountInr` (never double-charges, delta may be ±).
  *    `amountInr === 0` is allowed in trueUp mode: refunds the full estimate on terminal failure.
  *  - existing row, no `trueUp` (duplicate send-time call) → no-op.
- * Floor 0; a true-up never blocks (the message already went out). Flagship exempt.
+ * Floor 0; a true-up never blocks (the message already went out).
  */
 export async function debitMessaging(opts: {
   tenantId: string
@@ -676,7 +673,7 @@ export async function debitMessaging(opts: {
   note: string
   trueUp?: boolean
 }): Promise<void> {
-  if (isFlagshipTenant(opts.tenantId)) return
+  needTenant(opts.tenantId)
   if (opts.amountInr < 0) return
   if (!opts.trueUp && opts.amountInr === 0) return
   const amount = round2(opts.amountInr)
@@ -705,5 +702,7 @@ export async function debitMessaging(opts: {
       [opts.tenantId, opts.externalRef, -amount, opts.note]
     )
     await moveBalance(client, opts.tenantId, -delta)
-  }).catch(() => {})
+  }).catch(e => {
+    console.error(`[wallet] messaging debit failed tenant=${opts.tenantId} ref=${opts.externalRef}`, e)
+  })
 }

@@ -30,19 +30,22 @@ const ADSENSE_CONNECT =
   'https://*.googlesyndication.com https://*.doubleclick.net https://*.adtrafficquality.google https://adservice.google.com https://adservice.google.co.in https://fundingchoicesmessages.google.com'
 const ADSENSE_IMG = 'https://*.googlesyndication.com https://*.doubleclick.net https://*.adtrafficquality.google https://*.gstatic.com'
 
-// The admin's homepage preview frames the store's page (its own host in prod: {slug}. beside
-// admin-{slug}.; the same origin behind the dev router). Only the platform's hosts, never *.
-const PREVIEW_FRAME = `'self' https://jeffistores.in https://*.jeffistores.in${process.env.NODE_ENV === 'production' ? '' : ' http://localhost:* http://*.localhost:*'}`
+// The admin's homepage preview frames the store's page (its own host: {slug}. beside admin-{slug}., and
+// localhost:3000 beside admin.localhost:3000 behind the dev router). Only the platform's hosts, never *.
+const PREVIEW_FRAME = "'self' https://jeffistores.in https://*.jeffistores.in"
+// Local hosts frame each other in development, and on a *.localhost host in a production build (CI's browser
+// tests); a visitor's browser never sends a localhost Host to the live site.
+const LOCAL_FRAME = 'http://localhost:* http://*.localhost:*'
 
-const CSP = [
+const cspFor = local => [
   "default-src 'self' https://*.jeffistores.in",
-  `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.jeffistores.in https://*.razorpay.com https://accounts.google.com https://maps.googleapis.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://dm9rri2wgl1e.cloudfront.net ${ADSENSE_SCRIPT}`,
+  `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.jeffistores.in https://*.razorpay.com https://accounts.google.com https://maps.googleapis.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://dm9rri2wgl1e.cloudfront.net https://connect.facebook.net ${ADSENSE_SCRIPT}`,
   "style-src 'self' 'unsafe-inline' https://*.jeffistores.in https://fonts.googleapis.com https://maps.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
-  `connect-src 'self' https://*.jeffistores.in https://*.razorpay.com https://accounts.google.com https://oauth2.googleapis.com https://maps.googleapis.com https://dm9rri2wgl1e.cloudfront.net https://www.google-analytics.com https://analytics.google.com https://www.googletagmanager.com https://www.merchant-center-analytics.goog https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://pagead2.googlesyndication.com https://td.doubleclick.net https://*.google-analytics.com https://*.analytics.google.com ${VAULT_ORIGINS} ${S3_UPLOAD_ORIGINS} ${ADSENSE_CONNECT}`,
+  `connect-src 'self' https://*.jeffistores.in https://*.razorpay.com https://accounts.google.com https://oauth2.googleapis.com https://maps.googleapis.com https://dm9rri2wgl1e.cloudfront.net https://www.google-analytics.com https://analytics.google.com https://www.googletagmanager.com https://www.merchant-center-analytics.goog https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://pagead2.googlesyndication.com https://td.doubleclick.net https://*.google-analytics.com https://*.analytics.google.com https://graph.facebook.com https://www.facebook.com https://web.facebook.com ${VAULT_ORIGINS} ${S3_UPLOAD_ORIGINS} ${ADSENSE_CONNECT}`,
   `media-src 'self' blob: ${MEDIA_ORIGINS} ${VAULT_ORIGINS}`,
-  `img-src 'self' data: blob: https://*.jeffistores.in https://i.ytimg.com https://i.vimeocdn.com https://*.razorpay.com https://dm9rri2wgl1e.cloudfront.net https://*.amazonaws.com https://lh3.googleusercontent.com https://maps.gstatic.com https://maps.googleapis.com https://www.google-analytics.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://www.google.co.in https://td.doubleclick.net ${ADSENSE_IMG}`,
-  `frame-src data: ${PREVIEW_FRAME} https://www.youtube-nocookie.com https://player.vimeo.com https://*.razorpay.com https://accounts.google.com https://www.googletagmanager.com https://td.doubleclick.net ${ADSENSE_FRAME}`,
+  `img-src 'self' data: blob: https://*.jeffistores.in https://i.ytimg.com https://i.vimeocdn.com https://*.razorpay.com https://dm9rri2wgl1e.cloudfront.net https://*.amazonaws.com https://lh3.googleusercontent.com https://maps.gstatic.com https://maps.googleapis.com https://www.google-analytics.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://www.google.co.in https://td.doubleclick.net https://*.fbcdn.net ${ADSENSE_IMG}`,
+  `frame-src data: ${PREVIEW_FRAME}${local ? ` ${LOCAL_FRAME}` : ''} https://www.youtube-nocookie.com https://player.vimeo.com https://*.razorpay.com https://accounts.google.com https://www.googletagmanager.com https://td.doubleclick.net https://www.facebook.com https://web.facebook.com ${ADSENSE_FRAME}`,
   // Protected Audience (remarketing) ads render in fenced frames, which Chrome loads only when https: is allowed.
   'fenced-frame-src https:',
   'child-src https://*.razorpay.com blob:',
@@ -51,6 +54,8 @@ const CSP = [
   "base-uri 'self'",
   "form-action 'self' https://*.jeffistores.in",
 ].join('; ')
+const CSP = cspFor(process.env.NODE_ENV !== 'production')
+const LOCAL_CSP = cspFor(true)
 
 // Vault hosts (vault. / vault-{slug}.) get a locked-down policy: no eval, no third-party scripts,
 // no framing, network limited to self + the vault bucket.
@@ -133,6 +138,12 @@ function baseConfig({ app, headers = [] }) {
           // public.<domain> is public-api-service (proxied through Next only in dev); it sets its own headers.
           missing: [{ type: 'host', value: 'public\\..*' }],
           headers: [{ key: 'Content-Security-Policy', value: CSP }],
+        },
+        {
+          source: '/(.*)',
+          has: [{ type: 'host', value: '(?:.+\\.)?localhost' }],
+          missing: [{ type: 'host', value: 'public\\..*' }],
+          headers: [{ key: 'Content-Security-Policy', value: LOCAL_CSP }],
         },
         ...headers,
       ]

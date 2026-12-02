@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryMany, queryOne, query } from '@/lib/shared/db'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
 import { listDelhiveryPickupLocations } from '@/lib/shipping/delhivery'
@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
     // ?poll=<db_id> — fetch live AWB status for a specific pickup request
     const pollId = request.nextUrl.searchParams.get('poll')
     if (pollId) {
-      const token = await resolveDelhiveryToken((await resolveTenantId()) ?? undefined)
+      const token = await resolveDelhiveryToken(await billingTenantId())
       if (!token) return NextResponse.json({ error: 'Tracking service not configured' }, { status: 503 })
 
       const req = await queryOne<{ id: string; awbs: string[]; pickup_status: string }>(
@@ -159,26 +159,24 @@ export async function PATCH(request: NextRequest) {
       const awb = (order[0] as any).awb_number as string
 
       // Charged at AWB creation; this only catches an AWB that never got its hold (legacy).
-      const addTenantId = (await resolveTenantId()) ?? undefined
-      if (addTenantId) {
-        if (await walletBlocksShipment(addTenantId).catch(() => false)) {
-          return NextResponse.json(
-            { error: 'Wallet balance is below the minimum. Recharge the wallet before adding to a pickup.' },
-            { status: 402 }
-          )
-        }
-        const held = await chargeDeliveryEstimate({
-          tenantId: addTenantId,
-          items: [
-            {
-              awb,
-              orderRef: (order[0] as any).order_number,
-              estimateInr: Number((order[0] as any).shipping_amount) || 0,
-            },
-          ],
-        })
-        if (!held.ok) return NextResponse.json({ error: held.error }, { status: 402 })
+      const addTenantId = await billingTenantId()
+      if (await walletBlocksShipment(addTenantId).catch(() => true)) {
+        return NextResponse.json(
+          { error: 'Wallet balance is below the minimum. Recharge the wallet before adding to a pickup.' },
+          { status: 402 }
+        )
       }
+      const held = await chargeDeliveryEstimate({
+        tenantId: addTenantId,
+        items: [
+          {
+            awb,
+            orderRef: (order[0] as any).order_number,
+            estimateInr: Number((order[0] as any).shipping_amount) || 0,
+          },
+        ],
+      })
+      if (!held.ok) return NextResponse.json({ error: held.error }, { status: 402 })
 
       await query(
         `UPDATE delhivery_pickup_requests
@@ -209,7 +207,7 @@ export async function POST(request: NextRequest) {
     if (!hasScope(admin.role, admin.scopes, 'delhivery:write'))
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
-    const tenantId = (await resolveTenantId()) ?? undefined
+    const tenantId = await billingTenantId()
 
     const token = await resolveDelhiveryToken(tenantId)
     if (!token) return NextResponse.json({ error: 'Delhivery API key not configured' }, { status: 503 })
@@ -251,24 +249,22 @@ export async function POST(request: NextRequest) {
     const awbList = eligible.map((o: any) => o.awb_number as string)
 
     // Charged at AWB creation (no second deduction); AWBs that never got a hold (legacy) are
-    // charged now. own_delhivery / flagship pass through.
-    if (tenantId) {
-      if (await walletBlocksShipment(tenantId).catch(() => false)) {
-        return NextResponse.json(
-          { error: 'Wallet balance is below the minimum. Recharge the wallet before requesting pickups.' },
-          { status: 402 }
-        )
-      }
-      const held = await chargeDeliveryEstimate({
-        tenantId,
-        items: eligible.map((o: any) => ({
-          awb: o.awb_number,
-          orderRef: o.order_number,
-          estimateInr: Number(o.shipping_amount) || 0,
-        })),
-      })
-      if (!held.ok) return NextResponse.json({ error: held.error }, { status: 402 })
+    // charged now. Own-account stores pass through.
+    if (await walletBlocksShipment(tenantId).catch(() => true)) {
+      return NextResponse.json(
+        { error: 'Wallet balance is below the minimum. Recharge the wallet before requesting pickups.' },
+        { status: 402 }
+      )
     }
+    const held = await chargeDeliveryEstimate({
+      tenantId,
+      items: eligible.map((o: any) => ({
+        awb: o.awb_number,
+        orderRef: o.order_number,
+        estimateInr: Number(o.shipping_amount) || 0,
+      })),
+    })
+    if (!held.ok) return NextResponse.json({ error: held.error }, { status: 402 })
 
     const res = await fetch(DELHIVERY_PICKUP_URL, {
       method: 'POST',

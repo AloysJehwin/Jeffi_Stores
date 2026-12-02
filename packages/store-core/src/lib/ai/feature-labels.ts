@@ -50,6 +50,13 @@ const LABELS: Record<string, string> = {
   showcase_generation: 'Showcase generation',
   vision: 'Vision / OCR',
   quotation_ocr: 'Quotation OCR',
+  wa_inbox_analyze: 'WhatsApp inbox: reading messages',
+  wa_inbox_transcribe: 'WhatsApp inbox: voice notes',
+  wa_inbox_vision: 'WhatsApp inbox: images',
+  wa_inbox_reply: 'WhatsApp inbox: suggested replies',
+  wa_inbox_summary: 'WhatsApp inbox: chat summary',
+  wa_inbox_followup: 'WhatsApp inbox: follow-ups',
+  wa_inbox_quote: 'WhatsApp inbox: quotation from chat',
 }
 
 export function aiFeatureLabel(feature: string | null | undefined): string {

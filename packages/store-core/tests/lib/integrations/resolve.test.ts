@@ -18,8 +18,12 @@ const ctx = {
   getCurrentTenant: vi.fn(),
   resolveTenant: vi.fn(async () => ctx.getCurrentTenant()),
   resolveTenantId: vi.fn(async () => ctx.getCurrentTenant()?.tenantId ?? null),
+  FLAGSHIP_TENANT_ID: 'flagship-id',
 }
 vi.mock('@/lib/tenancy/tenant-context', () => ctx)
+
+const central = vi.hoisted(() => ({ centralRazorpay: vi.fn(async () => ({ key_id: 'rzp_live_platform', key_secret: 'platform-secret', webhook_secret: 'platform-wh' })) }))
+vi.mock('@/lib/integrations/central', () => central)
 
 const ownRzp = vi.fn()
 const registry = { getIntegrationCredential: vi.fn(), controlPlanePool: () => ({ query: ownRzp }) }
@@ -241,17 +245,19 @@ describe('integrations/resolve', () => {
 
   describe('resolveRazorpayCreds', () => {
     const saved = credRow({ key_id: 'rzp_live_own', key_secret: 'own-secret', webhook_secret: 'own-wh' })
-    beforeEach(() => {
-      process.env.RAZORPAY_KEY_ID = 'rzp_live_platform'
-      process.env.RAZORPAY_KEY_SECRET = 'platform-secret'
-    })
-
-    it('ignores keys a store saved while it collects through the platform', async () => {
+    it('falls back to the central account, not a store row, for a store on Route', async () => {
       registry.getIntegrationCredential.mockResolvedValue(saved)
       ownRzp.mockResolvedValue({ rows: [{ own_razorpay: false }] })
       const { resolveRazorpayCreds } = await import('@/lib/integrations/resolve')
       const creds = await resolveRazorpayCreds('t-route')
-      expect(creds).toMatchObject({ key_id: 'rzp_live_platform', isOwn: false })
+      expect(creds).toMatchObject({ key_id: 'rzp_live_platform', webhook_secret: 'platform-wh', isOwn: false })
+    })
+
+    it('puts Jeffi Stores on the central account without reading the collection mode', async () => {
+      ownRzp.mockClear()
+      const { resolveRazorpayCreds } = await import('@/lib/integrations/resolve')
+      expect(await resolveRazorpayCreds('flagship-id')).toMatchObject({ key_id: 'rzp_live_platform', isOwn: false })
+      expect(ownRzp).not.toHaveBeenCalled()
     })
 
     it('uses the saved keys once the store collects on its own account', async () => {

@@ -1,4 +1,5 @@
 import '../styles/globals.css'
+import '../styles/console-theme.css'
 import ConditionalLayout from '@/components/ConditionalLayout'
 import SessionGuard from '@/components/security/SessionGuard'
 import Script from 'next/script'
@@ -172,6 +173,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     : null
   // Credits for the stock photos the store shows, under its footer (drawn by ConditionalLayout, never by page code).
   const photoCredits = themedStore ? await storePhotoCredits(storeSlug ?? 'flagship').catch(() => []) : []
+  const consoleTheme = !siteTheme && (isControllerSubdomain || (app === 'admin' && !isFormsSubdomain && !isDocumentSubdomain && !isVaultSubdomain && !isCertPortalSubdomain && !isEcomSubdomain))
   const siteThemeCss = siteTheme
     ? `${cssVarsRule('body.site-theme.site-theme', themeCssVars(siteTheme))}body.site-theme{font-family:var(--font-body),system-ui,sans-serif}`
     : null
@@ -236,7 +238,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {siteCardStyles}
       </head>
       <body
-        className={`antialiased m-0 p-0 ${isVaultSubdomain ? 'bg-neutral-950 text-neutral-100' : 'bg-surface text-foreground'}${siteTheme ? ' site-theme' : ''}${isControllerSubdomain ? ' controller-theme' : ''}`}
+        className={`antialiased m-0 p-0 ${isVaultSubdomain ? 'bg-neutral-950 text-neutral-100' : 'bg-surface text-foreground'}${siteTheme ? ' site-theme' : ''}${consoleTheme ? ' console-theme' : ''}`}
       >
         <SessionGuard />
         {/* No third-party analytics on the vault (strict CSP, buyer privacy). */}

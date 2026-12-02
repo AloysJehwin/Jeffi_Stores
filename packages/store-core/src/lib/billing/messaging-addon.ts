@@ -1,10 +1,10 @@
 import { controlPlanePool } from '@/lib/tenant-registry'
-import { isFlagshipTenant } from '@/lib/payments/wallet'
 
 // SMS & WhatsApp add-on. A tenant store sends on a channel only while its tenant has paid for the current
 // period (tenants.messaging_addon / _until) for that channel AND the platform has assigned it a sender
 // (tenant_messaging_senders). A messaging_addon line on the workspace's subscription; only the controller's billing
-// handler writes messaging_addon(_until) (controller-service/src/lib/billing). The flagship is exempt.
+// handler writes messaging_addon(_until) (controller-service/src/lib/billing). A tier with no end date is a grant
+// that doesn't lapse (Jeffi Stores' own row); Jeffi Stores is otherwise read like any store.
 
 export type MessagingTier = 'sms' | 'whatsapp' | 'both'
 export type MessagingChannel = 'sms' | 'whatsapp'
@@ -79,7 +79,8 @@ export const tierCovers = (tier: MessagingTier | 'none', channel: MessagingChann
 
 export async function getMessagingAddon(tenantId: string): Promise<MessagingAddonStatus> {
   const r = await controlPlanePool().query(
-    `SELECT messaging_addon, messaging_addon_until, messaging_addon_until > now() AS active
+    `SELECT messaging_addon, messaging_addon_until,
+            (messaging_addon <> 'none' AND (messaging_addon_until IS NULL OR messaging_addon_until > now())) AS active
        FROM tenants WHERE id = $1`,
     [tenantId]
   )
@@ -97,20 +98,19 @@ export const messagingAddonRef = (tenantId: string, tier: MessagingTier, periodK
 
 const ENTITLEMENT_TTL_MS = 60_000
 const entitlementCache = new Map<string, { at: number; value: MessagingEntitlement }>()
-const ALL_OK: MessagingEntitlement = { sms: 'ok', whatsapp: 'ok' }
 
 /**
- * What a store may send. Flagship always ok. Cached 60 s; `maxAgeMs` lets a caller with its own cache
+ * What a tenant may send, from its own row. Cached 60 s; `maxAgeMs` lets a caller with its own cache
  * (Site Controls, 30 s) take a fresher read so a purchase shows within a minute. Throws when the
  * control plane can't be read — callers decide how to fail.
  */
-export async function messagingEntitlement(tenantId: string | null | undefined, opts: { maxAgeMs?: number } = {}): Promise<MessagingEntitlement> {
-  if (isFlagshipTenant(tenantId)) return ALL_OK
-  const id = tenantId!
+export async function messagingEntitlement(tenantId: string, opts: { maxAgeMs?: number } = {}): Promise<MessagingEntitlement> {
+  const id = tenantId
   const hit = entitlementCache.get(id)
   if (hit && Date.now() - hit.at < Math.min(ENTITLEMENT_TTL_MS, opts.maxAgeMs ?? ENTITLEMENT_TTL_MS)) return hit.value
   const r = await controlPlanePool().query(
-    `SELECT t.messaging_addon AS tier, t.messaging_addon_until > now() AS active,
+    `SELECT t.messaging_addon AS tier, (t.messaging_addon <> 'none' AND (t.messaging_addon_until IS NULL OR t.messaging_addon_until > now())) AS active,
+            t.kind = 'flagship' AS central,
             EXISTS (SELECT 1 FROM tenant_messaging_senders s WHERE s.tenant_id = t.id AND s.channel = 'sms' AND s.audience = 'customer' AND s.status = 'active') AS sms_sender,
             EXISTS (SELECT 1 FROM tenant_messaging_senders s WHERE s.tenant_id = t.id AND s.channel = 'whatsapp' AND s.audience = 'customer' AND s.status = 'active') AS wa_sender
        FROM tenants t WHERE t.id = $1`,
@@ -120,7 +120,8 @@ export async function messagingEntitlement(tenantId: string | null | undefined, 
   const tier: MessagingTier | 'none' = row?.active && isTier(row.tier) ? row.tier : 'none'
   const state = (channel: MessagingChannel, hasSender: boolean): EntitlementState =>
     !tierCovers(tier, channel) ? 'addon' : hasSender ? 'ok' : 'number'
-  const value: MessagingEntitlement = { sms: state('sms', !!row?.sms_sender), whatsapp: state('whatsapp', !!row?.wa_sender) }
+  // The central accounts' owner (Jeffi Stores) sends on the platform's providers when it has no sender row.
+  const value: MessagingEntitlement = { sms: state('sms', !!row?.sms_sender || !!row?.central), whatsapp: state('whatsapp', !!row?.wa_sender || !!row?.central) }
   entitlementCache.set(id, { at: Date.now(), value })
   return value
 }

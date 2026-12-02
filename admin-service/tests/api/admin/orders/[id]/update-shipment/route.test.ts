@@ -17,6 +17,8 @@ vi.stubGlobal('fetch', mockFetch)
 
 // ── Imports ───────────────────────────────────────────────────────────────────
 
+vi.mock('@/lib/integrations/resolve', () => ({ resolveDelhiveryToken: vi.fn(async () => process.env.DELHIVERY_API_KEY || null) }))
+
 import { POST } from '@admin/app/api/(admin)/admin/orders/[id]/update-shipment/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'

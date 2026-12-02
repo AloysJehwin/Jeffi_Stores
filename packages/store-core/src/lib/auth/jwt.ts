@@ -32,6 +32,8 @@ export interface JWTPayload {
   displayName?: string
   role: string
   scopes: string[]
+  /** Store admin sessions: scopes the role grants but the store's plan doesn't sell (scopeGrant). */
+  lockedScopes?: string[]
   authCertCN?: string
   tenantId?: string | null
   /** controller.<root> only: the controller member (getAdminSession there never returns a store admin). */
@@ -97,6 +99,7 @@ export async function verifyToken(
     email: s.email || undefined,
     role: s.role || '',
     scopes: s.scopes,
+    lockedScopes: s.lockedScopes,
     authCertCN: s.certCN || undefined,
     sid: s.sid,
     sessionId: s.sessionId,

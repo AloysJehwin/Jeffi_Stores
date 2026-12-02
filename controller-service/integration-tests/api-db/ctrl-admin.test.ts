@@ -1,15 +1,15 @@
 // @vitest-environment node
 //
 // DB-backed API tests (jeffi_test tier) — controller `(admin)/admin/ecom/*` route group.
-// Every route here authenticates with requireAdminScope (real authenticateAdmin → resolveSession →
-// hasScope against seeded admin sessions) and then gates on isPlatformAdmin(role). The control-plane
+// Every route here authenticates with requireAdminScope (the controller gate + authenticateAdmin on a real controller
+// session, or resolveSession → hasScope for a store admin session) and then gates on isPlatformAdmin(role). The control-plane
 // pool falls back to DATABASE_URL (jeffi_test) when CONTROL_PLANE_DATABASE_URL is unset, so these hit
 // the same jeffi_test Postgres and exercise the real control-plane queries + side effects.
 //
 // Covered: ecom/ai-pricing (GET/POST/PATCH), ecom/compute-pricing (GET/PATCH), ecom/message-pricing
 // (GET), ecom/customers/overview (GET via the shared ecomOverviewGet gate).
 // Scope/platform gate proven on every route: 401 (no session), 403 (admin session whose role isn't
-// platform-admin even with the read scope), 200 (platform administrator). Plus validation + a real
+// platform-admin even with the read scope), 200 (controller session). Plus validation + a real
 // INSERT side-effect for ai-pricing.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { API_DB_ENABLED, requireTestDb, FIXTURES } from '../../../packages/store-core/integration-tests/db/harness'
@@ -21,9 +21,12 @@ describe.skipIf(!API_DB_ENABLED)('controller admin/ecom API — platform gate + 
   let computePricing: typeof import('@controller/app/api/(admin)/admin/ecom/compute-pricing/route')
   let messagePricing: typeof import('@controller/app/api/(admin)/admin/ecom/message-pricing/route')
   let customersOverview: typeof import('@controller/app/api/(admin)/admin/ecom/customers/overview/route')
-  // Full platform admin (role 'administrator' passes isPlatformAdmin + hasScope short-circuit) and a
-  // non-platform admin who DOES hold the read scope but whose role is not platform-admin → must be 403.
+  // The platform administrator is a controller session (controller_sid on controller.<root>; handlers see role
+  // CONTROLLER_SESSION_ROLE, which passes isPlatformAdmin). The non-platform admin is a store admin session holding
+  // the read scope whose role is not platform-admin → must be 403.
   let fullSid = ''
+  let controllerUserId = ''
+  const asController = (sid: string) => ({ headers: { 'x-forwarded-host': 'controller.localhost' }, cookies: { controller_sid: sid } })
   let narrowSid = ''
   // ai_price_list rows this file inserts, deleted in afterAll.
   const insertedPriceKeys: string[] = []
@@ -36,11 +39,23 @@ describe.skipIf(!API_DB_ENABLED)('controller admin/ecom API — platform gate + 
     computePricing = await import('@controller/app/api/(admin)/admin/ecom/compute-pricing/route')
     messagePricing = await import('@controller/app/api/(admin)/admin/ecom/message-pricing/route')
     customersOverview = await import('@controller/app/api/(admin)/admin/ecom/customers/overview/route')
-    ;({ sid: fullSid } = await makeAdminSession(auth, FIXTURES.adminId, ['*'], 'administrator'))
+    const { ALL_SCOPES } = await import('@/lib/controller-auth/roles')
+    const { createControllerSession } = await import('@/lib/controller-auth/sessions')
+    const member = await db.queryOne<{ id: string }>(
+      `INSERT INTO controller_users (email, name, role, status, scopes, email_verified_at, totp_step_at, recovery_codes_at, terms_accepted_at, onboarded_at)
+       VALUES ($1, 'Ctrl Admin Test', 'viewer', 'active', $2::jsonb, now(), now(), now(), now(), now()) RETURNING id::text`,
+      [`ctrl-admin-${Date.now()}@ctl-admin.test`, JSON.stringify(ALL_SCOPES)]
+    )
+    controllerUserId = member!.id
+    fullSid = (await createControllerSession({ userId: controllerUserId, methods: ['totp'], stepUpMethod: 'totp' })).sid
     ;({ sid: narrowSid } = await makeAdminSession(auth, FIXTURES.adminId, ['ecom_billing:read', 'ecom_customers:read'], 'manager'))
   })
 
   afterAll(async () => {
+    if (controllerUserId) {
+      await db.query(`DELETE FROM controller_sessions WHERE user_id = $1`, [controllerUserId]).catch(() => {})
+      await db.query(`DELETE FROM controller_users WHERE id = $1`, [controllerUserId]).catch(() => {})
+    }
     await db.query(`DELETE FROM auth_sessions WHERE principal_id = $1 AND principal_type='admin'`, [FIXTURES.adminId]).catch(() => {})
     if (insertedPriceKeys.length)
       await db
@@ -64,7 +79,7 @@ describe.skipIf(!API_DB_ENABLED)('controller admin/ecom API — platform gate + 
     })
 
     it('GET 200 for the platform administrator, returning rows[] from ai_price_list', async () => {
-      const res = await aiPricing.GET(await apiRequest('GET', url, { sid: fullSid }) as any)
+      const res = await aiPricing.GET(await apiRequest('GET', url, { ...asController(fullSid) }) as any)
       expect(res.status).toBe(200)
       const body = await res.json()
       expect(Array.isArray(body.rows)).toBe(true)
@@ -78,7 +93,7 @@ describe.skipIf(!API_DB_ENABLED)('controller admin/ecom API — platform gate + 
     })
 
     it('POST 400 when required fields are missing/invalid', async () => {
-      const res = await aiPricing.POST(await apiRequest('POST', url, { sid: fullSid, body: { capability: 'nope', unit_type: 'token_1k_in' } }) as any)
+      const res = await aiPricing.POST(await apiRequest('POST', url, { ...asController(fullSid), body: { capability: 'nope', unit_type: 'token_1k_in' } }) as any)
       expect(res.status).toBe(400)
     })
 
@@ -88,7 +103,7 @@ describe.skipIf(!API_DB_ENABLED)('controller admin/ecom API — platform gate + 
       insertedPriceKeys.push(`text|${provider}|${model}|token_1k_in`)
       const res = await aiPricing.POST(
         await apiRequest('POST', url, {
-          sid: fullSid,
+          ...asController(fullSid),
           body: { capability: 'text', provider, model, unit_type: 'token_1k_in', cost_inr: 1.5, price_inr: 3 },
         }) as any
       )
@@ -104,7 +119,7 @@ describe.skipIf(!API_DB_ENABLED)('controller admin/ecom API — platform gate + 
     })
 
     it('PATCH 400 without a valid id', async () => {
-      const res = await aiPricing.PATCH(await apiRequest('PATCH', url, { sid: fullSid, body: { price_inr: 2 } }) as any)
+      const res = await aiPricing.PATCH(await apiRequest('PATCH', url, { ...asController(fullSid), body: { price_inr: 2 } }) as any)
       expect(res.status).toBe(400)
     })
   })
@@ -124,7 +139,7 @@ describe.skipIf(!API_DB_ENABLED)('controller admin/ecom API — platform gate + 
     })
 
     it('GET 200 for the platform administrator (real getCatalog/computePlans against jeffi_test)', async () => {
-      const res = await computePricing.GET(await apiRequest('GET', url, { sid: fullSid }) as any)
+      const res = await computePricing.GET(await apiRequest('GET', url, { ...asController(fullSid) }) as any)
       expect(res.status).toBe(200)
       const body = await res.json()
       expect(Array.isArray(body.plans)).toBe(true)
@@ -138,7 +153,7 @@ describe.skipIf(!API_DB_ENABLED)('controller admin/ecom API — platform gate + 
 
     it('PATCH 400 when a settings value is out of bounds', async () => {
       // margin bound is [0,5]; 99 must be rejected before any write.
-      const res = await computePricing.PATCH(await apiRequest('PATCH', url, { sid: fullSid, body: { settings: { margin: 99 } } }) as any)
+      const res = await computePricing.PATCH(await apiRequest('PATCH', url, { ...asController(fullSid), body: { settings: { margin: 99 } } }) as any)
       expect(res.status).toBe(400)
     })
   })
@@ -158,7 +173,7 @@ describe.skipIf(!API_DB_ENABLED)('controller admin/ecom API — platform gate + 
     })
 
     it('GET 200 for the platform administrator (sheet + rows)', async () => {
-      const res = await messagePricing.GET(await apiRequest('GET', url, { sid: fullSid }) as any)
+      const res = await messagePricing.GET(await apiRequest('GET', url, { ...asController(fullSid) }) as any)
       expect(res.status).toBe(200)
       const body = await res.json()
       expect(body).toHaveProperty('sheet')
@@ -182,12 +197,12 @@ describe.skipIf(!API_DB_ENABLED)('controller admin/ecom API — platform gate + 
     })
 
     it('GET 400 for an invalid from/to range', async () => {
-      const res = await customersOverview.GET(await apiRequest('GET', `${url}?from=not-a-date&to=2026-01-01`, { sid: fullSid }) as any)
+      const res = await customersOverview.GET(await apiRequest('GET', `${url}?from=not-a-date&to=2026-01-01`, { ...asController(fullSid) }) as any)
       expect(res.status).toBe(400)
     })
 
     it('GET 200 for the platform administrator, real control-plane aggregation', async () => {
-      const res = await customersOverview.GET(await apiRequest('GET', url, { sid: fullSid }) as any)
+      const res = await customersOverview.GET(await apiRequest('GET', url, { ...asController(fullSid) }) as any)
       expect(res.status).toBe(200)
       const body = await res.json()
       expect(body).toBeTypeOf('object')

@@ -54,7 +54,10 @@ vi.mock('@/lib/catalog/site-controls', () => ({
   getFeatureFlags: vi.fn().mockResolvedValue({ gstEnabled: true }),
 }))
 vi.mock('@/lib/payments/razorpay', () => ({
-  getRazorpayInstance: vi.fn(() => ({ orders: { fetch: vi.fn().mockResolvedValue({ amount: 15000 }) } })),
+  getRazorpayInstanceFor: vi.fn(async () => ({ instance: { orders: { fetch: vi.fn().mockResolvedValue({ amount: 15000 }) } }, creds: {} })),
+}))
+vi.mock('@/lib/integrations/resolve', () => ({
+  resolveRazorpayCreds: vi.fn(async () => ({ key_id: 'k', key_secret: 'test_secret_key', isOwn: false })),
 }))
 vi.mock('@/lib/orders/variant-change', () => ({
   settleVariantChangePayment: vi.fn(),
@@ -965,9 +968,10 @@ describe('POST /api/razorpay/verify', () => {
   })
 
   it('variant-change: falls back to amount 0 when rzp fetch throws', async () => {
-    const { getRazorpayInstance } = await import('@/lib/payments/razorpay')
-    vi.mocked(getRazorpayInstance).mockReturnValueOnce({
-      orders: { fetch: vi.fn().mockRejectedValue(new Error('rzp down')) },
+    const { getRazorpayInstanceFor } = await import('@/lib/payments/razorpay')
+    vi.mocked(getRazorpayInstanceFor).mockResolvedValueOnce({
+      instance: { orders: { fetch: vi.fn().mockRejectedValue(new Error('rzp down')) } },
+      creds: {},
     } as any)
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
     vi.mocked(db.queryOne).mockResolvedValueOnce({ id: 'vcr-4', amountPaise: null } as any)

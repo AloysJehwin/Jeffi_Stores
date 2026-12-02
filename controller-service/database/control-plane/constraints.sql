@@ -37,8 +37,8 @@ ALTER TABLE ONLY public.wallet_ledger  ADD CONSTRAINT wallet_ledger_entry_type_c
 ALTER TABLE ONLY public.provisioning_jobs     ADD CONSTRAINT provisioning_jobs_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.tenant_migration_runs ADD CONSTRAINT tenant_migration_runs_pkey PRIMARY KEY (id);
 
--- No tenants FK on the tables the flagship writes under the platform id (00000000-…, which has no
--- tenants row): import_jobs, sheet_product_links, tenant_social_accounts, tenant_integration_credentials,
+-- No tenants FK on the tables the flagship writes under the platform id (00000000-…; its tenants row came
+-- later, 2026-12-01_flagship_tenant_row.sql): import_jobs, sheet_product_links, tenant_social_accounts, tenant_integration_credentials,
 -- razorpay_subscription_index, ai_provider_identities. purgeTenant deletes a store's rows from them.
 ALTER TABLE ONLY public.import_jobs ADD CONSTRAINT import_jobs_pkey PRIMARY KEY (id);
 
@@ -158,6 +158,10 @@ ALTER TABLE ONLY public.tenants ADD CONSTRAINT tenants_messaging_addon_check
     CHECK (messaging_addon IN ('none','sms','whatsapp','both'));
 ALTER TABLE ONLY public.tenants ADD CONSTRAINT tenants_requested_addons_check
     CHECK (requested_addons <@ ARRAY['messaging','ad_free']::text[]);
+ALTER TABLE ONLY public.tenants ADD CONSTRAINT tenants_kind_check CHECK (kind IN ('store','flagship'));
+ALTER TABLE ONLY public.tenants ADD CONSTRAINT tenants_cloud_check CHECK (cloud IN ('aws','azure'));
+ALTER TABLE ONLY public.tenants ADD CONSTRAINT tenants_flagship_id_check
+    CHECK ((kind = 'flagship') = (id = '00000000-0000-0000-0000-000000000000'::uuid));
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_tenant_channel_audience_key UNIQUE (tenant_id, channel, audience);
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_channel_check
@@ -167,8 +171,9 @@ ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging
 -- Staff are reached on WhatsApp only: no admin-facing SMS sender.
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_audience_channel_check
     CHECK (audience <> 'admin' OR channel = 'whatsapp');
+-- meta: a WhatsApp number the store connected itself (Settings > WhatsApp, Meta Cloud API direct).
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_provider_check
-    CHECK (provider IN ('twilio','aws'));
+    CHECK (provider IN ('twilio','aws','meta'));
 -- pending: a bought WhatsApp number not used for sending until it is Online (lib/messaging/tenant-numbers).
 ALTER TABLE ONLY public.tenant_messaging_senders ADD CONSTRAINT tenant_messaging_senders_status_check
     CHECK (status IN ('active','pending','disabled'));

@@ -6,6 +6,10 @@ let tenantId: string | null = 't-1'
 vi.mock('@/lib/tenancy/tenant-context', () => ({
   getCurrentTenant: () => (tenantId ? { tenantId, slug: 'acme', displayName: 'Acme' } : null),
   resolveTenantId: async () => tenantId,
+  billingTenantId: async () => {
+    if (tenantId === 'fail') throw new Error('no tenant')
+    return tenantId ?? '00000000-0000-0000-0000-000000000000'
+  },
 }))
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query: async () => ({ rows: [{ own_delhivery: true }] }) }) }))
 vi.mock('@/lib/auth/plan-gate', () => ({ getTenantPlan: async () => ({ scopes: new Set(['inventory:read', 'campaigns:read']) }) }))
@@ -37,11 +41,20 @@ describe('site-controls SMS & WhatsApp add-on locks', () => {
     expect(c.locks).toEqual({ whatsapp: 'addon', push: 'app' })
   })
 
-  it('never locks the flagship', async () => {
+  it('reads the flagship like any store', async () => {
     tenantId = null
+    messagingEntitlement.mockResolvedValue({ sms: 'ok', whatsapp: 'ok' })
     const c = await getSiteControls()
     expect(c.locks).toEqual({})
     expect(c.flags.smsEnabled).toBe(true)
-    expect(messagingEntitlement).not.toHaveBeenCalled()
+    expect(messagingEntitlement).toHaveBeenCalledWith('00000000-0000-0000-0000-000000000000', expect.anything())
+  })
+
+  it('locks both channels when the tenant cannot be resolved', async () => {
+    tenantId = 'fail'
+    const c = await getSiteControls()
+    expect(c.locks).toMatchObject({ sms: 'addon', whatsapp: 'addon' })
+    expect(c.flags.smsEnabled).toBe(false)
+    expect(c.flags.whatsappEnabled).toBe(false)
   })
 })

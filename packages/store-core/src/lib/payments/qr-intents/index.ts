@@ -262,6 +262,7 @@ export async function finaliseQrIntent(id: string, opts: { store?: Store; skipLo
 async function afterFinalise(row: QrIntentRow, result: QrIntentResult, store?: Store) {
   const s = store !== undefined ? store : await currentStore().catch(() => null)
   const paymentId = row.razorpay_payment_id!
+  if (row.kind !== 'cash_sale') void import('@/lib/whatsapp/paid').then(m => m.afterOrderPaid(result.id)).catch(() => {})
   if (row.kind !== 'cash_sale' && row.payment) {
     const isOwn = s && !isFlagship(s) ? (await resolveRazorpayCreds(s.tenantId).catch(() => null))?.isOwn : false
     await recordPaymentDetails(row.payment, { account: isOwn ? 'own' : 'platform', capturedAt: new Date() }).catch(() => {})

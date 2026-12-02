@@ -70,9 +70,11 @@ export function Kpi({
           {delta != null && (
             <span className={`flex shrink-0 items-center gap-1 ${good ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}>
               {delta >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-              {(delta * 100).toFixed(1)}%{!sub && ' vs previous'}
+              {(delta * 100).toFixed(1)}%
             </span>
           )}
+          {/* Shortened in a narrow card rather than spilling out of it. */}
+          {delta != null && !sub && <span className="min-w-0 truncate">vs previous</span>}
           {/* Up to two lines, not cut to one: a narrow card still says what the number is. */}
           {sub && <span className="min-w-0 line-clamp-2 break-words" title={sub}>{sub}</span>}
         </p>
@@ -357,7 +359,7 @@ export function Table<T>({ rows, cols, rowKey, empty, pageSize = EMBEDDED_PAGE_S
           </tbody>
         </table>
       </div>
-      <Pager control={pager} noun={noun} />
+      <Pager className="px-2" control={pager} noun={noun} />
     </div>
   )
 }

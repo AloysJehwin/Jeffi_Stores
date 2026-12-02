@@ -39,8 +39,8 @@ async function up() {
   const before = prior && 'flagBefore' in prior ? (prior.flagBefore ?? null) : ((await queryOne<{ value: string | null }>(`SELECT value FROM site_settings WHERE key = $1`, [FLAG]))?.value ?? null)
   await query(`INSERT INTO site_settings (key, value, updated_at) VALUES ($1, 'true', now()) ON CONFLICT (key) DO UPDATE SET value = 'true', updated_at = now()`, [FLAG])
 
-  const admin = await queryOne<{ id: string; role: string }>(`SELECT id, role FROM admins WHERE is_active = true AND role IN ('administrator', 'super_admin') ORDER BY created_at LIMIT 1`)
-  if (!admin) throw new Error('no active administrator in the DB (seed jeffi_test with scripts/seed-test-db.sql)')
+  const admin = await queryOne<{ id: string; role: string }>(`SELECT id, role FROM admins WHERE is_active = true AND role = 'super_admin' ORDER BY created_at LIMIT 1`)
+  if (!admin) throw new Error('no active store owner (super_admin) in the DB (seed jeffi_test with scripts/seed-test-db.sql)')
 
   const doc = await editorHomeDoc()
   const classic = 'ed-classic'

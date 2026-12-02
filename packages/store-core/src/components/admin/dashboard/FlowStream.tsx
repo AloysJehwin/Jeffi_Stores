@@ -52,7 +52,12 @@ export function FlowStream({ flow, className = '' }: FlowStreamProps) {
       </div>
       <div className="relative mt-2 h-4 text-[11px] text-foreground-muted">
         {stages.map((s, i) => (
-          <span key={s.key} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${(xs[i] / W) * 100}%` }}>
+          // The end labels hug the edges so they stay inside the card.
+          <span
+            key={s.key}
+            className={`absolute whitespace-nowrap ${i === 0 ? '' : i === stages.length - 1 ? '-translate-x-full' : '-translate-x-1/2'}`}
+            style={{ left: `${(xs[i] / W) * 100}%` }}
+          >
             {s.label}
             <span className="ml-1 tabular-nums opacity-70">{Math.round((s.n / flow.placed) * 100)}%</span>
           </span>

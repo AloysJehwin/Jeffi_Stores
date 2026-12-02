@@ -178,7 +178,7 @@ export async function awaitingSettlement(kind: RazorpayAccountKind): Promise<Awa
     rows: rows.map(r => ({ ...r, estimated_at: estimatedSettlement(new Date(r.captured_at)).toISOString() })),
     stores: [],
   }
-  if (kind !== 'platform') return out
+  if (kind !== 'central') return out
 
   const others = await controlPlanePool()
     .query<{ payment_id: string; slug: string; gross: string }>(

@@ -1,17 +1,19 @@
 import 'server-only'
 import { queryOne, queryMany } from '@/lib/shared/db'
-import { hasScope } from '@/lib/auth/scopes'
+import { hasScope, isPlatformAdmin } from '@/lib/auth/scopes'
 import type { DriveLevel } from './types'
 
 // Who may do what in the Drive. Scopes gate the Drive as a whole (drive:read to browse, drive:write
 // to change anything); folders then decide per item: the owner manages, a `team` folder is open to
 // everyone with drive access, and explicit shares (to an admin or a role) grant view/edit/manage.
-// Shares on a parent folder carry down to everything inside it. Administrators manage everything.
+// Shares on a parent folder carry down to everything inside it. A controller session and the flagship owner manage everything.
 
 export interface DriveActor {
   adminId: string
   role: string
   scopes: string[]
+  /** The flagship's store owner: kept managing every folder, as the retired administrator role did (pending the founder's call). */
+  flagshipOwner?: boolean
 }
 
 const RANK: Record<DriveLevel, number> = { view: 1, edit: 2, manage: 3 }
@@ -20,7 +22,8 @@ const max = (a: DriveLevel | null, b: DriveLevel | null): DriveLevel | null => (
 
 export const canRead = (a: DriveActor) => hasScope(a.role, a.scopes, 'drive:read')
 export const canWrite = (a: DriveActor) => hasScope(a.role, a.scopes, 'drive:write')
-const isAdministrator = (a: DriveActor) => a.role === 'administrator'
+// A controller session (the platform acting through the admin API) and the flagship owner manage every folder.
+const isAdministrator = (a: DriveActor) => isPlatformAdmin(a.role) || !!a.flagshipOwner
 
 /** Cap a granted level by the actor's scopes: without drive:write nothing above view. */
 function capped(a: DriveActor, level: DriveLevel | null): DriveLevel | null {

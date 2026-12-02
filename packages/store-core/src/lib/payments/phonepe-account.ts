@@ -1,6 +1,6 @@
 import 'server-only'
 import { resolveRequestTenant } from '@/lib/shared/db'
-import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
+import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { type UpiMode } from '@/lib/tenant-registry'
 import { isFlagship } from '@/lib/payments/webhook-tenant'
 import { pinnedTenantSlug } from '@/lib/service-routing'
@@ -8,7 +8,7 @@ import { resolveUpiMode } from '@/lib/payments/upi/creds'
 
 /**
  * Whose UPI collection the current admin request is about: the platform's (the flagship; PhonePe
- * creds saved under PLATFORM_TENANT_ID, else env) or a store's. Saved PhonePe credentials make that
+ * creds saved under FLAGSHIP_TENANT_ID, else env) or a store's. Saved PhonePe credentials make that
  * merchant collect on PhonePe at once. Mirrors rzp-account.
  */
 export interface PhonePeAccount {
@@ -46,6 +46,6 @@ export async function phonePeAccountFor(): Promise<PhonePeAccount> {
   const t = await resolveRequestTenant()
   // A store's own pod with no tenant resolved must not fall through to the platform account.
   if (!t && pinnedTenantSlug()) throw new Error(`Store ${pinnedTenantSlug()} could not be resolved`)
-  if (!t || isFlagship({ tenantId: t.tenantId })) return { kind: 'platform', tenantId: null, credTenantId: PLATFORM_TENANT_ID, slug: null, upiMode: 'auto' }
+  if (!t || isFlagship({ tenantId: t.tenantId })) return { kind: 'platform', tenantId: null, credTenantId: FLAGSHIP_TENANT_ID, slug: null, upiMode: 'auto' }
   return { kind: 'store', tenantId: t.tenantId, credTenantId: t.tenantId, slug: t.slug ?? null, upiMode: await resolveUpiMode(t.tenantId) }
 }

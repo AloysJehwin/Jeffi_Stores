@@ -104,8 +104,8 @@ function parseTiers(raw: string | null | undefined): LoyaltyTier[] {
   }
 }
 
-// Customer reward programs (loyalty / referral / birthday) are a Pro+ feature (campaigns scope). The
-// flagship is never plan-limited (currentTenantPlanGate returns allowed for it). Gating the `enabled`
+// Customer reward programs (loyalty / referral / birthday) are a Pro+ feature (campaigns scope); Jeffi Stores goes
+// through its own plan (Enterprise) like any store. Gating the `enabled`
 // getter makes every runtime consumer fail closed even if a stale flag is left on after a downgrade.
 export async function customerProgramsAllowed(): Promise<boolean> {
   try {

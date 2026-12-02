@@ -7,6 +7,7 @@ import { AI_UNAVAILABLE_CODE, AI_UNAVAILABLE_MESSAGE, siteAiAvailable } from '@/
 import { PageRedoRefused, pageRedoStatus, startPageRedo } from '@/lib/site/studio/redesign'
 import { pageWords } from '@/lib/site/studio/keep-words'
 import { getPublishedPage, getSiteDraft } from '@/lib/site/store'
+import { hasScope } from '@/lib/auth/scopes'
 
 export const dynamic = 'force-dynamic'
 
@@ -52,6 +53,7 @@ async function draftPageWords(draftId: string, ref: { audience: SiteAudience; pa
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!hasScope(admin.role, admin.scopes, 'settings:read')) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   const id = request.nextUrl.searchParams.get('draft') ?? ''
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'Unknown draft' }, { status: 400 })
   return NextResponse.json({ job: await pageRedoStatus(id) })

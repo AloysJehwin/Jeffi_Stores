@@ -9,6 +9,8 @@ vi.mock('@/lib/auth/plan-gate', () => ({ getTenantPlan: mockGetTenantPlan }))
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: mockQueryOne, queryMany: vi.fn() }))
 
 import { resolveSession } from '@/lib/auth/auth-sessions'
+import { TENANT_SCOPE_KEYS } from '@/lib/auth/scopes'
+import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import crypto from 'crypto'
 
 const TOKEN = crypto.randomBytes(32).toString('hex')
@@ -52,11 +54,39 @@ describe('a session carries the plan entitlement, not the raw grant', () => {
     expect(s!.scopes.sort()).toEqual(['products:read', 'products:write'])
   })
 
-  it('leaves a platform session untouched', async () => {
-    mockQueryOne.mockResolvedValue(row(null))
+  it("narrows a session with no tenant (Jeffi Stores) to its own plan, like any store", async () => {
+    mockQueryOne.mockResolvedValue({ ...row(null), role: 'admin' })
+    mockGetTenantPlan.mockResolvedValue({ plan: 'enterprise', scopes: new Set(['dashboard:read', 'products:read', 'invoices:read']) })
     const s = await resolveSession(TOKEN)
-    expect(s!.scopes.sort()).toEqual([...GRANTED].sort())
-    expect(mockGetTenantPlan).not.toHaveBeenCalled()
+    expect(s!.scopes.sort()).toEqual(['dashboard:read', 'invoices:read', 'products:read'])
+    expect(mockGetTenantPlan).toHaveBeenCalledWith(FLAGSHIP_TENANT_ID)
+  })
+
+  it('gives the flagship owner every store scope its Enterprise plan sells', async () => {
+    mockQueryOne.mockResolvedValue(row(null))
+    mockGetTenantPlan.mockResolvedValue({ plan: 'enterprise', scopes: new Set(TENANT_SCOPE_KEYS) })
+    const s = await resolveSession(TOKEN)
+    expect(s!.scopes.sort()).toEqual([...TENANT_SCOPE_KEYS].sort())
+    expect(s!.lockedScopes).toEqual([])
+    expect(mockGetTenantPlan).toHaveBeenCalledWith(FLAGSHIP_TENANT_ID)
+  })
+
+  it('reads a leftover administrator row as the store owner', async () => {
+    mockQueryOne.mockResolvedValue({ ...row(null), role: 'administrator' })
+    mockGetTenantPlan.mockResolvedValue({ plan: 'enterprise', scopes: new Set(TENANT_SCOPE_KEYS) })
+    const s = await resolveSession(TOKEN)
+    expect(s!.role).toBe('super_admin')
+    expect(s!.scopes.sort()).toEqual([...TENANT_SCOPE_KEYS].sort())
+  })
+
+  it("locks what a store owner's role grants but the plan doesn't sell", async () => {
+    mockQueryOne.mockResolvedValue(row('t-1'))
+    mockGetTenantPlan.mockResolvedValue({ plan: 'basic', scopes: BASIC })
+    const s = await resolveSession(TOKEN)
+    expect(s!.scopes.sort()).toEqual([...BASIC].sort())
+    expect(s!.lockedScopes).toContain('campaigns:read')
+    expect(s!.lockedScopes).not.toContain('products:read')
+    expect(s!.lockedScopes!.every(k => TENANT_SCOPE_KEYS.includes(k))).toBe(true)
   })
 
   it('fails closed to the safe core when the control plane cannot be reached', async () => {

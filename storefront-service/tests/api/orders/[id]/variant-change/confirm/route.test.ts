@@ -7,7 +7,7 @@ vi.mock('@/lib/shared/db', () => ({
   resolveRequestTenant: vi.fn().mockResolvedValue(null),
 }))
 vi.mock('@/lib/payments/razorpay', () => ({
-  getRazorpayInstance: vi.fn(),
+  getCentralRazorpay: vi.fn(),
   getRazorpayInstanceFor: vi.fn(),
   isRazorpayEnabled: vi.fn(),
 }))

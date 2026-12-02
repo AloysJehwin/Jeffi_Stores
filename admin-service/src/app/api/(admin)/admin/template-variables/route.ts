@@ -8,10 +8,13 @@ import { CreateSchema } from './_lib/schema'
 
 export const dynamic = 'force-dynamic'
 
-// Every composer reads this, so any authenticated admin may list; edits are Site Controls (settings:write).
+// Every composer reads this, so any area that sends messages may list; edits are Site Controls (settings:write).
+const READ_SCOPES = ['settings:read', 'templates:read', 'mailer:read', 'campaigns:read', 'customers:read', 'crm:read', 'orders:read', 'invoices:read', 'quotations:read', 'subscriptions:read', 'business_rfqs:read']
+
 export async function GET(req: NextRequest) {
   const admin = await authenticateAdmin(req)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!READ_SCOPES.some(s => hasScope(admin.role, admin.scopes, s))) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   const [variables, custom] = await Promise.all([
     listTemplateVariables(),
     listCustomTemplateVariables().catch(() => []),

@@ -47,6 +47,7 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!hasScope(admin.role, admin.scopes, 'settings:read')) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   const id = request.nextUrl.searchParams.get('draft') ?? ''
   if (!id) {
     const [available, quote, active, current] = await Promise.all([

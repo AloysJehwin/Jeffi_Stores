@@ -2,11 +2,12 @@ import type { Pool } from 'pg'
 import { delta, type Period } from '@/lib/overview/period'
 import type { AttentionItem } from '@/lib/overview/attention'
 import type { LineKind } from '@controller/lib/billing/lines'
+import { PLATFORM_TENANT_ID } from '@jeffi/tenancy'
 
 // Shared SQL and maths for the platform (control-plane) overviews: ecom customers, billing,
 // instances and store status. All of it reads the control-plane tables via controlPlanePool().
 
-export const PLATFORM_TENANT_ID = '00000000-0000-0000-0000-000000000000'
+export { PLATFORM_TENANT_ID }
 const IST = `'Asia/Kolkata'`
 
 /** IST day bounds for $a..$b (inclusive days) on a timestamptz expression. */
@@ -47,6 +48,10 @@ export const PAID_STORE_SQL = `(p.product = 'store' AND ${PRICE_INR_MONTH_SQL} >
 /** Paying now: live store on a paid plan. */
 export const PAYING_SQL = `(t.status = 'active' AND ${PAID_STORE_SQL})`
 
+/**
+ * Jeffi Stores is a tenant row now, but not a customer: it pays no subscription, signs up nowhere and is never
+ * provisioned. Revenue, signup, subscription and provisioning metrics leave it out; the Customers and Billing lists show it.
+ */
 export const NOT_PLATFORM = `t.id <> '${PLATFORM_TENANT_ID}'`
 
 // ── Workspace subscriptions (lib/billing): one Razorpay subscription per workspace ──────

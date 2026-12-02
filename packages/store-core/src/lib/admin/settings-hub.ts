@@ -1,8 +1,8 @@
-import { hasScope, isPlatformAdmin, isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 
 // Tabs of the Settings hub (/admin/settings?tab=). Each tab keeps its old route's gate; the old
 // routes redirect into the hub for admins who can open /admin/settings (settings:read).
-export type SettingsHubTabId = 'account' | 'security' | 'team' | 'numbers' | 'providers' | 'service-accounts' | 'cli' | 'audit'
+export type SettingsHubTabId = 'account' | 'security' | 'team' | 'numbers' | 'whatsapp' | 'providers' | 'service-accounts' | 'cli' | 'audit'
 
 export const SETTINGS_HUB_TABS: {
   id: SettingsHubTabId
@@ -11,14 +11,14 @@ export const SETTINGS_HUB_TABS: {
   href: string
   scope: string
   ownerOnly?: boolean
-  /** Flagship administrator only (the role exists only on the flagship). */
-  platformAdminOnly?: boolean
 }[] = [
   { id: 'account', label: 'Account', href: '/admin/settings', scope: 'settings:read' },
   { id: 'security', label: 'Account security', href: '/admin/settings?tab=security', scope: 'settings:read' },
   { id: 'team', label: 'Team', href: '/admin/team', scope: 'settings:read', ownerOnly: true },
-  // The store's SMS / WhatsApp numbers: the flagship's administrator edits them, a store sees the ones Jeffi assigned.
+  // The store's SMS / WhatsApp numbers, read-only: the platform sets them in the controller.
   { id: 'numbers', label: 'Numbers', href: '/admin/settings?tab=numbers', scope: 'settings:read' },
+  // The store's own WhatsApp number on the Meta Cloud API (Embedded Signup) and the inbox AI settings.
+  { id: 'whatsapp', label: 'WhatsApp', href: '/admin/settings?tab=whatsapp', scope: 'settings:read' },
   // Flagship: messaging, calling and AI routing platform-wide. A store: its own AI routing and models (messaging read-only).
   { id: 'providers', label: 'Providers', href: '/admin/settings?tab=providers', scope: 'settings:read' },
   { id: 'service-accounts', label: 'Service accounts', href: '/admin/service-accounts', scope: 'service_accounts:read' },
@@ -42,7 +42,7 @@ export function resolveSettingsHubTab(tab: string | null | undefined): SettingsH
 
 export function visibleSettingsHubTabs(role: string, scopes: string[]) {
   return SETTINGS_HUB_TABS.filter(
-    t => (!t.ownerOnly || isPlatformOwner(role)) && (!t.platformAdminOnly || isPlatformAdmin(role)) && hasScope(role, scopes, t.scope)
+    t => (!t.ownerOnly || isPlatformOwner(role)) && hasScope(role, scopes, t.scope)
   )
 }
 

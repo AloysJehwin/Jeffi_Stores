@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { queryOne, queryMany, query } from '@/lib/shared/db'
 import { getSiteControls, SITE_CONTROLS_DEFAULTS, invalidateSiteControlsCache, MESSAGING_LOCK_HINT } from '@/lib/catalog/site-controls'
 import { getDeliverySettings } from '@/lib/shipping/delivery-settings'
+import { storedAdminScopes } from '@/lib/auth/stored-scopes'
 import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import { hasPlanScope } from '@/lib/auth/plan-gate'
 import { ap } from '@/lib/shared/admin-path'
@@ -18,6 +19,8 @@ import {
 } from '@/components/admin/site-controls/controls'
 import LogoUploader from '@/components/admin/site-controls/LogoUploader'
 import CustomShortcutsCard, { CustomShortcut } from '@/components/admin/site-controls/CustomShortcutsCard'
+import OrderFlowControls from '@/components/admin/site-controls/OrderFlowControls'
+import { countProductsWithoutStockSync } from '@/lib/orders/inventory'
 import DeliverySettingsForm from '@/components/admin/DeliverySettingsForm'
 import CustomerTagDefinitionsCard from '@/components/admin/CustomerTagDefinitionsCard'
 import TemplateVariablesPanel from '@/components/admin/site-controls/TemplateVariablesPanel'
@@ -143,7 +146,8 @@ export default async function SiteControlsPage() {
   const admin = await queryOne<{ role: string; scopes: string[] }>(`SELECT role, scopes FROM admins WHERE id = $1`, [
     adminId,
   ])
-  if (!admin || !hasScope(admin.role, admin.scopes || [], 'settings:write')) {
+  const adminScopes = admin ? await storedAdminScopes(admin.role, admin.scopes) : []
+  if (!admin || !hasScope(admin.role, adminScopes, 'settings:write')) {
     redirect(ap('/admin/settings', host))
   }
 
@@ -161,15 +165,16 @@ export default async function SiteControlsPage() {
     signInHosts().then(signInRedirectUris),
   ])
   const delivery = await getDeliverySettings()
+  const withoutSync = await countProductsWithoutStockSync().catch(() => 0)
   const isTenant = (await resolveTenant().catch(() => null)) != null
-  const hasCrm = hasScope(admin.role, admin.scopes || [], 'crm:read')
-  const hasInventory = hasScope(admin.role, admin.scopes || [], 'inventory:read')
+  const hasCrm = hasScope(admin.role, adminScopes, 'crm:read')
+  const hasInventory = hasScope(admin.role, adminScopes, 'inventory:read')
   // Customer reward programs (loyalty / refer & earn / birthday) ship on the campaigns scope — Pro+
   // only. Gate on the PLAN, not the admin's role scopes: a tenant super_admin's stored scopes are a
   // full set, so hasScope alone would never lock them. hasPlanScope folds in getTenantPlan (and
   // returns true for the flagship, which has no plan limit).
-  const hasCustomerPrograms = await hasPlanScope(admin.role, admin.scopes || [], 'campaigns:read')
-  const hasAgentWrite = await hasPlanScope(admin.role, admin.scopes || [], 'agent:write')
+  const hasCustomerPrograms = await hasPlanScope(admin.role, adminScopes, 'campaigns:read')
+  const hasAgentWrite = await hasPlanScope(admin.role, adminScopes, 'agent:write')
 
   let customShortcuts: CustomShortcut[] = []
   try {
@@ -180,7 +185,7 @@ export default async function SiteControlsPage() {
   // A shortcut is only offered if the admin can reach its destination — same scope map the
   // runtime handler binds against, so the editor never lists an action the session can't use.
   const canShortcut = (field: keyof typeof BUILTIN_SHORTCUT_SCOPES) =>
-    hasScope(admin.role, admin.scopes || [], BUILTIN_SHORTCUT_SCOPES[field].scope)
+    hasScope(admin.role, adminScopes, BUILTIN_SHORTCUT_SCOPES[field].scope)
   const uaHeader = headersList.get('user-agent') || ''
   const isMac = /mac/i.test(uaHeader) && !/iphone|ipad/i.test(uaHeader)
 
@@ -215,10 +220,10 @@ export default async function SiteControlsPage() {
                             <img
                               src={inv.business_favicon_url}
                               alt="Favicon"
-                              className="h-8 w-8 rounded border border-border-default object-contain"
+                              className="h-8 w-8 shrink-0 rounded border border-border-default object-contain"
                             />
                           ) : null}
-                          <div className="flex-1">
+                          <div className="flex-1 min-w-0">
                             <TextControl
                               settingKey="business_favicon_url"
                               label="Favicon URL"
@@ -348,10 +353,10 @@ export default async function SiteControlsPage() {
                             <img
                               src={inv.business_seal_url}
                               alt="Seal"
-                              className="h-12 w-12 rounded border border-border-default object-contain"
+                              className="h-12 w-12 shrink-0 rounded border border-border-default object-contain"
                             />
                           ) : null}
-                          <div className="flex-1">
+                          <div className="flex-1 min-w-0">
                             <TextControl
                               settingKey="business_seal_url"
                               label="Seal / signature URL"
@@ -477,13 +482,13 @@ export default async function SiteControlsPage() {
                         initial={c.values.returnStandardCharge}
                       />
                       <FullSpan>
-                        <ToggleControl
-                          settingKey="feature_inventory_validation_enabled"
-                          label="Stock validation on order creation"
-                          hint="When on, orders with insufficient stock are saved as drafts. Requires Growth plan."
-                          initial={hasInventory ? c.flags.inventoryValidationEnabled : false}
-                          locked={!hasInventory}
-                          lockedHint="Requires Growth plan — stock validation is disabled for Basic plan."
+                        <OrderFlowControls
+                          initialStatus={c.values.defaultOrderStatus}
+                          initialValidation={hasInventory ? c.flags.inventoryValidationEnabled : false}
+                          validationLocked={!hasInventory}
+                          validationLockedHint="Requires Growth plan — stock validation is disabled for Basic plan."
+                          initialAutoAwb={c.flags.autoAwbEnabled}
+                          withoutSync={withoutSync}
                         />
                       </FullSpan>
                     </SectionCard>

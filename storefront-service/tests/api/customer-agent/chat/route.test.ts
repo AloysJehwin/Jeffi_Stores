@@ -6,6 +6,9 @@ vi.mock('@/lib/auth/jwt', () => ({
   authenticateAnyUser: vi.fn(),
   verifyToken: vi.fn(),
 }))
+vi.mock('@/lib/auth/plan-gate', () => ({
+  currentTenantPlanGate: vi.fn(async () => ({ allowed: true, plan: 'pro', upgradeRequired: null })),
+}))
 vi.mock('@/lib/shared/ai-client', () => ({
   aiChat: vi.fn(),
   AiClientError: class AiClientError extends Error {

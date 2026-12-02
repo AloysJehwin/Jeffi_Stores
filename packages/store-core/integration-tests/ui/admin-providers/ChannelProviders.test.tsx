@@ -39,7 +39,7 @@ describe('ChannelProviders', () => {
   })
 
   it('says nothing can send when neither provider is ready', () => {
-    const data = platformData({ messaging: { sms: { twilio: false, aws: false }, whatsapp: { twilio: true, aws: true } } })
+    const data = platformData({ messaging: { sms: { twilio: false, aws: false }, whatsapp: { twilio: true, aws: true, meta: false } } })
     render(<ChannelProviders data={data} flagship canWrite onSaved={async () => {}} />)
     expect(screen.getByText(/Neither Twilio nor AWS is set up, so SMS can't send/)).toBeInTheDocument()
   })

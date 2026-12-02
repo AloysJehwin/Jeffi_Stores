@@ -1,6 +1,7 @@
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { createSign } from 'crypto'
-import { resolveTenant, resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { resolveTenant, resolveTenantId, billingTenantId, FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
+import { centralDelhivery, centralRazorpay } from '@/lib/integrations/central'
 import { controlPlanePool, getIntegrationCredential, saveIntegrationCredential, deleteIntegrationCredential } from '../tenant-registry'
 import { decryptToken, encryptToken } from '../crypto/token-cipher'
 import { CHANNEL_LABEL, type MarketplaceChannel, type MarketplaceMode } from '@/lib/marketplace/types'
@@ -270,22 +271,27 @@ export async function resolveAmazonCreds(): Promise<AmazonCreds> {
   }
 }
 
-/** Resolve the Delhivery API token: the tenant's own if connected, else the platform env token.
- * Delhivery DIVERGES from the Google/Amazon rule — it MUST fall back to the platform token, because
- * the platform resells Delhivery on behalf of tenants who have not brought their own account. Pass
- * an explicit `tenantId` for callers that run off the ALS context (e.g. the sync-statuses cron);
- * when omitted, the current ALS tenant is used. */
+/** Resolve the Delhivery API token by the tenant's delivery mode (tenants.own_delhivery): own mode uses the
+ * tenant's connected token and throws when it has none; platform mode (the flagship included) uses the central
+ * account set in the controller. Without an explicit `tenantId` the billing tenant is used. A failed lookup throws. */
 export async function resolveDelhiveryToken(tenantId?: string): Promise<string> {
-  const id = tenantId ?? (await resolveTenantId())
-  if (id) {
+  const id = tenantId ?? (await billingTenantId())
+  if (await delhiveryIsOwn(id)) {
     const cfg = await tenantConfigFor(id, 'delhivery')
-    if (cfg?.token) return String(cfg.token)
+    if (!cfg?.token) throw new IntegrationNotConnectedError('delhivery', id)
+    return String(cfg.token)
   }
-  return process.env.DELHIVERY_API_KEY || process.env.DELHIVERY_TOKEN || ''
+  return (await centralDelhivery())?.token ?? ''
 }
 
-/** True iff the tenant has a connected, non-empty Delhivery token of their own (ignoring the platform
- * env fallback). Mirrors RazorpayCreds.isOwn for the own_delhivery toggle guard: enabling own-Delhivery
+async function delhiveryIsOwn(tenantId: string): Promise<boolean> {
+  const res = await controlPlanePool().query(`SELECT own_delhivery FROM tenants WHERE id = $1`, [tenantId])
+  if (!res.rows[0]) throw new Error(`Could not read the delivery account for tenant ${tenantId}`)
+  return res.rows[0].own_delhivery === true
+}
+
+/** True iff the tenant has a connected, non-empty Delhivery token of their own (ignoring the central
+ * account). Mirrors RazorpayCreds.isOwn for the own_delhivery toggle guard: enabling own-Delhivery
  * without a connected token would leave the tenant unable to ship. */
 export async function hasOwnDelhiveryToken(tenantId: string): Promise<boolean> {
   if (!tenantId) return false
@@ -345,7 +351,7 @@ const ownRzp = new Map<string, { own: boolean; at: number }>()
 // tenants.own_razorpay, cached briefly. Throws when it can't be read: guessing either way would
 // collect into the wrong account.
 async function collectsOnOwnAccount(tenantId: string): Promise<boolean> {
-  if (tenantId === PLATFORM_TENANT_ID) return true
+  if (tenantId === FLAGSHIP_TENANT_ID) return false // Jeffi Stores collects on the central account
   const hit = ownRzp.get(tenantId)
   if (hit && Date.now() - hit.at < OWN_RZP_TTL_MS) return hit.own
   const { rows } = await controlPlanePool().query(`SELECT own_razorpay FROM tenants WHERE id = $1`, [tenantId])
@@ -355,8 +361,8 @@ async function collectsOnOwnAccount(tenantId: string): Promise<boolean> {
 }
 
 /** Resolve Razorpay API credentials: the tenant's own keys when it collects on its own account
- * (tenants.own_razorpay) and has saved them, else the platform env keys. Like Delhivery (and unlike
- * Google/Amazon) this FALLS BACK to the platform account, because the platform collects on behalf of
+ * (tenants.own_razorpay) and has saved them, else the central account (controller-saved, env fallback). Like Delhivery (and unlike
+ * Google/Amazon) this FALLS BACK to the central account, because the platform collects on behalf of
  * every other tenant. Keys saved while the store is on the platform account are ignored, so they can't
  * divert payments away from Route. `isOwn` tells callers whether a tenant account is in use. Pass an
  * explicit `tenantId` for callers off the ALS context; when omitted, the current ALS tenant is used. */
@@ -366,12 +372,8 @@ export async function resolveRazorpayCreds(tenantId?: string): Promise<RazorpayC
     const keys = await storedRazorpayKeys(id)
     if (keys) return { ...keys, isOwn: true }
   }
-  return {
-    key_id: process.env.RAZORPAY_KEY_ID || '',
-    key_secret: process.env.RAZORPAY_KEY_SECRET || '',
-    webhook_secret: process.env.RAZORPAY_WEBHOOK_SECRET || undefined,
-    isOwn: false,
-  }
+  const c = await centralRazorpay()
+  return { key_id: c?.key_id || '', key_secret: c?.key_secret || '', webhook_secret: c?.webhook_secret, isOwn: false }
 }
 
 // ── Marketplaces (Myntra, AJIO, Flipkart) ──────────────────────────────────────────────

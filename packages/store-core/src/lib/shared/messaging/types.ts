@@ -33,14 +33,21 @@ export interface WhatsAppProvider {
   /** Send an approved template. `templateRef` is the provider's template identifier (Twilio contentSid).
    *  `vars` is the numbered-slot variable map (media header is already folded in as a numbered slot). */
   sendTemplate(toE164: string, templateRef: string, vars: Record<string, string>): Promise<string>
-  /** Free-text message (only valid inside the 24h customer-service window). */
-  sendText(toE164: string, body: string): Promise<string>
+  /** Free-text message (only valid inside the 24h customer-service window). `replyTo` quotes a message by its provider id. */
+  sendText(toE164: string, body: string, opts?: WhatsAppSendOpts): Promise<string>
   /** Free-form media (image/video/audio/document) inside the 24h window; `caption` rides along. */
-  sendMedia(toE164: string, media: OutboundMedia): Promise<string>
+  sendMedia(toE164: string, media: OutboundMedia, opts?: WhatsAppSendOpts): Promise<string>
+  /** React to a message with an emoji ('' removes it); not every provider can. */
+  sendReaction?(toE164: string, providerMessageId: string, emoji: string): Promise<void>
   /** Blue ticks on the customer's message, where the provider supports it. */
   markRead(providerMessageId: string): Promise<void>
   /** Bytes of an inbound media item: a Twilio MediaUrl or an AWS/Meta media id. */
   downloadMedia(ref: string): Promise<{ bytes: Buffer; mime: string }>
+}
+
+export interface WhatsAppSendOpts {
+  /** Provider id (wamid) of the message to quote; ignored by providers that can't. */
+  replyTo?: string | null
 }
 
 export interface OutboundMedia {
@@ -52,6 +59,8 @@ export interface OutboundMedia {
   url: string
   /** The object in our private bucket (AWS uploads straight from S3). */
   s3?: { bucket: string; key: string }
+  /** Meta only: send a small webp as a sticker (otherwise it goes as a JPEG image). */
+  sticker?: boolean
 }
 
-export type ProviderName = 'twilio' | 'aws'
+export type ProviderName = 'twilio' | 'aws' | 'meta'

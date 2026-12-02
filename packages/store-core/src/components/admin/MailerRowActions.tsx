@@ -34,7 +34,7 @@ export default function MailerRowActions({
           key: 'delete',
           kind: 'delete',
           label: 'Delete Campaign',
-          scope: 'campaigns:write',
+          scope: 'mailer:write',
           hidden: !canDelete,
           onSelect: deleteCampaign,
           confirm: {

@@ -2,7 +2,7 @@ import crypto from 'node:crypto'
 import type { PoolClient } from 'pg'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { ROOT_DOMAIN } from '@/lib/tenant-registry/shared'
-import { FLAGSHIP_TENANT_ID } from '@/lib/payments/wallet'
+import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { ALL_SCOPE_KEYS, hasScope, TENANT_SCOPE_KEYS } from '@/lib/auth/scopes'
 
 // Admin API credentials in the control plane (admin_api_tokens), so the public gateway can find a
@@ -36,16 +36,16 @@ function newUserCode(): string {
   return `${s.slice(0, 4)}-${s.slice(4)}`
 }
 
-// Lifetimes a person may pick; an administrator's token lives at most a day.
+// Lifetimes a person may pick; the flagship owner's token (the old administrator's) lives at most a day.
 export const TOKEN_TTLS: Record<string, number> = { '1h': 3600, '12h': 43200, '24h': 86400, '7d': 604800 }
 export const DEFAULT_TTL = '12h'
-const MAX_TTL_ADMINISTRATOR = 86400
+const MAX_TTL_FLAGSHIP_OWNER = 86400
 
-/** Seconds for a TTL label ('1h' … '7d') or a number of seconds, capped for the role; null if unknown. */
-export function tokenTtlSeconds(raw: unknown, role: string): number | null {
+/** Seconds for a TTL label ('1h' … '7d') or a number of seconds, capped for the flagship owner; null if unknown. */
+export function tokenTtlSeconds(raw: unknown, holder?: { role: string; tenantId?: string | null }): number | null {
   const n = typeof raw === 'number' ? raw : typeof raw === 'string' ? (TOKEN_TTLS[raw] ?? (/^\d+$/.test(raw) ? Number(raw) : NaN)) : TOKEN_TTLS[DEFAULT_TTL]
   if (!Number.isFinite(n) || n < 60 || n > TOKEN_TTLS['7d']) return null
-  return role === 'administrator' ? Math.min(n, MAX_TTL_ADMINISTRATOR) : n
+  return holder && !holder.tenantId && holder.role === 'super_admin' ? Math.min(n, MAX_TTL_FLAGSHIP_OWNER) : n
 }
 
 /**

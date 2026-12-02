@@ -24,6 +24,7 @@ import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { askAboutOrder } from '@/lib/replies/ask'
 import { ORDER_STATUSES, orderLockedError, orderTransitionError, paymentStatusError } from '@/lib/orders/status-flow'
 import { marketplaceRefusal } from '@/lib/marketplace/order-guard'
+import { afterProcessing } from '@/lib/orders/placement'
 import {
   notifyOrderConfirmed,
   notifyOrderShipped,
@@ -547,6 +548,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
         if (status === 'processing') {
           completeAutoTask('process_confirmed', orderId, { actorAdminId: admin.adminId }).catch(() => {})
+          completeAutoTask('stock_short', orderId, { actorAdminId: admin.adminId }).catch(() => {})
         }
         if (status === 'shipped' || status === 'dispatched') {
           completeAutoTask('stuck_processing', orderId, { actorAdminId: admin.adminId }).catch(() => {})
@@ -629,8 +631,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       // Number the invoice (document-service, own transaction) once stock is committed. Idempotent.
       await assignInvoiceNumber(null, orderId)
     }
+    // "Create the shipment automatically" (Site Controls): register the AWB now; a failure leaves a task.
+    const shipment = statusChanged && status === 'processing' ? await afterProcessing(orderId) : null
 
-    const response = NextResponse.json({ success: true })
+    const response = NextResponse.json({ success: true, ...(shipment ? { shipment } : {}) })
 
     const notify = async () => {
       let invoicePdfBuffer: Buffer | null = null

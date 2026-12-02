@@ -13,6 +13,7 @@ import {
   FolderTree,
   LayoutGrid,
   Loader2,
+  Lock,
   Moon,
   Package,
   PanelLeft,
@@ -32,7 +33,7 @@ import { useAdminHost } from '@/contexts/AdminHostContext'
 import { useTheme } from '@/contexts/ThemeContext'
 import { useAdminAgent } from '@/contexts/AdminAgentContext'
 import { useScrollLock } from '@/components/admin/kit/dialog'
-import { NAV_ICONS } from '@/components/admin/AdminSidebarNav'
+import { navIconFor } from '@/components/admin/AdminSidebarNav'
 import { fuzzyMatch, rankEntries } from '@/lib/admin/search/match'
 import { ENTITY_LIST_PAGES, clearRecent, loadRecent, pushRecent, visibleRecent, type RecentItem } from '@/lib/admin/search/recent'
 import type { AdminEntityGroup, AdminSearchEntry } from '@/lib/admin/search/types'
@@ -79,12 +80,13 @@ const PLACEHOLDER = 'Search pages, orders, products…'
 function navIcon(entry?: AdminSearchEntry): ReactNode {
   if (!entry) return <Clock className="h-4 w-4" />
   if (entry.kind === 'action') return <Plus className="h-4 w-4" />
-  return NAV_ICONS[entry.kind === 'tab' ? entry.parent || entry.label : entry.label] ?? <LayoutGrid className="h-4 w-4" />
+  return navIconFor(entry.kind === 'tab' ? entry.parent || entry.label : entry.label) ?? <LayoutGrid className="h-4 w-4" />
 }
 
 function trail(entry: AdminSearchEntry): string {
   if (entry.kind === 'action') return 'Quick action'
-  return [entry.group, entry.kind === 'tab' ? entry.parent : null].filter(Boolean).join(' › ')
+  const where = [entry.group, entry.kind === 'tab' ? entry.parent : null].filter(Boolean).join(' › ')
+  return entry.locked ? [where, 'Not in your plan'].filter(Boolean).join(' · ') : where
 }
 
 function labelOf(item?: Item): string | null {
@@ -402,7 +404,9 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
     let label: ReactNode
     let meta: string | undefined
     let shortcut: string | undefined
+    let locked = false
     if (item.kind === 'nav') {
+      locked = !!item.entry.locked
       icon = navIcon(item.entry)
       label = <Highlight text={item.entry.label} indices={item.indices} />
       // The Quick actions header already says it when nothing is typed.
@@ -436,10 +440,11 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
           {icon}
         </span>
         <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:gap-2">
-          <span className={`truncate text-sm text-foreground ${isActive ? 'font-medium' : ''}`}>{label}</span>
+          <span className={`truncate text-sm ${locked ? 'text-foreground-muted' : 'text-foreground'} ${isActive ? 'font-medium' : ''}`}>{label}</span>
           {meta && <span className="truncate text-xs text-foreground-muted sm:shrink-[4]">{meta}</span>}
         </span>
         {shortcut && mac !== null && <Keys keys={formatCombo(shortcut, mac)} className="hidden shrink-0 sm:inline-flex" />}
+        {locked && <Lock className="h-3.5 w-3.5 shrink-0 text-foreground-muted" aria-hidden />}
         {item.kind === 'link' && <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-foreground-muted" />}
         <CornerDownLeft className={`hidden h-3.5 w-3.5 shrink-0 text-foreground-muted sm:block ${isActive ? 'visible' : 'invisible'}`} aria-hidden />
       </>

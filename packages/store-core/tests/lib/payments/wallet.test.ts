@@ -14,7 +14,6 @@ vi.mock('@/lib/shared/db', () => ({ query: (...a: any[]) => dbQuery(...a) }))
 vi.mock('@/lib/shared/messaging/pricing', () => ({ MESSAGING_ESTIMATE_INR: { sms: 0.5, whatsapp: 1 } }))
 
 import {
-  isFlagshipTenant,
   FLAGSHIP_TENANT_ID,
   WALLET_PICKUP_MIN_FLOOR_INR,
   getTenantWallet,
@@ -55,16 +54,10 @@ beforeEach(() => {
   dbQuery.mockResolvedValue({ rows: [] })
 })
 
-describe('constants + isFlagshipTenant', () => {
+describe('constants', () => {
   it('exposes the floor and flagship id', () => {
     expect(WALLET_PICKUP_MIN_FLOOR_INR).toBe(500)
     expect(FLAGSHIP_TENANT_ID).toBe('00000000-0000-0000-0000-000000000000')
-  })
-  it('treats nullish and the NIL id as the flagship', () => {
-    expect(isFlagshipTenant(null)).toBe(true)
-    expect(isFlagshipTenant(undefined)).toBe(true)
-    expect(isFlagshipTenant(FLAGSHIP_TENANT_ID)).toBe(true)
-    expect(isFlagshipTenant(T)).toBe(false)
   })
 })
 
@@ -74,30 +67,30 @@ describe('getTenantWallet', () => {
       .mockResolvedValueOnce({ rows: [{ balance: '1200.50', min_balance: '500', currency: 'INR ' }] })
       .mockResolvedValueOnce({ rows: [{ entry_type: 'recharge', amount: '1000' }] })
     const w = await getTenantWallet(T, 10)
-    expect(w).toEqual({ balance: 1200.5, minBalance: 500, currency: 'INR', ledger: [{ entry_type: 'recharge', amount: '1000' }] })
+    expect(w).toEqual({ balance: 1200.5, minBalance: 500, currency: 'INR', unlimited: false, ledger: [{ entry_type: 'recharge', amount: '1000' }] })
     expect(poolQuery.mock.calls[1][1]).toEqual([T, 10])
   })
   it('defaults when the wallet row is missing', async () => {
     poolQuery.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [] })
     const w = await getTenantWallet(T)
-    expect(w).toEqual({ balance: 0, minBalance: 0, currency: 'INR', ledger: [] })
+    expect(w).toEqual({ balance: 0, minBalance: 0, currency: 'INR', unlimited: false, ledger: [] })
   })
 })
 
 describe('getWalletBalance', () => {
   it('returns row values', async () => {
     poolQuery.mockResolvedValueOnce({ rows: [{ balance: '300', min_balance: '500', currency: 'INR' }] })
-    expect(await getWalletBalance(T)).toEqual({ balance: 300, minBalance: 500, currency: 'INR' })
+    expect(await getWalletBalance(T)).toEqual({ balance: 300, minBalance: 500, currency: 'INR', unlimited: false })
   })
   it('defaults on a read error', async () => {
     poolQuery.mockRejectedValueOnce(new Error('down'))
-    expect(await getWalletBalance(T)).toEqual({ balance: 0, minBalance: 0, currency: 'INR' })
+    expect(await getWalletBalance(T)).toEqual({ balance: 0, minBalance: 0, currency: 'INR', unlimited: false })
   })
 })
 
 describe('tenantShipsOnPlatform', () => {
-  it('is false for the flagship', async () => {
-    expect(await tenantShipsOnPlatform(null)).toBe(false)
+  it('needs a tenant id', async () => {
+    await expect(tenantShipsOnPlatform('')).rejects.toThrow(/tenant id/)
   })
   it('is true for a platform-mode tenant, false for own', async () => {
     poolQuery.mockResolvedValueOnce({ rows: [{ own_delhivery: false }] })
@@ -112,8 +105,10 @@ describe('tenantShipsOnPlatform', () => {
 })
 
 describe('walletBlocksShipment', () => {
-  it('never blocks the flagship', async () => {
+  it('checks the flagship like any tenant', async () => {
+    poolQuery.mockResolvedValueOnce({ rows: [{ own_delhivery: false, below: false }] })
     expect(await walletBlocksShipment(FLAGSHIP_TENANT_ID)).toBe(false)
+    expect(poolQuery.mock.calls[0][1]).toEqual([FLAGSHIP_TENANT_ID])
   })
   it('does not block own-Delhivery tenants', async () => {
     poolQuery.mockResolvedValueOnce({ rows: [{ own_delhivery: true, below: true }] })
@@ -127,17 +122,21 @@ describe('walletBlocksShipment', () => {
     poolQuery.mockResolvedValueOnce({ rows: [{ own_delhivery: false, below: false }] })
     expect(await walletBlocksShipment(T)).toBe(false)
   })
-  it('fails open (no block) when the row is missing or query errors', async () => {
+  it('fails closed (blocks) when the row is missing or the query errors', async () => {
     poolQuery.mockResolvedValueOnce({ rows: [] })
-    expect(await walletBlocksShipment(T)).toBe(false)
+    expect(await walletBlocksShipment(T)).toBe(true)
     poolQuery.mockRejectedValueOnce(new Error('x'))
-    expect(await walletBlocksShipment(T)).toBe(false)
+    expect(await walletBlocksShipment(T)).toBe(true)
   })
 })
 
 describe('checkWalletForShipment', () => {
-  it('is exempt for the flagship', async () => {
-    expect(await checkWalletForShipment({ tenantId: null, estimateInr: 100 })).toEqual({ ok: true, exempt: true, balance: 0, floor: 0 })
+  it('needs a tenant id', async () => {
+    await expect(checkWalletForShipment({ tenantId: '', estimateInr: 100 })).rejects.toThrow(/tenant id/)
+  })
+  it('always passes an unlimited wallet', async () => {
+    poolQuery.mockResolvedValueOnce({ rows: [{ own_delhivery: false, balance: '0', min_balance: '0', unlimited: true }] })
+    expect(await checkWalletForShipment({ tenantId: FLAGSHIP_TENANT_ID, estimateInr: 100 })).toEqual({ ok: true, exempt: false, balance: 0, floor: -Infinity })
   })
   it('fails closed when the row cannot be read', async () => {
     poolQuery.mockResolvedValueOnce({ rows: [] })
@@ -211,8 +210,8 @@ describe('rechargeWallet', () => {
 })
 
 describe('chargeDeliveryEstimate', () => {
-  it('skips the flagship', async () => {
-    expect(await chargeDeliveryEstimate({ tenantId: FLAGSHIP_TENANT_ID, items: [] })).toEqual({ ok: true, skipped: true, chargedInr: 0, balance: 0 })
+  it('needs a tenant id', async () => {
+    await expect(chargeDeliveryEstimate({ tenantId: '', items: [] })).rejects.toThrow(/tenant id/)
   })
   it('fails when the delivery mode cannot be read', async () => {
     poolQuery.mockRejectedValueOnce(new Error('down')) // tenantMode
@@ -269,8 +268,8 @@ describe('chargeDeliveryEstimate', () => {
 })
 
 describe('debitWallet', () => {
-  it('is a no-op for the flagship', async () => {
-    expect(await debitWallet({ tenantId: FLAGSHIP_TENANT_ID, amountInr: 10, category: 'ai', externalRef: 'r', note: 'n' })).toEqual({ ok: true, charged: false, balance: 0 })
+  it('needs a tenant id', async () => {
+    await expect(debitWallet({ tenantId: '', amountInr: 10, category: 'ai', externalRef: 'r', note: 'n' })).rejects.toThrow(/tenant id/)
   })
   it('rejects a non-positive amount', async () => {
     expect(await debitWallet({ tenantId: T, amountInr: 0, category: 'ai', externalRef: 'r', note: 'n' })).toEqual({ ok: false, error: 'Debit amount must be positive.' })
@@ -328,8 +327,8 @@ describe('debitWallet', () => {
 })
 
 describe('creditWallet', () => {
-  it('is a no-op for the flagship', async () => {
-    expect(await creditWallet({ tenantId: FLAGSHIP_TENANT_ID, amountInr: 10, category: 'ai', externalRef: 'r', note: 'n' })).toEqual({ ok: true, credited: false, balance: 0 })
+  it('needs a tenant id', async () => {
+    await expect(creditWallet({ tenantId: '', amountInr: 10, category: 'ai', externalRef: 'r', note: 'n' })).rejects.toThrow(/tenant id/)
   })
   it('rejects a non-positive amount', async () => {
     expect(await creditWallet({ tenantId: T, amountInr: -1, category: 'ai', externalRef: 'r', note: 'n' })).toEqual({ ok: false, error: 'Credit amount must be positive.' })
@@ -364,8 +363,7 @@ describe('creditWallet', () => {
 })
 
 describe('debitMessaging', () => {
-  it('returns early for flagship, negative amount, and 0 without trueUp', async () => {
-    await debitMessaging({ tenantId: FLAGSHIP_TENANT_ID, category: 'sms', amountInr: 5, externalRef: 'm', note: 'n' })
+  it('returns early for a negative amount and 0 without trueUp', async () => {
     await debitMessaging({ tenantId: T, category: 'sms', amountInr: -1, externalRef: 'm', note: 'n' })
     await debitMessaging({ tenantId: T, category: 'sms', amountInr: 0, externalRef: 'm', note: 'n' })
     expect(pool.connect).not.toHaveBeenCalled()

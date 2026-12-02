@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import Link from 'next/link'
+import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ap } from '@/lib/shared/admin-path'
 import { Tabs } from '@/components/admin/kit/core'
@@ -157,9 +158,9 @@ export default function SupplierDetailClient({
   ]
 
   const productLink = (r: any) => (
-    <Link href={ap(`/admin/products/${r.product_id}`)} className="font-medium text-accent-500 hover:underline">
+    <ProductLink productId={r.product_id} className="font-medium text-accent-500 hover:underline">
       {r.product_name}
-    </Link>
+    </ProductLink>
   )
   const variantSort = (r: any) => String(r.sub_variant_name || r.variant_name || '')
   const variantCell = (r: any) => <span className={muted}>{r.sub_variant_name || r.variant_name || '—'}</span>
@@ -214,7 +215,7 @@ export default function SupplierDetailClient({
         }
       />
 
-      {draftsNotice}
+      {canInventoryWrite && draftsNotice}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
         <Card title="Contact">

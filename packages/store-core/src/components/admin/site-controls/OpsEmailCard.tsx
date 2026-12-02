@@ -333,7 +333,7 @@ export default function OpsEmailCard({
               type="button"
               onClick={test}
               disabled={disabled || busy !== null}
-              className="h-control px-4 rounded-lg text-sm font-semibold border border-border-default text-foreground hover:bg-surface-secondary disabled:opacity-50"
+              className="h-control whitespace-nowrap px-4 rounded-lg text-sm font-semibold border border-border-default text-foreground hover:bg-surface-secondary disabled:opacity-50"
             >
               {busy === 'test' ? 'Sending…' : 'Send me a test'}
             </button>
@@ -341,7 +341,7 @@ export default function OpsEmailCard({
               type="button"
               onClick={save}
               disabled={disabled || busy !== null || !dirty}
-              className="h-control px-4 rounded-lg text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white disabled:opacity-50"
+              className="h-control whitespace-nowrap px-4 rounded-lg text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white disabled:opacity-50"
             >
               {busy === 'save' ? 'Saving…' : dirty ? 'Save' : 'Saved'}
             </button>

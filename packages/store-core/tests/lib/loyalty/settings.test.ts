@@ -1,6 +1,8 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryMany: vi.fn() }))
+const planGate = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/auth/plan-gate', () => ({ currentTenantPlanGate: planGate }))
 
 import {
   getLoyaltySettings,
@@ -35,6 +37,7 @@ function stored(values: Record<string, string>) {
 describe('loyalty settings', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    planGate.mockResolvedValue({ allowed: true, plan: 'enterprise', upgradeRequired: null })
     mockQuery.mockResolvedValue({ rows: [], rowCount: 0 })
   })
 
@@ -55,6 +58,12 @@ describe('loyalty settings', () => {
       ])
       expect(settings.countFrom).toBeNull()
       expect(settings.launchedAt).toBeNull()
+    })
+
+    it('stays off when the plan does not include campaigns, whatever is stored', async () => {
+      planGate.mockResolvedValue({ allowed: false, plan: 'basic', upgradeRequired: 'pro' })
+      stored({ loyalty_enabled: 'true' })
+      expect((await getLoyaltySettings()).enabled).toBe(false)
     })
 
     it('reads stored values', async () => {

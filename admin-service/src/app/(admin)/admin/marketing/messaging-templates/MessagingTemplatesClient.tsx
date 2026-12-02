@@ -414,7 +414,7 @@ export default function MessagingTemplatesClient() {
                       <button
                         type="button"
                         onClick={makeCopy}
-                        className="rounded-lg border border-border-default px-3 h-control text-sm font-medium text-foreground hover:bg-surface-secondary"
+                        className="rounded-lg border border-border-default px-3 h-control whitespace-nowrap text-sm font-medium text-foreground hover:bg-surface-secondary"
                       >
                         Make my own copy
                       </button>

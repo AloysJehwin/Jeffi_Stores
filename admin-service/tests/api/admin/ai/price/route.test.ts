@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
-const h = vi.hoisted(() => ({ query: vi.fn(), ownerId: vi.fn() }))
+const h = vi.hoisted(() => ({ query: vi.fn() }))
 
 vi.mock('@/lib/auth/jwt', async () => {
   const { NextResponse } = await import('next/server')
@@ -19,7 +19,6 @@ vi.mock('@/lib/auth/jwt', async () => {
 })
 vi.mock('@/lib/auth/plan-gate', () => ({ currentTenantPlanGate: vi.fn() }))
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query: h.query }) }))
-vi.mock('@/lib/integrations/owner', () => ({ credentialOwnerId: h.ownerId, isPlatformOwner: (id: string) => id === 'platform' }))
 
 import { GET } from '@admin/app/api/(admin)/admin/ai/price/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
@@ -37,7 +36,6 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(authenticateAdmin).mockResolvedValue(ADMIN as any)
   vi.mocked(currentTenantPlanGate).mockResolvedValue({ allowed: true, plan: 'pro', upgradeRequired: null })
-  h.ownerId.mockResolvedValue('tenant-1')
   h.query.mockResolvedValue({ rows: ROWS })
 })
 
@@ -54,10 +52,8 @@ describe('GET /api/admin/ai/price', () => {
     expect(h.query).toHaveBeenCalledWith(expect.any(String), ['video', 'video_second'])
   })
 
-  it('quotes 0 on the flagship without reading the price list', async () => {
-    h.ownerId.mockResolvedValue('platform')
-    expect(await (await get('feature=social_image')).json()).toMatchObject({ priceInr: 0, charged: false })
-    expect(h.query).not.toHaveBeenCalled()
+  it('quotes the real price to every tenant, Jeffi Stores included', async () => {
+    expect(await (await get('feature=social_image')).json()).toMatchObject({ priceInr: 4, charged: true })
   })
 
   it('returns a null price when the list is empty', async () => {

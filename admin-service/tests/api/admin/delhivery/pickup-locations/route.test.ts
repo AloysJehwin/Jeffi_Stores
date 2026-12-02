@@ -3,13 +3,13 @@ import { NextRequest } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
-vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn() }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: vi.fn() }))
 vi.mock('@/lib/shipping/delhivery', () => ({ listDelhiveryPickupLocations: vi.fn() }))
 
 import { GET } from '@admin/app/api/(admin)/admin/delhivery/pickup-locations/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { listDelhiveryPickupLocations } from '@/lib/shipping/delhivery'
 
 const req = () => new NextRequest('http://localhost/api/admin/delhivery/pickup-locations')
@@ -19,7 +19,7 @@ describe('GET delhivery/pickup-locations', () => {
     vi.clearAllMocks()
     vi.mocked(authenticateAdmin).mockResolvedValue({ adminId: 'a1', role: 'manager', scopes: [] } as any)
     vi.mocked(hasScope).mockReturnValue(true)
-    vi.mocked(resolveTenantId).mockResolvedValue('t1' as any)
+    vi.mocked(billingTenantId).mockResolvedValue('t1' as any)
   })
 
   it('401s and 403s', async () => {
@@ -37,11 +37,11 @@ describe('GET delhivery/pickup-locations', () => {
     expect(listDelhiveryPickupLocations).toHaveBeenCalledWith('t1')
   })
 
-  it('passes undefined for the platform store', async () => {
-    vi.mocked(resolveTenantId).mockResolvedValue(null as any)
+  it('passes the flagship id for Jeffi Stores', async () => {
+    vi.mocked(billingTenantId).mockResolvedValue('00000000-0000-0000-0000-000000000000')
     vi.mocked(listDelhiveryPickupLocations).mockResolvedValue([])
     await GET(req())
-    expect(listDelhiveryPickupLocations).toHaveBeenCalledWith(undefined)
+    expect(listDelhiveryPickupLocations).toHaveBeenCalledWith('00000000-0000-0000-0000-000000000000')
   })
 
   it('propagates a Delhivery failure', async () => {

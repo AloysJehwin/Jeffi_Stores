@@ -27,6 +27,8 @@ export interface AdminSearchEntry {
   keywords?: string[]
   /** Keyboard combo from Site Controls (e.g. "mod+shift+p"). */
   shortcut?: string
+  /** The store's plan doesn't include this page; it opens the upgrade screen. */
+  locked?: boolean
 }
 
 export interface AdminEntityHit {

@@ -1,5 +1,5 @@
-import { getRazorpayInstance } from '@/lib/payments/razorpay'
-import { missingEnv, type CostFetcher, type CostRow } from './types'
+import { getCentralRazorpay } from '@/lib/payments/razorpay'
+import type { CostFetcher, CostRow } from './types'
 
 interface Payment { id: string; tenantId: string; day: string; service: string }
 
@@ -15,16 +15,16 @@ export const razorpayFetcher: CostFetcher = {
   label: 'Razorpay',
   covers: 'Gateway fees on subscription charges and wallet top-ups',
   status() {
-    const missing = missingEnv('RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET')
+    // The central account may be saved in the controller (async to read), so this can't tell: a sync with none set fails with a clear error.
     return {
-      configured: missing.length === 0,
-      missing,
-      notes: ['Fees come from each payment on the platform account (fee includes GST).'],
-      setup: ['Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET for the platform account in the controller secrets.'],
+      configured: true,
+      missing: [],
+      notes: ['Fees come from each payment on the central account (fee includes GST).'],
+      setup: ['Set the central Razorpay account in the controller, under Central providers.'],
     }
   },
   async fetch(range, ctx) {
-    const instance = getRazorpayInstance()
+    const instance = await getCentralRazorpay()
     const [charges, topups] = await Promise.all([
       ctx.pool.query(
         `SELECT razorpay_payment_id AS id, tenant_id, (charged_at AT TIME ZONE 'UTC')::date::text AS day FROM billing_charges

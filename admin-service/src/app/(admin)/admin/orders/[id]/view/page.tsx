@@ -17,6 +17,7 @@ import { unitConversion } from '@/lib/orders/unit-conversion'
 import UpdateOrderStatus from '@admin/app/(admin)/admin/orders/[id]/_components/UpdateOrderStatus'
 import CancelReview from '@admin/app/(admin)/admin/orders/[id]/_components/CancelReview'
 import ReturnReview from '@admin/app/(admin)/admin/orders/[id]/_components/ReturnReview'
+import SendOnWhatsAppButton from '@/components/admin/whatsapp/SendOnWhatsAppButton'
 import GenerateInvoiceButton from '@admin/app/(admin)/admin/orders/[id]/_components/GenerateInvoiceButton'
 import InitiateRefundButton from '@admin/app/(admin)/admin/orders/[id]/_components/InitiateRefundButton'
 import { RecordRefundLink } from '@admin/app/(admin)/admin/orders/[id]/_components/ExternalRefundForm'
@@ -32,9 +33,11 @@ import { routePayoutsFor } from '@/lib/payments/route-settlement'
 import CreateShipmentButton from '@admin/app/(admin)/admin/orders/[id]/_components/CreateShipmentButton'
 import DelhiveryTracking from '@/components/DelhiveryTracking'
 import ProductAdjustments from '@admin/app/(admin)/admin/orders/[id]/_components/ProductAdjustments'
+import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import AddressChangeReview from '@admin/app/(admin)/admin/orders/[id]/_components/AddressChangeReview'
 import RecordReplies from '@/components/admin/replies/RecordReplies'
 import AskItemUnavailableButton from '@admin/app/(admin)/admin/orders/[id]/_components/AskItemUnavailableButton'
+import ItemUnavailableCard from '@admin/app/(admin)/admin/orders/[id]/_components/ItemUnavailableCard'
 import { listAddressChangeRequests, addressChangeBlockReason } from '@/lib/orders/address-change'
 import CustomerMailPanel from '@admin/app/(admin)/admin/orders/[id]/_components/CustomerMailPanel'
 import MailLogsPanel from '@admin/app/(admin)/admin/orders/[id]/_components/MailLogsPanel'
@@ -73,6 +76,13 @@ function UnitLabel({ label }: { label: string | null | undefined }) {
 }
 
 const RETURN_STATUSES = ['return_requested', 'return_approved', 'return_received', 'return_rejected', 'returned']
+
+/** A line's name with its variant, unless the product name already carries it ("M12 - 120 mm", not "… 120 mm (120 mm)"). */
+function lineName(it: any): string {
+  const name = it.product_name || it.products?.name || 'this item'
+  const v = (it.variant_name || '').trim()
+  return v && !name.toLowerCase().includes(v.toLowerCase()) ? `${name} (${v})` : name
+}
 
 export default async function OrderDetailsPage({
   params,
@@ -179,6 +189,19 @@ export default async function OrderDetailsPage({
     digitalLines.length > 0 &&
     (order.order_items?.length ?? 0) > 0 &&
     order.order_items.every((i: any) => digitalItemIds.has(i.id))
+  // When each line of a confirmed order was last asked about as unavailable, and whether the customer replied.
+  const askedAbout = new Map(
+    order.status === 'confirmed'
+      ? (
+          await queryMany<{ ref_id: string; asked_at: string; answered_at: string | null }>(
+            `SELECT ref_id::text, max(last_sent_at) AS asked_at, max(answered_at) AS answered_at
+               FROM reply_contexts WHERE entity_type = 'orders' AND entity_id = $1 AND scenario = 'out_of_stock' AND ref_id IS NOT NULL
+              GROUP BY ref_id`,
+            [id]
+          ).catch(() => [])
+        ).map(r => [r.ref_id, { askedAt: new Date(r.asked_at).toISOString(), answeredAt: r.answered_at ? new Date(r.answered_at).toISOString() : null }])
+      : []
+  )
   const refundableAmount = await computeRefundableAmount(order, returnRequest).catch(() => Number(order.total_amount))
   const moneyIn = order.payment_status === 'paid' || order.payment_status === 'cod_collected'
   // Razorpay can only refund a captured Razorpay payment; COD, cash and hand-marked payments are recorded.
@@ -329,6 +352,7 @@ export default async function OrderDetailsPage({
               canGenerateInvoice && <GenerateInvoiceButton orderId={order.id} />
             ))}
           {showRetryEmailButton && <RetryPaymentEmailButton orderId={order.id} />}
+          {!order.original_order_id && <SendOnWhatsAppButton doc={order.invoice_number ? 'invoice' : 'order'} id={order.id} scope="orders" className={pill} />}
         </>
       }
     />
@@ -357,13 +381,14 @@ export default async function OrderDetailsPage({
                       <div className="flex-1 min-w-0">
                         <h3 className="font-medium text-foreground break-words">
                           {item.product_id ? (
-                            <Link
-                              href={ap(`/admin/products/${item.product_id}`, host)}
-                              target="_blank"
+                            <ProductLink
+                              productId={item.product_id}
+                              name={item.product_name || item.products?.name}
+                              sku={item.product_sku || item.products?.sku}
                               className="hover:underline text-accent-500"
                             >
                               {item.product_name || item.products?.name || 'Product'}
-                            </Link>
+                            </ProductLink>
                           ) : (
                             item.product_name || item.products?.name || 'Product'
                           )}
@@ -573,13 +598,14 @@ export default async function OrderDetailsPage({
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-medium text-foreground truncate">
                               {item.product_id ? (
-                                <Link
-                                  href={ap(`/admin/products/${item.product_id}`, host)}
-                                  target="_blank"
+                                <ProductLink
+                                  productId={item.product_id}
+                                  name={item.product_name}
+                                  sku={item.sub_variant?.sku || item.variant?.sku || item.product_sku}
                                   className="hover:underline text-accent-500"
                                 >
                                   {item.product_name}
-                                </Link>
+                                </ProductLink>
                               ) : (
                                 item.product_name
                               )}
@@ -626,12 +652,12 @@ export default async function OrderDetailsPage({
                             <span className="mt-0.5 inline-block">
                               <Badge tone={isOut ? 'red' : isLow ? 'amber' : 'green'}>{isOut ? 'Out of stock' : isLow ? 'Low stock' : 'In stock'}</Badge>
                             </span>
-                            {!marketplace && isOut && canWrite && inventoryValidationEnabled && ['pending', 'confirmed'].includes(order.status) && (
+                            {!marketplace && isOut && canWrite && inventoryValidationEnabled && order.status === 'pending' && (
                               <div className="mt-1.5">
                                 <AskItemUnavailableButton
                                   orderId={order.id}
                                   itemId={item.id}
-                                  itemName={`${item.product_name || item.products?.name || 'this item'}${item.variant_name ? ` (${item.variant_name})` : ''}`}
+                                  itemName={lineName(item)}
                                 />
                               </div>
                             )}
@@ -770,20 +796,21 @@ export default async function OrderDetailsPage({
             />
           )}
 
-          {!marketplace && order.status === 'processing' && !isAllDigital && canWrite && (
-            <ProductAdjustments
-              mode="ask"
+          {!marketplace && order.status === 'confirmed' && !isAllDigital && canWrite && (
+            <ItemUnavailableCard
               orderId={order.id}
-              items={(order.order_items || []).map((it: any) => ({
-                id: it.id,
-                productId: it.product_id,
-                productName: `${it.product_name}${it.variant_name ? ` (${it.variant_name})` : ''}`,
-                quantity: Number(it.quantity),
-                unit: it.sold_unit || (it.buy_unit && it.buy_unit !== 'unit' ? it.buy_unit : null),
-                unitPrice: Number(it.unit_price),
-                totalPrice: Number(it.total_price),
-                isDigital: !!it.is_digital || digitalItemIds.has(it.id),
-              }))}
+              items={(order.order_items || [])
+                .filter((it: any) => !it.is_digital && !digitalItemIds.has(it.id))
+                .map((it: any) => ({
+                  id: it.id,
+                  productId: it.product_id ?? null,
+                  name: lineName(it),
+                  quantity: Number(it.quantity),
+                  unit: it.sold_unit || (it.buy_unit && it.buy_unit !== 'unit' ? it.buy_unit : null),
+                  stock: it.sub_variant?.inventory_quantity ?? it.variant?.inventory_quantity ?? it.products?.inventory_quantity ?? null,
+                  askedAt: askedAbout.get(it.id)?.askedAt ?? null,
+                  answeredAt: askedAbout.get(it.id)?.answeredAt ?? null,
+                }))}
             />
           )}
 

@@ -2,8 +2,8 @@
 // a configured image provider (razer/gemini via the gateway's provider policy — never Replicate here)
 // generates the header image when the channel supports one. Chat billing fires through aiChat's own
 // usage logger (feature='template_scenario_fill', capability='text'); the image is billed through
-// generateImage's preauthorize/settle path. credentialOwnerId() routes charges automatically:
-// a tenant admin pays public pricing; a flagship/library call charges the platform at zero.
+// generateImage's preauthorize/settle path. Charges go to billingTenantId(): a tenant admin pays public pricing,
+// Jeffi Stores (library calls) pays through its unlimited wallet.
 import { createHash } from 'node:crypto'
 
 import { aiChat } from '@/lib/shared/ai-client'

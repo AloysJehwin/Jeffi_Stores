@@ -32,17 +32,36 @@ export interface SessionRow {
   email_subject: string | null
   /** The WhatsApp number they last wrote to (flagship: customer or ecom); replies go from it. null = customer. */
   wa_audience: 'customer' | 'ecom' | null
+  wa_provider?: 'twilio' | 'aws' | 'meta' | null
+  ai_summary?: string | null
+  ai_summary_at?: string | null
+  pinned_at?: string | null
+  archived_at?: string | null
+  labels?: string[]
+  ai_enabled?: boolean
+  ai_timer_minutes?: number | null
+  ai_timer_until?: string | null
+  ai_reply_due_at?: string | null
+  remind_at?: string | null
+  remind_note?: string | null
+  remind_admin_id?: string | null
+  reminded_at?: string | null
 }
+
+/** WhatsApp chats on the store's own Meta number live on the WhatsApp page; Support lists the rest. */
+export const NOT_WA_PAGE = `(s.channel IS DISTINCT FROM 'whatsapp' OR s.wa_provider IS DISTINCT FROM 'meta')`
 
 const iso = (v: unknown): string | null => (v ? new Date(v as string).toISOString() : null)
 
-const SESSION_SELECT = `
+export const SESSION_SELECT = `
   SELECT s.*, u.first_name, u.last_name, u.email AS user_email, u.phone AS user_phone,
          (SELECT count(*) FROM support_messages um WHERE um.session_id = s.id AND um.sender = 'customer' AND um.read_at IS NULL)::int AS unread,
          (SELECT count(*) FROM support_ai_actions a WHERE a.session_id = s.id AND a.status = 'pending' AND a.awaiting = 'admin')::int AS approvals,
-         lm.sender AS lm_sender, lm.message AS lm_text, lm.created_at AS lm_at
+         lm.sender AS lm_sender, lm.message AS lm_text, lm.created_at AS lm_at,
+         wc.name AS wa_name, wc.profile_name AS wa_profile_name
     FROM support_sessions s
     LEFT JOIN users u ON u.id = s.user_id
+    LEFT JOIN wa_contacts wc ON s.channel = 'whatsapp' AND s.contact_phone IS NOT NULL AND wc.phone = '+' || ltrim(s.contact_phone, '+')
     LEFT JOIN LATERAL (
       SELECT sender, message, created_at FROM support_messages m
        WHERE m.session_id = s.id ORDER BY created_at DESC, id DESC LIMIT 1
@@ -61,7 +80,7 @@ export function toSessionDto(r: any): SupportSession {
     lastMessageAt: iso(r.last_message_at),
     customer: {
       id: r.user_id ?? null,
-      name: name || r.contact_name || r.contact_phone || r.user_email || r.contact_email || 'Customer',
+      name: name || r.wa_name || r.contact_name || r.wa_profile_name || r.contact_phone || r.user_email || r.contact_email || 'Customer',
       email: r.user_email ?? r.contact_email ?? null,
       phone: r.user_phone ?? r.contact_phone ?? null,
     },
@@ -74,6 +93,13 @@ export function toSessionDto(r: any): SupportSession {
     handoffSummary: r.handoff_summary ?? null,
     handoffAt: iso(r.handoff_at),
     waWindowExpiresAt: iso(r.wa_window_expires_at),
+    waProvider: r.wa_provider ?? null,
+    pinnedAt: iso(r.pinned_at),
+    archivedAt: iso(r.archived_at),
+    labels: Array.isArray(r.labels) ? r.labels : [],
+    aiEnabled: r.ai_enabled !== false,
+    aiTimer: r.ai_timer_minutes ? { minutes: Number(r.ai_timer_minutes), until: iso(r.ai_timer_until), dueAt: iso(r.ai_reply_due_at) } : null,
+    reminder: r.remind_at && !r.reminded_at ? { at: iso(r.remind_at)!, note: r.remind_note ?? null, adminId: r.remind_admin_id ?? null } : null,
     unread: Number(r.unread ?? 0),
     approvals: Number(r.approvals ?? 0),
     lastMessage: r.lm_at ? { sender: r.lm_sender as SupportSender, text: r.lm_text ?? '', at: iso(r.lm_at)! } : null,
@@ -124,15 +150,16 @@ export async function createSession(input: {
   contactEmail?: string | null
   customerLang?: string | null
   waAudience?: 'customer' | 'ecom' | null
+  waProvider?: 'twilio' | 'aws' | 'meta' | null
 }): Promise<SessionRow> {
   const tenantId = await resolveTenantId().catch(() => null)
   const row = await queryOne<SessionRow>(
     `INSERT INTO support_sessions
-       (user_id, tenant_id, channel, handler, contact_phone, contact_name, customer_lang, contact_email, wa_audience, last_message_at, customer_last_seen_at, ticket_number)
-     VALUES ($1, $2, $3::varchar, $4, $5, $6, $7, $8, $9, now(), CASE WHEN $3::varchar IN ('whatsapp', 'email') THEN NULL ELSE now() END,
+       (user_id, tenant_id, channel, handler, contact_phone, contact_name, customer_lang, contact_email, wa_audience, wa_provider, last_message_at, customer_last_seen_at, ticket_number)
+     VALUES ($1, $2, $3::varchar, $4, $5, $6, $7, $8, $9, $10, now(), CASE WHEN $3::varchar IN ('whatsapp', 'email') THEN NULL ELSE now() END,
              'SUP-' || to_char(now() AT TIME ZONE 'Asia/Kolkata', 'YYMM') || '-' || lpad(nextval('support_ticket_seq')::text, 4, '0'))
      RETURNING *`,
-    [input.userId, tenantId, input.channel, input.handler ?? 'ai', input.contactPhone ?? null, input.contactName ?? null, input.customerLang ?? null, input.contactEmail ?? null, input.waAudience ?? null]
+    [input.userId, tenantId, input.channel, input.handler ?? 'ai', input.contactPhone ?? null, input.contactName ?? null, input.customerLang ?? null, input.contactEmail ?? null, input.waAudience ?? null, input.waProvider ?? null]
   )
   if (!row) throw new Error('support session insert failed')
   void emitSession(row.id)
@@ -155,7 +182,7 @@ export async function listInbox(opts: {
   customerId?: string | null
   limit?: number
 }): Promise<SupportSession[]> {
-  const where: string[] = []
+  const where: string[] = [NOT_WA_PAGE]
   const params: unknown[] = []
   const p = (v: unknown) => {
     params.push(v)
@@ -193,7 +220,7 @@ export async function inboxCounts(adminId: string): Promise<Record<InboxFilter, 
             count(*) FILTER (WHERE status = 'open' AND assigned_admin_id = $1) AS mine,
             count(*) FILTER (WHERE status = 'open' AND handler = 'ai') AS ai,
             count(*) FILTER (WHERE status = 'open') AS open
-       FROM support_sessions s`,
+       FROM support_sessions s WHERE ${NOT_WA_PAGE}`,
     [adminId]
   )
   return {

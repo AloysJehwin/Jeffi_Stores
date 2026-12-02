@@ -811,7 +811,7 @@ export default function SiteBuilderEditor({ options, planTypes, business, initia
           <p className="text-xs text-foreground-muted mt-1">Changes go into a draft and reach customers only when you publish.</p>
         </div>
         {canWrite && (
-          <button type="button" disabled={busy} onClick={newDraft} className="inline-flex items-center gap-1.5 px-3 h-control text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50">
+          <button type="button" disabled={busy} onClick={newDraft} className="inline-flex items-center gap-1.5 px-3 h-control whitespace-nowrap text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50">
             <Plus className="w-4 h-4" /> New draft
           </button>
         )}
@@ -932,7 +932,7 @@ export default function SiteBuilderEditor({ options, planTypes, business, initia
                 ? `Your edits apply to ${SURFACE_LABEL.web} and ${SURFACE_LABEL.web_mobile}. Turn off to change ${SURFACE_LABEL[surface]} on its own.`
                 : `${SURFACE_LABEL[surface]} is edited on its own. Turn on to use this layout on ${SURFACE_LABEL[sibling]} too.`
             }
-            className={`inline-flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium rounded-lg border ${isLinked ? 'border-accent-500 bg-accent-500/10 text-accent-600' : 'border-border-default text-foreground-muted hover:text-foreground'}`}
+            className={`inline-flex items-center gap-1.5 px-2.5 h-8 whitespace-nowrap text-xs font-medium rounded-lg border ${isLinked ? 'border-accent-500 bg-accent-500/10 text-accent-600' : 'border-border-default text-foreground-muted hover:text-foreground'}`}
           >
             {isLinked ? <Link2 className="w-3.5 h-3.5" /> : <Unlink2 className="w-3.5 h-3.5" />} Same on {sibling === 'web_mobile' ? 'phone' : 'desktop'}
           </button>
@@ -949,7 +949,7 @@ export default function SiteBuilderEditor({ options, planTypes, business, initia
               onChange={e => setNewPage(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && createPage()}
             />
-            <button type="button" onClick={createPage} className="px-3 h-9 text-sm font-medium rounded-lg bg-accent-500 text-white">
+            <button type="button" onClick={createPage} className="px-3 h-9 whitespace-nowrap text-sm font-medium rounded-lg bg-accent-500 text-white">
               Create
             </button>
             <button type="button" onClick={() => setNewPage(null)} className="px-2 h-9 text-sm text-foreground-muted">
@@ -993,12 +993,12 @@ export default function SiteBuilderEditor({ options, planTypes, business, initia
             </div>
           )}
           {canWrite && (
-            <button type="button" disabled={busy} onClick={discard} className="inline-flex items-center gap-1.5 px-3 h-9 text-sm rounded-lg border border-border-default text-foreground-secondary">
+            <button type="button" disabled={busy} onClick={discard} className="inline-flex items-center gap-1.5 px-3 h-9 whitespace-nowrap text-sm rounded-lg border border-border-default text-foreground-secondary">
               <Trash2 className="w-4 h-4" /> Delete draft
             </button>
           )}
           {canWrite && (
-            <button type="button" disabled={busy} onClick={publish} className="inline-flex items-center gap-1.5 px-3 h-9 text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={publish} className="inline-flex items-center gap-1.5 px-3 h-9 whitespace-nowrap text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50">
               <Rocket className="w-4 h-4" /> Publish
             </button>
           )}

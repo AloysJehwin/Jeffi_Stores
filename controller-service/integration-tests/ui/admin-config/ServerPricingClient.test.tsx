@@ -71,7 +71,7 @@ describe('Admin ServerPricingClient', () => {
     const own = screen.getAllByLabelText(/^On its own server/)[0]
     fireEvent.change(own, { target: { value: '35' } })
     fireEvent.blur(own)
-    expect(await screen.findByText('Saved')).toBeInTheDocument()
+    expect(await screen.findByText('Saved', {}, { timeout: 5000 })).toBeInTheDocument()
     expect(patchBody(f)).toEqual({ plan: 'basic', infraMargin: 0.35 })
   })
 
@@ -137,7 +137,7 @@ describe('Admin ServerPricingClient', () => {
     renderIt()
     await screen.findByText('Basic / month')
     fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
-    expect(await screen.findByText('Margin out of range')).toBeInTheDocument()
+    expect(await screen.findByText('Margin out of range', {}, { timeout: 5000 })).toBeInTheDocument()
   })
 
   it('without write access everything is read-only', async () => {

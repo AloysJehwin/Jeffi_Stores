@@ -66,7 +66,3 @@ CREATE TABLE public.users (
     date_of_birth date,
     deleted_at timestamp with time zone
 );
-
-UPDATE public.admins a SET role = 'administrator'
-FROM public.users u
-WHERE a.user_id = u.id AND LOWER(u.email) = 'admin@jeffistores.in' AND a.role <> 'administrator';

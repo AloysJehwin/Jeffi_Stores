@@ -70,7 +70,7 @@ export default function ShipmentMap({ stage, timeline, awb, reduced }: ShipmentM
     <div className="h-full w-full flex flex-col overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 shrink-0">
         <div className="flex items-center gap-2">
-          <span className="ecom-accent-bg inline-flex h-7 items-center rounded-md px-2 text-xs font-semibold text-white">
+          <span className="ecom-accent-bg inline-flex h-7 whitespace-nowrap items-center rounded-md px-2 text-xs font-semibold text-white">
             Delhivery
           </span>
           <span className="text-xs font-medium text-foreground-muted">Surface Express</span>

@@ -4,7 +4,7 @@ import { loadManifest, publicOrigin, storeSpec, flagshipSpec, specFor, adminPath
 import type { PublicHost, StoreRef } from '../src/admin-gateway'
 
 const ACME: StoreRef = { tenantId: 't-acme', slug: 'acme', name: 'Acme', planScopes: new Set(['orders:read']) }
-const FLAG: StoreRef = { tenantId: PLATFORM_TENANT_ID, slug: null, name: 'Jeffi Stores', planScopes: null }
+const FLAG: StoreRef = { tenantId: PLATFORM_TENANT_ID, slug: null, name: 'Jeffi Stores', planScopes: new Set(['orders:read']) }
 const storePh: PublicHost = { kind: 'store', host: 'public-acme.jeffistores.in', slug: 'acme' }
 const storePhLocal: PublicHost = { kind: 'store', host: 'public-acme.localhost:3000', slug: 'acme' }
 const flagPh: PublicHost = { kind: 'flagship', host: 'public.jeffistores.in' }
@@ -55,7 +55,7 @@ describe('admin-docs — storeSpec', () => {
 describe('admin-docs — flagshipSpec', () => {
   const base = { openapi: '3.1.0', info: { title: 'Jeffi Public API', description: 'base' }, paths: { '/v1/pricing': {} }, components: {} }
 
-  it('merges admin + platform routes into the base document', () => {
+  it('merges the admin routes into the base document', () => {
     const doc: any = flagshipSpec(base, manifest, FLAG)
     expect(doc.paths['/v1/pricing']).toBeDefined()
     expect(doc.paths['/v1/admin/orders']).toBeDefined()
@@ -100,7 +100,6 @@ describe('admin-docs — operation body variants (branches)', () => {
     expect(paths['/v1/admin/raw'].post.requestBody.content['application/json'].schema).toEqual({ type: 'object', additionalProperties: true })
     expect(paths['/v1/admin/unknown'].post.requestBody.description).toMatch(/not documented/)
     expect(paths['/v1/admin/geton'].get.requestBody).toBeUndefined()
-    // platform route notes mention administrators only
-    expect(paths['/v1/admin/plat'].get.description).toContain('Platform administrators only')
+    expect(paths['/v1/admin/plat'].get.description).not.toContain('Platform administrators only')
   })
 })

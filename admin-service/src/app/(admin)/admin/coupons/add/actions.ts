@@ -6,8 +6,10 @@ import { getHost } from '@/lib/tenancy/get-host'
 import { revalidatePath } from 'next/cache'
 import { query } from '@/lib/shared/db'
 import { actionActor, lockNewDraft } from '@/lib/admin/draft-locks'
+import { requireActionScope } from '@/lib/auth/action-scope'
 
 export async function createCoupon(formData: FormData) {
+  await requireActionScope('coupons:write')
   const code = (formData.get('code') as string).toUpperCase().trim()
   const description = formData.get('description') as string
   const discount_type = formData.get('discount_type') as string

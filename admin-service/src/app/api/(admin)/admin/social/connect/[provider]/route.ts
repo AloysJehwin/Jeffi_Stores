@@ -23,7 +23,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
   const cfg = await findMetaConfig(tenantId)
   if (!cfg || !process.env.CRON_SECRET) {
-    const back = `${await currentAdminBaseUrlAsync()}/admin/social-posts`
+    const back = `${await currentAdminBaseUrlAsync()}/social-posts`
     return NextResponse.redirect(`${back}?connected=0&provider=meta&error=${!cfg && platformMetaAppIdInvalid() ? 'invalid_app_id' : 'not_configured'}`)
   }
 

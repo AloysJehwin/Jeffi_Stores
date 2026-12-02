@@ -61,6 +61,8 @@ const SEGMENT_COLORS: Record<string, string> = {
 
 const KIND_SEGMENT: Record<string, string> = {
   process_confirmed: 'orders',
+  stock_short: 'orders',
+  create_shipment: 'orders',
   stuck_processing: 'orders',
   stuck_shipment: 'orders',
   ndr_check: 'orders',

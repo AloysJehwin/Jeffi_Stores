@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
-vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn() }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: vi.fn(), FLAGSHIP_TENANT_ID: '00000000-0000-0000-0000-000000000000' }))
 vi.mock('@/lib/tenant-registry', () => ({ getIntegrationCredential: vi.fn() }))
 vi.mock('@/lib/crypto/token-cipher', () => ({ decryptToken: (s: string) => s.replace(/^enc:/, '') }))
 vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn() }))
 
 import { generateEWayBill, __resetTokenCacheForTests, type EWayBillPayload } from '@/lib/shipping/ewaybill'
 import { GstApiNotConnectedError } from '@/lib/shipping/gst-api-creds'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { getIntegrationCredential } from '@/lib/tenant-registry'
 import { queryOne } from '@/lib/shared/db'
 
@@ -76,7 +76,7 @@ afterEach(() => {
 
 describe('e-way bill credentials per store', () => {
   it("refuses a store without its own credentials, even when the platform's are set", async () => {
-    vi.mocked(resolveTenantId).mockResolvedValue('t-acme')
+    vi.mocked(billingTenantId).mockResolvedValue('t-acme')
     vi.mocked(getIntegrationCredential).mockResolvedValue(null)
     const err = await generateEWayBill(PAYLOAD).catch(e => e)
     expect(err).toBeInstanceOf(GstApiNotConnectedError)
@@ -85,7 +85,7 @@ describe('e-way bill credentials per store', () => {
   })
 
   it("uses the store's own credentials under its own GSTIN", async () => {
-    vi.mocked(resolveTenantId).mockResolvedValue('t-acme')
+    vi.mocked(billingTenantId).mockResolvedValue('t-acme')
     vi.mocked(getIntegrationCredential).mockResolvedValue(storeRow as any)
     fetchMock.mockResolvedValueOnce(authOk()).mockResolvedValueOnce(genOk())
     const r = await generateEWayBill(PAYLOAD)
@@ -99,28 +99,28 @@ describe('e-way bill credentials per store', () => {
   })
 
   it('refuses a store with credentials but no GSTIN', async () => {
-    vi.mocked(resolveTenantId).mockResolvedValue('t-acme')
+    vi.mocked(billingTenantId).mockResolvedValue('t-acme')
     vi.mocked(getIntegrationCredential).mockResolvedValue(storeRow as any)
     vi.mocked(queryOne).mockResolvedValue(null)
     await expect(generateEWayBill(PAYLOAD)).rejects.toThrow(/GSTIN/)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('keeps the platform env path on the flagship', async () => {
-    vi.mocked(resolveTenantId).mockResolvedValue(null)
+  it("uses Jeffi Stores' env keys only until it saves its own", async () => {
+    vi.mocked(billingTenantId).mockResolvedValue('00000000-0000-0000-0000-000000000000')
+    vi.mocked(getIntegrationCredential).mockResolvedValue(null as any)
     fetchMock.mockResolvedValueOnce(authOk()).mockResolvedValueOnce(genOk())
     await generateEWayBill(PAYLOAD)
-    expect(getIntegrationCredential).not.toHaveBeenCalled()
     expect(fetchMock.mock.calls[0][1].headers).toMatchObject({ clientid: 'env-cid', gstin: '33PLATF0000A1Z5' })
   })
 
   it('caches tokens per store', async () => {
     vi.mocked(getIntegrationCredential).mockResolvedValue(storeRow as any)
     fetchMock.mockImplementation(async (url: string) => (url.endsWith('/authenticate') ? authOk() : genOk()))
-    vi.mocked(resolveTenantId).mockResolvedValue('t-acme')
+    vi.mocked(billingTenantId).mockResolvedValue('t-acme')
     await generateEWayBill(PAYLOAD)
     await generateEWayBill(PAYLOAD)
-    vi.mocked(resolveTenantId).mockResolvedValue('t-other')
+    vi.mocked(billingTenantId).mockResolvedValue('t-other')
     await generateEWayBill(PAYLOAD)
     const auths = fetchMock.mock.calls.filter(c => String(c[0]).endsWith('/authenticate'))
     expect(auths).toHaveLength(2)

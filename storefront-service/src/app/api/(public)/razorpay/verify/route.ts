@@ -24,6 +24,7 @@ import type { Attribution } from '@/lib/shared/attribution'
 import { sendOrderConfirmedSMS } from '@/lib/shared/sms'
 import { notifyAccessGranted } from '@/lib/shared/notify'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
+import { afterOrderPlaced, placedOrderStatus } from '@/lib/orders/placement'
 import { getRazorpayInstanceFor } from '@/lib/payments/razorpay'
 import { resolveRazorpayCreds } from '@/lib/integrations/resolve'
 import { settleVariantChangePayment } from '@/lib/orders/variant-change'
@@ -471,12 +472,14 @@ async function markLegacyOrderPaid(args: {
     return NextResponse.json({ error: 'This order was cancelled before the payment arrived. Our team will refund you.' }, { status: 409 })
   }
 
+  // A storefront order starts where Site Controls says (pending, or confirmed and then processing).
+  const placed = await placedOrderStatus()
   let flipped = false
   await withTransaction(async client => {
     const upd = await client.query(
-      `UPDATE orders SET payment_status = 'paid', status = 'confirmed', updated_at = NOW()
+      `UPDATE orders SET payment_status = 'paid', status = CASE WHEN source = 'online' THEN $2 ELSE 'confirmed' END, updated_at = NOW()
        WHERE id = $1 AND payment_status != 'paid'`,
-      [args.orderId]
+      [args.orderId, placed]
     )
     flipped = (upd.rowCount ?? 0) > 0
 
@@ -520,6 +523,7 @@ async function markLegacyOrderPaid(args: {
     ])
   })
   await queueAdsConversion(args.orderId, order)
+  if (flipped) void afterOrderPlaced(args.orderId)
 
   const [user, orderItems] = await Promise.all([
     queryOne('SELECT * FROM users WHERE id = $1', [args.userId]),

@@ -3,14 +3,20 @@ import { NextRequest } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
-vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenant: vi.fn() }))
-vi.mock('@/lib/payments/razorpay', () => ({ getRazorpayInstance: vi.fn(), isRazorpayEnabled: vi.fn() }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenant: vi.fn(), billingTenantId: vi.fn() }))
+vi.mock('@/lib/payments/wallet', async orig => ({ ...(await orig<typeof import('@/lib/payments/wallet')>()), getWalletBalance: vi.fn() }))
+vi.mock('@/lib/auth/account-security', () => ({ requireStepUp: vi.fn(async () => null) }))
+vi.mock('@/lib/payments/razorpay', () => ({ getCentralRazorpay: vi.fn(), isRazorpayEnabled: vi.fn() }))
+vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: vi.fn() }))
 
 import { POST } from '@admin/app/api/(admin)/admin/financial/wallet/topup/create-order/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { resolveTenant } from '@/lib/tenancy/tenant-context'
-import { getRazorpayInstance, isRazorpayEnabled } from '@/lib/payments/razorpay'
+import { resolveTenant, billingTenantId } from '@/lib/tenancy/tenant-context'
+import { getWalletBalance } from '@/lib/payments/wallet'
+import { requireStepUp } from '@/lib/auth/account-security'
+import { getCentralRazorpay, isRazorpayEnabled } from '@/lib/payments/razorpay'
+import { centralRazorpay } from '@/lib/integrations/central'
 
 const ADMIN = { adminId: 'a1', role: 'admin', scopes: ['delhivery'] }
 const create = vi.fn()
@@ -23,12 +29,15 @@ const req = (body?: unknown) =>
 
 beforeEach(() => {
   vi.resetAllMocks()
-  process.env.RAZORPAY_KEY_ID = 'rzp_test_key'
+  vi.mocked(centralRazorpay).mockResolvedValue({ key_id: 'rzp_test_key', key_secret: 's' } as any)
   vi.mocked(authenticateAdmin).mockResolvedValue(ADMIN as any)
   vi.mocked(hasScope).mockReturnValue(true)
+  vi.mocked(requireStepUp).mockResolvedValue(null as any)
+  vi.mocked(billingTenantId).mockResolvedValue('abcdef12-0000')
   vi.mocked(resolveTenant).mockResolvedValue({ tenantId: 'abcdef12-0000', slug: 'acme' } as any)
+  vi.mocked(getWalletBalance).mockResolvedValue({ balanceInr: 0, unlimited: false } as any)
   vi.mocked(isRazorpayEnabled).mockResolvedValue(true)
-  vi.mocked(getRazorpayInstance).mockReturnValue({ orders: { create } } as any)
+  vi.mocked(getCentralRazorpay).mockResolvedValue({ orders: { create } } as any)
   create.mockResolvedValue({ id: 'order_1' })
 })
 
@@ -46,9 +55,25 @@ describe('POST /api/admin/financial/wallet/topup/create-order', () => {
     expect(create).not.toHaveBeenCalled()
   })
 
-  it('returns 400 without a tenant context', async () => {
-    vi.mocked(resolveTenant).mockResolvedValue(null as any)
-    expect((await POST(req({ amountInr: 1000 }))).status).toBe(400)
+  it('returns 503 when the store cannot be resolved', async () => {
+    vi.mocked(billingTenantId).mockRejectedValue(new Error('no store'))
+    const res = await POST(req({ amountInr: 1000 }))
+    expect(res.status).toBe(503)
+    expect(await res.json()).toEqual({ error: 'Store unavailable' })
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('returns 409 for an unlimited wallet, which never needs a top-up', async () => {
+    vi.mocked(getWalletBalance).mockResolvedValue({ balanceInr: 0, unlimited: true } as any)
+    const res = await POST(req({ amountInr: 1000 }))
+    expect(res.status).toBe(409)
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('returns the step-up response when the sign-in policy asks for one', async () => {
+    vi.mocked(requireStepUp).mockResolvedValue(new Response(null, { status: 401 }) as any)
+    expect((await POST(req({ amountInr: 1000 }))).status).toBe(401)
+    expect(create).not.toHaveBeenCalled()
   })
 
   it('returns 400 when online payments are off', async () => {

@@ -29,6 +29,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { id } = await params
   const tenant = await getTenant(id)
   if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 })
+  if (tenant.kind === 'flagship') return NextResponse.json({ error: 'Jeffi Stores is not provisioned or managed by the controller' }, { status: 409 })
 
   const parsed = Body.safeParse((await request.json().catch(() => null)) ?? {})
   if (!parsed.success) return NextResponse.json({ error: 'Invalid body' }, { status: 400 })

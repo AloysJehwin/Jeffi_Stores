@@ -10,8 +10,8 @@ import { ManualBody, issue, setupTenantId } from '@/lib/setup-guide/route'
 
 export const dynamic = 'force-dynamic'
 
-// Platform apps: approvals only the platform does. The administrator on the flagship admin only, so
-// key presence reflects this admin-service's own secret set; a store admin never reaches it.
+// Platform apps: approvals only the platform does, shown on the controller's Platform apps page (a controller
+// session; isPlatformAdmin is false for every store admin). Key presence reflects this admin-service's own secret set.
 
 async function platformOnly(admin: Awaited<ReturnType<typeof requireAdminScope>>) {
   if (admin instanceof NextResponse) return admin

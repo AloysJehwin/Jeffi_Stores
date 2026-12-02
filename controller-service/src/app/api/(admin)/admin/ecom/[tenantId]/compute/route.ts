@@ -34,6 +34,8 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   }
   const { tenantId } = await params
+  const { getTenant } = await import('@/lib/tenant-registry')
+  if ((await getTenant(tenantId))?.kind === 'flagship') return NextResponse.json({ error: 'Jeffi Stores runs on its own servers, not on a compute spec' }, { status: 409 })
   const parsed = Body.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid request' }, { status: 400 })
 

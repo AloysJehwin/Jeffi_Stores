@@ -10,13 +10,19 @@ import { DLT_ENTITY_RE, DLT_HEADER_RE, INDIA_DLT_COST_HINT, IN_DLT_REGION, isInd
 
 // One sender (channel + audience) with its provider credentials: shown masked, assigned or replaced by
 // entering every credential again, removed with a confirm. Used by the platform admin for a store
-// (ecom → store → Numbers) and by the flagship administrator for the flagship's own numbers (Settings → Numbers).
+// (ecom → store → Numbers) and in the controller for the flagship's own numbers (Numbers).
 // The endpoint answers PUT / DELETE with `{ sender, ...extra }`.
 
 export type Channel = 'sms' | 'whatsapp'
 type Provider = 'twilio' | 'aws'
 // The form's provider choice: `in_dlt` is an AWS sender on the platform's own account in ap-south-1 (India DLT).
 type FormProvider = Provider | 'in_dlt'
+// A number the store connected itself (Settings › WhatsApp, Meta Cloud API): shown here, never entered here.
+const META_FIELDS: FieldDef[] = [
+  { key: 'phone_number_id', label: 'Phone number ID' },
+  { key: 'waba_id', label: 'WABA ID' },
+  { key: 'verified_name', label: 'Display name' },
+]
 const OWN_HEADER = '__own__'
 interface FieldDef {
   key: string
@@ -68,7 +74,8 @@ export interface SenderBadge {
   label: string
 }
 
-const formProviderOf = (s: TenantSenderMeta | null): FormProvider => (s && isIndiaDltConfig(s.meta) ? 'in_dlt' : (s?.provider ?? 'twilio'))
+const formProviderOf = (s: TenantSenderMeta | null): FormProvider =>
+  s && isIndiaDltConfig(s.meta) ? 'in_dlt' : s?.provider === 'aws' ? 'aws' : 'twilio'
 
 export default function SenderCard({
   url,
@@ -100,7 +107,7 @@ export default function SenderCard({
   dltHeaders?: string[]
   /** GET ?header= → { registered }: the read-only "Check sender ID" on AWS. */
   checkUrl?: string
-  /** Show the sender without Assign / Replace / Remove (only the platform administrator edits). */
+  /** Show the sender without Assign / Replace / Remove (only the controller edits). */
   readOnly?: boolean
 }) {
   const router = useRouter()
@@ -207,7 +214,7 @@ export default function SenderCard({
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-sm min-w-0">
             <div className="min-w-0">
               <dt className="text-xs text-foreground-muted">Provider</dt>
-              <dd className="font-medium text-foreground">{isIndiaDltConfig(sender.meta) ? 'India SMS (DLT) via AWS' : sender.provider === 'aws' ? 'AWS' : 'Twilio'}</dd>
+              <dd className="font-medium text-foreground">{isIndiaDltConfig(sender.meta) ? 'India SMS (DLT) via AWS' : sender.provider === 'meta' ? 'Meta Cloud API (connected by the store)' : sender.provider === 'aws' ? 'AWS' : 'Twilio'}</dd>
             </div>
             <div className="min-w-0">
               <dt className="text-xs text-foreground-muted">{senderLabel}</dt>
@@ -219,7 +226,7 @@ export default function SenderCard({
                 <dd className="text-foreground">Platform Twilio account</dd>
               </div>
             )}
-            {fieldsFor(sender.provider, channel).map(f => {
+            {(sender.provider === 'meta' ? META_FIELDS : fieldsFor(sender.provider, channel)).map(f => {
               const v = stored(sender.meta, f)
               return v ? (
                 <div key={f.key} className="min-w-0">

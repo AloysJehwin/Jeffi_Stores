@@ -29,7 +29,7 @@ import { err } from '../tool-envelope'
 
 const NIL = '00000000-0000-0000-0000-000000000000'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const OWNER_ONLY = 'Administrator or super admin only'
+const OWNER_ONLY = 'Store owner only'
 const PAYMENT_MODES = ['cash', 'card', 'upi', 'bank_transfer', 'cheque', 'razorpay']
 const SHIPPING_STATES = ['processing', 'shipped', 'out_for_delivery', 'delivered']
 const MONEY_IN = ['paid', 'cod_collected']
@@ -115,7 +115,7 @@ const nextStatuses = (from: string) => ORDER_STATUS_TRANSITIONS[from] ?? []
 
 function overrideHint(actor?: AgentActor): string {
   return isOwner(actor)
-    ? 'As an administrator / super admin you can override this: pass override=true with an overrideReason (10–500 characters).'
+    ? 'As a store owner you can override this: pass override=true with an overrideReason (10–500 characters).'
     : `Overrides are ${OWNER_ONLY.toLowerCase()}; this user (${roleName(actor)}) can't override. Ask an owner if the change is really needed.`
 }
 
@@ -314,7 +314,7 @@ async function proposeStatus(
 const OVERRIDE_PROPS = {
   override: {
     type: 'boolean',
-    description: 'Administrator / super admin only: skip the normal status rules. Needs overrideReason. Only when the user asks to force it.',
+    description: 'Store owner only: skip the normal status rules. Needs overrideReason. Only when the user asks to force it.',
   },
   overrideReason: { type: 'string', description: 'Why the override is needed (10–500 characters). Goes in the audit log.' },
 }
@@ -322,7 +322,7 @@ const OVERRIDE_PROPS = {
 const propose_update_order_status: ToolDef = {
   name: 'propose_update_order_status',
   description:
-    "Propose moving an order to a new status (and optionally its payment status), exactly as the order page does. Follows the store's status flow: pending → confirmed → processing → shipped → out_for_delivery → delivered, with cancel_requested / cancelled from pending, confirmed or processing (processing can only go to cancel_requested). The response says which statuses are allowed if the move isn't. Shows side effects (stock deduction/restore, emails, shipment cancellation). Overrides are for administrators / super admins only and need a reason. Never use this to mark a payment refunded — use propose_refund_order.",
+    "Propose moving an order to a new status (and optionally its payment status), exactly as the order page does. Follows the store's status flow: pending → confirmed → processing → shipped → out_for_delivery → delivered, with cancel_requested / cancelled from pending, confirmed or processing (processing can only go to cancel_requested). The response says which statuses are allowed if the move isn't. Shows side effects (stock deduction/restore, emails, shipment cancellation). Overrides are for store owners only and need a reason. Never use this to mark a payment refunded — use propose_refund_order.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -376,7 +376,7 @@ const mark_order_shipped: ToolDef = {
 const propose_set_payment_status: ToolDef = {
   name: 'propose_set_payment_status',
   description:
-    "Propose changing only an order's payment status, through the order page's update. Normal moves: pending/unpaid → paid or failed, failed → paid or pending, cod_pending → cod_collected or failed, cod_collected → paid. It never sets refunded: refunds go through get_order_refund_options + propose_refund_order. Any other move needs an administrator / super admin override with a reason.",
+    "Propose changing only an order's payment status, through the order page's update. Normal moves: pending/unpaid → paid or failed, failed → paid or pending, cod_pending → cod_collected or failed, cod_collected → paid. It never sets refunded: refunds go through get_order_refund_options + propose_refund_order. Any other move needs a store owner override with a reason.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -480,7 +480,7 @@ const propose_mark_invoice_paid: ToolDef = {
 const propose_cancel_order: ToolDef = {
   name: 'propose_cancel_order',
   description:
-    "Propose cancelling an order the way the admin UI does. Offline invoices go through the invoice cancel (restores stock, voids any open payment link / QR). Online orders follow the status flow: pending, confirmed and cancel_requested orders can be cancelled; a processing order must go to cancel_requested first; shipped orders can't be cancelled (only an administrator / super admin override with a reason). Cancelling never refunds — propose_refund_order afterwards.",
+    "Propose cancelling an order the way the admin UI does. Offline invoices go through the invoice cancel (restores stock, voids any open payment link / QR). Online orders follow the status flow: pending, confirmed and cancel_requested orders can be cancelled; a processing order must go to cancel_requested first; shipped orders can't be cancelled (only a store owner override with a reason). Cancelling never refunds — propose_refund_order afterwards.",
   inputSchema: {
     type: 'object',
     properties: {

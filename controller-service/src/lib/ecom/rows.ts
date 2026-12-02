@@ -67,7 +67,8 @@ export function ecomTotals(rows: EcomRow[], fleet: Fleet | null): EcomTotals {
     provisioning: rows.filter(r => r.status === 'provisioning').length,
     review: rows.filter(r => r.needs_review).length,
     inactive: rows.filter(r => r.status !== 'active').length,
-    mrr: sum(rows.filter(r => r.status === 'active').map(monthlyValue)),
+    // Jeffi Stores is listed like any customer, but its plan is paid to itself: not MRR.
+    mrr: sum(rows.filter(r => r.status === 'active' && r.kind !== 'flagship').map(monthlyValue)),
     awsMonth: sum(live.map(r => r.cost.awsMonth)),
     marginMonth: sum(live.map(r => r.cost.marginMonth)),
     mtd: sum(rows.map(r => r.cost.mtdEstimate)),

@@ -4,10 +4,10 @@ import { getTenant, type UpiMode } from './tenants'
 import { getTenantWarehouse, reopenDraft } from './kyc'
 import { PLATFORM_TENANT_ID, purgeBlocker } from './purge-rule'
 
-/** Set a tenant's status (e.g. provisioning->active) or instance_state (running/stopped). */
+/** Set a tenant's status (e.g. provisioning->active) or instance_state (running/stopped). Never Jeffi Stores' (kind 'flagship'). */
 export async function setTenantStatus(tenantId: string, status: string): Promise<void> {
   const pool = controlPlanePool()
-  await pool.query(`UPDATE tenants SET status=$1, updated_at=now() WHERE id=$2`, [status, tenantId])
+  await pool.query(`UPDATE tenants SET status=$1, updated_at=now() WHERE id=$2 AND kind='store'`, [status, tenantId])
 }
 
 /**
@@ -21,7 +21,7 @@ export async function reconcileOrphanedTenants(): Promise<string[]> {
   const pool = controlPlanePool()
   const res = await pool.query(
     `UPDATE tenants t SET status='suspended', updated_at=now()
-     WHERE t.status='active' AND 'store' = ANY(t.service_types)
+     WHERE t.status='active' AND t.kind='store' AND 'store' = ANY(t.service_types)
        AND EXISTS (
          SELECT 1 FROM tenant_infra i WHERE i.tenant_id = t.id AND i.rds_endpoint IS NULL
        )
@@ -145,7 +145,7 @@ export async function updateTenantPlan(
     `UPDATE tenants SET plan_id=$1, billing_interval=$2,
       razorpay_subscription_id=COALESCE($3, razorpay_subscription_id),
       subscription_status=CASE WHEN $3 IS NOT NULL THEN 'created' ELSE subscription_status END,
-      updated_at=now() WHERE id=$4`,
+      updated_at=now() WHERE id=$4 AND kind='store'`,
     [planId, opts.billingInterval, opts.newSubscriptionId ?? null, tenantId]
   )
 }
@@ -153,7 +153,7 @@ export async function updateTenantPlan(
 /** A downgrade waiting for the paid cycle to end (null clears it). */
 export async function setPendingPlan(tenantId: string, pending: { planSlug: string; billingInterval: string } | null): Promise<void> {
   await controlPlanePool().query(
-    `UPDATE tenants SET pending_plan_id = (SELECT id FROM plans WHERE slug = $2), pending_billing_interval = $3, updated_at = now() WHERE id = $1`,
+    `UPDATE tenants SET pending_plan_id = (SELECT id FROM plans WHERE slug = $2), pending_billing_interval = $3, updated_at = now() WHERE id = $1 AND kind = 'store'`,
     [tenantId, pending?.planSlug ?? null, pending?.billingInterval ?? null]
   )
 }
@@ -163,7 +163,7 @@ export async function applyPendingPlan(tenantId: string): Promise<string | null>
   const r = await controlPlanePool().query<{ slug: string }>(
     `UPDATE tenants t SET plan_id = t.pending_plan_id, billing_interval = COALESCE(t.pending_billing_interval, t.billing_interval),
             pending_plan_id = NULL, pending_billing_interval = NULL, updated_at = now()
-       FROM plans p WHERE t.id = $1 AND p.id = t.pending_plan_id RETURNING p.slug`,
+       FROM plans p WHERE t.id = $1 AND t.kind = 'store' AND p.id = t.pending_plan_id RETURNING p.slug`,
     [tenantId]
   )
   return r.rows[0]?.slug ?? null
@@ -171,7 +171,7 @@ export async function applyPendingPlan(tenantId: string): Promise<string | null>
 
 export async function setTenantInstanceState(tenantId: string, state: 'running' | 'stopped' | 'migrating' | 'paused'): Promise<void> {
   const pool = controlPlanePool()
-  await pool.query(`UPDATE tenants SET instance_state=$1, updated_at=now() WHERE id=$2`, [state, tenantId])
+  await pool.query(`UPDATE tenants SET instance_state=$1, updated_at=now() WHERE id=$2 AND kind='store'`, [state, tenantId])
 }
 /** Write resolved infra pointers after provisioning. */
 /**

@@ -1,5 +1,4 @@
 import { controlPlanePool } from '@/lib/tenant-registry'
-import { isFlagshipTenant } from '@/lib/payments/wallet'
 import { AD_FREE_PRICE_INR } from '@/lib/billing/ad-free'
 import { getMessagingAddonPricing } from '@/lib/billing/messaging-addon'
 import { cleanAddonIds, type AddonId, type AddonPrice } from '@/lib/billing/addons'
@@ -48,7 +47,6 @@ export interface AddonActivation {
  */
 export async function activateRequestedAddons(tenantId: string): Promise<AddonActivation> {
   const out: AddonActivation = { bought: [], pending: [] }
-  if (isFlagshipTenant(tenantId)) return out
   const requested = await getRequestedAddons(tenantId).catch(() => [] as AddonId[])
   out.pending = requested.map(id => ({ id, error: 'add it to the subscription in Billing' }))
   return out

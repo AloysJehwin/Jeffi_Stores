@@ -18,7 +18,7 @@ describe('DispatchCampaignButton', () => {
     vi.stubGlobal('fetch', fetchMock)
   })
 
-  it('renders nothing without campaigns:write', () => {
+  it('renders nothing without mailer:write', () => {
     canWrite = false
     const { container } = render(<DispatchCampaignButton id="c1" />)
     expect(container.firstChild).toBeNull()

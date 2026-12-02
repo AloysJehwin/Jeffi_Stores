@@ -10,6 +10,7 @@ import { formatINR, formatDate } from '@/lib/shared/format'
 import { ActionButton, Card, DetailHeader, EmptyState, EntityPage, Field, Fields, PageBody, QUOTATION_STATUS, StatusBadge, badgeCls, useActionToast, type KitAction } from '@/components/admin/kit'
 import { ChangeLog } from '@/components/admin/change-log'
 import RecordReplies from '@/components/admin/replies/RecordReplies'
+import SendOnWhatsAppButton from '@/components/admin/whatsapp/SendOnWhatsAppButton'
 import QuotationDetailLoading from './view/loading'
 
 const th = 'px-4 py-2.5 text-xs font-medium text-foreground-muted whitespace-nowrap'
@@ -117,6 +118,7 @@ export default function QuotationDetailClient({ id }: { id: string }) {
           actions={
             <>
               {q.status === 'draft' && q.from_rfq && canWrite && <ActionButton variant="primary" action={{ label: finalizing ? 'Finalizing…' : 'Finalize Quotation', busy: finalizing, onClick: finalize }} />}
+              {q.status !== 'draft' && <SendOnWhatsAppButton doc="quotation" id={q.id} scope="quotations" />}
               <a href={`/api/admin/quotations/${q.id}/pdf`} target="_blank" rel="noopener noreferrer" className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600">
                 <Download className="h-4 w-4" />
                 Download PDF

@@ -118,7 +118,7 @@ export default function CodeSectionPanel({
             type="button"
             disabled={asking || busy || ask.trim().length < 3}
             onClick={runAi}
-            className="inline-flex items-center gap-1.5 px-3 h-9 text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 h-9 whitespace-nowrap text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50"
           >
             <Wand2 className="w-4 h-4" /> {asking ? 'Changing…' : 'Change this section'}
           </button>

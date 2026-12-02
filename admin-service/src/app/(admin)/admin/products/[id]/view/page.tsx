@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { verifyToken } from '@/lib/auth/jwt'
+import { hasScope } from '@/lib/auth/scopes'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import ProductViewClient from './ProductViewClient'
@@ -21,9 +22,11 @@ export default async function ProductViewPage({ params }: { params: Promise<{ id
 
   let hasInventory = false
   let me: string | null = null
+  let canWrite = false
   try {
     const payload = await verifyToken(token.value)
     me = (payload as { adminId?: string } | null)?.adminId ?? null
+    canWrite = hasScope(payload?.role ?? '', payload?.scopes ?? [], 'products:write')
     const { hasPlanScope } = await import('@/lib/auth/plan-gate')
     hasInventory = await hasPlanScope(payload?.role ?? '', payload?.scopes ?? [], 'inventory:read')
   } catch {
@@ -32,9 +35,10 @@ export default async function ProductViewPage({ params }: { params: Promise<{ id
 
   // heldDraft covers a never-published product (its own create-draft); edit drafts list below.
   const [held, drafts] = await Promise.all([
-    heldDraftForView('product', id, `/admin/products/${id}/edit`, `/admin/products/${id}`),
-    draftsForProduct(id, me),
+    canWrite ? heldDraftForView('product', id, `/admin/products/${id}/edit`, `/admin/products/${id}`) : null,
+    canWrite ? draftsForProduct(id, me) : [],
   ])
+  // Drafts are edit surfaces: a read-only member sees neither the panel nor a link into someone's draft.
   const panel =
     drafts.length > 0 ? (
       <EntityDrafts drafts={drafts} start={openProductDraft.bind(null, id)} back={`/admin/products/${id}`} me={me} noun="product" />

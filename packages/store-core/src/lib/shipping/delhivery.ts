@@ -1,7 +1,7 @@
 import { query } from '@/lib/shared/db'
 import { getBusinessValues, invalidateSiteControlsCache } from '@/lib/catalog/site-controls'
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { rankOf, type ShipmentStatus } from '@/lib/shipping/shipment-status'
 
 /** A pg Pool or client. */
@@ -30,7 +30,7 @@ export interface PincodeServiceability {
  * as "could not check" and the caller decides.
  */
 export async function checkPincodeServiceability(pincode: string, tenantId?: string): Promise<PincodeServiceability> {
-  const token = await resolveDelhiveryToken(tenantId)
+  const token = await resolveDelhiveryToken(tenantId).catch(() => '')
   const pin = String(pincode ?? '').replace(/\D/g, '')
   if (!/^\d{6}$/.test(pin))
     return { serviceable: false, pickup: false, cod: false, prepaid: false, error: 'A pincode is six digits.' }
@@ -133,11 +133,10 @@ export async function deactivateDelhiveryPickupLocation(
 }
 
 async function deactivatePickupLocationRow(name: string, tenantId?: string): Promise<void> {
-  const tid = tenantId ?? null
+  const tid = tenantId ?? (await billingTenantId())
   await query(
     `UPDATE delhivery_pickup_locations SET active = false, updated_at = NOW()
-     WHERE COALESCE(tenant_id, '00000000-0000-0000-0000-000000000000'::uuid) = COALESCE($1::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
-       AND name = $2`,
+     WHERE tenant_id = $1::uuid AND name = $2`,
     [tid, name]
   )
 }
@@ -226,7 +225,7 @@ async function upsertPickupLocation(params: {
   state?: string
   tenantId?: string
 }, db?: Queryable): Promise<void> {
-  const tenantId = params.tenantId ?? null
+  const tenantId = params.tenantId ?? (await billingTenantId())
   await (db ? db.query.bind(db) : query)(
     `INSERT INTO delhivery_pickup_locations (tenant_id, name, pin, phone, address, city, state, active, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7, true, NOW())
@@ -271,7 +270,7 @@ export async function listDelhiveryPickupLocations(tenantId?: string): Promise<D
       }).catch(() => {})
     }
 
-    const tid = tenantId ?? null
+    const tid = tenantId ?? (await billingTenantId())
     const result = await query<{
       name: string
       pin: string
@@ -282,8 +281,7 @@ export async function listDelhiveryPickupLocations(tenantId?: string): Promise<D
       active: boolean
     }>(
       `SELECT name, pin, phone, address, city, state, active FROM delhivery_pickup_locations
-       WHERE COALESCE(tenant_id, '00000000-0000-0000-0000-000000000000'::uuid) = COALESCE($1::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
-         AND active = true
+       WHERE tenant_id = $1::uuid AND active = true
        ORDER BY (name = $2) DESC, name ASC`,
       [tid, defaultName ?? '']
     )
@@ -315,11 +313,10 @@ export async function setDefaultPickupLocation(
   tenantId?: string
 ): Promise<{ ok: boolean; error?: string }> {
   if (!name) return { ok: false, error: 'no pickup location name' }
-  const tid = tenantId ?? null
+  const tid = tenantId ?? (await billingTenantId())
   const found = await query<{ name: string; pin: string; phone: string; address: string }>(
     `SELECT name, pin, phone, address FROM delhivery_pickup_locations
-     WHERE COALESCE(tenant_id, '00000000-0000-0000-0000-000000000000'::uuid) = COALESCE($1::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
-       AND name = $2 AND active = true`,
+     WHERE tenant_id = $1::uuid AND name = $2 AND active = true`,
     [tid, name]
   )
   const row = found.rows[0]
@@ -350,7 +347,7 @@ export async function setDefaultPickupLocation(
 }
 
 export async function cancelDelhiveryShipment(awbNumber: string, tenantId?: string): Promise<void> {
-  const tid = tenantId ?? (await resolveTenantId().catch(() => null)) ?? undefined
+  const tid = tenantId ?? (await billingTenantId())
   const token = await resolveDelhiveryToken(tid)
   if (!token) throw new Error('DELHIVERY_API_KEY not configured')
 

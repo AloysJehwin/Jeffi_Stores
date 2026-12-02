@@ -17,8 +17,6 @@ import { loadMarketplaceSettlementsOverview } from '@/lib/marketplace/settlement
 import { razorpayAccountFor } from '@/lib/payments/rzp-account'
 import { routeOverview } from '@/lib/payments/rzp-route-report'
 import { awaitingSettlement, settlementOverview } from '@/lib/payments/rzp-settlement-report'
-import { isFlagshipTenant } from '@/lib/payments/wallet'
-import { resolveTenant } from '@/lib/tenancy/tenant-context'
 import { defineExport, formatRange, type ExportDefinition, type ExportRow, type ExportRunContext, type ExportSection } from '../define'
 import { narrowed, type DateRange, type ExportColumn, type ExportFilter } from '../types'
 
@@ -55,10 +53,6 @@ const sum = <T,>(rows: T[], f: (r: T) => number) => rows.reduce((a, r) => a + f(
 const keep = <T,>(rows: T[], picked: string[] | null, get: (r: T) => string) => (picked ? rows.filter(r => picked.includes(get(r))) : rows)
 const NO_ROWS = (key: string, title: string): ExportSection => ({ key, title, rows: [], totals: null })
 
-async function isFlagship(): Promise<boolean> {
-  return isFlagshipTenant((await resolveTenant())?.tenantId)
-}
-
 // ── Overview ────────────────────────────────────────────────────────────────
 
 const OV_CHANNELS: Record<string, string> = { website: 'Website', amazon: 'Amazon', myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart', store: 'Store / POS', b2b: 'B2B' }
@@ -84,7 +78,7 @@ export const OVERVIEW_EXPORT = defineExport({
   period: ctx => formatRange(overviewRange(ctx)),
   sections: async ctx => {
     const range = overviewRange(ctx)
-    const d = await getFinanceOverview(range, { withGst: hasScope(ctx.admin.role, ctx.admin.scopes, 'gst:read'), flagship: await isFlagship() })
+    const d = await getFinanceOverview(range, { withGst: hasScope(ctx.admin.role, ctx.admin.scopes, 'gst:read') })
     const channels = narrowed(OV_CHANNEL_FILTER, ctx.filters)
     const methods = narrowed(OV_METHOD_FILTER, ctx.filters)
     const row = (labels: Record<string, string>) => (r: { key: string; amount: number; count: number }): ExportRow => ({ label: labels[r.key] ?? r.key, amount: r.amount, count: r.count })
@@ -765,13 +759,12 @@ export const AI_COSTS_EXPORT = defineExport({
   rangeFromQuery,
   period: periodLine(),
   sections: async ctx => {
-    const flagship = await isFlagship()
-    const d = await getAiCosts(periodOf(ctx), { flagship })
+    const d = await getAiCosts(periodOf(ctx))
     const picked = narrowed(AI_PROVIDER_FILTER, ctx.filters)
-    // The flagship pays providers (cost); a store is charged to its wallet (price).
-    const amt = (r: { cost_inr: number; price_inr: number }) => (flagship ? r.cost_inr : r.price_inr)
-    const label = flagship ? 'Platform cost' : 'Charged to wallet'
-    const cols = (first: string): ExportColumn[] => [{ key: 'label', label: first, id: true, width: 1.5 }, int('calls', 'Calls'), money('amount', label), ...(flagship ? [] : [money('cost_inr', 'Platform cost')]), int('failed', 'Failed')]
+    // Every tenant, Jeffi Stores included, is charged to its wallet (price).
+    const amt = (r: { cost_inr: number; price_inr: number }) => r.price_inr
+    const label = 'Charged to wallet'
+    const cols = (first: string): ExportColumn[] => [{ key: 'label', label: first, id: true, width: 1.5 }, int('calls', 'Calls'), money('amount', label), money('cost_inr', 'Platform cost'), int('failed', 'Failed')]
     const rowsOf = (rows: typeof d.by_feature, labels: (k: string) => string) => rows.map(r => ({ ...r, label: labels(r.key), amount: amt(r) }))
     const providers = keep(d.by_provider, picked, r => r.key)
     const out: ExportSection[] = []
@@ -795,11 +788,11 @@ export const AI_COSTS_EXPORT = defineExport({
           { label: 'Failed', value: sum(providers, r => r.failed), type: 'int' },
         ]
       : [
-          { label, value: flagship ? c.cost_inr : c.price_inr, type: 'money' },
+          { label, value: c.price_inr, type: 'money' },
           { label: 'Calls', value: c.calls, type: 'int' },
-          ...(flagship ? [] : [{ label: 'Platform cost', value: c.cost_inr, type: 'money' as const }]),
+          { label: 'Platform cost', value: c.cost_inr, type: 'money' as const },
           { label: 'Failed', value: c.failed, type: 'int' },
-          ...(flagship ? [] : [{ label: 'Unpaid', value: c.unpaid, type: 'int' as const }]),
+          { label: 'Unpaid', value: c.unpaid, type: 'int' as const },
         ]
     return out
   },

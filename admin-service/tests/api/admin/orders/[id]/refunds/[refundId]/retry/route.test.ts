@@ -5,14 +5,14 @@ vi.mock('@/lib/marketplace/order-guard', async orig => ({ ...(await orig<typeof 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ resolveRequestTenant: vi.fn(), withTransaction: vi.fn() }))
-vi.mock('@/lib/payments/razorpay', () => ({ getRazorpayInstanceFor: vi.fn() }))
+vi.mock('@/lib/payments/razorpay', () => ({ getRazorpayForPayment: vi.fn() }))
 vi.mock('@/lib/payments/route-settlement', () => ({ applyRouteRefund: vi.fn() }))
 
 import { POST } from '@admin/app/api/(admin)/admin/orders/[id]/refunds/[refundId]/retry/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { resolveRequestTenant, withTransaction } from '@/lib/shared/db'
-import { getRazorpayInstanceFor } from '@/lib/payments/razorpay'
+import { getRazorpayForPayment } from '@/lib/payments/razorpay'
 import { applyRouteRefund } from '@/lib/payments/route-settlement'
 
 const admin = { adminId: 'a1', username: 'admin', role: 'admin', scopes: [] }
@@ -66,23 +66,23 @@ describe('POST /api/admin/orders/[id]/refunds/[refundId]/retry', () => {
   it('returns 404 when no failed refund matches', async () => {
     useClient([])
     expect((await call()).status).toBe(404)
-    expect(getRazorpayInstanceFor).not.toHaveBeenCalled()
+    expect(getRazorpayForPayment).not.toHaveBeenCalled()
   })
 
   it('returns 409 when the refund was already retried', async () => {
     useClient([failedRow], 1)
     expect((await call()).status).toBe(409)
-    expect(getRazorpayInstanceFor).not.toHaveBeenCalled()
+    expect(getRazorpayForPayment).not.toHaveBeenCalled()
   })
 
   it('refunds the exact failed amount in paise and records the retry', async () => {
     const client = useClient([failedRow])
     const refund = vi.fn().mockResolvedValue({ id: 'rfnd_new', status: 'processed', speed_requested: 'normal' })
-    vi.mocked(getRazorpayInstanceFor).mockResolvedValue({ instance: { payments: { refund } } } as never)
+    vi.mocked(getRazorpayForPayment).mockResolvedValue({ payments: { refund } } as never)
     const res = await call()
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ success: true, refundId: 'rfnd_new', status: 'processed' })
-    expect(getRazorpayInstanceFor).toHaveBeenCalledWith('t1')
+    expect(getRazorpayForPayment).toHaveBeenCalledWith({ tenantId: 't1', paymentId: 'pay_1' })
     expect(refund).toHaveBeenCalledWith('pay_1', { amount: 12345, notes: { purpose: 'cancel', retry_of: 'rfnd_old' } })
     const insert = client.query.mock.calls.find(c => /INSERT INTO payment_refunds/.test(c[0] as string))!
     expect(insert[1]).toEqual(['rfnd_new', 'pay_1', 'p1', 'o1', 123.45, 'processed', 'normal', 'cancel', 'r1'])
@@ -97,8 +97,8 @@ describe('POST /api/admin/orders/[id]/refunds/[refundId]/retry', () => {
 
   it('records a non-processed retry as pending and survives a settlement error', async () => {
     const client = useClient([failedRow])
-    vi.mocked(getRazorpayInstanceFor).mockResolvedValue({
-      instance: { payments: { refund: vi.fn().mockResolvedValue({ id: 'rfnd_n', status: 'created' }) } },
+    vi.mocked(getRazorpayForPayment).mockResolvedValue({
+      payments: { refund: vi.fn().mockResolvedValue({ id: 'rfnd_n', status: 'created' }) },
     } as never)
     vi.mocked(applyRouteRefund).mockRejectedValue(new Error('settle'))
     const res = await call()
@@ -109,8 +109,8 @@ describe('POST /api/admin/orders/[id]/refunds/[refundId]/retry', () => {
 
   it('returns 500 with the gateway description when Razorpay fails', async () => {
     useClient([failedRow])
-    vi.mocked(getRazorpayInstanceFor).mockResolvedValue({
-      instance: { payments: { refund: vi.fn().mockRejectedValue({ error: { description: 'Insufficient balance' } }) } },
+    vi.mocked(getRazorpayForPayment).mockResolvedValue({
+      payments: { refund: vi.fn().mockRejectedValue({ error: { description: 'Insufficient balance' } }) },
     } as never)
     const res = await call()
     expect(res.status).toBe(500)

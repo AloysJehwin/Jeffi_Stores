@@ -38,7 +38,7 @@ const get = (qs = `?draft=${DRAFT}`) => new NextRequest(`http://localhost/api/ad
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(authenticateAdmin).mockResolvedValue(ADMIN as any)
-  allow('catalog_enrichment:write', 'settings:write')
+  allow('catalog_enrichment:write', 'settings:write', 'settings:read')
   vi.mocked(siteAiAvailable).mockResolvedValue(true)
   vi.mocked(startPageRedo).mockResolvedValue({ id: 'job1', status: 'running' } as any)
 })

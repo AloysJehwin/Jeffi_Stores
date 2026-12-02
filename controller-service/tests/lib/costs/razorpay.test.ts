@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Pool } from 'pg'
 
 const { fetchPayment } = vi.hoisted(() => ({ fetchPayment: vi.fn() }))
-vi.mock('@/lib/payments/razorpay', () => ({ getRazorpayInstance: () => ({ payments: { fetch: fetchPayment } }) }))
+vi.mock('@/lib/payments/razorpay', () => ({ getCentralRazorpay: async () => ({ payments: { fetch: fetchPayment } }) }))
 
 import { razorpayFetcher } from '@controller/lib/costs/razorpay'
 
@@ -15,17 +15,10 @@ function fakePool(charges: Record<string, unknown>[], topups: Record<string, unk
 
 beforeEach(() => {
   fetchPayment.mockReset()
-  process.env.RAZORPAY_KEY_ID = 'rzp_test'
-  process.env.RAZORPAY_KEY_SECRET = 'secret'
 })
 
 describe('razorpayFetcher', () => {
-  it('reports missing keys', () => {
-    delete process.env.RAZORPAY_KEY_ID
-    delete process.env.RAZORPAY_KEY_SECRET
-    expect(razorpayFetcher.status()).toMatchObject({ configured: false, missing: ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET'] })
-    process.env.RAZORPAY_KEY_ID = 'rzp_test'
-    process.env.RAZORPAY_KEY_SECRET = 'secret'
+  it('is always listed as set up: the central account may be saved in the controller', () => {
     expect(razorpayFetcher.status()).toMatchObject({ configured: true, missing: [] })
   })
 

@@ -51,7 +51,16 @@ export function currentBrandName(): string {
 export function currentAdminBaseUrl(): string {
   const t = getCurrentTenant()
   if (t?.slug) return `https://admin-${t.slug}.${PLATFORM_DOMAIN}`
-  return process.env.ADMIN_BASE_URL || `https://admin.${PLATFORM_DOMAIN}`
+  return platformAdminUrl()
+}
+
+/** The platform admin panel's origin. Locally ADMIN_BASE_URL is the OAuth host (http://localhost:3000), while
+ * the panel itself lives on admin.localhost, as it lives on admin.<root> in production. */
+export function platformAdminUrl(): string {
+  const base = (process.env.ADMIN_BASE_URL || `https://admin.${PLATFORM_DOMAIN}`).replace(/\/admin\/?$/, '').replace(/\/$/, '')
+  const u = new URL(base)
+  if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') u.hostname = 'admin.localhost'
+  return u.origin
 }
 
 // Fixed central host for OAuth redirect URIs — one URL registered in Google covers every tenant
@@ -108,7 +117,7 @@ export async function businessBaseUrlAsync(): Promise<string> {
 export async function currentAdminBaseUrlAsync(): Promise<string> {
   const t = await resolveCurrentTenant()
   if (t?.slug) return `https://admin-${t.slug}.${PLATFORM_DOMAIN}`
-  return process.env.ADMIN_BASE_URL || `https://admin.${PLATFORM_DOMAIN}`
+  return platformAdminUrl()
 }
 
 /**

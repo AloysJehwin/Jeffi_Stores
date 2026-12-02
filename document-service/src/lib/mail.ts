@@ -10,7 +10,9 @@ const inr = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2,
 type Result = { success: boolean; messageId?: string; error?: unknown }
 
 async function send(to: string, subject: string, html: string, templateName: string, metadata: Record<string, unknown>, reply?: ReplyTarget | null): Promise<Result> {
-  const t = currentTenant() ?? { tenantId: PLATFORM_TENANT_ID, slug: 'platform' }
+  // No tenant in scope is the platform's own request, except in a store's pod, where it fails closed.
+  const t = currentTenant() ?? (process.env.SERVICE_TENANT_SLUG ? null : { tenantId: PLATFORM_TENANT_ID, slug: 'platform' })
+  if (!t) return { success: false, error: 'no tenant context in this store pod' }
   html = applyMailTheme(html, { ...(await storeMailTheme()), replyHint: !!reply })
   try {
     const res = await fetch(`${MESSAGING_URL}/messages`, {

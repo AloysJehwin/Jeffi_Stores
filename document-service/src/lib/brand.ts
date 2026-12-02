@@ -34,7 +34,11 @@ export async function businessBaseUrlAsync(): Promise<string> {
 
 export async function currentAdminBaseUrlAsync(): Promise<string> {
   const t = currentTenant()
-  return t?.slug ? `https://admin-${t.slug}.${PLATFORM_DOMAIN}` : process.env.ADMIN_BASE_URL || `https://admin.${PLATFORM_DOMAIN}`
+  if (t?.slug) return `https://admin-${t.slug}.${PLATFORM_DOMAIN}`
+  // The panel lives on admin.<root>; locally ADMIN_BASE_URL is localhost and the panel admin.localhost.
+  const u = new URL((process.env.ADMIN_BASE_URL || `https://admin.${PLATFORM_DOMAIN}`).replace(/\/admin\/?$/, ''))
+  if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') u.hostname = 'admin.localhost'
+  return u.origin
 }
 
 /** The store's email accent colour for outgoing mail. */

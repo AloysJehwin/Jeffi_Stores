@@ -11,13 +11,13 @@ const keys = vi.hoisted(() => ({
   testStockKey: vi.fn(),
 }))
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
-vi.mock('@/lib/auth/scopes', () => ({ isPlatformOwner: vi.fn() }))
+vi.mock('@/lib/auth/scopes', () => ({ isPlatformAdmin: vi.fn() }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId }))
 vi.mock('@/lib/integrations/stock-keys', () => ({ STOCK_KEY_PROVIDERS: ['pexels', 'pixabay'], ...keys }))
 
 import { GET, POST } from '@admin/app/api/(admin)/admin/settings/providers/stock/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { isPlatformOwner } from '@/lib/auth/scopes'
+import { isPlatformAdmin } from '@/lib/auth/scopes'
 
 const url = 'http://controller.localhost/api/admin/settings/providers/stock'
 const KEY = 'test-fake-pexels-key-9999'
@@ -27,7 +27,7 @@ describe('/api/admin/settings/providers/stock', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a', email: 'ops@x', role: 'administrator', scopes: [] } as any)
-    vi.mocked(isPlatformOwner).mockReturnValue(true)
+    vi.mocked(isPlatformAdmin).mockReturnValue(true)
     resolveTenantId.mockResolvedValue(null)
     keys.stockKeyStatus.mockResolvedValue({ pexels: true, pixabay: false })
     keys.getStockKeys.mockResolvedValue({ pexels: KEY })
@@ -46,7 +46,7 @@ describe('/api/admin/settings/providers/stock', () => {
     resolveTenantId.mockResolvedValue('tenant-1')
     expect((await GET(new NextRequest(url))).status).toBe(403)
     resolveTenantId.mockResolvedValue(null)
-    vi.mocked(isPlatformOwner).mockReturnValue(false)
+    vi.mocked(isPlatformAdmin).mockReturnValue(false)
     expect((await post({ action: 'save', provider: 'pexels', key: KEY })).status).toBe(403)
     expect(keys.saveStockKey).not.toHaveBeenCalled()
   })

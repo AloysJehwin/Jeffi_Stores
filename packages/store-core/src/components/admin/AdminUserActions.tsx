@@ -507,7 +507,7 @@ export default function AdminUserActions({
                   type="button"
                   onClick={handleSave}
                   disabled={loading}
-                  className="px-5 h-control rounded-lg text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white disabled:opacity-50 transition-colors"
+                  className="px-5 h-control whitespace-nowrap rounded-lg text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white disabled:opacity-50 transition-colors"
                 >
                   {loading ? 'Saving…' : 'Save changes'}
                 </button>

@@ -8,6 +8,8 @@ vi.mock('@/lib/shared/db', () => ({
   queryMany: vi.fn(),
 }))
 
+vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: vi.fn(async () => 't1') }))
+vi.mock('@/lib/payments/wallet', () => ({ settleDelhiveryCostToWallet: vi.fn(async () => true) }))
 vi.mock('@/lib/email', () => ({
   sendOrderStatusUpdate: vi.fn(),
 }))
@@ -25,6 +27,7 @@ vi.mock('@/lib/shared/sms', () => ({
   sendOrderDeliveredSMS: vi.fn(),
   sendOutForDeliverySMS: vi.fn(),
 }))
+vi.mock('@/lib/shared/notify', () => ({ notifyOrderDelivered: vi.fn().mockResolvedValue(undefined), notifyOutForDelivery: vi.fn().mockResolvedValue(undefined) }))
 
 vi.mock('@/lib/shipping/delhivery', () => ({
   fetchDelhiveryInvoiceCharges: vi.fn(),
@@ -53,6 +56,7 @@ import { sendOrderStatusUpdate } from '@/lib/email'
 import { createAutoTask, completeAutoTask } from '@/lib/shared/auto-tasks'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
 import { sendOrderDeliveredSMS, sendOutForDeliverySMS } from '@/lib/shared/sms'
+import { notifyOrderDelivered, notifyOutForDelivery } from '@/lib/shared/notify'
 import { fetchDelhiveryInvoiceCharges } from '@/lib/shipping/delhivery'
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
 
@@ -305,14 +309,13 @@ describe('POST — EDD, charged weight and delivery billing', () => {
   })
 })
 
-// ── SMS notifications ─────────────────────────────────────────────────────────
+// ── Customer notifications ────────────────────────────────────────────────────
+// The dispatcher (lib/shared/notify) picks the customer's channel: SMS, or WhatsApp with SMS as its fallback.
 
-describe('POST — SMS notifications', () => {
-  it('sends delivered SMS when notification_channel is sms on delivery', async () => {
+describe('POST — customer notifications', () => {
+  it('notifies delivery through the dispatcher', async () => {
     mockQueryMany
-      .mockResolvedValueOnce([
-        { ...ORDER, status: 'out_for_delivery', notification_channel: 'sms', phone: '9876543210' },
-      ] as any)
+      .mockResolvedValueOnce([{ ...ORDER, status: 'out_for_delivery', notification_channel: 'whatsapp', phone: '9876543210' }] as any)
       .mockResolvedValueOnce([])
 
     global.fetch = vi.fn().mockResolvedValue({
@@ -321,10 +324,11 @@ describe('POST — SMS notifications', () => {
     } as any)
 
     await POST(makeReq())
-    expect(mockDeliveredSMS).toHaveBeenCalledWith({ phone: '9876543210', orderNumber: 'ORD-001' })
+    expect(vi.mocked(notifyOrderDelivered)).toHaveBeenCalledWith('user-1', 'ORD-001')
+    expect(mockDeliveredSMS).not.toHaveBeenCalled()
   })
 
-  it('sends out-for-delivery SMS when notification_channel is sms and status OFD', async () => {
+  it('notifies out-for-delivery through the dispatcher', async () => {
     mockQueryMany
       .mockResolvedValueOnce([{ ...ORDER, status: 'shipped', notification_channel: 'sms', phone: '9876543210' }] as any)
       .mockResolvedValueOnce([])
@@ -335,24 +339,7 @@ describe('POST — SMS notifications', () => {
     } as any)
 
     await POST(makeReq())
-    expect(mockOfdSMS).toHaveBeenCalledWith({ phone: '9876543210', orderNumber: 'ORD-001' })
-  })
-
-  it('does not send SMS when notification_channel is not sms', async () => {
-    mockQueryMany
-      .mockResolvedValueOnce([
-        { ...ORDER, status: 'out_for_delivery', notification_channel: 'email', phone: '9876543210' },
-      ] as any)
-      .mockResolvedValueOnce([])
-
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => makeShipmentData('AWB001', 'DL'),
-    } as any)
-
-    await POST(makeReq())
-    expect(mockDeliveredSMS).not.toHaveBeenCalled()
-    expect(mockOfdSMS).not.toHaveBeenCalled()
+    expect(vi.mocked(notifyOutForDelivery)).toHaveBeenCalledWith('user-1', 'ORD-001')
   })
 })
 

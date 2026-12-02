@@ -28,7 +28,7 @@ const rz = vi.hoisted(() => ({
     invoices: { all: vi.fn(async () => ({ items: [] })) },
   },
 }))
-vi.mock('@/lib/payments/razorpay', async orig => ({ ...((await orig()) as object), getRazorpayInstance: () => rz.api }))
+vi.mock('@/lib/payments/razorpay', async orig => ({ ...((await orig()) as object), getCentralRazorpay: async () => rz.api }))
 vi.mock('@/lib/billing/platform-invoice', () => ({ issuePlatformInvoiceLater: vi.fn(), issuePlatformInvoice: vi.fn() }))
 vi.mock('@/lib/shared/ecom-emails', async orig => {
   const mod = (await orig()) as Record<string, unknown>
@@ -69,7 +69,7 @@ describe.skipIf(!API_DB_ENABLED)('billing engine flows (real DB)', () => {
     requireTestDb()
     process.env.RAZORPAY_WEBHOOK_SECRET = SECRET
     process.env.RAZORPAY_KEY_ID = 'rzp_test_flow'
-    delete process.env.RAZORPAY_KEY_SECRET // the sweep's Razorpay catch-up stays off
+    process.env.RAZORPAY_KEY_SECRET = 'rzp_secret_flow' // centralRazorpay() needs both keys (the webhook reads its secret from it); the fake SDK makes the sweep's catch-up a no-op
     cp = (await import('@/lib/tenant-registry')).controlPlanePool()
     engine = await import('@controller/lib/billing/subscription')
     sweep = await import('@controller/lib/billing/sweep')

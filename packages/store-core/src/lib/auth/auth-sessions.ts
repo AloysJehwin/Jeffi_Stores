@@ -1,5 +1,7 @@
 import crypto from 'crypto'
 import { query, queryOne, queryMany } from '@/lib/shared/db'
+import { storeAdminRole } from '@/lib/auth/scopes'
+import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 
 // Server-side sessions. The cookie value is a random opaque TOKEN; the DB stores only
 // SHA-256(token) in auth_sessions.token_hash and resolveSession() looks it up by that hash —
@@ -230,6 +232,8 @@ export interface ResolvedSession {
   principalId: string
   role: string | null
   scopes: string[]
+  /** Admin sessions on a store: scopes the role grants but the plan doesn't sell (shown locked, never usable). */
+  lockedScopes?: string[]
   certCN: string | null
   approvalStatus: string | null
   tenantId: string | null
@@ -337,22 +341,33 @@ export async function createSession(args: {
  * feature pages a plan never bought; it only keeps the shell + settings reachable.
  */
 export async function effectiveScopes(tenantId: string | null, granted: string[], role: string | null): Promise<string[]> {
-  if (!tenantId || granted.length === 0) return granted
+  return (await scopeGrant(tenantId, granted, role)).scopes
+}
+
+/**
+ * effectiveScopes plus `locked`: what the role grants but the plan doesn't sell, so the admin panel can show those
+ * pages locked with an upgrade path instead of hiding them. Never set when the plan can't be read.
+ */
+export async function scopeGrant(tenantId: string | null, granted: string[], role: string | null): Promise<{ scopes: string[]; locked: string[] }> {
+  const owner = role === 'super_admin' // SUPER_ROLES
+  // A session with no tenant is Jeffi Stores' (platform hosts): it goes through its own row's plan like any store.
+  tenantId = tenantId ?? FLAGSHIP_TENANT_ID
+  if (granted.length === 0) return { scopes: granted, locked: [] }
+  const { SAFE_CORE_SCOPE_KEYS, TENANT_SCOPE_KEYS } = await import('@/lib/auth/scopes')
   try {
     const { getTenantPlan } = await import('@/lib/auth/plan-gate')
-    const { SAFE_CORE_SCOPE_KEYS, SUPER_ROLES, TENANT_SCOPE_KEYS } = await import('@/lib/auth/scopes')
     const { scopes } = await getTenantPlan(tenantId)
-    if (scopes.size === 0) return granted.filter(s => SAFE_CORE_SCOPE_KEYS.includes(s))
+    if (scopes.size === 0) return { scopes: granted.filter(s => SAFE_CORE_SCOPE_KEYS.includes(s)), locked: [] }
     // A tenant OWNER's grant is a snapshot of the plan at provisioning time. Derive it from the
     // plan live instead, so a scope added to their plan later (or a plan change) takes effect
     // without re-provisioning. Team members keep the scopes the owner explicitly assigned.
-    if (role && (SUPER_ROLES as readonly string[]).includes(role)) {
-      return TENANT_SCOPE_KEYS.filter(s => scopes.has(s))
+    const roleGrant = owner ? TENANT_SCOPE_KEYS : granted
+    return {
+      scopes: roleGrant.filter(s => scopes.has(s)),
+      locked: roleGrant.filter(s => !scopes.has(s) && TENANT_SCOPE_KEYS.includes(s)),
     }
-    return granted.filter(s => scopes.has(s))
   } catch {
-    const { SAFE_CORE_SCOPE_KEYS } = await import('@/lib/auth/scopes')
-    return granted.filter(s => SAFE_CORE_SCOPE_KEYS.includes(s))
+    return { scopes: granted.filter(s => SAFE_CORE_SCOPE_KEYS.includes(s)), locked: [] }
   }
 }
 
@@ -470,13 +485,16 @@ export async function resolveSession(
 
   const displayName = `${row.first_name || ''} ${row.last_name || ''}`.trim() || null
   const granted: string[] = Array.isArray(row.scopes) ? row.scopes : []
+  const role = row.role && row.principal_type === 'admin' ? storeAdminRole(row.role) : row.role
+  const grant = await scopeGrant(row.tenant_id, granted, role)
   return {
     sid,
     sessionId: row.id,
     principalType: row.principal_type,
     principalId: row.principal_id,
-    role: row.role,
-    scopes: await effectiveScopes(row.tenant_id, granted, row.role),
+    role,
+    scopes: grant.scopes,
+    lockedScopes: grant.locked,
     certCN: row.cert_cn,
     approvalStatus: row.approval_status,
     tenantId: row.tenant_id,

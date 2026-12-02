@@ -78,7 +78,7 @@ export default function Header() {
                   />
                 </svg>
                 {wishlistCount > 0 && (
-                  <span className="absolute top-0.5 right-0.5 bg-red-500 text-white text-xs font-bold rounded-full min-w-5 h-5 px-1 flex items-center justify-center">
+                  <span className="absolute top-0.5 right-0.5 bg-red-500 text-white text-xs font-bold rounded-full min-w-5 h-5 whitespace-nowrap px-1 flex items-center justify-center">
                     {wishlistCount > 99 ? '99+' : wishlistCount}
                   </span>
                 )}
@@ -108,7 +108,7 @@ export default function Header() {
                 </svg>
                 {/* Phones keep the cart in the drawer, so its count rides on the menu button. */}
                 {cartCount > 0 && (
-                  <span className={`sm:hidden absolute top-0.5 right-0.5 bg-accent-500 text-white text-xs font-bold rounded-full min-w-5 h-5 px-1 flex items-center justify-center transition-transform duration-300 ${cartPulse ? 'animate-cart-pulse' : ''}`}>
+                  <span className={`sm:hidden absolute top-0.5 right-0.5 bg-accent-500 text-white text-xs font-bold rounded-full min-w-5 h-5 whitespace-nowrap px-1 flex items-center justify-center transition-transform duration-300 ${cartPulse ? 'animate-cart-pulse' : ''}`}>
                     {cartCount > 99 ? '99+' : cartCount}
                   </span>
                 )}

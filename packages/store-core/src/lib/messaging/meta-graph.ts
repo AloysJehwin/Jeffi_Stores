@@ -1,0 +1,266 @@
+import 'server-only'
+import { createHmac, timingSafeEqual } from 'crypto'
+
+// Meta WhatsApp Cloud API (Graph) for a store's own number, connected through Embedded Signup (the WhatsApp page,
+// lib/messaging/meta-connect.ts). The platform's Meta app (the Tech Provider app the flagship saved in its portal, else
+// META_APP_ID / META_APP_SECRET: findMetaConfig in lib/catalog/meta.ts) owns the webhook; every call for a store uses
+// that store's business token from its tenant_messaging_senders row. Nothing here reads a tenant: callers pass the
+// token and ids.
+
+export const META_WA_GRAPH_VERSION = process.env.META_GRAPH_VERSION || 'v27.0'
+const GRAPH = `https://graph.facebook.com/${META_WA_GRAPH_VERSION}`
+const TIMEOUT_MS = 20_000
+const MAX_MEDIA_BYTES = 100 * 1024 * 1024
+
+export interface MetaWhatsAppEnv {
+  appId: string
+  appSecret: string
+  /** Embedded Signup configuration id (Facebook Login for Business). */
+  configId: string
+  /** The GET verify handshake token configured on the app's WhatsApp webhook. */
+  verifyToken: string
+  graphVersion: string
+  /** Everything the connect button and the webhook need is set. */
+  configured: boolean
+  missing: string[]
+}
+
+/** The platform Meta app's settings for WhatsApp; `missing` names what is still to set. The app id and secret are the
+ *  app the rest of the platform uses (the flagship's saved Meta app, else valid env keys), never a raw META_APP_ID. */
+export async function metaWhatsAppEnv(): Promise<MetaWhatsAppEnv> {
+  const { findMetaConfig } = await import('@/lib/catalog/meta')
+  const app = await findMetaConfig(null, 'platform').catch(() => null)
+  const appId = app?.appId ?? ''
+  const appSecret = app?.appSecret ?? ''
+  const configId = (process.env.META_ES_CONFIG_ID || '').trim()
+  const verifyToken = (process.env.META_WEBHOOK_VERIFY_TOKEN || '').trim()
+  const missing = [
+    !appId && 'META_APP_ID',
+    !appSecret && 'META_APP_SECRET',
+    !configId && 'META_ES_CONFIG_ID',
+    !verifyToken && 'META_WEBHOOK_VERIFY_TOKEN',
+  ].filter(Boolean) as string[]
+  return { appId, appSecret, configId, verifyToken, graphVersion: META_WA_GRAPH_VERSION, configured: missing.length === 0, missing }
+}
+
+export class MetaGraphError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code?: number,
+    readonly subcode?: number,
+    readonly traceId?: string
+  ) {
+    super(message)
+  }
+}
+
+type Json = Record<string, any>
+
+async function graph<T = Json>(path: string, init: { method?: string; token?: string; body?: unknown; query?: Record<string, string>; form?: FormData } = {}): Promise<T> {
+  const url = new URL(path.startsWith('http') ? path : `${GRAPH}/${path.replace(/^\//, '')}`)
+  for (const [k, v] of Object.entries(init.query ?? {})) url.searchParams.set(k, v)
+  const headers: Record<string, string> = {}
+  if (init.token) headers.authorization = `Bearer ${init.token}`
+  let body: BodyInit | undefined
+  if (init.form) body = init.form
+  else if (init.body !== undefined) {
+    headers['content-type'] = 'application/json'
+    body = JSON.stringify(init.body)
+  }
+  const res = await fetch(url, { method: init.method ?? (body ? 'POST' : 'GET'), headers, body, cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS) })
+  const data: Json = await res.json().catch(() => ({}))
+  if (!res.ok || data?.error) {
+    const e = data?.error ?? {}
+    throw new MetaGraphError(e.error_user_msg || e.message || `Meta returned HTTP ${res.status}`, res.status, e.code, e.error_subcode, e.fbtrace_id)
+  }
+  return data as T
+}
+
+// ── Embedded Signup ──
+
+/** The code from FB.login (Embedded Signup) → the business integration token for the customer's WABA. */
+export async function exchangeSignupCode(code: string): Promise<string> {
+  const env = await metaWhatsAppEnv()
+  if (!env.appId || !env.appSecret) throw new MetaGraphError('WhatsApp connect is not configured yet (no platform Meta app)', 503)
+  const r = await graph<{ access_token?: string }>('oauth/access_token', { query: { client_id: env.appId, client_secret: env.appSecret, code } })
+  if (!r.access_token) throw new MetaGraphError('Meta returned no access token', 502)
+  return r.access_token
+}
+
+/** debug_token: the WABA ids the token was granted (to check the ids the popup reported) and when it expires
+ *  (seconds since epoch; 0 = never, null = Meta didn't say). */
+export async function debugToken(token: string): Promise<{ wabaIds: string[]; expiresAt: number | null }> {
+  const env = await metaWhatsAppEnv()
+  const r = await graph<{ data?: { expires_at?: number; granular_scopes?: Array<{ scope: string; target_ids?: string[] }> } }>('debug_token', {
+    query: { input_token: token, access_token: `${env.appId}|${env.appSecret}` },
+  })
+  const ids = new Set<string>()
+  for (const s of r.data?.granular_scopes ?? []) {
+    if (s.scope === 'whatsapp_business_management' || s.scope === 'whatsapp_business_messaging') for (const id of s.target_ids ?? []) ids.add(String(id))
+  }
+  const exp = r.data?.expires_at
+  return { wabaIds: [...ids], expiresAt: typeof exp === 'number' ? exp : null }
+}
+
+/** The WABA ids a token was granted (debug_token granular scopes). */
+export async function grantedWabaIds(token: string): Promise<string[]> {
+  return (await debugToken(token)).wabaIds
+}
+
+/** Our app receives the WABA's webhooks (messages, statuses, echoes, template updates). */
+export async function subscribeApp(wabaId: string, token: string): Promise<void> {
+  await graph(`${wabaId}/subscribed_apps`, { method: 'POST', token, body: {} })
+}
+
+export async function unsubscribeApp(wabaId: string, token: string): Promise<void> {
+  await graph(`${wabaId}/subscribed_apps`, { method: 'DELETE', token })
+}
+
+export interface MetaPhoneNumber {
+  id: string
+  display_phone_number: string
+  verified_name?: string
+  quality_rating?: string
+  code_verification_status?: string
+  name_status?: string
+  platform_type?: string
+  status?: string
+  is_on_biz_app?: boolean
+}
+
+export async function getPhoneNumber(phoneNumberId: string, token: string): Promise<MetaPhoneNumber> {
+  return graph<MetaPhoneNumber>(phoneNumberId, {
+    token,
+    query: { fields: 'id,display_phone_number,verified_name,quality_rating,code_verification_status,name_status,platform_type,status,is_on_biz_app' },
+  })
+}
+
+export interface MetaBusinessProfile {
+  about?: string
+  profile_picture_url?: string
+  description?: string
+  vertical?: string
+  websites?: string[]
+}
+
+/** The number's public WhatsApp business profile (photo, about...). */
+export async function getBusinessProfile(phoneNumberId: string, token: string): Promise<MetaBusinessProfile> {
+  const r = await graph<{ data?: MetaBusinessProfile[] }>(`${phoneNumberId}/whatsapp_business_profile`, {
+    token,
+    query: { fields: 'about,profile_picture_url,description,vertical,websites' },
+  })
+  return r.data?.[0] ?? {}
+}
+
+/** A number that is not on the WhatsApp Business app is registered for Cloud API with a 6-digit two-step PIN. */
+export async function registerNumber(phoneNumberId: string, token: string, pin: string): Promise<void> {
+  await graph(`${phoneNumberId}/register`, { method: 'POST', token, body: { messaging_product: 'whatsapp', pin } })
+}
+
+export async function deregisterNumber(phoneNumberId: string, token: string): Promise<void> {
+  await graph(`${phoneNumberId}/deregister`, { method: 'POST', token, body: {} })
+}
+
+/** Coexistence: ask Meta to send the WhatsApp Business app's contacts (smb_app_state_sync) or its chat history
+ *  (history) to the webhook. Allowed once each, within 24 h of onboarding. Returns Meta's request id. */
+export async function startAppSync(phoneNumberId: string, token: string, syncType: 'smb_app_state_sync' | 'history'): Promise<string | null> {
+  const r = await graph<{ request_id?: string }>(`${phoneNumberId}/smb_app_data`, { method: 'POST', token, body: { messaging_product: 'whatsapp', sync_type: syncType } })
+  return r.request_id ?? null
+}
+
+// ── messages ──
+
+/** Any Cloud API message body (wa-cloud.ts builders); returns the wamid. */
+export async function sendCloudMessage(phoneNumberId: string, token: string, message: object): Promise<string> {
+  const r = await graph<{ messages?: Array<{ id: string }> }>(`${phoneNumberId}/messages`, { method: 'POST', token, body: message })
+  const id = r.messages?.[0]?.id
+  if (!id) throw new MetaGraphError('Meta returned no message id', 502)
+  return id
+}
+
+export async function markMessageRead(phoneNumberId: string, token: string, messageId: string): Promise<void> {
+  await graph(`${phoneNumberId}/messages`, { method: 'POST', token, body: { messaging_product: 'whatsapp', status: 'read', message_id: messageId } })
+}
+
+/** Uploads bytes for a send; returns the media id (valid 30 days). */
+export async function uploadMedia(phoneNumberId: string, token: string, bytes: Buffer, mime: string, filename = 'file'): Promise<string> {
+  const form = new FormData()
+  form.set('messaging_product', 'whatsapp')
+  form.set('type', mime)
+  form.set('file', new Blob([new Uint8Array(bytes)], { type: mime }), filename)
+  const r = await graph<{ id?: string }>(`${phoneNumberId}/media`, { method: 'POST', token, form })
+  if (!r.id) throw new MetaGraphError('Meta returned no media id', 502)
+  return r.id
+}
+
+/** An inbound media item's bytes: the id resolves to a short-lived URL that needs the same token. */
+export async function downloadMedia(mediaId: string, token: string): Promise<{ bytes: Buffer; mime: string; size: number }> {
+  const meta = await graph<{ url?: string; mime_type?: string; file_size?: number }>(mediaId, { token })
+  if (!meta.url) throw new MetaGraphError('Meta returned no media url', 502)
+  if ((meta.file_size ?? 0) > MAX_MEDIA_BYTES) throw new MetaGraphError('media too large', 413)
+  const res = await fetch(meta.url, { headers: { authorization: `Bearer ${token}` }, cache: 'no-store', signal: AbortSignal.timeout(60_000) })
+  if (!res.ok) throw new MetaGraphError(`Downloading media returned HTTP ${res.status}`, res.status)
+  const bytes = Buffer.from(await res.arrayBuffer())
+  if (bytes.length > MAX_MEDIA_BYTES) throw new MetaGraphError('media too large', 413)
+  return { bytes, mime: meta.mime_type || res.headers.get('content-type') || 'application/octet-stream', size: bytes.length }
+}
+
+// ── templates (the store's own WABA) ──
+
+export interface MetaTemplate {
+  id: string
+  name: string
+  language: string
+  status: string
+  category?: string
+  rejected_reason?: string
+}
+
+export async function createTemplate(wabaId: string, token: string, definition: object): Promise<{ id: string; status: string; category?: string }> {
+  return graph(`${wabaId}/message_templates`, { method: 'POST', token, body: definition })
+}
+
+export async function listTemplates(wabaId: string, token: string): Promise<MetaTemplate[]> {
+  const out: MetaTemplate[] = []
+  let next: string | null = `${wabaId}/message_templates`
+  let query: Record<string, string> | undefined = { fields: 'id,name,language,status,category,rejected_reason', limit: '200' }
+  for (let page = 0; next && page < 20; page++) {
+    const r: { data?: MetaTemplate[]; paging?: { next?: string } } = await graph(next, { token, query })
+    out.push(...(r.data ?? []))
+    next = r.paging?.next ?? null
+    query = undefined
+  }
+  return out
+}
+
+/** Resumable Upload API: a header sample (e.g. a PDF) for template review → the header_handle Meta wants. */
+export async function uploadTemplateSample(token: string, bytes: Buffer, mime: string, filename: string): Promise<string> {
+  const { appId } = await metaWhatsAppEnv()
+  if (!appId) throw new MetaGraphError('No platform Meta app is set', 503)
+  const session = await graph<{ id?: string }>(`${appId}/uploads`, {
+    method: 'POST',
+    query: { file_name: filename, file_length: String(bytes.length), file_type: mime, access_token: token },
+  })
+  if (!session.id) throw new MetaGraphError('Meta returned no upload session', 502)
+  const res = await fetch(`${GRAPH}/${session.id}`, {
+    method: 'POST',
+    headers: { authorization: `OAuth ${token}`, file_offset: '0' },
+    body: new Uint8Array(bytes),
+    cache: 'no-store',
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  })
+  const data: Json = await res.json().catch(() => ({}))
+  if (!res.ok || !data.h) throw new MetaGraphError(data?.error?.message || 'Meta upload failed', res.status)
+  return String(data.h)
+}
+
+// ── webhook ──
+
+/** X-Hub-Signature-256: sha256=<hex HMAC of the raw body with the app secret>. */
+export function verifyMetaSignature(rawBody: string | Buffer, header: string | null | undefined, appSecret: string): boolean {
+  if (!appSecret || !header?.startsWith('sha256=')) return false
+  const expected = createHmac('sha256', appSecret).update(rawBody).digest()
+  const given = Buffer.from(header.slice(7), 'hex')
+  return given.length === expected.length && timingSafeEqual(given, expected)
+}

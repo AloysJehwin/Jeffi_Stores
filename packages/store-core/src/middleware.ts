@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { verifyToken, verifyBusinessToken } from './lib/auth/jwt'
 import { isPassiveAdminRequest } from './lib/auth/passive-admin-paths'
-import { getScopeForPath, hasScope, isPlatformAdmin } from './lib/auth/scopes'
+import { getScopeForPath, hasScope, isPlanLocked, isPlatformAdmin } from './lib/auth/scopes'
 import { applyRateLimit } from './lib/shared/rate-limit'
 import { imgHostHome, smsLinkCode, SMS_LINK_REQUEST_HEADER } from './lib/shared/sms-links'
 import { extractSessionSignals } from './lib/auth/session-signals-request'
@@ -46,17 +46,19 @@ function addSecurityHeaders(response: NextResponse): NextResponse {
   return response
 }
 
-const PREVIEW_FRAME_ANCESTORS = [
-  `https://*.${process.env.PLATFORM_ROOT_DOMAIN || process.env.NEXT_PUBLIC_PLATFORM_ROOT_DOMAIN || 'jeffistores.in'}`,
-  ...(process.env.NODE_ENV === 'production' ? [] : ['http://localhost:*', 'http://*.localhost:*']),
-].join(' ')
+const PREVIEW_FRAME_ANCESTORS = `https://*.${process.env.PLATFORM_ROOT_DOMAIN || process.env.NEXT_PUBLIC_PLATFORM_ROOT_DOMAIN || 'jeffistores.in'}`
+const LOCAL_FRAME_ANCESTORS = 'http://localhost:* http://*.localhost:*'
+const isLocalHost = (host: string) => host === 'localhost' || host.endsWith('.localhost')
 
 // The admin's homepage preview frames the store page with a signed `?preview=` token (the page
-// verifies it; without one it renders live). Framing opens to the platform's hosts only.
+// verifies it; without one it renders live). Framing opens to the platform's hosts only, plus the local
+// hosts in development or when the store itself is on a local host (a production build in CI).
 function allowPreviewFraming(request: NextRequest, response: NextResponse) {
   if (!request.nextUrl.searchParams.has('preview') || request.nextUrl.pathname.startsWith('/api/')) return
+  const host = (request.headers.get('host') || '').split(':')[0].toLowerCase()
+  const local = process.env.NODE_ENV !== 'production' || isLocalHost(host)
   response.headers.delete('X-Frame-Options')
-  response.headers.set('Content-Security-Policy', `frame-ancestors 'self' ${PREVIEW_FRAME_ANCESTORS}`)
+  response.headers.set('Content-Security-Policy', `frame-ancestors 'self' ${PREVIEW_FRAME_ANCESTORS}${local ? ` ${LOCAL_FRAME_ANCESTORS}` : ''}`)
 }
 
 // Build a redirect URL that ignores the internal Next listener port (3000).
@@ -103,6 +105,13 @@ function isAdminWritePath(pathname: string): boolean {
   return /\/admin\/(products|categories|brands|coupons|review-forms|suppliers|inventory\/po|mailer|marketing\/messaging|campaigns|service-accounts|team)\/(?:(?:add|new)(?:\/|$)|(?:[^/]+\/)?edit(?:\/|$))/i.test(
     pathname
   )
+}
+
+// Add / new / edit form pages: a read-only member (the area's :read but not its :write) is sent to the record's view
+// or the list instead of a form they could not save.
+function formPageNeedsWrite(pathname: string, scope: string | null): string | null {
+  if (!scope?.endsWith(':read') || !/^\/admin\/(?:[^/]+\/)+(?:add|new|edit)(?:\/|$)/i.test(pathname)) return null
+  return scope.replace(/:read$/, ':write')
 }
 
 // Derive the parent URL to bounce a mobile user to from a write page.
@@ -239,6 +248,7 @@ async function handle(request: NextRequest) {
   stripped.delete('x-service-account-scopes')
   stripped.delete('x-admin-principal')
   stripped.delete('x-controller-role')
+  stripped.delete('x-plan-locked-scope')
   // The public gateway's signed principal: restored below only when it verifies for this store and host.
   stripped.delete(GATEWAY_HEADER)
   // Tenant forwarding headers are also client-forgeable — strip before we (maybe) set them.
@@ -750,8 +760,9 @@ async function handle(request: NextRequest) {
       // B2B portal pages have no admin equivalent — redirect to the business subdomain
       const BUSINESS_ONLY = ['/business/signin', '/business/signup', '/business/pending']
       if (BUSINESS_ONLY.some(p => pathname.startsWith(p))) {
-        const businessOrigin = hostname.replace(/^admin\./, 'business.').replace(/:\d+$/, '')
-        const proto = process.env.NODE_ENV === 'production' ? 'https' : 'http'
+        const prod = process.env.NODE_ENV === 'production'
+        const businessOrigin = hostname.replace(/^admin\./, 'business.').replace(/:\d+$/, m => (prod ? '' : m))
+        const proto = prod ? 'https' : 'http'
         return NextResponse.redirect(new URL(pathname, `${proto}://${businessOrigin}`))
       }
       // Rewrite subdomain root paths to /admin/* (same pattern as business subdomain)
@@ -790,11 +801,16 @@ async function handle(request: NextRequest) {
         // scope they declare. Most admin pages are server components that query directly
         // rather than through /api/admin, whose own gate would not have covered them.
         const pageScope = getScopeForPath(`/admin${slug}`)
-        if (pageScope && !hasScope(payload.role, payload.scopes || [], pageScope)) {
+        const locked = !!pageScope && !hasScope(payload.role, payload.scopes || [], pageScope) && isPlanLocked(payload.lockedScopes, pageScope)
+        if (pageScope && !locked && !hasScope(payload.role, payload.scopes || [], pageScope)) {
           return new NextResponse('Insufficient permissions', {
             status: 403,
             headers: { 'Content-Type': 'text/plain' },
           })
+        }
+        const formWrite = locked ? null : formPageNeedsWrite(`/admin${slug}`, pageScope)
+        if (formWrite && !hasScope(payload.role, payload.scopes || [], formWrite)) {
+          return NextResponse.redirect(buildRedirectUrl(request, adminWritePathParent(slug || '/')))
         }
         // Block mobile users from write-action pages (orders exempt)
         if (isMobileUA(request.headers.get('user-agent')) && isAdminWritePath(`/admin${slug}`)) {
@@ -810,7 +826,9 @@ async function handle(request: NextRequest) {
         stripped.set('x-username', payload.displayName || payload.email || 'Admin')
         stripped.set('x-user-role', payload.role)
         stripped.set('x-user-scopes', JSON.stringify(payload.scopes || []))
-        const response = NextResponse.rewrite(rewriteUrl, { request: { headers: stripped } })
+        // Not in the store's plan (the role would allow it): the page shows the plan-locked screen at its own URL.
+        if (locked) stripped.set('x-plan-locked-scope', pageScope!)
+        const response = NextResponse.rewrite(locked ? new URL('/admin/plan-locked', request.url) : rewriteUrl, { request: { headers: stripped } })
         return addSecurityHeaders(response)
       }
       return addSecurityHeaders(
@@ -881,87 +899,13 @@ async function handle(request: NextRequest) {
     return addSecurityHeaders(passThrough())
   }
 
+  // The admin panel lives only on admin hosts, in development as in production: admin.<root> (admin.localhost
+  // locally) and admin-{slug}.<root>, served at the root. /admin on any other host is refused.
   if (isAdminPath) {
-    const isLocalhost =
-      hostname === 'localhost' ||
-      hostname.startsWith('localhost:') ||
-      hostname === '127.0.0.1' ||
-      hostname.startsWith('127.0.0.1:') ||
-      hostname.startsWith('app:') ||
-      hostname.startsWith('192.168.') ||
-      hostname.startsWith('10.') ||
-      hostname.endsWith('.ngrok-free.app') ||
-      hostname.endsWith('.ngrok-free.dev')
-
-    if (pathname === '/admin/login') {
-      return addSecurityHeaders(passThrough({ 'x-pathname': pathname }))
-    }
-
-    if (!isAdminSubdomain && !isLocalhost) {
-      return new NextResponse('Admin access requires the admin subdomain', {
-        status: 403,
-        headers: { 'Content-Type': 'text/plain' },
-      })
-    }
-
-    const token = request.cookies.get(adminCookie)?.value
-
-    if (!token) {
-      const loginUrl = buildRedirectUrl(request, '/admin/login')
-      loginUrl.searchParams.set('callbackUrl', `${pathname}${request.nextUrl.search}`)
-      return NextResponse.redirect(loginUrl)
-    }
-
-    const payload = await inTenant(() => verifyToken(token, reqSignals))
-
-    if (!payload) {
-      const loginUrl = buildRedirectUrl(request, '/admin/login')
-      loginUrl.searchParams.set('callbackUrl', `${pathname}${request.nextUrl.search}`)
-      const response = NextResponse.redirect(loginUrl)
-      response.cookies.delete(adminCookie)
-      return response
-    }
-
-    const certCN = proxyCert.commonName || ''
-    const tokenCertCN = payload.authCertCN
-    if (certCN && !certCN.includes(' ') && tokenCertCN !== certCN) {
-      const loginUrl = buildRedirectUrl(request, '/admin/login')
-      loginUrl.searchParams.set('callbackUrl', `${pathname}${request.nextUrl.search}`)
-      const response = NextResponse.redirect(loginUrl)
-      response.cookies.delete(adminCookie)
-      return response
-    }
-
-    const requiredScope = getScopeForPath(pathname)
-    if (requiredScope && !hasScope(payload.role, payload.scopes || [], requiredScope)) {
-      return new NextResponse('Insufficient permissions', {
-        status: 403,
-        headers: { 'Content-Type': 'text/plain' },
-      })
-    }
-
-    if (pathname.startsWith('/admin/ecom') && !isPlatformAdmin(payload.role)) {
-      return new NextResponse('Insufficient permissions', {
-        status: 403,
-        headers: { 'Content-Type': 'text/plain' },
-      })
-    }
-
-    // Block mobile users from write-action pages (orders exempt)
-    if (isMobileUA(request.headers.get('user-agent')) && isAdminWritePath(pathname)) {
-      const parentPath = adminWritePathParent(pathname)
-      return NextResponse.redirect(buildRedirectUrl(request, `${parentPath}?desktop_required=1`))
-    }
-
-    return addSecurityHeaders(
-      passThrough({
-        'x-pathname': pathname,
-        'x-user-id': payload.adminId,
-        'x-username': payload.displayName || payload.email || 'Admin',
-        'x-user-role': payload.role,
-        'x-user-scopes': JSON.stringify(payload.scopes || []),
-      })
-    )
+    return new NextResponse('Admin access requires the admin subdomain', {
+      status: 403,
+      headers: { 'Content-Type': 'text/plain' },
+    })
   }
 
   return addSecurityHeaders(passThrough())

@@ -2,13 +2,14 @@ import type { TenantDetail, TenantOwner, ServiceApproval } from '@/lib/tenant-re
 import type { TenantDetailData } from '@controller/lib/ecom/detail'
 import { StatusBadge } from '@/components/admin/kit/status'
 import { Field, FieldGrid, Section, Mono, NOT_PROVISIONED } from '../EcomUI'
-import { JOB_STATUS, TenantStatus, dateIN, dateTimeIN, inr } from '../cells'
+import { CLOUD_LABEL, JOB_STATUS, TenantStatus, dateIN, dateTimeIN, inr } from '../cells'
 import RunningNow from '../detail/RunningNow'
 import CostSummary from '../detail/CostSummary'
-import { instanceStateLabel, placementLabel } from '../detail/labels'
+import { instanceStateLabel, isDeployed, placementLabel } from '../detail/labels'
 import { ADDON_INFO, isAddonId } from '@/lib/billing/addons'
 
-function surfaces(slug: string, plan: string | null): string[] {
+function surfaces(slug: string, plan: string | null, kind?: string): string[] {
+  if (kind === 'flagship') return ['jeffistores.in', 'admin.jeffistores.in']
   const hosts = [`${slug}.jeffistores.in`, `admin-${slug}.jeffistores.in`, `invoice-${slug}.jeffistores.in`]
   if (plan && ['growth', 'pro', 'enterprise'].includes(plan)) {
     hosts.push(`quotation-${slug}.jeffistores.in`, `purchaseorder-${slug}.jeffistores.in`)
@@ -19,7 +20,7 @@ function surfaces(slug: string, plan: string | null): string[] {
   return hosts
 }
 
-export const isServing = (t: TenantDetail) => t.status === 'active' && !!t.rds_endpoint
+export const isServing = (t: TenantDetail) => t.status === 'active' && (!!t.rds_endpoint || t.kind === 'flagship')
 
 /** One-line live / not-serving banner. */
 export function ServingBanner({ t }: { t: TenantDetail }) {
@@ -67,9 +68,10 @@ export default function OverviewTab({ d, owners }: { d: TenantDetailData; owners
         <Section title="Health">
           <FieldGrid>
             <Field label="Instance state" value={instanceStateLabel(t, job)} />
-            <Field label="Database" value={t.rds_endpoint ? 'Provisioned' : NOT_PROVISIONED} />
+            <Field label="Database" value={t.rds_endpoint || isDeployed(t) ? 'Provisioned' : NOT_PROVISIONED} />
             <Field label="Server" value={placementLabel(d.spec)} />
             <Field label="EC2 target" value={t.ec2_target ? <Mono>{t.ec2_target}</Mono> : 'Not assigned yet'} />
+            <Field label="Cloud" value={CLOUD_LABEL[t.cloud] ?? t.cloud} />
             <Field label="Region" value={t.region} />
             <Field label="Last job" value={job ? <span className="inline-flex flex-wrap items-center gap-1.5"><StatusBadge status={job.status} map={JOB_STATUS} /><Mono>{job.step}</Mono></span> : '—'} />
             <Field label="Last change" value={job ? dateTimeIN(job.updated_at) : '—'} />
@@ -90,7 +92,7 @@ export function Surfaces({ t }: { t: TenantDetail }) {
   return (
     <Section title="Surfaces">
       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        {surfaces(t.slug, t.plan).map(host => (
+        {surfaces(t.slug, t.plan, t.kind).map(host => (
           <li key={host} className="flex items-center gap-2 text-sm min-w-0">
             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${serving ? 'bg-green-500' : 'bg-foreground-muted'}`} />
             {serving ? (

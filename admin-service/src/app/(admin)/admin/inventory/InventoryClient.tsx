@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import AdminSelect from '@/components/admin/AdminSelect'
 import HoverCard from '@/components/ui/HoverCard'
 import { SortTh, useListSort, type SortCol } from '@/components/admin/kit/list-sort'
@@ -74,12 +75,14 @@ const VAL_SORT_COLS: SortCol[] = [
   { key: 'variant', label: 'Variant' },
   { key: 'sku', label: 'SKU' },
   { key: 'stock', label: 'Stock', type: 'number' },
-  { key: 'unit', label: 'Sell Unit' },
-  { key: 'price', label: 'Price ex-GST', type: 'number' },
-  { key: 'gst', label: 'GST %', type: 'number' },
-  { key: 'value', label: 'Stock Value (ex-GST)', type: 'number' },
-  { key: 'value_incl', label: 'Stock Value (incl. GST)', type: 'number' },
+  { key: 'unit', label: 'Unit' },
+  { key: 'price', label: 'Price ex‑GST', type: 'number' },
+  { key: 'gst', label: 'GST', type: 'number' },
+  { key: 'value', label: 'Value ex‑GST', type: 'number' },
+  { key: 'value_incl', label: 'Value incl. GST', type: 'number' },
 ]
+// Valuation is ten columns wide: tighter header padding; labels may wrap so the money columns stay narrow.
+const VAL_TH = '!whitespace-normal px-3 py-2.5 text-xs font-medium text-foreground-muted uppercase tracking-wider'
 
 function StockTab({ view }: { view: StockView }) {
   const canFinancial = useHasScope('financial:read')
@@ -487,15 +490,15 @@ function StockTab({ view }: { view: StockView }) {
         <tr
           className={`hover:bg-surface-secondary/50 transition-colors ${isEditing ? 'bg-surface-secondary/40' : ''}`}
         >
-          <td className="px-4 py-3 font-medium text-foreground">{firstCell}</td>
-          <td className="px-4 py-3 text-foreground-secondary hidden sm:table-cell">{variantCell}</td>
-          <td className="px-4 py-3 font-mono text-xs text-foreground-secondary hidden md:table-cell">
+          <td className="px-3 py-2 font-medium text-foreground min-w-[14rem] max-w-[22rem]">{firstCell}</td>
+          <td className="px-3 py-2 text-foreground-secondary hidden sm:table-cell">{variantCell}</td>
+          <td className="px-3 py-2 font-mono text-xs whitespace-nowrap text-foreground-secondary hidden md:table-cell">
             <span className="inline-flex items-center gap-1">
-              {p.row_sku || p.sku || '—'}
+              <span className="max-w-[10rem] truncate" title={p.row_sku || p.sku || undefined}>{p.row_sku || p.sku || '—'}</span>
               {(p.row_sku || p.sku) && <CopySku sku={p.row_sku || p.sku} />}
             </span>
           </td>
-          <td className="px-4 py-3 text-right">
+          <td className="px-3 py-2 text-right whitespace-nowrap">
             {isEditing ? (
               <div className="flex flex-col items-end gap-1">
                 {editUnits.length > 1 && (
@@ -547,7 +550,7 @@ function StockTab({ view }: { view: StockView }) {
               })()
             )}
           </td>
-          <td className="px-4 py-3 text-center text-foreground-secondary text-xs hidden sm:table-cell">
+          <td className="px-3 py-2 text-center text-foreground-secondary text-xs hidden sm:table-cell">
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-secondary text-foreground-secondary font-medium whitespace-nowrap">
               {p.sell_unit_dimension === 'count' ? (
                 <>
@@ -566,17 +569,17 @@ function StockTab({ view }: { view: StockView }) {
               )}
             </span>
           </td>
-          <td className="px-4 py-3 text-right text-foreground">{formatINR(parseFloat(p.cost_price || '0'))}</td>
-          <td className="px-4 py-3 text-right text-foreground-secondary text-sm">
+          <td className="px-3 py-2 text-right whitespace-nowrap text-foreground">{formatINR(parseFloat(p.cost_price || '0'))}</td>
+          <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-secondary text-sm">
             {parseFloat(p.gst_percentage || '0')}%
           </td>
-          <td className="px-4 py-3 text-right font-semibold text-foreground">
+          <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
             {formatINR(parseFloat(p.inventory_quantity || '0') * parseFloat(p.cost_price || '0'))}
           </td>
-          <td className="px-4 py-3 text-right font-semibold text-foreground">
+          <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
             {formatINR(parseFloat(p.inventory_quantity || '0') * parseFloat(p.selling_price || '0'))}
           </td>
-          <td className="px-4 py-3 text-right align-middle">
+          <td className="px-3 py-2 text-right whitespace-nowrap align-middle">
             <div className="flex items-center justify-end gap-1 flex-nowrap">
               {isEditing ? (
                 <>
@@ -602,10 +605,10 @@ function StockTab({ view }: { view: StockView }) {
                 </>
               ) : (
                 <>
-                  <Link
-                    href={ap(`/admin/products/${p.id}`)}
+                  <ProductLink
+                    productId={p.id}
+                    ariaLabel="View product"
                     title="View Product"
-                    aria-label="View product"
                     className="p-1.5 rounded-lg hover:bg-surface-secondary text-accent-500 hover:text-accent-600 transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -615,7 +618,7 @@ function StockTab({ view }: { view: StockView }) {
                         d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
                       />
                     </svg>
-                  </Link>
+                  </ProductLink>
                   <button
                     onClick={() => !(p.perishable || p.serialized) && startEdit(p)}
                     title={
@@ -1007,8 +1010,8 @@ function StockTab({ view }: { view: StockView }) {
                             <td className="px-4 py-3 text-foreground">
                               <HoverCard
                                 trigger={
-                                  <Link
-                                    href={ap(`/admin/products/${tx.product_id}`)}
+                                  <ProductLink
+                                    productId={tx.product_id}
                                     className="font-medium hover:text-accent-500 hover:underline underline-offset-2"
                                   >
                                     {tx.product_name}
@@ -1019,7 +1022,7 @@ function StockTab({ view }: { view: StockView }) {
                                         {tx.sub_variant_name ? ` / ${tx.sub_variant_name}` : ''}
                                       </span>
                                     )}
-                                  </Link>
+                                  </ProductLink>
                                 }
                                 align="left"
                                 side="bottom"
@@ -1209,10 +1212,9 @@ function StockTab({ view }: { view: StockView }) {
                                           </svg>
                                         )}
                                         <div>
-                                          <Link
-                                            href={ap(`/admin/products/${repTx.product_id}`)}
+                                          <ProductLink
+                                            productId={repTx.product_id}
                                             className="text-sm font-medium hover:text-accent-500 hover:underline underline-offset-2"
-                                            onClick={e => e.stopPropagation()}
                                           >
                                             {repTx.product_name}
                                             {repTx.variant_name && (
@@ -1222,7 +1224,7 @@ function StockTab({ view }: { view: StockView }) {
                                                 {repTx.sub_variant_name ? ` / ${repTx.sub_variant_name}` : ''}
                                               </span>
                                             )}
-                                          </Link>
+                                          </ProductLink>
                                           {repTx.product_sku && (
                                             <p className="text-xs text-foreground-muted font-mono mt-0.5 inline-flex items-center gap-1">
                                               {repTx.product_sku}
@@ -1449,16 +1451,16 @@ function StockTab({ view }: { view: StockView }) {
                   <table className="w-full text-sm max-md:[&>*>tr>:nth-child(6)]:hidden max-md:[&>*>tr>:nth-child(7)]:hidden max-md:[&>*>tr>:nth-child(9)]:hidden">
                     <thead className="bg-surface-secondary border-b border-border-default">
                       <tr>
-                        <SortTh col={VAL_SORT_COLS[0]} className={SORT_TH} />
-                        <SortTh col={VAL_SORT_COLS[1]} className={`${SORT_TH} hidden sm:table-cell`} />
-                        <SortTh col={VAL_SORT_COLS[2]} className={`${SORT_TH} hidden md:table-cell`} />
-                        <SortTh col={VAL_SORT_COLS[3]} align="right" className={`${SORT_TH} w-[110px]`} />
-                        <SortTh col={VAL_SORT_COLS[4]} align="center" className={`${SORT_TH} hidden sm:table-cell`} />
-                        <SortTh col={VAL_SORT_COLS[5]} align="right" className={SORT_TH} />
-                        <SortTh col={VAL_SORT_COLS[6]} align="right" className={SORT_TH} />
-                        <SortTh col={VAL_SORT_COLS[7]} align="right" className={SORT_TH} />
-                        <SortTh col={VAL_SORT_COLS[8]} align="right" className={SORT_TH} />
-                        <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide w-[130px]">
+                        <SortTh col={VAL_SORT_COLS[0]} className={VAL_TH} />
+                        <SortTh col={VAL_SORT_COLS[1]} className={`${VAL_TH} hidden sm:table-cell`} />
+                        <SortTh col={VAL_SORT_COLS[2]} className={`${VAL_TH} hidden md:table-cell`} />
+                        <SortTh col={VAL_SORT_COLS[3]} align="right" className={VAL_TH} />
+                        <SortTh col={VAL_SORT_COLS[4]} align="center" className={`${VAL_TH} hidden sm:table-cell`} />
+                        <SortTh col={VAL_SORT_COLS[5]} align="right" className={VAL_TH} />
+                        <SortTh col={VAL_SORT_COLS[6]} align="right" className={VAL_TH} />
+                        <SortTh col={VAL_SORT_COLS[7]} align="right" className={VAL_TH} />
+                        <SortTh col={VAL_SORT_COLS[8]} align="right" className={VAL_TH} />
+                        <th className="px-3 py-2 text-right whitespace-nowrap text-xs font-semibold text-foreground-secondary uppercase tracking-wide w-[130px]">
                           Actions
                         </th>
                       </tr>
@@ -1490,12 +1492,12 @@ function StockTab({ view }: { view: StockView }) {
                           const firstCell = (
                             <HoverCard
                               trigger={
-                                <Link
-                                  href={ap(`/admin/products/${p.id}`)}
+                                <ProductLink
+                                  productId={p.id}
                                   className="hover:text-accent-500 hover:underline underline-offset-2"
                                 >
                                   {p.name}
-                                </Link>
+                                </ProductLink>
                               }
                               align="left"
                               side="bottom"
@@ -1537,7 +1539,7 @@ function StockTab({ view }: { view: StockView }) {
                         return (
                           <React.Fragment key={prod.productId}>
                             <tr className="hover:bg-surface-secondary/50 transition-colors">
-                              <td className="px-4 py-3 font-medium text-foreground">
+                              <td className="px-3 py-2 font-medium text-foreground min-w-[14rem] max-w-[22rem]">
                                 <button
                                   onClick={() => toggleValProduct(prod.productId)}
                                   className="flex items-center gap-1.5 text-left hover:text-secondary-500 transition-colors"
@@ -1545,13 +1547,12 @@ function StockTab({ view }: { view: StockView }) {
                                   {chevron(productExpanded)}
                                   <HoverCard
                                     trigger={
-                                      <Link
-                                        href={ap(`/admin/products/${prod.head.id}`)}
-                                        onClick={e => e.stopPropagation()}
+                                      <ProductLink
+                                        productId={prod.head.id}
                                         className="hover:text-accent-500 hover:underline underline-offset-2"
                                       >
                                         {prod.head.name}
-                                      </Link>
+                                      </ProductLink>
                                     }
                                     align="left"
                                     side="bottom"
@@ -1582,28 +1583,28 @@ function StockTab({ view }: { view: StockView }) {
                                   </HoverCard>
                                 </button>
                               </td>
-                              <td className="px-4 py-3 text-foreground-secondary hidden sm:table-cell">—</td>
-                              <td className="px-4 py-3 font-mono text-xs text-foreground-secondary hidden md:table-cell">
+                              <td className="px-3 py-2 text-foreground-secondary hidden sm:table-cell">—</td>
+                              <td className="px-3 py-2 font-mono text-xs whitespace-nowrap text-foreground-secondary hidden md:table-cell">
                                 <span className="inline-flex items-center gap-1">
-                                  {prod.head.row_sku || prod.head.sku || '—'}
+                                  <span className="max-w-[10rem] truncate" title={prod.head.row_sku || prod.head.sku || undefined}>{prod.head.row_sku || prod.head.sku || '—'}</span>
                                   {(prod.head.row_sku || prod.head.sku) && (
                                     <CopySku sku={prod.head.row_sku || prod.head.sku} />
                                   )}
                                 </span>
                               </td>
-                              <td className="px-4 py-3 text-right font-medium text-foreground">{prod.stock}</td>
-                              <td className="px-4 py-3 text-center text-foreground-muted text-xs hidden sm:table-cell">
+                              <td className="px-3 py-2 text-right whitespace-nowrap font-medium text-foreground">{prod.stock}</td>
+                              <td className="px-3 py-2 text-center text-foreground-muted text-xs hidden sm:table-cell">
                                 —
                               </td>
-                              <td className="px-4 py-3 text-right text-foreground-muted">—</td>
-                              <td className="px-4 py-3 text-right text-foreground-muted text-sm">—</td>
-                              <td className="px-4 py-3 text-right font-semibold text-foreground">
+                              <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted">—</td>
+                              <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted text-sm">—</td>
+                              <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
                                 {formatINR(prod.valueEx)}
                               </td>
-                              <td className="px-4 py-3 text-right font-semibold text-foreground">
+                              <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
                                 {formatINR(prod.valueIncl)}
                               </td>
-                              <td className="px-4 py-3 text-right text-foreground-muted">—</td>
+                              <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted">—</td>
                             </tr>
                             {productExpanded &&
                               prod.variants.map(variant => {
@@ -1624,7 +1625,7 @@ function StockTab({ view }: { view: StockView }) {
                                 return (
                                   <React.Fragment key={variant.variantId}>
                                     <tr className="hover:bg-surface-secondary/50 transition-colors">
-                                      <td className="px-4 py-3 font-medium text-foreground">
+                                      <td className="px-3 py-2 font-medium text-foreground min-w-[14rem] max-w-[22rem]">
                                         <button
                                           onClick={() => toggleValVariant(variant.variantId)}
                                           className="pl-8 flex items-center gap-1.5 text-left hover:text-secondary-500 transition-colors"
@@ -1633,30 +1634,30 @@ function StockTab({ view }: { view: StockView }) {
                                           <span className="text-foreground-secondary">{vHead.variant_name || '—'}</span>
                                         </button>
                                       </td>
-                                      <td className="px-4 py-3 text-foreground-secondary hidden sm:table-cell">
+                                      <td className="px-3 py-2 text-foreground-secondary hidden sm:table-cell">
                                         {vHead.variant_name || '—'}
                                       </td>
-                                      <td className="px-4 py-3 font-mono text-xs text-foreground-secondary hidden md:table-cell">
+                                      <td className="px-3 py-2 font-mono text-xs whitespace-nowrap text-foreground-secondary hidden md:table-cell">
                                         <span className="inline-flex items-center gap-1">
-                                          {vHead.row_sku || vHead.sku || '—'}
+                                          <span className="max-w-[10rem] truncate" title={vHead.row_sku || vHead.sku || undefined}>{vHead.row_sku || vHead.sku || '—'}</span>
                                           {(vHead.row_sku || vHead.sku) && <CopySku sku={vHead.row_sku || vHead.sku} />}
                                         </span>
                                       </td>
-                                      <td className="px-4 py-3 text-right font-medium text-foreground">
+                                      <td className="px-3 py-2 text-right whitespace-nowrap font-medium text-foreground">
                                         {variant.stock}
                                       </td>
-                                      <td className="px-4 py-3 text-center text-foreground-muted text-xs hidden sm:table-cell">
+                                      <td className="px-3 py-2 text-center text-foreground-muted text-xs hidden sm:table-cell">
                                         —
                                       </td>
-                                      <td className="px-4 py-3 text-right text-foreground-muted">—</td>
-                                      <td className="px-4 py-3 text-right text-foreground-muted text-sm">—</td>
-                                      <td className="px-4 py-3 text-right font-semibold text-foreground">
+                                      <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted">—</td>
+                                      <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted text-sm">—</td>
+                                      <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
                                         {formatINR(variant.valueEx)}
                                       </td>
-                                      <td className="px-4 py-3 text-right font-semibold text-foreground">
+                                      <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-foreground">
                                         {formatINR(variant.valueIncl)}
                                       </td>
-                                      <td className="px-4 py-3 text-right text-foreground-muted">—</td>
+                                      <td className="px-3 py-2 text-right whitespace-nowrap text-foreground-muted">—</td>
                                     </tr>
                                     {variantExpanded &&
                                       variant.subVariants.map(sv => {

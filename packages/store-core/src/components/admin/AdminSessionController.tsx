@@ -352,7 +352,7 @@ export default function AdminSessionController() {
           </button>
           <button
             onClick={handleContinue}
-            className="flex-1 px-4 h-control bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-bold transition-colors"
+            className="flex-1 px-4 h-control whitespace-nowrap bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-bold transition-colors"
           >
             Continue working
           </button>

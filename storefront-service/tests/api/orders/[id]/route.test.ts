@@ -23,6 +23,8 @@ vi.mock('@/lib/auth/jwt', async () => {
     },
   }
 })
+// Jeffi Stores goes through its own plan like any store; the route asks the plan gate for returns.
+vi.mock('@/lib/auth/plan-gate', () => ({ currentTenantPlanGate: vi.fn(async () => ({ allowed: true, plan: 'enterprise', upgradeRequired: null })) }))
 vi.mock('@/lib/email', () => ({
   sendOrderStatusUpdate: vi.fn().mockResolvedValue(undefined),
   sendPaymentStatusUpdate: vi.fn().mockResolvedValue(undefined),
@@ -35,7 +37,7 @@ vi.mock('@/lib/shipping/delhivery', () => ({
   cancelDelhiveryShipment: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock('@/lib/payments/razorpay', () => ({
-  getRazorpayInstance: vi.fn(),
+  getCentralRazorpay: vi.fn(),
   isRazorpayEnabled: vi.fn().mockReturnValue(false),
 }))
 vi.mock('@/lib/orders/inventory-deduct', () => ({

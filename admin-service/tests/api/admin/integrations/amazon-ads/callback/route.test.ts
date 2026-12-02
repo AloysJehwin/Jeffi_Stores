@@ -16,7 +16,7 @@ import { appForSource } from '@/lib/integrations/own-apps'
 import { saveAmazonAdsConfig } from '@/lib/amazon-ads/client'
 
 const req = (qs: string) => new NextRequest(`http://localhost/api/admin/integrations/amazon-ads/callback${qs}`)
-const back = 'https://admin.shop.in/admin/amazon-ads'
+const back = 'https://admin.shop.in/amazon-ads'
 const loc = (r: Response) => r.headers.get('location')
 
 describe('GET integrations/amazon-ads/callback', () => {

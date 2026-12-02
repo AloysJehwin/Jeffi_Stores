@@ -63,7 +63,7 @@ export function certStatus(admin: any): string {
   if (latest.is_revoked) return 'Revoked'
   if (new Date(latest.expires_at) < new Date()) return 'Expired'
   if (latest.downloaded_at) return 'Active'
-  // Platform-owner roles (super_admin / administrator) administer directly and are treated as
+  // The store owner (super_admin) and a controller session administer directly and are treated as
   // provisioned — their certificate is not gated on a portal download.
   if (isPlatformOwner(admin.role)) return 'Active'
   return 'Pending Download'

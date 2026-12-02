@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server'
 import redis from '@/lib/shared/redis'
 import { query, queryOne } from '@/lib/shared/db'
 import { logAdminAudit, type AuditAction } from '@/lib/shared/admin-audit'
+import { controlPlanePool } from '@/lib/tenant-registry/shared'
 import { getCurrentTenant } from '@/lib/tenancy/tenant-context'
 import {
   DEFAULT_ADMIN_POLICY,
@@ -15,7 +16,7 @@ import {
   type Surface,
 } from '@/lib/auth/factors'
 
-// Server side (no 'server-only': the controller gate in middleware reads policy and state). The factor model: what an admin has set up, the store's policy, second-factor codes by text or
+// Server side (no 'server-only': the controller gate in middleware reads policy and state). The factor model: what an admin has set up, the platform policy, second-factor codes by text or
 // email, the per-admin lockout and the audit trail. Rules live in factors.ts.
 
 export interface AdminFactorState extends FactorState {
@@ -89,10 +90,10 @@ export async function savePreferences(adminId: string, methods: SecondFactor[]):
   )
 }
 
-// ── Policy (per store DB; 'controller' only on the flagship). Cached briefly per store. ──
+// ── Policy: one for the whole platform, set in the controller and kept in the control plane (the flagship DB), so
+// every store's admin panel reads the same row. Cached briefly per process. ──
 
-const POLICY_TTL_MS = 30_000
-const policyCache = new Map<string, { at: number; policy: AuthPolicy | null }>()
+/** The store this request runs for ('platform' = the flagship). */
 const storeKey = () => {
   try {
     return getCurrentTenant()?.tenantId ?? 'platform'
@@ -100,7 +101,9 @@ const storeKey = () => {
     return 'platform'
   }
 }
-const cacheKey = (surface: Surface) => `${storeKey()}:${surface}`
+
+const POLICY_TTL_MS = 30_000
+const policyCache = new Map<Surface, { at: number; row: StoredPolicy | null }>()
 
 type PolicyRow = {
   allowed_methods: unknown
@@ -109,45 +112,59 @@ type PolicyRow = {
   passkey_two_factor: boolean
   step_up: unknown
   step_up_minutes: number
+  updated_at: string | Date | null
 }
 
-/** The stored policy only, or null (defaults apply). */
-export async function storedAuthPolicy(surface: Surface): Promise<AuthPolicy | null> {
-  const key = cacheKey(surface)
-  const hit = policyCache.get(key)
-  if (hit && Date.now() - hit.at < POLICY_TTL_MS) return hit.policy
-  let policy: AuthPolicy | null = null
+export interface StoredPolicy {
+  policy: AuthPolicy
+  updatedAt: string | null
+}
+
+/** The stored policy with when it last changed, or null (defaults apply). */
+export async function storedAuthPolicyRow(surface: Surface): Promise<StoredPolicy | null> {
+  const hit = policyCache.get(surface)
+  if (hit && Date.now() - hit.at < POLICY_TTL_MS) return hit.row
+  let row: StoredPolicy | null = null
   try {
-    const r = await queryOne<PolicyRow>(
-      `SELECT allowed_methods, require_passkey_roles, min_factors, passkey_two_factor, step_up, step_up_minutes
+    const { rows } = await controlPlanePool().query<PolicyRow>(
+      `SELECT allowed_methods, require_passkey_roles, min_factors, passkey_two_factor, step_up, step_up_minutes, updated_at
          FROM admin_auth_policy WHERE surface = $1`,
       [surface]
     )
-    policy =
-      r && typeof r === 'object' && 'allowed_methods' in r
-        ? normalizePolicy({
+    const r = rows[0]
+    row = r
+      ? {
+          policy: normalizePolicy({
             allowedMethods: r.allowed_methods,
             requirePasskeyRoles: r.require_passkey_roles,
             minFactors: r.min_factors,
             passkeyTwoFactor: r.passkey_two_factor,
             stepUp: r.step_up,
             stepUpMinutes: r.step_up_minutes,
-          })
-        : null
+          }),
+          updatedAt: r.updated_at ? new Date(r.updated_at).toISOString() : null,
+        }
+      : null
   } catch {
-    policy = null
+    row = null
   }
-  policyCache.set(key, { at: Date.now(), policy })
-  return policy
+  policyCache.set(surface, { at: Date.now(), row })
+  return row
+}
+
+/** The stored policy only, or null (defaults apply). */
+export async function storedAuthPolicy(surface: Surface): Promise<AuthPolicy | null> {
+  return (await storedAuthPolicyRow(surface))?.policy ?? null
 }
 
 export async function getAuthPolicy(surface: Surface): Promise<AuthPolicy> {
   return effectivePolicy(surface, await storedAuthPolicy(surface))
 }
 
+/** Saved from the controller; actorId is the controller member. */
 export async function saveAuthPolicy(surface: Surface, raw: unknown, actorId: string): Promise<AuthPolicy> {
   const p = normalizePolicy(raw)
-  await query(
+  await controlPlanePool().query(
     `INSERT INTO admin_auth_policy (surface, allowed_methods, require_passkey_roles, min_factors, passkey_two_factor, step_up, step_up_minutes, updated_by, updated_at)
      VALUES ($1, $2::jsonb, $3::jsonb, $4, $5, $6::jsonb, $7, $8, now())
      ON CONFLICT (surface) DO UPDATE SET allowed_methods = EXCLUDED.allowed_methods, require_passkey_roles = EXCLUDED.require_passkey_roles,
@@ -155,7 +172,7 @@ export async function saveAuthPolicy(surface: Surface, raw: unknown, actorId: st
        step_up_minutes = EXCLUDED.step_up_minutes, updated_by = EXCLUDED.updated_by, updated_at = now()`,
     [surface, JSON.stringify(p.allowedMethods), JSON.stringify(p.requirePasskeyRoles), p.minFactors, p.passkeyTwoFactor, JSON.stringify(p.stepUp), p.stepUpMinutes, actorId]
   )
-  policyCache.delete(cacheKey(surface))
+  policyCache.delete(surface)
   return p
 }
 

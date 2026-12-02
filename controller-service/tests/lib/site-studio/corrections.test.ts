@@ -21,7 +21,12 @@ const client = {
 }
 
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ connect: async () => client, query: m.poolQuery }), getOwnerTenants: m.getOwnerTenants }))
-vi.mock('@/lib/payments/wallet', () => ({ getWalletBalance: m.getWalletBalance, isFlagshipTenant: () => false }))
+vi.mock('@/lib/payments/wallet', () => ({
+  walletCanPay: async (id: string, amount: number) => {
+    const w = await m.getWalletBalance(id)
+    return { ok: w.balance - amount >= w.minBalance, balance: w.balance, floor: w.minBalance, unlimited: false, shortInr: Math.max(0, Math.round((amount + w.minBalance - w.balance) * 100) / 100) }
+  },
+}))
 vi.mock('@/lib/ai/paid-generation', () => ({ runPaidGeneration: m.runPaidGeneration }))
 vi.mock('@/lib/showcase/workspace', () => ({ ensureShowcaseWorkspace: vi.fn() }))
 vi.mock('@controller/lib/showcase/billing', () => ({ showcaseWalletTenant: vi.fn() }))
@@ -67,6 +72,8 @@ describe('claimCorrection', () => {
     m.getOwnerTenants.mockResolvedValue([{ id: 't1', status: 'active' }])
     m.getWalletBalance.mockResolvedValue({ balance: 4, minBalance: 0 })
     expect(await claimCorrection(session, 1, CORRECTION_PRICE_INR)).toMatchObject({ ok: false, status: 402, extra: { code: 'wallet_low', neededInr: CORRECTION_PRICE_INR - 4 } })
+    m.getWalletBalance.mockRejectedValue(new Error('db down'))
+    expect(await claimCorrection(session, 1, CORRECTION_PRICE_INR)).toMatchObject({ ok: false, status: 503, extra: { code: 'wallet_unavailable' } })
   })
 })
 

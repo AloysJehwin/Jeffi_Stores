@@ -763,7 +763,7 @@ export function StockRow({
             <button
               onClick={doMove}
               disabled={saving || (isPerishableWithBatches ? totalBatchMoveQty === 0 : false)}
-              className="px-4 h-control-sm rounded-lg text-xs font-medium bg-accent-500 hover:bg-accent-600 text-white transition-colors disabled:opacity-50"
+              className="px-4 h-control-sm whitespace-nowrap rounded-lg text-xs font-medium bg-accent-500 hover:bg-accent-600 text-white transition-colors disabled:opacity-50"
             >
               {saving ? '…' : 'Move'}
             </button>

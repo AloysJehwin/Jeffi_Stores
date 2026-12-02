@@ -6,10 +6,12 @@ import { getHost } from '@/lib/tenancy/get-host'
 import { createDraft, draftsOf } from '@/lib/admin/draft-branches'
 import { offerDrafts } from '@/lib/admin/offer-drafts'
 import { actionActor, draftEditUrl, tryAcquireForAction } from '@/lib/admin/draft-locks'
+import { requireActionScope } from '@/lib/auth/action-scope'
 
 // Opens the admin's own draft of the offer, or starts one (another alongside with _new=1).
 // Opening someone else's draft (_draft) is read-only unless it is unclaimed.
 export async function startOfferDraft(id: string, formData: FormData) {
+  await requireActionScope('coupons:write')
   const back = (formData.get('_back') as string | null) || null
   const open = (formData.get('_draft') as string | null) || null
   const actor = await actionActor()

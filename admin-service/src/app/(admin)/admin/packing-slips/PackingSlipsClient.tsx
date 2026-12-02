@@ -184,7 +184,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
                 onClick={downloadBulk}
                 disabled={downloading}
                 title={`Download ${setLabel} for the selected orders as one PDF`}
-                className="inline-flex items-center gap-2 px-4 h-control-sm bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60"
+                className="inline-flex items-center gap-2 px-4 h-control-sm whitespace-nowrap bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60"
               >
                 <Icon d={DOWNLOAD_ICON} />
                 {downloading ? 'Generating…' : `Download Selected (${selectedIds.size})`}

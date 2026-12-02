@@ -3,7 +3,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { requireStepUp, resetAdminFactors } from '@/lib/auth/account-security'
 import { query, queryOne } from '@/lib/shared/db'
 import { NextRequest } from 'next/server'
-import { isPlatformOwner } from '@/lib/auth/scopes'
+import { isPlatformOwner, TEAM_ROLES } from '@/lib/auth/scopes'
 import { assignableScopeKeys } from '@/lib/auth/scopes-server'
 import { resolveRequestTenantId } from '@/lib/tenancy/request-tenant'
 import { revokeAllForPrincipal } from '@/lib/auth/auth-sessions'
@@ -65,8 +65,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
 
     if (role !== undefined) {
-      const validRoles = ['admin', 'moderator']
-      if (!validRoles.includes(role)) {
+      if (!(TEAM_ROLES as readonly string[]).includes(role)) {
         return NextResponse.json({ error: 'Invalid role' }, { status: 400 })
       }
       updates.push(`role = $${i++}`)

@@ -317,6 +317,22 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
     routes: ['/admin/customers', '/admin/support'],
     group: 'Sales',
   },
+  // The store's own WhatsApp number (Conversations > WhatsApp): its chats with the customer's orders, quotations and
+  // payments beside them. Linking or unlinking the number is the store owner's (handler check).
+  {
+    key: 'whatsapp:read',
+    label: 'WhatsApp (Read)',
+    description: "Read the WhatsApp chats on the store's number, with each customer's orders, quotations and payments",
+    routes: ['/admin/whatsapp'],
+    group: 'Sales',
+  },
+  {
+    key: 'whatsapp:write',
+    label: 'WhatsApp (Write)',
+    description: 'Reply on WhatsApp, send templates, products, documents and payment links, assign chats and use the AI suggestions',
+    routes: ['/admin/whatsapp'],
+    group: 'Sales',
+  },
   // CRM & Tasks — previously piggybacked on customers:read. Dedicated keys for tiering.
   {
     key: 'crm:read',
@@ -908,14 +924,40 @@ export function assignableScopes(includePlatform: boolean): ScopeDefinition[] {
   return includePlatform ? ADMIN_SCOPES : ADMIN_SCOPES.filter(s => !s.platformOnly)
 }
 
-export const SUPER_ROLES = ['administrator', 'super_admin'] as const
+/** Store admin roles (admins.role): the store owner, then team members. */
+export const STORE_ADMIN_ROLES = ['super_admin', 'admin', 'moderator'] as const
+/** Roles a store owner can give a team member. */
+export const TEAM_ROLES = ['admin', 'moderator'] as const
 
-export function isPlatformOwner(role: string): boolean {
-  return role === 'administrator' || role === 'super_admin'
+/**
+ * The role a controller.<root> session presents to handlers written for the admin API (admin-principal,
+ * admin-auth, middleware); the controller's own gate has already checked the member's role scopes. Never a
+ * store admin's role: the store-admin `administrator` role was retired on 2026-12-01 (platform work lives in the
+ * controller), and old rows were turned into super_admin.
+ */
+export const CONTROLLER_SESSION_ROLE = 'administrator'
+
+/** The store owner role; its scopes follow the plan (every store scope on the flagship). */
+export const SUPER_ROLES = ['super_admin'] as const
+
+/** A role read from admins or auth_sessions: a row left from before the retirement reads as the store owner. */
+export function storeAdminRole(role: string): string {
+  return role === CONTROLLER_SESSION_ROLE ? 'super_admin' : role
 }
 
+/** The store owner, or the controller acting through the admin API. */
+export function isPlatformOwner(role: string): boolean {
+  return role === 'super_admin' || isPlatformAdmin(role)
+}
+
+/** A controller.<root> session acting through the admin API. Never true for a store admin. */
 export function isPlatformAdmin(role: string): boolean {
-  return role === 'administrator'
+  return role === CONTROLLER_SESSION_ROLE
+}
+
+/** The admin's role grants `scope` but the store's plan doesn't sell it (`locked` = the session's lockedScopes). */
+export function isPlanLocked(locked: string[] | undefined, scope: string): boolean {
+  return !!locked?.length && hasScope('', locked, scope)
 }
 
 export function getScopeForPath(pathname: string): string | null {
@@ -988,6 +1030,7 @@ export function getScopeForPath(pathname: string): string | null {
   if (pathname.startsWith('/api/admin/returns')) return 'returns:read'
   if (pathname.startsWith('/api/admin/replacements')) return 'replacements:read'
   if (pathname.startsWith('/api/admin/delhivery')) return 'delhivery:read'
+  if (pathname.startsWith('/api/admin/whatsapp')) return 'whatsapp:read'
   if (pathname.startsWith('/api/admin/support')) return 'customers:read'
   if (pathname.startsWith('/api/admin/drive')) return 'drive:read'
   if (pathname.startsWith('/api/admin/users')) return 'settings:read'
@@ -996,6 +1039,13 @@ export function getScopeForPath(pathname: string): string | null {
   if (pathname.startsWith('/api/admin/reviews')) return 'reviews:read'
   if (pathname.startsWith('/api/admin/coupons')) return 'coupons:read'
   if (pathname.startsWith('/api/admin/offers')) return 'coupons:read'
+  if (pathname.startsWith('/api/admin/product-offers')) return 'coupons:read'
+  // Homepage, hero slides, site builder and delivery-estimate settings belong to Site Controls (the handlers check settings:read / settings:write).
+  if (/^\/api\/admin\/(?:site-builder|hero-slides|homepage|edd-settings)(?:\/|$)/.test(pathname)) return 'settings:read'
+  if (pathname.startsWith('/api/admin/dashboard')) return 'dashboard:read'
+  if (pathname.startsWith('/api/admin/marketing/messaging')) return 'mailer:read'
+  if (pathname.startsWith('/api/admin/customer-tag-definitions')) return 'customers:read'
+  if (pathname.startsWith('/api/admin/brochure')) return 'products:read'
   if (pathname.startsWith('/api/admin/review-forms')) return 'review_forms:read'
   if (pathname.startsWith('/api/admin/mailer')) return 'mailer:read'
   if (pathname.startsWith('/api/admin/messaging-templates')) return 'templates:read'
@@ -1063,11 +1113,14 @@ const LEGACY_SCOPE_PARENTS: Record<string, string> = {
   'templates:write': 'mailer:write',
   'controls:read': 'inflation:read',
   'controls:write': 'inflation:write',
+  // WhatsApp chats lived in Support until the WhatsApp page; both sell on every plan.
+  'whatsapp:read': 'customers:read',
+  'whatsapp:write': 'customers:write',
 }
 
 export function hasScope(role: string, scopes: string[], requiredScope: string): boolean {
-  // Only the platform operator short-circuits. A tenant owner is also 'super_admin', so the
-  // wider isPlatformOwner() check let every tenant past its plan entitlement entirely.
+  // Only a controller session short-circuits (its own role scopes were checked by the controller gate). A store
+  // owner's scopes are already the plan's (or every store scope on the flagship) through effectiveScopes.
   if (isPlatformAdmin(role)) return true
   // The notification bell is admin-shell chrome present on every admin page, sells with every
   // plan, and exposes no tenant-specific feature data (rows are still filtered per-scope in

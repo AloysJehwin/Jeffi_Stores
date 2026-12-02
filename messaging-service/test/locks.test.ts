@@ -16,9 +16,10 @@ const row = (r: any) => vi.mocked(db.query).mockResolvedValueOnce({ rows: r ? [r
 const future = new Date(Date.now() + 86_400_000)
 
 describe('channelLocks', () => {
-  it('never locks the platform tenant and does not query for it', async () => {
+  it('reads the platform tenant from its own row like any tenant', async () => {
+    row({ messaging_addon: 'both', messaging_addon_until: null, senders: ['sms', 'whatsapp'] })
     expect(await channelLocks(PLATFORM)).toEqual({})
-    expect(db.query).not.toHaveBeenCalled()
+    expect(db.query).toHaveBeenCalledTimes(1)
   })
 
   it('locks both channels without an add-on, and after it lapses', async () => {
@@ -35,11 +36,12 @@ describe('channelLocks', () => {
     expect(await channelLocks('t-both')).toEqual({ sms: 'number' })
   })
 
-  it('is not locked when the columns are missing or the tenant row is absent', async () => {
-    vi.mocked(db.query).mockRejectedValueOnce(new Error('column t.messaging_addon does not exist'))
-    expect(await channelLocks('t-old')).toEqual({})
+  it('locks both channels when the lookup fails or the tenant row is absent', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(db.query).mockRejectedValueOnce(new Error('control plane down'))
+    expect(await channelLocks('t-old')).toEqual({ sms: 'addon', whatsapp: 'addon' })
     row(null)
-    expect(await channelLocks('t-ghost')).toEqual({})
+    expect(await channelLocks('t-ghost')).toEqual({ sms: 'addon', whatsapp: 'addon' })
   })
 
   it('assertChannelOn refuses a locked channel with 409 channel_locked, except email and the API space', async () => {

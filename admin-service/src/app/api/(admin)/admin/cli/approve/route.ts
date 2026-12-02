@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 // The browser half of `jeffi login`: the signed-in admin approves (or denies) a user code. The token can
-// never do more than this admin can, and an administrator's lasts at most a day.
+// never do more than this admin can, and the flagship owner's lasts at most a day.
 export async function POST(request: NextRequest) {
   const admin = await signedInAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Sign in to approve a CLI login' }, { status: 401 })
@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
   if (decision === 'approve') {
     const s = grantableScopes(body.scopes, { role: admin.role, scopes: admin.scopes, tenantId: admin.tenantId })
     if (!s || !s.length) return NextResponse.json({ error: 'You can only grant scopes you hold' }, { status: 400 })
-    const t = tokenTtlSeconds(body.ttl, admin.role)
+    const t = tokenTtlSeconds(body.ttl, admin)
     if (!t) return NextResponse.json({ error: 'ttl must be 1h, 12h, 24h or 7d' }, { status: 400 })
     scopes = s
     ttl = t

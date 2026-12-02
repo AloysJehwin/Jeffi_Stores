@@ -5,7 +5,8 @@ import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import { encryptToken } from '@/lib/crypto/token-cipher'
 import { getIntegrationCredential, saveIntegrationCredential } from '@/lib/tenant-registry'
 import { ROOT_DOMAIN } from '@/lib/tenant-registry/shared'
-import { resolveRazorpayCreds, storedRazorpayKeys } from '@/lib/integrations/resolve'
+import { storedRazorpayKeys } from '@/lib/integrations/resolve'
+import { centralRazorpay } from '@/lib/integrations/central'
 import { testRazorpay, verifyRazorpayKeys } from '@/lib/integrations/test-connection'
 import { razorpayAccountFor, type RazorpayAccountInfo } from '@/lib/payments/rzp-account'
 import { lastRazorpayWebhook } from '@/lib/payments/rzp-webhook-health'
@@ -15,7 +16,7 @@ export const dynamic = 'force-dynamic'
 
 // The store's Razorpay account. Its keys decide whose bank customers' money reaches, so only the store
 // owner changes them, only on a store set up to collect on its own account, and only after Razorpay
-// accepts them. The flagship's keys come from the server environment and are shown read-only.
+// accepts them. Jeffi Stores collects on the central account, managed in the controller and shown read-only.
 
 const mask = (k: string) => (k.length > 12 ? `${k.slice(0, 9)}…${k.slice(-4)}` : k)
 const base = () => (process.env.PUBLIC_WEBHOOK_BASE_URL || process.env.APP_URL || `https://${ROOT_DOMAIN}`).replace(/\/$/, '')
@@ -26,10 +27,10 @@ export async function GET(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
   const account = await razorpayAccountFor()
   const own = account.ownFlag
-  // The flagship shows the platform keys; a store marked own shows the keys it saved (even before they take effect).
+  // Jeffi Stores shows the central key id; a store marked own shows the keys it saved (even before they take effect).
   const creds =
-    account.kind === 'platform'
-      ? await resolveRazorpayCreds().catch(() => null)
+    account.kind === 'central'
+      ? await centralRazorpay().catch(() => null)
       : own && account.tenantId
         ? await storedRazorpayKeys(account.tenantId).catch(() => null)
         : null
@@ -41,9 +42,9 @@ export async function GET(request: NextRequest) {
     keyId: keyId ? mask(keyId) : null,
     mode: keyId ? (keyId.startsWith('rzp_live_') ? 'live' : 'test') : null,
     webhookSecretSet: !!creds?.webhook_secret,
-    webhookUrl:
-      account.kind === 'platform' ? `${base()}/api/webhooks/razorpay` : own && account.slug ? `${base()}/api/webhooks/razorpay/${account.slug}` : null,
-    events: RAZORPAY_WEBHOOK_EVENTS.filter(e => account.kind === 'platform' || !e.platformOnly).map(e => e.event),
+    // The central account's webhook is set up in the controller, not shown to a store.
+    webhookUrl: own && account.slug ? `${base()}/api/webhooks/razorpay/${account.slug}` : null,
+    events: account.kind === 'central' ? [] : RAZORPAY_WEBHOOK_EVENTS.filter(e => !e.platformOnly).map(e => e.event),
     lastWebhookAt: account.kind === 'route' && !own ? null : await lastRazorpayWebhook(account.tenantId),
   }
   return NextResponse.json(info)
@@ -70,7 +71,7 @@ export async function POST(request: NextRequest) {
   if (parsed.data.action === 'test') return NextResponse.json(await testRazorpay(account.tenantId ?? undefined))
 
   if (!account.tenantId || !account.ownFlag)
-    return NextResponse.json({ error: 'This store collects on the platform account; its Razorpay keys are not set here.' }, { status: 403 })
+    return NextResponse.json({ error: 'This store collects on the central account; its Razorpay keys are not set here.' }, { status: 403 })
   if (!isPlatformOwner(admin.role)) return NextResponse.json({ error: 'Only the store owner can change the Razorpay keys.' }, { status: 403 })
 
   const { key_id, key_secret } = parsed.data

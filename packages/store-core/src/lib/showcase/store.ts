@@ -3,7 +3,6 @@ import { controlPlanePool, RESERVED_LABELS } from '@/lib/tenant-registry/shared'
 import { emptyShowcaseContent, SHOWCASE_PRICE_INR, SHOWCASE_TRIAL_DAYS, type ShowcaseBusiness, type ShowcaseContent, type ShowcaseSite, type ShowcaseStatus } from './types'
 import { SHOWCASE_SLUG_RE, showcaseSlugFromHost } from './host'
 
-const FLAGSHIP_TENANT_ID = '00000000-0000-0000-0000-000000000000'
 
 // Showcase data access: showcase_sites and showcase_leads, through the control-plane pool (a Showcase-only
 // workspace has no store database). Callers check ownership (getOwnedShowcase) before changing a site; charging
@@ -212,10 +211,17 @@ export async function publishShowcase(siteId: string): Promise<ShowcaseTransitio
   return resumeShowcase(siteId)
 }
 
-// The billing sweep also opens missed ones (controller lib/billing/sweep.ts syncShowcaseLines). The platform's own
-// sites are not billed.
+/** The central accounts' owner (Jeffi Stores) can't hold a Razorpay subscription on its own account, so its hosting
+ * gets no subscription line. Every store, Optional-payment ones included, is billed as before. */
+export async function tenantIsUnbilled(tenantId: string): Promise<boolean> {
+  const r = await controlPlanePool().query(`SELECT kind FROM tenants WHERE id = $1`, [tenantId])
+  return r.rows[0]?.kind === 'flagship'
+}
+
+// The billing sweep also opens missed ones (controller lib/billing/sweep.ts syncShowcaseLines). An unbilled tenant's
+// sites get no line.
 async function openTrialLine(tenantId: string, siteId: string, trialEndsAt: string): Promise<void> {
-  if (tenantId === FLAGSHIP_TENANT_ID) return
+  if (await tenantIsUnbilled(tenantId)) return
   await controlPlanePool().query(
     `INSERT INTO billing_lines (tenant_id, kind, ref, amount_paise, status, trial_ends_at)
      VALUES ($1, 'showcase_site', $2, $3, 'trial', $4)

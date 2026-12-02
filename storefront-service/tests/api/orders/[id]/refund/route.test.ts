@@ -28,8 +28,11 @@ vi.mock('@/lib/orders/entitlements', () => ({ revokeOrderEntitlements: vi.fn().m
 vi.mock('@/lib/email', () => ({
   sendPaymentStatusUpdate: vi.fn().mockResolvedValue(undefined),
 }))
+const rzpFor = vi.hoisted(() => vi.fn())
+// Refunds ask for the account that collected each payment; here every payment is on whatever the test set as the store's instance.
 vi.mock('@/lib/payments/razorpay', () => ({
-  getRazorpayInstanceFor: vi.fn(),
+  getRazorpayForPayment: async (o: { tenantId?: string }) => (await rzpFor(o.tenantId)).instance,
+  getRazorpayInstanceFor: rzpFor,
   isRazorpayEnabled: vi.fn().mockReturnValue(true),
 }))
 vi.mock('@/lib/payments/route-settlement', () => ({

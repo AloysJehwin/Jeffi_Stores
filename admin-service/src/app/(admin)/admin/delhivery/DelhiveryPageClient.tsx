@@ -108,6 +108,15 @@ function OwnDelhiveryNote() {
   )
 }
 
+function CentralDelhiveryNote() {
+  return (
+    <div className="rounded-xl border border-border-default bg-surface-elevated px-6 py-4">
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Delhivery Account</h2>
+      <p className="text-sm text-foreground-secondary mt-1">Central account, managed in the controller.</p>
+    </div>
+  )
+}
+
 type Warehouse = {
   name: string
   pin: string
@@ -281,7 +290,7 @@ function WarehousesCard({ defaultWarehouse }: { defaultWarehouse: DefaultWarehou
               <button
                 onClick={save}
                 disabled={busy || !form.name || !form.address || !form.phone || !form.pincode}
-                className="px-4 h-control rounded-lg bg-accent-500 hover:bg-accent-600 disabled:opacity-40 text-white text-sm font-semibold transition-colors"
+                className="px-4 h-control whitespace-nowrap rounded-lg bg-accent-500 hover:bg-accent-600 disabled:opacity-40 text-white text-sm font-semibold transition-colors"
               >
                 {busy ? 'Adding…' : 'Add warehouse'}
               </button>
@@ -405,7 +414,7 @@ const STATUS_STYLES: Record<PickupRequest['pickup_status'], string> = {
   failed: TONE_CLS.red,
 }
 
-export type DeliveryMode = 'flagship' | 'own' | 'platform'
+export type DeliveryMode = 'central' | 'own' | 'platform'
 
 export default function DelhiveryPageClient({
   deliveryMode,
@@ -633,6 +642,7 @@ export default function DelhiveryPageClient({
           Platform-Delhivery tenants are billed by wallet per AWB — the wallet lives on the common
           Wallet page + top-nav badge now, so it is not duplicated here. */}
       {deliveryMode === 'own' && <OwnDelhiveryNote />}
+      {deliveryMode === 'central' && <CentralDelhiveryNote />}
 
       <WarehousesCard defaultWarehouse={defaultWarehouse} />
 
@@ -756,7 +766,7 @@ export default function DelhiveryPageClient({
                 <button
                   onClick={handleSubmit}
                   disabled={submitting || selected.size === 0}
-                  className="px-5 h-control text-sm font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white transition-colors flex items-center gap-2"
+                  className="px-5 h-control whitespace-nowrap text-sm font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white transition-colors flex items-center gap-2"
                 >
                   {submitting ? (
                     <>

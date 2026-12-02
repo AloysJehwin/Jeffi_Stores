@@ -2,15 +2,16 @@ import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { resolveTenant } from '@/lib/tenancy/tenant-context'
-import { getRazorpayInstance } from '@/lib/payments/razorpay'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
+import { getCentralRazorpay } from '@/lib/payments/razorpay'
+import { centralRazorpay } from '@/lib/integrations/central'
 import { creditTopup } from '@/lib/billing/topup'
 import { controlPlanePool } from '@/lib/tenant-registry'
 
 export const dynamic = 'force-dynamic'
 
-// Verifies a wallet top-up collected on the PLATFORM Razorpay account, then credits the tenant
-// wallet. HMAC uses the platform key_secret (env). The credited amount is the authoritative amount
+// Verifies a wallet top-up collected on the CENTRAL Razorpay account, then credits the tenant
+// wallet. HMAC uses the central key_secret. The credited amount is the authoritative amount
 // on the Razorpay order, not a client-supplied value. Idempotent per razorpay_payment_id.
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
@@ -19,10 +20,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   }
 
-  // ALS tenant context is empty at the start of an API handler; resolveTenant() bridges from
-  // the x-tenant-id/slug header the middleware sets (matches the sibling topup GET).
-  const tenant = await resolveTenant()
-  if (!tenant?.tenantId) return NextResponse.json({ error: 'No tenant context' }, { status: 400 })
+  const tenantId = await billingTenantId().catch(() => null)
+  if (!tenantId) return NextResponse.json({ error: 'Store unavailable' }, { status: 503 })
+  const tenant = { tenantId }
 
   const body = await request.json().catch(() => ({}))
   const razorpay_order_id = String(body?.razorpay_order_id || '')
@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Missing payment fields' }, { status: 400 })
   }
 
-  const keySecret = process.env.RAZORPAY_KEY_SECRET
+  const keySecret = (await centralRazorpay())?.key_secret
   if (!keySecret) return NextResponse.json({ error: 'Payments not configured' }, { status: 400 })
 
   const expected = crypto
@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
   let paidPaise: number
   let notes: Record<string, unknown> | null = null
   try {
-    const order = await getRazorpayInstance().orders.fetch(razorpay_order_id)
+    const order = await (await getCentralRazorpay()).orders.fetch(razorpay_order_id)
     if (order?.notes?.purpose !== 'wallet_topup' || order?.notes?.tenant_id !== tenant.tenantId) {
       return NextResponse.json({ error: 'Order does not belong to this wallet' }, { status: 400 })
     }

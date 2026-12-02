@@ -96,6 +96,16 @@ describe('buildAdminSearchIndex: settings hub', () => {
   })
 })
 
+describe('buildAdminSearchIndex: plan-locked pages', () => {
+  it('lists a locked page flagged, and only when the plan is what is missing', () => {
+    const locked = build('super_admin', ['orders:read'], { lockedScopes: ['crm:read'] })
+    expect(locked.find(e => e.id === 'page:/admin/crm')?.locked).toBe(true)
+    expect(locked.find(e => e.id === 'page:/admin/orders')?.locked).toBeUndefined()
+    expect(locked.some(e => e.kind === 'tab' && e.href.startsWith('/admin/crm'))).toBe(false)
+    expect(ids(build('super_admin', ['orders:read']))).not.toContain('page:/admin/crm')
+  })
+})
+
 describe('buildAdminSearchIndex: wallet', () => {
   it('adds the wallet page only with showWallet', () => {
     expect(ids(build('super_admin', ['orders:read'], { showWallet: true }))).toContain('page:/admin/wallet')

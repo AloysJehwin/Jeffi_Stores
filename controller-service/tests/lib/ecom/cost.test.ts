@@ -78,6 +78,13 @@ describe('costsFor', () => {
     expect(catalog.getCatalog).toHaveBeenCalledTimes(1)
   })
 
+  it('prices a tenant with nothing applied at its plan fee (Jeffi Stores has no compute row)', async () => {
+    catalog.getCatalog.mockResolvedValue(CAT)
+    catalog.computePlans.mockResolvedValue([{ slug: 'enterprise', monthlyPriceInr: 11800 }])
+    const out = await costsFor([{ id: 'p', plan: 'enterprise', applied: null, applied_at: null, compute_status: null, price_inr_month: null }])
+    expect(out.p).toMatchObject({ priceMonth: 11800, marginMonth: 10000, awsMonth: null, mtdEstimate: null })
+  })
+
   it('never throws when the catalog or plans can not be read', async () => {
     catalog.getCatalog.mockRejectedValue(new Error('db down'))
     catalog.computePlans.mockRejectedValue(new Error('db down'))

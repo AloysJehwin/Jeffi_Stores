@@ -30,6 +30,7 @@ import {
 } from '@/components/admin/kit'
 import { ChangeLog } from '@/components/admin/change-log'
 import RecordReplies from '@/components/admin/replies/RecordReplies'
+import SendOnWhatsAppButton from '@/components/admin/whatsapp/SendOnWhatsAppButton'
 import InvoiceDetailLoading from './view/loading'
 
 const th = 'px-4 py-2.5 text-xs font-medium text-foreground-muted whitespace-nowrap'
@@ -249,6 +250,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
             actions={
               <>
                 {o.status === 'draft' && canWrite && <ActionButton action={{ label: finalizing ? 'Finalizing…' : 'Finalize Invoice', busy: finalizing, onClick: finalizeInvoice }} variant="primary" />}
+                {o.status !== 'draft' && <SendOnWhatsAppButton doc="invoice" id={o.id} scope="invoices" />}
                 <a href={`/api/orders/${o.id}/invoice`} target="_blank" rel="noopener noreferrer" className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600">
                   <Download className="h-4 w-4" />
                   Download PDF

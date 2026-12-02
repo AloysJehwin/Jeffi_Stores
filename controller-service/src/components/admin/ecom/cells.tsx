@@ -1,4 +1,5 @@
 import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
+import { badgeCls } from '@/components/admin/kit/tones'
 import type { EcomRow } from '@controller/lib/ecom/rows'
 import type { TenantFleet } from '@controller/lib/ecom/fleet'
 
@@ -61,10 +62,14 @@ export function TenantStatus({ status }: { status: string }) {
   return <StatusBadge status={status} map={TENANT_STATUS} />
 }
 
-export const storeHost = (t: Pick<EcomRow, 'slug' | 'custom_domain'>) => t.custom_domain?.split(', ')[0] || `${t.slug}.jeffistores.in`
+export const CLOUD_LABEL: Record<string, string> = { aws: 'AWS', azure: 'Azure' }
+
+/** Jeffi Stores' slug is reserved and resolves to no host: it serves the apex. */
+export const storeHost = (t: Pick<EcomRow, 'slug' | 'custom_domain'> & { kind?: string }) =>
+  t.custom_domain?.split(', ')[0] || (t.kind === 'flagship' ? 'jeffistores.in' : `${t.slug}.jeffistores.in`)
 
 /** Name, host (custom domain first) and owner email. */
-export function StoreCell({ t }: { t: Pick<EcomRow, 'display_name' | 'slug' | 'custom_domain' | 'owner_email' | 'isStore' | 'service_types'> }) {
+export function StoreCell({ t }: { t: Pick<EcomRow, 'display_name' | 'slug' | 'custom_domain' | 'owner_email' | 'isStore' | 'service_types'> & { kind?: string } }) {
   return (
     <div className="min-w-0">
       <p className="font-medium text-foreground truncate">{t.display_name}</p>

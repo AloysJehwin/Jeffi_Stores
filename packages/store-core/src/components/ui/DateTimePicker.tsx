@@ -13,6 +13,8 @@ interface DateTimePickerProps {
   max?: string
   className?: string
   placeholder?: string
+  /** Trigger size, matching AdminSelect: xs / sm for dense panes, md (default) for forms. */
+  size?: 'xs' | 'sm' | 'md'
 }
 
 const MONTHS = [
@@ -70,6 +72,7 @@ export default function DateTimePicker({
   max,
   className = '',
   placeholder = 'Select date & time',
+  size = 'md',
 }: DateTimePickerProps) {
   const parsed = parseDT(value)
   const today = new Date()
@@ -207,15 +210,15 @@ export default function DateTimePicker({
         type="button"
         disabled={disabled}
         onClick={openPicker}
-        className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border bg-surface-secondary text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-accent-500 dark:focus:ring-accent-400 ${
+        className={`w-full flex items-center justify-between ${size === 'xs' ? 'field-xs gap-1 rounded' : size === 'sm' ? 'field-sm gap-2 rounded-lg' : 'px-3 py-2 rounded-lg text-sm'} border bg-surface-secondary transition-colors focus:outline-none focus:ring-2 focus:ring-accent-500 dark:focus:ring-accent-400 ${
           open
             ? 'border-accent-500 ring-2 ring-accent-500 dark:ring-accent-400'
             : 'border-border-default hover:border-border-secondary'
         } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
       >
-        <span className={displayVal ? 'text-foreground' : 'text-foreground-muted'}>{displayVal || placeholder}</span>
+        <span className={`truncate ${displayVal ? 'text-foreground' : 'text-foreground-muted'}`}>{displayVal || placeholder}</span>
         <svg
-          className="w-4 h-4 text-foreground-muted shrink-0 ml-2"
+          className={`${size === 'md' ? 'w-4 h-4 ml-2' : 'w-3 h-3 ml-1'} text-foreground-muted shrink-0`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"

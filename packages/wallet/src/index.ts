@@ -5,7 +5,6 @@ import { controlPlanePool } from '@jeffi/tenancy'
 // src/lib/payments/wallet.ts in the monolith (external_ref unique per tenant). The pool is tenancy's, so
 // the services' IAM settings (CONTROL_PLANE_IAM_AUTH + CONTROL_PLANE_RDS_*) and the DATABASE_URL fallback apply.
 export type WalletCategory = 'sms' | 'whatsapp' | 'email' | 'media' | 'document' | 'campaign' | 'ai' | 'recharge' | 'adjustment'
-const FLAGSHIP_TENANT_ID = '00000000-0000-0000-0000-000000000000'
 const round2 = (n: number) => Math.round(n * 100) / 100
 
 export { controlPlanePool }
@@ -25,14 +24,26 @@ async function tx<T>(fn: (c: pg.PoolClient) => Promise<T>): Promise<T> {
   }
 }
 
+// Jeffi Stores pays like any tenant; its wallet (and any granted one) is unlimited: never blocks, still records.
+function needTenant(tenantId: string) {
+  if (!tenantId) throw new Error('wallet: a tenant id is required')
+}
+
 async function lock(c: pg.PoolClient, tenantId: string) {
+  needTenant(tenantId)
   await c.query(`INSERT INTO tenant_wallets (tenant_id) VALUES ($1) ON CONFLICT (tenant_id) DO NOTHING`, [tenantId])
-  const r = await c.query(`SELECT balance, min_balance FROM tenant_wallets WHERE tenant_id = $1 FOR UPDATE`, [tenantId])
-  return { balance: Number(r.rows[0]?.balance ?? 0), floor: Number(r.rows[0]?.min_balance ?? 0) }
+  const r = await c.query(`SELECT balance, min_balance, unlimited FROM tenant_wallets WHERE tenant_id = $1 FOR UPDATE`, [tenantId])
+  const unlimited = r.rows[0]?.unlimited === true
+  return { balance: Number(r.rows[0]?.balance ?? 0), floor: unlimited ? -Infinity : Number(r.rows[0]?.min_balance ?? 0), unlimited }
 }
 async function move(c: pg.PoolClient, tenantId: string, delta: number) {
   const r = await c.query(`UPDATE tenant_wallets SET balance = balance + $2, updated_at = now() WHERE tenant_id = $1 RETURNING balance`, [tenantId, delta])
   return Number(r.rows[0]?.balance ?? 0)
+}
+
+export async function isUnlimited(tenantId: string): Promise<boolean> {
+  const r = await controlPlanePool().query(`SELECT unlimited FROM tenant_wallets WHERE tenant_id = $1`, [tenantId])
+  return r.rows[0]?.unlimited === true
 }
 
 export async function getBalance(tenantId: string): Promise<number> {
@@ -53,24 +64,25 @@ export function walletTx<T>(fn: (c: pg.PoolClient) => Promise<T>): Promise<T> {
   return tx(fn)
 }
 
-type DebitOpts = { tenantId: string; amountInr: number; category: WalletCategory; externalRef: string; note: string }
+/** `force`: a charge that must not be refused (a staff sign-in code): written and moved even below the floor. */
+type DebitOpts = { tenantId: string; amountInr: number; category: WalletCategory; externalRef: string; note: string; force?: boolean }
 
 /** Debit once per externalRef. Returns ok:false (nothing written) when the balance can't cover it. */
 export async function debit(opts: DebitOpts) {
-  if (opts.tenantId === FLAGSHIP_TENANT_ID) return { ok: true as const, charged: false, balance: 0 }
+  needTenant(opts.tenantId)
   const amount = round2(opts.amountInr)
   if (!(amount > 0)) return { ok: true as const, charged: false, balance: await getBalance(opts.tenantId) }
   return tx(c => debitIn(c, opts))
 }
 
-/** debit() inside the caller's walletTx: a positive amount, never the flagship. */
+/** debit() inside the caller's walletTx: a positive amount. */
 export async function debitIn(c: pg.PoolClient, opts: DebitOpts) {
   const amount = round2(opts.amountInr)
-  if (opts.tenantId === FLAGSHIP_TENANT_ID || !(amount > 0)) throw new Error('debitIn needs a positive amount from a paying tenant')
+  if (!(amount > 0)) throw new Error('debitIn needs a positive amount')
   const { balance, floor } = await lock(c, opts.tenantId)
   const dup = await c.query(`SELECT 1 FROM wallet_ledger WHERE tenant_id=$1 AND external_ref=$2 LIMIT 1`, [opts.tenantId, opts.externalRef])
   if (dup.rowCount) return { ok: true as const, charged: false, balance }
-  if (balance - amount < floor) return { ok: false as const, error: 'insufficient_balance', balance, needed: round2(amount + floor - balance) }
+  if (!opts.force && balance - amount < floor) return { ok: false as const, error: 'insufficient_balance', balance, needed: round2(amount + floor - balance) }
   await c.query(`INSERT INTO wallet_ledger (tenant_id, entry_type, category, amount, external_ref, note) VALUES ($1,'debit',$2,$3,$4,$5)`,
     [opts.tenantId, opts.category, -amount, opts.externalRef, opts.note])
   return { ok: true as const, charged: true, balance: await move(c, opts.tenantId, -amount) }
@@ -80,13 +92,11 @@ type TrueUpOpts = { tenantId: string; amountInr: number; externalRef: string; no
 
 /** Adjust an existing debit to the provider's exact price (never blocks; delta may be ±). */
 export async function trueUp(opts: TrueUpOpts & { note: string }) {
-  if (opts.tenantId === FLAGSHIP_TENANT_ID) return
   await tx(c => trueUpIn(c, opts))
 }
 
 /** trueUp() inside the caller's walletTx; without a note the debit keeps its own. */
 export async function trueUpIn(c: pg.PoolClient, opts: TrueUpOpts): Promise<void> {
-  if (opts.tenantId === FLAGSHIP_TENANT_ID) return
   const amount = round2(opts.amountInr)
   await lock(c, opts.tenantId)
   const r = await c.query(`SELECT amount FROM wallet_ledger WHERE tenant_id=$1 AND external_ref=$2 LIMIT 1`, [opts.tenantId, opts.externalRef])

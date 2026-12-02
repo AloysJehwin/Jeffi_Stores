@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope, isPlatformAdmin } from '@/lib/auth/scopes'
 import { parseBody } from '@/lib/shared/validate'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import {
   PLATFORM_TENANT_ID, audiencesFor, deleteTenantSender, invalidateTenantSenders, isSenderAudience, listTenantSenders, saveTenantSender,
 } from '@/lib/messaging/tenant-senders'
@@ -12,8 +12,8 @@ import { FlagshipSenderPutSchema } from '@/lib/messaging/sender-schema'
 export const dynamic = 'force-dynamic'
 
 // The flagship's own numbers (Settings → Numbers): customer-facing (shoppers), admin-facing (staff) and the ecom
-// portal's (store owners), per channel. Only the flagship's administrator, on the flagship. A store's numbers are
-// set by the platform administrator in the ecom pages; the store sees them read-only. Credentials are stored
+// portal's (store owners), per channel. Only the controller (a controller session), for the flagship. A store's numbers are
+// set by the platform in the controller's ecom pages; the store sees them read-only. Credentials are stored
 // encrypted and never returned.
 
 const Channel = z.enum(['sms', 'whatsapp'])
@@ -24,8 +24,9 @@ async function gate(request: NextRequest, { params }: Params) {
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!isPlatformAdmin(admin.role) || !hasScope(admin.role, admin.scopes, 'settings:write'))
-    return NextResponse.json({ error: 'Only the administrator can change the numbers' }, { status: 403 })
-  const tenantId = (await resolveTenantId().catch(() => null)) ?? PLATFORM_TENANT_ID
+    return NextResponse.json({ error: 'Only the controller can change the numbers' }, { status: 403 })
+  const tenantId = await billingTenantId().catch(() => null)
+  if (!tenantId) return NextResponse.json({ error: 'Store unavailable' }, { status: 503 })
   if (tenantId !== PLATFORM_TENANT_ID) return NextResponse.json({ error: "A store's numbers are assigned by the platform" }, { status: 403 })
   const channel = Channel.safeParse((await params).channel)
   if (!channel.success) return NextResponse.json({ error: 'Unknown channel' }, { status: 400 })

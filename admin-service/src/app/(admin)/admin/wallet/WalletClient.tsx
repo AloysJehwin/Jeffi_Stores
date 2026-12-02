@@ -19,7 +19,7 @@ type LedgerEntry = {
   note: string | null
   occurred_at: string
 }
-type Wallet = { balance: number; minBalance: number; currency: string }
+type Wallet = { balance: number; minBalance: number; currency: string; unlimited?: boolean }
 /** paidBy: the platform's name on calls it paid for (spent is then 0 to the store). */
 export type AiSpendRow = { feature: string; calls: number; spent: number; unpaid: number; paidBy?: string }
 
@@ -173,7 +173,8 @@ export default function WalletClient({
   }
 
   const balance = wallet?.balance ?? 0
-  const low = balance < (wallet?.minBalance ?? 0)
+  const unlimited = wallet?.unlimited === true
+  const low = !unlimited && balance < (wallet?.minBalance ?? 0)
 
   const when = (iso: string) =>
     new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })
@@ -217,14 +218,19 @@ export default function WalletClient({
       />
 
       <KpiGrid>
-        <Kpi label="Balance" value={inr(balance)} sub={low ? `below minimum ${inr(wallet?.minBalance ?? 0)}` : `minimum ${inr(wallet?.minBalance ?? 0)}`} highlight />
+        <Kpi
+          label="Balance"
+          value={unlimited ? 'Unlimited' : inr(balance)}
+          sub={unlimited ? `net ${inr(balance)} · every charge is still recorded` : low ? `below minimum ${inr(wallet?.minBalance ?? 0)}` : `minimum ${inr(wallet?.minBalance ?? 0)}`}
+          highlight
+        />
         <Kpi label={filters ? 'Credits (filtered)' : 'Credits'} value={inr(totals.credit)} sub="recharges + credits" />
         <Kpi label={filters ? 'Debits (filtered)' : 'Debits'} value={inr(totals.debit)} sub="shipping + charges" />
       </KpiGrid>
 
       {low && <Banner ok={false}>Balance is below the minimum. Shipments may be blocked.</Banner>}
 
-      {canWrite && (
+      {canWrite && !unlimited && (
         <Card title="Top up">
           <div className="flex flex-wrap items-end gap-3">
             <div className="w-40">

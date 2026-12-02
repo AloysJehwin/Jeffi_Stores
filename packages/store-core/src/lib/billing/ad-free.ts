@@ -1,5 +1,4 @@
 import { controlPlanePool } from '@/lib/tenant-registry'
-import { isFlagshipTenant } from '@/lib/payments/wallet'
 
 // Remove-ads add-on. Every store carries the platform's AdSense ads unless its tenant has paid for the
 // current period (tenants.ad_free_until). An ad_free line on the workspace's subscription; only the controller's
@@ -32,12 +31,12 @@ export async function getAdFree(tenantId: string): Promise<AdFreeStatus> {
  * none it hides ads, so a paying store never shows one.
  */
 export async function storeIsAdFree(tenantId: string | null | undefined): Promise<boolean> {
-  if (isFlagshipTenant(tenantId)) return false
-  const hit = cache.get(tenantId!)
+  if (!tenantId) return false // no tenant context (the platform hosts, which carry no tenant): shows ads like an unpaid store
+  const hit = cache.get(tenantId)
   if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.adFree
   try {
-    const adFree = (await getAdFree(tenantId!)).active
-    cache.set(tenantId!, { at: Date.now(), adFree })
+    const adFree = (await getAdFree(tenantId)).active
+    cache.set(tenantId, { at: Date.now(), adFree })
     return adFree
   } catch {
     return hit ? hit.adFree : true

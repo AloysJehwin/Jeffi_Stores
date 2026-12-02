@@ -59,7 +59,7 @@ export interface RouteRule {
 }
 
 const STORE_CRON_PATHS = [...CRON_JOBS.filter(j => j.tenantScope !== null && j.path.startsWith('/api/cron/')).map(j => j.path), CRON_PING_PATH, SITE_BUILD_PATH]
-const PLATFORM_WEBHOOKS = ['/api/webhooks/ses-inbound', '/api/webhooks/aws-messaging', '/api/webhooks/twilio']
+const PLATFORM_WEBHOOKS = ['/api/webhooks/ses-inbound', '/api/webhooks/aws-messaging', '/api/webhooks/twilio', '/api/webhooks/meta-whatsapp']
 // Old platform pages on the admin host: middleware answers them with a 308 to controller.<root>.
 const PLATFORM_ADMIN_PAGES = ['/ecom', '/settings/ai-pricing', '/settings/compute-pricing']
 // public/ files (images, fonts, the on-device model, the PWA manifest) live in the storefront only.

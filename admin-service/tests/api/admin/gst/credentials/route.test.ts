@@ -51,7 +51,6 @@ describe('gst/credentials', () => {
       vi.mocked(getIntegrationCredential).mockImplementation((async (_t: string, p: string) =>
         p === 'ewaybill' ? { status: 'connected', meta: { username: 'u', base_url: 'https://gsp/x', password: 'secret' } } : null) as any)
       const j = await (await GET(req('GET'))).json()
-      expect(j.flagship).toBe(false)
       expect(j.gstin).toBe('29ABCDE1234F1Z5')
       expect(j.providers).toEqual([
         { provider: 'ewaybill', connected: true, username: 'u', baseUrl: 'https://gsp/x' },
@@ -60,13 +59,16 @@ describe('gst/credentials', () => {
       expect(JSON.stringify(j)).not.toContain('secret')
     })
 
-    it('reads the platform env on the flagship', async () => {
-      vi.mocked(gstApiStore).mockResolvedValue(null as any)
-      vi.mocked(envGstApiCreds).mockImplementation(((p: string) => (p === 'einvoice' ? { username: 'env', baseUrl: 'https://env' } : null)) as any)
+    it("shows Jeffi Stores' env keys only until it saves its own", async () => {
+      vi.mocked(gstApiStore).mockResolvedValue('00000000-0000-0000-0000-000000000000' as any)
+      vi.mocked(getIntegrationCredential).mockImplementation((async (_t: string, p: string) =>
+        p === 'ewaybill' ? { status: 'connected', meta: { username: 'own', base_url: 'https://gsp/own' } } : null) as any)
+      vi.mocked(envGstApiCreds).mockImplementation(((p: string) => ({ username: `env-${p}`, baseUrl: 'https://env' })) as any)
       const j = await (await GET(req('GET'))).json()
-      expect(j.flagship).toBe(true)
-      expect(j.providers[1]).toEqual({ provider: 'einvoice', connected: true, username: 'env', baseUrl: 'https://env' })
-      expect(getIntegrationCredential).not.toHaveBeenCalled()
+      expect(j.providers).toEqual([
+        { provider: 'ewaybill', connected: true, username: 'own', baseUrl: 'https://gsp/own' },
+        { provider: 'einvoice', connected: true, username: 'env-einvoice', baseUrl: 'https://env' },
+      ])
     })
 
     it('treats a failing lookup as not connected', async () => {
@@ -85,10 +87,10 @@ describe('gst/credentials', () => {
       expect(saveIntegrationCredential).not.toHaveBeenCalled()
     })
 
-    it('400s on the flagship', async () => {
-      vi.mocked(gstApiStore).mockResolvedValue(null as any)
-      expect((await POST(req('POST', good))).status).toBe(400)
-      expect(saveIntegrationCredential).not.toHaveBeenCalled()
+    it('saves Jeffi Stores\' own keys like any store\'s', async () => {
+      vi.mocked(gstApiStore).mockResolvedValue('00000000-0000-0000-0000-000000000000' as any)
+      expect((await POST(req('POST', good))).status).toBe(200)
+      expect(vi.mocked(saveIntegrationCredential).mock.calls[0][0]).toMatchObject({ tenantId: '00000000-0000-0000-0000-000000000000' })
     })
 
     it('saves the encrypted config, keeps secrets out of meta, and audits', async () => {
@@ -103,10 +105,8 @@ describe('gst/credentials', () => {
   })
 
   describe('DELETE', () => {
-    it('400s on an unknown provider and on the flagship', async () => {
+    it('400s on an unknown provider', async () => {
       expect((await DELETE(req('DELETE', { provider: 'x' }))).status).toBe(400)
-      vi.mocked(gstApiStore).mockResolvedValue(null as any)
-      expect((await DELETE(req('DELETE', { provider: 'einvoice' }))).status).toBe(400)
       expect(deleteIntegrationCredential).not.toHaveBeenCalled()
     })
 

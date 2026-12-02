@@ -6,10 +6,13 @@ export const apiServices = (t: { service_types?: string[] | null }) =>
 
 export type DetailSection = 'store' | 'instance' | 'status' | 'billing'
 
-type InfraFields = { status: string; instance_state: string; rds_endpoint: string | null; ec2_target: string | null; ec2_instance_id?: string | null }
+type InfraFields = { status: string; instance_state: string; rds_endpoint: string | null; ec2_target: string | null; ec2_instance_id?: string | null; kind?: string }
 
-/** It has a database, a server or a serving address: a build got that far and was not rolled back. */
-export const isDeployed = (t: Pick<InfraFields, 'rds_endpoint' | 'ec2_target' | 'ec2_instance_id'>) => !!(t.rds_endpoint || t.ec2_target || t.ec2_instance_id)
+/** It has a database, a server or a serving address: a build got that far and was not rolled back. Jeffi Stores is deployed by the release pipeline, not a build row. */
+export const isDeployed = (t: Pick<InfraFields, 'rds_endpoint' | 'ec2_target' | 'ec2_instance_id' | 'kind'>) => !!(t.rds_endpoint || t.ec2_target || t.ec2_instance_id || t.kind === 'flagship')
+
+/** Why the provisioning, teardown, DNS and compute controls are disabled for Jeffi Stores (the API refuses them too, 409). */
+export const PIPELINE_REASON = 'Deployed by the release pipeline'
 
 /**
  * The instance as it stands. tenants.instance_state starts as 'running' before anything exists, so it only counts

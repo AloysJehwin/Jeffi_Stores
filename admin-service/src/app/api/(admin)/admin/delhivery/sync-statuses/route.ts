@@ -5,12 +5,12 @@ import { sendOrderStatusUpdate } from '@/lib/email'
 import { createAutoTask, completeAutoTask } from '@/lib/shared/auto-tasks'
 import { resolveShipmentStatus, isAdvancement, shipmentStatusToSyncType, rankOf } from '@/lib/shipping/shipment-status'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
-import { sendOrderDeliveredSMS, sendOutForDeliverySMS } from '@/lib/shared/sms'
+import { notifyOrderDelivered, notifyOutForDelivery } from '@/lib/shared/notify'
 import { fetchDelhiveryInvoiceCharges, chargeableGrams } from '@/lib/shipping/delhivery'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
-import { settleDelhiveryCostToWallet, isFlagshipTenant } from '@/lib/payments/wallet'
+import { settleDelhiveryCostToWallet } from '@/lib/payments/wallet'
 import { verifyCronRequest } from '@/lib/shared/cron-auth'
 import { applyCourierEdd, extractCourierEdd } from '@/lib/shipping/courier-edd'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
@@ -113,9 +113,9 @@ async function handle(request: NextRequest) {
 
   // Origin pincode is the same for every shipment — resolve once, not per order.
   const originPin = (await getBusinessValues()).delhiveryOriginPincode
-  const tenantId = await resolveTenantId()
+  const tenantId = await billingTenantId()
 
-  const DELHIVERY_TOKEN = await resolveDelhiveryToken(tenantId ?? undefined)
+  const DELHIVERY_TOKEN = await resolveDelhiveryToken(tenantId)
   if (!DELHIVERY_TOKEN) {
     return NextResponse.json({ error: 'Delhivery API key not configured' }, { status: 503 })
   }
@@ -144,11 +144,11 @@ async function handle(request: NextRequest) {
       originPin,
       destPin: (order as any).dest_pin ?? '',
       paymentType: order.payment_mode === 'cod' ? 'COD' : 'Pre-paid',
-      tenantId: tenantId ?? undefined,
+      tenantId,
     }).catch(() => null)
     if (!invoiceCharges) return 'skipped'
     const settled =
-      tenantId && invoiceCharges.total > 0
+      invoiceCharges.total > 0
         ? await settleDelhiveryCostToWallet({
             tenantId,
             awb,
@@ -267,7 +267,6 @@ async function handle(request: NextRequest) {
           if (
             billStatus === 'RTO' &&
             billed !== 'settled' &&
-            !isFlagshipTenant(tenantId) &&
             syncRule?.onlyIfCurrent?.includes(order.status) &&
             !(rtoAgeDays > 7)
           ) {
@@ -323,13 +322,9 @@ async function handle(request: NextRequest) {
           ).catch(() => {})
         }
 
-        if (order.notification_channel === 'sms' && order.phone) {
-          if (syncRule.orderStatus === 'delivered') {
-            sendOrderDeliveredSMS({ phone: order.phone, orderNumber: order.order_number }).catch(() => {})
-          } else if (syncRule.orderStatus === 'out_for_delivery') {
-            sendOutForDeliverySMS({ phone: order.phone, orderNumber: order.order_number }).catch(() => {})
-          }
-        }
+        // The customer's own channel (SMS, or WhatsApp with SMS as its fallback) plus the app inbox.
+        if (syncRule.orderStatus === 'delivered') notifyOrderDelivered(order.user_id, order.order_number).catch(() => {})
+        else if (syncRule.orderStatus === 'out_for_delivery') notifyOutForDelivery(order.user_id, order.order_number).catch(() => {})
 
         if (syncRule.orderStatus === 'returned') {
           restoreOrderStock(order.id).catch(() => {})

@@ -11,8 +11,8 @@ vi.mock('@/lib/tenant-registry/host-resolution', () => ({
   lookupTenantContextById: (...a: any[]) => lookupById(...a),
   lookupTenantContextBySlug: (...a: any[]) => lookupBySlug(...a),
 }))
-vi.mock('@/lib/tenancy/tenant-context', () => ({ runWithTenantContext: (...a: any[]) => runWithCtx(...a) }))
-vi.mock('@/lib/payments/razorpay', () => ({ getRazorpayInstance: () => getRzp() }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ runWithTenantContext: (...a: any[]) => runWithCtx(...a), FLAGSHIP_TENANT_ID: '00000000-0000-0000-0000-000000000000' }))
+vi.mock('@/lib/payments/razorpay', () => ({ getCentralRazorpay: async () => getRzp() }))
 
 import {
   isFlagship,
@@ -145,11 +145,15 @@ describe('storeForRazorpayOrder', () => {
     const r = await storeForRazorpayOrder('order_1')
     expect(r).toMatchObject({ tenantId: TID })
   })
-  it('returns undefined when the fetch throws (platformFetch swallows)', async () => {
+  it('returns undefined when Razorpay says the order does not exist', async () => {
+    getRzp.mockReturnValue({ orders: { fetch: vi.fn(async () => { throw { statusCode: 400, error: { description: 'The id provided does not exist' } } }) } })
+    expect(await storeForRazorpayOrder('order_1')).toBeUndefined()
+  })
+  it('throws on any other failure, so the webhook retries', async () => {
     getRzp.mockImplementation(() => {
       throw new Error('no keys')
     })
-    expect(await storeForRazorpayOrder('order_1')).toBeUndefined()
+    await expect(storeForRazorpayOrder('order_1')).rejects.toThrow('no keys')
   })
 })
 
@@ -175,6 +179,10 @@ describe('scopeForEntity', () => {
     getRzp.mockReturnValue({ payments: { fetch: vi.fn(async () => ({ notes: {}, order_id: null })) } })
     const r = await scopeForEntity({ notes: {} }, { paymentId: 'pay_1' })
     expect(r).toEqual(flagshipScope())
+  })
+  it('never defaults a payment to the flagship when the payment cannot be read', async () => {
+    getRzp.mockReturnValue({ payments: { fetch: vi.fn(async () => { throw { statusCode: 500 } }) } })
+    await expect(scopeForEntity({ notes: {} }, { paymentId: 'pay_1' })).rejects.toBeDefined()
   })
   it('returns the flagship directly when there is no paymentId and no notes', async () => {
     const r = await scopeForEntity({ notes: {} })

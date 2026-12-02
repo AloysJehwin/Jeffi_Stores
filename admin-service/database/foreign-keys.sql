@@ -1023,3 +1023,7 @@ ALTER TABLE ONLY public.product_media ADD CONSTRAINT product_media_sub_variant_i
 ALTER TABLE ONLY public.product_faqs ADD CONSTRAINT product_faqs_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.category_faqs ADD CONSTRAINT category_faqs_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.channel_brand_approvals ADD CONSTRAINT channel_brand_approvals_brand_id_fkey FOREIGN KEY (brand_id) REFERENCES public.brands(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.support_notes ADD CONSTRAINT support_notes_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.support_sessions(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.support_ai_insights ADD CONSTRAINT support_ai_insights_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.support_sessions(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.support_ai_insights ADD CONSTRAINT support_ai_insights_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.support_messages(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.support_messages ADD CONSTRAINT support_messages_reply_to_id_fkey FOREIGN KEY (reply_to_id) REFERENCES public.support_messages(id) ON DELETE SET NULL;

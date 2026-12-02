@@ -33,7 +33,7 @@ export interface AuthSplitShellProps {
 function Mark({ brandName, logoUrl, cls }: { brandName: string; logoUrl?: string | null; cls: string }) {
   if (logoUrl) {
     return (
-      <span className="inline-flex h-9 items-center justify-center rounded-lg bg-white px-2">
+      <span className="inline-flex h-9 whitespace-nowrap items-center justify-center rounded-lg bg-white px-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={logoUrl} alt="" className="h-6 w-auto max-w-[7rem] object-contain" />
       </span>

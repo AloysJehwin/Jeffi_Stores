@@ -10,7 +10,6 @@ interface Props {
   onSelectAll?: () => void
   onClearAll?: () => void
   variant?: 'card' | 'button'
-  includePlatformScopes?: boolean
   /** Plan entitlement — omit on the platform, where every scope is sellable. */
   allowedKeys?: string[]
 }
@@ -58,14 +57,14 @@ function ScopeButton({ scope, on, tone, onToggle }: { scope: ScopeDefinition; on
   )
 }
 
-export default function ScopeGrid({ selected, onToggle, onSelectAll, onClearAll, includePlatformScopes = false, allowedKeys }: Props) {
+export default function ScopeGrid({ selected, onToggle, onSelectAll, onClearAll, allowedKeys }: Props) {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState<Record<string, boolean>>({})
 
   const grid = useMemo(() => {
-    const base = assignableScopes(includePlatformScopes)
+    const base = assignableScopes(false)
     return buildScopeGrid(allowedKeys ? base.filter(s => allowedKeys.includes(s.key)) : base)
-  }, [includePlatformScopes, allowedKeys])
+  }, [allowedKeys])
 
   const q = query.trim().toLowerCase()
   const match = (s?: ScopeDefinition) => !!s && (s.label.toLowerCase().includes(q) || s.key.includes(q) || s.description.toLowerCase().includes(q))
@@ -92,13 +91,13 @@ export default function ScopeGrid({ selected, onToggle, onSelectAll, onClearAll,
         {(onSelectAll || onClearAll) && (
           <div className="flex items-center gap-1 text-xs font-medium">
             {onSelectAll && (
-              <button type="button" onClick={onSelectAll} className="px-2.5 h-control-sm rounded-md text-secondary-400 hover:text-secondary-300 hover:bg-surface-secondary transition-colors">
+              <button type="button" onClick={onSelectAll} className="px-2.5 h-control-sm whitespace-nowrap rounded-md text-secondary-400 hover:text-secondary-300 hover:bg-surface-secondary transition-colors">
                 Select All
               </button>
             )}
             {onSelectAll && onClearAll && <span className="text-foreground-secondary">|</span>}
             {onClearAll && (
-              <button type="button" onClick={onClearAll} className="px-2.5 h-control-sm rounded-md text-secondary-400 hover:text-secondary-300 hover:bg-surface-secondary transition-colors">
+              <button type="button" onClick={onClearAll} className="px-2.5 h-control-sm whitespace-nowrap rounded-md text-secondary-400 hover:text-secondary-300 hover:bg-surface-secondary transition-colors">
                 Clear All
               </button>
             )}

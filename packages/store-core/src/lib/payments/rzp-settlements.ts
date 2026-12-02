@@ -294,7 +294,7 @@ export async function syncRazorpaySettlements(opts: { day?: Date; full?: boolean
         [ids]
       )
     })
-    await ctx.step('matched', () => matchLines(ids, account.kind === 'platform'))
+    await ctx.step('matched', () => matchLines(ids, account.kind === 'central'))
     // Razorpay's fee on a payment, where checkout didn't record it.
     await ctx.step('fees', async () => {
       const r = await query(

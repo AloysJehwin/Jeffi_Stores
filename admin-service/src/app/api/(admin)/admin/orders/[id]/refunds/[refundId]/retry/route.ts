@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { resolveRequestTenant, withTransaction } from '@/lib/shared/db'
-import { getRazorpayInstanceFor } from '@/lib/payments/razorpay'
+import { getRazorpayForPayment } from '@/lib/payments/razorpay'
 import { applyRouteRefund } from '@/lib/payments/route-settlement'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       if (retried.rowCount) return { error: 'This refund was already retried.', status: 409 }
 
       const paise = Math.round(Number(failed.amount) * 100)
-      const { instance } = await getRazorpayInstanceFor(tenant?.tenantId)
+      const instance = await getRazorpayForPayment({ tenantId: tenant?.tenantId, paymentId: failed.razorpay_payment_id })
       const refund: any = await instance.payments.refund(failed.razorpay_payment_id, {
         amount: paise,
         notes: { purpose: failed.purpose || 'refund', retry_of: failed.razorpay_refund_id },

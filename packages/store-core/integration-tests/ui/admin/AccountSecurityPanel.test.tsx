@@ -22,7 +22,8 @@ const overview = (o: Record<string, any> = {}) => ({
   },
   order: ['passkey', 'totp', 'email_otp'],
   policy,
-  canEditPolicy: false,
+  policyCustomised: false,
+  policyUpdatedAt: null,
   passkeysHere: true,
   session: { methods: ['email_otp', 'totp'], stepUpAt: null, signedInAt: '2026-03-07T00:00:00Z' },
   ...o,
@@ -47,7 +48,8 @@ describe('AccountSecurityPanel', () => {
     expect(screen.getByText('8')).toBeInTheDocument()
     expect(screen.getByText('Signed in with Email code + Authenticator app')).toBeInTheDocument()
     expect(screen.getByText('Verify a mobile number in Settings › Account first')).toBeInTheDocument()
-    expect(screen.queryByText('Sign-in policy')).not.toBeInTheDocument()
+    expect(screen.getByText('Sign-in policy')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save policy' })).not.toBeInTheDocument()
   })
 
   it('removes a passkey after confirming', async () => {

@@ -5,13 +5,13 @@ vi.mock('server-only', () => ({}))
 const query = vi.hoisted(() => vi.fn())
 const resolveTenantId = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
-vi.mock('@/lib/auth/scopes', () => ({ isPlatformOwner: vi.fn() }))
+vi.mock('@/lib/auth/scopes', () => ({ isPlatformAdmin: vi.fn() }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId }))
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query }) }))
 
 import * as route from '@admin/app/api/(admin)/admin/settings/providers/credentials/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { isPlatformOwner } from '@/lib/auth/scopes'
+import { isPlatformAdmin } from '@/lib/auth/scopes'
 
 const { GET } = route
 const url = 'http://localhost/api/admin/settings/providers/credentials'
@@ -24,7 +24,7 @@ describe('/api/admin/settings/providers/credentials', () => {
     vi.stubEnv('EXOTEL_API_KEY', KEY)
     vi.stubEnv('ANTHROPIC_API_KEY', CLAUDE)
     vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a', email: 'ops@x', role: 'administrator', scopes: [] } as any)
-    vi.mocked(isPlatformOwner).mockReturnValue(true)
+    vi.mocked(isPlatformAdmin).mockReturnValue(true)
     resolveTenantId.mockResolvedValue(null)
     query.mockResolvedValue({ rows: [] })
   })
@@ -40,9 +40,9 @@ describe('/api/admin/settings/providers/credentials', () => {
   })
 
   it('is 403 for a non-owner and for a store admin', async () => {
-    vi.mocked(isPlatformOwner).mockReturnValue(false)
+    vi.mocked(isPlatformAdmin).mockReturnValue(false)
     expect((await GET(new NextRequest(url))).status).toBe(403)
-    vi.mocked(isPlatformOwner).mockReturnValue(true)
+    vi.mocked(isPlatformAdmin).mockReturnValue(true)
     resolveTenantId.mockResolvedValue('33333333-3333-3333-3333-333333333333')
     expect((await GET(new NextRequest(url))).status).toBe(403)
   })

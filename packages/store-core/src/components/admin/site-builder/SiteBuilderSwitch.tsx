@@ -63,7 +63,7 @@ export default function SiteBuilderSwitch({ target, live, setup = false }: { tar
 
   if (live) return null
   return (
-    <button type="button" disabled={busy} onClick={makeLive} className="inline-flex items-center gap-1.5 px-3 h-9 text-sm font-medium rounded-lg border border-accent-500 text-accent-600 hover:bg-accent-500/10 disabled:opacity-50">
+    <button type="button" disabled={busy} onClick={makeLive} className="inline-flex items-center gap-1.5 px-3 h-9 whitespace-nowrap text-sm font-medium rounded-lg border border-accent-500 text-accent-600 hover:bg-accent-500/10 disabled:opacity-50">
       <Radio className="w-4 h-4" /> Make {target === 'site' ? 'site builder' : 'block builder'} live
     </button>
   )

@@ -4,6 +4,8 @@ import path from 'path'
 import glob from 'fast-glob'
 import { AI_ACTION_SCOPES } from '@/lib/auth/ai-scope'
 import { QR_INTENT_SCOPE } from '@/lib/payments/qr-intents/types'
+import { SCENARIO_DRAFTS } from '@/lib/campaigns/scenario-drafts'
+import { ADS_CAMPAIGN_DRAFTS } from '@/lib/google-ads/campaign-drafts'
 
 /**
  * Every mutating admin endpoint must gate on a :write scope, so an action is never reachable
@@ -38,8 +40,6 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   'account/security/passkeys/[id]',
   'account/security/totp',
   'account/security/step-up',
-  // The store's sign-in policy: owner-only (isPlatformOwner) behind a step-up, not a scoped action.
-  'account/security/policy',
   'account/mobile/send-otp',
   'account/mobile/verify-otp',
   'sessions/[id]/revoke',
@@ -132,6 +132,8 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   'support/sessions/[sessionId]/heartbeat',
   'support/sessions/[sessionId]/receipts',
   'support/sessions/[sessionId]/translate',
+  // WhatsApp's per-message Translate: caches the message in the reader's chosen language, nothing else.
+  'whatsapp/chats/[sessionId]/messages/[messageId]/translate',
   // The member's own chat language, like their own session or MFA.
   'support/preferences',
   // Approving a customer's reply: decideAsAdmin checks the scenario's record :write scope
@@ -142,36 +144,120 @@ const ALLOWED_WITHOUT_WRITE_SCOPE = new Set([
   'payments/qr-intents/[id]/cancel',
 ])
 
+// Handlers (route:METHOD) in a route file whose other handlers are gated, where this one's gate lives in a lib
+// helper the route only delegates to, or where a :write scope is genuinely wrong. Each needs a reason.
+const ALLOWED_HANDLERS_WITHOUT_WRITE_SCOPE = new Set([
+  // json-drafts (lib/admin/json-drafts): POST/PATCH/DELETE call requireAdminScope(request, config.writeScope);
+  // both configs' writeScope are :write (pinned below).
+  'campaigns/scenarios/drafts:POST',
+  'campaigns/scenarios/drafts/[id]:PATCH',
+  'campaigns/scenarios/drafts/[id]:DELETE',
+  'google-ads/campaign-drafts:POST',
+  'google-ads/campaign-drafts/[id]:PATCH',
+  'google-ads/campaign-drafts/[id]:DELETE',
+  // handleUpiVpaPut (lib/payments/upi/settings) checks hasScope(..., 'financial:write') and isPlatformOwner.
+  'integrations/upi/vpa:PUT',
+  // Platform administrator only (isPlatformAdmin) and requireAdminScope(req, 'templates:write') for every method but
+  // GET (scope computed from the method); the controller's standard-templates master control.
+  'ecom/templates:POST',
+  'ecom/templates/[...path]:POST',
+  'ecom/templates/[...path]:PUT',
+  'ecom/templates/[...path]:DELETE',
+  // Platform admin on the controller host only (controllerHostRefusal + isPlatformAdmin), like the other ecom/customers controls.
+  'ecom/customers/[id]/messaging/[...path]:POST',
+  'ecom/customers/[id]/messaging/[...path]:PUT',
+  'ecom/customers/[id]/messaging/[...path]:DELETE',
+  // Renders a template preview from the posted draft (templates:read via proxyAdminMessaging); writes nothing.
+  'messaging-templates/preview:POST',
+])
+
 // requireInfrastructure(req, 'write') and supportGate(req, <write action>) -> requireController(... '<area>:write').
 const SUPPORT_WRITE_ACTIONS = ['reply', 'manage', 'tenant_write']
 const CONTROLLER_WRITE_GATE = new RegExp(`requireInfrastructure\\([^)]*'write'\\)|supportGate\\([^)]*'(?:${SUPPORT_WRITE_ACTIONS.join('|')})'\\)`)
 
+/** Top-level chunks of a route file (a declaration or statement starting in column 0), by declared name. */
+function topLevelChunks(src: string): Map<string, string> {
+  const chunks = new Map<string, string>()
+  const starts = [...src.matchAll(/^(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function\*?\s+(\w+)|(?:const|let)\s+(\w+))/gm)]
+  starts.forEach((m, i) => {
+    const text = src.slice(m.index, i + 1 < starts.length ? starts[i + 1].index : undefined)
+    chunks.set(m[1] || m[2], text)
+  })
+  return chunks
+}
+
+// Mutating exports: `export async function POST`, `export const POST = ...`, `export { handle as POST }`.
+function mutatingHandlers(src: string, chunks: Map<string, string>): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const method of MUTATING) {
+    const fn = chunks.get(method)
+    if (fn && new RegExp(`^export\\s+(?:async\\s+)?(?:function|const)\\s+${method}\\b`).test(fn)) {
+      out.set(method, fn)
+      continue
+    }
+    const alias = src.match(new RegExp(`export\\s*\\{[^}]*\\b(\\w+)\\s+as\\s+${method}\\b`))
+    if (alias) out.set(method, chunks.get(alias[1]) ?? alias[1])
+  }
+  return out
+}
+
+// A handler's text plus every file-local chunk it references (transitively): the helper it calls, the scope
+// list or map it reads. A gate in a sibling handler never counts.
+function reachable(text: string, chunks: Map<string, string>, seen = new Set<string>()): string {
+  let all = text
+  // Names in comments (a `// GET …` line trailing the previous chunk) are not references.
+  const code = text.replace(/\/\/.*$/gm, '')
+  for (const [name, body] of chunks) {
+    if (seen.has(name) || body === text || !new RegExp(`\\b${name}\\b`).test(code)) continue
+    seen.add(name)
+    all += '\n' + reachable(body, chunks, seen)
+  }
+  return all
+}
+
+function hasWriteGate(text: string): boolean {
+  // Gates: hasScope(...), requireAdminScope(req, '...:write'), aiDenial(role, scopes, '...:write'),
+  // proxyAdminDocs(req, path, '...:write') (document-service proxy; checks hasScope before forwarding),
+  // proxyAdminMessaging(req, path, '...:write') (checks hasScope before forwarding),
+  // or aiDenial on a resolveAiScope() result, which only yields AI_ACTION_SCOPES (all :write).
+  if (/hasScope\([^)]*:write'\)|requireAdminScope\([^)]*:write'\)|aiDenial\([^)]*:write'\)|proxyAdminDocs\([^)]*:write'\)/.test(text)) return true
+  // proxyAdminMessaging(req, path, scope) checks hasScope before forwarding; a route passes it a :write scope (alone) per handler.
+  const scopeLits = text.match(/'[a-z_]+:(?:read|write)'/g) ?? []
+  if (/proxyAdminMessaging\(/.test(text) && scopeLits.length > 0 && scopeLits.every(l => l.endsWith(":write'"))) return true
+  // settings/providers: the file-local actor('settings:write', req) runs requireAdminScope with that scope.
+  if (/\bactor\('[a-z_]+:write'/.test(text)) return true
+  // Drive and support route helpers that authenticate and check the named scope (lib/drive/http,
+  // lib/support/http), and the stock-keys route's platformOwner (requireAdminScope with that scope).
+  if (/(driveActor|adminChat|adminFor|platformOwner)\([^)]*:write'/.test(text)) return true
+  // Controller panel helpers: a write need maps to a controller :write scope (pinned in the CONTROLLER_WRITE_GATES test).
+  if (CONTROLLER_WRITE_GATE.test(text)) return true
+  // Outreach: outreachGuard(req, 'write') checks ecom_outreach:write plus platform admin (lib/outreach/guard).
+  if (/outreachGuard\([^)]*'write'\)/.test(text)) return true
+  // hasScope over a const list/map whose scope literals are all :write (uploads/image EDIT_SCOPES.some(...),
+  // editor-sessions WRITE_SCOPE[resourceType], channels WRITE_SCOPE[channel]).
+  const lits = text.match(/'[a-z_]+:(?:read|write)'/g) ?? []
+  if (/hasScope\(/.test(text) && lits.length > 0 && lits.every(l => l.endsWith(":write'"))) return true
+  if (/aiDenial\(/.test(text) && /resolveAiScope\(/.test(text)) return true
+  if (/CRON_SECRET|verifyCronRequest|authenticateServiceAccount/.test(text)) return true
+  return false
+}
+
+const MUTATING = ['POST', 'PATCH', 'PUT', 'DELETE'] as const
+
+/** Every mutating handler is checked on its own: a :write gate in a sibling handler does not cover it. */
 function mutatingRoutesWithoutWriteScope(): string[] {
   const files = glob.sync('{admin,controller}-service/src/app/api/\\(admin\\)/admin/**/route.ts', { cwd: process.cwd() })
   const offenders: string[] = []
   for (const f of files) {
     const src = fs.readFileSync(path.join(process.cwd(), f), 'utf8')
-    if (!/export async function (POST|PATCH|PUT|DELETE)\b/.test(src)) continue
-    // Gates: hasScope(...), requireAdminScope(req, '...:write'), aiDenial(role, scopes, '...:write'),
-    // proxyAdminDocs(req, path, '...:write') (document-service proxy; checks hasScope before forwarding),
-    // or aiDenial on a resolveAiScope() result, which only yields AI_ACTION_SCOPES (all :write).
-    if (/hasScope\([^)]*:write'\)|requireAdminScope\([^)]*:write'\)|aiDenial\([^)]*:write'\)|proxyAdminDocs\([^)]*:write'\)/.test(src)) continue
-    // Drive and support route helpers that authenticate and check the named scope (lib/drive/http,
-    // lib/support/http), and the stock-keys route's platformOwner (requireAdminScope with that scope).
-    if (/(driveActor|adminChat|adminFor|platformOwner)\([^)]*:write'/.test(src)) continue
-    // Controller panel helpers: a write need maps to a controller :write scope (pinned in the CONTROLLER_WRITE_GATES test).
-    if (CONTROLLER_WRITE_GATE.test(src)) continue
-    // Outreach: outreachGuard(req, 'write') checks ecom_outreach:write plus platform admin (lib/outreach/guard).
-    if (/outreachGuard\([^)]*'write'\)/.test(src)) continue
-    // hasScope over a const list/map whose scope literals are all :write (uploads/image EDIT_SCOPES.some(...),
-    // editor-sessions WRITE_SCOPE[resourceType]).
-    const lits = src.match(/'[a-z_]+:(?:read|write)'/g) ?? []
-    if (/hasScope\(/.test(src) && lits.length > 0 && lits.every(l => l.endsWith(":write'"))) continue
-    if (/aiDenial\(/.test(src) && /resolveAiScope\(/.test(src)) continue
-    if (/CRON_SECRET|verifyCronRequest|authenticateServiceAccount/.test(src)) continue
     const route = f.replace(/^[a-z]+-service\/src\/app\/api\/\(admin\)\/admin\//, '').replace('/route.ts', '')
     if (ALLOWED_WITHOUT_WRITE_SCOPE.has(route)) continue
-    offenders.push(route)
+    const chunks = topLevelChunks(src)
+    for (const [method, text] of mutatingHandlers(src, chunks)) {
+      if (ALLOWED_HANDLERS_WITHOUT_WRITE_SCOPE.has(`${route}:${method}`)) continue
+      if (hasWriteGate(reachable(text, chunks))) continue
+      offenders.push(`${route}:${method}`)
+    }
   }
   return offenders.sort()
 }
@@ -217,6 +303,32 @@ function adminOnlyRoutesWithoutWriteScope(): string[] {
   return offenders.sort()
 }
 
+// A Next server action's id is global to the app, so a page's scope gate never covers it: every exported
+// action starts with requireActionScope('<area>:write'). logout only ends the caller's own session.
+const ACTION_FILE_GLOBS = ['admin-service/src/app/\\(admin\\)/admin/**/*.ts', 'packages/store-core/src/**/*.ts']
+const ACTION_NOT_GATED = new Set(['packages/store-core/src/app-shell/admin/logout-action.ts'])
+// createProduct / updateProduct return a friendly error from productsWriteError() (products:write) instead of throwing.
+const ACTION_OWN_GATE = /^\s*const denied = await productsWriteError\(\)\s*\n\s*if \(denied\) return \{ error: denied \}/m
+
+function serverActionsWithoutScope(): { files: number; offenders: string[] } {
+  const files = ACTION_FILE_GLOBS.flatMap(g => glob.sync(g, { cwd: process.cwd() })).filter(f => {
+    const head = fs.readFileSync(path.join(process.cwd(), f), 'utf8').slice(0, 200)
+    return /^'use server'/m.test(head)
+  })
+  const offenders: string[] = []
+  for (const f of files) {
+    if (ACTION_NOT_GATED.has(f)) continue
+    const chunks = topLevelChunks(fs.readFileSync(path.join(process.cwd(), f), 'utf8'))
+    for (const [name, text] of chunks) {
+      if (!/^export\s+async\s+function\b/.test(text)) continue
+      const body = text.slice(text.indexOf('{', text.indexOf(')')) + 1)
+      if (/^\s*await requireActionScope\('[a-z_]+:write'\)/.test(body) || ACTION_OWN_GATE.test(body)) continue
+      offenders.push(`${f}:${name}`)
+    }
+  }
+  return { files: files.length, offenders: offenders.sort() }
+}
+
 describe('an admin action is never reachable with read-only access', () => {
   it('gates every mutating endpoint on a :write scope', () => {
     expect(mutatingRoutesWithoutWriteScope()).toEqual([])
@@ -244,6 +356,16 @@ describe('an admin action is never reachable with read-only access', () => {
 
   it('only allows :write scopes for client-chosen AI field scopes', () => {
     expect(AI_ACTION_SCOPES.filter(s => !s.endsWith(':write'))).toEqual([])
+  })
+
+  it('gates every server action on a :write scope, before anything else', { timeout: 30_000 }, () => {
+    const { files, offenders } = serverActionsWithoutScope()
+    expect(files).toBeGreaterThanOrEqual(20)
+    expect(offenders).toEqual([])
+  })
+
+  it('only gives the JSON draft endpoints :write scopes', () => {
+    expect([SCENARIO_DRAFTS.writeScope, ADS_CAMPAIGN_DRAFTS.writeScope].filter(s => !s.endsWith(':write'))).toEqual([])
   })
 
   it('reads a meaningful number of routes (guards the glob)', () => {

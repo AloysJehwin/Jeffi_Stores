@@ -17,7 +17,7 @@ vi.mock('@/components/shared/ProductWarningBadges', () => ({ default: () => null
 vi.mock('@admin/app/(admin)/admin/products/_components/ProductImage', () => ({ default: () => <i /> }))
 vi.mock('@admin/app/(admin)/admin/products/_components/FeaturedToggleButton', () => ({ default: () => <button>feature-toggle</button> }))
 vi.mock('@admin/app/(admin)/admin/products/_components/ProductsMobileList', () => ({ default: () => <div>mobile</div> }))
-vi.mock('@admin/app/(admin)/admin/products/_components/ProductDetailModal', () => ({ default: ({ product }: any) => (product ? <div>detail:{product.name}</div> : null) }))
+vi.mock('@/components/admin/product-preview/ProductPreviewDialog', () => ({ default: ({ product }: any) => (product ? <div>detail:{product.name}</div> : null) }))
 vi.mock('@admin/app/(admin)/admin/products/_components/ProductLabelModal', () => ({ default: ({ product }: any) => (product ? <div>label:{product.name}</div> : null) }))
 vi.mock('@/components/admin/DraftConfirmModal', () => ({ default: ({ productName }: any) => <div>draft-modal:{productName}</div> }))
 vi.mock('@/components/admin/RowActions', () => ({

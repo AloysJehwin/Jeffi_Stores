@@ -1,11 +1,11 @@
 'use client'
 
-import Link from 'next/link'
+import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import { Kpi, KpiGrid, Section, change, count, money, pct, Empty } from '@/components/admin/channels/ui'
 import { AttentionList } from '@/components/admin/overview/kit'
 import type { OverviewData } from '@/lib/traffic/types'
 import { BarSeries, HBars } from '@/components/admin/traffic/charts'
-import { bucketLabel, productHref, rateText, ratio, toAttention } from './shared'
+import { bucketLabel, rateText, ratio, toAttention } from './shared'
 
 export default function OverviewTab({ data }: { data: OverviewData }) {
   const c = data.current
@@ -81,9 +81,9 @@ export default function OverviewTab({ data }: { data: OverviewData }) {
             rows={data.topProducts.map(t => ({
               key: t.productId,
               label: (
-                <Link href={productHref(t.productId)} className="hover:text-accent-600">
+                <ProductLink productId={t.productId} name={t.name} className="hover:text-accent-600">
                   {t.name}
-                </Link>
+                </ProductLink>
               ),
               value: t.views,
             }))}

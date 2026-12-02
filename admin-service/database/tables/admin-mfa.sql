@@ -1,5 +1,6 @@
 -- admin-service: tables. Load order comes from scripts/db-files.mjs.
--- Admin sign-in factors: passkeys, each admin's chosen order, the store's policy and how each session signed in.
+-- Admin sign-in factors: passkeys, each admin's chosen order and how each session signed in. The sign-in policy is
+-- the platform's (platform-only/tables/auth-policy.sql).
 -- TOTP stays on admins (mfa_secret_enc) and recovery codes in admin_mfa_recovery_codes.
 
 
@@ -37,23 +38,6 @@ CREATE TABLE public.admin_mfa_preferences (
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
-
---
--- Name: admin_auth_policy; Type: TABLE; Schema: public; Owner: -
--- The sign-in minimum an owner sets: one row per surface ('admin' per store, 'controller' on the flagship).
---
-
-CREATE TABLE public.admin_auth_policy (
-    surface character varying(16) NOT NULL,
-    allowed_methods jsonb DEFAULT '["passkey", "totp", "phone", "email_otp"]'::jsonb NOT NULL,
-    require_passkey_roles jsonb DEFAULT '[]'::jsonb NOT NULL,
-    min_factors smallint DEFAULT 1 NOT NULL,
-    passkey_two_factor boolean DEFAULT true NOT NULL,
-    step_up jsonb DEFAULT '[]'::jsonb NOT NULL,
-    step_up_minutes smallint DEFAULT 10 NOT NULL,
-    updated_by uuid,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
-);
 
 
 --

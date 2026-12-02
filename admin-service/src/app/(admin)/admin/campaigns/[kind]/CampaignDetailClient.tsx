@@ -483,7 +483,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                   type="button"
                   onClick={generateWithAI}
                   disabled={aiGenerating || !aiPrompt.trim()}
-                  className="px-4 h-control-sm bg-secondary-500 hover:bg-secondary-600 text-white rounded-lg text-sm font-semibold transition-all active:scale-95 disabled:opacity-50 shrink-0"
+                  className="px-4 h-control-sm whitespace-nowrap bg-secondary-500 hover:bg-secondary-600 text-white rounded-lg text-sm font-semibold transition-all active:scale-95 disabled:opacity-50 shrink-0"
                 >
                   {aiGenerating ? 'Generating…' : 'Generate'}
                 </button>
@@ -1055,7 +1055,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
               type="button"
               onClick={sendTest}
               disabled={testBusy || !testEmail.trim()}
-              className="h-control inline-flex items-center justify-center px-4 bg-surface-secondary hover:bg-border-default text-foreground rounded-lg text-sm font-semibold transition-all active:scale-95 disabled:opacity-50"
+              className="h-control whitespace-nowrap inline-flex items-center justify-center px-4 bg-surface-secondary hover:bg-border-default text-foreground rounded-lg text-sm font-semibold transition-all active:scale-95 disabled:opacity-50"
             >
               {testBusy ? 'Sending…' : 'Send test'}
             </button>

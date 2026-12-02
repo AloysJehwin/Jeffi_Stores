@@ -224,7 +224,7 @@ export function isDraftResourceType(v: unknown): v is DraftResourceType {
   return typeof v === 'string' && Object.prototype.hasOwnProperty.call(DRAFT_RESOURCES, v)
 }
 
-/** administrator / super_admin may force a takeover (same set as isPlatformOwner). */
+/** The store owner (super_admin) and a controller session (role 'administrator') may force a takeover (same set as isPlatformOwner). */
 export function isLockOverrideRole(role: string | null | undefined): boolean {
   return role === 'administrator' || role === 'super_admin'
 }

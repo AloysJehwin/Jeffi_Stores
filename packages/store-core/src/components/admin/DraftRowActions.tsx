@@ -18,6 +18,8 @@ interface Props {
   editHref: string
   publishPath: string
   discardPath: string
+  /** The page's write scope; publish and discard are hidden without it. */
+  writeScope: string
   entityLabel?: string
   // Defaults suit an edit-draft (POST to publish staged changes). A create-draft overrides these:
   // publish is a PATCH that activates the row, discard DELETEs the row, and the copy differs.
@@ -36,6 +38,7 @@ export default function DraftRowActions({
   editHref,
   publishPath,
   discardPath,
+  writeScope,
   entityLabel = 'item',
   publishMethod = 'POST',
   publishBody,
@@ -118,12 +121,12 @@ export default function DraftRowActions({
         <p className="text-xs text-amber-500 mr-2">
           {new Date(updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
         </p>
-        <RequireWrite scope="orders:write">
+        <RequireWrite scope={writeScope}>
           {!lockedByOther && (
             <button
               onClick={handlePublish}
               disabled={publishing || discarding}
-              className="px-2.5 h-control-sm text-xs font-semibold bg-green-600 hover:bg-green-700 text-white rounded-md transition-colors disabled:opacity-50"
+              className="px-2.5 h-control-sm whitespace-nowrap text-xs font-semibold bg-green-600 hover:bg-green-700 text-white rounded-md transition-colors disabled:opacity-50"
             >
               {publishing ? '…' : 'Publish'}
             </button>
@@ -131,7 +134,7 @@ export default function DraftRowActions({
           <button
             onClick={handleDiscard}
             disabled={publishing || discarding}
-            className="px-2.5 h-control-sm text-xs font-semibold bg-surface border border-amber-300 dark:border-amber-600 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40 rounded-md transition-colors disabled:opacity-50"
+            className="px-2.5 h-control-sm whitespace-nowrap text-xs font-semibold bg-surface border border-amber-300 dark:border-amber-600 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40 rounded-md transition-colors disabled:opacity-50"
           >
             {discarding ? '…' : 'Discard'}
           </button>

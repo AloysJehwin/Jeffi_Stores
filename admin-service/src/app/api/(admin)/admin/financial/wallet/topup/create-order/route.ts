@@ -2,25 +2,32 @@ import { NextRequest, NextResponse } from 'next/server'
 import { topupAmounts, topupNotes } from '@/lib/billing/topup'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { resolveTenant } from '@/lib/tenancy/tenant-context'
-import { getRazorpayInstance, isRazorpayEnabled } from '@/lib/payments/razorpay'
+import { requireStepUp } from '@/lib/auth/account-security'
+import { billingTenantId, resolveTenant } from '@/lib/tenancy/tenant-context'
+import { getWalletBalance } from '@/lib/payments/wallet'
+import { getCentralRazorpay, isRazorpayEnabled } from '@/lib/payments/razorpay'
+import { centralRazorpay } from '@/lib/integrations/central'
 
 export const dynamic = 'force-dynamic'
 
 // A wallet top-up pays the platform for shared-Delhivery shipping cost, so it always runs on the
-// platform Razorpay account (getRazorpayInstance / env keys) — never the tenant's own keys.
+// central Razorpay account (getCentralRazorpay) — never the tenant's own keys.
 export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!hasScope(admin.role, admin.scopes, 'delhivery:write')) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   }
+  // Confirm it's you first when the sign-in policy asks for it on payouts and top-ups.
+  const stepUp = await requireStepUp(request, admin, 'payouts')
+  if (stepUp) return stepUp
 
-  // ALS tenant context is empty at the start of an API handler (it is filled as a side effect
-  // of the first db.ts query). resolveTenant() bridges from the x-tenant-id/slug header the
-  // middleware sets, matching the sibling topup GET.
-  const tenant = await resolveTenant()
-  if (!tenant?.tenantId) return NextResponse.json({ error: 'No tenant context' }, { status: 400 })
+  const tenantId = await billingTenantId().catch(() => null)
+  if (!tenantId) return NextResponse.json({ error: 'Store unavailable' }, { status: 503 })
+  const tenant = { tenantId, slug: (await resolveTenant())?.slug ?? 'platform' }
+  if ((await getWalletBalance(tenantId)).unlimited) {
+    return NextResponse.json({ error: 'This wallet is unlimited and never needs a top-up.' }, { status: 409 })
+  }
 
   if (!(await isRazorpayEnabled())) {
     return NextResponse.json({ error: 'Online payments are not available' }, { status: 400 })
@@ -33,7 +40,7 @@ export async function POST(request: NextRequest) {
   const a = topupAmounts(amountInr)
   const amountInPaise = Math.round(a.total * 100)
   try {
-    const razorpay = getRazorpayInstance()
+    const razorpay = await getCentralRazorpay()
     const receipt = `wtop-${tenant.tenantId.slice(0, 8)}-${Date.now().toString(36)}`.slice(0, 40)
     const order = await razorpay.orders.create({
       amount: amountInPaise,
@@ -45,7 +52,7 @@ export async function POST(request: NextRequest) {
       razorpayOrderId: order.id,
       amount: amountInPaise,
       currency: 'INR',
-      key_id: process.env.RAZORPAY_KEY_ID,
+      key_id: (await centralRazorpay())?.key_id,
       credit: a.credit,
       gst: a.gst,
       total: a.total,

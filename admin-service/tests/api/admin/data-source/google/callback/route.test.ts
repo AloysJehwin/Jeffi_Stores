@@ -14,7 +14,7 @@ import { encryptToken, decryptToken } from '@/lib/crypto/token-cipher'
 import { verifyAdminState, returnToAdmin, safeReturnBase } from '@/lib/shared/oauth-state'
 import { tenantAdminUrl } from '@/lib/integrations/oauth'
 
-const BACK = 'https://admin.test/admin/data-source?tab=google_sheet'
+const BACK = 'https://admin.test/data-source?tab=google_sheet'
 const req = (qs: string) => new NextRequest(`http://localhost/api/admin/data-source/google/callback${qs}`)
 const location = (res: Response) => res.headers.get('location')
 const state = { tenantId: 't1', provider: 'google_sheets', spreadsheetId: 'sheet1' }
@@ -102,7 +102,7 @@ describe('GET /api/admin/data-source/google/callback', () => {
     vi.mocked(getTenant).mockResolvedValue({ slug: 'shop' } as any)
     vi.mocked(tenantAdminUrl).mockReturnValue('https://shop.admin.test')
     vi.mocked(safeReturnBase).mockReturnValue('https://shop.admin.test' as any)
-    expect(location(await GET(req('?code=c&state=s')))).toBe('https://shop.admin.test/admin/data-source?tab=google_sheet&connected=google_sheets')
+    expect(location(await GET(req('?code=c&state=s')))).toBe('https://shop.admin.test/data-source?tab=google_sheet&connected=google_sheets')
   })
 
   it('redirects with save_failed when storing the credential throws', async () => {

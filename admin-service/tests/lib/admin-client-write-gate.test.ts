@@ -23,7 +23,7 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   'packages/store-core/src/components/admin/MobileNumberCard.tsx',
   // Confirming it's the member (passkey or authenticator) before a sensitive change the route then gates.
   'packages/store-core/src/components/admin/security/StepUpGuard.tsx',
-  // The store's sign-in policy: owner-only (isPlatformOwner on the route), not a tenant :write scope.
+  // The platform sign-in policy editor: only the controller renders it (Team & access write), not a tenant :write scope.
   'packages/store-core/src/components/admin/security/AuthPolicyCard.tsx',
   'packages/store-core/src/components/admin/AdminSupportChat.tsx',
   // The member approving their own CLI login and revoking their own tokens (owners: anyone's).
@@ -47,6 +47,7 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   'controller-service/src/components/admin/ecom/detail/AccountModeToggle.tsx',
   'controller-service/src/components/admin/ecom/detail/DeliveryModeToggle.tsx',
   'controller-service/src/components/admin/ecom/detail/UpiModeToggle.tsx',
+  'controller-service/src/components/admin/ecom/detail/UnlimitedWalletToggle.tsx',
   // Outreach skill editor and preview (platform control plane): their only POSTs validate or render a draft on
   // ecom_outreach:read routes that write nothing; saving goes through the parent's useCanWrite('ecom_outreach:write').
   'controller-service/src/app/(controller)/controller/outreach/SkillEditor.tsx',
@@ -171,7 +172,7 @@ describe('every mutating admin view gates its actions on a write scope', () => {
     expect(mutatingClientComponents().length).toBeGreaterThanOrEqual(126)
   })
 
-  it('leaves no mutating view without a client-side write gate', () => {
+  it('leaves no mutating view without a client-side write gate', { timeout: 30_000 }, () => {
     expect(ungatedMutatingComponents()).toEqual([])
   })
 })

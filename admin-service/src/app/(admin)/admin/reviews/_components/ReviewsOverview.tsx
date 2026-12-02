@@ -4,6 +4,7 @@ import { PageInsights } from '@/components/admin/insights'
 import { REVIEWS_INSIGHTS } from './reviews-insights'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { AlertTriangle, Star } from 'lucide-react'
 import { Kpi, KpiGrid, Section, Badge, Banner, Empty, api, count, pct, change } from '@/components/admin/channels/ui'
@@ -158,9 +159,9 @@ function ProductList({
     <ul className="divide-y divide-border-default/60">
       {rows.map(r => (
         <li key={r.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-          <Link href={ap(`/admin/products/${r.id}`)} className="min-w-0 truncate text-foreground hover:text-accent-500">
+          <ProductLink productId={r.id} className="min-w-0 truncate text-foreground hover:text-accent-500">
             {r.name}
-          </Link>
+          </ProductLink>
           <span className="shrink-0 text-xs text-foreground-secondary tabular-nums">{metric(r)}</span>
         </li>
       ))}
@@ -331,7 +332,7 @@ export default function ReviewsOverview() {
 
   return (
     <div className={`space-y-5 ${loading ? 'opacity-70 transition-opacity' : ''}`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 [&>*]:min-w-0 [&>*]:max-w-full">
         {header}
         <p className="text-xs text-foreground-muted">
           vs {data.previous.from} to {data.previous.to}. Store rating {rating(data.allTime.avgRating)} from{' '}

@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
+import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import CopySku from '@/components/ui/CopySku'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
@@ -11,6 +12,7 @@ import { draftsForView } from '@/lib/admin/draft-branches'
 import { brandDrafts } from '@/lib/catalog/brand-draft'
 import EntityDrafts from '@/components/admin/drafts/EntityDrafts'
 import { startBrandDraft } from './actions'
+import { RequireWrite } from '@/contexts/AdminScopesContext'
 
 export const dynamic = 'force-dynamic'
 
@@ -94,16 +96,22 @@ export default async function BrandViewPageDetail({
           subtitle={brand.description || undefined}
           identifiers={[{ label: 'Created', value: created }]}
           actions={
+            <RequireWrite scope="brands">
             <form action={startBrandDraft.bind(null, id)}>
               <input type="hidden" name="_back" value={backUrl} />
               <button type="submit" className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600">
                 {myDraft ? 'Edit my draft' : 'Edit'}
               </button>
             </form>
+            </RequireWrite>
           }
         />
       }
-      notices={drafts.length > 0 && <EntityDrafts drafts={drafts} start={startBrandDraft.bind(null, id)} back={backUrl} me={me} noun="brand" />}
+      notices={drafts.length > 0 && (
+        <RequireWrite scope="brands">
+          <EntityDrafts drafts={drafts} start={startBrandDraft.bind(null, id)} back={backUrl} me={me} noun="brand" />
+        </RequireWrite>
+      )}
       kpis={
         <KpiGrid>
           <Kpi label="Total products" value={totalProducts.toLocaleString('en-IN')} />
@@ -125,9 +133,9 @@ export default async function BrandViewPageDetail({
                 {products.map(p => (
                   <li key={p.id} className="px-5 py-3 flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <Link href={ap(`/admin/products/${p.id}`, host)} className="block font-medium text-accent-500 hover:underline truncate">
+                      <ProductLink productId={p.id} className="block font-medium text-accent-500 hover:underline truncate">
                         {p.name}
-                      </Link>
+                      </ProductLink>
                       <div className="mt-1 flex items-center gap-2 text-xs text-foreground-muted font-mono break-all">
                         {p.sku}
                         {p.sku && <CopySku sku={p.sku} />}
@@ -154,9 +162,9 @@ export default async function BrandViewPageDetail({
                     {products.map(p => (
                       <tr key={p.id} className="border-b border-border-default/60 last:border-0 hover:bg-surface-secondary/40">
                         <td className="px-5 py-2.5">
-                          <Link href={ap(`/admin/products/${p.id}`, host)} className="font-medium text-accent-500 hover:underline">
+                          <ProductLink productId={p.id} className="font-medium text-accent-500 hover:underline">
                             {p.name}
-                          </Link>
+                          </ProductLink>
                         </td>
                         <td className="px-3 py-2.5 font-mono text-xs text-foreground-muted">
                           <span className="inline-flex items-center gap-1">

@@ -168,6 +168,8 @@ export async function sendWhatsAppDirect(params: {
   kind?: string
   /** Which of the store's numbers sends it; staff conversations use 'admin'. */
   audience?: SenderAudience
+  /** Provider id of the message to quote. */
+  replyTo?: string | null
 }): Promise<string | null> {
   const normalized = normalizePhone(params.phone)
   if (!normalized) return null
@@ -178,9 +180,11 @@ export async function sendWhatsAppDirect(params: {
   const kind = params.kind || 'support_reply'
   const body = params.media ? params.media.caption || `[${params.media.filename || params.media.kind}]` : params.text || ''
   try {
-    const sid = params.media ? await provider.sendMedia(normalized, params.media) : await provider.sendText(normalized, params.text || '')
-    debitMessageEstimate({ channel: 'whatsapp', providerSid: sid }).catch(() => {})
-    logMessage({ channel: 'whatsapp', to: normalized, from: provider.from, body, kind, status: 'sent', providerSid: sid, provider: provider.name, price: estimateFor('whatsapp'), deliveryStatus: 'estimated' })
+    const rest = params.replyTo ? [{ replyTo: params.replyTo }] as const : []
+    const sid = params.media ? await provider.sendMedia(normalized, params.media, ...rest) : await provider.sendText(normalized, params.text || '', ...rest)
+    // Every provider is billed from the pricing sheet (Meta included, as messaging-service does); no status callback trues Meta up.
+    await debitMessageEstimate({ channel: 'whatsapp', providerSid: sid, provider: provider.name })
+    logMessage({ channel: 'whatsapp', to: normalized, from: provider.from, body, kind, status: 'sent', providerSid: sid, provider: provider.name, price: estimateFor('whatsapp', provider.name), deliveryStatus: 'estimated' })
     return sid
   } catch (err: any) {
     logMessage({ channel: 'whatsapp', to: normalized, from: provider.from, body, kind, status: 'failed', error: err?.message, provider: provider.name })

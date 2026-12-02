@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn(), withTransaction: vi.fn() }))
 vi.mock('@/lib/payments/refund', () => ({ recordExternalRefund: vi.fn(() => Promise.resolve()) }))
+vi.mock('@/lib/payments/account-kind', () => ({ isCentralAccount: vi.fn(() => false) }))
 vi.mock('@/lib/payments/webhook-tenant', () => ({
-  isFlagship: vi.fn(() => false),
   runInTenant: vi.fn((_t: unknown, fn: () => Promise<unknown>) => fn()),
 }))
 vi.mock('@/lib/google-ads/conversions/queue', () => ({ queueAdsConversion: vi.fn(() => Promise.resolve()) }))
@@ -19,7 +19,7 @@ vi.mock('@/lib/orders/entitlements', () => ({ revokeOrderEntitlements: vi.fn(() 
 import { onDispute } from '@/lib/payments/razorpay-events/disputes'
 import { queryOne, withTransaction } from '@/lib/shared/db'
 import { recordExternalRefund } from '@/lib/payments/refund'
-import { isFlagship } from '@/lib/payments/webhook-tenant'
+import { isCentralAccount } from '@/lib/payments/account-kind'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { followUpDispute, isNewDisputeAlert, upsertDispute } from '@/lib/payments/dispute-records'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
@@ -32,7 +32,7 @@ const row = { id: 1, amount: '50', razorpay_payment_id: 'pay_1', razorpay_disput
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(storeFor).mockResolvedValue(store as any)
-  vi.mocked(isFlagship).mockReturnValue(false)
+  vi.mocked(isCentralAccount).mockReturnValue(false)
   vi.mocked(upsertDispute).mockResolvedValue(row as any)
   vi.mocked(isNewDisputeAlert).mockReturnValue(true)
   vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn({ query: vi.fn(async () => ({ rows: [] })) }))
@@ -76,7 +76,7 @@ describe('onDispute', () => {
   })
 
   it('does not alert for a flagship store', async () => {
-    vi.mocked(isFlagship).mockReturnValue(true)
+    vi.mocked(isCentralAccount).mockReturnValue(true)
     await onDispute('payment.dispute.created', { id: 'd', payment_id: 'pay_1' }, null, ctx())
     expect(createAdminNotification).not.toHaveBeenCalled()
   })
@@ -116,7 +116,7 @@ describe('onDispute', () => {
     })
 
     it('uses undefined tenantId for a flagship store', async () => {
-      vi.mocked(isFlagship).mockReturnValue(true)
+      vi.mocked(isCentralAccount).mockReturnValue(true)
       vi.mocked(queryOne).mockResolvedValue({ order_id: 'ord', amount: '100.00', order_number: 'N1', total_amount: '100.00' } as any)
       await onDispute('payment.dispute.lost', { id: 'd', payment_id: 'pay_1', amount: 10000 }, { id: 'pay_1' }, ctx())
       expect(recordExternalRefund).toHaveBeenCalledWith(expect.objectContaining({ tenantId: undefined }))

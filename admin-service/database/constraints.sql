@@ -147,42 +147,6 @@ ALTER TABLE ONLY public.admin_mfa_preferences
 
 
 --
--- Name: admin_auth_policy admin_auth_policy_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.admin_auth_policy
-    ADD CONSTRAINT admin_auth_policy_pkey PRIMARY KEY (surface);
-
-
-
---
--- Name: admin_auth_policy admin_auth_policy_surface_check; Type: CHECK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE public.admin_auth_policy
-    ADD CONSTRAINT admin_auth_policy_surface_check CHECK (((surface)::text = ANY ((ARRAY['admin'::character varying, 'controller'::character varying])::text[])));
-
-
-
---
--- Name: admin_auth_policy admin_auth_policy_min_factors_check; Type: CHECK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE public.admin_auth_policy
-    ADD CONSTRAINT admin_auth_policy_min_factors_check CHECK (((min_factors >= 1) AND (min_factors <= 2)));
-
-
-
---
--- Name: admin_auth_policy admin_auth_policy_step_up_minutes_check; Type: CHECK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE public.admin_auth_policy
-    ADD CONSTRAINT admin_auth_policy_step_up_minutes_check CHECK (((step_up_minutes >= 1) AND (step_up_minutes <= 120)));
-
-
-
---
 -- Name: admin_session_auth admin_session_auth_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1976,3 +1940,13 @@ ALTER TABLE ONLY public.channel_brand_approvals ADD CONSTRAINT channel_brand_app
 ALTER TABLE ONLY public.channel_brand_approvals ADD CONSTRAINT channel_brand_approvals_channel_check CHECK (((channel)::text = ANY ((ARRAY['gmc'::character varying, 'amazon'::character varying, 'meta_ads'::character varying, 'myntra'::character varying, 'ajio'::character varying, 'flipkart'::character varying])::text[])));
 ALTER TABLE ONLY public.channel_brand_approvals ADD CONSTRAINT channel_brand_approvals_status_check CHECK (((status)::text = ANY ((ARRAY['approved'::character varying, 'pending'::character varying, 'not_approved'::character varying])::text[])));
 ALTER TABLE ONLY public.channel_brand_approvals ADD CONSTRAINT channel_brand_approvals_source_check CHECK (((source)::text = ANY ((ARRAY['manual'::character varying, 'amazon_restrictions'::character varying])::text[])));
+
+-- WhatsApp business inbox (tables/whatsapp-inbox.sql).
+ALTER TABLE ONLY public.support_notes ADD CONSTRAINT support_notes_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.support_ai_insights ADD CONSTRAINT support_ai_insights_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.support_ai_insights ADD CONSTRAINT support_ai_insights_kind_check CHECK (kind IN ('message','followup','summary'));
+ALTER TABLE ONLY public.support_ai_insights ADD CONSTRAINT support_ai_insights_status_check CHECK (status IN ('pending','ready','failed','sent','dismissed','auto'));
+ALTER TABLE ONLY public.wa_contacts ADD CONSTRAINT wa_contacts_pkey PRIMARY KEY (phone);
+ALTER TABLE public.support_sessions ADD CONSTRAINT support_sessions_wa_provider_check CHECK (wa_provider IN ('twilio','aws','meta'));
+ALTER TABLE public.support_messages ADD CONSTRAINT support_messages_origin_check CHECK (origin IN ('phone','history','auto'));
+ALTER TABLE public.support_sessions ADD CONSTRAINT support_sessions_ai_timer_minutes_check CHECK (ai_timer_minutes IS NULL OR (ai_timer_minutes >= 1 AND ai_timer_minutes <= 1440));

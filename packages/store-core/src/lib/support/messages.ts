@@ -5,6 +5,7 @@ import type { SessionRow } from './sessions'
 import type {
   AttachmentKind,
   MessageStatus,
+  QuotedMessage,
   SupportAttachment,
   SupportChannel,
   SupportMessage,
@@ -44,14 +45,31 @@ export interface PostInput {
   entityType?: string | null
   entityId?: string | null
   emailMessageId?: string | null
+  /** WhatsApp inbox: phone = sent from the WhatsApp Business app (echo), history = imported, auto = the AI's auto-reply. */
+  origin?: 'phone' | 'history' | 'auto' | null
+  /** When it was written (history import); default now. */
+  createdAt?: string | null
+  /** History import: no session bump, no realtime event, no delivery. */
+  quiet?: boolean
+  /** The message this one quotes (WhatsApp reply); must be in the same chat. */
+  replyToId?: string | null
 }
 
 const MESSAGE_SELECT = `
   SELECT m.*, NULLIF(trim(concat_ws(' ', au.first_name, au.last_name)), '') AS admin_display,
          COALESCE(json_agg(json_build_object(
            'id', a.id, 'kind', a.kind, 'mime', a.mime_type, 'name', a.name, 'size', a.size_bytes,
-           'width', a.width, 'height', a.height, 'duration', a.duration_seconds, 'thumb', df.thumbnail_key IS NOT NULL
-         ) ORDER BY a.created_at) FILTER (WHERE a.id IS NOT NULL), '[]') AS attachments
+           'width', a.width, 'height', a.height, 'duration', a.duration_seconds, 'thumb', df.thumbnail_key IS NOT NULL,
+           'transcript', a.transcript
+         ) ORDER BY a.created_at) FILTER (WHERE a.id IS NOT NULL), '[]') AS attachments,
+         (SELECT json_build_object(
+                   'id', q.id, 'sender', q.sender, 'text', q.message, 'origin', q.origin,
+                   'admin', NULLIF(trim(concat_ws(' ', qu.first_name, qu.last_name)), ''),
+                   'kind', (SELECT qa.kind FROM support_message_attachments qa WHERE qa.message_id = q.id ORDER BY qa.created_at LIMIT 1))
+            FROM support_messages q
+            LEFT JOIN admins qad ON qad.id = q.admin_id
+            LEFT JOIN users qu ON qu.id = qad.user_id
+           WHERE q.id = m.reply_to_id) AS reply_to
     FROM support_messages m
     LEFT JOIN admins ad ON ad.id = m.admin_id
     LEFT JOIN users au ON au.id = ad.user_id
@@ -76,10 +94,35 @@ function toAttachment(a: any): SupportAttachment {
     duration: a.duration != null ? Number(a.duration) : null,
     url: attachmentUrl(a.id),
     thumbUrl: a.thumb ? attachmentUrl(a.id, true) : null,
+    transcript: a.transcript ?? null,
   }
 }
 
 const LEGACY_SENDER: Record<string, SupportSender> = { user: 'customer' }
+
+const QUOTE_MAX = 140
+
+function toQuoted(q: any, brand?: string): QuotedMessage {
+  const sender = (LEGACY_SENDER[q.sender] ?? q.sender) as SupportSender
+  const text = String(q.text ?? '').replace(/\s+/g, ' ').trim()
+  return {
+    id: q.id,
+    sender,
+    senderName:
+      sender === 'admin' ? q.admin ?? (q.origin === 'phone' ? 'WhatsApp app' : 'Support')
+        : sender === 'ai' || sender === 'bot' ? (brand ? `${brand} Assistant` : 'Assistant') : null,
+    text: text.length > QUOTE_MAX ? `${text.slice(0, QUOTE_MAX - 1)}…` : text,
+    kind: q.kind ?? null,
+  }
+}
+
+function toReactions(r: unknown): SupportMessage['reactions'] {
+  const o = (r && typeof r === 'object' ? r : {}) as Record<string, unknown>
+  const out: { customer?: string; business?: string } = {}
+  if (typeof o.customer === 'string' && o.customer) out.customer = o.customer
+  if (typeof o.business === 'string' && o.business) out.business = o.business
+  return out.customer || out.business ? out : undefined
+}
 
 export function toMessageDto(r: any, brand?: string): SupportMessage {
   const sender = (LEGACY_SENDER[r.sender] ?? r.sender) as SupportSender
@@ -90,7 +133,9 @@ export function toMessageDto(r: any, brand?: string): SupportMessage {
     sessionId: r.session_id,
     sender,
     senderName:
-      sender === 'admin' ? r.admin_display ?? r.admin_name ?? 'Support' : sender === 'ai' || sender === 'bot' ? (brand ? `${brand} Assistant` : 'Assistant') : null,
+      sender === 'admin'
+        ? r.admin_display ?? r.admin_name ?? (r.origin === 'phone' ? 'WhatsApp app' : 'Support')
+        : sender === 'ai' || sender === 'bot' ? (brand ? `${brand} Assistant` : 'Assistant') : null,
     text: r.message ?? '',
     original: null,
     lang: r.lang ?? null,
@@ -101,6 +146,9 @@ export function toMessageDto(r: any, brand?: string): SupportMessage {
     attachments: (Array.isArray(r.attachments) ? r.attachments : []).map(toAttachment),
     clientId: r.client_id ?? null,
     error: r.error ?? null,
+    origin: r.origin ?? null,
+    ...(r.reply_to ? { replyTo: toQuoted(r.reply_to, brand) } : {}),
+    ...(toReactions(r.reactions) ? { reactions: toReactions(r.reactions) } : {}),
   }
 }
 
@@ -116,12 +164,16 @@ export interface ListedMessage {
   translations: Record<string, string>
 }
 
-export async function listMessages(sessionId: string, opts: { after?: string | null; limit?: number; brand?: string } = {}): Promise<ListedMessage[]> {
+/** `after`: newer than that message; `before`: older than it (the newest `limit` of those). Oldest first either way. */
+export async function listMessages(sessionId: string, opts: { after?: string | null; before?: string | null; limit?: number; brand?: string } = {}): Promise<ListedMessage[]> {
   const params: unknown[] = [sessionId]
   let cursor = ''
   if (opts.after) {
     params.push(opts.after)
     cursor = `AND (m.created_at, m.id) > (SELECT created_at, id FROM support_messages WHERE id = $2)`
+  } else if (opts.before) {
+    params.push(opts.before)
+    cursor = `AND (m.created_at, m.id) < (SELECT created_at, id FROM support_messages WHERE id = $2 AND session_id = $1)`
   }
   const limit = Math.min(Math.max(opts.limit ?? 500, 1), 1000)
   const rows = await queryMany(
@@ -144,8 +196,9 @@ export async function postMessage(input: PostInput): Promise<SupportMessage> {
   const row = await queryOne<{ id: string; inserted: boolean }>(
     `INSERT INTO support_messages
        (session_id, sender, message, admin_id, channel, client_id, payload, lang, translations, status, provider, provider_sid,
-        reply_context_id, entity_type, entity_id, email_message_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+        reply_context_id, entity_type, entity_id, email_message_id, origin, created_at, reply_to_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, COALESCE($18::timestamptz, now()),
+             (SELECT id FROM support_messages WHERE id = $19::uuid AND session_id = $1))
      ON CONFLICT (session_id, client_id) WHERE client_id IS NOT NULL DO UPDATE SET client_id = EXCLUDED.client_id
      RETURNING id, (xmax = 0) AS inserted`,
     [
@@ -165,6 +218,9 @@ export async function postMessage(input: PostInput): Promise<SupportMessage> {
       input.entityType ?? null,
       input.entityId ?? null,
       input.emailMessageId ?? null,
+      input.origin ?? null,
+      input.createdAt ?? null,
+      input.replyToId ?? null,
     ]
   )
   if (!row) throw new Error('support message insert failed')
@@ -178,7 +234,7 @@ export async function postMessage(input: PostInput): Promise<SupportMessage> {
       )
     }
     const fromCustomer = input.sender === 'customer'
-    await query(
+    if (!input.quiet) await query(
       `UPDATE support_sessions SET last_message_at = now()
          ${fromCustomer && channel === 'whatsapp' ? `, wa_window_expires_at = now() + interval '24 hours'` : ''}
          ${fromCustomer && channel !== 'whatsapp' ? `, customer_last_seen_at = now()` : ''}
@@ -189,7 +245,16 @@ export async function postMessage(input: PostInput): Promise<SupportMessage> {
 
   const listed = await getMessage(row.id)
   if (!listed) throw new Error('support message vanished')
-  if (row.inserted) {
+  if (row.inserted && !input.quiet && channel === 'whatsapp' && s.wa_provider === 'meta' && input.origin !== 'history') {
+    // AI answer timer: a customer message arms it, a staff or AI message cancels it. Never blocks the message.
+    try {
+      const { onWaMessagePosted } = await import('@/lib/whatsapp/timers')
+      await onWaMessagePosted(s, input.sender)
+    } catch (err) {
+      console.error('[support] ai timer hook failed', err instanceof Error ? err.message : err)
+    }
+  }
+  if (row.inserted && !input.quiet) {
     await publishSupportEvent({ kind: 'message', sessionId: s.id, message: listed.message, translations: listed.translations })
     if (!input.inbound && input.sender !== 'customer') {
       const { deliverOutbound } = await import('./delivery')
@@ -271,6 +336,21 @@ export async function saveTranslations(id: string, sessionId: string, add: Recor
 export async function setMessagePayloads(id: string, sessionId: string, payloads: SupportPayload[]): Promise<void> {
   await query(`UPDATE support_messages SET payload = $2 WHERE id = $1`, [id, JSON.stringify(payloads)])
   await publishSupportEvent({ kind: 'message_update', sessionId, id, payloads })
+}
+
+/** One side's reaction on a message ('' removes it); the other side's stays. Publishes the new set. */
+export async function setReactions(id: string, side: 'customer' | 'business', emoji: string): Promise<{ sessionId: string; reactions: { customer?: string; business?: string } } | null> {
+  const r = await queryOne<{ session_id: string; reactions: unknown }>(
+    `UPDATE support_messages
+        SET reactions = CASE WHEN $3 = '' THEN reactions - $2::text ELSE reactions || jsonb_build_object($2::text, $3::text) END
+      WHERE id = $1
+      RETURNING session_id, reactions`,
+    [id, side, emoji.trim()]
+  )
+  if (!r) return null
+  const reactions = toReactions(r.reactions) ?? {}
+  await publishSupportEvent({ kind: 'message_update', sessionId: r.session_id, id, reactions })
+  return { sessionId: r.session_id, reactions }
 }
 
 export { RANK as STATUS_RANK }

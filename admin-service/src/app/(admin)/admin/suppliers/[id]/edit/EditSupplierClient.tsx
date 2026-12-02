@@ -377,7 +377,7 @@ export default function EditSupplierClient({
                 </FormField>
                 <FormField label="Phone" htmlFor="sup-phone">
                   <div className="flex">
-                    <span className="inline-flex h-control items-center px-3 rounded-l-lg border border-r-0 border-border-default bg-surface-secondary text-foreground-secondary text-sm select-none">+91</span>
+                    <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-l-lg border border-r-0 border-border-default bg-surface-secondary text-foreground-secondary text-sm select-none">+91</span>
                     <TextInput
                       id="sup-phone"
                       type="tel"

@@ -5,7 +5,7 @@ import {
   cancelSubscription,
   createBillingSubscription,
   getSubscription,
-  razorpayMode,
+  centralRazorpayMode,
   type BillingInterval,
 } from '@controller/lib/payments/razorpay-subscriptions'
 import {
@@ -489,7 +489,7 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
          amount_paise, upfront_paise, lines, pending_change, replaces_id, start_at, checkout_url)
        VALUES ($1, $2, $3, $4, $5, 'created', $6, $7, $8, $9, $10::jsonb, $11::jsonb, $12, $13, $14)`,
       [
-        id, tenantId, created.subscriptionId, created.planId, razorpayMode(), isFirst, p.interval, p.cyclePaise, p.upfrontPaise,
+        id, tenantId, created.subscriptionId, created.planId, await centralRazorpayMode(), isFirst, p.interval, p.cyclePaise, p.upfrontPaise,
         JSON.stringify(snap), pendingChange ? JSON.stringify(pendingChange) : null, replaces?.id ?? null,
         p.startAt ? new Date(p.startAt).toISOString() : null, created.shortUrl || null,
       ]

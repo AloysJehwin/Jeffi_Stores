@@ -156,7 +156,7 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
                   <button
                     type="button"
                     onClick={copyKey}
-                    className="shrink-0 px-3 h-control rounded-lg bg-surface-secondary hover:bg-surface text-xs text-foreground-muted hover:text-foreground border border-border-default transition-colors"
+                    className="shrink-0 px-3 h-control whitespace-nowrap rounded-lg bg-surface-secondary hover:bg-surface text-xs text-foreground-muted hover:text-foreground border border-border-default transition-colors"
                   >
                     {keyCopied ? 'Copied' : 'Copy'}
                   </button>

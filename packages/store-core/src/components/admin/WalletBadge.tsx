@@ -13,12 +13,15 @@ const inr = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigi
 export default function WalletBadge({
   initialBalance,
   initialMinBalance,
+  initialUnlimited = false,
 }: {
   initialBalance: number
   initialMinBalance: number
+  initialUnlimited?: boolean
 }) {
   const [balance, setBalance] = useState(initialBalance)
   const [minBalance, setMinBalance] = useState(initialMinBalance)
+  const [unlimited, setUnlimited] = useState(initialUnlimited)
 
   useEffect(() => {
     let alive = true
@@ -30,6 +33,7 @@ export default function WalletBadge({
         if (!alive) return
         setBalance(Number(w.balance) || 0)
         setMinBalance(Number(w.minBalance) || 0)
+        setUnlimited(w.unlimited === true)
       } catch {
         /* keep the last known balance */
       }
@@ -44,12 +48,12 @@ export default function WalletBadge({
     }
   }, [])
 
-  const low = balance < minBalance
+  const low = !unlimited && balance < minBalance
   return (
     <Link
       href="/admin/wallet"
       title={low ? 'Shipping wallet is below its minimum — top up' : 'Shipping wallet balance'}
-      className={`hidden sm:inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-xs font-semibold transition-colors ${
+      className={`hidden sm:inline-flex items-center gap-1.5 h-7 whitespace-nowrap px-2.5 rounded-full text-xs font-semibold transition-colors ${
         low
           ? 'bg-amber-400/90 text-amber-950 hover:bg-amber-300'
           : 'bg-white/15 text-white hover:bg-white/25'
@@ -62,7 +66,7 @@ export default function WalletBadge({
           d="M3 10h18M3 10a2 2 0 012-2h14a2 2 0 012 2M3 10v8a2 2 0 002 2h14a2 2 0 002-2v-8m-4 4h.01"
         />
       </svg>
-      {inr(balance)}
+      {unlimited ? 'Unlimited' : inr(balance)}
     </Link>
   )
 }

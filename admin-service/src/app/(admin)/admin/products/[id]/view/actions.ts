@@ -5,10 +5,12 @@ import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { actionActor, draftEditUrl, tryAcquireForAction } from '@/lib/admin/draft-locks'
 import { startProductDraft } from '@/lib/catalog/product-draft-id'
+import { requireActionScope } from '@/lib/auth/action-scope'
 
 // Opens a draft from the product page's drafts panel: _draft opens that one (read-only when
 // another admin holds it), _new=1 starts another alongside, else the admin's own.
 export async function openProductDraft(id: string, formData: FormData) {
+  await requireActionScope('products:write')
   const back = (formData.get('_back') as string | null) || null
   const host = await getHost()
   let draftId = (formData.get('_draft') as string | null) || null

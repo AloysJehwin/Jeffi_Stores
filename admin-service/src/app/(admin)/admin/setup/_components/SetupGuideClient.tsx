@@ -4,12 +4,12 @@ import { useCallback, useState } from 'react'
 import Link from 'next/link'
 import { ExternalLink, ChevronDown } from 'lucide-react'
 import CollapsibleSection from '@/components/admin/CollapsibleSection'
-import { PageBody, PageHeader, Section, StatusBadge, api, btnGhost, btnPrimary, useActionToast } from '@/components/admin/kit'
+import { PageBody, PageHeader, StatusBadge, api, btnGhost, btnPrimary, useActionToast } from '@/components/admin/kit'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { ResolvedHowTo, ResolvedOwnCredentials, ResolvedStep, SetupGuideResult } from '@/lib/setup-guide/status'
 import type { StepStatus } from '@/lib/setup-guide/registry'
-import { type Manual, STEP_STATUS, ProgressHeader, Ext, RegisterList, GuideBlock, List, ManualControls, manualText, PlatformApps } from '@/components/admin/setup/guide-parts'
+import { type Manual, STEP_STATUS, ProgressHeader, Ext, RegisterList, GuideBlock, List, ManualControls, manualText } from '@/components/admin/setup/guide-parts'
 
 export type GuidePayload = SetupGuideResult & { canWrite: boolean }
 type Filter = 'all' | 'todo' | 'in_progress' | 'needs_attention' | 'done'
@@ -255,8 +255,7 @@ function StoreGuide({ data, reload }: { data: GuidePayload; reload: () => Promis
   )
 }
 
-// platform: the flagship's administrator also sees the platform's own approvals (the controller doesn't show them).
-export default function SetupGuideClient({ initial, platform = false }: { initial: GuidePayload; platform?: boolean }) {
+export default function SetupGuideClient({ initial }: { initial: GuidePayload }) {
   const [data, setData] = useState(initial)
   const reload = useCallback(async () => {
     const r = await api<GuidePayload>('/api/admin/setup-guide')
@@ -266,11 +265,6 @@ export default function SetupGuideClient({ initial, platform = false }: { initia
     <PageBody>
       <PageHeader title="Setup guide" description="Everything to set up, connect and get approved, with what is already done ticked off." />
       <StoreGuide data={data} reload={reload} />
-      {platform && (
-        <Section title="Platform setup guide">
-          <PlatformApps />
-        </Section>
-      )}
     </PageBody>
   )
 }

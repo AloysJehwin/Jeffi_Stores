@@ -8,11 +8,13 @@ import { findOpenSession, resnapshotSession } from '@/lib/admin/editor-sessions'
 import { HOMEPAGE_ENTITY_ID, actionActor, tryAcquireForAction } from '@/lib/admin/draft-locks'
 import { draftsOf } from '@/lib/admin/draft-branches'
 import { createHomepageDraft, homepageDrafts } from '@/lib/catalog/homepage-draft'
+import { requireActionScope } from '@/lib/auth/action-scope'
 
 // Resnapshot the admin's open session on this draft. Called by the explicit "Save as Draft" button
 // so a later Cancel reverts to the just-saved draft rather than the pre-session snapshot. Never
 // fails the caller: autosaves still succeed if resnapshot fails.
 export async function resnapshotHomepageSession(draftId: string) {
+  await requireActionScope('settings:write')
   try {
     const session = await getAdminSession()
     if (!session) return
@@ -27,6 +29,7 @@ export async function resnapshotHomepageSession(draftId: string) {
 // Opens the admin's own homepage draft, or starts one (another alongside with _new=1). Opening
 // someone else's draft (_draft) is read-only unless it is unclaimed. Keeps the tab the admin was on.
 export async function startHomepageDraft(formData: FormData) {
+  await requireActionScope('settings:write')
   const actor = await actionActor()
   let draftId = (formData.get('_draft') as string | null) || null
   if (!draftId && formData.get('_new') !== '1' && actor?.adminId)

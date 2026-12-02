@@ -1935,3 +1935,13 @@ CREATE INDEX IF NOT EXISTS idx_entity_ai_log_status ON public.entity_ai_enrichme
 CREATE INDEX idx_site_versions_target ON public.site_versions USING btree (target, target_key, version DESC);
 
 CREATE INDEX idx_site_assets_created ON public.site_assets USING btree (created_at DESC);
+
+CREATE INDEX idx_support_notes_session ON public.support_notes USING btree (session_id, created_at);
+CREATE INDEX idx_support_ai_insights_session ON public.support_ai_insights USING btree (session_id, created_at DESC);
+CREATE UNIQUE INDEX idx_support_ai_insights_message ON public.support_ai_insights USING btree (message_id) WHERE (message_id IS NOT NULL AND (kind)::text = 'message'::text);
+CREATE INDEX idx_support_ai_insights_entity ON public.support_ai_insights USING btree (entity_type, entity_id) WHERE (entity_id IS NOT NULL);
+CREATE INDEX idx_support_sessions_wa_list ON public.support_sessions USING btree (pinned_at DESC NULLS LAST, last_message_at DESC) WHERE ((wa_provider)::text = 'meta'::text);
+CREATE INDEX idx_support_sessions_labels ON public.support_sessions USING gin (labels);
+CREATE INDEX idx_support_messages_reply_to ON public.support_messages USING btree (reply_to_id) WHERE (reply_to_id IS NOT NULL);
+CREATE INDEX idx_support_sessions_ai_reply_due ON public.support_sessions USING btree (ai_reply_due_at) WHERE (ai_reply_due_at IS NOT NULL);
+CREATE INDEX idx_support_sessions_remind_at ON public.support_sessions USING btree (remind_at) WHERE (remind_at IS NOT NULL AND reminded_at IS NULL);

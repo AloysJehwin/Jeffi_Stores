@@ -3,6 +3,9 @@ import { render, cleanup, waitFor, screen, fireEvent } from '@testing-library/re
 import OwnerInbox from '@controller/components/controller/support/OwnerInbox'
 import SupportTabs from '@controller/components/controller/support/SupportTabs'
 import type { OwnerConversation } from '@controller/lib/owner-support/types'
+import { tenant360 } from './tenant360-fixtures'
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
 const conv = (o: Partial<OwnerConversation> = {}): OwnerConversation => ({
   id: 'c1',
@@ -37,6 +40,7 @@ let counts: Record<string, number>
 beforeEach(() => {
   counts = { open: 2, unassigned: 0 }
   fetchMock.mockReset().mockImplementation(async (url: string) => {
+    if (/\/tenants\/t1$/.test(url)) return json(tenant360())
     if (/\/conversations\/c\d/.test(url)) return json({ conversation: list[0], messages: [] })
     if (url.includes('/conversations?')) return json({ conversations: list, counts, nextCursor: null })
     if (url.includes('/canned')) return json({ replies: [] })
@@ -88,6 +92,17 @@ describe('OwnerInbox', () => {
     expect(window.location.search).toContain('c=c1')
     expect(await screen.findByText('No messages yet.')).toBeTruthy()
     expect(screen.queryByLabelText('2 unread')).toBeNull()
+  })
+})
+
+describe('OwnerInbox info pane', () => {
+  it('toggles the store context beside the open thread', async () => {
+    render(<OwnerInbox me="a1" meName="Me" />)
+    fireEvent.click(await screen.findByText('Asha Rao'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Show store info' }))
+    expect(await screen.findByRole('heading', { name: 'Health' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Close store info' }))
+    expect(screen.getByRole('button', { name: 'Show store info' })).toBeTruthy()
   })
 })
 

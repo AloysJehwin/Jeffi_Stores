@@ -1,6 +1,6 @@
 // Local setup for the film recordings. Runs against the LOCAL database only (a copy of real store data).
 // Usage: node setup.mjs <admin|mask|cleanup>
-//   admin    creates the film admin: a throwaway administrator whose first sign-in enrols two-factor
+//   admin    creates the film admin: a throwaway store owner (super_admin) whose first sign-in enrols two-factor
 //   mask     writes .local/mask-dict.json, the customer names and address lines the admin shots must hide
 //   cleanup  deletes the film admin with the rows it leaves behind, and .local/ (the dictionary holds real names)
 import { execFileSync } from 'node:child_process'
@@ -26,12 +26,12 @@ if (cmd === 'admin') {
   if (Number(sql(`SELECT count(*) FROM ${filmAdmins} x`)) > 0) {
     console.log(`${FILM_ADMIN} already exists`)
   } else {
-    // Scopes come from the oldest administrator, so the film admin sees every page.
+    // Scopes come from the oldest store owner, so the film admin sees every page.
     sql(`WITH existing AS (SELECT id FROM users WHERE email = ${email}),
       created AS (INSERT INTO users (email, first_name) SELECT ${email}, 'Film' WHERE NOT EXISTS (SELECT 1 FROM existing) RETURNING id),
       u AS (SELECT id FROM existing UNION ALL SELECT id FROM created)
       INSERT INTO admins (user_id, role, scopes, mfa_enabled)
-      SELECT u.id, 'administrator', (SELECT a.scopes FROM admins a WHERE a.role = 'administrator' AND a.user_id <> u.id ORDER BY a.created_at LIMIT 1), false FROM u`)
+      SELECT u.id, 'super_admin', (SELECT a.scopes FROM admins a WHERE a.role = 'super_admin' AND a.user_id <> u.id ORDER BY a.created_at LIMIT 1), false FROM u`)
     fs.rmSync(path.join(LOCAL, 'admin.json'), { force: true })
     console.log(`created ${FILM_ADMIN}; its first sign-in enrols two-factor`)
   }

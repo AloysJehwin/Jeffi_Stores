@@ -11,7 +11,7 @@ import { classifyHost, registerAdminGateway, safeSubPath, upstreamsFor, type Adm
 import { adminPaths, adminRoutesFor, type Manifest } from '../src/admin-docs'
 
 const ACME: StoreRef = { tenantId: 't-acme', slug: 'acme', name: 'Acme', planScopes: new Set(['orders:read', 'orders:write']) }
-const FLAG: StoreRef = { tenantId: PLATFORM_TENANT_ID, slug: null, name: 'Jeffi Stores', planScopes: null }
+const FLAG: StoreRef = { tenantId: PLATFORM_TENANT_ID, slug: null, name: 'Jeffi Stores', planScopes: new Set(['orders:read', 'orders:write']) }
 const JFC = 'jfc_' + 'a'.repeat(43)
 const JSA = 'jsa_' + 'b'.repeat(43)
 const token = (o: Partial<AdminTokenRow> = {}): AdminTokenRow => ({ id: 'tok-1', tenantId: 't-acme', kind: 'cli', adminId: 'adm-1', serviceAccountId: null, adminRole: 'admin', scopes: ['*'], ...o })
@@ -79,25 +79,21 @@ describe('admin gateway: who may call', () => {
     expect(send).not.toHaveBeenCalled()
   })
 
-  it('the platform API: flagship host, full-scope token of a platform administrator only', async () => {
-    tokens = {
-      [JFC]: token({ tenantId: PLATFORM_TENANT_ID, adminRole: 'administrator' }),
-      [JSA]: token({ tenantId: PLATFORM_TENANT_ID, kind: 'service_account', adminId: null, serviceAccountId: 'sa-1', adminRole: null }),
-    }
-    const app = build()
-    expect((await call(app, { url: '/v1/platform/ecom/customers', host: 'public-acme.jeffistores.in', bearer: JFC })).statusCode).toBe(404)
-    expect((await call(app, { url: '/v1/platform/ecom/customers', host: 'public.jeffistores.in', bearer: JSA })).json().error).toBe('platform_forbidden')
-    tokens[JFC + 'x'] = token({ tenantId: PLATFORM_TENANT_ID, adminRole: 'administrator', scopes: ['ecom_customers:read'] })
-    tokens['jfc_' + 'c'.repeat(43)] = token({ tenantId: PLATFORM_TENANT_ID, adminRole: 'super_admin' })
-    expect((await call(app, { url: '/v1/platform/ecom/customers', host: 'public.jeffistores.in', bearer: 'jfc_' + 'c'.repeat(43) })).statusCode).toBe(403)
-    expect((await call(app, { url: '/v1/platform/ecom/customers', host: 'public.jeffistores.in', bearer: JFC })).statusCode).toBe(200)
-  })
-
-  it('ecom routes live only under /v1/platform, and nothing else does', async () => {
+  it('refuses the retired platform API on every host: platform operations moved to the controller', async () => {
     tokens = { [JFC]: token({ tenantId: PLATFORM_TENANT_ID, adminRole: 'administrator' }) }
     const app = build()
+    for (const host of ['public.jeffistores.in', 'public-acme.jeffistores.in']) {
+      const res = await call(app, { url: '/v1/platform/ecom/customers', host, bearer: JFC })
+      expect(res.statusCode).toBe(410)
+      expect(res.json().error).toBe('platform_moved')
+    }
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('ecom routes are not on /v1/admin', async () => {
+    tokens = { [JFC]: token({ tenantId: PLATFORM_TENANT_ID, adminRole: 'super_admin' }) }
+    const app = build()
     expect((await call(app, { url: '/v1/admin/ecom/customers', host: 'public.jeffistores.in', bearer: JFC })).statusCode).toBe(404)
-    expect((await call(app, { url: '/v1/platform/orders', host: 'public.jeffistores.in', bearer: JFC })).statusCode).toBe(404)
   })
 
   it('refuses path tricks', async () => {
@@ -144,16 +140,6 @@ describe('admin gateway: forwarding', () => {
     expect(c).toMatchObject({ tenantId: 't-acme', kind: 'cli', adminId: 'adm-1', scopes: ['*'], tokenId: 'tok-1', host: 'admin-acme.jeffistores.in' })
     expect(c!.platform).toBeUndefined()
     expect(c!.exp - Date.now() / 1000).toBeLessThanOrEqual(60)
-  })
-
-  it('a platform call goes to the controller, marked platform', async () => {
-    tokens = { [JFC]: token({ tenantId: PLATFORM_TENANT_ID, adminRole: 'administrator' }) }
-    const app = build()
-    await call(app, { url: '/v1/platform/ecom/customers/overview', host: 'public.jeffistores.in', bearer: JFC })
-    const [url, opts] = send.mock.calls[0]
-    expect(url).toBe('http://localhost:3000/api/admin/ecom/customers/overview')
-    expect(opts.headers.host).toBe('admin.jeffistores.in')
-    expect(verifyGatewayToken(opts.headers[GATEWAY_HEADER])).toMatchObject({ platform: true, tenantId: PLATFORM_TENANT_ID })
   })
 
   it("the device login's start and poll need no token and carry no gateway header", async () => {
@@ -281,7 +267,7 @@ describe('per-host docs', () => {
     expect(paths['/v1/admin/legacy'].get.parameters).toEqual([{ name: 'page', in: 'query', required: false, schema: { type: 'string' } }])
   })
 
-  it("the flagship's document adds the platform API", () => {
-    expect(adminRoutesFor(m, FLAG).map(x => x.gatewayPath)).toEqual(['/v1/admin/orders', '/v1/admin/gst', '/v1/admin/flagship-only', '/v1/admin/cli/whoami', '/v1/platform/ecom/customers'])
+  it("the flagship's document leaves out the retired platform API", () => {
+    expect(adminRoutesFor(m, FLAG).map(x => x.gatewayPath)).toEqual(['/v1/admin/orders', '/v1/admin/gst', '/v1/admin/flagship-only', '/v1/admin/cli/whoami'])
   })
 })

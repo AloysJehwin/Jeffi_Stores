@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 import QRCode from 'qrcode'
 import { query, queryOne } from '@/lib/shared/db'
 import { buildOtpauthUrl, decryptSecret, encryptSecret, generateRecoveryCodes, generateTotpSecret, verifyTotp } from '@/lib/auth/mfa'
-import { auditAuth, clearSecondFactorFailures, getAuthPolicy, loadFactorState, recordSecondFactorFailure, saveAuthPolicy, savePreferences, secondFactorLockedFor, storedAuthPolicy } from '@/lib/auth/admin-factors'
+import { auditAuth, clearSecondFactorFailures, getAuthPolicy, loadFactorState, recordSecondFactorFailure, savePreferences, secondFactorLockedFor, storedAuthPolicyRow, type AdminFactorState } from '@/lib/auth/admin-factors'
 import { markStepUp, sessionAuth, sessionAuthAvailable, stepUpFresh } from '@/lib/auth/admin-session-auth'
 import { maskMobile } from '@/lib/auth/admin-mobile'
 import { revokeAllForPrincipal } from '@/lib/auth/auth-sessions'
@@ -30,8 +30,8 @@ import {
   verifyPasskeyRegistration,
 } from '@/lib/auth/passkeys'
 
-// A signed-in admin's own sign-in methods (Account security), step-ups for sensitive changes, the store policy
-// and an owner's reset of another admin. Every change is audited.
+// A signed-in admin's own sign-in methods (Account security), step-ups for sensitive changes and an owner's reset of
+// another admin. The sign-in policy itself is the platform's, set in the controller. Every change is audited.
 
 export interface SecurityAdmin {
   adminId: string
@@ -51,6 +51,17 @@ async function rpName(): Promise<string> {
   } catch {
     return 'Admin'
   }
+}
+
+/** Factor state for this host: only passkeys made for its relying party count, as at sign-in (a store can have two
+ *  admin hosts, and a passkey made on one never signs in on the other). */
+export async function factorStateHere(request: Req, adminId: string): Promise<AdminFactorState> {
+  const state = await loadFactorState(adminId)
+  if (!state.passkeys) return state
+  const rp = relyingPartyFor(request.headers)
+  if (!rp) return { ...state, passkeys: 0 }
+  const here = await countPasskeys(adminId, rp.rpID).catch(() => state.passkeys)
+  return { ...state, passkeys: here }
 }
 
 // ── Step-up ──
@@ -114,9 +125,9 @@ export async function stepUpVerify(request: Req, admin: SecurityAdmin, body: { m
 
 export async function securityOverview(request: Req, admin: SecurityAdmin, surface: Surface = 'admin') {
   const [state, policy, stored, passkeys, session] = await Promise.all([
-    loadFactorState(admin.adminId),
+    factorStateHere(request, admin.adminId),
     getAuthPolicy(surface),
-    storedAuthPolicy(surface),
+    storedAuthPolicyRow(surface),
     listPasskeys(admin.adminId),
     sessionAuth(admin.sessionId),
   ])
@@ -129,10 +140,11 @@ export async function securityOverview(request: Req, admin: SecurityAdmin, surfa
       email_otp: { address: state.email, on: state.preferred.includes('email_otp') },
       recovery_code: { remaining: state.recoveryRemaining },
     },
+    // What sign-in on this address will ask, in order: a passkey made on another address is left out.
     order: orderedFactors(state, policy),
     policy,
     policyCustomised: !!stored,
-    canEditPolicy: surface === 'admin' && isPlatformOwner(admin.role),
+    policyUpdatedAt: stored?.updatedAt ?? null,
     passkeysHere: !!rp,
     session: session ? { methods: session.methods, stepUpAt: session.step_up_at, signedInAt: session.created_at } : null,
   }
@@ -142,10 +154,13 @@ export async function securityOverview(request: Req, admin: SecurityAdmin, surfa
 
 export async function savePreferredOrder(request: Req, admin: SecurityAdmin, raw: unknown): Promise<NextResponse> {
   const methods = normalizePreferences(raw)
-  const [state, policy] = await Promise.all([loadFactorState(admin.adminId), getAuthPolicy('admin')])
+  const [state, policy] = await Promise.all([factorStateHere(request, admin.adminId), getAuthPolicy('admin')])
+  // No passkey on this address, so the page didn't list it: keep its place for the address it was made on.
+  const kept = state.preferred.indexOf('passkey')
+  if (!state.passkeys && kept >= 0 && !methods.includes('passkey') && policy.allowedMethods.includes('passkey')) methods.splice(Math.min(kept, methods.length), 0, 'passkey')
   if (methods.includes('phone') && !state.phone) return json({ error: 'Verify a mobile number before using text or WhatsApp codes.' }, 400)
   const disallowed = methods.find(m => !policy.allowedMethods.includes(m))
-  if (disallowed) return json({ error: `${FACTOR_LABELS[disallowed]} is switched off for this store.` }, 400)
+  if (disallowed) return json({ error: `${FACTOR_LABELS[disallowed]} is switched off by the platform’s sign-in policy.` }, 400)
   for (const m of ['phone', 'email_otp'] as const) {
     if (state.preferred.includes(m) && !methods.includes(m)) {
       const blocked = removalBlocked(state, policy, admin.role, m)
@@ -159,7 +174,7 @@ export async function savePreferredOrder(request: Req, admin: SecurityAdmin, raw
 
 export async function addPasskey(request: Req, admin: SecurityAdmin, body: { challengeId?: unknown; response?: unknown; name?: unknown }): Promise<NextResponse> {
   const policy = await getAuthPolicy('admin')
-  if (!policy.allowedMethods.includes('passkey')) return json({ error: 'Passkeys are switched off for this store.' }, 400)
+  if (!policy.allowedMethods.includes('passkey')) return json({ error: 'Passkeys are switched off by the platform’s sign-in policy.' }, 400)
   const rp = relyingPartyFor(request.headers, await rpName())
   if (!rp) return json({ error: 'Passkeys are not available on this address.' }, 400)
   if (!body.response) {
@@ -203,7 +218,7 @@ export async function removeOwnPasskey(request: Req, admin: SecurityAdmin, id: s
 /** A new authenticator secret to scan; nothing is saved until confirmTotp. */
 export async function startTotp(admin: SecurityAdmin): Promise<NextResponse> {
   const policy = await getAuthPolicy('admin')
-  if (!policy.allowedMethods.includes('totp')) return json({ error: 'Authenticator apps are switched off for this store.' }, 400)
+  if (!policy.allowedMethods.includes('totp')) return json({ error: 'Authenticator apps are switched off by the platform’s sign-in policy.' }, 400)
   const row = await queryOne<{ email: string | null }>(`SELECT u.email FROM admins a LEFT JOIN users u ON u.id = a.user_id WHERE a.id = $1`, [admin.adminId])
   const secret = await generateTotpSecret()
   const otpauthUrl = await buildOtpauthUrl(row?.email || admin.adminId, secret)
@@ -248,21 +263,7 @@ export async function regenerateRecoveryCodes(request: Req, admin: SecurityAdmin
   return json({ recovery_codes: codes })
 }
 
-// ── Owner: store policy and resetting another admin ──
-
-export async function updatePolicy(request: Req, admin: SecurityAdmin, raw: unknown): Promise<NextResponse> {
-  if (!isPlatformOwner(admin.role)) return json({ error: 'Only the store owner can change the sign-in policy.' }, 403)
-  const before = await getAuthPolicy('admin')
-  const p = await saveAuthPolicy('admin', raw, admin.adminId)
-  void auditAuth({
-    adminId: admin.adminId,
-    action: 'permission_change',
-    summary: 'Changed the admin sign-in policy',
-    metadata: { before, after: p },
-    request,
-  })
-  return json({ ok: true, policy: p })
-}
+// ── Owner: resetting another admin ──
 
 /** An owner resets another admin who lost their factors: passkeys, authenticator, recovery codes and sessions go. */
 export async function resetAdminFactors(request: Req, actor: SecurityAdmin, targetId: string): Promise<NextResponse> {
@@ -273,7 +274,6 @@ export async function resetAdminFactors(request: Req, actor: SecurityAdmin, targ
     [targetId]
   )
   if (!target) return json({ error: 'Admin not found' }, 404)
-  if (target.role === 'administrator' && actor.role !== 'administrator') return json({ error: 'Only an administrator can reset an administrator.' }, 403)
   await query(`UPDATE admins SET mfa_secret_enc = NULL, mfa_enabled = false, mfa_enrolled_at = NULL WHERE id = $1`, [targetId])
   await query(`DELETE FROM admin_mfa_recovery_codes WHERE admin_id = $1`, [targetId])
   await query(`DELETE FROM admin_passkeys WHERE admin_id = $1`, [targetId]).catch(() => {})

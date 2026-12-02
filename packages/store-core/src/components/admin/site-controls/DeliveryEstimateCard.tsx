@@ -237,14 +237,14 @@ export default function DeliveryEstimateCard() {
                   type="button"
                   onClick={save}
                   disabled={saving}
-                  className="px-4 h-control text-sm font-semibold rounded-lg bg-accent-500 hover:bg-accent-600 text-white disabled:opacity-50"
+                  className="px-4 h-control whitespace-nowrap text-sm font-semibold rounded-lg bg-accent-500 hover:bg-accent-600 text-white disabled:opacity-50"
                 >
                   {saving ? 'Saving…' : 'Save'}
                 </button>
                 <button
                   type="button"
                   onClick={reset}
-                  className="px-4 h-control text-sm font-semibold rounded-lg bg-surface-secondary hover:bg-surface-secondary/70 text-foreground"
+                  className="px-4 h-control whitespace-nowrap text-sm font-semibold rounded-lg bg-surface-secondary hover:bg-surface-secondary/70 text-foreground"
                 >
                   Reset to defaults
                 </button>

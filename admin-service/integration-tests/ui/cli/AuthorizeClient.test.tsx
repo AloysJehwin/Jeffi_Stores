@@ -17,7 +17,7 @@ vi.mock('@/components/admin/AdminSelect', () => ({
 import AuthorizeClient from '@admin/app/(admin)/admin/cli/authorize/AuthorizeClient'
 
 const pending = { clientName: 'laptop', clientIp: '10.0.0.5', userAgent: 'jeffi/1.2', createdAt: '2026-03-01T10:00:00Z', expiresAt: '2026-03-01T10:15:00Z' } as any
-const props = { initialCode: 'ABCD-1234', pending, administrator: false, scopeHint: '' as const, customScopes: '', ttlHint: '' }
+const props = { initialCode: 'ABCD-1234', pending, scopeHint: '' as const, customScopes: '', ttlHint: '' }
 const fetchMock = vi.fn()
 
 describe('AuthorizeClient', () => {
@@ -94,10 +94,9 @@ describe('AuthorizeClient', () => {
     await waitFor(() => expect(screen.getByText('Failed (HTTP 500)')).toBeInTheDocument())
   })
 
-  it('administrators cannot pick 7 days and see the 24-hour cap', () => {
-    render(<AuthorizeClient {...props} administrator ttlHint="7d" />)
-    expect(screen.queryByRole('option', { name: '7 days' })).not.toBeInTheDocument()
-    expect(screen.getByLabelText('ttl')).toHaveValue('12h')
-    expect(screen.getByText(/at most 24 hours/)).toBeInTheDocument()
+  it('starts on the requested lifetime and offers 7 days', () => {
+    render(<AuthorizeClient {...props} ttlHint="7d" />)
+    expect(screen.getByRole('option', { name: '7 days' })).toBeInTheDocument()
+    expect(screen.getByLabelText('ttl')).toHaveValue('7d')
   })
 })

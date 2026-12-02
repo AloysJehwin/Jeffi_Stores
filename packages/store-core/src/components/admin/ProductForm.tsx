@@ -4880,7 +4880,7 @@ export default function ProductForm({
                                                 )}
                                                 <button
                                                   type="button"
-                                                  className="text-xs px-2 h-control-sm rounded border border-border-default bg-surface-elevated hover:bg-surface-hover text-foreground-secondary"
+                                                  className="text-xs px-2 h-control-sm whitespace-nowrap rounded border border-border-default bg-surface-elevated hover:bg-surface-hover text-foreground-secondary"
                                                   onClick={() => generateAll(g)}
                                                 >
                                                   Generate All

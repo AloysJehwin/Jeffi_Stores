@@ -92,7 +92,7 @@ export function SubscribeReturn({ isBusiness }: { isBusiness: boolean }) {
         >
           Check again
         </button>
-        <Link href={subscriptionsPath} className="inline-flex h-10 items-center justify-center rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary">
+        <Link href={subscriptionsPath} className="inline-flex h-10 whitespace-nowrap items-center justify-center rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary">
           My subscriptions
         </Link>
       </div>

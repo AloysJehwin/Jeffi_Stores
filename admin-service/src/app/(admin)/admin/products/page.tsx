@@ -219,6 +219,7 @@ async function ProductPendingDrafts() {
                         publishConfirm={`Publish "${d.name}" to the live product list?`}
                         discardPath={`/api/admin/products/${d.id}/draft`}
                         discardConfirm={`Delete the draft product "${d.name}"? This cannot be undone.`}
+                        writeScope="products:write"
                         entityLabel="product"
                         lock={locks[d.id]}
                       />
@@ -247,6 +248,7 @@ async function ProductPendingDrafts() {
                         editHref={ap(`/admin/products/${d.product_id}/edit?draft=${d.id}`, host)}
                         publishPath={`/api/admin/products/${d.product_id}/publish?draft=${d.id}`}
                         discardPath={`/api/admin/products/${d.product_id}/draft?draft=${d.id}`}
+                        writeScope="products:write"
                         entityLabel="product"
                         lock={locks[d.id]}
                       />

@@ -45,11 +45,11 @@ describe('RazorpayAccountCard', () => {
     expect(screen.getByText('webhook 1 min ago')).toBeInTheDocument()
   })
 
-  it('flags a platform account with no webhook yet, and missing own keys', () => {
-    set(info({ kind: 'platform', ownFlag: false, lastWebhookAt: null, mode: 'test' }))
+  it('flags the central account with no webhook yet, and missing own keys', () => {
+    set(info({ kind: 'central', ownFlag: false, lastWebhookAt: null, mode: 'test' }))
     const { rerender } = render(<RazorpayAccountCard />)
     expect(screen.getByText('no webhook yet')).toBeInTheDocument()
-    expect(screen.getByText(/Platform account/)).toBeInTheDocument()
+    expect(screen.getByText(/Central account/)).toBeInTheDocument()
     set(info({ keyId: null, mode: null }))
     rerender(<RazorpayAccountCard />)
     expect(screen.getByText('keys not set')).toBeInTheDocument()
@@ -87,11 +87,11 @@ describe('RazorpayAccountCard', () => {
     expect(screen.queryByRole('button', { name: 'Test connection' })).not.toBeInTheDocument()
   })
 
-  it('explains that platform keys are not editable', () => {
-    set(info({ kind: 'platform', ownFlag: false, editable: false }))
+  it('explains that the central account is managed in the controller', () => {
+    set(info({ kind: 'central', ownFlag: false, editable: false }))
     render(<RazorpayAccountCard />)
     open()
-    expect(screen.getByText(/platform's keys come from the server settings/)).toBeInTheDocument()
+    expect(screen.getByText(/managed in the controller/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Change keys' })).not.toBeInTheDocument()
   })
 

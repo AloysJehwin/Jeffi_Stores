@@ -1,4 +1,6 @@
+import Link from 'next/link'
 import { headers } from 'next/headers'
+import { Card } from '@/components/admin/kit'
 import { resolveSettingsHubTab, visibleSettingsHubTabs } from '@/lib/admin/settings-hub'
 import { isPlatformOwner } from '@/lib/auth/scopes'
 import SettingsHub from '@/components/admin/SettingsHub'
@@ -11,7 +13,7 @@ import ServiceAccountsPanel from '../service-accounts/_components/ServiceAccount
 import AccountSecurityPanel from '@/components/admin/security/AccountSecurityPanel'
 import AuditPanel from '../audit/AuditPanel'
 
-// Settings hub: Account, Team, Numbers, Providers, Service accounts, CLI & tokens and Audit log, picked by ?tab=.
+// Settings hub: Account, Team, Numbers, WhatsApp, Providers, Service accounts, CLI & tokens and Audit log, picked by ?tab=.
 export default async function SettingsPage({
   searchParams,
 }: {
@@ -41,6 +43,20 @@ export default async function SettingsPage({
       <>
         <SettingsHub active="numbers" />
         <NumbersPanel />
+      </>
+    )
+  }
+  if (tab === 'whatsapp') {
+    return (
+      <>
+        <SettingsHub active="whatsapp" />
+        <div className="p-4 sm:p-6">
+          <Card title="WhatsApp" hint="Link your own WhatsApp number, chat with customers and manage the AI assistant on the WhatsApp page.">
+            <Link href="/admin/whatsapp" className="inline-flex h-control whitespace-nowrap items-center rounded-lg bg-accent-500 px-3 text-sm font-medium text-white hover:bg-accent-600">
+              Open WhatsApp
+            </Link>
+          </Card>
+        </div>
       </>
     )
   }

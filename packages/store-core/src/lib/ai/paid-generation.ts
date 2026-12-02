@@ -2,7 +2,6 @@ import { trueUp } from '@jeffi/wallet'
 import { query } from '@/lib/shared/db'
 import { controlPlanePool, lookupTenantContextById } from '@/lib/tenant-registry'
 import { resolveTenant, runWithTenantContext, type TenantContext } from '@/lib/tenancy/tenant-context'
-import { isPlatformOwner } from '@/lib/integrations/owner'
 import { runPlatformFunded } from './billing'
 import { metered, runMetered } from './cost-meter'
 import { noteHoldError, openHold, recordHoldCost, settleHold, staleHolds, type HoldTerms, type OpenHold, type Settlement } from './generation-holds'
@@ -80,7 +79,7 @@ export class PaidGenerationError extends Error {
 }
 
 export interface PaidGeneration {
-  /** Whose AI wallet pays: the store's or the services tenant's id (the flagship never pays). */
+  /** Whose AI wallet pays: the store's, the services tenant's or Jeffi Stores' id. */
   tenantId: string
   /** The most it can charge (₹); this much is held on the wallet while it runs. */
   capInr: number
@@ -124,22 +123,19 @@ export async function runPaidGeneration<T>(g: PaidGeneration, fn: () => Promise<
   const margin = aiRegenMargin()
   const note = `AI: ${g.label}`
   const feature = (g.feature ?? 'site_generation').slice(0, 64)
-  const pays = !isPlatformOwner(g.tenantId)
-  const tenant = pays ? await resolveTenant().catch(() => null) : null
-  if (pays) {
-    const hold = await openHold({ tenantId: g.tenantId, capInr, walletRef, note, margin, feature, usageDb: tenant?.infra?.rdsEndpoint ? 'store' : 'platform' })
-    if (!hold.ok) {
-      const more = `Your AI wallet needs ₹${hold.needed.toFixed(2)} more`
-      throw new PaidGenerationError(
-        'wallet_low',
-        g.flat ? `${more}: this costs ₹${capInr}.` : `${more}: ₹${capInr} is held while the AI works, and what it doesn't use comes back.`,
-        hold.balance,
-        hold.needed,
-        capInr
-      )
-    }
-    if (!hold.charged) throw new PaidGenerationError('duplicate', 'This generation has already run.', hold.balance, 0, capInr)
+  const tenant = await resolveTenant().catch(() => null)
+  const hold = await openHold({ tenantId: g.tenantId, capInr, walletRef, note, margin, feature, usageDb: tenant?.infra?.rdsEndpoint ? 'store' : 'platform' })
+  if (!hold.ok) {
+    const more = `Your AI wallet needs ₹${hold.needed.toFixed(2)} more`
+    throw new PaidGenerationError(
+      'wallet_low',
+      g.flat ? `${more}: this costs ₹${capInr}.` : `${more}: ₹${capInr} is held while the AI works, and what it doesn't use comes back.`,
+      hold.balance,
+      hold.needed,
+      capInr
+    )
   }
+  if (!hold.charged) throw new PaidGenerationError('duplicate', 'This generation has already run.', hold.balance, 0, capInr)
 
   let costInr = 0
   let out: { ok: true; result: T } | { ok: false; error: unknown }
@@ -153,23 +149,20 @@ export async function runPaidGeneration<T>(g: PaidGeneration, fn: () => Promise<
           costInr = metered()?.costInr ?? 0
         }
       },
-      pays && !g.flat ? costCheckpoint(g.tenantId, walletRef) : undefined
+      !g.flat ? costCheckpoint(g.tenantId, walletRef) : undefined
     )
     out = { ok: true, result }
   } catch (error) {
     out = { ok: false, error }
   }
 
-  let chargedInr = 0
-  if (pays) {
-    const flatInr = out.ok ? capInr : 0
-    const s = await settleRun(g.tenantId, walletRef, { costInr, capInr, margin }, note, g.flat ? () => flatInr : chargeOf, !g.flat)
-    // A true-up that kept failing leaves the whole hold charged until the sweep settles it: say so.
-    chargedInr = s?.chargedInr ?? capInr
-    // When the sweep settled it first, the sweep wrote the charge row.
-    if (s?.by === 'run' && chargedInr > 0) {
-      await recordCharge(tenant, feature, walletRef, g.ref, chargedInr).catch(err => console.warn('[paid-generation] charge row failed:', (err as Error).message))
-    }
+  const flatInr = out.ok ? capInr : 0
+  const s = await settleRun(g.tenantId, walletRef, { costInr, capInr, margin }, note, g.flat ? () => flatInr : chargeOf, !g.flat)
+  // A true-up that kept failing leaves the whole hold charged until the sweep settles it: say so.
+  const chargedInr = s?.chargedInr ?? capInr
+  // When the sweep settled it first, the sweep wrote the charge row.
+  if (s?.by === 'run' && chargedInr > 0) {
+    await recordCharge(tenant, feature, walletRef, g.ref, chargedInr).catch(err => console.warn('[paid-generation] charge row failed:', (err as Error).message))
   }
   if (!out.ok) throw out.error
   return { chargedInr, costInr, result: out.result }

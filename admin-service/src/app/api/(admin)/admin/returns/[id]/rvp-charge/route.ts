@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, query } from '@/lib/shared/db'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { tenantShipsOnPlatform } from '@/lib/payments/wallet'
 import { logActivity } from '@/lib/shared/activity'
 
@@ -48,7 +48,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     await query(`UPDATE return_requests SET rvp_delivery_charge = $1, updated_at = NOW() WHERE id = $2`, [charge, id])
 
-    const onPlatform = await tenantShipsOnPlatform((await resolveTenantId().catch(() => null)) ?? undefined)
+    const onPlatform = await tenantShipsOnPlatform(await billingTenantId())
 
     if (rr.user_id) {
       logActivity({

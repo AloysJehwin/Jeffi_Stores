@@ -13,6 +13,13 @@ vi.mock('@/lib/shared/db', () => ({
 
 // ── Imports ────────────────────────────────────────────────────────────────
 
+vi.mock('@/lib/integrations/resolve', () => ({ resolveDelhiveryToken: vi.fn(async () => process.env.DELHIVERY_API_KEY || null) }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({
+  billingTenantId: vi.fn(async () => 't1'),
+  getCurrentTenant: vi.fn(() => null),
+  FLAGSHIP_TENANT_ID: '00000000-0000-0000-0000-000000000000',
+}))
+
 import { POST } from '@admin/app/api/(admin)/admin/orders/[id]/cancel-shipment/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'

@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams
   const rawState = params.get('state')
   const state = rawState ? verifyAdminState(rawState) : null
-  const backTo = `${await tenantAdminBase(state)}/admin/social-posts`
+  const backTo = `${await tenantAdminBase(state)}/social-posts`
   const fail = (reason: string) => returnToAdmin(`${backTo}?connected=0&provider=meta&error=${reason}`)
 
   const err = params.get('error_description') || params.get('error')

@@ -1,8 +1,8 @@
 import { PageBody, PageHeader } from '@/components/admin/kit'
 import { getSiteControls } from '@/lib/catalog/site-controls'
 import { ap } from '@/lib/shared/admin-path'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
-import { getTenant } from '@/lib/tenant-registry'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
+import { controlPlanePool } from '@/lib/tenant-registry'
 import { Suspense } from 'react'
 import DelhiveryPageClient, { type DeliveryMode } from './DelhiveryPageClient'
 import DelhiveryTabs from './_components/DelhiveryTabs'
@@ -10,13 +10,14 @@ import DelhiveryTabs from './_components/DelhiveryTabs'
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
-// The flagship store runs with no tenant context and ships on the platform's own Delhivery key.
-// A provisioned tenant's mode comes from the control-plane row.
+// A tenant's mode comes from the control-plane row; Jeffi Stores (kind 'flagship') ships on the central account.
 async function resolveDeliveryMode(): Promise<DeliveryMode> {
-  const tenantId = await resolveTenantId()
-  if (!tenantId) return 'flagship'
-  const tenant = await getTenant(tenantId).catch(() => null)
-  return tenant?.own_delhivery ? 'own' : 'platform'
+  const res = await controlPlanePool()
+    .query(`SELECT own_delhivery, kind FROM tenants WHERE id = $1`, [await billingTenantId()])
+    .catch(() => null)
+  const row = res?.rows[0]
+  if (row?.kind === 'flagship') return 'central'
+  return row?.own_delhivery ? 'own' : 'platform'
 }
 
 export default async function DelhiveryPage() {

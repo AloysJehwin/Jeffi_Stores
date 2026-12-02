@@ -61,7 +61,7 @@ export function EditSessionActions({
           <button
             type="button"
             onClick={discard}
-            className="h-control inline-flex items-center rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground-secondary transition-colors hover:bg-surface-secondary"
+            className="h-control whitespace-nowrap inline-flex items-center rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground-secondary transition-colors hover:bg-surface-secondary"
           >
             Discard
           </button>
@@ -84,7 +84,7 @@ export function EditSessionActions({
           type="button"
           onClick={restore}
           title={draftTooltip}
-          className="h-control inline-flex items-center rounded-lg border border-accent-500/40 bg-accent-500/10 px-3 text-sm font-semibold text-accent-500 transition-colors hover:bg-accent-500/20"
+          className="h-control whitespace-nowrap inline-flex items-center rounded-lg border border-accent-500/40 bg-accent-500/10 px-3 text-sm font-semibold text-accent-500 transition-colors hover:bg-accent-500/20"
         >
           Restore
         </button>
@@ -94,7 +94,7 @@ export function EditSessionActions({
           type="button"
           onClick={discard}
           title={draftTooltip}
-          className="h-control inline-flex items-center rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground-secondary transition-colors hover:bg-surface-secondary"
+          className="h-control whitespace-nowrap inline-flex items-center rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground-secondary transition-colors hover:bg-surface-secondary"
         >
           Discard
         </button>
@@ -103,7 +103,7 @@ export function EditSessionActions({
         type="button"
         onClick={handleCancel}
         disabled={busy}
-        className={`h-control inline-flex items-center rounded-lg border px-3 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+        className={`h-control whitespace-nowrap inline-flex items-center rounded-lg border px-3 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
           confirming
             ? 'border-red-500/40 bg-red-500/10 text-red-600 hover:bg-red-500/20'
             : 'border-border-secondary bg-surface text-foreground hover:bg-surface-secondary'

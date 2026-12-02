@@ -1,16 +1,16 @@
 // AI billing: price-list lookup, wallet pre-authorise and true-up, ai_usage write.
-// Contract: docs/plans/AI_MEDIA_PLATFORM_PLAN.md ("App billing"). The owner is credentialOwnerId():
-// a tenant id, or the platform sentinel on the flagship. The flagship logs cost_inr/price_inr = 0
-// and never touches the wallet; tenants are debited on preauthorize and trued-up on settle, keyed
-// idempotently by external_ref = 'ai:' || usage.id. Insufficient balance throws AiWalletError
-// before any provider call.
+// Contract: docs/plans/AI_MEDIA_PLATFORM_PLAN.md ("App billing"). The payer is billingTenantId() (or the
+// runBilledTo tenant): every tenant, Jeffi Stores included, is debited on preauthorize and trued-up on
+// settle, keyed idempotently by external_ref = 'ai:' || usage.id; an unlimited wallet never blocks but
+// still records. Insufficient balance throws AiWalletError before any provider call (ensureWalletCanPay
+// for text, vision, embeddings and speech, which are charged after the call).
 
 import { AsyncLocalStorage } from 'async_hooks'
 import { query, queryOne } from '@/lib/shared/db'
 import { controlPlanePool } from '@/lib/tenant-registry'
-import { credentialOwnerId, isPlatformOwner } from '@/lib/integrations/owner'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { debit, trueUp } from '@jeffi/wallet'
-import { getTenantWallet } from '@/lib/payments/wallet'
+import { walletCanPay } from '@/lib/payments/wallet'
 import { aiFeatureLabel } from './feature-labels'
 import { meterAiCost } from './cost-meter'
 
@@ -85,12 +85,14 @@ export function billedTenantId(): string | null {
   return billedTo.getStore() ?? null
 }
 
-const billingOwner = async () => billedTo.getStore() ?? (await credentialOwnerId())
+// Fails closed: a store whose tenant can't be resolved is never billed to the flagship.
+const billingOwner = async () => billedTo.getStore() ?? (await billingTenantId())
 const billedRef = (ref: string | null | undefined) => ref ?? (billedTo.getStore() ? `tenant:${billedTo.getStore()}` : null)
 
 type PriceRow = { price_inr: number; cost_inr: number; model: string }
 
-// 5-min in-process price cache. Keyed by capability+unit_type (the lookup granularity below).
+// 5-min in-process price cache. Keyed by capability+unit_type (the lookup granularity below). A failed read is
+// never cached: the last good list keeps serving, and with none the call fails.
 const priceCache = new Map<string, { at: number; rows: Array<{ provider: string; model: string; price_inr: number; cost_inr: number }> }>()
 const PRICE_TTL_MS = 5 * 60_000
 
@@ -105,7 +107,11 @@ async function loadPrices(capability: Capability, unitType: UnitType): Promise<{
       [capability, unitType]
     )
     .catch(() => null)
-  const rows = (res?.rows ?? []).map(r => ({ provider: r.provider, model: r.model, price_inr: Number(r.price_inr), cost_inr: Number(r.cost_inr) }))
+  if (!res) {
+    if (cached) return cached.rows
+    throw new Error(`[ai-billing] ai_price_list unreadable for ${capability}/${unitType}`)
+  }
+  const rows = res.rows.map(r => ({ provider: r.provider, model: r.model, price_inr: Number(r.price_inr), cost_inr: Number(r.cost_inr) }))
   priceCache.set(key, { at: Date.now(), rows })
   return rows
 }
@@ -155,14 +161,13 @@ async function priceUnits(capability: Capability, provider: string, model: strin
 const round4 = (n: number) => Math.round(n * 10000) / 10000
 
 /** Pre-authorise an AI call: insert ai_usage(pending), estimate price, debit the wallet keyed to
- *  'ai:' || id. Flagship skips the wallet entirely (logged with price_inr = 0). */
+ *  'ai:' || id. */
 export async function preauthorize(
   input: Omit<UsageInput, 'costInr' | 'units'> & { estimateUnits: UsageUnits[] }
 ): Promise<{ usageId: string; priceInr: number }> {
-  const ownerId = await billingOwner()
-  const isFlagship = isPlatformOwner(ownerId)
   const f = funded.getStore()
-  const estimated = isFlagship || f?.walletRef ? 0 : await priceUnits(input.capability, input.provider, input.model, input.estimateUnits)
+  const ownerId = f ? '' : await billingOwner()
+  const estimated = f?.walletRef ? 0 : await priceUnits(input.capability, input.provider, input.model, input.estimateUnits)
 
   const row = await queryOne<{ id: string }>(
     `INSERT INTO ai_usage (feature, capability, provider, model, units, cost_inr, price_inr, wallet_ref, status, ref, actor)
@@ -173,7 +178,6 @@ export async function preauthorize(
   const usageId = row!.id
   const walletRef = `ai:${usageId}`
 
-  if (isFlagship) return { usageId, priceInr: 0 }
   if (f) {
     await query(`UPDATE ai_usage SET wallet_ref = $2 WHERE id = $1`, [usageId, f.walletRef ?? `platform:${f.label}`]).catch(() => {})
     return { usageId, priceInr: estimated }
@@ -229,8 +233,19 @@ export async function settle(
     return
   }
   const ownerId = await billingOwner()
-  if (isPlatformOwner(ownerId)) return
-  await trueUp({ tenantId: ownerId, amountInr: finalPrice, externalRef: walletRef, note: `AI: ${aiFeatureLabel(current.feature)}` }).catch(err => {
+  const note = `AI: ${aiFeatureLabel(current.feature)}`
+  // A zero estimate wrote no ledger row, so there is nothing to true up: charge the real price now.
+  if (!current.wallet_ref && finalPrice > 0) {
+    try {
+      const result = await debit({ tenantId: ownerId, amountInr: finalPrice, category: 'ai', externalRef: walletRef, note })
+      if (!result.ok) await query(`UPDATE ai_usage SET status = 'unpaid', error = $2 WHERE id = $1`, [usageId, 'insufficient_balance']).catch(() => {})
+      else if (result.charged) await query(`UPDATE ai_usage SET wallet_ref = $2 WHERE id = $1`, [usageId, walletRef]).catch(() => {})
+    } catch (err) {
+      console.warn('[ai-billing] settle debit failed', (err as Error).message)
+    }
+    return
+  }
+  await trueUp({ tenantId: ownerId, amountInr: finalPrice, externalRef: walletRef, note }).catch(err => {
     console.warn('[ai-billing] trueUp failed', (err as Error).message)
   })
 }
@@ -238,12 +253,11 @@ export async function settle(
 /** One-shot write for callers that know units up front and charge AFTER the call (text).
  *  Inserts the ai_usage row, debits the wallet keyed to 'ai:' || id. If the wallet can't pay,
  *  marks the row 'unpaid' and throws AiWalletError (the caller already has the result and
- *  decides what to do). The flagship never debits (price 0). */
+ *  decides what to do). */
 export async function recordUsage(input: UsageInput): Promise<{ usageId: string; priceInr: number }> {
-  const ownerId = await billingOwner()
-  const isFlagship = isPlatformOwner(ownerId)
   const f = funded.getStore()
-  const price = isFlagship || f?.walletRef ? 0 : await priceUnits(input.capability, input.provider, input.model, input.units)
+  const ownerId = f ? '' : await billingOwner()
+  const price = f?.walletRef ? 0 : await priceUnits(input.capability, input.provider, input.model, input.units)
   const row = await queryOne<{ id: string }>(
     `INSERT INTO ai_usage (feature, capability, provider, model, units, cost_inr, price_inr, wallet_ref, status, ref, actor, latency_ms, cache)
      VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,NULL,'pending',$8,$9,$10,$11)
@@ -265,11 +279,11 @@ export async function recordUsage(input: UsageInput): Promise<{ usageId: string;
   const usageId = row!.id
   const walletRef = `ai:${usageId}`
 
-  if (f?.walletRef && !isFlagship) {
+  if (f?.walletRef) {
     await query(`UPDATE ai_usage SET status = 'ok', wallet_ref = $2 WHERE id = $1`, [usageId, f.walletRef]).catch(() => {})
     return { usageId, priceInr: 0 }
   }
-  if (isFlagship || price <= 0) {
+  if (price <= 0) {
     await query(`UPDATE ai_usage SET status = 'ok' WHERE id = $1`, [usageId]).catch(() => {})
     return { usageId, priceInr: 0 }
   }
@@ -296,13 +310,18 @@ export async function recordUsage(input: UsageInput): Promise<{ usageId: string;
   return { usageId, priceInr: price }
 }
 
-/** Convenience: callers that have no estimate yet can ask whether the wallet can likely cover a
- *  price. Used by lib/shared/ai-client.ts to log 'unpaid' when the balance can't pay. */
-export async function tenantCanPay(amountInr: number): Promise<{ ok: boolean; balance: number }> {
+const maxUnitPrice = async (capability: Capability, unitType: UnitType) =>
+  Math.max(0, ...(await loadPrices(capability, unitType)).map(r => r.price_inr))
+
+/** Before a call that is charged after it (text, vision, embeddings, speech): refuses with AiWalletError when the
+ *  payer's wallet can't cover the estimate (the dearest price row of each unit, the call's likely size). An unlimited
+ *  wallet always passes; platform-funded runs don't touch the wallet. Throws when the wallet or price list is unreadable. */
+export async function ensureWalletCanPay(capability: Capability, estimateUnits: UsageUnits[]): Promise<void> {
+  if (funded.getStore()) return
   const ownerId = await billingOwner()
-  if (isPlatformOwner(ownerId)) return { ok: true, balance: 0 }
-  const w = await getTenantWallet(ownerId).catch(() => null)
-  const bal = w?.balance ?? 0
-  const floor = w?.minBalance ?? 0
-  return { ok: bal - amountInr >= floor, balance: bal }
+  let price = 0
+  for (const u of estimateUnits) price += (await maxUnitPrice(capability, u.type)) * (u.qty || 0)
+  price = round4(price)
+  const w = await walletCanPay(ownerId, price)
+  if (!w.ok) throw new AiWalletError('Insufficient wallet balance for AI call', w.balance, w.shortInr)
 }

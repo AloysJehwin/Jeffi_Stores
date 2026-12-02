@@ -50,17 +50,13 @@ export const transporter = nodemailer.createTransport({
 
 export async function getAdminNotificationEmails(): Promise<string> {
   try {
-    // 'administrator' is the top role (scopes.ts SUPER_ROLES = ['administrator','super_admin'])
-    // and was missing here, so the actual administrative mailbox — admin@jeffistores.in, whose
-    // role IS 'administrator' — was excluded from every admin notification while a personal
-    // gmail account received them instead.
     const rows = await queryMany<{ email: string }>(
       `SELECT u.email FROM admins a
        JOIN users u ON u.id = a.user_id
        WHERE a.is_active = TRUE
-         AND a.role IN ('administrator', 'super_admin', 'admin')
+         AND a.role IN ('super_admin', 'admin')
          AND u.email IS NOT NULL
-       ORDER BY a.role = 'administrator' DESC, a.role = 'super_admin' DESC`,
+       ORDER BY a.role = 'super_admin' DESC`,
       []
     )
     if (rows.length > 0) return rows.map(r => r.email).join(', ')

@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { buildWhere, normalizeQuery, sortClause, type FilterQuery, type SortDef } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { isListUrl, tabHref } from '@/lib/admin/filter-url'
@@ -72,13 +73,15 @@ export default async function ReviewFormsPage({ searchParams }: { searchParams: 
           ]}
           value={tab}
           actions={
-            <span className="hidden md:inline-flex">
-              <TabAction
-                href={ap('/admin/review-forms/add', host)}
-                icon={<Plus className="w-4 h-4" />}
-                label="Create Form"
-              />
-            </span>
+            <RequireWrite scope="review_forms:write">
+              <span className="hidden md:inline-flex">
+                <TabAction
+                  href={ap('/admin/review-forms/add', host)}
+                  icon={<Plus className="w-4 h-4" />}
+                  label="Create Form"
+                />
+              </span>
+            </RequireWrite>
           }
         />
       </div>
@@ -166,6 +169,7 @@ async function ReviewFormsDraftsBanner({ host }: { host: string }) {
               publishConfirm={`Publish "${d.title}" to the live form list?`}
               discardPath={`/api/admin/review-forms/${d.id}`}
               discardConfirm={`Delete the draft form "${d.title}"? This cannot be undone.`}
+              writeScope="review_forms:write"
               entityLabel="review form"
               lock={locks[d.id]}
             />
@@ -180,6 +184,7 @@ async function ReviewFormsDraftsBanner({ host }: { host: string }) {
               editHref={ap(`/admin/review-forms/${d.form_id}/edit?draft=${d.id}`, host)}
               publishPath={`/api/admin/review-forms/${d.form_id}/publish?draft=${d.id}`}
               discardPath={`/api/admin/review-forms/${d.form_id}/draft?draft=${d.id}`}
+              writeScope="review_forms:write"
               entityLabel="review form"
               lock={locks[d.id]}
             />

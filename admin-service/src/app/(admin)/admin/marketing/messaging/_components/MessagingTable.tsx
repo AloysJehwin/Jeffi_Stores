@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import DispatchCampaignButton from '@/components/admin/DispatchCampaignButton'
 import MailerRowActions from '@/components/admin/MailerRowActions'
 import { ap } from '@/lib/shared/admin-path'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { DataTable, DraftLockBadge, StatusBadge, type DataCol, type StatusMap, type LoadPage } from '@/components/admin/kit'
 import type { DraftLockView } from '@/lib/client/draft-lock-client'
 import MailerMobileList from './MailerMobileList'
@@ -79,6 +80,7 @@ export default function MessagingTable({
   locks?: MailerLocks
   meId?: string | null
 }) {
+  const canWrite = useCanWrite('mailer:write')
   const lockOf = (c: Campaign) => locks[c.id] ?? c.lock
   const viewHref = (c: Campaign) =>
     ap(`/admin/marketing/messaging/${c.id}/view?back=${encodeURIComponent(currentListUrl)}`, host)
@@ -100,7 +102,7 @@ export default function MessagingTable({
       render: c => (
         <div className="min-w-0">
           <Link
-            href={c.status === 'draft' ? ap(`/admin/marketing/messaging/new?draftId=${c.id}`, host) : viewHref(c)}
+            href={c.status === 'draft' && canWrite ? ap(`/admin/marketing/messaging/new?draftId=${c.id}`, host) : viewHref(c)}
             className="font-medium text-foreground transition-colors hover:text-accent-500"
           >
             {c.title}
@@ -195,13 +197,13 @@ export default function MessagingTable({
       )}
       empty={{
         title: 'No campaigns yet.',
-        actionNode: (
+        actionNode: canWrite ? (
           <span className="hidden md:contents">
             <Link href={ap('/admin/marketing/messaging/new', host)} className="text-sm text-accent-500 hover:underline">
               Create your first one.
             </Link>
           </span>
-        ),
+        ) : undefined,
       }}
     />
   )

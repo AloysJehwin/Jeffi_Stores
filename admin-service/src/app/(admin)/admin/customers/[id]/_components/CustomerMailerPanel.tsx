@@ -625,7 +625,7 @@ export default function CustomerMailerPanel({
         <p className="text-xs text-foreground-muted">Nothing was sent. Finish it any time from Messaging → Drafts.</p>
         <Link
           href={ap(`/admin/marketing/messaging/new?draftId=${savedDraftId}`)}
-          className="mt-1 px-3 h-control-sm inline-flex items-center rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold transition-colors"
+          className="mt-1 px-3 h-control-sm whitespace-nowrap inline-flex items-center rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold transition-colors"
         >
           Continue in Messaging
         </Link>
@@ -1003,7 +1003,7 @@ export default function CustomerMailerPanel({
               type="button"
               onClick={handleSaveDraft}
               disabled={savingDraft || sending || !subject.trim()}
-              className="px-4 h-control-sm rounded-lg border border-border-secondary bg-surface text-xs font-semibold text-foreground-secondary hover:bg-surface-secondary transition-colors disabled:opacity-60"
+              className="px-4 h-control-sm whitespace-nowrap rounded-lg border border-border-secondary bg-surface text-xs font-semibold text-foreground-secondary hover:bg-surface-secondary transition-colors disabled:opacity-60"
             >
               {savingDraft ? 'Saving…' : 'Save as Draft'}
             </button>
@@ -1011,7 +1011,7 @@ export default function CustomerMailerPanel({
               type="button"
               onClick={handleSend}
               disabled={sending || !ready}
-              className="flex items-center gap-1.5 px-4 h-control-sm rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold transition-colors disabled:opacity-60"
+              className="flex items-center gap-1.5 px-4 h-control-sm whitespace-nowrap rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold transition-colors disabled:opacity-60"
             >
               {sending ? (
                 <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />

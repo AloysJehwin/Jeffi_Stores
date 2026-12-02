@@ -3,23 +3,16 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { forwardRef } from 'react'
 
 const showToast = vi.fn()
-vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
+vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
+// The panels fetch on mount and have their own tests; here they are stubs.
+vi.mock('@/components/admin/support/AssignMenu', () => ({ default: () => <i>assign</i> }))
+vi.mock('@/components/admin/support/TemplatePicker', () => ({ default: () => <i>template-picker</i> }))
 let scopes = { write: true, drive: false }
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => scopes.write, useHasScope: () => scopes.drive }))
 vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ identity: { name: 'Halo' } }) }))
 vi.mock('@/components/admin/AIEnrichButton', () => ({ default: () => <i>ai-enrich</i> }))
 vi.mock('@/components/admin/drive/api', () => ({ driveToAttachment: (x: unknown) => x }))
 vi.mock('@/components/admin/drive/DrivePicker', () => ({ useDrivePicker: () => ({ pick: vi.fn(), node: null }) }))
-vi.mock('@/components/chat/ChatShell', () => ({
-  default: ({ header, banner, composer, children }: any) => (
-    <div>
-      {header}
-      {banner}
-      {children}
-      {composer}
-    </div>
-  ),
-}))
 vi.mock('@/components/chat/Composer', () => ({
   default: forwardRef(function ComposerStub({ notice, placeholder, text, setText, accessory }: any, ref: any) {
     if (ref) ref.current = { focus: vi.fn() }
@@ -105,6 +98,13 @@ describe('SupportConversation', () => {
     expect(screen.getByText('Wants a refund')).toBeInTheDocument()
   })
 
+  it('points a chat on the linked WhatsApp number to the WhatsApp page instead of the composer', () => {
+    chat.session = { ...baseSession, channel: 'whatsapp', waProvider: 'meta' }
+    render(<SupportConversation sessionId="s1" />)
+    expect(screen.getByRole('link', { name: 'Open in WhatsApp' }).getAttribute('href')).toContain('/admin/whatsapp?c=s1')
+    expect(screen.queryByLabelText('composer')).not.toBeInTheDocument()
+  })
+
   it('is read-only without write access, and a closed chat has no actions', () => {
     scopes.write = false
     const { rerender } = render(<SupportConversation sessionId="s1" />)
@@ -117,11 +117,29 @@ describe('SupportConversation', () => {
     expect(screen.queryByRole('button', { name: 'Close chat' })).not.toBeInTheDocument()
   })
 
+  it('shows the back and customer-panel buttons only when the inbox wires them', () => {
+    const { rerender } = render(<SupportConversation sessionId="s1" />)
+    expect(screen.queryByRole('button', { name: 'Back to chats' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /customer panel/ })).not.toBeInTheDocument()
+    const onBack = vi.fn()
+    const onToggleInfo = vi.fn()
+    rerender(<SupportConversation sessionId="s1" onBack={onBack} onToggleInfo={onToggleInfo} infoOpen />)
+    fireEvent.click(screen.getByRole('button', { name: 'Back to chats' }))
+    expect(onBack).toHaveBeenCalled()
+    const toggle = screen.getByRole('button', { name: 'Hide customer panel' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(toggle)
+    expect(onToggleInfo).toHaveBeenCalled()
+  })
+
   it('shows the typing label, the WhatsApp window notice and fills quick replies with the store name', () => {
     chat.typing = { who: 'customer' }
     chat.session = { ...baseSession, channel: 'whatsapp', waWindowExpiresAt: '2020-01-01T00:00:00Z' }
-    render(<SupportConversation sessionId="s1" onClose={vi.fn()} />)
+    render(<SupportConversation sessionId="s1" onBack={vi.fn()} />)
     expect(screen.getByText('Priya is typing')).toBeInTheDocument()
+    // A closed window offers the approved templates first; a plain reply still goes out as the support template.
+    expect(screen.getByText('template-picker')).toBeInTheDocument()
+    fireEvent.click(screen.getByText(/Write a reply instead/))
     expect(screen.getByText(/WhatsApp only allows a template message/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Quick replies' }))
     fireEvent.click(screen.getByText(/Hello! Thank you for reaching out to \{store\} support/))

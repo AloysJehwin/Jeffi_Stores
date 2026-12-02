@@ -17,7 +17,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const admin = await requireAdminScope(request, 'social:write')
   if (admin instanceof NextResponse) return admin
   const base = await currentAdminBaseUrlAsync()
-  const back = `${base}/admin/social-posts?tab=accounts`
+  const back = `${base}/social-posts?tab=accounts`
   const network = (await params).network as Network
   const oauth = (NETWORKS as readonly string[]).includes(network) ? providerFor(network).oauth : undefined
   if (!oauth) return NextResponse.redirect(`${back}&connected=0&error=unknown_network`)

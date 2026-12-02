@@ -17,6 +17,7 @@ export default function TenantActions({
   jobStep,
   rolledBack,
   retentionDays = 30,
+  locked,
 }: {
   tenantId: string
   slug: string
@@ -28,6 +29,8 @@ export default function TenantActions({
   rolledBack?: boolean
   /** Days a deprovisioned store's kept data stays (archiveRetentionDays). */
   retentionDays?: number
+  /** Why the lifecycle actions are disabled (Jeffi Stores: deployed by the release pipeline). */
+  locked?: string
 }) {
   const router = useRouter()
   const toast = useActionToast()
@@ -60,18 +63,18 @@ export default function TenantActions({
   return (
     <>
       {inFlight && (
-        <span className="inline-flex max-w-full items-center gap-2 px-3 h-control rounded-lg border border-border-default text-sm text-foreground-secondary min-w-0">
+        <span className="inline-flex max-w-full items-center gap-2 px-3 h-control whitespace-nowrap rounded-lg border border-border-default text-sm text-foreground-secondary min-w-0">
           <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-amber-500 animate-pulse" />
           <span className="truncate">Provisioning{jobStep ? `: ${jobStep}` : ''}</span>
         </span>
       )}
 
       {canResume && (
-        <ActionButton variant="primary" action={{ label: `Retry from ${jobStep ?? 'last step'}`, icon: RotateCcw, onClick: call(`${base}/retry`) }} />
+        <ActionButton variant="primary" action={{ label: `Retry from ${jobStep ?? 'last step'}`, icon: RotateCcw, onClick: call(`${base}/retry`), disabled: !!locked }} />
       )}
 
       {(status === 'provisioning' || (status === 'suspended' && rolledBack)) && !inFlight && (
-        <ActionButton variant="primary" action={{ label: failed ? 'Start fresh provision' : 'Provision infrastructure', icon: Play, onClick: call(`${base}/provision`) }} />
+        <ActionButton variant="primary" action={{ label: failed ? 'Start fresh provision' : 'Provision infrastructure', icon: Play, onClick: call(`${base}/provision`), disabled: !!locked }} />
       )}
 
       {isTest && status === 'active' && (
@@ -80,6 +83,7 @@ export default function TenantActions({
             label: stopped ? 'Enable instance' : 'Disable instance',
             icon: stopped ? Power : PowerOff,
             onClick: call(`${base}/disable-instance`, { action: stopped ? 'enable' : 'disable' }),
+            disabled: !!locked,
             confirm: stopped ? undefined : 'Stop the test tenant’s RDS instance to save cost? AWS restarts it after 7 days.',
           }}
         />
@@ -87,7 +91,7 @@ export default function TenantActions({
 
       {canDeprovision && (
         <>
-          <ActionButton action={{ label: inFlight ? 'Stop & deprovision' : 'Deprovision', icon: inFlight ? Square : Server, danger: true, onClick: () => setDeprovisionOpen(true) }} />
+          <ActionButton action={{ label: inFlight ? 'Stop & deprovision' : 'Deprovision', icon: inFlight ? Square : Server, danger: true, onClick: () => setDeprovisionOpen(true), disabled: !!locked }} />
           <DeprovisionDialog
             open={deprovisionOpen}
             slug={slug}
@@ -101,6 +105,8 @@ export default function TenantActions({
           />
         </>
       )}
+
+      {locked && <span className="w-full text-xs text-foreground-muted">{locked}</span>}
 
       {isTest && stopped && <span className="w-full text-xs text-amber-600 dark:text-amber-400">Instance stopped: DB powered down (auto-restarts after 7 days)</span>}
     </>

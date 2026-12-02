@@ -11,6 +11,10 @@ vi.mock('../src/db.js', () => ({
         const r = all.find(x => x.audience === params[2]) ?? all.find(x => x.audience === 'customer')
         return { rows: r ? [r] : [], rowCount: r ? 1 : 0 }
       }
+      // channelLocks: every tenant here holds the add-on and both numbers (locks.test.ts covers the locks).
+      if (sql.includes('FROM tenants t') && sql.includes('messaging_addon')) {
+        return { rows: [{ messaging_addon: 'both', messaging_addon_until: null, senders: ['sms', 'whatsapp'], meta_wa: false, central: false }], rowCount: 1 }
+      }
       if (sql.startsWith('INSERT INTO messages')) {
         const [id, tenant_id, api_key_id, batch_id, channel, to_address, from_address, template_slug, subject, body, price_inr, reference, metadata] = params
         rows.set(id, { id, tenant_id, api_key_id, batch_id, channel, to_address, from_address, template_slug, subject, body, price_inr, charged_inr: 0, status: 'queued', provider: null, provider_ref: null, error: null, reference, metadata, created_at: new Date(), updated_at: new Date() })
@@ -132,7 +136,7 @@ describe('sendMessage', () => {
     delete process.env.SOCIAL_TOKEN_ENC_KEY
   })
 
-  it("sends a store's staff code (billed to the platform) from its admin number, else its customer number, else the platform's", async () => {
+  it("sends a store's staff code (billed to that store) from its admin number, else its customer number, else the platform's", async () => {
     process.env.SOCIAL_TOKEN_ENC_KEY = 'a'.repeat(64)
     const PLATFORM = '00000000-0000-0000-0000-000000000000'
     const row = (audience: string, sender: string) => ({ audience, provider: 'twilio', sender, config_enc: encryptToken('{}') })
@@ -150,7 +154,7 @@ describe('sendMessage', () => {
     const s3 = await staffCode('s3')
     expect(s3.from_address).toBe('+18722179910')
     expect((s3.metadata as any).sender.tenant).toBeUndefined()
-    expect(vi.mocked(wallet.debit).mock.calls.map(c => c[0].tenantId)).toEqual([PLATFORM, PLATFORM, PLATFORM])
+    expect(vi.mocked(wallet.debit).mock.calls.map(c => c[0].tenantId)).toEqual(['s1', 's2', 's3'])
     delete process.env.SOCIAL_TOKEN_ENC_KEY
   })
 

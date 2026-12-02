@@ -11,6 +11,13 @@ vi.mock('@/lib/shared/db', () => ({
   queryOne: vi.fn(),
 }))
 
+vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: vi.fn(async () => 't1'), getCurrentTenant: vi.fn(() => null), FLAGSHIP_TENANT_ID: '00000000-0000-0000-0000-000000000000' }))
+vi.mock('@/lib/integrations/resolve', () => ({ resolveDelhiveryToken: vi.fn(async () => 'test-api-key') }))
+vi.mock('@/lib/payments/wallet', () => ({
+  walletBlocksShipment: vi.fn(async () => false),
+  chargeDeliveryEstimate: vi.fn(async () => ({ ok: true })),
+}))
+
 // Mock global fetch
 const mockFetch = vi.fn()
 vi.stubGlobal('fetch', mockFetch)

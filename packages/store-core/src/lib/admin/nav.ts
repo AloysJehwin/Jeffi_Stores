@@ -1,4 +1,4 @@
-import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope, isPlanLocked, isPlatformOwner } from '@/lib/auth/scopes'
 import { visibleSettingsHubTabs } from '@/lib/admin/settings-hub'
 
 // The admin sidebar, and the pages the global search starts from (lib/admin/search/registry.ts).
@@ -12,74 +12,95 @@ export interface AdminNavLink {
   mobileOnly?: boolean
   ownerOnly?: boolean
   matchPaths?: string[]
+  /** The role would see it, but the store's plan doesn't include it: shown with a lock (AdminLayout sets it). */
+  locked?: boolean
+  /** A live count shown beside the link (components/admin/NavBadge). */
+  badge?: 'whatsapp'
+}
+
+/** Collapsed-sidebar captions (the expanded sidebar shows the full group name). */
+const GROUP_SHORT: Record<string, string> = {
+  Overview: 'Ovw',
+  'Orders & fulfilment': 'Ord',
+  Catalog: 'Cat',
+  Inventory: 'Inv',
+  Customers: 'Cus',
+  Conversations: 'Chat',
+  Marketing: 'Mkt',
+  Advertising: 'Ads',
+  'Sales channels': 'Chn',
+  Finance: 'Fin',
+  'AI assistant': 'AI',
+  'Online store': 'Web',
+  'Team & settings': 'Set',
+}
+
+export function groupShortLabel(group: string): string {
+  return GROUP_SHORT[group] ?? group.slice(0, 3)
 }
 
 export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/setup', label: 'Setup guide', scope: 'setup_guide:read', bottom: true },
-  { href: '/admin/dashboard', label: 'Dashboard', scope: 'dashboard:read' },
-  { href: '/admin/products', label: 'Products', scope: 'products:read', group: 'Catalogue' },
-  { href: '/admin/categories', label: 'Categories', scope: 'categories:read', group: 'Catalogue' },
-  { href: '/admin/brands', label: 'Brands', scope: 'brands:read', group: 'Catalogue' },
-  { href: '/admin/catalog-enrichment', label: 'AI Enrichment', scope: 'catalog_enrichment:read', group: 'Catalogue' },
-  { href: '/admin/merchant', label: 'Google Merchant', scope: 'merchant_sync:read', group: 'Catalogue' },
-  { href: '/admin/amazon', label: 'Amazon', scope: 'amazon:read', group: 'Catalogue' },
-  { href: '/admin/myntra', label: 'Myntra', scope: 'myntra:read', group: 'Catalogue' },
-  { href: '/admin/ajio', label: 'AJIO', scope: 'ajio:read', group: 'Catalogue' },
-  { href: '/admin/flipkart', label: 'Flipkart', scope: 'flipkart:read', group: 'Catalogue' },
-  { href: '/admin/data-source', label: 'Data Source', scope: 'products:read', group: 'Catalogue' },
-  { href: '/admin/social-posts', label: 'Social Posts', scope: 'social:read', group: 'Catalogue' },
-  { href: '/admin/drive', label: 'Drive', scope: 'drive:read', group: 'Catalogue' },
-  { href: '/admin/orders', label: 'Orders', scope: 'orders:read', group: 'Sales' },
-  { href: '/admin/subscriptions', label: 'Subscriptions', scope: 'subscriptions:read', group: 'Sales' },
-  { href: '/admin/quotations', label: 'Quotations', scope: 'quotations:read', group: 'Sales' },
-  { href: '/admin/invoices', label: 'Invoices', scope: 'invoices:read', group: 'Sales' },
-  { href: '/admin/cash-sale', label: 'Cash Sale', scope: 'invoices:read', group: 'Sales' },
-  { href: '/admin/customers', label: 'Customers', scope: 'customers:read', group: 'Sales' },
-  { href: '/admin/support', label: 'Support', scope: 'customers:read', group: 'Sales' },
-  { href: '/admin/crm', label: 'CRM', scope: 'crm:read', group: 'Sales' },
-  { href: '/admin/tasks', label: 'Tasks', scope: 'tasks:read', group: 'Sales' },
-  { href: '/admin/returns', label: 'Returns', scope: 'returns:read', group: 'Actions' },
-  { href: '/admin/replacements', label: 'Replacements', scope: 'replacements:read', group: 'Actions' },
-  { href: '/admin/controls', label: 'Controls', scope: 'controls:read', group: 'Actions' },
-  { href: '/admin/delhivery', label: 'Pickup Request', scope: 'delhivery:read', group: 'Fulfilment' },
-  { href: '/admin/packing-slips', label: 'Packing Slips', scope: 'packing_slips:read', group: 'Fulfilment' },
-  { href: '/admin/labels', label: 'Labels', scope: 'labels:read', group: 'Fulfilment' },
-  { href: '/admin/scan', label: 'QuickScan', scope: 'quick_scan:read', group: 'Fulfilment', mobileOnly: true },
-  { href: '/admin/financial', label: 'Financial', scope: 'financial:read', group: 'Finance' },
-  { href: '/admin/financial/upi', label: 'UPI Confirmations', scope: 'financial:read', group: 'Finance' },
-  { href: '/admin/inventory', label: 'Inventory', scope: 'inventory:read', group: 'Finance' },
-  { href: '/admin/suppliers', label: 'Suppliers', scope: 'inventory:read', group: 'Finance' },
-  { href: '/admin/purchase-orders', label: 'Purchase Orders', scope: 'inventory:read', group: 'Finance' },
-  { href: '/admin/shelving', label: 'Shelving', scope: 'shelving:read', group: 'Finance' },
-  { href: '/admin/gst', label: 'GST Compliance', scope: 'gst:read', group: 'Finance' },
-  { href: '/admin/traffic', label: 'Traffic', scope: 'traffic:read', group: 'Marketing' },
-  { href: '/admin/google-ads', label: 'Google Ads', scope: 'google_ads:read', group: 'Marketing' },
-  { href: '/admin/amazon-ads', label: 'Amazon Ads', scope: 'amazon_ads:read', group: 'Marketing' },
-  { href: '/admin/myntra-ads', label: 'Myntra Ads', scope: 'myntra_ads:read', group: 'Marketing' },
-  { href: '/admin/ajio-ads', label: 'AJIO Ads', scope: 'ajio_ads:read', group: 'Marketing' },
-  { href: '/admin/flipkart-ads', label: 'Flipkart Ads', scope: 'flipkart_ads:read', group: 'Marketing' },
-  { href: '/admin/meta-ads', label: 'Meta Ads', scope: 'meta_ads:read', group: 'Marketing' },
-  { href: '/admin/coupons', label: 'Coupons', scope: 'coupons:read', group: 'Marketing' },
-  { href: '/admin/offers', label: 'Offers', scope: 'coupons:read', group: 'Marketing' },
-  { href: '/admin/review-forms', label: 'Review Forms', scope: 'review_forms:read', group: 'Marketing' },
-  { href: '/admin/marketing/messaging', label: 'Messaging', scope: 'mailer:read', group: 'Marketing' },
-  { href: '/admin/marketing/messaging-templates', label: 'Templates', scope: 'templates:read', group: 'Marketing' },
+  { href: '/admin/dashboard', label: 'Dashboard', scope: 'dashboard:read', group: 'Overview' },
+  { href: '/admin/traffic', label: 'Traffic', scope: 'traffic:read', group: 'Overview' },
+  { href: '/admin/orders', label: 'Orders', scope: 'orders:read', group: 'Orders & fulfilment' },
+  { href: '/admin/subscriptions', label: 'Subscriptions', scope: 'subscriptions:read', group: 'Orders & fulfilment' },
+  { href: '/admin/returns', label: 'Returns', scope: 'returns:read', group: 'Orders & fulfilment' },
+  { href: '/admin/replacements', label: 'Replacements', scope: 'replacements:read', group: 'Orders & fulfilment' },
+  { href: '/admin/delhivery', label: 'Pickup requests', scope: 'delhivery:read', group: 'Orders & fulfilment' },
+  { href: '/admin/packing-slips', label: 'Packing slips', scope: 'packing_slips:read', group: 'Orders & fulfilment' },
+  { href: '/admin/labels', label: 'Labels', scope: 'labels:read', group: 'Orders & fulfilment' },
+  { href: '/admin/scan', label: 'QuickScan', scope: 'quick_scan:read', group: 'Orders & fulfilment', mobileOnly: true },
+  { href: '/admin/products', label: 'Products', scope: 'products:read', group: 'Catalog' },
+  { href: '/admin/categories', label: 'Categories', scope: 'categories:read', group: 'Catalog' },
+  { href: '/admin/brands', label: 'Brands', scope: 'brands:read', group: 'Catalog' },
+  { href: '/admin/catalog-enrichment', label: 'AI enrichment', scope: 'catalog_enrichment:read', group: 'Catalog' },
+  { href: '/admin/data-source', label: 'Data source', scope: 'products:read', group: 'Catalog' },
+  { href: '/admin/drive', label: 'Drive', scope: 'drive:read', group: 'Catalog' },
+  { href: '/admin/inventory', label: 'Inventory', scope: 'inventory:read', group: 'Inventory' },
+  { href: '/admin/suppliers', label: 'Suppliers', scope: 'inventory:read', group: 'Inventory' },
+  { href: '/admin/purchase-orders', label: 'Purchase orders', scope: 'inventory:read', group: 'Inventory' },
+  { href: '/admin/shelving', label: 'Shelving', scope: 'shelving:read', group: 'Inventory' },
+  { href: '/admin/customers', label: 'Customers', scope: 'customers:read', group: 'Customers' },
+  { href: '/admin/crm', label: 'CRM', scope: 'crm:read', group: 'Customers' },
+  { href: '/admin/tasks', label: 'Tasks', scope: 'tasks:read', group: 'Customers' },
+  { href: '/admin/reviews', label: 'Reviews', scope: 'reviews:read', group: 'Customers' },
+  { href: '/admin/business/customers', label: 'Business customers', scope: 'business_customers:read', group: 'Customers' },
+  { href: '/admin/business/rfqs', label: 'Business RFQs', scope: 'business_rfqs:read', group: 'Customers' },
+  { href: '/admin/support', label: 'Support', scope: 'customers:read', group: 'Conversations' },
+  { href: '/admin/whatsapp', label: 'WhatsApp', scope: 'whatsapp:read', group: 'Conversations', badge: 'whatsapp' },
   { href: '/admin/campaigns', label: 'Campaigns', scope: 'campaigns:read', group: 'Marketing' },
   { href: '/admin/customer-programs', label: 'Programs', scope: 'campaigns:read', group: 'Marketing' },
-  { href: '/admin/reviews', label: 'Reviews', scope: 'reviews:read', group: 'Marketing' },
-  { href: '/admin/agent', label: 'AI Agent', scope: 'agent:read', group: 'AI', exactMatch: true },
-  { href: '/admin/agent/logs', label: 'Agent Logs', scope: 'agent:read', group: 'AI' },
-  {
-    href: '/admin/business/customers',
-    label: 'Business Customers',
-    scope: 'business_customers:read',
-    group: 'Business',
-  },
-  { href: '/admin/business/rfqs', label: 'Business RFQs', scope: 'business_rfqs:read', group: 'Business' },
-  { href: '/admin/settings/site-builder', label: 'Site Builder', scope: 'settings:write', group: 'Settings' },
-  { href: '/admin/settings/site-controls', label: 'Site Controls', scope: 'settings:write', group: 'Settings' },
+  { href: '/admin/marketing/messaging', label: 'Messaging', scope: 'mailer:read', group: 'Marketing' },
+  { href: '/admin/marketing/messaging-templates', label: 'Templates', scope: 'templates:read', group: 'Marketing' },
+  { href: '/admin/coupons', label: 'Coupons', scope: 'coupons:read', group: 'Marketing' },
+  { href: '/admin/offers', label: 'Offers', scope: 'coupons:read', group: 'Marketing' },
+  { href: '/admin/review-forms', label: 'Review forms', scope: 'review_forms:read', group: 'Marketing' },
+  { href: '/admin/social-posts', label: 'Social posts', scope: 'social:read', group: 'Marketing' },
+  { href: '/admin/google-ads', label: 'Google Ads', scope: 'google_ads:read', group: 'Advertising' },
+  { href: '/admin/meta-ads', label: 'Meta Ads', scope: 'meta_ads:read', group: 'Advertising' },
+  { href: '/admin/amazon-ads', label: 'Amazon Ads', scope: 'amazon_ads:read', group: 'Advertising' },
+  { href: '/admin/flipkart-ads', label: 'Flipkart Ads', scope: 'flipkart_ads:read', group: 'Advertising' },
+  { href: '/admin/myntra-ads', label: 'Myntra Ads', scope: 'myntra_ads:read', group: 'Advertising' },
+  { href: '/admin/ajio-ads', label: 'AJIO Ads', scope: 'ajio_ads:read', group: 'Advertising' },
+  { href: '/admin/merchant', label: 'Google Merchant', scope: 'merchant_sync:read', group: 'Sales channels' },
+  { href: '/admin/amazon', label: 'Amazon', scope: 'amazon:read', group: 'Sales channels' },
+  { href: '/admin/flipkart', label: 'Flipkart', scope: 'flipkart:read', group: 'Sales channels' },
+  { href: '/admin/myntra', label: 'Myntra', scope: 'myntra:read', group: 'Sales channels' },
+  { href: '/admin/ajio', label: 'AJIO', scope: 'ajio:read', group: 'Sales channels' },
+  { href: '/admin/financial', label: 'Financial', scope: 'financial:read', group: 'Finance' },
+  { href: '/admin/financial/upi', label: 'UPI confirmations', scope: 'financial:read', group: 'Finance' },
+  { href: '/admin/invoices', label: 'Invoices', scope: 'invoices:read', group: 'Finance' },
+  { href: '/admin/quotations', label: 'Quotations', scope: 'quotations:read', group: 'Finance' },
+  { href: '/admin/cash-sale', label: 'Cash sale', scope: 'invoices:read', group: 'Finance' },
+  { href: '/admin/gst', label: 'GST compliance', scope: 'gst:read', group: 'Finance' },
+  { href: '/admin/agent', label: 'AI agent', scope: 'agent:read', group: 'AI assistant', exactMatch: true },
+  { href: '/admin/agent/logs', label: 'Agent logs', scope: 'agent:read', group: 'AI assistant' },
+  { href: '/admin/settings/site-builder', label: 'Site builder', scope: 'settings:write', group: 'Online store' },
+  { href: '/admin/settings/site-controls', label: 'Site controls', scope: 'settings:write', group: 'Online store' },
+  { href: '/admin/controls', label: 'Controls', scope: 'controls:read', group: 'Team & settings' },
   // The Settings hub: Account, Team, Service accounts and Audit log tabs (lib/admin/settings-hub).
-  { href: '/admin/settings', label: 'Settings', scope: 'settings:read', group: 'Settings', exactMatch: true },
+  { href: '/admin/settings', label: 'Settings', scope: 'settings:read', group: 'Team & settings', exactMatch: true },
 ]
 
 /** The sidebar's gate: plan + role scopes, owner-only flag. */
@@ -88,4 +109,12 @@ export function navLinkVisible(link: AdminNavLink, role: string, scopes: string[
   if (link.href === '/admin/settings') return visibleSettingsHubTabs(role, scopes).length > 0
   if (link.ownerOnly && !isPlatformOwner(role)) return false
   return hasScope(role, scopes, link.scope)
+}
+
+/** A link the role could see but the store's plan doesn't include: the sidebar shows it locked. */
+export function navLinkLocked(link: AdminNavLink, role: string, scopes: string[], lockedScopes: string[] | undefined): boolean {
+  if (link.href === '/admin/settings') return false
+  if (link.ownerOnly && !isPlatformOwner(role)) return false
+  if (navLinkVisible(link, role, scopes)) return false
+  return isPlanLocked(lockedScopes, link.scope)
 }

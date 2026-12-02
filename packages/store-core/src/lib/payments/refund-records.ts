@@ -3,7 +3,7 @@ import { query, queryOne } from '@/lib/shared/db'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { applyRouteRefundFailed } from '@/lib/payments/route-settlement'
-import { isFlagship } from '@/lib/payments/webhook-tenant'
+import { isCentralAccount } from '@/lib/payments/account-kind'
 
 /**
  * payment_refunds: one row per Razorpay refund, made in the app or on the dashboard. Status only moves
@@ -139,7 +139,7 @@ async function onRefundFailed(row: RefundRow, refund: any, store: { tenantId: st
       dueInDays: 0,
     }).catch(() => {})
   }
-  if (store && !isFlagship(store)) {
+  if (store && !isCentralAccount(store.tenantId)) {
     await applyRouteRefundFailed({
       tenantId: store.tenantId,
       paymentId: refund.payment_id,

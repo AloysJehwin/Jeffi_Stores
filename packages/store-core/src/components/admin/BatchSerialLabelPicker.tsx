@@ -404,7 +404,7 @@ export default function BatchSerialLabelPicker({
             type="button"
             onClick={download}
             disabled={downloading || selectedCount === 0}
-            className="ml-auto px-4 h-control rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="ml-auto px-4 h-control whitespace-nowrap rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {downloading ? 'Generating…' : `Download PDF — ${totalLabels} label${totalLabels === 1 ? '' : 's'}`}
           </button>

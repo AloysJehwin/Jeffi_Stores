@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
   if (!kind) return NextResponse.json({ error: 'kind must be extension or cli' }, { status: 400 })
   const scopes = grantableScopes(body.scopes, { role: admin.role, scopes: admin.scopes, tenantId: admin.tenantId })
   if (!scopes || !scopes.length) return NextResponse.json({ error: 'You can only grant scopes you hold' }, { status: 400 })
-  const ttl = tokenTtlSeconds(body.ttl ?? '24h', admin.role)
+  const ttl = tokenTtlSeconds(body.ttl ?? '24h', admin)
   if (!ttl) return NextResponse.json({ error: 'ttl must be 1h, 12h, 24h or 7d' }, { status: 400 })
 
   const name = typeof body.name === 'string' && body.name.trim() ? body.name.trim() : kind === 'extension' ? 'Browser extension' : 'Personal token'

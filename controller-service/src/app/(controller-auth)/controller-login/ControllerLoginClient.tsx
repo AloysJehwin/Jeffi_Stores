@@ -277,7 +277,7 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
 
   return (
     <main className="min-h-[100dvh] grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] bg-surface">
-      <section className="controller-bar relative hidden lg:flex flex-col justify-between overflow-hidden px-12 py-12 text-white">
+      <section className="console-bar relative hidden lg:flex flex-col justify-between overflow-hidden px-12 py-12 text-white">
         <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(to_right,white_1px,transparent_1px),linear-gradient(to_bottom,white_1px,transparent_1px)] [background-size:44px_44px]" />
         <div className="relative flex items-center gap-3">
           <span className="grid h-9 w-9 place-items-center rounded-lg bg-accent-500 text-sm font-bold text-white">JC</span>

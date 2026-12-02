@@ -2,7 +2,7 @@ import { vi, describe, it, expect, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn(), authenticateAnyUser: vi.fn() }))
-vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenant: vi.fn() }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenant: vi.fn(), billingTenantId: vi.fn(), getCurrentTenant: vi.fn(), FLAGSHIP_TENANT_ID: '00000000-0000-0000-0000-000000000000' }))
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
 import { proxyAdminDocs } from '@/lib/documents/proxy'

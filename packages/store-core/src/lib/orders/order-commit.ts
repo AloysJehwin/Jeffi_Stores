@@ -7,6 +7,7 @@ import { createDraftInvoice } from '@/lib/documents/invoice'
 import { computeEdd } from '@/lib/shipping/edd'
 import type { DraftBuyNowItem, DraftCartItem } from '@/lib/orders/order-draft'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
+import { afterOrderPlaced, checkoutStockError, placedOrderStatus } from '@/lib/orders/placement'
 import { newOrderNumber } from '@/lib/orders/order-number'
 import { grantOrderEntitlements } from '@/lib/orders/entitlements'
 import { digitalUnitError } from '@/lib/catalog/digital-units'
@@ -149,6 +150,8 @@ export async function resolveBuyNowItem(input: {
   buyMode?: string
   buyUnit?: string | null
   gstEnabled?: boolean
+  /** Customer checkout: refuse more than is on hand when orders go straight to processing with stock checks. */
+  checkStock?: boolean
 }): Promise<
   | {
       ok: true
@@ -274,6 +277,13 @@ export async function resolveBuyNowItem(input: {
   }
   if (!Number.isFinite(price) || price <= 0) return { ok: false, error: 'Could not resolve price for this product' }
   price = round2(price)
+
+  if (input.checkStock && !isDigital) {
+    const stockError = await checkoutStockError([
+      { product_id: input.productId, variant_id: input.variantId || null, sub_variant_id: input.subVariantId || null, quantity: qty, buy_unit: input.buyUnit || null },
+    ])
+    if (stockError) return { ok: false, error: stockError }
+  }
 
   return {
     ok: true,
@@ -514,6 +524,8 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput): P
     0,
     input.subtotal - input.appliedDiscount - input.businessDiscountAmount + input.shippingAmount + input.codFeeAmount
   )
+  // A paid order starts where Site Controls says: pending, or confirmed (processing follows after the commit).
+  const placed = await placedOrderStatus()
 
   const order = await withTransaction(async client => {
     const address = await ensureAddressOnOrder(client, input.userId, input.addressId)
@@ -701,7 +713,7 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput): P
     const paymentStatus = input.paymentRecord ? 'paid' : 'unpaid'
     // A paid all-digital order is fulfilled at payment: access is granted below in this txn.
     const isGranted = !!input.paymentRecord && allDigital
-    const orderStatus = isGranted ? 'granted' : input.paymentRecord ? 'confirmed' : 'pending'
+    const orderStatus = isGranted ? 'granted' : input.paymentRecord ? placed : 'pending'
 
     // Lines whose product has no HSN take its category's default (nearest ancestor).
     const missingHsn = isGSTEnabled ? itemRows.filter(r => !r.hsn && r.productId).map(r => r.productId) : []
@@ -855,5 +867,6 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput): P
   })
   // Paid: an order that came from a Google Ads click goes into the server-side conversion queue.
   if (input.paymentRecord) await queueAdsConversion(order.id, input.attribution ?? {})
+  if (order.status === 'confirmed') void afterOrderPlaced(order.id)
   return order
 }

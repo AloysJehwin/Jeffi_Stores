@@ -1,6 +1,5 @@
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { getTenantWallet } from '@/lib/payments/wallet'
-import { redirect } from 'next/navigation'
 import { queryMany } from '@/lib/shared/db'
 import WalletClient, { type AiSpendRow } from './WalletClient'
 import { walletUpiAvailable } from '@/lib/payments/upi/creds'
@@ -26,14 +25,14 @@ async function aiSpend(): Promise<AiSpendRow[]> {
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
-// Every tenant: the wallet pays for platform Delhivery shipping and for AI usage. The flagship has none.
+// Every tenant, Jeffi Stores included: the wallet pays for platform Delhivery shipping, messaging and AI usage.
+// An unlimited wallet shows "Unlimited" and still records every charge.
 export default async function WalletPage() {
-  const tenantId = await resolveTenantId().catch(() => null)
-  if (!tenantId) redirect('/admin/dashboard')
+  const tenantId = await billingTenantId()
   const [wallet, ai, upiEnabled] = await Promise.all([
     // Balance only; the ledger pages in from the server with the list's filters.
-    tenantId ? getTenantWallet(tenantId, 0).catch(() => null) : null,
-    tenantId ? aiSpend() : [],
+    getTenantWallet(tenantId, 0).catch(() => null),
+    aiSpend(),
     walletUpiAvailable().catch(() => false),
   ])
 

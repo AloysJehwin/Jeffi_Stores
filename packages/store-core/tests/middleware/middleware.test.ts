@@ -49,6 +49,13 @@ vi.mock('@/lib/auth/scopes', () => ({
   getScopeForPath: mockGetScopeForPath,
   hasScope: mockHasScope,
   isPlatformAdmin: (role: string) => role === 'administrator',
+  SAFE_CORE_SCOPE_KEYS: [],
+  TENANT_SCOPE_KEYS: [],
+}))
+
+// Jeffi Stores' service accounts go through its plan like any store's; the plan sells every scope here.
+vi.mock('@/lib/auth/plan-gate', () => ({
+  getTenantPlan: vi.fn(async () => ({ scopes: { size: 1, has: () => true }, plan: 'pro' })),
 }))
 
 // Import AFTER mocks are hoisted so the module picks up the stubs
@@ -439,32 +446,32 @@ describe('middleware', () => {
   })
 
   // -------------------------------------------------------------------------
-  // /admin/* on localhost (no subdomain required)
+  // /admin/* is refused off the admin host, locally as in production
   // -------------------------------------------------------------------------
   describe('/admin/* on localhost', () => {
-    it('passes /admin/login through without auth on localhost', async () => {
-      const req = makeNextRequest('http://localhost/admin/login', {
-        headers: { 'x-forwarded-host': 'localhost' },
-      })
-      const res = await middleware(req)
-      expect(res.status).not.toBe(403)
+    it('refuses /admin/* on localhost like production: the panel lives only on admin.localhost', async () => {
+      for (const path of ['/admin/wallet', '/admin/login', '/admin']) {
+        const req = makeNextRequest(`http://localhost:3000${path}`, { headers: { 'x-forwarded-host': 'localhost:3000' } })
+        const res = await middleware(req)
+        expect(res.status).toBe(403)
+      }
       expect(mockVerifyToken).not.toHaveBeenCalled()
     })
 
-    it('redirects to /admin/login with callbackUrl when no token on localhost', async () => {
-      const req = makeNextRequest('http://localhost/admin/dashboard', {
-        headers: { 'x-forwarded-host': 'localhost' },
+    it('sends a signed-out visitor on admin.localhost to its login', async () => {
+      const req = makeNextRequest('http://admin.localhost:3000/dashboard', {
+        headers: { 'x-forwarded-host': 'admin.localhost:3000' },
       })
       const res = await middleware(req)
       expect(res.status).toBe(307)
       const loc = res.headers.get('location') ?? ''
-      expect(loc).toContain('/admin/login')
+      expect(loc).toContain('admin.localhost:3000/login')
     })
 
-    it('passes through with valid token on localhost /admin/orders', async () => {
+    it('passes through with valid token on admin.localhost/orders', async () => {
       mockVerifyToken.mockResolvedValue(ADMIN_PAYLOAD)
-      const req = makeNextRequest('http://localhost/admin/orders', {
-        headers: { 'x-forwarded-host': 'localhost' },
+      const req = makeNextRequest('http://admin.localhost:3000/orders', {
+        headers: { 'x-forwarded-host': 'admin.localhost:3000' },
         cookies: { admin_sid: 'valid-token' },
       })
       const res = await middleware(req)
@@ -789,13 +796,13 @@ describe('middleware', () => {
   // -------------------------------------------------------------------------
   // Mobile UA — admin write path block on /admin/* direct paths
   // -------------------------------------------------------------------------
-  describe('mobile UA write path block on /admin/* (localhost)', () => {
+  describe('mobile UA write path block on admin.localhost', () => {
     it('blocks mobile UA from /admin/products/edit/* and redirects with desktop_required', async () => {
       mockVerifyToken.mockResolvedValue(ADMIN_PAYLOAD)
 
-      const req = makeNextRequest('http://localhost/admin/products/edit/abc', {
+      const req = makeNextRequest('http://admin.localhost:3000/products/edit/abc', {
         headers: {
-          'x-forwarded-host': 'localhost',
+          'x-forwarded-host': 'admin.localhost:3000',
           'user-agent': 'Mozilla/5.0 (Android 12; Mobile) AppleWebKit/537.36',
         },
         cookies: { admin_sid: 'valid-token' },
@@ -804,15 +811,15 @@ describe('middleware', () => {
       expect(res.status).toBe(307)
       const loc = res.headers.get('location') ?? ''
       expect(loc).toContain('desktop_required=1')
-      expect(loc).toContain('/admin/products')
+      expect(loc).toContain('/products')
     })
 
     it('does NOT block desktop UA from /admin/products/edit/*', async () => {
       mockVerifyToken.mockResolvedValue(ADMIN_PAYLOAD)
 
-      const req = makeNextRequest('http://localhost/admin/products/edit/abc', {
+      const req = makeNextRequest('http://admin.localhost:3000/products/edit/abc', {
         headers: {
-          'x-forwarded-host': 'localhost',
+          'x-forwarded-host': 'admin.localhost:3000',
           'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
         },
         cookies: { admin_sid: 'valid-token' },
@@ -824,9 +831,9 @@ describe('middleware', () => {
     it('does NOT block mobile UA from /admin/orders/* (orders are exempt)', async () => {
       mockVerifyToken.mockResolvedValue(ADMIN_PAYLOAD)
 
-      const req = makeNextRequest('http://localhost/admin/orders/edit/123', {
+      const req = makeNextRequest('http://admin.localhost:3000/orders/edit/123', {
         headers: {
-          'x-forwarded-host': 'localhost',
+          'x-forwarded-host': 'admin.localhost:3000',
           'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0) Mobile/15E148',
         },
         cookies: { admin_sid: 'valid-token' },

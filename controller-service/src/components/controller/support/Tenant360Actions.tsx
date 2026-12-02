@@ -1,7 +1,8 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { createContext, useContext, useId, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { FormButton, FormField, NumberInput, TextArea } from '@/components/admin/kit/form'
 import {
   MAX_TRIAL_EXTENSION_DAYS,
@@ -13,13 +14,14 @@ import {
   type TenantActionResponse,
 } from '@controller/lib/owner-support/types'
 
-const selectCls =
-  'h-control rounded-lg border border-border-default bg-surface px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500/40'
-
 type Result = { ok: boolean; text: string } | null
+
+/** The inbox's info pane loads Tenant 360 on the client, so it supplies its own reload after an action. */
+export const TenantReloadContext = createContext<(() => void) | null>(null)
 
 function useTenantAction(tenantId: string) {
   const router = useRouter()
+  const reload = useContext(TenantReloadContext)
   const [pending, setPending] = useState(false)
   const [result, setResult] = useState<Result>(null)
 
@@ -35,7 +37,10 @@ function useTenantAction(tenantId: string) {
       const data = (await res.json().catch(() => null)) as (Partial<TenantActionResponse> & { error?: string }) | null
       const ok = res.ok && data?.ok !== false
       setResult({ ok, text: data?.message ?? data?.error ?? (ok ? 'Done.' : 'That did not go through.') })
-      if (ok) router.refresh()
+      if (ok) {
+        router.refresh()
+        reload?.()
+      }
       return ok
     } catch {
       setResult({ ok: false, text: "Couldn't reach the server. Try again." })
@@ -90,14 +95,16 @@ export function RetryProvisioning({ tenantId, steps }: { tenantId: string; steps
           <label htmlFor={selectId} className="mb-1.5 block text-xs font-medium text-foreground-secondary">
             Retry from step
           </label>
-          <select id={selectId} value={from} onChange={e => setFrom(e.target.value)} disabled={confirming || pending} className={selectCls}>
-            <option value="">Where it stopped</option>
-            {steps.map(s => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
-          </select>
+          <AdminSelect
+            id={selectId}
+            sm
+            className="min-w-48"
+            value={from}
+            onChange={setFrom}
+            disabled={confirming || pending}
+            placeholder="Where it stopped"
+            options={[{ value: '', label: 'Where it stopped' }, ...steps.map(s => ({ value: s.id, label: s.label }))]}
+          />
         </div>
         {!confirming && (
           <FormButton type="button" onClick={() => setConfirming(true)} disabled={pending}>

@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
+import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { queryOne, queryMany } from '@/lib/shared/db'
@@ -11,6 +12,7 @@ import { draftsForView } from '@/lib/admin/draft-branches'
 import { categoryDrafts } from '@/lib/catalog/category-draft'
 import EntityDrafts from '@/components/admin/drafts/EntityDrafts'
 import { startCategoryDraft } from './actions'
+import { RequireWrite } from '@/contexts/AdminScopesContext'
 
 export const dynamic = 'force-dynamic'
 
@@ -121,16 +123,22 @@ export default async function CategoryViewPage({
           subtitle={category.description || undefined}
           identifiers={[{ label: 'Created', value: created }]}
           actions={
+            <RequireWrite scope="categories">
             <form action={startCategoryDraft.bind(null, id)}>
               <input type="hidden" name="_back" value={backUrl} />
               <button type="submit" className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600">
                 {myDraft ? 'Edit my draft' : 'Edit'}
               </button>
             </form>
+            </RequireWrite>
           }
         />
       }
-      notices={drafts.length > 0 && <EntityDrafts drafts={drafts} start={startCategoryDraft.bind(null, id)} back={backUrl} me={me} noun="category" />}
+      notices={drafts.length > 0 && (
+        <RequireWrite scope="categories">
+          <EntityDrafts drafts={drafts} start={startCategoryDraft.bind(null, id)} back={backUrl} me={me} noun="category" />
+        </RequireWrite>
+      )}
       kpis={
         <KpiGrid>
           <Kpi label="Total products" value={totalProducts.toLocaleString('en-IN')} />
@@ -193,9 +201,9 @@ export default async function CategoryViewPage({
                     {products.map(p => (
                       <tr key={p.id} className="border-b border-border-default/60 last:border-0 hover:bg-surface-secondary/40">
                         <td className="px-5 py-2.5">
-                          <Link href={ap(`/admin/products/${p.id}`, host)} className="font-medium text-accent-500 hover:underline">
+                          <ProductLink productId={p.id} className="font-medium text-accent-500 hover:underline">
                             {p.name}
-                          </Link>
+                          </ProductLink>
                         </td>
                         <td className="px-3 py-2.5 font-mono text-xs text-foreground-muted">
                           <span className="inline-flex items-center gap-1">

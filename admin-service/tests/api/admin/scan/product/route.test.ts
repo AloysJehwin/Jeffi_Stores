@@ -8,7 +8,7 @@ import { GET } from '@admin/app/api/(admin)/admin/scan/product/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
 
-const admin = { adminId: 'a1', username: 'a', role: 'admin', scopes: [] }
+const admin = { adminId: 'a1', username: 'a', role: 'admin', scopes: ['quick_scan:read'] }
 const call = (qs: string) => GET(new NextRequest(`http://localhost/x${qs}`))
 
 describe('GET /api/admin/scan/product', () => {

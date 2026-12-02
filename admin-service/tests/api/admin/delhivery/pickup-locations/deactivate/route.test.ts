@@ -3,14 +3,14 @@ import { NextRequest } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
-vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn() }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: vi.fn() }))
 vi.mock('@/lib/shipping/delhivery', () => ({ deactivateDelhiveryPickupLocation: vi.fn() }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getBusinessValues: vi.fn() }))
 
 import { POST } from '@admin/app/api/(admin)/admin/delhivery/pickup-locations/deactivate/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { deactivateDelhiveryPickupLocation } from '@/lib/shipping/delhivery'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 
@@ -21,7 +21,7 @@ describe('POST delhivery/pickup-locations/deactivate', () => {
     vi.clearAllMocks()
     vi.mocked(authenticateAdmin).mockResolvedValue({ adminId: 'a1', role: 'manager', scopes: [] } as any)
     vi.mocked(hasScope).mockReturnValue(true)
-    vi.mocked(resolveTenantId).mockResolvedValue('t1' as any)
+    vi.mocked(billingTenantId).mockResolvedValue('t1' as any)
     vi.mocked(getBusinessValues).mockResolvedValue({ pickupLocation: 'HQ' } as any)
     vi.mocked(deactivateDelhiveryPickupLocation).mockResolvedValue({ ok: true } as any)
   })

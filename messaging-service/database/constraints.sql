@@ -41,3 +41,5 @@ ALTER TABLE ONLY public.sms_dlt_template ADD CONSTRAINT sms_dlt_template_route_c
   CHECK (dlt_route IN ('promotional','transactional','service','otp'));
 
 ALTER TABLE ONLY public.template_variant ADD CONSTRAINT template_variant_review_status_check CHECK (((review_status)::text = ANY ((ARRAY['approved'::character varying, 'pending'::character varying, 'rejected'::character varying])::text[])));
+ALTER TABLE ONLY public.wa_meta_templates ADD CONSTRAINT wa_meta_templates_pkey PRIMARY KEY (slug, locale);
+ALTER TABLE ONLY public.wa_meta_templates ADD CONSTRAINT wa_meta_templates_status_check CHECK (status IN ('pending','approved','rejected','paused','disabled','failed'));

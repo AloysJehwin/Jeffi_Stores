@@ -15,6 +15,7 @@ import { getAdminSession } from '@/lib/auth/admin-auth'
 import { canUseAi } from '@/lib/auth/ai-scope'
 import { findOpenSession, resnapshotSession } from '@/lib/admin/editor-sessions'
 import { closeAfter, guardDraftAction } from '@/lib/admin/draft-locks'
+import { requireActionScope } from '@/lib/auth/action-scope'
 
 // Keep the admin's open editor session's snapshot in step with the draft just saved.
 // After a Save-as-Draft, Cancel should revert to the just-saved draft (A2), not the
@@ -35,6 +36,7 @@ const poolDb = { query: (t: string, p?: unknown[]) => query(t, p) } as any
 
 /** draftId is the draft being edited (null for a create-draft category, edited in place). */
 export async function updateCategory(categoryId: string, draftId: string | null, formData: FormData) {
+  await requireActionScope('categories:write')
   const name = formData.get('name') as string
   const description = (formData.get('description') as string) || null
   const parentCategoryId = (formData.get('parent_id') as string) || null

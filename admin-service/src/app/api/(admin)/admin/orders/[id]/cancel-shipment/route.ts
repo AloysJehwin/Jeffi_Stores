@@ -3,7 +3,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, query } from '@/lib/shared/db'
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { refundEstimateForAwbs } from '@/lib/payments/wallet'
 import { rankOf, type ShipmentStatus } from '@/lib/shipping/shipment-status'
 
@@ -17,7 +17,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!hasScope(admin.role, admin.scopes, 'orders:write'))
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
-    const tenantId = (await resolveTenantId().catch(() => null)) ?? undefined
+    const tenantId = await billingTenantId()
     const TOKEN = await resolveDelhiveryToken(tenantId)
     if (!TOKEN) return NextResponse.json({ error: 'Delhivery API key not configured' }, { status: 503 })
 
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // Pre-pickup cancel releases the wallet hold. After pickup Delhivery turns it into an RTO and
     // still bills it, so the hold stays until the billing true-up.
     const prePickup = rankOf((order.shipment_status ?? null) as ShipmentStatus | null) < rankOf('picked_up')
-    if (tenantId && prePickup) await refundEstimateForAwbs({ tenantId, awbs: [cancelledAwb] }).catch(() => {})
+    if (prePickup) await refundEstimateForAwbs({ tenantId, awbs: [cancelledAwb] }).catch(() => {})
 
     return NextResponse.json({ success: true, waybill: cancelledAwb, raw: data })
   } catch (err: any) {

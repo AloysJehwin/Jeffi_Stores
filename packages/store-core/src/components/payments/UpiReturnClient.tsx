@@ -126,7 +126,7 @@ export default function UpiReturnClient({ intentId, orderHref, fallbackHref, ret
         <p className="text-sm text-foreground-secondary">
           Thanks — we have recorded your UTR{orderNo ? ` for order #${orderNo}` : ''}. The store will confirm the payment shortly and you will be notified.
         </p>
-        <Link href={dest} className="inline-flex h-10 items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600">
+        <Link href={dest} className="inline-flex h-10 whitespace-nowrap items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600">
           {view?.result?.orderId ? 'View order' : 'Continue'}
         </Link>
       </Panel>
@@ -138,7 +138,7 @@ export default function UpiReturnClient({ intentId, orderHref, fallbackHref, ret
     return (
       <Panel icon={<XCircle className="h-6 w-6 text-red-500" aria-hidden />} title={f.title}>
         <p className="text-sm text-foreground-secondary">{f.body}</p>
-        <Link href={again} className="inline-flex h-10 items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600">
+        <Link href={again} className="inline-flex h-10 whitespace-nowrap items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600">
           Try again
         </Link>
       </Panel>
@@ -162,7 +162,7 @@ export default function UpiReturnClient({ intentId, orderHref, fallbackHref, ret
         >
           Check again
         </button>
-        <Link href={dest} className="inline-flex h-10 items-center justify-center rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary">
+        <Link href={dest} className="inline-flex h-10 whitespace-nowrap items-center justify-center rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary">
           Continue
         </Link>
       </div>

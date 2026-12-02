@@ -1,4 +1,5 @@
 import { controlPlanePool } from '@/lib/tenant-registry'
+import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 
 // In-process cache: tenantId → { scopes: Set<string>, plan: string, expiresAt: number }
 const cache = new Map<string, { scopes: Set<string>; plan: string; expiresAt: number }>()
@@ -41,7 +42,16 @@ async function loadTenantScopes(tenantId: string): Promise<{ scopes: Set<string>
     [tenantId]
   )
   const row = res.rows[0]
-  if (!row) return { scopes: new Set(), plan: 'basic' }
+  if (!row) {
+    // Jeffi Stores before its row exists (a database the flagship migration hasn't reached): Enterprise, so the
+    // platform's own admin never locks itself out.
+    if (tenantId === FLAGSHIP_TENANT_ID) {
+      console.warn('[plan-gate] no tenants row for the flagship; using every store scope')
+      const { TENANT_SCOPE_KEYS } = await import('@/lib/auth/scopes')
+      return { scopes: new Set<string>(TENANT_SCOPE_KEYS), plan: 'enterprise' }
+    }
+    return { scopes: new Set(), plan: 'basic' }
+  }
   return {
     plan: row.plan,
     scopes: new Set<string>(row.scopes?.filter(Boolean) ?? []),
@@ -112,15 +122,14 @@ export async function getTenantPlan(tenantId: string): Promise<{ plan: string; s
 }
 
 /**
- * A scope the admin's ROLE grants, narrowed by what the tenant's PLAN sells.
- * The platform's own admin (no tenant in context) is never plan-limited.
+ * A scope the admin's ROLE grants, narrowed by what the tenant's PLAN sells. Jeffi Stores goes through its own
+ * row's plan (Enterprise) like any store; a tenant host that can't be resolved is denied.
  */
 export async function hasPlanScope(role: string, roleScopes: string[], scopeKey: string): Promise<boolean> {
   const { hasScope } = await import('@/lib/auth/scopes')
   if (!hasScope(role, roleScopes, scopeKey)) return false
-  const { resolveTenantId } = await import('@/lib/tenancy/tenant-context')
-  const tenantId = await resolveTenantId()
-  if (!tenantId) return true
+  const tenantId = await planTenantId()
+  if (!tenantId) return false
   const { scopes } = await getTenantPlan(tenantId)
   return scopes.has(scopeKey)
 }
@@ -135,26 +144,21 @@ export function invalidatePlanCache(tenantId: string): void {
 
 /**
  * Convenience: get plan from the current TenantContext (for storefront API routes).
- * The platform's own store is never plan-limited; a tenant host whose tenant cannot be
- * resolved is denied rather than treated as the platform.
+ * Jeffi Stores is a tenant like any store and goes through its own plan; a tenant host whose tenant cannot be
+ * resolved is denied.
  */
 export async function currentTenantPlanGate(scopeKey: string): Promise<PlanGateResult> {
-  const { resolveTenantId } = await import('@/lib/tenancy/tenant-context')
-  const tenantId = await resolveTenantId()
-  if (!tenantId) {
-    if (await isTenantHostRequest()) return { allowed: false, plan: 'unknown', upgradeRequired: null }
-    return { allowed: true, plan: 'platform', upgradeRequired: null }
-  }
+  const tenantId = await planTenantId()
+  if (!tenantId) return { allowed: false, plan: 'unknown', upgradeRequired: null }
   return planGate(tenantId, scopeKey)
 }
 
-// Middleware sets these headers only for hosts it resolved to a tenant.
-async function isTenantHostRequest(): Promise<boolean> {
+/** The tenant whose plan applies to this request: the store, else Jeffi Stores; null when the store can't be resolved. */
+async function planTenantId(): Promise<string | null> {
+  const { billingTenantId } = await import('@/lib/tenancy/tenant-context')
   try {
-    const { headers } = await import('next/headers')
-    const h = await headers()
-    return !!(h.get('x-tenant-slug') || h.get('x-tenant-id'))
+    return await billingTenantId()
   } catch {
-    return false
+    return null
   }
 }

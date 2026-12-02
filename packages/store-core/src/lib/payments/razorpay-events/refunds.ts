@@ -1,7 +1,8 @@
 import 'server-only'
 import { queryOne, query, withTransaction } from '@/lib/shared/db'
 import { applyRouteRefund } from '@/lib/payments/route-settlement'
-import { isFlagship, runInTenant } from '@/lib/payments/webhook-tenant'
+import { runInTenant } from '@/lib/payments/webhook-tenant'
+import { isCentralAccount } from '@/lib/payments/account-kind'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { applyRefundEvent } from '@/lib/payments/refund-records'
 import { storeFor, type EventContext } from './context'
@@ -81,7 +82,7 @@ export async function onRefund(type: string, refund: any, payment: any, ctx: Eve
     await queueAdsConversion(orderId)
     return row
   })
-  if (!order?.order_number || isFlagship(store)) return
+  if (!order?.order_number || isCentralAccount(store.tenantId)) return
 
   // Idempotent on the refund id: an app refund already called this; a dashboard refund is booked here,
   // reversing the store's share and recording any shortfall as debt for retry-reversals.

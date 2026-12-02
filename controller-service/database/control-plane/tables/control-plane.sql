@@ -999,6 +999,19 @@ ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS requested_addons text[] NOT 
 ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS payment_required boolean NOT NULL DEFAULT true;
 
 --
+-- kind 'flagship' is Jeffi Stores (the NIL id, slug 'platform'): billed like any store from an unlimited wallet,
+-- but never provisioned, reconciled, backed up or torn down by the controller. cloud is where its servers run.
+--
+ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS kind varchar(16) NOT NULL DEFAULT 'store';
+ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS cloud varchar(8) NOT NULL DEFAULT 'aws';
+
+--
+-- unlimited: the wallet never blocks a charge (Jeffi Stores, or a tenant granted it in the controller). Debits are
+-- still written and still move the balance, so its spend reads like everyone's.
+--
+ALTER TABLE public.tenant_wallets ADD COLUMN IF NOT EXISTS unlimited boolean NOT NULL DEFAULT false;
+
+--
 -- tenant_messaging_senders: the sender Jeffi assigned a tenant for a channel and audience — a DLT-registered
 -- SMS header or a WhatsApp number — plus the provider credentials that send through it
 -- (lib/messaging/tenant-senders.ts). config_enc is AES-256-GCM of the JSON credential blob

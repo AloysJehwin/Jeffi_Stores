@@ -92,6 +92,7 @@ export function twilioWhatsAppProviderFor(ov?: SenderOverride): WhatsAppProvider
       })
       return msg.sid
     },
+    // Twilio ignores replyTo (no quote support) and has no sendReaction.
     async sendText(toE164, body) {
       const client = getClient(ov)
       if (!client) throw new Error('Twilio WhatsApp not configured')

@@ -1,5 +1,11 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
+vi.mock('@/lib/shared/messaging/billing', () => ({
+  messagingGateAllows: vi.fn(async () => true),
+  debitMessageEstimate: vi.fn(async () => {}),
+  debitEmailCost: vi.fn(async () => {}),
+}))
+
 // Mocks must be declared before imports
 const mockSendMail = vi.fn()
 

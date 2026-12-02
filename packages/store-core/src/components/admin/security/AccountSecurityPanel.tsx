@@ -4,9 +4,8 @@ import { useCallback, useEffect, useState, type ComponentProps } from 'react'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import Toggle from '@/components/ui/Toggle'
 import { Banner, Card, EmptyState, ErrorState, FormButton, FormSkeleton, TextInput, when } from '@/components/admin/kit'
-import AuthPolicyCard from '@/components/admin/security/AuthPolicyCard'
 import { createPasskey, defaultPasskeyName, PasskeyCancelled } from '@/lib/client/webauthn'
-import { FACTOR_LABELS, type AuthPolicy, type FactorMethod, type SecondFactor } from '@/lib/auth/factors'
+import { FACTOR_LABELS, STEP_UP_LABELS, type AuthPolicy, type FactorMethod, type SecondFactor } from '@/lib/auth/factors'
 
 interface PasskeyItem {
   id: string
@@ -28,7 +27,8 @@ interface Overview {
   }
   order: SecondFactor[]
   policy: AuthPolicy
-  canEditPolicy: boolean
+  policyCustomised: boolean
+  policyUpdatedAt: string | null
   passkeysHere: boolean
   session: { methods: FactorMethod[]; stepUpAt: string | null; signedInAt: string | null } | null
 }
@@ -49,6 +49,32 @@ async function call<T = any>(url: string, method: string, body?: unknown): Promi
 
 
 const B = (props: ComponentProps<typeof FormButton>) => <FormButton type="button" variant="secondary" {...props} />
+
+const ROLE_NAMES: Record<string, string> = { super_admin: 'Store owners', admin: 'Admins', moderator: 'Moderators' }
+const list = (xs: string[]) => (xs.length ? xs.join(', ') : 'None')
+
+/** The platform's sign-in policy, read only: it is set in the controller for every store. */
+function PolicySummary({ policy, updatedAt }: { policy: AuthPolicy; updatedAt: string | null }) {
+  const rows: [string, string][] = [
+    ['Allowed methods', list(policy.allowedMethods.map(m => FACTOR_LABELS[m]))],
+    ['Passkey required for', list(policy.requirePasskeyRoles.map(r => ROLE_NAMES[r] || r))],
+    ['Methods each admin sets up', `At least ${policy.minFactors}`],
+    ['Confirm again before', [...policy.stepUp.map(g => STEP_UP_LABELS[g]), STEP_UP_LABELS.security].join(', ')],
+    ['A confirmation lasts', `${policy.stepUpMinutes} minutes`],
+  ]
+  return (
+    <Card title="Sign-in policy" hint={`Set by the platform for every store${updatedAt ? `, last changed ${when(updatedAt)}` : ''}.`}>
+      <dl className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-3 text-sm">
+        {rows.map(([k, v]) => (
+          <div key={k} className="min-w-0">
+            <dt className="text-xs font-medium text-foreground-muted">{k}</dt>
+            <dd className="text-foreground">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  )
+}
 
 function Codes({ codes }: { codes: string[] }) {
   return (
@@ -113,6 +139,7 @@ export default function AccountSecurityPanel() {
   const { methods, order, policy, session } = data
   const allowed = (m: SecondFactor) => policy.allowedMethods.includes(m)
   const label = (m: string) => FACTOR_LABELS[m as FactorMethod] || m
+  const elsewhere = methods.passkey.passkeys.length > 0 && !methods.passkey.passkeys.some(p => p.usableHere)
 
   const savePrefs = (next: SecondFactor[]) => run(async () => void (await call(BASE, 'PUT', { methods: next })))
   const setFactor = (m: SecondFactor, on: boolean) => savePrefs(on ? [...order.filter(x => x !== m), m] : order.filter(x => x !== m))
@@ -328,7 +355,7 @@ export default function AccountSecurityPanel() {
         </Card>
 
         <div className="space-y-4 min-w-0">
-          <Card title="Order" hint="The first method is asked at sign-in; the rest are fallbacks." flush>
+          <Card title="Order" hint="After your email code or Google, the first method is asked; the rest are fallbacks." flush>
             {order.length === 0 ? (
               <EmptyState bare title="No sign-in methods set up yet" />
             ) : (
@@ -351,6 +378,7 @@ export default function AccountSecurityPanel() {
                 ))}
               </ol>
             )}
+            {elsewhere && <p className={`${sub} px-5 py-3 border-t border-border-default`}>Your passkey was made on another address, so sign-in here doesn’t ask for it. Add one on this address to use it here.</p>}
           </Card>
 
           <Card title="This session">
@@ -368,7 +396,7 @@ export default function AccountSecurityPanel() {
         </div>
       </div>
 
-      {data.canEditPolicy && <AuthPolicyCard policy={policy} onSaved={load} />}
+      <PolicySummary policy={policy} updatedAt={data.policyUpdatedAt} />
     </div>
   )
 }

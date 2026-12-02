@@ -123,7 +123,7 @@ function placementOf(r: TenantListRow, cluster: ClusterState): StorePlacement['p
 
 /** Stores that have infrastructure (a tenant_infra row), with where they run. */
 export async function loadStorePlacements(cluster: ClusterState, now = new Date()): Promise<StorePlacement[]> {
-  const rows = (await listTenants({ product: 'store' })).filter(r => r.status !== 'terminated' && (r.region || r.rds_endpoint || r.s3_bucket || r.ec2_target))
+  const rows = (await listTenants({ product: 'store' })).filter(r => r.kind !== 'flagship' && r.status !== 'terminated' && (r.region || r.rds_endpoint || r.s3_bucket || r.ec2_target))
   const costs = await costsFor(rows, now)
   return rows.map(r => {
     const spec = r.applied ? normalizeSpec(r.applied) : null

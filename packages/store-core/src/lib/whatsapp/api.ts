@@ -1,0 +1,309 @@
+import 'server-only'
+import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
+import { currentBrandNameAsync } from '@/lib/catalog/brand'
+import { WhatsAppConnectError, connectWhatsApp, disconnectWhatsApp, refreshProfile, resyncTemplates, whatsappConnection } from '@/lib/messaging/meta-connect'
+import { parseBody } from '@/lib/shared/validate'
+import { billingTenantId, resolveTenant } from '@/lib/tenancy/tenant-context'
+import { agentAttachments, agentReply } from '@/lib/support/admin'
+import { adminLanguage, agentRef, sseStream, type Admin } from '@/lib/support/http'
+import { getInboxSettings, saveInboxSettings } from '@/lib/support/inbox-settings'
+import type { WaChatFilter } from '@/lib/support/inbox-types'
+import { inboxErrorResponse } from '@/lib/support/inbox/errors'
+import type { ChatCtx } from '@/lib/support/inbox/api/ctx'
+import { subscribeInbox } from '@/lib/support/events'
+import { getSessionDto } from '@/lib/support/sessions'
+import { queryOne } from '@/lib/shared/db'
+import { reactToMessage } from '@/lib/support/reactions'
+import { WA_FILTERS, listWaChats, updateWaChat } from './chats'
+import { listChatMessages, markChatRead, messageInChat } from './messages'
+import { saveTranslations } from '@/lib/support/messages'
+import { detectLang, translateOne } from '@/lib/support/translate'
+import { isSupportLanguage } from '@/lib/support/types'
+
+// Post-gate bodies of the WhatsApp page routes that have no Support twin.
+
+const viewerOf = (admin: Admin) => ({ role: admin.role, scopes: admin.scopes ?? [] })
+const tenantIdOf = () => billingTenantId()
+
+function connectError(e: unknown) {
+  if (e instanceof WhatsAppConnectError) return NextResponse.json({ error: e.message }, { status: e.status })
+  return NextResponse.json({ error: e instanceof Error ? e.message : 'Could not update WhatsApp' }, { status: 500 })
+}
+
+// GET /api/admin/whatsapp: everything the page needs to start.
+export async function bootstrap(admin: Admin) {
+  try {
+    const viewer = viewerOf(admin)
+    const [connection, settings] = await Promise.all([whatsappConnection(await tenantIdOf(), viewer), getInboxSettings()])
+    return NextResponse.json({
+      connection,
+      settings,
+      me: { adminId: admin.adminId, canWrite: hasScope(admin.role, admin.scopes, 'whatsapp:write'), isOwner: isPlatformOwner(admin.role) },
+    })
+  } catch (err) {
+    console.error('[whatsapp] bootstrap GET', err)
+    return NextResponse.json({ error: 'Could not load WhatsApp' }, { status: 500 })
+  }
+}
+
+const connectSchema = z.object({
+  code: z.string().trim().min(8).max(2000),
+  wabaId: z.string().regex(/^\d{5,30}$/),
+  phoneNumberId: z.string().regex(/^\d{5,30}$/),
+  mode: z.enum(['coexistence', 'cloud']),
+  pin: z.string().regex(/^\d{6}$/).optional(),
+})
+
+// Link the store's own number (Embedded Signup result). Credentials are stored encrypted, never returned.
+export async function connect(request: NextRequest, admin: Admin) {
+  const parsed = parseBody(connectSchema, await request.json().catch(() => null))
+  if (!parsed.ok) return parsed.response
+  try {
+    const connection = await connectWhatsApp({ ...parsed.data, tenantId: await tenantIdOf(), adminId: admin.adminId, viewer: viewerOf(admin) })
+    return NextResponse.json({ connection })
+  } catch (e) {
+    return connectError(e)
+  }
+}
+
+export async function disconnect(admin: Admin) {
+  try {
+    const tenantId = await tenantIdOf()
+    await disconnectWhatsApp(tenantId)
+    return NextResponse.json({ connection: await whatsappConnection(tenantId, viewerOf(admin)) })
+  } catch (e) {
+    return connectError(e)
+  }
+}
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/
+
+export const InboxSettingsSchema = z.object({
+  aiEnabled: z.boolean(),
+  autoReply: z.boolean(),
+  autoReplyAfterMinutes: z.number().int().min(1).max(1440),
+  threshold: z.number().min(0.5).max(0.99),
+  hours: z.object({ days: z.array(z.number().int().min(0).max(6)).min(1).max(7), start: z.string().regex(HHMM), end: z.string().regex(HHMM) }).nullable(),
+  followUpHours: z.number().int().min(0).max(24 * 14),
+})
+
+// The store-wide inbox AI settings (auto-reply off by default).
+export async function saveSettings(request: NextRequest) {
+  const parsed = parseBody(InboxSettingsSchema, await request.json().catch(() => null))
+  if (!parsed.ok) return parsed.response
+  try {
+    return NextResponse.json({ settings: await saveInboxSettings(parsed.data) })
+  } catch (err) {
+    console.error('[whatsapp] settings PUT', err)
+    return NextResponse.json({ error: 'Could not save the settings' }, { status: 500 })
+  }
+}
+
+// Resubmit the inbox templates to the store's own WhatsApp account (rejected or missing ones).
+export async function resubmitTemplates(admin: Admin) {
+  const tenantId = await tenantIdOf()
+  const viewer = viewerOf(admin)
+  try {
+    const connection = await whatsappConnection(tenantId, viewer)
+    if (!connection.connected) return NextResponse.json({ error: 'Connect a WhatsApp number first.' }, { status: 409 })
+    await resyncTemplates(tenantId)
+    return NextResponse.json({ connection: await whatsappConnection(tenantId, viewer) })
+  } catch (e) {
+    const status = e instanceof WhatsAppConnectError ? e.status : 502
+    return NextResponse.json({ error: e instanceof Error ? e.message : 'Template sync failed' }, { status })
+  }
+}
+
+// Pull the display name, photo and about text from Meta again.
+export async function refreshConnectionProfile(admin: Admin) {
+  try {
+    const tenantId = await tenantIdOf()
+    await refreshProfile(tenantId)
+    return NextResponse.json({ connection: await whatsappConnection(tenantId, viewerOf(admin)) })
+  } catch (e) {
+    return connectError(e)
+  }
+}
+
+// GET chats?filter=&label=&q=&cursor=
+export async function chatList(request: NextRequest, admin: Admin) {
+  try {
+    const sp = request.nextUrl.searchParams
+    const f = sp.get('filter') as WaChatFilter | null
+    return NextResponse.json(
+      await listWaChats({
+        filter: f && WA_FILTERS.includes(f) ? f : 'all',
+        label: sp.get('label'),
+        q: sp.get('q'),
+        cursor: sp.get('cursor'),
+        adminId: admin.adminId,
+        limit: Number(sp.get('limit')) || undefined,
+      })
+    )
+  } catch (err) {
+    console.error('[whatsapp] chats GET', err)
+    return NextResponse.json({ error: 'Could not load the chats' }, { status: 500 })
+  }
+}
+
+export async function chatGet({ session }: ChatCtx) {
+  try {
+    const chat = await getSessionDto(session.id)
+    return chat ? NextResponse.json({ chat }) : NextResponse.json({ error: 'Session not found' }, { status: 404 })
+  } catch (err) {
+    console.error('[whatsapp] chat GET', err)
+    return NextResponse.json({ error: 'Could not load the chat' }, { status: 500 })
+  }
+}
+
+const patchSchema = z
+  .object({
+    pinned: z.boolean().optional(),
+    archived: z.boolean().optional(),
+    labels: z.array(z.string().trim().min(1).max(24)).max(10).optional(),
+    aiEnabled: z.boolean().optional(),
+    status: z.enum(['open', 'closed']).optional(),
+  })
+  .refine(b => Object.values(b).some(v => v !== undefined), { message: 'Nothing to change' })
+
+// Pin, archive, label, switch the AI or close/reopen the chat.
+export async function chatPatch(request: NextRequest, { session }: ChatCtx) {
+  try {
+    const parsed = parseBody(patchSchema, await request.json().catch(() => ({})))
+    if (!parsed.ok) return parsed.response
+    const chat = await updateWaChat(session.id, parsed.data)
+    return chat ? NextResponse.json({ chat }) : NextResponse.json({ error: 'Session not found' }, { status: 404 })
+  } catch (err) {
+    console.error('[whatsapp] chat PATCH', err)
+    return NextResponse.json({ error: 'Could not update the chat' }, { status: 500 })
+  }
+}
+
+// GET chats/[id]/messages?before=<messageId>&limit=50
+export async function messagesGet(request: NextRequest, { admin, session }: ChatCtx) {
+  try {
+    const sp = request.nextUrl.searchParams
+    const before = sp.get('before')
+    if (before && !z.string().uuid().safeParse(before).success) return NextResponse.json({ error: 'Bad cursor' }, { status: 400 })
+    const lang = await adminLanguage(admin.adminId)
+    const page = await listChatMessages(session.id, { before, limit: Number(sp.get('limit')) || undefined, lang, brand: await currentBrandNameAsync() })
+    return NextResponse.json({ ...page, lang })
+  } catch (err) {
+    console.error('[whatsapp] messages GET', err)
+    return NextResponse.json({ error: 'Could not load the messages' }, { status: 500 })
+  }
+}
+
+const postSchema = z
+  .object({
+    text: z.string().max(4096).optional(),
+    attachments: z.array(z.string().uuid()).max(10).optional(),
+    replyToId: z.string().uuid().nullish(),
+    clientId: z.string().max(64).nullish(),
+  })
+  .refine(b => !!b.text?.trim() || !!b.attachments?.length, { message: 'Write a message or attach a file' })
+
+// Reply as the agent: text and/or Drive files (from the attachments upload), optionally quoting a message.
+export async function messagesPost(request: NextRequest, ctx: ChatCtx) {
+  try {
+    if (ctx.session.status !== 'open') return NextResponse.json({ error: 'This chat is closed' }, { status: 409 })
+    const parsed = parseBody(postSchema, await request.json().catch(() => ({})))
+    if (!parsed.ok) return parsed.response
+    const { replyToId } = parsed.data
+    if (replyToId && !(await messageInChat(ctx.session.id, replyToId))) return NextResponse.json({ error: 'The message you are replying to is not in this chat' }, { status: 400 })
+    const attachments = await agentAttachments({ adminId: ctx.admin.adminId, role: ctx.admin.role, scopes: ctx.admin.scopes ?? [] }, parsed.data.attachments ?? [])
+    if (!attachments) return NextResponse.json({ error: 'Attachment not found' }, { status: 400 })
+    const message = await agentReply(ctx.session, await agentRef(ctx.admin), { text: (parsed.data.text ?? '').trim(), clientId: parsed.data.clientId ?? null, attachments, replyToId: replyToId ?? null })
+    return NextResponse.json({ message })
+  } catch (err) {
+    const known = inboxErrorResponse(err)
+    if (known) return known
+    console.error('[whatsapp] messages POST', err)
+    return NextResponse.json({ error: 'Could not send the message' }, { status: 500 })
+  }
+}
+
+const reactionSchema = z.object({ emoji: z.string().max(8) })
+
+// React to a message ('' removes the reaction).
+export async function reaction(request: NextRequest, ctx: ChatCtx, messageId: string) {
+  try {
+    const parsed = parseBody(reactionSchema, await request.json().catch(() => ({})))
+    if (!parsed.ok) return parsed.response
+    if (!z.string().uuid().safeParse(messageId).success || !(await messageInChat(ctx.session.id, messageId))) return NextResponse.json({ error: 'Message not found' }, { status: 404 })
+    const me = await agentRef(ctx.admin)
+    const message = await reactToMessage(ctx.session.id, messageId, parsed.data.emoji, { adminId: me.adminId, name: me.name })
+    return NextResponse.json({ message })
+  } catch (err) {
+    const known = inboxErrorResponse(err)
+    if (known) return known
+    console.error('[whatsapp] reaction POST', err)
+    return NextResponse.json({ error: 'Could not react to the message' }, { status: 500 })
+  }
+}
+
+const translateSchema = z.object({ lang: z.string().refine(isSupportLanguage, 'Unsupported language') })
+
+// Translate one message into `lang`: the cached translation, or one fresh from the AI (then cached).
+export async function translateMessage(request: NextRequest, ctx: ChatCtx, messageId: string) {
+  try {
+    const parsed = parseBody(translateSchema, await request.json().catch(() => ({})))
+    if (!parsed.ok) return parsed.response
+    const { lang } = parsed.data
+    const row = z.string().uuid().safeParse(messageId).success ? await queryOne<{ message: string; lang: string | null; translations: Record<string, string> | null }>(`SELECT message, lang, translations FROM support_messages WHERE id = $1 AND session_id = $2`, [messageId, ctx.session.id]) : null
+    if (!row) return NextResponse.json({ error: 'Message not found' }, { status: 404 })
+    const from = row.lang ?? detectLang(row.message)
+    const cached = row.translations?.[lang]
+    if (cached) return NextResponse.json({ translation: { text: cached, lang }, from })
+    if (!row.message.trim() || from === lang) return NextResponse.json({ error: 'Nothing to translate' }, { status: 400 })
+    const text = await translateOne(row.message, lang, from)
+    if (!text) return NextResponse.json({ error: 'Could not translate the message' }, { status: 502 })
+    await saveTranslations(messageId, ctx.session.id, { [lang]: text })
+    return NextResponse.json({ translation: { text, lang }, from })
+  } catch (err) {
+    console.error('[whatsapp] translate POST', err)
+    return NextResponse.json({ error: 'Could not translate the message' }, { status: 500 })
+  }
+}
+
+// The agent has the chat open: its customer messages are read (blue ticks on WhatsApp).
+export async function read({ session }: ChatCtx) {
+  try {
+    await markChatRead(session)
+    return NextResponse.json({ ok: true })
+  } catch (err) {
+    console.error('[whatsapp] read POST', err)
+    return NextResponse.json({ error: 'Could not mark the chat read' }, { status: 500 })
+  }
+}
+
+/** SSE of the store's support events, narrowed to chats on the store's own WhatsApp number (+ { kind: 'hello' }). */
+export async function stream(request: NextRequest) {
+  const tenant = await resolveTenant().catch(() => null)
+  return sseStream(request, async send => {
+    send({ kind: 'hello' })
+    const known = new Map<string, boolean>()
+    let chain: Promise<void> = Promise.resolve()
+    const isWa = async (id: string): Promise<boolean> => {
+      const hit = known.get(id)
+      if (hit !== undefined) return hit
+      const r = await queryOne<{ channel: string; wa_provider: string | null }>(`SELECT channel, wa_provider FROM support_sessions WHERE id = $1`, [id]).catch(() => null)
+      return remember(id, !!r && r.channel === 'whatsapp' && r.wa_provider === 'meta')
+    }
+    const remember = (id: string, wa: boolean) => {
+      if (known.size > 5000) known.clear()
+      known.set(id, wa)
+      return wa
+    }
+    const off = subscribeInbox(tenant?.tenantId ?? null, e => {
+      // One at a time so events keep their order while an unknown chat is looked up.
+      chain = chain.then(async () => {
+        const wa = e.kind === 'session' && e.session.channel !== undefined && e.session.waProvider !== undefined ? remember(e.sessionId, e.session.channel === 'whatsapp' && e.session.waProvider === 'meta') : await isWa(e.sessionId)
+        if (wa) send(e)
+      }).catch(() => {})
+    })
+    return off
+  })
+}

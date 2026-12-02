@@ -22,7 +22,7 @@ vi.mock('@/lib/shipping/delhivery', () => ({
   cancelDelhiveryShipment: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock('@/lib/payments/razorpay', () => ({
-  getRazorpayInstance: vi.fn(),
+  getCentralRazorpay: vi.fn(),
   isRazorpayEnabled: vi.fn().mockReturnValue(false),
 }))
 vi.mock('@/lib/orders/inventory-deduct', () => ({

@@ -5,9 +5,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 // (lib/ai/paid-generation.ts) are stubbed: these tests hold the decision around them.
 
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: vi.fn() }))
-vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn() }))
-vi.mock('@/lib/integrations/owner', () => ({ isPlatformOwner: (id: string) => id === 'platform' }))
-vi.mock('@/lib/payments/wallet', () => ({ getWalletBalance: vi.fn() }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: vi.fn() }))
+vi.mock('@/lib/payments/wallet', () => ({ walletCanPay: vi.fn() }))
 vi.mock('@/lib/site/studio/ai', async importOriginal => ({ ...(await importOriginal<Record<string, unknown>>()), STUDIO_BUDGET_INR: () => 1000 }))
 vi.mock('@/lib/ai/paid-generation', () => {
   class PaidGenerationError extends Error {
@@ -41,7 +40,7 @@ vi.mock('@/lib/site/studio/redesign', () => ({
 
 import { startSiteGeneration, SiteGenerationRefused } from '@/lib/site/site-generation'
 import { query, queryOne } from '@/lib/shared/db'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { PaidGenerationError, runFreeGeneration, runPaidGeneration } from '@/lib/ai/paid-generation'
 import { activeRedesign, claimRedesign, noteRedesignCharge, redesignInDraft, releaseRedesign, resumableRedesign } from '@/lib/site/studio/redesign'
 import type { PageKey } from '@jeffi/site-blocks'
@@ -55,7 +54,7 @@ const freeClaimCalls = () => vi.mocked(queryOne).mock.calls.filter(c => String(c
 
 beforeEach(() => {
   vi.clearAllMocks()
-  vi.mocked(resolveTenantId).mockResolvedValue('tenant-1')
+  vi.mocked(billingTenantId).mockResolvedValue('tenant-1')
   vi.mocked(claimRedesign).mockResolvedValue('run-1')
   vi.mocked(resumableRedesign).mockResolvedValue(null)
   vi.mocked(redesignInDraft).mockResolvedValue({ ok: true, built: 3, total: 3 })

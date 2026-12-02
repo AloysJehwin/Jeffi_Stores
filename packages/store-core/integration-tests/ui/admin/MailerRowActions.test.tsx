@@ -36,7 +36,7 @@ describe('MailerRowActions', () => {
     expect(screen.queryByRole('button', { name: 'Delete Campaign' })).not.toBeInTheDocument()
   })
 
-  it('hides delete without campaigns:write', () => {
+  it('hides delete without mailer:write', () => {
     canWrite = false
     render(<MailerRowActions id="c1" title="Diwali" viewHref="/x" canDelete />)
     expect(screen.queryByRole('button', { name: 'Delete Campaign' })).not.toBeInTheDocument()

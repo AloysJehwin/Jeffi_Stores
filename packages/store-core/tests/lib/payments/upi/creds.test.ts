@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const PLATFORM = '00000000-0000-0000-0000-000000000000'
 
 vi.mock('@/lib/import/jobs', () => ({ PLATFORM_TENANT_ID: '00000000-0000-0000-0000-000000000000' }))
-vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn(async () => null) }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn(async () => null), FLAGSHIP_TENANT_ID: '00000000-0000-0000-0000-000000000000' }))
 vi.mock('@/lib/tenant-registry', () => ({
   UPI_MODES: ['auto', 'off'],
   controlPlanePool: vi.fn(() => ({ query: cpQuery })),

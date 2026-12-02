@@ -10,7 +10,7 @@ export default function DispatchCampaignButton({ id, scheduledAt }: { id: string
   const [done, setDone] = useState(false)
   const router = useRouter()
   const { showToast } = useToast()
-  const canWrite = useCanWrite('campaigns:write')
+  const canWrite = useCanWrite('mailer:write')
 
   // Auto-dispatch if scheduled time has passed
   useEffect(() => {
@@ -47,7 +47,7 @@ export default function DispatchCampaignButton({ id, scheduledAt }: { id: string
       type="button"
       onClick={dispatch}
       disabled={loading || done}
-      className="text-sm bg-accent-500 hover:bg-accent-600 text-white px-3 h-control-sm rounded-lg font-medium transition-colors disabled:opacity-50"
+      className="text-sm bg-accent-500 hover:bg-accent-600 text-white px-3 h-control-sm whitespace-nowrap rounded-lg font-medium transition-colors disabled:opacity-50"
     >
       {loading ? 'Sending…' : done ? 'Sent!' : 'Dispatch'}
     </button>

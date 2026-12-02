@@ -1,0 +1,349 @@
+'use client'
+
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { ArrowDown, ArrowLeft, Bot, Copy, Loader2, PanelRight, Sparkles, X } from 'lucide-react'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useActionToast } from '@/components/admin/kit/toast'
+import { windowInfo } from '@/components/admin/support/window'
+import { dayLabel, sameDay } from '@/components/chat/format'
+import { useWaApp } from '@/components/admin/whatsapp/app/context'
+import { useWaEvents } from '@/components/admin/whatsapp/app/events'
+import { openQuoteDraft } from '@/components/admin/whatsapp/app/quote-draft-store'
+import { registerComposer } from '@/components/admin/whatsapp/app/composer-bridge'
+import type { SupportEvent, SupportMessage, SupportSession } from '@/lib/support/types'
+import { chatPath, wa } from './api'
+import AiStrip from './AiStrip'
+import { MediaViewer, type MediaView } from './MessageMedia'
+import TimerMenu from './TimerMenu'
+import LanguagePicker from '@/components/chat/LanguagePicker'
+import WaBubble from './WaBubble'
+import WaComposer, { type WaComposerHandle } from './WaComposer'
+import { useWaInsights } from './useWaInsights'
+import { useWaMessages } from './useWaMessages'
+import type { CatalogMatch } from '@/lib/support/inbox-types'
+
+export interface WaThreadProps {
+  chat: SupportSession
+  onBack: () => void
+  onToggleInfo: () => void
+  infoOpen: boolean
+  onChatChange: (c: SupportSession) => void
+}
+
+const initials = (name: string) => (name || '?').trim().split(/\s+/).slice(0, 2).map(w => w.charAt(0).toUpperCase()).join('') || '?'
+const NEAR_BOTTOM = 140
+
+function WindowBadge({ expiresAt }: { expiresAt: string | null }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(t)
+  }, [])
+  const w = windowInfo(expiresAt, now)
+  return (
+    <span title="WhatsApp lets you write freely for 24 hours after the customer's last message; after that only approved templates" className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${w.open ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400' : 'bg-surface-secondary text-foreground-muted'}`}>
+      {w.label}
+    </span>
+  )
+}
+
+/** The conversation view: header (window, AI switch and timer), messages, AI strip and composer. */
+export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatChange }: WaThreadProps) {
+  const canWrite = useCanWrite('whatsapp')
+  const canFinancial = useCanWrite('financial')
+  const { settings } = useWaApp()
+  const toast = useActionToast()
+  const m = useWaMessages(chat.id, chat.channel)
+  const storeAi = settings?.aiEnabled !== false
+  const chatAi = chat.aiEnabled !== false
+  const aiOn = storeAi && chatAi
+  const ins = useWaInsights(chat.id, storeAi)
+  const [replyTo, setReplyTo] = useState<SupportMessage | null>(null)
+  const [selecting, setSelecting] = useState(false)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [highlight, setHighlight] = useState<string | null>(null)
+  const [view, setView] = useState<MediaView | null>(null)
+  const [now, setNow] = useState(() => Date.now())
+  const [unseen, setUnseen] = useState(0)
+  const [busyAi, setBusyAi] = useState(false)
+  const scroller = useRef<HTMLDivElement>(null)
+  const composer = useRef<WaComposerHandle>(null)
+  const stick = useRef(true)
+  const lastCount = useRef(0)
+  const lastKey = useRef<string | null>(null)
+  const prevHeight = useRef<number | null>(null)
+  const chatRef = useRef(chat)
+  chatRef.current = chat
+  useEffect(() => registerComposer(chat.id, t => composer.current?.fill(t)), [chat.id])
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(t)
+  }, [])
+  useEffect(() => {
+    setReplyTo(null)
+    setSelecting(false)
+    setSelected(new Set())
+    setView(null)
+    setUnseen(0)
+    stick.current = true
+    lastCount.current = 0
+    lastKey.current = null
+  }, [chat.id])
+
+  // The chat itself changes (timer due, assignment, window…): merge it into the page's copy.
+  useWaEvents(
+    useCallback(
+      (e: SupportEvent) => {
+        if (e.kind === 'session' && e.sessionId === chatRef.current.id) onChatChange({ ...chatRef.current, ...e.session })
+      },
+      [onChatChange]
+    )
+  )
+
+  const windowOpen = windowInfo(chat.waWindowExpiresAt, now).open
+  const closed = chat.status === 'closed'
+
+  // Scroll: stay at the bottom while new messages arrive and you are there; keep your place when older pages load.
+  const bottom = () => {
+    const el = scroller.current
+    if (el) el.scrollTop = el.scrollHeight
+  }
+  useLayoutEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    if (prevHeight.current != null) {
+      el.scrollTop += el.scrollHeight - prevHeight.current
+      prevHeight.current = null
+      lastCount.current = m.messages.length
+      return
+    }
+    const key = m.messages[m.messages.length - 1]?.id ?? null
+    const grew = key !== lastKey.current && m.messages.length >= lastCount.current
+    if (grew && lastKey.current !== null && !stick.current) {
+      const last = m.messages[m.messages.length - 1]
+      if (last && last.sender === 'customer') setUnseen(n => n + 1)
+    } else if (grew) bottom()
+    lastKey.current = key
+    lastCount.current = m.messages.length
+  }, [m.messages])
+  useEffect(() => {
+    if (!m.loading) bottom()
+  }, [m.loading, chat.id])
+
+  const loadOlder = useCallback(async () => {
+    const el = scroller.current
+    if (el) prevHeight.current = el.scrollHeight
+    const ok = await m.loadOlder()
+    if (!ok) prevHeight.current = null
+  }, [m])
+  const onScroll = () => {
+    const el = scroller.current
+    if (!el) return
+    stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM
+    if (stick.current && unseen) setUnseen(0)
+    if (el.scrollTop < 80 && m.hasMore && !m.loadingOlder) void loadOlder()
+  }
+
+  // Mark the customer's messages read while the thread is on screen.
+  const newestCustomer = useMemo(() => [...m.messages].reverse().find(x => x.sender === 'customer' && !x.id.startsWith('tmp:'))?.id ?? null, [m.messages])
+  const readMark = useRef<string | null>(null)
+  useEffect(() => {
+    readMark.current = null
+  }, [chat.id])
+  useEffect(() => {
+    if (!canWrite || !newestCustomer || readMark.current === newestCustomer) return
+    const go = () => {
+      if (document.visibilityState !== 'visible' || readMark.current === newestCustomer) return
+      readMark.current = newestCustomer
+      void wa.api(chatPath(chat.id, 'read'), 'POST')
+    }
+    go()
+    document.addEventListener('visibilitychange', go)
+    return () => document.removeEventListener('visibilitychange', go)
+  }, [canWrite, newestCustomer, chat.id])
+
+  const jump = useCallback(
+    async (id: string) => {
+      const find = () => scroller.current?.querySelector<HTMLElement>(`[data-mid="${id.replace(/"/g, '')}"]`)
+      let el = find()
+      for (let i = 0; !el && i < 5 && (await m.loadOlder()); i++) {
+        await new Promise(r => requestAnimationFrame(() => r(null)))
+        el = find()
+      }
+      if (!el) return toast.info('That message is further back')
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      setHighlight(id)
+      setTimeout(() => setHighlight(h => (h === id ? null : h)), 1600)
+    },
+    [m, toast]
+  )
+
+  const react = async (msg: SupportMessage, emoji: string) => {
+    const err = await m.react(msg, emoji)
+    if (err) toast.error(err)
+  }
+  const askQuote = (ids: string[]) => {
+    openQuoteDraft(chat.id, ids)
+    if (!infoOpen) onToggleInfo()
+  }
+  const toggleSelect = (id: string) =>
+    setSelected(s => {
+      const n = new Set(s)
+      n.has(id) ? n.delete(id) : n.add(id)
+      return n
+    })
+  const exitSelect = () => {
+    setSelecting(false)
+    setSelected(new Set())
+  }
+  const copySelected = () => {
+    const text = m.messages.filter(x => selected.has(x.id)).map(x => x.text).filter(Boolean).join('\n')
+    navigator.clipboard?.writeText(text).then(() => toast.success('Copied'), () => {})
+    exitSelect()
+  }
+
+  const setAi = async (on: boolean) => {
+    setBusyAi(true)
+    const r = await wa.api<{ chat: SupportSession }>(chatPath(chat.id), 'PATCH', { aiEnabled: on })
+    setBusyAi(false)
+    if (r.ok && r.data.chat) onChatChange(r.data.chat)
+    else toast.error(r.error ?? 'Could not change the AI setting')
+  }
+  const reopen = async () => {
+    const r = await wa.api<{ chat: SupportSession }>(chatPath(chat.id), 'PATCH', { status: 'open' })
+    if (r.ok && r.data.chat) onChatChange(r.data.chat)
+    else toast.error(r.error ?? 'Could not reopen the chat')
+  }
+
+  const suggested = useMemo<CatalogMatch[]>(() => {
+    const i = ins.insights.find(x => x.kind === 'message')
+    return i ? [...i.replyProducts, ...i.items.flatMap(it => it.matches.slice(0, 3))] : []
+  }, [ins.insights])
+
+  const rows: Array<{ sep?: string; msg?: SupportMessage }> = []
+  m.messages.forEach((msg, i) => {
+    if (i === 0 || !sameDay(m.messages[i - 1].at, msg.at)) rows.push({ sep: dayLabel(msg.at) })
+    rows.push({ msg })
+  })
+
+  return (
+    <div className="relative h-full min-h-0 flex flex-col bg-surface-secondary">
+      <header className="shrink-0 flex flex-wrap items-center gap-x-2 gap-y-1.5 px-2 sm:px-3 py-2 border-b border-border-default bg-surface-elevated">
+        <button type="button" onClick={onBack} aria-label="Back to chats" className="lg:hidden h-9 w-9 shrink-0 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+        <button type="button" onClick={onToggleInfo} aria-pressed={infoOpen} aria-label="Contact info" className="min-w-0 flex-1 flex items-center gap-2.5 text-left rounded-lg hover:bg-surface-secondary px-1 py-0.5">
+          <span className="h-9 w-9 shrink-0 rounded-full bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 text-sm font-semibold flex items-center justify-center">{initials(chat.customer.name)}</span>
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold text-foreground truncate">{chat.customer.name}</span>
+            <span className="block text-[11px] text-foreground-muted truncate">{m.typing ? `${m.typing.name || 'Customer'} is typing…` : chat.customer.phone ?? 'WhatsApp'}</span>
+          </span>
+        </button>
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          <LanguagePicker value={m.lang} onChange={m.setLang} title="Translate messages to" />
+          <WindowBadge expiresAt={chat.waWindowExpiresAt} />
+          {storeAi && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={chatAi}
+              aria-label="AI assistant for this chat"
+              disabled={!canWrite || busyAi}
+              onClick={() => setAi(!chatAi)}
+              title={chatAi ? 'The AI reads this chat and suggests replies' : 'The AI is off for this chat'}
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium disabled:opacity-60 ${chatAi ? 'bg-violet-50 text-violet-700 dark:bg-violet-900/20 dark:text-violet-300' : 'bg-surface-secondary text-foreground-muted'}`}
+            >
+              {busyAi ? <Loader2 className="w-3 h-3 animate-spin" /> : <Bot className="w-3 h-3" />} AI {chatAi ? 'on' : 'off'}
+            </button>
+          )}
+          {storeAi && <TimerMenu chat={chat} canWrite={canWrite} aiOn={aiOn} onChange={onChatChange} />}
+          <button type="button" onClick={onToggleInfo} aria-pressed={infoOpen} aria-label={infoOpen ? 'Hide contact info' : 'Show contact info'} className="hidden sm:flex h-8 w-8 rounded-full items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
+            <PanelRight className="w-4 h-4" />
+          </button>
+        </div>
+      </header>
+
+      <div className="relative flex-1 min-h-0">
+        <div ref={scroller} onScroll={onScroll} className="h-full overflow-y-auto px-2 sm:px-4 py-3 space-y-1.5" aria-label="Messages">
+          {m.hasMore && (
+            <div className="flex justify-center">
+              <button type="button" onClick={() => void loadOlder()} disabled={m.loadingOlder} className="rounded-full bg-surface-elevated border border-border-default px-3 py-1 text-[11px] text-foreground-secondary inline-flex items-center gap-1.5">
+                {m.loadingOlder && <Loader2 className="w-3 h-3 animate-spin" />} Load earlier messages
+              </button>
+            </div>
+          )}
+          {m.loading && (
+            <p className="text-center text-xs text-foreground-muted py-6 flex items-center justify-center gap-2">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading…
+            </p>
+          )}
+          {m.error && !m.messages.length && <p className="text-center text-xs text-red-500 py-6">{m.error}</p>}
+          {!m.loading && !m.error && !m.messages.length && <p className="text-center text-xs text-foreground-muted py-6">No messages yet.</p>}
+          {rows.map((r, i) =>
+            r.sep ? (
+              <div key={`sep:${i}`} className="flex justify-center py-1">
+                <span className="rounded-full bg-surface-elevated border border-border-default px-3 py-0.5 text-[11px] text-foreground-secondary shadow-sm">{r.sep}</span>
+              </div>
+            ) : (
+              <WaBubble
+                key={r.msg!.id}
+                m={r.msg!}
+                targetLang={m.lang ?? 'en'}
+                onTranslate={m.translate}
+                canWrite={canWrite}
+                selectMode={selecting}
+                selected={selected.has(r.msg!.id)}
+                highlighted={highlight === r.msg!.id}
+                onToggleSelect={toggleSelect}
+                onReply={x => setReplyTo(x)}
+                onReact={react}
+                onQuote={x => askQuote([x.id])}
+                onSelect={x => {
+                  setSelecting(true)
+                  setSelected(new Set([x.id]))
+                }}
+                onRetry={m.retry}
+                onJump={jump}
+                onView={setView}
+              />
+            )
+          )}
+        </div>
+        {unseen > 0 && (
+          <button type="button" onClick={() => { bottom(); setUnseen(0) }} className="absolute bottom-3 right-4 h-9 px-3 rounded-full bg-primary-500 text-white text-xs font-semibold shadow-lg inline-flex items-center gap-1.5 whitespace-nowrap">
+            <ArrowDown className="w-3.5 h-3.5" /> {unseen} new
+          </button>
+        )}
+        {view && <MediaViewer view={view} onClose={() => setView(null)} onChange={setView} />}
+      </div>
+
+      {selecting ? (
+        <div role="toolbar" aria-label="Selected messages" className="shrink-0 border-t border-border-default bg-surface px-3 py-2 flex items-center gap-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <button type="button" onClick={exitSelect} aria-label="Cancel selection" className="h-8 w-8 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
+            <X className="w-4 h-4" />
+          </button>
+          <span className="flex-1 text-sm text-foreground">{selected.size} selected</span>
+          <button type="button" onClick={copySelected} disabled={!selected.size} className="h-8 px-3 rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 inline-flex items-center gap-1.5 whitespace-nowrap">
+            <Copy className="w-3.5 h-3.5" /> Copy
+          </button>
+          <button type="button" onClick={() => { askQuote([...selected]); exitSelect() }} disabled={!selected.size} className="h-8 px-3 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-xs font-semibold disabled:opacity-40 inline-flex items-center gap-1.5 whitespace-nowrap">
+            <Sparkles className="w-3.5 h-3.5" /> AI → Quotation
+          </button>
+        </div>
+      ) : !canWrite ? (
+        <p className="shrink-0 border-t border-border-default bg-surface px-4 py-3 text-center text-xs text-foreground-muted">You have read-only access to WhatsApp.</p>
+      ) : closed ? (
+        <div className="shrink-0 border-t border-border-default bg-surface px-4 py-3 text-center text-xs text-foreground-muted flex items-center justify-center gap-3">
+          This chat is closed.
+          <button type="button" onClick={reopen} className="font-semibold text-primary-600 dark:text-primary-400 hover:underline">Reopen</button>
+        </div>
+      ) : (
+        <>
+          {aiOn && <AiStrip chatId={chat.id} insights={ins.insights} summary={ins.summary} canWrite={canWrite} canFinancial={canFinancial} onUse={t => composer.current?.fill(t)} onQuote={id => askQuote([id])} onInsight={ins.upsert} onSummary={ins.setSummary} />}
+          <WaComposer ref={composer} chat={chat} windowOpen={windowOpen} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} onSend={i => { stick.current = true; m.send(i) }} onSent={ms => m.upsert(ms)} onTemplateSent={() => void m.load()} suggested={suggested} />
+        </>
+      )}
+    </div>
+  )
+}

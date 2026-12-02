@@ -2,11 +2,11 @@ import { vi, describe, it, expect, beforeEach } from 'vitest'
 
 const getProviderPolicy = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/providers/policy', () => ({ getProviderPolicy }))
-const { resolveTenantId, getTenantSender } = vi.hoisted(() => ({
-  resolveTenantId: vi.fn(async (): Promise<string | null> => null),
+const { billingTenantId, getTenantSender } = vi.hoisted(() => ({
+  billingTenantId: vi.fn(async (): Promise<string> => '00000000-0000-0000-0000-000000000000'),
   getTenantSender: vi.fn(async () => null),
 }))
-vi.mock('@/lib/tenancy/tenant-context', async orig => ({ ...(await orig<any>()), resolveTenantId }))
+vi.mock('@/lib/tenancy/tenant-context', async orig => ({ ...(await orig<any>()), billingTenantId }))
 vi.mock('@/lib/messaging/tenant-senders', async orig => ({ ...(await orig<any>()), getTenantSender }))
 
 import { getSmsProvider, getWhatsAppProvider, messagingProviderReadiness, messagingEffective } from '@/lib/shared/messaging'
@@ -48,9 +48,16 @@ describe('messaging provider selector', () => {
   })
 
   it("leaves a store without its own number unconfigured instead of sending from the flagship's", async () => {
-    resolveTenantId.mockResolvedValueOnce('t1').mockResolvedValueOnce('t1')
+    billingTenantId.mockResolvedValueOnce('t1').mockResolvedValueOnce('t1')
     expect((await getSmsProvider()).configured).toBe(false)
     expect((await getWhatsAppProvider('admin')).configured).toBe(false)
+    expect(getProviderPolicy).not.toHaveBeenCalled()
+  })
+
+  it('fails closed when the tenant cannot be resolved: no provider, never the platform numbers', async () => {
+    billingTenantId.mockRejectedValueOnce(new Error('no tenant')).mockRejectedValueOnce(new Error('no tenant'))
+    expect((await getSmsProvider()).configured).toBe(false)
+    expect((await getWhatsAppProvider()).configured).toBe(false)
     expect(getProviderPolicy).not.toHaveBeenCalled()
   })
 
@@ -81,7 +88,7 @@ describe('messaging provider selector', () => {
   })
 
   it("never falls back for a store's own sender row", async () => {
-    resolveTenantId.mockResolvedValue('t1')
+    billingTenantId.mockResolvedValue('t1')
     ready({ tsms: true, twa: true })
     getTenantSender.mockResolvedValue({ provider: 'aws', sender: 'S', config: {}, tenantId: 't1', channel: 'sms', audience: 'customer' } as any)
     expect((await getSmsProvider()).name).toBe('aws')

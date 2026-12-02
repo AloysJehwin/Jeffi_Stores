@@ -8,6 +8,7 @@ import { loadActiveCart, cartItemsForHash, cartSubtotal, cartTaxAmount, validate
 import { notifyAccessGranted } from '@/lib/shared/notify'
 import { createDraftInvoice, generateOrderInvoice } from '@/lib/documents/invoice'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
+import { afterOrderPlaced, placedOrderStatus } from '@/lib/orders/placement'
 import { settleVariantChangePayment } from '@/lib/orders/variant-change'
 import { logActivity } from '@/lib/shared/activity'
 import { recordImplicitSignalsForProducts } from '@/lib/shared/ai-feedback'
@@ -15,7 +16,7 @@ import { recordCapturedPayment } from '@/lib/payments/route-settlement'
 import { resolveRazorpayCreds } from '@/lib/integrations/resolve'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
-import { isFlagship } from '@/lib/payments/webhook-tenant'
+import { isCentralAccount } from '@/lib/payments/account-kind'
 
 /**
  * One path for a captured Razorpay payment, used by the webhooks, verify, check-pending and the sweep.
@@ -38,7 +39,7 @@ export async function routeCapturedPayment(opts: {
   isCod?: boolean
 }) {
   const store = opts.store
-  if (!store || isFlagship(store)) return // the platform's own store has no tenant billing
+  if (!store || isCentralAccount(store.tenantId)) return // central account: Jeffi Stores' own sale, no Route transfer
 
   // The own_razorpay column and the keys that actually collected can drift. Settle on the account that
   // really holds the money: own column but platform keys → the platform must still transfer; platform
@@ -116,6 +117,9 @@ async function notifyOrderPaid(userId: string | null, orderId: string) {
   attributeConversion(userId, orderId).catch(() => {})
 }
 
+/** A paid order linked to a WhatsApp chat gets its invoice and receipt there (never throws, never awaited). */
+const notifyChatPaid = (orderId: string) => void import('@/lib/whatsapp/paid').then(m => m.afterOrderPaid(orderId)).catch(() => {})
+
 /** Clears the paid-for cart, as checkout does. */
 const CLEAR_CART = 'DELETE FROM cart_items WHERE user_id = $1 AND COALESCE(saved_for_later, FALSE) = FALSE'
 
@@ -166,14 +170,16 @@ export async function markOrderPaid(opts: {
   const { record, paymentId } = opts
   const gateway = opts.gw?.gateway ?? 'razorpay'
   const orderId = record.order_id
+  // A storefront order starts where Site Controls says (pending, or confirmed and then processing).
+  const placed = await placedOrderStatus()
   let flipped = false
   await withTransaction(async client => {
     const upd = await client.query(
       `UPDATE orders SET payment_status = 'paid',
-        status = CASE WHEN status = 'pending' THEN 'confirmed' ELSE status END,
+        status = CASE WHEN status = 'pending' THEN (CASE WHEN source = 'online' THEN $2 ELSE 'confirmed' END) ELSE status END,
         updated_at = NOW()
        WHERE id = $1 AND payment_status != 'paid'`,
-      [orderId]
+      [orderId, placed]
     )
     flipped = (upd.rowCount ?? 0) > 0
     const pu = await client.query(
@@ -195,6 +201,8 @@ export async function markOrderPaid(opts: {
   await queueAdsConversion(orderId, record)
   await notifyOrderPaid(record.user_id, orderId)
 
+  if (flipped) void afterOrderPlaced(orderId)
+  if (flipped) notifyChatPaid(orderId)
   if (flipped) {
     bookOf(opts.gw)({
       store: opts.store,
@@ -227,7 +235,7 @@ export async function applyCapturedPayment(payment: any, store: Store): Promise<
   // A product-adjustment top-up whose browser never reached verify.
   if (payment?.notes?.purpose === 'order_adjustment' && rzpOrderId) {
     const { settleAdjustmentPayment } = await import('@/lib/orders/adjustments')
-    const tenant = store && !isFlagship(store) ? { tenantId: store.tenantId, slug: store.slug } : null
+    const tenant = store && !isCentralAccount(store.tenantId) ? { tenantId: store.tenantId, slug: store.slug } : null
     await settleAdjustmentPayment({ razorpayOrderId: rzpOrderId, razorpayPaymentId: paymentId, amountPaise, tenant }).catch(e =>
       console.error('[capture] order adjustment settle failed', e)
     )
@@ -271,16 +279,17 @@ export async function applyLinkPayment(link: any, payment: any, store: Store): P
   // The link entity carries no payment list; the event's payment entity does.
   const paymentId = payment?.id || link.payments?.[0]?.payment_id || null
 
+  const placed = await placedOrderStatus()
   let flipped = false
   await withTransaction(async client => {
     const upd = await client.query(
       `UPDATE orders SET
         payment_status = 'paid',
-        status = CASE WHEN status = 'pending' THEN 'confirmed' ELSE status END,
+        status = CASE WHEN status = 'pending' THEN (CASE WHEN source = 'online' THEN $2 ELSE 'confirmed' END) ELSE status END,
         payment_link_status = 'paid',
         updated_at = NOW()
        WHERE id = $1 AND payment_status != 'paid'`,
-      [order.id]
+      [order.id, placed]
     )
     flipped = (upd.rowCount ?? 0) > 0
     await client.query(
@@ -300,6 +309,8 @@ export async function applyLinkPayment(link: any, payment: any, store: Store): P
     if (user && fullOrder) sendPaidNotifications(user, fullOrder, items || [])
   }
 
+  if (flipped) void afterOrderPlaced(order.id)
+  if (flipped) notifyChatPaid(order.id)
   if (flipped && paymentId) {
     routeCapturedPayment({ store, paymentId, totalAmountInr: parseFloat(order.total_amount), orderId: order.id, orderRef: order.order_number }).catch(() => {})
   }
@@ -338,6 +349,7 @@ export async function applyQrPayment(qr: any, payment: any, store: Store): Promi
     [order.id, paymentId || qrId, parseFloat(order.total_amount), JSON.stringify({ ...qr, razorpay_payment_id: paymentId })]
   )
   if (flipped) await queueAdsConversion(order.id, order)
+  if (flipped) notifyChatPaid(order.id)
 
   if (flipped && paymentId) {
     routeCapturedPayment({ store, paymentId, totalAmountInr: parseFloat(order.total_amount), orderId: order.id, orderRef: order.order_number }).catch(() => {})

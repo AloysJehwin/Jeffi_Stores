@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { queryOne, queryMany, query, withTransaction, resolveRequestTenant } from '@/lib/shared/db'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { getRazorpayInstanceFor, isRazorpayEnabled } from '@/lib/payments/razorpay'
+import { getRazorpayForPayment, isRazorpayEnabled } from '@/lib/payments/razorpay'
 import { applyRouteRefund } from '@/lib/payments/route-settlement'
 import { sendPaymentStatusUpdate } from '@/lib/email'
 import { logActivity } from '@/lib/shared/activity'
@@ -66,7 +66,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // AND any later top-ups (e.g. a variant-change collection). A single LIMIT 1
     // refund would leave top-ups un-refunded.
     const paymentRecords = await queryMany<any>(
-      `SELECT id, transaction_id, amount, gateway_response FROM payments
+      `SELECT id, transaction_id, amount, gateway_response, gateway_account FROM payments
        WHERE order_id = $1 AND payment_gateway = 'razorpay' AND status = 'completed'`,
       [paymentOrderId]
     )
@@ -84,12 +84,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'Nothing to refund after the return standard charge.' }, { status: 400 })
     }
 
-    // Refund from the SAME account that collected: getRazorpayInstanceFor resolves the tenant's own
-    // keys when they use their own Razorpay, else the platform account. A platform refund of an
-    // own-account payment would fail. applyRouteRefund decides own-vs-platform ledger effects itself.
+    // Refund from the SAME account that collected each payment (payments.gateway_account, else the ledger's
+    // gateway), not the store's current mode: a refund on the wrong account would fail.
+    // applyRouteRefund decides own-vs-platform ledger effects itself.
     const tenant = await resolveRequestTenant()
-
-    const { instance: razorpay } = await getRazorpayInstanceFor(tenant?.tenantId)
     const refundIds: string[] = []
     let totalRefunded = 0
     let remaining = targetRefund
@@ -99,6 +97,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const thisRefund = Math.min(captured, remaining)
       if (!(thisRefund > 0)) continue
       const amountInPaise = Math.round(thisRefund * 100)
+      const razorpay = await getRazorpayForPayment({ tenantId: tenant?.tenantId, paymentId: paymentRecord.transaction_id, account: paymentRecord.gateway_account })
       const refund = await razorpay.payments.refund(paymentRecord.transaction_id, { amount: amountInPaise })
       refundIds.push(refund.id)
       recordRefund({ refund, paymentRowId: paymentRecord.id, orderId: paymentOrderId, purpose: 'refund' }).catch(() => {})
@@ -151,8 +150,19 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     return NextResponse.json({ success: true, refundIds, totalRefunded })
   } catch (err: any) {
-    const message = err?.error?.description || err?.message || 'Failed to initiate refund'
-    return NextResponse.json({ error: message }, { status: 500 })
+    const { id } = await params
+    // Razorpay refusing (low balance, already refunded, amount too high) is its 4xx with a reason the admin can act on.
+    const rzp = err?.error?.description ? { status: Number(err.statusCode) || 0, code: err.error.code, reason: err.error.reason } : null
+    // "Access is forbidden" (403) on the refunds API: Razorpay hasn't enabled refunds by API on this account; the
+    // same key still reads payments, and the dashboard can refund.
+    const apiRefundsOff = rzp && /access (is )?(forbidden|denied)/i.test(err.error.description)
+    const message = apiRefundsOff
+      ? 'Razorpay hasn’t enabled refunds through the API on this account yet. Refund from the Razorpay dashboard and mark it refunded here, and ask Razorpay support to enable API refunds.'
+      : rzp
+        ? `Razorpay refused the refund: ${err.error.description}`
+        : err?.message || 'Failed to initiate refund'
+    console.error('[refund] failed', { orderId: id, ...rzp, message })
+    return NextResponse.json({ error: message, ...(rzp?.code ? { code: rzp.code } : {}) }, { status: rzp && rzp.status >= 400 && rzp.status < 500 ? 400 : 500 })
   }
 }
 

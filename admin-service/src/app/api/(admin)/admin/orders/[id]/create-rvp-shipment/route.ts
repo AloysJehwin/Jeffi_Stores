@@ -5,7 +5,7 @@ import { queryOne, query } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
 import { createRVPShipment, listDelhiveryPickupLocations, cancelDelhiveryShipment } from '@/lib/shipping/delhivery'
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { checkWalletForShipment, chargeDeliveryEstimate } from '@/lib/payments/wallet'
 import { resolveShippingAccount } from '@/lib/shipping/delhivery-account'
 import { fallbackShippingRate } from '@/lib/shipping/shipping'
@@ -20,7 +20,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!hasScope(admin.role, admin.scopes, 'orders:write'))
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
-    const tenantId = (await resolveTenantId()) ?? undefined
+    const tenantId = await billingTenantId()
     const account = await resolveShippingAccount(tenantId)
     if (!account.ok) return NextResponse.json({ error: account.error }, { status: 409 })
     const TOKEN = await resolveDelhiveryToken(tenantId)
@@ -141,7 +141,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       returnWarehouse,
     })
 
-    if (account.mode === 'platform' && tenantId) {
+    if (account.mode === 'platform') {
       const charge = await chargeDeliveryEstimate({
         tenantId,
         kind: 'rvp',

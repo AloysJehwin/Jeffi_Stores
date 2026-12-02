@@ -1,7 +1,7 @@
 import { getScopeForPath, hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import { BUILTIN_SHORTCUT_SCOPES } from '@/lib/auth/shortcut-scopes'
 import type { KeyboardShortcuts } from '@/lib/catalog/site-controls'
-import { ADMIN_NAV, navLinkVisible, type AdminNavLink } from '@/lib/admin/nav'
+import { ADMIN_NAV, navLinkLocked, navLinkVisible, type AdminNavLink } from '@/lib/admin/nav'
 import { SETTINGS_HUB_TABS, settingsHubHref, settingsHubRedirect, visibleSettingsHubTabs, type SettingsHubTabId } from '@/lib/admin/settings-hub'
 import { PAGE_TABS } from './page-tabs'
 import type { AdminPageTab, AdminSearchEntry } from './types'
@@ -18,9 +18,9 @@ interface ExtraPage {
 
 /** Searchable pages that aren't in the sidebar. */
 export const EXTRA_PAGES: ExtraPage[] = [
-  { href: '/admin/inflation', label: 'Inflation pricing', scope: 'inflation:read', group: 'Actions' },
-  { href: '/admin/agent/proposed-tools', label: 'Proposed tools', scope: 'agent:read', group: 'AI' },
-  { href: '/admin/settings/homepage', label: 'Homepage', scope: 'settings:write', group: 'Settings' },
+  { href: '/admin/inflation', label: 'Inflation pricing', scope: 'inflation:read', group: 'Team & settings' },
+  { href: '/admin/agent/proposed-tools', label: 'Proposed tools', scope: 'agent:read', group: 'AI assistant' },
+  { href: '/admin/settings/homepage', label: 'Homepage', scope: 'settings:write', group: 'Online store' },
 ]
 
 interface QuickAction {
@@ -63,6 +63,7 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
   '/admin/cash-sale': ['pos', 'counter'],
   '/admin/customers': ['users', 'buyers'],
   '/admin/support': ['tickets', 'help'],
+  '/admin/whatsapp': ['chat', 'messages', 'whatsapp business', 'inbox'],
   '/admin/tasks': ['todo'],
   '/admin/returns': ['refund', 'rma'],
   '/admin/controls': ['inflation', 'price rules'],
@@ -109,11 +110,15 @@ export const NOT_SEARCHABLE: string[] = [
   '/admin/merchant-sync',
   '/admin/campaigns/scenarios',
   '/admin/inventory/po/new',
+  // The locked screen a plan-locked page is rewritten to; never a destination of its own.
+  '/admin/plan-locked',
 ]
 
 export interface SearchIndexOptions {
   role: string
   scopes: string[]
+  /** Scopes the role grants but the plan doesn't sell (session.lockedScopes); those pages are listed locked. */
+  lockedScopes?: string[]
   /** The shipping wallet is shown only to tenants on platform Delhivery (see AdminLayout). */
   showWallet?: boolean
   shortcuts?: KeyboardShortcuts
@@ -151,11 +156,11 @@ function customShortcuts(shortcuts?: KeyboardShortcuts): { path: string; combo: 
   }
 }
 
-export function buildAdminSearchIndex({ role, scopes, showWallet, shortcuts }: SearchIndexOptions): AdminSearchEntry[] {
+export function buildAdminSearchIndex({ role, scopes, lockedScopes, showWallet, shortcuts }: SearchIndexOptions): AdminSearchEntry[] {
   const entries: AdminSearchEntry[] = []
   const pages = new Map<string, PageMeta>()
 
-  const addPage = (link: Pick<AdminNavLink, 'href' | 'label' | 'group'>) => {
+  const addPage = (link: Pick<AdminNavLink, 'href' | 'label' | 'group' | 'locked'>) => {
     if (pages.has(link.href)) return
     pages.set(link.href, link)
     entries.push({
@@ -165,12 +170,17 @@ export function buildAdminSearchIndex({ role, scopes, showWallet, shortcuts }: S
       href: link.href,
       group: link.group,
       keywords: PAGE_KEYWORDS[link.href],
+      ...(link.locked ? { locked: true } : {}),
     })
   }
 
   const hubTabs = visibleSettingsHubTabs(role, scopes)
   for (const link of ADMIN_NAV) {
-    if (!navLinkVisible(link, role, scopes)) continue
+    if (!navLinkVisible(link, role, scopes)) {
+      // Not in the plan: searchable, opens the upgrade screen (so no routeOpen check).
+      if (navLinkLocked(link, role, scopes, lockedScopes)) addPage({ ...link, locked: true })
+      continue
+    }
     if (link.href === '/admin/settings') {
       addPage({ href: settingsHubHref(hubTabs[0].id, role, scopes), label: link.label, group: link.group })
       continue
@@ -188,8 +198,8 @@ export function buildAdminSearchIndex({ role, scopes, showWallet, shortcuts }: S
   const hubIdByPath = new Map<string, SettingsHubTabId>()
   for (const t of hubTabs) {
     const href = settingsHubHref(t.id, role, scopes)
-    entries.push({ id: `tab:/admin/settings:${t.id}`, kind: 'tab', label: t.label, href, parent: 'Settings', group: 'Settings', keywords: HUB_TAB_KEYWORDS[t.id] })
-    pages.set(t.href, { href, label: t.label, group: 'Settings' })
+    entries.push({ id: `tab:/admin/settings:${t.id}`, kind: 'tab', label: t.label, href, parent: 'Settings', group: 'Team & settings', keywords: HUB_TAB_KEYWORDS[t.id] })
+    pages.set(t.href, { href, label: t.label, group: 'Team & settings' })
     if (t.href !== '/admin/settings') hubIdByPath.set(t.href, t.id)
   }
   const toHub = (href: string) => {

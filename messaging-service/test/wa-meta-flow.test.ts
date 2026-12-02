@@ -1,0 +1,217 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+
+vi.mock('../src/db.js', () => ({ db: { query: vi.fn() } }))
+vi.mock('../src/pools.js', () => ({ poolsForTenant: vi.fn() }))
+vi.mock('../src/providers/policy.js', () => ({ messagingProvider: vi.fn(async () => 'twilio') }))
+vi.mock('../src/providers/senders.js', () => ({ tenantSender: vi.fn() }))
+vi.mock('../src/providers/meta.js', () => ({ createTemplate: vi.fn(), listTemplates: vi.fn(), uploadTemplateSample: vi.fn() }))
+vi.mock('../src/templates-v2.js', async orig => ({ ...(await orig<any>()), listTemplatesWithDefaults: vi.fn(), approvedOn: vi.fn() }))
+
+import { db } from '../src/db'
+import { poolsForTenant } from '../src/pools'
+import { messagingProvider } from '../src/providers/policy'
+import { tenantSender } from '../src/providers/senders'
+import * as meta from '../src/providers/meta'
+import * as tpl from '../src/templates-v2'
+import { inboxCatalog, inboxTemplates, listStoreTemplates, startMetaTemplateSync, submitStoreTemplates, syncStoreTemplates } from '../src/wa-meta'
+
+const sender = { provider: 'meta', config: { access_token: 't', waba_id: 'w', phone_number_id: 'p' } }
+let rows: any[]
+let writes: any[][]
+const pool = {
+  query: vi.fn(async (sql: string, params: any[] = []) => {
+    if (sql.startsWith('SELECT')) return { rows }
+    writes.push([sql.trim().split(/\s+/).slice(0, 2).join(' '), params])
+    return { rows: [] }
+  }),
+}
+const rowFor = (e: any, over: any = {}) => ({ slug: e.slug, locale: e.locale ?? 'en', meta_name: 'x_v1', status: 'approved', body: e.body, meta_template_id: null, category: 'UTILITY', ...over })
+const inserts = () => writes.filter(w => w[0] === 'INSERT INTO')
+
+beforeEach(() => {
+  rows = []; writes = []
+  vi.mocked(meta.createTemplate).mockReset().mockResolvedValue({ id: 'm1', status: 'PENDING' })
+  vi.mocked(meta.listTemplates).mockReset().mockResolvedValue([])
+  vi.mocked(meta.uploadTemplateSample).mockReset().mockResolvedValue('HANDLE')
+  vi.mocked(tenantSender).mockReset().mockResolvedValue(sender as any)
+  vi.mocked(poolsForTenant).mockReset().mockResolvedValue({ pools: { tenant: pool } } as any)
+  vi.mocked(messagingProvider).mockReset().mockResolvedValue('twilio')
+})
+
+describe('listStoreTemplates', () => {
+  it('returns the tenant rows', async () => {
+    rows = [{ slug: 'a' }]
+    expect(await listStoreTemplates('t1')).toEqual([{ slug: 'a' }])
+  })
+  it('treats a missing table as no rows but rethrows other errors', async () => {
+    pool.query.mockRejectedValueOnce(Object.assign(new Error('nope'), { code: '42P01' }))
+    expect(await listStoreTemplates('t1')).toEqual([])
+    pool.query.mockRejectedValueOnce(new Error('boom'))
+    await expect(listStoreTemplates('t1')).rejects.toThrow('boom')
+  })
+})
+
+describe('submitStoreTemplates', () => {
+  it('rejects when the sender is not a Meta one', async () => {
+    vi.mocked(tenantSender).mockResolvedValue({ provider: 'twilio' } as any)
+    await expect(submitStoreTemplates('t1')).rejects.toMatchObject({ status: 409, code: 'no_meta_sender' })
+  })
+
+  it('submits every inbox template, uploading each header sample kind once', async () => {
+    const res = await submitStoreTemplates('t1')
+    const cat = inboxCatalog()
+    expect(res).toHaveLength(cat.length)
+    expect(res.every(r => r.status === 'pending')).toBe(true)
+    expect(inserts()).toHaveLength(cat.length)
+    const kinds = vi.mocked(meta.uploadTemplateSample).mock.calls.map(c => c[2])
+    expect(kinds.length).toBeGreaterThan(0)
+    expect(new Set(kinds).size).toBe(kinds.length)
+    const withHeader = vi.mocked(meta.createTemplate).mock.calls.filter(c => (c[1] as any).components.some((x: any) => x.type === 'HEADER'))
+    expect(withHeader.length).toBeGreaterThan(kinds.length)
+    expect((withHeader[0][1] as any).components[0].example.header_handle).toEqual(['HANDLE'])
+  })
+
+  it('skips templates that already have a live row', async () => {
+    rows = inboxCatalog().map(e => rowFor(e))
+    expect(await submitStoreTemplates('t1')).toEqual([])
+    expect(meta.createTemplate).not.toHaveBeenCalled()
+  })
+
+  it('retries a failed row as is, and a rejected row with a changed body as the next version', async () => {
+    const cat = inboxCatalog()
+    rows = cat.map(e => rowFor(e))
+    rows[0] = rowFor(cat[0], { status: 'rejected', body: 'old body', meta_name: 'name_v1' })
+    rows[1] = rowFor(cat[1], { status: 'failed', meta_name: 'other_v3' })
+    rows[2] = rowFor(cat[2], { status: 'rejected' })
+    const res = await submitStoreTemplates('t1')
+    expect(res.map(r => r.slug).sort()).toEqual([cat[0].slug, cat[1].slug].sort())
+    const names = vi.mocked(meta.createTemplate).mock.calls.map(c => (c[1] as any).name)
+    expect(names.find(n => n.endsWith('_v2'))).toBeTruthy()
+    expect(names.find(n => n.endsWith('_v3'))).toBeTruthy()
+  })
+
+  it('adopts the WABA state when the name already exists there', async () => {
+    const cat = inboxCatalog()
+    rows = cat.slice(1).map(e => rowFor(e))
+    vi.mocked(meta.createTemplate).mockRejectedValue(new Error('Template name already in use'))
+    vi.mocked(meta.listTemplates).mockImplementation(async () => [{ id: '77', name: `${cat[0].slug.toLowerCase().replace(/[^a-z0-9_]+/g, '_')}_v1`, language: 'en', status: 'REJECTED', category: 'UTILITY', rejected_reason: 'INCORRECT_CATEGORY' }])
+    const res = await submitStoreTemplates('t1')
+    expect(res).toEqual([{ slug: cat[0].slug, status: 'rejected' }])
+    expect(inserts()[0][1]).toEqual(expect.arrayContaining(['77', 'INCORRECT_CATEGORY', 'rejected']))
+  })
+
+  it('records the row as failed when the name exists but is not listed, or Meta errors', async () => {
+    const cat = inboxCatalog()
+    rows = cat.slice(2).map(e => rowFor(e))
+    vi.mocked(meta.createTemplate).mockRejectedValueOnce(new Error('same name'))
+    vi.mocked(meta.createTemplate).mockRejectedValueOnce(new Error('x'.repeat(600)))
+    const res = await submitStoreTemplates('t1')
+    expect(res[0]).toMatchObject({ slug: cat[0].slug, status: 'failed', reason: 'same name' })
+    expect(res[1].status).toBe('failed')
+    expect(res[1].reason).toHaveLength(500)
+    expect(inserts().every(w => w[1].includes('failed'))).toBe(true)
+  })
+
+  it('takes the category Meta reports and a NONE rejection as no reason', async () => {
+    const cat = inboxCatalog()
+    rows = cat.slice(1).map(e => rowFor(e))
+    vi.mocked(meta.createTemplate).mockRejectedValue(new Error('name in use'))
+    vi.mocked(meta.listTemplates).mockImplementation(async () => [{ id: '5', name: `${cat[0].slug.toLowerCase().replace(/[^a-z0-9_]+/g, '_')}_v1`, language: 'en', status: 'APPROVED', rejected_reason: 'NONE' }])
+    await submitStoreTemplates('t1')
+    const params = inserts()[0][1]
+    expect(params[5]).toBe('approved')
+    expect(params[7]).toBeNull()
+  })
+})
+
+describe('syncStoreTemplates', () => {
+  it('returns early when nothing is tracked', async () => {
+    expect(await syncStoreTemplates('t1')).toEqual([])
+    expect(meta.listTemplates).not.toHaveBeenCalled()
+  })
+
+  it('updates rows matched by id or by name+language and skips unmatched ones', async () => {
+    rows = [
+      { slug: 'a', locale: 'en', meta_name: 'a_v1', meta_template_id: '10' },
+      { slug: 'b', locale: 'en-US', meta_name: 'b_v1', meta_template_id: null },
+      { slug: 'c', locale: 'en', meta_name: 'c_v1', meta_template_id: null },
+    ]
+    vi.mocked(meta.listTemplates).mockResolvedValue([
+      { id: '10', name: 'renamed', language: 'en', status: 'APPROVED' },
+      { id: '11', name: 'b_v1', language: 'en_US', status: 'REJECTED', rejected_reason: 'SPAM' },
+    ])
+    await syncStoreTemplates('t1')
+    const ups = writes.filter(w => w[0] === 'UPDATE wa_meta_templates')
+    expect(ups).toHaveLength(2)
+    expect(ups[0][1]).toEqual(['a', 'en', 'approved', null, '10'])
+    expect(ups[1][1]).toEqual(['b', 'en-US', 'rejected', 'SPAM', '11'])
+  })
+})
+
+describe('inboxTemplates', () => {
+  it('lists Meta rows as options, hiding non-catalog and unsendable ones', async () => {
+    vi.mocked(tenantSender).mockResolvedValue(sender as any)
+    const cat = inboxCatalog()
+    rows = [rowFor(cat[0], { body: null }), rowFor(cat[1], { status: 'pending' }), { ...rowFor(cat[0]), slug: 'unknown/x' }, { ...rowFor(cat[0]), slug: 'otp/verify' }]
+    const out = await inboxTemplates('t1')
+    expect(out.provider).toBe('meta')
+    expect(out.templates.map(t => t.slug)).toEqual([cat[0].slug, cat[1].slug])
+    expect(out.templates[0].body).toBe(cat[0].body)
+    expect(out.templates.map(t => t.approved)).toEqual([true, false])
+  })
+
+  it('falls back to the provider policy when the sender lookup fails, and lists store templates for twilio/aws', async () => {
+    vi.mocked(tenantSender).mockRejectedValue(new Error('down'))
+    const cat = inboxCatalog()
+    vi.mocked(tpl.listTemplatesWithDefaults).mockResolvedValue([
+      { slug: cat[0].slug, name: 'N', body: 'Hello {{1}}', category: 'transactional', tags: [] },
+      { slug: cat[1].slug, name: 'M', body: 'x', category: 'marketing', tags: [] },
+      { slug: 'outreach/a', name: 'O', body: 'x', category: 'transactional', tags: [] },
+      { slug: cat[2].slug, name: 'E', body: '', category: 'transactional', tags: [] },
+    ] as any)
+    vi.mocked(tpl.approvedOn).mockReturnValue(true)
+    const out = await inboxTemplates('t1')
+    expect(out.provider).toBe('twilio')
+    expect(out.templates).toHaveLength(1)
+    expect(out.templates[0]).toMatchObject({ slug: cat[0].slug, name: 'N', variables: ['1'], approved: true })
+    expect(tpl.approvedOn).toHaveBeenLastCalledWith(expect.anything(), 'twilio')
+
+    vi.mocked(messagingProvider).mockResolvedValue('aws')
+    await inboxTemplates('t1')
+    expect(tpl.approvedOn).toHaveBeenLastCalledWith(expect.anything(), 'aws')
+  })
+})
+
+describe('startMetaTemplateSync', () => {
+  beforeEach(() => { vi.useFakeTimers(); vi.mocked(db.query).mockReset() })
+  afterEach(() => { vi.useRealTimers(); delete process.env.WA_APPROVAL_SYNC_MS })
+
+  it('does nothing when disabled', async () => {
+    process.env.WA_APPROVAL_SYNC_MS = '0'
+    startMetaTemplateSync(vi.fn(), { tenantId: null, skipStoreTenants: false } as any)
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(db.query).not.toHaveBeenCalled()
+  })
+
+  it('syncs each in-scope store, logs per-store failures and the count', async () => {
+    const log = vi.fn()
+    vi.mocked(db.query).mockResolvedValue({ rows: [{ tenant_id: 'a' }, { tenant_id: 'b' }, { tenant_id: 'c' }] } as any)
+    vi.mocked(tenantSender).mockImplementation(async id => { if (id === 'a') throw new Error('bad creds'); return sender as any })
+    startMetaTemplateSync(log, { tenantId: null, skipStoreTenants: false } as any)
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(log).toHaveBeenCalledWith('meta template sync a: bad creds')
+    expect(log).toHaveBeenCalledWith('meta template sync: 3 store(s)')
+    expect(poolsForTenant).toHaveBeenCalledTimes(2)
+  })
+
+  it('only touches the scoped tenant and logs a failed sweep', async () => {
+    const log = vi.fn()
+    vi.mocked(db.query).mockResolvedValueOnce({ rows: [{ tenant_id: 'a' }, { tenant_id: 'b' }] } as any)
+    startMetaTemplateSync(log, { tenantId: 'b', skipStoreTenants: false } as any)
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(log).toHaveBeenCalledWith('meta template sync: 1 store(s)')
+    vi.mocked(db.query).mockRejectedValueOnce(new Error('db down'))
+    await vi.advanceTimersByTimeAsync(10 * 60_000)
+    expect(log).toHaveBeenCalledWith('meta template sync failed: db down')
+  })
+})

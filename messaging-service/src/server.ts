@@ -455,6 +455,15 @@ app.post<{ Body: { channel: string; subject?: string; body: string; variables?: 
   }
 )
 
+// A store's own Meta WhatsApp number: its inbox templates live on its own WABA (wa_meta_templates). Loaded on first use.
+app.post('/wa/meta/templates/sync', async req => {
+  const m = await import('./wa-meta.js')
+  await m.submitStoreTemplates(req.claims.tenantId)
+  return { templates: await m.syncStoreTemplates(req.claims.tenantId) }
+})
+app.get('/wa/meta/templates', async req => ({ templates: await (await import('./wa-meta.js')).listStoreTemplates(req.claims.tenantId) }))
+app.get('/wa/inbox-templates', async req => (await import('./wa-meta.js')).inboxTemplates(req.claims.tenantId))
+
 // Short-link shortener (first-party, lives in messaging-service).
 app.post<{ Body: { destination_url: string; kind?: string; variant_id?: string; expires_at?: string } }>(
   '/short-links',
@@ -556,7 +565,7 @@ app.post<{ Querystring: { m?: string }; Body: Record<string, string> }>('/webhoo
   if (usd !== null && status !== 'failed' && status !== 'undelivered' && followsProviderPrice(m.channel as any, (m.metadata as any)?.pricing_provider ?? 'twilio')) {
     const { withMargin } = await import('@jeffi/pricing')
     const exact = (m.metadata as any)?.internal ? usdToInr(usd) : withMargin(usdToInr(usd))
-    await wallet.trueUp({ tenantId: m.tenant_id, amountInr: exact, externalRef: `pub:${id}`, note: `${m.channel} → ${m.to_address} (exact)` })
+    await wallet.trueUp({ tenantId: (m.metadata as any)?.billed_to ?? m.tenant_id, amountInr: exact, externalRef: `pub:${id}`, note: `${m.channel} → ${m.to_address} (exact)` })
     await db.query(`UPDATE messages SET charged_inr=$2, updated_at=now() WHERE id=$1`, [id, exact])
   }
   return { ok: true }
@@ -571,6 +580,7 @@ if (!process.env.VITEST) {
 
 function startBackground() {
   wa.startApprovalSync(m => app.log.info(m), scope)
+  import('./wa-meta.js').then(m => m.startMetaTemplateSync(msg => app.log.info(msg), scope)).catch(e => app.log.warn({ err: e }, 'meta template sync not started'))
   startDeliverySync(m => app.log.warn(m), scope)
   startWorker(db, 'messages', async (item, job) => {
     const o = job.options as { space?: 'store' | 'api'; tenantSlug?: string }

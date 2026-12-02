@@ -27,6 +27,9 @@ describe('ProvidersPage', () => {
     expect(screen.getByRole('heading', { name: 'Secrets' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save AI routing' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Move Razer up in Text and chat' })).not.toBeInTheDocument()
+    // Credential tests and stock image keys are the controller's.
+    expect(screen.queryByRole('button', { name: /^Test/ })).not.toBeInTheDocument()
+    expect(screen.queryByText('Exotel calling')).not.toBeInTheDocument()
   })
 
   it('shows the skeleton while loading', () => {

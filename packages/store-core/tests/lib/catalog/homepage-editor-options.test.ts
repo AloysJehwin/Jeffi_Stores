@@ -2,20 +2,17 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(), queryOne: vi.fn(), query: vi.fn(), withTransaction: vi.fn() }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getStorefrontContent: vi.fn(), getStoreIdentity: vi.fn() }))
-vi.mock('@/lib/payments/wallet', () => ({ isFlagshipTenant: vi.fn() }))
-vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn() }))
+vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn(), FLAGSHIP_TENANT_ID: 'flagship-id' }))
 
 import { loadHeroData, loadSectionOptions } from '@/lib/catalog/homepage-editor-options'
 import { queryMany as _queryMany, queryOne as _queryOne } from '@/lib/shared/db'
 import { getStorefrontContent as _gsc, getStoreIdentity as _gsi } from '@/lib/catalog/site-controls'
-import { isFlagshipTenant as _isFlagship } from '@/lib/payments/wallet'
 import { resolveTenantId as _resolveTenantId } from '@/lib/tenancy/tenant-context'
 
 const queryMany = vi.mocked(_queryMany)
 const queryOne = vi.mocked(_queryOne)
 const getStorefrontContent = vi.mocked(_gsc)
 const getStoreIdentity = vi.mocked(_gsi)
-const isFlagshipTenant = vi.mocked(_isFlagship)
 const resolveTenantId = vi.mocked(_resolveTenantId)
 
 beforeEach(() => {
@@ -23,7 +20,6 @@ beforeEach(() => {
   queryOne.mockReset()
   getStorefrontContent.mockReset()
   getStoreIdentity.mockReset()
-  isFlagshipTenant.mockReset()
   resolveTenantId.mockReset()
 })
 
@@ -53,8 +49,7 @@ describe('loadSectionOptions', () => {
   const setup = (flagship: boolean) => {
     getStorefrontContent.mockResolvedValue({ aboutCopy: '', statsJson: '' } as any)
     getStoreIdentity.mockResolvedValue({ name: 'My Store' } as any)
-    resolveTenantId.mockResolvedValue('t1')
-    isFlagshipTenant.mockReturnValue(flagship)
+    resolveTenantId.mockResolvedValue(flagship ? 'flagship-id' : 't1')
     queryOne.mockResolvedValue({
       featured: '3',
       new_arrivals: '10',
@@ -109,8 +104,7 @@ describe('loadSectionOptions', () => {
   it('falls back to zero counts and empty top categories when those queries fail', async () => {
     getStorefrontContent.mockResolvedValue({ aboutCopy: 'We sell things.', statsJson: '' } as any)
     getStoreIdentity.mockResolvedValue({ name: 'S' } as any)
-    resolveTenantId.mockResolvedValue(null)
-    isFlagshipTenant.mockReturnValue(false)
+    resolveTenantId.mockResolvedValue('t1')
     queryOne.mockRejectedValue(new Error('db down'))
     queryMany.mockRejectedValue(new Error('db down'))
     const opts = await loadSectionOptions(cats, brands)
@@ -127,16 +121,14 @@ describe('loadSectionOptions', () => {
     expect(opts.copyDefaults?.about?.subtitle).toBe('We sell things.')
   })
 
-  it('tolerates resolveTenantId rejecting (treated as no tenant)', async () => {
+  it('tolerates resolveTenantId rejecting (no tenant context reads as the flagship)', async () => {
     getStorefrontContent.mockResolvedValue({ aboutCopy: '', statsJson: '' } as any)
     getStoreIdentity.mockResolvedValue({ name: 'S' } as any)
     resolveTenantId.mockRejectedValue(new Error('no ctx'))
-    isFlagshipTenant.mockReturnValue(false)
     queryOne.mockResolvedValue(null)
     queryMany.mockResolvedValue([])
     const opts = await loadSectionOptions(cats, brands)
     // counts default to 0 when queryOne returns null.
     expect(opts.counts.featured).toBe(0)
-    expect(isFlagshipTenant).toHaveBeenCalledWith(null)
   })
 })

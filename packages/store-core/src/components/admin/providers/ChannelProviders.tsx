@@ -9,12 +9,12 @@ import { asText, clearSettings, isOverridden, keyStatus, providerLabel, putSetti
 import { SaveButton, StatusLine, btnSmall, useSectionSave } from './parts'
 
 // Row 1 of Settings → Providers: who sends SMS and WhatsApp, and who places Outreach calls.
-// The flagship administrator edits them; a store sees its messaging providers read-only and no calling.
+// The controller edits them; a store sees its messaging providers read-only and no calling.
 
 type Key = 'sms_provider' | 'whatsapp_provider' | 'voice_provider'
 const CHANNELS: { key: Key; label: string; icon: typeof MessageSquare; options: string[] }[] = [
   { key: 'sms_provider', label: 'SMS', icon: MessageSquare, options: ['twilio', 'aws'] },
-  { key: 'whatsapp_provider', label: 'WhatsApp', icon: MessagesSquare, options: ['twilio', 'aws'] },
+  { key: 'whatsapp_provider', label: 'WhatsApp', icon: MessagesSquare, options: ['twilio', 'aws', 'meta'] },
   { key: 'voice_provider', label: 'Calling', icon: PhoneCall, options: ['exotel', 'twilio_test'] },
 ]
 
@@ -47,10 +47,11 @@ export default function ChannelProviders({ data, flagship, canWrite, onSaved }: 
     const ready = data.messaging?.[ch]
     const eff = data.messagingEffective?.[ch]
     if (!ready || !eff) return null
-    const chosen: 'twilio' | 'aws' = value === 'aws' || value === 'twilio' ? value : eff.chosen
-    const other = chosen === 'aws' ? 'twilio' : 'aws'
-    if (ready[chosen] !== false) return `Sending through ${providerLabel(chosen)}`
-    if (ready[other] === false) return `Neither Twilio nor AWS is set up, so ${label} can't send. Needed: ${eff.requires[chosen]}`
+    const rd = ready as Record<string, boolean>
+    const chosen: 'twilio' | 'aws' | 'meta' = value === 'aws' || value === 'twilio' || (value === 'meta' && ch === 'whatsapp') ? value : eff.chosen
+    const other = chosen === 'twilio' ? 'aws' : 'twilio'
+    if (rd[chosen] !== false) return `Sending through ${providerLabel(chosen)}`
+    if (rd[other] === false) return `Neither ${chosen === 'meta' ? 'Meta Cloud API nor Twilio' : 'Twilio nor AWS'} is set up, so ${label} can't send. Needed: ${eff.requires[chosen]}`
     return `${providerLabel(chosen)} isn't set up yet, so ${label} is sending through ${providerLabel(other)} until it is. Needed: ${eff.requires[chosen]}`
   }
 
@@ -75,7 +76,7 @@ export default function ChannelProviders({ data, flagship, canWrite, onSaved }: 
           const canEdit = editable(c.key)
           const override = isOverridden(data, c.key)
           const ready = c.key === 'voice_provider' ? undefined : data.messaging?.[c.key === 'sms_provider' ? 'sms' : 'whatsapp']
-          const status = !flagship ? null : value ? keyStatus(data.secrets, value, ready?.[value as 'twilio' | 'aws']) : null
+          const status = !flagship ? null : value ? keyStatus(data.secrets, value, (ready as Record<string, boolean> | undefined)?.[value]) : null
           const Icon = c.icon
           return (
             <div key={c.key} className="min-w-0 rounded-xl border border-border-default bg-surface-elevated p-4">
@@ -98,7 +99,7 @@ export default function ChannelProviders({ data, flagship, canWrite, onSaved }: 
                     setDraft(d => ({ ...d, [c.key]: v }))
                   }}
                   options={c.options.map(o => {
-                    const ok = ready?.[o as 'twilio' | 'aws']
+                    const ok = (ready as Record<string, boolean> | undefined)?.[o]
                     return { value: o, label: providerLabel(o), hint: ok === false ? 'Not ready' : undefined }
                   })}
                 />

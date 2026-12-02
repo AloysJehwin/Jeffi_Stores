@@ -742,7 +742,7 @@ describe('admin-agent/tools', () => {
       )) as any
       expect(r.proposed).toBe(true)
       expect(r.payload).toMatchObject({ newStatus: 'delivered', override: true, overrideReason: 'Delivered by hand yesterday' })
-      expect(r.ui_blocks[0].requires).toMatch(/super admin/)
+      expect(r.ui_blocks[0].requires).toMatch(/store owner/i)
       expect(r.ui_blocks[0].warnings[0]).toMatch(/Override/)
     })
 

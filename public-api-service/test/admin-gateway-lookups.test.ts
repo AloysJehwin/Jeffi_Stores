@@ -44,11 +44,11 @@ describe('tokenLookup (control-plane)', () => {
 })
 
 describe('storeLookup (control-plane)', () => {
-  it('flagship host returns the platform ref with no query', async () => {
-    const q = vi.fn()
+  it('flagship host returns the platform ref with the plan scopes of its own row', async () => {
+    const q = vi.fn().mockResolvedValue({ rows: [{ id: PLATFORM_TENANT_ID, slug: 'platform', scopes: ['orders:read'] }] })
     const ref = await storeLookup(q)({ kind: 'flagship', host: 'public.jeffistores.in' })
-    expect(ref).toEqual({ tenantId: PLATFORM_TENANT_ID, slug: null, name: 'Jeffi Stores', planScopes: null })
-    expect(q).not.toHaveBeenCalled()
+    expect(ref).toEqual({ tenantId: PLATFORM_TENANT_ID, slug: null, name: 'Jeffi Stores', planScopes: new Set(['orders:read']) })
+    expect(q.mock.calls[0][1]).toEqual([PLATFORM_TENANT_ID])
   })
 
   it('a non-store host (other) returns null', async () => {

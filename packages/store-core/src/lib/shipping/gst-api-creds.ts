@@ -1,14 +1,13 @@
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId, FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { getIntegrationCredential } from '@/lib/tenant-registry'
 import { decryptToken } from '@/lib/crypto/token-cipher'
 import { queryOne } from '@/lib/shared/db'
 
-// E-way bill and e-invoice (GSP / NIC) API credentials. The flagship uses the platform env under the
-// platform GSTIN, as before. Every other store uses its own credentials (providers 'ewaybill' /
-// 'einvoice' in tenant_integration_credentials) under its own business_gstin, and without them it
-// cannot generate: it never falls back to the platform's account.
+// E-way bill and e-invoice (GSP / NIC) API credentials: every store, Jeffi Stores included, saves its own
+// (providers 'ewaybill' / 'einvoice' in tenant_integration_credentials) in its admin, under its own
+// business_gstin, and never falls back to another account. Jeffi Stores' keys still sit in the env from
+// before it was a tenant; they are used only until its admin saves them.
 
-const PLATFORM_TENANT_ID = '00000000-0000-0000-0000-000000000000'
 
 export type GstApiProvider = 'ewaybill' | 'einvoice'
 export const GST_API_PROVIDERS: GstApiProvider[] = ['ewaybill', 'einvoice']
@@ -57,10 +56,9 @@ export function envGstApiCreds(provider: GstApiProvider, env: Record<string, str
   }
 }
 
-/** The current store's tenant id, or null on the flagship. */
-export async function gstApiStore(): Promise<string | null> {
-  const id = await resolveTenantId()
-  return id && id !== PLATFORM_TENANT_ID ? id : null
+/** The current store's tenant id, Jeffi Stores included. */
+export async function gstApiStore(): Promise<string> {
+  return billingTenantId()
 }
 
 /** A store's saved credential blob, or null. */
@@ -80,12 +78,12 @@ export async function storeGstin(): Promise<string | null> {
   return v || null
 }
 
-/** Credentials for the current store. The flagship gets the env (null when unset: callers keep their
- * stub). A store gets its own; without them, or without a GSTIN, this throws GstApiNotConnectedError. */
+/** Credentials for the current store: its own; without them, or without a GSTIN, this throws
+ * GstApiNotConnectedError. Jeffi Stores falls back to its env keys until it saves its own (null when unset). */
 export async function resolveGstApiCreds(provider: GstApiProvider): Promise<GstApiCreds | null> {
   const tenantId = await gstApiStore()
-  if (!tenantId) return envGstApiCreds(provider)
   const cfg = await readGstApiConfig(tenantId, provider)
+  if (!cfg && tenantId === FLAGSHIP_TENANT_ID) return envGstApiCreds(provider)
   if (!cfg?.username || !cfg.password || !cfg.client_id || !cfg.client_secret) throw new GstApiNotConnectedError(provider)
   const gstin = await storeGstin()
   if (!gstin) throw new GstApiNotConnectedError(provider, 'Add your GSTIN in Site Controls (business details) first')

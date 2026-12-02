@@ -227,7 +227,7 @@ export default function AiPanel({
           </button>
         )}
         {canCompose && !composed && (
-          <button type="button" disabled={!canWrite || !!busy || prompt.trim().length < 3} onClick={compose} className="inline-flex items-center gap-1.5 px-3 h-9 text-sm font-medium rounded-lg border border-border-default text-foreground disabled:opacity-50" title="The AI builds a new block from your products, categories, reviews and offers">
+          <button type="button" disabled={!canWrite || !!busy || prompt.trim().length < 3} onClick={compose} className="inline-flex items-center gap-1.5 px-3 h-9 whitespace-nowrap text-sm font-medium rounded-lg border border-border-default text-foreground disabled:opacity-50" title="The AI builds a new block from your products, categories, reviews and offers">
             <Blocks className="w-4 h-4" /> {busy === 'new' ? 'Building…' : 'Make a new block'}
           </button>
         )}

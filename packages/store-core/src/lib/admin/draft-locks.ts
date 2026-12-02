@@ -606,15 +606,17 @@ export async function handoverCandidates(type: DraftResourceType, exceptAdminId:
     [exceptAdminId]
   )
   const scope = dl.DRAFT_RESOURCES[type].writeScope
-  return r.rows
-    .filter(a => hasScope(String(a.role ?? ''), Array.isArray(a.scopes) ? a.scopes : [], scope))
-    .map(a => ({ adminId: a.id as string, name: (a.name as string) ?? 'Admin' }))
+  const { storedAdminScopes } = await import('@/lib/auth/stored-scopes')
+  const ok = await Promise.all(r.rows.map(async a => hasScope(String(a.role ?? ''), await storedAdminScopes(a.role, a.scopes), scope)))
+  return r.rows.filter((_, i) => ok[i]).map(a => ({ adminId: a.id as string, name: (a.name as string) ?? 'Admin' }))
 }
 
 export async function canReceiveHandover(type: DraftResourceType, adminId: string): Promise<boolean> {
   const r = await query(`SELECT role, scopes, is_active FROM admins WHERE id = $1`, [adminId])
   const a = r.rows[0]
-  return !!a?.is_active && hasScope(String(a.role ?? ''), Array.isArray(a.scopes) ? a.scopes : [], dl.DRAFT_RESOURCES[type].writeScope)
+  if (!a?.is_active) return false
+  const { storedAdminScopes } = await import('@/lib/auth/stored-scopes')
+  return hasScope(String(a.role ?? ''), await storedAdminScopes(a.role, a.scopes), dl.DRAFT_RESOURCES[type].writeScope)
 }
 
 /** Lock state for a page that renders an editor, with its 'acquire on open' semantics left to the client. */

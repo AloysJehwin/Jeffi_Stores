@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react'
 import { MessagesSquare } from 'lucide-react'
 import { Sk } from '@/components/admin/kit/skeleton'
 
@@ -6,20 +5,16 @@ import { Sk } from '@/components/admin/kit/skeleton'
 const FILTERS = ['Needs a person', 'Needs approval', 'Mine', 'Assistant', 'All open', 'Closed']
 const CHANNELS = ['All channels', 'Website', 'App', 'WhatsApp', 'Email']
 
-/** Desktop: the inbox fills the screen below the page header (title + description). */
-export const INBOX_SPLIT = { '--admin-split-offset': '12rem' } as CSSProperties
-
 /** Conversation rows while the list loads. */
 export function SessionRowsLoading({ rows = 7 }: { rows?: number }) {
   return (
     <>
       {Array.from({ length: rows }).map((_, i) => (
-        <li key={i} className="flex gap-2.5 px-3 py-2.5" aria-hidden>
-          <Sk className="h-9 w-9 shrink-0 rounded-full" />
-          <span className="min-w-0 flex-1 space-y-1.5 pt-0.5">
+        <li key={i} className="flex items-center gap-3 px-3 py-2.5" aria-hidden>
+          <Sk className="h-11 w-11 shrink-0 rounded-full" />
+          <span className="min-w-0 flex-1 space-y-2">
             <Sk className={`h-3.5 ${i % 2 ? 'w-1/2' : 'w-2/3'}`} />
-            <Sk className="h-3 w-5/6" />
-            <Sk className="h-3 w-16" />
+            <Sk className="h-3 w-4/5" />
           </span>
         </li>
       ))}
@@ -43,12 +38,12 @@ export function ConversationLoading() {
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col" role="status" aria-busy="true" aria-label="Loading conversation">
       <div className="flex items-center gap-3 border-b border-border-default bg-surface-elevated px-3 py-2.5 sm:px-4">
+        <Sk className="h-9 w-9 shrink-0 rounded-full" />
         <div className="min-w-0 flex-1 space-y-1.5">
           <Sk className="h-4 w-40" />
           <Sk className="h-3 w-28" />
         </div>
         <Sk className="h-8 w-24 rounded-lg" />
-        <Sk className="h-8 w-20 rounded-lg" />
       </div>
       <div className="min-h-0 flex-1 overflow-hidden">
         <MessagesLoading />
@@ -57,37 +52,39 @@ export function ConversationLoading() {
   )
 }
 
-/** The whole inbox (filters, list and the empty conversation pane) for the page's loading screen. */
+/** The whole inbox in its three-pane shape (list header, search, chips, rows, the empty thread) for the page's loading screen. */
 export default function SupportInboxLoading() {
+  const chip = (on: boolean) => `inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-medium ${on ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-secondary text-foreground-secondary'}`
   return (
-    <div className="admin-split grid h-[calc(100dvh-15rem)] min-h-[520px] grid-cols-1 overflow-hidden rounded-xl border border-border-default bg-surface-elevated lg:grid-cols-[minmax(300px,360px)_1fr]" style={INBOX_SPLIT}>
-      <aside className="flex min-h-0 flex-col border-r border-border-default">
-        <div className="space-y-2 border-b border-border-default p-3">
+    <div className="flex h-full min-h-0 bg-surface-elevated" aria-busy="true" aria-label="Loading support">
+      <aside className="flex min-h-0 w-full shrink-0 flex-col border-r border-border-default lg:w-[300px] min-[1400px]:w-[340px]">
+        <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border-default px-3">
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <p className="truncate text-sm font-semibold text-foreground">Support</p>
+            <Sk className="h-3 w-24" />
+          </div>
+          <Sk className="h-9 w-9 rounded-full" />
+        </div>
+        <div className="space-y-2 px-3 pb-2 pt-2.5">
           <Sk className="h-9 w-full rounded-lg" />
-          <div className="flex flex-wrap gap-1">
+          <div className="-mx-3 flex gap-1.5 overflow-hidden px-3">
             {FILTERS.map(f => (
-              <span key={f} className={`inline-flex h-7 shrink-0 items-center rounded-full px-2.5 text-xs font-medium ${f === 'All open' ? 'bg-primary-500 text-white' : 'bg-surface-secondary text-foreground-secondary'}`}>
-                {f}
-              </span>
+              <span key={f} className={chip(f === 'All open')}>{f}</span>
             ))}
           </div>
-          <div className="flex gap-1">
+          <div className="-mx-3 flex gap-1.5 overflow-hidden px-3">
             {CHANNELS.map(c => (
-              <span key={c} className={`inline-flex h-6 items-center rounded-md px-2 text-[11px] ${c === 'All channels' ? 'bg-foreground text-surface' : 'text-foreground-muted'}`}>
-                {c}
-              </span>
+              <span key={c} className={chip(c === 'All channels')}>{c}</span>
             ))}
           </div>
         </div>
-        <ul className="min-h-0 flex-1 divide-y divide-border-default overflow-hidden">
+        <ul className="min-h-0 flex-1 overflow-hidden border-t border-border-default">
           <SessionRowsLoading />
         </ul>
       </aside>
-      <section className="hidden min-h-0 flex-col lg:flex">
-        <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-sm text-foreground-muted">
-          <MessagesSquare className="h-8 w-8 opacity-40" />
-          Pick a conversation. The assistant answers every customer first; the ones that need a person are listed first.
-        </div>
+      <section className="hidden min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-3 bg-surface-secondary p-8 text-center lg:flex">
+        <MessagesSquare className="h-8 w-8 text-foreground-muted opacity-60" />
+        <p className="max-w-sm text-sm text-foreground-muted">Pick a conversation. The assistant answers every customer first; the ones that need a person are listed first.</p>
       </section>
     </div>
   )

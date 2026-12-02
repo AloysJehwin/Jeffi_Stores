@@ -14,6 +14,15 @@ vi.mock('@/lib/email', () => ({
 vi.mock('@/lib/shared/auto-tasks', () => ({ createAutoTask: vi.fn() }))
 vi.mock('@/lib/shared/marketing', () => ({ attributeConversion: vi.fn() }))
 
+vi.mock('@/lib/payments/razorpay', async orig => ({
+  ...((await orig()) as object),
+  // The platform webhook looks payments and orders up on the central account; none of these name a store.
+  getCentralRazorpay: async () => ({ payments: { fetch: async () => ({ notes: {} }) }, orders: { fetch: async () => ({ notes: {} }) }, qrCode: { all: async () => ({ items: [] }) } }),
+}))
+
+// The central account's webhook secret; the env var stands in for what the controller saves.
+vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: async () => (process.env.RAZORPAY_WEBHOOK_SECRET ? { key_id: 'rzp_test_k', key_secret: 's', webhook_secret: process.env.RAZORPAY_WEBHOOK_SECRET } : null) }))
+
 import { POST } from '@controller/app/api/(public)/webhooks/razorpay/route'
 import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import crypto from 'crypto'

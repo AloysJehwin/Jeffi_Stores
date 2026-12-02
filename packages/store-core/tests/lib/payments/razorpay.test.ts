@@ -10,10 +10,12 @@ vi.mock('razorpay', () => ({
 }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: vi.fn() }))
 vi.mock('@/lib/integrations/resolve', () => ({ resolveRazorpayCreds: vi.fn() }))
+vi.mock('@/lib/integrations/central', () => ({ centralRazorpay: vi.fn() }))
 
-import { getRazorpayInstance, getRazorpayInstanceFor, isRazorpayEnabled, cancelInvoicePaymentArtifacts } from '@/lib/payments/razorpay'
+import { getCentralRazorpay, getRazorpayInstanceFor, isRazorpayEnabled, cancelInvoicePaymentArtifacts } from '@/lib/payments/razorpay'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { resolveRazorpayCreds } from '@/lib/integrations/resolve'
+import { centralRazorpay } from '@/lib/integrations/central'
 
 const OLD = process.env
 
@@ -23,17 +25,15 @@ beforeEach(() => {
   process.env = { ...OLD }
 })
 
-describe('getRazorpayInstance', () => {
-  it('throws when env keys are missing', () => {
-    delete process.env.RAZORPAY_KEY_ID
-    delete process.env.RAZORPAY_KEY_SECRET
-    expect(() => getRazorpayInstance()).toThrow(/must be set/)
+describe('getCentralRazorpay', () => {
+  it('throws when no central account is set', async () => {
+    vi.mocked(centralRazorpay).mockResolvedValue(null)
+    await expect(getCentralRazorpay()).rejects.toThrow(/not set/)
   })
 
-  it('constructs with the env keys', () => {
-    process.env.RAZORPAY_KEY_ID = 'rzp_test_1'
-    process.env.RAZORPAY_KEY_SECRET = 'sec'
-    getRazorpayInstance()
+  it('constructs with the central keys', async () => {
+    vi.mocked(centralRazorpay).mockResolvedValue({ key_id: 'rzp_test_1', key_secret: 'sec' })
+    await getCentralRazorpay()
     expect(ctor).toHaveBeenCalledWith({ key_id: 'rzp_test_1', key_secret: 'sec' })
   })
 })

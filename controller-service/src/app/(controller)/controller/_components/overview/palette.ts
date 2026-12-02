@@ -1,6 +1,6 @@
 import type { RevenueGroup } from '@controller/lib/overviews/controller-home'
 
-// Chart colours from the controller theme's scales (controller-theme.css), so the Overview follows its palette.
+// Chart colours from the controller theme's scales (console-theme.css in store-core), so the Overview follows its palette.
 const c = (scale: 'accent' | 'primary' | 'secondary', shade: number) => `rgb(var(--c-${scale}-${shade}))`
 
 export const GROUP_COLOR: Record<RevenueGroup, string> = {

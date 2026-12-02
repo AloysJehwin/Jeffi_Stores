@@ -41,7 +41,8 @@ const VALID_PAYMENT_TRANSITIONS: Record<string, string[]> = {
 }
 
 const PAYMENT_ALLOWED_FOR_STATUS: Record<string, string[]> = {
-  pending: ['pending', 'unpaid', 'cod_pending', 'failed'],
+  // paid: a paid order waits here when Site Controls' status of a new order is Pending.
+  pending: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
   confirmed: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
   processing: ['paid', 'unpaid', 'cod_pending'],
   shipped: ['paid', 'cod_pending', 'cod_collected'],
@@ -238,6 +239,9 @@ export default function UpdateOrderStatus({
       }
 
       toast.success(successMessage)
+      // Site Controls › Create the shipment automatically.
+      if (data.shipment?.awb) toast.success(`Shipment created. AWB ${data.shipment.awb}`)
+      else if (data.shipment?.error) toast.error(`Shipment not created: ${data.shipment.error}. A task was added; use Create shipment.`)
       setPaymentAutoResetNote(null)
       setPendingPaymentStatus(null)
       router.refresh()

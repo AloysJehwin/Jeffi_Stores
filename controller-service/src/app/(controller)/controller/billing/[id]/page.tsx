@@ -23,6 +23,7 @@ import AccountModeToggle from '@controller/components/admin/ecom/detail/AccountM
 import DeliveryModeToggle from '@controller/components/admin/ecom/detail/DeliveryModeToggle'
 import UpiModeToggle from '@controller/components/admin/ecom/detail/UpiModeToggle'
 import ReconcileButton from '@controller/components/admin/ecom/detail/ReconcileButton'
+import UnlimitedWalletToggle from '@controller/components/admin/ecom/detail/UnlimitedWalletToggle'
 import WalletCredit from '@controller/components/admin/ecom/detail/WalletCredit'
 
 export const dynamic = 'force-dynamic'
@@ -49,6 +50,16 @@ const paise = (v: number) => inr(v / 100, 2)
 /** The next charge of a subscription it is paying on: the end of the current cycle, or its first charge. */
 const nextCharge = (s: BillingSubscription | null) => (s && PAYING.includes(s.status) ? (s.currentEnd ?? s.startAt) : null)
 
+/** What the wallet has paid out: the last 30 days and all time (debits and their adjustments, as rupees spent). */
+async function walletSpend(tenantId: string): Promise<{ month: number; total: number }> {
+  const r = await controlPlanePool().query(
+    `SELECT -COALESCE(SUM(amount) FILTER (WHERE occurred_at > now() - interval '30 days'), 0)::float8 AS month, -COALESCE(SUM(amount), 0)::float8 AS total
+       FROM wallet_ledger WHERE tenant_id = $1 AND entry_type IN ('debit', 'adjustment')`,
+    [tenantId]
+  )
+  return { month: Number(r.rows[0]?.month ?? 0), total: Number(r.rows[0]?.total ?? 0) }
+}
+
 /** The workspace subscription (lib/billing): current, a replacement waiting for the owner, lines and one page of charges. */
 async function loadSubscription(tenantId: string, cp: number) {
   const [overview, current, pending, charges] = await Promise.all([
@@ -71,12 +82,13 @@ export default async function TenantBillingPage({ params, searchParams }: { para
   const wp = Math.min(WALLET_PAGES, pageParam(sp.wp))
   const cp = pageParam(sp.cp)
 
-  const [billing, wallet, ownRazorpayCreds, ownDelhiveryCreds, phonePeCreds, upiId, sub] = await Promise.all([
+  const [billing, wallet, spend, ownRazorpayCreds, ownDelhiveryCreds, phonePeCreds, upiId, sub] = await Promise.all([
     getTenantBilling(id, {
       transactions: { limit: DETAIL_PAGE_SIZE, offset: (tp - 1) * DETAIL_PAGE_SIZE },
       ledger: { limit: DETAIL_PAGE_SIZE, offset: (lp - 1) * DETAIL_PAGE_SIZE },
     }),
     getTenantWallet(id, wp * DETAIL_PAGE_SIZE + 1).catch(() => null),
+    walletSpend(id).catch(() => null),
     storedRazorpayKeys(id)
       .then(k => !!k)
       .catch(() => false),
@@ -217,10 +229,17 @@ export default async function TenantBillingPage({ params, searchParams }: { para
         ) : (
           <div className="space-y-4 min-w-0">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
-              <Tile label="Balance" value={inr(wallet.balance, 2)} tone={wallet.balance >= wallet.minBalance ? 'text-foreground' : 'text-red-600 dark:text-red-400'} />
-              <Tile label="Minimum" value={inr(wallet.minBalance, 2)} />
+              <Tile
+                label="Balance"
+                value={wallet.unlimited ? 'Unlimited' : inr(wallet.balance, 2)}
+                tone={wallet.unlimited || wallet.balance >= wallet.minBalance ? 'text-foreground' : 'text-red-600 dark:text-red-400'}
+              />
+              {wallet.unlimited ? <Tile label="Net balance" value={inr(wallet.balance, 2)} /> : <Tile label="Minimum" value={inr(wallet.minBalance, 2)} />}
+              <Tile label="Spent, 30 days" value={spend ? inr(spend.month, 2) : '—'} />
+              <Tile label="Spent, all time" value={spend ? inr(spend.total, 2) : '—'} />
               <Tile label="Ships on" value={t.own_delhivery ? 'Own Delhivery' : 'Platform'} />
             </div>
+            <UnlimitedWalletToggle tenantId={id} initial={wallet.unlimited} locked={t.kind === 'flagship'} />
             <p className="text-xs text-foreground-muted">Prepaid. Shipments on the platform Delhivery account are debited here; so are messaging and AI usage.</p>
             <WalletTable rows={walletRows} hasNext={walletNext} paging={{ page: wp, pageSize: DETAIL_PAGE_SIZE, param: 'wp' }} />
           </div>

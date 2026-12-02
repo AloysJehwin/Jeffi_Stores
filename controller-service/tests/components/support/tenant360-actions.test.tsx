@@ -68,7 +68,8 @@ describe('RetryProvisioning', () => {
 
   it('posts the chosen step', async () => {
     render(<RetryProvisioning tenantId="t1" steps={steps} />)
-    fireEvent.change(screen.getByLabelText('Retry from step'), { target: { value: 'dns' } })
+    fireEvent.click(screen.getByLabelText('Retry from step'))
+    fireEvent.click(screen.getByRole('option', { name: 'Point DNS' }))
     fireEvent.click(screen.getByRole('button', { name: 'Retry provisioning' }))
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
     await waitFor(() => expect(refresh).toHaveBeenCalled())

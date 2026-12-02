@@ -2,9 +2,11 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
-import { Activity, ClipboardCheck, Cloud, Globe, LayoutDashboard, Megaphone, Phone, PhoneOutgoing, Plug, ScrollText, SlidersHorizontal, Store, Tags, UserCog } from 'lucide-react'
+import { Activity, ClipboardCheck, Cloud, Globe, Landmark, LayoutDashboard, Lock, Megaphone, Phone, PhoneOutgoing, Plug, ScrollText, ShieldCheck, SlidersHorizontal, Store, Tags, UserCog } from 'lucide-react'
+import { groupShortLabel } from '@/lib/admin/nav'
 import { ap } from '@/lib/shared/admin-path'
 import { useAdminHost } from '@/contexts/AdminHostContext'
+import NavBadge from './NavBadge'
 
 interface NavLink {
   href: string
@@ -14,6 +16,9 @@ interface NavLink {
   matchPaths?: string[]
   /** Pinned to the foot of the sidebar instead of the scrolling list. */
   bottom?: boolean
+  /** Not in the store's plan: muted, with a lock; still links to the page's upgrade screen. */
+  locked?: boolean
+  badge?: 'whatsapp'
 }
 
 export const NAV_ICONS: Record<string, JSX.Element> = {
@@ -26,6 +31,8 @@ export const NAV_ICONS: Record<string, JSX.Element> = {
   Pricing: <Tags className="w-4 h-4" strokeWidth={1.8} />,
   Numbers: <Phone className="w-4 h-4" strokeWidth={1.8} />,
   Providers: <Plug className="w-4 h-4" strokeWidth={1.8} />,
+  'Central providers': <Landmark className="w-4 h-4" strokeWidth={1.8} />,
+  'Platform apps': <ShieldCheck className="w-4 h-4" strokeWidth={1.8} />,
   'Team & access': <UserCog className="w-4 h-4" strokeWidth={1.8} />,
   'Clouds & nodes': <Cloud className="w-4 h-4" strokeWidth={1.8} />,
   Audit: <ScrollText className="w-4 h-4" strokeWidth={1.8} />,
@@ -149,6 +156,12 @@ export const NAV_ICONS: Record<string, JSX.Element> = {
         strokeLinejoin="round"
         d="M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 01-.825-.242m9.345-8.334a2.126 2.126 0 00-.476-.095 48.64 48.64 0 00-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0011.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155"
       />
+    </svg>
+  ),
+  WhatsApp: (
+    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M12 3.75a8.25 8.25 0 00-7.08 12.48L3.75 20.25l4.14-1.1A8.25 8.25 0 1012 3.75z" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9.2 8.6c.2-.4.6-.4.8 0l.6 1.3c.1.3 0 .6-.2.8l-.4.4a5 5 0 002.9 2.9l.4-.4c.2-.2.5-.3.8-.2l1.3.6c.4.2.4.6 0 .8-.6.6-1.4.9-2.2.7a7.1 7.1 0 01-4.6-4.6c-.2-.8.1-1.6.6-2.2z" />
     </svg>
   ),
   'Social Posts': (
@@ -646,13 +659,64 @@ export const NAV_ICONS: Record<string, JSX.Element> = {
   ),
 }
 
+const ICON_ALIASES: Record<string, string> = { 'pickup requests': 'Pickup Request' }
+let iconsByLower: Map<string, JSX.Element> | null = null
+
+/** A sidebar icon by label; case-insensitive, so sentence-case labels find their icon. */
+export function navIconFor(label: string): JSX.Element | undefined {
+  if (NAV_ICONS[label]) return NAV_ICONS[label]
+  iconsByLower ??= new Map(Object.entries(NAV_ICONS).map(([k, v]) => [k.toLowerCase(), v]))
+  const lower = label.toLowerCase()
+  return iconsByLower.get(ICON_ALIASES[lower]?.toLowerCase() ?? lower)
+}
+
 export function NavIcon({ label }: { label: string }) {
   return (
-    NAV_ICONS[label] ?? (
+    navIconFor(label) ?? (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h7" />
       </svg>
     )
+  )
+}
+
+function navTitle(link: NavLink): string | undefined {
+  return link.locked ? `${link.label} (not in your plan)` : link.label
+}
+
+/** Collapsed-mode icon; a locked page gets a small lock in the corner. */
+function NavLinkIcon({ link }: { link: NavLink }) {
+  if (link.badge) {
+    return (
+      <span className="relative">
+        <NavIcon label={link.label} />
+        <NavBadge kind={link.badge} dot />
+      </span>
+    )
+  }
+  if (!link.locked) return <NavIcon label={link.label} />
+  return (
+    <span className="relative">
+      <span className="opacity-60">
+        <NavIcon label={link.label} />
+      </span>
+      <Lock className="absolute -bottom-1 -right-1.5 h-2.5 w-2.5" aria-hidden />
+    </span>
+  )
+}
+
+/** Expanded-mode icon + label; a locked page is muted and ends in a lock. */
+function NavLinkBody({ link }: { link: NavLink }) {
+  const mute = link.locked ? ' opacity-60' : ''
+  return (
+    <>
+      <span className={`shrink-0${mute}`}>
+        <NavIcon label={link.label} />
+      </span>
+      <span className={`min-w-0 flex-1 truncate${mute}`}>{link.label}</span>
+      {link.badge && <NavBadge kind={link.badge} />}
+      {link.locked && <Lock className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden />}
+    </>
   )
 }
 
@@ -699,12 +763,12 @@ export default function AdminSidebarNav({ navLinks, collapsed }: Props) {
               <a
                 key={link.href}
                 href={ap(link.href, host)}
-                title={link.label}
+                title={navTitle(link)}
                 className={`w-9 h-9 flex items-center justify-center rounded-lg transition-colors ${
                   isActive ? 'bg-white/20 text-white' : 'text-gray-400 hover:bg-white/10 hover:text-white'
                 }`}
               >
-                <NavIcon label={link.label} />
+                <NavLinkIcon link={link} />
               </a>
             )
           })}
@@ -712,7 +776,7 @@ export default function AdminSidebarNav({ navLinks, collapsed }: Props) {
             <div key={groupName} className="w-full flex flex-col items-center">
               <div className="w-6 border-t border-white/20 my-1" />
               <span className="text-white/30 text-[8px] font-semibold uppercase tracking-widest mb-0.5 leading-none">
-                {groupName.slice(0, 3)}
+                {groupShortLabel(groupName)}
               </span>
               {links.map(link => {
                 const isActive = isNavActive(link, pathname, host, navLinks)
@@ -720,12 +784,12 @@ export default function AdminSidebarNav({ navLinks, collapsed }: Props) {
                   <a
                     key={link.href}
                     href={ap(link.href, host)}
-                    title={link.label}
+                    title={navTitle(link)}
                     className={`w-9 h-9 flex items-center justify-center rounded-lg transition-colors ${
                       isActive ? 'bg-white/20 text-white' : 'text-gray-400 hover:bg-white/10 hover:text-white'
                     }`}
                   >
-                    <NavIcon label={link.label} />
+                    <NavLinkIcon link={link} />
                   </a>
                 )
               })}
@@ -738,12 +802,12 @@ export default function AdminSidebarNav({ navLinks, collapsed }: Props) {
               <a
                 key={link.href}
                 href={ap(link.href, host)}
-                title={link.label}
+                title={navTitle(link)}
                 className={`w-9 h-9 flex items-center justify-center rounded-lg transition-colors ${
                   isNavActive(link, pathname, host, navLinks) ? 'bg-white/20 text-white' : 'text-gray-400 hover:bg-white/10 hover:text-white'
                 }`}
               >
-                <NavIcon label={link.label} />
+                <NavLinkIcon link={link} />
               </a>
             ))}
           </div>
@@ -759,16 +823,14 @@ export default function AdminSidebarNav({ navLinks, collapsed }: Props) {
           <a
             key={link.href}
             href={ap(link.href, host)}
+            title={link.locked ? navTitle(link) : undefined}
             className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
               isNavActive(link, pathname, host, navLinks)
                 ? 'bg-white/20 text-white'
                 : 'text-gray-300 hover:bg-white/10 hover:text-white'
             }`}
           >
-            <span className="shrink-0">
-              <NavIcon label={link.label} />
-            </span>
-            {link.label}
+            <NavLinkBody link={link} />
           </a>
         ))}
         {Object.entries(groups).map(([groupName, links]) => (
@@ -781,14 +843,12 @@ export default function AdminSidebarNav({ navLinks, collapsed }: Props) {
             <a
               key={link.href}
               href={ap(link.href, host)}
+              title={link.locked ? navTitle(link) : undefined}
               className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                 isNavActive(link, pathname, host, navLinks) ? 'bg-white/20 text-white' : 'text-gray-300 hover:bg-white/10 hover:text-white'
               }`}
             >
-              <span className="shrink-0">
-                <NavIcon label={link.label} />
-              </span>
-              {link.label}
+              <NavLinkBody link={link} />
             </a>
           ))}
         </div>
@@ -842,16 +902,14 @@ function SidebarGroup({
             <a
               key={link.href}
               href={ap(link.href, host)}
+              title={link.locked ? navTitle(link) : undefined}
               className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                 isNavActive(link, pathname, host, links)
                   ? 'bg-white/20 text-white'
                   : 'text-gray-400 hover:bg-white/10 hover:text-white'
               }`}
             >
-              <span className="shrink-0">
-                <NavIcon label={link.label} />
-              </span>
-              {link.label}
+              <NavLinkBody link={link} />
             </a>
           ))}
         </div>

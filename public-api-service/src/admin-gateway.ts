@@ -7,7 +7,7 @@ import { PLATFORM_TENANT_ID, ROOT_DOMAIN } from '@jeffi/tenancy'
 // The admin API on the public hosts:
 //   public-{slug}.<root>/v1/admin/<path>  → that store's admin-service /api/admin/<path>
 //   public.<root>/v1/admin/<path>         → the flagship store's admin-service
-//   public.<root>/v1/platform/<path>      → the controller's /api/admin/<path> (ecom), platform administrators only
+//   public.<root>/v1/platform/<path>      → refused (410): platform operations moved to the controller
 // The bearer is a jfc_/jsa_ token from admin_api_tokens (control plane). The store authorises it again
 // from the holder's current grant, reading the signed gateway header this attaches.
 
@@ -27,7 +27,7 @@ export interface StoreRef {
   tenantId: string
   slug: string | null // null: the flagship
   name: string
-  planScopes: Set<string> | null // null: never plan-limited (the flagship)
+  planScopes: Set<string> // the tenant's plan scopes; Jeffi Stores' come from its own row (Enterprise)
 }
 
 declare module 'fastify' {
@@ -170,7 +170,7 @@ export function registerAdminGateway(app: FastifyInstance, deps: GatewayDeps) {
       const platform = req.url.startsWith('/v1/platform/')
       const ph = classifyHost(requestHost(req.headers))
       if (ph.kind === 'other') return fail(reply, 404, 'not_found', 'No such endpoint — see /docs')
-      if (platform && ph.kind !== 'flagship') return fail(reply, 404, 'not_found', `The platform API is served on public.${ROOT_DOMAIN}`)
+      if (platform) return fail(reply, 410, 'platform_moved', 'Platform operations moved to the controller')
       if (!gatewayConfigured()) return fail(reply, 503, 'gateway_not_configured', 'The admin API is not available on this host yet')
       const plain = bearer(req) ?? ''
       if (!TOKEN_RE.test(plain)) return fail(reply, 401, 'unauthorized', 'Pass a token as `Authorization: Bearer jsa_…` (service account) or `jfc_…` (jeffi login)')
@@ -179,9 +179,6 @@ export function registerAdminGateway(app: FastifyInstance, deps: GatewayDeps) {
       const store = await deps.resolveStore(ph)
       if (!store) return fail(reply, 404, 'not_found', 'No such store')
       if (token.tenantId !== store.tenantId) return fail(reply, 403, 'wrong_store', "This token belongs to another store; call that store's own public host")
-      if (platform && (token.kind === 'service_account' || token.adminRole !== 'administrator' || !token.scopes.includes('*'))) {
-        return fail(reply, 403, 'platform_forbidden', 'The platform API needs a full-scope token of a platform administrator')
-      }
       req.adminToken = token
       req.adminStore = store
     }
@@ -346,22 +343,28 @@ const STORE_TTL_MS = 60_000
 
 export function storeLookup(q: Query) {
   return async (ph: PublicHost): Promise<StoreRef | null> => {
-    if (ph.kind === 'flagship') return { tenantId: PLATFORM_TENANT_ID, slug: null, name: 'Jeffi Stores', planScopes: null }
-    if (ph.kind !== 'store') return null
-    const hit = storeCache.get(ph.slug)
+    if (ph.kind !== 'flagship' && ph.kind !== 'store') return null
+    const key = ph.kind === 'flagship' ? 'flagship:' : ph.slug
+    const hit = storeCache.get(key)
     if (hit && Date.now() - hit.at < STORE_TTL_MS) return hit.ref
     const r = await q(
       `SELECT t.id, t.slug, t.display_name, t.status, t.instance_state, t.service_types,
               COALESCE(array_agg(pf.scope_key) FILTER (WHERE pf.scope_key IS NOT NULL), '{}') AS scopes
          FROM tenants t LEFT JOIN plan_features pf ON pf.plan_id = t.plan_id
-        WHERE t.slug = $1 GROUP BY t.id`,
-      [ph.slug]
+        WHERE ${ph.kind === 'flagship' ? 't.id = $1' : 't.slug = $1'} GROUP BY t.id`,
+      [ph.kind === 'flagship' ? PLATFORM_TENANT_ID : ph.slug]
     )
     const x = r.rows[0]
-    // Only a live store has an admin to forward to.
-    const live = x && x.status === 'active' && !['paused', 'migrating'].includes(x.instance_state) && (x.service_types ?? ['store']).includes('store')
-    const ref: StoreRef | null = live ? { tenantId: x.id, slug: x.slug, name: x.display_name || x.slug, planScopes: new Set<string>(x.scopes ?? []) } : null
-    storeCache.set(ph.slug, { ref, at: Date.now() })
+    let ref: StoreRef | null
+    if (ph.kind === 'flagship') {
+      // Jeffi Stores always has an admin; a missing row (before the flagship migration) means no plan scopes, not all of them.
+      ref = { tenantId: PLATFORM_TENANT_ID, slug: null, name: 'Jeffi Stores', planScopes: new Set<string>(x?.scopes ?? []) }
+    } else {
+      // Only a live store has an admin to forward to.
+      const live = x && x.status === 'active' && !['paused', 'migrating'].includes(x.instance_state) && (x.service_types ?? ['store']).includes('store')
+      ref = live ? { tenantId: x.id, slug: x.slug, name: x.display_name || x.slug, planScopes: new Set<string>(x.scopes ?? []) } : null
+    }
+    storeCache.set(key, { ref, at: Date.now() })
     return ref
   }
 }

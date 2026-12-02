@@ -4,7 +4,7 @@ import { pauseShowcase } from '@/lib/showcase/store'
 import { SHOWCASE_PRICE_INR } from '@/lib/showcase/types'
 import { cancelSubscription, getSubscription, listSubscriptionInvoices } from '@controller/lib/payments/razorpay-subscriptions'
 import { triggerProvisioning } from '@controller/lib/provisioning/trigger'
-import { FLAGSHIP_TENANT_ID } from '@/lib/payments/wallet'
+import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { DAY_MS, effectivePaise, lineLabels, listLines, patchLine, releaseUnstartedLines, toLine, type BillingLine } from './lines'
 import { abandonPending, currentSubscription, isPaying, toSubscription } from './subscription'
 import { extendEntitlements } from './entitlements'
@@ -34,9 +34,9 @@ export interface SweepRun {
 const pool = () => controlPlanePool()
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-/** Terminate a store and tear it down (backup first, in the engine). */
+/** Terminate a store and tear it down (backup first, in the engine). Never Jeffi Stores (kind 'flagship'). */
 export async function closeStore(tenantId: string, status = 'cancelled'): Promise<boolean> {
-  const t = (await pool().query<{ slug: string; status: string }>(`SELECT slug, status FROM tenants WHERE id = $1`, [tenantId])).rows[0]
+  const t = (await pool().query<{ slug: string; status: string }>(`SELECT slug, status FROM tenants WHERE id = $1 AND kind = 'store'`, [tenantId])).rows[0]
   if (!t || t.status === 'terminated') return false
   await setSubscriptionStatus(tenantId, status, 'terminated')
   const owner = (await pool().query<{ owner_id: string }>(`SELECT owner_id FROM owner_tenants WHERE tenant_id = $1 LIMIT 1`, [tenantId]).catch(() => null))?.rows[0]
@@ -226,7 +226,8 @@ const RZP_TO_EVENT: Record<string, string> = {
 
 /** Missed webhooks: compare live subscriptions with Razorpay and replay what changed, charges included. */
 async function reconcile(run: SweepRun): Promise<void> {
-  if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) return
+  const { centralRazorpay } = await import('@/lib/integrations/central')
+  if (!(await centralRazorpay())) return
   const { onBillingSubscription } = await import('./webhook')
   const r = await pool().query(
     `SELECT * FROM billing_subscriptions

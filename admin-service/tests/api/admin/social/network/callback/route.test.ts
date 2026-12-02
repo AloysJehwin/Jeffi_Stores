@@ -21,7 +21,7 @@ import { saveNetworkAccount } from '@/lib/social/accounts'
 import { providerFor } from '@/lib/social/providers'
 import { pkceVerifier, socialRedirectUri } from '@/lib/social/oauth'
 
-const BACK = 'https://admin.test/admin/social-posts?tab=accounts'
+const BACK = 'https://admin.test/social-posts?tab=accounts'
 const req = (qs: string) => new NextRequest(`http://localhost/api/admin/social/network/callback${qs}`)
 const state = { tenantId: 't1', provider: 'social:x', nonce: 'n1', app: 'platform' }
 const oauth = { exchange: vi.fn(), listTargets: vi.fn() }

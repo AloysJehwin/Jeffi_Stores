@@ -14,6 +14,9 @@ export type AutoTaskKind =
   | 'confirm_cod_payment'
   | 'review_high_value_order'
   | 'process_confirmed'
+  // Placement (lib/orders/placement.ts): the default couldn't move the order on, or its AWB wasn't created.
+  | 'stock_short'
+  | 'create_shipment'
   | 'stuck_processing'
   | 'stuck_shipment'
   | 'ndr_check'

@@ -1,0 +1,252 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { ChevronDown, Copy, Loader2, FileText, ListChecks, Mic, Image as ImageIcon, Plus, RotateCcw, Reply, Sparkles, Video, CheckSquare, Square } from 'lucide-react'
+import PayloadView from '@/components/chat/PayloadView'
+import Ticks from '@/components/chat/Ticks'
+import { isSticker } from '@/components/chat/AttachmentView'
+import { timeLabel, fullTimeLabel } from '@/components/chat/format'
+import { languageLabel, type AttachmentKind, type SupportMessage } from '@/lib/support/types'
+import EmojiPicker, { QUICK_EMOJIS } from './EmojiPicker'
+import MessageMedia, { ContactCards, LocationCard, type MediaView } from './MessageMedia'
+import { linkify } from './api'
+
+export interface BubbleProps {
+  m: SupportMessage
+  canWrite: boolean
+  selectMode: boolean
+  selected: boolean
+  highlighted: boolean
+  onToggleSelect: (id: string) => void
+  onReply: (m: SupportMessage) => void
+  onReact: (m: SupportMessage, emoji: string) => void
+  onQuote: (m: SupportMessage) => void
+  onSelect: (m: SupportMessage) => void
+  onRetry: (m: SupportMessage) => void
+  onJump: (id: string) => void
+  onView: (v: MediaView | null) => void
+  /** The language the agent reads in, and how to get a message in it (null = failed). */
+  targetLang?: string
+  onTranslate?: (m: SupportMessage, to: string) => Promise<string | null>
+}
+
+const KIND_ICON: Partial<Record<AttachmentKind, typeof ImageIcon>> = { image: ImageIcon, video: Video, audio: Mic, pdf: FileText, doc: FileText }
+
+export const isMine = (m: SupportMessage) => m.sender !== 'customer' && m.sender !== 'system'
+
+export function senderLabel(m: SupportMessage): string | null {
+  if (!isMine(m)) return null
+  if (m.origin === 'phone') return 'WhatsApp app'
+  if (m.origin === 'auto') return 'AI · auto'
+  if (m.sender === 'ai' || m.sender === 'bot') return 'AI'
+  return m.senderName && m.senderName !== 'You' ? m.senderName : null
+}
+
+function Text({ text }: { text: string }) {
+  return (
+    <p className="text-sm whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+      {linkify(text).map((p, i) =>
+        p.href ? (
+          <a key={i} href={p.href} target="_blank" rel="noopener noreferrer" className="underline text-primary-700 dark:text-primary-300">{p.text}</a>
+        ) : (
+          <span key={i}>{p.text}</span>
+        )
+      )}
+    </p>
+  )
+}
+
+function BubbleMenu({ m, canWrite, onClose, ...cb }: Pick<BubbleProps, 'onReply' | 'onReact' | 'onQuote' | 'onSelect'> & { m: SupportMessage; canWrite: boolean; onClose: () => void }) {
+  const [picker, setPicker] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const off = (e: MouseEvent) => !box.current?.contains(e.target as Node) && onClose()
+    document.addEventListener('mousedown', off)
+    return () => document.removeEventListener('mousedown', off)
+  }, [onClose])
+  const item = 'w-full flex items-center gap-2 px-3 py-1.5 text-xs text-foreground hover:bg-surface-secondary text-left'
+  const run = (fn: () => void) => () => {
+    fn()
+    onClose()
+  }
+  return (
+    <div ref={box} role="menu" aria-label="Message actions" className="absolute z-20 top-6 right-0 w-56 rounded-xl border border-border-default bg-surface-elevated shadow-xl overflow-hidden">
+      {canWrite && (
+        <div className="flex items-center gap-0.5 px-2 py-1.5 border-b border-border-default">
+          {QUICK_EMOJIS.map(e => (
+            <button key={e} type="button" aria-label={`React ${e}`} onClick={run(() => cb.onReact(m, e))} className={`h-8 w-8 rounded-full text-lg hover:bg-surface-secondary ${m.reactions?.business === e ? 'bg-primary-100 dark:bg-primary-900/40' : ''}`}>
+              {e}
+            </button>
+          ))}
+          <button type="button" aria-label="More emojis" aria-expanded={picker} onClick={() => setPicker(v => !v)} className="h-8 w-8 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
+            <Plus className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+      {picker && <EmojiPicker className="!w-full !rounded-none !border-0 !shadow-none" onPick={e => run(() => cb.onReact(m, e))()} />}
+      {canWrite && (
+        <button type="button" role="menuitem" className={item} onClick={run(() => cb.onReply(m))}>
+          <Reply className="w-3.5 h-3.5" /> Reply
+        </button>
+      )}
+      <button type="button" role="menuitem" className={item} onClick={run(() => navigator.clipboard?.writeText(m.text || m.attachments.map(a => a.name).join(', ')).catch(() => {}))}>
+        <Copy className="w-3.5 h-3.5" /> Copy
+      </button>
+      {canWrite && (
+        <>
+          <button type="button" role="menuitem" className={item} onClick={run(() => cb.onQuote(m))}>
+            <Sparkles className="w-3.5 h-3.5 text-violet-500" /> AI → Quotation
+          </button>
+          <button type="button" role="menuitem" className={item} onClick={run(() => cb.onSelect(m))}>
+            <ListChecks className="w-3.5 h-3.5" /> Select
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** One message: WhatsApp-style bubble (customer left, business right) with quote, media, reactions, ticks and an inline menu. */
+export default function WaBubble(p: BubbleProps) {
+  const { m, canWrite, selectMode, selected, highlighted } = p
+  const [menu, setMenu] = useState(false)
+  const [original, setOriginal] = useState(false)
+  const [tr, setTr] = useState<string | null>(null)
+  const [showTr, setShowTr] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const press = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // A new target language drops the shown translation.
+  useEffect(() => {
+    setTr(null)
+    setShowTr(false)
+    setFailed(false)
+  }, [p.targetLang])
+  const canTranslate = !!p.onTranslate && !!p.targetLang && !!m.text && !!m.lang && m.lang !== p.targetLang && !m.id.startsWith('tmp:')
+  const translate = async () => {
+    if (!p.onTranslate || !p.targetLang) return
+    setBusy(true)
+    setFailed(false)
+    const text = await p.onTranslate(m, p.targetLang).catch(() => null)
+    setBusy(false)
+    if (text) {
+      setTr(text)
+      setShowTr(true)
+    } else setFailed(true)
+  }
+
+  if (m.sender === 'system') {
+    return (
+      <div data-mid={m.id} className="flex justify-center my-1">
+        <span className="max-w-[80%] rounded-full bg-surface-secondary px-3 py-1 text-[11px] text-foreground-muted text-center">{m.text}</span>
+      </div>
+    )
+  }
+  const mine = isMine(m)
+  const label = senderLabel(m)
+  const stickerOnly = !m.text && m.attachments.length > 0 && m.attachments.every(isSticker)
+  const loc = m.payloads.find(x => x.type === 'location')
+  const contacts = m.payloads.find(x => x.type === 'contacts')
+  const reactions = [m.reactions?.customer && { who: 'customer' as const, e: m.reactions.customer }, m.reactions?.business && { who: 'business' as const, e: m.reactions.business }].filter(Boolean) as Array<{ who: 'customer' | 'business'; e: string }>
+  const QIcon = m.replyTo?.kind ? KIND_ICON[m.replyTo.kind] : undefined
+  const startPress = () => {
+    press.current = setTimeout(() => setMenu(true), 450)
+  }
+  const endPress = () => press.current && clearTimeout(press.current)
+
+  return (
+    <div
+      data-mid={m.id}
+      className={`group flex items-end gap-2 ${mine ? 'justify-end' : 'justify-start'} ${highlighted ? 'rounded-lg bg-amber-100 dark:bg-amber-900/20 transition-colors' : ''}`}
+      onClick={selectMode ? () => p.onToggleSelect(m.id) : undefined}
+    >
+      {selectMode && (
+        <span className={`shrink-0 order-first self-center ${selected ? 'text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`} role="checkbox" aria-checked={selected} aria-label="Select message">
+          {selected ? <CheckSquare className="w-5 h-5" /> : <Square className="w-5 h-5" />}
+        </span>
+      )}
+      <div className={`relative max-w-[82%] sm:max-w-[70%] min-w-0 ${reactions.length ? 'mb-3' : ''}`} onTouchStart={!selectMode ? startPress : undefined} onTouchEnd={endPress} onTouchMove={endPress}>
+        <div
+          className={`rounded-2xl px-2.5 py-1.5 ${stickerOnly ? '' : mine ? 'bg-primary-100 dark:bg-primary-900/40 rounded-br-md' : 'bg-surface-elevated border border-border-default rounded-bl-md'} text-foreground space-y-1`}
+        >
+          {label && <p className={`text-[11px] font-semibold ${m.origin === 'auto' || m.sender === 'ai' ? 'text-violet-600 dark:text-violet-400' : 'text-primary-700 dark:text-primary-300'}`}>{label}</p>}
+          {m.replyTo && (
+            <button type="button" onClick={e => { e.stopPropagation(); p.onJump(m.replyTo!.id) }} aria-label="Go to the quoted message" className="block w-full text-left rounded-lg border-l-4 border-primary-500 bg-surface-secondary px-2 py-1 min-w-0">
+              <span className="block text-[11px] font-semibold text-primary-700 dark:text-primary-300 truncate">{m.replyTo.sender === 'customer' ? m.replyTo.senderName || 'Customer' : m.replyTo.senderName || 'You'}</span>
+              <span className="flex items-center gap-1 text-xs text-foreground-secondary min-w-0">
+                {QIcon && <QIcon className="w-3 h-3 shrink-0" />}
+                <span className="truncate">{m.replyTo.text || m.replyTo.kind || 'Message'}</span>
+              </span>
+            </button>
+          )}
+          <MessageMedia items={m.attachments} mine={mine} onView={p.onView} />
+          {loc?.type === 'location' && <LocationCard p={loc} />}
+          {contacts?.type === 'contacts' && <ContactCards p={contacts} canWrite={canWrite} />}
+          <PayloadView payloads={m.payloads.filter(x => x.type !== 'location' && x.type !== 'contacts')} />
+          {m.text && <Text text={showTr && tr ? tr : m.text} />}
+          {canTranslate && (
+            <div className="flex items-center gap-1.5 text-[11px] text-foreground-muted">
+              {tr ? (
+                <>
+                  {showTr && <span>Translated from {languageLabel(m.lang)} ·</span>}
+                  <button type="button" onClick={e => { e.stopPropagation(); setShowTr(v => !v) }} className="hover:underline">{showTr ? 'Show original' : 'Show translation'}</button>
+                </>
+              ) : (
+                <button type="button" disabled={busy} onClick={e => { e.stopPropagation(); void translate() }} className="inline-flex items-center gap-1 hover:underline disabled:opacity-70">
+                  {busy && <Loader2 className="w-3 h-3 animate-spin" aria-hidden />} Translate
+                </button>
+              )}
+              {failed && <span role="alert" className="text-red-600 dark:text-red-400">Couldn’t translate</span>}
+            </div>
+          )}
+          {m.original && (
+            <div>
+              <button type="button" onClick={() => setOriginal(v => !v)} aria-expanded={original} className="text-[11px] text-foreground-muted hover:underline">{original ? 'Hide original' : 'Show original'}</button>
+              {original && <p className="text-xs italic text-foreground-secondary whitespace-pre-wrap break-words">{m.original.text}</p>}
+            </div>
+          )}
+          <div className="flex items-center justify-end gap-1 -mb-0.5">
+            <span title={fullTimeLabel(m.at)} className="text-[10px] text-foreground-muted tabular-nums">{timeLabel(m.at)}</span>
+            {mine && <Ticks status={m.status} className="text-foreground-muted" />}
+          </div>
+          {m.status === 'failed' && (
+            <div className="flex items-center gap-2 text-[11px] text-red-600 dark:text-red-400">
+              <span className="min-w-0 break-words">{m.error || 'Not sent'}</span>
+              {m.clientId && (
+                <button type="button" onClick={e => { e.stopPropagation(); p.onRetry(m) }} className="shrink-0 inline-flex items-center gap-1 font-semibold hover:underline">
+                  <RotateCcw className="w-3 h-3" /> Retry
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        {reactions.length > 0 && (
+          <div className={`absolute -bottom-3 ${mine ? 'right-2' : 'left-2'} flex gap-0.5`}>
+            {reactions.map(r => (
+              <button
+                key={r.who}
+                type="button"
+                disabled={!canWrite || r.who === 'customer'}
+                aria-label={r.who === 'business' ? `Your reaction ${r.e}` : `Customer reaction ${r.e}`}
+                title={r.who === 'business' ? 'Tap to remove your reaction' : 'Customer reaction'}
+                onClick={e => { e.stopPropagation(); p.onReact(m, '') }}
+                className="h-5 min-w-[1.25rem] px-1 rounded-full bg-surface-elevated border border-border-default text-xs leading-none shadow-sm whitespace-nowrap"
+              >
+                {r.e}
+              </button>
+            ))}
+          </div>
+        )}
+        {!selectMode && (
+          <>
+            <button type="button" onClick={() => setMenu(v => !v)} aria-label="Message actions" aria-haspopup="menu" aria-expanded={menu} className={`absolute top-0.5 right-0.5 h-5 w-5 rounded-full bg-surface-elevated text-foreground-secondary shadow flex items-center justify-center ${menu ? '' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'} transition-opacity`}>
+              <ChevronDown className="w-3.5 h-3.5" />
+            </button>
+            {menu && <BubbleMenu m={m} canWrite={canWrite} onClose={() => setMenu(false)} onReply={p.onReply} onReact={p.onReact} onQuote={p.onQuote} onSelect={p.onSelect} />}
+          </>
+        )}
+      </div>
+    </div>
+  )
+}

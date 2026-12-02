@@ -18,14 +18,12 @@ const TTLS = [
 export default function AuthorizeClient({
   initialCode,
   pending,
-  administrator,
   scopeHint,
   customScopes,
   ttlHint,
 }: {
   initialCode: string
   pending: PendingDevice | null
-  administrator: boolean
   scopeHint: '' | Preset
   customScopes: string
   ttlHint: string
@@ -33,7 +31,7 @@ export default function AuthorizeClient({
   const [code, setCode] = useState(initialCode)
   const [preset, setPreset] = useState<Preset>(scopeHint || 'read')
   const [custom, setCustom] = useState(customScopes)
-  const [ttl, setTtl] = useState(ttlHint && !(administrator && ttlHint === '7d') ? ttlHint : '12h')
+  const [ttl, setTtl] = useState(ttlHint || '12h')
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<null | { status: 'approved' | 'denied'; expiresAt?: string; scopes?: string[] }>(null)
   const [error, setError] = useState('')
@@ -146,8 +144,7 @@ export default function AuthorizeClient({
                 className="max-w-xs"
                 value={ttl}
                 onChange={setTtl}
-                options={TTLS.filter(t => !(administrator && t.value === '7d'))}
-                hint={administrator ? 'Platform administrator tokens last at most 24 hours.' : undefined}
+                options={TTLS}
               />
             </Card>
 

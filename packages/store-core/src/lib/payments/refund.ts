@@ -43,7 +43,7 @@ export function refundCapacity(p: { amount: number | string; gateway_response: u
 
 /**
  * Partially refund `amount` across the order's completed gateway payments (the original charge and any
- * top-ups). Razorpay: on the tenant's own keys when connected else the platform's, with the Route clawback
+ * top-ups). Razorpay: on the account that collected each payment, with the Route clawback
  * per refund. PhonePe (UPI): its refund API on the account that collected. A manual UPI transfer has no
  * gateway to refund through: it is left for an external refund and the error says so.
  * Payments stay 'completed'; each refund is appended to gateway_response.partial_refunds.
@@ -56,17 +56,16 @@ export async function refundAcrossPayments(opts: {
   tenantId?: string | null
 }): Promise<{ refunded: number; refunds: Array<{ id: string; amount: number; paymentId: string }> }> {
   const { queryMany, query } = await import('@/lib/shared/db')
-  const { getRazorpayInstanceFor } = await import('@/lib/payments/razorpay')
+  const { getRazorpayForPayment } = await import('@/lib/payments/razorpay')
   const { applyRouteRefund } = await import('@/lib/payments/route-settlement')
-  const payments = await queryMany<{ id: string; transaction_id: string | null; amount: string; gateway_response: unknown; payment_gateway?: string | null }>(
-    `SELECT id, transaction_id, amount, gateway_response, payment_gateway FROM payments
+  const payments = await queryMany<{ id: string; transaction_id: string | null; amount: string; gateway_response: unknown; payment_gateway?: string | null; gateway_account?: string | null }>(
+    `SELECT id, transaction_id, amount, gateway_response, payment_gateway, gateway_account FROM payments
       WHERE order_id = $1 AND payment_gateway IN ('razorpay', 'phonepe', 'upi_upg', 'upi_manual') AND status = 'completed' AND transaction_id IS NOT NULL
       ORDER BY created_at`,
     [opts.orderId]
   )
   const isRzp = (p: { payment_gateway?: string | null }) => !p.payment_gateway || p.payment_gateway === 'razorpay'
-  // A UPI-only store may have no Razorpay keys at all.
-  const instance = payments.some(isRzp) ? (await getRazorpayInstanceFor(opts.tenantId ?? undefined)).instance : null
+  // Each payment refunds on the account that collected it; a UPI-only store may have no Razorpay keys at all.
   const refunds: Array<{ id: string; amount: number; paymentId: string }> = []
   let remaining = Math.round(opts.amount * 100) / 100
   let manualLeft = 0
@@ -81,7 +80,7 @@ export async function refundAcrossPayments(opts: {
     if (!(take > 0)) continue
     const paise = Math.round(take * 100)
     const refund = isRzp(p)
-      ? await instance!.payments.refund(p.transaction_id!, { amount: paise, notes: { purpose: opts.purpose } })
+      ? await (await getRazorpayForPayment({ tenantId: opts.tenantId, paymentId: p.transaction_id, account: p.gateway_account })).payments.refund(p.transaction_id!, { amount: paise, notes: { purpose: opts.purpose } })
       : await refundPhonePePayment(p, paise, opts.purpose)
     await import('@/lib/payments/refund-records')
       .then(m => m.recordRefund({ refund, paymentRowId: p.id, orderId: opts.orderId, purpose: opts.purpose }))

@@ -39,7 +39,7 @@ export interface StatusContext {
   kyc(): Promise<{ status: string; legals_accepted_version: string | null } | null>
   bank(): Promise<{ verification_status: string } | null>
   tenantRow(): Promise<{ razorpay_linked_account_id: string | null; own_razorpay: boolean } | null>
-  razorpay(): Promise<{ kind: 'platform' | 'own' | 'route'; ownFlag: boolean; keysSet: boolean; lastWebhookAt: string | null }>
+  razorpay(): Promise<{ kind: 'central' | 'own' | 'route'; ownFlag: boolean; keysSet: boolean; lastWebhookAt: string | null }>
   shipping(): Promise<{ ok: boolean; mode?: string; error?: string }>
   pickupLocations(): Promise<number>
   codEnabled(): Promise<boolean>
@@ -194,7 +194,7 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
     if (r.kind === 'route') {
       return r.ownFlag ? todo('Set to collect on your own account: add your Razorpay keys') : done('Paid through the platform Razorpay account')
     }
-    if (r.kind === 'platform' && !r.keysSet) return attention('Razorpay keys are missing')
+    if (r.kind === 'central' && !r.keysSet) return attention('Razorpay keys are missing')
     return r.lastWebhookAt ? done(`Last webhook ${fmtDate(r.lastWebhookAt)}`) : attention('No webhook received yet. Check the webhook URL and secret.')
   },
   async 'kyc-bank'(ctx) {
@@ -400,7 +400,7 @@ export async function buildContext(tenantId: string | null): Promise<StatusConte
         import('@/lib/integrations/resolve'),
       ])
       const a = await razorpayAccountFor()
-      const keysSet = a.kind === 'own' || (a.kind === 'platform' && !!(await resolveRazorpayCreds().catch(() => null))?.key_id)
+      const keysSet = a.kind === 'own' || (a.kind === 'central' && !!(await resolveRazorpayCreds().catch(() => null))?.key_id)
       const lastWebhookAt = a.kind === 'route' ? null : await lastRazorpayWebhook(a.tenantId)
       return { kind: a.kind, ownFlag: a.ownFlag, keysSet, lastWebhookAt }
     }),

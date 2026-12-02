@@ -33,6 +33,7 @@ const base = {
   editHref: '/admin/coupons/e1/edit',
   publishPath: '/api/admin/coupons/e1/publish',
   discardPath: '/api/admin/coupons/e1/draft',
+  writeScope: 'coupons:write',
 }
 const res = (status: number, body: unknown) => ({ ok: status >= 200 && status < 300, status, json: async () => body })
 

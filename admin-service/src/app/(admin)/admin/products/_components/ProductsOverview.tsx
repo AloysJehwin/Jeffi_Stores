@@ -1,10 +1,12 @@
 'use client'
 
 import Link from 'next/link'
+import { ProductLink as PreviewLink } from '@/components/admin/product-preview/ProductPreview'
 import type { FilterField } from '@jeffi/list-filters/client'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit'
 import { PRODUCT_SEARCH } from '@/lib/filters/fields/products'
 import { ap } from '@/lib/shared/admin-path'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { AttentionList } from '@/components/admin/overview/kit'
 import { Badge, Empty, Kpi, KpiGrid, Section, Table, count, money, pct, when } from '@/components/admin/channels/ui'
 import { delta, ratio } from '@/lib/overview/period'
@@ -80,12 +82,11 @@ interface ProductsOverviewData {
   attention: AttentionItem[]
 }
 
-const productHref = (id: string) => ap(`/admin/products/${id}`)
 const ProductLink = ({ id, name }: { id: string | null; name: string | null }) =>
   id ? (
-    <Link href={productHref(id)} className="text-foreground hover:text-accent-500 break-words">
+    <PreviewLink productId={id} name={name} className="text-foreground hover:text-accent-500 break-words">
       {name || 'Unnamed product'}
-    </Link>
+    </PreviewLink>
   ) : (
     <span className="text-foreground-muted">{name || 'Deleted product'}</span>
   )
@@ -114,6 +115,7 @@ export default function ProductsOverview({ fields }: { fields: FilterField[] }) 
 }
 
 function Body({ d }: { d: ProductsOverviewData }) {
+  const canWrite = useCanWrite('products')
   const c = d.current
   const p = d.previousStats
   const h = d.health
@@ -198,7 +200,7 @@ function Body({ d }: { d: ProductsOverviewData }) {
                     {h.samples[i.id].map(s => (
                       <li key={s.id} className="truncate">
                         <Link
-                          href={ap(`/admin/products/${s.id}/edit`)}
+                          href={ap(`/admin/products/${s.id}${canWrite ? '/edit' : ''}`)}
                           className="text-foreground-secondary hover:text-accent-500"
                         >
                           {s.name}

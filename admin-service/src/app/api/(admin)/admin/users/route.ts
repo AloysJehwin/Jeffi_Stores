@@ -8,7 +8,7 @@ import { issueTenantAdminCert } from '@/lib/tenancy/tenant-ca'
 import { sendAdminCertificateEmail } from '@/lib/email'
 import { query } from '@/lib/shared/db'
 import { NextRequest } from 'next/server'
-import { isPlatformOwner } from '@/lib/auth/scopes'
+import { isPlatformOwner, TEAM_ROLES } from '@/lib/auth/scopes'
 import { assignableScopeKeys } from '@/lib/auth/scopes-server'
 import { resolveRequestTenantId } from '@/lib/tenancy/request-tenant'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
@@ -30,8 +30,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing required fields: email, first_name, last_name' }, { status: 400 })
     }
 
-    const validRoles = ['admin', 'moderator']
-    if (role && !validRoles.includes(role)) {
+    if (role && !(TEAM_ROLES as readonly string[]).includes(role)) {
       return NextResponse.json({ error: 'Invalid role. Must be admin or moderator.' }, { status: 400 })
     }
 

@@ -14,6 +14,7 @@ import AdminSearch from './search/AdminSearch'
 import type { AdminSearchEntry } from '@/lib/admin/search/types'
 import { AdminScopesProvider } from '@/contexts/AdminScopesContext'
 import { AdminHostProvider } from '@/contexts/AdminHostContext'
+import { ProductPreviewProvider } from '@/components/admin/product-preview/ProductPreview'
 import { AdminAgentProvider } from '@/contexts/AdminAgentContext'
 import StepUpGuard from '@/components/admin/security/StepUpGuard'
 
@@ -26,6 +27,8 @@ interface NavLink {
   exactMatch?: boolean
   matchPaths?: string[]
   bottom?: boolean
+  locked?: boolean
+  badge?: 'whatsapp'
 }
 
 interface Props {
@@ -43,7 +46,7 @@ interface Props {
   agentDockButton: boolean
   logoutForm: React.ReactNode
   initialCollapsed: boolean
-  wallet?: { balance: number; minBalance: number } | null
+  wallet?: { balance: number; minBalance: number; unlimited?: boolean } | null
   /** Global search index, already filtered to what this admin can open. */
   searchEntries?: AdminSearchEntry[]
 }
@@ -85,9 +88,10 @@ export default function AdminShell({
     <AdminHostProvider host={host}>
       <AdminScopesProvider role={role} scopes={scopes}>
       <AdminAgentProvider adminId={adminId} enabled={canUseAgent} showButton={agentDockButton}>
+      <ProductPreviewProvider>
       <div className="admin-shell fixed inset-0 flex flex-col bg-surface-secondary">
         {/* Top bar — full width, spans above sidebar + content */}
-        <div className="flex items-center px-4 h-12 bg-secondary-500 dark:bg-secondary-700 shrink-0 gap-3">
+        <div className="console-bar flex items-center px-4 h-12 bg-secondary-500 dark:bg-secondary-700 shrink-0 gap-3">
           {/* Mobile hamburger */}
           <div className="lg:hidden flex min-w-0 items-center gap-2">
             <AdminMobileNav navLinks={allNavLinks} username={displayName} role={role} />
@@ -131,7 +135,7 @@ export default function AdminShell({
               </div>
             </div>
             <NotificationBell />
-            {wallet && <WalletBadge initialBalance={wallet.balance} initialMinBalance={wallet.minBalance} />}
+            {wallet && <WalletBadge initialBalance={wallet.balance} initialMinBalance={wallet.minBalance} initialUnlimited={wallet.unlimited} />}
             <ThemeToggle variant="admin" />
             <AdminAgentTrigger />
             {logoutForm}
@@ -154,6 +158,7 @@ export default function AdminShell({
         <ScanActionPopup role={role} scopes={scopes} host={host} />
         <div id="dropdown-portal" style={{ position: 'fixed', top: 0, left: 0, zIndex: 9999, pointerEvents: 'none' }} />
       </div>
+      </ProductPreviewProvider>
       </AdminAgentProvider>
       </AdminScopesProvider>
     </AdminHostProvider>

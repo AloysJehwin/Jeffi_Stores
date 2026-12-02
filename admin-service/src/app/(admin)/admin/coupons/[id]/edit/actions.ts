@@ -10,6 +10,7 @@ import { DraftConflictError, discardDraftRow, getDraftRow, saveDraftContent } fr
 import { getAdminSession } from '@/lib/auth/admin-auth'
 import { findOpenSession, resnapshotSession } from '@/lib/admin/editor-sessions'
 import { closeAfter, guardDraftAction } from '@/lib/admin/draft-locks'
+import { requireActionScope } from '@/lib/auth/action-scope'
 
 // Keep the admin's open editor session's snapshot in step with the draft just saved.
 // After a Save-as-Draft, Cancel should revert to the just-saved draft (A2), not the
@@ -30,6 +31,7 @@ const poolDb = { query: (t: string, p?: unknown[]) => query(t, p) } as any
 
 /** draftId is the coupon draft being edited (a coupon is always edited through one). */
 export async function updateCoupon(id: string, draftId: string | null, formData: FormData) {
+  await requireActionScope('coupons:write')
   // The discard form posts only `intent`, so code is missing there.
   const code = ((formData.get('code') as string | null) ?? '').toUpperCase().trim()
   const description = formData.get('description') as string

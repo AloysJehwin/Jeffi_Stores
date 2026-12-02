@@ -806,7 +806,7 @@ function LevelChip({ label, selected, onSelect }: { label: string; selected: boo
   return (
     <button
       onClick={onSelect}
-      className={`flex items-center h-7 px-3 rounded-full text-xs font-mono font-semibold transition-colors ${
+      className={`flex items-center h-7 whitespace-nowrap px-3 rounded-full text-xs font-mono font-semibold transition-colors ${
         selected
           ? 'bg-accent-500 text-white'
           : 'bg-surface-secondary border border-border-default text-foreground hover:bg-accent-500/10 hover:border-accent-500/40'
