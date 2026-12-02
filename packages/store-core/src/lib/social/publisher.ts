@@ -5,6 +5,7 @@ import { generateSocialCaption } from './caption'
 import { productUrl } from './product-url'
 import { authFor } from './accounts'
 import { networkOf, providerFor } from './providers'
+import { toIgTags } from './product-tag-map'
 import { fitHashtags, fitText, type Network } from './providers/types'
 
 // Publisher: one claimed scheduled_social_posts row to a live post through the network's provider.
@@ -88,6 +89,7 @@ export async function publishScheduledPost(post: ScheduledSocialPost): Promise<{
       link,
       imageUrls: images,
       videoUrl: post.platform === 'fb' || post.platform === 'ig' ? null : post.video_url,
+      productTags: network === 'instagram' ? toIgTags(post.product_tags, post.platform) : undefined,
     })
     await updateSocialPost(post.id, { status: 'posted', postedId: r.externalId, permalink: r.url ?? null, lastError: null, nextAttemptAt: null })
     return { ok: true, postedId: r.externalId }

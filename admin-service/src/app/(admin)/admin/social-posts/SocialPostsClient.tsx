@@ -13,10 +13,12 @@ import Inbox from './Inbox'
 import Insights from './Insights'
 import Accounts from './Accounts'
 import Library from './Library'
+import Catalog from './Catalog'
+import Creators from './Creators'
 import type { NetworkInfo, Post } from './shared'
 
-type Tab = 'calendar' | 'compose' | 'approvals' | 'inbox' | 'insights' | 'accounts' | 'library' | 'alerts'
-const TAB_IDS: Tab[] = ['calendar', 'compose', 'approvals', 'inbox', 'insights', 'accounts', 'library', 'alerts']
+type Tab = 'calendar' | 'compose' | 'approvals' | 'inbox' | 'insights' | 'catalog' | 'creators' | 'accounts' | 'library' | 'alerts'
+const TAB_IDS: Tab[] = ['calendar', 'compose', 'approvals', 'inbox', 'insights', 'catalog', 'creators', 'accounts', 'library', 'alerts']
 const ERRORS: Record<string, string> = {
   not_configured: 'Sign-in for this network is not set up on this platform.',
   invalid_app_id: 'The platform Meta app ID (META_APP_ID) is not a valid app ID, so Facebook rejects it. Set it to the numeric App ID, or add your own Meta app.',
@@ -83,6 +85,8 @@ export default function SocialPostsClient({ canWrite, canApprove }: { canWrite: 
     ...(waiting || canApprove ? [{ id: 'approvals' as Tab, label: 'Approvals', count: waiting }] : []),
     { id: 'inbox', label: 'Inbox' },
     { id: 'insights', label: 'Insights' },
+    { id: 'catalog', label: 'Catalog' },
+    { id: 'creators', label: 'Creators' },
     { id: 'accounts', label: 'Accounts', count: pendingConnections },
     { id: 'library', label: 'Library' },
     { id: 'alerts', label: 'Alerts and history' },
@@ -103,6 +107,8 @@ export default function SocialPostsClient({ canWrite, canApprove }: { canWrite: 
       {tab === 'approvals' && <Approvals posts={allPosts} canApprove={canApprove} onChange={reload} />}
       {tab === 'inbox' && <Inbox reloadKey={reloadKey} />}
       {tab === 'insights' && <Insights onSynced={reload} />}
+      {tab === 'catalog' && <Catalog />}
+      {tab === 'creators' && <Creators />}
       {tab === 'accounts' && <Accounts networks={networks} autoPick={autoPick} onChange={reload} />}
       {tab === 'library' && <Library />}
       {tab === 'alerts' && (

@@ -34,6 +34,8 @@ export interface PublishInput {
   link?: string | null
   imageUrls: string[]
   videoUrl?: string | null
+  /** Instagram product tags: product_id plus x/y for images, slide for carousels. */
+  productTags?: { product_id: string; x?: number; y?: number; slide?: number }[]
 }
 
 export interface PublishResult {

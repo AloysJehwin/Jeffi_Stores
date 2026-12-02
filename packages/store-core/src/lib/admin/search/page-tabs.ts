@@ -213,6 +213,8 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
     { id: 'approvals', label: 'Approvals', keywords: ['pending'] },
     { id: 'inbox', label: 'Inbox', keywords: ['comments', 'messages'] },
     { id: 'insights', label: 'Insights', keywords: ['analytics'] },
+    { id: 'catalog', label: 'Catalog', keywords: ['meta catalog', 'products', 'facebook shop', 'instagram shop'] },
+    { id: 'creators', label: 'Creators', keywords: ['partnership ads', 'branded content', 'influencers'] },
     { id: 'accounts', label: 'Accounts', keywords: ['connections', 'networks'] },
     { id: 'library', label: 'Library', keywords: ['media'] },
     { id: 'alerts', label: 'Alerts and history', keywords: ['failed'] },

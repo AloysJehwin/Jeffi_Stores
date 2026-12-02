@@ -14,6 +14,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { productUrl } from '@/lib/social/product-url'
 import { useActionToast } from '@/components/admin/kit'
 import { Sk } from '@/components/admin/kit/skeleton'
+import ProductTagPicker, { type ProductTag } from './ProductTagPicker'
 import { Banner, Section, api, btnGhost, btnPrimary, inputCls } from '@/components/admin/channels/ui'
 import {
   PLATFORMS,
@@ -70,6 +71,7 @@ export default function Composer({
   const [adCardUrl, setAdCardUrl] = useState('')
   const [adCardLoading, setAdCardLoading] = useState(false)
   const [videoUrl, setVideoUrl] = useState('')
+  const [productTags, setProductTags] = useState<ProductTag[]>([])
   const [when, setWhen] = useState<'asap' | 'at'>('asap')
   const [at, setAt] = useState('')
   const [requestApproval, setRequestApproval] = useState(false)
@@ -170,6 +172,7 @@ export default function Composer({
   const fullText = caption.trim() + (hashtags.trim() ? `\n\n${hashtags.trim()}` : '')
   const allImages = (product?.product_images || []).map(i => i.image_url).filter(Boolean)
   const visualOnly = platforms.length > 0 && platforms.every(p => p === 'ig_reel' || p === 'youtube')
+  const igPlatforms = platforms.filter(p => p === 'ig' || p === 'ig_reel')
   const showTitle = platforms.some(p => TITLE_PLATFORMS.includes(p))
 
   const problems = useMemo(() => {
@@ -199,6 +202,7 @@ export default function Composer({
     setUseAdCard(true)
     setAdCardUrl('')
     setVideoUrl('')
+    setProductTags([])
     setWhen('asap')
     setAt('')
     setSuggested([])
@@ -223,6 +227,7 @@ export default function Composer({
         imageUrl: imageUrl.trim() || null,
         imageUrls: extra,
         videoUrl: videoUrl.trim() || null,
+        productTags: igPlatforms.length && productTags.length ? productTags : null,
         scheduledAt: when === 'at' ? fromLocalInput(at) : null,
         draft,
         requestApproval: canApprove ? requestApproval : undefined,
@@ -533,6 +538,17 @@ export default function Composer({
           </div>
         </div>
       </Section>
+
+      {igPlatforms.length > 0 && (
+        <Section title="Tag products (Instagram)">
+          <ProductTagPicker
+            imageUrl={imageUrl.trim() || undefined}
+            tags={productTags}
+            onChange={setProductTags}
+            reel={!platforms.includes('ig') && platforms.includes('ig_reel')}
+          />
+        </Section>
+      )}
 
       <Section title="When">
         <div className="space-y-3">

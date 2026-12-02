@@ -1,0 +1,198 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useActionToast } from '@/components/admin/kit'
+import { Badge, Section, Table, api, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/channels/ui'
+
+interface Creator {
+  id: string
+  username: string | null
+}
+interface Perm {
+  id: string
+  creatorId: string | null
+  creator: string | null
+  status: string
+}
+interface Post {
+  id: string
+  platform: string
+  permalink: string | null
+  caption: string | null
+  creator: string | null
+  createdAt: string | null
+  adEligibility: string | null
+  permissionStatus: string | null
+}
+interface Section_ {
+  connected: boolean
+  missingScopes: string[]
+  posts: Post[]
+  permissions: Perm[]
+  postsError?: string
+  permissionsError?: string
+  extra?: { creators?: Creator[]; creatorsError?: string }
+}
+interface Overview {
+  instagram: Section_
+  facebook: Section_
+}
+
+const tone = (s: string): 'green' | 'amber' | 'muted' => (s.startsWith('APPROVED') ? 'green' : s.startsWith('PENDING') ? 'amber' : 'muted')
+
+function Gate({ s, name, children }: { s: Section_; name: string; children: React.ReactNode }) {
+  if (!s.connected) return <p className="text-sm text-foreground-muted">Connect {name} in Accounts to use this section.</p>
+  if (s.missingScopes.length)
+    return (
+      <p className="text-sm text-foreground-muted">
+        Reconnect Facebook in Accounts to allow {s.missingScopes.join(', ')}.
+      </p>
+    )
+  return <>{children}</>
+}
+
+function Add({ placeholder, cta, busy, onSubmit }: { placeholder: string; cta: string; busy: boolean; onSubmit: (v: string) => Promise<boolean> }) {
+  const [v, setV] = useState('')
+  return (
+    <form
+      className="flex gap-2 flex-wrap mb-3"
+      onSubmit={async e => {
+        e.preventDefault()
+        if (v.trim() && (await onSubmit(v.trim()))) setV('')
+      }}
+    >
+      <input className={`${inputCls} max-w-xs`} value={v} onChange={e => setV(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
+      <button type="submit" className={btnPrimary} disabled={busy || !v.trim()}>
+        {cta}
+      </button>
+    </form>
+  )
+}
+
+export default function Creators() {
+  const canWrite = useCanWrite('social')
+  const toast = useActionToast()
+  const [d, setD] = useState<Overview | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [tick, setTick] = useState(0)
+
+  useEffect(() => {
+    api<Overview>('/api/admin/social/creators').then(r => (r.ok ? setD(r.data) : setError(r.data.error || 'Could not load creators')))
+  }, [tick])
+
+  async function act(body: Record<string, string>): Promise<boolean> {
+    setBusy(true)
+    const r = await api('/api/admin/social/creators', { method: 'POST', json: body })
+    setBusy(false)
+    toast.result(r, { success: (r.data as any).message })
+    if (r.ok) setTick(t => t + 1)
+    return r.ok
+  }
+
+  if (error) return <p className="text-sm text-red-500">{error}</p>
+  if (!d) return <p className="text-sm text-foreground-muted">Loading creators...</p>
+
+  const postCols = [
+    { key: 'creator', label: 'Creator', render: (p: Post) => p.creator ?? '-' },
+    {
+      key: 'post',
+      label: 'Post',
+      render: (p: Post) =>
+        p.permalink ? (
+          <a href={p.permalink} target="_blank" rel="noreferrer" className="text-accent-500 hover:underline">
+            {p.caption ? p.caption.slice(0, 60) : 'View post'}
+          </a>
+        ) : (
+          (p.caption ?? '-')
+        ),
+    },
+    { key: 'date', label: 'Posted', render: (p: Post) => when(p.createdAt) },
+    {
+      key: 'ads',
+      label: 'Partnership ads',
+      render: (p: Post) => (p.permissionStatus || p.adEligibility ? <Badge tone={p.adEligibility === 'AD_READY' ? 'green' : 'muted'}>{(p.adEligibility ?? p.permissionStatus ?? '').replace(/_/g, ' ').toLowerCase()}</Badge> : '-'),
+    },
+  ]
+  const permCols = (network: 'instagram' | 'facebook') => [
+    { key: 'c', label: 'Creator', render: (p: Perm) => (p.creator ? (network === 'instagram' ? `@${p.creator}` : p.creator) : (p.creatorId ?? '-')) },
+    { key: 's', label: 'Status', render: (p: Perm) => <Badge tone={tone(p.status)}>{p.status.replace(/_/g, ' ').toLowerCase()}</Badge> },
+    {
+      key: 'x',
+      label: '',
+      render: (p: Perm) =>
+        canWrite && p.creatorId && !p.status.startsWith('REVOKED') ? (
+          <button
+            type="button"
+            className={btnGhost}
+            disabled={busy}
+            onClick={() => act(network === 'instagram' ? { network, action: 'revoke_ad_permission', creatorId: p.creatorId! } : { network, action: 'revoke_ad_permission', partnerPageId: p.creatorId! })}
+          >
+            Revoke
+          </button>
+        ) : null,
+    },
+  ]
+  const ig = d.instagram
+  const fb = d.facebook
+  const creators = ig.extra?.creators ?? []
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-foreground-muted">
+        Creators who tag your brand as a paid partner, and the permissions that let you promote their posts as partnership ads.
+      </p>
+
+      <Section title="Instagram approved creators">
+        <Gate s={{ ...ig, missingScopes: ig.missingScopes.filter(s => s === 'instagram_branded_content_brand') }} name="Instagram">
+          {canWrite && <Add placeholder="Instagram username" cta="Add creator" busy={busy} onSubmit={v => act({ network: 'instagram', action: 'approve', username: v })} />}
+          {ig.extra?.creatorsError && <p className="text-sm text-red-500 mb-2">{ig.extra.creatorsError}</p>}
+          <Table
+            rows={creators}
+            rowKey={c => c.id}
+            empty="No approved creators yet. Add a creator's Instagram username to let them tag your brand in paid partnership posts."
+            cols={[
+              { key: 'u', label: 'Creator', render: c => (c.username ? `@${c.username}` : c.id) },
+              {
+                key: 'x',
+                label: '',
+                render: c => (canWrite ? <button type="button" className={btnGhost} disabled={busy} onClick={() => act({ network: 'instagram', action: 'remove', creatorId: c.id })}>Remove</button> : null),
+              },
+            ]}
+          />
+        </Gate>
+      </Section>
+
+      <Section title="Instagram partnership posts">
+        <Gate s={{ ...ig, missingScopes: ig.missingScopes.filter(s => s === 'instagram_branded_content_ads_brand') }} name="Instagram">
+          {ig.postsError && <p className="text-sm text-red-500 mb-2">{ig.postsError}</p>}
+          <Table rows={ig.posts} rowKey={p => p.id} cols={postCols} empty="No creator posts have tagged your brand yet. Posts appear here once an approved creator publishes a paid partnership post." />
+        </Gate>
+      </Section>
+
+      <Section title="Instagram partnership-ad permissions">
+        <Gate s={{ ...ig, missingScopes: ig.missingScopes.filter(s => s === 'instagram_branded_content_ads_brand') }} name="Instagram">
+          {canWrite && <Add placeholder="Creator's Instagram username" cta="Request permission" busy={busy} onSubmit={v => act({ network: 'instagram', action: 'request_ad_permission', username: v })} />}
+          {ig.permissionsError && <p className="text-sm text-red-500 mb-2">{ig.permissionsError}</p>}
+          <Table rows={ig.permissions} rowKey={p => p.id} cols={permCols('instagram')} empty="No partnership-ad permissions yet. Request permission from a creator to promote their posts as ads." />
+        </Gate>
+      </Section>
+
+      <Section title="Facebook partnership posts">
+        <Gate s={fb} name="Facebook">
+          {fb.postsError && <p className="text-sm text-red-500 mb-2">{fb.postsError}</p>}
+          <Table rows={fb.posts} rowKey={p => p.id} cols={postCols} empty="No creator posts have tagged your Page as a sponsor yet." />
+        </Gate>
+      </Section>
+
+      <Section title="Facebook partnership-ad permissions">
+        <Gate s={fb} name="Facebook">
+          {canWrite && <Add placeholder="Creator's Facebook Page ID" cta="Request permission" busy={busy} onSubmit={v => act({ network: 'facebook', action: 'request_ad_permission', partnerPageId: v })} />}
+          {fb.permissionsError && <p className="text-sm text-red-500 mb-2">{fb.permissionsError}</p>}
+          <Table rows={fb.permissions} rowKey={p => p.id} cols={permCols('facebook')} empty="No partnership-ad permissions yet. Request permission from a creator's Page to promote their posts as ads." />
+        </Gate>
+      </Section>
+    </div>
+  )
+}

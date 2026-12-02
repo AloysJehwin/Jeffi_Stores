@@ -471,7 +471,8 @@ CREATE TABLE IF NOT EXISTS public.scheduled_social_posts (
     permalink     text,
     source        character varying(16) NOT NULL DEFAULT 'manual', -- manual|autopost
     autopost_rule_id uuid,
-    created_by    text
+    created_by    text,
+    product_tags  jsonb                                    -- Instagram product tags: [{productId,name,imageUrl,x,y,slide}]
 );
 
 --
