@@ -1,35 +1,15 @@
-import { headers } from 'next/headers'
+import { redirect } from 'next/navigation'
 import { controllerPageArea } from '@/lib/controller-auth/page'
-import { notFound, redirect } from 'next/navigation'
-import { PageBody, PageHeader, TabLinks } from '@/components/admin/kit'
-import { BASE, TABS, type OutreachTab } from './shared'
-import WorkflowsClient from '@controller/components/outreach/workflows/WorkflowsClient'
-import OutreachProgramClient from './OutreachProgramClient'
-import OutreachListsClient from './OutreachListsClient'
-import OutreachSkillsClient from './OutreachSkillsClient'
-import OutreachContactsClient from './OutreachContactsClient'
-import OutreachSuppressionsClient from './OutreachSuppressionsClient'
 
 export const dynamic = 'force-dynamic'
 
-export default async function OutreachPage({ searchParams }: { searchParams: Promise<{ [k: string]: string | undefined }> }) {
-  const h = await headers()
-  if (h.get('x-tenant-id')) notFound()
+// The section is Workflows now; old links keep their tab (Program became Executions).
+export default async function OutreachRedirect({ searchParams }: { searchParams: Promise<{ [k: string]: string | undefined }> }) {
   await controllerPageArea('outreach')
   const sp = await searchParams
-  const tab: OutreachTab = TABS.find(t => t.id === sp.tab)?.id ?? 'program'
-  return (
-    <PageBody>
-      <PageHeader title="Outreach" description="The AI caller phones businesses from imported lists, builds each a Showcase website and sends the links on WhatsApp. Task agents work through jobs for shoppers and leads." />
-      <div className="mb-5">
-        <TabLinks tabs={TABS.map(t => ({ ...t, href: t.id === 'program' ? BASE : `${BASE}?tab=${t.id}` }))} value={tab} />
-      </div>
-      {tab === 'workflows' && <WorkflowsClient />}
-      {tab === 'program' && <OutreachProgramClient />}
-      {tab === 'lists' && <OutreachListsClient />}
-      {tab === 'skills' && <OutreachSkillsClient />}
-      {tab === 'contacts' && <OutreachContactsClient />}
-      {tab === 'suppressions' && <OutreachSuppressionsClient />}
-    </PageBody>
-  )
+  const tab = sp.tab === 'program' ? 'executions' : sp.tab
+  const rest = new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (k === 'tab' || v === undefined ? [] : [[k, v]])))
+  if (tab && tab !== 'workflows') rest.set('tab', tab)
+  const q = rest.toString()
+  redirect(`/workflows${q ? `?${q}` : ''}`)
 }

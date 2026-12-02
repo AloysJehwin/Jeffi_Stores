@@ -38,10 +38,12 @@ export const logicIf: NodeExecutor = {
 
 export const logicSwitch: NodeExecutor = {
   async execute(ctx) {
-    const cases = (Array.isArray(ctx.config.cases) ? ctx.config.cases : []).filter((c: unknown): c is string => typeof c === 'string' && c.trim() !== '').map((c: string) => c.trim())
+    // Exits are the cases as written on the canvas; a templated case is compared after rendering.
+    const rendered: unknown[] = Array.isArray(ctx.config.cases) ? ctx.config.cases : []
+    const raw: unknown[] = Array.isArray(ctx.node?.config?.cases) ? (ctx.node.config.cases as unknown[]) : rendered
     const value = norm(ctx.config.value)
-    const hit = cases.find((c: string) => c.toLowerCase() === value)
-    return { kind: 'next', port: hit ?? 'default', output: { value: String(ctx.config.value ?? '') } }
+    const i = raw.findIndex((c, n) => typeof c === 'string' && c.trim() !== '' && String(rendered[n] ?? c).trim().toLowerCase() === value)
+    return { kind: 'next', port: i >= 0 ? String(raw[i]).trim() : 'default', output: { value: String(ctx.config.value ?? '') } }
   },
 }
 

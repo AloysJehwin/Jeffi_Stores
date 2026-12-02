@@ -1,5 +1,5 @@
 import { sendByTemplate } from '@/lib/shared/send-by-template'
-import { sendWhatsAppDirect } from '@/lib/shared/whatsapp'
+import { sendSupportReplyWhatsApp, sendWhatsAppDirect } from '@/lib/shared/whatsapp'
 import { outreachPool } from './db'
 import { recordEvent } from './events'
 import { getContact } from './contacts'
@@ -12,6 +12,9 @@ import type { OutreachContact } from './types'
 // kept in outreach_messages + outreach_events. In test mode the message is captured there instead of sent.
 
 export const WA_WINDOW_HOURS = 24
+
+/** Which of the platform's numbers sends to a contact: a store owner gets the `ecom` number (where owner support lives), everyone else the customer number. */
+export const waAudience = (c: Pick<OutreachContact, 'kind'>): 'ecom' | 'customer' => (c.kind === 'owner' ? 'ecom' : 'customer')
 
 export const OUTREACH_TEMPLATES = ['preview_ready', 'details_needed', 'site_live', 'claim', 'callback', 'trial_ending'] as const
 export type OutreachTemplate = (typeof OUTREACH_TEMPLATES)[number]
@@ -122,7 +125,8 @@ export async function sendOutreachTemplate(contactId: string, input: TemplateSen
   const actor = input.actor ?? 'system'
   const contact = await getContact(contactId)
   if (!contact) return refuse(null, contactId, 'not_found', { template: input.template }, actor)
-  if (!OUTREACH_TEMPLATES.includes(input.template) || !URL_RE.test(input.url ?? ''))
+  // The outreach templates are for Showcase leads; an owner's links go out as text (sendOwnerLink).
+  if (contact.kind === 'owner' || !OUTREACH_TEMPLATES.includes(input.template) || !URL_RE.test(input.url ?? ''))
     return refuse(contact, contactId, 'invalid_input', { template: input.template }, actor)
   const reason = await refusal(contact, {}, now)
   if (reason) return refuse(contact, contactId, reason, { template: input.template }, actor)
@@ -145,7 +149,7 @@ export async function sendOutreachTemplate(contactId: string, input: TemplateSen
 
   const res = await sendByTemplate({
     channel: 'whatsapp', slug, to: contact.phone, variables, buttonUrl: input.url,
-    asPlatform: true, audience: 'customer', reference: `outreach:${contact.id}`,
+    asPlatform: true, audience: waAudience(contact), reference: `outreach:${contact.id}`,
   })
   const ok = res.status !== 'failed' && res.status !== 'skipped'
   const body = claim ? (res.body || `[${slug}]`).split(input.url).join(CLAIM_MASK) : res.body || `[${slug}]`
@@ -169,16 +173,24 @@ export async function sendOutreachText(
   if (!contact) return refuse(null, contactId, 'not_found', { kind: 'text' }, actor)
   const body = text.trim().slice(0, 4000)
   if (!body) return refuse(contact, contactId, 'invalid_input', { kind: 'text' }, actor)
-  const reason = await refusal(contact, { text: true, optOutConfirmation: opts.optOutConfirmation }, now)
+  // An owner outside the 24h window gets the approved support template, the way owner-support replies go out.
+  const viaTemplate = contact.kind === 'owner' && !windowOpen(contact, now) && !opts.optOutConfirmation
+  const reason = await refusal(contact, { text: !viaTemplate, optOutConfirmation: opts.optOutConfirmation }, now)
   if (reason) return refuse(contact, contactId, reason, { kind: 'text' }, actor)
 
-  const base = { kind: 'text', to: contact.phone, body, opt_out_confirmation: !!opts.optOutConfirmation }
+  const base = { kind: 'text', to: contact.phone, body, opt_out_confirmation: !!opts.optOutConfirmation, ...(contact.kind === 'owner' ? { audience: 'owner' } : {}) }
   if (captureMode()) {
     const messageId = await saveOut(contact.id, null, body, null, 'captured')
     await recordEvent(contact.id, 'whatsapp_out', { actor, data: { ...base, message_id: messageId, mode: 'captured' } })
     return { ok: true, mode: 'captured', messageId, providerMessageId: null }
   }
-  const sid = await sendWhatsAppDirect({ phone: contact.phone, text: body, kind: 'outreach', audience: 'customer' })
+  if (viaTemplate) {
+    const sent = await sendSupportReplyWhatsApp({ phone: contact.phone, message: body.slice(0, 1000), audience: 'ecom' })
+    const messageId = await saveOut(contact.id, 'support/reply', body, null, sent ? 'sent' : 'failed')
+    await recordEvent(contact.id, 'whatsapp_out', { actor, data: { ...base, message_id: messageId, mode: 'sent', via: 'template', status: sent ? 'sent' : 'failed' } })
+    return sent ? { ok: true, mode: 'sent', messageId, providerMessageId: null } : { ok: false, reason: 'failed', error: 'send failed', messageId }
+  }
+  const sid = await sendWhatsAppDirect({ phone: contact.phone, text: body, kind: 'outreach', audience: waAudience(contact) })
   const messageId = await saveOut(contact.id, null, body, sid, sid ? 'sent' : 'failed')
   await recordEvent(contact.id, 'whatsapp_out', { actor, data: { ...base, message_id: messageId, mode: 'sent', status: sid ? 'sent' : 'failed' } })
   return sid ? { ok: true, mode: 'sent', messageId, providerMessageId: sid } : { ok: false, reason: 'failed', error: 'send failed', messageId }

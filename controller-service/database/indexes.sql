@@ -44,3 +44,6 @@ CREATE INDEX IF NOT EXISTS idx_workflow_runs_due ON public.workflow_runs (status
 CREATE INDEX IF NOT EXISTS idx_workflow_runs_waiting ON public.workflow_runs (subject_type, subject_id) WHERE status = 'waiting';
 CREATE INDEX IF NOT EXISTS idx_workflow_runs_workflow ON public.workflow_runs (workflow_id, started_at DESC);
 CREATE INDEX IF NOT EXISTS idx_workflow_steps_run ON public.workflow_steps (run_id, id);
+CREATE INDEX IF NOT EXISTS idx_workflow_runs_execution ON public.workflow_runs (execution_id, status) WHERE execution_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_workflow_executions_due ON public.workflow_executions (scheduled_at) WHERE status IN ('scheduled', 'starting');
+CREATE INDEX IF NOT EXISTS idx_workflow_executions_workflow ON public.workflow_executions (workflow_id, created_at DESC);

@@ -5,6 +5,7 @@ import { listSkills } from '@controller/lib/outreach/agent/skill/store'
 import { TOOL_MANIFEST } from '@controller/lib/outreach/agent/tool-manifest'
 import { listLists } from '@controller/lib/outreach/lists'
 import { WORKFLOW_TOOL_EXCLUDE } from '@controller/lib/outreach/workflows/node-manifest'
+import { listWorkflows } from '@controller/lib/outreach/workflows/store'
 import { activeWhatsAppProvider, approvedOnProvider } from '@/lib/messaging/wa-provider'
 import { messagingTenant, serviceToken } from '@/lib/messaging/library'
 import { failure } from '../_shared'
@@ -31,14 +32,15 @@ async function libraryTemplates(channel: 'whatsapp' | 'sms', keep: (t: any) => b
   }
 }
 
-// GET → the pickers the editor needs: agents, lists, approved WhatsApp templates, DLT SMS templates and usable tools.
+// GET → the pickers the editor needs: agents (with their slugs), other workflows, lists, approved WhatsApp templates, DLT SMS templates and usable tools.
 export async function GET(req: NextRequest) {
   const admin = await outreachGuard(req, 'read')
   if (admin instanceof NextResponse) return admin
   try {
     const provider = await activeWhatsAppProvider()
-    const [skills, leadLists, shopperLists, whatsapp, sms] = await Promise.all([
+    const [skills, workflows, leadLists, shopperLists, whatsapp, sms] = await Promise.all([
       listSkills({ tenantId: null }),
+      listWorkflows(),
       listLists(SHOWCASE_PROGRAM),
       listLists(contactProgram('shopper')),
       libraryTemplates('whatsapp', t => approvedOnProvider(t, provider)),
@@ -49,7 +51,8 @@ export async function GET(req: NextRequest) {
       .filter(([name, t]) => !exclude.has(name) && !(t.channels.length === 1 && t.channels[0] === 'voice'))
       .map(([name, t]) => ({ name, effect: t.effect, group: t.group }))
     return NextResponse.json({
-      agents: skills.filter(s => !s.archived_at).map(s => ({ id: s.id, title: s.title, status: s.status, audience: s.audience })),
+      agents: skills.filter(s => !s.archived_at).map(s => ({ id: s.id, slug: s.slug, title: s.title, description: s.description, status: s.status, audience: s.audience })),
+      workflows: workflows.map(w => ({ id: w.id, name: w.name, status: w.status, audience: w.audience, published: w.published })),
       lists: [...leadLists, ...shopperLists].map(l => ({ id: l.id, name: l.name, program: l.program })),
       whatsappTemplates: whatsapp,
       smsTemplates: sms,

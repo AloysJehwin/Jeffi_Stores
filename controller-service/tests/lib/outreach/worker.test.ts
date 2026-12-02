@@ -27,8 +27,6 @@ import {
   sweepStaleCalls,
   dialContact,
   callCounts,
-  startTestCall,
-  TestCallError,
 } from '@controller/lib/outreach/worker'
 import { InvalidTransitionError } from '@controller/lib/outreach/state'
 import { VoiceServiceError } from '@controller/lib/outreach/voice-client'
@@ -165,70 +163,11 @@ describe('sweepStaleCalls', () => {
 })
 
 describe('runOutreachWorker', () => {
-  it('dials due contacts inside the window, within caps', async () => {
-    counts = { today: 10, active: 1 }
-    const r = await runOutreachWorker(NOW)
-    expect(r.programs).toEqual([{ program: 'showcase-offer', placed: 1, failed: 0 }])
-    const pick = sql('SELECT c.* FROM outreach_contacts c')[0]
-    // limit = min(daily_cap - today, concurrency - active); not test mode → no number list (DND must be clear)
-    expect(pick[1]).toEqual(['showcase-offer', NOW, 3, 1, null])
-    expect(String(pick[0])).toContain("c.dnd_status = 'clear'")
-    expect(String(pick[0])).toContain('outreach_suppressions')
-    expect(h.placeCall).toHaveBeenCalledWith(expect.objectContaining({ from: '+911400000000', language: 'hi' }))
-  })
-
-  it('skips when disabled, outside the window, or out of cap / concurrency', async () => {
-    h.getProgramState.mockResolvedValueOnce(state({ enabled: false }))
-    expect((await runOutreachWorker(NOW)).programs[0].skipped).toBe('disabled')
-    expect((await runOutreachWorker(at('21:00'))).programs[0].skipped).toBe('outside_window')
-    counts = { today: 50, active: 0 }
-    expect((await runOutreachWorker(NOW)).programs[0].skipped).toBe('daily_cap')
-    counts = { today: 0, active: 2 }
-    expect((await runOutreachWorker(NOW)).programs[0].skipped).toBe('concurrency')
+  it('only sweeps stale calls: lists are no longer dialled from the cron', async () => {
+    h.query.mockResolvedValue({ rows: [] })
+    expect(await runOutreachWorker(NOW)).toEqual({ swept: 0 })
     expect(h.placeCall).not.toHaveBeenCalled()
-  })
-
-  it('test mode (twilio_test) dials only the test numbers, and nobody without any', async () => {
-    h.readVoiceSettings.mockResolvedValue({ provider: 'twilio_test', settings: { exotel: { callerId: '' }, twilioTest: { from: '+15550001111' } } })
-    expect((await runOutreachWorker(NOW)).programs[0].skipped).toBe('test_mode_without_numbers')
-    h.getProgramState.mockResolvedValue(state({ test_numbers: ['+919876543210'] }))
-    const r = await runOutreachWorker(NOW)
-    expect(r.testMode).toBe(true)
-    expect(sql('SELECT c.* FROM outreach_contacts c')[0][1][4]).toEqual(['+919876543210'])
-    expect(h.placeCall).toHaveBeenCalledWith(expect.objectContaining({ from: '+15550001111' }))
-  })
-
-  it('stops the run when voice-service is not configured or full', async () => {
-    due = [contact(), contact({ id: 'k2', phone: '+919876543211' })]
-    h.placeCall.mockRejectedValue(new VoiceServiceError('not configured', 503))
-    const r = await runOutreachWorker(NOW)
-    expect(r.programs[0]).toMatchObject({ placed: 0, failed: 1 })
-    expect(h.placeCall).toHaveBeenCalledTimes(1)
-  })
-
-  it("asks the contact's skill before dialling: only 'call' rings", async () => {
-    due = [contact(), contact({ id: 'k2', phone: '+919876543211' }), contact({ id: 'k3', phone: '+919876543212' })]
-    h.planFirstTouch.mockResolvedValueOnce('whatsapp').mockResolvedValueOnce('skip').mockResolvedValueOnce('call')
-    counts = { today: 0, active: 0 }
-    const r = await runOutreachWorker(NOW)
-    expect(h.planFirstTouch).toHaveBeenCalledTimes(3)
-    expect(h.planFirstTouch.mock.calls[0]).toEqual([due[0], NOW])
-    expect(h.placeCall).toHaveBeenCalledTimes(1)
-    expect(h.placeCall).toHaveBeenCalledWith(expect.objectContaining({ to: '+919876543212' }))
-    expect(r.programs[0]).toMatchObject({ placed: 1, failed: 0 })
-  })
-
-  it('a contact whose first-touch plan fails is not dialled and the run goes on', async () => {
-    due = [contact(), contact({ id: 'k2', phone: '+919876543211' })]
-    h.planFirstTouch.mockRejectedValueOnce(new Error('skill store down'))
-    const r = await runOutreachWorker(NOW)
-    expect(r.programs[0]).toMatchObject({ placed: 1, failed: 1 })
-    expect(h.placeCall).toHaveBeenCalledTimes(1)
-  })
-
-  it('without VOICE_SERVICE_URL only sweeps', async () => {
-    vi.stubEnv('VOICE_SERVICE_URL', '')
-    expect(await runOutreachWorker(NOW)).toEqual({ swept: 0, skipped: 'not_configured', programs: [] })
+    expect(h.planFirstTouch).not.toHaveBeenCalled()
     expect(h.getProgramState).not.toHaveBeenCalled()
   })
 })
@@ -238,54 +177,5 @@ describe('callCounts', () => {
     counts = { today: 4, active: 1 }
     expect(await callCounts('showcase-offer', NOW)).toEqual({ today: 4, active: 1 })
     expect(sql('SELECT count(*) FILTER')[0][1]).toEqual(['showcase-offer', istMidnight(NOW)])
-  })
-})
-
-describe('startTestCall', () => {
-  const upsert = (row: Record<string, unknown>) =>
-    h.query.mockImplementation(async (s: string) => {
-      if (s.startsWith('INSERT INTO outreach_contacts')) return { rows: [row] }
-      if (s.startsWith('UPDATE outreach_contacts SET status = \'queued\'')) return { rows: [{ ...row, status: 'queued', attempts: 0 }] }
-      if (s.startsWith('SELECT 1 FROM outreach_suppressions')) return { rows: [] }
-      if (s.startsWith('SELECT 1 FROM outreach_calls')) return { rows: [] }
-      return { rows: [], rowCount: 1 }
-    })
-
-  it('refuses a number that is not a test number', async () => {
-    await expect(startTestCall({ phone: '+919876543210', language: 'en', program: 'showcase-offer' }, 'admin:a1')).rejects.toMatchObject({ status: 403 })
-  })
-
-  it('only the first 10 test numbers count', async () => {
-    const nums = Array.from({ length: 11 }, (_, i) => `+9198765432${String(i).padStart(2, '0')}`)
-    h.getProgramState.mockResolvedValue(state({ test_numbers: nums }))
-    await expect(startTestCall({ phone: nums[10], language: 'en', program: 'showcase-offer' }, 'a')).rejects.toBeInstanceOf(TestCallError)
-  })
-
-  it('creates or resets the test contact and dials it', async () => {
-    h.getProgramState.mockResolvedValue(state({ test_numbers: ['+919876543210'] }))
-    upsert(contact({ status: 'published', attempts: 2, source: 'test_call' }))
-    const r = await startTestCall({ phone: '+919876543210', language: 'ta', program: 'showcase-offer' }, 'admin:a1')
-    expect(r.callId).toMatch(/^[0-9a-f-]{36}$/)
-    expect(sql("UPDATE outreach_contacts SET status = 'queued'")).toHaveLength(1)
-    expect(h.placeCall).toHaveBeenCalledWith(expect.objectContaining({ to: '+919876543210', language: 'ta' }))
-  })
-
-  it('refuses a suppressed number and a call already in progress', async () => {
-    h.getProgramState.mockResolvedValue(state({ test_numbers: ['+919876543210'] }))
-    h.query.mockImplementation(async (s: string) => (s.startsWith('SELECT 1 FROM outreach_suppressions') ? { rows: [{}] } : { rows: [] }))
-    await expect(startTestCall({ phone: '+919876543210', language: 'en', program: 'showcase-offer' }, 'a')).rejects.toMatchObject({ status: 409 })
-    h.query.mockImplementation(async (s: string) => {
-      if (s.startsWith('INSERT INTO outreach_contacts')) return { rows: [contact({ last_call_id: 'c0', source: 'test_call' })] }
-      if (s.startsWith('SELECT 1 FROM outreach_calls')) return { rows: [{}] }
-      return { rows: [] }
-    })
-    await expect(startTestCall({ phone: '+919876543210', language: 'en', program: 'showcase-offer' }, 'a')).rejects.toMatchObject({ status: 409 })
-  })
-
-  it('reports a refused dial as 502 with the call id', async () => {
-    h.getProgramState.mockResolvedValue(state({ test_numbers: ['+919876543210'] }))
-    upsert(contact({ source: 'test_call' }))
-    h.placeCall.mockRejectedValue(new VoiceServiceError('twilio refused', 403))
-    await expect(startTestCall({ phone: '+919876543210', language: 'en', program: 'showcase-offer' }, 'a')).rejects.toMatchObject({ status: 502 })
   })
 })

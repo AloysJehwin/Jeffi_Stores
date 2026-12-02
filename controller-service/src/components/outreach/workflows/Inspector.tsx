@@ -6,7 +6,7 @@ import { Badge, btnGhost, inputCls } from '@/components/admin/kit/core'
 import IconButton from '@/components/ui/IconButton'
 import Select from '@/components/ui/Select'
 import Toggle from '@/components/ui/Toggle'
-import { nodeSpec, type FieldSpec } from '@controller/lib/outreach/workflows/node-manifest'
+import { nodeSpec, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type FieldSpec } from '@controller/lib/outreach/workflows/node-manifest'
 import type { WorkflowNode } from '@controller/lib/outreach/workflows/types'
 import { CATEGORY_LABEL, TEMPLATE_PATHS } from './graph-utils'
 import type { Options } from './types'
@@ -127,7 +127,7 @@ function LabelsField({ value, onChange, disabled, label }: { value: string[]; on
 type Pair = { k: string; v: string }
 const toPairs = (v: unknown): Pair[] => (v && typeof v === 'object' && !Array.isArray(v) ? Object.entries(v as Record<string, unknown>).map(([k, x]) => ({ k, v: x == null ? '' : String(x) })) : [])
 
-function ArgsField({ value, onChange, disabled, label }: { value: unknown; onChange: (v: Record<string, string>) => void; disabled?: boolean; label: string }) {
+function ArgsField({ value, onChange, disabled, label, valueHint = 'value or {{template}}' }: { value: unknown; onChange: (v: Record<string, string>) => void; disabled?: boolean; label: string; valueHint?: string }) {
   const [rows, setRows] = useState<Pair[]>(() => toPairs(value))
   const push = (next: Pair[]) => {
     setRows(next)
@@ -138,7 +138,7 @@ function ArgsField({ value, onChange, disabled, label }: { value: unknown; onCha
       {rows.map((r, i) => (
         <div key={i} className="flex items-center gap-2">
           <input aria-label={`${label} name ${i + 1}`} className={`${inputCls} w-2/5`} placeholder="name" disabled={disabled} value={r.k} onChange={e => push(rows.map((x, j) => (j === i ? { ...x, k: e.target.value } : x)))} />
-          <input aria-label={`${label} value ${i + 1}`} className={inputCls} placeholder="value or {{template}}" disabled={disabled} value={r.v} onChange={e => push(rows.map((x, j) => (j === i ? { ...x, v: e.target.value } : x)))} />
+          <input aria-label={`${label} value ${i + 1}`} className={inputCls} placeholder={valueHint} disabled={disabled} value={r.v} onChange={e => push(rows.map((x, j) => (j === i ? { ...x, v: e.target.value } : x)))} />
           {!disabled && <IconButton icon={X} label="Remove row" size="sm" onClick={() => push(rows.filter((_, j) => j !== i))} />}
         </div>
       ))}
@@ -147,6 +147,69 @@ function ArgsField({ value, onChange, disabled, label }: { value: unknown; onCha
           <Plus size={12} /> Add row
         </button>
       )}
+    </div>
+  )
+}
+
+/** Several agents for a router or a team: chips for the chosen ones and a dropdown to add more. Stores slugs (ids when an agent has none). */
+export function AgentsField({ value, onChange, options, audience, disabled, label }: { value: unknown; onChange: (v: string[]) => void; options: Options; audience?: string; disabled?: boolean; label: string }) {
+  const selected = Array.isArray(value) ? (value as unknown[]).filter((x): x is string => typeof x === 'string') : []
+  const refOf = (a: Options['agents'][number]) => a.slug ?? a.id
+  const titleOf = (ref: string) => options.agents.find(a => refOf(a) === ref || a.id === ref)?.title ?? `${ref} (not available)`
+  const pool = options.agents.filter(a => (!audience || a.audience === audience) && !selected.includes(refOf(a)))
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-1.5">
+        {selected.map(ref => (
+          <span key={ref} className="inline-flex items-center gap-1 rounded bg-surface-secondary px-1.5 py-0.5 text-xs text-foreground">
+            {titleOf(ref)}
+            {!disabled && (
+              <button type="button" aria-label={`Remove ${titleOf(ref)}`} className="text-foreground-muted hover:text-foreground" onClick={() => onChange(selected.filter(x => x !== ref))}>
+                <X size={12} />
+              </button>
+            )}
+          </span>
+        ))}
+      </div>
+      {!disabled && <SearchPicker label={`Add to ${label}`} value="" options={pool.map(a => ({ value: refOf(a), label: a.title, hint: a.status === 'active' ? undefined : a.status }))} onChange={v => v && onChange([...selected, v])} placeholder="Add an agent…" />}
+    </div>
+  )
+}
+
+/** Several of a field's options: a pill per option that toggles. Stored as the chosen values in the options' order. */
+export function MultiSelectField({ value, onChange, options, disabled, label }: { value: unknown; onChange: (v: string[]) => void; options: readonly { value: string; label: string }[]; disabled?: boolean; label: string }) {
+  const chosen = new Set(Array.isArray(value) ? (value as unknown[]).filter((x): x is string => typeof x === 'string') : [])
+  const toggle = (v: string) => {
+    const next = new Set(chosen)
+    if (next.has(v)) next.delete(v)
+    else next.add(v)
+    onChange(options.filter(o => next.has(o.value)).map(o => o.value))
+  }
+  return (
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label={label}>
+      {options.map(o => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={chosen.has(o.value)}
+          disabled={disabled}
+          className={`rounded border px-2 py-0.5 text-xs disabled:opacity-60 ${chosen.has(o.value) ? 'border-foreground bg-surface-secondary font-medium text-foreground' : 'border-border-default text-foreground-secondary hover:text-foreground'}`}
+          onClick={() => toggle(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** A date and time: type it (or a {{template}}), or pick it. A picked time is India time. */
+function DateTimeField({ value, onChange, disabled, label }: { value: string; onChange: (v: string) => void; disabled?: boolean; label: string }) {
+  const naive = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)
+  return (
+    <div className="flex items-center gap-2">
+      <input aria-label={label} className={inputCls} disabled={disabled} placeholder="2026-12-25T10:00 or {{vars.when}}" value={value} onChange={e => onChange(e.target.value)} />
+      <input aria-label={`${label} picker`} type="datetime-local" className={`${inputCls} w-auto`} disabled={disabled} value={naive ? value : ''} onChange={e => onChange(e.target.value)} />
     </div>
   )
 }
@@ -208,10 +271,20 @@ export function FieldInput({ spec, value, onChange, options, audience, nodeIds =
       return (
         <Select aria-label={label} className="w-full" disabled={disabled} value={str} onChange={onChange} placeholder="Choose…" options={[{ value: '', label: 'Choose…' }, ...(spec.options ?? []).map(o => ({ value: o.value, label: o.label }))]} />
       )
+    case 'multiselect':
+      return <MultiSelectField label={label} value={value} onChange={onChange} options={spec.options ?? []} disabled={disabled} />
     case 'labels':
       return <LabelsField label={label} value={Array.isArray(value) ? (value as unknown[]).filter((x): x is string => typeof x === 'string') : []} onChange={onChange} disabled={disabled} />
     case 'args':
       return <ArgsField label={label} value={value} onChange={onChange} disabled={disabled} />
+    case 'agents':
+      return <AgentsField label={label} value={value} onChange={onChange} options={options} audience={audience} disabled={disabled} />
+    case 'workflow':
+      return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} options={(options.workflows ?? []).map(w => ({ value: w.id, label: w.name, hint: w.status === 'active' ? undefined : w.status }))} placeholder="Search workflows…" />
+    case 'mapping':
+      return <ArgsField label={label} value={value} onChange={onChange} disabled={disabled} valueHint="{{template}} or $.json.path" />
+    case 'datetime':
+      return <DateTimeField label={label} value={str} onChange={onChange} disabled={disabled} />
     case 'skill': {
       const pool = options.agents.filter(a => !audience || a.audience === audience || a.id === str)
       return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} clearable={!spec.required} options={pool.map(a => ({ value: a.id, label: a.title, hint: a.status === 'active' ? undefined : a.status }))} placeholder="Search agents…" />
@@ -227,6 +300,21 @@ export function FieldInput({ spec, value, onChange, options, audience, nodeIds =
     default:
       return <input aria-label={label} className={inputCls} disabled={disabled} value={str} onChange={e => onChange(e.target.value)} />
   }
+}
+
+/**
+ * A store event trigger offers the events of the workflow's audience: store events for a shopper, platform events for a
+ * store owner (with the days that event uses). Other nodes show their fields as the manifest has them.
+ */
+export function fieldsFor(node: WorkflowNode, fields: readonly FieldSpec[], audience?: string): readonly FieldSpec[] {
+  if (node.type !== 'trigger.event') return fields
+  const owner = audience === 'owner'
+  const picked = OWNER_TRIGGER_EVENTS.find(e => e.value === node.config?.event)
+  return fields.flatMap((f): FieldSpec[] => {
+    if (f.key === 'event') return [{ ...f, options: owner ? OWNER_TRIGGER_EVENTS.map(({ value, label }) => ({ value, label })) : STORE_TRIGGER_EVENTS }]
+    if (f.key === 'days') return owner && picked?.days ? [{ ...f, help: `${picked.daysHelp}. Default ${picked.days}.` }] : []
+    return [f]
+  })
 }
 
 /** The right-hand form for the selected node: its label, a control per manifest field, and Delete. */
@@ -256,7 +344,7 @@ export default function Inspector({ node, nodeIds, options, audience, disabled, 
         Name on the canvas
         <input aria-label="Node name" className={inputCls} disabled={disabled} placeholder={spec.label} value={node.label ?? ''} onChange={e => onChange({ label: e.target.value })} />
       </label>
-      {spec.fields.map(f => (
+      {fieldsFor(node, spec.fields, audience).map(f => (
         <div key={f.key} className="space-y-1 text-xs text-foreground-muted">
           <div className="flex flex-wrap items-center gap-1.5">
             <span>{f.label}</span>

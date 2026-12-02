@@ -1,4 +1,5 @@
 import type { InputSpec } from '../agent/types'
+import { isOwnerEvent } from './node-manifest'
 
 // What a store-event trigger yields per occurrence (agent/store/triggers.ts findTriggerCandidates fills inputs by role
 // and type). Workflows have no agent file declaring inputs, so this is the declaration: it also names the fields a
@@ -47,7 +48,26 @@ export const EVENT_FIELDS: Record<string, { key: string; label: string }[]> = {
   ],
 }
 
-export const eventFamily = (event: string): 'order' | 'checkout' => (event === 'checkout.abandoned' ? 'checkout' : 'order')
+/**
+ * A store-owner subject is a store and its owner (a row in an execution, the same pair a poll finds): the owner is
+ * optional because it defaults to the store's first owner. What an event measured (days left, balance) rides along in
+ * the trigger data for the agent but is not asked for in a test.
+ */
+const OWNER_FIELDS: { key: string; label: string; required?: boolean }[] = [
+  { key: 'tenant', label: 'Store (name or id)', required: true },
+  { key: 'owner', label: "Owner's email or phone (default: the store's first owner)" },
+]
+
+export const ownerSubjectFields = (): typeof OWNER_FIELDS => OWNER_FIELDS
+
+export const isOwnerEventName = (event: string): boolean => isOwnerEvent(event)
+
+export const eventFamily = (event: string): 'order' | 'checkout' | 'owner' => (isOwnerEventName(event) ? 'owner' : event === 'checkout.abandoned' ? 'checkout' : 'order')
+
+/** The trigger fields a test run of this event carries (the grid in the test form and in an execution). `required` marks the ones a run cannot do without. */
+export function eventFieldList(event: string): { key: string; label: string; required?: boolean }[] {
+  return eventFamily(event) === 'owner' ? OWNER_FIELDS : EVENT_FIELDS[eventFamily(event)].map((f, i) => ({ ...f, required: i === 0 }))
+}
 
 /** Keys of trigger data that name a store entity (resolved to refs for the store tools). */
 export const REF_KEYS = ['order', 'checkout', 'product', 'customer'] as const

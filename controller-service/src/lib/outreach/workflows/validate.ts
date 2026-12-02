@@ -1,3 +1,4 @@
+import { evalMath } from './nodes/math'
 import { nodePorts, nodeSpec, WORKFLOW_TOOL_EXCLUDE, type FieldSpec } from './node-manifest'
 import type { GraphIssue, GraphValidation, WorkflowGraph, WorkflowNode } from './types'
 
@@ -40,7 +41,15 @@ function checkField(node: WorkflowNode, f: FieldSpec, errors: GraphIssue[], opts
       if (!Array.isArray(v) || v.some(x => typeof x !== 'string')) err(`${f.label} must be a list of words`)
       break
     case 'args':
+    case 'mapping':
       if (typeof v !== 'object' || Array.isArray(v)) err(`${f.label} must be name and value pairs`)
+      break
+    case 'agents':
+      if (!Array.isArray(v) || v.some(x => typeof x !== 'string')) err(`${f.label} must be a list of agents`)
+      break
+    case 'multiselect':
+      if (!Array.isArray(v) || v.some(x => typeof x !== 'string')) err(`${f.label} must be a list of choices`)
+      else if (f.options && v.some(x => !f.options!.some(o => o.value === x))) err(`${f.label} has an unknown choice`)
       break
     case 'tool':
       if (typeof v === 'string') {
@@ -50,6 +59,177 @@ function checkField(node: WorkflowNode, f: FieldSpec, errors: GraphIssue[], opts
       break
     default:
       if (typeof v !== 'string') err(`${f.label} must be text`)
+  }
+}
+
+const VAR_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,39}$/
+const EVENT_NAME = /^[A-Za-z0-9_.-]{1,60}$/
+const EVENT_NAME_HELP = 'An event name uses letters, numbers, dots, dashes and underscores'
+const TIME = /^([01]?\d|2[0-3]):[0-5]\d$/
+const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').map(x => x.trim()).filter(Boolean) : [])
+
+/** Checks for the newer nodes whose config can be wrong in ways a field kind cannot say. */
+function checkNode(n: WorkflowNode, errors: GraphIssue[], warnings: GraphIssue[]) {
+  const c = n.config ?? {}
+  const err = (field: string, message: string) => errors.push({ nodeId: n.id, field, message })
+  const dupes = (list: string[], field: string, ci = false) => {
+    const seen = new Set<string>()
+    for (const t of list) {
+      const k = ci ? t.toLowerCase() : t
+      if (seen.has(k)) err(field, `"${t}" is listed twice`)
+      seen.add(k)
+    }
+  }
+  switch (n.type) {
+    case 'agent.router': {
+      const a = strings(c.agents)
+      dupes(a, 'agents')
+      if (a.length > 8) err('agents', 'A supervisor picks from up to 8 agents')
+      if (a.length === 1) warnings.push({ nodeId: n.id, field: 'agents', message: 'One agent leaves nothing to choose; use an AI agent node' })
+      break
+    }
+    case 'agent.team': {
+      const a = strings(c.agents)
+      dupes(a, 'agents')
+      if (a.length > 5) err('agents', 'A team has up to 5 agents')
+      if (a.length === 1) warnings.push({ nodeId: n.id, field: 'agents', message: 'A team of one: use an AI agent node' })
+      break
+    }
+    case 'whatsapp.buttons': {
+      const b = strings(c.buttons)
+      if (b.length > 3) err('buttons', 'WhatsApp allows up to 3 buttons')
+      if (b.some(x => x.length > 20)) err('buttons', 'A button label is at most 20 characters')
+      dupes(b, 'buttons', true)
+      if (typeof c.body === 'string' && c.body.length > 1024) err('body', 'The question is at most 1024 characters')
+      break
+    }
+    case 'whatsapp.media': {
+      const u = c.url
+      if (typeof u === 'string' && u.trim() && !hasTemplate(u) && !/^https:\/\//i.test(u.trim())) err('url', 'Only https links are allowed')
+      break
+    }
+    case 'flow.split': {
+      const p = c.percent
+      if (p !== undefined && p !== '' && (!Number.isFinite(Number(p)) || Number(p) < 0 || Number(p) > 100)) err('percent', 'Percent must be between 0 and 100')
+      break
+    }
+    case 'flow.wait_until': {
+      if (c.mode === 'date') {
+        if (empty(c.date)) err('date', 'Date and time is required')
+      } else if (typeof c.time === 'string' && c.time.trim() && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(c.time.trim())) err('time', 'Time of day must look like 09:30')
+      break
+    }
+    case 'email.send': {
+      const to = c.to
+      if (typeof to === 'string' && to.trim() && !hasTemplate(to) && !EMAIL.test(to.trim())) err('to', 'That is not an email address')
+      break
+    }
+    case 'human.approval': {
+      const a = c.approvals
+      if (a !== undefined && a !== '' && (!Number.isFinite(Number(a)) || Number(a) < 1 || Number(a) > 5)) err('approvals', 'Approvals needed is 1 to 5')
+      break
+    }
+    case 'ai.extract': {
+      const f = strings(c.fields)
+      if (f.some(x => !VAR_NAME.test(x))) err('fields', 'Field names use letters, numbers and underscores, like order_number')
+      if (f.length > 12) err('fields', 'Extract up to 12 fields')
+      dupes(f, 'fields')
+      break
+    }
+    case 'data.transform': {
+      const v = c.values
+      if (v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).some(k => !VAR_NAME.test(k.trim()))) err('values', 'Names use letters, numbers and underscores')
+      break
+    }
+    case 'data.date': {
+      if (typeof c.name === 'string' && c.name.trim() && !VAR_NAME.test(c.name.trim())) err('name', 'Use letters, numbers and underscores')
+      break
+    }
+    case 'contact.tag':
+      if (strings(c.tags).length > 10) err('tags', 'Up to 10 tags at a time')
+      break
+    case 'wait.event':
+      if (c.event === 'custom' && empty(c.name)) err('name', 'A custom event needs a name')
+      else if (typeof c.name === 'string' && c.name.trim() && !hasTemplate(c.name) && !EVENT_NAME.test(c.name.trim())) err('name', EVENT_NAME_HELP)
+      break
+    case 'wait.any': {
+      const e = strings(c.events)
+      if (Array.isArray(c.events) && e.length === 0) err('events', 'Pick at least one event')
+      if (e.length > 6) err('events', 'Wait for up to 6 events at once')
+      if (e.includes('custom') && empty(c.name)) err('name', 'A custom event needs a name')
+      else if (typeof c.name === 'string' && c.name.trim() && !hasTemplate(c.name) && !EVENT_NAME.test(c.name.trim())) err('name', EVENT_NAME_HELP)
+      if (e.length === 1) warnings.push({ nodeId: n.id, field: 'events', message: 'One event is the same as a Wait for event node' })
+      break
+    }
+    case 'event.emit':
+      if (typeof c.name === 'string' && c.name.trim() && !hasTemplate(c.name) && !EVENT_NAME.test(c.name.trim())) err('name', EVENT_NAME_HELP)
+      break
+    case 'flow.dedupe':
+      if (typeof c.key === 'string' && c.key.length > 200) err('key', 'The key is at most 200 characters')
+      break
+    case 'flow.business_hours': {
+      const t = (v: unknown) => (typeof v === 'string' && TIME.test(v.trim()) ? Number(v.trim().split(':')[0]) * 60 + Number(v.trim().split(':')[1]) : null)
+      const start = typeof c.start === 'string' && c.start.trim() ? t(c.start) : 600
+      const end = typeof c.end === 'string' && c.end.trim() ? t(c.end) : 1140
+      if (start === null) err('start', 'Opening time must look like 09:30')
+      if (end === null) err('end', 'Closing time must look like 18:00')
+      if (start !== null && end !== null && end <= start) err('end', 'Closing time must be later than the opening time')
+      if (Array.isArray(c.days) && strings(c.days).length === 0) err('days', 'Pick at least one day')
+      dupes(strings(c.days), 'days')
+      break
+    }
+    case 'data.math': {
+      if (typeof c.name === 'string' && c.name.trim() && !VAR_NAME.test(c.name.trim())) err('name', 'Use letters, numbers and underscores')
+      const x = c.expression
+      if (typeof x === 'string' && x.trim() && !hasTemplate(x)) {
+        const r = evalMath(x)
+        if (!r.ok) err('expression', `That is not a sum: ${r.error.replace(/_/g, ' ')}`)
+      }
+      if (c.decimals !== undefined && c.decimals !== '' && (!Number.isInteger(Number(c.decimals)) || Number(c.decimals) > 10)) err('decimals', 'Round to a whole number of decimals, up to 10')
+      break
+    }
+    case 'data.random': {
+      if (typeof c.name === 'string' && c.name.trim() && !VAR_NAME.test(c.name.trim())) err('name', 'Use letters, numbers and underscores')
+      if (c.mode === 'integer') {
+        const lo = c.min === undefined || c.min === '' ? 1 : Number(c.min)
+        const hi = c.max === undefined || c.max === '' ? 100 : Number(c.max)
+        if (!Number.isInteger(lo) || !Number.isInteger(hi)) err('min', 'The range uses whole numbers')
+        else if (hi < lo) err('max', 'To must not be below From')
+      } else {
+        if (strings(c.values).length === 0) err('values', 'Add at least one value to pick from')
+        if (strings(c.values).length > 50) err('values', 'Up to 50 values')
+      }
+      break
+    }
+    case 'data.json': {
+      if (typeof c.name === 'string' && c.name.trim() && !VAR_NAME.test(c.name.trim())) err('name', 'Use letters, numbers and underscores')
+      if (c.mode === 'stringify') {
+        if (empty(c.variable)) err('variable', 'Name the run value to turn into JSON')
+      } else if (empty(c.source)) err('source', 'The JSON text is required')
+      break
+    }
+    case 'ai.score': {
+      const hot = c.hot === undefined || c.hot === '' ? 70 : Number(c.hot)
+      const warm = c.warm === undefined || c.warm === '' ? 40 : Number(c.warm)
+      if (!Number.isFinite(hot) || hot < 0 || hot > 100) err('hot', 'Hot from is 0 to 100')
+      else if (!Number.isFinite(warm) || warm < 0 || warm > 100) err('warm', 'Warm from is 0 to 100')
+      else if (warm >= hot) err('warm', 'Warm must start below hot')
+      if (typeof c.name === 'string' && c.name.trim() && !VAR_NAME.test(c.name.trim())) err('name', 'Use letters, numbers and underscores')
+      break
+    }
+    case 'ai.answer': {
+      const m = c.minConfidence
+      if (m !== undefined && m !== '' && (!Number.isFinite(Number(m)) || Number(m) < 0 || Number(m) > 100)) err('minConfidence', 'Confidence is 0 to 100')
+      break
+    }
+    case 'store.track_shipment':
+    case 'store.product_search': {
+      if (typeof c.name === 'string' && c.name.trim() && !VAR_NAME.test(c.name.trim())) err('name', 'Use letters, numbers and underscores')
+      const l = c.limit
+      if (n.type === 'store.product_search' && l !== undefined && l !== '' && (!Number.isInteger(Number(l)) || Number(l) < 1 || Number(l) > 8)) err('limit', 'Products is 1 to 8')
+      break
+    }
   }
 }
 
@@ -80,6 +260,7 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
       const url = n.config?.url
       if (typeof url === 'string' && url.trim() && !hasTemplate(url) && !/^https:\/\//i.test(url.trim())) errors.push({ nodeId: n.id, field: 'url', message: 'Only https URLs are allowed' })
     }
+    checkNode(n, errors, warnings)
     if (n.type === 'logic.switch' || n.type === 'ai.classify') {
       const key = n.type === 'logic.switch' ? 'cases' : 'labels'
       const list = n.config?.[key]

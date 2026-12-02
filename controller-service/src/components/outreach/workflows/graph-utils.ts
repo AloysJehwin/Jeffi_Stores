@@ -1,13 +1,13 @@
-import { Bot, Clock, GitBranch, MessageSquare, Phone, Plug, Sparkles, UserCog, Zap, type LucideIcon } from 'lucide-react'
-import { NODE_MANIFEST, nodePorts, nodeSpec, type FieldSpec, type NodeCategory } from '@controller/lib/outreach/workflows/node-manifest'
+import { Bot, Clock, Database, GitBranch, MessageSquare, Phone, Plug, Shuffle, ShoppingBag, Sparkles, UserCog, Users, Zap, type LucideIcon } from 'lucide-react'
+import { NODE_MANIFEST, nodePorts, nodeSpec, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type FieldSpec, type NodeCategory } from '@controller/lib/outreach/workflows/node-manifest'
 import type { WorkflowEdge, WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
 
 export const CATEGORY_LABEL: Record<NodeCategory, string> = {
-  trigger: 'Triggers', message: 'Messages', voice: 'Voice', wait: 'Waiting', logic: 'Logic', ai: 'AI', showcase: 'Showcase', contact: 'Contact', integration: 'Integrations',
+  trigger: 'Triggers', message: 'Messages', voice: 'Voice', wait: 'Waiting', logic: 'Logic', flow: 'Flow', data: 'Data', ai: 'AI', people: 'People', store: 'Store', showcase: 'Showcase', contact: 'Contact', integration: 'Integrations',
 }
 
 export const CATEGORY_ICON: Record<NodeCategory, LucideIcon> = {
-  trigger: Zap, message: MessageSquare, voice: Phone, wait: Clock, logic: GitBranch, ai: Bot, showcase: Sparkles, contact: UserCog, integration: Plug,
+  trigger: Zap, message: MessageSquare, voice: Phone, wait: Clock, logic: GitBranch, flow: Shuffle, data: Database, ai: Bot, people: Users, store: ShoppingBag, showcase: Sparkles, contact: UserCog, integration: Plug,
 }
 
 // Literal class strings so Tailwind sees them: a stripe/border colour, a soft icon tile.
@@ -17,6 +17,10 @@ export const CATEGORY_STYLE: Record<NodeCategory, { stripe: string; tile: string
   voice: { stripe: 'border-l-violet-500', tile: 'bg-violet-500/15 text-violet-700 dark:text-violet-400' },
   wait: { stripe: 'border-l-amber-500', tile: 'bg-amber-500/15 text-amber-700 dark:text-amber-400' },
   logic: { stripe: 'border-l-slate-500', tile: 'bg-slate-500/15 text-slate-700 dark:text-slate-300' },
+  flow: { stripe: 'border-l-indigo-500', tile: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-400' },
+  data: { stripe: 'border-l-cyan-500', tile: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-400' },
+  people: { stripe: 'border-l-rose-500', tile: 'bg-rose-500/15 text-rose-700 dark:text-rose-400' },
+  store: { stripe: 'border-l-lime-500', tile: 'bg-lime-500/15 text-lime-700 dark:text-lime-400' },
   ai: { stripe: 'border-l-fuchsia-500', tile: 'bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-400' },
   showcase: { stripe: 'border-l-pink-500', tile: 'bg-pink-500/15 text-pink-700 dark:text-pink-400' },
   contact: { stripe: 'border-l-teal-500', tile: 'bg-teal-500/15 text-teal-700 dark:text-teal-400' },
@@ -35,12 +39,12 @@ const isStr = (v: unknown): v is string => typeof v === 'string'
 const short = (s: string, n = 34) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
 
 /** One line of the node's key config for the canvas card. */
-export function nodeSummary(n: WorkflowNode, names: { agents?: Record<string, string>; lists?: Record<string, string> } = {}): string {
+export function nodeSummary(n: WorkflowNode, names: { agents?: Record<string, string>; lists?: Record<string, string>; workflows?: Record<string, string> } = {}): string {
   const c = n.config ?? {}
   const f = (k: string) => (isStr(c[k]) ? (c[k] as string) : '')
   switch (n.type) {
     case 'trigger.list': return f('listId') ? `List: ${names.lists?.[f('listId')] ?? 'selected'}` : 'Pick a list'
-    case 'trigger.event': return f('event') || 'Pick an event'
+    case 'trigger.event': return [...STORE_TRIGGER_EVENTS, ...OWNER_TRIGGER_EVENTS].find(e => e.value === f('event'))?.label ?? (f('event') || 'Pick an event')
     case 'whatsapp.template': return f('template') || 'Pick a template'
     case 'sms.template': return f('template') || 'Pick an SMS'
     case 'whatsapp.text': return short(f('text')) || 'Write a message'
@@ -57,6 +61,44 @@ export function nodeSummary(n: WorkflowNode, names: { agents?: Record<string, st
     case 'contact.handoff': return short(f('reason'))
     case 'tool': return f('tool') || 'Pick a tool'
     case 'http.request': return short(f('url'))
+    case 'agent.router': case 'agent.team': return Array.isArray(c.agents) && c.agents.length ? short((c.agents as unknown[]).join(', ')) : 'Pick agents'
+    case 'flow.subworkflow': return f('workflowId') ? (names.workflows?.[f('workflowId')] ?? 'Workflow selected') : 'Pick a workflow'
+    case 'flow.split': return `${c.percent ?? 50}% to a`
+    case 'flow.wait_until': return c.mode === 'date' ? short(f('date')) || 'Pick a date' : `Until ${f('time') || '10:00'} IST`
+    case 'flow.stop': return short(f('reason'))
+    case 'data.lookup': return `${f('kind') || 'contact'}${f('ref') ? ` ${short(f('ref'), 16)}` : ''}`
+    case 'data.transform': return c.values && typeof c.values === 'object' ? short(Object.keys(c.values as object).join(', ')) : ''
+    case 'data.date': return `${f('op') || 'add'} ${c.amount ?? ''} ${f('unit')}`.trim()
+    case 'list.add': return f('listId') ? `List: ${names.lists?.[f('listId')] ?? 'selected'}` : 'Pick a list'
+    case 'contact.tag': return Array.isArray(c.tags) ? short((c.tags as unknown[]).join(', ')) : ''
+    case 'contact.note': return short(f('text'))
+    case 'ai.extract': return Array.isArray(c.fields) ? short((c.fields as unknown[]).join(', ')) : ''
+    case 'ai.translate': return f('language')
+    case 'ai.generate': return short(f('prompt'))
+    case 'whatsapp.media': return `${f('mediaKind') || 'image'}: ${short(f('url'), 24)}`
+    case 'whatsapp.buttons': return Array.isArray(c.buttons) ? short((c.buttons as unknown[]).join(' / ')) : ''
+    case 'email.send': return short(f('subject'))
+    case 'notify.staff': case 'human.approval': return short(f('title'))
+    case 'store.order': return short(f('order'))
+    case 'flow.dedupe': return `Once per ${Number(c.window ?? 30) > 0 ? `${c.window ?? 30} days` : 'contact, ever'}${f('key') ? ` · ${short(f('key'), 18)}` : ''}`
+    case 'flow.business_hours': return `${f('start') || '10:00'}–${f('end') || '19:00'} IST · ${Array.isArray(c.days) ? c.days.length : 6} days`
+    case 'wait.any': return `${Array.isArray(c.events) && c.events.length ? short((c.events as unknown[]).join(' / ')) : 'pick events'} · ${c.timeoutMinutes ?? '?'} min`
+    case 'event.emit': return short(f('name')) || 'Name the event'
+    case 'data.math': return short(`${f('name') || '?'} = ${f('expression')}`)
+    case 'data.random': return c.mode === 'integer' ? `${c.min ?? 1} to ${c.max ?? 100}` : Array.isArray(c.values) && c.values.length ? short((c.values as unknown[]).join(', ')) : 'Add values'
+    case 'data.json': return `${c.mode === 'stringify' ? 'stringify' : 'parse'}${f('name') ? ` → ${f('name')}` : ''}`
+    case 'ai.score': return short(f('rubric')) || 'Write a rubric'
+    case 'ai.decide': return short(f('question')) || 'Ask a question'
+    case 'ai.answer': return short(f('question'))
+    case 'ai.moderate': return short(f('text'))
+    case 'contact.check': return `Can we reach them: ${f('channel') || 'any'}`
+    case 'store.review_request': case 'store.product_link': return short(f('product')) || 'First unreviewed product'
+    case 'store.track_shipment': return short(f('order')) || 'This run’s order'
+    case 'store.product_search': return short(f('query'))
+    case 'store.checkout_link': return f('via') || 'whatsapp'
+    case 'store.cod_confirm': return f('confirmed') === 'no' ? 'Refused' : 'Confirmed'
+    case 'support.ticket': return short(f('summary'))
+    case 'human.task': return short(f('title')) || 'Name the task'
     default: return ''
   }
 }
@@ -106,7 +148,7 @@ export const isTrigger = (n: Pick<WorkflowNode, 'type'>) => !!nodeSpec(n.type)?.
 export const triggerOf = (g: WorkflowGraph | null | undefined) => g?.nodes.find(isTrigger)
 
 export const TRIGGER_NAME: Record<string, string> = {
-  'trigger.manual': 'Manual', 'trigger.list': 'List', 'trigger.event': 'Store event', 'trigger.webhook': 'Webhook',
+  'trigger.manual': 'Manual', 'trigger.list': 'List', 'trigger.event': 'Event', 'trigger.webhook': 'Webhook',
 }
 
 export const paletteEntries = () => Object.entries(NODE_MANIFEST).map(([type, spec]) => ({ type, ...spec }))

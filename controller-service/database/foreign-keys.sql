@@ -30,3 +30,7 @@ ALTER TABLE ONLY public.workflow_versions ADD CONSTRAINT workflow_versions_workf
 ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_workflow_id_fkey FOREIGN KEY (workflow_id) REFERENCES public.workflows(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_version_id_fkey FOREIGN KEY (version_id) REFERENCES public.workflow_versions(id) ON DELETE RESTRICT;
 ALTER TABLE ONLY public.workflow_steps ADD CONSTRAINT workflow_steps_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.workflow_runs(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.workflow_executions ADD CONSTRAINT workflow_executions_workflow_id_fkey FOREIGN KEY (workflow_id) REFERENCES public.workflows(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.workflow_executions ADD CONSTRAINT workflow_executions_version_id_fkey FOREIGN KEY (version_id) REFERENCES public.workflow_versions(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.workflow_executions ADD CONSTRAINT workflow_executions_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES public.workflow_executions(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_execution_id_fkey FOREIGN KEY (execution_id) REFERENCES public.workflow_executions(id) ON DELETE SET NULL;

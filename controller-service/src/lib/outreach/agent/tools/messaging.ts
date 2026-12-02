@@ -29,6 +29,7 @@ export const sendLink: ToolDef<typeof sendLinkArgs> = {
   },
   async run(ctx, a) {
     const { contact, language, limits, now, actor, call } = ctx
+    if (contact.kind === 'owner') return refusal('not_for_this_contact', ctx)
     const L = LINES[language]
     const q = await sendQuota(contact.id, 'template', limits, now)
     if (q) return refusal(q, ctx, L.failedSoft)
@@ -79,6 +80,7 @@ export const sendWhatsAppTemplate: ToolDef<typeof sendTemplateArgs> = {
   },
   async run(ctx, a) {
     const { contact, language, limits, now, actor, call } = ctx
+    if (contact.kind === 'owner') return refusal('not_for_this_contact', ctx)
     if (isShopperContact(contact)) {
       if (!isShopperTemplate(a.template)) return refusal('unknown_template', ctx)
       const { sendShopperTemplate } = await import('../store/templates')

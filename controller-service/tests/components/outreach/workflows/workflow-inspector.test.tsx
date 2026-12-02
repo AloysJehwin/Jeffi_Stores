@@ -16,7 +16,6 @@ vi.mock('@/components/ui/Select', () => ({
 import Inspector, { FieldInput } from '@controller/components/outreach/workflows/Inspector'
 import Palette from '@controller/components/outreach/workflows/Palette'
 import { connectEdge, nodeSummary, pruneEdges, makeNode } from '@controller/components/outreach/workflows/graph-utils'
-import { missingFields, setTestValue, testValue } from '@controller/components/outreach/workflows/run-inputs'
 import { NODE_MANIFEST, nodeSpec, type FieldSpec } from '@controller/lib/outreach/workflows/node-manifest'
 import type { Options } from '@controller/components/outreach/workflows/types'
 
@@ -169,23 +168,5 @@ describe('graph helpers', () => {
     expect(nodeSummary({ id: 'd', type: 'delay', config: { minutes: 30, callingHoursOnly: true }, position: { x: 0, y: 0 } })).toBe('30 min (calling hours)')
     expect(makeNode('end', [], { x: 21, y: 9 }).position).toEqual({ x: 16, y: 16 })
     expect(makeNode('end', ['end'], { x: 0, y: 0 }).id).toBe('end_2')
-  })
-})
-
-describe('run-inputs', () => {
-  const fields = [
-    { path: 'phone', label: 'Phone', required: true },
-    { path: 'contact.business_name', label: 'Business', required: true },
-    { path: 'trigger.data.order', label: 'Order', required: true },
-    { path: 'contact.city', label: 'City', required: false },
-  ]
-  it('reads and writes by path and lists what is missing', () => {
-    let t = {}
-    expect(missingFields(fields, t).map(f => f.path)).toEqual(['phone', 'contact.business_name', 'trigger.data.order'])
-    t = setTestValue(t, 'phone', '+919876543210')
-    t = setTestValue(t, 'contact.business_name', ' ')
-    t = setTestValue(t, 'trigger.data.order', '1001')
-    expect(testValue(t, 'trigger.data.order')).toBe('1001')
-    expect(missingFields(fields, t).map(f => f.path)).toEqual(['contact.business_name'])
   })
 })

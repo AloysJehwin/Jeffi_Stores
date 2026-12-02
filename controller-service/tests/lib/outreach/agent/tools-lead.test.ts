@@ -114,3 +114,16 @@ describe('recordConsent off a call', () => {
     expect(events().map(e => e.kind)).toContain('consent_recorded')
   })
 })
+
+describe('getLead for a store owner', () => {
+  it('answers like a shopper plus the store name: no site, no brief, phone masked', async () => {
+    const r = await getLead.run(ctx({}, { kind: 'owner', program: 'owners', business_name: 'Asha Saris', owner_name: 'Asha Verma', language: 'en' }), {})
+    expect(r.ok).toBe(true)
+    expect(r.data).toMatchObject({ store: 'Asha Saris', firstName: 'Asha', language: 'en', phone: '••••3210', optedOut: false })
+    expect(r.data).not.toHaveProperty('business')
+    expect(r.data).not.toHaveProperty('site')
+    expect(h.knownBrief).not.toHaveBeenCalled()
+    expect(h.getShowcaseById).not.toHaveBeenCalled()
+    expect(JSON.stringify(r)).not.toContain('9876543210')
+  })
+})

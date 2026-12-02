@@ -6,6 +6,7 @@ import { addDetails, getSiteStatus, publishSite, requestChange, setAccountEmail,
 import { endCall, switchLanguage } from './tools/voice'
 import { JOB_TOOLS } from './tools/jobs'
 import { STORE_TOOLS } from './tools/store'
+import { OWNER_TOOLS } from './tools/owner'
 
 // The tool catalog (docs/plans/OUTREACH_AGENT_SKILLS.md §1): every capability the agent can use, in catalog order.
 
@@ -35,6 +36,7 @@ const ORDERED: ToolDef<any>[] = [
   switchLanguage,
   ...JOB_TOOLS,
   ...STORE_TOOLS,
+  ...OWNER_TOOLS,
 ]
 
 export const TOOLS: Record<string, ToolDef> = Object.fromEntries(ORDERED.map(t => [t.name, t]))

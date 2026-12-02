@@ -53,7 +53,8 @@ CREATE TABLE IF NOT EXISTS public.workflow_runs (
     steps integer NOT NULL DEFAULT 0,
     started_at timestamp with time zone NOT NULL DEFAULT now(),
     updated_at timestamp with time zone NOT NULL DEFAULT now(),
-    finished_at timestamp with time zone
+    finished_at timestamp with time zone,
+    execution_id uuid                                  -- the execution that started it (NULL for event, webhook and list-trigger runs)
 );
 
 CREATE SEQUENCE IF NOT EXISTS public.workflow_steps_id_seq START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1;
@@ -69,5 +70,29 @@ CREATE TABLE IF NOT EXISTS public.workflow_steps (
     output jsonb,
     error text,
     started_at timestamp with time zone NOT NULL DEFAULT now(),
+    finished_at timestamp with time zone
+);
+
+-- An execution starts one published version for a set of subjects with the inputs the workflow needs: rows typed or
+-- uploaded, or a list. Test and production run the same way; a test takes at most 5 subjects. Runs are created in
+-- batches by the cron (started counts them); a repeat makes the next occurrence when this one has started everyone.
+CREATE TABLE IF NOT EXISTS public.workflow_executions (
+    id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
+    workflow_id uuid NOT NULL,
+    version_id uuid,
+    mode text NOT NULL,                                -- test | production
+    status text NOT NULL DEFAULT 'scheduled',
+    source jsonb NOT NULL DEFAULT '{"kind": "rows"}',  -- {kind: 'rows'} | {kind: 'list', listId}
+    inputs jsonb NOT NULL DEFAULT '[]',                -- kind 'rows': one object per subject
+    total integer NOT NULL DEFAULT 0,
+    started integer NOT NULL DEFAULT 0,
+    cursor text,                                       -- kind 'list': the last contact id started
+    scheduled_at timestamp with time zone NOT NULL DEFAULT now(),
+    repeat text,                                       -- NULL | daily | weekly
+    parent_id uuid,                                    -- the execution a repeat came from
+    error text,
+    created_by text,
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    started_at timestamp with time zone,
     finished_at timestamp with time zone
 );

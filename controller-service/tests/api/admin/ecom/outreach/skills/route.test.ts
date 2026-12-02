@@ -16,6 +16,8 @@ vi.mock('@controller/lib/outreach/agent/skill/store', () => ({
 }))
 
 import { GET, POST } from '@controller/app/api/(admin)/admin/ecom/outreach/skills/route'
+import { BUILTIN_SKILLS } from '@controller/lib/outreach/agent/skill/builtin'
+import { SHOPPER_SKILLS } from '@controller/lib/outreach/agent/skill/shopper-library'
 import { SkillError } from '@controller/lib/outreach/agent/skill/store'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
@@ -46,8 +48,19 @@ describe('/api/admin/ecom/outreach/skills', () => {
     expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'ecom_outreach:read')
     expect(j.skills).toEqual([{ id: 's1', slug: 'demo' }])
     expect(j.defaultSkillId).toBe('s1')
-    expect(j.builtins.map((b: { slug: string }) => b.slug)).toEqual(['showcase-offer', 'showcase-two-call', 'showcase-whatsapp-only', 'post-order-review', 'cod-confirmation', 'abandoned-checkout'])
+    expect(j.builtins).toHaveLength(BUILTIN_SKILLS.length)
+    expect(j.builtins.slice(0, 3).map((b: { slug: string }) => b.slug)).toEqual(['showcase-offer', 'showcase-two-call', 'showcase-whatsapp-only'])
     expect(j.builtins[0].content).toContain('## Voice')
+    const by = (slug: string) => j.builtins.find((b: { slug: string }) => b.slug === slug)
+    expect(by('showcase-offer')).toMatchObject({ channels: expect.arrayContaining(['voice', 'whatsapp']), trigger: null })
+    expect(by('showcase-offer').toolCount).toBeGreaterThan(0)
+    for (const b of j.builtins) expect(Array.isArray(b.channels)).toBe(true)
+    // controller agents only: the shopper agents are parked
+    for (const slug of SHOPPER_SKILLS.map(b => b.slug)) expect(by(slug), slug).toBeUndefined()
+    expect(j.builtins.filter((b: { audience: string }) => b.audience === 'shopper')).toEqual([])
+    expect(by('lead-greeter')).toMatchObject({ audience: 'lead', channels: ['voice'], trigger: null })
+    expect(by('lead-claim-nudger')).toMatchObject({ channels: ['whatsapp', 'follow_up'] })
+    expect(by('showcase-offer-modular').toolCount).toBeGreaterThan(by('showcase-offer').toolCount)
     expect(m.list).toHaveBeenCalledWith({ tenantId: null, program: 'showcase-offer', includeArchived: true })
     expect((await GET(new NextRequest(url + '?program=nope'))).status).toBe(404)
   })

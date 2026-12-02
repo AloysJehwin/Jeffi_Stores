@@ -39,3 +39,4 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_access_grants_open ON public.access_grants
 
 CREATE INDEX IF NOT EXISTS idx_outreach_messages_workflow_run ON public.outreach_messages (workflow_run_id) WHERE workflow_run_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_outreach_calls_workflow_run ON public.outreach_calls (workflow_run_id) WHERE workflow_run_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_outreach_contacts_tenant ON public.outreach_contacts (tenant_id) WHERE tenant_id IS NOT NULL;

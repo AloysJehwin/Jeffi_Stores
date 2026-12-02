@@ -19,7 +19,7 @@ ALTER TABLE ONLY public.delhivery_pickup_locations
 ALTER TABLE ONLY public.workflows ADD CONSTRAINT workflows_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.workflows ADD CONSTRAINT workflows_scope_check CHECK ((scope = ANY (ARRAY['outreach'::text, 'store'::text, 'platform'::text])));
 ALTER TABLE ONLY public.workflows ADD CONSTRAINT workflows_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'active'::text, 'paused'::text])));
-ALTER TABLE ONLY public.workflows ADD CONSTRAINT workflows_audience_check CHECK (((audience IS NULL) OR (audience = ANY (ARRAY['lead'::text, 'shopper'::text]))));
+ALTER TABLE ONLY public.workflows ADD CONSTRAINT workflows_audience_check CHECK (((audience IS NULL) OR (audience = ANY (ARRAY['lead'::text, 'shopper'::text, 'owner'::text]))));
 ALTER TABLE ONLY public.workflows ADD CONSTRAINT workflows_outreach_audience_check CHECK (((scope <> 'outreach'::text) OR (audience IS NOT NULL)));
 ALTER TABLE ONLY public.workflow_versions ADD CONSTRAINT workflow_versions_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.workflow_versions ADD CONSTRAINT workflow_versions_workflow_version_key UNIQUE (workflow_id, version);
@@ -30,3 +30,9 @@ ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_status_check 
 ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_source_check CHECK ((source = ANY (ARRAY['manual'::text, 'list'::text, 'event'::text, 'webhook'::text, 'test'::text])));
 ALTER TABLE ONLY public.workflow_steps ADD CONSTRAINT workflow_steps_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.workflow_steps ADD CONSTRAINT workflow_steps_status_check CHECK ((status = ANY (ARRAY['ok'::text, 'error'::text, 'waiting'::text, 'blocked'::text, 'skipped'::text])));
+ALTER TABLE ONLY public.workflow_executions ADD CONSTRAINT workflow_executions_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.workflow_executions ADD CONSTRAINT workflow_executions_mode_check CHECK ((mode = ANY (ARRAY['test'::text, 'production'::text])));
+ALTER TABLE ONLY public.workflow_executions ADD CONSTRAINT workflow_executions_status_check CHECK ((status = ANY (ARRAY['scheduled'::text, 'starting'::text, 'running'::text, 'completed'::text, 'cancelled'::text, 'failed'::text])));
+ALTER TABLE ONLY public.workflow_executions ADD CONSTRAINT workflow_executions_repeat_check CHECK (((repeat IS NULL) OR (repeat = ANY (ARRAY['daily'::text, 'weekly'::text]))));
+ALTER TABLE ONLY public.workflow_executions ADD CONSTRAINT workflow_executions_counts_check CHECK (((total >= 0) AND (started >= 0) AND (started <= total)));
+ALTER TABLE ONLY public.workflow_executions ADD CONSTRAINT workflow_executions_test_size_check CHECK (((mode <> 'test'::text) OR (total <= 5)));

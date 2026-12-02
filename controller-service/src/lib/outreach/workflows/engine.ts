@@ -5,11 +5,12 @@ import { outreachPool } from '../db'
 import { recordEvent } from '../events'
 import { normalizePhone } from '../phone'
 import { getProgramState } from '../program-state'
+import { mayReach } from '../reach'
 import { isSuppressed } from '../suppress'
 import type { OutreachContact } from '../types'
 import { NODE_EXECUTORS } from './nodes'
 import { NIL_UUID } from './nodes/shared'
-import type { NodeContext, ResumeResult } from './nodes/types'
+import { isKeepWaiting, type KeepWaiting, type NodeContext, type ResumeResult } from './nodes/types'
 import { nodePorts, nodeSpec, type NodeSpec } from './node-manifest'
 import { startRun, toRun, upsertWorkflowContact } from './runs'
 import { getVersion, getWorkflowRow, toWorkflow } from './store'
@@ -40,7 +41,7 @@ const INLINE_START = 25
 const LOOKBACK_MIN = 180
 const DISABLED_RETRY_MIN = 30
 const BUSY_RETRY_MIN = 5
-const AGENT_NODES = new Set(['ai.agent', 'call.place'])
+const AGENT_NODES = new Set(['ai.agent', 'call.place', 'agent.team'])
 
 const log = (msg: string, e?: unknown) => console.error(`[workflow] ${msg}`, e instanceof Error ? e.message : e ?? '')
 const errText = (e: unknown) => ((e as Error)?.message || 'error').slice(0, 300)
@@ -114,11 +115,14 @@ async function recordStep(run: WorkflowRunRow, node: WorkflowNode, status: Workf
   )
 }
 
-/** Writes the run's state. `lease` keeps it claimed a little longer; terminal and parked states release it. */
-async function save(run: WorkflowRunRow, lease: boolean): Promise<void> {
-  await outreachPool().query(
+/**
+ * Writes the run's state. `lease` keeps it claimed a little longer; terminal and parked states release it. False when
+ * the run was cancelled meanwhile: the write is refused so a cancel is never undone, and the caller stops.
+ */
+async function save(run: WorkflowRunRow, lease: boolean): Promise<boolean> {
+  const r = await outreachPool().query(
     `UPDATE workflow_runs SET status = $2, current_node_id = $3, context = $4, wait = $5, wake_at = $6, steps = $7, outcome = $8, error = $9, finished_at = $10,
-            lease_until = $11, updated_at = now() WHERE id = $1`,
+            lease_until = $11, updated_at = now() WHERE id = $1 AND status IN ('running', 'waiting')`,
     [
       run.id,
       run.status,
@@ -133,6 +137,7 @@ async function save(run: WorkflowRunRow, lease: boolean): Promise<void> {
       lease ? new Date(Date.now() + LEASE_MS) : null,
     ]
   )
+  return r.rowCount !== 0
 }
 
 async function finish(run: WorkflowRunRow, status: 'completed' | 'failed', patch: { outcome?: string | null; error?: string | null }): Promise<void> {
@@ -142,8 +147,10 @@ async function finish(run: WorkflowRunRow, status: 'completed' | 'failed', patch
   run.outcome = patch.outcome ?? (status === 'failed' ? 'failed' : null)
   run.error = patch.error ?? null
   run.finished_at = new Date().toISOString()
-  await save(run, false)
+  if (!(await save(run, false))) return
   if (run.subject_id) await recordEvent(run.subject_id, 'workflow_run_finished', { actor: 'workflow', data: { runId: run.id, workflowId: run.workflow_id, status, outcome: run.outcome, error: run.error } }).catch(() => {})
+  // A run started by a Sub-workflow node (source_ref 'sub:...') tells its parent, which waits for it.
+  if (run.source_ref?.startsWith('sub:')) await emitWorkflowEvent({ kind: 'workflow.finished', subjectType: 'contact', subjectId: run.subject_id, data: { runId: run.id, status, outcome: run.outcome } })
 }
 
 // ---- the gate ----
@@ -153,7 +160,7 @@ async function gate(contact: OutreachContact): Promise<NodeResult | null> {
   if (contact.opted_out_at || contact.status === 'opted_out' || contact.status === 'suppressed' || (await isSuppressed(contact.phone))) return { kind: 'end', outcome: 'opted_out' }
   if (contact.handoff_at) return { kind: 'end', outcome: 'handed_off' }
   const state = await getProgramState(settingsProgram(contact)).catch(() => null)
-  if (!state?.enabled) return { kind: 'delay', until: new Date(Date.now() + DISABLED_RETRY_MIN * 60_000).toISOString(), blocked: true, reason: 'program_disabled' }
+  if (!mayReach(state, contact.phone)) return { kind: 'delay', until: new Date(Date.now() + DISABLED_RETRY_MIN * 60_000).toISOString(), blocked: true, reason: 'program_disabled' }
   return null
 }
 
@@ -200,13 +207,16 @@ function applyOutput(run: WorkflowRunRow, node: WorkflowNode, output: Record<str
   const out = output ?? {}
   run.context.nodes[node.id] = out
   if (vars) run.context.vars = { ...run.context.vars, ...vars }
-  if (node.type === 'wait.reply' || (node.type === 'wait.event' && (config?.event ?? node.config?.event) === 'whatsapp.reply')) run.context.nodes.last_reply = out
+  if (node.type === 'wait.reply' || (node.type === 'wait.event' && (config?.event ?? node.config?.event) === 'whatsapp.reply') || (node.type === 'wait.any' && out.event === 'whatsapp.reply')) run.context.nodes.last_reply = out
 }
 
-async function claim(runId: string, now: Date): Promise<WorkflowRunRow | null> {
+/** Takes the run's lease. With `waitNodeId`, only while the run still waits at that node: an answer read at one wait
+ *  never lands on the next one after another event moved the run on. */
+async function claim(runId: string, now: Date, waitNodeId: string | null = null): Promise<WorkflowRunRow | null> {
   const r = await outreachPool().query(
-    `UPDATE workflow_runs SET lease_until = $2, updated_at = now() WHERE id = $1 AND status IN ('running', 'waiting') AND (lease_until IS NULL OR lease_until < $3) RETURNING *`,
-    [runId, new Date(now.getTime() + LEASE_MS), now]
+    `UPDATE workflow_runs SET lease_until = $2, updated_at = now() WHERE id = $1 AND status IN ('running', 'waiting') AND (lease_until IS NULL OR lease_until < $3)
+       AND ($4::text IS NULL OR wait->>'nodeId' = $4) RETURNING *`,
+    [runId, new Date(now.getTime() + LEASE_MS), now, waitNodeId]
   )
   return r.rows[0] ? toRun(r.rows[0]) : null
 }
@@ -216,11 +226,11 @@ async function claim(runId: string, now: Date): Promise<WorkflowRunRow | null> {
  * `resume` is the exit a waiting node's event (or timeout) chose. Null when the run is not open or another caller holds
  * its lease.
  */
-export async function advanceRun(runId: string, resume?: ResumeResult): Promise<{ status: WorkflowRunStatus } | null> {
+export async function advanceRun(runId: string, resume?: ResumeResult, waitNodeId?: string | null): Promise<{ status: WorkflowRunStatus } | null> {
   const now = new Date()
   let run: WorkflowRunRow | null = null
   try {
-    run = await claim(runId, now)
+    run = await claim(runId, now, resume ? waitNodeId ?? null : null)
     if (!run) return null
     return await drive(run, resume)
   } catch (e) {
@@ -258,7 +268,7 @@ async function drive(run: WorkflowRunRow, resume?: ResumeResult): Promise<{ stat
       return { status: 'completed' }
     }
     run.current_node_id = edge.to
-    await save(run, true)
+    if (!(await save(run, true))) return { status: 'cancelled' }
   } else if (run.wait) {
     // Parked on an event; only that event (or its timeout, via the cron) moves it.
     await outreachPool().query(`UPDATE workflow_runs SET lease_until = NULL WHERE id = $1`, [run.id])
@@ -292,6 +302,8 @@ async function drive(run: WorkflowRunRow, resume?: ResumeResult): Promise<{ stat
     } catch (e) {
       result = nodePorts(node).includes('error') ? { kind: 'next', port: 'error', output: { ok: false, error: errText(e) } } : { kind: 'fail', error: errText(e) }
     }
+    // An executor that answers nothing usable fails the run instead of retrying it for ever.
+    if (!result || !['next', 'wait', 'delay', 'end', 'fail'].includes((result as NodeResult).kind)) result = { kind: 'fail', error: 'invalid_result' }
 
     switch (result.kind) {
       case 'next': {
@@ -305,7 +317,7 @@ async function drive(run: WorkflowRunRow, resume?: ResumeResult): Promise<{ stat
           return { status: 'completed' }
         }
         run.current_node_id = edge.to
-        await save(run, true)
+        if (!(await save(run, true))) return { status: 'cancelled' }
         break
       }
       case 'wait': {
@@ -315,8 +327,7 @@ async function drive(run: WorkflowRunRow, resume?: ResumeResult): Promise<{ stat
         run.status = 'waiting'
         run.wait = { ...result.wait, nodeId: node.id } as WaitSpec
         run.wake_at = result.wait.timeoutAt
-        await save(run, false)
-        return { status: 'waiting' }
+        return { status: (await save(run, false)) ? 'waiting' : 'cancelled' }
       }
       case 'delay': {
         if (result.blocked) {
@@ -327,8 +338,7 @@ async function drive(run: WorkflowRunRow, resume?: ResumeResult): Promise<{ stat
           run.status = 'waiting'
           run.wait = null
           run.wake_at = result.until
-          await save(run, false)
-          return { status: 'waiting' }
+          return { status: (await save(run, false)) ? 'waiting' : 'cancelled' }
         }
         const until = Date.parse(result.until)
         const edge = edgeFrom(graph, node.id, 'out')
@@ -341,14 +351,13 @@ async function drive(run: WorkflowRunRow, resume?: ResumeResult): Promise<{ stat
         }
         run.current_node_id = edge.to
         if (!(until > now.getTime())) {
-          await save(run, true)
+          if (!(await save(run, true))) return { status: 'cancelled' }
           break
         }
         run.status = 'waiting'
         run.wait = null
         run.wake_at = result.until
-        await save(run, false)
-        return { status: 'waiting' }
+        return { status: (await save(run, false)) ? 'waiting' : 'cancelled' }
       }
       case 'end': {
         await recordStep(run, node, 'ok', null, ctx.config, { outcome: result.outcome, ...(result.output ?? {}) }, null, now)
@@ -366,13 +375,12 @@ async function drive(run: WorkflowRunRow, resume?: ResumeResult): Promise<{ stat
   }
   // Out of steps for this turn: stays running; the cron carries on.
   run.status = 'running'
-  await save(run, false)
-  return { status: 'running' }
+  return { status: (await save(run, false)) ? 'running' : 'cancelled' }
 }
 
 // ---- events and timeouts ----
 
-async function resumeFor(run: WorkflowRunRow, what: WorkflowEvent | 'timeout'): Promise<ResumeResult | null> {
+async function resumeFor(run: WorkflowRunRow, what: WorkflowEvent | 'timeout'): Promise<ResumeResult | KeepWaiting | null> {
   const l = await load(run)
   const node = l?.nodes.get(run.wait?.nodeId ?? '')
   if (!l || !node) return null
@@ -392,7 +400,24 @@ async function resumeFor(run: WorkflowRunRow, what: WorkflowEvent | 'timeout'): 
   }
 }
 
-const matches = (wait: WaitSpec | null, data: Record<string, unknown>): boolean => !!wait && Object.entries(wait.match ?? {}).every(([k, v]) => String(data?.[k]) === String(v))
+// A list in `match` accepts any of its values (a team waiting on several jobs).
+const matches = (wait: WaitSpec | null, data: Record<string, unknown>): boolean =>
+  !!wait && Object.entries(wait.match ?? {}).every(([k, v]) => (Array.isArray(v) ? v.some(x => String(x) === String(data?.[k])) : String(data?.[k]) === String(v)))
+
+/** A resume that is not done: saves the node's progress (and a narrowed match) on the run, which stays parked. */
+async function keepWaiting(runId: string, k: KeepWaiting, waitNodeId: string | null = null): Promise<void> {
+  const run = await claim(runId, new Date(), waitNodeId)
+  if (!run) return
+  const id = run.wait?.nodeId
+  if (run.wait && id) {
+    const prev = run.context.nodes[id]
+    run.context.nodes[id] = { ...(prev && typeof prev === 'object' ? (prev as Record<string, unknown>) : {}), ...(k.progress ?? {}) }
+    if (k.match) run.wait = { ...run.wait, match: k.match }
+    await save(run, false)
+  } else {
+    await outreachPool().query(`UPDATE workflow_runs SET lease_until = NULL WHERE id = $1`, [run.id])
+  }
+}
 
 /**
  * Resumes the run waiting for this event on this subject, if any: the newest wait when several match. Never throws;
@@ -402,14 +427,18 @@ export async function emitWorkflowEvent(event: WorkflowEvent): Promise<{ resumed
   try {
     if (event.subjectType !== 'contact' || !event.subjectId) return { resumed: 0 }
     const r = await outreachPool().query(
-      `SELECT * FROM workflow_runs WHERE subject_type = 'contact' AND subject_id = $1 AND status = 'waiting' AND wait->>'event' = $2 ORDER BY updated_at DESC`,
+      `SELECT * FROM workflow_runs WHERE subject_type = 'contact' AND subject_id = $1 AND status = 'waiting' AND (wait->>'event' = $2 OR wait->'events' @> to_jsonb($2::text)) ORDER BY updated_at DESC`,
       [event.subjectId, event.kind]
     )
     const hit = (r.rows ?? []).map(toRun).find(run => matches(run.wait, event.data ?? {}))
     if (!hit) return { resumed: 0 }
     const res = await resumeFor(hit, event)
     if (!res) return { resumed: 0 }
-    return { resumed: (await advanceRun(hit.id, res)) ? 1 : 0 }
+    if (isKeepWaiting(res)) {
+      await keepWaiting(hit.id, res, hit.wait?.nodeId ?? null)
+      return { resumed: 1 }
+    }
+    return { resumed: (await advanceRun(hit.id, res, hit.wait?.nodeId ?? null)) ? 1 : 0 }
   } catch (e) {
     log('event not delivered', e)
     return { resumed: 0 }
@@ -437,7 +466,7 @@ export async function findWaitingContactByPhone(phone: string): Promise<Outreach
     if (!e164) return null
     const r = await outreachPool().query(
       `SELECT c.* FROM outreach_contacts c JOIN workflow_runs w ON w.subject_type = 'contact' AND w.subject_id = c.id::text
-        WHERE c.phone = $1 AND w.status = 'waiting' AND w.wait->>'event' = 'whatsapp.reply' ORDER BY w.updated_at DESC LIMIT 1`,
+        WHERE c.phone = $1 AND w.status = 'waiting' AND (w.wait->>'event' = 'whatsapp.reply' OR w.wait->'events' @> '"whatsapp.reply"'::jsonb) ORDER BY w.updated_at DESC LIMIT 1`,
       [e164]
     )
     return r.rows[0] ?? null
@@ -519,8 +548,8 @@ export async function runDueWorkflows(now: Date = new Date()): Promise<DueWorkfl
         if (row.wait) {
           const res = await resumeFor(toRun(row), 'timeout').catch(() => null)
           sum.timedOut++
-          if (!res) continue
-          await advanceRun(row.id, res)
+          if (!res || isKeepWaiting(res)) continue
+          await advanceRun(row.id, res, row.wait?.nodeId ?? null)
         } else {
           sum.resumed++
           await advanceRun(row.id)

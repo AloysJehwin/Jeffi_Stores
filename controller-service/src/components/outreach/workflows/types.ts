@@ -2,7 +2,7 @@ import type { GraphValidation, WorkflowGraph, WorkflowRow, WorkflowRunRow, Workf
 
 export const WF_API = '/api/admin/ecom/outreach/workflows'
 
-export type Audience = 'lead' | 'shopper'
+export type Audience = 'lead' | 'shopper' | 'owner'
 
 export type WorkflowItem = Omit<WorkflowRow, 'draft_graph'> & {
   audience?: Audience
@@ -30,14 +30,15 @@ export interface WorkflowTemplate {
 }
 
 export interface Options {
-  agents: { id: string; title: string; status: string; audience: string }[]
+  agents: { id: string; slug?: string; title: string; description?: string | null; status: string; audience: string }[]
+  workflows?: { id: string; name: string; status: string; audience?: string | null; published?: boolean }[]
   lists: { id: string; name: string; program?: string }[]
   whatsappTemplates: { slug: string; name: string }[]
   smsTemplates: { slug: string; name: string }[]
   tools: { name: string; effect?: string; group?: string }[]
 }
 
-export const EMPTY_OPTIONS: Options = { agents: [], lists: [], whatsappTemplates: [], smsTemplates: [], tools: [] }
+export const EMPTY_OPTIONS: Options = { agents: [], workflows: [], lists: [], whatsappTemplates: [], smsTemplates: [], tools: [] }
 
 /** runs.ts listRuns: the subject's label and, for a contact, its name and masked phone. */
 export type RunListRow = WorkflowRunRow & { subject?: { type: string; id: string | null; label: string }; contact?: { id: string; name: string | null; phone: string } }
@@ -51,4 +52,16 @@ export interface RunDetail {
 
 export const WF_STATUS_LABEL: Record<WorkflowStatus, string> = { draft: 'Draft', active: 'Active', paused: 'Paused' }
 export const WF_STATUS_TONE: Record<WorkflowStatus, 'muted' | 'green' | 'amber'> = { draft: 'muted', active: 'green', paused: 'amber' }
+
+/** Where a workflow stands, as one label: never published is a draft; a published one is active, paused or not switched on yet. */
+export function workflowState(status: WorkflowStatus, published: boolean): { label: string; tone: 'muted' | 'green' | 'amber' } {
+  if (!published) return { label: 'Draft', tone: 'muted' }
+  if (status === 'active') return { label: 'Active', tone: 'green' }
+  if (status === 'paused') return { label: 'Paused', tone: 'amber' }
+  return { label: 'Not active', tone: 'muted' }
+}
+
+/** JSON with object keys sorted: Postgres jsonb reorders keys, so plain JSON.stringify would see a change where there is none. */
+export const stableJson = (v: unknown): string =>
+  JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(k => [k, (x as Record<string, unknown>)[k]])) : x))
 export const RUN_STATUS_TONE: Record<string, 'blue' | 'amber' | 'green' | 'red' | 'muted'> = { running: 'blue', waiting: 'amber', completed: 'green', failed: 'red', cancelled: 'muted' }

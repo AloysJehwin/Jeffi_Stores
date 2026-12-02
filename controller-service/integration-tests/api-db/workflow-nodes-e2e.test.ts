@@ -1,0 +1,426 @@
+// @vitest-environment node
+//
+// DB-backed (jeffi_test): every workflow node type, one tiny published workflow each (trigger -> node -> an End per exit),
+// started through a real test execution (createExecution, mode 'test', one row) and driven by the real engine
+// (advanceRun inside the execution, runDueWorkflows and emitWorkflowEvent for waits). Asserted: the run's status and
+// outcome, one step row per node with its exit, and the node's side effects in the DB.
+// Only boundaries are mocked: the AI gateway, the voice client, the mail sender and the https request behind http.request.
+// WhatsApp stays in capture mode (OUTREACH_TEST_MODE), so nothing is sent. The cases come from NODE_MANIFEST through the
+// shared fixture table (tests/lib/outreach/workflows/node-fixtures.ts): a node with no fixture fails here by name.
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
+import crypto from 'crypto'
+import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
+import { IDS, NODE_FIXTURES, ev, type NodeFixture } from '../../tests/lib/outreach/workflows/node-fixtures'
+import { NODE_MANIFEST, nodePorts } from '@controller/lib/outreach/workflows/node-manifest'
+import { resolvePath } from '@controller/lib/outreach/workflows/template'
+
+const h = vi.hoisted(() => ({
+  ai: 'ok',
+  placeCall: vi.fn(),
+  hangupCall: vi.fn(),
+  sendMail: vi.fn(),
+  httpRequests: 0,
+}))
+
+vi.mock('@controller/lib/outreach/voice-client', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/voice-client')>()), placeCall: h.placeCall, hangupCall: h.hangupCall }))
+vi.mock('@/lib/shared/ai-client', async orig => ({ ...(await orig<typeof import('@/lib/shared/ai-client')>()), aiChat: async () => ({ content: h.ai }) }))
+vi.mock('@/lib/shared/mail-audit', async orig => ({ ...(await orig<typeof import('@/lib/shared/mail-audit')>()), sendAuditedMail: (...a: unknown[]) => h.sendMail(...a) }))
+vi.mock('node:dns/promises', async orig => ({ ...(await orig<typeof import('node:dns/promises')>()), lookup: async () => [{ address: '93.184.216.34', family: 4 }] }))
+vi.mock('node:https', async orig => {
+  const actual = await orig<typeof import('node:https')>()
+  const { EventEmitter } = await import('node:events')
+  const request = (_opts: unknown, cb: (res: any) => void) => {
+    h.httpRequests++
+    const req: any = new EventEmitter()
+    req.write = () => {}
+    req.destroy = () => {}
+    req.end = () =>
+      queueMicrotask(() => {
+        const res: any = new EventEmitter()
+        res.statusCode = 200
+        res.destroy = () => {}
+        cb(res)
+        res.emit('data', Buffer.from('{"received":true}'))
+        res.emit('close')
+      })
+    return req
+  }
+  return { ...actual, request, default: { ...(actual as any).default, request } }
+})
+
+const PROGRAM = 'showcase-offer'
+const TYPES = Object.keys(NODE_MANIFEST)
+
+describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engine, mocked boundaries)', () => {
+  let pool: { query: (sql: string, params?: unknown[]) => Promise<{ rows: any[] }> }
+  let store: typeof import('@controller/lib/outreach/workflows/store')
+  let executions: typeof import('@controller/lib/outreach/workflows/executions')
+  let runsMod: typeof import('@controller/lib/outreach/workflows/runs')
+  let engine: typeof import('@controller/lib/outreach/workflows/engine')
+
+  const suffix = crypto.randomBytes(3).toString('hex')
+  const base = 9_800_000_000 + (parseInt(suffix, 16) % 1_000_000) * 100
+  let phoneIdx = 0
+  const actor = { id: null as string | null, label: `wf-nodes-e2e-${suffix}` }
+  const made = { workflows: [] as string[], phones: [] as string[], skills: [] as string[] }
+  const agents = { a: '', b: '' }
+  let programBefore: { enabled: boolean; daily_cap: number; concurrency: number; test_numbers: string[] } | null = null
+
+  const q = (sql: string, params?: unknown[]) => pool.query(sql, params)
+  const nextPhone = () => {
+    const p = `+91${base + ++phoneIdx}`
+    made.phones.push(p)
+    return p
+  }
+  const subst = <T>(v: T): T => JSON.parse(JSON.stringify(v).split(IDS.agent2).join(agents.b).split(IDS.agent).join(agents.a))
+  const position = { x: 0, y: 0 }
+  const endNode = (id: string, outcome: string) => ({ id, type: 'end', config: { outcome }, position })
+
+  /** trigger -> node -> an End per exit named `port:<exit>`; with `park`, the node follows a Wait for reply. */
+  function graphOf(type: string, config: Record<string, unknown>, park = false) {
+    const spec = NODE_MANIFEST[type]
+    const n = { id: 'n', type, config, position }
+    if (spec.trigger) return { nodes: [n, endNode('e_out', 'port:out')], edges: [{ id: 'x', from: 'n', fromPort: 'out', to: 'e_out' }] }
+    const ports = nodePorts(n)
+    const front = park ? [{ id: 'w', type: 'wait.reply', config: { timeoutMinutes: 60 }, position }] : []
+    return {
+      nodes: [{ id: 't', type: 'trigger.manual', config: {}, position }, ...front, n, ...ports.map(p => endNode(`e_${p}`, `port:${p}`))],
+      edges: [
+        ...(park ? [{ id: 'x0', from: 't', fromPort: 'out', to: 'w' }, { id: 'x1', from: 'w', fromPort: 'reply', to: 'n' }] : [{ id: 'x0', from: 't', fromPort: 'out', to: 'n' }]),
+        ...ports.map(p => ({ id: `x_${p}`, from: 'n', fromPort: p, to: `e_${p}` })),
+      ],
+    }
+  }
+
+  async function publish(name: string, graph: unknown, audience: 'lead' | 'shopper' = 'lead') {
+    const wf = await store.createWorkflow({ name: `wfe2e ${name} ${suffix}`, audience }, actor)
+    made.workflows.push(wf.id)
+    await store.updateDraft(wf.id, { graph }, actor)
+    await store.publishWorkflow(wf.id, actor)
+    return wf
+  }
+
+  /** A lead who has consented to WhatsApp, with the 24-hour window open (what a reply would have done). */
+  async function leadContact(phone: string, consent = true, window = true) {
+    const c = await runsMod.upsertWorkflowContact('lead', { phone, businessName: `E2E ${phone.slice(-4)}`, extra: { source: 'e2e' } })
+    await q(`UPDATE outreach_contacts SET consent_whatsapp_at = CASE WHEN $2 THEN now() END, wa_window_expires_at = CASE WHEN $3 THEN now() + interval '20 hours' END WHERE id = $1`, [c.id, consent, window])
+    await q(`UPDATE outreach_program_state SET test_numbers = array_append(test_numbers, $2) WHERE program = $1`, [PROGRAM, phone])
+    return c
+  }
+
+  async function startTest(wfId: string, phone: string, row: Record<string, unknown> = {}) {
+    const exec = await executions.createExecution({ workflowId: wfId, mode: 'test', source: { kind: 'rows', rows: [{ phone, business_name: `E2E ${phone.slice(-4)}`, source: 'e2e', ...row }] } }, actor)
+    const runs = (await q(`SELECT id FROM workflow_runs WHERE execution_id = $1`, [exec.id])).rows
+    expect(runs, 'a test execution of one row makes exactly one run').toHaveLength(1)
+    return { exec, runId: runs[0].id as string }
+  }
+
+  const runOf = async (id: string) => (await q(`SELECT * FROM workflow_runs WHERE id = $1`, [id])).rows[0]
+  const stepsOf = async (id: string) => (await q(`SELECT node_id, node_type, status, port, output FROM workflow_steps WHERE run_id = $1 ORDER BY id`, [id])).rows
+  const dueNow = async (runId: string) => {
+    await q(`UPDATE workflow_runs SET wake_at = now() - interval '1 minute', lease_until = NULL WHERE id = $1`, [runId])
+    await engine.runDueWorkflows(new Date())
+  }
+  const outMessages = async (contactId: string) => (await q(`SELECT body, status FROM outreach_messages WHERE contact_id = $1 AND direction = 'out' ORDER BY created_at`, [contactId])).rows
+  const fill = (v: unknown, out: unknown, runId: string): unknown =>
+    v === '$run' ? runId : typeof v === 'string' && v.startsWith('$node.') ? resolvePath(out, v.slice(6)) : Array.isArray(v) ? v.map(x => fill(x, out, runId)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x, out, runId)])) : v
+
+  beforeAll(async () => {
+    const url = requireTestDb()
+    const cpUrl = process.env.CONTROL_PLANE_DATABASE_URL
+    if (cpUrl && new URL(cpUrl).pathname.replace(/^\//, '') !== 'jeffi_test') throw new Error('CONTROL_PLANE_DATABASE_URL must be jeffi_test for this test')
+    process.env.CONTROL_PLANE_DATABASE_URL = url
+    process.env.OUTREACH_TEST_MODE = '1'
+    process.env.VOICE_SERVICE_URL = 'http://voice.invalid:8080'
+    delete process.env.MAIL_DISABLED
+    h.placeCall.mockImplementation(async (i: { callId: string }) => ({ providerCallId: `p-${i.callId.slice(0, 8)}`, duplicate: false }))
+    h.sendMail.mockResolvedValue({ messageId: 'mail-e2e' })
+
+    pool = (await import('@controller/lib/outreach/db')).outreachPool()
+    store = await import('@controller/lib/outreach/workflows/store')
+    executions = await import('@controller/lib/outreach/workflows/executions')
+    runsMod = await import('@controller/lib/outreach/workflows/runs')
+    engine = await import('@controller/lib/outreach/workflows/engine')
+    const skills = await import('@controller/lib/outreach/agent/skill/store')
+    const builtin = await import('@controller/lib/outreach/agent/skill/builtin')
+
+    const ps = await (await import('@controller/lib/outreach/program-state')).getProgramState(PROGRAM)
+    programBefore = { enabled: ps.enabled, daily_cap: ps.daily_cap, concurrency: ps.concurrency, test_numbers: ps.test_numbers ?? [] }
+    await q(`UPDATE outreach_program_state SET enabled = true, daily_cap = 100000, concurrency = 100000 WHERE program = $1`, [PROGRAM])
+
+    // Two lead agents the agent nodes can use: the default Showcase skill under test names, with one input that is the phone.
+    const src = builtin.BUILTIN_SKILLS.find(b => b.slug === 'showcase-offer')!
+    for (const [key, tag] of [['a', 'a'], ['b', 'b']] as const) {
+      const content = src.content.replace('name: showcase-offer', `name: wfe2e-${tag}-${suffix}`).replace('default_language: en\n', 'default_language: en\ninputs:\n  customer_phone: { type: phone, required: true, role: contact }\n')
+      expect(content).not.toBe(src.content)
+      const created = await skills.createSkill({ tenantId: null, program: PROGRAM, content, actor })
+      made.skills.push(created.skill.id)
+      agents[key] = created.skill.id
+    }
+  }, 60_000)
+
+  afterAll(async () => {
+    if (!pool) return
+    const wf = made.workflows
+    const quiet = (p: Promise<unknown>) => p.catch(() => {})
+    await quiet(q(`DELETE FROM admin_notifications WHERE entity_type = 'workflow_run' AND split_part(entity_id, ':', 1) IN (SELECT id::text FROM workflow_runs WHERE workflow_id = ANY($1::uuid[]))`, [wf]))
+    await quiet(q(`DELETE FROM workflow_steps WHERE run_id IN (SELECT id FROM workflow_runs WHERE workflow_id = ANY($1::uuid[]))`, [wf]))
+    await quiet(q(`DELETE FROM workflow_runs WHERE workflow_id = ANY($1::uuid[])`, [wf]))
+    await quiet(q(`DELETE FROM workflow_executions WHERE workflow_id = ANY($1::uuid[])`, [wf]))
+    await quiet(q(`UPDATE workflows SET current_version_id = NULL WHERE id = ANY($1::uuid[])`, [wf]))
+    await quiet(q(`DELETE FROM workflow_versions WHERE workflow_id = ANY($1::uuid[])`, [wf]))
+    await quiet(q(`DELETE FROM workflows WHERE id = ANY($1::uuid[])`, [wf]))
+    // The contact cascades its jobs, runs, calls, messages and events; the skill its versions.
+    await quiet(q(`DELETE FROM outreach_contacts WHERE phone = ANY($1::text[])`, [made.phones]))
+    await quiet(q(`DELETE FROM outreach_skills WHERE id = ANY($1::uuid[])`, [made.skills]))
+    await quiet(q(`DELETE FROM outreach_events WHERE actor = $1`, [actor.label]))
+    if (programBefore) await quiet(q(`UPDATE outreach_program_state SET enabled = $2, daily_cap = $3, concurrency = $4, test_numbers = $5::text[] WHERE program = $1`, [PROGRAM, programBefore.enabled, programBefore.daily_cap, programBefore.concurrency, programBefore.test_numbers]))
+  }, 60_000)
+
+  it('has a fixture for every node type in the manifest', () => {
+    const missing = TYPES.filter(t => !NODE_FIXTURES[t])
+    expect(missing, `node types without a fixture in tests/lib/outreach/workflows/node-fixtures.ts: ${missing.join(', ')}`).toEqual([])
+  })
+
+  describe.each(TYPES)('%s', type => {
+    const f: NodeFixture | undefined = NODE_FIXTURES[type]
+    it.skipIf(!f || f.e2e.skip !== undefined)('runs through the real engine: status, outcome, step log and side effects', async () => {
+      const e2e = f.e2e
+      const config = subst(f.config)
+      const phone = nextPhone()
+      let contactId = ''
+      if ((e2e.audience ?? 'lead') === 'lead') contactId = (await leadContact(phone, e2e.contact?.consent ?? true, e2e.contact?.window ?? true)).id
+      h.ai = subst(e2e.ai ?? f.env?.ai ?? 'ok')
+      const wf = await publish(type, graphOf(type, config), e2e.audience ?? 'lead')
+      const { runId } = await startTest(wf.id, phone, e2e.audience === 'shopper' ? { name: 'Asha', business_name: undefined, source: undefined, ...e2e.row } : e2e.row)
+      if (!contactId) contactId = (await q(`SELECT subject_id FROM workflow_runs WHERE id = $1`, [runId])).rows[0].subject_id
+
+      let run = await runOf(runId)
+      expect(e2e.status, `${type}: run status ${run.status} (error ${run.error})`).toContain(run.status)
+      if (run.status === 'completed') expect(subst(e2e.outcomes), `${type}: outcome ${run.outcome}`).toContain(run.outcome)
+      if (run.status === 'failed') expect(run.error, `${type}: a failed run says why`).toBeTruthy()
+
+      const steps = await stepsOf(runId)
+      const done = steps.filter(s => s.status !== 'waiting')
+      expect(new Set(done.map(s => s.node_id)).size, `${type}: one step row per node, got ${JSON.stringify(steps.map(s => `${s.node_id}:${s.status}`))}`).toBe(done.length)
+      expect(steps.find(s => s.node_id === 'n'), `${type}: the node has a step row`).toMatchObject({ node_type: type })
+      if (!NODE_MANIFEST[type].trigger) expect(steps[0]).toMatchObject({ node_id: 't', node_type: 'trigger.manual', status: 'ok', port: 'out' })
+      if (run.status === 'completed' && String(run.outcome).startsWith('port:')) {
+        const last = steps[steps.length - 1]
+        expect(last, `${type}: the exit taken ends in its End node`).toMatchObject({ node_id: `e_${String(run.outcome).slice(5)}`, node_type: 'end' })
+        expect(steps.find(s => s.node_id === 'n')!.port).toBe(String(run.outcome).slice(5))
+      }
+
+      const check = () => e2e.check?.({ q, contactId, runId, workflowId: wf.id, phone })
+      await check()
+
+      if (e2e.after) {
+        const waiting = await runOf(runId)
+        expect(waiting.status, `${type} should be waiting before its event`).toBe('waiting')
+        if (e2e.after.event === 'timeout') await dueNow(runId)
+        else {
+          const out = waiting.context.nodes.n
+          const event = { ...e2e.after.event, subjectId: contactId, data: fill(subst(e2e.after.event.data), out, runId) as Record<string, unknown> }
+          expect((await engine.emitWorkflowEvent(event)).resumed, `${type}: the event reached the waiting run`).toBe(1)
+        }
+        run = await runOf(runId)
+        expect(e2e.after.status, `${type}: after the event the run is ${run.status} (${run.error})`).toContain(run.status)
+        if (run.status === 'completed') expect(subst(e2e.after.outcomes), `${type}: outcome after the event ${run.outcome}`).toContain(run.outcome)
+        const after = await stepsOf(runId)
+        expect(after.filter(s => s.node_id === 'n' && s.status !== 'waiting').length, `${type}: the node is recorded once when it finishes`).toBeLessThanOrEqual(1)
+        await check()
+      }
+    }, 60_000)
+  })
+
+  describe('channel nodes and the outreach guards, mid-run', () => {
+    const CHANNEL = TYPES.filter(t => NODE_MANIFEST[t].channel && NODE_FIXTURES[t])
+    it('the manifest still has channel nodes', () => expect(CHANNEL.length).toBeGreaterThan(0))
+
+    it.each(CHANNEL)('%s: a contact who opts out while the run waits is reached by nothing', async type => {
+      const f = NODE_FIXTURES[type]
+      const phone = nextPhone()
+      const c = await leadContact(phone)
+      const dialled = h.placeCall.mock.calls.length
+      const wf = await publish(`guard ${type}`, graphOf(type, subst(f.config), true))
+      const { runId } = await startTest(wf.id, phone)
+      expect((await runOf(runId)).status).toBe('waiting')
+      await q(`UPDATE outreach_contacts SET opted_out_at = now(), status = 'opted_out' WHERE id = $1`, [c.id])
+      expect((await engine.emitWorkflowEvent({ ...ev('whatsapp.reply', { text: 'hello' }), subjectId: c.id })).resumed).toBe(1)
+      const run = await runOf(runId)
+      expect(run).toMatchObject({ status: 'completed', outcome: 'opted_out' })
+      expect(await outMessages(c.id)).toEqual([])
+      expect((await q(`SELECT count(*)::int AS n FROM outreach_jobs WHERE contact_id = $1`, [c.id])).rows[0].n).toBe(0)
+      expect((await q(`SELECT count(*)::int AS n FROM outreach_calls WHERE contact_id = $1`, [c.id])).rows[0].n).toBe(0)
+      expect(h.placeCall.mock.calls.length).toBe(dialled)
+      expect((await stepsOf(runId)).map(s => s.node_id)).toEqual(['t', 'w', 'w', 'n'])
+    }, 60_000)
+
+    it('a contact handed to a person while the run waits is not messaged either', async () => {
+      const phone = nextPhone()
+      const c = await leadContact(phone)
+      const wf = await publish('handoff guard', graphOf('whatsapp.text', { text: 'Hello' }, true))
+      const { runId } = await startTest(wf.id, phone)
+      await q(`UPDATE outreach_contacts SET handoff_at = now() WHERE id = $1`, [c.id])
+      await engine.emitWorkflowEvent({ ...ev('whatsapp.reply', { text: 'hi' }), subjectId: c.id })
+      expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'handed_off' })
+      expect(await outMessages(c.id)).toEqual([])
+    }, 60_000)
+  })
+
+  describe('a send step replayed after a crash does not send twice', () => {
+    it('whatsapp.text: the replay finds the message already out and takes the ok exit', async () => {
+      const phone = nextPhone()
+      const c = await leadContact(phone)
+      const wf = await publish('replay text', graphOf('whatsapp.text', { text: 'Once only' }))
+      const { runId } = await startTest(wf.id, phone)
+      expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'port:ok' })
+      const first = (await q(`SELECT created_at FROM outreach_messages WHERE contact_id = $1 AND direction = 'out'`, [c.id])).rows
+      expect(first).toHaveLength(1)
+
+      // The state the first attempt would have left: back on the send node, its marker written just before the message, no step saved.
+      const ctx = (await runOf(runId)).context
+      delete ctx.nodes.n
+      ctx._sends = { 'n:1': { at: new Date(new Date(first[0].created_at).getTime() - 1000).toISOString() } }
+      await q(
+        `UPDATE workflow_runs SET status = 'running', current_node_id = 'n', steps = 1, context = $2, outcome = NULL, error = NULL, finished_at = NULL, wait = NULL, wake_at = NULL, lease_until = now() - interval '1 minute' WHERE id = $1`,
+        [runId, JSON.stringify(ctx)]
+      )
+      await q(`DELETE FROM workflow_steps WHERE run_id = $1 AND node_id <> 't'`, [runId])
+      await engine.runDueWorkflows(new Date())
+
+      expect(await outMessages(c.id), 'the replay must not send a second message').toHaveLength(1)
+      expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'port:ok' })
+      expect((await stepsOf(runId)).find(s => s.node_id === 'n')).toMatchObject({ status: 'ok', port: 'ok', output: { replayed: true } })
+    }, 60_000)
+
+    it('the first attempt marks the run before it sends, and the marker is gone once the step is saved', async () => {
+      const phone = nextPhone()
+      const c = await leadContact(phone)
+      const wf = await publish('marker text', graphOf('whatsapp.text', { text: 'Marked' }))
+      const { runId } = await startTest(wf.id, phone)
+      expect(await outMessages(c.id)).toHaveLength(1)
+      expect((await runOf(runId)).context._sends ?? {}).toEqual({})
+    }, 60_000)
+  })
+
+  describe('cancel and concurrency on a real run', () => {
+    it('a run cancelled during its wait ignores the event, the cron and sends nothing', async () => {
+      const phone = nextPhone()
+      const c = await leadContact(phone)
+      const wf = await publish('cancel wait', graphOf('whatsapp.text', { text: 'Never sent' }, true))
+      const { runId } = await startTest(wf.id, phone)
+      expect((await runOf(runId)).status).toBe('waiting')
+      expect(await runsMod.cancelRun(runId, actor)).toMatchObject({ status: 'cancelled' })
+      expect((await engine.emitWorkflowEvent({ ...ev('whatsapp.reply', { text: 'late' }), subjectId: c.id })).resumed).toBe(0)
+      await dueNow(runId)
+      expect(await runOf(runId)).toMatchObject({ status: 'cancelled', outcome: 'cancelled' })
+      expect(await outMessages(c.id)).toEqual([])
+      expect((await stepsOf(runId)).map(s => `${s.node_id}:${s.status}`)).toEqual(['t:ok', 'w:waiting'])
+    }, 60_000)
+
+    it('the same reply delivered twice at once moves the run once', async () => {
+      const phone = nextPhone()
+      const c = await leadContact(phone)
+      const wf = await publish('double reply', graphOf('wait.reply', { timeoutMinutes: 60 }))
+      const { runId } = await startTest(wf.id, phone)
+      const event = { ...ev('whatsapp.reply', { text: 'one' }), subjectId: c.id }
+      const [a, b] = await Promise.all([engine.emitWorkflowEvent(event), engine.emitWorkflowEvent(event)])
+      expect(a.resumed + b.resumed).toBe(1)
+      const steps = await stepsOf(runId)
+      expect(steps.filter(s => s.node_id === 'n' && s.status === 'ok')).toHaveLength(1)
+      expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'port:reply' })
+    }, 60_000)
+  })
+
+  describe('flow.subworkflow', () => {
+    it('starts the other workflow, waits for it, and takes completed when it finishes', async () => {
+      const child = await publish('child', { nodes: [{ id: 't', type: 'trigger.manual', config: {}, position }, { id: 's', type: 'set', config: { values: { x: '1' } }, position }, endNode('e', 'child-done')], edges: [{ id: 'a', from: 't', fromPort: 'out', to: 's' }, { id: 'b', from: 's', fromPort: 'out', to: 'e' }] })
+      await store.setWorkflowStatus(child.id, 'active', actor)
+      const phone = nextPhone()
+      const c = await leadContact(phone)
+      const wf = await publish('parent', graphOf('flow.subworkflow', { workflowId: child.id, wait: true, timeoutMinutes: 60 }))
+      const { runId } = await startTest(wf.id, phone)
+      expect(await runOf(runId)).toMatchObject({ status: 'waiting' })
+      await engine.runDueWorkflows(new Date())
+      expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'port:completed' })
+      const childRun = (await q(`SELECT status, outcome, source_ref FROM workflow_runs WHERE workflow_id = $1 AND subject_id = $2`, [child.id, c.id])).rows
+      expect(childRun).toHaveLength(1)
+      expect(childRun[0]).toMatchObject({ status: 'completed', outcome: 'child-done' })
+      expect(String(childRun[0].source_ref)).toMatch(/^sub:/)
+    }, 60_000)
+
+    it('takes failed for a workflow that is not active', async () => {
+      const idle = await publish('idle child', { nodes: [{ id: 't', type: 'trigger.manual', config: {}, position }, endNode('e', 'x')], edges: [{ id: 'a', from: 't', fromPort: 'out', to: 'e' }] })
+      const phone = nextPhone()
+      await leadContact(phone)
+      const wf = await publish('parent of idle', graphOf('flow.subworkflow', { workflowId: idle.id }))
+      const { runId } = await startTest(wf.id, phone)
+      expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'port:failed' })
+      expect((await stepsOf(runId)).find(s => s.node_id === 'n')).toMatchObject({ status: 'error', port: 'failed' })
+    }, 60_000)
+  })
+
+  describe('flow.dedupe and event.emit', () => {
+    it('flow.dedupe lets a contact through once: the second run for the same contact takes repeat', async () => {
+      const phone = nextPhone()
+      await leadContact(phone)
+      const wf = await publish('dedupe twice', graphOf('flow.dedupe', { window: 30, key: 'once' }))
+      const first = await startTest(wf.id, phone)
+      expect(await runOf(first.runId)).toMatchObject({ status: 'completed', outcome: 'port:first' })
+      const second = await startTest(wf.id, phone)
+      expect(await runOf(second.runId)).toMatchObject({ status: 'completed', outcome: 'port:repeat' })
+      expect((await stepsOf(second.runId)).find(s => s.node_id === 'n')!.output).toMatchObject({ first: false, key: 'once' })
+    }, 60_000)
+
+    it('a different key is a different turn', async () => {
+      const phone = nextPhone()
+      await leadContact(phone)
+      const wf = await publish('dedupe key', graphOf('flow.dedupe', { window: 30, key: '{{trigger.data.order}}' }))
+      const a = await startTest(wf.id, phone, { order: 'A1' })
+      const b = await startTest(wf.id, phone, { order: 'B2' })
+      const c = await startTest(wf.id, phone, { order: 'A1' })
+      expect((await runOf(a.runId)).outcome).toBe('port:first')
+      expect((await runOf(b.runId)).outcome).toBe('port:first')
+      expect((await runOf(c.runId)).outcome).toBe('port:repeat')
+    }, 60_000)
+
+    it('event.emit continues another run of the same contact that waits on that name', async () => {
+      const phone = nextPhone()
+      const c = await leadContact(phone)
+      const name = `e2e.named.${suffix}`
+      const waiter = await publish('waits for a name', graphOf('wait.event', { event: 'custom', name, timeoutMinutes: 60 }))
+      const emitter = await publish('emits a name', graphOf('event.emit', { name, data: { reason: 'resolved' } }))
+      const w = await startTest(waiter.id, phone)
+      expect((await runOf(w.runId)).status).toBe('waiting')
+      const e = await startTest(emitter.id, phone)
+      expect(await runOf(e.runId)).toMatchObject({ status: 'completed', outcome: 'port:out' })
+      expect((await stepsOf(e.runId)).find(s => s.node_id === 'n')!.output).toMatchObject({ emitted: true, resumed: 1 })
+      expect(await runOf(w.runId)).toMatchObject({ status: 'completed', outcome: 'port:event' })
+      expect((await stepsOf(w.runId)).find(s => s.node_id === 'n' && s.status === 'ok')!.output).toMatchObject({ reason: 'resolved', name })
+      expect(c.id).toBeTruthy()
+    }, 60_000)
+  })
+
+  describe('http.request', () => {
+    it('reaches a public address once and refuses private ones before connecting', async () => {
+      const before = h.httpRequests
+      const phone = nextPhone()
+      await leadContact(phone)
+      const ok = await publish('http public', graphOf('http.request', { url: 'https://hooks.example.com/run', method: 'POST' }))
+      const first = await startTest(ok.id, phone)
+      expect(await runOf(first.runId)).toMatchObject({ status: 'completed', outcome: 'port:ok' })
+      expect(h.httpRequests).toBe(before + 1)
+
+      for (const url of ['https://169.254.169.254/latest/meta-data/', 'https://127.0.0.1:8080/admin', 'https://10.0.0.5/']) {
+        const p = nextPhone()
+        await leadContact(p)
+        const bad = await publish(`http ${url.slice(8, 20)}`, graphOf('http.request', { url }))
+        const r = await startTest(bad.id, p)
+        expect(await runOf(r.runId)).toMatchObject({ status: 'completed', outcome: 'port:error' })
+        expect((await stepsOf(r.runId)).find(s => s.node_id === 'n')!.output).toMatchObject({ ok: false, error: 'private_address' })
+      }
+      expect(h.httpRequests).toBe(before + 1)
+    }, 60_000)
+  })
+})

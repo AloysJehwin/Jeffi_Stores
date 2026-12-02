@@ -9,7 +9,7 @@ import { handleOwnerWhatsApp } from '@controller/lib/owner-support/inbound'
 import { onCustomerMessage } from '@/lib/support/agent'
 import { routeAdminWhatsApp } from '@controller/lib/admin-agent/whatsapp'
 import { resolveInbound, type InboundTarget } from '@controller/lib/messaging/inbound-number'
-import { routeOutreachWhatsApp } from '@controller/lib/outreach/inbound'
+import { routeOutreachWhatsApp, routeOwnerOutreachReply } from '@controller/lib/outreach/inbound'
 
 export const dynamic = 'force-dynamic'
 
@@ -73,8 +73,10 @@ async function handle(params: Record<string, string>, target: InboundTarget): Pr
       await routeAdminWhatsApp({ providerSid: sid, from, to, text: body, hasMedia: media.length > 0, repliedToSid, receivedOn: 'admin' })
       return
     }
-    // Store owners on the flagship's ecom number: the platform team answers from the controller's owner inbox.
+    // Store owners on the flagship's ecom number: the platform team answers from the controller's owner inbox. An owner an
+    // outreach workflow or agent is waiting on is handled there first; the inbox still gets its copy.
     if (target.audience === 'ecom') {
+      await routeOwnerOutreachReply({ from, text: body, providerMessageId: sid, hasMedia: media.length > 0 })
       await handleOwnerWhatsApp({ provider: 'twilio', providerSid: sid, from, to, text: body, profileName: params.ProfileName || null, media })
       return
     }

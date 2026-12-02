@@ -21,7 +21,11 @@ export function controllerPathFor(pathname: string, search = ''): string | null 
   const m = rest.match(/^\/(customers|instances|billing|store-status)(?:\/([^/]+))?(?:\/view)?$/)
   if (m) return `${SECTION[m[1]]}${m[2] ? `/${m[2]}` : ''}${q(sp)}`
   if (rest === '/domains' || rest === '/google-ads') return `${rest}${q(sp)}`
-  if (rest === '/outreach' || rest.startsWith('/outreach/')) return `${rest}${q(sp)}`
+  if (rest === '/outreach' || rest.startsWith('/outreach/')) {
+    // Outreach became Workflows; its Program tab became Executions.
+    if (sp.get('tab') === 'program') sp.set('tab', 'executions')
+    return `/workflows${rest.slice('/outreach'.length)}${q(sp)}`
+  }
   if (rest === '/configuration') {
     const tab = sp.get('tab')
     if (tab === 'overrides') return '/providers?tab=overrides'

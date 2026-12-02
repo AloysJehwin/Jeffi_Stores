@@ -21,20 +21,24 @@ const jobIdOf = (ctx: NodeContext): string | null => {
  */
 export const aiAgent: NodeExecutor = {
   async execute(ctx) {
-    const agent = await getAgent(String(ctx.config.skillId ?? ''))
-    if (!agent) return { kind: 'next', port: 'failed', output: { error: 'agent_not_found' } }
-    const created = await createJob({
-      skillId: String(ctx.config.skillId),
-      inputs: agentInputs(agent.resolved.skill.meta.inputs, ctx),
-      source: jobSource(ctx),
-      sourceRef: jobRef(ctx),
-      actor: actor(ctx),
-    })
-    if (!created.job) return { kind: 'next', port: 'failed', output: { error: created.errors.join('; ') || 'job_not_created' } }
-    return {
-      kind: 'wait',
-      wait: { event: 'agent.finished', match: { jobId: created.job.id }, timeoutAt: at(ctx.now, minutesOf(ctx.config.timeoutMinutes, 4320)).toISOString() },
-      output: { jobId: created.job.id },
+    try {
+      const agent = await getAgent(String(ctx.config.skillId ?? ''))
+      if (!agent) return { kind: 'next', port: 'failed', output: { error: 'agent_not_found' } }
+      const created = await createJob({
+        skillId: String(ctx.config.skillId),
+        inputs: agentInputs(agent.resolved.skill.meta.inputs, ctx),
+        source: jobSource(ctx),
+        sourceRef: jobRef(ctx),
+        actor: actor(ctx),
+      })
+      if (!created.job) return { kind: 'next', port: 'failed', output: { error: created.errors.join('; ') || 'job_not_created' } }
+      return {
+        kind: 'wait',
+        wait: { event: 'agent.finished', match: { jobId: created.job.id }, timeoutAt: at(ctx.now, minutesOf(ctx.config.timeoutMinutes, 4320)).toISOString() },
+        output: { jobId: created.job.id },
+      }
+    } catch (e) {
+      return { kind: 'next', port: 'failed', output: { error: errText(e) } }
     }
   },
   async resume(ctx, event) {
@@ -57,16 +61,22 @@ export const aiAgent: NodeExecutor = {
 export const callPlace: NodeExecutor = {
   async execute(ctx) {
     const skillId = String(ctx.config.skillId ?? '')
-    const agent = await getAgent(skillId)
-    if (!agent) return { kind: 'next', port: 'failed', output: { error: 'agent_not_found' } }
-    const created = await createJob({
-      skillId,
-      inputs: agentInputs(agent.resolved.skill.meta.inputs, ctx),
-      source: jobSource(ctx),
-      sourceRef: jobRef(ctx),
-      dueAt: at(ctx.now, 10),
-      actor: actor(ctx),
-    })
+    let agent: Awaited<ReturnType<typeof getAgent>>
+    let created: Awaited<ReturnType<typeof createJob>>
+    try {
+      agent = await getAgent(skillId)
+      if (!agent) return { kind: 'next', port: 'failed', output: { error: 'agent_not_found' } }
+      created = await createJob({
+        skillId,
+        inputs: agentInputs(agent.resolved.skill.meta.inputs, ctx),
+        source: jobSource(ctx),
+        sourceRef: jobRef(ctx),
+        dueAt: at(ctx.now, 10),
+        actor: actor(ctx),
+      })
+    } catch (e) {
+      return { kind: 'next', port: 'failed', output: { error: errText(e) } }
+    }
     const job = created.job
     if (!job) return { kind: 'next', port: 'failed', output: { error: created.errors.join('; ') || 'job_not_created' } }
     const release = async (reason: string) => {

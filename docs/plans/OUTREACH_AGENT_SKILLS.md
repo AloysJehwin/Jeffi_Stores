@@ -119,6 +119,15 @@ Frontmatter keys accept snake_case or camelCase. The parsed form is `SkillMeta` 
   tool (`markOutcome`, `endCall`, `scheduleCallback`), a phone number or email in the text (PII), a follow-up section
   with no sending tool.
 
+**Modules** (`agent/skill/modules/`, design in `PLATFORM_AGENTS.md`): a skill may list `modules: [greeting, identity,
+consent, ...]` and `channels: [voice, whatsapp, follow_up]` (follow_up is accepted here for a modular skill). The
+renderer puts each module's text for the channel, in that order, as numbered steps between the skill's preamble and its
+own section (which may be empty), with the talking rules and the closing rules around them. The allowed tools per
+channel are the modules' tools plus the skill's own. Validation adds `unknown_module`, `module_no_channel`,
+`duplicate_module`, `consent_after_send` and `module_order` (all errors). A skill without `modules` renders exactly as
+before. The modular lead agents are in `agent/skill/lead-agents.ts`; shopper agents are parked in
+`agent/skill/shopper-library.ts` and are not in `BUILTIN_SKILLS`.
+
 **Preview** renders the exact system prompt, greeting and tool list the agent would get for a channel, a language and
 a sample (or real) contact, with no AI call.
 

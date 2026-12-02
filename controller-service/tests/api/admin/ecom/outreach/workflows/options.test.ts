@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
-const m = vi.hoisted(() => ({ skills: vi.fn(), lists: vi.fn(), fetch: vi.fn() }))
+const m = vi.hoisted(() => ({ skills: vi.fn(), lists: vi.fn(), fetch: vi.fn(), workflows: vi.fn() }))
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ isPlatformAdmin: vi.fn() }))
 vi.mock('@controller/lib/outreach/agent/skill/store', () => ({ listSkills: m.skills }))
 vi.mock('@controller/lib/outreach/lists', () => ({ listLists: m.lists }))
+vi.mock('@controller/lib/outreach/workflows/store', () => ({ listWorkflows: m.workflows }))
 vi.mock('@controller/lib/outreach/agent/jobs', () => ({ SHOWCASE_PROGRAM: 'showcase-offer', contactProgram: (a: string) => (a === 'shopper' ? 'store' : 'showcase-offer') }))
 vi.mock('@/lib/messaging/library', () => ({ messagingTenant: async () => ({ tenantId: 't', slug: 'platform' }), serviceToken: () => 'tok' }))
 vi.mock('@/lib/messaging/wa-provider', () => ({
@@ -25,9 +26,10 @@ beforeEach(() => {
   vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1', role: 'administrator', scopes: [] } as any)
   vi.mocked(isPlatformAdmin).mockReturnValue(true)
   m.skills.mockResolvedValue([
-    { id: 's1', title: 'Offer', status: 'active', audience: 'lead', archived_at: null },
-    { id: 's2', title: 'Old', status: 'paused', audience: 'shopper', archived_at: '2026-01-01' },
+    { id: 's1', slug: 'offer', title: 'Offer', description: 'Sells the offer', status: 'active', audience: 'lead', archived_at: null },
+    { id: 's2', slug: 'old', title: 'Old', description: null, status: 'paused', audience: 'shopper', archived_at: '2026-01-01' },
   ])
+  m.workflows.mockResolvedValue([{ id: 'w1', name: 'Follow-up', status: 'active', audience: 'lead', published: true, slug: 'follow-up', runs: {} }])
   m.lists.mockImplementation(async (p: string) => [{ id: `l-${p}`, name: p, program: p }])
   m.fetch.mockImplementation(async (url: string) => ({
     ok: true,
@@ -50,7 +52,8 @@ describe('GET /api/admin/ecom/outreach/workflows/options', () => {
   it('assembles agents, lists, approved templates, SMS templates and usable tools', async () => {
     const body = await (await get()).json()
     expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'ecom_outreach:read')
-    expect(body.agents).toEqual([{ id: 's1', title: 'Offer', status: 'active', audience: 'lead' }])
+    expect(body.agents).toEqual([{ id: 's1', slug: 'offer', title: 'Offer', description: 'Sells the offer', status: 'active', audience: 'lead' }])
+    expect(body.workflows).toEqual([{ id: 'w1', name: 'Follow-up', status: 'active', audience: 'lead', published: true }])
     expect(body.lists.map((l: any) => l.id)).toEqual(['l-showcase-offer', 'l-store'])
     expect(body.whatsappTemplates).toEqual([{ slug: 'a', name: 'A' }])
     expect(body.smsTemplates).toEqual([{ slug: 's1', name: 'Sms one' }])

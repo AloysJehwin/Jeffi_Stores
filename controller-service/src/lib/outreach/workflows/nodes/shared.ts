@@ -59,19 +59,25 @@ async function standInJob(ctx: NodeContext): Promise<JobRow | null> {
 
 /** One tool through invokeTool: the same args check, contact gate, quotas and audit as the agent's own calls. */
 export async function callTool(ctx: NodeContext, name: string, args: unknown, channel: AgentChannel = 'follow_up'): Promise<InvokeOutcome> {
-  const toolCtx: ToolContext = {
-    channel,
-    job: await standInJob(ctx),
-    contact: ctx.contact,
-    call: null,
-    run: null,
-    language: asLanguage(ctx.contact.language),
-    now: ctx.now,
-    actor: actorOf(ctx),
-    limits: effectiveLimits(),
-    scriptVersion: `workflow:${ctx.workflow.slug}`,
+  try {
+    const toolCtx: ToolContext = {
+      channel,
+      job: await standInJob(ctx),
+      contact: ctx.contact,
+      call: null,
+      run: null,
+      language: asLanguage(ctx.contact.language),
+      now: ctx.now,
+      actor: actorOf(ctx),
+      limits: effectiveLimits(),
+      scriptVersion: `workflow:${ctx.workflow.slug}`,
+    }
+    return await invokeTool({ ...toolCtx, name, args, allowed: [...ctx.allowedTools, ...MANDATORY_TOOLS] })
+  } catch (e) {
+    // A store lookup or the contact gate failing is the tool failing: the node takes its error exit, it does not throw.
+    console.error(`[workflow] tool ${name} could not run:`, errText(e))
+    return { status: 200, ok: false, error: 'failed' }
   }
-  return invokeTool({ ...toolCtx, name, args, allowed: [...ctx.allowedTools, ...MANDATORY_TOOLS] })
 }
 
 /** A tool's outcome as the node's exit: ok, or error with the refusal code. */

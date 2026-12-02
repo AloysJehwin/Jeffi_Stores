@@ -14,13 +14,13 @@ const firstName = (n: string | null) => (n?.trim().split(/\s+/)[0] || null)
 const getLeadArgs = z.object({})
 export const getLead: ToolDef<typeof getLeadArgs> = {
   name: 'getLead',
-  description: 'Read what we know about this contact: for a lead the business, owner, status, what they told us and site state; for a shopper the name and language. Also WhatsApp consent and attempts. Phone is masked.',
+  description: 'Read what we know about this contact: for a lead the business, owner, status, what they told us and site state; for a shopper or a store owner the name and language (and the store name). Also WhatsApp consent and attempts. Phone is masked.',
   channels: ALL,
   effect: 'read',
   args: getLeadArgs,
   inputSchema: { type: 'object', properties: {} },
   async run({ contact, call, now }) {
-    if (contact.kind === 'shopper') {
+    if (contact.kind === 'shopper' || contact.kind === 'owner') {
       const last = await outreachPool()
         .query(`SELECT outcome, status FROM outreach_calls WHERE contact_id = $1 AND ended_at IS NOT NULL AND id IS DISTINCT FROM $2 ORDER BY created_at DESC LIMIT 1`, [contact.id, call?.id ?? null])
         .then(r => r.rows[0] as { outcome: string | null; status: string } | undefined)
@@ -28,6 +28,7 @@ export const getLead: ToolDef<typeof getLeadArgs> = {
       return {
         ok: true,
         data: {
+          ...(contact.kind === 'owner' ? { store: contact.business_name } : {}),
           firstName: firstName(contact.owner_name),
           language: contact.language,
           phone: maskPhone(contact.phone),

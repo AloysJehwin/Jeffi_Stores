@@ -161,3 +161,14 @@ describe('readMessages', () => {
     expect(h.query.mock.calls[0][1]).toEqual(['k1', 10])
   })
 })
+
+describe('for a store owner', () => {
+  const owner = { kind: 'owner', program: 'owners', owner_id: 'o1', tenant_id: 't1', showcase_site_id: null }
+
+  it('the Showcase and outreach-template sends refuse: an owner gets links through sendOwnerLink', async () => {
+    expect(await sendLink.run(ctx(owner), { kind: 'live' })).toMatchObject({ ok: false, error: 'not_for_this_contact' })
+    expect(await sendWhatsAppTemplate.run(ctx(owner), { template: 'trial_ending' })).toMatchObject({ ok: false, error: 'not_for_this_contact' })
+    expect(h.send).not.toHaveBeenCalled()
+    expect(h.sendQuota).not.toHaveBeenCalled()
+  })
+})

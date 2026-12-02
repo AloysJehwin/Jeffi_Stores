@@ -1,0 +1,153 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+
+vi.mock('@/components/ui/Select', () => ({
+  default: ({ value, onChange, options, ...rest }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
+    <select aria-label={(rest as { 'aria-label'?: string })['aria-label']} value={value} onChange={e => onChange(e.target.value)}>
+      {options.map(o => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  ),
+}))
+
+import Inspector, { AgentsField, FieldInput } from '@controller/components/outreach/workflows/Inspector'
+import Palette from '@controller/components/outreach/workflows/Palette'
+import { CATEGORY_ICON, CATEGORY_LABEL, CATEGORY_STYLE, nodeSummary } from '@controller/components/outreach/workflows/graph-utils'
+import { NODE_CATEGORIES, nodeSpec, type FieldSpec } from '@controller/lib/outreach/workflows/node-manifest'
+import { EMPTY_OPTIONS, type Options } from '@controller/components/outreach/workflows/types'
+
+afterEach(cleanup)
+
+const options: Options = {
+  agents: [
+    { id: 'a1', slug: 'customer-support', title: 'Customer support', status: 'active', audience: 'shopper' },
+    { id: 'a2', slug: 'shopping-assistant', title: 'Shopping assistant', status: 'active', audience: 'shopper' },
+    { id: 'a3', title: 'No slug agent', status: 'paused', audience: 'shopper' },
+    { id: 'a4', slug: 'lead-qualifier', title: 'Lead qualifier', status: 'active', audience: 'lead' },
+  ],
+  workflows: [{ id: 'w1', name: 'Follow-up', status: 'active' }, { id: 'w2', name: 'Draft flow', status: 'draft' }],
+  lists: [],
+  whatsappTemplates: [],
+  smsTemplates: [],
+  tools: [],
+}
+const field = (key: string, type: string) => nodeSpec(type)!.fields.find(f => f.key === key) as FieldSpec
+
+describe('the multi-agent picker', () => {
+  it('shows the chosen agents by title and adds one by its slug (its id when it has none)', () => {
+    const onChange = vi.fn()
+    render(<AgentsField label="Agents" value={['customer-support']} onChange={onChange} options={options} audience="shopper" />)
+    expect(screen.getByText('Customer support')).toBeTruthy()
+    fireEvent.focus(screen.getByLabelText('Add to Agents'))
+    const list = screen.getByRole('listbox')
+    expect(within(list).queryByText('Customer support')).toBeNull()
+    expect(within(list).queryByText('Lead qualifier')).toBeNull()
+    fireEvent.click(within(list).getByText('Shopping assistant'))
+    expect(onChange).toHaveBeenCalledWith(['customer-support', 'shopping-assistant'])
+    fireEvent.focus(screen.getByLabelText('Add to Agents'))
+    fireEvent.click(within(screen.getByRole('listbox')).getByText('No slug agent'))
+    expect(onChange).toHaveBeenLastCalledWith(['customer-support', 'a3'])
+  })
+
+  it('removes an agent, and marks one that is gone', () => {
+    const onChange = vi.fn()
+    render(<AgentsField label="Agents" value={['customer-support', 'gone-agent']} onChange={onChange} options={options} />)
+    expect(screen.getByText('gone-agent (not available)')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Customer support' }))
+    expect(onChange).toHaveBeenCalledWith(['gone-agent'])
+  })
+
+  it('is read-only when disabled, and renders for the router and the team through FieldInput', () => {
+    render(<FieldInput spec={field('agents', 'agent.router')} value={['customer-support']} onChange={() => {}} options={options} disabled />)
+    expect(screen.queryByLabelText('Add to Agents to choose from')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Remove/ })).toBeNull()
+    cleanup()
+    render(<FieldInput spec={field('agents', 'agent.team')} value={[]} onChange={() => {}} options={EMPTY_OPTIONS} />)
+    expect(screen.getByLabelText('Add to Agents')).toBeTruthy()
+  })
+})
+
+describe('the other new field kinds', () => {
+  it('the workflow picker lists the other workflows and sets the id', () => {
+    const onChange = vi.fn()
+    render(<FieldInput spec={field('workflowId', 'flow.subworkflow')} value="" onChange={onChange} options={options} />)
+    fireEvent.focus(screen.getByLabelText('Workflow'))
+    fireEvent.click(within(screen.getByRole('listbox')).getByText('Follow-up'))
+    expect(onChange).toHaveBeenCalledWith('w1')
+    cleanup()
+    render(<FieldInput spec={field('workflowId', 'flow.subworkflow')} value="" onChange={() => {}} options={EMPTY_OPTIONS} />)
+    fireEvent.focus(screen.getByLabelText('Workflow'))
+    expect(screen.getByText('Nothing matches')).toBeTruthy()
+  })
+
+  it('the mapping field edits name and template-or-path pairs', () => {
+    const onChange = vi.fn()
+    render(<FieldInput spec={field('values', 'data.transform')} value={{ first: '$.items.0.name' }} onChange={onChange} options={options} />)
+    expect((screen.getByLabelText('Values value 1') as HTMLInputElement).placeholder).toBe('{{template}} or $.json.path')
+    fireEvent.change(screen.getByLabelText('Values value 1'), { target: { value: '$.total' } })
+    expect(onChange).toHaveBeenLastCalledWith({ first: '$.total' })
+    fireEvent.click(screen.getByRole('button', { name: /Add row/ }))
+    fireEvent.change(screen.getByLabelText('Values name 2'), { target: { value: 'city' } })
+    expect(onChange).toHaveBeenLastCalledWith({ first: '$.total', city: '' })
+  })
+
+  it('the date field takes typed text or a picked time', () => {
+    const onChange = vi.fn()
+    render(<FieldInput spec={field('date', 'flow.wait_until')} value="{{vars.when}}" onChange={onChange} options={options} />)
+    expect((screen.getByLabelText('Date and time picker') as HTMLInputElement).value).toBe('')
+    fireEvent.change(screen.getByLabelText('Date and time picker'), { target: { value: '2026-12-25T10:00' } })
+    expect(onChange).toHaveBeenLastCalledWith('2026-12-25T10:00')
+    fireEvent.change(screen.getByLabelText('Date and time'), { target: { value: '{{vars.other}}' } })
+    expect(onChange).toHaveBeenLastCalledWith('{{vars.other}}')
+    cleanup()
+    render(<FieldInput spec={field('date', 'flow.wait_until')} value="2026-12-25T10:00" onChange={() => {}} options={options} disabled />)
+    expect((screen.getByLabelText('Date and time picker') as HTMLInputElement).value).toBe('2026-12-25T10:00')
+    expect((screen.getByLabelText('Date and time') as HTMLInputElement).disabled).toBe(true)
+  })
+})
+
+describe('inspector and palette for the new nodes', () => {
+  it('edits a router’s agents through the inspector, with help text under the fields', () => {
+    const onChange = vi.fn()
+    render(<Inspector node={{ id: 'route', type: 'agent.router', config: { agents: [], text: 'x' }, position: { x: 0, y: 0 } }} nodeIds={['route']} options={options} audience="shopper" onChange={onChange} onDelete={() => {}} />)
+    fireEvent.focus(screen.getByLabelText('Add to Agents to choose from'))
+    fireEvent.click(within(screen.getByRole('listbox')).getByText('Customer support'))
+    expect(onChange).toHaveBeenCalledWith({ config: { agents: ['customer-support'], text: 'x' } })
+    expect(screen.getByText(/rules for the supervisor/)).toBeTruthy()
+  })
+
+  it('the palette lists the new categories and finds the new nodes', () => {
+    render(<Palette onAdd={() => {}} />)
+    for (const label of ['Flow', 'Data', 'People', 'Store']) expect(screen.getByText(label)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Search nodes'), { target: { value: 'approval' } })
+    expect(screen.getByRole('button', { name: 'Ask for approval' })).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Search nodes'), { target: { value: 'supervisor' } })
+    expect(screen.getByRole('button', { name: 'Route to agent' })).toBeTruthy()
+  })
+
+  it('every category has a label, an icon and a style', () => {
+    for (const c of NODE_CATEGORIES) {
+      expect(CATEGORY_LABEL[c], c).toBeTruthy()
+      expect(CATEGORY_ICON[c], c).toBeTruthy()
+      expect(CATEGORY_STYLE[c].stripe, c).toMatch(/^border-l-/)
+    }
+  })
+
+  it('summarises the new nodes on one line', () => {
+    const sum = (type: string, config: Record<string, unknown>, names = {}) => nodeSummary({ id: 'n', type, config, position: { x: 0, y: 0 } }, names)
+    expect(sum('agent.router', { agents: ['a', 'b'] })).toBe('a, b')
+    expect(sum('agent.team', {})).toBe('Pick agents')
+    expect(sum('flow.subworkflow', { workflowId: 'w1' }, { workflows: { w1: 'Follow-up' } })).toBe('Follow-up')
+    expect(sum('flow.subworkflow', {})).toBe('Pick a workflow')
+    expect(sum('flow.split', { percent: 30 })).toBe('30% to a')
+    expect(sum('flow.wait_until', { mode: 'time_of_day', time: '09:30' })).toBe('Until 09:30 IST')
+    expect(sum('whatsapp.buttons', { buttons: ['Yes', 'No'] })).toBe('Yes / No')
+    expect(sum('human.approval', { title: 'Refund' })).toBe('Refund')
+    expect(sum('data.date', { op: 'add', amount: 2, unit: 'days' })).toBe('add 2 days')
+    expect(sum('list.add', { listId: 'l1' }, { lists: { l1: 'Pune leads' } })).toBe('List: Pune leads')
+    expect(sum('contact.tag', { tags: ['vip', 'hot'] })).toBe('vip, hot')
+  })
+})

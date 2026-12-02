@@ -3,8 +3,10 @@ import { detectLang } from '@/lib/support/translate'
 import { outreachPool } from './db'
 import { recordEvent } from './events'
 import { findActiveByPhone } from './contacts'
+import { normalizePhone } from './phone'
+import { PROGRAM_OF } from './agent/types'
 import { InvalidTransitionError, transition } from './state'
-import { captureMode, recordInbound, sendOutreachText } from './whatsapp'
+import { captureMode, recordInbound, sendOutreachText, waAudience } from './whatsapp'
 import { runAgentTurn } from './agent/runtime'
 import { OPT_OUT_CONFIRMATION } from './agent/wa-lines'
 import type { OutreachBrief } from './build'
@@ -68,6 +70,8 @@ export interface OutreachInbound {
   text: string
   providerMessageId: string | null
   hasMedia?: boolean
+  /** The tapped reply button's id (b1..b3 on a Buttons node), when the message is a button tap. */
+  buttonId?: string | null
   receivedAt?: Date
 }
 
@@ -103,6 +107,43 @@ export async function routeOutreachWhatsApp(m: OutreachInbound): Promise<boolean
   return true
 }
 
+/**
+ * A store owner's reply on the platform's ecom number. True when the outreach side took it: the owner has a workflow
+ * waiting for a reply, or a live agent job. The webhook then still hands the message to the owner support inbox, so
+ * staff see every owner message; an owner with nothing waiting goes to the inbox alone, as before. Never throws.
+ */
+export async function routeOwnerOutreachReply(m: OutreachInbound): Promise<boolean> {
+  let contact: OutreachContact | null = null
+  let hasJob = false
+  try {
+    const e164 = normalizePhone(m.from)
+    if (!e164) return false
+    const r = await outreachPool().query(
+      `SELECT c.*,
+              EXISTS (SELECT 1 FROM workflow_runs w WHERE w.subject_type = 'contact' AND w.subject_id = c.id::text AND w.status = 'waiting'
+                        AND (w.wait->>'event' = 'whatsapp.reply' OR w.wait->'events' @> '"whatsapp.reply"'::jsonb)) AS has_waiting_run,
+              EXISTS (SELECT 1 FROM outreach_jobs j WHERE j.contact_id = c.id AND j.status IN ('active', 'waiting')) AS has_job
+         FROM outreach_contacts c WHERE c.program = $1 AND c.kind = 'owner' AND c.phone = $2 LIMIT 1`,
+      [PROGRAM_OF.owner, e164]
+    )
+    const row = r.rows[0]
+    if (!row || !(row.has_waiting_run || row.has_job)) return false
+    const { has_waiting_run: _w, has_job, ...rest } = row
+    contact = rest as OutreachContact
+    hasJob = !!has_job
+  } catch (e) {
+    console.error('[outreach] owner lookup failed', e instanceof Error ? e.message : e)
+    return false
+  }
+  try {
+    await handleOutreachInbound(contact, m, { workflowOnly: !hasJob })
+  } catch (e) {
+    console.error('[outreach] owner inbound failed', e instanceof Error ? e.message : e)
+    await recordEvent(contact.id, 'whatsapp_inbound_failed', { actor: ACTOR, data: { error: e instanceof Error ? e.message : String(e) } }).catch(() => {})
+  }
+  return true
+}
+
 /** Workflow hooks load the engine on use (it pulls in the nodes) and never let an error reach the message path. */
 const workflowEngine = () => import('./workflows/engine')
 async function waitingWorkflowContact(phone: string): Promise<OutreachContact | null> {
@@ -114,7 +155,7 @@ async function waitingWorkflowContact(phone: string): Promise<OutreachContact | 
 }
 async function resumeWorkflows(contact: OutreachContact, m: OutreachInbound, messageId: string): Promise<number> {
   try {
-    const r = await (await workflowEngine()).emitWorkflowEvent({ kind: 'whatsapp.reply', subjectType: 'contact', subjectId: contact.id, data: { text: m.text, messageId, hasMedia: !!m.hasMedia } })
+    const r = await (await workflowEngine()).emitWorkflowEvent({ kind: 'whatsapp.reply', subjectType: 'contact', subjectId: contact.id, data: { text: m.text, messageId, hasMedia: !!m.hasMedia, buttonId: m.buttonId ?? null } })
     return r.resumed
   } catch {
     return 0
@@ -124,7 +165,7 @@ async function resumeWorkflows(contact: OutreachContact, m: OutreachInbound, mes
 export async function handleOutreachInbound(contact: OutreachContact, m: OutreachInbound, opts: { workflowOnly?: boolean } = {}): Promise<InboundResult> {
   const stored = await recordInbound(contact, { text: m.text, providerMessageId: m.providerMessageId, receivedAt: m.receivedAt, hasMedia: m.hasMedia })
   if (!stored) return { action: 'duplicate' }
-  if (m.providerMessageId && !captureMode()) void markWhatsAppRead(m.providerMessageId, 'customer')
+  if (m.providerMessageId && !captureMode()) void markWhatsAppRead(m.providerMessageId, waAudience(contact))
   const lang = replyLanguage(contact, m.text)
   if (isOptOut(m.text)) return { action: 'opted_out', confirmed: await optOut(contact, lang, { via: 'keyword', text: m.text }) }
   const resumed = await resumeWorkflows(contact, m, stored.messageId)

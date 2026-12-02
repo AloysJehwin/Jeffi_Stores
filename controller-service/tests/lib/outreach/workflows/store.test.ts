@@ -79,11 +79,12 @@ describe('createWorkflow', () => {
 
   it('clones a template with the stock showcase agent looked up now', async () => {
     h.query.mockResolvedValueOnce({ rows: [{ id: 'agent-9' }] })
+    h.query.mockResolvedValueOnce({ rows: [{ slug: 'showcase-offer', id: 'agent-9' }] })
     h.query.mockResolvedValueOnce({ rows: [row({ name: 'Mine', slug: 'mine' })] })
     const w = await createWorkflow({ name: 'Mine', templateKey: 'showcase-whatsapp' }, actor)
     expect(w.slug).toBe('mine')
     expect(sqls()[0]).toContain("slug = 'showcase-offer'")
-    const insert = h.query.mock.calls[1]
+    const insert = h.query.mock.calls[2]
     expect(insert[0]).toContain("INSERT INTO workflows (scope, slug, name, description, audience, draft_graph, created_by)")
     expect(insert[0]).toContain("VALUES ('outreach'")
     expect(insert[1][0]).toBe('mine')

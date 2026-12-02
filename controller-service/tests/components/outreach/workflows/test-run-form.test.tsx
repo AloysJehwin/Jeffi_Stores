@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 vi.mock('@/components/ui/Select', () => ({
   default: ({ value, onChange, options, ...rest }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
     <select aria-label={(rest as { 'aria-label'?: string })['aria-label']} value={value} onChange={e => onChange(e.target.value)}>
-      {options.map(o => (
+      <option value="">-</option>
+      {options.filter(o => o.value !== '').map(o => (
         <option key={o.value} value={o.value}>
           {o.label}
         </option>
@@ -12,8 +13,11 @@ vi.mock('@/components/ui/Select', () => ({
     </select>
   ),
 }))
-
-import TestRunForm from '@controller/components/outreach/workflows/TestRunForm'
+vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
+vi.mock('@xyflow/react', () => ({
+  ReactFlow: () => null, ReactFlowProvider: ({ children }: { children?: unknown }) => children, Background: () => null, Handle: () => null, Position: { Left: 'left', Right: 'right' },
+}))
+vi.mock('@xyflow/react/dist/style.css', () => ({}))
 
 const calls: { url: string; init?: RequestInit }[] = []
 let routes: Record<string, (init?: RequestInit) => unknown> = {}
@@ -34,63 +38,70 @@ afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
 })
+const body = (method: string) => JSON.parse([...calls].reverse().find(c => c.init?.method === method)!.init!.body as string)
 
 const API = '/api/admin/ecom/outreach'
 const FIELDS = [
   { path: 'phone', label: 'Phone', required: true, source: 'contact' },
-  { path: 'contact.business_name', label: 'Business name', required: true, source: 'contact' },
-  { path: 'contact.city', label: 'City', required: false, source: 'contact' },
-  { path: 'trigger.data.order_id', label: 'Order id', required: true, source: 'trigger' },
+  { path: 'business_name', label: 'Business name', required: true, source: 'contact' },
 ]
 
-describe('TestRunForm', () => {
-  it('renders every field the run needs, marks the required ones, and carries the test-number note', async () => {
-    routes = {
-      [`GET ${API}/workflows/w1/runs/inputs`]: () => ({ fields: FIELDS }),
-      [`GET ${API}/program`]: () => ({ state: { test_numbers: ['+919876543210'] } }),
-    }
-    render(<TestRunForm workflowId="w1" audience="lead" />)
-    for (const f of FIELDS) expect(await screen.findByLabelText(f.label)).toBeTruthy()
-    expect(screen.getAllByText('Required')).toHaveLength(3)
-    expect(screen.getByText(/only to one of the program's test numbers/)).toBeTruthy()
-    expect(calls.some(c => c.url.endsWith('program?program=showcase-offer'))).toBe(true)
+import TestRunForm from '@controller/components/outreach/workflows/TestRunForm'
+
+describe('TestRunForm (a test execution)', () => {
+  it('shows the inputs grid for the workflow and says a test really calls and messages', async () => {
+    routes = { [`GET ${API}/executions/inputs?workflowId=w1`]: () => ({ fields: FIELDS }) }
+    render(<TestRunForm workflowId="w1" />)
+    expect(await screen.findByLabelText('Phone row 1')).toBeTruthy()
+    expect(screen.getByLabelText('Business name row 1')).toBeTruthy()
+    expect(screen.getByText(/really calls and messages it/)).toBeTruthy()
+    expect(screen.getByText('1 of 5 rows')).toBeTruthy()
   })
 
-  it('stays disabled until every required field is filled, then posts the test with contact and trigger data', async () => {
-    routes = {
-      [`GET ${API}/workflows/w1/runs/inputs`]: () => ({ fields: FIELDS }),
-      [`GET ${API}/program`]: () => ({ state: { test_numbers: ['+919876543210'] } }),
-      [`POST ${API}/workflows/w1/runs`]: () => ({ run: { id: 'r1' } }),
-    }
-    const onStarted = vi.fn()
-    render(<TestRunForm workflowId="w1" audience="shopper" onStarted={onStarted} />)
-    const btn = (await screen.findByRole('button', { name: 'Start test run' })) as HTMLButtonElement
-    await waitFor(() => expect((screen.getByLabelText('Phone') as HTMLSelectElement).value).toBe('+919876543210'))
-    expect(btn.disabled).toBe(true)
-    expect(screen.getByText(/Fill in: contact.business_name, trigger.data.order_id/)).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Business name'), { target: { value: 'Acme' } })
-    expect(btn.disabled).toBe(true)
-    fireEvent.change(screen.getByLabelText('Order id'), { target: { value: '1001' } })
-    expect(btn.disabled).toBe(false)
-    fireEvent.click(btn)
-    await waitFor(() => expect(onStarted).toHaveBeenCalledWith('r1'))
-    const post = calls.find(c => c.init?.method === 'POST')!
-    expect(JSON.parse(post.init!.body as string)).toEqual({ test: { phone: '+919876543210', contact: { business_name: 'Acme' }, triggerData: { order_id: '1001' } } })
-    expect(calls.some(c => c.url.endsWith('program?program=store'))).toBe(true)
+  it('caps the grid at 5 rows', async () => {
+    routes = { [`GET ${API}/executions/inputs`]: () => ({ fields: FIELDS }) }
+    render(<TestRunForm workflowId="w1" />)
+    await screen.findByLabelText('Phone row 1')
+    for (let i = 0; i < 6; i++) if (!(screen.getByRole('button', { name: 'Add row' }) as HTMLButtonElement).disabled) fireEvent.click(screen.getByRole('button', { name: 'Add row' }))
+    expect(screen.getByLabelText('Phone row 5')).toBeTruthy()
+    expect(screen.queryByLabelText('Phone row 6')).toBeNull()
   })
 
-  it('shows the API refusal and does not report a start', async () => {
+  it('stays disabled until every field is filled, then posts a test execution and shows its runs', async () => {
+    const exec = { id: 'x1', workflowId: 'w1', workflowName: 'Intro', version: 1, mode: 'test', status: 'running', source: { kind: 'rows' }, total: 1, started: 1, counts: { running: 1, waiting: 0, completed: 0, failed: 0, cancelled: 0 }, scheduledAt: null, repeat: null, createdBy: null, createdAt: '2026-12-02T10:00:00Z', startedAt: null, finishedAt: null, error: null }
     routes = {
-      [`GET ${API}/workflows/w1/runs/inputs`]: () => ({ fields: [FIELDS[0]] }),
-      [`GET ${API}/program`]: () => ({ state: { test_numbers: ['+919876543210'] } }),
-      [`POST ${API}/workflows/w1/runs`]: () => ({ error: 'A test run only goes to one of the program\'s test numbers' }),
+      [`GET ${API}/executions/inputs`]: () => ({ fields: FIELDS }),
+      [`POST ${API}/executions`]: () => ({ execution: exec }),
+      [`GET ${API}/executions/x1`]: () => ({ execution: exec, runs: [] }),
+      [`GET ${API}/workflows/w1`]: () => ({ workflow: {}, versions: [] }),
     }
     const onStarted = vi.fn()
     render(<TestRunForm workflowId="w1" onStarted={onStarted} />)
-    const btn = (await screen.findByRole('button', { name: 'Start test run' })) as HTMLButtonElement
-    await waitFor(() => expect(btn.disabled).toBe(false))
+    const btn = (await screen.findByRole('button', { name: 'Start test execution' })) as HTMLButtonElement
+    expect(btn.disabled).toBe(true)
+    fireEvent.change(screen.getByLabelText('Phone row 1'), { target: { value: '+919876543210' } })
+    expect(btn.disabled).toBe(true)
+    fireEvent.change(screen.getByLabelText('Business name row 1'), { target: { value: 'Acme' } })
+    expect(btn.disabled).toBe(false)
     fireEvent.click(btn)
-    await waitFor(() => expect(calls.some(c => c.init?.method === 'POST')).toBe(true))
+    await waitFor(() => expect(onStarted).toHaveBeenCalledWith('x1'))
+    expect(body('POST')).toEqual({ workflowId: 'w1', mode: 'test', source: { kind: 'rows', rows: [{ phone: '+919876543210', business_name: 'Acme' }] } })
+    expect(await screen.findByTestId('execution-detail')).toBeTruthy()
+  })
+
+  it('shows the missing fields the server reports per row and does not report a start', async () => {
+    routes = {
+      [`GET ${API}/executions/inputs`]: () => ({ fields: FIELDS }),
+      [`POST ${API}/executions`]: () => ({ error: 'Some rows are incomplete', rows: [{ row: 0, missing: ['business_name'] }] }),
+    }
+    const onStarted = vi.fn()
+    render(<TestRunForm workflowId="w1" onStarted={onStarted} />)
+    await screen.findByLabelText('Phone row 1')
+    fireEvent.change(screen.getByLabelText('Phone row 1'), { target: { value: '+919876543210' } })
+    fireEvent.change(screen.getByLabelText('Business name row 1'), { target: { value: 'x' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start test execution' }))
+    expect(await screen.findByText('Row 1 is missing Business name')).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toContain('Some rows are incomplete')
     expect(onStarted).not.toHaveBeenCalled()
   })
 })

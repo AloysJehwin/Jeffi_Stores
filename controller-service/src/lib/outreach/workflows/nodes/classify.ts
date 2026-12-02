@@ -2,7 +2,7 @@ import { aiChat } from '@/lib/shared/ai-client'
 import { errText } from './shared'
 import type { NodeExecutor } from './types'
 
-const clean = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}_ -]+/gu, ' ').replace(/\s+/g, ' ').trim()
+const clean = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}_ -]+/gu, ' ').replace(/\s+/g, ' ').trim()
 
 /** The label the model named: an exact answer first, then the label it mentions; null when it named none. */
 export function pickLabel(answer: string, labels: string[]): string | null {

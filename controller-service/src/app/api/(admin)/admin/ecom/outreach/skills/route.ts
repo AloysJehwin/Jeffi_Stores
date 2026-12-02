@@ -3,14 +3,14 @@ import { z } from 'zod'
 import { outreachGuard, firstIssue, serverError } from '@controller/lib/outreach/guard'
 import { getProgram } from '@controller/lib/outreach/programs/_registry'
 import { getProgramState } from '@controller/lib/outreach/program-state'
-import { BUILTIN_SKILLS } from '@controller/lib/outreach/agent/skill/builtin'
+import { builtinTemplates } from '@controller/lib/outreach/agent/skill/template-info'
 import { SkillError, createSkill, listSkills } from '@controller/lib/outreach/agent/skill/store'
 
 export const dynamic = 'force-dynamic'
 
 const DEFAULT_PROGRAM = 'showcase-offer'
 
-// GET ?program&archived=1 → the skills, the builtin starting points and the program's default skill id.
+// GET ?program&archived=1 → the skills, the builtin templates (with channels, trigger and tool count) and the program's default skill id.
 export async function GET(req: NextRequest) {
   const admin = await outreachGuard(req, 'read')
   if (admin instanceof NextResponse) return admin
@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
       listSkills({ tenantId: null, program, includeArchived: req.nextUrl.searchParams.get('archived') === '1' }),
       getProgramState(program),
     ])
-    return NextResponse.json({ skills, builtins: BUILTIN_SKILLS, defaultSkillId: state.default_skill_id ?? null })
+    return NextResponse.json({ skills, builtins: builtinTemplates(), defaultSkillId: state.default_skill_id ?? null })
   } catch (e) {
     return serverError(e)
   }

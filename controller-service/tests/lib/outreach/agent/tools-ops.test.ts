@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const h = vi.hoisted(() => ({ query: vi.fn(), transition: vi.fn(), scheduleTask: vi.fn(), handOff: vi.fn(), agentCallQuota: vi.fn(), taskQuota: vi.fn() }))
+const h = vi.hoisted(() => ({ ticket: vi.fn(), query: vi.fn(), transition: vi.fn(), scheduleTask: vi.fn(), handOff: vi.fn(), agentCallQuota: vi.fn(), taskQuota: vi.fn() }))
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({
   emitWorkflowEvent: vi.fn(async () => ({ resumed: 0 })),
   emitSiteEvent: vi.fn(async () => ({ resumed: 0 })),
@@ -17,6 +17,7 @@ vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: vi.fn() }))
 vi.mock('@controller/lib/outreach/agent/runs', () => ({ scheduleTask: h.scheduleTask, handOff: h.handOff, pendingTaskCount: vi.fn() }))
 vi.mock('@controller/lib/outreach/agent/guards', async orig => ({ ...(await orig<typeof import('@controller/lib/outreach/agent/guards')>()), agentCallQuota: h.agentCallQuota, taskQuota: h.taskQuota }))
 vi.mock('@/lib/showcase/store', () => ({ getShowcaseById: vi.fn() }))
+vi.mock('@controller/lib/outreach/owners/state', () => ({ raiseOwnerTicket: h.ticket }))
 
 import { handOff, optOut, placeCall, scheduleCallback, scheduleFollowUp } from '@controller/lib/outreach/agent/tools/ops'
 import { endCall, switchLanguage } from '@controller/lib/outreach/agent/tools/voice'
@@ -62,6 +63,27 @@ describe('optOut / handOff', () => {
     expect(h.handOff).toHaveBeenCalledWith({ contactId: 'k1', reason: 'asks about price', channel: 'whatsapp', actor: 'outreach:agent', now: NOW })
     expect(r).toMatchObject({ ok: true, end: true })
     expect(r.say).toBeUndefined()
+  })
+})
+
+describe('handOff for a store owner', () => {
+  const OWNER = { kind: 'owner', owner_id: 'o1', tenant_id: 't1', owner_name: 'Asha' }
+
+  it("also raises the owner's support conversation, so staff see it where they answer owners", async () => {
+    h.ticket.mockResolvedValue({ conversationId: 'conv-1', status: 'open' })
+    const r = await handOff.run(ctx({}, OWNER), { reason: 'wants a refund' })
+    expect(h.handOff).toHaveBeenCalled()
+    expect(h.ticket).toHaveBeenCalledWith({ ownerId: 'o1', tenantId: 't1', phone: '+919876543210', name: 'Asha', summary: 'Handed off by the outreach agent: wants a refund' })
+    expect(r).toMatchObject({ ok: true, end: true })
+  })
+
+  it('still hands off when the inbox write fails, and never touches the inbox for another contact', async () => {
+    h.ticket.mockRejectedValue(new Error('db down'))
+    expect(await handOff.run(ctx({}, OWNER), { reason: 'x' })).toMatchObject({ ok: true, end: true })
+    h.ticket.mockClear()
+    await handOff.run(ctx(), { reason: 'asks about price' })
+    await handOff.run(ctx({}, { kind: 'owner', owner_id: null, tenant_id: null }), { reason: 'x' })
+    expect(h.ticket).not.toHaveBeenCalled()
   })
 })
 

@@ -1,0 +1,155 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+const h = vi.hoisted(() => ({ startRun: vi.fn() }))
+vi.mock('@controller/lib/outreach/workflows/runs', () => ({ startRun: (...a: unknown[]) => h.startRun(...a) }))
+vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({
+  at: (n: Date, m: number) => new Date(n.getTime() + m * 60_000),
+  errText: (e: any) => String(e?.message || 'error'),
+  minutesOf: (v: unknown, f: number) => (Number.isFinite(Number(v)) && v !== '' && v != null ? Number(v) : f),
+}))
+
+import { flowSplit, flowStop, flowSubworkflow, flowWaitUntil, splitSide } from '@controller/lib/outreach/workflows/nodes/flow'
+import { formatWhen, nextTimeOfDay, parseWhen } from '@controller/lib/outreach/workflows/nodes/time'
+
+const NOW = new Date('2026-12-02T06:00:00.000Z') // 11:30 IST
+const ctx = (config: Record<string, unknown>, over: Record<string, unknown> = {}) =>
+  ({
+    config,
+    now: NOW,
+    run: { id: 'r1', steps: 3, source: 'manual', context: { trigger: { data: { order: 'JS-1' } }, vars: {}, nodes: { n: { runId: 'child' } } } },
+    node: { id: 'n' },
+    workflow: { id: 'w1' },
+    contact: { id: 'c1' },
+    ...over,
+  }) as any
+
+beforeEach(() => vi.clearAllMocks())
+
+describe('flow.split', () => {
+  it('puts the same contact on the same side every time', () => {
+    const first = splitSide('test', 'contact-1', 50)
+    for (let i = 0; i < 5; i++) expect(splitSide('test', 'contact-1', 50)).toBe(first)
+  })
+
+  it('0 percent is always b and 100 always a', () => {
+    for (let i = 0; i < 50; i++) {
+      expect(splitSide('s', `c${i}`, 0)).toBe('b')
+      expect(splitSide('s', `c${i}`, 100)).toBe('a')
+    }
+  })
+
+  it('splits close to the percentage, and differently under another test name', () => {
+    let a = 0
+    let moved = 0
+    for (let i = 0; i < 2000; i++) {
+      const x = splitSide('one', `c${i}`, 30)
+      if (x === 'a') a++
+      if (x !== splitSide('two', `c${i}`, 30)) moved++
+    }
+    expect(a / 2000).toBeGreaterThan(0.26)
+    expect(a / 2000).toBeLessThan(0.34)
+    expect(moved).toBeGreaterThan(0)
+  })
+
+  it('exits by the side and records it; a bad percent means 50', async () => {
+    const r: any = await flowSplit.execute(ctx({ percent: 100 }))
+    expect(r).toEqual({ kind: 'next', port: 'a', output: { side: 'a', percent: 100 } })
+    expect(((await flowSplit.execute(ctx({ percent: 0 }))) as any).port).toBe('b')
+    expect(((await flowSplit.execute(ctx({ percent: 'x' }))) as any).output.percent).toBe(50)
+    expect(((await flowSplit.execute(ctx({ percent: 400 }))) as any).output.percent).toBe(100)
+  })
+})
+
+describe('flow.wait_until', () => {
+  it('waits for the next time of day in IST: later today, or tomorrow when it has passed', async () => {
+    expect(await flowWaitUntil.execute(ctx({ mode: 'time_of_day', time: '18:30' }))).toEqual({ kind: 'delay', until: '2026-12-02T13:00:00.000Z' })
+    expect(await flowWaitUntil.execute(ctx({ mode: 'time_of_day', time: '09:00' }))).toEqual({ kind: 'delay', until: '2026-12-03T03:30:00.000Z' })
+    expect(await flowWaitUntil.execute(ctx({ mode: 'time_of_day', time: '11:30' }))).toEqual({ kind: 'delay', until: '2026-12-03T06:00:00.000Z' })
+  })
+
+  it('waits for a date: a zone-less one is India time', async () => {
+    expect(await flowWaitUntil.execute(ctx({ mode: 'date', date: '2026-12-25T10:00' }))).toEqual({ kind: 'delay', until: '2026-12-25T04:30:00.000Z' })
+    expect(await flowWaitUntil.execute(ctx({ mode: 'date', date: '2026-12-25T10:00:00Z' }))).toEqual({ kind: 'delay', until: '2026-12-25T10:00:00.000Z' })
+  })
+
+  it('fails on an unreadable time or date', async () => {
+    expect(await flowWaitUntil.execute(ctx({ mode: 'time_of_day', time: '25:00' }))).toEqual({ kind: 'fail', error: 'invalid_time' })
+    expect(await flowWaitUntil.execute(ctx({ mode: 'date', date: 'soon' }))).toEqual({ kind: 'fail', error: 'invalid_date' })
+    expect(await flowWaitUntil.execute(ctx({ mode: 'date', date: '' }))).toEqual({ kind: 'fail', error: 'invalid_date' })
+  })
+})
+
+describe('time helpers', () => {
+  it('parseWhen reads ISO, IST-naive, date-only, and unix times', () => {
+    expect(parseWhen('2026-12-02')?.toISOString()).toBe('2026-12-01T18:30:00.000Z')
+    expect(parseWhen('2026-12-02 10:15')?.toISOString()).toBe('2026-12-02T04:45:00.000Z')
+    expect(parseWhen('1796191200')?.toISOString()).toBe('2026-12-02T06:00:00.000Z')
+    expect(parseWhen('1796191200000')?.toISOString()).toBe('2026-12-02T06:00:00.000Z')
+    expect(parseWhen('')).toBeNull()
+    expect(parseWhen('not a date')).toBeNull()
+    expect(nextTimeOfDay(NOW, '7:05')?.toISOString()).toBe('2026-12-03T01:35:00.000Z')
+    expect(nextTimeOfDay(NOW, 'noon')).toBeNull()
+  })
+
+  it('formats in IST', () => {
+    expect(formatWhen(NOW, 'iso')).toBe('2026-12-02T06:00:00.000Z')
+    expect(formatWhen(NOW, 'epoch')).toBe('1796191200')
+    expect(formatWhen(NOW, 'date_ist')).toMatch(/2 Dec 2026/)
+    expect(formatWhen(NOW, 'time_ist')).toMatch(/11:30/)
+    expect(formatWhen(NOW, 'datetime_ist')).toMatch(/11:30/)
+  })
+})
+
+describe('flow.stop', () => {
+  it('fails the run with the reason', async () => {
+    expect(await flowStop.execute(ctx({ reason: 'No consent on file' }))).toEqual({ kind: 'fail', error: 'No consent on file' })
+    expect(await flowStop.execute(ctx({ reason: '' }))).toEqual({ kind: 'fail', error: 'stopped' })
+  })
+})
+
+describe('flow.subworkflow', () => {
+  it('starts the other workflow for the same contact, without advancing, and waits for it', async () => {
+    h.startRun.mockResolvedValue({ run: { id: 'child-1' } })
+    const r = await flowSubworkflow.execute(ctx({ workflowId: 'w2', wait: true, timeoutMinutes: 30 }))
+    expect(h.startRun).toHaveBeenCalledWith({
+      workflowId: 'w2',
+      subject: { type: 'contact', id: 'c1' },
+      source: 'manual',
+      sourceRef: 'sub:r1:n:3',
+      triggerData: { order: 'JS-1', parentRunId: 'r1', _depth: 1 },
+      advance: false,
+    })
+    expect(r).toEqual({ kind: 'wait', wait: { event: 'workflow.finished', match: { runId: 'child-1' }, timeoutAt: '2026-12-02T06:30:00.000Z' }, output: { runId: 'child-1' } })
+  })
+
+  it('a test run starts a test run', async () => {
+    h.startRun.mockResolvedValue({ run: { id: 'child-1' } })
+    await flowSubworkflow.execute(ctx({ workflowId: 'w2' }, { run: { id: 'r1', steps: 1, source: 'test', context: { trigger: { data: {} }, vars: {}, nodes: {} } } }))
+    expect(h.startRun.mock.calls[0][0].source).toBe('test')
+  })
+
+  it('without waiting it exits completed as soon as the run is started', async () => {
+    h.startRun.mockResolvedValue({ run: { id: 'child-1' } })
+    expect(await flowSubworkflow.execute(ctx({ workflowId: 'w2', wait: false }))).toEqual({ kind: 'next', port: 'completed', output: { runId: 'child-1', started: true } })
+  })
+
+  it('exits failed when it cannot start: no workflow, itself, too deep, skipped, or an error', async () => {
+    expect(await flowSubworkflow.execute(ctx({ workflowId: '' }))).toMatchObject({ port: 'failed', output: { error: 'no_workflow' } })
+    expect(await flowSubworkflow.execute(ctx({ workflowId: 'w1' }))).toMatchObject({ port: 'failed', output: { error: 'same_workflow' } })
+    const deep = { run: { id: 'r1', steps: 1, source: 'manual', context: { trigger: { data: { _depth: 3 } }, vars: {}, nodes: {} } } }
+    expect(await flowSubworkflow.execute(ctx({ workflowId: 'w2' }, deep))).toMatchObject({ port: 'failed', output: { error: 'too_deep' } })
+    h.startRun.mockResolvedValueOnce({ skipped: 'not_active' })
+    expect(await flowSubworkflow.execute(ctx({ workflowId: 'w2' }))).toMatchObject({ port: 'failed', output: { error: 'not_active' } })
+    h.startRun.mockRejectedValueOnce(new Error('db down'))
+    expect(await flowSubworkflow.execute(ctx({ workflowId: 'w2' }))).toMatchObject({ port: 'failed', output: { error: 'db down' } })
+    expect(h.startRun).toHaveBeenCalledTimes(2)
+  })
+
+  it('resumes by the child’s status, or fails on timeout', async () => {
+    const ev = (status: string) => ({ kind: 'workflow.finished' as const, subjectType: 'contact' as const, subjectId: 'c1', data: { runId: 'child', status, outcome: 'done' } })
+    expect(await flowSubworkflow.resume!(ctx({}), ev('completed'))).toEqual({ port: 'completed', output: { runId: 'child', status: 'completed', outcome: 'done' } })
+    expect(await flowSubworkflow.resume!(ctx({}), ev('failed'))).toMatchObject({ port: 'failed' })
+    expect(await flowSubworkflow.resume!(ctx({}), ev('cancelled'))).toMatchObject({ port: 'failed' })
+    expect(await flowSubworkflow.resume!(ctx({}), 'timeout')).toEqual({ port: 'failed', output: { runId: 'child', timedOut: true } })
+  })
+})

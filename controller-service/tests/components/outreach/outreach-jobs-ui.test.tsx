@@ -7,11 +7,11 @@ const can = vi.hoisted(() => ({ write: true }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children?: ReactNode }) => createElement('a', { href, ...rest }, children) }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => can.write }))
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => toast }))
-vi.mock('@controller/app/(controller)/controller/outreach/CallPanelClient', () => ({ default: ({ callId }: { callId: string }) => createElement('div', { 'data-testid': 'call-panel' }, callId) }))
-vi.mock('@controller/app/(controller)/controller/outreach/AddJobs', () => ({ default: () => createElement('div', { 'data-testid': 'add-jobs' }) }))
+vi.mock('@controller/app/(controller)/controller/workflows/CallPanelClient', () => ({ default: ({ callId }: { callId: string }) => createElement('div', { 'data-testid': 'call-panel' }, callId) }))
+vi.mock('@controller/app/(controller)/controller/workflows/AddJobs', () => ({ default: () => createElement('div', { 'data-testid': 'add-jobs' }) }))
 
-import AgentJobsClient from '@controller/app/(controller)/controller/outreach/AgentJobsClient'
-import JobDetailClient from '@controller/app/(controller)/controller/outreach/JobDetailClient'
+import AgentJobsClient from '@controller/app/(controller)/controller/workflows/AgentJobsClient'
+import JobDetailClient from '@controller/app/(controller)/controller/workflows/JobDetailClient'
 
 const calls: { url: string; init?: RequestInit }[] = []
 let routes: Record<string, (init?: RequestInit) => unknown> = {}
