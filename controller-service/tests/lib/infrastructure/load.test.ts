@@ -26,7 +26,7 @@ vi.mock('@controller/lib/ecom/cost', () => {
 
 import {
   cloudOfRegion, monthToDate, toQueueJob, groupStores, cloudViews, capacityView,
-  loadInfraConfig, loadProvisioningQueue, loadStorePlacements, loadSummary,
+  loadAzureMtd, loadInfraConfig, loadProvisioningQueue, loadStorePlacements, loadSummary,
   type StorePlacement, type InfraConfig,
 } from '@controller/lib/infrastructure/load'
 
@@ -302,6 +302,12 @@ describe('loadStorePlacements', () => {
     expect(out.map(s => s.id)).toEqual(['acme', 'az', 'poolish'])
   })
 
+  it('lists Jeffi Stores like any store: on its tenant cloud, in the platform namespace, Postgres on the core node', async () => {
+    listTenants.mockResolvedValue([t({ id: 'p', slug: 'platform', kind: 'flagship', cloud: 'azure' })])
+    const [p] = await loadStorePlacements(offline, now)
+    expect(p).toMatchObject({ id: 'p', cloud: 'azure', placement: null, database: 'node' })
+  })
+
   it('without a cluster: placement from the spec or ec2 target, no nodes or pods', async () => {
     const out = await loadStorePlacements(offline, now)
     const by = Object.fromEntries(out.map(s => [s.id, s]))
@@ -330,5 +336,29 @@ describe('loadSummary', () => {
     query.mockReset().mockResolvedValue({ rows: [{ n: 7 }] })
     const q = [toQueueJob(row({ step_started_at: new Date(NOW - 60 * MIN).toISOString() }), NOW), toQueueJob(row({ status: 'failed' }), NOW), toQueueJob(row({ status: 'pending' }), NOW)]
     expect(await loadSummary(q)).toEqual({ stores: 7, queue: { live: 2, failed: 1, stuck: 1 } })
+  })
+})
+
+describe('loadAzureMtd', () => {
+  const now = new Date('2026-12-10T06:00:00Z')
+  beforeEach(() => query.mockReset())
+
+  it('sums this month’s Azure bills from platform_costs', async () => {
+    query.mockResolvedValue({ rows: [{ inr: '4200.4', n: 12, last_day: '2026-12-09' }] })
+    const out = await loadAzureMtd(now)
+    expect(out.inr).toBe(4200)
+    expect(out.note).toContain('2026-12-09')
+    expect(query.mock.calls[0][1]).toEqual(['2026-12-01'])
+  })
+
+  it('says so when there are no rows or the query fails', async () => {
+    query.mockResolvedValue({ rows: [{ inr: null, n: 0, last_day: null }] })
+    expect(await loadAzureMtd(now)).toEqual({ inr: null, note: 'No Azure cost data in the database' })
+    failQuery.fn = () => Promise.reject(new Error('down'))
+    try {
+      expect((await loadAzureMtd(now)).inr).toBeNull()
+    } finally {
+      failQuery.fn = null
+    }
   })
 })

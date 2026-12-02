@@ -154,6 +154,7 @@ describe('k8s helpers', () => {
     expect(resourcePath('Deployment', 'storefront', 'tenant-a')).toBe(
       '/apis/apps/v1/namespaces/tenant-a/deployments/storefront'
     )
+    expect(resourcePath('StatefulSet', undefined, 'jeffi')).toBe('/apis/apps/v1/namespaces/jeffi/statefulsets')
     expect(resourcePath('Namespace', 'tenant-a')).toBe('/api/v1/namespaces/tenant-a')
     expect(resourcePath('IngressRoute', undefined, 'x')).toBe('/apis/traefik.io/v1alpha1/namespaces/x/ingressroutes')
     expect(() => resourcePath('Bogus')).toThrow()

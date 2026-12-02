@@ -4,6 +4,7 @@ import { createJob } from '@controller/lib/outreach/agent/jobs'
 import { activeTriggerAgents } from '@controller/lib/outreach/agent/skill/store'
 import { findTriggerCandidates } from '@controller/lib/outreach/agent/store/triggers'
 import { outreachPool } from '@controller/lib/outreach/db'
+import { startEventTriggeredRuns } from '@controller/lib/outreach/workflows/engine'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -48,5 +49,12 @@ export async function GET(req: NextRequest) {
       errors.push(`${a.meta.name}: ${(e as Error)?.message || 'trigger poll failed'}`)
     }
   }
-  return NextResponse.json({ ...out, ...(errors.length ? { errors } : {}) }, { status: errors.length && !out.created ? 500 : 200 })
+  // Store-event workflows poll the same events; one failing never costs the agents their jobs.
+  let workflows: Awaited<ReturnType<typeof startEventTriggeredRuns>> | null = null
+  try {
+    workflows = await startEventTriggeredRuns(now)
+  } catch (e) {
+    errors.push(`workflows: ${(e as Error)?.message || 'event poll failed'}`)
+  }
+  return NextResponse.json({ ...out, workflows, ...(errors.length ? { errors } : {}) }, { status: errors.length && !out.created ? 500 : 200 })
 }

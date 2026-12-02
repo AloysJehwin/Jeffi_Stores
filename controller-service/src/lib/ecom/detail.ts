@@ -26,6 +26,7 @@ import { resolveCompute } from '@controller/lib/compute/resolve'
 import { getTenantMigrationRuns, type TenantMigrationRun } from '@controller/lib/tenant-migrations'
 import { costsFor, type StoreCost } from './cost'
 import { getFleet, type TenantFleet } from './fleet'
+import { loadFlagshipInfra, type FlagshipInfra } from '@controller/lib/infrastructure/flagship'
 import { isPurgeable } from './rows'
 
 // Everything the four tenant detail pages (Store, Instance, Status, Billing) share: one loader, one header.
@@ -71,7 +72,8 @@ export async function loadTenantDetail(id: string): Promise<TenantDetailData> {
   const isStore = hasService(t, 'store')
   const [cost, spec] = await Promise.all([
     row ? costsFor([row]).then(c => c[id] ?? NO_COST) : NO_COST,
-    isStore ? storeSpec(t, row, job) : null,
+    // Jeffi Stores is deployed by the release pipeline: no spec to show, its infrastructure is read from the cluster.
+    isStore && t.kind !== 'flagship' ? storeSpec(t, row, job) : null,
   ])
   const fleet = fleetAll?.tenants[t.slug] ?? null
   const serversRunning = fleetAll ? (fleet?.servers.filter(s => s.state === 'running' || s.state === 'pending').length ?? 0) : null
@@ -111,6 +113,10 @@ export interface CostBreakdown {
 }
 
 export interface InfraDetail {
+  /** Jeffi Stores: its infrastructure comes from the cluster, not a spec. */
+  isFlagship: boolean
+  /** The flagship's live workloads, volumes, certificates and nodes; null when it is not the flagship or the cluster can't be read. */
+  flagship: FlagshipInfra | null
   domains: CustomDomain[]
   migrations: TenantMigrationRun[]
   currentSha: string | null
@@ -127,19 +133,21 @@ export interface InfraDetail {
 /** The Instance page and the Infrastructure tab: domains, schema runs, compute row, live workload and the priced spec. */
 export async function loadInfraDetail(d: TenantDetailData): Promise<InfraDetail> {
   const { t } = d
-  const [domains, migrations, compute, workload, catalog, plans] = await Promise.all([
+  const isFlagship = t.kind === 'flagship'
+  const [domains, migrations, compute, workload, catalog, plans, flagship] = await Promise.all([
     listCustomDomains(t.id).catch(() => [] as CustomDomain[]),
     getTenantMigrationRuns(t.id).catch(() => [] as TenantMigrationRun[]),
     getTenantCompute(t.id).catch(() => null),
-    d.isStore ? import('@/lib/k8s/tenant-compute').then(m => m.getTenantWorkloadStatus(t.slug)).catch(() => undefined) : Promise.resolve(null),
+    d.isStore && !isFlagship ? import('@/lib/k8s/tenant-compute').then(m => m.getTenantWorkloadStatus(t.slug)).catch(() => undefined) : Promise.resolve(null),
     getCatalog().catch(() => ({ prices: [], settings: DEFAULT_SETTINGS })),
     computePlans({ includeInactive: true }).catch(() => []),
+    isFlagship ? loadFlagshipInfra().catch(() => null) : Promise.resolve(null),
   ])
   const raw = compute?.applied ?? d.row?.applied ?? null
   const spec = raw ? normalizeSpec(raw) : (compute?.desired ?? null)
 
   let breakdown: CostBreakdown | null = null
-  let breakdownNote: string | null = spec ? null : 'No compute has been applied to this store yet.'
+  let breakdownNote: string | null = spec ? null : isFlagship ? null : 'No compute has been applied to this store yet.'
   if (spec) {
     const plan = plans.find(p => p.slug === t.plan)
     const margin = marginFor(plan, spec, catalog.settings.margin ?? 0)
@@ -151,7 +159,7 @@ export async function loadInfraDetail(d: TenantDetailData): Promise<InfraDetail>
       breakdownNote = (e as Error)?.message || 'A part of this spec has no price in the catalog.'
     }
   }
-  return { domains, migrations, currentSha: process.env.GIT_SHA || null, compute, spec, workload, breakdown, breakdownNote }
+  return { isFlagship, flagship, domains, migrations, currentSha: process.env.GIT_SHA || null, compute, spec, workload, breakdown, breakdownNote }
 }
 
 export const DETAIL_PAGE_SIZE = 10

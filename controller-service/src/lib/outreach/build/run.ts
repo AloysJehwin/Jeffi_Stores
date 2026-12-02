@@ -144,6 +144,8 @@ export async function runLoop(contactId: string, runId: string): Promise<void> {
       return false
     })
     if (!again) {
+      // A workflow's build node waits for this; fire and forget.
+      void import('../workflows/engine').then(m => m.emitSiteEvent(contactId, 'site.ready', { ok: r.ok })).catch(() => {})
       await import('./auto-publish').then(m => m.publishWhenBuilt(contactId)).catch(err => console.error('[outreach-build] publish after build failed:', errText(err)))
       return
     }

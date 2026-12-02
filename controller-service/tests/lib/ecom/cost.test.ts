@@ -8,6 +8,8 @@ const pricing = vi.hoisted(() => ({
 }))
 vi.mock('@controller/lib/compute/catalog', () => catalog)
 vi.mock('@controller/lib/compute/pricing', () => pricing)
+const pool = vi.hoisted(() => ({ query: vi.fn() }))
+vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => pool }))
 
 import { costsFor, istMonthStart, storeCost } from '@controller/lib/ecom/cost'
 
@@ -17,6 +19,7 @@ const QUOTE = { inrHour: 2, inrMonth: 1460, awsInrMonth: 1168, marginInrMonth: 2
 
 beforeEach(() => {
   vi.clearAllMocks()
+  pool.query.mockResolvedValue({ rows: [] })
   pricing.quoteSpec.mockReturnValue(QUOTE)
   pricing.pausedInrHour.mockReturnValue(0.5)
 })
@@ -83,6 +86,42 @@ describe('costsFor', () => {
     catalog.computePlans.mockResolvedValue([{ slug: 'enterprise', monthlyPriceInr: 11800 }])
     const out = await costsFor([{ id: 'p', plan: 'enterprise', applied: null, applied_at: null, compute_status: null, price_inr_month: null }])
     expect(out.p).toMatchObject({ priceMonth: 11800, marginMonth: 10000, awsMonth: null, mtdEstimate: null })
+  })
+
+  it('adds actual cost from platform_costs for a tenant with nothing applied, apart from the plan fee', async () => {
+    catalog.getCatalog.mockResolvedValue(CAT)
+    catalog.computePlans.mockResolvedValue([{ slug: 'enterprise', monthlyPriceInr: 2000 }])
+    pool.query.mockResolvedValue({
+      rows: [
+        { tenant_id: 'p', source: 'azure', provider: 'azure', service: 'Virtual Machines', inr: '3000', last_day: '2026-12-09' },
+        { tenant_id: 'p', source: 'azure', provider: 'azure', service: 'Storage', inr: '1200', last_day: '2026-12-09' },
+      ],
+    })
+    const out = await costsFor(
+      [
+        { id: 'p', plan: 'enterprise', applied: null, applied_at: null, compute_status: null, price_inr_month: null },
+        { id: 't1', plan: 'enterprise', applied: SPEC, applied_at: null, compute_status: 'applied', price_inr_month: 2000 },
+      ],
+      new Date('2026-12-10T06:00:00Z')
+    )
+    // 9 days billed (1-9 Dec) in a 31-day month: 4200 / 9 × 31.
+    expect(out.p).toMatchObject({ priceMonth: 2000, actualMtd: 4200, actualMonth: 14466.67, actualSources: ['azure'], marginMonth: -12771.75 })
+    expect(out.p.actualByService).toEqual([
+      { service: 'Virtual Machines', provider: 'azure', inr: 3000 },
+      { service: 'Storage', provider: 'azure', inr: 1200 },
+    ])
+    expect(out.t1.actualMtd).toBeUndefined()
+    // Only tenants without applied compute are looked up.
+    expect(pool.query.mock.calls[0][1][0]).toEqual(['p'])
+  })
+
+  it('keeps the plan-fee pricing when the bills can not be read', async () => {
+    catalog.getCatalog.mockResolvedValue(CAT)
+    catalog.computePlans.mockResolvedValue([{ slug: 'enterprise', monthlyPriceInr: 11800 }])
+    pool.query.mockRejectedValue(new Error('db down'))
+    const out = await costsFor([{ id: 'p', plan: 'enterprise', applied: null, applied_at: null, compute_status: null, price_inr_month: null }])
+    expect(out.p).toMatchObject({ priceMonth: 11800, marginMonth: 10000 })
+    expect(out.p.actualMtd).toBeUndefined()
   })
 
   it('never throws when the catalog or plans can not be read', async () => {

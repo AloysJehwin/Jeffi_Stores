@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 const g = vi.hoisted(() => ({
   exchangeSignupCode: vi.fn(), debugToken: vi.fn(), subscribeApp: vi.fn(), unsubscribeApp: vi.fn(), getPhoneNumber: vi.fn(),
-  registerNumber: vi.fn(), startAppSync: vi.fn(), getBusinessProfile: vi.fn(),
+  registerNumber: vi.fn(), startAppSync: vi.fn(), getBusinessProfile: vi.fn(), listPhoneNumbers: vi.fn(),
 }))
 vi.mock('@/lib/messaging/meta-graph', async () => {
   class MetaGraphError extends Error {
@@ -89,6 +89,25 @@ describe('connectWhatsApp', () => {
     g.debugToken.mockResolvedValue({ wabaIds: ['7777'], expiresAt: 0 })
     await expect(connectWhatsApp(base)).rejects.toThrow('This WhatsApp account was not shared during sign-up')
     expect(g.subscribeApp).not.toHaveBeenCalled()
+    expect(s.saveTenantSender).not.toHaveBeenCalled()
+  })
+
+  // "Continue with your previous settings" in Meta's window returns a code without the FINISH ids.
+  it('without the ids, links the one WABA the code was granted and its one number', async () => {
+    g.listPhoneNumbers.mockResolvedValue([{ id: '8001', display_phone_number: '+91 98000 00000' }])
+    await connectWhatsApp({ ...base, wabaId: undefined, phoneNumberId: undefined })
+    expect(g.listPhoneNumbers).toHaveBeenCalledWith('9001', 'biz-token')
+    expect(g.subscribeApp).toHaveBeenCalledWith('9001', 'biz-token')
+    expect(s.saveTenantSender).toHaveBeenCalledWith(expect.objectContaining({ config: expect.objectContaining({ phone_number_id: '8001', waba_id: '9001' }) }))
+  })
+
+  it('without the ids, asks the owner to pick in Meta when the code covers several numbers or accounts', async () => {
+    g.listPhoneNumbers.mockResolvedValue([{ id: '8001', display_phone_number: '1' }, { id: '8002', display_phone_number: '2' }])
+    await expect(connectWhatsApp({ ...base, wabaId: undefined, phoneNumberId: undefined })).rejects.toThrow(/Edit settings/)
+    g.debugToken.mockResolvedValueOnce({ wabaIds: ['9001', '9002'], expiresAt: null })
+    await expect(connectWhatsApp({ ...base, wabaId: undefined, phoneNumberId: undefined })).rejects.toThrow(/Edit settings/)
+    g.debugToken.mockResolvedValueOnce({ wabaIds: [], expiresAt: null })
+    await expect(connectWhatsApp({ ...base, wabaId: undefined, phoneNumberId: undefined })).rejects.toThrow(/No WhatsApp account was shared/)
     expect(s.saveTenantSender).not.toHaveBeenCalled()
   })
 

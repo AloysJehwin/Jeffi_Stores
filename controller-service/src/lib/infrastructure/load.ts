@@ -123,10 +123,11 @@ function placementOf(r: TenantListRow, cluster: ClusterState): StorePlacement['p
 
 /** Stores that have infrastructure (a tenant_infra row), with where they run. */
 export async function loadStorePlacements(cluster: ClusterState, now = new Date()): Promise<StorePlacement[]> {
-  const rows = (await listTenants({ product: 'store' })).filter(r => r.kind !== 'flagship' && r.status !== 'terminated' && (r.region || r.rds_endpoint || r.s3_bucket || r.ec2_target))
+  const rows = (await listTenants({ product: 'store' })).filter(r => r.status !== 'terminated' && (r.kind === 'flagship' || r.region || r.rds_endpoint || r.s3_bucket || r.ec2_target))
   const costs = await costsFor(rows, now)
   return rows.map(r => {
     const spec = r.applied ? normalizeSpec(r.applied) : null
+    const flagship = r.kind === 'flagship'
     const awsMonth = cloudOfRegion(r.region) === 'aws' ? (costs[r.id]?.awsMonth ?? null) : null
     return {
       id: r.id,
@@ -134,10 +135,11 @@ export async function loadStorePlacements(cluster: ClusterState, now = new Date(
       name: r.display_name || r.slug,
       status: r.status,
       plan: r.plan ?? null,
-      cloud: cloudOfRegion(r.region),
+      // Jeffi Stores has no tenant_infra row: it is on the cloud its tenant row says, in its own namespace, with Postgres on the core node.
+      cloud: flagship && cloudOfRegion(r.region) === 'unknown' ? r.cloud : cloudOfRegion(r.region),
       region: r.region,
-      placement: placementOf(r, cluster),
-      database: spec?.db.mode ?? (r.rds_endpoint ? 'dedicated' : null),
+      placement: flagship ? null : placementOf(r, cluster),
+      database: flagship ? 'node' : (spec?.db.mode ?? (r.rds_endpoint ? 'dedicated' : null)),
       bucket: r.s3_bucket,
       nodes: cluster.connected ? (cluster.storeNodes[r.slug] ?? []) : null,
       pods: cluster.connected ? (cluster.storePods[r.slug] ?? { ready: 0, total: 0 }) : null,
@@ -187,7 +189,26 @@ const DESCRIPTORS: Record<CloudId, { label: string; runs: string; account: strin
   azure: { label: 'Azure', runs: 'Platform core, flagship Postgres and Key Vault', account: 'Subscription' },
 }
 
-export function cloudViews(cfg: InfraConfig, stores: StorePlacement[], cluster: ClusterState): CloudView[] {
+/** Azure's bill this month so far in INR, from platform_costs (credits left out); a note says when there are no rows. */
+export async function loadAzureMtd(now = new Date()): Promise<CloudView['mtd']> {
+  const ist = new Date(now.getTime() + 330 * 60_000)
+  const first = `${ist.getUTCFullYear()}-${String(ist.getUTCMonth() + 1).padStart(2, '0')}-01`
+  let r: { inr: string | null; n: number; last_day: string | null } | null = null
+  try {
+    r = (
+      await controlPlanePool().query<{ inr: string | null; n: number; last_day: string | null }>(
+        `SELECT sum(amount_inr) AS inr, count(*)::int AS n, max(day)::text AS last_day FROM platform_costs WHERE source = 'azure' AND day >= $1::date AND category <> 'credits'`,
+        [first]
+      )
+    ).rows[0]
+  } catch {
+    r = null
+  }
+  if (!r || !r.n || r.inr == null) return { inr: null, note: 'No Azure cost data in the database' }
+  return { inr: Math.round(Number(r.inr)), note: `Billed so far this month, through ${r.last_day}; the whole subscription (Cost Management, actual cost)` }
+}
+
+export function cloudViews(cfg: InfraConfig, stores: StorePlacement[], cluster: ClusterState, azureMtd?: CloudView['mtd']): CloudView[] {
   return (['aws', 'azure'] as CloudId[]).map(id => {
     const d = DESCRIPTORS[id]
     const mine = stores.filter(s => s.cloud === id)
@@ -211,7 +232,7 @@ export function cloudViews(cfg: InfraConfig, stores: StorePlacement[], cluster: 
         ? priced.length
           ? { inr: Math.round(priced.reduce((n, s) => n + (s.awsMtd ?? 0), 0)), note: `Estimate for ${priced.length === 1 ? "1 store's" : `${priced.length} stores'`} servers at list price; excludes the edge, S3, Route 53 and SES` }
           : { inr: null, note: 'No store has priced compute yet' }
-        : { inr: null, note: 'No Azure cost data in the database' }
+        : (azureMtd ?? { inr: null, note: 'No Azure cost data in the database' })
     return {
       id,
       label: d.label,

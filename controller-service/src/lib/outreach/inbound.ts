@@ -74,6 +74,8 @@ export interface OutreachInbound {
 export type InboundResult =
   | { action: 'duplicate' }
   | { action: 'opted_out'; confirmed: boolean }
+  /** A workflow was waiting for this reply and took it; the legacy agent turn is skipped. */
+  | { action: 'workflow'; resumed: number }
   | { action: 'replied' | 'no_reply' | 'fallback' | 'paused' | 'budget'; reply?: string; tools: string[] }
 
 /**
@@ -88,9 +90,12 @@ export async function routeOutreachWhatsApp(m: OutreachInbound): Promise<boolean
     console.error('[outreach] contact lookup failed', e instanceof Error ? e.message : e)
     return false
   }
+  // A workflow may be waiting on a reply from a number the router would not otherwise claim.
+  const viaWorkflow = !contact
+  if (!contact) contact = await waitingWorkflowContact(m.from)
   if (!contact) return false
   try {
-    await handleOutreachInbound(contact, m)
+    await handleOutreachInbound(contact, m, { workflowOnly: viaWorkflow })
   } catch (e) {
     console.error('[outreach] inbound failed', e instanceof Error ? e.message : e)
     await recordEvent(contact.id, 'whatsapp_inbound_failed', { actor: ACTOR, data: { error: e instanceof Error ? e.message : String(e) } }).catch(() => {})
@@ -98,12 +103,34 @@ export async function routeOutreachWhatsApp(m: OutreachInbound): Promise<boolean
   return true
 }
 
-export async function handleOutreachInbound(contact: OutreachContact, m: OutreachInbound): Promise<InboundResult> {
+/** Workflow hooks load the engine on use (it pulls in the nodes) and never let an error reach the message path. */
+const workflowEngine = () => import('./workflows/engine')
+async function waitingWorkflowContact(phone: string): Promise<OutreachContact | null> {
+  try {
+    return await (await workflowEngine()).findWaitingContactByPhone(phone)
+  } catch {
+    return null
+  }
+}
+async function resumeWorkflows(contact: OutreachContact, m: OutreachInbound, messageId: string): Promise<number> {
+  try {
+    const r = await (await workflowEngine()).emitWorkflowEvent({ kind: 'whatsapp.reply', subjectType: 'contact', subjectId: contact.id, data: { text: m.text, messageId, hasMedia: !!m.hasMedia } })
+    return r.resumed
+  } catch {
+    return 0
+  }
+}
+
+export async function handleOutreachInbound(contact: OutreachContact, m: OutreachInbound, opts: { workflowOnly?: boolean } = {}): Promise<InboundResult> {
   const stored = await recordInbound(contact, { text: m.text, providerMessageId: m.providerMessageId, receivedAt: m.receivedAt, hasMedia: m.hasMedia })
   if (!stored) return { action: 'duplicate' }
   if (m.providerMessageId && !captureMode()) void markWhatsAppRead(m.providerMessageId, 'customer')
   const lang = replyLanguage(contact, m.text)
   if (isOptOut(m.text)) return { action: 'opted_out', confirmed: await optOut(contact, lang, { via: 'keyword', text: m.text }) }
+  const resumed = await resumeWorkflows(contact, m, stored.messageId)
+  if (resumed > 0) return { action: 'workflow', resumed }
+  // Reached only because a workflow waited for it, and it no longer does: nothing for the legacy agent.
+  if (opts.workflowOnly) return { action: 'no_reply', tools: [] }
   const r = await runAgentTurn({ contact, channel: 'whatsapp', trigger: { kind: 'inbound', messageId: stored.messageId }, language: lang })
   if (r.action === 'opted_out') return { action: 'opted_out', confirmed: r.confirmed ?? false }
   return { action: r.action, ...(r.reply ? { reply: r.reply } : {}), tools: r.tools }

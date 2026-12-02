@@ -84,9 +84,9 @@ export function StoreCell({ t }: { t: Pick<EcomRow, 'display_name' | 'slug' | 'c
 /** "2 servers · 7/7 pods"; amber when pods aren't all ready, "—" when the fleet is unknown. */
 export function RunningCell({ fleet, known, servers }: { fleet: TenantFleet | null; known: boolean; servers: number | null }) {
   if (!known) return <span className="text-foreground-muted">—</span>
-  if (!fleet || (!fleet.pods.total && !servers)) return <span className="text-foreground-muted">Nothing running</span>
+  if (!fleet || (!fleet.pods.total && !servers && !fleet.platform)) return <span className="text-foreground-muted">Nothing running</span>
   const ok = fleet.pods.ready === fleet.pods.total
-  const where = fleet.placement === 'pool' ? 'shared pool' : `${servers ?? 0} server${servers === 1 ? '' : 's'}`
+  const where = fleet.platform ? `${fleet.platform.nodes} node${fleet.platform.nodes === 1 ? '' : 's'}` : fleet.placement === 'pool' ? 'shared pool' : `${servers ?? 0} server${servers === 1 ? '' : 's'}`
   return (
     <span className={ok ? 'text-foreground-secondary' : 'text-amber-600 dark:text-amber-400'}>
       {where} · {fleet.pods.ready}/{fleet.pods.total} pods
@@ -94,23 +94,25 @@ export function RunningCell({ fleet, known, servers }: { fleet: TenantFleet | nu
   )
 }
 
-/** Monthly price with AWS's cost under it. */
-export function CostCell({ price, aws }: { price: number | null; aws: number | null }) {
+/** Monthly price with AWS's cost under it; `actual` (real bills, Jeffi Stores) is shown as what it costs, the price as the plan fee. */
+export function CostCell({ price, aws, actual }: { price: number | null; aws: number | null; actual?: number | null }) {
   return (
     <div className="tabular-nums">
-      <p className="text-foreground-secondary">{price == null ? '—' : `${inr(price)}/mo`}</p>
-      {aws != null && <p className="text-xs text-foreground-muted">AWS {inr(aws)}</p>}
+      <p className="text-foreground-secondary">{price == null ? '—' : `${inr(price)}/mo${actual != null ? ' fee' : ''}`}</p>
+      {actual != null ? <p className="text-xs text-foreground-muted">Actual {inr(actual)} projected</p> : aws != null && <p className="text-xs text-foreground-muted">AWS {inr(aws)}</p>}
     </div>
   )
 }
 
 /** This month's infra so far (estimate). */
-export function SpendCell({ mtd }: { mtd: number | null }) {
+export function SpendCell({ mtd, actual }: { mtd: number | null; actual?: number | null }) {
+  if (actual != null) return <span className="tabular-nums text-foreground-secondary">{inr(actual)}</span>
   return <span className="tabular-nums text-foreground-secondary">{mtd == null ? '—' : `${inr(mtd)} est.`}</span>
 }
 
 export function PlacementCell({ fleet, known }: { fleet: TenantFleet | null; known: boolean }) {
   if (!known) return <span className="text-foreground-muted">—</span>
+  if (fleet?.platform) return <span className="text-foreground-secondary">Platform core</span>
   if (!fleet?.placement) return <span className="text-foreground-muted">None</span>
   return <span className="text-foreground-secondary">{fleet.placement === 'pool' ? 'Shared pool' : 'Own server'}</span>
 }
@@ -119,6 +121,7 @@ export function PlacementCell({ fleet, known }: { fleet: TenantFleet | null; kno
 export function ServersCell({ fleet, known }: { fleet: TenantFleet | null; known: boolean }) {
   if (!known) return <span className="text-foreground-muted">—</span>
   const servers = fleet?.servers ?? []
+  if (fleet?.platform) return <span className="text-foreground-secondary">{fleet.platform.nodes} cluster node{fleet.platform.nodes === 1 ? '' : 's'}</span>
   if (!servers.length) return <span className="text-foreground-muted">{fleet?.placement === 'pool' ? 'Pool' : 'None'}</span>
   const byType = new Map<string, number>()
   for (const s of servers) byType.set(s.type, (byType.get(s.type) ?? 0) + 1)

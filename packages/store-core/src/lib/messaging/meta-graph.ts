@@ -136,6 +136,12 @@ export async function getPhoneNumber(phoneNumberId: string, token: string): Prom
   })
 }
 
+/** A WABA's phone numbers: what a sign-up that skipped Meta's number step (Continue with previous settings) still shared. */
+export async function listPhoneNumbers(wabaId: string, token: string): Promise<MetaPhoneNumber[]> {
+  const r = await graph<{ data?: MetaPhoneNumber[] }>(`${wabaId}/phone_numbers`, { token, query: { fields: 'id,display_phone_number,verified_name,status,is_on_biz_app', limit: '25' } })
+  return r.data ?? []
+}
+
 export interface MetaBusinessProfile {
   about?: string
   profile_picture_url?: string

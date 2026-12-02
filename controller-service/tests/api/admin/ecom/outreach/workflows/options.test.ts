@@ -1,0 +1,71 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { NextRequest, NextResponse } from 'next/server'
+
+const m = vi.hoisted(() => ({ skills: vi.fn(), lists: vi.fn(), fetch: vi.fn() }))
+vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
+vi.mock('@/lib/auth/scopes', () => ({ isPlatformAdmin: vi.fn() }))
+vi.mock('@controller/lib/outreach/agent/skill/store', () => ({ listSkills: m.skills }))
+vi.mock('@controller/lib/outreach/lists', () => ({ listLists: m.lists }))
+vi.mock('@controller/lib/outreach/agent/jobs', () => ({ SHOWCASE_PROGRAM: 'showcase-offer', contactProgram: (a: string) => (a === 'shopper' ? 'store' : 'showcase-offer') }))
+vi.mock('@/lib/messaging/library', () => ({ messagingTenant: async () => ({ tenantId: 't', slug: 'platform' }), serviceToken: () => 'tok' }))
+vi.mock('@/lib/messaging/wa-provider', () => ({
+  activeWhatsAppProvider: async () => 'aws',
+  approvedOnProvider: (t: any) => t?.aws_approval_status === 'approved',
+}))
+
+import { GET } from '@controller/app/api/(admin)/admin/ecom/outreach/workflows/options/route'
+import { requireAdminScope } from '@/lib/auth/jwt'
+import { isPlatformAdmin } from '@/lib/auth/scopes'
+import { WORKFLOW_TOOL_EXCLUDE } from '@controller/lib/outreach/workflows/node-manifest'
+
+const get = () => GET(new NextRequest('http://localhost/x'))
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1', role: 'administrator', scopes: [] } as any)
+  vi.mocked(isPlatformAdmin).mockReturnValue(true)
+  m.skills.mockResolvedValue([
+    { id: 's1', title: 'Offer', status: 'active', audience: 'lead', archived_at: null },
+    { id: 's2', title: 'Old', status: 'paused', audience: 'shopper', archived_at: '2026-01-01' },
+  ])
+  m.lists.mockImplementation(async (p: string) => [{ id: `l-${p}`, name: p, program: p }])
+  m.fetch.mockImplementation(async (url: string) => ({
+    ok: true,
+    json: async () =>
+      url.includes('channel=whatsapp')
+        ? { items: [{ slug: 'a', name: 'A', aws_approval_status: 'approved' }, { slug: 'b', name: 'B', aws_approval_status: 'pending' }] }
+        : { items: [{ slug: 's1', name: 'Sms one' }, { slug: 's2', name: 'Gone', status: 'archived' }] },
+  }))
+  vi.stubGlobal('fetch', m.fetch)
+})
+
+describe('GET /api/admin/ecom/outreach/workflows/options', () => {
+  it('gates on read for the platform admin', async () => {
+    vi.mocked(requireAdminScope).mockResolvedValueOnce(NextResponse.json({ error: 'Unauthorized' }, { status: 401 }))
+    expect((await get()).status).toBe(401)
+    vi.mocked(isPlatformAdmin).mockReturnValueOnce(false)
+    expect((await get()).status).toBe(403)
+  })
+
+  it('assembles agents, lists, approved templates, SMS templates and usable tools', async () => {
+    const body = await (await get()).json()
+    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'ecom_outreach:read')
+    expect(body.agents).toEqual([{ id: 's1', title: 'Offer', status: 'active', audience: 'lead' }])
+    expect(body.lists.map((l: any) => l.id)).toEqual(['l-showcase-offer', 'l-store'])
+    expect(body.whatsappTemplates).toEqual([{ slug: 'a', name: 'A' }])
+    expect(body.smsTemplates).toEqual([{ slug: 's1', name: 'Sms one' }])
+    const names = body.tools.map((t: any) => t.name)
+    for (const x of WORKFLOW_TOOL_EXCLUDE) expect(names).not.toContain(x)
+    expect(names).not.toContain('endCall')
+    expect(names).not.toContain('switchLanguage')
+    expect(names).toContain('getOrder')
+  })
+
+  it('gives empty template pickers when the messaging service is down', async () => {
+    m.fetch.mockRejectedValue(new Error('down'))
+    const body = await (await get()).json()
+    expect(body.whatsappTemplates).toEqual([])
+    expect(body.smsTemplates).toEqual([])
+    expect(body.agents).toHaveLength(1)
+  })
+})

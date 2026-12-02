@@ -35,3 +35,12 @@ CREATE UNIQUE INDEX uq_delhivery_pickup_locations_tenant_name ON public.delhiver
 --
 
 CREATE INDEX idx_delhivery_pickup_locations_tenant ON public.delhivery_pickup_locations USING btree (tenant_id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_workflows_scope_slug ON public.workflows (scope, slug) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_workflow_versions_workflow ON public.workflow_versions (workflow_id, version DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_workflow_runs_open ON public.workflow_runs (workflow_id, subject_type, subject_id) WHERE status IN ('running', 'waiting');
+CREATE UNIQUE INDEX IF NOT EXISTS idx_workflow_runs_source_ref ON public.workflow_runs (workflow_id, source_ref) WHERE source_ref IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_workflow_runs_due ON public.workflow_runs (status, wake_at) WHERE status IN ('running', 'waiting');
+CREATE INDEX IF NOT EXISTS idx_workflow_runs_waiting ON public.workflow_runs (subject_type, subject_id) WHERE status = 'waiting';
+CREATE INDEX IF NOT EXISTS idx_workflow_runs_workflow ON public.workflow_runs (workflow_id, started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_workflow_steps_run ON public.workflow_steps (run_id, id);

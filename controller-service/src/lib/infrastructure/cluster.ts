@@ -1,6 +1,7 @@
 import 'server-only'
 import { request as httpsRequest } from 'node:https'
 import { POOL_NODE_CAPACITY } from '@/lib/provisioning/tiers'
+import { FLAGSHIP_SLUG, flagshipNamespace } from '@controller/lib/ecom/flagship-ids'
 import { clusterConnection, type ClusterConnection } from './kubeconfig'
 
 // The cluster as the Clouds & nodes page shows it: nodes (cloud, role, capacity, usage, readiness, pods) and
@@ -143,9 +144,10 @@ export function summarize(
       n.mem += r.mem
       perNode.set(node, n)
     }
-    const slug = p.metadata?.labels?.['jeffi.io/tenant']
     const ns: string = p.metadata?.namespace ?? ''
-    if (slug && ns.startsWith('tenant-')) {
+    const platform = ns === flagshipNamespace()
+    const slug = platform ? FLAGSHIP_SLUG : p.metadata?.labels?.['jeffi.io/tenant']
+    if (slug && (platform || ns.startsWith('tenant-'))) {
       ;(storeNodes[slug] ??= new Set()).add(node ?? '')
       const s = (storePods[slug] ??= { ready: 0, total: 0 })
       s.total++
@@ -243,6 +245,13 @@ function get(conn: ClusterConnection, path: string): Promise<any> {
     req.on('error', reject)
     req.end()
   })
+}
+
+/** One GET against the cluster (the pod's ServiceAccount, or INFRA_KUBECONFIG); rejects when it can't be reached. */
+export async function clusterGet(path: string): Promise<any> {
+  const c = await clusterConnection()
+  if (!c.ok) throw new Error(c.reason)
+  return get(c.conn, path)
 }
 
 async function read(conn: ClusterConnection): Promise<ClusterSnapshot> {

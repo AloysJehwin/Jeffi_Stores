@@ -2,11 +2,20 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
 const h = vi.hoisted(() => ({ agents: vi.fn(), find: vi.fn(), create: vi.fn(), query: vi.fn() }))
+vi.mock('@controller/lib/outreach/workflows/engine', () => ({
+  emitWorkflowEvent: vi.fn(async () => ({ resumed: 0 })),
+  emitSiteEvent: vi.fn(async () => ({ resumed: 0 })),
+  findWaitingContactByPhone: vi.fn(async () => null),
+  advanceRun: vi.fn(async () => null),
+  runDueWorkflows: vi.fn(async () => ({ listStarted: 0, resumed: 0, timedOut: 0, failed: 0 })),
+  startEventTriggeredRuns: vi.fn(async () => ({ workflows: 0, candidates: 0, started: 0, skipped: 0 })),
+}))
 vi.mock('@controller/lib/outreach/agent/skill/store', () => ({ activeTriggerAgents: h.agents }))
 vi.mock('@controller/lib/outreach/agent/store/triggers', () => ({ findTriggerCandidates: h.find }))
 vi.mock('@controller/lib/outreach/agent/jobs', () => ({ createJob: h.create }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query }) }))
 
+import { startEventTriggeredRuns } from '@controller/lib/outreach/workflows/engine'
 import { GET } from '@controller/app/api/(internal)/cron/outreach-triggers/route'
 
 const call = (auth: string | null = 'Bearer test-cron-secret') =>
@@ -38,7 +47,7 @@ describe('GET /api/cron/outreach-triggers', () => {
   it('200s with zero counts when there are no trigger agents', async () => {
     const res = await call()
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ agents: 0, candidates: 0, created: 0, duplicates: 0, failed: 0 })
+    expect(await res.json()).toMatchObject({ agents: 0, candidates: 0, created: 0, duplicates: 0, failed: 0 })
   })
 
   it('skips lead-audience and manual-trigger agents', async () => {
@@ -55,7 +64,7 @@ describe('GET /api/cron/outreach-triggers', () => {
     h.query.mockResolvedValue({ rows: [{ source_ref: 'c2' }] })
     const res = await call()
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ agents: 1, candidates: 3, created: 2, duplicates: 1, failed: 0 })
+    expect(await res.json()).toMatchObject({ agents: 1, candidates: 3, created: 2, duplicates: 1, failed: 0 })
     expect(h.find).toHaveBeenCalledWith(a.meta.trigger, a.meta.inputs, expect.any(Date))
     expect(h.query).toHaveBeenCalledWith(expect.stringContaining('outreach_jobs'), [a.skillId, ['c1', 'c2', 'c3']])
     expect(h.create).toHaveBeenCalledTimes(2)
@@ -115,5 +124,21 @@ describe('GET /api/cron/outreach-triggers', () => {
     h.agents.mockResolvedValue([agent()])
     h.find.mockRejectedValue(new Error(''))
     expect((await (await call()).json()).errors).toEqual(['Cart nudge: trigger poll failed'])
+  })
+
+  it('also starts the store-event workflows and reports them', async () => {
+    vi.mocked(startEventTriggeredRuns).mockResolvedValueOnce({ workflows: 1, candidates: 4, started: 3, skipped: 1 })
+    const res = await call()
+    expect(res.status).toBe(200)
+    expect((await res.json()).workflows).toEqual({ workflows: 1, candidates: 4, started: 3, skipped: 1 })
+  })
+
+  it('a failing workflow poll never costs the agents their jobs', async () => {
+    h.agents.mockResolvedValue([agent()])
+    h.find.mockResolvedValue([cand('o-1')])
+    vi.mocked(startEventTriggeredRuns).mockRejectedValueOnce(new Error('poll down'))
+    const body = await (await call()).json()
+    expect(body.created).toBe(1)
+    expect(body.errors).toEqual(['workflows: poll down'])
   })
 })

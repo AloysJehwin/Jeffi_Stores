@@ -145,7 +145,7 @@ export function EcomCustomersTable({ rows, fleetKnown }: Props) {
       label: 'Price/mo',
       num: true,
       sort: t => (t.isStore ? num(priceMonth(t)) : -Infinity),
-      render: t => (t.isStore ? <CostCell price={priceMonth(t)} aws={t.cost.awsMonth} /> : muted()),
+      render: t => (t.isStore ? <CostCell price={priceMonth(t)} aws={t.cost.awsMonth} actual={t.cost.actualMonth} /> : muted()),
     },
     {
       key: 'spend',
@@ -153,7 +153,7 @@ export function EcomCustomersTable({ rows, fleetKnown }: Props) {
       num: true,
       hideBelow: 'xl',
       sort: t => num(t.cost.mtdEstimate),
-      render: t => (t.isStore ? <SpendCell mtd={t.cost.mtdEstimate} /> : muted()),
+      render: t => (t.isStore ? <SpendCell mtd={t.cost.mtdEstimate} actual={t.cost.actualMtd} /> : muted()),
     },
     {
       key: 'status',
@@ -299,7 +299,7 @@ export function EcomBillingTable({ rows }: { rows: EcomRow[] }) {
     { key: 'price', label: 'Price/mo', num: true, sort: t => num(priceMonth(t)), render: t => <Money v={priceMonth(t)} /> },
     { key: 'aws', label: 'AWS/mo', num: true, hideBelow: 'lg', sort: t => num(t.cost.awsMonth), render: t => <Money v={t.cost.awsMonth} /> },
     { key: 'margin', label: 'Margin/mo', num: true, sort: t => num(t.cost.marginMonth), render: t => <Money v={t.cost.marginMonth} signed /> },
-    { key: 'mtd', label: 'Spend MTD', num: true, hideBelow: 'xl', sort: t => num(t.cost.mtdEstimate), render: t => <SpendCell mtd={t.cost.mtdEstimate} /> },
+    { key: 'mtd', label: 'Spend MTD', num: true, hideBelow: 'xl', sort: t => num(t.cost.actualMtd ?? t.cost.mtdEstimate), render: t => <SpendCell mtd={t.cost.mtdEstimate} actual={t.cost.actualMtd} /> },
     { key: 'gmv', label: 'GMV 30d', num: true, hideBelow: 'xl', sort: t => t.gmv_30d, render: t => <Money v={t.gmv_30d} /> },
     { key: 'commission', label: 'Commission 30d', num: true, hideBelow: 'lg', sort: t => t.commission_30d, render: t => <Money v={t.commission_30d} /> },
     { key: 'wallet', label: 'Wallet', num: true, hideBelow: 'lg', sort: t => num(t.wallet_balance), render: t => <Money v={t.wallet_balance} signed /> },

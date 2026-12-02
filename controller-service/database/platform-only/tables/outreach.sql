@@ -91,6 +91,7 @@ CREATE TABLE IF NOT EXISTS public.outreach_calls (
     callback_at timestamp with time zone,
     cost_paise integer,
     error text,
+    workflow_run_id uuid,                 -- the workflow run whose node placed it (workflow_runs)
     created_at timestamp with time zone NOT NULL DEFAULT now()
 );
 
@@ -102,6 +103,7 @@ CREATE TABLE IF NOT EXISTS public.outreach_messages (
     body text,
     provider_message_id text,
     status text,
+    workflow_run_id uuid,                 -- the workflow run whose node sent it
     created_at timestamp with time zone NOT NULL DEFAULT now()
 );
 

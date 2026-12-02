@@ -1,0 +1,61 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { outreachGuard } from '@controller/lib/outreach/guard'
+import { contactProgram, SHOWCASE_PROGRAM } from '@controller/lib/outreach/agent/jobs'
+import { listSkills } from '@controller/lib/outreach/agent/skill/store'
+import { TOOL_MANIFEST } from '@controller/lib/outreach/agent/tool-manifest'
+import { listLists } from '@controller/lib/outreach/lists'
+import { WORKFLOW_TOOL_EXCLUDE } from '@controller/lib/outreach/workflows/node-manifest'
+import { activeWhatsAppProvider, approvedOnProvider } from '@/lib/messaging/wa-provider'
+import { messagingTenant, serviceToken } from '@/lib/messaging/library'
+import { failure } from '../_shared'
+
+export const dynamic = 'force-dynamic'
+
+const MESSAGING_URL = (process.env.MESSAGING_URL || 'http://localhost:3101').replace(/\/$/, '')
+
+interface Pick {
+  slug: string
+  name: string
+}
+
+/** The library's templates for a channel; the messaging service being down gives an empty picker, not an error. */
+async function libraryTemplates(channel: 'whatsapp' | 'sms', keep: (t: any) => boolean): Promise<Pick[]> {
+  try {
+    const { tenantId, slug } = await messagingTenant()
+    const r = await fetch(`${MESSAGING_URL}/v2/templates?channel=${channel}`, { headers: { authorization: `Bearer ${serviceToken(tenantId, slug)}` }, cache: 'no-store' })
+    if (!r.ok) return []
+    const { items } = await r.json()
+    return (items ?? []).filter((t: any) => t.status !== 'archived' && keep(t)).map((t: any) => ({ slug: t.slug, name: t.name || t.slug }))
+  } catch {
+    return []
+  }
+}
+
+// GET → the pickers the editor needs: agents, lists, approved WhatsApp templates, DLT SMS templates and usable tools.
+export async function GET(req: NextRequest) {
+  const admin = await outreachGuard(req, 'read')
+  if (admin instanceof NextResponse) return admin
+  try {
+    const provider = await activeWhatsAppProvider()
+    const [skills, leadLists, shopperLists, whatsapp, sms] = await Promise.all([
+      listSkills({ tenantId: null }),
+      listLists(SHOWCASE_PROGRAM),
+      listLists(contactProgram('shopper')),
+      libraryTemplates('whatsapp', t => approvedOnProvider(t, provider)),
+      libraryTemplates('sms', () => true),
+    ])
+    const exclude = new Set(WORKFLOW_TOOL_EXCLUDE)
+    const tools = Object.entries(TOOL_MANIFEST)
+      .filter(([name, t]) => !exclude.has(name) && !(t.channels.length === 1 && t.channels[0] === 'voice'))
+      .map(([name, t]) => ({ name, effect: t.effect, group: t.group }))
+    return NextResponse.json({
+      agents: skills.filter(s => !s.archived_at).map(s => ({ id: s.id, title: s.title, status: s.status, audience: s.audience })),
+      lists: [...leadLists, ...shopperLists].map(l => ({ id: l.id, name: l.name, program: l.program })),
+      whatsappTemplates: whatsapp,
+      smsTemplates: sms,
+      tools,
+    })
+  } catch (e) {
+    return failure(e)
+  }
+}

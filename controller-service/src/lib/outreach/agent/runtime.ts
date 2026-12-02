@@ -438,6 +438,9 @@ async function dialFor(contact: OutreachContact, what: DialFor, now: Date): Prom
 /** Rings an engaged contact for a task: no status move, no attempt, like the language redial. */
 export const dialAgentCall = (contact: OutreachContact, task: AgentTaskRow, now: Date): Promise<DialAgentResult> => dialFor(contact, { kind: 'task', task }, now)
 
+/** Rings a contact for a task-agent job that already has its run (a workflow's call node): the same gates as the job runner's first call. */
+export const dialJobCall = (contact: OutreachContact, job: JobRow, now: Date): Promise<DialAgentResult> => dialFor(contact, { kind: 'job', job }, now)
+
 export interface DueRun {
   claimed: number
   ran: number

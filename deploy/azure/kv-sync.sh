@@ -86,7 +86,8 @@ if [ ${#PATCH[@]} -eq 2 ]; then
   name=${PATCH[0]} key=${PATCH[1]}
   kv_read "$name" "$tmp/cur"
   [ -s "$tmp/cur" ] || { echo "$name is not in $KV" >&2; exit 1; }
-  read -r -s -p "Value for $key in $name (not echoed): " v; echo
+  # A piped value without a trailing newline makes read return 1 at EOF, which set -e would turn into a silent exit.
+  read -r -s -p "Value for $key in $name (not echoed): " v || true; echo
   [ -n "$v" ] || { echo "Empty value: nothing changed." >&2; exit 1; }
   V="$v" K="$key" python3 -I -c 'import json, os, sys
 d = json.load(open(sys.argv[1])); old = d.get(os.environ["K"])

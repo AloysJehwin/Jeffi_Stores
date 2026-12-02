@@ -1,0 +1,81 @@
+import { describe, it, expect, vi } from 'vitest'
+
+vi.mock('@controller/lib/outreach/agent/invoke', () => ({}))
+vi.mock('@controller/lib/outreach/agent/catalog', () => ({}))
+vi.mock('@controller/lib/outreach/agent/limits', () => ({}))
+vi.mock('@controller/lib/outreach/agent/store/refs', () => ({}))
+vi.mock('@controller/lib/outreach/db', () => ({}))
+vi.mock('@controller/lib/outreach/prompt', () => ({}))
+
+import { HttpRefused, isPrivateAddress, requestBody, vetUrl } from '@controller/lib/outreach/workflows/nodes/http'
+
+const public1 = async () => [{ address: '93.184.216.34', family: 4 }]
+const refuses = async (url: string, lookup = public1) => {
+  const e = await vetUrl(url, lookup).then(() => null, (x: unknown) => x)
+  expect(e).toBeInstanceOf(HttpRefused)
+  return (e as HttpRefused).code
+}
+
+describe('isPrivateAddress', () => {
+  it.each(['127.0.0.1', '10.1.2.3', '172.16.0.1', '172.31.255.255', '192.168.1.1', '169.254.169.254', '0.0.0.0', '100.64.0.1', '224.0.0.1', '255.255.255.255', '::1', '::', 'fe80::1', 'fd00::1', '::ffff:127.0.0.1', '::ffff:7f00:1', '::ffff:10.0.0.1', 'not-an-ip'])('%s is not public', ip =>
+    expect(isPrivateAddress(ip)).toBe(true)
+  )
+  it.each(['93.184.216.34', '8.8.8.8', '172.32.0.1', '2606:4700:4700::1111', '::ffff:8.8.8.8'])('%s is public', ip => expect(isPrivateAddress(ip)).toBe(false))
+})
+
+describe('vetUrl', () => {
+  it('accepts an https URL whose host resolves to a public address, and pins that address', async () => {
+    const r = await vetUrl('https://hooks.example.com/a?b=1', public1)
+    expect(r).toMatchObject({ address: '93.184.216.34', family: 4 })
+    expect(r.url.hostname).toBe('hooks.example.com')
+  })
+
+  it('refuses anything but https', async () => {
+    expect(await refuses('http://example.com')).toBe('not_https')
+    expect(await refuses('ftp://example.com')).toBe('not_https')
+    expect(await refuses('not a url')).toBe('bad_url')
+  })
+
+  it('refuses credentials in the URL and local-looking names', async () => {
+    expect(await refuses('https://user:pw@example.com')).toBe('credentials_in_url')
+    expect(await refuses('https://localhost/x')).toBe('private_address')
+    expect(await refuses('https://db.internal/x')).toBe('private_address')
+  })
+
+  it('refuses literal private, loopback and metadata addresses without a lookup', async () => {
+    const lookup = vi.fn(public1)
+    for (const host of ['127.0.0.1', '10.0.0.5', '169.254.169.254', '192.168.0.1', '[::1]', '[fd00::1]']) expect(await refuses(`https://${host}/`, lookup)).toBe('private_address')
+    expect(lookup).not.toHaveBeenCalled()
+  })
+
+  it('refuses a name that resolves to a private address, even among public ones', async () => {
+    expect(await refuses('https://evil.example.com', async () => [{ address: '10.0.0.8', family: 4 }])).toBe('private_address')
+    expect(await refuses('https://rebind.example.com', async () => [{ address: '93.184.216.34', family: 4 }, { address: '169.254.169.254', family: 4 }])).toBe('private_address')
+  })
+
+  it('refuses a name that does not resolve', async () => {
+    expect(await refuses('https://nowhere.example.com', async () => { throw new Error('ENOTFOUND') })).toBe('dns_failed')
+    expect(await refuses('https://empty.example.com', async () => [])).toBe('dns_failed')
+  })
+})
+
+describe('requestBody', () => {
+  it('sends the run and the contact without the phone number or credentials', () => {
+    const body = requestBody(
+      {
+        workflow: { id: 'w1', slug: 'cod', audience: 'shopper' },
+        node: { id: 'n1', type: 'http.request', config: {}, position: { x: 0, y: 0 } },
+        run: { id: 'r1', context: { trigger: { kind: 'trigger.event', data: { order: 'JS-1' } }, vars: { a: 1 }, nodes: { reply: { text: 'yes' } } } },
+        contact: { id: 'c1', phone: '+919876543210', business_name: null, owner_name: 'Asha', category: null, city: 'Pune', address: null, language: 'en', status: 'queued', kind: 'shopper', extra: { x: 1 }, claim_token_hash: 'secret', consent_evidence: { q: 1 } },
+      } as any,
+      { note: 'hello' }
+    )
+    expect(body).toEqual({
+      note: 'hello',
+      workflow: { id: 'w1', slug: 'cod' },
+      run: { id: 'r1', node: 'n1', trigger: { kind: 'trigger.event', data: { order: 'JS-1' } }, vars: { a: 1 }, nodes: { reply: { text: 'yes' } } },
+      contact: { id: 'c1', kind: 'shopper', business_name: null, owner_name: 'Asha', category: null, city: 'Pune', address: null, language: 'en', status: 'queued', extra: { x: 1 } },
+    })
+    expect(JSON.stringify(body)).not.toMatch(/9876543210|secret/)
+  })
+})

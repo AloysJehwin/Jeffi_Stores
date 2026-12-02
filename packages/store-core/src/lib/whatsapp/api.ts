@@ -50,8 +50,9 @@ export async function bootstrap(admin: Admin) {
 
 const connectSchema = z.object({
   code: z.string().trim().min(8).max(2000),
-  wabaId: z.string().regex(/^\d{5,30}$/),
-  phoneNumberId: z.string().regex(/^\d{5,30}$/),
+  // Optional: Meta's "Continue with your previous settings" returns a code without the FINISH ids (meta-connect resolves them).
+  wabaId: z.string().regex(/^\d{5,30}$/).optional(),
+  phoneNumberId: z.string().regex(/^\d{5,30}$/).optional(),
   mode: z.enum(['coexistence', 'cloud']),
   pin: z.string().regex(/^\d{6}$/).optional(),
 })

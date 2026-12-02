@@ -30,6 +30,11 @@ export default function ReconnectBanner({ connection, me, onLinked }: { connecti
       ) : (
         <span className="text-xs">Ask the store owner to reconnect WhatsApp.</span>
       )}
+      {manage && signup.busy === 'opening' && (
+        <button type="button" onClick={signup.cancel} className="shrink-0 text-xs font-semibold underline-offset-2 hover:underline">
+          Cancel
+        </button>
+      )}
       {signup.notice && <p className="w-full text-xs">{signup.notice.text}</p>}
     </div>
   )

@@ -218,6 +218,7 @@ export const publishSite: ToolDef<typeof publishSiteArgs> = {
     if (r.queued) return { ok: true, say: `${L.buildBusy} ${L.publishLater}`, ...nv({ channel }, { publishQueued: true, design: 'designing' }), detail: { queued: true, started: r.started } }
     // The sketch (the ready-made design) goes live when the full design failed or the site AI is down; a running design is waited for (queued above).
     if (call) await setCall(call.id, { outcome: 'published' })
+    void import('../../workflows/engine').then(m => m.emitSiteEvent(contact.id, 'site.published')).catch(() => {})
     const live = quota ? null : await sendOutreachTemplate(contact.id, { template: 'site_live', url: r.liveUrl, actor, callId: call?.id ?? null })
     const claim = quota ? null : r.claimUrl ? await sendOutreachTemplate(contact.id, { template: 'claim', url: r.claimUrl, actor, callId: call?.id ?? null }) : { ok: true as const }
     const linksSent = !!live?.ok && !!claim?.ok

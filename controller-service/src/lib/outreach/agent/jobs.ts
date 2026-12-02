@@ -3,6 +3,7 @@ import { recordEvent } from '../events'
 import { InvalidTransitionError, transition } from '../state'
 import { isSuppressed } from '../suppress'
 import type { OutreachContact } from '../types'
+import { agentFinished } from './finished'
 import * as runs from './runs'
 import { coerceInputs } from './skill/inputs'
 import { getAgent } from './skill/store'
@@ -276,6 +277,7 @@ async function finish(id: string, status: 'completed' | 'failed' | 'cancelled', 
   const job = toJob(r.rows[0])
   await endJobRun(job, status === 'completed' ? 'completed' : 'stopped', `job_${status}`, now)
   await recordEvent(job.contact_id, `job_${status}`, { actor, data: { jobId: job.id, outcome, ...(result ?? {}) } })
+  agentFinished(job, status, outcome)
   return job
 }
 

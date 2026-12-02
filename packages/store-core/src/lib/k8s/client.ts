@@ -35,6 +35,7 @@ const RESOURCES: Record<string, [string, string, boolean]> = {
   PersistentVolumeClaim: ['/api/v1', 'persistentvolumeclaims', true],
   Pod: ['/api/v1', 'pods', true],
   Deployment: ['/apis/apps/v1', 'deployments', true],
+  StatefulSet: ['/apis/apps/v1', 'statefulsets', true],
   PodDisruptionBudget: ['/apis/policy/v1', 'poddisruptionbudgets', true],
   HorizontalPodAutoscaler: ['/apis/autoscaling/v2', 'horizontalpodautoscalers', true],
   NetworkPolicy: ['/apis/networking.k8s.io/v1', 'networkpolicies', true],

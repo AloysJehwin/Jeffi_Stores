@@ -41,7 +41,12 @@ export default function KpiStrip({ d, section }: { d: TenantDetailData; section:
 
   let servers: ReactNode = '—'
   let serversSub: ReactNode = 'Read from the cluster'
-  if (!isDeployed(t) && !fleet?.servers.length) {
+  const platform = fleet?.platform
+  if (platform) {
+    // Jeffi Stores runs on the platform core, in its own namespace: nodes, not a store's servers.
+    servers = `${platform.nodes} node${platform.nodes === 1 ? '' : 's'}`
+    serversSub = fleet?.pods.total ? `Platform core · ${fleet.pods.ready}/${fleet.pods.total} pods ready` : 'Platform core'
+  } else if (!isDeployed(t) && !fleet?.servers.length) {
     servers = t.status === 'terminated' ? 'Removed' : 'None yet'
     serversSub = plannedPlacement(t, d.spec)
   } else if (fleetKnown) {
@@ -56,18 +61,22 @@ export default function KpiStrip({ d, section }: { d: TenantDetailData; section:
   }
 
   const price = row?.price_inr_month ?? cost.priceMonth
+  // Real bills are known (Jeffi Stores): show what it costs, and label the plan fee as what it is charged.
+  const actual = cost.actualMtd != null
+  const priceLabel = actual ? 'Plan fee / mo' : 'Price / mo'
+  const actualMtd = <Tile key="a" label="Actual cost" value={inr(cost.actualMtd)} sub={`month to date · ${inr(cost.actualMonth)} projected`} />
   const tiles: Record<DetailSection, ReactNode[]> = {
     store: [
       <Tile key="s" label="Status" value={status} sub={statusSub} />,
       <Tile key="p" label="Plan" value={cap(t.plan)} sub={`${cap(t.billing_interval)} · ${cap(t.subscription_status)}`} />,
-      <Tile key="pr" label="Price / mo" value={price == null ? '—' : inr(price)} />,
-      <Tile key="m" label="This month" value={cost.mtdEstimate == null ? '—' : inr(cost.mtdEstimate)} sub="Infra so far, estimate" />,
+      <Tile key="pr" label={priceLabel} value={price == null ? '—' : inr(price)} />,
+      actual ? actualMtd : <Tile key="m" label="This month" value={cost.mtdEstimate == null ? '—' : inr(cost.mtdEstimate)} sub="Infra so far, estimate" />,
     ],
     instance: [
       <Tile key="sv" label="Servers" value={servers} sub={serversSub} />,
       <Tile key="pd" label="Pods" value={!fleetKnown ? '—' : fleet?.pods.total ? `${fleet.pods.ready}/${fleet.pods.total}` : 'None'} sub="Ready / total" />,
-      <Tile key="aws" label="AWS / mo" value={inr(cost.awsMonth)} />,
-      <Tile key="r" label="Infra rate" value={inrHr(cost.priceHour)} sub={cost.priceHour == null ? 'No compute applied' : undefined} />,
+      actual ? actualMtd : <Tile key="aws" label="AWS / mo" value={inr(cost.awsMonth)} />,
+      actual ? <Tile key="am" label="Projected / mo" value={inr(cost.actualMonth)} sub="Actual cost, at this month's pace" /> : <Tile key="r" label="Infra rate" value={inrHr(cost.priceHour)} sub={cost.priceHour == null ? 'No compute applied' : undefined} />,
     ],
     status: [
       <Tile key="s" label="Status" value={status} sub={statusSub} />,
@@ -76,8 +85,8 @@ export default function KpiStrip({ d, section }: { d: TenantDetailData; section:
       <Tile key="k" label="Review" value={d.kycPending ? 'Pending' : cap(d.kyc?.status)} />,
     ],
     billing: [
-      <Tile key="pr" label="Price / mo" value={price == null ? '—' : inr(price)} />,
-      <Tile key="aws" label="AWS / mo" value={inr(cost.awsMonth)} />,
+      <Tile key="pr" label={priceLabel} value={price == null ? '—' : inr(price)} />,
+      actual ? <Tile key="am" label="Actual / mo" value={inr(cost.actualMonth)} sub={`${inr(cost.actualMtd)} so far`} /> : <Tile key="aws" label="AWS / mo" value={inr(cost.awsMonth)} />,
       <Tile key="mg" label="Margin / mo" value={inr(cost.marginMonth)} />,
       <Tile key="w" label="Wallet" value={inr(row?.wallet_balance, 2)} />,
     ],

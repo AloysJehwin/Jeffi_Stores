@@ -24,3 +24,9 @@ ALTER TABLE ONLY public.admin_agent_actions
 
 ALTER TABLE ONLY public.admin_agent_actions
     ADD CONSTRAINT admin_agent_actions_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.admin_agent_messages(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.workflows ADD CONSTRAINT workflows_current_version_id_fkey FOREIGN KEY (current_version_id) REFERENCES public.workflow_versions(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.workflow_versions ADD CONSTRAINT workflow_versions_workflow_id_fkey FOREIGN KEY (workflow_id) REFERENCES public.workflows(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_workflow_id_fkey FOREIGN KEY (workflow_id) REFERENCES public.workflows(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_version_id_fkey FOREIGN KEY (version_id) REFERENCES public.workflow_versions(id) ON DELETE RESTRICT;
+ALTER TABLE ONLY public.workflow_steps ADD CONSTRAINT workflow_steps_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.workflow_runs(id) ON DELETE CASCADE;

@@ -69,6 +69,17 @@ describe('Azure helpers', () => {
     expect(parseQueryRows({ columns: [{ name: 'Other' }], rows: [[1]] })).toEqual([])
     expect(parseQueryRows(undefined)).toEqual([])
   })
+
+  it('attributes the flagship resource groups (case-insensitive, configurable) to Jeffi Stores', () => {
+    const NIL = '00000000-0000-0000-0000-000000000000'
+    const props = {
+      columns: [{ name: 'Cost' }, { name: 'UsageDate' }, { name: 'ServiceName' }, { name: 'ResourceGroup' }, { name: 'Currency' }],
+      rows: [[1, 20261101, 'Virtual Machines', 'JEFFI-PROD-CIN', 'USD'], [2, 20261101, 'Virtual Machines', 'other-rg', 'USD'], [3, 20261101, 'Storage', '', 'USD']],
+    }
+    expect(parseQueryRows(props).map(r => r.tenantId)).toEqual([NIL, null, null])
+    vi.stubEnv('COSTS_AZURE_FLAGSHIP_RESOURCE_GROUPS', 'other-rg, extra')
+    expect(parseQueryRows(props).map(r => r.tenantId)).toEqual([null, NIL, null])
+  })
 })
 
 describe('Azure fetch', () => {
@@ -87,7 +98,7 @@ describe('Azure fetch', () => {
       type: 'ActualCost',
       timeframe: 'Custom',
       timePeriod: { from: '2026-11-01T00:00:00Z', to: '2026-11-02T23:59:59Z' },
-      dataset: { granularity: 'Daily', grouping: [{ type: 'Dimension', name: 'ServiceName' }] },
+      dataset: { granularity: 'Daily', grouping: [{ type: 'Dimension', name: 'ServiceName' }, { type: 'Dimension', name: 'ResourceGroup' }] },
     })
     expect(q[1].body).toBe(q[0].body)
   })

@@ -1,8 +1,11 @@
 import fs from 'fs'
+import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { env, type CostCategory, type CostFetcher, type CostRow, type FetchRange } from './types'
 
-// Azure bill via Cost Management Query (ActualCost, daily, by service). Signs in like the team-access connector: a client
-// secret, or the controller pod's federated token (client-credentials token from Entra). Not attributed to stores.
+// Azure bill via Cost Management Query (ActualCost, daily, by service and resource group). Signs in like the team-access
+// connector: a client secret, or the controller pod's federated token (client-credentials token from Entra). Spend in the
+// resource groups that hold Jeffi Stores' own infrastructure (COSTS_AZURE_FLAGSHIP_RESOURCE_GROUPS, default jeffi-prod-cin)
+// is attributed to the flagship tenant; the rest is not attributed to a store.
 
 const ARM = 'https://management.azure.com'
 const SETTINGS = [
@@ -20,6 +23,14 @@ let retryDelayMs = 60_000
 /** Tests shorten the wait after a 429. */
 export function _setRetryDelay(ms: number) {
   retryDelayMs = ms
+}
+
+/** Lower-cased resource groups whose cost belongs to Jeffi Stores. */
+export function flagshipResourceGroups(): string[] {
+  return env('COSTS_AZURE_FLAGSHIP_RESOURCE_GROUPS', 'jeffi-prod-cin')
+    .split(',')
+    .map(g => g.trim().toLowerCase())
+    .filter(Boolean)
 }
 
 /** Billing category for an Azure service name. */
@@ -45,6 +56,8 @@ export function parseQueryRows(props: QueryProperties | undefined): CostRow[] {
   const date = at('usagedate')
   const svc = at('servicename')
   const cur = at('currency')
+  const rg = at('resourcegroup', 'resourcegroupname')
+  const flagshipGroups = rg >= 0 ? flagshipResourceGroups() : []
   if (cost < 0 || date < 0) return []
   const rows: CostRow[] = []
   for (const r of props?.rows ?? []) {
@@ -56,7 +69,7 @@ export function parseQueryRows(props: QueryProperties | undefined): CostRow[] {
       provider: 'azure',
       service,
       category: azureCategory(service),
-      tenantId: null,
+      tenantId: rg >= 0 && flagshipGroups.includes(String(r[rg] ?? '').toLowerCase()) ? FLAGSHIP_TENANT_ID : null,
       day: `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`,
       amount,
       currency: (cur >= 0 && r[cur] ? String(r[cur]) : 'USD').toUpperCase(),
@@ -119,7 +132,7 @@ async function post(url: string, token: string, body: unknown): Promise<QueryPro
 export const azureFetcher: CostFetcher = {
   source: 'azure',
   label: 'Azure',
-  covers: 'Every Azure service on the subscription, by day (not split by store)',
+  covers: 'Every Azure service on the subscription, by day; the flagship resource group is Jeffi Stores’ own cost',
   status() {
     const missing = SETTINGS.filter((_, i) => !setting(i)).map(s => s[0])
     return {
@@ -141,7 +154,7 @@ export const azureFetcher: CostFetcher = {
       type: 'ActualCost',
       timeframe: 'Custom',
       timePeriod: { from: `${range.from}T00:00:00Z`, to: `${range.to}T23:59:59Z` },
-      dataset: { granularity: 'Daily', aggregation: { totalCost: { name: 'Cost', function: 'Sum' } }, grouping: [{ type: 'Dimension', name: 'ServiceName' }] },
+      dataset: { granularity: 'Daily', aggregation: { totalCost: { name: 'Cost', function: 'Sum' } }, grouping: [{ type: 'Dimension', name: 'ServiceName' }, { type: 'Dimension', name: 'ResourceGroup' }] },
     }
     const rows: CostRow[] = []
     let url: string | null = `${ARM}/subscriptions/${subscriptionId()}/providers/Microsoft.CostManagement/query?api-version=2023-11-01`

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "018c5c83b121f0b25f85849ae95593ac9c314f36544d4238147541d18f1c2071",
+ "manifestHash": "a6b1ccf10bb9cffcd49cccdb608a3c65c11f06504922d7e9fc1366c36a8aef2b",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -51646,8 +51646,6 @@
     },
     "required": [
      "code",
-     "wabaId",
-     "phoneNumberId",
      "mode"
     ]
    },
@@ -56703,8 +56701,7 @@
        "mr",
        "bn",
        "gu"
-      ],
-      "default": "en"
+      ]
      },
      "program": {
       "type": "string",
@@ -56717,20 +56714,608 @@
       "minLength": 1,
       "maxLength": 120
      },
+     "source": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "category": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "city": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
      "ownerName": {
       "type": "string",
       "minLength": 1,
       "maxLength": 120
+     },
+     "skillId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "inputs": {
+      "type": "object",
+      "additionalProperties": {}
      }
     },
     "required": [
-     "phone"
+     "phone",
+     "language",
+     "businessName",
+     "source",
+     "category",
+     "city",
+     "ownerName"
     ]
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "POST { phone, language } → { callId }: a real call to one of the program's test numbers (platform admin only).",
+   "summary": "POST { phone, language, businessName, source, category, city, ownerName, skillId?, inputs? } → { callId }: a real call to one of the program's test numbers (platform admin only), built like a list row and run by the chosen agent.",
    "command": "platform outreach test-call"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/workflows",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET → { workflows } with per-status run counts.",
+   "command": "platform outreach-workflows list"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 500
+     },
+     "audience": {
+      "type": "string",
+      "enum": [
+       "lead",
+       "shopper"
+      ]
+     },
+     "templateKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { name, description?, audience?, templateKey? } → { workflow }",
+   "command": "platform outreach-workflows create"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/{id}",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/{id}",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET → the workflow with its versions and the validation of its draft.",
+   "command": "platform outreach-workflows get"
+  },
+  {
+   "id": "platform PATCH /api/admin/ecom/outreach/workflows/{id}",
+   "host": "platform",
+   "method": "PATCH",
+   "path": "/api/admin/ecom/outreach/workflows/{id}",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 500
+     },
+     "audience": {
+      "type": "string",
+      "enum": [
+       "lead",
+       "shopper"
+      ]
+     },
+     "graph": {
+      "type": "object",
+      "properties": {
+       "nodes": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 64
+          },
+          "type": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 64
+          },
+          "label": {
+           "type": "string",
+           "maxLength": 120
+          },
+          "config": {
+           "type": "object",
+           "additionalProperties": {}
+          },
+          "position": {
+           "type": "object",
+           "properties": {
+            "x": {
+             "type": "number"
+            },
+            "y": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "x",
+            "y"
+           ]
+          }
+         },
+         "required": [
+          "id",
+          "type",
+          "config",
+          "position"
+         ]
+        },
+        "maxItems": 200
+       },
+       "edges": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 128
+          },
+          "from": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 64
+          },
+          "fromPort": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 64
+          },
+          "to": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 64
+          }
+         },
+         "required": [
+          "id",
+          "from",
+          "fromPort",
+          "to"
+         ]
+        },
+        "maxItems": 600
+       }
+      },
+      "required": [
+       "nodes",
+       "edges"
+      ]
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "PATCH { name?, description?, audience?, graph? } → the updated draft; a draft may be invalid, only publishing checks it.",
+   "command": "platform outreach-workflows update"
+  },
+  {
+   "id": "platform DELETE /api/admin/ecom/outreach/workflows/{id}",
+   "host": "platform",
+   "method": "DELETE",
+   "path": "/api/admin/ecom/outreach/workflows/{id}",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "noBody": true,
+   "summary": "DELETE → archives the workflow.",
+   "command": "platform outreach-workflows delete"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/{id}/publish",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/publish",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/publish",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/publish/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "noBody": true,
+   "summary": "POST → freezes the draft as a new version; an invalid graph is refused (400 with the issues).",
+   "command": "platform outreach-workflows publish"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/{id}/runs",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/runs",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/runs",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/runs/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "before",
+    "limit",
+    "status"
+   ],
+   "queryParams": [
+    {
+     "name": "before",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "limit",
+     "schema": {
+      "type": "number"
+     }
+    },
+    {
+     "name": "status",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "running",
+       "waiting",
+       "completed",
+       "failed",
+       "cancelled"
+      ]
+     }
+    }
+   ],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET ?status=&before= → { runs } newest first, phones masked.",
+   "command": "platform outreach-workflows runs"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/{id}/runs",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/runs",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/runs",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/runs/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "contactIds": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "minItems": 1,
+      "maxItems": 500
+     },
+     "listId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "test": {
+      "type": "object",
+      "properties": {
+       "phone": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20
+       },
+       "contact": {
+        "type": "object",
+        "additionalProperties": {}
+       },
+       "triggerData": {
+        "type": "object",
+        "additionalProperties": {}
+       }
+      },
+      "required": [
+       "phone"
+      ]
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { contactIds? | listId? | test?: { phone, contact, triggerData } } → starts runs. A test must carry every field a real run gets from its source (400 names the missing ones) and goes only to one of the program's test numbers.",
+   "command": "platform outreach-workflows runs-create"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/{id}/runs/inputs",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/runs/inputs",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/runs/inputs",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/runs/inputs/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET → { fields: { path, label, required, source }[] }: everything a real run carries, which a test must carry too.",
+   "command": "platform outreach-workflows-runs inputs"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/{id}/status",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/status",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/status",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/status/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "active",
+       "paused"
+      ]
+     }
+    },
+    "required": [
+     "status"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { status } → activate (needs a valid published version and active agents) or pause.",
+   "command": "platform outreach-workflows status"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/options",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/options",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/options",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/options/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET → the pickers the editor needs: agents, lists, approved WhatsApp templates, DLT SMS templates and usable tools.",
+   "command": "platform outreach-workflows options"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/runs/{runId}",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/runs/{runId}",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/runs/{runId}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/runs/[runId]/route.ts",
+   "pathParams": [
+    {
+     "name": "runId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET → { run, steps, contact } (phone masked) for the run view.",
+   "command": "platform outreach-workflows-runs get"
+  },
+  {
+   "id": "platform DELETE /api/admin/ecom/outreach/workflows/runs/{runId}",
+   "host": "platform",
+   "method": "DELETE",
+   "path": "/api/admin/ecom/outreach/workflows/runs/{runId}",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/runs/{runId}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/runs/[runId]/route.ts",
+   "pathParams": [
+    {
+     "name": "runId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "noBody": true,
+   "summary": "Cancels an open run.",
+   "command": "platform outreach-workflows-runs delete"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/templates",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/templates",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/templates",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/templates/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET → { templates: { key, name, description, audience, trigger }[] }; POST /workflows { templateKey } builds the graph.",
+   "command": "platform outreach-workflows templates"
   },
   {
    "id": "platform GET /api/admin/ecom/store-status/insights",

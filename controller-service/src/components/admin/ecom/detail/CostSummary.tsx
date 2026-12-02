@@ -8,7 +8,14 @@ export default function CostSummary({ d }: { d: TenantDetailData }) {
   const price = row?.price_inr_month ?? cost.priceMonth
   return (
     <Section title="Cost">
-      {cost.priceHour == null && price == null ? (
+      {cost.actualMtd != null ? (
+        <FieldGrid>
+          <Field label="Actual cost, month to date" value={<span className="tabular-nums">{inr(cost.actualMtd)}</span>} />
+          <Field label="Projected month" value={<span className="tabular-nums">{inr(cost.actualMonth)}</span>} />
+          <Field label="Plan fee charged / month" value={<span className="tabular-nums">{price == null ? '—' : inr(price)}</span>} />
+          <Field label="Margin / month" value={<span className={`tabular-nums ${(cost.marginMonth ?? 0) < 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>{inr(cost.marginMonth)}</span>} />
+        </FieldGrid>
+      ) : cost.priceHour == null && price == null ? (
         <p className="text-sm text-foreground-muted">No compute has been applied yet, so there is nothing to price.</p>
       ) : (
         <FieldGrid>

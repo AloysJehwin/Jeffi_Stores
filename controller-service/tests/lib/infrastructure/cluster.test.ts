@@ -137,6 +137,13 @@ describe('summarize', () => {
     expect(snap.storeNodes).toEqual({ acme: ['t-acme'], beta: ['edge-1'] })
   })
 
+  it('files the platform namespace pods under the flagship slug', () => {
+    const pods = [pod({ name: 'c1', ns: 'jeffi', node: 'core-1' }), pod({ name: 'c2', ns: 'jeffi', node: 'core-1', ready: false })]
+    const s = summarize({ nodes: NODES, pods, namespaces: [], metrics: null, version: null }, CONN, AT)
+    expect(s.storePods).toEqual({ platform: { ready: 1, total: 2 } })
+    expect(s.storeNodes).toEqual({ platform: ['core-1'] })
+  })
+
   it('finds pool stores by placement label, else the old basic plan label', () => {
     expect(snap.poolStores).toEqual(['beta', 'old'])
   })
