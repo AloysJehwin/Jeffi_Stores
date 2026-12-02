@@ -127,13 +127,12 @@ export function useEmbeddedSignup(connection: WhatsAppConnection, onConnected: (
         setBusy(null)
         setNotice({ ok: false, text: d.data?.error_message || 'WhatsApp reported an error while linking.' })
       } else if (d.event === 'FINISH' || d.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING' || d.event === 'FINISH_ONLY_WABA') {
-        if (!d.data?.phone_number_id || !d.data?.waba_id) {
-          // No ids in the event: let the server find the shared account and number from the code.
-          void finish(true)
-          return
-        }
-        ids.current = { phoneNumberId: String(d.data.phone_number_id), wabaId: String(d.data.waba_id) }
-        void finish()
+        // A WhatsApp Business app sign-up can report the account without the number, and "Continue with your previous
+        // settings" can report neither: whatever is missing, the server finds from what the code was granted.
+        const wabaId = d.data?.waba_id ? String(d.data.waba_id) : undefined
+        const phoneNumberId = d.data?.phone_number_id ? String(d.data.phone_number_id) : undefined
+        ids.current = wabaId || phoneNumberId ? { wabaId, phoneNumberId } : null
+        void finish(true)
       }
     }
     window.addEventListener('message', onMessage)

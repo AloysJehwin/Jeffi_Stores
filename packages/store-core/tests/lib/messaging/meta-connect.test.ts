@@ -103,6 +103,13 @@ describe('connectWhatsApp', () => {
     expect(s.saveTenantSender).toHaveBeenCalledWith(expect.objectContaining({ config: expect.objectContaining({ phone_number_id: '8001', waba_id: '9001' }) }))
   })
 
+  it('with only the account id from Meta, links that account\'s one number', async () => {
+    g.listPhoneNumbers.mockResolvedValue([{ id: '8001', display_phone_number: '+91 98000 00000' }])
+    await connectWhatsApp({ ...base, phoneNumberId: undefined })
+    expect(g.listPhoneNumbers).toHaveBeenCalledWith('9001', 'biz-token')
+    expect(s.saveTenantSender).toHaveBeenCalledWith(expect.objectContaining({ config: expect.objectContaining({ phone_number_id: '8001', waba_id: '9001' }) }))
+  })
+
   it('without the ids, asks the owner to pick in Meta when the code covers several numbers or accounts', async () => {
     g.listPhoneNumbers.mockResolvedValue([{ id: '8001', display_phone_number: '1' }, { id: '8002', display_phone_number: '2' }])
     await expect(connectWhatsApp({ ...base, wabaId: undefined, phoneNumberId: undefined })).rejects.toThrow(/Edit settings/)
