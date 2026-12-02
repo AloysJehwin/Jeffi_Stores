@@ -5,7 +5,7 @@ import { messagingTenant, serviceToken } from '@/lib/messaging/library'
 import { STORE_WHATSAPP_KEY } from '@/lib/catalog/store-socials'
 import type { WhatsAppConnection } from '@/lib/support/inbox-types'
 import {
-  MetaGraphError, debugToken, exchangeSignupCode, getBusinessProfile, getPhoneNumber, metaWhatsAppEnv, registerNumber, startAppSync, subscribeApp, unsubscribeApp,
+  MetaGraphError, debugToken, exchangeSignupCode, getBusinessProfile, getPhoneNumber, listPhoneNumbers, metaWhatsAppEnv, registerNumber, startAppSync, subscribeApp, unsubscribeApp,
 } from './meta-graph'
 import { expiryFrom, reportMetaAuthError, tokenState } from './meta-token'
 import { deleteTenantSender, getTenantSender, listTenantSenders, saveTenantSender, updateSenderMeta } from './tenant-senders'
@@ -88,13 +88,27 @@ export interface ConnectInput {
   tenantId: string
   /** From FB.login (Embedded Signup): single use. */
   code: string
-  wabaId: string
-  phoneNumberId: string
+  /** From Embedded Signup's FINISH event. Missing when Meta skipped its account/number step ("Continue with your previous
+   *  settings"): then the one WABA the code was granted and its one number are used, or the owner is asked to pick. */
+  wabaId?: string
+  phoneNumberId?: string
   /** coexistence: the number stays on the WhatsApp Business app; cloud: a number not on WhatsApp, registered with a PIN. */
   mode: 'coexistence' | 'cloud'
   pin?: string
   adminId: string | null
   viewer: Viewer
+}
+
+const PICK_IN_META = 'Meta did not say which WhatsApp number to link. Start again and, in the Meta window, choose Edit settings (not Continue), then pick the WhatsApp account and number.'
+
+/** The WABA and number to link: the FINISH event's, else the only ones the code was granted (debug_token + the WABA's numbers). */
+async function resolveSignupIds(i: ConnectInput, granted: string[], token: string): Promise<{ wabaId: string; phoneNumberId: string }> {
+  const wabaId = i.wabaId ?? (granted.length === 1 ? granted[0] : null)
+  if (!wabaId) throw new WhatsAppConnectError(granted.length ? PICK_IN_META : 'No WhatsApp account was shared during sign-up. Start again and, in the Meta window, choose Edit settings and select one.')
+  if (i.phoneNumberId) return { wabaId, phoneNumberId: i.phoneNumberId }
+  const numbers = await listPhoneNumbers(wabaId, token)
+  if (numbers.length === 1) return { wabaId, phoneNumberId: String(numbers[0].id) }
+  throw new WhatsAppConnectError(numbers.length ? PICK_IN_META : 'That WhatsApp account has no phone number yet. Start again and add your number in the Meta window.')
 }
 
 export async function connectWhatsApp(i: ConnectInput): Promise<WhatsAppConnection> {
@@ -109,17 +123,20 @@ export async function connectWhatsApp(i: ConnectInput): Promise<WhatsAppConnecti
   } catch {
     /* nothing linked yet */
   }
-  const renew = !!old && old.phone_number_id === i.phoneNumberId
-  if (i.mode === 'cloud' && !renew && !/^\d{6}$/.test(i.pin ?? '')) throw new WhatsAppConnectError('Choose a 6-digit PIN for this number.')
+  // A known number can fail fast on the PIN before the single-use code is spent.
+  if (i.mode === 'cloud' && i.phoneNumberId && !(old && old.phone_number_id === i.phoneNumberId) && !/^\d{6}$/.test(i.pin ?? '')) throw new WhatsAppConnectError('Choose a 6-digit PIN for this number.')
   try {
     const token = await exchangeSignupCode(i.code)
     const dbg = await debugToken(token).catch(() => null)
     const granted = dbg?.wabaIds ?? []
-    if (granted.length && !granted.includes(i.wabaId)) throw new WhatsAppConnectError('This WhatsApp account was not shared during sign-up. Connect again and select it.')
-    await subscribeApp(i.wabaId, token)
-    const number = await getPhoneNumber(i.phoneNumberId, token)
-    if (i.mode === 'cloud' && !renew) await registerNumber(i.phoneNumberId, token, i.pin!)
-    const profile = await getBusinessProfile(i.phoneNumberId, token).catch(() => ({} as Awaited<ReturnType<typeof getBusinessProfile>>))
+    const { wabaId, phoneNumberId } = await resolveSignupIds(i, granted, token)
+    const renew = !!old && old.phone_number_id === phoneNumberId
+    if (i.mode === 'cloud' && !renew && !/^\d{6}$/.test(i.pin ?? '')) throw new WhatsAppConnectError('Choose a 6-digit PIN for this number.')
+    if (granted.length && !granted.includes(wabaId)) throw new WhatsAppConnectError('This WhatsApp account was not shared during sign-up. Connect again and select it.')
+    await subscribeApp(wabaId, token)
+    const number = await getPhoneNumber(phoneNumberId, token)
+    if (i.mode === 'cloud' && !renew) await registerNumber(phoneNumberId, token, i.pin!)
+    const profile = await getBusinessProfile(phoneNumberId, token).catch(() => ({} as Awaited<ReturnType<typeof getBusinessProfile>>))
     const display = digits(number.display_phone_number || '')
     if (!display) throw new WhatsAppConnectError('Meta returned no phone number for this account.', 502)
 
@@ -129,12 +146,12 @@ export async function connectWhatsApp(i: ConnectInput): Promise<WhatsAppConnecti
       audience: 'customer',
       provider: 'meta',
       sender: `+${display}`,
-      config: { access_token: token, phone_number_id: i.phoneNumberId, waba_id: i.wabaId, mode: i.mode },
+      config: { access_token: token, phone_number_id: phoneNumberId, waba_id: wabaId, mode: i.mode },
       createdBy: i.adminId,
       // Full ids: the webhook routes on them (the masked config hints keep only the last 4).
       extraMeta: {
-        phone_number_id: i.phoneNumberId,
-        waba_id: i.wabaId,
+        phone_number_id: phoneNumberId,
+        waba_id: wabaId,
         verified_name: number.verified_name ?? null,
         quality: number.quality_rating ?? null,
         status: number.status ?? null,
@@ -160,7 +177,7 @@ export async function connectWhatsApp(i: ConnectInput): Promise<WhatsAppConnecti
       const sync: Record<string, string> = {}
       for (const [key, type] of [['sync_contacts', 'smb_app_state_sync'], ['sync_history', 'history']] as const) {
         try {
-          await startAppSync(i.phoneNumberId, token, type)
+          await startAppSync(phoneNumberId, token, type)
           sync[key] = 'requested'
         } catch (e) {
           sync[key] = `failed: ${e instanceof Error ? e.message : 'error'}`.slice(0, 200)

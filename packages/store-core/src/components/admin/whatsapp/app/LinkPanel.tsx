@@ -15,7 +15,7 @@ const STEPS = [
 /** The page's first screen when no number is linked: explains the one-minute flow and starts Meta's Embedded Signup. */
 export default function LinkPanel({ connection, me, onLinked }: { connection: WhatsAppConnection; me: WaMe; onLinked: (c: WhatsAppConnection) => void }) {
   const manage = me.isOwner && me.canWrite && connection.canManage
-  const { mode, setMode, pin, setPin, busy, notice, start } = useEmbeddedSignup(connection, onLinked)
+  const { mode, setMode, pin, setPin, busy, notice, start, cancel } = useEmbeddedSignup(connection, onLinked)
 
   const choice = (m: SignupMode, title: string, text: string) => (
     <button
@@ -97,8 +97,18 @@ export default function LinkPanel({ connection, me, onLinked }: { connection: Wh
               <button type="button" className={`${btnPrimary} !px-5`} disabled={!manage || !!busy} onClick={start}>
                 {busy === 'opening' ? 'Waiting for WhatsApp…' : busy === 'saving' ? 'Linking…' : 'Link WhatsApp'}
               </button>
+              {busy === 'opening' && (
+                <button type="button" className="text-sm font-medium text-foreground-muted hover:text-foreground" onClick={cancel}>
+                  Cancel
+                </button>
+              )}
               {!manage && <span className="text-xs text-foreground-muted">Only the store owner can link a number.</span>}
             </div>
+            {busy === 'opening' && (
+              <p className="mt-3 text-xs text-foreground-muted">
+                A Meta window is open: continue there, choose your business and number, then {mode === 'coexistence' ? 'scan the QR code with the WhatsApp Business app' : 'confirm the OTP'}. Can&apos;t see it? It may be behind this window. Closed it? Press Cancel and start again.
+              </p>
+            )}
             {busy === 'saving' && <p className="mt-3 text-xs text-foreground-muted">Checking the account, registering the number and submitting your message templates. This takes a moment.</p>}
             {notice && <div className="mt-3"><Banner ok={notice.ok}>{notice.text}</Banner></div>}
           </div>

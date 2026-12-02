@@ -63,10 +63,14 @@ export function useEmbeddedSignup(connection: WhatsAppConnection, onConnected: (
   const ids = useRef<{ phoneNumberId?: string; wabaId?: string } | null>(null)
   const started = useRef<{ mode: SignupMode; pin: string } | null>(null)
 
-  const finish = useCallback(async () => {
-    if (!code.current || !ids.current || !started.current) return
+  // Sends once both halves are in: the code (FB.login) and the ids (the FINISH event). `force` sends the code alone:
+  // Meta's "Continue with your previous settings" can skip the number step and post no ids; the server then uses the
+  // one account and number the code was granted, or asks the owner to pick them with Edit settings.
+  const finish = useCallback(async (force = false) => {
+    if (!code.current || !started.current) return
+    if (!ids.current && !force) return
     const { mode: m, pin: p } = started.current
-    const body = { code: code.current, wabaId: ids.current.wabaId, phoneNumberId: ids.current.phoneNumberId, mode: m, ...(m === 'cloud' && p ? { pin: p } : {}) }
+    const body = { code: code.current, ...(ids.current ? { wabaId: ids.current.wabaId, phoneNumberId: ids.current.phoneNumberId } : {}), mode: m, ...(m === 'cloud' && p ? { pin: p } : {}) }
     code.current = null
     ids.current = null
     setBusy('saving')
@@ -103,8 +107,8 @@ export function useEmbeddedSignup(connection: WhatsAppConnection, onConnected: (
         setNotice({ ok: false, text: d.data?.error_message || 'WhatsApp reported an error while linking.' })
       } else if (d.event === 'FINISH' || d.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING' || d.event === 'FINISH_ONLY_WABA') {
         if (!d.data?.phone_number_id || !d.data?.waba_id) {
-          setBusy(null)
-          setNotice({ ok: false, text: 'No phone number was added to the WhatsApp account. Start again and add a number.' })
+          // No ids in the event: let the server find the shared account and number from the code.
+          void finish(true)
           return
         }
         ids.current = { phoneNumberId: String(d.data.phone_number_id), wabaId: String(d.data.waba_id) }
@@ -137,6 +141,8 @@ export function useEmbeddedSignup(connection: WhatsAppConnection, onConnected: (
           }
           code.current = response.authResponse.code
           void finish()
+          // No FINISH event within a few seconds (Meta skipped its number step): send the code alone.
+          setTimeout(() => void finish(true), 5000)
         },
         {
           config_id: connection.configId,
@@ -151,5 +157,16 @@ export function useEmbeddedSignup(connection: WhatsAppConnection, onConnected: (
     }
   }, [connection.appId, connection.configId, connection.graphVersion, mode, pin, finish, renew])
 
-  return { mode, setMode, pin, setPin, busy, notice, start }
+  // Meta's window can sit behind the page, or be closed without the SDK calling back: never leave the button waiting.
+  // Clearing `started` makes a late FINISH from that window a no-op.
+  const cancel = useCallback(() => {
+    if (busy !== 'opening') return
+    started.current = null
+    code.current = null
+    ids.current = null
+    setBusy(null)
+    setNotice(null)
+  }, [busy])
+
+  return { mode, setMode, pin, setPin, busy, notice, start, cancel }
 }
