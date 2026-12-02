@@ -3,6 +3,7 @@ import {
   aiChat,
   aiChatStream,
   activeTextProvider,
+  chatPriceInr,
   type AiToolDef,
   type AiChatMessage,
   type AiChatResponse,
@@ -876,7 +877,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
   let done2 = false
   let stopped = false
   let streamedText = ''
-  const usage = { promptTokens: 0, completionTokens: 0, costInr: 0, calls: 0 }
+  const usage = { promptTokens: 0, completionTokens: 0, priceInr: 0, calls: 0 }
 
   const addUi = (blocks: any[]) => {
     if (!blocks.length) return
@@ -923,7 +924,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
       usage.calls++
       usage.promptTokens += Number(r.usage?.promptTokens ?? 0)
       usage.completionTokens += Number(r.usage?.completionTokens ?? 0)
-      usage.costInr += Number(r.usage?.costInr ?? 0)
+      usage.priceInr += await chatPriceInr(chatReq, r).catch(() => 0)
 
       // The gateway failed over to Ollama: fall back to the gated tool set and short loop.
       if (claude && r.provider !== 'anthropic') {
@@ -1155,12 +1156,12 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
     pickers,
     provider,
     model,
-    // Platform cost is shown only on the flagship; a store sees tokens (its wallet price differs).
+    // priceInr: the turn's wallet debits (one 'AI: Admin agent' ledger row per call), for every store.
     usage: {
       promptTokens: usage.promptTokens,
       completionTokens: usage.completionTokens,
       calls: usage.calls,
-      ...(tenantId ? {} : { costInr: Math.round(usage.costInr * 10_000) / 10_000 }),
+      priceInr: Math.round(usage.priceInr * 100) / 100,
     },
     ...(stopped ? { stopped: true } : {}),
   })

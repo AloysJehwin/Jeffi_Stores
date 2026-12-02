@@ -63,7 +63,8 @@ export type TimelineItem = { kind: 'tool'; step: ToolStep } | { kind: 'note'; te
 export interface TurnUsage {
   promptTokens?: number
   completionTokens?: number
-  costInr?: number
+  /** What the turn charged the store's wallet. */
+  priceInr?: number
   calls?: number
 }
 

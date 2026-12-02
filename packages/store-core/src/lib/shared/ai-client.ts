@@ -362,11 +362,6 @@ export async function activeTextProvider(cacheNamespace?: string): Promise<'anth
  *  logs the row with status 'unpaid'. Opt out with `billing: false`. */
 async function logChatUsage(req: AiChatRequest, res: AiChatResponse): Promise<void> {
   const { recordUsage } = await import('@/lib/ai/billing')
-  const { billedIn, ct } = chatBillableTokens(req, res)
-  const units = [
-    { type: 'token_1k_in' as const, qty: billedIn / 1000 },
-    { type: 'token_1k_out' as const, qty: ct / 1000 },
-  ]
   const costInr = Number(res.usage?.costInr ?? 0)
   try {
     await recordUsage({
@@ -374,7 +369,7 @@ async function logChatUsage(req: AiChatRequest, res: AiChatResponse): Promise<vo
       capability: 'text',
       provider: res.provider || 'ollama',
       model: res.model || '',
-      units,
+      units: chatUnits(req, res),
       costInr,
       latencyMs: res.latencyMs,
       cache: res.cache ?? null,
@@ -385,6 +380,22 @@ async function logChatUsage(req: AiChatRequest, res: AiChatResponse): Promise<vo
     if (!(err instanceof AiWalletError)) throw err
     console.warn('[ai-client] text call succeeded but wallet could not pay; usage marked unpaid')
   }
+}
+
+function chatUnits(req: Pick<AiChatRequest, 'messages'>, res: Pick<AiChatResponse, 'usage' | 'cache' | 'content'>) {
+  const { billedIn, ct } = chatBillableTokens(req, res)
+  return [
+    { type: 'token_1k_in' as const, qty: billedIn / 1000 },
+    { type: 'token_1k_out' as const, qty: ct / 1000 },
+  ]
+}
+
+/** The payer's wallet debit for a chat response (what logChatUsage charges, rounded like the ledger); 0 when unbilled. */
+export async function chatPriceInr(req: AiChatRequest, res: AiChatResponse): Promise<number> {
+  if (req.billing === false) return 0
+  const { priceOfUnits } = await import('@/lib/ai/billing')
+  const price = await priceOfUnits('text', res.provider || 'ollama', res.model || '', chatUnits(req, res))
+  return Math.round(price * 100) / 100
 }
 
 const estTokens = (text: string) => Math.ceil(text.length / 4)

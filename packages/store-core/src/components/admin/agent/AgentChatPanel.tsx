@@ -394,7 +394,7 @@ function TurnMeta({ turn }: { turn: ChatTurn }) {
   const [copied, setCopied] = useState(false)
   const u = turn.usage
   const tokens = u && (u.promptTokens || u.completionTokens) ? `${fmtK(u.promptTokens)} in · ${fmtK(u.completionTokens)} out` : ''
-  const cost = u?.costInr != null && u.costInr > 0 ? `₹${u.costInr < 1 ? u.costInr.toFixed(3) : u.costInr.toFixed(2)}` : ''
+  const cost = u?.priceInr != null && u.priceInr > 0 ? `₹${u.priceInr.toFixed(2)}` : ''
   const meta = [turn.provider === 'anthropic' ? 'Claude' : turn.provider, turn.model, tokens, cost].filter(Boolean).join(' · ')
   return (
     <div className="mt-1 flex items-center gap-2 text-[10px] text-foreground-muted opacity-60 group-hover:opacity-100 transition-opacity">

@@ -160,6 +160,11 @@ async function priceUnits(capability: Capability, provider: string, model: strin
 
 const round4 = (n: number) => Math.round(n * 10000) / 10000
 
+/** What recordUsage charges the wallet for these units (0 inside a paid generation); writes nothing. */
+export async function priceOfUnits(capability: Capability, provider: string, model: string, units: UsageUnits[]): Promise<number> {
+  return funded.getStore()?.walletRef ? 0 : priceUnits(capability, provider, model, units)
+}
+
 /** Pre-authorise an AI call: insert ai_usage(pending), estimate price, debit the wallet keyed to
  *  'ai:' || id. */
 export async function preauthorize(
