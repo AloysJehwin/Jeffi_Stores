@@ -66,6 +66,7 @@ export interface Post {
   image_url: string | null
   image_urls: string[] | null
   video_url: string | null
+  product_tags?: { productId: string; name?: string | null; imageUrl?: string | null; x?: number; y?: number; slide?: number }[] | null
   scheduled_at: string
   status: 'draft' | 'pending' | 'publishing' | 'posted' | 'failed' | 'cancelled'
   approval_status: 'none' | 'pending' | 'approved' | 'rejected'

@@ -93,6 +93,7 @@ export interface ScheduledSocialPost {
   permalink?: string | null
   source?: string
   created_by?: string | null
+  product_tags?: { productId: string; name?: string | null; imageUrl?: string | null; x?: number; y?: number; slide?: number }[] | null
 }
 
 /** Queue a post. scheduled_at defaults to now (post-ASAP) when omitted. tenantId null = Jeffi platform. */
@@ -114,13 +115,14 @@ export async function enqueueSocialPost(p: {
   source?: 'manual' | 'autopost'
   autopostRuleId?: string | null
   createdBy?: string | null
+  productTags?: unknown[] | null
 }): Promise<ScheduledSocialPost> {
   const pool = controlPlanePool()
   const r = await pool.query(
     `INSERT INTO scheduled_social_posts
        (tenant_id, product_id, platform, caption, hashtags, image_url, image_urls, video_url, scheduled_at,
-        group_id, title, link_url, status, approval_status, source, autopost_rule_id, created_by)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8, COALESCE($9, now()), $10,$11,$12, COALESCE($13,'pending'), COALESCE($14,'none'), COALESCE($15,'manual'), $16, $17) RETURNING *`,
+        group_id, title, link_url, status, approval_status, source, autopost_rule_id, created_by, product_tags)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8, COALESCE($9, now()), $10,$11,$12, COALESCE($13,'pending'), COALESCE($14,'none'), COALESCE($15,'manual'), $16, $17, $18) RETURNING *`,
     [
       p.tenantId,
       p.productId ?? null,
@@ -139,6 +141,7 @@ export async function enqueueSocialPost(p: {
       p.source ?? null,
       p.autopostRuleId ?? null,
       p.createdBy ?? null,
+      p.productTags?.length ? JSON.stringify(p.productTags) : null,
     ]
   )
   return r.rows[0] as ScheduledSocialPost
