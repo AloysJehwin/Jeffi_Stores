@@ -9,6 +9,7 @@ import Copyable from '../detail/Copyable'
 import DnsResyncButton from '../detail/DnsResyncButton'
 import { PIPELINE_REASON, instanceStateLabel, isDeployed, notDeployedNote } from '../detail/labels'
 import K8sWorkloadSection from './K8sWorkloadSection'
+import FlagshipInfrastructure from '../detail/FlagshipInfrastructure'
 
 const SCHEMA: StatusMap = { behind: { label: 'Behind', tone: 'amber' }, current: { label: 'Current', tone: 'green' } }
 
@@ -34,6 +35,10 @@ export default function InfrastructureTab({ d, infra }: { d: TenantDetailData; i
 
   return (
     <div className="space-y-5 sm:space-y-6 min-w-0">
+      {infra.isFlagship ? (
+        <FlagshipInfrastructure d={d} infra={infra} />
+      ) : (
+        <>
       <Section title="Servers">
         {!fleetKnown ? (
           <p className="text-sm text-foreground-muted">{FLEET_UNKNOWN}</p>
@@ -87,6 +92,8 @@ export default function InfrastructureTab({ d, infra }: { d: TenantDetailData; i
       </div>
 
       <CostBreakdown infra={infra} />
+        </>
+      )}
 
       <Section title="DNS" action={<DnsResyncButton tenantId={t.id} disabled={t.status !== 'active' || t.kind === 'flagship'} />}>
         <p className="text-xs text-foreground-muted mb-3">Re-sync adds any host the current plan includes (e.g. forms-) and removes hosts it no longer does. Active stores only.{t.kind === 'flagship' && ` ${PIPELINE_REASON}.`}</p>

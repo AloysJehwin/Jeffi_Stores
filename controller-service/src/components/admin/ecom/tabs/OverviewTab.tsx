@@ -69,7 +69,7 @@ export default function OverviewTab({ d, owners }: { d: TenantDetailData; owners
           <FieldGrid>
             <Field label="Instance state" value={instanceStateLabel(t, job)} />
             <Field label="Database" value={t.rds_endpoint || isDeployed(t) ? 'Provisioned' : NOT_PROVISIONED} />
-            <Field label="Server" value={placementLabel(d.spec)} />
+            <Field label="Server" value={d.fleet?.platform ? 'Platform core' : placementLabel(d.spec)} />
             <Field label="EC2 target" value={t.ec2_target ? <Mono>{t.ec2_target}</Mono> : 'Not assigned yet'} />
             <Field label="Cloud" value={CLOUD_LABEL[t.cloud] ?? t.cloud} />
             <Field label="Region" value={t.region} />

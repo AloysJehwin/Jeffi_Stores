@@ -14,6 +14,10 @@ rules:
   - apiGroups: [apps]
     resources: [deployments]
     verbs: [get, list, watch, create, update, patch, delete]
+  # Read-only: the controller's Jeffi Stores infrastructure view lists the flagship Postgres StatefulSet.
+  - apiGroups: [apps]
+    resources: [statefulsets]
+    verbs: [get, list, watch]
   - apiGroups: [policy]
     resources: [poddisruptionbudgets]
     verbs: [get, list, create, update, patch, delete]

@@ -2,6 +2,7 @@ import 'server-only'
 import { DEFAULT_SETTINGS, computePlans, getCatalog } from '@controller/lib/compute/catalog'
 import { monthlyTotal, pausedInrHour, quoteSpec } from '@controller/lib/compute/pricing'
 import { normalizeSpec, type Catalog, type ComputeSpec } from '@/lib/compute/spec'
+import { controlPlanePool } from '@/lib/tenant-registry'
 
 // What a store costs us and its owner, from what it runs (tenant_compute.applied) and its plan.
 
@@ -24,6 +25,16 @@ export interface StoreCost {
   marginMonth: number | null
   /** Infra billed this month so far (IST): priceHour, or the paused rate, × hours since max(appliedAt, month start). */
   mtdEstimate: number | null
+  // Set only for a tenant with no applied compute but real bills in platform_costs (Jeffi Stores): what its infrastructure
+  // actually costs us, apart from priceMonth (the plan fee it is charged). priceMonth, awsMonth and mtdEstimate keep their meaning.
+  /** Billed this month so far, INR (UTC days up to the last one with data). */
+  actualMtd?: number
+  /** actualMtd ÷ days covered × days in the month. */
+  actualMonth?: number
+  /** Month to date per billed line, largest first. */
+  actualByService?: { service: string; provider: string; inr: number }[]
+  /** Bill sources the rows came from (azure, aws, ...). */
+  actualSources?: string[]
 }
 
 const NONE: StoreCost = { priceMonth: null, priceHour: null, awsMonth: null, marginMonth: null, mtdEstimate: null }
@@ -80,6 +91,53 @@ export function storeCost(args: {
   }
 }
 
+interface ActualRow {
+  tenant_id: string
+  source: string
+  provider: string
+  service: string
+  inr: number | string
+  last_day: string
+}
+
+/** This month's bills per tenant from platform_costs (credits left out). Empty on any error: actuals are an extra, not a dependency. */
+export async function actualCosts(ids: string[], now = new Date()): Promise<Record<string, Pick<StoreCost, 'actualMtd' | 'actualMonth' | 'actualByService' | 'actualSources'>>> {
+  if (!ids.length) return {}
+  const ist = new Date(now.getTime() + IST_MS)
+  const y = ist.getUTCFullYear()
+  const m = ist.getUTCMonth()
+  const first = `${y}-${String(m + 1).padStart(2, '0')}-01`
+  const daysInMonth = new Date(Date.UTC(y, m + 1, 0)).getUTCDate()
+  let rows: ActualRow[]
+  try {
+    rows = (
+      await controlPlanePool().query<ActualRow>(
+        `SELECT tenant_id::text AS tenant_id, source, provider, service, sum(amount_inr) AS inr, max(day)::text AS last_day
+           FROM platform_costs
+          WHERE tenant_id = ANY($1::uuid[]) AND day >= $2::date AND category <> 'credits'
+          GROUP BY tenant_id, source, provider, service`,
+        [ids, first]
+      )
+    ).rows
+  } catch {
+    return {}
+  }
+  const out: Record<string, Pick<StoreCost, 'actualMtd' | 'actualMonth' | 'actualByService' | 'actualSources'>> = {}
+  for (const id of new Set(rows.map(r => r.tenant_id))) {
+    const mine = rows.filter(r => r.tenant_id === id)
+    const mtd = round2(mine.reduce((n, r) => n + Number(r.inr), 0))
+    const lastDay = mine.map(r => r.last_day).sort().at(-1)!
+    const covered = Math.max(1, Math.round((Date.parse(`${lastDay}T00:00:00Z`) - Date.parse(`${first}T00:00:00Z`)) / 86_400_000) + 1)
+    out[id] = {
+      actualMtd: mtd,
+      actualMonth: round2((mtd / covered) * daysInMonth),
+      actualByService: mine.map(r => ({ service: r.service || 'Other', provider: r.provider, inr: round2(Number(r.inr)) })).sort((a, b) => b.inr - a.inr),
+      actualSources: [...new Set(mine.map(r => r.source))].sort(),
+    }
+  }
+  return out
+}
+
 /** Costs for many stores (e.g. listTenants rows), keyed by tenant id; the catalog and plans are read once. Never throws. */
 export async function costsFor(
   rows: {
@@ -98,6 +156,7 @@ export async function costsFor(
     computePlans({ includeInactive: true }).catch(() => []),
   ])
   const bySlug = new Map(plans.map(p => [p.slug, p]))
+  const actuals = await actualCosts(rows.filter(r => !r.applied).map(r => r.id), now)
   const out: Record<string, StoreCost> = {}
   for (const r of rows) {
     const p = r.plan ? bySlug.get(r.plan) : undefined
@@ -120,6 +179,12 @@ export async function costsFor(
     if (!r.applied && p && p.monthlyPriceInr > 0) {
       c.priceMonth = p.monthlyPriceInr
       c.marginMonth = round2(p.monthlyPriceInr / (1 + catalog.settings.gstRate))
+    }
+    // No compute to price but real bills (Jeffi Stores): show what it costs; the margin is the plan fee net of GST less that.
+    const a = !r.applied ? actuals[r.id] : undefined
+    if (a) {
+      Object.assign(c, a)
+      c.marginMonth = round2((p?.monthlyPriceInr ?? 0) / (1 + catalog.settings.gstRate) - a.actualMonth!)
     }
     out[r.id] = c
   }

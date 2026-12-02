@@ -10,6 +10,7 @@ import {
   groupStores,
   loadInfraConfig,
   loadProvisioningQueue,
+  loadAzureMtd,
   loadStorePlacements,
   loadSummary,
 } from '@controller/lib/infrastructure/load'
@@ -44,8 +45,8 @@ export default async function InfrastructurePage({ searchParams }: { searchParam
 
   let body: React.ReactNode
   if (tab === 'clouds') {
-    const [cfg, stores] = await Promise.all([loadInfraConfig(), loadStorePlacements(cluster)])
-    body = <CloudsPanel clouds={cloudViews(cfg, stores, cluster)} />
+    const [cfg, stores, azureMtd] = await Promise.all([loadInfraConfig(), loadStorePlacements(cluster), loadAzureMtd()])
+    body = <CloudsPanel clouds={cloudViews(cfg, stores, cluster, azureMtd)} />
   } else if (tab === 'nodes') body = <NodesPanel cluster={cluster} />
   else if (tab === 'stores') body = <StoresPanel groups={groupStores(await loadStorePlacements(cluster), cluster)} connected={cluster.connected} />
   else if (tab === 'provisioning') body = <ProvisioningPanel jobs={queue} />

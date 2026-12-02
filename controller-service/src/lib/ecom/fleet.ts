@@ -1,5 +1,6 @@
 import 'server-only'
 import type { TenantServer } from '@/lib/shared/ec2-client'
+import { FLAGSHIP_SLUG, FLAGSHIP_TENANT_LABEL, flagshipNamespace } from './flagship-ids'
 
 // What each store actually runs: its servers (EC2), pods and Deployments (k8s). One cluster-wide read of
 // each, cached 30 s. Only in-cluster: the k8s client uses the pod's ServiceAccount and has no kubeconfig
@@ -7,6 +8,8 @@ import type { TenantServer } from '@/lib/shared/ec2-client'
 // returns null before touching k8s or EC2.
 
 export type { TenantServer }
+
+const flagshipNs = flagshipNamespace
 
 export interface TenantFleet {
   /** 'pool' | 'dedicated' from the namespace; null when it has none. */
@@ -18,6 +21,8 @@ export interface TenantFleet {
   deployments: { name: string; ready: number; desired: number }[]
   /** Its on-node Postgres pods are Ready; null when it runs none. */
   postgresReady: boolean | null
+  /** Jeffi Stores only: it runs in the platform namespace on the core, not on a store's servers. */
+  platform?: { nodes: number }
 }
 
 export interface Fleet {
@@ -47,14 +52,19 @@ async function load(): Promise<Fleet> {
   const k8s = await import('@/lib/k8s/client')
   const { isPostgres, isReady, onPool, poolCapacity } = await import('@/lib/k8s/tenant-compute')
   const { describeTenantServers } = await import('@/lib/shared/ec2-client')
-  const [pods, deployments, namespaces, nodes, ec2] = await Promise.all([
+  const [labelled, platformPods, deployments, namespaces, nodes, ec2] = await Promise.all([
     k8s.listAll<any>('Pod', 'jeffi.io/tenant'),
+    // Redis and the like carry no tenant label but belong to the flagship.
+    k8s.list<any>('Pod', flagshipNs()),
     k8s.listAll<any>('Deployment'),
     k8s.list<any>('Namespace', undefined, 'jeffi.io/tier=tenant'),
     k8s.list<any>('Node'),
     describeTenantServers(),
   ])
 
+  const seen = new Set(labelled.map(p => p.metadata?.uid))
+  const pods = [...labelled, ...platformPods.filter(p => !seen.has(p.metadata?.uid))]
+  const platformNodes = new Set<string>()
   const tenants: Record<string, TenantFleet> = {}
   const at = (slug: string) =>
     (tenants[slug] ??= { placement: null, servers: [], pods: { ready: 0, total: 0 }, deployments: [], postgresReady: null })
@@ -66,20 +76,25 @@ async function load(): Promise<Fleet> {
   for (const [slug, servers] of Object.entries(ec2.byTenant)) at(slug).servers = servers
   const pg: Record<string, boolean> = {}
   for (const p of pods) {
-    const slug = p.metadata?.labels?.['jeffi.io/tenant']
+    const label = p.metadata?.labels?.['jeffi.io/tenant']
+    const inPlatform = p.metadata?.namespace === flagshipNs() || label === FLAGSHIP_TENANT_LABEL
+    const slug = inPlatform ? FLAGSHIP_SLUG : label
     if (!slug || p.metadata?.deletionTimestamp || ['Succeeded', 'Failed'].includes(p.status?.phase)) continue
     const t = at(slug)
+    if (inPlatform && p.spec?.nodeName) platformNodes.add(p.spec.nodeName)
     t.pods.total++
     if (podReady(p)) t.pods.ready++
     if (isPostgres(p)) pg[slug] = (pg[slug] ?? true) && podReady(p)
   }
   for (const d of deployments) {
     const ns: string = d.metadata?.namespace ?? ''
-    if (!ns.startsWith('tenant-')) continue
-    const t = at(ns.slice('tenant-'.length))
+    const slug = ns === flagshipNs() ? FLAGSHIP_SLUG : ns.startsWith('tenant-') ? ns.slice('tenant-'.length) : null
+    if (!slug) continue
+    const t = at(slug)
     t.deployments.push({ name: d.metadata.name, ready: d.status?.readyReplicas ?? 0, desired: d.spec?.replicas ?? 0 })
-    if (isPostgres(d)) t.postgresReady = pg[ns.slice('tenant-'.length)] ?? false
+    if (isPostgres(d)) t.postgresReady = pg[slug] ?? false
   }
+  if (tenants[FLAGSHIP_SLUG]) tenants[FLAGSHIP_SLUG].platform = { nodes: platformNodes.size }
 
   const poolNodes = nodes.filter(n => n.metadata?.labels?.['jeffi.io/pool'] === 'basic')
   const readyPool = poolNodes.filter(isReady)

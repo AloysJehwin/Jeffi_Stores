@@ -34,7 +34,12 @@ function cluster() {
         ]
   )
   k8s.list.mockImplementation(async (kind: string) =>
-    kind === 'Namespace'
+    kind === 'Pod'
+      ? [
+          { metadata: { uid: 'u1', namespace: 'jeffi', labels: { 'jeffi.io/tenant': 'jeffi-stores' } }, spec: { nodeName: 'core' }, status: { phase: 'Running', conditions: [{ type: 'Ready', status: 'True' }] } },
+          { metadata: { uid: 'u2', namespace: 'jeffi' }, spec: { nodeName: 'core' }, status: { phase: 'Running', conditions: [{ type: 'Ready', status: 'False' }] } },
+        ]
+      : kind === 'Namespace'
       ? [{ metadata: { name: 'tenant-alpha', labels: { 'jeffi.io/tenant': 'alpha' } } }, { metadata: { name: 'tenant-beta', labels: { 'jeffi.io/pool': 'basic' } } }]
       : [{ metadata: { labels: { 'jeffi.io/pool': 'basic' } }, ready: true }, { metadata: { labels: { 'jeffi.io/pool': 'basic' } }, ready: false }, { metadata: { labels: {} } }]
   )
@@ -72,6 +77,14 @@ describe('getFleet', () => {
     // Cached: a second read within 30 s doesn't hit the cluster again.
     await getFleet()
     expect(k8s.listAll).toHaveBeenCalledTimes(2)
+  })
+
+  it('files the platform namespace and its pods under the flagship slug', async () => {
+    cluster()
+    const { getFleet } = await import('@controller/lib/ecom/fleet')
+    const f = (await getFleet())!
+    expect(f.tenants.platform).toMatchObject({ pods: { ready: 1, total: 2 }, platform: { nodes: 1 } })
+    expect(f.tenants.platform.deployments).toEqual([{ name: 'controller', ready: 0, desired: 0 }])
   })
 
   it('is null (never throws) when the cluster or EC2 can not be read', async () => {
@@ -198,6 +211,10 @@ describe('ecom cells', () => {
     expect(html(<c.PlacementCell fleet={null} known={false} />)).toContain('—')
     expect(html(<c.ServersCell fleet={fleet} known />)).toContain('t4g.medium × 2 · running')
     expect(html(<c.ServersCell fleet={{ ...fleet, servers: [], placement: 'pool' }} known />)).toContain('Pool')
+    const platform = { ...fleet, servers: [], placement: null, platform: { nodes: 2 } }
+    expect(html(<c.RunningCell fleet={platform} known servers={0} />)).toContain('2 nodes · 6/7 pods')
+    expect(html(<c.PlacementCell fleet={platform} known />)).toContain('Platform core')
+    expect(html(<c.ServersCell fleet={platform} known />)).toContain('2 cluster nodes')
     expect(html(<c.ServersCell fleet={null} known={false} />)).toContain('—')
     expect(html(<c.StoreCell t={{ display_name: 'Alpha', slug: 'alpha', custom_domain: null, owner_email: 'o@crm.test', isStore: true, service_types: ['store'] }} />)).toContain('o@crm.test')
     expect(html(<c.StoreCell t={{ display_name: 'Api', slug: 'api', custom_domain: null, owner_email: null, isStore: false, service_types: ['messaging'] }} />)).toContain('API workspace · messaging')

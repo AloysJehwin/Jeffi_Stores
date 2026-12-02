@@ -136,7 +136,8 @@ export default async function TenantBillingPage({ params, searchParams }: { para
             <FieldGrid>
               <Field label="Plan" value={cap(t.plan)} />
               <Field label="Store status" value={cap(t.subscription_status)} />
-              <Field label="Price / month" value={<span className="tabular-nums">{price == null ? '—' : inr(price)}</span>} />
+              <Field label={cost.actualMtd != null ? 'Plan fee charged / month' : 'Price / month'} value={<span className="tabular-nums">{price == null ? '—' : inr(price)}</span>} />
+              {cost.actualMtd != null && <Field label="Actual cost, month to date" value={<span className="tabular-nums">{inr(cost.actualMtd)} <span className="text-xs text-foreground-muted">({inr(cost.actualMonth)} projected)</span></span>} />}
               <Field label="Plan fee" value={<span className="tabular-nums">{t.monthly_price_inr ? inr(t.monthly_price_inr) : '—'}</span>} />
               <Field label="Infra rate" value={<span className="tabular-nums">{inrHr(cost.priceHour)}</span>} />
               <Field label="Infra this month" value={<span className="tabular-nums">{cost.mtdEstimate == null ? '—' : `${inr(cost.mtdEstimate)} est.`}</span>} />
