@@ -5,6 +5,8 @@
 #   federated credential      the controller pod's service-account token (issuer oidc.jeffistores.in): no client secret
 #   RBAC                      Role Based Access Control Administrator at each allowlisted scope, with a condition that
 #                             allows only the allowlisted roles, for principal type User (write and delete)
+#   activity                  Monitoring Reader at each allowlisted resource group, so the controller reads the
+#                             Activity Log there for its members' activity (read only)
 # TEAM_AZURE_ROLES (Role@scope, comma separated; default Reader@jeffi-prod-cin) must match the controller's setting.
 # Dry run by default; --apply creates or updates (idempotent). --consent also grants the admin consent (Global Admin).
 # Usage: bash deploy/azure/team-access.sh [--apply] [--consent]
@@ -15,6 +17,7 @@ SUBJECT=${CONTROLLER_SA:-system:serviceaccount:jeffi:jeffi-stores-controller-ser
 ROLES=${TEAM_AZURE_ROLES:-Reader@jeffi-prod-cin}
 GRAPH=00000003-0000-0000-c000-000000000000
 RBAC_ADMIN=f58310d9-a9f6-439a-9e8d-f62e7b41a168
+MONITORING_READER=43d0d8ad-25c7-4714-9337-8ba259a9fe05
 APPLY=false CONSENT=false
 for a in "$@"; do case $a in --apply) APPLY=true ;; --consent) CONSENT=true ;; *) echo "unknown argument $a" >&2; exit 2 ;; esac; done
 SUB=$(az account show --query id -o tsv)
@@ -50,6 +53,9 @@ condition() { # <space-separated role GUIDs>
 echo "== $APP in tenant $TENANT, subscription $SUB"
 INVITE=$(az ad sp show --id $GRAPH --query "appRoles[?value=='User.Invite.All'].id | [0]" -o tsv)
 for i in "${!SCOPES[@]}"; do echo "-- RBAC Administrator at ${SCOPES[$i]}"; echo "   condition: $(condition "${GUIDS[$i]}")"; done
+rg_of() { echo "$1" | cut -d/ -f1-5; }
+RGS=(); for s in "${SCOPES[@]}"; do r=$(rg_of "$s"); [[ " ${RGS[*]} " == *" $r "* ]] || RGS+=("$r"); done
+for r in "${RGS[@]}"; do echo "-- Monitoring Reader (activity) at $r"; done
 if ! $APPLY; then
   echo "-- app $APP: Graph User.Invite.All ($INVITE)$($CONSENT && echo ' + admin consent'); federated credential $ISSUER $SUBJECT"
   echo "Dry run: nothing created (--apply)."; exit 0
@@ -84,6 +90,12 @@ for i in "${!SCOPES[@]}"; do
   [ -n "$old" ] || az role assignment create --assignee-object-id "$SP" --assignee-principal-type ServicePrincipal --role $RBAC_ADMIN \
     --scope "$s" --condition "$c" --condition-version 2.0 --description "Controller team access: allowlisted roles for users only" --output none
   echo "RBAC Administrator (conditioned) at $s"
+done
+for r in "${RGS[@]}"; do
+  [ -n "$(az role assignment list --assignee "$SP" --scope "$r" --role $MONITORING_READER --query '[0].id' -o tsv)" ] ||
+    az role assignment create --assignee-object-id "$SP" --assignee-principal-type ServicePrincipal --role $MONITORING_READER \
+      --scope "$r" --description "Controller team access: reads the Activity Log for members' activity" --output none
+  echo "Monitoring Reader (activity) at $r"
 done
 echo
 echo "Settings for the controller:"

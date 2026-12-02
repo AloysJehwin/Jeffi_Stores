@@ -32,12 +32,16 @@ export interface AccessGrant {
   external_ref: Record<string, unknown>
   error: string | null
   created_at: string
+  /** manual = asked for and approved; role = given by the member's role (provisioning/). */
+  origin: 'manual' | 'role'
+  attempts: number
+  next_attempt_at: string | null
 }
 
 const SELECT = `
   SELECT g.id::text, g.user_id::text, u.email AS user_email, u.name AS user_name, g.connector, g.target, g.state, g.reason, g.expires_at,
          g.requested_by::text, rq.email AS requested_by_email, g.approved_by::text, ap.email AS approved_by_email, g.approved_at,
-         g.activated_at, g.revoked_at, g.external_ref, g.error, g.created_at
+         g.activated_at, g.revoked_at, g.external_ref, g.error, g.created_at, g.origin, g.attempts, g.next_attempt_at
     FROM access_grants g
     JOIN controller_users u ON u.id = g.user_id
     LEFT JOIN controller_users rq ON rq.id = g.requested_by
@@ -55,9 +59,9 @@ export async function getGrant(id: string): Promise<AccessGrant | null> {
   return queryOne<AccessGrant>(`${SELECT} WHERE g.id = $1`, [id])
 }
 
-const member = (u: ControllerUser) => ({ id: u.id, email: u.email, name: u.name, githubLogin: u.github_login })
+export const member = (u: ControllerUser) => ({ id: u.id, email: u.email, name: u.name, githubLogin: u.github_login })
 
-function audit(actor: Actor | null, g: Pick<AccessGrant, 'id' | 'user_id' | 'connector' | 'target'>, action: string, summary: string, req?: Request | null, metadata?: Record<string, unknown>) {
+export function audit(actor: Actor | null, g: Pick<AccessGrant, 'id' | 'user_id' | 'connector' | 'target'>, action: string, summary: string, req?: Request | null, metadata?: Record<string, unknown>) {
   return controllerAudit({
     actorId: actor?.userId ?? null,
     actorEmail: actor?.email ?? null,
@@ -129,16 +133,24 @@ export async function approveGrant(actor: Actor, id: string, req?: Request | nul
   )
   if (!claimed) throw new TeamError(409, 'This grant changed meanwhile. Reload.')
   void audit(actor, g, 'grant_approved', `Approved ${c.label} ${g.target} for ${u.email}`, req)
+  await activateGrant(actor, g, u, req)
+  return (await getGrant(g.id))!
+}
+
+/** Gives an approved grant through its connector: active, or failed with the connector's message. */
+export async function activateGrant(actor: Actor | null, g: AccessGrant, u: ControllerUser, req?: Request | null): Promise<boolean> {
+  const c = connectorFor(g.connector)!
   try {
     const ref = await c.grant(member(u), g.target)
     await query(`UPDATE access_grants SET state = 'active', activated_at = now(), external_ref = $2::jsonb, updated_at = now() WHERE id = $1`, [g.id, JSON.stringify(ref)])
     void audit(actor, g, 'grant_activated', `${c.label} ${g.target} is active for ${u.email}`, req, { external_ref: ref })
+    return true
   } catch (err) {
     const msg = (err as Error)?.message?.slice(0, 500) || 'The connector failed.'
     await query(`UPDATE access_grants SET state = 'failed', error = $2, updated_at = now() WHERE id = $1`, [g.id, msg])
     void audit(actor, g, 'grant_failed', `${c.label} ${g.target} could not be given to ${u.email}`, req, { error: msg })
+    return false
   }
-  return (await getGrant(g.id))!
 }
 
 export async function rejectGrant(actor: Actor, id: string, req?: Request | null): Promise<AccessGrant> {
@@ -154,8 +166,8 @@ export async function rejectGrant(actor: Actor, id: string, req?: Request | null
   return (await getGrant(g.id))!
 }
 
-/** Takes the access back. actor null = the system (expiry, offboarding). */
-async function revokeOne(actor: Actor | null, g: AccessGrant, why: string, req?: Request | null): Promise<AccessGrant> {
+/** Takes the access back. actor null = the system (expiry, offboarding, the role's access). */
+export async function revokeOne(actor: Actor | null, g: AccessGrant, why: string, req?: Request | null): Promise<AccessGrant> {
   const c = connectorFor(g.connector)!
   const given = g.state === 'active' || g.state === 'revoking' || (g.state === 'failed' && !!g.activated_at)
   if (!given) {

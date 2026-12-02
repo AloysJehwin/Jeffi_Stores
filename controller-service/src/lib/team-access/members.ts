@@ -23,6 +23,7 @@ import { revokeAllGrantsFor } from './grants'
 import { hasLiveCertificate, issueMemberCertificate, revokeMemberCertificates } from './certificates'
 import { TeamError, type Actor } from './errors'
 import { loadRolePresets } from './roles'
+import { reconcileSoon } from './provisioning/reconcile'
 
 // Controller members: invite, resend, change, suspend, reactivate, remove (offboarding). Higher roles manage lower
 // ones; bootstrap owners (CONTROLLER_OWNER_EMAILS) can't be removed, suspended or demoted. A member's scopes default to
@@ -155,6 +156,8 @@ export async function updateMember(actor: Actor, id: string, input: { role?: unk
   const cols = Object.keys(changes)
   await query(`UPDATE controller_users SET ${cols.map((c, i) => `${c} = $${i + 2}`).join(', ')}, updated_at = now() WHERE id = $1`, [u.id, ...cols.map(c => changes[c])])
   void audit(actor, u, 'member_updated', `Changed ${u.email}: ${cols.join(', ')}`, req, { before: { role: u.role, name: u.name, access_expires_at: u.access_expires_at, scopes: u.scopes }, after: changes })
+  // The new role's GitHub, Azure and AWS access follows (provisioning/).
+  if (changes.role) reconcileSoon(u.id, 'role_changed', actor, req)
   return (await getControllerUser(u.id))!
 }
 
@@ -191,7 +194,9 @@ export async function suspendMember(actor: Actor, id: string, req?: Request | nu
   await query(`UPDATE controller_users SET status = 'suspended', suspended_at = now(), updated_at = now() WHERE id = $1`, [u.id])
   const sessions = await revokeAllControllerSessions(u.id, 'suspended')
   const certificates = await revokeMemberCertificates(u.id, actor.userId, 'suspended')
-  void audit(actor, u, 'member_suspended', `Suspended ${u.email}`, req, { sessions_revoked: sessions, certificates_revoked: certificates })
+  // Suspension takes every cloud grant back too; reactivation gives the role's access again.
+  const grants = await revokeAllGrantsFor(u.id, actor, 'suspended', req)
+  void audit(actor, u, 'member_suspended', `Suspended ${u.email}`, req, { sessions_revoked: sessions, certificates_revoked: certificates, grants_revoked: grants })
   return (await getControllerUser(u.id))!
 }
 
@@ -203,6 +208,7 @@ export async function reactivateMember(actor: Actor, id: string, req?: Request |
   // Suspension revoked their certificate: a fresh one goes out with the reactivation.
   const certificate = await ensureCertificate(actor, u)
   void audit(actor, u, 'member_reactivated', `Reactivated ${u.email}`, req, { certificate_issued: certificate })
+  reconcileSoon(u.id, 'reactivated', actor, req)
   return (await getControllerUser(u.id))!
 }
 

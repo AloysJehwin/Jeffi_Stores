@@ -33,6 +33,13 @@ const GROUP_SHORT: Record<string, string> = {
   'AI assistant': 'AI',
   'Online store': 'Web',
   'Team & settings': 'Set',
+  // The controller's groups (controller-service/src/lib/controller-nav.ts).
+  Stores: 'Str',
+  'Billing & pricing': 'Bill',
+  'Workflows & messaging': 'Flow',
+  Providers: 'Prov',
+  Infrastructure: 'Infra',
+  'Team & access': 'Team',
 }
 
 export function groupShortLabel(group: string): string {

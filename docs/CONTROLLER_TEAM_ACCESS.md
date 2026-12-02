@@ -100,15 +100,23 @@ administrator who isn't a bootstrap owner; nobody changes their own membership.
 - **Members:** invite (email, role below your own, optional name and access end date), resend, change role, set the
   access end date, suspend, reactivate, offboard. Invitations last 7 days. Offboarding removes the member, ends every
   controller session and revokes every cloud grant in one action. Suspending ends their sessions.
-- **Cloud access:** grants per member (`access_grants`): `requested → approved → active → revoking → revoked`, plus
-  `failed` (retry approve or revoke). Only an administrator approves, behind the step-up. A grant whose connector isn't
-  configured stays `requested` (approve answers 409). Expiry is optional (max 365 days).
+- **Access:** what each member's role gives them in GitHub, Azure and AWS, what they hold, and what the provisioning
+  loop would do (see Role-driven access below), plus their controller certificate. Per system (and for certificate
+  rotation) an Off / Dry run / Live switch (administrators), per member Reconcile now, certificate Re-issue / Revoke and
+  the activity link, per failed grant Retry, and the role → access matrix.
+- **Activity:** members' GitHub, Azure and AWS activity, filtered by system, member and dates (see Activity below).
+- **Cloud access:** one-off grants per member (`access_grants`, `origin = 'manual'`): `requested → approved → active →
+  revoking → revoked`, plus `failed` (retry approve or revoke). Only an administrator approves, behind the step-up. A
+  grant whose connector isn't configured stays `requested` (approve answers 409). Expiry is optional (max 365 days).
+  Role grants show here too.
 - **Roles:** the matrix. Administrators edit a role in place: the pencil at the top of its column turns its cells into
   None / Read / Write switches (approve: No / Yes); save, use the built-in set, or cancel from the same corner. Read-only
   for everyone else.
 - **Connectors:** each connector's state (missing setting names only, never values) and the founder's setup steps.
 
 API: `GET|POST /api/controller/team/members`, `PATCH|DELETE …/members/[id]`, `GET|POST …/grants`,
+`GET …/access`, `POST …/access/reconcile` (`{ userId? }`), `POST …/access/grants/[id]/retry`, `PATCH …/access/settings`
+(`{ system, mode }`, administrators), `GET …/activity` (`?system=&userId=&from=&to=&cursor=`),
 `PATCH …/grants/[id]` (`approve|reject|revoke`), `GET …/connectors`, `GET …/roles`, `PATCH …/roles/[role]`
 (`{ scopes: [...] | null }`, administrators only).
 
@@ -154,6 +162,61 @@ Where the settings live: `scripts/team-access-secret.sh` writes them to `jeffi/p
 `jeffi/local` (the `jeffi-developers` group reads it); `store-secret-exclude.txt` keeps `TEAM_*` out of the store secret.
 A connector can be configured locally yet act only from the pod (its note says so); live calls are off locally anyway.
 
+## Role-driven access (provisioning)
+
+Design: `docs/plans/TEAM_ACCESS_PROVISIONING_PLAN.md`. Code: `controller-service/src/lib/team-access/provisioning/`.
+
+- **Matrix** (`matrix.ts`, `ROLE_ACCESS`): per role, the GitHub teams (+ the root repo as a collaborator for
+  developer and up), Azure `Role@scope` targets and AWS groups. A target must also be on that connector's allowlist
+  (`TEAM_GITHUB_TEAMS`, `TEAM_AZURE_ROLES`, `TEAM_AWS_GROUPS`), so the matrix can never grant beyond it. Admin-level
+  roles, Key Vault secrets and the maintainers team are never in it.
+- **Loop** (`reconcile.ts`): desired = the matrix for an active member who isn't a bootstrap owner, nothing otherwise
+  (owners are never touched); actual = their role grants (`access_grants.origin = 'role'`). Grants go before revokes
+  in a system (a role change never drops the org membership on the way). A member who isn't active loses every grant,
+  manual ones too. A changed GitHub username re-gives the GitHub grants to the new one. Runs after a role change,
+  reactivation, a finished onboarding and a GitHub username change (in the background), and every 15 minutes
+  (`team_access_reconcile`, `POST /api/cron/team-access-reconcile`). Suspension and offboarding revoke every grant
+  at once.
+- **Modes** (`team_access_settings`, no row = dry run): off (left alone), dry run (the plan is shown and, outside the
+  cron, audited as `access_planned`; nothing changes), live (applied). Live needs the connector configured and an
+  administrator behind the step-up; live calls still need production or `TEAM_ACCESS_LIVE=1`.
+- **Retries:** a failed role grant (`attempts`, `next_attempt_at`) is retried after 5 min, 15 min, 1 h, 4 h and 12 h,
+  then waits for Retry on the Access tab.
+- **GitHub root repo:** target `repo:<TEAM_GITHUB_ROOT_REPO>` on the GitHub connector, through a second app
+  (`TEAM_GITHUB_REPO_APP_ID`, `TEAM_GITHUB_REPO_PRIVATE_KEY`) installed on that repo only with Administration: write.
+  On a personal-account repo every collaborator gets write. It never removes a collaborator it didn't add, nor the
+  owner.
+
+## Controller certificates
+
+Each member has a client certificate for controller.<root> (`controller_certificates`, OU=Controller, 365 days),
+issued on invite, resend and reactivation, delivered once through the certificate portal and checked at sign-in
+(`controllerCertGate`; the edge is Traefik `platform-mtls`, like admin.<root>). Suspension, removal and the access-end
+sweep revoke it; Re-issue and Revoke are on the Members and Access tabs.
+
+Rotation (`provisioning/certificates.ts`, daily in `access_expiry`, Certificates mode on the Access tab, dry run by
+default): an active member whose certificate ends within 30 days gets a new one while the old keeps working; the first
+sign-in with the new one revokes the older ones (`revoke_reason = 'rotated'`). An active member whose certificate
+expired, or who has none, gets one. A certificate revoked by hand is left alone, and bootstrap owners are never
+touched. Each issue is audited (`member_certificate_rotated` / `member_certificate_issued`).
+
+## Activity
+
+`controller-service/src/lib/team-access/activity/`, cached in `team_activity_events` (180 days) by the
+`team_activity` cron every 30 minutes (`POST /api/cron/team-activity`), with a cursor per source
+(`team_activity_cursors`). Only events by members are stored.
+
+- **GitHub:** repository events (`/repos/{repo}/events`) of the Jeffi-ERP repos and the root repo, matched by
+  username. The org audit-log API needs Enterprise Cloud; Jeffi-ERP is on the free plan.
+- **Azure:** the Activity Log per allowlisted resource group, matched by the guest's object id. Writes and actions
+  only; portal sign-ins need Entra ID P1.
+- **AWS:** CloudTrail event history (`LookupEvents` by IAM user name) in `TEAM_AWS_ACTIVITY_REGIONS` (default
+  `us-east-1`): management events including reads and console sign-ins, 90 days.
+
+The controller's credentials need read access for this: `cloudtrail:LookupEvents` on the `jeffi-team-access` role
+(`deploy/aws/team-access/role-policy.json`) and Monitoring Reader for the `jeffi-team-access` app at each resource group
+(`deploy/azure/team-access.sh`).
+
 ## Expiry and audit
 
 - Daily cron `access_expiry` (`POST /api/cron/access-expiry`, k8s `cron-access-expiry`): revokes active grants past
@@ -177,3 +240,8 @@ API under `/api/controller/profile/*`.
   certificate; issuing those is still tied to the admin certificate portal (open decision).
 - Connector setup: the scripts above (AWS, Azure), the GitHub App and Tailscale API key (console steps), then the
   settings through `scripts/team-access-secret.sh`, as listed on the Connectors tab.
+- Role-driven access starts in dry run for every system. Review the plan on the Access tab, then switch a system to
+  Live. Before that: rerun `deploy/aws/team-access/apply.sh --apply` (CloudTrail read) and
+  `TEAM_AZURE_ROLES='Reader@jeffi-prod-cin,Monitoring Reader@jeffi-prod-cin' bash deploy/azure/team-access.sh --apply`
+  (Monitoring Reader assignable, Activity Log read), set the same `TEAM_AZURE_ROLES` in the controller secrets, and
+  create the root-repo app (Connectors tab steps).
