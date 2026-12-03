@@ -1,6 +1,6 @@
 # voice-service: Outreach's AI calls (voice-service/README.md). One Deployment for the platform, on the core.
-# replicas: 0 until the founder has configured the providers (admin Settings -> Providers) and the voice-service
-# Secret; then set replicas to 1 here and release (a `kubectl scale` is reset by the next release's apply).
+# replicas: 1 since 2026-12-04 (providers and the voice-service Secret are set). Change it here and release: a
+# `kubectl scale` is reset by the next release's apply.
 # Claude goes through Anthropic workload identity federation, not a key. This cluster's service-account tokens are not
 # trusted by the existing federation rules, so the `wif-minter` sidecar signs its own OIDC token (issuer
 # https://wif-voice.jeffistores.in, subject jeffi-voice-service) with the PEM in the voice-service Secret (key
@@ -42,7 +42,7 @@ metadata:
   namespace: jeffi
   labels: { app: voice-service, jeffi.io/service: voice, jeffi.io/tenant: jeffi-stores }
 spec:
-  replicas: 0
+  replicas: 1
   revisionHistoryLimit: 5
   # Calls are long-lived sockets: start the new pod before the old one drains.
   strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
