@@ -1,7 +1,8 @@
 import { evalMath } from './nodes/math'
 import { nodePorts, nodeSpec, WORKFLOW_TOOL_EXCLUDE, type FieldSpec } from './node-manifest'
+import { specNeedsContact } from './node-manifest/types'
 import { templatePaths } from './template'
-import type { GraphIssue, GraphValidation, WorkflowGraph, WorkflowNode } from './types'
+import { NODE_ON_ERROR, type GraphIssue, type GraphValidation, type WorkflowGraph, type WorkflowNode } from './types'
 
 // Static checks on a graph, shared by the editor (live) and the server (publish, activate). Import-free apart from
 // types and the manifest.
@@ -90,6 +91,9 @@ function checkExtras(n: WorkflowNode, errors: GraphIssue[], warnings: GraphIssue
   }
   const t = n.settings?.timeoutSeconds
   if (t !== undefined && !int(t, 1, 600)) err('settings.timeoutSeconds', 'The time limit must be 1 to 600 seconds')
+  const oe = n.settings?.onError
+  if (oe !== undefined && !(NODE_ON_ERROR as readonly string[]).includes(oe)) err('settings.onError', 'On error must be stop, continue or errorOutput')
+  else if (oe === 'continue' && !nodePorts(n).some(p => p !== 'error' && p !== 'failed' && p !== 'timeout')) err('settings.onError', 'This node has no regular exit to continue by')
   if (n.pinned && !nodePorts(n).includes(n.pinned.port)) err('pinned', `The pinned output leaves by "${n.pinned.port}", which this node does not have; unpin it`)
   if (n.disabled) warnings.push({ nodeId: n.id, message: 'This node is turned off: runs skip it' })
 }
@@ -322,6 +326,14 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
     const list = out.get(e.from) ?? []
     list.push(e)
     out.set(e.from, list)
+  }
+
+  // A trigger flagged needsContact: false can start runs without a contact; nodes that read one would fail them (no_contact).
+  if (triggers.length === 1 && nodeSpec(triggers[0].type)?.needsContact === false) {
+    for (const n of nodes) {
+      const spec = nodeSpec(n.type)
+      if (spec && specNeedsContact(spec)) errors.push({ nodeId: n.id, message: `${spec.label} needs a contact, but ${nodeSpec(triggers[0].type)!.label} can start runs without one` })
+    }
   }
 
   // Reachability from the trigger.

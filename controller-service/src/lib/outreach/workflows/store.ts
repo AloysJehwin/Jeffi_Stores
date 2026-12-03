@@ -9,8 +9,10 @@ import { resolveAgent } from './nodes/agent-pick'
 import { getWorkflowTemplate, EMPTY_GRAPH } from './templates'
 import { validateGraph } from './validate'
 import {
+  NODE_ON_ERROR,
   WORKFLOW_AUDIENCES,
   type GraphValidation,
+  type NodeOnError,
   type NodeSettings,
   type WorkflowActor,
   type WorkflowAudience,
@@ -103,6 +105,7 @@ function nodeExtras(n: unknown): Pick<WorkflowNode, 'settings' | 'disabled' | 'p
       settings.retry = { maxAttempts: Math.trunc(Number(r.maxAttempts) || 0), delaySeconds: Math.trunc(Number(r.delaySeconds) || 0), backoff: r.backoff === 'exponential' ? 'exponential' : 'fixed' }
     }
     if (st.timeoutSeconds != null && st.timeoutSeconds !== '') settings.timeoutSeconds = Math.trunc(Number(st.timeoutSeconds) || 0)
+    if (typeof st.onError === 'string' && (NODE_ON_ERROR as readonly string[]).includes(st.onError)) settings.onError = st.onError as NodeOnError
     if (Object.keys(settings).length) out.settings = settings
   }
   if (n.disabled === true) out.disabled = true
