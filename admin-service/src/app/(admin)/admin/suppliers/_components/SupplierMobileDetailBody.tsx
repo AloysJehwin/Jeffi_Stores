@@ -1,3 +1,5 @@
+import { StatusBadge, ACTIVE_STATUS } from '@/components/admin/kit/status'
+
 interface Props {
   supplier: {
     name: string
@@ -30,15 +32,7 @@ export default function SupplierMobileDetailBody({ supplier }: Props) {
   return (
     <div className="px-5 py-4">
       <div className="mb-3">
-        <span
-          className={`inline-flex px-2 py-0.5 text-xs font-semibold rounded-full ${
-            supplier.is_active
-              ? 'bg-green-500/10 text-green-700 dark:text-green-400'
-              : 'bg-surface-secondary text-foreground-muted'
-          }`}
-        >
-          {supplier.is_active ? 'Active' : 'Inactive'}
-        </span>
+        <StatusBadge status={String(supplier.is_active)} map={ACTIVE_STATUS} />
       </div>
       <Row label="GSTIN" value={supplier.gstin} />
       <Row label="Contact" value={supplier.contact_name} />

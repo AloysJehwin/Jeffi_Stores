@@ -301,7 +301,7 @@ export default function SupplierDetailClient({
 
         {tab === 'changes' && (
           <Card flush>
-            <div className="p-5">
+            <div className="p-4 sm:p-5">
               <ChangeLog kind="supplier" id={id} variant="plain" />
             </div>
           </Card>

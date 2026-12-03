@@ -93,7 +93,7 @@ export default function InflationHistoryMobileList({ logs, canWrite, rollingBack
           <div className="min-w-0 space-y-1">
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 min-w-0">
-                <span className="font-medium text-foreground truncate">{log.category_name}</span>
+                <span className="font-medium text-foreground truncate" title={log.category_name}>{log.category_name}</span>
                 {log.is_rollback && (
                   <span className={`shrink-0 ${badgeCls('amber')}`}>
                     Rollback
@@ -101,7 +101,7 @@ export default function InflationHistoryMobileList({ logs, canWrite, rollingBack
                 )}
               </span>
               <span
-                className={`shrink-0 font-semibold text-sm ${log.is_rollback ? 'text-orange-600 dark:text-orange-400' : 'text-accent-500'}`}
+                className={`shrink-0 font-semibold text-sm tabular-nums ${log.is_rollback ? 'text-orange-600 dark:text-orange-400' : 'text-accent-500'}`}
               >
                 {log.is_rollback ? '−' : '+'}
                 {log.percentage}%
@@ -109,7 +109,7 @@ export default function InflationHistoryMobileList({ logs, canWrite, rollingBack
             </div>
             <div className="flex items-center justify-between gap-2 text-xs text-foreground-secondary">
               <span className="shrink-0">{log.product_count} products</span>
-              <span className="min-w-0 truncate">{log.applied_by}</span>
+              <span className="min-w-0 truncate" title={log.applied_by}>{log.applied_by}</span>
             </div>
             <div className="text-xs text-foreground-muted">{dateTime(log.applied_at)}</div>
           </div>
@@ -163,8 +163,8 @@ export default function InflationHistoryMobileList({ logs, canWrite, rollingBack
                     {p.has_variants && p.variants.length > 0 ? (
                       p.variants.map(v => (
                         <div key={v.id} className="flex items-center justify-between gap-2 text-xs">
-                          <span className="text-foreground-secondary truncate">{v.variant_name}</span>
-                          <span className="shrink-0">
+                          <span className="text-foreground-secondary truncate" title={v.variant_name}>{v.variant_name}</span>
+                          <span className="shrink-0 tabular-nums">
                             <span className="text-foreground-muted line-through mr-1.5">{fmt(v.before.mrp_ex_gst)}</span>
                             <span className="text-green-600 dark:text-green-400 font-medium">{fmt(v.after.mrp_ex_gst)}</span>
                           </span>
@@ -173,7 +173,7 @@ export default function InflationHistoryMobileList({ logs, canWrite, rollingBack
                     ) : (
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="text-foreground-secondary">MRP (Ex. GST)</span>
-                        <span className="shrink-0">
+                        <span className="shrink-0 tabular-nums">
                           <span className="text-foreground-muted line-through mr-1.5">{fmt(p.before.mrp_ex_gst)}</span>
                           <span className="text-green-600 dark:text-green-400 font-medium">{fmt(p.after.mrp_ex_gst)}</span>
                         </span>

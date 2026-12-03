@@ -152,7 +152,7 @@ export default function SuppliersOverview() {
                       >
                         <span className="min-w-0">
                           <span className="block font-mono text-xs">{p.po_number}</span>
-                          <span className="block text-xs text-foreground-muted truncate">{p.supplier_name || '-'}</span>
+                          <span className="block text-xs text-foreground-muted truncate" title={p.supplier_name || undefined}>{p.supplier_name || '-'}</span>
                         </span>
                         <Badge tone={p.days_late > 7 ? 'red' : 'amber'}>{p.days_late} d late</Badge>
                       </Link>
