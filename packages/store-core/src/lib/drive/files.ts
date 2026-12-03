@@ -42,6 +42,8 @@ export interface DriveFileRow {
   uploader_name?: string | null
   /** The Google file this one was imported from or saved to (selected by the file queries). */
   google_url?: string | null
+  /** Content that came from Google; never handed to AI. */
+  from_google?: boolean
 }
 
 const isText = (b: Buffer) => {

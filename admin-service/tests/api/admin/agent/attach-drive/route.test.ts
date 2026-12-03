@@ -56,6 +56,12 @@ describe('POST /api/admin/agent/attach-drive', () => {
     expect((await POST(req({ fileId: 'nope' }))).status).toBe(400)
   })
 
+  it('never hands a file that came from Google to the assistant', async () => {
+    vi.mocked(fileFor).mockResolvedValue(file({ from_google: true }) as any)
+    expect((await POST(req({ fileId: ID }))).status).toBe(403)
+    expect(readFileBytes).not.toHaveBeenCalled()
+  })
+
   it('404s when the file is not visible', async () => {
     vi.mocked(fileFor).mockResolvedValue(null as any)
     expect((await POST(req({ fileId: ID }))).status).toBe(404)
