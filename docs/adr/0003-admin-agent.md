@@ -150,6 +150,26 @@ Shapes/icons throughout (lucide-react). No emojis.
 | Agent hallucinates a product/order id | Tool returns `{error: 'not found'}`. Agent recovers (LLMs are good at this). |
 | Action queue gets stale (approved hours later) | Approval handler re-validates the world state — e.g. "is this campaign still in the same state we proposed against?" Reject if drifted. |
 
+## A2UI surfaces (2026-12-04)
+
+The chat draws replies with [A2UI v1.0](https://a2ui.org/specification/v1.0-a2ui/) and its basic catalog, using the official `@a2ui/react` renderer and `@a2ui/web_core` processor. The catalog views are ours, styled with the admin kit. This replaces the record, document, change-summary and proposed-action cards.
+
+**Flow**
+- Tool results and `render_ui` blocks are converted to surfaces by code (`lib/admin-agent/a2ui/from-blocks.ts`), so values come from the data. The model may also compose a surface, filling it from a tool result with `data_from`.
+- Each message streams as an SSE `a2ui` event. A turn stores `{type:'a2ui', surfaceId, messages}` in `ui_blocks`; chats stored in the old block format are converted when drawn.
+- A proposed change gets one confirmation surface, built in the browser so it follows the change's status. Approve / Reject call the same routes as before, which check scopes.
+
+**Checks** (`a2ui/validate.ts`, on the server and again before drawing)
+- Basic catalog only; allow-lists for components, functions and Button events; size limits; no password fields.
+- Links are `/admin` paths or https; media is https or a static path. A model surface may only use https URLs found in tool results or the user's message (server check).
+- The official processor then checks schema and component graph in strict mode.
+- A Button only does what `a2ui/actions.ts` maps: send a message, pick an offered option, or (server surfaces only) decide the one change that surface shows. Nothing on a surface writes by itself.
+
+**Not expressed in A2UI**
+- The quotation resolver stays a React component: its variant choices depend on each other, quantities snap to selling units and it searches the catalog live. The basic catalog has none of that.
+- Approve-all bar, tool timeline and the prose renderer are panel chrome.
+- The catalog has no table, chart, badge or progress component. Tables are Lists of Rows; badges and bars are renderer hints on Text (`@metadata.extensions.jeffi`); there are no charts.
+
 ## Decision
 
 Build V1 as scoped above. Ship in PR #314.
