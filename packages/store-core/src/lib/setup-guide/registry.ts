@@ -969,7 +969,8 @@ export const PLATFORM_ITEMS: PlatformItem[] = [
     steps: [
       'Google Auth Platform → Branding: app name, logo, support email, home page, privacy and terms URLs, all on a domain verified in Search Console. Submit for brand verification.',
       'Audience: External, In production.',
-      'Data Access: add the scopes the platform uses (adwords, content, business.manage, the YouTube scopes, spreadsheets.readonly and drive.file), each with a short justification.',
+      'APIs & Services → Library: enable the Google Drive API, Google Docs API and Google Sheets API (Admin Drive, Edit in Google Docs, Export to Google Sheets) next to the Ads, Data Manager, Merchant, Business Profile and YouTube APIs.',
+      'Data Access: add exactly the scopes the platform requests, each with a short justification: drive.file (Export to Google Sheets and the import template), drive (Admin → Drive: browse, import, save and folder sync), https://www.googleapis.com/auth/documents (Edit in Google Docs, pull and import), spreadsheets.readonly (product import), adwords (Google Ads pages), datamanager (conversion and audience uploads), content (Merchant Center), business.manage (Business Profile posts), youtube.upload, youtube.readonly and youtube.force-ssl (video upload, statistics, comment replies).',
       'Record one demo video (unlisted on YouTube): the consent screen showing the app name and the client ID in the address bar, then each scope being used in the admin.',
       'Submit for verification and answer the reviewer emails from the Verification Center.',
       'Clients → the platform web client → Authorised redirect URIs: add the callback URIs below.',
@@ -977,7 +978,7 @@ export const PLATFORM_ITEMS: PlatformItem[] = [
     register: [
       { label: 'Google callback (Merchant and Ads)', value: { kind: 'oauth', provider: 'google_merchant' } },
       { label: 'Social networks callback (Business Profile, YouTube)', value: { kind: 'social' } },
-      { label: 'Data Source (Sheets) callback', value: { kind: 'platform', path: '/api/admin/data-source/google/callback' } },
+      { label: 'Data Source (Sheets) and Google Workspace (Drive) callback', value: { kind: 'platform', path: '/api/admin/data-source/google/callback' } },
       PLATFORM_PRIVACY,
       PLATFORM_TERMS,
     ],
