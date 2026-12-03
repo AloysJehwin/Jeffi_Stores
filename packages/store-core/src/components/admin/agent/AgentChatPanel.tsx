@@ -364,7 +364,7 @@ function PickerCard({
     const root = card(pickerNode(picker, data), { tone: 'info' })
     return surface({ kind: 'pick', id, origin: 'server', root, data })
   }, [id, picker])
-  return <Surface messages={messages} onIntent={intent => (intent.type === 'pick' ? onPick(intent) : false)} />
+  return <Surface messages={messages} onIntent={intent => (intent.type === 'pick' ? onPick({ id: intent.id, label: intent.label }) : false)} />
 }
 
 /** One proposed change as a confirmation surface, the only surface that can approve or reject it. */
