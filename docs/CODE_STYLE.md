@@ -1,0 +1,114 @@
+# Code style and house rules
+
+These apply to every service, for people and coding agents alike. Each section ends with what enforces it.
+`[name]` is a finding of the conventions check:
+
+```bash
+npm run check:conventions          # your branch and working tree
+npm run hooks:install              # optional git hooks that run it; nothing installs them for you
+```
+
+CI runs it on every pull request. An **error** fails the run; a **warning** is for the author and reviewer to act on.
+
+## Formatting
+
+- There is no formatter. The code is deliberately unformatted: a formatter rewrites hundreds of lines and buries the change.
+- Don't run Prettier, Biome or format-on-save, and don't reformat lines you aren't changing. Match the file you are in.
+- The `format` scripts and `.prettierrc.json` left in the repository are not part of the workflow.
+
+Enforced by `[formatter]` (error: new formatter config, dependency or script) and `[reformat]` (warning).
+
+## Comments and naming
+
+- Comments are short and say why, not what. Prefer a clear name to a comment.
+- React components are `PascalCase.tsx`, client components `*Client.tsx`, modules under `lib/` `kebab-case.ts`.
+- No emoji in code, UI copy, emails or commit messages. Keep files under 500 lines.
+
+Enforced by `[comments]`, `[emoji]`, `[file-size]` (warnings) and review.
+
+## Where code goes
+
+- A service's code stays in its folder. Code that several Next apps share is in `packages/store-core`; other shared code is its own package under `packages/`.
+- `@/` is store-core and `@<app>/` is that app's `src`. An app never imports another app.
+- AI calls go through the AI gateway clients, never a provider SDK or host.
+
+Enforced by ESLint and `app-import-boundaries.test.ts`, and `npm run check:ai-routing` (`[ai-routing]`).
+
+## Database
+
+- Each table belongs to one service. Its DDL is in that service's `database/` folder: `tables/<topic>.sql`, `constraints.sql`, `foreign-keys.sql`, `indexes.sql`, `functions.sql`, `triggers.sql`, `seeds/`, `migrations/`.
+- A table that only the platform database needs goes under `database/platform-only/` (same shape). `database/README.md` has the rule.
+- New tables, columns and indexes edit the schema files. Don't write a migration for them.
+- Migrations are only for destructive or data changes: `YYYY-MM-DD_what.sql`, a name no other service uses, safe to run twice.
+- The root `database/` folder holds `extensions.sql` and a README, nothing else.
+- Apply schema only to a local database. Production changes go through the release scripts.
+
+Enforced by `[db-root]`, `[db-layout]`, `[db-migration]` and the `db-files` tests.
+
+## Admin routes and tenant data
+
+- Every admin route and server action checks the caller. A handler that changes data needs a `:write` scope.
+- If the check is inside a helper the route delegates to, say so in the route: `// gate: <where>`.
+- Tenant data is resolved from the request context, never from client input, with no fallback to another tenant's data or credentials.
+
+Enforced by `[admin-scope]` (a new route without a visible check, or a check removed), `admin-write-scope-audit.test.ts` (write scopes) and review.
+
+## Tests
+
+- Every component and every route handler has a test, or an entry on a shrink-only allowlist. Don't add entries to get a run green.
+- Every route of a Fastify service is referenced by one of its tests.
+- A change in behaviour comes with the test that shows it.
+
+Enforced by `npm run check:component-tests`, `check:route-tests`, `check:service-routes` and the API test mirror (`[component-test]`, `[route-test]`).
+
+## Generated files
+
+Commit these in the same change as the code that moves them:
+
+| File | Regenerate | Finding |
+| --- | --- | --- |
+| `scripts/component-owners.json` (which apps reach each store-core file) | `node scripts/component-owners.mjs` | `[owners]` |
+| Admin CLI manifest (`packages/cli/manifest/`) | `npm run cli:manifest` | `[cli-manifest]` |
+
+CI checks both in their own jobs.
+
+## Tailwind
+
+Each app scans its own `src` and `packages/store-core/src/components`; every app but admin also scans `packages/store-core/src/lib/site/code`. A class written only elsewhere (another store-core `lib/`, `app-shell/`, `contexts/`) gets no CSS. Put the markup in a scanned folder.
+
+Enforced by `[tailwind]` (warning).
+
+## Secrets
+
+- No keys, tokens or passwords in code, files, tests, logs, commit messages or screenshots. Env files are never committed; `*.example` files hold names, not values.
+- A key that reached a commit is compromised: rotate it.
+- A deliberately fake value that looks real is marked `not-a-secret` on its line.
+
+Enforced by `[secret-file]`, `[secret-text]` (errors) and review.
+
+## Commits and pull requests
+
+- `type(scope): subject`, with type one of `feat fix perf refactor revert docs test ci build chore`. `feat` releases a minor version.
+- The pull request title follows the same form; it becomes the commit on `main`.
+- Keep a change to one thing. Never bypass commit signing or hooks.
+
+Enforced by `[commit-title]`, `[pr-title]` and the PR title workflow.
+
+## Code graph
+
+The repository carries a [graphify](https://github.com/safishamsi/graphify) graph (`pipx install graphifyy`) in `graphify-out/`, covering every service and the relations between them. Each service also has its own graph, cut from it into `<service>/graphify-out/` (generated, gitignored).
+
+```bash
+npm run graphify -- query <service> "how are invoices numbered"   # that service, plus what it reaches out to
+npm run graphify -- query root "who calls the wallet debit"        # across services
+npm run graphify -- path root "OrderRoute" "sendInvoice"
+npm run graphify:update -- <service>                               # after changing code: rebuild, cut that service
+```
+
+- Ask the graph before grepping: the service's first, the root graph for anything that crosses services or asks who uses something.
+- After changing code, run `graphify:update` (no service named: those your branch touched). It needs no API key.
+- A work branch may leave `graphify-out/` for the merge; a pull request into `main` carries it up to date.
+- Merge conflicts in `graphify-out/`: keep either side and rebuild. `npm run hooks:install` makes git do the first half.
+- In a single-service Jeffi-ERP repository, `graphify-out/graph.json` is written by the export. Read it with `graphify query`; don't edit it.
+
+Enforced by `[graphify]` (error on a pull request into `main`, otherwise a warning).

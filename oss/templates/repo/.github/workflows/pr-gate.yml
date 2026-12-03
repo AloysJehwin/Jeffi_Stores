@@ -3,7 +3,8 @@
 # Runs from main's copy of this file (pull_request_target), so a PR can't change it, and it never checks out or
 # runs PR code. On new commits it drops `%%label%%`, so checks only ever run on code a maintainer has looked at.
 # On `%%label%%` it adds the "Guard" status (required): a PR may not change the files this repo gets from
-# %%upstream%% (.github/, LICENSE, and oss/ in workspace), including this workflow.
+# %%upstream%% (.github/, LICENSE, graphify-out/, docs/CODE_STYLE.md, and oss/ and CLAUDE.md in workspace),
+# including this workflow.
 name: PR gate
 
 on:
@@ -50,8 +51,8 @@ jobs:
         run: |
           if [ "$BASE" != main ]; then echo "::error::PRs go to main (this one targets $BASE)."; exit 1; fi
           gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)' > files.txt
-          pattern='^(\.github/|LICENSE$)'
-          if [ "$NAME" = workspace ]; then pattern='^(\.github/|LICENSE$|oss/)'; fi
+          pattern='^(\.github/|LICENSE$|graphify-out/|docs/CODE_STYLE\.md$)'
+          if [ "$NAME" = workspace ]; then pattern="$pattern|^(oss/|CLAUDE\.md$)"; fi
           if grep -E "$pattern" files.txt; then
             echo "::error::This PR changes files that come from %%upstream%% (listed above). Revert them here and describe the change in an issue instead."
             exit 1
