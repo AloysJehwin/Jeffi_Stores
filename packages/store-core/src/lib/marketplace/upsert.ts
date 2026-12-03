@@ -135,6 +135,7 @@ async function upsertUnits(db: Db, marketplaceOrderId: string, o: NormalizedOrde
        status = CASE WHEN marketplace_order_items.status IN ('cancelled', 'rejected', 'returned') THEN marketplace_order_items.status
          WHEN ${rankSql('EXCLUDED.status')} < ${rankSql('marketplace_order_items.status')} THEN marketplace_order_items.status
          ELSE EXCLUDED.status END,
+       unit_tax = COALESCE(EXCLUDED.unit_tax, marketplace_order_items.unit_tax),
        product_id = COALESCE(marketplace_order_items.product_id, EXCLUDED.product_id),
        variant_id = COALESCE(marketplace_order_items.variant_id, EXCLUDED.variant_id),
        sub_variant_id = COALESCE(marketplace_order_items.sub_variant_id, EXCLUDED.sub_variant_id),
@@ -372,7 +373,7 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
   const marketplaceOrderId = mo.rows[0].id
   await upsertUnits(db, marketplaceOrderId, { ...o, lines: plan.lines.map(taxed) }, plan.partial ? o.status : t.status, matches)
   if (prior && !plan.partial) await advanceUnits(db, marketplaceOrderId, t.status, plan.lines.filter(l => l.status).map(l => l.lineId))
-  await upsertShipment(db, marketplaceOrderId, orderId, o, t.status)
+  await upsertShipment(db, marketplaceOrderId, orderId, o, plan.partial ? o.status : t.status)
 
   const dbState: StockState = prior?.stock_state ?? 'none'
   const priorState: StockState = prior ? dbState : adopted?.state ?? 'none'
@@ -385,7 +386,7 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
     const r = await releaseCancelledUnits(db, { orderId, units: plan.cancelled, deducted: priorState === 'deducted' })
     released = r.restored
     if (r.notes.length) note = r.notes.join(' ').slice(0, 500)
-    const left = await liveTotals(db, marketplaceOrderId)
+    const left = await liveTotals(db, marketplaceOrderId, gstOn)
     const gst = await gstSplit(mo.rows[0].ship_state, left.tax)
     await db.query(
       `UPDATE orders SET total_amount = $2, tax_amount = $3, subtotal = $4, taxable_amount = $4, cgst_amount = $5, sgst_amount = $6, igst_amount = $7, updated_at = now() WHERE id = $1`,
