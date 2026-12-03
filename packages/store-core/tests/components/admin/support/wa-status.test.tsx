@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import { WaActiveDot, WaActivity, WaWindowChip } from '@/components/admin/support/WaStatus'
 import { waStatus } from '@/components/admin/support/window'
-import { windowAfter, WA_WINDOW_MS } from '@/lib/support/types'
+import { withLiveWindow, WA_WINDOW_MS } from '@/lib/support/types'
 
 const NOW = Date.parse('2026-12-01T06:00:00Z') // 11:30 am IST
 const expiryFor = (wroteAgoMs: number, now = Date.now()) => new Date(now - wroteAgoMs + WA_WINDOW_MS).toISOString()
@@ -27,16 +27,17 @@ describe('waStatus', () => {
   })
 })
 
-describe('windowAfter', () => {
+describe('withLiveWindow', () => {
   const at = new Date(NOW).toISOString()
+  const chat = { waWindowExpiresAt: null as string | null }
   it('opens 24h from a customer WhatsApp message and ignores other messages', () => {
-    expect(windowAfter(null, { sender: 'customer', channel: 'whatsapp', at })).toBe(new Date(NOW + WA_WINDOW_MS).toISOString())
-    expect(windowAfter(null, { sender: 'admin', channel: 'whatsapp', at })).toBeNull()
-    expect(windowAfter('x', { sender: 'customer', channel: 'web', at })).toBe('x')
+    expect(withLiveWindow(chat, { sender: 'customer', channel: 'whatsapp', at }).waWindowExpiresAt).toBe(new Date(NOW + WA_WINDOW_MS).toISOString())
+    expect(withLiveWindow(chat, { sender: 'admin', channel: 'whatsapp', at })).toBe(chat)
+    expect(withLiveWindow(chat, { sender: 'customer', channel: 'web', at })).toBe(chat)
   })
   it('never shortens the window', () => {
-    const later = new Date(NOW + 2 * WA_WINDOW_MS).toISOString()
-    expect(windowAfter(later, { sender: 'customer', channel: 'whatsapp', at })).toBe(later)
+    const later = { waWindowExpiresAt: new Date(NOW + 2 * WA_WINDOW_MS).toISOString() }
+    expect(withLiveWindow(later, { sender: 'customer', channel: 'whatsapp', at })).toBe(later)
   })
 })
 

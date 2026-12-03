@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { ArrowDown, ArrowLeft, Bot, Copy, Loader2, PanelRight, Sparkles, X } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
+import { WaActiveDot, WaActivity, WaWindowChip } from '@/components/admin/support/WaStatus'
 import { windowInfo } from '@/components/admin/support/window'
 import { dayLabel, sameDay } from '@/components/chat/format'
 import { useWaApp } from '@/components/admin/whatsapp/app/context'
@@ -32,20 +33,6 @@ export interface WaThreadProps {
 
 const initials = (name: string) => (name || '?').trim().split(/\s+/).slice(0, 2).map(w => w.charAt(0).toUpperCase()).join('') || '?'
 const NEAR_BOTTOM = 140
-
-function WindowBadge({ expiresAt }: { expiresAt: string | null }) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 30_000)
-    return () => clearInterval(t)
-  }, [])
-  const w = windowInfo(expiresAt, now)
-  return (
-    <span title="WhatsApp lets you write freely for 24 hours after the customer's last message; after that only approved templates" className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${w.open ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400' : 'bg-surface-secondary text-foreground-muted'}`}>
-      {w.label}
-    </span>
-  )
-}
 
 /** The conversation view: header (window, AI switch and timer), messages, AI strip and composer. */
 export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatChange }: WaThreadProps) {
@@ -233,16 +220,24 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
         <button type="button" onClick={onBack} aria-label="Back to chats" className="lg:hidden h-9 w-9 shrink-0 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <button type="button" onClick={onToggleInfo} aria-pressed={infoOpen} aria-label="Contact info" className="min-w-0 flex-1 flex items-center gap-2.5 text-left rounded-lg hover:bg-surface-secondary px-1 py-0.5">
-          <span className="h-9 w-9 shrink-0 rounded-full bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 text-sm font-semibold flex items-center justify-center">{initials(chat.customer.name)}</span>
+        <button type="button" onClick={onToggleInfo} aria-pressed={infoOpen} aria-label="Contact info" className="min-w-0 flex-1 basis-52 flex items-center gap-2.5 text-left rounded-lg hover:bg-surface-secondary px-1 py-0.5">
+          <span className="relative shrink-0">
+            <span className="h-9 w-9 rounded-full bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 text-sm font-semibold flex items-center justify-center">{initials(chat.customer.name)}</span>
+            <span className="absolute -bottom-0.5 -right-0.5">
+              <WaActiveDot expiresAt={chat.waWindowExpiresAt} />
+            </span>
+          </span>
           <span className="min-w-0">
             <span className="block text-sm font-semibold text-foreground truncate">{chat.customer.name}</span>
-            <span className="block text-[11px] text-foreground-muted truncate">{m.typing ? `${m.typing.name || 'Customer'} is typing…` : chat.customer.phone ?? 'WhatsApp'}</span>
+            <span className="flex flex-wrap items-center gap-x-2 text-[11px] text-foreground-muted">
+              <span className="truncate">{m.typing ? `${m.typing.name || 'Customer'} is typing…` : chat.customer.phone ?? 'WhatsApp'}</span>
+              <WaActivity expiresAt={chat.waWindowExpiresAt} />
+            </span>
           </span>
         </button>
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+        <div className="flex max-w-full flex-wrap items-center gap-1.5 shrink-0">
           <LanguagePicker value={m.lang} onChange={m.setLang} title="Translate messages to" />
-          <WindowBadge expiresAt={chat.waWindowExpiresAt} />
+          <WaWindowChip expiresAt={chat.waWindowExpiresAt} />
           {storeAi && (
             <button
               type="button"

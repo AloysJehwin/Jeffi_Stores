@@ -9,7 +9,7 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import { ChatAppShell, ChatEmptyState, ChatListHeader } from '@/components/admin/chat-app/ChatAppShell'
 import WaAvatar from '@/components/admin/whatsapp/app/avatar'
 import { dayLabel, previewOf, sameDay, timeLabel } from '@/components/chat/format'
-import { windowAfter, type SupportChannel, type SupportEvent, type SupportSession } from '@/lib/support/types'
+import { withLiveWindow, type SupportChannel, type SupportEvent, type SupportSession } from '@/lib/support/types'
 import SupportConversation, { CHANNEL_ICON, CHANNEL_LABEL } from './SupportConversation'
 import NewChatPanel from './NewChatPanel'
 import SupportInfoPane from './SupportInfoPane'
@@ -164,10 +164,9 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
               if (s.id !== e.sessionId) return s
               known = true
               return {
-                ...s,
+                ...withLiveWindow(s, m),
                 lastMessageAt: m.at,
                 lastMessage: { sender: m.sender, text: previewOf(m), at: m.at },
-                waWindowExpiresAt: windowAfter(s.waWindowExpiresAt, m),
                 unread: m.sender === 'customer' && selectedRef.current !== s.id ? s.unread + 1 : s.unread,
               }
             })

@@ -6,10 +6,11 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import AssignMenu from '@/components/admin/support/AssignMenu'
 import NewChatPanel from '@/components/admin/support/NewChatPanel'
+import { WaActiveDot, WaActivity, WaWindowChip } from '@/components/admin/support/WaStatus'
 import { OpsApiProvider, WHATSAPP_API } from '@/components/admin/support/ops-api'
 import { dayLabel, sameDay, timeLabel } from '@/components/chat/format'
 import type { WaChatFilter, WaChatList } from '@/lib/support/inbox-types'
-import type { SupportEvent, SupportSession } from '@/lib/support/types'
+import { withLiveWindow, type SupportEvent, type SupportSession } from '@/lib/support/types'
 import { chatTitle, waApi } from './api'
 import WaAvatar, { initialsOf } from './avatar'
 import { useWaApp } from './context'
@@ -93,7 +94,12 @@ function ChatRow({ c, selected, canWrite, me, labels, onSelect, onPatch, onRead,
   return (
     <li className={`group relative border-b border-border-default/40 ${selected ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}>
       <button type="button" onClick={onSelect} aria-current={selected ? 'true' : undefined} className="flex w-full items-center gap-3 px-3 py-2.5 text-left">
-        <WaAvatar name={title} colorKey={c.customer.phone ?? c.id} />
+        <span className="relative shrink-0">
+          <WaAvatar name={title} colorKey={c.customer.phone ?? c.id} />
+          <span className="absolute -bottom-0.5 -right-0.5">
+            <WaActiveDot expiresAt={c.waWindowExpiresAt} />
+          </span>
+        </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
             <span className={`min-w-0 flex-1 truncate text-[15px] ${unread ? 'font-semibold text-foreground' : 'font-medium text-foreground'}`}>{title}</span>
@@ -115,6 +121,11 @@ function ChatRow({ c, selected, canWrite, me, labels, onSelect, onPatch, onRead,
                 {c.unread > 99 ? '99+' : c.unread}
               </span>
             )}
+          </span>
+          {/* Right padding clears the "…" button. */}
+          <span className={`mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 ${canWrite ? 'pr-7' : ''}`}>
+            <WaActivity expiresAt={c.waWindowExpiresAt} />
+            <WaWindowChip short expiresAt={c.waWindowExpiresAt} />
           </span>
         </span>
       </button>
@@ -306,7 +317,7 @@ export default function ChatList({ selectedId, onSelect, externalChat }: { selec
         const r = prev[i]
         const fromCustomer = m.sender === 'customer'
         const next: SupportSession = {
-          ...r,
+          ...withLiveWindow(r, m),
           lastMessage: { sender: m.sender, text: m.text, at: m.at },
           lastMessageAt: m.at,
           unread: fromCustomer && e.sessionId !== selectedRef.current ? r.unread + 1 : r.unread,

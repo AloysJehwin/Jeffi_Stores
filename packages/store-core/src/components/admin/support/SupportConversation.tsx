@@ -246,7 +246,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
           <ArrowLeft className="h-5 w-5" />
         </button>
       )}
-      <div className="flex min-w-0 flex-1 items-center gap-2.5 px-1">
+      <div className="flex min-w-0 flex-1 basis-52 items-center gap-2.5 px-1">
         <span className="relative shrink-0">
           <WaAvatar name={s.customer.name} colorKey={s.customer.phone ?? s.customer.id ?? s.id} size="sm" className="h-9 w-9" />
           <span className="absolute -bottom-0.5 -right-0.5">
