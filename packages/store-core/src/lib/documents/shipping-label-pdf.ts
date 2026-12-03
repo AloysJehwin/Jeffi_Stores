@@ -3,18 +3,20 @@
  *
  * Extracted from the single-order label route so it can be reused for bulk label
  * generation (one label per AWB in a pickup request, merged into a single PDF).
- * pdfkit / bwip-js are loaded via the eval('require') workaround used across the
- * PDF libs. Route files can't export non-handler symbols, hence this lib.
+ * pdfkit is loaded via the eval('require') workaround used across the PDF libs.
+ * Route files can't export non-handler symbols, hence this lib.
  */
 import 'server-only'
 import { round2 } from '@/lib/catalog/gst'
-import { storeSignature } from '@/lib/catalog/brand'
+import { storeAddressLine, storeSignature } from '@/lib/catalog/brand'
 import { tenantLogoBuffer } from '@/lib/documents/store-logo'
 import { assetPath } from '@/lib/shared/paths'
+import { code128Widths } from '@/lib/documents/label-codes'
+import { DOT_PT, barModuleDots } from '@/lib/documents/label-layout'
+import { ellipsize, wrapText } from '@/lib/documents/label-text'
+import { printAtActualSize } from '@/lib/documents/print-scaling'
 
 const PDFDocument = eval('require')('pdfkit')
-const bwipjs = eval('require')('bwip-js')
-const nodePath = eval('require')('path')
 
 export interface LabelItem {
   name: string
@@ -35,32 +37,39 @@ export interface LabelInput {
   pageCount?: number
 }
 
-async function barcode(text: string, heightMm: number): Promise<Buffer | null> {
-  try {
-    const safe = text.replace(/[^\x20-\x7E]/g, '').slice(0, 48) || 'X'
-    return await bwipjs.toBuffer({ bcid: 'code128', text: safe, scale: 2, height: heightMm, includetext: false })
-  } catch {
-    return null
-  }
+/**
+ * Code 128 centred in `width`, in whole 203 dpi dots with its quiet zones inside the box.
+ * Draws nothing when the text would need bars thinner than two dots.
+ */
+function drawBarcode(doc: any, text: string, x: number, y: number, width: number, height: number) {
+  const widths = code128Widths(text.replace(/[^\x20-\x7E]/g, ''))
+  if (!text || !widths) return
+  const modules = widths.reduce((a, b) => a + b, 0)
+  const m = barModuleDots(modules, Math.floor(width / DOT_PT), 0)
+  if (!m) return
+  let at = Math.round((x + (width - modules * m * DOT_PT) / 2) / DOT_PT)
+  const top = Math.round(y / DOT_PT) * DOT_PT
+  widths.forEach((w, i) => {
+    if (i % 2 === 0) doc.rect(at * DOT_PT, top, w * m * DOT_PT, height)
+    at += w * m
+  })
+  doc.fill('#000')
 }
 
-/**
- * Draw one 4×6 label onto an existing pdfkit doc (assumes the current page is the
- * correct 288×432 page). Pre-fetches barcodes, so it's async.
- */
+/** Draw one 4×6 label onto an existing pdfkit doc (assumes the current page is 288×432). */
 async function drawLabelPage(doc: any, input: LabelInput): Promise<void> {
   const { pkg, awb, orderRow, items } = input
-  const M = 4
+  const M = 6
   const W = 4 * 72
   const H = 6 * 72
-  const p = 8
+  const p = 7
   const BW = W - M * 2
   const BH = H - M * 2
+  const inner = BW - p * 2
 
   const sortCode: string = pkg.sort_code || pkg.st || ''
-  const destPin: string = pkg.pin || orderRow.postal_code || ''
+  const destPin: string = String(pkg.pin || orderRow.postal_code || '')
   const consigneeName: string = pkg.name || orderRow.full_name || ''
-  const pkgAdd: string = pkg.add || ''
   const addrFromDB: string = [
     orderRow.address_line1,
     orderRow.address_line2,
@@ -70,220 +79,156 @@ async function drawLabelPage(doc: any, input: LabelInput): Promise<void> {
   ]
     .filter(Boolean)
     .join(', ')
-  const consigneeAdd: string = pkgAdd || addrFromDB
+  const consigneeAdd: string = pkg.add || addrFromDB
   const sellerName: string = pkg.sname || (await storeSignature()).name
-  const sellerAdd: string =
-    pkg.sadd ||
-    process.env.DELHIVERY_SELLER_ADDRESS ||
-    'Near Arihant Complex, Sanjay Gandhi Chowk, Station Road, Raipur'
-  const invoiceNo: string = pkg.oid || pkg.order || orderRow.order_number || ''
-  const productDesc: string = pkg.prd || 'Hardware / Fasteners'
+  // Only this store's own address: another store's would send returns to the wrong place.
+  const sellerAdd: string = pkg.sadd || (await storeAddressLine())
+  const invoiceNo: string = String(pkg.oid || pkg.order || orderRow.order_number || '')
   const codAmount: number = parseFloat(pkg.cod || '0')
-  const totalAmount: string =
+  const totalAmount: string = String(
     pkg.total_amount ||
-    pkg.amount ||
-    (codAmount > 0 ? codAmount.toFixed(2) : String(round2(Number(orderRow.total_amount))))
+      pkg.amount ||
+      (codAmount > 0 ? codAmount.toFixed(2) : String(round2(Number(orderRow.total_amount))))
+  )
   const now = new Date()
-  const dateStr =
-    now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/ /g, '-') +
-    ' | ' +
-    now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
+  const timeZone = 'Asia/Kolkata'
+  const dateStr = now
+    .toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone })
+    .replace(/ /g, '-')
+  const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone })
 
-  const addrLines = consigneeAdd
-    .split(/[\n,]/)
-    .map((s: string) => s.trim())
-    .filter(Boolean)
-  const [awbBarBuf, invBarBuf] = await Promise.all([barcode(awb, 14), barcode(invoiceNo, 10)])
+  const write = (
+    text: string,
+    x: number,
+    y: number,
+    width: number,
+    size: number,
+    bold = false,
+    align: 'left' | 'center' | 'right' = 'left'
+  ) => {
+    doc
+      .font(bold ? 'Helvetica-Bold' : 'Helvetica')
+      .fontSize(size)
+      .fillColor('#000')
+      .text(ellipsize((text ?? '').replace(/\s+/g, ' ').trim(), width, size, bold), x, y, {
+        width,
+        align,
+        lineBreak: false,
+      })
+  }
+  const line = (x1: number, y1: number, x2: number, y2: number, lw = 0.75) =>
+    doc.moveTo(x1, y1).lineTo(x2, y2).lineWidth(lw).strokeColor('#000').stroke()
+  const hline = (yy: number) => line(M, yy, M + BW, yy)
 
   doc.rect(M, M, BW, BH).lineWidth(1).strokeColor('#000').stroke()
 
-  const hline = (yy: number, lw = 0.5) =>
-    doc
-      .moveTo(M, yy)
-      .lineTo(M + BW, yy)
-      .lineWidth(lw)
-      .strokeColor('#000')
-      .stroke()
-  const vline = (xx: number, y1: number, y2: number) =>
-    doc.moveTo(xx, y1).lineTo(xx, y2).lineWidth(0.5).strokeColor('#000').stroke()
-  const clipLine = (text: string, maxW: number): string => {
-    const s = (text ?? '').replace(/\s+/g, ' ').trim()
-    if (!s) return ''
-    if (doc.widthOfString(s) <= maxW) return s
-    let t = s
-    while (t.length > 1 && doc.widthOfString(t + '…') > maxW) t = t.slice(0, -1)
-    return t + '…'
-  }
-
   let y = M
 
-  doc
-    .fontSize(9)
-    .font('Helvetica')
-    .fillColor('#000')
-    .text(sellerName, M + p + 24, y + 8, { lineBreak: false })
   const sellerLogo = await tenantLogoBuffer()
+  let nameX = M + p
   if (sellerLogo) {
     try {
-      doc.image(sellerLogo, M + p, y + 4, { width: 20, height: 20 })
+      doc.image(sellerLogo, M + p, y + 5, { fit: [20, 20] })
+      nameX += 24
     } catch {
-      /* unreadable logo — seller name text already drawn */
+      /* unreadable logo — the seller name stands alone */
     }
   }
+  const carrierH = 18
+  const carrierW = Math.round(carrierH * (3246 / 546))
+  write(sellerName, nameX, y + 10, M + BW - p - carrierW - 6 - nameX, 10, true)
   try {
-    const logoH = 18
-    const logoW = Math.round(logoH * (3246 / 546))
-    doc.image(assetPath('delhivery-logo.png'), M + BW - logoW - p, y + 6, {
-      width: logoW,
-      height: logoH,
-    })
+    doc.image(assetPath('delhivery-logo.png'), M + BW - carrierW - p, y + 6, { width: carrierW, height: carrierH })
   } catch {
-    doc
-      .fontSize(20)
-      .font('Helvetica-Bold')
-      .fillColor('#e63927')
-      .text('DELHIVERY', 0, y + 4, { width: M + BW - p, align: 'right', lineBreak: false })
+    write('DELHIVERY', M + BW - carrierW - p, y + 8, carrierW, 15, true, 'right')
   }
   y += 30
   hline(y)
 
-  doc
-    .fontSize(7)
-    .font('Helvetica')
-    .fillColor('#000')
-    .text(`AWB# ${awb}`, M + p, y + 5, { lineBreak: false })
-  if (awbBarBuf) doc.image(awbBarBuf, M + p, y + 15, { width: BW - p * 2, height: 46 })
-  const pinY = y + 67
-  doc
-    .fontSize(8)
-    .font('Helvetica')
-    .fillColor('#000')
-    .text(destPin, M + p, pinY, { lineBreak: false })
-  doc.fontSize(8).font('Helvetica-Bold').text(`AWB# ${awb}`, 0, pinY, { width: W, align: 'center', lineBreak: false })
-  doc
-    .fontSize(8)
-    .font('Helvetica-Bold')
-    .text(sortCode, 0, pinY, { width: M + BW - p, align: 'right', lineBreak: false })
-  y += 90
+  // ── AWB: the barcode the courier scans ──
+  const awbBarH = 54
+  drawBarcode(doc, awb, M + p, y + 6, inner, awbBarH)
+  const underBars = y + 6 + awbBarH + 5
+  write(destPin, M + p, underBars + 1, 40, 9)
+  write(`AWB# ${awb}`, M + p + 42, underBars + 0.5, inner - 128, 9.5, true, 'center')
+  write(sortCode, M + BW - p - 84, underBars - 1, 84, 12, true, 'right')
+  y = underBars + 16
   hline(y)
 
-  const col2X = M + Math.round(BW * 0.54)
-  const row3Y = y
-  const addrLineCount = Math.max(addrLines.length, 3)
-  const row3H = Math.max(100, 28 + addrLineCount * 12 + 20)
-  vline(col2X, row3Y, row3Y + row3H)
-
-  const addrW = col2X - M - p * 2
-  doc
-    .fontSize(7)
-    .font('Helvetica-Bold')
-    .fillColor('#555')
-    .text('SHIP TO', M + p, y + 5, { width: addrW, lineBreak: false })
-  doc.fontSize(11).font('Helvetica-Bold').fillColor('#000')
-  doc.text(clipLine(consigneeName, addrW), M + p, y + 15, { width: addrW, lineBreak: false })
-  let addrY = y + 32
-  const nameNorm = consigneeName.trim().toLowerCase()
-  for (const line of addrLines) {
-    if (line.trim().toLowerCase() === nameNorm) continue
-    const isPinLine = /^\d{6}$/.test(line)
-    doc
-      .fontSize(isPinLine ? 9 : 8)
-      .font(isPinLine ? 'Helvetica-Bold' : 'Helvetica')
-      .fillColor('#000')
-      .text(clipLine(line, addrW), M + p, addrY, { width: addrW, lineBreak: false })
-    addrY += 12
+  // ── Ship to + payment ──
+  const row3H = 122
+  const colX = M + Math.round(BW * 0.65)
+  const addrW = colX - M - p * 2
+  line(colX, y, colX, y + row3H)
+  write('SHIP TO', M + p, y + 5, addrW, 7, true)
+  let at = y + 15
+  for (const text of wrapText(consigneeName, addrW, 11, true, 2).lines) {
+    write(text, M + p, at, addrW, 11, true)
+    at += 13
   }
-  doc
-    .fontSize(10)
-    .font('Helvetica-Bold')
-    .fillColor('#000')
-    .text(`PIN - ${destPin}`, M + p, row3Y + row3H - 16, { width: addrW, lineBreak: false })
+  at += 2
+  const address = consigneeAdd
+    .split(/[\n,]/)
+    .map((s: string) => s.trim())
+    .filter(s => s && s.toLowerCase() !== consigneeName.trim().toLowerCase() && s !== destPin)
+    .join(', ')
+  // The whole address must print, so it wraps and then shrinks to the room above the PIN.
+  const pinY = y + row3H - 17
+  let size = 9
+  let wrapped = wrapText(address, addrW, size, false, Math.max(1, Math.floor((pinY - at) / (size * 1.18))))
+  while (wrapped.hidden && size > 6) {
+    size -= 0.5
+    wrapped = wrapText(address, addrW, size, false, Math.max(1, Math.floor((pinY - at) / (size * 1.18))))
+  }
+  for (const text of wrapped.lines) {
+    write(text, M + p, at, addrW, size)
+    at += size * 1.18
+  }
+  write(`PIN - ${destPin}`, M + p, pinY + 2, addrW, 12, true)
 
-  const rX = col2X + p
-  const rW = M + BW - col2X - p * 2
-  const payLabel = codAmount > 0 ? 'COD - Surface' : 'Pre-paid - Surface'
-  doc
-    .fontSize(8)
-    .font('Helvetica-Bold')
-    .fillColor('#000')
-    .text(payLabel, rX, y + 6, { width: rW })
-  if (totalAmount)
-    doc
-      .fontSize(11)
-      .font('Helvetica-Bold')
-      .text(`INR ${totalAmount}`, rX, y + 19, { width: rW })
-  doc
-    .moveTo(col2X, y + 37)
-    .lineTo(M + BW, y + 37)
-    .lineWidth(0.3)
-    .strokeColor('#aaa')
-    .stroke()
-  doc
-    .fontSize(7)
-    .font('Helvetica')
-    .fillColor('#000')
-    .text(`Inv# ${invoiceNo}`, rX, y + 41, { width: rW })
-  doc
-    .moveTo(col2X, y + 56)
-    .lineTo(M + BW, y + 56)
-    .lineWidth(0.3)
-    .strokeColor('#aaa')
-    .stroke()
-  doc
-    .fontSize(8)
-    .font('Helvetica-Bold')
-    .fillColor('#000')
-    .text('Date', rX, y + 60, { width: rW })
-  doc
-    .fontSize(7)
-    .font('Helvetica')
-    .fillColor('#000')
-    .text(dateStr, rX, y + 72, { width: rW })
+  const rX = colX + p
+  const rW = M + BW - colX - p * 2
+  const rightRule = (yy: number) => line(colX, yy, M + BW, yy, 0.4)
+  write(codAmount > 0 ? 'COD - Surface' : 'Pre-paid - Surface', rX, y + 6, rW, 8.5, true)
+  if (totalAmount) write(`INR ${totalAmount}`, rX, y + 21, rW, 13, true)
+  rightRule(y + 42)
+  write('Date', rX, y + 48, rW, 8, true)
+  write(dateStr, rX, y + 60, rW, 8)
+  write(timeStr, rX, y + 71, rW, 8)
+  rightRule(y + 86)
+  write('Inv#', rX, y + 92, rW, 8, true)
+  wrapText(invoiceNo, rW, 7, false, 2).lines.forEach((text, i) => write(text, rX, y + 104 + i * 8, rW, 7))
   y += row3H
   hline(y)
 
-  const row4H = 72
-  vline(col2X, y, y + row4H)
-  doc
-    .fontSize(7)
-    .font('Helvetica-Bold')
-    .fillColor('#000')
-    .text(`Seller: ${sellerName}`, M + p, y + 6, { width: col2X - M - p * 2 })
-  doc
-    .fontSize(7)
-    .font('Helvetica')
-    .fillColor('#000')
-    .text(sellerAdd, M + p, y + 17, { width: col2X - M - p * 2 })
-  const shortInv = invoiceNo.length > 22 ? invoiceNo.slice(0, 22) + '...' : invoiceNo
-  doc
-    .fontSize(8)
-    .font('Helvetica-Bold')
-    .fillColor('#000')
-    .text(shortInv, col2X + p, y + 5, { width: rW })
-  if (invBarBuf) doc.image(invBarBuf, col2X + p, y + 24, { width: rW - 2, height: 36 })
-  y += row4H
+  // ── Order barcode, across the full width so its bars stay printable ──
+  const orderBarH = 28
+  write(`Seller: ${sellerName}`, M + p, y + 4, inner, 7, true)
+  drawBarcode(doc, invoiceNo, M + p, y + 14, inner, orderBarH)
+  write(invoiceNo, M + p, y + 14 + orderBarH + 2, inner, 7, false, 'center')
+  y += 14 + orderBarH + 12
   hline(y)
 
   // ── Items table ──
   const colName = M + p
-  const nameW = BW * 0.46
-  const colQty = M + BW * 0.5
-  const qtyW = 34
-  const colPrice = M + BW * 0.64
-  const priceW = 52
-  const colTotal = M + BW * 0.8
-  const totalW = BW * 0.2 - p
+  const nameW = BW * 0.5
+  const colQty = M + BW * 0.54
+  const qtyW = 24
+  const colPrice = M + BW * 0.65
+  const priceW = 46
+  const colTotal = M + BW * 0.82
+  const totalW = M + BW - p - colTotal
 
-  doc.fontSize(7).font('Helvetica-Bold').fillColor('#000')
-  doc.text('Product Name', colName, y + 6, { width: nameW, lineBreak: false })
-  doc.text('Qty.', colQty, y + 6, { width: qtyW, align: 'right', lineBreak: false })
-  doc.text('Price', colPrice, y + 6, { width: priceW, align: 'right', lineBreak: false })
-  doc.text('Total', colTotal, y + 6, { width: totalW, align: 'right', lineBreak: false })
-  y += 18
+  write('Product Name', colName, y + 4, nameW, 7, true)
+  write('Qty.', colQty, y + 4, qtyW, 7, true, 'right')
+  write('Price', colPrice, y + 4, priceW, 7, true, 'right')
+  write('Total', colTotal, y + 4, totalW, 7, true, 'right')
+  y += 15
   hline(y)
 
-  const footerY = M + BH - 20
-  const ROW = 12
+  const footerH = 24
+  const footerY = M + BH - footerH
+  const ROW = 11
   const TOTAL_ROW_H = 16
   const rowsTop = y + 4
   const maxRows = Math.max(1, Math.floor((footerY - rowsTop - TOTAL_ROW_H) / ROW))
@@ -291,30 +236,24 @@ async function drawLabelPage(doc: any, input: LabelInput): Promise<void> {
   const list: LabelItem[] =
     items.length > 0
       ? items
-      : [{ name: productDesc, qty: 1, price: Number(totalAmount) || 0, total: Number(totalAmount) || 0 }]
+      : [{ name: pkg.prd || 'Goods', qty: 1, price: Number(totalAmount) || 0, total: Number(totalAmount) || 0 }]
 
   const overflow = list.length > maxRows
   const shown = overflow ? list.slice(0, maxRows - 1) : list
+  // Names wrap onto a second line while there is room for all of them.
+  const nameLines = shown.length * 2 <= maxRows ? 2 : 1
   let ry = rowsTop
-  doc.fontSize(7).font('Helvetica').fillColor('#000')
   for (const it of shown) {
-    doc.font('Helvetica').fontSize(7)
-    doc.text(clipLine(it.name || '-', nameW), colName, ry, { width: nameW, lineBreak: false })
-    doc.text(String(it.qty), colQty, ry, { width: qtyW, align: 'right', lineBreak: false })
-    doc.text(round2(it.price).toFixed(2), colPrice, ry, { width: priceW, align: 'right', lineBreak: false })
-    doc.text(round2(it.total).toFixed(2), colTotal, ry, { width: totalW, align: 'right', lineBreak: false })
-    ry += ROW
+    const names = wrapText(it.name || '-', nameW, 7, false, nameLines).lines
+    names.forEach((text, i) => write(text, colName, ry + i * 8.5, nameW, 7))
+    write(String(it.qty), colQty, ry, qtyW, 7, false, 'right')
+    write(round2(it.price).toFixed(2), colPrice, ry, priceW, 7, false, 'right')
+    write(round2(it.total).toFixed(2), colTotal, ry, totalW, 7, false, 'right')
+    ry += ROW + (names.length - 1) * 8.5
   }
   if (overflow) {
     const moreCount = list.length - shown.length
-    doc
-      .font('Helvetica-Oblique')
-      .fillColor('#555')
-      .text(`… and ${moreCount} more item${moreCount !== 1 ? 's' : ''}`, colName, ry, {
-        width: nameW + qtyW,
-        lineBreak: false,
-      })
-    doc.fillColor('#000')
+    write(`… and ${moreCount} more item${moreCount !== 1 ? 's' : ''}`, colName, ry, nameW + qtyW, 7)
   }
 
   // Grand total must match the app's order.total_amount (GST + shipping/COD inclusive,
@@ -322,29 +261,19 @@ async function drawLabelPage(doc: any, input: LabelInput): Promise<void> {
   // totalAmount already resolves from pkg.total_amount/amount/cod/orderRow.total_amount above.
   const grand = Number(totalAmount) || (items.length > 0 ? items.reduce((s, it) => s + (Number(it.total) || 0), 0) : 0)
   const totalRowY = footerY - TOTAL_ROW_H
-  doc
-    .moveTo(colPrice, totalRowY)
-    .lineTo(M + BW - p, totalRowY)
-    .lineWidth(0.4)
-    .strokeColor('#000')
-    .stroke()
-  doc.fontSize(8).font('Helvetica-Bold').fillColor('#000')
-  const valW = M + BW - p - colPrice
-  doc.text('Total', colName, totalRowY + 4, { width: colPrice - colName - 6, align: 'right', lineBreak: false })
-  doc.text(`INR ${round2(grand).toFixed(2)}`, colPrice, totalRowY + 4, {
-    width: valW,
-    align: 'right',
-    lineBreak: false,
-  })
+  line(colPrice, totalRowY, M + BW - p, totalRowY, 0.4)
+  write('Total', colName, totalRowY + 4, colPrice - colName - 6, 8, true, 'right')
+  write(`INR ${round2(grand).toFixed(2)}`, colPrice, totalRowY + 4, M + BW - p - colPrice, 8, true, 'right')
 
   hline(footerY)
   const pageStr = input.pageCount && input.pageCount > 1 ? `Page ${input.pageNum} of ${input.pageCount}` : 'Page 1 of 1'
-  doc
-    .fontSize(6.5)
-    .font('Helvetica')
-    .fillColor('#000')
-    .text(`Return Address: ${sellerAdd}`, M + p, footerY + 5, { width: BW * 0.78 - p })
-  doc.text(pageStr, M + BW * 0.78, footerY + 5, { width: BW * 0.22 - p, align: 'right', lineBreak: false })
+  const returnW = BW * 0.8 - p
+  if (sellerAdd) {
+    wrapText(`Return Address: ${sellerAdd}`, returnW, 6.5, false, 2).lines.forEach((text, i) =>
+      write(text, M + p, footerY + 5 + i * 8, returnW, 6.5)
+    )
+  }
+  write(pageStr, M + BW * 0.8, footerY + 5, BW * 0.2 - p, 6.5, false, 'right')
 }
 
 const PAGE: [number, number] = [4 * 72, 6 * 72]
@@ -352,6 +281,7 @@ const PAGE: [number, number] = [4 * 72, 6 * 72]
 /** Single-label 4×6 PDF. */
 export async function buildLabelPDF(pkg: any, awb: string, orderRow: any, items: LabelItem[]): Promise<Buffer> {
   const doc = new PDFDocument({ size: PAGE, margin: 0, autoFirstPage: true })
+  printAtActualSize(doc)
   const chunks: Buffer[] = []
   doc.on('data', (c: Buffer) => chunks.push(c))
   const done = new Promise<Buffer>((resolve, reject) => {
@@ -366,6 +296,7 @@ export async function buildLabelPDF(pkg: any, awb: string, orderRow: any, items:
 /** Merge many labels into one PDF — one 4×6 page per label. */
 export async function buildMergedLabelsPDF(labels: LabelInput[]): Promise<Buffer> {
   const doc = new PDFDocument({ size: PAGE, margin: 0, autoFirstPage: false })
+  printAtActualSize(doc)
   const chunks: Buffer[] = []
   doc.on('data', (c: Buffer) => chunks.push(c))
   const done = new Promise<Buffer>((resolve, reject) => {

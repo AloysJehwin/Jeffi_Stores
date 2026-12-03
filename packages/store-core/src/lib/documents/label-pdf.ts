@@ -15,6 +15,7 @@ import {
   type SerialLabelData,
   type ShelfLabelData,
 } from '@/lib/documents/label-content'
+import { printAtActualSize } from '@/lib/documents/print-scaling'
 
 export { LABEL_SIZES, type LabelSize, type LabelSpec, type LabelCodes }
 
@@ -68,8 +69,7 @@ function drawLabel(doc: any, layout: LabelLayout, x: number, y: number) {
 function buildPdf(pageSize: [number, number] | 'A4', draw: (doc: any) => void): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: pageSize, margin: 0, autoFirstPage: false })
-    // Viewers default to "actual size": fit-to-page shrinks bars below a scannable width.
-    if (doc._root?.data) doc._root.data.ViewerPreferences = doc.ref({ PrintScaling: 'None' })
+    printAtActualSize(doc)
     const chunks: Buffer[] = []
     doc.on('data', (c: Buffer) => chunks.push(c))
     doc.on('end', () => resolve(Buffer.concat(chunks)))
