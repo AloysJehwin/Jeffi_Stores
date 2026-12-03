@@ -13,8 +13,7 @@ export const dynamic = 'force-dynamic'
 
 // The flagship's own numbers (Settings → Numbers): customer-facing (shoppers), admin-facing (staff) and the ecom
 // portal's (store owners), per channel. Only the controller (a controller session), for the flagship. A store's numbers are
-// set by the platform in the controller's ecom pages; the store sees them read-only. Credentials are stored
-// encrypted and never returned.
+// set by the platform in the controller's ecom pages; the store sees them read-only. No account keys are accepted.
 
 const Channel = z.enum(['sms', 'whatsapp'])
 
