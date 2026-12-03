@@ -146,7 +146,7 @@ function Body({ d }: { d: Data }) {
             rowKey={r => `${r.productId}-${r.name}`}
             empty="No items sold in this period"
             cols={[
-              { key: 'name', label: 'Item', render: r => <span className="line-clamp-2">{r.name}</span> },
+              { key: 'name', label: 'Item', render: r => <span className="line-clamp-2" title={r.name}>{r.name}</span> },
               { key: 'units', label: 'Units', num: true, sort: r => r.units, render: r => count(r.units) },
               { key: 'bills', label: 'Bills', num: true, sort: r => r.bills, render: r => count(r.bills) },
               { key: 'amount', label: 'Sales', num: true, sort: r => r.amount, render: r => money(r.amount) },

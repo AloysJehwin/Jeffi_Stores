@@ -303,8 +303,8 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                     <tr className="border-y border-border-default bg-surface-secondary/50">
                       <th className={`${th} text-left`}>Item</th>
                       <th className={`${th} text-center`}>HSN</th>
-                      <th className={`${th} text-center`}>GST%</th>
-                      <th className={`${th} text-center`}>Qty</th>
+                      <th className={`${th} text-right`}>GST%</th>
+                      <th className={`${th} text-right`}>Qty</th>
                       <th className={`${th} text-right`}>Unit price</th>
                       {hasItemDiscount && <th className={`${th} text-right`}>Disc.</th>}
                       <th className={`${th} text-right`}>Taxable</th>
@@ -327,8 +327,8 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                           )}
                         </td>
                         <td className="px-4 py-3 text-center font-mono text-xs text-foreground-secondary">{item.hsn_code || '—'}</td>
-                        <td className="px-4 py-3 text-center text-xs text-foreground-secondary">{Number(item.gst_rate)}%</td>
-                        <td className="px-4 py-3 text-center tabular-nums text-foreground">{qty(item)}</td>
+                        <td className="px-4 py-3 text-right text-xs tabular-nums text-foreground-secondary">{Number(item.gst_rate)}%</td>
+                        <td className="px-4 py-3 text-right tabular-nums text-foreground">{qty(item)}</td>
                         <td className="px-4 py-3 text-right tabular-nums text-foreground">{formatINR(parseFloat(item.unit_price))}</td>
                         {hasItemDiscount && (
                           <td className="px-4 py-3 text-right text-xs tabular-nums text-green-700 dark:text-green-400">

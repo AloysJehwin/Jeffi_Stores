@@ -87,7 +87,7 @@ export default function HeldBills() {
             <div className="flex min-w-0 items-center gap-3">
               <ReceiptText className="h-4 w-4 shrink-0 text-foreground-muted" />
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-foreground">{b.label || 'Held bill'}</p>
+                <p className="truncate text-sm font-medium text-foreground" title={b.label || undefined}>{b.label || 'Held bill'}</p>
                 <p className="text-xs text-foreground-muted">
                   {b.line_count} item{b.line_count === 1 ? '' : 's'} · ₹{inr(b.total_estimate)} · held by {b.admin_name || 'someone'} · {timeAgo(b.updated_at)}
                   {b.lock && !b.lock.mine && ` · being rung up by ${b.lock.ownerName || 'another cashier'}`}

@@ -110,12 +110,12 @@ export default function InvoicesMobileList({
                   <div className="text-xs text-foreground-muted mt-0.5 font-mono truncate">{inv.order_number}</div>
                 )}
               </div>
-              <span className="font-semibold text-foreground text-sm shrink-0">
+              <span className="font-semibold text-foreground text-sm shrink-0 tabular-nums">
                 ₹{fmt(parseFloat(inv.total_amount))}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2 mt-2">
-              <span className="text-sm text-foreground font-medium truncate">{inv.customer_name}</span>
+              <span className="text-sm text-foreground font-medium truncate" title={inv.customer_name || undefined}>{inv.customer_name}</span>
               <span className="text-xs text-foreground-muted shrink-0">{fmtDate(inv.invoice_date)}</span>
             </div>
             <div className="flex flex-wrap items-center gap-2 mt-2">
@@ -133,13 +133,7 @@ export default function InvoicesMobileList({
                 </span>
               )}
               {inv.irn && (
-                <span
-                  className={`px-2 py-0.5 rounded-full text-xs font-medium inline-flex items-center gap-1 ${
-                    inv.irn_status === 'generated'
-                      ? badgeCls('green')
-                      : badgeCls('amber')
-                  }`}
-                >
+                <span className={`${badgeCls(inv.irn_status === 'generated' ? 'green' : 'amber')} inline-flex items-center gap-1`}>
                   {inv.irn_status === 'generated' ? (
                     <>
                       <Check className="w-3 h-3" /> IRN

@@ -121,7 +121,7 @@ export default function QrPaymentDialog({
   return (
     <Dialog open onClose={onClose} title="Scan to pay" size="sm" zIndex="z-[500]" dismissible={false} hideClose>
       <div className="flex flex-col items-center gap-3 text-center">
-        <p className="text-2xl font-bold text-foreground">₹{inr(intent.amount)}</p>
+        <p className="text-2xl font-bold tabular-nums text-foreground">₹{inr(intent.amount)}</p>
         {(status === 'pending' || status === 'expired') && (
           <img
             src={intent.qrImageUrl}
@@ -132,7 +132,7 @@ export default function QrPaymentDialog({
         {status === 'pending' && (
           <>
             <p className="text-sm text-foreground-secondary" role="status">Waiting for payment…</p>
-            <p className="text-xs text-foreground-muted">{secs > 0 ? `Expires in ${clock(secs)}` : 'Expiring…'}</p>
+            <p className="text-xs tabular-nums text-foreground-muted">{secs > 0 ? `Expires in ${clock(secs)}` : 'Expiring…'}</p>
           </>
         )}
         {finalising && <p className="text-sm font-medium text-foreground" role="status">Paid — creating the invoice…</p>}
