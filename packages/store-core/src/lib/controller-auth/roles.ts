@@ -21,13 +21,13 @@ export const ROLE_LABELS: Record<ControllerRole, string> = {
 export const ROLE_DESCRIPTIONS: Record<ControllerRole, string> = {
   administrator: 'Everything, including approving cloud access. Bootstrap owners are administrators.',
   manager: 'Everything except approving cloud access; manages the roles below.',
-  developer: 'Infrastructure and instances, read only.',
+  developer: 'Infrastructure and instances, read only. Dev credentials for local work.',
   finance: 'Billing and pricing.',
   support: 'The owner support tool; stores read only.',
   viewer: 'Read only.',
 }
 
-export const CONTROLLER_AREAS = ['overview', 'tenants', 'billing', 'pricing', 'numbers', 'templates', 'providers', 'outreach', 'support', 'infrastructure', 'audit', 'team', 'platform'] as const
+export const CONTROLLER_AREAS = ['overview', 'tenants', 'billing', 'pricing', 'numbers', 'templates', 'providers', 'outreach', 'support', 'infrastructure', 'audit', 'team', 'devcreds', 'platform'] as const
 export type ControllerArea = (typeof CONTROLLER_AREAS)[number]
 
 export const AREA_LABELS: Record<ControllerArea, string> = {
@@ -43,6 +43,7 @@ export const AREA_LABELS: Record<ControllerArea, string> = {
   infrastructure: 'Instances and clouds',
   audit: 'Audit',
   team: 'Team & access',
+  devcreds: 'Dev credentials',
   platform: 'Other platform APIs',
 }
 
@@ -55,7 +56,7 @@ const rw = (...a: ControllerArea[]) => a.flatMap(x => [`${x}:read`, `${x}:write`
 export const ROLE_SCOPES: Record<ControllerRole, readonly ControllerScope[]> = {
   administrator: [...rw(...CONTROLLER_AREAS), 'access:approve'],
   manager: rw(...CONTROLLER_AREAS),
-  developer: r('overview', 'infrastructure', 'tenants'),
+  developer: [...r('overview', 'infrastructure', 'tenants'), ...rw('devcreds')],
   finance: [...r('overview', 'tenants'), ...rw('billing', 'pricing')],
   support: [...r('overview', 'tenants'), ...rw('support')],
   viewer: r('overview', 'tenants', 'billing', 'pricing', 'numbers', 'templates', 'providers', 'outreach', 'support', 'infrastructure'),
@@ -175,6 +176,7 @@ const PAGE_AREAS: Array<[string, ControllerArea]> = [
   ['/workflows', 'outreach'],
   ['/outreach', 'outreach'],
   ['/support', 'support'],
+  ['/team/dev-credentials', 'devcreds'],
   ['/team', 'team'],
   ['/instances', 'infrastructure'],
   ['/infrastructure', 'infrastructure'],
@@ -182,7 +184,7 @@ const PAGE_AREAS: Array<[string, ControllerArea]> = [
 ]
 
 /** Pages every active member may open whatever their role. */
-const SELF_PAGES = ['/profile', '/settings', '/no-access']
+const SELF_PAGES = ['/profile', '/settings', '/no-access', '/cli']
 
 /** The area a page belongs to; null = any signed-in member (their own profile). Unknown pages need 'platform'. */
 export function pageArea(path: string): ControllerArea | null {
@@ -239,6 +241,7 @@ const ADMIN_AREAS: Array<[string, ControllerArea]> = [
 ]
 
 const CONTROLLER_API_AREAS: Array<[string, ControllerArea]> = [
+  ['/api/controller/team/dev-credentials', 'devcreds'],
   ['/api/controller/team', 'team'],
   ['/api/controller/audit', 'audit'],
   ['/api/controller/providers', 'providers'],
@@ -248,7 +251,8 @@ const CONTROLLER_API_AREAS: Array<[string, ControllerArea]> = [
 
 /** Controller APIs any active member may call (their own profile and session, and search). */
 // Search returns only the record types the member's scopes open (the handler checks each).
-const SELF_APIS = ['/api/controller/profile', '/api/controller/auth', '/api/controller/search']
+// '/api/controller/cli': a member's own terminals.
+const SELF_APIS = ['/api/controller/profile', '/api/controller/auth', '/api/controller/search', '/api/controller/cli']
 
 /** The area an API path belongs to on the controller host; null = self-service; unknown paths need 'platform'. */
 export function apiArea(path: string): ControllerArea | null {
