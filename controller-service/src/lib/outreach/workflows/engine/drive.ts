@@ -47,7 +47,9 @@ function applyOutput(run: WorkflowRunRow, node: WorkflowNode, output: Record<str
 /** The whole context past its cap fails the run instead of bloating every save; the steps keep the outputs. */
 async function failIfContextTooLarge(run: WorkflowRunRow): Promise<boolean> {
   if (JSON.stringify(run.context).length <= MAX_CONTEXT_BYTES) return false
-  run.context = { ...run.context, nodes: { truncated: true, reason: 'context_too_large' } }
+  const trigger = run.context.trigger
+  const small = JSON.stringify(trigger ?? null).length <= MAX_OUTPUT_BYTES
+  run.context = { ...run.context, trigger: small ? trigger : { kind: trigger.kind, data: { truncated: true } }, vars: {}, nodes: { truncated: true, reason: 'context_too_large' } }
   await finish(run, 'failed', { error: 'context_too_large' })
   return true
 }

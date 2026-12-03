@@ -471,7 +471,7 @@ describe('the context budget', () => {
   })
 
   it('a run context over 512 KB fails the run with context_too_large', async () => {
-    start(line([node('t', 'trigger.manual'), node('e', 'end', { outcome: 'x' })], [edge('t', 'out', 'e')]), { context: { trigger: { kind: 'trigger.manual', data: {} }, vars: { big: 'x'.repeat(520_000) }, nodes: {} } })
+    start(line([node('t', 'trigger.manual'), node('e', 'end', { outcome: 'x' })], [edge('t', 'out', 'e')]), { context: { trigger: { kind: 'trigger.manual', data: {} }, vars: { big: 'x'.repeat(540_000) }, nodes: {} } })
     expect(await advanceRun('r1')).toEqual({ status: 'failed' })
     expect(db.runs.r1).toMatchObject({ status: 'failed', error: 'context_too_large' })
     expect(JSON.stringify(db.runs.r1.context).length).toBeLessThan(10_000)
