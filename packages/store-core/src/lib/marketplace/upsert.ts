@@ -33,6 +33,8 @@ export interface UpsertOutcome {
   stockState: StockState
   /** Lines of a live order that are returned, whether this event or an earlier one returned them. */
   returnedLineIds?: string[]
+  /** Units this event cancelled out of a live order. */
+  unitsCancelled?: number
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100
@@ -429,7 +431,7 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
     await db.query(`UPDATE marketplace_orders SET stock_state = $2, stock_note = COALESCE($3, stock_note) WHERE id = $1`, [marketplaceOrderId, stockState, note])
   }
   const stock: StockAction = action === 'none' && released > 0 ? 'restore' : action
-  return { marketplaceOrderId, orderId, orderNumber, created, applied: true, status: t.status, stock, stockState, returnedLineIds: returnedLines(t.status, units, plan.returnedLineIds) }
+  return { marketplaceOrderId, orderId, orderNumber, created, applied: true, status: t.status, stock, stockState, returnedLineIds: returnedLines(t.status, units, plan.returnedLineIds), unitsCancelled: plan.cancelled.length }
 }
 
 /** Creates or updates the order for a normalised marketplace event, moving stock with it. */
