@@ -7,6 +7,7 @@ import { humanize } from '@/components/admin/kit/status'
 import Tenant360View, { tone } from '@controller/components/controller/support/Tenant360View'
 import { loadTenant360 } from '@controller/lib/owner-support/tenant360'
 import { supportPageGate } from '@controller/lib/owner-support/access'
+import { PageIcon } from '@/components/admin/kit/page-icon'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,7 +25,7 @@ export default async function Tenant360Page({ params }: { params: Promise<{ id: 
     <PageBody>
       <PageHeader
         back={{ href: '/support', label: 'Support' }}
-        media={<Radar className="w-5 h-5 text-accent-500" />}
+        media={<PageIcon><Radar className="h-5 w-5" /></PageIcon>}
         title={tenant.name}
         description={`${tenant.slug} · ${humanize(tenant.status)}`}
         badges={<Badge tone={tone(tenant.status)}>{humanize(tenant.status)}</Badge>}

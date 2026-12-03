@@ -45,7 +45,7 @@ export function TenantDetailLoading({ back, section, children }: { back: string;
         </header>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
           {KPIS[section].map(l => (
-            <div key={l} className="rounded-lg border border-border-default bg-surface-elevated px-3 py-2.5 min-w-0">
+            <div key={l} className="rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5 min-w-0">
               <p className="text-[11px] uppercase tracking-wide text-foreground-muted font-medium truncate">{l}</p>
               <Sk className="mt-1.5 h-5 w-20" />
             </div>
@@ -179,7 +179,7 @@ export function OverviewTabLoading() {
         <FieldsSection title="Store" labels={['Subdomain', 'Custom domain', 'Plan', 'Plan fee', 'Billing', 'Payout', 'Subscription', 'Created']} />
         <FieldsSection
           title="Health"
-          labels={['Instance state', 'Database', 'Server', 'EC2 target', 'Region', 'Last job', 'Last change', 'Notification email']}
+          labels={['Instance state', 'Database', 'Server', 'EC2 target', 'Cloud', 'Region', 'Last job', 'Last change', 'Notification email']}
           wide={['Notification email']}
         />
       </DetailGrid>
@@ -270,7 +270,7 @@ export function InfrastructureLoading() {
 
 function Tile({ label }: { label: string }) {
   return (
-    <div className="rounded-lg border border-border-default bg-surface-elevated px-3 py-2.5 sm:p-4 min-w-0">
+    <div className="rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5 sm:p-4 min-w-0">
       <div className="text-[11px] sm:text-xs text-foreground-muted uppercase tracking-wide font-medium truncate">{label}</div>
       <Sk className="mt-1.5 h-5 sm:h-6 w-20" />
     </div>
@@ -310,23 +310,29 @@ export function BillingDetailLoading() {
       <DetailGrid>
         <LoadingSection title="Accounts">
           <div className="divide-y divide-border-default">
-            {['Collection account', 'Delivery account', 'Settlements'].map(t => (
+            {['Collection account', 'UPI collection', 'Delivery account', 'Settlements'].map(t => (
               <SettingRowLoading key={t} title={t} />
             ))}
           </div>
         </LoadingSection>
-        <LoadingSection title="Subscription">
+        <LoadingSection title="Store plan">
           <FieldsLoading
-            labels={['Plan', 'Status', 'Billing', 'Price / month', 'Plan fee', 'Infra rate', 'Infra this month', 'Payout', 'Razorpay subscription', 'Linked account']}
-            wide={['Razorpay subscription', 'Linked account']}
+            labels={['Plan', 'Store status', 'Price / month', 'Plan fee', 'Infra rate', 'Infra this month', 'Payout', 'Linked account']}
+            wide={['Linked account']}
           />
-          <p className="mt-3 text-xs text-foreground-muted">Charges collected appear as Subscription charge rows in the settlement ledger below.</p>
+          <p className="mt-3 text-xs text-foreground-muted">The plan is one line of the workspace subscription below.</p>
         </LoadingSection>
       </DetailGrid>
+      <FieldsSection
+        title="Subscription"
+        labels={['Status', 'Billing', 'Monthly total', 'Next charge', 'Payment method', 'Grace until', 'Razorpay subscription']}
+        wide={['Razorpay subscription']}
+      />
+      <TableSection title="Subscription charges" columns={['Charged', 'For', 'Period', 'Amount', 'Refunded', 'Payment']} />
       <TableSection title="Shipping wallet" columns={['Type', 'Order / AWB', 'Note', 'Amount', 'Date']}>
         <div className="space-y-4 mb-4">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
-            {['Balance', 'Minimum', 'Ships on'].map(l => (
+            {['Balance', 'Minimum', 'Spent, 30 days', 'Spent, all time', 'Ships on'].map(l => (
               <Tile key={l} label={l} />
             ))}
           </div>
