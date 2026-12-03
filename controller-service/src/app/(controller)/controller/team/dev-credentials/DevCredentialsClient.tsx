@@ -169,9 +169,9 @@ export default function DevCredentialsClient({ userId, initial }: { userId: stri
                       </td>
                       <td className="px-3 py-2">
                         <div className="flex items-center justify-end gap-1">
-                          {mayRotate(c) && <IconButton icon={PenLine} label={`Replace value of ${c.name}`} disabled={!data.keyVault} onClick={() => setEditing({ set: current.set, entry: c })} />}
-                          {canManage && <IconButton icon={Users} label={`Who gets ${c.name}`} onClick={() => setSharing({ set: current.set, entry: c })} />}
-                          {mayDelete(c) && <IconButton icon={Trash2} variant="danger" label={`Delete ${c.name}`} onClick={() => setDeleting({ set: current.set, name: c.name })} />}
+                          {mayRotate(c) && <IconButton size="sm" icon={PenLine} label={`Replace value of ${c.name}`} disabled={!data.keyVault} onClick={() => setEditing({ set: current.set, entry: c })} />}
+                          {canManage && <IconButton size="sm" icon={Users} label={`Who gets ${c.name}`} onClick={() => setSharing({ set: current.set, entry: c })} />}
+                          {mayDelete(c) && <IconButton size="sm" icon={Trash2} variant="danger" label={`Delete ${c.name}`} onClick={() => setDeleting({ set: current.set, name: c.name })} />}
                         </div>
                       </td>
                     </tr>
@@ -199,7 +199,7 @@ export default function DevCredentialsClient({ userId, initial }: { userId: stri
                     {d.lastUsedAt ? `, last used ${when(d.lastUsedAt)}` : ''}
                   </div>
                 </div>
-                {(d.userId === userId || canManage) && <IconButton icon={LogOut} variant="danger" label={`Sign out ${d.machine}`} busy={busy === d.id} onClick={() => signOut(d)} />}
+                {(d.userId === userId || canManage) && <IconButton size="sm" icon={LogOut} variant="danger" label={`Sign out ${d.machine}`} busy={busy === d.id} onClick={() => signOut(d)} />}
               </li>
             ))}
           </ul>
