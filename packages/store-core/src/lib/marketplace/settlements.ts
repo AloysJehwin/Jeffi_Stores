@@ -3,7 +3,7 @@ import { queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { readSetting, writeSettings } from '@/lib/google-ads/notify'
 import type { MarketplaceAdapter, SettlementRow } from './adapter'
 import { cellText, parseAmount, parseDate, suggestColumns, type SheetData } from './sheet'
-import { CHANNEL_LABEL, type MarketplaceChannel } from './types'
+import { CHANNEL_LABEL, type MarketplaceChannel, type OrderChannel } from './types'
 
 // Settlement reports (uploaded until the marketplaces offer an API): a saved column mapping turns
 // each report row into a settlement line, lines are grouped into payouts by settlement reference
@@ -236,7 +236,7 @@ export interface ImportOutcome {
 
 /** Writes the payouts and their lines (replacing lines of a payout imported before). */
 export async function importSettlementLines(
-  channel: MarketplaceChannel,
+  channel: OrderChannel,
   lines: SettlementRow[],
   meta: { fileName?: string | null; source: 'upload' | 'api' }
 ): Promise<ImportOutcome> {
