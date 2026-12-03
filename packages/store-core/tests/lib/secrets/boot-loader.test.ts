@@ -129,13 +129,25 @@ describe('deploy/load-secrets.mjs', () => {
 
   it('development: reads and writes nothing, and says how to start', async () => {
     sm['jeffi/local'] = JSON.stringify({ A: 'never' })
-    const r = await run({ NODE_ENV: 'development' })
+    const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'boot-loader-dev-'))
+    const r = await run({ NODE_ENV: 'development', ENV_OUT_DIR: empty })
     expect(r.code).toBe(1)
     expect(r.err).toContain('node scripts/team-env.mjs run -- <command>')
     expect(r.out).toBe('')
-    expect((await run({ NODE_ENV: 'development', ALLOW_ENV_FALLBACK: 'true' })).code).toBe(0)
+    expect((await run({ NODE_ENV: 'development', ENV_OUT_DIR: empty, ALLOW_ENV_FALLBACK: 'true' })).code).toBe(0)
+    expect(fs.readdirSync(empty)).toEqual([])
     expect(reqs).toEqual([])
     expect(fs.readFileSync(LOADER, 'utf8')).not.toMatch(/writeFile|appendFile|createWriteStream/)
+  }, 40_000)
+
+  it('development with an old .env.local carries on without refreshing it', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'boot-loader-old-'))
+    fs.writeFileSync(path.join(dir, '.env.local'), 'A=kept\n')
+    const r = await run({ NODE_ENV: 'development', ENV_OUT_DIR: dir })
+    expect(r.code).toBe(0)
+    expect(r.err).toContain('no longer refreshed')
+    expect(fs.readFileSync(path.join(dir, '.env.local'), 'utf8')).toBe('A=kept\n')
+    expect(reqs).toEqual([])
   }, 40_000)
 
   it('development under team-env starts the app with what it was given', async () => {
