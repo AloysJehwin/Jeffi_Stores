@@ -85,11 +85,16 @@ function usePopup(open: boolean, triggerRef: React.RefObject<HTMLElement | null>
       const vw = window.innerWidth
       const spaceBelow = vh - rect.bottom
       const dropUp = spaceBelow < h + margin && rect.top > h + margin
-      const left = Math.max(margin, Math.min(rect.left, vw - rect.width - margin))
-      const top = dropUp ? rect.top - h - 4 : rect.bottom + 4
+      const w = Math.max(rect.width, popupRef.current?.offsetWidth ?? 0)
+      const left = Math.max(margin, Math.min(rect.left, vw - w - margin))
+      const top = dropUp ? rect.top - h - 4 : Math.max(margin, Math.min(rect.bottom + 4, vh - h - margin))
       setPos({ top, left, width: rect.width, dropUp })
     }
-    const raf = requestAnimationFrame(reposition)
+    // Second frame: the popup exists by then, so its real size is measured.
+    let raf = requestAnimationFrame(() => {
+      reposition()
+      raf = requestAnimationFrame(reposition)
+    })
     window.addEventListener('resize', reposition)
     window.addEventListener('scroll', reposition, true)
     return () => {
@@ -234,7 +239,7 @@ export default function Select<T extends string | number>({
         createPortal(
           <div
             ref={popupRef}
-            style={{ position: 'fixed', top: pos.top, left: pos.left, minWidth: pos.width }}
+            style={{ position: 'fixed', top: pos.top, left: pos.left, minWidth: pos.width, maxWidth: 'calc(100vw - 16px)' }}
             className="z-[9999] bg-surface-elevated border border-border-default rounded-xl shadow-lg overflow-hidden"
           >
             <ul ref={listRef} role="listbox" aria-label={ariaLabel} className="max-h-[280px] overflow-y-auto py-1">
@@ -249,7 +254,7 @@ export default function Select<T extends string | number>({
                     data-highlighted={highlight === i || undefined}
                     onMouseEnter={() => setHighlight(i)}
                     onClick={() => pick(i)}
-                    className={`px-4 py-2 text-sm flex items-start justify-between gap-2 ${
+                    className={`px-4 py-2 max-md:py-2.5 text-sm flex items-start justify-between gap-2 ${
                       opt.disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
                     } ${highlight === i && !opt.disabled ? 'bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300' : 'text-foreground-secondary'} ${
                       sel ? 'font-semibold text-accent-600 dark:text-accent-400' : ''
@@ -402,7 +407,7 @@ export function MultiSelect<T extends string | number>({
         createPortal(
           <div
             ref={popupRef}
-            style={{ position: 'fixed', top: pos.top, left: pos.left, minWidth: pos.width }}
+            style={{ position: 'fixed', top: pos.top, left: pos.left, minWidth: pos.width, maxWidth: 'calc(100vw - 16px)' }}
             className="z-[9999] bg-surface-elevated border border-border-default rounded-xl shadow-lg overflow-hidden"
           >
             <ul ref={listRef} role="listbox" aria-label={ariaLabel} aria-multiselectable className="max-h-[280px] overflow-y-auto py-1">
@@ -417,7 +422,7 @@ export function MultiSelect<T extends string | number>({
                     data-highlighted={highlight === i || undefined}
                     onMouseEnter={() => setHighlight(i)}
                     onClick={() => toggle(i)}
-                    className={`px-4 py-2 text-sm flex items-start gap-2 ${
+                    className={`px-4 py-2 max-md:py-2.5 text-sm flex items-start gap-2 ${
                       opt.disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
                     } ${highlight === i && !opt.disabled ? 'bg-accent-50 dark:bg-accent-900/20' : ''}`}
                   >

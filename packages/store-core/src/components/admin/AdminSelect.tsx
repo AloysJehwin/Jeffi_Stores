@@ -256,7 +256,7 @@ export default function AdminSelect({
                         onMouseEnter={() => setHighlightedIndex(index)}
                         onMouseLeave={() => setHighlightedIndex(-1)}
                         className={`w-full text-left transition-colors flex items-center justify-between
-                        ${compact || xs ? 'px-2.5 py-1 text-xs' : sm ? 'px-3 py-1.5 text-sm' : 'px-4 py-2 text-sm'}
+                        ${compact || xs ? 'px-2.5 py-1 text-xs' : sm ? 'px-3 py-1.5 max-md:py-2.5 text-sm' : 'px-4 py-2 max-md:py-2.5 text-sm'}
                         ${option.indent ? (compact || xs ? 'pl-5' : sm ? 'pl-6' : 'pl-8') : ''}
                         ${highlightedIndex === index ? 'bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300' : 'text-foreground-secondary'}
                         ${option.value === currentValue ? 'font-semibold text-accent-600 dark:text-accent-400' : ''}

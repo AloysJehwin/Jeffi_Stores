@@ -30,7 +30,7 @@ export default function Toggle({ checked, onChange, disabled, label, id, size = 
         onClick={() => !disabled && onChange(!checked)}
         style={trackStyle}
         className={[
-          'relative shrink-0 rounded-full transition-colors duration-200',
+          'relative hit-44 shrink-0 rounded-full transition-colors duration-200',
           'focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2',
           checked ? 'bg-accent-500' : 'bg-neutral-300 dark:bg-neutral-600',
         ].join(' ')}
