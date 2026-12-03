@@ -4,7 +4,7 @@ import { verifyToken } from '@/lib/auth/jwt'
 import { revokeSession, revokeAllForPrincipal } from '@/lib/auth/auth-sessions'
 import { adminCookieName, adminCookieDomain } from '@/lib/auth/admin-cookie'
 
-export async function POST() {
+export async function POST(request: Request) {
   try {
     const cookieStore = await cookies()
 
@@ -34,7 +34,10 @@ export async function POST() {
     cookieStore.set(name, '', baseOpts)
     cookieStore.set(name, '', { ...baseOpts, ...(await adminCookieDomain()) })
 
-    const res = NextResponse.json({ message: 'Logged out' })
+    // A plain form post (the review session's Logout button) lands on the sign-in page.
+    const res = request.headers.get('accept')?.includes('text/html')
+      ? new NextResponse(null, { status: 303, headers: { Location: '/login' } })
+      : NextResponse.json({ message: 'Logged out' })
     const flags = `Path=/; Max-Age=0; HttpOnly; SameSite=Lax${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`
     res.headers.append('Set-Cookie', `${name}=; ${flags}`)
     const dom = (await adminCookieDomain()).domain

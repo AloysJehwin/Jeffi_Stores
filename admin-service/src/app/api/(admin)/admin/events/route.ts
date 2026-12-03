@@ -139,6 +139,8 @@ export async function GET(request: NextRequest) {
       const tick = async () => {
         if (closed) return
         await pollLocks()
+        // Notification rows carry customer names: none go to a review session.
+        if (admin.review) return
         try {
           const { items, unreadCount } = await inCtx(() => listAdminNotifications(admin.role, admin.scopes, 30, admin.adminId))
           const signature = `${unreadCount}:${items[0]?.id ?? ''}:${items[0]?.is_read ?? ''}`
