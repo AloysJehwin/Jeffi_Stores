@@ -145,6 +145,8 @@ export async function releaseCancelledUnits(
     else
       await db.query(
         `UPDATE order_items SET quantity = $2::numeric, tax_amount = ROUND(COALESCE(tax_amount, 0) * $2::numeric / NULLIF(quantity, 0), 2),
+           taxable_amount = ROUND(taxable_amount * $2::numeric / NULLIF(quantity, 0), 2), cgst_amount = ROUND(cgst_amount * $2::numeric / NULLIF(quantity, 0), 2),
+           sgst_amount = ROUND(sgst_amount * $2::numeric / NULLIF(quantity, 0), 2), igst_amount = ROUND(igst_amount * $2::numeric / NULLIF(quantity, 0), 2),
            total_price = ROUND(unit_price * $2::numeric, 2) WHERE id = $1`,
         [item.id, qty - n]
       )

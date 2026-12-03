@@ -78,17 +78,22 @@ async function orderNumberOf(db: Db, orderId: string, fallback: string): Promise
   return r?.rows?.[0]?.order_number ?? fallback
 }
 
-async function insertOrderItems(db: Db, orderId: string, lines: NormalizedLine[], matches: Map<string, SkuMatch>): Promise<number> {
+async function insertOrderItems(db: Db, orderId: string, lines: NormalizedLine[], matches: Map<string, SkuMatch>, gst: { on: boolean; isIgst: boolean }): Promise<number> {
   let n = 0
   for (const l of lines) {
     const m = matches.get(l.sku.trim())
     if (!m) continue
     const qty = l.quantity
+    const tax = r2((l.unitTax ?? 0) * qty)
+    const total = r2(l.unitPrice * qty)
+    const charged = gst.on ? tax : 0
+    const cgst = gst.isIgst ? 0 : r2(charged / 2)
     await db.query(
       `INSERT INTO order_items (order_id, product_id, variant_id, sub_variant_id, product_name, product_sku, variant_name, sub_variant_name,
-         quantity, unit_price, tax_amount, total_price, hsn_code, gst_rate, mrp)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::numeric,$15)`,
-      [orderId, m.product_id, m.variant_id, m.sub_variant_id, m.name, l.sku, m.variant_name, m.sub_variant_name, qty, r2(l.unitPrice), r2((l.unitTax ?? 0) * qty), r2(l.unitPrice * qty), m.hsn_code, m.gst_rate, l.mrp ?? null]
+         quantity, unit_price, tax_amount, total_price, hsn_code, gst_rate, mrp, taxable_amount, cgst_amount, sgst_amount, igst_amount)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::numeric,$15,$16,$17,$18,$19)`,
+      [orderId, m.product_id, m.variant_id, m.sub_variant_id, m.name, l.sku, m.variant_name, m.sub_variant_name, qty, r2(l.unitPrice), tax, total, m.hsn_code, m.gst_rate, l.mrp ?? null,
+        r2(total - tax), cgst, gst.isIgst ? 0 : r2(charged - cgst), gst.isIgst ? charged : 0]
     )
     n++
   }
@@ -280,7 +285,7 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
     )
     orderId = ins.rows[0].id
     created = true
-    await insertOrderItems(db, orderId, valued, matches)
+    await insertOrderItems(db, orderId, valued, matches, { on: gstOn, isIgst: gst.isIgst })
   } else {
     if (!orderNumber) orderNumber = await orderNumberOf(db, orderId, legacyNumber)
     await db.query(`UPDATE orders SET external_order_id = COALESCE(external_order_id, $2), is_test = is_test OR $3 WHERE id = $1 AND (external_order_id IS NULL OR (is_test = false AND $3))`, [orderId, ext, isTestOrder(ext)])
@@ -298,7 +303,7 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
     }
     if (o.lines.length && !plan.partial) {
       const has = await db.query(`SELECT 1 FROM order_items WHERE order_id = $1 LIMIT 1`, [orderId])
-      if (!has.rows.length) await insertOrderItems(db, orderId, valued, matches)
+      if (!has.rows.length) await insertOrderItems(db, orderId, valued, matches, { on: gstOn, isIgst: (await gstSplit(o.shipping?.state, taxTotal)).isIgst })
     }
   }
 
