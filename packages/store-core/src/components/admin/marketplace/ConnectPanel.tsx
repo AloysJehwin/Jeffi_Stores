@@ -1,13 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { KeyRound, PackagePlus, RefreshCw, Unplug } from 'lucide-react'
+import { KeyRound, LogIn, PackagePlus, RefreshCw, Unplug } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import IconButton from '@/components/ui/IconButton'
 import { CopyValue } from '@/components/admin/kit/actions'
 import { Badge, api, btnGhost, btnPrimary, when, type Tone } from '@/components/admin/channels/ui'
 import { fieldInputCls } from '@/components/admin/kit'
 import { useActionToast } from '@/components/admin/kit/toast'
+import OwnAppPanel from '@/components/admin/integrations/OwnAppPanel'
 import type { MarketplaceConnectionStatus } from '@/lib/marketplace/connection-route'
 
 type Channel = MarketplaceConnectionStatus['channel']
@@ -89,25 +90,36 @@ export default function ConnectPanel({
 
   const changed = status.fields.some(f => (f.secret ? !!values[f.key] : (values[f.key] ?? '') !== (f.value ?? ''))) || mode !== status.mode
   const testMode = status.connected && status.mode !== 'live'
+  // Flipkart signs in on its own site; app keys are only for a seller's self-access app.
+  const flipkart = ch === 'flipkart'
+  const signedIn = !!status.signedIn
+  const mainFields = flipkart ? status.fields.filter(f => f.key === 'location_id') : status.fields
+  const keyFields = flipkart ? status.fields.filter(f => f.key !== 'location_id') : []
+  const signIn = () => {
+    const location = (values.location_id ?? '').trim()
+    if (!location) return toast.error('Enter the Location ID first.')
+    window.location.assign(`/api/admin/flipkart/oauth/connect?${new URLSearchParams({ location, mode: mode === 'sandbox' ? 'sandbox' : 'live' }).toString()}`)
+  }
+  const field = (f: MarketplaceConnectionStatus['fields'][number]) => (
+    <label key={f.key} className="block min-w-0 text-xs text-foreground-muted">
+      {f.label}
+      <input
+        className={`${fieldInputCls} mt-1`}
+        type={f.secret ? 'password' : 'text'}
+        autoComplete="off"
+        disabled={!canWrite}
+        placeholder={f.secret && f.set ? 'Saved. Leave blank to keep it.' : f.placeholder ?? undefined}
+        value={values[f.key] ?? ''}
+        onChange={e => setValues(v => ({ ...v, [f.key]: e.target.value }))}
+      />
+    </label>
+  )
 
   return (
     <div className="space-y-5">
       <div className="space-y-3">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {status.fields.map(f => (
-            <label key={f.key} className="block min-w-0 text-xs text-foreground-muted">
-              {f.label}
-              <input
-                className={`${fieldInputCls} mt-1`}
-                type={f.secret ? 'password' : 'text'}
-                autoComplete="off"
-                disabled={!canWrite}
-                placeholder={f.secret && f.set ? 'Saved. Leave blank to keep it.' : f.placeholder ?? undefined}
-                value={values[f.key] ?? ''}
-                onChange={e => setValues(v => ({ ...v, [f.key]: e.target.value }))}
-              />
-            </label>
-          ))}
+          {mainFields.map(field)}
           <div className="min-w-0 text-xs text-foreground-muted">
             Mode
             <AdminSelect
@@ -120,12 +132,36 @@ export default function ConnectPanel({
             />
           </div>
         </div>
+        {flipkart && (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {canWrite && (
+                <button type="button" className={signedIn ? btnGhost : btnPrimary} disabled={!!busy} onClick={signIn}>
+                  <LogIn className="w-4 h-4" /> {signedIn ? 'Sign in again' : 'Sign in with Flipkart'}
+                </button>
+              )}
+              <p className="min-w-0 flex-1 text-xs text-foreground-muted">
+                {signedIn ? 'Signed in with Flipkart.' : 'Enter your Location ID, then approve access on Flipkart.'}
+              </p>
+            </div>
+            {!signedIn && (
+              <details className="rounded-xl border border-border-default p-3">
+                <summary className="cursor-pointer text-xs text-foreground-secondary">Use a self-access app instead</summary>
+                <p className="mt-2 text-xs text-foreground-muted">
+                  Flipkart allows self-access keys only for a seller&apos;s own software, and may deactivate accounts that share them with another service.
+                </p>
+                <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2">{keyFields.map(field)}</div>
+              </details>
+            )}
+            <OwnAppPanel family="flipkart" />
+          </div>
+        )}
         {canWrite && (
           <div className="flex flex-wrap gap-2">
             <button type="button" className={btnGhost} disabled={!!busy} onClick={test}>
               {busy === 'test' ? 'Testing...' : 'Test'}
             </button>
-            <button type="button" className={btnPrimary} disabled={!!busy || (status.connected && !changed)} onClick={save}>
+            <button type="button" className={flipkart && !signedIn ? btnGhost : btnPrimary} disabled={!!busy || (status.connected && !changed)} onClick={save}>
               {busy === 'save' ? 'Saving...' : status.connected ? 'Save' : 'Save and connect'}
             </button>
             {status.connected && (
@@ -140,7 +176,7 @@ export default function ConnectPanel({
       {status.connected && (
         <div className="space-y-3 rounded-xl border border-border-default p-4">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm font-medium text-foreground">Order push</p>
+            <p className="text-sm font-medium text-foreground">{flipkart ? 'Order notifications (optional)' : 'Order push'}</p>
             {modeBadge(status.mode)}
           </div>
           <div className="space-y-1">
@@ -150,6 +186,7 @@ export default function ConnectPanel({
               <CopyValue value={status.pushUrl} label="Copy push URL" />
             </div>
           </div>
+          {!flipkart && (
           <div className="space-y-1">
             <p className="text-xs text-foreground-muted">Push token</p>
             {token ? (
@@ -174,6 +211,13 @@ export default function ConnectPanel({
               </button>
             )}
           </div>
+          )}
+          {flipkart ? (
+            <p className="text-xs text-foreground-secondary">
+              Shipments and returns are fetched every 10 minutes. For instant updates, raise a Seller Hub ticket to enrol for order notifications (Flipkart asks for VAPT and
+              NDA certificates) and give them the URL above. Flipkart signs each notification with the app&apos;s secret.
+            </p>
+          ) : (
           <ol className="list-decimal space-y-1 pl-5 text-xs text-foreground-secondary">
             <li>Copy the push URL and the push token.</li>
             <li>Send both to your {name} account manager and ask them to register them for order push.</li>
@@ -184,6 +228,7 @@ export default function ConnectPanel({
             </li>
             <li>Switch the mode to Live after a successful test.</li>
           </ol>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-foreground-muted">
               Last event: {status.lastEventAt ? when(status.lastEventAt) : 'none yet'}

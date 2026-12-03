@@ -192,6 +192,17 @@ export function listingRowFor(u: SellableUnit): ListingRow {
       material: u.material,
       weight_grams: u.weightGrams,
       images: u.images.join(' | ') || null,
+      quantity: u.quantity,
+      length_cm: u.lengthCm,
+      breadth_cm: u.breadthCm,
+      height_cm: u.heightCm,
+      country_of_origin: u.details?.country_of_origin ?? null,
+      manufacturer_name: u.details?.manufacturer_name ?? null,
+      manufacturer_address: u.details?.manufacturer_address ?? null,
+      packer_name: u.details?.packer_name ?? null,
+      packer_address: u.details?.packer_address ?? null,
+      importer_name: u.details?.importer_name ?? null,
+      importer_address: u.details?.importer_address ?? null,
     },
   }
 }

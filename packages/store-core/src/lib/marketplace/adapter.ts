@@ -39,6 +39,8 @@ export interface OrderActionInput {
   packet?: Partial<PacketDimensions>
   /** Easy Ship pickup slot chosen for ready_to_dispatch. */
   pickupSlotId?: string
+  /** GST % per marketplace line id, from our catalogue (Flipkart's pack call asks for it). */
+  lineTaxRates?: Record<string, number>
 }
 
 /** Self-ship dispatch and delivery: our own courier's tracking goes to the marketplace. */
@@ -111,6 +113,8 @@ export interface MarketplaceAdapter {
   test(): Promise<{ ok: boolean; message: string }>
   /** Splits a push body into events. Throws on a body the marketplace would never send. */
   parsePush(body: unknown, headers: Headers): PushEvent[]
+  /** Fills in what a notification or poll leaves out, before normalize (Flipkart reads the shipment). */
+  hydrate?(event: PushEvent): Promise<PushEvent>
   /** The order an event describes, or null for events that are not about an order. */
   normalize(event: PushEvent): NormalizedOrder | null
   /** Tells the marketplace the orders were received, where it expects that. */

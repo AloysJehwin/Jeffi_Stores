@@ -317,7 +317,7 @@ export const HOW_TO: Record<string, HowTo> = {
     steps: [
       'Register on Flipkart Seller Hub and finish the GST, bank and pickup address checks.',
       'Apply for approval of restricted brands in Seller Hub; until a brand is approved, mark it under Brands here so it is never pushed.',
-      'Create a Seller API application and connect here: see "Use your own credentials".',
+      'Turn on automatic invoicing in Seller Hub, then connect here with Sign in with Flipkart.',
       'List against existing Flipkart products (FSN) from the Listings tab, then pack and dispatch shipments from the Orders tab.',
     ],
     links: [{ label: 'Flipkart Seller Hub', url: 'https://seller.flipkart.com/' }],

@@ -301,10 +301,10 @@ export default function OrdersQueue({
         <p className="text-xs text-foreground-muted">Select up to {MANIFEST_MAX} packets and create a manifest, then hand the packets and the manifest to AJIO&apos;s courier.</p>
       )}
       {bucket === 'rtd' && channel === 'flipkart' && (
-        <p className="text-xs text-foreground-muted">Create the manifest for today&apos;s ready-to-dispatch shipments, then hand the packets and the manifest to Flipkart&apos;s courier.</p>
+        <p className="text-xs text-foreground-muted">The Flipkart manifest covers every shipment waiting for handover at your location. Hand the packets and the manifest to Flipkart&apos;s courier.</p>
       )}
       {bucket === 'to_pack' && channel === 'ajio' && <p className="text-xs text-foreground-muted">Mark orders packed first: AJIO raises its purchase order then, and we invoice AJIO for it.</p>}
-      {bucket === 'to_pack' && channel === 'flipkart' && <p className="text-xs text-foreground-muted">Mark shipments packed first: Flipkart then generates the label and invoice (Label download), and the shipment can be marked ready to dispatch.</p>}
+      {bucket === 'to_pack' && channel === 'flipkart' && <p className="text-xs text-foreground-muted">Pack first: Flipkart then makes the label and invoice, which can take up to 30 minutes. Download both, then mark ready to dispatch.</p>}
 
       <DataTable<QueueOrderRow>
         rows={rows}

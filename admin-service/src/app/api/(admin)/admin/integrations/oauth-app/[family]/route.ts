@@ -21,6 +21,7 @@ const WRITE_SCOPES: Record<OwnAppFamily, string[]> = {
   google: ['merchant_sync:write', 'google_ads:write', 'social:write'],
   amazon_seller: ['amazon:write'],
   amazon_ads: ['amazon_ads:write'],
+  flipkart: ['flipkart:write'],
   pinterest: ['social:write'],
   linkedin: ['social:write'],
   x: ['social:write'],
@@ -36,6 +37,8 @@ function redirectUris(family: OwnAppFamily): string[] {
       return [oauthRedirectUri('amazon_seller')]
     case 'amazon_ads':
       return [oauthRedirectUri('amazon_ads')]
+    case 'flipkart':
+      return [oauthRedirectUri('flipkart_seller')]
     default:
       return [social]
   }

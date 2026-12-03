@@ -8,7 +8,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 // "Your own <app>": an integration signs in with the store's own OAuth app instead of the platform's.
 // Same look as MetaAppCard.
 
-export type OwnAppFamily = 'google' | 'amazon_seller' | 'amazon_ads' | 'pinterest' | 'linkedin' | 'x'
+export type OwnAppFamily = 'google' | 'amazon_seller' | 'amazon_ads' | 'flipkart' | 'pinterest' | 'linkedin' | 'x'
 
 type AppState = {
   family: OwnAppFamily
@@ -27,6 +27,7 @@ const LABEL: Record<OwnAppFamily, string> = {
   google: 'Google OAuth client',
   amazon_seller: 'Amazon Selling Partner app',
   amazon_ads: 'Amazon Ads (Login with Amazon) app',
+  flipkart: 'Flipkart partner app',
   pinterest: 'Pinterest app',
   linkedin: 'LinkedIn app',
   x: 'X app',
@@ -37,6 +38,7 @@ const WRITE_SCOPES: Record<OwnAppFamily, string[]> = {
   google: ['merchant_sync:write', 'google_ads:write', 'social:write'],
   amazon_seller: ['amazon:write'],
   amazon_ads: ['amazon_ads:write'],
+  flipkart: ['flipkart:write'],
   pinterest: ['social:write'],
   linkedin: ['social:write'],
   x: ['social:write'],
@@ -52,6 +54,9 @@ const HELP: Record<OwnAppFamily, string[]> = {
   ],
   amazon_ads: [
     'In the Amazon developer console, create a Login with Amazon security profile that is approved for the Amazon Ads API.',
+  ],
+  flipkart: [
+    'On the Flipkart Partner Dashboard, register as an API Partner, then open Profile, Manage API Access, Create Application and add the redirect URI below.',
   ],
   pinterest: ['At developers.pinterest.com, create an app with the boards and pins scopes.'],
   linkedin: ['At linkedin.com/developers, create an app for your company page and add the Community Management API.'],

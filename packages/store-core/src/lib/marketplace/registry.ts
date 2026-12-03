@@ -19,6 +19,8 @@ export interface MarketplaceField {
   label: string
   secret?: boolean
   placeholder?: string
+  /** Not needed once the store signed in on the marketplace. */
+  optionalWhenSignedIn?: boolean
 }
 
 export const MARKETPLACE_FIELDS: Record<MarketplaceChannel, MarketplaceField[]> = {
@@ -33,8 +35,8 @@ export const MARKETPLACE_FIELDS: Record<MarketplaceChannel, MarketplaceField[]> 
     { key: 'pob_id', label: 'POB ID', placeholder: 'DV…' },
   ],
   flipkart: [
-    { key: 'app_id', label: 'Application ID', placeholder: 'Seller Hub › Manage Profile › Developer Access' },
-    { key: 'app_secret', label: 'Application Secret', secret: true },
+    { key: 'app_id', label: 'Application ID', placeholder: 'Seller Hub › Manage Profile › Developer Access', optionalWhenSignedIn: true },
+    { key: 'app_secret', label: 'Application Secret', secret: true, optionalWhenSignedIn: true },
     { key: 'location_id', label: 'Location ID', placeholder: 'LOC…' },
   ],
 }

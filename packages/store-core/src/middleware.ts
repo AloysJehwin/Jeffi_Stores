@@ -854,6 +854,7 @@ async function handle(request: NextRequest) {
       '/api/admin/integrations/amazon/login',
       '/api/admin/integrations/amazon-ads/callback',
       '/api/admin/integrations/meta-ads/callback',
+      '/api/admin/flipkart/oauth/callback',
       '/api/admin/social/callback',
       '/api/admin/social/network/callback',
     ]
