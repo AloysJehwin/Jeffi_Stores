@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { LogOut, Pencil, Trash2 } from 'lucide-react'
+import IconButton from '@/components/ui/IconButton'
 import { PasskeyCancelled, createPasskey, defaultPasskeyName, passkeysSupported, postJson } from '@/lib/client/webauthn'
 import { Card } from '@/components/admin/kit/layout'
 import { Badge, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/kit/core'
@@ -232,8 +234,8 @@ export default function AccountClient({ section }: { section?: AccountSection })
                   <button type="button" onClick={() => setEditName(user.name)} className={LINKBTN}>Edit</button>
                 </span>
               ) : (
-                <form onSubmit={e => { e.preventDefault(); saveName() }} className="flex items-center gap-2">
-                  <input aria-label="Name" value={editName} onChange={e => setEditName(e.target.value)} maxLength={80} autoFocus className={inputCls} />
+                <form onSubmit={e => { e.preventDefault(); saveName() }} className="flex flex-wrap items-center gap-2">
+                  <input aria-label="Name" value={editName} onChange={e => setEditName(e.target.value)} maxLength={80} autoFocus className={`${inputCls} min-w-0 flex-1 basis-40`} />
                   <button type="submit" disabled={busy || !editName.trim()} className={btnPrimary}>Save</button>
                   <button type="button" onClick={() => setEditName(null)} className={LINKBTN}>Cancel</button>
                 </form>
@@ -249,8 +251,8 @@ export default function AccountClient({ section }: { section?: AccountSection })
                   <button type="button" onClick={() => setEditGithub(user.github_login ?? '')} className={LINKBTN}>Edit</button>
                 </span>
               ) : (
-                <form onSubmit={e => { e.preventDefault(); saveGithub() }} className="flex items-center gap-2">
-                  <input aria-label="GitHub username" value={editGithub} onChange={e => setEditGithub(e.target.value)} maxLength={39} autoFocus className={inputCls} />
+                <form onSubmit={e => { e.preventDefault(); saveGithub() }} className="flex flex-wrap items-center gap-2">
+                  <input aria-label="GitHub username" value={editGithub} onChange={e => setEditGithub(e.target.value)} maxLength={39} autoFocus className={`${inputCls} min-w-0 flex-1 basis-40`} />
                   <button type="submit" disabled={busy} className={btnPrimary}>Save</button>
                   <button type="button" onClick={() => setEditGithub(null)} className={LINKBTN}>Cancel</button>
                 </form>
@@ -284,7 +286,7 @@ export default function AccountClient({ section }: { section?: AccountSection })
       <>
       <Card title="Passkeys" hint="A passkey is needed for every sign-in. Keep at least one." action={
         <div className="flex flex-wrap items-center gap-2">
-          {passkeysSupported() && <input aria-label="New passkey name" value={passkeyName} onChange={e => setPasskeyName(e.target.value)} maxLength={60} className={`${inputCls} w-48`} />}
+          {passkeysSupported() && <div className="w-48 max-w-full"><input aria-label="New passkey name" value={passkeyName} onChange={e => setPasskeyName(e.target.value)} maxLength={60} className={inputCls} /></div>}
           <button type="button" onClick={addPasskey} disabled={busy || !passkeysSupported()} className={btnPrimary}>Add a passkey</button>
         </div>
       }>
@@ -297,8 +299,8 @@ export default function AccountClient({ section }: { section?: AccountSection })
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                 <div className="min-w-0">
                   {renaming?.id === p.id ? (
-                    <form onSubmit={e => { e.preventDefault(); renamePasskey() }} className="flex items-center gap-2">
-                      <input aria-label="Passkey name" value={renaming.name} onChange={e => setRenaming({ id: p.id, name: e.target.value })} maxLength={60} autoFocus className={inputCls} />
+                    <form onSubmit={e => { e.preventDefault(); renamePasskey() }} className="flex flex-wrap items-center gap-2">
+                      <input aria-label="Passkey name" value={renaming.name} onChange={e => setRenaming({ id: p.id, name: e.target.value })} maxLength={60} autoFocus className={`${inputCls} min-w-0 flex-1 basis-40`} />
                       <button type="submit" disabled={busy || !renaming.name.trim()} className={btnPrimary}>Save</button>
                       <button type="button" onClick={() => setRenaming(null)} className={LINKBTN}>Cancel</button>
                     </form>
@@ -315,14 +317,16 @@ export default function AccountClient({ section }: { section?: AccountSection })
                 </div>
                 {renaming?.id !== p.id && (
                   <div className="flex items-center gap-2">
-                    <button type="button" onClick={() => setRenaming({ id: p.id, name: p.name })} className={LINKBTN}>Rename</button>
+                    <IconButton size="sm" icon={Pencil} label="Rename" onClick={() => setRenaming({ id: p.id, name: p.name })} />
                     {confirm === `pk:${p.id}` ? (
                       <>
                         <button type="button" onClick={() => removePasskey(p.id)} disabled={busy} className={DANGER}>Confirm remove</button>
                         <button type="button" onClick={() => setConfirm(null)} className={LINKBTN}>Cancel</button>
                       </>
                     ) : (
-                      <button type="button" onClick={() => setConfirm(`pk:${p.id}`)} disabled={busy || passkeys.length <= 1} title={passkeys.length <= 1 ? 'Your only passkey can’t be removed' : undefined} className={DANGER}>Remove</button>
+                      <span title={passkeys.length <= 1 ? 'Your only passkey can’t be removed' : undefined}>
+                        <IconButton size="sm" variant="danger" icon={Trash2} label="Remove" onClick={() => setConfirm(`pk:${p.id}`)} disabled={busy || passkeys.length <= 1} />
+                      </span>
                     )}
                   </div>
                 )}
@@ -413,7 +417,7 @@ export default function AccountClient({ section }: { section?: AccountSection })
                   Last seen {when(s.last_seen_at ?? s.created_at)}{s.ip_address ? ` · ${s.ip_address}` : ''}{s.methods?.length ? ` · ${s.methods.join(', ').replace(/_/g, ' ')}` : ''}
                 </p>
               </div>
-              <button type="button" onClick={() => signOut(s.id)} disabled={busy} className={DANGER}>Sign out</button>
+              <IconButton size="sm" variant="danger" icon={LogOut} label="Sign out" onClick={() => signOut(s.id)} disabled={busy} />
             </li>
           ))}
         </ul>
