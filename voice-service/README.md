@@ -46,8 +46,12 @@ what the agent says is hard-coded here, apart from a filler ("one moment") and t
 Auth both ways is the repo's service token (`packages/service-auth`, HMAC with `SERVICE_AUTH_SECRET`); outbound
 tokens carry `{service: "voice", tenantId: <platform>, internal: true, callId}`.
 
-**Events.** `ringing` (the provider took the call), `answered`, `transcript` (batches of `{role, text, at}` turns,
-every 6 turns or 10 s), then exactly **one terminal event**, with `data.terminal: true`:
+**Events.** `ringing` (the provider took the call), `answered`, `transcript` (`{turns: [{role, text, at,
+interrupted?}]}`, sent as each turn finishes), `activity` (`{items: [{kind, at, ...}]}` for the controller's call
+log: `silence`, `dead_air`, `llm_error`, `llm_timeout`, `stt_error`, `tts_error`, `pipeline_error`, `tool_failed`,
+`failure`, `voicemail`, `max_duration`, `redial`), then exactly **one terminal event**, with `data.terminal: true`.
+Every terminal event also carries what is known of `providerStatus`, `providerCode`, `providerReason`, `hangupBy`
+(`caller` | `agent` | `system` | `operator`) and `endReason`:
 
 | Terminal | When | `data` |
 |---|---|---|

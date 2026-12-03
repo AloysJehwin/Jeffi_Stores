@@ -16,7 +16,7 @@ from typing import Any
 import httpx
 
 from ..calls import CallStatus, StatusUpdate
-from .base import PlaceRequest, TransportError
+from .base import PlaceRequest, TransportError, provider_text
 
 STATUS_MAP: dict[str, CallStatus | None] = {
     "queued": None,
@@ -40,6 +40,22 @@ def _int(v: Any) -> int | None:
         return int(float(v))
     except (TypeError, ValueError):
         return None
+
+
+def _error_message(r: httpx.Response) -> str | None:
+    try:
+        return provider_text(r.json()["RestException"]["Message"])
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def _cause(payload: Mapping[str, Any]) -> tuple[str | None, str | None]:
+    """The cause code and text, top level or on the last leg."""
+    legs = payload.get("Legs")
+    leg = legs[-1] if isinstance(legs, list) and legs and isinstance(legs[-1], dict) else {}
+    code = payload.get("CauseCode") or leg.get("CauseCode")
+    cause = payload.get("Cause") or leg.get("Cause")
+    return provider_text(code, 20), provider_text(cause)
 
 
 class ExotelTransport:
@@ -88,7 +104,7 @@ class ExotelTransport:
         except httpx.HTTPError as e:
             raise TransportError(f"exotel unreachable: {type(e).__name__}") from e
         if r.status_code >= 300:
-            raise TransportError(f"exotel connect {r.status_code}", r.status_code)
+            raise TransportError(f"exotel connect {r.status_code}", r.status_code, reason=_error_message(r))
         try:
             sid = r.json()["Call"]["Sid"]
         except (ValueError, KeyError, TypeError) as e:
@@ -113,7 +129,10 @@ class ExotelTransport:
             legs = payload.get("Legs")
             if isinstance(legs, list) and legs and isinstance(legs[0], dict):
                 duration = _int(legs[0].get("OnCallDuration"))
-        return StatusUpdate(provider_call_id=sid, status=status, raw_status=raw, duration_s=duration)
+        code, reason = _cause(payload)
+        return StatusUpdate(
+            provider_call_id=sid, status=status, raw_status=raw, duration_s=duration, code=code, reason=reason
+        )
 
     def serializer(self, stream_id: str, provider_call_id: str) -> Any:
         from pipecat.serializers.exotel import ExotelFrameSerializer

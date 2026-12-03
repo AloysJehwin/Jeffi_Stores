@@ -23,10 +23,10 @@ import numpy as np
 
 from . import phrases
 from .calls import Call, Outcome
-from .controller import ControllerClient, Session, TranscriptBuffer
+from .controller import ControllerClient, Session, TranscriptBuffer, iso_now
 from .conversation import Action, ProviderWatch, TurnState
 from .llm_client import build_llm_client
-from .log import get_logger
+from .log import get_logger, mask_text
 from .provider_config import VoiceConfig
 from .recording import CallRecorder, RecordingGate, Uploader, store_recording
 from .speech import build_stt, build_tts
@@ -44,6 +44,8 @@ GOODBYE_NOTE = (
 TIME_UP_NOTE = "[The call has reached its time limit. Thank them and say a short goodbye in one sentence.]"
 
 SUPPORTED_LANGS = ("en", "hi", "ta", "te", "kn", "ml", "mr", "bn", "gu")
+MAX_ACTIVITY = 200  # trace items per call
+AGENT_ENDS = ("tool_end", "redial", "silence")
 
 
 def pipecat_language(code: str) -> Any:
@@ -94,7 +96,7 @@ class CallRuntime:
     turn: TurnState
     voicemail: VoicemailDetector
     gate: RecordingGate = field(default_factory=RecordingGate)
-    transcript: TranscriptBuffer = field(default_factory=TranscriptBuffer)
+    transcript: TranscriptBuffer = field(default_factory=lambda: TranscriptBuffer(batch_size=1))  # turns go out live
     started_at: float = field(default_factory=time.monotonic)
     end: EndRequest | None = None
     last_bot_stop: float = 0.0
@@ -108,6 +110,16 @@ class CallRuntime:
     watch: ProviderWatch = field(default_factory=ProviderWatch)
     failed: bool = False
     fillers: int = 0
+    activity: list[dict[str, Any]] = field(default_factory=list)  # trace items not yet sent
+    noted: int = 0
+    cut_in: bool = False  # the person spoke over the line now playing
+    stopping: bool = False  # we are ending the call, so a disconnect isn't the caller's
+
+    def note(self, kind: str, **detail: Any) -> None:
+        """A trace item for the controller's call log, sent with the next tick."""
+        if self.noted < MAX_ACTIVITY:
+            self.noted += 1
+            self.activity.append({"kind": kind, "at": iso_now(), **{k: v for k, v in detail.items() if v is not None}})
 
     async def queue(self, *frames: Any) -> None:
         if self.worker is not None:
@@ -148,6 +160,7 @@ class CallRuntime:
     async def end_after_speech(self, redial_language: str | None, spoke: bool) -> None:
         if redial_language:
             self.call.redial_language = redial_language
+            self.note("redial", language=redial_language)
         # With a `say` queued, give it time to start; without one, hang up promptly (no dead air).
         self.request_end("redial" if redial_language else "tool_end", 15.0, 4.0 if spoke else 0.5)
 
@@ -159,6 +172,7 @@ class CallRuntime:
         self.call.outcome = Outcome.ERROR
         self.call.error_reason = reason
         log.warning("call failing", callId=self.call.call_id, reason=reason)
+        self.note("failure", reason=reason)
         if can_speak:
             line = phrases.apology(
                 self.session.language, self.session.extra("apology"), bool(self.session.extra("consentWhatsApp"))
@@ -224,6 +238,8 @@ class CallObserver:
                     rt.voicemail.on_user_stopped(now)
                     rt.watch.on_speech_stopped(now - float(getattr(f, "stop_secs", 0.0) or 0.0))
                 elif isinstance(f, UserStartedSpeakingFrame):
+                    if rt.turn.bot_speaking and rt.gate.open:
+                        rt.cut_in = True
                     rt.watch.on_interrupted()
                     if not rt.turn.user_speaking:
                         rt.watch.on_user_turn_started()
@@ -274,8 +290,9 @@ def flush_bot_text(rt: CallRuntime) -> None:
     if rt.bot_text:
         text = " ".join(t.strip() for t in rt.bot_text if t.strip())
         rt.bot_text.clear()
-        rt.transcript.add("agent", text)
+        rt.transcript.add("agent", text, interrupted=rt.cut_in)
         log.debug("agent said", callId=rt.call.call_id, text=text)
+    rt.cut_in = False
 
 
 def on_audio(rt: CallRuntime, pcm: bytes, sample_rate: int, now: float) -> None:
@@ -297,6 +314,7 @@ async def on_voicemail(rt: CallRuntime) -> None:
         return
     rt.call.outcome = Outcome.VOICEMAIL
     log.info("voicemail detected", callId=rt.call.call_id, reason=rt.voicemail.reason)
+    rt.note("voicemail", reason=rt.voicemail.reason)
     # Leave no message: drop whatever is playing and close now.
     rt.request_end("voicemail", grace_s=0.0)
 
@@ -304,19 +322,47 @@ async def on_voicemail(rt: CallRuntime) -> None:
 async def apply_action(rt: CallRuntime, action: Action) -> None:
     lang = rt.session.language
     if action == Action.CHECK_IN:
+        rt.note("silence", step="check_in", afterS=rt.turn.silence_s)
         await rt.nudge(CHECK_IN_NOTE)
     elif action == Action.GOODBYE:
+        rt.note("silence", step="goodbye", afterS=rt.turn.silence_s)
         await rt.nudge(GOODBYE_NOTE)
         rt.request_end("silence", grace_s=12.0)
     elif action == Action.FILLER:
+        rt.note("dead_air", step="filler")
         await rt.filler(phrases.filler(lang, rt.fillers, rt.session.extra("fillers")))
         rt.fillers += 1
     elif action == Action.APOLOGY_END:
+        rt.note("dead_air", step="no_reply")
         await rt.fail("no_reply")
+
+
+def post_trace(rt: CallRuntime) -> None:
+    """Sends what's new for the call log: finished turns, then silences and errors."""
+    if rt.transcript.due():
+        turns = rt.transcript.take()
+        asyncio.ensure_future(rt.deps.post_event("transcript", {"turns": turns}))
+    if rt.activity:
+        items, rt.activity = rt.activity, []
+        asyncio.ensure_future(rt.deps.post_event("activity", {"items": items}))
+
+
+def mark_ending(rt: CallRuntime, reason: str) -> None:
+    """Records who hung up when the call is ended from our side."""
+    rt.stopping = True
+    call = rt.call
+    if call.hangup_by is not None:
+        return
+    if rt.failed:
+        call.hangup_by, call.end_reason = "system", call.error_reason or reason
+    else:
+        side = "agent" if reason in AGENT_ENDS else "operator" if reason == "hangup" else "system"
+        call.hangup_by, call.end_reason = side, reason
 
 
 async def tick(rt: CallRuntime, now: float) -> bool:
     """One ticker step. Returns True when the pipeline should stop now."""
+    post_trace(rt)
     if rt.voicemail.open:
         rt.voicemail.tick(now)
     if rt.voicemail.verdict == Verdict.MACHINE:
@@ -328,15 +374,13 @@ async def tick(rt: CallRuntime, now: float) -> bool:
         await rt.fail(failure)
         return False
     if now - rt.started_at >= max(30, rt.session.maxDurationS):
+        rt.note("max_duration", afterS=rt.session.maxDurationS)
         await rt.nudge(TIME_UP_NOTE)
         rt.request_end("max_duration", grace_s=12.0)
         return False
     action = rt.turn.tick(now)
     if action is not None:
         await apply_action(rt, action)
-    if rt.transcript.due():
-        turns = rt.transcript.take()
-        asyncio.ensure_future(rt.deps.post_event("transcript", {"turns": turns}))
     return False
 
 
@@ -449,6 +493,7 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
         filler_override=session.extra("fillers"),
         on_started=lambda: rt.turn.on_tool_started(time.monotonic()),
         on_finished=lambda: rt.turn.on_tool_finished(time.monotonic()),
+        on_failed=lambda tool, reason: rt.note("tool_failed", tool=tool, reason=reason),
     )
 
     async def on_tool(params: FunctionCallParams) -> None:
@@ -483,6 +528,7 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
         usable = getattr(proc, "is_usable", True) if proc is not None else True
         fatal = bool(getattr(frame, "fatal", False))
         kind = "tts" if isinstance(proc, TTSService) else "stt" if isinstance(proc, STTService) else "llm" if proc is llm else "pipeline"
+        rt.note(f"{kind}_error", detail=mask_text(str(getattr(frame, "error", "") or ""))[:200] or None)
         if kind == "llm":
             # The SDK has already retried; this turn gets no reply, so don't leave the line silent.
             rt.watch.on_llm_error()
@@ -496,6 +542,7 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
 
     @llm.event_handler("on_completion_timeout")
     async def _on_llm_timeout(_llm: Any) -> None:
+        rt.note("llm_timeout")
         rt.watch.on_llm_timeout()
         await rt.fail("llm_timeout")
 
@@ -512,6 +559,8 @@ def build_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> Built:
 
     @transport.event_handler("on_client_disconnected")
     async def _on_disconnected(_t: Any, _ws: Any) -> None:
+        if not rt.stopping and call.hangup_by is None:
+            call.hangup_by, call.end_reason = "caller", rt.end.reason if rt.end else "remote_hangup"
         await worker.cancel(reason="remote_hangup")
 
     return Built(worker=worker, audiobuffer=audiobuffer, recorder=recorder, llm=llm)
@@ -534,6 +583,7 @@ async def run_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> None
                 stop = False
             if stop:
                 reason = rt.end.reason if rt.end else "end"
+                mark_ending(rt, reason)
                 if rt.end is None or rt.end.deadline <= time.monotonic() or rt.failed:
                     # Voicemail, hangup, a stuck goodbye, or a failure (an EndFrame would queue behind a stuck LLM).
                     await worker.cancel(reason=reason)
@@ -557,6 +607,9 @@ async def run_pipeline(websocket: Any, rt: CallRuntime, serializer: Any) -> None
         call.recording_key = await store_recording(
             built.recorder, call.call_id, s.s3_bucket, s.s3_key_prefix, rt.deps.uploader
         )
+        if rt.activity:  # before the terminal event, which the caller sends next
+            items, rt.activity = rt.activity, []
+            await rt.deps.post_event("activity", {"items": items})
 
 
 async def run_apology_only(websocket: Any, serializer: Any, cfg: VoiceConfig, settings: Any, language: str) -> None:

@@ -155,3 +155,11 @@ def test_tool_schemas_accept_the_common_shapes() -> None:
     )
     assert [t["name"] for t in out] == ["optOut", "scheduleCallback", "markOutcome"]
     assert out[1]["required"] == ["when"] and out[2]["properties"] == {"outcome": {"type": "string"}}
+
+
+async def test_a_tool_that_does_not_answer_is_reported() -> None:
+    failed: list[tuple[str, str]] = []
+    d = dispatcher(Backend(ControllerError("tool x 500")), Recorder())
+    d.on_failed = lambda tool, why: failed.append((tool, why))
+    await d.dispatch("optOut", {})
+    assert failed == [("optOut", "ControllerError")]

@@ -67,6 +67,7 @@ class ToolDispatcher:
     filler: Callable[[str], Awaitable[None]] | None = None  # how a filler is spoken (default: speak, not in context)
     on_started: Hook | None = None
     on_finished: Hook | None = None
+    on_failed: Callable[[str, str], None] | None = None  # (tool, why) for the call's trace
     _fillers_played: int = field(default=0, init=False)
     # tool -> (failure, times in a row, the last failed arguments)
     _failures: dict[str, tuple[str, int, str]] = field(default_factory=dict, init=False)
@@ -76,6 +77,7 @@ class ToolDispatcher:
         last = self._failures.get(name)
         if last and last[1] >= MAX_SAME_FAILURES and last[2] == key:
             log.info("tool blocked", callId=self.call_id, tool=name)
+            self._failed(name, "blocked_after_repeated_failures")
             return ToolOutcome(result=dict(BLOCKED_RESULT))
         if self.on_started:
             self.on_started()
@@ -117,6 +119,7 @@ class ToolDispatcher:
             pass
         except Exception as e:  # noqa: BLE001
             log.warning("tool failed", callId=self.call_id, tool=name, error=type(e).__name__)
+            self._failed(name, type(e).__name__)
             return None
         line = phrases.filler(self.language, self._fillers_played, self.filler_override)
         await (self.filler(line) if self.filler else self.speak(line, False))
@@ -125,7 +128,12 @@ class ToolDispatcher:
             return await asyncio.shield(task)
         except Exception as e:  # noqa: BLE001
             log.warning("tool failed", callId=self.call_id, tool=name, error=type(e).__name__)
+            self._failed(name, type(e).__name__)
             return None
+
+    def _failed(self, name: str, why: str) -> None:
+        if self.on_failed:
+            self.on_failed(name, why)
 
 
 def _args_key(args: dict[str, Any]) -> str:
