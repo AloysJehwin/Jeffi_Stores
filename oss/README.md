@@ -29,7 +29,7 @@ Jeffi_Stores ◀──PR into main (OSS-Source:)── approval (promote env) �
 
 Never exported: `deploy/` (except `deploy/load-secrets.mjs`, which `npm run dev` needs), this repo's `.github/`,
 `docs/`, `graphify-out/`, `.claude/`, `CLAUDE.md`, `oss/` itself, the docker-compose files, root scripts other than the
-build and test ones, `ai-platform/deploy/` (Razer box and Tailscale addresses),
+build, test and local setup ones, `ai-platform/deploy/` (Razer box and Tailscale addresses),
 `mobile-service/client/google-services.json` (Firebase key), and three store-core tests that hold real-looking
 personal data (`razorpay-route-payload`, `shipping/courier-consignee`, `showcase-complete`).
 

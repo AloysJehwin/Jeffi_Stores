@@ -35,6 +35,7 @@
         ".eslintrc.services.cjs", ".editorconfig", ".gitignore", ".prettierrc.json", ".prettierignore", ".env.example",
         "scripts/db-files.mjs", "scripts/check-api-test-mirror.mjs", "scripts/gen-admin-manifest.ts",
         "scripts/admin-manifest/", "scripts/dev-router.ts", "scripts/site-themes/",
+        "scripts/onboarding.mjs", "scripts/dev-profile.mjs", "scripts/dev/",
         "database/", "tests/", "vendor/", "certs/", "deploy/load-secrets.mjs"
       ],
       "managed": ["oss/"],
