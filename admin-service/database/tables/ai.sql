@@ -49,7 +49,7 @@ CREATE TABLE public.admin_agent_messages (
     ui_blocks jsonb DEFAULT '[]'::jsonb NOT NULL,
     proposed_actions jsonb DEFAULT '[]'::jsonb NOT NULL,
     pickers jsonb DEFAULT '[]'::jsonb NOT NULL,
-    provider_sid character varying(64)
+    provider_sid character varying(128)
 );
 
 
