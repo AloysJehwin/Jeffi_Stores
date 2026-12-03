@@ -82,12 +82,12 @@ function commands({ apps, services }, mode) {
   }
   for (const name of services) {
     const { dir, port } = SERVICES[name]
-    // aws: the service's own predev fetches its secret. Otherwise run its server with what is already in memory.
+    // Run the server with what is already in memory (team-env injected it, or .env.local holds it).
     const own = exists(dir, '.env.local') ? '--env-file=.env.local ' : ''
     const css = name === 'documents' ? 'npm run -s build:css && ' : ''
     out.push({
       name,
-      command: mode === 'aws' ? 'npm run -s dev' : `${css}node ${own}--import tsx --watch src/server.ts`,
+      command: `${css}node ${own}--import tsx --watch src/server.ts`,
       cwd: at(dir),
       env: { ...rootFile, ...env, PORT: String(port) },
       prefixColor: 'white',
@@ -107,17 +107,14 @@ async function main() {
       if (await portBusy(port)) fail(`port ${port} is in use. See what holds it: lsof -nP -iTCP:${port} -sTCP:LISTEN`)
     }
   }
-  // Team credentials exist only in the memory of a process team-env starts, so run again inside it.
-  if (mode === 'team' && !flags.inner) {
+  // Team credentials exist only in the memory of a process team-env starts, so run again inside it. aws is the same,
+  // read with the developer's own AWS sign-in instead of the controller.
+  if ((mode === 'team' || mode === 'aws') && !flags.inner) {
     // Each service has its own secret set. 'app' goes last so the apps keep their own values where keys repeat.
     const sets = [...picked.services, 'app'].join(',')
-    const ok = stream(process.execPath, [TEAM_ENV, 'run', '--set', sets, '--', process.execPath, 'scripts/dev-profile.mjs', ...argv, '--inner'])
+    const from = mode === 'aws' ? ['--from', 'aws'] : []
+    const ok = stream(process.execPath, [TEAM_ENV, 'run', ...from, '--set', sets, '--', process.execPath, 'scripts/dev-profile.mjs', ...argv, '--inner'])
     process.exit(ok ? 0 : 1)
-  }
-  if (mode === 'aws') {
-    const env = { ...process.env, NODE_ENV: 'development' }
-    delete env.SM_ENV
-    if (!stream(process.execPath, ['deploy/load-secrets.mjs'], { env })) fail('could not read the dev secrets. Try --creds keep or --creds offline.')
   }
   if ((mode === 'offline' || mode === 'keep') && !readText(ENV_FILE)) fail('there is no .env.local. Run: npm run setup -- --creds offline')
 

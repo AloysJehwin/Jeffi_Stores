@@ -85,7 +85,7 @@ only inside a `CREATE TABLE` is not added to a table you already have: add it by
 | Mode | How | What works |
 |---|---|---|
 | `team` | `node scripts/team-env.mjs login` once; `dev:profile` then runs everything through `node scripts/team-env.mjs run -- ...`, adding `--set` for each service you start. Nothing is written to disk | What your role's dev credentials allow |
-| `aws` | `aws login`, then `deploy/load-secrets.mjs` writes `.env.local` | What the dev secrets allow |
+| `aws` | `aws login`; `dev:profile` then runs through `node scripts/team-env.mjs run --from aws -- ...`. Nothing is written to disk | What the dev secrets allow |
 | `offline` | Setup writes random local keys to `.env.local` | Browsing, sign-in and data. No uploads, payments, mail or AI |
 
 Team sign-in is used automatically once `scripts/team-env.mjs` is in your checkout; until then setup says so
@@ -205,8 +205,9 @@ servers, and remove old build output (it grows to several GB per app):
 rm -rf admin-service/.next storefront-service/.next
 ```
 
-**`npm run dev` fails with a secrets error.** Its `predev` step reads AWS. In offline or team mode use
-`npm run dev:profile` instead.
+**`npm run dev` fails with a secrets error.** Its `predev` step no longer fetches anything: it passes inside
+`node scripts/team-env.mjs run -- npm run dev`, or when an old `.env.local` is still there. Otherwise use
+`npm run dev:profile`.
 
 ## The clone
 

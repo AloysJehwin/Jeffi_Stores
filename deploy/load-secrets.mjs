@@ -17,6 +17,7 @@
  */
 
 import { loadSecretEnv, secretsBackend, keyVaultName, isSecretError } from '../packages/store-core/src/lib/secrets/index.mjs'
+import { existsSync } from 'fs'
 import { resolve, dirname } from 'path'
 import { fileURLToPath } from 'url'
 
@@ -90,6 +91,10 @@ async function loadSecrets() {
 function devMode() {
   if (process.env.JEFFI_TEAM_ENV) return process.stdout.write('[load-secrets] Development credentials come from team-env\n')
   if (FALLBACK) return process.stderr.write('[load-secrets] No development credentials — continuing (ALLOW_ENV_FALLBACK=true)\n')
+  // A file the old loader wrote still works until its owner moves to team-env; it is never refreshed.
+  if (existsSync(resolve(process.env.ENV_OUT_DIR ? resolve(process.env.ENV_OUT_DIR) : REPO_ROOT, '.env.local'))) {
+    return process.stderr.write('[load-secrets] Using the existing .env.local, which is no longer refreshed. To move to team credentials: node scripts/team-env.mjs run -- <command>\n')
+  }
   process.stderr.write(
     '[load-secrets] Development credentials are no longer written to .env.local. Start with:\n' +
       '  node scripts/team-env.mjs run -- <command>\n'

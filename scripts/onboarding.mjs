@@ -310,10 +310,9 @@ async function credentials() {
     }
   }
   if (mode === 'aws') {
-    const env = { ...process.env, NODE_ENV: 'development' }
-    delete env.SM_ENV
-    if (!stream(process.execPath, ['deploy/load-secrets.mjs'], { env })) die('could not read the dev secrets. Ask a maintainer for AWS access, or use --creds offline')
-    ok('wrote .env.local from the dev secrets')
+    // Nothing is written: dev:profile reads the secrets into memory on each start.
+    if (!stream(process.execPath, [TEAM_ENV, 'run', '--from', 'aws', '--', process.execPath, '-e', ''])) die('could not read the dev secrets. Ask a maintainer for AWS access, or use --creds offline')
+    ok('your AWS sign-in can read the dev secrets; npm run dev:profile starts the apps with them')
   }
   if (mode === 'offline') writeOfflineEnv()
   if (mode === 'keep') skip('keeping your .env.local')
