@@ -359,10 +359,10 @@ export default function ConversionsView({ d, currency }: { d: ConversionsSummary
 
 function Tile({ label, value, sub, alert }: { label: string; value: string; sub?: string; alert?: boolean }) {
   return (
-    <div className={`bg-surface-elevated border rounded-xl p-4 ${alert ? 'border-red-500/40' : 'border-border-default'}`}>
-      <p className="text-xs text-foreground-muted uppercase tracking-wide font-medium">{label}</p>
-      <p className="text-xl font-bold tabular-nums text-foreground">{value}</p>
-      {sub && <p className="text-xs text-foreground-muted">{sub}</p>}
+    <div className={`kpi-card min-w-0 flex flex-col gap-0.5 bg-surface-elevated border rounded-xl px-3 py-2.5 sm:px-4 ${alert ? 'border-red-500/40' : 'border-border-default'}`}>
+      <p className="text-xs text-foreground-muted uppercase tracking-wide font-medium leading-tight break-words">{label}</p>
+      <p className="text-lg font-bold leading-7 tabular-nums text-foreground [overflow-wrap:anywhere]">{value}</p>
+      {sub && <p className="text-xs leading-4 text-foreground-muted">{sub}</p>}
     </div>
   )
 }

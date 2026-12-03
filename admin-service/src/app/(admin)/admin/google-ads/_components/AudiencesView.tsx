@@ -184,7 +184,7 @@ function AudienceRow({
         {p && canWrite && (
           <label className="text-xs text-foreground-muted flex items-center gap-2 mt-1">
             {p.label}
-            <input className={`${inputCls} w-24 py-1`} type="number" value={value} onChange={e => setValue(e.target.value)} />
+            <input className={`${inputCls} !w-24`} type="number" value={value} onChange={e => setValue(e.target.value)} />
           </label>
         )}
         {!a.available && <p className="text-xs text-foreground-muted mt-1">No approved business accounts yet.</p>}
@@ -216,7 +216,7 @@ function AudienceRow({
         {a.lastRefreshAt ? new Date(a.lastRefreshAt).toLocaleString('en-IN') : 'Never'}
         {a.lastRefreshStatus && <p>{humanize(a.lastRefreshStatus)}{a.lastRefreshStatus === 'success' ? ` (+${a.added} / -${a.removed})` : ''}</p>}
       </td>
-      <td className="py-2 px-2">{canAttach && <IconButton icon={Target} label="Use in a campaign" onClick={onAttach} />}</td>
+      <td className="py-2 px-2">{canAttach && <IconButton icon={Target} label="Use in a campaign" size="sm" onClick={onAttach} />}</td>
     </tr>
   )
 }
