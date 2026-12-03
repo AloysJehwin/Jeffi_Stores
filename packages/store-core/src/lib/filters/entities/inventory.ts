@@ -78,6 +78,7 @@ export const LEDGER_ENTITY: FilterEntity<LedgerKey> = {
         label: 'Reference',
         sql: `CASE it.reference_type
           WHEN 'order' THEN (SELECT o.invoice_number FROM orders o WHERE o.id = it.reference_id)
+          WHEN 'order_line' THEN (SELECT o.invoice_number FROM orders o WHERE o.id = it.reference_id)
           WHEN 'cash_sale' THEN (SELECT cs.invoice_number FROM cash_sales cs WHERE cs.id = it.reference_id)
           WHEN 'grn' THEN (SELECT g.grn_number FROM grns g WHERE g.id = it.reference_id) END`,
       },

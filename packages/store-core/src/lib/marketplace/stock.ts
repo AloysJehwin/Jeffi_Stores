@@ -10,7 +10,7 @@ import { getAdapter } from './registry'
 import { MARKETPLACE_CHANNELS, type MarketplaceChannel } from './types'
 
 // Stock to Myntra, AJIO and Flipkart. Our catalogue is the source of truth: the marketplace gets the unit's
-// quantity minus units held by marketplace orders not yet accepted, minus a safety buffer, never
+// quantity minus units sold on a marketplace but not yet deducted (not accepted, or short), minus a safety buffer, never
 // below zero (0 for inactive or out-of-stock units). Only rows whose number changed (or whose last
 // push failed) are sent, in the endpoint config's batch size, paced to its rate limit. Runs from
 // the sync cron, "Push now", and after every order event that moved stock.
@@ -60,7 +60,8 @@ export async function marketStockRows(channel: MarketplaceChannel, warehouseId: 
     `WITH reserved AS (
        SELECT i.product_id, i.variant_id, i.sub_variant_id, count(*) AS units
          FROM marketplace_order_items i JOIN marketplace_orders o ON o.id = i.marketplace_order_id
-        WHERE o.status = 'created' AND o.stock_state = 'none' AND i.product_id IS NOT NULL
+        WHERE o.status IN ('created', 'accepted', 'packed', 'ready_to_dispatch') AND o.stock_state IN ('none', 'short')
+          AND o.logistics <> 'fba' AND i.product_id IS NOT NULL AND COALESCE(i.status, '') NOT IN ('cancelled', 'rejected', 'returned')
         GROUP BY 1, 2, 3
      )
      SELECT l.id AS listing_id, l.marketplace_sku AS sku, l.product_id, l.variant_id, l.sub_variant_id, l.status AS listing_status,

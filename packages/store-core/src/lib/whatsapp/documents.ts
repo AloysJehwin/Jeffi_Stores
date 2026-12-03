@@ -16,6 +16,7 @@ import { buildOpsContext } from '@/lib/support/inbox/context'
 import { loadDocument } from '@/lib/support/inbox/documents'
 import { InboxError, windowClosed } from '@/lib/support/inbox/errors'
 import { attachmentOf, storeChatFile } from '@/lib/support/inbox/files'
+import { mayContactBuyer, NO_BUYER_CONTACT } from '@/lib/marketplace/buyer-contact'
 
 // More documents from the chat: receipt, packing slip, e-invoice, e-way bill, and (a supplier's chat) purchase orders.
 // Each PDF is rendered by the existing libs, kept in the chat's private Drive folder and posted as a message.
@@ -93,12 +94,13 @@ export async function listChatDocuments(session: SessionRow, admin: Claims): Pro
 export async function buildReceiptPdf(orderId: string): Promise<{ bytes: Buffer; filename: string; number: string; amount: number }> {
   const o = await queryOne<any>(
     `SELECT o.id::text, o.order_number, o.invoice_number, o.invoice_date, o.created_at, o.payment_mode, o.payment_status, o.customer_name, o.notes,
-            o.taxable_amount, o.cgst_amount, o.sgst_amount, o.igst_amount, o.is_igst, o.total_amount,
+            o.taxable_amount, o.cgst_amount, o.sgst_amount, o.igst_amount, o.is_igst, o.total_amount, o.source,
             (SELECT COALESCE(p.gateway_method, p.payment_method) FROM payments p WHERE p.order_id = o.id AND p.status = 'completed' ORDER BY p.created_at DESC LIMIT 1) AS paid_by
        FROM orders o WHERE o.id = $1`,
     [orderId]
   )
   if (!o) throw new InboxError('Order not found', 404)
+  if (!mayContactBuyer(o.source)) throw new InboxError(NO_BUYER_CONTACT, 409)
   if (o.payment_status !== 'paid') throw new InboxError('A receipt needs a paid order', 409)
   const [items, rows] = await Promise.all([
     queryMany<any>(`SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at`, [orderId]),

@@ -4,6 +4,7 @@ import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
 import { days, minutes, readDurationParam, cooldownMinutes } from '../duration'
 import type { ScenarioModule } from '../types'
+import { buyerContactSql } from '@/lib/marketplace/buyer-contact'
 
 interface Params extends Record<string, unknown> {
   intervalMultiplier: number
@@ -144,6 +145,7 @@ export const replenishment: ScenarioModule<Params, Row> = {
       JOIN users u ON u.id = o.user_id
       LEFT JOIN business_profiles bp ON bp.user_id = u.id
       WHERE ${REORDERABLE_SQL}
+        AND ${buyerContactSql()}
         AND p.is_active = TRUE
         AND o.payment_status = 'paid'
         AND u.is_active = TRUE
@@ -194,7 +196,7 @@ export const replenishment: ScenarioModule<Params, Row> = {
         JOIN products p ON p.id = oi.product_id
         LEFT JOIN categories c ON c.id = p.category_id
         LEFT JOIN categories pc ON pc.id = c.parent_category_id
-        WHERE ${REORDERABLE_SQL} AND o.payment_status = 'paid'
+        WHERE ${REORDERABLE_SQL} AND o.payment_status = 'paid' AND ${buyerContactSql()}
       )
       SELECT
         b.user_id::text,

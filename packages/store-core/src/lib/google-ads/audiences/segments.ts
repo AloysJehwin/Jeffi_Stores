@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { dmUserIdentifiers, sha256Hex, type DataManagerIdentifier } from '../conversions/hash'
+import { buyerContactSql } from '@/lib/marketplace/buyer-contact'
 
 // Customer Match segments built from the store's own orders. Only customers whose latest order
 // carried ad consent (orders.ads_consent from the cookie banner) are uploaded: there is no
@@ -99,11 +100,11 @@ export function segmentQuery(segment: Segment, p: Required<SegmentParams>): { sq
   const sql = `WITH paid AS (
        SELECT o.user_id, COUNT(*)::int AS orders, SUM(o.total_amount) AS spend, MAX(o.created_at) AS last_at
        FROM orders o
-       WHERE o.user_id IS NOT NULL AND ${PAID}
+       WHERE o.user_id IS NOT NULL AND ${PAID} AND ${buyerContactSql()}
        GROUP BY o.user_id
      ), latest AS (
        SELECT DISTINCT ON (o.user_id) o.user_id, o.ads_consent, o.customer_phone
-       FROM orders o WHERE o.user_id IS NOT NULL
+       FROM orders o WHERE o.user_id IS NOT NULL AND ${buyerContactSql()}
        ORDER BY o.user_id, o.created_at DESC
      )
      SELECT u.id::text AS user_id, u.email, COALESCE(NULLIF(u.phone, ''), l.customer_phone) AS phone,

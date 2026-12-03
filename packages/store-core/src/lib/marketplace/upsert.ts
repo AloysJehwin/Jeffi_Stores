@@ -7,7 +7,9 @@ import { newOrderNumber } from '@/lib/orders/order-number'
 import { isInterState } from '@/lib/catalog/gst'
 import { getBusinessValues, getFeatureFlags } from '@/lib/catalog/site-controls'
 import { matchSkus, type SkuMatch } from './match'
-import { decideTransition, ourOrderStatus, paymentStatusFor, stockAction } from './order-state'
+import { ourOrderStatus, paymentStatusFor, stockAction } from './order-state'
+import { isCancelled, liveTotals, loadUnits, planEvent, releaseCancelledUnits } from './partial'
+import { redactBuyerPii } from './pii'
 import { CHANNEL_LABEL, ORDER_PREFIX, STATUS_RANK, type Logistics, type MarketStatus, type OrderChannel, type NormalizedLine, type NormalizedOrder, type StockAction, type StockState } from './types'
 
 // One marketplace order into Orders. Each becomes one order (source = channel, payment_mode
@@ -17,6 +19,7 @@ import { CHANNEL_LABEL, ORDER_PREFIX, STATUS_RANK, type Logistics, type MarketSt
 // marketplace_shipments, never orders.awb_number (that column means a Delhivery shipment).
 // An order that already exists, by (source, external_order_id) or under the legacy AMZ-/MYN-<id> number
 // (imported before own numbers), is adopted, and its stock state carried over once, so stock never moves twice.
+// Events about some of an order's lines go through partial.ts.
 
 export interface UpsertOutcome {
   marketplaceOrderId: string
@@ -28,6 +31,8 @@ export interface UpsertOutcome {
   status: MarketStatus
   stock: StockAction
   stockState: StockState
+  /** Lines this event returned while the rest of the order stays live. */
+  returnedLineIds?: string[]
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100
@@ -73,17 +78,22 @@ async function orderNumberOf(db: Db, orderId: string, fallback: string): Promise
   return r?.rows?.[0]?.order_number ?? fallback
 }
 
-async function insertOrderItems(db: Db, orderId: string, lines: NormalizedLine[], matches: Map<string, SkuMatch>): Promise<number> {
+async function insertOrderItems(db: Db, orderId: string, lines: NormalizedLine[], matches: Map<string, SkuMatch>, gst: { on: boolean; isIgst: boolean }): Promise<number> {
   let n = 0
   for (const l of lines) {
     const m = matches.get(l.sku.trim())
     if (!m) continue
     const qty = l.quantity
+    const tax = r2((l.unitTax ?? 0) * qty)
+    const total = r2(l.unitPrice * qty)
+    const charged = gst.on ? tax : 0
+    const cgst = gst.isIgst ? 0 : r2(charged / 2)
     await db.query(
       `INSERT INTO order_items (order_id, product_id, variant_id, sub_variant_id, product_name, product_sku, variant_name, sub_variant_name,
-         quantity, unit_price, tax_amount, total_price, hsn_code, gst_rate, mrp)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::numeric,$15)`,
-      [orderId, m.product_id, m.variant_id, m.sub_variant_id, m.name, l.sku, m.variant_name, m.sub_variant_name, qty, r2(l.unitPrice), r2((l.unitTax ?? 0) * qty), r2(l.unitPrice * qty), m.hsn_code, m.gst_rate, l.mrp ?? null]
+         quantity, unit_price, tax_amount, total_price, hsn_code, gst_rate, mrp, taxable_amount, cgst_amount, sgst_amount, igst_amount)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::numeric,$15,$16,$17,$18,$19)`,
+      [orderId, m.product_id, m.variant_id, m.sub_variant_id, m.name, l.sku, m.variant_name, m.sub_variant_name, qty, r2(l.unitPrice), tax, total, m.hsn_code, m.gst_rate, l.mrp ?? null,
+        r2(total - tax), cgst, gst.isIgst ? 0 : r2(charged - cgst), gst.isIgst ? charged : 0]
     )
     n++
   }
@@ -189,19 +199,30 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
       [channel, ext]
     )
   ).rows[0]
-  const t = decideTransition(prior ? { status: prior.status, eventAt: prior.event_at ? new Date(prior.event_at).toISOString() : null } : null, {
-    status: o.status,
-    eventAt: o.eventAt,
-  })
+  const units = prior ? await loadUnits(db, prior.id) : []
+  const plan = planEvent(prior ? { status: prior.status, eventAt: prior.event_at ? new Date(prior.event_at).toISOString() : null } : null, units, o)
+  const t = plan.transition
   if (prior && !t.apply) {
     const orderNumber = prior.order_id ? await orderNumberOf(db, prior.order_id, legacyNumber) : legacyNumber
     return { marketplaceOrderId: prior.id, orderId: prior.order_id ?? '', orderNumber, created: false, applied: false, status: prior.status, stock: 'none', stockState: prior.stock_state }
   }
 
   const matches = await matchSkus(db, channel, o.lines.map(l => l.sku))
-  const itemsTotal = o.lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0)
-  const taxTotal = o.lines.reduce((s, l) => s + (l.unitTax ?? 0) * l.quantity, 0)
-  const total = o.total ?? (o.lines.length ? itemsTotal : null)
+  // Marketplace prices include GST: work it out from the product when no tax is sent.
+  const gstOn = o.lines.length ? (await getFeatureFlags()).gstEnabled : false
+  const taxed = (l: NormalizedLine): NormalizedLine => {
+    const rate = Number(matches.get(l.sku.trim())?.gst_rate) || 0
+    return l.unitTax != null || !gstOn || rate <= 0 ? l : { ...l, unitTax: r2(l.unitPrice - l.unitPrice / (1 + rate / 100)) }
+  }
+  const lines = o.lines.map(taxed)
+  // Cancelled lines carry no value; an order that has lost lines keeps the totals worked out from what is left.
+  const billable = lines.filter(l => !isCancelled(l.status))
+  const valued = billable.length ? billable : lines
+  const lostLines = plan.partial || billable.length < o.lines.length || units.some(u => isCancelled(u.status))
+  const itemsTotal = valued.reduce((s, l) => s + l.unitPrice * l.quantity, 0)
+  const taxTotal = valued.reduce((s, l) => s + (l.unitTax ?? 0) * l.quantity, 0)
+  const given = !prior && valued.length < o.lines.length ? itemsTotal : o.total ?? (o.lines.length ? itemsTotal : null)
+  const total = prior && lostLines ? null : given
   const at = iso(o.eventAt) ?? new Date().toISOString()
   const st = stamps(t.status, at)
   const label = CHANNEL_LABEL[channel]
@@ -264,12 +285,13 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
     )
     orderId = ins.rows[0].id
     created = true
-    await insertOrderItems(db, orderId, o.lines, matches)
+    await insertOrderItems(db, orderId, valued, matches, { on: gstOn, isIgst: gst.isIgst })
   } else {
     if (!orderNumber) orderNumber = await orderNumberOf(db, orderId, legacyNumber)
     await db.query(`UPDATE orders SET external_order_id = COALESCE(external_order_id, $2), is_test = is_test OR $3 WHERE id = $1 AND (external_order_id IS NULL OR (is_test = false AND $3))`, [orderId, ext, isTestOrder(ext)])
     if (t.changed) {
-      const keepPayment = t.status === 'cancelled' || t.status === 'rejected' || t.status === 'returned'
+      // A cancelled order was never paid to the store; a return stays paid until the marketplace settles it.
+      const keepPayment = t.status === 'returned'
       await db.query(
         `UPDATE orders SET status = $2, payment_status = COALESCE($3, payment_status),
            confirmed_at = COALESCE(confirmed_at, $4::timestamptz), shipped_at = COALESCE(shipped_at, $5::timestamptz),
@@ -279,13 +301,13 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
         [orderId, ourOrderStatus(t.status), keepPayment ? null : paymentStatusFor(t.status), st.confirmed, st.shipped, st.delivered, st.cancelled, total == null ? null : r2(total)]
       )
     }
-    if (o.lines.length) {
+    if (o.lines.length && !plan.partial) {
       const has = await db.query(`SELECT 1 FROM order_items WHERE order_id = $1 LIMIT 1`, [orderId])
-      if (!has.rows.length) await insertOrderItems(db, orderId, o.lines, matches)
+      if (!has.rows.length) await insertOrderItems(db, orderId, valued, matches, { on: gstOn, isIgst: (await gstSplit(o.shipping?.state, taxTotal)).isIgst })
     }
   }
 
-  const mo = await db.query<{ id: string }>(
+  const mo = await db.query<{ id: string; ship_state: string | null }>(
     `INSERT INTO marketplace_orders (channel, external_order_id, order_id, status, raw_status, status_rank, event_at, placed_at, accept_by, dispatch_by,
        order_total, currency, ship_city, ship_state, ship_postal_code, invoice_ref, po_number, po_date, po_amount, raw, logistics, buyer_cancel_requested, updated_at)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20::jsonb,$21,$22,now())
@@ -305,7 +327,7 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
        po_amount = COALESCE(EXCLUDED.po_amount, marketplace_orders.po_amount),
        logistics = EXCLUDED.logistics, buyer_cancel_requested = EXCLUDED.buyer_cancel_requested,
        raw = EXCLUDED.raw, updated_at = now()
-     RETURNING id`,
+     RETURNING id, ship_state`,
     [
       channel,
       ext,
@@ -313,7 +335,8 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
       t.status,
       o.rawStatus ?? null,
       STATUS_RANK[t.status],
-      iso(o.eventAt),
+      // One line's timestamp says nothing about the whole order.
+      plan.partial ? null : iso(o.eventAt),
       iso(o.placedAt),
       iso(o.acceptBy),
       iso(o.dispatchBy),
@@ -326,20 +349,36 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
       o.po?.number ?? null,
       iso(o.po?.date),
       o.po?.amount ?? null,
-      JSON.stringify(o.raw ?? {}),
+      JSON.stringify(redactBuyerPii(o.raw ?? {})),
       logistics,
       buyerCancel,
     ]
   )
   const marketplaceOrderId = mo.rows[0].id
-  await upsertUnits(db, marketplaceOrderId, o, t.status, matches)
+  await upsertUnits(db, marketplaceOrderId, { ...o, lines: plan.lines.map(taxed) }, plan.partial ? o.status : t.status, matches)
   await upsertShipment(db, marketplaceOrderId, orderId, o, t.status)
 
   const dbState: StockState = prior?.stock_state ?? 'none'
   const priorState: StockState = prior ? dbState : adopted?.state ?? 'none'
   let stockState = priorState
-  let action = stockAction(t.status, priorState, logistics)
   let note: string | null = adopted?.note ?? null
+
+  // Before any deduct, so cancelled units are never taken from stock.
+  let released = 0
+  if (plan.cancelled.length) {
+    const r = await releaseCancelledUnits(db, { orderId, units: plan.cancelled, deducted: priorState === 'deducted' })
+    released = r.restored
+    if (r.notes.length) note = r.notes.join(' ').slice(0, 500)
+    const left = await liveTotals(db, marketplaceOrderId)
+    const gst = await gstSplit(mo.rows[0].ship_state, left.tax)
+    await db.query(
+      `UPDATE orders SET total_amount = $2, tax_amount = $3, subtotal = $4, taxable_amount = $4, cgst_amount = $5, sgst_amount = $6, igst_amount = $7, updated_at = now() WHERE id = $1`,
+      [orderId, r2(left.total), r2(left.tax), r2(left.total - left.tax), gst.cgst, gst.sgst, gst.igst]
+    )
+    await db.query(`UPDATE marketplace_orders SET order_total = $2 WHERE id = $1`, [marketplaceOrderId, r2(left.total)])
+  }
+
+  let action = stockAction(t.status, priorState, logistics)
   if (action === 'deduct') {
     const has = await db.query(`SELECT 1 FROM order_items WHERE order_id = $1 LIMIT 1`, [orderId])
     if (!has.rows.length) {
@@ -368,7 +407,8 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
   if (stockState !== dbState || note) {
     await db.query(`UPDATE marketplace_orders SET stock_state = $2, stock_note = COALESCE($3, stock_note) WHERE id = $1`, [marketplaceOrderId, stockState, note])
   }
-  return { marketplaceOrderId, orderId, orderNumber, created, applied: true, status: t.status, stock: action, stockState }
+  const stock: StockAction = action === 'none' && released > 0 ? 'restore' : action
+  return { marketplaceOrderId, orderId, orderNumber, created, applied: true, status: t.status, stock, stockState, returnedLineIds: plan.returnedLineIds }
 }
 
 /** Creates or updates the order for a normalised marketplace event, moving stock with it. */

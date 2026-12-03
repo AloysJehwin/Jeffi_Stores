@@ -4,6 +4,7 @@ import { amazonOrderAdapter } from './amazon'
 import { mockAdapter } from './mock'
 import { afterOrderEvent } from './order-events'
 import { resolveOrderAdapter } from './order-adapter'
+import { redactBuyerPii } from './pii'
 import { upsertMarketplaceOrder } from './upsert'
 import { CHANNEL_LABEL, type OrderChannel } from './types'
 
@@ -41,7 +42,7 @@ export async function recordEvents(
     const key = raw && raw.length <= 200 ? raw : eventKey(channel, raw, JSON.stringify(e.payload ?? null))
     if (seen.has(key)) continue
     seen.add(key)
-    rows.push({ key, type: e.type ? String(e.type).slice(0, 100) : null, order_id: e.externalOrderId ?? null, occurred_at: iso(e.occurredAt), payload: e.payload ?? {} })
+    rows.push({ key, type: e.type ? String(e.type).slice(0, 100) : null, order_id: e.externalOrderId ?? null, occurred_at: iso(e.occurredAt), payload: redactBuyerPii(e.payload ?? {}) })
   }
   if (!rows.length) return { ids: [], duplicates: events.length }
   const res = await query<{ id: string }>(
@@ -152,7 +153,8 @@ export async function retryPendingEvents(
   const tally = { processed: 0, done: 0, failed: 0, retry: 0, remaining: 0 }
   for (const { id } of rows) {
     if (Date.now() >= deadline) break
-    const r = await processEvent(id)
+    // One database error must not stop the rest; the claimed event is retried when its lease ends.
+    const r = await processEvent(id).catch((): ProcessResult => ({ outcome: 'retry' }))
     tally.processed++
     if (r.outcome === 'done' || r.outcome === 'ignored') tally.done++
     else if (r.outcome === 'failed') tally.failed++

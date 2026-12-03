@@ -123,7 +123,7 @@ export default function ProductStockMovements({ productId }: { productId: string
                         {tx.quantity_after ?? '—'}
                       </td>
                       <td className="px-4 py-2 whitespace-nowrap">
-                        {tx.reference_type === 'order' && tx.reference_id ? (
+                        {(tx.reference_type === 'order' || tx.reference_type === 'order_line') && tx.reference_id ? (
                           <Link
                             href={ap(`/admin/orders/${tx.reference_id}/view`)}
                             className="text-accent-500 hover:text-accent-600 hover:underline underline-offset-2 font-medium"

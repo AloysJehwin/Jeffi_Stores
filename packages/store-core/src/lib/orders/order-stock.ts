@@ -202,7 +202,24 @@ export async function restoreOrderStock(orderId: string, txClient?: PoolClient):
       [orderId]
     )
 
+    // Products returned by an earlier run, read before this run logs its own returns: two lines of one
+    // product (two sizes) must both come back.
+    const restoredBefore = new Set<string>()
+    for (const productId of new Set<string>(itemsResult.rows.map((r: any) => r.product_id))) {
+      const done = await client.query(
+        `SELECT 1 FROM inventory_transactions
+         WHERE reference_type = 'order' AND reference_id = $1
+           AND product_id = $2
+           AND transaction_type = 'return'
+         LIMIT 1`,
+        [orderId, productId]
+      )
+      if (done.rows.length > 0) restoredBefore.add(productId)
+    }
+    const trackedDone = new Set<string>()
+
     for (const item of itemsResult.rows) {
+      if (restoredBefore.has(item.product_id)) continue
       const rawQty = parseFloat(item.quantity)
       const variantId: string | null = item.variant_id || null
       const subVariantId: string | null = item.sub_variant_id || null
@@ -218,24 +235,18 @@ export async function restoreOrderStock(orderId: string, txClient?: PoolClient):
       const u = unitRow.rows[0]
       const qty = u?.dimension === 'count' && u?.factor ? rawQty * parseFloat(u.factor) : rawQty
 
-      // Check if we've already logged a return for this order+product to avoid double-restore
-      const alreadyRestored = await client.query(
-        `SELECT 1 FROM inventory_transactions
-         WHERE reference_type = 'order' AND reference_id = $1
-           AND product_id = $2
-           AND transaction_type = 'return'
-         LIMIT 1`,
-        [orderId, item.product_id]
-      )
-      if (alreadyRestored.rows.length > 0) continue
-
       const flags = await client.query<{ perishable: boolean; serialized: boolean }>(
         'SELECT perishable, serialized FROM products WHERE id = $1',
         [item.product_id]
       )
       const tracked = !!flags.rows[0]?.perishable || !!flags.rows[0]?.serialized
-      if (tracked && (await restoreTrackedLine(client, orderId, item.product_id, variantId, subVariantId, skipped)))
+      // A tracked restore reverses every sale movement of the grain, so one pass per grain.
+      const grain = `${item.product_id}:${variantId || ''}:${subVariantId || ''}`
+      if (tracked && trackedDone.has(grain)) continue
+      if (tracked && (await restoreTrackedLine(client, orderId, item.product_id, variantId, subVariantId, skipped))) {
+        trackedDone.add(grain)
         continue
+      }
 
       let stockBefore = 0
       if (subVariantId) {
@@ -347,7 +358,7 @@ export async function restoreOrderStock(orderId: string, txClient?: PoolClient):
 
     // Restore shelf_stock for plain (non-perishable, non-serialized) products
     for (const item of itemsResult.rows) {
-      if (!item.product_id) continue
+      if (!item.product_id || restoredBefore.has(item.product_id)) continue
       const perishRow = await client.query<{ perishable: boolean; serialized: boolean }>(
         'SELECT perishable, serialized FROM products WHERE id = $1',
         [item.product_id]

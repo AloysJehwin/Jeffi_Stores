@@ -12,6 +12,7 @@ import { settleDelhiveryCostToWallet, shippingChargeFactor } from '@/lib/payment
 import { resolveDelhiveryToken } from '@/lib/integrations/resolve'
 import { applyCourierEdd, extractCourierEdd } from '@/lib/shipping/courier-edd'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
+import { mayContactBuyer } from '@/lib/marketplace/buyer-contact'
 
 const STATUS_SYNC: Record<
   string,
@@ -98,13 +99,14 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ id: 
       gclid: string | null
       gbraid: string | null
       wbraid: string | null
+      source: string | null
     }>(
       `SELECT o.awb_number, o.status, o.shipment_status, o.order_number,
               o.shipping_amount, o.delhivery_quoted_weight_kg,
               o.delhivery_charged_weight_kg, o.delhivery_extra_charge,
               o.delhivery_billed_amount, o.delhivery_billed_at,
               o.delhivery_freight_charge, o.delhivery_cod_charge, o.delhivery_oda_charge,
-              o.payment_mode, o.gclid, o.gbraid, o.wbraid,
+              o.payment_mode, o.gclid, o.gbraid, o.wbraid, o.source,
               o.shipping_address_snapshot->>'postal_code' AS dest_pin,
               to_char(o.courier_edd, 'YYYY-MM-DD') AS courier_edd,
               COALESCE(u.first_name || ' ' || u.last_name, o.customer_name) AS customer_name,
@@ -214,7 +216,7 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ id: 
       await query(`UPDATE orders SET ${setClauses.join(', ')} WHERE id = $1`, queryParams).catch(() => {})
       if (syncRule.orderStatus === 'delivered' || syncRule.orderStatus === 'returned') await queueAdsConversion(id, order)
 
-      if (order.customer_email && order.customer_name) {
+      if (order.customer_email && order.customer_name && mayContactBuyer(order.source)) {
         sendOrderStatusUpdate(
           order.customer_email,
           order.customer_name,
