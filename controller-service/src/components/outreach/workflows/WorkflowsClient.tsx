@@ -85,7 +85,7 @@ export default function WorkflowsClient() {
       <Card
         title="Workflows"
         hint="Build what happens to a contact, step by step. Any number of workflows can be active at once."
-        action={canWrite ? <IconButton icon={Plus} label="New workflow" onClick={() => setCreating(c => !c)} /> : undefined}
+        action={canWrite ? <span className="hidden md:inline-flex"><IconButton icon={Plus} label="New workflow" onClick={() => setCreating(c => !c)} /></span> : undefined}
       >
         {creating ? (
           <div className="space-y-3" data-testid="new-workflow">

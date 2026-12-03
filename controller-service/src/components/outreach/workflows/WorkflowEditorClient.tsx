@@ -9,6 +9,8 @@ import {
 import '@xyflow/react/dist/style.css'
 import { Copy, FlaskConical, History, KeyRound, Save, Settings, TriangleAlert, Upload, Webhook } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useIsMobile } from '@/hooks/useIsMobile'
+import DesktopOnlyNotice from '@/components/admin/DesktopOnlyNotice'
 import { api, Badge, btnPrimary, inputCls } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -47,6 +49,7 @@ export default function WorkflowEditorClient({ workflowId }: { workflowId: strin
 
 function Editor({ workflowId }: { workflowId: string }) {
   const canWrite = useCanWrite('ecom_outreach:write')
+  const isMobile = useIsMobile()
   const toast = useActionToast()
   const router = useRouter()
   const pathname = usePathname()
@@ -319,13 +322,45 @@ function Editor({ workflowId }: { workflowId: string }) {
   const saveText = !canWrite ? 'Read only' : save === 'saving' ? 'Saving…' : save === 'dirty' ? 'Unsaved changes' : save === 'error' ? 'Save failed' : 'Saved'
   const dis = !canWrite
 
+  const activeToggle = (
+    <Toggle
+      label="Active"
+      checked={wf.status === 'active'}
+      disabled={dis || !!busy || (!published && wf.status !== 'active')}
+      onChange={on => setStatus(on ? 'active' : 'paused')}
+    />
+  )
+  const publishedBadge = published && <Badge tone={changed ? 'amber' : 'green'}>{`Published v${current!.version}${changed ? ' · unpublished changes' : ''}`}</Badge>
+  const runs = (
+    <>
+      {runId && <RunView runId={runId} graphFor={graphFor} onClose={closeRun} />}
+      <RunsTable workflowId={workflowId} graph={graph} canWrite={canWrite} refreshKey={runsKey} />
+    </>
+  )
+
+  // Phones: no builder, but pause or resume and the runs still work.
+  if (isMobile) {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="w-full break-words text-lg font-bold text-foreground">{name}</h1>
+          <Badge tone={state.tone}>{state.label}</Badge>
+          {publishedBadge}
+          <div className="ml-auto">{activeToggle}</div>
+        </div>
+        <DesktopOnlyNotice title="Edit this workflow on a computer" message="The builder needs a larger screen. Here you can pause or resume it and follow its runs." />
+        {runs}
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <input aria-label="Workflow name" className={`${inputCls} !w-64`} disabled={dis} value={name} onChange={e => setName(e.target.value)} onBlur={() => name.trim() && name.trim() !== wf.name && patchMeta({ name: name.trim() })} />
         <AdminSelect ariaLabel="Audience" className="w-36" disabled={dis} value={audience} onChange={v => patchMeta({ audience: v })} options={[...NEW_AUDIENCES.map(a => ({ value: a.value, label: a.label })), ...(audience === 'shopper' ? [{ value: 'shopper', label: 'Shoppers' }] : [])]} />
         <Badge tone={state.tone}>{state.label}</Badge>
-        {published && <Badge tone={changed ? 'amber' : 'green'}>{`Published v${current!.version}${changed ? ' · unpublished changes' : ''}`}</Badge>}
+        {publishedBadge}
         <span className={`text-xs ${save === 'error' ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`} aria-live="polite">
           {saveText}
           {save === 'error' && canWrite && (
@@ -335,12 +370,7 @@ function Editor({ workflowId }: { workflowId: string }) {
           )}
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          <Toggle
-            label="Active"
-            checked={wf.status === 'active'}
-            disabled={dis || !!busy || (!published && wf.status !== 'active')}
-            onChange={on => setStatus(on ? 'active' : 'paused')}
-          />
+          {activeToggle}
           <IconButton icon={Save} label="Save draft" disabled={dis || save === 'saved' || save === 'saving'} onClick={() => void saveNow()} />
           <button type="button" className={btnPrimary} disabled={dis || !!busy || !validation.ok} onClick={publish}>
             <Upload size={14} aria-hidden /> Publish
@@ -457,8 +487,7 @@ function Editor({ workflowId }: { workflowId: string }) {
         </Card>
       )}
 
-      {runId && <RunView runId={runId} graphFor={graphFor} onClose={closeRun} />}
-      <RunsTable workflowId={workflowId} graph={graph} canWrite={canWrite} refreshKey={runsKey} />
+      {runs}
     </div>
   )
 }
