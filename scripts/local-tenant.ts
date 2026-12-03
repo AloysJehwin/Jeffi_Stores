@@ -48,7 +48,8 @@ const host = u.hostname
 const port = Number(u.port || '5432')
 const plan = arg('plan') || 'basic'
 const tenantDb = `jeffi_tenant_${slug.replace(/-/g, '_')}`
-const controlDb = 'jeffi_control_plane'
+// Control-plane tables live in the app database (docs/MICROSERVICES.md).
+const controlDb = decodeURIComponent(new URL(process.env.CONTROL_PLANE_DATABASE_URL || base).pathname.slice(1))
 
 const connect = (database: string) =>
   new Client({ host, port, user: decodeURIComponent(u.username || ''), password: decodeURIComponent(u.password || ''), database })
