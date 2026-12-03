@@ -78,3 +78,15 @@ def test_restart_recovery_reads_inflight_once(tmp_path) -> None:  # type: ignore
     orphans = second.take_orphans()
     assert sorted(o["callId"] for o in orphans) == ["a", "b"]
     assert second.take_orphans() == []
+
+
+def test_the_terminal_event_says_why_and_who_hung_up() -> None:
+    c = call(provider_status=CallStatus.BUSY, provider_raw="busy", provider_code="486", provider_reason="Busy Here")
+    assert terminal_event(c, 50) == (
+        "busy",
+        {"reason": "busy", "providerStatus": "busy", "providerCode": "486", "providerReason": "Busy Here"},
+    )
+    done = call(answered_at=1, stream_started_at=1, pipeline_done=True, stream_ended_at=9,
+                provider_status=CallStatus.COMPLETED, provider_terminal_at=9, hangup_by="caller", end_reason="remote_hangup")
+    _, data = terminal_event(done, 9)  # type: ignore[misc]
+    assert data["hangupBy"] == "caller" and data["endReason"] == "remote_hangup"

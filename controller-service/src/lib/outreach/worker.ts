@@ -5,6 +5,7 @@ import { getProgramState, WINDOW_MAX, WINDOW_MIN } from './program-state'
 import { readVoiceSettings } from './session'
 import { nextAttemptAt, InvalidTransitionError, transition } from './state'
 import { placeCall, voiceServiceUrl, VoiceServiceError } from './voice-client'
+import { appendCallLog, copyCallLink, dialFailureLine, dialingLine } from './workflows/call-log'
 import type { OutreachContact, OutreachProgramState } from './types'
 
 // Call plumbing shared by the workflow dialler (agent/runtime.ts), call-events and the admin's call-now: the calling
@@ -151,9 +152,16 @@ export async function redialContact(contact: OutreachContact, opts: DialOptions 
     opts.provider,
     opts.language,
   ])
+  await copyCallLink(callId, opts.fromCallId)
   await pool.query(`UPDATE outreach_contacts SET last_call_id = $2, language = $3, updated_at = now() WHERE id = $1`, [contact.id, callId, opts.language])
   await recordEvent(contact.id, 'redial', { callId, actor: opts.actor, data: { fromCallId: opts.fromCallId, language: opts.language } })
-  return place(contact, callId, opts, false)
+  await appendCallLog(callId, [dialingLine(callId, contact.phone, opts.provider, opts.language)])
+  try {
+    return await place(contact, callId, opts, false)
+  } catch (e) {
+    await appendCallLog(callId, [dialFailureLine(callId, e as VoiceServiceError)])
+    throw e
+  }
 }
 
 /** Calls with no terminal event long after they should have ended: failed, and the contact back on the retry path. */
@@ -169,6 +177,7 @@ export async function sweepStaleCalls(now: Date): Promise<number> {
   )
   for (const row of r.rows as { id: string; contact_id: string }[]) {
     await recordEvent(row.contact_id, 'call_stale', { callId: row.id, actor: 'worker' })
+    await appendCallLog(row.id, [{ stage: 'stale', key: `stale:${row.id}`, level: 'error', message: 'No result ever came back from the voice service: marked failed' }])
     const c = await pool.query(`SELECT id, status, attempts, last_call_id FROM outreach_contacts WHERE id = $1`, [row.contact_id])
     const contact = c.rows[0]
     if (contact?.status === 'calling' && contact.last_call_id === row.id) {

@@ -8,6 +8,7 @@ import IconButton from '@/components/ui/IconButton'
 import type { WorkflowGraph, WorkflowRunLogRow, WorkflowStepRow } from '@controller/lib/outreach/workflows/types'
 import { maskPhone } from '@controller/app/(controller)/controller/workflows/shared'
 import { WF_API, type WorkflowDetail } from '../workflows/types'
+import CallTranscript, { callIdOf } from './CallTranscript'
 
 // Not inside an id (a UUID segment can hold 10+ digits).
 const PHONE_LIKE = /(?<![\w-])\+?\d{10,14}(?![\w-])/g
@@ -24,11 +25,27 @@ const Json = ({ label, v }: { label: string; v: unknown }) =>
 
 const secs = (s: WorkflowStepRow) => (s.finished_at ? `${Math.max(0, (new Date(s.finished_at).getTime() - new Date(s.started_at).getTime()) / 1000).toFixed(1)}s` : 'running')
 
+// Which calls each step shows. A call step has a waiting row and a resumed one, so a call goes on the later row; its
+// ring-backs carry the dialling step's seq.
+function callsByStep(steps: WorkflowStepRow[], callLines: WorkflowRunLogRow[]): Map<string, string[]> {
+  const owner = new Map<string, string>()
+  for (const s of steps) {
+    if (s.node_type !== 'call.place') continue
+    const logged = s.seq == null ? [] : callLines.filter(l => l.seq === s.seq).map(l => callIdOf(l.data))
+    for (const id of [callIdOf(s.output), ...logged]) if (id) owner.set(id, s.id)
+  }
+  const out = new Map<string, string[]>()
+  for (const [callId, stepId] of owner) out.set(stepId, [...(out.get(stepId) ?? []), callId])
+  return out
+}
+
 export default function RunTimeline({ steps, logs, graph, workflowId, runId, finished = false }: { steps: WorkflowStepRow[]; logs: WorkflowRunLogRow[]; graph: WorkflowGraph | null; workflowId: string; runId: string; finished?: boolean }) {
   const [open, setOpen] = useState<Set<string>>(new Set())
   const [notes, setNotes] = useState<Record<string, { text: string; bad?: boolean }>>({})
   const [pinning, setPinning] = useState<string | null>(null)
 
+  const callLines = logs.filter(l => l.kind === 'call')
+  const calls = callsByStep(steps, callLines)
   const labelOf = (id: string) => graph?.nodes.find(n => n.id === id)?.label?.trim() || id
   const toggle = (id: string) => setOpen(cur => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n })
 
@@ -51,8 +68,10 @@ export default function RunTimeline({ steps, logs, graph, workflowId, runId, fin
       <ol className="space-y-2" aria-label="Step timeline">
         {steps.length === 0 && <li className="text-sm text-foreground-muted">No steps yet.</li>}
         {steps.map(s => {
-          const isOpen = open.has(s.id)
-          const lines = logs.filter(l => (s.seq != null && l.seq != null ? l.seq === s.seq : l.seq == null && l.node_id === s.node_id))
+          const stepCalls = calls.get(s.id) ?? []
+          // Call steps start open; the set holds what was toggled.
+          const isOpen = open.has(s.id) !== (stepCalls.length > 0)
+          const lines = logs.filter(l => l.kind !== 'call' && (s.seq != null && l.seq != null ? l.seq === s.seq : l.seq == null && l.node_id === s.node_id))
           const note = notes[s.id]
           return (
             <li key={s.id} className="rounded-lg border border-border-default p-3">
@@ -71,6 +90,9 @@ export default function RunTimeline({ steps, logs, graph, workflowId, runId, fin
               {s.error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{s.error}</p>}
               {isOpen && (
                 <div className="mt-2 space-y-2">
+                  {stepCalls.map(id => (
+                    <CallTranscript key={id} callId={id} lines={callLines.filter(l => callIdOf(l.data) === id)} live={!finished} />
+                  ))}
                   <div className="grid gap-2 sm:grid-cols-2">
                     <Json label="Input" v={s.input} />
                     <Json label="Output" v={s.output} />

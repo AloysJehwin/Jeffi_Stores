@@ -76,6 +76,11 @@ export async function eraseContact(contactId: string, actor: string): Promise<Er
       await client.query(`DELETE FROM showcase_sites WHERE id = $1`, [s.id])
       siteDeleted = true
     }
+    // Workflow runs hold the contact's call transcripts and messages (steps and logs cascade); no FK reaches them.
+    await client.query(
+      `DELETE FROM workflow_runs WHERE (subject_type = 'contact' AND subject_id = $1) OR id IN (SELECT workflow_run_id FROM outreach_calls WHERE contact_id = $2::uuid AND workflow_run_id IS NOT NULL)`,
+      [contactId, contactId]
+    )
     await client.query(`DELETE FROM outreach_contacts WHERE id = $1`, [contactId])
     // Pictures another site still shows are kept.
     if (images.length) {

@@ -1,6 +1,7 @@
 import { voiceAgentContext } from './agent/runtime'
 import { getTool } from './agent/catalog'
 import { invokeTool } from './agent/invoke'
+import { appendCallLog, toolLine } from './workflows/call-log'
 import type { OutreachLanguage } from './types'
 import { CONSENT_REFUSALS } from './agent/consent'
 
@@ -30,6 +31,7 @@ export async function runTool(callId: string, tool: string, rawArgs: unknown, no
   const ctx = await voiceAgentContext(callId, now)
   if (!ctx) return { status: 404, body: { ok: false, error: 'Unknown call' } }
   if (ctx.call.ended_at) return { status: 409, body: { ok: false, error: 'The call has ended' } }
+  const startedAt = Date.now()
   const r = await invokeTool({
     channel: 'voice',
     actor: 'voice',
@@ -46,6 +48,9 @@ export async function runTool(callId: string, tool: string, rawArgs: unknown, no
     allowed: ctx.skill.skill.meta.tools.voice,
   })
   const { status, ok, say, end, redialLanguage, data, error } = r
+  if ((ctx.call as { workflow_run_id?: string | null }).workflow_run_id) {
+    await appendCallLog(callId, [toolLine(callId, { tool, args: rawArgs ?? {}, ok, say, end, redialLanguage, error, durationMs: Date.now() - startedAt }, now)])
+  }
   // A spoken line is final (the LLM is not run again), so the error code only travels when there is no line; a consent
   // refusal's hint travels anyway, for the turn after their answer.
   const hint = !!error && CONSENT_REFUSALS.has(error.split(':')[0])

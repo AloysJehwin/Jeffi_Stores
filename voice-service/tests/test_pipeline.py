@@ -206,3 +206,38 @@ def test_languages_map_to_indian_locales() -> None:
     assert pl.pipecat_language("hi").value == "hi-IN"
     assert pl.pipecat_language("ta-IN").value == "ta-IN"
     assert pl.pipecat_language("fr").value == "en-IN"
+
+
+async def test_turns_and_activity_go_out_on_the_next_tick(settings: Settings) -> None:
+    import asyncio
+
+    rt = runtime(settings)
+    rt.bot_text, rt.cut_in = ["Hello", "there"], True
+    pl.flush_bot_text(rt)
+    await pl.apply_action(rt, Action.CHECK_IN)
+    rt.turn.start(rt.started_at)
+    await pl.tick(rt, rt.started_at + 1)
+    await asyncio.sleep(0)
+    posted = dict(rt.posted)  # type: ignore[attr-defined]
+    assert posted["transcript"]["turns"][0]["interrupted"] is True and rt.cut_in is False
+    assert posted["activity"]["items"][0]["kind"] == "silence" and posted["activity"]["items"][0]["step"] == "check_in"
+    assert rt.activity == []
+
+
+async def test_a_failure_is_noted_and_the_system_hangs_up(settings: Settings) -> None:
+    rt = runtime(settings)
+    await rt.fail("llm_error")
+    assert [i["kind"] for i in rt.activity] == ["failure"]
+    pl.mark_ending(rt, rt.end.reason)  # type: ignore[union-attr]
+    assert (rt.call.hangup_by, rt.call.end_reason, rt.stopping) == ("system", "llm_error", True)
+
+
+def test_hang_up_side(settings: Settings) -> None:
+    for reason, side in (("tool_end", "agent"), ("silence", "agent"), ("hangup", "operator"), ("max_duration", "system")):
+        rt = runtime(settings)
+        pl.mark_ending(rt, reason)
+        assert (rt.call.hangup_by, rt.call.end_reason) == (side, reason)
+    rt = runtime(settings)
+    rt.call.hangup_by, rt.call.end_reason = "caller", "remote_hangup"
+    pl.mark_ending(rt, "tool_end")
+    assert rt.call.hangup_by == "caller"

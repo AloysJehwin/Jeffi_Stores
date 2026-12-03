@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from ..calls import StatusUpdate
+from ..log import mask_text
 
 
 @dataclass(frozen=True)
@@ -22,9 +23,20 @@ class PlaceRequest:
 
 
 class TransportError(Exception):
-    def __init__(self, message: str, status: int | None = None) -> None:
+    def __init__(
+        self, message: str, status: int | None = None, code: str | None = None, reason: str | None = None
+    ) -> None:
         super().__init__(message)
         self.status = status
+        self.code = code
+        self.reason = reason
+
+
+def provider_text(value: Any, limit: int = 200) -> str | None:
+    """A provider's error text or code, trimmed and with phone numbers masked."""
+    if value is None or value == "" or isinstance(value, (dict, list)):
+        return None
+    return mask_text(str(value))[:limit]
 
 
 class Transport(Protocol):

@@ -73,7 +73,7 @@ export default function RunLogStream({ logs, labelOf, live }: { logs: WorkflowRu
               <Badge tone={LEVEL_TONE[l.level] ?? 'muted'}>{l.level}</Badge>
               <Badge tone="muted">{l.kind}</Badge>
               {l.node_id && <span className="text-foreground-secondary">{labelOf(l.node_id)}</span>}
-              <span className="text-foreground">{mask(l.message)}</span>
+              <span className="min-w-0 break-words text-foreground">{mask(l.message)}</span>
               {l.duration_ms != null && <span className="ml-auto text-foreground-muted">{l.duration_ms} ms</span>}
             </div>
             {l.data != null && (
