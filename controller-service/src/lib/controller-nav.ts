@@ -30,6 +30,7 @@ export const CONTROLLER_NAV: ControllerNavLink[] = [
   { href: '/instances', label: 'Instances', group: 'Infrastructure' },
   { href: '/infrastructure', label: 'Clouds & nodes', group: 'Infrastructure' },
   { href: '/team', label: 'Team & access', group: 'Team & access' },
+  { href: '/team/dev-credentials', label: 'Dev credentials', group: 'Team & access' },
   { href: '/audit', label: 'Audit', group: 'Team & access' },
 ]
 
