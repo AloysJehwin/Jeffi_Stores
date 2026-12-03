@@ -9,7 +9,8 @@ vi.mock('@/hooks/useBarcodeScanner', () => ({
     scanner = o
   },
 }))
-vi.mock('@/components/admin/label-preview', () => ({
+vi.mock('@/components/admin/label-preview', async orig => ({
+  ...(await orig<any>()),
   BatchSerialPreview: ({ mode, batch, serial, size }: any) => (
     <div data-testid="preview">
       {mode}|{size.size}|{batch ? `${batch.productName}/${batch.lotNumber}/${batch.expiryDate}/${batch.quantity}` : ''}|
@@ -140,7 +141,7 @@ describe('BatchSerialLabelPicker batch mode', () => {
     const post = f.mock.calls.find(c => c[1]?.method === 'POST')!
     expect(post[0]).toBe('/api/admin/labels/batch')
     expect(JSON.parse(post[1].body)).toEqual({
-      copies: 2, sheet: true, size: '50x50', showPrice: true, qrAction: true, batches: [{ id: 'b1', count: 24 }],
+      copies: 2, sheet: true, size: '50x50', showPrice: true, qrAction: true, codes: 'both', batches: [{ id: 'b1', count: 24 }],
     })
   })
 

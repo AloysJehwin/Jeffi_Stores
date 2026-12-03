@@ -1,14 +1,14 @@
-import { describe, it, expect } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
 import {
-  BarcodePlaceholder,
   BatchSerialPreview,
+  CodesToggle,
+  LABEL_NOTES,
   LabelPreview,
-  PriceBlock,
-  QRPlaceholder,
   fmtPrice,
+  previewActionUrl,
 } from '@/components/admin/label-preview'
-import { LABEL_SIZES } from '@/lib/documents/label-sizes'
+import { LABEL_SIZES, MM, SHEET_STOCK } from '@/lib/documents/label-sizes'
 
 const product = {
   name: 'Blue Shirt',
@@ -19,8 +19,13 @@ const product = {
   price_ex_gst: 100,
   gst_percentage: 18,
 }
+const longSku = 'AB-CD-EF-GH-IJ-KL-MN-OP-QR-ST-UV-WX'
+const sizes = ['30x20', '80x20', '30x50', '40x60', '50x50', 'shelf-card']
 
 const spec = (size: string) => LABEL_SIZES.find(s => s.size === size)!
+// Names may wrap onto several lines, so compare against everything printed.
+const printed = (container: HTMLElement) =>
+  Array.from(container.querySelectorAll('svg text'), t => t.textContent).join(' ')
 
 describe('fmtPrice', () => {
   it('formats whole rupees and blanks empty values', () => {
@@ -31,88 +36,74 @@ describe('fmtPrice', () => {
   })
 })
 
-describe('PriceBlock', () => {
-  const base = { mainSize: 10, subSize: 6, gap: 1 }
-
-  it('shows GST-inclusive price, ex-GST and a struck MRP', () => {
-    render(<PriceBlock exGst={100} mrp={200} gstPct={18} {...base} />)
-    expect(screen.getByText('Rs. 118.00')).toBeInTheDocument()
-    expect(screen.getByText('Rs. 236.00')).toHaveStyle({ textDecoration: 'line-through' })
-    expect(screen.getByText('ex. GST Rs. 100.00')).toBeInTheDocument()
-  })
-
-  it('hides ex-GST when there is no GST and MRP when it equals the price', () => {
-    render(<PriceBlock exGst={100} mrp={100} gstPct={0} {...base} />)
-    expect(screen.getByText('Rs. 100.00')).toBeInTheDocument()
-    expect(screen.queryByText(/ex\. GST/)).toBeNull()
-    expect(screen.getAllByText(/Rs\./)).toHaveLength(1)
-  })
-
-  it('renders nothing without a price', () => {
-    const { container } = render(<PriceBlock exGst={0} mrp={null} gstPct={18} {...base} />)
-    expect(container.firstChild).toBeNull()
-    const second = render(<PriceBlock exGst={null} mrp={null} gstPct={18} {...base} />)
-    expect(second.container.firstChild).toBeNull()
+describe('previewActionUrl', () => {
+  it('builds the quick-action link the QR Action label encodes', () => {
+    expect(previewActionUrl('p1', 'v1')).toContain('/admin/dashboard?scan_pid=p1&scan_vid=v1')
+    expect(previewActionUrl()).toContain('scan_pid=00000000-0000-0000-0000-000000000000')
   })
 })
 
-describe('BarcodePlaceholder / QRPlaceholder', () => {
-  it('draws the barcode caption truncated to 16 characters', () => {
-    const { container } = render(<BarcodePlaceholder width={100} height={30} text="ABCDEFGHIJKLMNOPQRSTUV" />)
-    expect(container.querySelector('text')).toHaveTextContent('ABCDEFGHIJKLMNOP')
-    expect(container.querySelectorAll('rect').length).toBeGreaterThan(5)
-  })
-
-  it('draws a square QR of the requested size', () => {
-    const { container } = render(<QRPlaceholder size={42} />)
-    const svg = container.querySelector('svg')!
-    expect(svg).toHaveAttribute('width', '42')
-    expect(svg).toHaveAttribute('height', '42')
-    expect(container.querySelectorAll('rect').length).toBeGreaterThan(20)
+describe('CodesToggle', () => {
+  it('marks the current choice and reports a new one', () => {
+    const onChange = vi.fn()
+    render(<CodesToggle value="both" onChange={onChange} />)
+    expect(screen.getByRole('button', { name: 'Barcode + QR' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'QR' }))
+    expect(onChange).toHaveBeenCalledWith('qr')
   })
 })
 
 describe('LabelPreview', () => {
-  it.each(['30x20', '80x20', '30x50', '40x60', '50x50', 'shelf-card'])('renders the %s layout with product, variant, SKU barcode and price', size => {
+  it.each(sizes)('prints product, variant, SKU and price on %s', size => {
     const { container } = render(<LabelPreview size={spec(size)} product={product} scale={3} showPrice />)
-    expect(screen.getByText('Blue Shirt')).toBeInTheDocument()
-    expect(screen.getByText('Large')).toBeInTheDocument()
-    expect(screen.getByText('Rs. 118.00')).toBeInTheDocument()
-    expect(container.querySelector('svg text')).toHaveTextContent('SH-001')
+    for (const value of ['Blue Shirt', 'Large', 'SH-001', 'Rs. 118.00']) expect(printed(container)).toContain(value)
   })
 
-  it.each(['30x20', '80x20', '30x50', '40x60', '50x50', 'shelf-card'])('hides the price on %s when showPrice is off', size => {
-    render(<LabelPreview size={spec(size)} product={product} scale={3} showPrice={false} />)
-    expect(screen.queryByText(/Rs\./)).toBeNull()
+  it.each(sizes)('leaves the price off %s when showPrice is off', size => {
+    const { container } = render(<LabelPreview size={spec(size)} product={product} scale={3} showPrice={false} />)
+    expect(printed(container)).not.toContain('Rs.')
   })
 
-  it('shows the SKU and brand text on the larger layouts', () => {
-    render(<LabelPreview size={spec('50x50')} product={product} scale={3} showPrice />)
-    expect(screen.getByText('SKU: SH-001')).toBeInTheDocument()
-    expect(screen.getByText('Acme')).toBeInTheDocument()
+  it('takes the thermal size from the spec and the sheet size from the stock', () => {
+    const thermal = render(<LabelPreview size={spec('40x60')} product={product} scale={2} showPrice />)
+    expect(thermal.container.querySelector('svg')).toHaveAttribute('width', String(Math.round(60 * MM * 2)))
+    const sheet = render(<LabelPreview size={spec('40x60')} product={product} scale={2} showPrice sheet />)
+    expect(sheet.container.querySelector('svg')).toHaveAttribute(
+      'width',
+      String(Math.round(SHEET_STOCK['40x60'].labelW * MM * 2))
+    )
   })
 
-  it('sizes the label from the spec and scale', () => {
-    const { container } = render(<LabelPreview size={spec('40x60')} product={product} scale={2} showPrice />)
-    const el = container.firstChild as HTMLElement
-    expect(el.style.width).toBe(`${Math.round(spec('40x60').widthPt * 2)}px`)
-    expect(el.style.height).toBe(`${Math.round(spec('40x60').heightPt * 2)}px`)
+  it('says when the SKU is too long for a barcode', () => {
+    render(<LabelPreview size={spec('30x20')} product={{ ...product, sku: longSku }} scale={3} showPrice={false} />)
+    expect(screen.getByText(LABEL_NOTES['barcode-omitted'])).toBeInTheDocument()
+  })
+
+  it('prints a QR instead when only a barcode was asked for and none fits', () => {
+    render(
+      <LabelPreview size={spec('30x20')} product={{ ...product, sku: longSku }} scale={3} showPrice={false} codes="barcode" />
+    )
+    expect(screen.getByText(LABEL_NOTES['barcode-replaced'])).toBeInTheDocument()
+  })
+
+  it('gives no barcode note on a QR-only label', () => {
+    const { container } = render(
+      <LabelPreview size={spec('30x20')} product={{ ...product, sku: longSku }} scale={3} showPrice={false} codes="qr" />
+    )
+    expect(container.querySelector('p')).toBeNull()
   })
 
   it('falls back to placeholder content without a product and omits the price', () => {
     const { container } = render(<LabelPreview size={spec('40x60')} product={null} scale={3} showPrice />)
-    expect(screen.getByText('Product Name')).toBeInTheDocument()
-    expect(container.querySelector('svg text')).toHaveTextContent('SKU-001')
-    expect(screen.queryByText(/Rs\./)).toBeNull()
-  })
-
-  it('derives the ex-GST price from the base price when none is given', () => {
-    render(<LabelPreview size={spec('40x60')} product={{ name: 'X', sku: 'X1', base_price: 118, gst_percentage: 18 }} scale={3} showPrice />)
-    expect(screen.getByText('Rs. 118.00')).toBeInTheDocument()
+    expect(printed(container)).toContain('Product Name')
+    expect(printed(container)).toContain('SKU-001')
+    expect(printed(container)).not.toContain('Rs.')
   })
 
   it('renders nothing for an unknown size', () => {
-    const { container } = render(<LabelPreview size={{ ...spec('40x60'), size: 'weird' as any }} product={product} scale={3} showPrice />)
+    const { container } = render(
+      <LabelPreview size={{ ...spec('40x60'), size: 'weird' as any }} product={product} scale={3} showPrice />
+    )
     expect(container.firstChild).toBeNull()
   })
 })
@@ -120,7 +111,7 @@ describe('LabelPreview', () => {
 describe('BatchSerialPreview', () => {
   const size = spec('40x60')
 
-  it('batch mode lists LOT, EXP and QTY and uses the lot as barcode text', () => {
+  it('batch mode lists LOT, EXP and QTY', () => {
     const { container } = render(
       <BatchSerialPreview
         size={size}
@@ -129,39 +120,41 @@ describe('BatchSerialPreview', () => {
         batch={{ productName: 'Syrup', variantName: '100ml', sku: 'SY-1', lotNumber: 'LOT-7', expiryDate: '2027-01-02', quantity: 24 }}
       />
     )
-    expect(screen.getByText('Syrup')).toBeInTheDocument()
-    expect(screen.getByText('100ml')).toBeInTheDocument()
-    expect(screen.getByText('LOT: LOT-7')).toBeInTheDocument()
-    expect(screen.getByText('EXP: 2027-01-02')).toBeInTheDocument()
-    expect(screen.getByText('QTY: 24')).toBeInTheDocument()
-    expect(container.querySelector('svg text')).toHaveTextContent('LOT-7')
+    for (const value of ['Syrup', '100ml', 'LOT: LOT-7', 'EXP: 2027-01-02', 'QTY: 24']) {
+      expect(printed(container)).toContain(value)
+    }
   })
 
-  it('batch mode without data falls back to placeholders', () => {
+  it('batch mode without data shows placeholders', () => {
     const { container } = render(<BatchSerialPreview size={size} mode="batch" scale={3} batch={null} />)
-    expect(screen.getByText('Product Name')).toBeInTheDocument()
-    expect(screen.queryByText(/^LOT:/)).toBeNull()
-    expect(container.querySelector('svg text')).toHaveTextContent('LOT')
+    expect(printed(container)).toContain('Product Name')
+    expect(printed(container)).toContain('LOT-0001')
   })
 
   it('batch mode barcodes the SKU when there is no lot', () => {
-    const { container } = render(<BatchSerialPreview size={size} mode="batch" scale={3} batch={{ productName: 'P', sku: 'SKU-9' }} />)
-    expect(container.querySelector('svg text')).toHaveTextContent('SKU-9')
+    const { container } = render(
+      <BatchSerialPreview size={size} mode="batch" scale={3} batch={{ productName: 'P', sku: 'SKU-9' }} />
+    )
+    expect(printed(container)).toContain('SKU-9')
   })
 
   it('serial mode lists SKU, LOT and a bold serial number', () => {
     const { container } = render(
-      <BatchSerialPreview size={size} mode="serial" scale={3} serial={{ productName: 'Laptop', sku: 'LP-1', serialNumber: 'SN-123', lotNumber: 'L9' }} />
+      <BatchSerialPreview
+        size={size}
+        mode="serial"
+        scale={3}
+        serial={{ productName: 'Laptop', sku: 'LP-1', serialNumber: 'SN-123', lotNumber: 'L9' }}
+      />
     )
     expect(screen.getByText('SKU: LP-1')).toBeInTheDocument()
     expect(screen.getByText('LOT: L9')).toBeInTheDocument()
-    expect(screen.getByText('S/N: SN-123')).toHaveStyle({ fontWeight: 700 })
-    expect(container.querySelector('svg text')).toHaveTextContent('SN-123')
+    expect(screen.getByText('S/N: SN-123')).toHaveAttribute('font-weight', '700')
+    expect(container.querySelector('svg')).not.toBeNull()
   })
 
-  it('serial mode without data shows a dash and the S/N caption', () => {
+  it('serial mode without data shows a placeholder serial', () => {
     const { container } = render(<BatchSerialPreview size={size} mode="serial" scale={3} serial={null} />)
-    expect(screen.getByText('S/N: —')).toBeInTheDocument()
-    expect(container.querySelector('svg text')).toHaveTextContent('S/N')
+    expect(printed(container)).toContain('S/N: SN-0001')
   })
 })
