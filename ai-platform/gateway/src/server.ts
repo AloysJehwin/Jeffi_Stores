@@ -28,7 +28,7 @@ import { googleProvider } from './providers/google'
 import { replicateProvider } from './providers/replicate'
 import { pexelsProvider } from './providers/pexels'
 import { pixabayProvider } from './providers/pixabay'
-import { handleStockSearch, parseStockProviders, type StockDeps } from './stock'
+import { handleStockSearch, handleStockTest, parseStockProviders, type StockDeps } from './stock'
 import {
   handleImageGenerate, handleVideoStart, readVideoJob, advanceVideoJob, readImageCache,
   parseImageRequest, parseImageProviders, parseVideoProviders, textRoute, chatRoute, visionRoute,
@@ -452,6 +452,9 @@ const server = createServer(async (req, res) => {
     // Not queued: a search is one cached HTTP call, never model work.
     if (req.method === 'POST' && path === '/v1/images/stock') {
       return json(res, 200, await handleStockSearch(await readBody(req, 64 * 1024), stockDeps))
+    }
+    if (req.method === 'POST' && path === '/v1/images/stock/test') {
+      return json(res, 200, await handleStockTest(await readBody(req, 4 * 1024), stockDeps))
     }
     if (req.method === 'POST' && path === '/v1/video/generate') {
       return json(res, 200, await handleVideoStart(await readBody(req), videoDeps))

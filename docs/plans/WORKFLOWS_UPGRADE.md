@@ -82,7 +82,8 @@ workflow variables and secrets, `flow.loop`.
 - `workflow_settings` (one row, id `global`): `retention_days` (default 30), `alert_on_failure`, `last_cleanup_at`,
   `last_cleanup`.
 - No secrets table (removed 2026-12-03): `{{secrets.NAME}}` reads `WORKFLOW_SECRET_<NAME>` from the platform's
-  secrets (`jeffi/production`, `jeffi-production` in Key Vault, `jeffi/local` in development).
+  secrets (`jeffi/production`, `jeffi-production` in Key Vault; in development your own `.env.local.overrides`, never
+  `jeffi/local`, which developers can read).
 
 Graph JSON (no table change): `node.settings` (`retry`, `timeoutSeconds`), `node.disabled`, `node.pinned`
 (`{ port, output, runId, pinnedAt }`).
