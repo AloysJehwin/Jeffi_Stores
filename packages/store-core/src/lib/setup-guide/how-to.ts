@@ -372,9 +372,9 @@ export const HOW_TO: Record<string, HowTo> = {
   },
   'ajio-ads': {
     steps: [
-      'In AJIO’s seller portal, open the advertising reports and download the campaign performance report for a date range, as CSV or Excel.',
+      'In AJIO Seller Central, open advertising and download the campaign (or product) report for a date range, as CSV or Excel.',
       'In the admin, open AJIO Ads → Import and upload the file.',
-      'The first time, map the columns: date, campaign, spend, impressions, clicks, orders and revenue. The mapping is remembered.',
+      'The first time, map the columns: date, campaign, spend, impressions, clicks, orders and revenue. AJIO documents no report format, so check each one. The mapping is remembered.',
       'Check the preview, then import. Uploading the same dates again replaces them.',
       'Import weekly. An alert appears after 7 days without a report.',
     ],
