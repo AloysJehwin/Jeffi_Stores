@@ -13,19 +13,22 @@ see `LICENSE`). Issues and pull requests are welcome.
 
 ## Development setup
 
-Requirements: Node.js 18 or later, PostgreSQL, and npm.
+Requirements: Node.js 22 (20.19 or later), PostgreSQL with pgvector, and npm. Redis is optional.
 
 ```bash
-npm ci
-cp .env.example .env.local   # fill in values for your local environment
-npm run dev
+npm run setup
+npm run dev:profile admin
 ```
+
+[docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md) covers the fast clone, credentials, run profiles and
+troubleshooting.
 
 Useful scripts:
 
 | Command | Purpose |
 |---|---|
-| `npm run dev` | Start the dev server |
+| `npm run dev:profile <name>` | Start only the apps you need |
+| `npm run dev` | Start all four apps (reads the AWS dev secrets) |
 | `npm run lint` | Lint |
 | `npm run typecheck` | TypeScript check |
 | `npm test` | Unit tests (Vitest) |
