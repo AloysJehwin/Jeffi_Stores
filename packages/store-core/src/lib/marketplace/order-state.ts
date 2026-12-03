@@ -43,6 +43,12 @@ export function stockAction(status: MarketStatus, state: StockState, logistics: 
   return 'none'
 }
 
+/** A sale, a release or a new reservation: every channel's available number may differ now. */
+export function availabilityMoved(o: { stock?: StockAction; applied?: boolean; created?: boolean; status?: MarketStatus }): boolean {
+  if (o.stock === 'deduct' || o.stock === 'restore') return true
+  return !!o.applied && (!!o.created || o.status === 'cancelled' || o.status === 'rejected')
+}
+
 export interface Transition {
   /** Write the event (status and details); false = stale, ignore it. */
   apply: boolean

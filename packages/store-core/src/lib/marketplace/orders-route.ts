@@ -15,6 +15,7 @@ import { ACTION_VERB, QUEUE_ACTIONS, actionProblem, loadActionTargets, runOrderA
 import { orderChannelMode, orderChannelModes, resolveOrderAdapter } from './order-adapter'
 import { RETURN_ACTIONS, applyReturnAction, loadReturn, returnActionProblem } from './returns'
 import { sendMockTestOrder } from './registry'
+import { pushStockAfterOrderEvent } from './stock'
 import { CHANNEL_LABEL, ORDER_CHANNELS, isMarketplaceChannel, isOrderChannel, type Logistics, type OrderChannel } from './types'
 
 // Shared handlers behind /api/admin/{amazon,flipkart,myntra,ajio}/{console,orders/action,orders/[id]/document,
@@ -407,6 +408,7 @@ export async function returnsActionPost(request: NextRequest, channel: OrderChan
       false
     )
     if (!outcome.ok) return NextResponse.json({ error: outcome.problems.join(' '), problems: outcome.problems }, { status: 400 })
+    if (action === 'qc_pass' && outcome.result?.restocked) pushStockAfterOrderEvent()
     return NextResponse.json({ ok: true, ...outcome.result })
   } catch (e) {
     return channelError(e)

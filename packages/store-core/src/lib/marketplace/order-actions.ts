@@ -1,6 +1,7 @@
 import { query, queryMany } from '@/lib/shared/db'
 import type { MarketplaceAdapter, OrderActionResult } from './adapter'
 import type { ActionRequest, ActionSpec, FulfilmentAction } from './fulfilment-contract'
+import { availabilityMoved } from './order-state'
 import { pushStockAfterOrderEvent } from './stock'
 import { upsertMarketplaceOrder, type UpsertOutcome } from './upsert'
 import { CHANNEL_LABEL, type Logistics, type MarketplaceMode, type MarketStatus, type OrderChannel, type ShipmentInfo } from './types'
@@ -243,7 +244,7 @@ export async function runOrderAction(adapter: MarketplaceAdapter, t: ActionTarge
     lines: [],
     raw: t.raw ?? {},
   })
-  if (outcome.stock === 'deduct' || outcome.stock === 'restore') pushStockAfterOrderEvent()
+  if (availabilityMoved(outcome)) pushStockAfterOrderEvent()
   if (input.action === 'reject' && outcome.orderId) {
     await query(`UPDATE orders SET admin_notes = concat_ws(E'\\n', NULLIF(admin_notes, ''), $2::text), updated_at = now() WHERE id = $1`, [
       outcome.orderId,

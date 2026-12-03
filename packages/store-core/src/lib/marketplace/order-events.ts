@@ -1,4 +1,5 @@
 import { recordPurchaseOrder } from './purchase-order'
+import { availabilityMoved } from './order-state'
 import { recordMarketplaceReturn } from './returns'
 import { pushStockAfterOrderEvent } from './stock'
 import type { UpsertOutcome } from './upsert'
@@ -9,5 +10,5 @@ import type { NormalizedOrder } from './types'
 export async function afterOrderEvent(order: NormalizedOrder, outcome: UpsertOutcome): Promise<void> {
   if (order.po?.number) await recordPurchaseOrder(order)
   await recordMarketplaceReturn(order, outcome)
-  if (outcome.stock === 'deduct' || outcome.stock === 'restore') pushStockAfterOrderEvent()
+  if (availabilityMoved(outcome)) pushStockAfterOrderEvent()
 }
