@@ -65,8 +65,8 @@ describe('role presets', () => {
         action: 'role_updated',
         entityType: 'controller_role',
         entityId: 'developer',
-        summary: 'Changed the Developer role: added Billing (read); removed Instances and clouds (read)',
-        metadata: expect.objectContaining({ added: ['billing:read'], removed: ['infrastructure:read'], built_in: false }),
+        summary: 'Changed the Developer role: added Billing (read); removed Instances and clouds (read), Dev credentials (read), Dev credentials (write)',
+        metadata: expect.objectContaining({ added: ['billing:read'], removed: ['infrastructure:read', 'devcreds:read', 'devcreds:write'], built_in: false }),
       })
     )
     expect(await loadRolePresets()).toEqual({ developer: ['overview:read', 'tenants:read', 'billing:read'] })

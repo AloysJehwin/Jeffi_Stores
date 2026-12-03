@@ -201,7 +201,7 @@ describe('member scopes', () => {
   it('reset stores NULL, and a set equal to the role stores NULL too', async () => {
     await setMemberScopes(manager, 'd1', ['overview:read'])
     expect((await setMemberScopes(manager, 'd1', null)).scopes).toBeNull()
-    expect((await setMemberScopes(manager, 'd1', ['overview:read', 'infrastructure:read', 'tenants:read'])).scopes).toBeNull()
+    expect((await setMemberScopes(manager, 'd1', ['overview:read', 'infrastructure:read', 'tenants:read', 'devcreds:read', 'devcreds:write'])).scopes).toBeNull()
   })
 
   it('refuses scopes the editor does not hold, approving cloud access, bad input and administrators', async () => {
