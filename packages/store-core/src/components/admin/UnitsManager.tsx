@@ -1,6 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Pencil, Trash2 } from 'lucide-react'
+import IconButton from '@/components/ui/IconButton'
+import { badgeCls } from '@/components/admin/kit/tones'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import UnitRulesPanel, { ProductUnitRule } from '@/components/admin/UnitRulesPanel'
@@ -32,9 +35,9 @@ interface Props {
 }
 
 const inputCls =
-  'px-2 py-1.5 border border-border-secondary rounded bg-surface text-foreground text-sm focus:ring-1 focus:ring-accent-500 w-full h-[34px]'
+  'px-2 py-1.5 border border-border-secondary rounded bg-surface text-foreground text-sm focus:ring-1 focus:ring-accent-500 w-full h-control'
 const lockedCls =
-  'px-2 py-1.5 border border-border-secondary rounded bg-surface-secondary text-foreground-muted text-sm w-full h-[34px] cursor-not-allowed select-none'
+  'flex items-center px-2 border border-border-secondary rounded bg-surface-secondary text-foreground-muted text-sm w-full h-control cursor-not-allowed select-none'
 
 type FormMode = 'base' | 'extra' | null
 
@@ -584,7 +587,7 @@ export default function UnitsManager({
         <h4 className="text-xs font-bold uppercase tracking-wide text-foreground-secondary flex items-center gap-2">
           {isSubVariantScope ? 'Sub-variant Unit' : isVariantScope ? 'Variant Unit' : 'Selling Unit'}
           {(isVariantScope || isSubVariantScope) && inherited && (
-            <span className="text-[10px] font-normal normal-case bg-surface-secondary border border-border-default text-foreground-muted px-2 py-0.5 rounded-full">
+            <span className={`${badgeCls('muted')} normal-case`}>
               inherited from {isSubVariantScope ? 'variant' : 'product'}
             </span>
           )}
@@ -738,7 +741,7 @@ export default function UnitsManager({
                       </>
                     )}
                   </div>
-                  <div className="flex items-center gap-2 ml-2 shrink-0">
+                  <div className="flex items-center gap-1 ml-2 shrink-0">
                     {!readOnly && (isDraft || !isSubVariantScope) && (
                       <button
                         type="button"
@@ -750,24 +753,23 @@ export default function UnitsManager({
                         Make default
                       </button>
                     )}
-                    <button
-                      type="button"
+                    <IconButton
+                      icon={Pencil}
+                      label="Edit"
+                      size="sm"
                       onClick={() => {
                         setFormMode(null)
                         setTimeout(() => openExtraEdit(u), 0)
                       }}
-                      className="text-xs text-accent-600 hover:underline"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
+                    />
+                    <IconButton
+                      icon={Trash2}
+                      label="Delete"
+                      variant="danger"
+                      size="sm"
+                      busy={deletingId === u.id}
                       onClick={() => handleDeleteExtra(u)}
-                      disabled={deletingId === u.id}
-                      className="text-xs text-red-500 hover:text-red-700 disabled:opacity-50"
-                    >
-                      {deletingId === u.id ? '…' : 'Delete'}
-                    </button>
+                    />
                   </div>
                 </div>
               ))}
