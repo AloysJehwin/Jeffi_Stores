@@ -118,7 +118,8 @@ async def test_a_provider_failure_from_the_watch_apologises_and_ends(settings: S
     rt.turn.start(rt.started_at)
     rt.watch.on_llm_started(rt.started_at)
     assert await pl.tick(rt, rt.started_at + 1) is False and not rt.failed
-    assert await pl.tick(rt, rt.started_at + rt.watch.llm_first_token_s) is False
+    # Just past the limit: started_at + 8 - started_at can round to 7.999... for some clock values.
+    assert await pl.tick(rt, rt.started_at + rt.watch.llm_first_token_s + 0.01) is False
     assert rt.failed and rt.call.error_reason == "llm_timeout" and rt.end is not None
     assert rt.worker.frames[-1].text == phrases.APOLOGIES["en"]
 
