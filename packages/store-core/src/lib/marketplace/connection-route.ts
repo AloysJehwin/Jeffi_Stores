@@ -26,6 +26,7 @@ export interface MarketplaceFieldStatus {
   set: boolean
   /** Only for non-secret fields. */
   value: string | null
+  options?: { value: string; label: string }[]
 }
 
 export interface MarketplaceConnectionStatus {
@@ -80,7 +81,7 @@ function previousValidUntil(c: MarketplaceCreds | null): string | null {
 function redact(channel: MarketplaceChannel, c: MarketplaceCreds | null) {
   return fieldDefs(channel).map<MarketplaceFieldStatus>(f => {
     const v = c?.fields?.[f.key]
-    return { key: f.key, label: f.label, secret: !!f.secret, placeholder: f.placeholder ?? null, set: !!v, value: f.secret || !v ? null : v }
+    return { key: f.key, label: f.label, secret: !!f.secret, placeholder: f.placeholder ?? null, set: !!v, value: f.secret || !v ? null : v, ...(f.options ? { options: f.options } : {}) }
   })
 }
 
@@ -126,13 +127,18 @@ function mergeCreds(channel: MarketplaceChannel, current: MarketplaceCreds | nul
 
 function missingFields(channel: MarketplaceChannel, creds: MarketplaceCreds): string[] {
   if (creds.mode === 'mock') return []
-  const missing = fieldDefs(channel).filter(f => !creds.fields[f.key])
+  const missing = fieldDefs(channel).filter(f => !f.optional && !creds.fields[f.key])
   return missing.length ? [`Enter ${missing.map(f => f.label).join(', ')}.`] : []
 }
 
 async function testCreds(channel: MarketplaceChannel, creds: MarketplaceCreds): Promise<{ ok: boolean; message?: string }> {
   try {
-    return await getAdapter(channel, creds).test()
+    const adapter = getAdapter(channel, creds)
+    const result = await adapter.test()
+    // Tokens issued during the test are saved with the credentials.
+    const session = result.ok ? adapter.session?.() : null
+    if (session) creds.session = session
+    return result
   } catch (e: any) {
     return { ok: false, message: String(e?.message ?? e) }
   }
@@ -148,6 +154,10 @@ async function save(request: NextRequest, channel: MarketplaceChannel, admin: Ad
   const missing = missingFields(channel, creds)
   if (testOnly) {
     if (missing.length) return refused(missing)
+    // Myntra issues a first token only once: new keys are checked by Save, which keeps the token.
+    if (channel === 'myntra' && creds.mode === 'live' && ['merchant_id', 'secret_key'].some(k => current?.fields?.[k] !== creds.fields[k])) {
+      return refused(['Myntra issues the first token only once, so use Save and connect: it checks these keys and keeps the token.'])
+    }
     return NextResponse.json(await testCreds(channel, creds))
   }
   let test: { ok: boolean; message?: string } = { ok: false }

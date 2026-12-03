@@ -46,6 +46,8 @@ export interface MarketStockRow {
   listing_status: string
   available: string | number | null
   reserved: string | number
+  /** Units in this marketplace's own open orders that it still counts as stock (Myntra, until ready to dispatch). */
+  held?: string | number
   sellable: boolean
   our_price: string | number | null
   listed_price: string | number | null
@@ -53,6 +55,9 @@ export interface MarketStockRow {
   pushed_at: string | null
   push_error: string | null
 }
+
+// Myntra wants the number to include its open orders until they are packed (ready to dispatch).
+const COUNTS_OPEN_ORDERS: MarketplaceChannel[] = ['myntra']
 
 /** Mapped listings with our quantity, reserved units and what was last pushed to the warehouse. */
 export async function marketStockRows(channel: MarketplaceChannel, warehouseId: string): Promise<MarketStockRow[]> {
@@ -62,11 +67,18 @@ export async function marketStockRows(channel: MarketplaceChannel, warehouseId: 
          FROM marketplace_order_items i JOIN marketplace_orders o ON o.id = i.marketplace_order_id
         WHERE o.status = 'created' AND o.stock_state = 'none' AND i.product_id IS NOT NULL
         GROUP BY 1, 2, 3
+     ), held AS (
+       SELECT i.product_id, i.variant_id, i.sub_variant_id, count(*) AS units
+         FROM marketplace_order_items i JOIN marketplace_orders o ON o.id = i.marketplace_order_id
+        WHERE o.channel = $3 AND ((o.status = 'created' AND o.stock_state = 'none') OR (o.status = 'accepted' AND o.stock_state = 'deducted'))
+          AND i.product_id IS NOT NULL AND COALESCE(i.status, '') NOT IN ('cancelled', 'rejected')
+        GROUP BY 1, 2, 3
      )
      SELECT l.id AS listing_id, l.marketplace_sku AS sku, l.product_id, l.variant_id, l.sub_variant_id, l.status AS listing_status,
             concat_ws(' · ', p.name, v.variant_name, sv.sub_variant_name) AS title,
             CASE WHEN l.sub_variant_id IS NOT NULL THEN sv.inventory_quantity WHEN l.variant_id IS NOT NULL THEN v.inventory_quantity ELSE p.inventory_quantity END AS available,
             COALESCE(r.units, 0) AS reserved,
+            COALESCE(h.units, 0) AS held,
             (COALESCE(p.is_active, true) AND COALESCE(v.is_active, true) AND COALESCE(sv.is_active, true)
               AND COALESCE(CASE WHEN l.sub_variant_id IS NOT NULL THEN sv.stock_status WHEN l.variant_id IS NOT NULL THEN v.stock_status ELSE p.stock_status END, '') <> 'Out of Stock') AS sellable,
             COALESCE(sv.price, v.price, p.base_price) AS our_price, l.listed_price,
@@ -76,10 +88,11 @@ export async function marketStockRows(channel: MarketplaceChannel, warehouseId: 
        LEFT JOIN product_variants v ON v.id = l.variant_id
        LEFT JOIN product_sub_variants sv ON sv.id = l.sub_variant_id
        LEFT JOIN reserved r ON r.product_id = l.product_id AND r.variant_id IS NOT DISTINCT FROM l.variant_id AND r.sub_variant_id IS NOT DISTINCT FROM l.sub_variant_id
+       LEFT JOIN held h ON h.product_id = l.product_id AND h.variant_id IS NOT DISTINCT FROM l.variant_id AND h.sub_variant_id IS NOT DISTINCT FROM l.sub_variant_id
        LEFT JOIN marketplace_inventory_state s ON s.channel = l.channel AND s.marketplace_sku = l.marketplace_sku AND s.warehouse_id = $2
       WHERE l.channel = $1 AND l.marketplace_sku IS NOT NULL AND l.status IN ('mapped', 'submitted', 'live')
       ORDER BY title`,
-    [channel, warehouseId]
+    [channel, warehouseId, COUNTS_OPEN_ORDERS.includes(channel) ? channel : '']
   )
 }
 
@@ -92,7 +105,8 @@ export interface PlannedRow {
 /** What each row should show on the marketplace, and which rows need sending. */
 export function planPush(rows: MarketStockRow[], buffer: number): PlannedRow[] {
   return rows.map(row => {
-    const qty = desiredQuantity(row.available == null ? null : Number(row.available), Number(row.reserved) || 0, buffer, row.sellable !== false)
+    const available = row.available == null ? null : Number(row.available) + (Number(row.held) || 0)
+    const qty = desiredQuantity(available, Number(row.reserved) || 0, buffer, row.sellable !== false)
     return { row, qty, changed: row.pushed_qty !== qty || !!row.push_error }
   })
 }

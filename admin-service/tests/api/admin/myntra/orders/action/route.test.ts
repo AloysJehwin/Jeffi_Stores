@@ -68,6 +68,8 @@ describe('myntra orders/action route', () => {
   })
 
   it('stores RTD tracking in marketplace_shipments, never orders.awb_number', async () => {
+    // Myntra marks ready to dispatch only after packing.
+    m.queryMany.mockResolvedValue([{ ...target, status: 'packed' }])
     const res = await post({ action: 'ready_to_dispatch', ids: [ID] })
     const body = await res.json()
     expect(res.status).toBe(200)

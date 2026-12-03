@@ -68,7 +68,7 @@ export function ipAllowed(ip: string, allowlist: string[]): boolean {
 const clientIp = (h: Headers) => h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || ''
 
 /** The body as text, or null when it is over the limit (checked while streaming). */
-async function readCapped(request: Request, max: number): Promise<string | null> {
+export async function readCapped(request: Request, max: number): Promise<string | null> {
   const declared = Number(request.headers.get('content-length') ?? 0)
   if (declared > max) return null
   if (!request.body) return ''
@@ -111,7 +111,8 @@ async function handleForStore(channel: MarketplaceChannel, request: Request, raw
   } else {
     if (!creds.push_token) return json({ error: 'Not connected' }, 404)
     const header = resolveEndpoints(channel, creds).headers.pushToken
-    if (!pushTokenValid(request.headers.get(header), creds)) return json({ error: 'Invalid token' }, 401)
+    // x-push-token also works, for a sender whose proxy drops header names with underscores.
+    if (!pushTokenValid(request.headers.get(header) ?? request.headers.get('x-push-token'), creds)) return json({ error: 'Invalid token' }, 401)
   }
   if (creds.ip_allowlist?.length && !ipAllowed(clientIp(request.headers), creds.ip_allowlist)) return json({ error: 'Forbidden' }, 403)
 

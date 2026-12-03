@@ -230,7 +230,8 @@ async function handle(request: NextRequest) {
   const isAdminPath = pathname === '/admin' || pathname.startsWith('/admin/')
   const adminCookie = adminCookieNameForHost(hostname)
 
-  if (!isAdminApiPath && pathname.startsWith('/api/')) {
+  // /storefront/v4 and /failureinventory are Myntra's calls, rewritten to its webhook (storefront next.config).
+  if (!isAdminApiPath && (pathname.startsWith('/api/') || pathname.startsWith('/storefront/v4/') || pathname === '/failureinventory/update')) {
     const limited = await applyRateLimit(request)
     if (limited) return limited
   }
