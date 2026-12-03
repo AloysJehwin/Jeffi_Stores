@@ -14,12 +14,13 @@ import { formatDate } from '@/lib/shared/format'
 import { generateSerialNumber, generateLotNumber, generateSerialRun } from '@/lib/catalog/selling-unit'
 import CopySku from '@/components/ui/CopySku'
 import { useBarcodeScanner } from '@/hooks/useBarcodeScanner'
+import { CameraScanDialog } from '@/components/admin/scan/CameraScanner'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { round3 } from '@/lib/shared/number-display'
 import PurchaseOrdersMobileList from './PurchaseOrdersMobileList'
 import { poDaysLate, poReceivedShare } from '@/lib/purchasing/po-status'
 import { documentUrlForLocation } from '@/lib/tenancy/forms-host'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, ScanBarcode } from 'lucide-react'
 import { Kpi, KpiGrid } from '@/components/admin/kit/core'
 import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
@@ -208,6 +209,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   const { sort, dir } = useListSort()
   const [sendingEmailId, setSendingEmailId] = useState<string | null>(null)
   const [scanSerials, setScanSerials] = useState(true)
+  const [serialCamera, setSerialCamera] = useState(false)
   const [draftRestored, setDraftRestored] = useState(false)
   // Refs to every serial input, keyed "itemIdx:slotIdx", so Enter/scan can advance focus.
   const serialInputRefs = React.useRef<Record<string, HTMLInputElement | null>>({})
@@ -732,11 +734,23 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
           title={`Receive Goods — ${receiveMode.po.po_number}`}
           subtitle={`Supplier: ${receiveMode.po.supplier_name}`}
           actions={
+          <>
+          {!receiveLock.readOnly && (
+            <button
+              type="button"
+              onClick={() => setSerialCamera(true)}
+              aria-label="Scan a serial with the camera"
+              title="Scan a serial with the camera"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-accent-500 text-accent-500 md:hidden"
+            >
+              <ScanBarcode className="h-5 w-5" aria-hidden />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setScanSerials(v => !v)}
             title={scanSerials ? 'Scanning on — scan each unit to fill the next serial slot' : 'Serial scanning off'}
-            className={`control-md border transition-colors ${scanSerials ? 'border-accent-500 bg-accent-500/5 text-accent-500' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
+            className={`control-md hidden md:inline-flex border transition-colors ${scanSerials ? 'border-accent-500 bg-accent-500/5 text-accent-500' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
               <path
@@ -747,7 +761,17 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
             </svg>
             {scanSerials ? 'Scan serials: on' : 'Scan serials: off'}
           </button>
+          </>
           }
+        />
+        <CameraScanDialog
+          open={serialCamera}
+          onClose={() => setSerialCamera(false)}
+          onCode={async code => {
+            fillNextSerial(code)
+            return null
+          }}
+          title="Scan a serial number"
         />
         <DraftLockBanner lock={receiveLock} scope="inventory:write" />
         {draftRestored && (
