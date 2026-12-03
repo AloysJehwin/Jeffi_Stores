@@ -35,7 +35,7 @@ export function ToolCardsSkeleton({ count = 3 }: { count?: number }) {
               <Sk className={`h-3.5 ${i % 2 ? 'w-1/2' : 'w-3/4'}`} />
               <Sk className="h-2.5 w-40" />
             </div>
-            <Sk className="h-4 w-16 rounded-full shrink-0" />
+            <Sk className="h-4 w-16 shrink-0" />
           </div>
           <p className="text-[11px] text-foreground-muted">Original request</p>
           <p className="text-[11px] text-foreground-muted">Args schema</p>

@@ -714,7 +714,7 @@ export default function AdminAuditClient() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-semibold text-foreground truncate">
+                          <span title={row.subject || undefined} className="text-sm font-semibold text-foreground truncate">
                             {row.subject || '(no subject)'}
                           </span>
                           {row.kind && (
@@ -723,7 +723,10 @@ export default function AdminAuditClient() {
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-foreground-muted mt-0.5 truncate">
+                        <p
+                          title={`To: ${row.email}${row.from_email ? ` From: ${row.from_email}` : ''}`}
+                          className="text-xs text-foreground-muted mt-0.5 truncate"
+                        >
                           To: {row.email}
                           {row.from_email ? <span className="ml-2">From: {row.from_email}</span> : null}
                         </p>
@@ -891,7 +894,7 @@ export default function AdminAuditClient() {
                             </span>
                           )}
                         </div>
-                        {row.body && <p className="text-xs text-foreground-muted mt-0.5 truncate">{row.body}</p>}
+                        {row.body && <p title={row.body} className="text-xs text-foreground-muted mt-0.5 truncate">{row.body}</p>}
                         <div className="flex items-center gap-3 mt-0.5 flex-wrap">
                           <span className="text-[11px] text-foreground-muted">
                             {new Date(row.sent_at).toLocaleString('en-IN', {
@@ -1028,7 +1031,7 @@ export default function AdminAuditClient() {
                             </span>
                           )}
                         </div>
-                        {row.body && <p className="text-xs text-foreground-muted mt-0.5 truncate">{row.body}</p>}
+                        {row.body && <p title={row.body} className="text-xs text-foreground-muted mt-0.5 truncate">{row.body}</p>}
                         <div className="flex items-center gap-3 mt-0.5 flex-wrap">
                           <span className="text-[11px] text-foreground-muted">
                             {new Date(row.sent_at).toLocaleString('en-IN', {
@@ -1254,9 +1257,7 @@ export default function AdminAuditClient() {
           {loading ? (
             <LogRowsSkeleton />
           ) : events.length === 0 ? (
-            <p className="text-sm text-foreground-muted italic">
-              {emptyText(auditFilters, auditMeta, 'audit events', 'No audit events yet.')}
-            </p>
+            <EmptyState title={emptyText(auditFilters, auditMeta, 'audit events', 'No audit events yet.')} />
           ) : (
             <div className="space-y-2">
               {rows.map(r => {

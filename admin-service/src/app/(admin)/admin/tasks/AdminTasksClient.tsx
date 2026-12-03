@@ -372,14 +372,14 @@ export default function AdminTasksClient() {
                               <div className="flex items-center gap-1.5 flex-wrap shrink-0">
                                 {seg !== 'manual' && (
                                   <span
-                                    className={`px-1.5 py-0.5 text-[10px] font-semibold rounded-full ${SEGMENT_COLORS[seg] || ''}`}
+                                    className={`px-1.5 py-0.5 text-[11px] font-medium rounded ${SEGMENT_COLORS[seg] || ''}`}
                                   >
                                     {seg}
                                   </span>
                                 )}
                                 {t.auto_created && (
-                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-violet-500/10 text-violet-700 dark:text-violet-400">
-                                    <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 20 20">
+                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded bg-violet-500/10 text-violet-700 dark:text-violet-400">
+                                    <svg className="w-2.5 h-2.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                       <path
                                         fillRule="evenodd"
                                         d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z"
@@ -390,16 +390,16 @@ export default function AdminTasksClient() {
                                   </span>
                                 )}
                                 <span
-                                  className={`px-1.5 py-0.5 text-[10px] font-semibold rounded ${PRIORITY_BADGE[t.priority]}`}
+                                  className={`px-1.5 py-0.5 text-[11px] font-medium rounded ${PRIORITY_BADGE[t.priority]}`}
                                 >
                                   {t.priority}
                                 </span>
-                                {due && !completed && <span className={`text-[10px] ${due.color}`}>{due.text}</span>}
+                                {due && !completed && <span className={`text-[11px] ${due.color}`}>{due.text}</span>}
                               </div>
                             </div>
 
                             {t.description && (
-                              <p className="text-xs mt-1 text-foreground-secondary line-clamp-2">{t.description}</p>
+                              <p title={t.description} className="text-xs mt-1 text-foreground-secondary line-clamp-2">{t.description}</p>
                             )}
 
                             <div className="flex items-center gap-2 mt-2 flex-wrap">

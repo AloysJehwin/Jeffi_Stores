@@ -1,18 +1,7 @@
-import type { ReactNode } from 'react'
-import { PageLoading, LoadingKpis, LoadingSection, LoadingLines, Sk } from '@/components/admin/kit/skeleton'
-import { SplitRow } from '@/components/admin/kit'
+import { PageLoading, LoadingSection, LoadingLines, Sk } from '@/components/admin/kit/skeleton'
+import { DashCard } from '@/components/admin/dashboard/DashCard'
 
-const KPIS = ['Revenue', 'Orders', 'Avg Order Value', 'Customers', 'Gross Margin', 'Units Sold', 'Conversion', 'Repeat Rate']
-
-// kit ChartCard's heading style (not uppercase, unlike Section).
-function Chart({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
-      <h3 className="mb-3 text-sm font-semibold text-foreground">{title}</h3>
-      {children}
-    </div>
-  )
-}
+const KPIS = ['Orders', 'Avg order value', 'Customers', 'Conversion']
 
 const donut = (
   <div className="flex items-center gap-4">
@@ -22,6 +11,8 @@ const donut = (
     </div>
   </div>
 )
+
+const heading = 'text-sm font-semibold text-foreground'
 
 function Group({ title, hint }: { title: string; hint: string }) {
   return (
@@ -34,46 +25,80 @@ function Group({ title, hint }: { title: string; hint: string }) {
 
 export default function Loading() {
   return (
-    <PageLoading description="Store at a glance, last 30 days" actions={1}>
-      <div className="rounded-xl border border-border-default bg-surface-elevated p-2">
-        <div className="grid grid-cols-4 gap-1 sm:grid-cols-6 lg:grid-cols-8">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className={`min-h-[88px] flex-col items-center justify-center gap-2 py-3 ${i > 3 ? 'hidden sm:flex' : 'flex'}`}>
-              <Sk className="h-9 w-9 rounded-lg" />
-              <Sk className="h-3 w-14" />
-            </div>
-          ))}
+    <PageLoading title="Store analytics" description="Revenue, orders and fulfilment · last 30 days" actions={1}>
+      <div className="space-y-6">
+        <div className="rounded-xl border border-border-default bg-surface-elevated p-2">
+          <div className="grid grid-cols-4 gap-1 sm:grid-cols-6 lg:grid-cols-8">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className={`min-h-[88px] flex-col items-center justify-center gap-2 py-3 ${i > 3 ? 'hidden sm:flex' : 'flex'}`}>
+                <Sk className="h-9 w-9 rounded-lg" />
+                <Sk className="h-3 w-14" />
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
-      <LoadingKpis labels={KPIS} />
-      <SplitRow
-        at="xl"
-        wide={
-          <Chart title="Revenue & Orders">
-            <Sk className="h-44 w-full rounded-lg" />
-          </Chart>
-        }
-        narrow={
-          <Chart title="Payment Split">{donut}</Chart>
-        }
-      />
-      <LoadingSection title="Order Funnel">
-        <Sk className="h-10 w-full rounded-lg" />
-      </LoadingSection>
-      <Group title="Fulfilment & service" hint="how fast and how cleanly orders move" />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <LoadingSection title="Fulfilment Speed" lines={5} />
-        <LoadingSection title="Order Quality" lines={5} />
-        <LoadingSection title="Service & Reviews" lines={5} />
-      </div>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <Chart title="Top Categories">
-          <LoadingLines lines={5} />
-        </Chart>
-        <Chart title="Top Brands">
-          <LoadingLines lines={5} />
-        </Chart>
-        <Chart title="Buyer Mix">{donut}</Chart>
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            {KPIS.map(label => (
+              <DashCard key={label}>
+                <p className="text-xs font-medium text-foreground-muted">{label}</p>
+                <Sk className="mt-1 h-8 w-24" />
+                <Sk className="mt-1 h-4 w-28 max-w-full" />
+              </DashCard>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 px-1">
+            {['w-40', 'w-32', 'w-48'].map(w => (
+              <Sk key={w} className={`h-4 ${w}`} />
+            ))}
+          </div>
+        </div>
+        <section className="space-y-3">
+          <h2 className={heading}>Revenue</h2>
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
+            <DashCard className="xl:col-span-2" title="Revenue">
+              <Sk className="h-56 w-full rounded-lg" />
+            </DashCard>
+            <DashCard title="Order flow" hint="placed to delivered">
+              <Sk className="h-56 w-full rounded-lg" />
+            </DashCard>
+          </div>
+        </section>
+        <section className="space-y-3">
+          <h2 className={heading}>Fulfilment</h2>
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+            <DashCard title="Orders this week" hint="placed per day">
+              <Sk className="h-44 w-full rounded-lg" />
+            </DashCard>
+            <DashCard title="Orders shipped" hint="last 26 weeks">
+              <Sk className="h-44 w-full rounded-lg" />
+            </DashCard>
+            <DashCard title="Fulfilment health">
+              <LoadingLines lines={5} />
+            </DashCard>
+          </div>
+        </section>
+        <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
+          <DashCard className="xl:col-span-2" title="Order funnel">
+            <Sk className="h-10 w-full rounded-lg" />
+          </DashCard>
+          <DashCard title="Payment split">{donut}</DashCard>
+        </div>
+        <Group title="Fulfilment & service" hint="how fast and how cleanly orders move" />
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <LoadingSection title="Fulfilment Speed" lines={5} />
+          <LoadingSection title="Order Quality" lines={5} />
+          <LoadingSection title="Service & Reviews" lines={5} />
+        </div>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          <DashCard title="Top categories">
+            <LoadingLines lines={5} />
+          </DashCard>
+          <DashCard title="Top brands">
+            <LoadingLines lines={5} />
+          </DashCard>
+          <DashCard title="Buyer mix">{donut}</DashCard>
+        </div>
       </div>
     </PageLoading>
   )

@@ -278,9 +278,9 @@ export function IsoColumns({ days, mode, today, subject = 'Orders shipped', unit
                   <li key={t.name} className="flex items-center justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: acc(TIP_SHADES[k]) }} />
-                      <span className="truncate">{t.name}</span>
+                      <span className="min-w-0 break-words">{t.name}</span>
                     </span>
-                    <span className="tabular-nums">{nf(t.count)}</span>
+                    <span className="shrink-0 tabular-nums">{nf(t.count)}</span>
                   </li>
                 ))}
                 {others > 0 && (
