@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "5267a8f39055c52ecd3773b3ec2f821d443ef18e25520871be219b1ae67f5be6",
+ "manifestHash": "24239a9edbd1b08f1d5796ec471090a1c1dd65ee4d9d18bbfb6f1a35a7f0ab27",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -41383,22 +41383,6 @@
        "config": {
         "type": "object",
         "properties": {
-         "account_sid": {
-          "type": "string",
-          "maxLength": 400
-         },
-         "auth_token": {
-          "type": "string",
-          "maxLength": 400
-         },
-         "api_key_sid": {
-          "type": "string",
-          "maxLength": 400
-         },
-         "api_key_secret": {
-          "type": "string",
-          "maxLength": 400
-         },
          "messaging_service_sid": {
           "type": "string",
           "maxLength": 400
@@ -41433,16 +41417,6 @@
           "minLength": 1,
           "maxLength": 400
          },
-         "access_key_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 400
-         },
-         "secret_access_key": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 400
-         },
          "whatsapp_phone_number_id": {
           "type": "string",
           "maxLength": 400
@@ -41465,9 +41439,7 @@
          }
         },
         "required": [
-         "region",
-         "access_key_id",
-         "secret_access_key"
+         "region"
         ],
         "additionalProperties": false
        }
@@ -41817,79 +41789,31 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": null,
-   "scopeSource": null,
-   "scopes": [],
+   "scope": "settings:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "settings:write"
+   ],
    "guard": "auth",
    "platform": "admin",
    "body": {
-    "anyOf": [
-     {
-      "type": "object",
-      "properties": {
-       "action": {
-        "const": "save",
-        "type": "string"
-       },
-       "provider": {
-        "type": "string",
-        "enum": [
-         "pexels",
-         "pixabay"
-        ]
-       },
-       "key": {
-        "type": "string",
-        "minLength": 8,
-        "maxLength": 200
-       }
-      },
-      "required": [
-       "action",
-       "provider",
-       "key"
-      ]
+    "type": "object",
+    "properties": {
+     "action": {
+      "const": "test",
+      "type": "string"
      },
-     {
-      "type": "object",
-      "properties": {
-       "action": {
-        "const": "test",
-        "type": "string"
-       },
-       "provider": {
-        "type": "string",
-        "enum": [
-         "pexels",
-         "pixabay"
-        ]
-       }
-      },
-      "required": [
-       "action",
-       "provider"
-      ]
-     },
-     {
-      "type": "object",
-      "properties": {
-       "action": {
-        "const": "remove",
-        "type": "string"
-       },
-       "provider": {
-        "type": "string",
-        "enum": [
-         "pexels",
-         "pixabay"
-        ]
-       }
-      },
-      "required": [
-       "action",
-       "provider"
+     "provider": {
+      "type": "string",
+      "enum": [
+       "pexels",
+       "pixabay"
       ]
      }
+    },
+    "required": [
+     "action",
+     "provider"
     ]
    },
    "bodySource": "zod",
@@ -53420,33 +53344,11 @@
        "config": {
         "type": "object",
         "properties": {
-         "account_sid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 400
-         },
-         "auth_token": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 400
-         },
-         "api_key_sid": {
-          "type": "string",
-          "maxLength": 400
-         },
-         "api_key_secret": {
-          "type": "string",
-          "maxLength": 400
-         },
          "messaging_service_sid": {
           "type": "string",
           "maxLength": 400
          }
         },
-        "required": [
-         "account_sid",
-         "auth_token"
-        ],
         "additionalProperties": false
        }
       },
@@ -53476,16 +53378,6 @@
           "minLength": 1,
           "maxLength": 400
          },
-         "access_key_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 400
-         },
-         "secret_access_key": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 400
-         },
          "whatsapp_phone_number_id": {
           "type": "string",
           "maxLength": 400
@@ -53508,9 +53400,7 @@
          }
         },
         "required": [
-         "region",
-         "access_key_id",
-         "secret_access_key"
+         "region"
         ],
         "additionalProperties": false
        }
