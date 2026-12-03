@@ -333,7 +333,7 @@ export function FormFooter({
 
   if (readOnly && lock) {
     return (
-      <div ref={barRef} className={shell}>
+      <div ref={barRef} data-form-footer={sticky || undefined} className={shell}>
         <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-foreground-muted">
           <AutosaveStatusPill status="locked" />
           <span>{lockSummary(lock.lock) || 'Someone else is editing this draft'}</span>
@@ -357,7 +357,7 @@ export function FormFooter({
   }
 
   return (
-    <div ref={barRef} className={shell}>
+    <div ref={barRef} data-form-footer={sticky || undefined} className={shell}>
       <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-foreground-muted">
         {autosaveNode}
         {draftBadge}

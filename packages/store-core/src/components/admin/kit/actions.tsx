@@ -104,7 +104,7 @@ export function DetailHeader({ title, subtitle, status, identifiers, media, back
   return (
     <header className="space-y-1.5">
       {back && (
-        <Link href={back.href} className="inline-flex items-center gap-1 text-xs text-foreground-muted hover:text-foreground transition-colors">
+        <Link href={back.href} className="relative hit-44 inline-flex items-center gap-1 text-xs text-foreground-muted hover:text-foreground transition-colors">
           <span aria-hidden>&lsaquo;</span> {back.label}
         </Link>
       )}
@@ -156,7 +156,7 @@ export function CopyValue({ value, label = 'Copy' }: { value: string; label?: st
           setTimeout(() => setDone(false), 1200)
         })
       }}
-      className="inline-flex shrink-0 items-center text-foreground-muted hover:text-foreground"
+      className="relative hit-44 inline-flex shrink-0 items-center text-foreground-muted hover:text-foreground"
     >
       {done ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Copy className="w-3.5 h-3.5" />}
     </button>

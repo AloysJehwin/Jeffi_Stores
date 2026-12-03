@@ -140,7 +140,7 @@ export function ListFilters({
           {active.map(f => (
             <span key={paramNamesOf(f)[0]} className={chipCls}>
               {chipLabel(f, params)}
-              <button type="button" onClick={() => remove(f)} aria-label={`Remove ${f.label} filter`}>
+              <button type="button" onClick={() => remove(f)} aria-label={`Remove ${f.label} filter`} className="relative hit-44">
                 <X className="h-3 w-3" />
               </button>
             </span>

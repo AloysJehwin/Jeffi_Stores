@@ -181,8 +181,8 @@ function MultiSelectField({
         createPortal(
           <div
             data-msf-dropdown
-            className="fixed z-[9999] bg-surface-elevated border border-border-default rounded-lg shadow-xl overflow-hidden py-1"
-            style={{ top: rect.top, left: rect.left, width: Math.max(rect.width, 160) }}
+            className="fixed z-[9999] bg-surface-elevated border border-border-default rounded-lg shadow-xl overflow-y-auto py-1"
+            style={{ top: rect.top, left: rect.left, width: Math.max(rect.width, 160), maxHeight: `max(120px, min(280px, calc(100dvh - ${rect.top + 8}px)))` }}
           >
             {options.map(o => {
               const isSel = selected.includes(o.value)
