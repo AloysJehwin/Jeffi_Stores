@@ -294,9 +294,9 @@ export const HOW_TO: Record<string, HowTo> = {
     steps: [
       'Apply as a seller on the Myntra Partner Portal with your business, GST, bank and brand details.',
       'Myntra’s category team reviews the brand and catalogue, then you sign the seller agreement.',
-      'Ask your account manager to put you on a model that allows the API (PPMP C+L or OMNI, not MDirect).',
+      'Ask your account manager to put you on a model that allows the API (PPMP or Omni, not MDirect).',
       'Get your API credentials and connect here: see "Use your own credentials".',
-      'List products from the Listings tab (template export and image pack), then accept orders from the Orders tab.',
+      'List products from the Listings tab (fill Myntra’s template, build the image pack and upload them on the Partner Portal), then pack orders from the Orders tab.',
     ],
     links: [{ label: 'Myntra Partner Portal', url: 'https://partners.myntrainfo.com/' }],
     wait: 'brand and catalogue review: usually a few weeks',
@@ -362,7 +362,8 @@ export const HOW_TO: Record<string, HowTo> = {
   },
   'myntra-ads': {
     steps: [
-      'In the Myntra Partner Portal, open the Ads section and download the campaign (or product) performance report for a date range, as CSV or Excel.',
+      'Myntra Ads is Myntra’s own console (ads.myntra.com). Access comes with an advertiser account; product listing ads are self-serve, banners are run by Myntra.',
+      'There, download the campaign (or product) performance report for a date range, as CSV or Excel. If an agency or Myntra runs the campaigns, ask them for it.',
       'In the admin, open Myntra Ads → Import and upload the file.',
       'The first time, map the columns: date, campaign, spend, impressions, clicks, orders and revenue. The mapping is remembered.',
       'Check the preview, then import. Uploading the same dates again replaces them, so there are never duplicates.',

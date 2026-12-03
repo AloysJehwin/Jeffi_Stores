@@ -41,7 +41,7 @@ const TABS: { id: Tab; label: string }[] = [
 ]
 
 const INFO: Record<Channel, { title: string; description: string }> = {
-  myntra: { title: 'Myntra', description: 'Orders pushed by Myntra, listings, stock, returns and settlements' },
+  myntra: { title: 'Myntra', description: 'Orders and returns Myntra sends, packing and stock; listings and settlements by file' },
   ajio: { title: 'AJIO', description: 'Orders pushed by AJIO, purchase orders, listings, stock, returns and settlements' },
   flipkart: { title: 'Flipkart', description: 'Flipkart shipments, labels and dispatch, listings, stock, returns and settlements' },
 }
