@@ -413,7 +413,7 @@ export const STEPS: SetupStep[] = [
       steps: [
         'Seller Central (India) → Apps and Services → Develop Apps → Proceed to Developer Profile.',
         'Fill in the profile as a private developer ("I build applications to integrate my company with Amazon Selling Partner APIs"): organisation, contact, the data you need and the data-protection questions.',
-        'Pick the roles: Product Listing, Inventory and Order Tracking, Pricing, Finance and Accounting. Skip roles that need customer PII unless you ship orders through us.',
+        'Pick the roles: Product Listing, Inventory and Order Tracking, Pricing, Finance and Accounting, Selling Partner Insights. Add the restricted Direct-to-Consumer Shipping role only if you book Easy Ship or confirm shipments from here.',
         'Wait for the profile to be approved (you get an email), then back in Develop Apps → Add new app client: name it, type SP-API, the same roles. It stays a draft; private apps are never published.',
         'On the app’s row, Edit → Authorize → Authorize app, choose the Amazon.in marketplace, and copy the refresh token shown.',
         'On the same row, View under LWA credentials: copy the client ID and client secret.',
@@ -425,6 +425,7 @@ export const STEPS: SetupStep[] = [
         { name: 'Inventory and Order Tracking', why: 'Read orders and push stock.' },
         { name: 'Pricing', why: 'Buy Box and repricer.' },
         { name: 'Finance and Accounting', why: 'Fees and settlements.' },
+        { name: 'Selling Partner Insights', why: 'The connection test reads your marketplaces.' },
       ],
       approval: [{ step: 'Developer profile review', wait: 'a few days to 2 weeks' }],
       paste: { fields: ['Seller ID (Merchant Token)', 'LWA client ID', 'LWA client secret', 'Refresh token', 'SP-API host'], href: '/admin/amazon?connect=1', label: 'Open the Amazon gear' },
@@ -1033,12 +1034,15 @@ export const PLATFORM_ITEMS: PlatformItem[] = [
     consoles: [{ label: 'Solution Provider Portal', url: 'https://solutionproviderportal.amazon.com/' }],
     steps: [
       'Solution Provider Portal → register as a public developer: organisation, the roles needed, and the data-protection and security answers.',
-      'After approval, create the SP-API app with a login URI on the platform site and the OAuth redirect URI below.',
+      'After approval, create the SP-API app with the Log-in URI and OAuth redirect URI below.',
       'Test the full authorisation on one seller account while the app is in draft.',
       'List the app in the Selling Partner Appstore, or keep it unlisted and share the authorisation link.',
       'Set AMAZON_SP_APP_ID, AMAZON_LWA_APP_CLIENT_ID and AMAZON_LWA_APP_CLIENT_SECRET.',
     ],
-    register: [{ label: 'OAuth redirect URI', value: { kind: 'oauth', provider: 'amazon_seller' } }],
+    register: [
+      { label: 'Log-in URI', value: { kind: 'platform', path: '/api/admin/integrations/amazon/login' } },
+      { label: 'OAuth redirect URI', value: { kind: 'oauth', provider: 'amazon_seller' } },
+    ],
     approval: [{ step: 'Public developer profile and app review', wait: '2–4 weeks' }],
   },
   {

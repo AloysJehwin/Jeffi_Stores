@@ -11,7 +11,9 @@ import {
   AMAZON_PUSH_DISABLED,
   amazonConfigured,
   getMarketplaceId,
+  getListingsRestrictions,
 } from './client'
+import { submissionProblems } from './submission'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { countSyncErrorItems } from '@/lib/merchant/sync-errors'
 import { AMAZON_SYNC_IN_PROGRESS_MESSAGE, amazonErrorReason, groupAmazonSyncErrors } from './sync-errors'
@@ -64,11 +66,21 @@ async function saveSyncStatus(
 // PUT one listing with retry/backoff on HTTP 429 (rate limit). For offer-only listings, follow
 // with a targeted PATCH of purchasable_offer — a bundled offer-only PUT silently drops the offer
 // (listing stays DISCOVERABLE-not-BUYABLE), so the offer must be patched in separately.
-async function putWithBackoff(sku: string, listing: any): Promise<void> {
+async function putWithBackoff(sku: string, listing: any, fba = false): Promise<void> {
+  const offer = listing?.attributes?.purchasable_offer
+  // An FBA SKU only takes the price: a PUT carrying our quantity would turn it merchant-fulfilled.
+  if (fba) {
+    if (!offer) return
+    const patched = await patchListingsItem(sku, listing.productType, [{ op: 'replace', path: '/attributes/purchasable_offer', value: offer }])
+    const refused = submissionProblems(patched)
+    if (refused.length) throw new Error(refused.join('; ').slice(0, 300))
+    return
+  }
   let attempt = 0
+  let res: any
   for (;;) {
     try {
-      await putListingsItem(sku, listing)
+      res = await putListingsItem(sku, listing)
       break
     } catch (err: any) {
       const is429 = err?.status === 429
@@ -80,7 +92,9 @@ async function putWithBackoff(sku: string, listing: any): Promise<void> {
     }
   }
 
-  const offer = listing?.attributes?.purchasable_offer
+  const problems = submissionProblems(res)
+  if (problems.length) throw new Error(problems.join('; ').slice(0, 300))
+
   if (listing?.requirements === 'LISTING_OFFER_ONLY' && offer) {
     try {
       await patchListingsItem(sku, listing.productType, [
@@ -89,6 +103,13 @@ async function putWithBackoff(sku: string, listing: any): Promise<void> {
     } catch {
       /* offer patch failure is surfaced by the later status refresh */
     }
+  }
+
+  // The PUT sent our raw count; the next stock run re-applies reservations and the buffer.
+  try {
+    await query(`UPDATE amazon_inventory_state SET pushed_qty = NULL WHERE sku = $1`, [sku])
+  } catch {
+    /* no stock row yet */
   }
 
   // Store-on-push: persist the ASIN this SKU is now listed against (highest confidence).
@@ -103,6 +124,12 @@ async function persistListedAsin(sku: string, asin: string): Promise<void> {
   if (!(upd as any)?.rowCount) {
     await query(`UPDATE products SET asin = $1, asin_match = 'listed' WHERE sku = $2`, [asin, sku])
   }
+}
+
+/** SKUs the last status refresh saw as fulfilled by Amazon. */
+async function fbaSkus(): Promise<Set<string>> {
+  const res: any = await query(`SELECT sku FROM amazon_listing_status WHERE summaries->0->>'fulfillmentChannel' = 'AMAZON'`)
+  return new Set((res?.rows ?? []).map((r: any) => String(r.sku)))
 }
 
 // Run tasks through a fixed-size worker pool (SP-API Listings PUT ~5 rps).
@@ -266,9 +293,10 @@ async function runFullSync(scope: PushScope | null): Promise<SyncResult> {
     }
   }
 
+  const fba = await fbaSkus()
   await runPool(listings, async ({ sku, listing }) => {
     try {
-      await putWithBackoff(sku, listing)
+      await putWithBackoff(sku, listing, fba.has(sku))
       synced++
     } catch (err: any) {
       errors.push({ sku, error: amazonErrorReason(err.message) })
@@ -288,8 +316,9 @@ export async function syncProductToAmazon(productId: string): Promise<void> {
   if (!(await loadBrandGate('amazon')).allows(product.brand_id)) return
 
   const listings = await resolveListingsForProduct(product)
+  const fba = await fbaSkus()
   for (const l of listings) {
-    await putWithBackoff(l.sku, l)
+    await putWithBackoff(l.sku, l, fba.has(l.sku))
   }
 }
 
@@ -404,6 +433,17 @@ export async function dryRunAmazonSync(limit = 100, scope: PushScope | null = nu
         }
       }
 
+      let listable: boolean | null = null
+      if (asin) {
+        try {
+          const restrictions = (await getListingsRestrictions(asin))?.restrictions ?? []
+          listable = !restrictions.length
+          if (!listable) blockReason = String(restrictions[0]?.reasons?.[0]?.message || 'Amazon restricts this ASIN for your account').slice(0, 120)
+        } catch {
+          listable = null
+        }
+      }
+
       rows.push({
         productId: product.id,
         sku: product.sku,
@@ -411,7 +451,7 @@ export async function dryRunAmazonSync(limit = 100, scope: PushScope | null = nu
         brand: product.brands?.name || '',
         strategy: isOffer ? 'offer-only' : 'create',
         asin,
-        listable: isOffer ? true : null,
+        listable,
         postable,
         blockReason,
       })

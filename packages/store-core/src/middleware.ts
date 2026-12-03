@@ -851,13 +851,17 @@ async function handle(request: NextRequest) {
       '/api/admin/data-source/google/callback',
       '/api/admin/integrations/google/callback',
       '/api/admin/integrations/amazon/callback',
+      '/api/admin/integrations/amazon/login',
       '/api/admin/integrations/amazon-ads/callback',
       '/api/admin/integrations/meta-ads/callback',
       '/api/admin/social/callback',
       '/api/admin/social/network/callback',
     ]
     if (oauthCallbackPaths.some(p => pathname.startsWith(p)) && request.method === 'GET') {
-      return addSecurityHeaders(passThrough())
+      const res = addSecurityHeaders(passThrough())
+      // SP-API requires no-referrer on its Log-in and redirect URIs.
+      if (pathname.startsWith('/api/admin/integrations/amazon/')) res.headers.set('Referrer-Policy', 'no-referrer')
+      return res
     }
 
     // Log mode: a cert-carrying call goes straight through, as it always has; a sample is checked and logged.
