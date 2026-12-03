@@ -231,7 +231,7 @@ export function myntraAdapter(
     parsePush(body) {
       return parseMyntraPush(body)
     },
-    prepare(event) {
+    hydrate(event) {
       return enrichMyntraEvent(event, {
         packetOrderId: async packetId => str(findKey(await call({ url: endpointUrl(ep, 'packet', { packetId }) }), 'sellerOrderId')),
       })

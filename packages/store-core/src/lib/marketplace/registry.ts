@@ -16,12 +16,12 @@ import { CHANNEL_LABEL, type Logistics, type MarketplaceChannel, type OrderChann
 
 export interface MarketplaceField {
   key: string
-  label: string
-  secret?: boolean
-  placeholder?: string
   /** A fixed choice; the first is the default. */
   options?: { value: string; label: string }[]
   optional?: boolean
+  label: string
+  secret?: boolean
+  placeholder?: string
 }
 
 export const MARKETPLACE_FIELDS: Record<MarketplaceChannel, MarketplaceField[]> = {
