@@ -203,9 +203,16 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
   }
 
   const matches = await matchSkus(db, channel, o.lines.map(l => l.sku))
+  // Marketplace prices include GST: work it out from the product when no tax is sent.
+  const gstOn = (await getFeatureFlags()).gstEnabled
+  const taxed = (l: NormalizedLine): NormalizedLine => {
+    const rate = Number(matches.get(l.sku.trim())?.gst_rate) || 0
+    return l.unitTax != null || !gstOn || rate <= 0 ? l : { ...l, unitTax: r2(l.unitPrice - l.unitPrice / (1 + rate / 100)) }
+  }
+  const lines = o.lines.map(taxed)
   // Cancelled lines carry no value; an order that has lost lines keeps the totals worked out from what is left.
-  const billable = o.lines.filter(l => !isCancelled(l.status))
-  const valued = billable.length ? billable : o.lines
+  const billable = lines.filter(l => !isCancelled(l.status))
+  const valued = billable.length ? billable : lines
   const lostLines = plan.partial || billable.length < o.lines.length || units.some(u => isCancelled(u.status))
   const itemsTotal = valued.reduce((s, l) => s + l.unitPrice * l.quantity, 0)
   const taxTotal = valued.reduce((s, l) => s + (l.unitTax ?? 0) * l.quantity, 0)
@@ -343,7 +350,7 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
     ]
   )
   const marketplaceOrderId = mo.rows[0].id
-  await upsertUnits(db, marketplaceOrderId, { ...o, lines: plan.lines }, plan.partial ? o.status : t.status, matches)
+  await upsertUnits(db, marketplaceOrderId, { ...o, lines: plan.lines.map(taxed) }, plan.partial ? o.status : t.status, matches)
   await upsertShipment(db, marketplaceOrderId, orderId, o, t.status)
 
   const dbState: StockState = prior?.stock_state ?? 'none'
