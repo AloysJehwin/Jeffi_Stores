@@ -1,18 +1,18 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
-vi.mock('@/lib/catalog/brand', () => ({ currentAdminBaseUrl: vi.fn(), platformOAuthBaseUrl: vi.fn() }))
-vi.mock('@/lib/tenant-registry', () => ({ saveIntegrationCredential: vi.fn(), getIntegrationCredential: vi.fn(), getTenant: vi.fn() }))
+vi.mock('@/lib/catalog/brand', () => ({ platformOAuthBaseUrl: vi.fn() }))
+vi.mock('@/lib/tenant-registry', () => ({ saveIntegrationCredential: vi.fn(), getIntegrationCredential: vi.fn() }))
 vi.mock('@/lib/crypto/token-cipher', () => ({ encryptToken: vi.fn(), decryptToken: vi.fn() }))
-vi.mock('@/lib/shared/oauth-state', () => ({ verifyAdminState: vi.fn(), returnToAdmin: vi.fn(), safeReturnBase: vi.fn() }))
-vi.mock('@/lib/integrations/oauth', () => ({ tenantAdminUrl: vi.fn() }))
+vi.mock('@/lib/shared/oauth-state', () => ({ verifyAdminState: vi.fn(), returnToAdmin: vi.fn() }))
+vi.mock('@/lib/integrations/oauth', () => ({ tenantAdminBase: vi.fn() }))
 
 import { GET } from '@admin/app/api/(admin)/admin/data-source/google/callback/route'
-import { currentAdminBaseUrl, platformOAuthBaseUrl } from '@/lib/catalog/brand'
-import { saveIntegrationCredential, getIntegrationCredential, getTenant } from '@/lib/tenant-registry'
+import { platformOAuthBaseUrl } from '@/lib/catalog/brand'
+import { saveIntegrationCredential, getIntegrationCredential } from '@/lib/tenant-registry'
 import { encryptToken, decryptToken } from '@/lib/crypto/token-cipher'
-import { verifyAdminState, returnToAdmin, safeReturnBase } from '@/lib/shared/oauth-state'
-import { tenantAdminUrl } from '@/lib/integrations/oauth'
+import { verifyAdminState, returnToAdmin } from '@/lib/shared/oauth-state'
+import { tenantAdminBase } from '@/lib/integrations/oauth'
 
 const BACK = 'https://admin.test/data-source?tab=google_sheet'
 const req = (qs: string) => new NextRequest(`http://localhost/api/admin/data-source/google/callback${qs}`)
@@ -29,11 +29,10 @@ beforeEach(() => {
   process.env.GOOGLE_OAUTH_CLIENT_ID = 'cid'
   process.env.GOOGLE_OAUTH_CLIENT_SECRET = 'csecret'
   globalThis.fetch = fetchMock as any
-  vi.mocked(currentAdminBaseUrl).mockReturnValue('https://admin.test')
+  vi.mocked(tenantAdminBase).mockResolvedValue('https://admin.test')
   vi.mocked(platformOAuthBaseUrl).mockReturnValue('https://oauth.test')
   vi.mocked(returnToAdmin).mockImplementation(((u: string) => NextResponse.redirect(u)) as any)
   vi.mocked(verifyAdminState).mockReturnValue(state as any)
-  vi.mocked(getTenant).mockResolvedValue(null as any)
   vi.mocked(encryptToken).mockImplementation(((s: string) => `enc:${s}`) as any)
   fetchMock.mockImplementation(async (url: string) =>
     new URL(String(url)).hostname === 'oauth2.googleapis.com'
@@ -58,6 +57,7 @@ describe('GET /api/admin/data-source/google/callback', () => {
     expect(location(await GET(req('?code=c')))).toBe(`${BACK}&connected=0&error=missing_params`)
     vi.mocked(verifyAdminState).mockReturnValue({ ...state, provider: 'other' } as any)
     expect(location(await GET(req('?code=c&state=s')))).toBe(`${BACK}&connected=0&error=bad_state`)
+    expect(tenantAdminBase).toHaveBeenLastCalledWith(null)
   })
 
   it('fails when the Google client is not configured', async () => {
@@ -98,11 +98,11 @@ describe('GET /api/admin/data-source/google/callback', () => {
     expect((vi.mocked(saveIntegrationCredential).mock.calls[1][0] as any).meta.needs_spreadsheet_id).toBe(true)
   })
 
-  it('lands on the tenant admin when the state return base is trusted', async () => {
-    vi.mocked(getTenant).mockResolvedValue({ slug: 'shop' } as any)
-    vi.mocked(tenantAdminUrl).mockReturnValue('https://shop.admin.test')
-    vi.mocked(safeReturnBase).mockReturnValue('https://shop.admin.test' as any)
-    expect(location(await GET(req('?code=c&state=s')))).toBe('https://shop.admin.test/data-source?tab=google_sheet&connected=google_sheets')
+  it("returns to the admin of the verified state's tenant, a cancel included", async () => {
+    vi.mocked(tenantAdminBase).mockImplementation(async s => (s ? 'https://admin-shop.test' : 'https://admin.test'))
+    expect(location(await GET(req('?code=c&state=s')))).toBe('https://admin-shop.test/data-source?tab=google_sheet&connected=google_sheets')
+    expect(tenantAdminBase).toHaveBeenLastCalledWith(state)
+    expect(location(await GET(req('?error=access_denied&state=s')))).toBe('https://admin-shop.test/data-source?tab=google_sheet&connected=0&error=access_denied')
   })
 
   it('redirects with save_failed when storing the credential throws', async () => {

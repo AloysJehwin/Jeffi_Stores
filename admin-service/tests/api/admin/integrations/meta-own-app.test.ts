@@ -9,6 +9,7 @@ vi.mock('@/lib/tenancy/tenant-context', () => ({
 vi.mock('@/lib/catalog/brand', () => ({
   currentAdminBaseUrlAsync: vi.fn(async () => 'https://admin-acme.jeffistores.in'),
   currentAdminBaseUrl: () => 'https://admin.jeffistores.in',
+  platformAdminUrl: () => 'https://admin.jeffistores.in',
   platformOAuthBaseUrl: () => 'https://admin.jeffistores.in',
 }))
 const creds = new Map<string, { config_enc: string; status: string; meta: any; expires_at: string | null }>()

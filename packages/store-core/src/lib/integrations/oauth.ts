@@ -1,6 +1,8 @@
-import { platformOAuthBaseUrl, currentAdminBaseUrl } from '@/lib/catalog/brand'
+import type { NextRequest } from 'next/server'
+import { platformOAuthBaseUrl, platformAdminUrl, currentAdminBaseUrl, currentAdminBaseUrlAsync } from '@/lib/catalog/brand'
 import { getTenant } from '@/lib/tenant-registry'
-import type { AdminOAuthState } from '@/lib/shared/oauth-state'
+import { safeReturnBase, type AdminOAuthState } from '@/lib/shared/oauth-state'
+import { isCustomAdminHost, isTenantAdminHost } from '@/lib/tenancy/admin-host'
 import { readOwnMetaApp } from '@/lib/catalog/meta'
 import { PLATFORM_APP_ENV, readOwnApp, type OwnAppFamily } from './own-apps'
 
@@ -86,14 +88,33 @@ export function tenantAdminUrl(slug: string): string {
   return `${u.protocol}//admin-${slug}.${u.host.replace(/^admin\./, '')}`
 }
 
-/** Admin base URL of the tenant the verified state belongs to. Callbacks land on the platform host
- * with no tenant in context, so this is derived from the state's tenantId, never the request. */
+/** Admin origins a tenant is really served on, preferred first. Jeffi Stores (the NIL id, kind 'flagship', slug
+ * 'platform' that no host serves) is the platform panel; a store is its verified admin.<bought domain>, as the cert
+ * portal opens, then admin-{slug}.<root>. Empty for an unknown tenant. */
+export async function tenantAdminOrigins(tenantId: string): Promise<string[]> {
+  if (tenantId === PLATFORM_TENANT_ID) return [platformAdminUrl()]
+  const tenant = await getTenant(tenantId).catch(() => null)
+  if (!tenant?.slug) return []
+  if (tenant.kind === 'flagship') return [platformAdminUrl()]
+  const own = String(tenant.custom_domain ?? '').split(',').map(d => d.trim().toLowerCase()).filter(isCustomAdminHost)
+  return [...own.map(d => `https://${d}`), tenantAdminUrl(tenant.slug)]
+}
+
+/** Where a callback sends the admin back. Callbacks land on the platform host with no tenant in context, so this goes
+ * by the verified state's tenantId, never the request: the state's returnBase (the host the connect started on) when
+ * that tenant is served there, else its preferred admin. A tampered returnBase never leaves the tenant's own hosts. */
 export async function tenantAdminBase(state: AdminOAuthState | null): Promise<string> {
-  if (state?.tenantId && state.tenantId !== PLATFORM_TENANT_ID) {
-    const tenant = await getTenant(state.tenantId).catch(() => null)
-    if (tenant?.slug) return tenantAdminUrl(tenant.slug)
-  }
-  return currentAdminBaseUrl()
+  const origins = state?.tenantId ? await tenantAdminOrigins(state.tenantId) : []
+  if (!origins.length) return currentAdminBaseUrl()
+  return safeReturnBase(state?.returnBase, origins) ?? origins[0]
+}
+
+/** returnBase for a connect's state: the store admin host the request came in on (admin-{slug}.<root>, or
+ * admin.<bought domain>; their session cookie is host-only), else the current admin's base. */
+export async function adminReturnBase(request: Pick<NextRequest, 'headers' | 'nextUrl'>): Promise<string> {
+  const host = (request.headers.get('x-forwarded-host') || request.headers.get('host') || '').split(',')[0].trim().toLowerCase()
+  if (!isTenantAdminHost(host)) return currentAdminBaseUrlAsync()
+  return `${/(^|\.)localhost(:\d+)?$/.test(host) ? request.nextUrl.protocol : 'https:'}//${host}`
 }
 
 export function errorParam(e: unknown, fallback = 'exchange_failed'): string {

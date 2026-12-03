@@ -6,10 +6,11 @@ vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenant: vi.fn(), resolve
 vi.mock('@/lib/catalog/brand', () => ({
   currentAdminBaseUrlAsync: vi.fn(async () => 'https://admin-acme.jeffistores.in'),
   currentAdminBaseUrl: () => 'https://admin.jeffistores.in',
+  platformAdminUrl: () => 'https://admin.jeffistores.in',
   platformOAuthBaseUrl: () => 'https://admin.jeffistores.in',
 }))
 vi.mock('@/lib/tenant-registry', () => ({
-  getTenant: vi.fn(async (id: string) => (id === 't-acme' ? { slug: 'acme' } : { slug: 'platform' })),
+  getTenant: vi.fn(async (id: string) => (id === 't-acme' ? { slug: 'acme', kind: 'store' } : { slug: 'platform', kind: 'flagship' })),
   saveIntegrationCredential: vi.fn(),
   getIntegrationCredential: vi.fn(async () => null),
   deleteIntegrationCredential: vi.fn(),

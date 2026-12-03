@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { currentAdminBaseUrlAsync } from '@/lib/catalog/brand'
 import { signAdminState } from '@/lib/shared/oauth-state'
-import { oauthRedirectUri } from '@/lib/integrations/oauth'
+import { adminReturnBase, oauthRedirectUri } from '@/lib/integrations/oauth'
 import { buildOAuthUrl, findMetaConfig, platformMetaAppIdInvalid } from '@/lib/catalog/meta'
 import { metaAdsTenantKey } from '@/lib/meta-ads/client'
 
@@ -14,7 +13,8 @@ export const dynamic = 'force-dynamic'
 export async function GET(request: NextRequest) {
   const admin = await requireAdminScope(request, 'meta_ads:write')
   if (admin instanceof NextResponse) return admin
-  const back = `${await currentAdminBaseUrlAsync()}/meta-ads`
+  const base = await adminReturnBase(request)
+  const back = `${base}/meta-ads`
   const tenantId = await metaAdsTenantKey()
   const cfg = await findMetaConfig(tenantId)
   if (!cfg || !process.env.CRON_SECRET) {
@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
     tenantId,
     provider: 'meta_ads',
     nonce: crypto.randomBytes(8).toString('hex'),
-    returnBase: await currentAdminBaseUrlAsync(),
+    returnBase: base,
     metaApp: cfg.source,
   })
   return NextResponse.redirect(buildOAuthUrl(cfg, oauthRedirectUri('meta_ads'), state, 'ads'))

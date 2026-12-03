@@ -2,10 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { credentialOwnerId } from '@/lib/integrations/owner'
-import { currentAdminBaseUrlAsync } from '@/lib/catalog/brand'
 import { buildOAuthUrl, findMetaConfig, platformMetaAppIdInvalid } from '@/lib/catalog/meta'
 import { signAdminState } from '@/lib/shared/oauth-state'
-import { oauthRedirectUri } from '@/lib/integrations/oauth'
+import { adminReturnBase, oauthRedirectUri } from '@/lib/integrations/oauth'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,11 +21,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: 'Unknown provider' }, { status: 400 })
   }
   const cfg = await findMetaConfig(tenantId)
+  const base = await adminReturnBase(request)
   if (!cfg || !process.env.CRON_SECRET) {
-    const back = `${await currentAdminBaseUrlAsync()}/social-posts`
-    return NextResponse.redirect(`${back}?connected=0&provider=meta&error=${!cfg && platformMetaAppIdInvalid() ? 'invalid_app_id' : 'not_configured'}`)
+    return NextResponse.redirect(`${base}/social-posts?connected=0&provider=meta&error=${!cfg && platformMetaAppIdInvalid() ? 'invalid_app_id' : 'not_configured'}`)
   }
 
-  const state = signAdminState({ tenantId, provider, nonce: crypto.randomBytes(8).toString('hex'), metaApp: cfg.source })
+  const state = signAdminState({ tenantId, provider, nonce: crypto.randomBytes(8).toString('hex'), returnBase: base, metaApp: cfg.source })
   return NextResponse.redirect(buildOAuthUrl(cfg, oauthRedirectUri('meta'), state, 'social'))
 }

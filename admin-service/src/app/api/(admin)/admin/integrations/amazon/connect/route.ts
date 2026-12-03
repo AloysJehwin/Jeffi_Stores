@@ -2,9 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { credentialOwnerId } from '@/lib/integrations/owner'
-import { currentAdminBaseUrlAsync } from '@/lib/catalog/brand'
 import { signAdminState } from '@/lib/shared/oauth-state'
-import { oauthRedirectUri } from '@/lib/integrations/oauth'
+import { adminReturnBase, oauthRedirectUri } from '@/lib/integrations/oauth'
 import { resolveOAuthApp } from '@/lib/integrations/own-apps'
 
 export const dynamic = 'force-dynamic'
@@ -17,17 +16,18 @@ export async function GET(request: NextRequest) {
   const admin = await requireAdminScope(request, 'merchant_sync:write')
   if (admin instanceof NextResponse) return admin
   const tenant = { tenantId: await credentialOwnerId() }
+  const base = await adminReturnBase(request)
 
   const r = await resolveOAuthApp(tenant.tenantId, 'amazon_seller')
   if (!r?.app.applicationId || !process.env.CRON_SECRET) {
-    const back = `${await currentAdminBaseUrlAsync()}/amazon`
-    return NextResponse.redirect(`${back}?connected=0&provider=amazon&error=not_configured`)
+    return NextResponse.redirect(`${base}/amazon?connected=0&provider=amazon&error=not_configured`)
   }
 
   const state = signAdminState({
     tenantId: tenant.tenantId,
     provider: 'amazon_seller',
     nonce: crypto.randomBytes(8).toString('hex'),
+    returnBase: base,
     app: r.source,
   })
 

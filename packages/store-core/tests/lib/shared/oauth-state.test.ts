@@ -67,6 +67,14 @@ describe('safeReturnBase', () => {
     expect(safeReturnBase(undefined, tenantAdmin)).toBeNull()
     expect(safeReturnBase('not a url', tenantAdmin)).toBeNull()
   })
+
+  it('accepts any one of the tenant admin hosts', () => {
+    const hosts = ['https://admin.acme.com', tenantAdmin]
+    expect(safeReturnBase('https://admin.acme.com', hosts)).toBe('https://admin.acme.com')
+    expect(safeReturnBase('https://admin-acme.jeffistores.in/', hosts)).toBe('https://admin-acme.jeffistores.in')
+    expect(safeReturnBase('https://admin-evil.jeffistores.in', hosts)).toBeNull()
+    expect(safeReturnBase('https://admin-acme.jeffistores.in', [])).toBeNull()
+  })
 })
 
 describe('safeReturnBase on a local dev host', () => {

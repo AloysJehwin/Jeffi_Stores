@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { currentAdminBaseUrlAsync } from '@/lib/catalog/brand'
 import { signAdminState } from '@/lib/shared/oauth-state'
-import { oauthRedirectUri } from '@/lib/integrations/oauth'
+import { adminReturnBase, oauthRedirectUri } from '@/lib/integrations/oauth'
 import { resolveOAuthApp } from '@/lib/integrations/own-apps'
 import { AMAZON_ADS_SCOPE, LWA_AUTHORIZE, amazonAdsTenantKey } from '@/lib/amazon-ads/client'
 
@@ -14,7 +13,8 @@ export const dynamic = 'force-dynamic'
 export async function GET(request: NextRequest) {
   const admin = await requireAdminScope(request, 'amazon_ads:write')
   if (admin instanceof NextResponse) return admin
-  const back = `${await currentAdminBaseUrlAsync()}/amazon-ads`
+  const base = await adminReturnBase(request)
+  const back = `${base}/amazon-ads`
   const tenantId = await amazonAdsTenantKey()
   const r = await resolveOAuthApp(tenantId, 'amazon_ads')
   if (!r || !process.env.CRON_SECRET) return NextResponse.redirect(`${back}?connected=0&error=not_configured`)
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
     tenantId,
     provider: 'amazon_ads',
     nonce: crypto.randomBytes(8).toString('hex'),
-    returnBase: await currentAdminBaseUrlAsync(),
+    returnBase: base,
     app: r.source,
   })
   const url = new URL(LWA_AUTHORIZE)

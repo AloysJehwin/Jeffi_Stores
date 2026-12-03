@@ -2,9 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { credentialOwnerId } from '@/lib/integrations/owner'
-import { currentAdminBaseUrlAsync } from '@/lib/catalog/brand'
 import { signAdminState } from '@/lib/shared/oauth-state'
-import { oauthRedirectUri } from '@/lib/integrations/oauth'
+import { adminReturnBase, oauthRedirectUri } from '@/lib/integrations/oauth'
 import { resolveOAuthApp } from '@/lib/integrations/own-apps'
 
 export const dynamic = 'force-dynamic'
@@ -20,7 +19,8 @@ export async function GET(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
   const tenant = { tenantId: await credentialOwnerId() }
 
-  const back = `${await currentAdminBaseUrlAsync()}/merchant`
+  const base = await adminReturnBase(request)
+  const back = `${base}/merchant`
   const merchantId = (request.nextUrl.searchParams.get('merchant_id') || '').trim()
   if (!/^\d{5,20}$/.test(merchantId)) {
     return NextResponse.redirect(`${back}?connected=0&provider=google&error=invalid_merchant_id`)
@@ -35,6 +35,7 @@ export async function GET(request: NextRequest) {
     provider: 'google_merchant',
     nonce: crypto.randomBytes(8).toString('hex'),
     merchantId,
+    returnBase: base,
     app: r.source,
   })
 

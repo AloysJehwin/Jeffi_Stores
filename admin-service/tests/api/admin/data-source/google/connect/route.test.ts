@@ -2,14 +2,16 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
-vi.mock('@/lib/catalog/brand', () => ({ platformOAuthBaseUrl: vi.fn(), currentAdminBaseUrlAsync: vi.fn() }))
+vi.mock('@/lib/catalog/brand', () => ({ platformOAuthBaseUrl: vi.fn() }))
+vi.mock('@/lib/integrations/oauth', () => ({ adminReturnBase: vi.fn() }))
 vi.mock('@/lib/shared/oauth-state', () => ({ signAdminState: vi.fn() }))
 vi.mock('@/lib/import/google-sync', () => ({ extractSpreadsheetId: vi.fn() }))
 vi.mock('@/lib/import/jobs', () => ({ resolveImportTenantId: vi.fn() }))
 
 import { GET } from '@admin/app/api/(admin)/admin/data-source/google/connect/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { platformOAuthBaseUrl, currentAdminBaseUrlAsync } from '@/lib/catalog/brand'
+import { platformOAuthBaseUrl } from '@/lib/catalog/brand'
+import { adminReturnBase } from '@/lib/integrations/oauth'
 import { signAdminState } from '@/lib/shared/oauth-state'
 import { extractSpreadsheetId } from '@/lib/import/google-sync'
 import { resolveImportTenantId } from '@/lib/import/jobs'
@@ -24,7 +26,7 @@ beforeEach(() => {
   vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1' } as any)
   vi.mocked(resolveImportTenantId).mockResolvedValue('t1')
   vi.mocked(platformOAuthBaseUrl).mockReturnValue('https://oauth.test')
-  vi.mocked(currentAdminBaseUrlAsync).mockResolvedValue('https://admin.test')
+  vi.mocked(adminReturnBase).mockResolvedValue('https://admin.test')
   vi.mocked(signAdminState).mockReturnValue('signed')
   vi.mocked(extractSpreadsheetId).mockReturnValue(null as any)
 })
