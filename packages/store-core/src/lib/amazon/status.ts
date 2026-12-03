@@ -45,6 +45,16 @@ function deriveStatus(item: any): string {
   return 'unknown'
 }
 
+// SP-API summaries carry no fulfilment channel; it is taken from fulfillmentAvailability and saved
+// on the first summary, where the stock push and listing sync read it.
+function summariesWithChannel(item: any): any[] {
+  const [first, ...rest] = item.summaries || []
+  if (!first) return []
+  const codes: string[] = (item.fulfillmentAvailability || []).map((f: any) => String(f?.fulfillmentChannelCode || '').toUpperCase())
+  const fulfillmentChannel = codes.some(c => c.startsWith('AMAZON')) ? 'AMAZON' : codes.includes('DEFAULT') ? 'DEFAULT' : null
+  return [{ ...first, fulfillmentChannel }, ...rest]
+}
+
 function itemTitle(item: any): string | null {
   const s = (item.summaries || [])[0]
   return s?.itemName || null
@@ -66,8 +76,10 @@ export async function refreshAmazonStatusSnapshot(): Promise<AmazonSummary | { l
   try {
     const seen: string[] = []
     let pageToken: string | undefined
+    let matches = 0
     do {
       const res = await searchListingsItems(pageToken)
+      matches = Math.max(matches, Number(res.numberOfResults) || 0)
       const items = res.items || []
       await recordAmazonQuantities(items).catch(() => {})
       for (const item of items) {
@@ -87,15 +99,16 @@ export async function refreshAmazonStatusSnapshot(): Promise<AmazonSummary | { l
            ON CONFLICT (sku) DO UPDATE SET
              title = EXCLUDED.title, status = EXCLUDED.status, asin = EXCLUDED.asin,
              summaries = EXCLUDED.summaries, issues = EXCLUDED.issues, synced_at = now()`,
-          [sku, itemTitle(item), status, itemAsin(item), JSON.stringify(item.summaries || []), JSON.stringify(issues)]
+          [sku, itemTitle(item), status, itemAsin(item), JSON.stringify(summariesWithChannel(item)), JSON.stringify(issues)]
         )
         seen.push(sku)
       }
       pageToken = res.pagination?.nextToken
     } while (pageToken)
 
-    // Drop rows no longer present in Amazon (listings that were removed).
-    if (seen.length > 0) {
+    // Drop rows no longer present in Amazon (listings that were removed). The search stops at
+    // 1,000 results, so a bigger catalogue keeps the rows it did not return.
+    if (seen.length > 0 && matches <= seen.length) {
       await query(`DELETE FROM amazon_listing_status WHERE sku <> ALL($1::text[])`, [seen])
     }
 

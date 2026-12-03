@@ -217,14 +217,15 @@ export async function loadAmazonSales() {
       `WITH cat AS (
          SELECT COALESCE(v.sku, p.sku) AS sku, COALESCE(v.cost_price, p.cost_price) AS cost FROM products p LEFT JOIN product_variants v ON v.product_id = p.id
        )
-       SELECT COALESCE(SUM(i.item_price - COALESCE(i.item_tax, 0)), 0) AS revenue_ex_tax,
-              COALESCE(SUM(i.quantity * cat.cost), 0) AS cost,
-              COALESCE(SUM(i.quantity * f.total_fees), 0) AS fees,
+       SELECT COALESCE(SUM(i.unit_price - COALESCE(i.unit_tax, 0)), 0) AS revenue_ex_tax,
+              COALESCE(SUM(cat.cost), 0) AS cost,
+              COALESCE(SUM(f.total_fees), 0) AS fees,
               count(*) FILTER (WHERE cat.cost IS NULL) AS lines_without_cost,
               count(*) AS lines
-         FROM amazon_order_items i JOIN amazon_orders a ON a.amazon_order_id = i.amazon_order_id
+         FROM marketplace_order_items i JOIN marketplace_orders o ON o.id = i.marketplace_order_id
          LEFT JOIN cat ON cat.sku = i.sku LEFT JOIN amazon_fee_estimates f ON f.sku = i.sku
-        WHERE a.purchase_date > now() - interval '30 days' AND a.status <> 'Canceled'`
+        WHERE o.channel = 'amazon' AND COALESCE(o.placed_at, o.created_at) > now() - interval '30 days'
+          AND o.status NOT IN ('cancelled', 'rejected', 'returned') AND COALESCE(i.status, '') NOT IN ('cancelled', 'rejected', 'returned')`
     ),
   ])
   const p = profit ?? {}
