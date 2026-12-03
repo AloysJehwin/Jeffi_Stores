@@ -174,7 +174,7 @@ SELECT
      SELECT MAX(it.created_at) AS created_at, it.transaction_type, SUM(it.quantity_change) AS quantity_change,
             COUNT(*) AS rows, it.reference_type, MIN(it.unit_label) AS unit_label,
             it.product_id, p.name, MIN(COALESCE(pv.variant_name || COALESCE(' / ' || sv.sub_variant_name, ''), '')) AS leaf_name,
-            MIN(CASE WHEN it.reference_type = 'order' THEN o.invoice_number
+            MIN(CASE WHEN it.reference_type IN ('order', 'order_line') THEN o.invoice_number
                      WHEN it.reference_type = 'cash_sale' THEN cs.invoice_number
                      WHEN it.reference_type = 'grn' THEN g.grn_number END) AS reference_label,
             concat_ws(':', COALESCE(it.reference_id::text, MIN(it.id::text)), it.transaction_type, it.product_id, it.variant_id, it.sub_variant_id) AS key
@@ -182,7 +182,7 @@ SELECT
      JOIN products p ON p.id = it.product_id
      LEFT JOIN product_variants pv ON pv.id = it.variant_id
      LEFT JOIN product_sub_variants sv ON sv.id = it.sub_variant_id
-     LEFT JOIN orders o ON it.reference_type = 'order' AND o.id = it.reference_id
+     LEFT JOIN orders o ON it.reference_type IN ('order', 'order_line') AND o.id = it.reference_id
      LEFT JOIN cash_sales cs ON it.reference_type = 'cash_sale' AND cs.id = it.reference_id
      LEFT JOIN grns g ON it.reference_type = 'grn' AND g.id = it.reference_id
      WHERE it.created_at > (SELECT MAX(created_at) FROM inventory_transactions) - INTERVAL '120 days'${fi}
