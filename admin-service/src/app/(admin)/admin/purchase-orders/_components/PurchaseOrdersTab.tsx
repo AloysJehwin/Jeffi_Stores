@@ -738,7 +738,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
           subtitle={`Supplier: ${receiveMode.po.supplier_name}`}
           actions={
           <>
-          {!receiveLock.readOnly && (
+          {!receiveLock.readOnly && receiveItems.some(r => r.serialized) && (
             <button
               type="button"
               onClick={() => setSerialCamera(true)}

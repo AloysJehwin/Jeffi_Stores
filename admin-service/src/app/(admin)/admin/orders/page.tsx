@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { ScanLine } from 'lucide-react'
-import { RequireWrite } from '@/contexts/AdminScopesContext'
+import { RequireScope } from '@/contexts/AdminScopesContext'
 import { canonicalQuery, filterScope, normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { pageUrls } from '@/lib/admin/page-urls'
@@ -107,7 +107,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         description="Manage customer orders"
         actions={
           // Phones only: packing-slip QR codes move an order on.
-          <RequireWrite scope="quick_scan:write">
+          <RequireScope scope="quick_scan:read">
             <Link
               href={ap('/admin/scan', host)}
               aria-label="Scan a packing slip"
@@ -116,7 +116,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
             >
               <ScanLine className="h-5 w-5" aria-hidden />
             </Link>
-          </RequireWrite>
+          </RequireScope>
         }
       />
 
