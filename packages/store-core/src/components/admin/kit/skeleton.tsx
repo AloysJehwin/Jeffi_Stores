@@ -68,9 +68,9 @@ export function LoadingKpis({ labels }: { labels: string[] }) {
     <div className="kpi-grid">
       <div>
         {labels.map(l => (
-          <div key={l} className={`flex min-w-0 flex-col gap-1 p-3 sm:p-4 ${card}`}>
+          <div key={l} className={`flex min-w-0 flex-col gap-0.5 px-3 py-2.5 sm:px-4 ${card}`}>
             <p className="text-xs font-medium uppercase leading-tight tracking-wide text-foreground-muted">{l}</p>
-            <Sk className="mt-1 h-6 w-20" />
+            <Sk className="my-1 h-5 w-20" />
           </div>
         ))}
       </div>
@@ -81,11 +81,11 @@ export function LoadingKpis({ labels }: { labels: string[] }) {
 /** The tab strip with its real tab names. */
 export function LoadingTabs({ tabs, active = 0 }: { tabs: string[]; active?: number }) {
   return (
-    <div className="flex gap-1 overflow-hidden border-b border-border-default">
+    <div className="flex gap-0.5 overflow-hidden border-b border-border-default">
       {tabs.map((t, i) => (
         <span
           key={t}
-          className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm ${i === active ? 'border-accent-500 font-medium text-foreground' : 'border-transparent text-foreground-muted'}`}
+          className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm max-md:py-3 ${i === active ? 'border-accent-500 font-medium text-foreground' : 'border-transparent text-foreground-muted'}`}
         >
           {t}
         </span>
@@ -224,7 +224,7 @@ export function LoadingForm({
   return (
     <div className="space-y-5">
       {sections.map(s => (
-        <section key={s.title} className={`p-5 ${card}`}>
+        <section key={s.title} className={`p-4 sm:p-5 ${card}`}>
           <div className="mb-4">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{s.title}</h2>
             {s.description && <p className="mt-0.5 text-xs text-foreground-muted">{s.description}</p>}
@@ -232,7 +232,7 @@ export function LoadingForm({
           <div className={`grid gap-4 ${grid[s.cols ?? 2]}`}>
             {s.fields.map(f => (
               <div key={f} className="space-y-1.5">
-                <p className="text-sm font-medium text-foreground-secondary">{f}</p>
+                <p className="text-xs font-medium text-foreground-secondary">{f}</p>
                 <Sk className="h-control rounded-lg" />
               </div>
             ))}
@@ -271,8 +271,8 @@ export function LoadingCards({ count = 6, cols = 3, height = 'h-36' }: { count?:
 /** Main column (two thirds) beside an aside, as on detail pages. */
 export function LoadingSplit({ main, aside }: { main: ReactNode; aside: ReactNode }) {
   return (
-    <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-      <div className="min-w-0 space-y-4 xl:col-span-2">{main}</div>
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="min-w-0 space-y-4 lg:col-span-2 xl:col-span-3">{main}</div>
       <div className="min-w-0 space-y-4">{aside}</div>
     </div>
   )
