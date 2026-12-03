@@ -207,7 +207,7 @@ export function BatchSerialPreview({
           productName: batch?.productName || 'Product Name',
           variantName: batch?.variantName,
           sku: batch?.sku,
-          lotNumber: batch ? batch.lotNumber : 'LOT',
+          lotNumber: batch ? batch.lotNumber : 'LOT-0001',
           manufactureDate: batch?.manufactureDate,
           expiryDate: batch?.expiryDate,
           quantity: batch?.quantity,
@@ -215,7 +215,7 @@ export function BatchSerialPreview({
           qrUrl,
         })
       : serialContent({
-          serialNumber: serial?.serialNumber || 'S/N',
+          serialNumber: serial?.serialNumber || 'SN-0001',
           productName: serial?.productName || 'Product Name',
           variantName: serial?.variantName,
           sku: serial?.sku,
