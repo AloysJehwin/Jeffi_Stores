@@ -1,5 +1,6 @@
 import { advanceDueRuns, failTimedOutRuns, oldestOverdueSeconds, startEventTriggeredRuns, startListTriggeredRuns } from './engine/cron'
 import { startDueExecutions } from './executions'
+import { drainInbox } from './inbox'
 import { cleanupWorkflowData } from './retention'
 
 // The workflow worker: one call (api/internal/workflows/worker, every minute) works through WORKER_PHASES in order, each
@@ -30,6 +31,7 @@ export const WORKER_PHASES: WorkerPhase[] = [
   { name: 'executions', everyMs: 0, budgetMs: 8_000, run: async (now, ctx) => startDueExecutions(now, { stop: ctx.stop }) },
   { name: 'event-starts', everyMs: 10 * 60_000, budgetMs: 10_000, run: async now => startEventTriggeredRuns(now) },
   { name: 'run-time-limits', everyMs: 0, budgetMs: 5_000, run: async now => failTimedOutRuns(now) },
+  { name: 'inbox', everyMs: 0, budgetMs: 10_000, run: async (now, ctx) => drainInbox(now, Math.max(0, Math.min(10_000, ctx.deadline - Date.now()))) },
   { name: 'due-runs', everyMs: 0, budgetMs: 40_000, run: async (now, ctx) => advanceDueRuns(now, { stop: ctx.stop }) },
   { name: 'retention', everyMs: 60 * 60_000, budgetMs: 5_000, run: async now => cleanupWorkflowData({ now }) },
 ]

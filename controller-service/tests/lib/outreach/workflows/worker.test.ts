@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   due: vi.fn(),
   lag: vi.fn(),
   retention: vi.fn(),
+  inbox: vi.fn(),
   notify: vi.fn(),
 }))
 vi.mock('@controller/lib/outreach/workflows/engine/cron', () => ({
@@ -18,6 +19,7 @@ vi.mock('@controller/lib/outreach/workflows/engine/cron', () => ({
   oldestOverdueSeconds: h.lag,
 }))
 vi.mock('@controller/lib/outreach/workflows/executions', () => ({ startDueExecutions: h.execs }))
+vi.mock('@controller/lib/outreach/workflows/inbox', () => ({ drainInbox: h.inbox }))
 vi.mock('@controller/lib/outreach/workflows/retention', () => ({ cleanupWorkflowData: h.retention }))
 vi.mock('@/lib/shared/admin-notify', () => ({ createAdminNotification: h.notify }))
 
@@ -37,12 +39,13 @@ beforeEach(() => {
   h.due.mockResolvedValue({ claimed: 3, advanced: 2, timedOut: 0, failed: 1 })
   h.lag.mockResolvedValue(0)
   h.retention.mockResolvedValue(null)
+  h.inbox.mockResolvedValue({ delivered: 0, retried: 0, expired: 0 })
   h.notify.mockResolvedValue(undefined)
 })
 
 describe('WORKER_PHASES', () => {
   it('is an ordered list of { name, everyMs, budgetMs, run }', () => {
-    expect(WORKER_PHASES.map(p => p.name)).toEqual(['list-starts', 'executions', 'event-starts', 'run-time-limits', 'due-runs', 'retention'])
+    expect(WORKER_PHASES.map(p => p.name)).toEqual(['list-starts', 'executions', 'event-starts', 'run-time-limits', 'inbox', 'due-runs', 'retention'])
     for (const p of WORKER_PHASES) expect(p).toMatchObject({ name: expect.any(String), everyMs: expect.any(Number), budgetMs: expect.any(Number), run: expect.any(Function) })
   })
 })
