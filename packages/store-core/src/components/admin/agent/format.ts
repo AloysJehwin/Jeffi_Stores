@@ -1,4 +1,3 @@
-import { ap } from '@/lib/shared/admin-path'
 import type { Tone } from '../kit/tones'
 
 // Formatting shared by the agent's ui blocks.
@@ -30,8 +29,6 @@ export function fmtQty(input: unknown, fallback = '—'): string {
 }
 
 export const fmtPct = (n: number) => `${QTY_FORMATTER.format(n)}%`
-
-export const adminHref = (href: string) => (href.startsWith('/admin') ? ap(href) : href)
 
 export const humanizeKind = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ') : '')
 
@@ -69,16 +66,4 @@ export const ENTITY_ROUTES: Record<string, (id: string) => string> = {
   category: id => `/admin/categories/${id}/view`,
   brand: id => `/admin/brands/${id}/view`,
   campaign: kind => `/admin/campaigns/${kind}`,
-}
-
-/** A link a block may carry: an entity ref, an app path, or an https URL; anything else is dropped. */
-export function safeHref(href: unknown, entity?: { kind?: unknown; id?: unknown } | null): string | null {
-  if (entity && typeof entity.kind === 'string' && typeof entity.id === 'string' && entity.id.trim()) {
-    const route = ENTITY_ROUTES[entity.kind]
-    if (route) return adminHref(route(encodeURIComponent(entity.id.trim())))
-  }
-  if (typeof href !== 'string') return null
-  const h = href.trim()
-  if (h.startsWith('/') && !h.startsWith('//') && !h.startsWith('/\\')) return adminHref(h)
-  return /^https:\/\//i.test(h) ? h : null
 }
