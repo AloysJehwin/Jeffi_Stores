@@ -55,7 +55,7 @@ export default function Tooltip({
     <span className="relative inline-flex" onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
       {children}
       {visible && (
-        <span role="tooltip" className={`absolute z-50 pointer-events-none ${posClass}`} style={{ maxWidth }}>
+        <span role="tooltip" className={`absolute z-50 w-max pointer-events-none ${posClass}`} style={{ maxWidth }}>
           <span className="block bg-zinc-800 dark:bg-zinc-700 text-white text-xs rounded-lg px-2.5 py-1.5 shadow-lg whitespace-normal leading-snug">
             {content}
           </span>
