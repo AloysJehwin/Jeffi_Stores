@@ -31,9 +31,9 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => ({ success: vi.fn(), error: vi.fn() }) }))
-vi.mock('@/components/ui/Select', () => ({
+vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ value, onChange, options, ...rest }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
-    <select aria-label={(rest as { 'aria-label'?: string })['aria-label']} value={value} onChange={e => onChange(e.target.value)}>
+    <select aria-label={(rest as { ariaLabel?: string }).ariaLabel} value={value} onChange={e => onChange(e.target.value)}>
       {options.map(o => (
         <option key={o.value} value={o.value}>
           {o.label}

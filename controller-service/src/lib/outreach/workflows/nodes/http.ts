@@ -1,6 +1,8 @@
 import { lookup as dnsLookup } from 'node:dns/promises'
 import https from 'node:https'
 import { isIP } from 'node:net'
+import { currentRunLog } from '../run-log'
+import { redact, redactHeaders, redactString, redactUrl } from '../redact'
 import { errText } from './shared'
 import type { NodeContext, NodeExecutor } from './types'
 
@@ -87,7 +89,7 @@ interface RawResponse {
   truncated: boolean
 }
 
-function send(target: { url: URL; address: string; family: number }, method: string, body: string | null): Promise<RawResponse> {
+function send(target: { url: URL; address: string; family: number }, method: string, body: string | null, extraHeaders: Record<string, string> = {}): Promise<RawResponse> {
   return new Promise((resolve, reject) => {
     const req = https.request(
       {
@@ -96,7 +98,7 @@ function send(target: { url: URL; address: string; family: number }, method: str
         port: target.url.port || 443,
         path: `${target.url.pathname}${target.url.search}`,
         servername: isIP(target.url.hostname.replace(/^\[|\]$/g, '')) ? undefined : target.url.hostname,
-        headers: { 'user-agent': 'JeffiStores-Workflow/1', accept: 'application/json', ...(body ? { 'content-type': 'application/json', 'content-length': Buffer.byteLength(body) } : {}) },
+        headers: { 'user-agent': 'JeffiStores-Workflow/1', accept: 'application/json', ...(body ? { 'content-type': 'application/json', 'content-length': Buffer.byteLength(body) } : {}), ...extraHeaders },
         // Pin the connection to the address that was vetted, so a second DNS answer cannot swap in a private one.
         lookup: (_h: string, o: { all?: boolean }, cb: any) => (o?.all ? cb(null, [{ address: target.address, family: target.family }]) : cb(null, target.address, target.family)),
         timeout: HTTP_TIMEOUT_MS,
@@ -148,14 +150,108 @@ export function requestBody(ctx: Pick<NodeContext, 'run' | 'contact' | 'workflow
   }
 }
 
+const FORBIDDEN_HEADERS = new Set(['host', 'content-length', 'transfer-encoding', 'connection'])
+const HEADER_NAME = /^[A-Za-z0-9-]{1,64}$/
+const SECRET_TOKEN = /\{\{\s*secrets\.([A-Z][A-Z0-9_]*)\s*\}\}/g
+const MAX_HEADERS = 20
+const MAX_HEADER_VALUE = 2000
+const MAX_LOG_BODY = 16 * 1024
+
+const stripSecretTokens = (s: string): string => s.replace(SECRET_TOKEN, '')
+
+/** Checked header names and values with {{secrets.NAME}} resolved; the secret values come back for the log's redaction. */
+async function buildHeaders(raw: unknown): Promise<{ headers: Record<string, string>; secrets: string[] }> {
+  if (raw == null || raw === '') return { headers: {}, secrets: [] }
+  if (typeof raw !== 'object' || Array.isArray(raw)) throw new HttpRefused('bad_header', 'Headers must be name and value pairs')
+  const entries = Object.entries(raw as Record<string, unknown>)
+  if (entries.length > MAX_HEADERS) throw new HttpRefused('bad_header', `At most ${MAX_HEADERS} headers`)
+  const checked: [string, string][] = []
+  const names = new Set<string>()
+  for (const [k, v] of entries) {
+    const name = k.trim()
+    if (!HEADER_NAME.test(name)) throw new HttpRefused('bad_header', `Bad header name: ${k.slice(0, 40)}`)
+    if (FORBIDDEN_HEADERS.has(name.toLowerCase())) throw new HttpRefused('bad_header', `The ${name} header cannot be set`)
+    const value = typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' ? String(v) : null
+    if (value === null || value.length > MAX_HEADER_VALUE || /[\r\n\0]/.test(value)) throw new HttpRefused('bad_header', `Bad value for header ${name}`)
+    names.add(name.toLowerCase())
+    checked.push([name.toLowerCase(), value])
+  }
+  if (names.size !== checked.length) throw new HttpRefused('bad_header', 'A header is set twice')
+  const wanted = [...new Set(checked.flatMap(([, v]) => [...v.matchAll(SECRET_TOKEN)].map(m => m[1])))]
+  // Loaded on demand: secrets.ts pulls in the workflow store, which this node otherwise never needs.
+  const found = wanted.length ? await (await import('../secrets')).resolveSecrets(wanted) : {}
+  const missing = wanted.find(n => typeof found[n] !== 'string')
+  if (missing) throw new HttpRefused(`missing_secret:${missing}`, `The secret ${missing} is not set (Workflows, Settings, Secrets)`)
+  const headers: Record<string, string> = {}
+  for (const [name, value] of checked) headers[name] = value.replace(SECRET_TOKEN, (_m, n: string) => found[n])
+  return { headers, secrets: Object.values(found) }
+}
+
+const logBody = (text: string | null, o: { secrets: string[] }): unknown => {
+  if (text == null || text === '') return undefined
+  if (text.length <= MAX_LOG_BODY) {
+    try {
+      return redact(JSON.parse(text), { ...o, maskPhones: true })
+    } catch {
+      /* plain text */
+    }
+  }
+  const s = redactString(text, { ...o, maskPhones: true })
+  return s.length > MAX_LOG_BODY ? `${s.slice(0, MAX_LOG_BODY)}…[truncated]` : s
+}
+
 export const httpRequest: NodeExecutor = {
   async execute(ctx) {
     const method = String(ctx.config.method || 'POST').toUpperCase() === 'GET' ? 'GET' : 'POST'
+    const started = Date.now()
+    const log = currentRunLog()
+    let rawUrl = stripSecretTokens(String(ctx.config.url ?? ''))
+    let secrets: string[] = []
+    let reqHeaders: Record<string, string> = {}
+    let reqBody: string | null = null
+    let status: number | null = null
+    let resBody: string | null = null
+    let failure: string | null = null
+    const note = () => {
+      if (!log) return
+      try {
+        const o = { secrets, maskPhones: true }
+        const host = (() => {
+          try {
+            const u = new URL(rawUrl)
+            return `${u.host}${u.pathname}`
+          } catch {
+            return rawUrl.slice(0, 80)
+          }
+        })()
+        const bad = failure !== null
+        log.add({
+          level: bad ? 'error' : status !== null && status >= 400 ? 'warn' : 'info',
+          kind: 'http',
+          message: bad ? `${method} ${host} failed: ${failure}` : `${method} ${host} → ${status}`,
+          durationMs: Date.now() - started,
+          data: { method, url: redactUrl(rawUrl, o), status, ...(bad ? { error: failure } : {}), request: { headers: redactHeaders(reqHeaders, o), body: logBody(reqBody, { secrets }) }, response: { body: logBody(resBody, { secrets }) } },
+        })
+      } catch {
+        /* logging never breaks a run */
+      }
+    }
     try {
-      const target = await vetUrl(String(ctx.config.url ?? ''))
-      const extra = (ctx.config.body && typeof ctx.config.body === 'object' ? ctx.config.body : {}) as Record<string, unknown>
-      const res = await send(target, method, method === 'POST' ? JSON.stringify(requestBody(ctx, extra)) : null)
-      if (res.truncated) return { kind: 'next', port: 'error', output: { ok: false, status: res.status, error: 'response_too_large' } }
+      const target = await vetUrl(rawUrl)
+      const built = await buildHeaders(ctx.config.headers)
+      reqHeaders = built.headers
+      secrets = built.secrets
+      log?.addSecrets(secrets)
+      const extra = (ctx.config.body && typeof ctx.config.body === 'object' ? JSON.parse(stripSecretTokens(JSON.stringify(ctx.config.body))) : {}) as Record<string, unknown>
+      reqBody = method === 'POST' ? JSON.stringify(requestBody(ctx, extra)) : null
+      const res = await send(target, method, reqBody, reqHeaders)
+      status = res.status
+      resBody = res.body
+      if (res.truncated) {
+        failure = 'response_too_large'
+        note()
+        return { kind: 'next', port: 'error', output: { ok: false, status: res.status, error: 'response_too_large' } }
+      }
       let parsed: unknown = res.body
       try {
         parsed = res.body ? JSON.parse(res.body) : null
@@ -163,9 +259,12 @@ export const httpRequest: NodeExecutor = {
         /* a plain-text answer is kept as text */
       }
       const output = { ok: res.status >= 200 && res.status < 300, status: res.status, body: parsed }
+      note()
       return res.status >= 200 && res.status < 300 ? { kind: 'next', port: 'ok', output } : { kind: 'next', port: 'error', output: { ...output, error: `http_${res.status}` } }
     } catch (e) {
-      return { kind: 'next', port: 'error', output: { ok: false, error: e instanceof HttpRefused ? e.code : errText(e), ...(e instanceof HttpRefused ? { message: e.message } : {}) } }
+      failure = e instanceof HttpRefused ? e.code : errText(e)
+      note()
+      return { kind: 'next', port: 'error', output: { ok: false, error: failure, ...(e instanceof HttpRefused ? { message: e.message } : {}) } }
     }
   },
 }

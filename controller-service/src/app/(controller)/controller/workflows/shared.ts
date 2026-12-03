@@ -30,10 +30,12 @@ export const isE164 = (s: string) => /^\+[1-9]\d{7,14}$/.test(s.trim())
 export const TABS = [
   { id: 'workflows', label: 'Workflows' },
   { id: 'executions', label: 'Executions' },
+  { id: 'runs', label: 'Runs' },
   { id: 'lists', label: 'Lists' },
   { id: 'skills', label: 'Agents' },
   { id: 'contacts', label: 'Contacts' },
   { id: 'suppressions', label: 'Suppressions' },
+  { id: 'settings', label: 'Settings' },
 ] as const
 export type OutreachTab = (typeof TABS)[number]['id']
 

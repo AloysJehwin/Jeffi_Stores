@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, Badge, btnGhost, btnPrimary, inputCls, Tabs, when } from '@/components/admin/kit/core'
 import { FileButton } from '@/components/admin/kit/form'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { OutreachList } from '@controller/lib/outreach/types'
@@ -67,8 +67,8 @@ function MappingEditor({ fields, headers, mapping, disabled, onChange }: { field
               <span className="font-mono">{f.name}</span>
               {f.required && <Badge tone="blue">Required</Badge>}
             </span>
-            <Select
-              aria-label={`Column for ${f.name}`}
+            <AdminSelect
+              ariaLabel={`Column for ${f.name}`}
               className="w-full"
               value={mapping[f.name] ?? ''}
               disabled={disabled}
@@ -331,7 +331,7 @@ export default function OutreachListsClient() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="text-xs text-foreground-muted space-y-1 block">
               Agent
-              <Select aria-label="Agent for the new list" className="w-full" value={agentId} disabled={!canWrite} onChange={setAgentId} options={agentOptions} />
+              <AdminSelect ariaLabel="Agent for the new list" className="w-full" value={agentId} disabled={!canWrite} onChange={setAgentId} options={agentOptions} />
             </label>
             <label className="text-xs text-foreground-muted space-y-1 block">
               List name
@@ -452,8 +452,8 @@ export default function OutreachListsClient() {
                       <span className="text-xs text-foreground-muted">{`Agent: ${l.skill_title || 'removed agent'}`}</span>
                     ) : (
                       <>
-                        <Select
-                          aria-label={`Agent for ${l.name}`}
+                        <AdminSelect
+                          ariaLabel={`Agent for ${l.name}`}
                           className="w-full sm:w-64"
                           value={l.skill_id ?? ''}
                           disabled={!canWrite || busy === `skill-${l.id}`}
@@ -465,8 +465,8 @@ export default function OutreachListsClient() {
                           ]}
                         />
                         {l.skill_id && (
-                          <Select
-                            aria-label={`Pin version for ${l.name}`}
+                          <AdminSelect
+                            ariaLabel={`Pin version for ${l.name}`}
                             className="w-full sm:w-48"
                             value={l.skill_version_id ?? ''}
                             disabled={!canWrite || busy === `skill-${l.id}`}

@@ -9,10 +9,13 @@ vi.mock('@controller/lib/outreach/workflows/engine', () => ({
   findWaitingContactByPhone: vi.fn(async () => null),
   advanceRun: vi.fn(async () => null),
   runDueWorkflows: vi.fn(async () => ({ listStarted: 0, resumed: 0, timedOut: 0, failed: 0 })),
+  failTimedOutRuns: vi.fn(async () => ({ failed: 0 })),
   startEventTriggeredRuns: vi.fn(async () => ({ workflows: 0, candidates: 0, started: 0, skipped: 0 })),
 }))
 vi.mock('@controller/lib/outreach/worker', () => ({ runOutreachWorker: h.run }))
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ runDueAgentTasks: h.agent, runDueJobs: h.jobs }))
+
+vi.mock('@controller/lib/outreach/workflows/retention', () => ({ cleanupWorkflowData: vi.fn(async () => null) }))
 
 import { runDueWorkflows } from '@controller/lib/outreach/workflows/engine'
 import { GET } from '@controller/app/api/(internal)/cron/outreach-calls/route'
@@ -43,7 +46,7 @@ describe('GET /api/cron/outreach-calls', () => {
     h.agent.mockResolvedValue(agent)
     const res = await call()
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ ...summary, jobs: { claimed: 0, started: 0, deferred: 0, cancelled: 0, failed: 0 }, agent, workflows: { listStarted: 0, resumed: 0, timedOut: 0, failed: 0 } })
+    expect(await res.json()).toEqual({ ...summary, jobs: { claimed: 0, started: 0, deferred: 0, cancelled: 0, failed: 0 }, agent, workflows: { listStarted: 0, resumed: 0, timedOut: 0, failed: 0 }, workflowTimeouts: { failed: 0 }, workflowCleanup: null })
   })
 
   it('500s when the dialler throws, but still runs the agent tasks', async () => {
@@ -62,7 +65,7 @@ describe('GET /api/cron/outreach-calls', () => {
     h.agent.mockRejectedValue(new Error('agent boom'))
     const res = await call()
     expect(res.status).toBe(500)
-    expect(await res.json()).toEqual({ ...summary, jobs: expect.anything(), agent: null, workflows: expect.anything(), error: 'agent boom' })
+    expect(await res.json()).toEqual({ ...summary, jobs: expect.anything(), agent: null, workflows: expect.anything(), workflowTimeouts: { failed: 0 }, workflowCleanup: null, error: 'agent boom' })
   })
 
   it('runs the workflows as step 4 and reports them', async () => {

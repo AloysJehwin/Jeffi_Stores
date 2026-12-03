@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
-vi.mock('@/components/ui/Select', () => ({
+vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ value, onChange, options, ...rest }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
-    <select aria-label={(rest as { 'aria-label'?: string })['aria-label']} value={value} onChange={e => onChange(e.target.value)}>
+    <select aria-label={(rest as { ariaLabel?: string }).ariaLabel} value={value} onChange={e => onChange(e.target.value)}>
       <option value="">-</option>
       {options.filter(o => o.value !== '').map(o => (
         <option key={o.value} value={o.value}>
@@ -103,5 +103,23 @@ describe('TestRunForm (a test execution)', () => {
     expect(await screen.findByText('Row 1 is missing Business name')).toBeTruthy()
     expect(screen.getByRole('alert').textContent).toContain('Some rows are incomplete')
     expect(onStarted).not.toHaveBeenCalled()
+  })
+
+  it('links to the started run once the execution has one', async () => {
+    const exec = { id: 'x1', workflowId: 'w1', workflowName: 'Intro', version: 1, mode: 'test', status: 'running', source: { kind: 'rows' }, total: 1, started: 1, counts: { running: 1, waiting: 0, completed: 0, failed: 0, cancelled: 0 }, scheduledAt: null, repeat: null, createdBy: null, createdAt: '2026-12-02T10:00:00Z', startedAt: null, finishedAt: null, error: null }
+    routes = {
+      [`GET ${API}/executions/inputs`]: () => ({ fields: FIELDS }),
+      [`POST ${API}/executions`]: () => ({ execution: exec }),
+      [`GET ${API}/executions/x1`]: () => ({ execution: exec, runs: [{ id: 'r1', workflow_id: 'w1', version_id: 'v1', status: 'running', started_at: '2026-12-02T10:00:00Z', outcome: null, error: null }] }),
+      [`GET ${API}/workflows/w1`]: () => ({ workflow: {}, versions: [] }),
+    }
+    render(<TestRunForm workflowId="w1" />)
+    await screen.findByLabelText('Phone row 1')
+    fireEvent.change(screen.getByLabelText('Phone row 1'), { target: { value: '+919876543210' } })
+    fireEvent.change(screen.getByLabelText('Business name row 1'), { target: { value: 'Acme' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start test execution' }))
+    const links = await screen.findAllByRole('link', { name: 'Open run' }, { timeout: 4000 })
+    expect(links.every(l => l.getAttribute('href') === '/workflows/runs/r1')).toBe(true)
+    expect(screen.getByText('Test started')).toBeTruthy()
   })
 })

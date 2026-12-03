@@ -5,6 +5,8 @@ import { PageBody, PageHeader, TabLinks } from '@/components/admin/kit'
 import { BASE, TABS, type OutreachTab } from './shared'
 import WorkflowsClient from '@controller/components/outreach/workflows/WorkflowsClient'
 import ExecutionsClient from '@controller/components/outreach/executions/ExecutionsClient'
+import RunsSearchClient from '@controller/components/outreach/runs/RunsSearchClient'
+import WorkflowSettingsClient from '@controller/components/outreach/settings/WorkflowSettingsClient'
 import OutreachListsClient from './OutreachListsClient'
 import OutreachSkillsClient from './OutreachSkillsClient'
 import OutreachContactsClient from './OutreachContactsClient'
@@ -26,10 +28,12 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
       </div>
       {tab === 'workflows' && <WorkflowsClient />}
       {tab === 'executions' && <ExecutionsClient />}
+      {tab === 'runs' && <RunsSearchClient />}
       {tab === 'lists' && <OutreachListsClient />}
       {tab === 'skills' && <OutreachSkillsClient />}
       {tab === 'contacts' && <OutreachContactsClient />}
       {tab === 'suppressions' && <OutreachSuppressionsClient />}
+      {tab === 'settings' && <WorkflowSettingsClient />}
     </PageBody>
   )
 }

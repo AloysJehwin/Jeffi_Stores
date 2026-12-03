@@ -1,30 +1,39 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { RefreshCw, X } from 'lucide-react'
+import Link from 'next/link'
+import { Eye, RefreshCw, X } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { api, Badge, btnGhost, when } from '@/components/admin/kit/core'
+import { api, Badge, btnGhost, Table, when, type Col } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
-import type { WorkflowGraph } from '@controller/lib/outreach/workflows/types'
-import { RunsRows, RunView } from '../workflows/RunsPanel'
-import { WF_API, type WorkflowDetail } from '../workflows/types'
+import { RUN_STATUS_TONE, runPath, type RunListRow } from '../workflows/types'
 import { EXEC_API, EXEC_STATUS_LABEL, EXEC_STATUS_TONE, REPEAT_LABEL, type ExecutionDetailData } from './types'
 
 const OPEN_EXEC = ['scheduled', 'starting', 'running']
+
+const SKIP_REASON: Record<string, string> = {
+  duplicate_or_open: 'Already has an open run of this workflow',
+  already_running: 'Already has an open run of this workflow',
+  opted_out: 'Opted out or suppressed',
+  wrong_audience: "Not this workflow's audience",
+  not_test_number: "Not one of the program's test numbers",
+  no_contact: 'Contact not found',
+  invalid: 'Invalid row',
+  not_published: 'Workflow not published',
+  unsupported_subject: 'Unsupported subject',
+}
+export const skipReason = (r: string) => SKIP_REASON[r] ?? r
 
 /** One execution: its progress, its runs (open one for the graph and step log) and Cancel. */
 export default function ExecutionDetail({ executionId, onClose, onChanged }: { executionId: string; onClose: () => void; onChanged?: () => void }) {
   const canWrite = useCanWrite('ecom_outreach:write')
   const toast = useActionToast()
   const [d, setD] = useState<ExecutionDetailData | null>(null)
-  const [versions, setVersions] = useState<WorkflowDetail['versions']>([])
   const [error, setError] = useState<string | null>(null)
-  const [runId, setRunId] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
-  const workflowId = d?.execution.workflowId
 
   const load = useCallback(async () => {
     const { ok, data } = await api<ExecutionDetailData>(`${EXEC_API}/${executionId}`)
@@ -37,13 +46,6 @@ export default function ExecutionDetail({ executionId, onClose, onChanged }: { e
     const t = setInterval(load, 15000)
     return () => clearInterval(t)
   }, [load])
-  useEffect(() => {
-    if (!workflowId) return
-    api<WorkflowDetail>(`${WF_API}/${workflowId}`).then(({ ok, data }) => ok && setVersions(data.versions ?? []))
-  }, [workflowId])
-
-  const graphFor = useCallback((versionId: string): WorkflowGraph | null => versions.find(v => v.id === versionId)?.graph ?? null, [versions])
-
   async function cancel() {
     setBusy(true)
     const { ok, data } = await api(`${EXEC_API}/${executionId}/cancel`, { method: 'POST' })
@@ -62,10 +64,14 @@ export default function ExecutionDetail({ executionId, onClose, onChanged }: { e
   const e = d.execution
   const open = OPEN_EXEC.includes(e.status)
   const c = e.counts
-  const currentGraph = (() => {
-    const v = d.runs[0]?.version_id
-    return v ? graphFor(v) : null
-  })()
+  const runCols: Col<RunListRow>[] = [
+    { key: 'subject', label: 'Subject', render: r => <Link href={runPath(r.id)} className="text-sm font-medium text-foreground hover:underline">{[r.contact?.name ?? r.subject?.label, r.contact?.phone].filter(Boolean).join(' · ') || r.id.slice(0, 8)}</Link> },
+    { key: 'status', label: 'Status', render: r => <Badge tone={RUN_STATUS_TONE[r.status] ?? 'muted'}>{r.status}</Badge> },
+    { key: 'started', label: 'Started', render: r => when(r.started_at), sort: r => r.started_at },
+    { key: 'outcome', label: 'Outcome', render: r => r.outcome ?? (r.error ? <span className="text-red-600 dark:text-red-400">{r.error}</span> : '-') },
+    { key: 'open', label: '', render: r => <IconButton icon={Eye} label="Open run" size="sm" href={runPath(r.id)} /> },
+  ]
+  const skipped = e.skipped ?? []
 
   return (
     <div className="space-y-4" data-testid="execution-detail">
@@ -100,13 +106,24 @@ export default function ExecutionDetail({ executionId, onClose, onChanged }: { e
         <p className="mt-3 text-xs text-foreground-muted">
           {[e.source.kind === 'list' ? `List: ${e.source.listName ?? e.source.listId}` : `${e.total} row${e.total === 1 ? '' : 's'}`, e.scheduledAt ? `Scheduled ${when(e.scheduledAt)}` : null, e.repeat && e.repeat !== 'none' ? REPEAT_LABEL[e.repeat] : null, e.createdBy ? `By ${e.createdBy}` : null].filter(Boolean).join(' · ')}
         </p>
-        {e.error && <p className="mt-2 text-xs text-red-600 dark:text-red-400">{e.error}</p>}
+        {e.error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:bg-red-900/20 dark:text-red-300">{e.error}</p>}
       </Card>
 
-      {runId && <RunView runId={runId} graphFor={graphFor} onClose={() => setRunId(null)} />}
+      {(e.skippedCount ?? 0) > 0 && (
+        <Card title={`${e.skippedCount} could not start`} hint="These subjects were left out of the execution.">
+          <ul className="space-y-1 text-sm text-amber-700 dark:text-amber-300">
+            {skipped.map((s, i) => (
+              <li key={i}>
+                <span className="font-medium">{`Row ${s.row + 1}`}</span>{s.label ? ` · ${s.label}` : ''}{` · ${skipReason(s.reason)}`}
+              </li>
+            ))}
+          </ul>
+          {(e.skippedCount ?? 0) > skipped.length && <p className="mt-2 text-xs text-foreground-muted">{`Showing the first ${skipped.length}.`}</p>}
+        </Card>
+      )}
 
       <Card title="Runs" hint="One subject going through the execution's version.">
-        <RunsRows rows={d.runs} workflowId={e.workflowId} graph={currentGraph} canWrite={canWrite} onChanged={load} onView={setRunId} />
+        <Table rows={d.runs} cols={runCols} rowKey={r => r.id} empty="No runs started yet." noun="runs" />
       </Card>
     </div>
   )

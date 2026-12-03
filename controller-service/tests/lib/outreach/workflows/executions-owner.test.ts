@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const h = vi.hoisted(() => ({
+  advanceRun: vi.fn(async (..._a: unknown[]) => ({ status: 'running' })),
   query: vi.fn(),
   release: vi.fn(),
   workflows: new Map<string, any>(),
@@ -21,6 +22,7 @@ vi.mock('@controller/lib/outreach/workflows/runs', () => ({
   listRuns: vi.fn(async () => []),
   cancelRun: vi.fn(),
 }))
+vi.mock('@controller/lib/outreach/workflows/engine', () => ({ advanceRun: (...a: unknown[]) => h.advanceRun(...a) }))
 vi.mock('@controller/lib/outreach/workflows/store', () => {
   class WorkflowError extends Error {
     constructor(message: string, public status = 400) {

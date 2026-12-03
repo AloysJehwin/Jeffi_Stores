@@ -88,3 +88,36 @@ export const flowStop: NodeExecutor = {
     return { kind: 'fail', error: String(ctx.config.reason || 'stopped').slice(0, 300) }
   },
 }
+
+const MAX_LOOP_ITEMS = 50
+
+/** A JSON array, or text split on new lines (or commas when there are none). */
+export function loopItems(raw: unknown): unknown[] {
+  if (Array.isArray(raw)) return raw
+  const s = String(raw ?? '').trim()
+  if (!s) return []
+  if (s.startsWith('[')) {
+    try {
+      const v = JSON.parse(s)
+      if (Array.isArray(v)) return v
+    } catch {
+      /* not JSON: split below */
+    }
+  }
+  return (s.includes('\n') ? s.split('\n') : s.split(',')).map(x => x.trim()).filter(Boolean)
+}
+
+/**
+ * For each: takes "item" once per entry ({{vars.item}}, {{vars.index}}), then "done". Its progress is its own output on
+ * the run, so the edge back from the body into this node moves to the next entry; a finished loop entered again starts over.
+ */
+export const flowLoop: NodeExecutor = {
+  async execute(ctx) {
+    const prev = nodeOut((ctx.scope.nodes as Record<string, unknown> | undefined)?.[ctx.node.id])
+    const going = Array.isArray(prev.items) && prev.done !== true
+    const items = going ? (prev.items as unknown[]) : loopItems(ctx.config.items).slice(0, Math.min(MAX_LOOP_ITEMS, Math.max(1, Number(ctx.config.max) || MAX_LOOP_ITEMS)))
+    const index = going ? Number(prev.index) + 1 : 0
+    if (index >= items.length) return { kind: 'next', port: 'done', output: { items, index: items.length, count: items.length, done: true } }
+    return { kind: 'next', port: 'item', output: { items, index, item: items[index], count: items.length, done: false }, vars: { item: items[index], index } }
+  },
+}

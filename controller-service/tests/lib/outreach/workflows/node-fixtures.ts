@@ -202,6 +202,7 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
     e2e: { outcomes: [], status: ['waiting'], after: { event: 'timeout', outcomes: portOut('out'), status: ['completed'] } },
   },
   'flow.stop': { config: { reason: 'Stopped on purpose' }, happy: { kind: 'fail' }, terminal: true, e2e: { outcomes: [], status: ['failed'] } },
+  'flow.loop': { config: { items: '["a","b"]' }, happy: out('item'), e2e: { outcomes: portOut('item'), status: ['completed'] } },
 
   'data.lookup': {
     config: { kind: 'contact' },

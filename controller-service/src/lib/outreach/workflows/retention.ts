@@ -1,0 +1,93 @@
+import { outreachPool } from '../db'
+import { recordEvent } from '../events'
+import { WorkflowError } from './store'
+import type { WorkflowActor, WorkflowGlobalSettings } from './types'
+
+const DEFAULTS: WorkflowGlobalSettings = { retentionDays: 30, alertOnFailure: false, lastCleanupAt: null, lastCleanup: null, updatedBy: null, updatedAt: null }
+const BATCH = 2000
+const MAX_BATCHES = 10
+const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null)
+
+export async function getGlobalSettings(): Promise<WorkflowGlobalSettings> {
+  const r = await outreachPool().query(`SELECT * FROM workflow_settings WHERE id = 'global'`)
+  const row = r.rows[0]
+  if (!row) return { ...DEFAULTS }
+  return {
+    retentionDays: row.retention_days,
+    alertOnFailure: row.alert_on_failure,
+    lastCleanupAt: iso(row.last_cleanup_at),
+    lastCleanup: row.last_cleanup ?? null,
+    updatedBy: row.updated_by ?? null,
+    updatedAt: iso(row.updated_at),
+  }
+}
+
+export async function updateGlobalSettings(patch: { retentionDays?: number; alertOnFailure?: boolean }, actor: WorkflowActor): Promise<WorkflowGlobalSettings> {
+  const { retentionDays, alertOnFailure } = patch
+  if (retentionDays !== undefined && (!Number.isInteger(retentionDays) || retentionDays < 1 || retentionDays > 3650)) throw new WorkflowError('Retention must be a whole number of days from 1 to 3650', 400)
+  if (alertOnFailure !== undefined && typeof alertOnFailure !== 'boolean') throw new WorkflowError('alertOnFailure must be true or false', 400)
+  const cols = ['id', 'updated_by']
+  const vals: unknown[] = ['global', actor.label]
+  const sets = ['updated_by = EXCLUDED.updated_by', 'updated_at = now()']
+  if (retentionDays !== undefined) {
+    cols.push('retention_days')
+    vals.push(retentionDays)
+    sets.push('retention_days = EXCLUDED.retention_days')
+  }
+  if (alertOnFailure !== undefined) {
+    cols.push('alert_on_failure')
+    vals.push(alertOnFailure)
+    sets.push('alert_on_failure = EXCLUDED.alert_on_failure')
+  }
+  await outreachPool().query(`INSERT INTO workflow_settings (${cols.join(', ')}) VALUES (${vals.map((_, i) => `$${i + 1}`).join(', ')}) ON CONFLICT (id) DO UPDATE SET ${sets.join(', ')}`, vals)
+  await recordEvent(null, 'workflow_settings_updated', { actor: actor.label, data: patch }).catch(() => {})
+  return getGlobalSettings()
+}
+
+/** Purges finished runs (steps and logs cascade) and orphaned executions past retention; at most hourly unless forced. */
+export async function cleanupWorkflowData(o: { force?: boolean; now?: Date } = {}): Promise<{ runs: number; executions: number; at: string } | null> {
+  const db = outreachPool()
+  let runs = 0
+  let executions = 0
+  const at = (o.now ?? new Date()).toISOString()
+  try {
+    let days: number
+    if (o.force) {
+      days = (await getGlobalSettings()).retentionDays
+      await db.query(`INSERT INTO workflow_settings (id, last_cleanup_at) VALUES ('global', now()) ON CONFLICT (id) DO UPDATE SET last_cleanup_at = now()`)
+    } else {
+      const claim = await db.query(
+        `INSERT INTO workflow_settings (id, last_cleanup_at) VALUES ('global', now())
+         ON CONFLICT (id) DO UPDATE SET last_cleanup_at = now()
+         WHERE workflow_settings.last_cleanup_at IS NULL OR workflow_settings.last_cleanup_at < now() - interval '1 hour'
+         RETURNING retention_days`
+      )
+      if (!claim.rows[0]) return null
+      days = claim.rows[0].retention_days
+    }
+    for (let i = 0; i < MAX_BATCHES; i++) {
+      const del = await db.query(
+        `DELETE FROM workflow_runs WHERE id IN (
+           SELECT r.id FROM workflow_runs r JOIN workflows w ON w.id = r.workflow_id
+           WHERE r.status IN ('completed','failed','cancelled') AND r.finished_at IS NOT NULL
+             AND r.finished_at < now() - make_interval(days => COALESCE((w.settings->>'retentionDays')::int, $1))
+           LIMIT ${BATCH})`,
+        [days]
+      )
+      const n = del.rowCount ?? 0
+      runs += n
+      if (n < BATCH) break
+    }
+    const ex = await db.query(
+      `DELETE FROM workflow_executions e WHERE e.status IN ('completed','failed','cancelled') AND e.finished_at IS NOT NULL
+         AND e.finished_at < now() - make_interval(days => $1)
+         AND NOT EXISTS (SELECT 1 FROM workflow_runs r WHERE r.execution_id = e.id)`,
+      [days]
+    )
+    executions = ex.rowCount ?? 0
+    await db.query(`UPDATE workflow_settings SET last_cleanup = $1 WHERE id = 'global'`, [JSON.stringify({ runs, executions, at })])
+  } catch (e) {
+    console.error('[workflow] cleanup failed', e)
+  }
+  return { runs, executions, at }
+}

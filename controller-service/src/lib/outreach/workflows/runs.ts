@@ -53,10 +53,14 @@ export function toRun(r: any): WorkflowRunRow {
     started_at: iso(r.started_at),
     updated_at: iso(r.updated_at),
     finished_at: isoOrNull(r.finished_at),
+    execution_id: r.execution_id ?? null,
+    is_test: !!r.is_test,
+    parent_run_id: r.parent_run_id ?? null,
+    admitted_at: isoOrNull(r.admitted_at),
   }
 }
 
-function toStep(r: any): WorkflowStepRow {
+export function toStep(r: any): WorkflowStepRow {
   return {
     id: String(r.id),
     run_id: r.run_id,
@@ -69,6 +73,8 @@ function toStep(r: any): WorkflowStepRow {
     error: r.error ?? null,
     started_at: iso(r.started_at),
     finished_at: isoOrNull(r.finished_at),
+    seq: r.seq == null ? null : Number(r.seq),
+    attempt: Number(r.attempt ?? 1),
   }
 }
 
@@ -154,6 +160,13 @@ export interface StartRunInput {
   advance?: boolean
   /** The execution starting it: the run is linked to it, and a published workflow need not be active. */
   executionId?: string
+  /** Started by a test execution: pinned outputs replace their nodes. */
+  isTest?: boolean
+  /** A re-run: the run it repeats, the version to use (else the published one), where to start and what it already knows. */
+  parentRunId?: string
+  versionId?: string
+  startNodeId?: string
+  context?: { vars?: Record<string, unknown>; nodes?: Record<string, unknown> }
 }
 
 export type StartRunResult = { run: WorkflowRunRow } | { skipped: string }
@@ -168,9 +181,9 @@ export async function startRun(input: StartRunInput): Promise<StartRunResult> {
   if (!wf || wf.scope !== 'outreach') return { skipped: 'not_found' }
   const test = input.source === 'test'
   if (!wf.current_version_id) return { skipped: 'not_published' }
-  if (!test && !input.executionId && wf.status !== 'active') return { skipped: 'not_active' }
-  const version = await getVersion(wf.current_version_id)
-  if (!version) return { skipped: 'not_published' }
+  if (!test && !input.executionId && !input.parentRunId && wf.status !== 'active') return { skipped: 'not_active' }
+  const version = await getVersion(input.versionId ?? wf.current_version_id)
+  if (!version || (input.versionId && version.workflow_id !== wf.id)) return { skipped: 'not_published' }
   const contact = await getContact(input.subject.id)
   if (!contact) return { skipped: 'no_contact' }
   if (wf.audience && (contact.kind ?? 'lead') !== wf.audience) return { skipped: 'wrong_audience' }
@@ -181,15 +194,23 @@ export async function startRun(input: StartRunInput): Promise<StartRunResult> {
   }
   const trigger = triggerNode(version.graph)
   if (!trigger) return { skipped: 'no_trigger' }
-  const context = { trigger: { kind: trigger.type, data: input.triggerData ?? {} }, vars: {}, nodes: {} }
+  const start = input.startNodeId ?? trigger.id
+  if (!version.graph.nodes.some(n => n.id === start)) return { skipped: 'node_missing' }
+  const context = { trigger: { kind: trigger.type, data: input.triggerData ?? {} }, vars: input.context?.vars ?? {}, nodes: input.context?.nodes ?? {} }
   const r = await outreachPool().query(
-    `INSERT INTO workflow_runs (workflow_id, version_id, subject_type, subject_id, current_node_id, context, source, source_ref, execution_id)
-     VALUES ($1, $2, 'contact', $3, $4, $5, $6, $7, $8) ON CONFLICT DO NOTHING RETURNING *`,
-    [wf.id, version.id, contact.id, trigger.id, JSON.stringify(context), input.source, input.sourceRef ?? null, input.executionId ?? null]
+    `INSERT INTO workflow_runs (workflow_id, version_id, subject_type, subject_id, current_node_id, context, source, source_ref, execution_id, is_test, parent_run_id)
+     VALUES ($1, $2, 'contact', $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT DO NOTHING RETURNING *`,
+    [wf.id, version.id, contact.id, start, JSON.stringify(context), input.source, input.sourceRef ?? null, input.executionId ?? null, !!input.isTest, input.parentRunId ?? null]
   )
   if (!r.rows[0]) return { skipped: input.sourceRef ? 'duplicate_or_open' : 'already_running' }
   const run = toRun(r.rows[0])
   await recordEvent(contact.id, 'workflow_run_started', { actor: `workflow:${wf.id}`, data: { runId: run.id, workflowId: wf.id, source: input.source } }).catch(() => {})
+  const { logRunEvent } = await import('./run-log')
+  await logRunEvent(run.id, wf.id, {
+    kind: 'run',
+    message: input.parentRunId ? `Re-run of ${input.parentRunId}${input.startNodeId ? ` from ${input.startNodeId}` : ''}` : 'Run started',
+    data: { source: input.source, version: version.version, test: !!input.isTest, executionId: input.executionId ?? null, trigger: input.triggerData ?? {} },
+  })
   if (input.advance !== false) {
     const { advanceRun } = await import('./engine')
     await advanceRun(run.id).catch(e => console.error('[workflow] first advance failed:', (e as Error)?.message))
@@ -280,6 +301,11 @@ export interface RunDetail {
   subject: RunSubjectView
   /** Only when the subject is a contact; the phone is masked. */
   contact?: { id: string; name: string | null; phone: string; status: string; kind: string }
+  /** The workflow and the version the run used (its graph), and the version published now. */
+  workflow?: { id: string; name: string; audience: string | null; version: number; graph: WorkflowGraph; currentVersion: number | null }
+  execution?: { id: string; mode: string; status: string } | null
+  parent?: { id: string; status: string; started_at: string } | null
+  reruns?: { id: string; status: string; started_at: string }[]
 }
 
 export async function getRun(runId: string): Promise<RunDetail | null> {
@@ -296,7 +322,160 @@ export async function getRun(runId: string): Promise<RunDetail | null> {
       out.subject.label = contactLabel(c)
     }
   }
+  try {
+    const [wf, version] = await Promise.all([getWorkflowRow(run.workflow_id), getVersion(run.version_id)])
+    if (wf && version) {
+      const current = wf.current_version_id && wf.current_version_id !== version.id ? await getVersion(wf.current_version_id) : version
+      out.workflow = { id: wf.id, name: wf.name, audience: wf.audience ?? null, version: version.version, graph: version.graph, currentVersion: current?.version ?? null }
+    }
+    const rel = await pool.query(
+      `SELECT 'execution' AS rel, e.id, e.mode, e.status, NULL::timestamptz AS started_at FROM workflow_executions e WHERE e.id = $2
+       UNION ALL SELECT 'parent', p.id, NULL, p.status, p.started_at FROM workflow_runs p WHERE p.id = $3
+       UNION ALL SELECT 'rerun', c.id, NULL, c.status, c.started_at FROM workflow_runs c WHERE c.parent_run_id = $1
+       ORDER BY started_at NULLS FIRST LIMIT 52`,
+      [runId, run.execution_id, run.parent_run_id]
+    )
+    out.execution = null
+    out.parent = null
+    out.reruns = []
+    for (const x of (rel?.rows ?? []) as any[]) {
+      if (x.rel === 'execution') out.execution = { id: x.id, mode: x.mode, status: x.status }
+      else if (x.rel === 'parent') out.parent = { id: x.id, status: x.status, started_at: iso(x.started_at) }
+      else out.reruns.push({ id: x.id, status: x.status, started_at: iso(x.started_at) })
+    }
+  } catch {
+    /* the extras are for the run page; the run itself is enough */
+  }
   return out
+}
+
+// ---- searching every workflow's runs ----
+
+export interface RunSearchFilters {
+  workflowId?: string
+  status?: WorkflowRunStatus
+  source?: WorkflowRunSource
+  test?: boolean
+  executionId?: string
+  /** started_at range, ISO. */
+  from?: string
+  to?: string
+  /** Contact name or business, the last digits of the number, a run id, the error or the outcome. */
+  q?: string
+  /** started_at of the last row of the previous page. */
+  before?: string
+  limit?: number
+}
+
+export type RunSearchRow = WorkflowRunListRow & { workflow_name: string }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const escapeLike = (v: string) => v.replace(/[%_\\]/g, m => '\\' + m)
+
+export async function searchRuns(f: RunSearchFilters = {}): Promise<RunSearchRow[]> {
+  const params: unknown[] = []
+  const where: string[] = [`w.scope = 'outreach'`]
+  const add = (sql: string, v: unknown) => {
+    params.push(v)
+    where.push(sql.replace('?', `$${params.length}`))
+  }
+  if (f.workflowId) add('r.workflow_id = ?', f.workflowId)
+  if (f.status) add('r.status = ?', f.status)
+  if (f.source) add('r.source = ?', f.source)
+  if (f.test !== undefined) add('r.is_test = ?', f.test)
+  if (f.executionId) add('r.execution_id = ?', f.executionId)
+  if (f.from && !Number.isNaN(Date.parse(f.from))) add('r.started_at >= ?', new Date(f.from))
+  if (f.to && !Number.isNaN(Date.parse(f.to))) add('r.started_at <= ?', new Date(f.to))
+  if (f.before && !Number.isNaN(Date.parse(f.before))) add('r.started_at < ?', new Date(f.before))
+  const q = f.q?.trim().slice(0, 100)
+  if (q) {
+    if (UUID_RE.test(q)) add('r.id = ?', q)
+    else {
+      params.push(`%${escapeLike(q)}%`)
+      const like = `$${params.length}`
+      const parts = [`c.owner_name ILIKE ${like}`, `c.business_name ILIKE ${like}`, `r.error ILIKE ${like}`, `r.outcome ILIKE ${like}`]
+      const digits = q.replace(/[^0-9]/g, '')
+      if (digits.length >= 4) {
+        params.push(`%${digits}`)
+        parts.push(`c.phone LIKE $${params.length}`)
+      }
+      where.push(`(${parts.join(' OR ')})`)
+    }
+  }
+  const limit = Math.min(Math.max(f.limit ?? 50, 1), 200)
+  const r = await outreachPool().query(
+    `SELECT r.*, w.name AS workflow_name, c.owner_name, c.business_name, c.phone FROM workflow_runs r
+       JOIN workflows w ON w.id = r.workflow_id
+       LEFT JOIN outreach_contacts c ON r.subject_type = 'contact' AND c.id::text = r.subject_id
+      WHERE ${where.join(' AND ')} ORDER BY r.started_at DESC, r.id LIMIT ${limit}`,
+    params
+  )
+  return r.rows.map((x: any) => {
+    const run = toRun(x)
+    const has = x.phone != null
+    return {
+      ...run,
+      workflow_name: x.workflow_name,
+      subject: { type: run.subject_type, id: run.subject_id, label: has ? contactLabel(x) : run.subject_id ?? 'none' },
+      ...(has ? { contact: { id: run.subject_id!, name: x.owner_name ?? x.business_name ?? null, phone: maskPhone(x.phone) } } : {}),
+    }
+  })
+}
+
+// ---- re-running ----
+
+export interface RerunOptions {
+  /** Start at this node, with what the run knew before it; else from the trigger. */
+  fromNodeId?: string
+  /** The version the run used (default) or the one published now. */
+  version?: 'original' | 'latest'
+}
+
+/** A new run for the same subject and trigger data, linked to the original. Refused while the original is open. */
+export async function rerunRun(runId: string, actor: WorkflowActor, o: RerunOptions = {}): Promise<StartRunResult> {
+  const r = await outreachPool().query(`SELECT * FROM workflow_runs WHERE id = $1`, [runId])
+  if (!r.rows[0]) throw new WorkflowError('Run not found', 404)
+  const orig = toRun(r.rows[0])
+  if (orig.status === 'running' || orig.status === 'waiting') throw new WorkflowError('The run is still open; cancel it first', 409)
+  if (orig.subject_type !== 'contact' || !orig.subject_id) throw new WorkflowError('Only contact runs can be re-run', 400)
+  const wf = await getWorkflowRow(orig.workflow_id)
+  if (!wf) throw new WorkflowError('Workflow not found', 404)
+  const versionId = o.version === 'latest' ? wf.current_version_id ?? undefined : orig.version_id
+  if (!versionId) throw new WorkflowError('The workflow is not published', 409)
+  let context: RerunContext | undefined
+  if (o.fromNodeId) {
+    const version = await getVersion(versionId)
+    if (!version?.graph.nodes.some(n => n.id === o.fromNodeId)) throw new WorkflowError('That node is not in the version', 400)
+    context = await priorContext(orig, o.fromNodeId)
+  }
+  const res = await startRun({
+    workflowId: orig.workflow_id,
+    subject: { type: 'contact', id: orig.subject_id },
+    source: 'manual',
+    sourceRef: `rerun:${orig.id}:${Date.now()}`,
+    triggerData: orig.context?.trigger?.data ?? {},
+    isTest: orig.is_test,
+    parentRunId: orig.id,
+    versionId,
+    startNodeId: o.fromNodeId,
+    context,
+  })
+  if ('run' in res) await recordEvent(orig.subject_id, 'workflow_run_rerun', { actor: actor.label, data: { runId: res.run.id, of: orig.id, fromNodeId: o.fromNodeId ?? null } }).catch(() => {})
+  return res
+}
+
+type RerunContext = { vars: Record<string, unknown>; nodes: Record<string, unknown> }
+
+/** Outputs of the nodes that ran before the first step at `nodeId`, and the run's variables (as they ended). */
+async function priorContext(orig: WorkflowRunRow, nodeId: string): Promise<RerunContext> {
+  const steps = await outreachPool().query(`SELECT node_id FROM workflow_steps WHERE run_id = $1 ORDER BY id`, [orig.id])
+  const before = new Set<string>()
+  for (const s of steps.rows as { node_id: string }[]) {
+    if (s.node_id === nodeId) break
+    before.add(s.node_id)
+  }
+  const nodes = Object.fromEntries(Object.entries(orig.context?.nodes ?? {}).filter(([k]) => before.has(k)))
+  return { vars: { ...(orig.context?.vars ?? {}) }, nodes }
 }
 
 /** Stops an open run (and the agent job it waits on). Null when it was not open. */
@@ -314,6 +493,8 @@ export async function cancelRun(runId: string, actor: WorkflowActor): Promise<Wo
     await cancelJob(jobId, actor.label, 'workflow_cancelled').catch(() => {})
   }
   if (run.subject_id) await recordEvent(run.subject_id, 'workflow_run_cancelled', { actor: actor.label, data: { runId, workflowId: run.workflow_id } }).catch(() => {})
+  const { logRunEvent } = await import('./run-log')
+  await logRunEvent(run.id, run.workflow_id, { kind: 'run', level: 'warn', message: `Run cancelled by ${actor.label}`, data: { node: run.current_node_id } }).catch(() => {})
   // A cancelled sub-workflow child tells the parent that waits for it (a failure from its point of view), so the parent
   // does not sit out its timeout. The engine imports this file, hence the late import.
   if (run.source_ref?.startsWith('sub:')) {

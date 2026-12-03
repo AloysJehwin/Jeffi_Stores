@@ -3,21 +3,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Background, ReactFlow, ReactFlowProvider, type Edge, type Node } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { Eye, RefreshCw, X } from 'lucide-react'
+import { Eye, ExternalLink, RefreshCw, X } from 'lucide-react'
 import { api, Badge, btnGhost, Table, when, type Col } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { OPEN_RUN_STATUSES, type WorkflowGraph, type WorkflowStepRow } from '@controller/lib/outreach/workflows/types'
 import { BASE, maskPhone } from '@controller/app/(controller)/controller/workflows/shared'
 import ApprovalBar from './ApprovalBar'
 import { nodeLabel, nodeSummary } from './graph-utils'
 import WfNode, { type WfNodeData } from './WfNode'
-import { RUN_STATUS_TONE, WF_API, type RunDetail, type RunListRow } from './types'
+import { RUN_STATUS_TONE, runPath, WF_API, type RunDetail, type RunListRow } from './types'
 
 const nodeTypes = { wf: WfNode }
-const PHONE_LIKE = /\+?\d{10,14}/g
+// Not inside an id (a UUID segment can hold 10+ digits).
+const PHONE_LIKE = /(?<![\w-])\+?\d{10,14}(?![\w-])/g
 const mask = (s: string) => s.replace(PHONE_LIKE, m => maskPhone(m))
 
 const FILTERS = [
@@ -57,6 +58,7 @@ export function RunsRows({ rows, workflowId, graph, canWrite, onChanged, onView 
       label: '',
       render: r => (
         <span className="flex items-center justify-end gap-1">
+          <IconButton icon={ExternalLink} label="Open run page" size="sm" href={runPath(r.id)} />
           {onView ? <IconButton icon={Eye} label="View run" size="sm" onClick={() => onView(r.id)} /> : <IconButton icon={Eye} label="View run" size="sm" href={`${BASE}/${workflowId}?run=${r.id}`} />}
           {canWrite && OPEN_RUN_STATUSES.includes(r.status) &&
             (confirming === r.id ? (
@@ -100,7 +102,7 @@ export function RunsTable({ workflowId, graph, canWrite, refreshKey = 0 }: { wor
       hint="One contact going through one version."
       action={
         <div className="flex items-center gap-2">
-          <Select aria-label="Filter runs" className="w-36" value={status} onChange={setStatus} options={FILTERS} />
+          <AdminSelect ariaLabel="Filter runs" className="w-36" value={status} onChange={setStatus} options={FILTERS} />
           <IconButton icon={RefreshCw} label="Refresh runs" onClick={load} />
         </div>
       }
@@ -172,7 +174,7 @@ export function RunView({ runId, graphFor, onClose }: { runId: string; graphFor:
   }
 
   return (
-    <Card title="Run" hint={d ? `${d.run.status}${d.run.outcome ? ` · ${d.run.outcome}` : ''} · started ${when(d.run.started_at)}` : undefined} action={<IconButton icon={X} label="Close run" onClick={onClose} />}>
+    <Card title="Run" hint={d ? `${d.run.status}${d.run.outcome ? ` · ${d.run.outcome}` : ''} · started ${when(d.run.started_at)}` : undefined} action={<span className="flex items-center gap-1"><IconButton icon={ExternalLink} label="Open run page" href={runPath(runId)} /><IconButton icon={X} label="Close run" onClick={onClose} /></span>}>
       {error ? (
         <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
       ) : !d ? (

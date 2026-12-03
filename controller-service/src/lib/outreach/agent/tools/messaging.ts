@@ -102,8 +102,16 @@ export const sendWhatsAppTemplate: ToolDef<typeof sendTemplateArgs> = {
       if (!end) return refusal('no_trial', ctx)
       trialEndsAt = new Date(end)
     }
-    const url = await linkFor(contact, language)
-    if (!url) return refusal('no_site', ctx)
+    let url = await linkFor(contact, language)
+    let draftError: string | null = null
+    // details_needed is often the first message to a new lead: start their draft (as the call does) so the button has a link.
+    if (!url && a.template === 'details_needed' && !contact.showcase_site_id && contact.business_name) {
+      url = await build.startDraft(contact.id, { businessName: contact.business_name, language }).then(
+        d => d.previewUrl,
+        e => ((draftError = String((e as Error)?.message ?? e).slice(0, 300)), null)
+      )
+    }
+    if (!url) return { ...refusal('no_site', ctx), ...(draftError ? { detail: { draft: draftError } } : {}) }
     const missing = a.template === 'details_needed' ? (a.missing?.length ? a.missing : (missingOf(readBrief(contact.extra)) as string[])) : undefined
     const sent = await sendOutreachTemplate(contact.id, { template: a.template, url, missing, callbackAt, trialEndsAt, actor, callId: call?.id ?? null }, now)
     if (!sent.ok) return { ...refusal(sent.reason, ctx, LINES[language].failedSoft), detail: { whatsapp: sent.reason } }

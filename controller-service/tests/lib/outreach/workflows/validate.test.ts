@@ -55,7 +55,7 @@ describe('validateGraph', () => {
       g([n('t', 'trigger.manual'), n('m', 'whatsapp.text', { text: 'hi' }), n('x', 'end', {})], [e('t', 'out', 'm'), e('m', 'ok', 'x')])
     )
     expect(v.ok).toBe(true)
-    expect(v.warnings).toContainEqual({ nodeId: 'm', message: 'The "error" exit goes nowhere; the run will end there' })
+    expect(v.warnings).toContainEqual({ nodeId: 'm', message: 'The "error" exit goes nowhere; the run will fail there' })
   })
 
   it('allows a loop that waits and refuses one that spins', () => {

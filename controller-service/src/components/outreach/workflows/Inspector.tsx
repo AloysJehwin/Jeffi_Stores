@@ -1,14 +1,15 @@
 'use client'
 
 import { useId, useMemo, useState } from 'react'
-import { Plus, Trash2, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, Plus, Trash2, X } from 'lucide-react'
 import { Badge, btnGhost, inputCls } from '@/components/admin/kit/core'
 import IconButton from '@/components/ui/IconButton'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
+import { NumberInput } from '@/components/admin/kit/form'
 import Toggle from '@/components/ui/Toggle'
 import { nodeSpec, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type FieldSpec } from '@controller/lib/outreach/workflows/node-manifest'
-import type { WorkflowNode } from '@controller/lib/outreach/workflows/types'
-import { CATEGORY_LABEL, TEMPLATE_PATHS } from './graph-utils'
+import type { NodeRetry, NodeSettings, WorkflowNode } from '@controller/lib/outreach/workflows/types'
+import { CATEGORY_LABEL, isTrigger, TEMPLATE_PATHS } from './graph-utils'
 import type { Options } from './types'
 
 interface PickOption {
@@ -269,7 +270,7 @@ export function FieldInput({ spec, value, onChange, options, audience, nodeIds =
     case 'select':
     case 'event':
       return (
-        <Select aria-label={label} className="w-full" disabled={disabled} value={str} onChange={onChange} placeholder="Choose…" options={[{ value: '', label: 'Choose…' }, ...(spec.options ?? []).map(o => ({ value: o.value, label: o.label }))]} />
+        <AdminSelect ariaLabel={label} className="w-full" disabled={disabled} value={str} onChange={onChange} placeholder="Choose…" options={[{ value: '', label: 'Choose…' }, ...(spec.options ?? []).map(o => ({ value: o.value, label: o.label }))]} />
       )
     case 'multiselect':
       return <MultiSelectField label={label} value={value} onChange={onChange} options={spec.options ?? []} disabled={disabled} />
@@ -317,6 +318,90 @@ export function fieldsFor(node: WorkflowNode, fields: readonly FieldSpec[], audi
   })
 }
 
+/** What the Inspector changes on a node; null or false removes a settings, disabled or pinned key. */
+export interface NodePatch {
+  label?: string
+  config?: Record<string, unknown>
+  settings?: NodeSettings | null
+  disabled?: boolean | null
+  pinned?: null
+}
+
+const DEFAULT_RETRY: NodeRetry = { maxAttempts: 3, delaySeconds: 60, backoff: 'fixed' }
+const clamp = (v: string, min: number, max: number, dflt: number) => (v.trim() === '' || Number.isNaN(Number(v)) ? dflt : Math.min(max, Math.max(min, Math.round(Number(v)))))
+
+function NodeSettingsSection({ node, disabled, onChange }: { node: WorkflowNode; disabled?: boolean; onChange: (patch: NodePatch) => void }) {
+  const [open, setOpen] = useState(!!(node.settings || node.disabled || node.pinned))
+  const [showPin, setShowPin] = useState(false)
+  const retry = node.settings?.retry
+  const setSettings = (next: NodeSettings) => onChange({ settings: Object.keys(next).length ? next : null })
+  const setRetry = (r: NodeRetry | undefined) => {
+    const { retry: _drop, ...rest } = node.settings ?? {}
+    setSettings(r ? { ...rest, retry: r } : rest)
+  }
+  const setTimeoutS = (v: string) => {
+    const { timeoutSeconds: _drop, ...rest } = node.settings ?? {}
+    setSettings(v.trim() === '' ? rest : { ...rest, timeoutSeconds: clamp(v, 1, 600, 1) })
+  }
+  return (
+    <div className="space-y-3 border-t border-border-default pt-3" data-testid="node-settings">
+      <button type="button" className="flex items-center gap-1 text-xs font-semibold text-foreground" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        {open ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />} Settings
+      </button>
+      {open && (
+        <div className="space-y-4 text-xs text-foreground-muted">
+          <div className="space-y-2">
+            <Toggle label="Retry on error" checked={!!retry} disabled={disabled} onChange={on => setRetry(on ? DEFAULT_RETRY : undefined)} />
+            <p className="text-[11px]">Runs the node again when it takes its error exit. Never repeats a message whose delivery is unknown.</p>
+            {retry && (
+              <div className="space-y-2">
+                <label className="block space-y-1">
+                  Tries in all
+                  <NumberInput aria-label="Tries in all" min={2} max={10} disabled={disabled} value={retry.maxAttempts} onChange={e => setRetry({ ...retry, maxAttempts: clamp(e.target.value, 2, 10, 3) })} />
+                </label>
+                <label className="block space-y-1">
+                  Wait between (seconds)
+                  <NumberInput aria-label="Wait between (seconds)" min={1} max={86400} disabled={disabled} value={retry.delaySeconds} onChange={e => setRetry({ ...retry, delaySeconds: clamp(e.target.value, 1, 86400, 60) })} />
+                </label>
+                <label className="block space-y-1">
+                  Backoff
+                  <AdminSelect ariaLabel="Backoff" disabled={disabled} value={retry.backoff} onChange={v => setRetry({ ...retry, backoff: v === 'exponential' ? 'exponential' : 'fixed' })} options={[{ value: 'fixed', label: 'Fixed' }, { value: 'exponential', label: 'Doubles each time' }]} />
+                </label>
+              </div>
+            )}
+          </div>
+          <label className="block space-y-1">
+            Time limit (seconds)
+            <NumberInput aria-label="Time limit (seconds)" min={1} max={600} disabled={disabled} placeholder="None" value={node.settings?.timeoutSeconds ?? ''} onChange={e => setTimeoutS(e.target.value)} />
+            <span className="block text-[11px]">The node takes its error exit (or fails the run) when it runs longer.</span>
+          </label>
+          <div className="space-y-1">
+            <Toggle label="Turn this node off" checked={!!node.disabled} disabled={disabled} onChange={on => onChange({ disabled: on ? true : null })} />
+            <p className="text-[11px]">Runs skip it and carry on by its first exit.</p>
+          </div>
+          {node.pinned && (
+            <div className="space-y-1" data-testid="node-pinned">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-foreground">Pinned output · exit {node.pinned.port}</span>
+                {!disabled && (
+                  <button type="button" className={btnGhost} onClick={() => onChange({ pinned: null })}>
+                    Unpin
+                  </button>
+                )}
+              </div>
+              <button type="button" className="underline" aria-expanded={showPin} onClick={() => setShowPin(v => !v)}>
+                {showPin ? 'Hide output' : 'Show output'}
+              </button>
+              {showPin && <pre className="max-h-48 overflow-auto rounded bg-surface-secondary p-2 text-[11px] text-foreground">{JSON.stringify(node.pinned.output, null, 2)}</pre>}
+              <p className="text-[11px]">Test runs use this output instead of running the node.</p>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** The right-hand form for the selected node: its label, a control per manifest field, and Delete. */
 export default function Inspector({ node, nodeIds, options, audience, disabled, onChange, onDelete }: {
   node: WorkflowNode
@@ -324,7 +409,7 @@ export default function Inspector({ node, nodeIds, options, audience, disabled, 
   options: Options
   audience?: string
   disabled?: boolean
-  onChange: (patch: { label?: string; config?: Record<string, unknown> }) => void
+  onChange: (patch: NodePatch) => void
   onDelete: () => void
 }) {
   const spec = nodeSpec(node.type)
@@ -354,6 +439,7 @@ export default function Inspector({ node, nodeIds, options, audience, disabled, 
           {f.help && <p className="text-[11px]">{f.help}</p>}
         </div>
       ))}
+      {!isTrigger(node) && <NodeSettingsSection node={node} disabled={disabled} onChange={onChange} />}
     </div>
   )
 }

@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 
-vi.mock('@/components/ui/Select', () => ({
+vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ value, onChange, options, ...rest }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
-    <select aria-label={(rest as { 'aria-label'?: string })['aria-label']} value={value} onChange={e => onChange(e.target.value)}>
+    <select aria-label={(rest as { ariaLabel?: string }).ariaLabel} value={value} onChange={e => onChange(e.target.value)}>
       {options.map(o => (
         <option key={o.value} value={o.value}>
           {o.label}
@@ -168,5 +168,31 @@ describe('graph helpers', () => {
     expect(nodeSummary({ id: 'd', type: 'delay', config: { minutes: 30, callingHoursOnly: true }, position: { x: 0, y: 0 } })).toBe('30 min (calling hours)')
     expect(makeNode('end', [], { x: 21, y: 9 }).position).toEqual({ x: 16, y: 16 })
     expect(makeNode('end', ['end'], { x: 0, y: 0 }).id).toBe('end_2')
+  })
+})
+
+describe('Inspector node settings', () => {
+  const delayNode = { id: 'd', type: 'delay', config: { minutes: 5 }, position: { x: 0, y: 0 } }
+
+  it('retry on writes node.settings.retry, and unpinning removes the pin', () => {
+    const onChange = vi.fn()
+    const { rerender } = render(<Inspector node={delayNode} nodeIds={['d']} options={options} onChange={onChange} onDelete={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Retry on error' }))
+    expect(onChange).toHaveBeenCalledWith({ settings: { retry: { maxAttempts: 3, delaySeconds: 60, backoff: 'fixed' } } })
+    rerender(<Inspector node={{ ...delayNode, pinned: { port: 'out', output: { a: 1 } } }} nodeIds={['d']} options={options} onChange={onChange} onDelete={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Unpin' }))
+    expect(onChange).toHaveBeenLastCalledWith({ pinned: null })
+  })
+
+  it('turning the node off writes disabled, and a trigger has no settings', () => {
+    const onChange = vi.fn()
+    const { unmount } = render(<Inspector node={delayNode} nodeIds={['d']} options={options} onChange={onChange} onDelete={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Turn this node off' }))
+    expect(onChange).toHaveBeenCalledWith({ disabled: true })
+    unmount()
+    render(<Inspector node={{ id: 't', type: 'trigger.manual', config: {}, position: { x: 0, y: 0 } }} nodeIds={['t']} options={options} onChange={onChange} onDelete={() => {}} />)
+    expect(screen.queryByTestId('node-settings')).toBeNull()
   })
 })
