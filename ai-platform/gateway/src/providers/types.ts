@@ -18,9 +18,8 @@ export interface StockQuery {
 /** A photo library searched by keyword (no key = not configured, skipped). */
 export interface StockProvider {
   readonly name: StockProviderName
-  /** A key set on the provider itself (tests); live keys arrive per request. */
   configured(): boolean
-  search(q: StockQuery, key?: string): Promise<StockImage[]>
+  search(q: StockQuery): Promise<StockImage[]>
 }
 
 /** Validated, clamped image request as providers see it. */

@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
-import { BrowserQRCodeReader, IScannerControls } from '@zxing/browser'
+import { useState, useEffect } from 'react'
 import CopySku from '@/components/ui/CopySku'
+import { ScannerViewport } from '@/components/admin/scan/CameraScanner'
+import { toResolvableCode } from '@/lib/admin/scan-code'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { fmtQty } from '@/lib/shared/number-display'
 import { Sheet, TextInput, useActionToast } from '@/components/admin/kit'
@@ -96,20 +97,7 @@ export default function ScanClient() {
   const toast = useActionToast()
   const [errorMsg, setErrorMsg] = useState('')
   const [doneStatus, setDoneStatus] = useState('')
-  const videoRef = useRef<HTMLVideoElement>(null)
-  const controlsRef = useRef<IScannerControls | null>(null)
-  const scanningRef = useRef(false)
   const canWrite = useCanWrite('quick_scan:write')
-
-  const stopCamera = useCallback(() => {
-    controlsRef.current?.stop()
-    controlsRef.current = null
-    scanningRef.current = false
-  }, [])
-
-  useEffect(() => {
-    return () => stopCamera()
-  }, [stopCamera])
 
   useEffect(() => {
     if (!product) {
@@ -123,31 +111,6 @@ export default function ScanClient() {
       .then(d => setShelfLocations(d?.locations ?? []))
       .catch(() => setShelfLocations([]))
   }, [product])
-
-  useEffect(() => {
-    if (stage !== 'scanning' || scanningRef.current) return
-    if (!videoRef.current) return
-    scanningRef.current = true
-
-    const codeReader = new BrowserQRCodeReader()
-    codeReader
-      .decodeFromConstraints({ video: { facingMode: 'environment' } }, videoRef.current, async (result, _err, ctrl) => {
-        if (result) {
-          ctrl.stop()
-          controlsRef.current = null
-          scanningRef.current = false
-          await handleScanResult(result.getText())
-        }
-      })
-      .then(controls => {
-        controlsRef.current = controls
-      })
-      .catch(() => {
-        setErrorMsg('Camera access denied or unavailable.')
-        setStage('error')
-        scanningRef.current = false
-      })
-  }, [stage])
 
   async function handleScanResult(text: string) {
     const trimmed = text.trim()
@@ -176,9 +139,10 @@ export default function ScanClient() {
     }
   }
 
-  async function lookupProduct(sku: string) {
+  async function lookupProduct(code: string) {
     setStage('looking_up')
     try {
+      const sku = await toResolvableCode(code)
       const res = await fetch(`/api/admin/products/by-sku?q=${encodeURIComponent(sku)}`)
       const data = await res.json()
       if (res.status === 404) {
@@ -265,7 +229,6 @@ export default function ScanClient() {
   }
 
   function reset() {
-    stopCamera()
     setStage('idle')
     setOrder(null)
     setProduct(null)
@@ -324,22 +287,13 @@ export default function ScanClient() {
       )}
 
       {stage === 'scanning' && (
-        <div className="relative flex-1 bg-black overflow-hidden">
-          <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover" playsInline muted />
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <div className="relative w-60 h-60 rounded-2xl" style={{ boxShadow: '0 0 0 9999px rgba(0,0,0,0.55)' }}>
-              <span className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-white rounded-tl-2xl" />
-              <span className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-white rounded-tr-2xl" />
-              <span className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-white rounded-bl-2xl" />
-              <span className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-white rounded-br-2xl" />
-            </div>
-            <p className="mt-6 text-white/70 text-sm">Point at any QR code</p>
-          </div>
-          <button onClick={reset} className="absolute top-4 right-4 p-2 bg-black/50 rounded-full text-white">
+        <div className="relative flex flex-1 flex-col bg-black">
+          <button onClick={reset} aria-label="Close scanner" title="Close scanner" className="absolute right-3 top-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white">
             <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
+          <ScannerViewport onCode={handleScanResult} className="min-h-[60dvh] flex-1" hint="Point at a QR code or barcode" />
         </div>
       )}
 
@@ -393,7 +347,7 @@ export default function ScanClient() {
           </div>
           <div>
             <p className="text-lg font-semibold text-foreground">Not found</p>
-            <p className="text-foreground-muted text-sm mt-1">This QR code does not match any order or product.</p>
+            <p className="text-foreground-muted text-sm mt-1">This code does not match any order or product.</p>
           </div>
           <button
             onClick={reset}

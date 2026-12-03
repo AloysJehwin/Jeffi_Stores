@@ -3,7 +3,6 @@
 // (stock/<provider>-<id>), so a rebuild reuses the file. Free: no preauthorize/settle. Only when stock finds nothing
 // does pictureFor fall back to generateImage, which bills as before.
 import { aiGatewayHeaders, aiGatewayUrl } from '@/lib/shared/ai-client'
-import { stockKeyHeaders } from '@/lib/integrations/stock-keys'
 import { currentBucket, fetchRemoteImage, getS3Url, inspectObject, stableThumbnailKey, uploadGalleryImage } from '@/lib/shared/s3'
 import { queryOne } from '@/lib/shared/db'
 import { getRedisClient } from '@/lib/shared/redis'
@@ -88,12 +87,9 @@ const validHit = (h: unknown): h is StockHit => {
 /** The gateway's hits for one search, at least the shape's width; [] on any failure. */
 export async function searchStock(query: string, shape: StockShape): Promise<StockHit[]> {
   try {
-    // Keys saved in the admin panel (stock-keys.ts) go with the request and win; with none, the gateway uses its own
-    // (PIXABAY_API_KEY / PEXELS_API_KEY in its secret), and skips a library that has neither.
-    const keys = await stockKeyHeaders().catch(() => ({}))
     const res = await fetch(`${aiGatewayUrl()}/v1/images/stock`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...aiGatewayHeaders(), ...keys },
+      headers: { 'Content-Type': 'application/json', ...aiGatewayHeaders() },
       body: JSON.stringify({ query, orientation: ORIENTATION[shape], minWidth: STOCK_MIN_WIDTH[shape], perPage: 30 }),
       signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
     })

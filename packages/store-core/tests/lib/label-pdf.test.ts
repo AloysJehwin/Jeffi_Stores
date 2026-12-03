@@ -1,25 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-
-// pdfkit, qrcode and bwip-js are all mocked globally in tests/helpers/pdf-mocks.ts
-// which is auto-loaded via setupFiles + the mock in tests/setup.ts.
-// We add qrcode.toBuffer and bwip-js.toBuffer mocks here since label-pdf uses those.
-
-vi.mock('qrcode', () => ({
-  default: {
-    toBuffer: vi.fn().mockResolvedValue(Buffer.from('mock-qr-png')),
-    toDataURL: vi.fn().mockResolvedValue('data:image/png;base64,mockqr'),
-  },
-  toBuffer: vi.fn().mockResolvedValue(Buffer.from('mock-qr-png')),
-  toDataURL: vi.fn().mockResolvedValue('data:image/png;base64,mockqr'),
-}))
-
-vi.mock('bwip-js', () => ({
-  default: {
-    toBuffer: vi.fn().mockResolvedValue(Buffer.from('mock-barcode-png')),
-  },
-  toBuffer: vi.fn().mockResolvedValue(Buffer.from('mock-barcode-png')),
-}))
-
+import { describe, it, expect } from 'vitest'
 import {
   LABEL_SIZES,
   generateLabelPDF,
@@ -29,6 +8,11 @@ import {
   type LabelSize,
   type ShelfLabelItem,
 } from '@/lib/documents/label-pdf'
+
+// Page objects and the viewer preference sit outside the compressed streams.
+const pages = (pdf: Buffer) => pdf.toString('latin1').match(/\/Type \/Page(?!s)/g)?.length ?? 0
+const pageSize = (pdf: Buffer) =>
+  /\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/.exec(pdf.toString('latin1'))!.slice(1).map(Number)
 
 const mockProduct: LabelProduct = {
   id: 'p1',
@@ -57,10 +41,6 @@ const mockProductNoGst: LabelProduct = {
   price_ex_gst: 20,
   mrp: null,
 }
-
-beforeEach(() => {
-  vi.clearAllMocks()
-})
 
 // ---------------------------------------------------------------------------
 // LABEL_SIZES constant
@@ -106,10 +86,14 @@ describe('generateLabelPDF', () => {
   const allSizes: LabelSize[] = ['30x20', '30x50', '40x60', '50x50', '80x20', 'shelf-card']
 
   for (const size of allSizes) {
-    it(`returns a Buffer for size ${size}`, async () => {
+    it(`prints one ${size} page at actual size`, async () => {
       const result = await generateLabelPDF([mockProduct], size, 1)
-      expect(result).toBeInstanceOf(Buffer)
-      expect(result.length).toBeGreaterThan(0)
+      const spec = LABEL_SIZES.find(s => s.size === size)!
+      const [width, height] = pageSize(result)
+      expect(width).toBeCloseTo(spec.widthPt, 2)
+      expect(height).toBeCloseTo(spec.heightPt, 2)
+      expect(pages(result)).toBe(1)
+      expect(result.toString('latin1')).toContain('/PrintScaling /None')
     })
   }
 
@@ -119,9 +103,9 @@ describe('generateLabelPDF', () => {
     expect(result).toBeInstanceOf(Buffer)
   })
 
-  it('handles multiple copies', async () => {
-    const result = await generateLabelPDF([mockProduct], '30x20', 3)
-    expect(result).toBeInstanceOf(Buffer)
+  it('prints a page per copy', async () => {
+    const result = await generateLabelPDF([mockProduct, mockProductWithVariant], '30x20', 3)
+    expect(pages(result)).toBe(6)
   })
 
   it('handles product with variant name', async () => {
@@ -139,7 +123,7 @@ describe('generateLabelPDF', () => {
     expect(result).toBeInstanceOf(Buffer)
   })
 
-  it('renders 50x50 with variant_name (covers lines 256-259)', async () => {
+  it('renders 50x50 with variant_name', async () => {
     const result = await generateLabelPDF([mockProductWithVariant], '50x50', 1)
     expect(result).toBeInstanceOf(Buffer)
   })
@@ -150,7 +134,7 @@ describe('generateLabelPDF', () => {
     expect(result).toBeInstanceOf(Buffer)
   })
 
-  it('renders 80x20 with variant_name (covers lines 294-297)', async () => {
+  it('renders 80x20 with variant_name', async () => {
     const result = await generateLabelPDF([mockProductWithVariant], '80x20', 1)
     expect(result).toBeInstanceOf(Buffer)
   })
@@ -206,11 +190,14 @@ describe('generateLabelSheetPDF', () => {
     }
   })
 
-  it('handles large number of labels (pagination)', async () => {
+  it('fills A4 pages at the stock count (21 per sheet for 40x60)', async () => {
     const products = Array.from({ length: 20 }, (_, i) => ({ ...mockProduct, sku: `SKU-${i}`, name: `Product ${i}` }))
     const result = await generateLabelSheetPDF(products, '40x60', 2)
-    expect(result).toBeInstanceOf(Buffer)
-  })
+    expect(pages(result)).toBe(2)
+    const [width, height] = pageSize(result)
+    expect(width).toBeCloseTo(595.28, 2)
+    expect(height).toBeCloseTo(841.89, 2)
+  }, 30_000)
 })
 
 // ---------------------------------------------------------------------------
@@ -264,7 +251,7 @@ describe('generateShelfLabelPDF', () => {
     expect(result).toBeInstanceOf(Buffer)
   })
 
-  it('handles very long displayCode (truncated to 48 chars)', async () => {
+  it('handles a very long displayCode', async () => {
     const item: ShelfLabelItem = {
       displayCode: 'A'.repeat(100),
       warehouseName: 'Warehouse',

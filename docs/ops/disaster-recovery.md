@@ -115,6 +115,7 @@ All variables below must be present in the deployment environment before startin
 | `DATABASE_URL` | PostgreSQL connection string (points to RDS via tunnel or direct) | AWS Secrets Manager / .env |
 | `RAZORPAY_KEY_ID` | Razorpay public key | Razorpay dashboard |
 | `RAZORPAY_KEY_SECRET` | Razorpay secret key | Razorpay dashboard |
+| `RAZORPAY_WEBHOOK_SECRET` | Razorpay webhook signing secret | Razorpay dashboard |
 | `DELHIVERY_API_KEY` | Delhivery shipping API key | Delhivery partner portal |
 | `JWT_SECRET` | JWT signing secret (session tokens) | Secrets Manager |
 | `NEXTAUTH_SECRET` | NextAuth.js secret | Secrets Manager |
@@ -128,7 +129,7 @@ Verify at runtime:
 # Quick check — will list any undefined variables
 node -e "
 const required = [
-  'DATABASE_URL','RAZORPAY_KEY_ID','RAZORPAY_KEY_SECRET',
+  'DATABASE_URL','RAZORPAY_KEY_ID','RAZORPAY_KEY_SECRET','RAZORPAY_WEBHOOK_SECRET',
   'DELHIVERY_API_KEY','JWT_SECRET','NEXTAUTH_SECRET',
   'ENABLE_GST','BUSINESS_STATE_CODE','DELHIVERY_SELLER_ADDRESS'
 ];

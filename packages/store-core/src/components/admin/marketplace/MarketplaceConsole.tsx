@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Plug } from 'lucide-react'
 import ConnectionsGear, { type ConnectionState } from '@/components/admin/ConnectionsGear'
@@ -15,6 +15,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
 import type { MarketplaceConnectionStatus } from '@/lib/marketplace/connection-route'
+import AjioReportImport from './AjioReportImport'
 import ConnectPanel, { modeBadge } from './ConnectPanel'
 import InventoryPanel from './InventoryPanel'
 import ListingsMapper from './ListingsMapper'
@@ -25,7 +26,7 @@ import SettlementsPanel from './SettlementsPanel'
 import { MarketplaceBodyLoading } from './skeletons'
 
 type Channel = MarketplaceConnectionStatus['channel']
-type Tab = 'overview' | 'orders' | 'returns' | 'listings' | 'brands' | 'inventory' | 'settlements' | 'alerts' | 'changes' | 'runs'
+type Tab = 'overview' | 'import' | 'orders' | 'returns' | 'listings' | 'brands' | 'inventory' | 'settlements' | 'alerts' | 'changes' | 'runs'
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
@@ -40,9 +41,12 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'runs', label: 'Runs' },
 ]
 
+// AJIO has no seller API, so its reports are imported here.
+const tabsFor = (channel: Channel) => (channel === 'ajio' ? [TABS[0], { id: 'import' as Tab, label: 'Import reports' }, ...TABS.slice(1)] : TABS)
+
 const INFO: Record<Channel, { title: string; description: string }> = {
-  myntra: { title: 'Myntra', description: 'Orders pushed by Myntra, listings, stock, returns and settlements' },
-  ajio: { title: 'AJIO', description: 'Orders pushed by AJIO, purchase orders, listings, stock, returns and settlements' },
+  myntra: { title: 'Myntra', description: 'Orders and returns Myntra sends, packing and stock; listings and settlements by file' },
+  ajio: { title: 'AJIO', description: 'Orders and returns from AJIO reports, the stock file, listings and settlements' },
   flipkart: { title: 'Flipkart', description: 'Flipkart shipments, labels and dispatch, listings, stock, returns and settlements' },
 }
 
@@ -52,13 +56,21 @@ const COMING: Partial<Record<Tab, string>> = {
   settlements: 'settlement reports appear here once imported.',
 }
 
-/** Console shell for Myntra and AJIO: the connection lives in the gear; tabs fill in as they land. */
+const SIGN_IN_ERRORS: Record<string, string> = {
+  location_required: 'Enter the Location ID first.',
+  not_configured: 'Sign-in is not set up: save a partner app or ask your platform to.',
+  bad_state: 'That sign-in link expired. Try again.',
+  missing_params: 'Sign-in was not completed. Try again.',
+}
+
+/** Console shell for Myntra, AJIO and Flipkart: the connection lives in the gear; tabs fill in as they land. */
 export default function MarketplaceConsole({ channel }: { channel: Channel }) {
   const router = useRouter()
   const sp = useSearchParams()
   const info = INFO[channel]
+  const tabs = tabsFor(channel)
   const tabParam = sp.get('tab') as Tab | null
-  const [tab, setTabState] = useState<Tab>(tabParam && TABS.some(t => t.id === tabParam) ? tabParam : 'overview')
+  const [tab, setTabState] = useState<Tab>(tabParam && tabs.some(t => t.id === tabParam) ? tabParam : 'overview')
   const [status, setStatus] = useState<MarketplaceConnectionStatus | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [gearOpen, setGearOpen] = useState(false)
@@ -79,6 +91,19 @@ export default function MarketplaceConsole({ channel }: { channel: Channel }) {
   useEffect(() => {
     if (sp.get('connect') === '1') setGearOpen(true)
   }, [sp])
+  // Back from a marketplace sign-in (?connected=1, or 0 with an error).
+  const signInReported = useRef(false)
+  useEffect(() => {
+    const connected = sp.get('connected')
+    if (!connected || signInReported.current) return
+    signInReported.current = true
+    if (connected === '1') toast.result({ ok: true, text: `${info.title} connected.` })
+    else {
+      const error = sp.get('error') ?? ''
+      toast.error(SIGN_IN_ERRORS[error] || error || 'Sign-in failed.')
+      setGearOpen(true)
+    }
+  }, [sp, info.title, toast])
 
   const onChanged = useCallback(
     (msg?: string) => {
@@ -116,11 +141,11 @@ export default function MarketplaceConsole({ channel }: { channel: Channel }) {
       />
 
       {!status ? (
-        error ? <ErrorState body={error} /> : <MarketplaceBodyLoading tab={tab} />
+        error ? <ErrorState body={error} /> : <MarketplaceBodyLoading tab={tab} channel={channel} />
       ) : (
         <>
-          <Tabs tabs={TABS} value={tab} onChange={setTab} />
-          <Body tab={tab} channel={channel} status={status} panel={panel} onOpen={() => setGearOpen(true)} />
+          <Tabs tabs={tabs} value={tab} onChange={setTab} />
+          <Body tab={tab} channel={channel} status={status} panel={panel} onOpen={() => setGearOpen(true)} onImport={() => setTab('import')} />
         </>
       )}
     </div>
@@ -133,12 +158,14 @@ function Body({
   status,
   panel,
   onOpen,
+  onImport,
 }: {
   tab: Tab
   channel: Channel
   status: MarketplaceConnectionStatus
   panel: React.ReactNode
   onOpen: () => void
+  onImport: () => void
 }) {
   const name = INFO[channel].title
   if (!status.connected) {
@@ -156,6 +183,7 @@ function Body({
       />
     )
   }
+  if (tab === 'import') return <AjioReportImport />
   if (tab === 'alerts') return <ChannelAlerts channel={channel} />
   if (tab === 'changes') return <ChangeHistory channel={channel} />
   if (tab === 'runs') return <JobRuns channel={channel} />
@@ -163,7 +191,7 @@ function Body({
   if (tab === 'returns') return <MarketplaceReturns channel={channel} />
   if (tab === 'listings') return <ListingsMapper channel={channel} />
   if (tab === 'brands') return <BrandApprovalsPanel channel={channel} />
-  if (tab === 'inventory') return <InventoryPanel channel={channel} />
+  if (tab === 'inventory') return <InventoryPanel channel={channel} byFile={channel === 'ajio' && status.mode !== 'mock'} />
   if (tab === 'settlements') return <SettlementsPanel channel={channel} />
   if (tab !== 'overview') return <EmptyState title="Nothing here yet" body={`${name} ${COMING[tab]}`} />
   return (
@@ -179,15 +207,27 @@ function Body({
           <dt className="text-xs text-foreground-muted">Last event</dt>
           <dd className="mt-0.5 text-sm text-foreground">{status.lastEventAt ? when(status.lastEventAt) : 'None yet'}</dd>
         </div>
-        <div className="min-w-0 sm:col-span-2">
-          <dt className="text-xs text-foreground-muted">Push URL</dt>
-          <dd className="mt-0.5 flex min-w-0 items-center gap-2">
-            <code className="min-w-0 break-all text-xs text-foreground">{status.pushUrl}</code>
-            <CopyValue value={status.pushUrl} label="Copy push URL" />
-          </dd>
-        </div>
+        {channel === 'ajio' ? (
+          <div className="min-w-0 sm:col-span-2">
+            <dt className="text-xs text-foreground-muted">How orders arrive</dt>
+            <dd className="mt-0.5 text-sm text-foreground">AJIO has no seller API. Import the reports you download from AJIO Seller Central, and accept, pack and dispatch there.</dd>
+          </div>
+        ) : (
+          <div className="min-w-0 sm:col-span-2">
+            <dt className="text-xs text-foreground-muted">Push URL</dt>
+            <dd className="mt-0.5 flex min-w-0 items-center gap-2">
+              <code className="min-w-0 break-all text-xs text-foreground">{status.pushUrl}</code>
+              <CopyValue value={status.pushUrl} label="Copy push URL" />
+            </dd>
+          </div>
+        )}
       </dl>
-      {!status.lastEventAt && (
+      {channel === 'ajio' && (
+        <button type="button" className={`mt-3 ${btnGhost}`} onClick={onImport}>
+          Import reports
+        </button>
+      )}
+      {channel !== 'ajio' && !status.lastEventAt && (
         <p className="mt-3 text-xs text-foreground-muted">
           No orders have arrived yet. Open the gear for the push token and the steps to register it with {name}.
         </p>

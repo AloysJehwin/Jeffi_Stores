@@ -1,19 +1,14 @@
 // What GET /api/controller/providers/central returns for the Central providers page. Never a secret.
 
-export type CentralSource = 'saved' | 'env' | 'none'
-
 export interface CentralStatus {
-  /** saved in the controller, from env, or not set. */
-  source: CentralSource
+  /** The account's keys are in the platform secrets. */
+  configured: boolean
   /** Masked key id (Razorpay) or the last characters of the token (Delhivery). */
   hint: string | null
   mode?: 'live' | 'test' | null
   secretSet?: boolean
   webhookSecretSet?: boolean
   webhookUrl?: string
-  /** When and by whom the saved account was last written; null for env or not set. */
-  savedAt: string | null
-  savedBy: string | null
   /** Razorpay only: the last webhook receipt on the platform account. */
   lastWebhookAt?: string | null
   usage: CentralUsage
@@ -32,5 +27,11 @@ export interface CentralProvidersPayload {
   razorpay: CentralStatus
   delhivery: CentralStatus
 }
+
+/** The env vars each account is read from. */
+export const CENTRAL_ENV = {
+  razorpay: ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_WEBHOOK_SECRET'],
+  delhivery: ['DELHIVERY_API_KEY'],
+} as const
 
 export const CENTRAL_URL = '/api/controller/providers/central'

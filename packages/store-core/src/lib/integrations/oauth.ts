@@ -13,7 +13,7 @@ import { PLATFORM_APP_ENV, readOwnApp, type OwnAppFamily } from './own-apps'
 // Flagship credentials are keyed to this sentinel tenant (see lib/import/jobs.ts); its admin is the platform one.
 const PLATFORM_TENANT_ID = '00000000-0000-0000-0000-000000000000'
 
-export type OAuthProvider = 'google_merchant' | 'amazon_seller' | 'meta' | 'google_ads' | 'amazon_ads' | 'meta_ads'
+export type OAuthProvider = 'google_merchant' | 'amazon_seller' | 'meta' | 'google_ads' | 'amazon_ads' | 'meta_ads' | 'flipkart_seller'
 
 export const OAUTH_CALLBACK_PATHS: Record<OAuthProvider, string> = {
   google_merchant: '/api/admin/integrations/google/callback',
@@ -23,6 +23,7 @@ export const OAUTH_CALLBACK_PATHS: Record<OAuthProvider, string> = {
   google_ads: '/api/admin/integrations/google/callback',
   amazon_ads: '/api/admin/integrations/amazon-ads/callback',
   meta_ads: '/api/admin/integrations/meta-ads/callback',
+  flipkart_seller: '/api/admin/flipkart/oauth/callback',
 }
 
 const REQUIRED_ENV: Record<OAuthProvider, string[]> = {
@@ -32,6 +33,7 @@ const REQUIRED_ENV: Record<OAuthProvider, string[]> = {
   google_ads: ['GOOGLE_OAUTH_CLIENT_ID', 'GOOGLE_OAUTH_CLIENT_SECRET', 'GOOGLE_ADS_DEVELOPER_TOKEN', 'CRON_SECRET'],
   amazon_ads: ['AMAZON_ADS_CLIENT_ID', 'AMAZON_ADS_CLIENT_SECRET', 'CRON_SECRET'],
   meta_ads: ['META_APP_ID', 'META_APP_SECRET', 'CRON_SECRET'],
+  flipkart_seller: ['FLIPKART_APP_ID', 'FLIPKART_APP_SECRET', 'CRON_SECRET'],
 }
 
 export function oauthRedirectUri(provider: OAuthProvider): string {
@@ -41,15 +43,15 @@ export function oauthRedirectUri(provider: OAuthProvider): string {
 export interface OAuthProviderInfo {
   enabled: boolean
   redirectUri: string
-  missing: string[]
 }
 
 /** Whether the platform has the app credentials for a provider's OAuth flow, and the redirect URI
  * that must be registered in that provider's developer console. `ownKeys` are required keys the
  * store supplies itself (e.g. its own GOOGLE_ADS_DEVELOPER_TOKEN). */
 export function oauthProviderInfo(provider: OAuthProvider, ownKeys: string[] = []): OAuthProviderInfo {
-  const missing = REQUIRED_ENV[provider].filter(k => !process.env[k] && !ownKeys.includes(k))
-  return { enabled: missing.length === 0, redirectUri: oauthRedirectUri(provider), missing }
+  // Admin panels receive this: never name the env vars that are unset.
+  const enabled = REQUIRED_ENV[provider].every(k => !!process.env[k] || ownKeys.includes(k))
+  return { enabled, redirectUri: oauthRedirectUri(provider) }
 }
 
 const PROVIDER_FAMILY: Partial<Record<OAuthProvider, OwnAppFamily>> = {
@@ -57,6 +59,7 @@ const PROVIDER_FAMILY: Partial<Record<OAuthProvider, OwnAppFamily>> = {
   google_ads: 'google',
   amazon_seller: 'amazon_seller',
   amazon_ads: 'amazon_ads',
+  flipkart_seller: 'flipkart',
 }
 
 /** Sign-in for a store on any provider with an own-app family: enabled when the store saved its own

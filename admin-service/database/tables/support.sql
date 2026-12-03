@@ -20,7 +20,7 @@ CREATE TABLE public.support_messages (
     created_at timestamp with time zone DEFAULT now(),
     admin_id uuid,
     channel character varying(16) DEFAULT 'web'::character varying NOT NULL,
-    client_id character varying(64),
+    client_id character varying(128),
     payload jsonb,
     lang character varying(10),
     translations jsonb DEFAULT '{}'::jsonb NOT NULL,

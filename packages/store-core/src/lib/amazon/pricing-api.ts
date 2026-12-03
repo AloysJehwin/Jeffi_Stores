@@ -1,6 +1,8 @@
 import { resolveAmazonCreds } from '@/lib/integrations/resolve'
 import { spApiRequest } from './client'
 
+export { submissionProblems } from './submission'
+
 // SP-API Product Pricing v0 (offers batch) and Product Fees v0 (fee estimates batch), plus a price
 // change through Listings Items PATCH with Amazon's validation preview.
 
@@ -84,7 +86,7 @@ export const GST_ON_FEES = 0.18
 /** Fee lines grouped the way sellers read them; GST on fees is Amazon's own tax line when it
  * sends one, else 18% of the fees. */
 export function mapFeeResult(r: any, price: number): FeeEstimate | null {
-  const res = r?.FeesEstimateResult
+  const res = r?.FeesEstimateResult ?? r
   if (!res || res.Status !== 'Success') return null
   const sku = String(res.FeesEstimateIdentifier?.IdValue ?? '')
   const details: { type: string; amount: number }[] = (res.FeesEstimate?.FeeDetailList ?? []).map((d: any) => ({
@@ -129,7 +131,7 @@ export async function getFeeEstimates(items: { sku: string; price: number; fba: 
   })
   const bySku = new Map(batch.map(i => [i.sku, i.price]))
   return (Array.isArray(res) ? res : [])
-    .map((r: any) => mapFeeResult(r, bySku.get(String(r?.FeesEstimateResult?.FeesEstimateIdentifier?.IdValue ?? '')) ?? 0))
+    .map((r: any) => mapFeeResult(r, bySku.get(String((r?.FeesEstimateResult ?? r)?.FeesEstimateIdentifier?.IdValue ?? '')) ?? 0))
     .filter(Boolean) as FeeEstimate[]
 }
 
@@ -142,19 +144,11 @@ export async function patchPrice(sku: string, productType: string, price: number
       productType,
       patches: [
         {
-          op: 'replace',
+          op: 'merge',
           path: '/attributes/purchasable_offer',
-          value: [{ marketplace_id: creds.marketplaceId, currency: 'INR', our_price: [{ schedule: [{ value_with_tax: price }] }] }],
+          value: [{ marketplace_id: creds.marketplaceId, currency: 'INR', audience: 'ALL', our_price: [{ schedule: [{ value_with_tax: price }] }] }],
         },
       ],
     },
   })
-}
-
-/** Amazon's own problems with a submission (status INVALID or ERROR issues). */
-export function submissionProblems(res: any): string[] {
-  const issues: any[] = res?.issues ?? []
-  const errors = issues.filter(i => String(i?.severity).toUpperCase() === 'ERROR').map(i => String(i?.message ?? i?.code ?? 'Amazon rejected the change'))
-  if (errors.length) return errors
-  return res?.status === 'INVALID' ? ['Amazon rejected the change'] : []
 }

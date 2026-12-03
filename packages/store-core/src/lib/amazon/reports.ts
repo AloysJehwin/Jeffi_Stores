@@ -3,6 +3,9 @@ import { queryMany, queryOne } from '@/lib/shared/db'
 import { resolveAmazonCreds } from '@/lib/integrations/resolve'
 import { withChannelLock, type RunResult } from '@/lib/channels/sync-run'
 import { istDate } from '@/lib/channels/report-store'
+import type { SettlementRow } from '@/lib/marketplace/adapter'
+import { importSettlementLines } from '@/lib/marketplace/settlements'
+import { parseDate } from '@/lib/marketplace/sheet'
 import { spApiRequest } from './client'
 
 // Reports API 2021-06-30: Sales and Traffic (daily and by child ASIN, last 30 days) and the V2
@@ -120,6 +123,39 @@ export function parseSettlement(tsv: string): Settlement | null {
   return out
 }
 
+const r2 = (v: number) => Math.round(v * 100) / 100
+
+/** The same report per order and transaction type, for the shared settlement ledger that marks orders settled. */
+export function settlementLines(tsv: string): SettlementRow[] {
+  const lines = tsv.split(/\r?\n/).filter(l => l.trim())
+  const head = (lines[0] ?? '').split('\t').map(h => h.trim().toLowerCase())
+  const col = (row: string[], name: string) => (row[head.indexOf(name)] ?? '').trim()
+  const by = new Map<string, SettlementRow>()
+  for (const line of lines.slice(1)) {
+    const row = line.split('\t')
+    const ref = col(row, 'settlement-id')
+    const amount = n(col(row, 'amount'))
+    if (!ref || !amount) continue
+    const tx = col(row, 'transaction-type')
+    const orderId = col(row, 'order-id') || null
+    const key = `${ref}|${orderId ?? ''}|${tx}`
+    let l = by.get(key)
+    if (!l) {
+      const lineType = /refund|chargeback|guarantee/i.test(tx) ? 'refund' : orderId && /^order$/i.test(tx) ? 'sale' : 'adjustment'
+      l = { settlementRef: ref, externalOrderId: orderId, lineType, gross: 0, commission: 0, fees: 0, taxWithheld: 0, net: 0, postedOn: parseDate(col(row, 'posted-date')) }
+      by.set(key, l)
+    }
+    const kind = `${col(row, 'amount-type')} ${col(row, 'amount-description')}`
+    l.net += amount
+    // Charges are negative in the report and positive in the ledger.
+    if (/tcs|tds|withheld/i.test(kind)) l.taxWithheld -= amount
+    else if (/commission/i.test(kind)) l.commission -= amount
+    else if (/fee/i.test(kind)) l.fees -= amount
+    else l.gross += amount
+  }
+  return [...by.values()].map(l => ({ ...l, gross: r2(l.gross), commission: r2(l.commission), fees: r2(l.fees), taxWithheld: r2(l.taxWithheld), net: r2(l.net) }))
+}
+
 async function collect(db: { query: (s: string, p?: any[]) => Promise<any> }, req: { report_id: string; report_type: string; data_start: string; data_end: string }): Promise<number> {
   const r = await getReport(req.report_id)
   if (r.processingStatus === 'IN_QUEUE' || r.processingStatus === 'IN_PROGRESS') return 0
@@ -184,8 +220,11 @@ export async function runAmazonReports(now = new Date()): Promise<RunResult> {
         if (!r.reportDocumentId) continue
         const seen = await queryOne(`SELECT 1 FROM amazon_report_requests WHERE report_id = $1`, [String(r.reportId)])
         if (seen) continue
-        const s = parseSettlement(await downloadDocument(String(r.reportDocumentId)))
+        const tsv = await downloadDocument(String(r.reportDocumentId))
+        const s = parseSettlement(tsv)
         if (s) {
+          // Before the report is marked seen, so a failed import is read again.
+          await importSettlementLines('amazon', settlementLines(tsv), { source: 'api' })
           await db.query(
             `INSERT INTO amazon_settlements (settlement_id, start_date, end_date, deposit_date, total_amount, currency, product_sales, fees, refunds, tax_withheld, other, breakdown)
              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb)
@@ -217,14 +256,15 @@ export async function loadAmazonSales() {
       `WITH cat AS (
          SELECT COALESCE(v.sku, p.sku) AS sku, COALESCE(v.cost_price, p.cost_price) AS cost FROM products p LEFT JOIN product_variants v ON v.product_id = p.id
        )
-       SELECT COALESCE(SUM(i.item_price - COALESCE(i.item_tax, 0)), 0) AS revenue_ex_tax,
-              COALESCE(SUM(i.quantity * cat.cost), 0) AS cost,
-              COALESCE(SUM(i.quantity * f.total_fees), 0) AS fees,
+       SELECT COALESCE(SUM(i.unit_price - COALESCE(i.unit_tax, 0)), 0) AS revenue_ex_tax,
+              COALESCE(SUM(cat.cost), 0) AS cost,
+              COALESCE(SUM(f.total_fees), 0) AS fees,
               count(*) FILTER (WHERE cat.cost IS NULL) AS lines_without_cost,
               count(*) AS lines
-         FROM amazon_order_items i JOIN amazon_orders a ON a.amazon_order_id = i.amazon_order_id
+         FROM marketplace_order_items i JOIN marketplace_orders o ON o.id = i.marketplace_order_id
          LEFT JOIN cat ON cat.sku = i.sku LEFT JOIN amazon_fee_estimates f ON f.sku = i.sku
-        WHERE a.purchase_date > now() - interval '30 days' AND a.status <> 'Canceled'`
+        WHERE o.channel = 'amazon' AND COALESCE(o.placed_at, o.created_at) > now() - interval '30 days'
+          AND o.status NOT IN ('cancelled', 'rejected', 'returned') AND COALESCE(i.status, '') NOT IN ('cancelled', 'rejected', 'returned')`
     ),
   ])
   const p = profit ?? {}

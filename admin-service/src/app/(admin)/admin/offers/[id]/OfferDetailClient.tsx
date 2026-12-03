@@ -2,7 +2,8 @@
 
 import { useState, useCallback, type ReactNode } from 'react'
 import Link from 'next/link'
-import { Badge, DetailHeader, DraftLockBanner, FormFooter, LockedFieldset, PageBody, StatusBadge, fieldInputCls, stickyAboveFooter } from '@/components/admin/kit'
+import { Rocket } from 'lucide-react'
+import { Badge, DetailHeader, DraftLockBanner, FormButton, FormFooter, LockedFieldset, PageBody, StatusBadge, fieldInputCls, stickyAboveFooter } from '@/components/admin/kit'
 import { useRouter } from 'next/navigation'
 import { ap } from '@/lib/shared/admin-path'
 import { useToast } from '@/contexts/ToastContext'
@@ -324,14 +325,9 @@ export default function OfferDetailClient({
           cancelLabel="Cancel"
           discard={lock.canDiscard ? discardDraft : undefined}
         >
-          <button
-            type="button"
-            onClick={publish}
-            disabled={publishing || edit.status === 'closing' || edit.status === 'closed'}
-            className="control-md whitespace-nowrap bg-accent-500 text-white hover:bg-accent-600 font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
+          <FormButton type="button" icon={Rocket} onClick={publish} disabled={publishing || edit.status === 'closing' || edit.status === 'closed'}>
             {publishing ? 'Publishing…' : 'Publish'}
-          </button>
+          </FormButton>
         </FormFooter>
       )}
       {conflicts && (

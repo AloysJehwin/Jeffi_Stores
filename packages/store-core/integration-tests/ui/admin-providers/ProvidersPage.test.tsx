@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { T1, mockApi, platformData, storeData, writes } from './fixtures'
 
 // Settings → Providers page: GET /api/admin/settings/providers (?tenant= for a store when the flagship picks one),
-// then the channel row, AI routing and, for the flagship's platform scope, integrations and secrets.
+// then the channel row, AI routing and, on the controller's platform scope, integrations and secrets.
 
 vi.mock('@/contexts/ToastContext', () => ({ useToastOptional: () => null, useToast: () => ({ showToast: vi.fn() }) }))
 let canWrite = true
@@ -24,7 +24,7 @@ describe('ProvidersPage', () => {
     await loaded()
     expect(screen.getByText("Read only: changes are made in the controller. Keys live in the platform's secrets.")).toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Scope' })).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Secrets' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Secrets' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save AI routing' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Move Razer up in Text and chat' })).not.toBeInTheDocument()
     // Credential tests and stock image keys are the controller's.

@@ -11,6 +11,7 @@ import { ActionButton, Card, DetailHeader, EmptyState, EntityPage, Field, Fields
 import { ChangeLog } from '@/components/admin/change-log'
 import RecordReplies from '@/components/admin/replies/RecordReplies'
 import SendOnWhatsAppButton from '@/components/admin/whatsapp/SendOnWhatsAppButton'
+import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import QuotationDetailLoading from './view/loading'
 
 const th = 'px-4 py-2.5 text-xs font-medium text-foreground-muted whitespace-nowrap'
@@ -91,8 +92,8 @@ export default function QuotationDetailClient({ id }: { id: string }) {
     storedSubtotal > 0 ? parseFloat(q.total_amount || '0') : computedSubtotal + computedCgst + computedSgst
 
   const secondary: KitAction[] = []
-  if (q.status === 'draft' && !q.from_rfq) secondary.push({ key: 'edit', label: 'Edit', icon: Pencil, href: ap(`/admin/quotations?view=editor&edit=${q.id}`) })
-  if (q.converted_order_id) secondary.push({ key: 'invoice', label: 'View Invoice', icon: ExternalLink, href: ap(`/admin/invoices/${q.converted_order_id}/view`) })
+  if (q.status === 'draft' && !q.from_rfq) secondary.push({ key: 'edit', label: 'Edit', icon: Pencil, compact: true, href: ap(`/admin/quotations?view=editor&edit=${q.id}`) })
+  if (q.converted_order_id) secondary.push({ key: 'invoice', label: 'View Invoice', icon: ExternalLink, compact: true, href: ap(`/admin/invoices/${q.converted_order_id}/view`) })
   const addr = (...parts: any[]) => parts.filter(Boolean).join(', ')
   const totalsRow = (label: string, value: string) => (
     <div className="flex justify-between gap-8">
@@ -119,8 +120,8 @@ export default function QuotationDetailClient({ id }: { id: string }) {
             <>
               {q.status === 'draft' && q.from_rfq && canWrite && <ActionButton variant="primary" action={{ label: finalizing ? 'Finalizing…' : 'Finalize Quotation', busy: finalizing, onClick: finalize }} />}
               {q.status !== 'draft' && <SendOnWhatsAppButton doc="quotation" id={q.id} scope="quotations" />}
-              <a href={`/api/admin/quotations/${q.id}/pdf`} target="_blank" rel="noopener noreferrer" className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600">
-                <Download className="h-4 w-4" />
+              <a href={`/api/admin/quotations/${q.id}/pdf`} target="_blank" rel="noopener noreferrer" aria-label="Download PDF" title="Download PDF" className={`control-md bg-accent-500 font-medium text-white hover:bg-accent-600 ${phoneIcon}`}>
+                <Download className="h-4 w-4 max-md:h-5 max-md:w-5" />
                 Download PDF
               </a>
             </>

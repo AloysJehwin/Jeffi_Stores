@@ -28,6 +28,7 @@ Register both where the provider allows it. The Accounts tab on Social Posts als
 | Social Posts: Facebook and Instagram (Meta app) | `/api/admin/social/callback` |
 | Meta Ads (Meta app) | `/api/admin/integrations/meta-ads/callback` |
 | Pinterest, LinkedIn, X, Google Business Profile, YouTube | `/api/admin/social/network/callback` |
+| Flipkart seller sign-in | `/api/admin/flipkart/oauth/callback` |
 
 Production example: `https://admin.jeffistores.in/api/admin/social/network/callback`.
 
@@ -39,6 +40,21 @@ These callbacks run in **admin-service** (every `/api/admin/*` path is routed th
 |---|---|
 | Local | `.env.local.overrides` at the repo root, then restart `npm run dev`. Not `.env.local`, which `predev` rewrites from Secrets Manager. |
 | Production | `jeffi/production` in Secrets Manager. The store apps (storefront, admin, business) read `jeffi/store`, which `deploy/k8s/bootstrap/store-secret.sh` copies from `jeffi/production` on every release (`deploy/k8s/README.md`). Do not paste keys in chat or commit them. |
+
+## Platform credentials
+
+Keys for the services the platform provides to every store live only in the secret stores (AWS Secrets Manager and Azure Key Vault) and reach pods as env vars. No controller or admin screen asks for them; the controller's Providers page holds their non-secret settings and tests them. A store's own accounts (marketplaces, social, ads, own OAuth apps, own delivery account) are entered by its owner in the store admin.
+
+| Service | Env names | Secrets (Key Vault names use dashes) |
+|---|---|---|
+| Central Razorpay | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | `jeffi/production`, `jeffi/store` |
+| Central Delhivery | `DELHIVERY_API_KEY` | `jeffi/production`, `jeffi/store` |
+| Twilio | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` (optionally `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET`) | `jeffi/production`, `jeffi/store`, `jeffi/messaging/production` |
+| AWS SMS and WhatsApp | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | `jeffi/production`, `jeffi/store`, `jeffi/messaging/production` |
+| Calls and speech | `EXOTEL_API_KEY`, `EXOTEL_API_TOKEN`, `SARVAM_API_KEY`, `AZURE_SPEECH_KEY` | `jeffi/production` (`voice-secret.sh` copies them to voice-service) |
+| AI providers | see `deploy/k8s/bootstrap/ai-gateway-secret.sh` | `jeffi/ai-gateway/production`, `jeffi/production` |
+| Stock photos | `PEXELS_API_KEY`, `PIXABAY_API_KEY` | `jeffi/production`, `jeffi/store` (`ai-gateway-secret.sh` copies them to the gateway) |
+| Workflow secrets (`{{secrets.NAME}}`) | `WORKFLOW_SECRET_<NAME>` | `jeffi/production` only |
 
 `deploy/k8s/bootstrap/ensure-release-secrets.sh` warns when `META_APP_ID` or `META_APP_SECRET` is missing from `jeffi/production`.
 
@@ -69,16 +85,20 @@ The flagship already works through `AMAZON_LWA_CLIENT_ID` and the refresh token.
 1. **Register as a developer.** In Seller Central (sellercentral.amazon.in), go to Apps and Services, then Develop Apps (Developer Central).
 2. **Complete the developer profile.**
    - Pick "public developer" so other sellers can authorise the app.
-   - Roles: Product Listing, Pricing, Inventory and Order Tracking, and Amazon Fulfilment.
-   - For buyer names and addresses on imported orders, also request the restricted Direct-to-Consumer Shipping role. It needs the security questionnaire.
+   - Roles: Product Listing, Pricing, Inventory and Order Tracking, Amazon Fulfilment, Selling Partner Insights (the connection test) and Finance and Accounting (settlement reports).
+   - Also request the restricted Direct-to-Consumer Shipping role for Easy Ship and shipment confirmation. It needs the security questionnaire. Imported orders carry only city, state and PIN code, never the buyer's name or street.
 3. **Add a new app client** with the API type SP-API.
 4. **Set the OAuth fields:**
    - OAuth Redirect URI: `https://admin.jeffistores.in/api/admin/integrations/amazon/callback`
-   - Login URI: `https://admin.jeffistores.in`
+   - Login URI: `https://admin.jeffistores.in/api/admin/integrations/amazon/login` (Amazon calls it during sign-in; a bare host does not work)
 5. **Copy the IDs:**
    - The App ID (`amzn1.sp.solution...`) goes into `AMAZON_SP_APP_ID`.
    - The LWA credentials (View under the app) go into `AMAZON_LWA_APP_CLIENT_ID` and `AMAZON_LWA_APP_CLIENT_SECRET`.
 6. **Until the app is published,** set `AMAZON_SP_APP_DRAFT=true` so consent uses the draft (beta) flow.
+
+A store using its own SP-API app registers the same two URIs; its app panel in the admin shows them.
+
+A saved connection talks to production unless a host is chosen or `AMAZON_SP_API_HOST` is set. Optional overrides: `AMAZON_ORDERS_API=v0` (old Orders calls), `AMAZON_CARRIER_CODES_JSON` (courier name to Amazon carrier code for self-ship confirmation), `AMAZON_SP_USER_AGENT`.
 
 Approval: the developer profile takes a few days. The restricted role takes 2 to 4 weeks.
 
@@ -166,6 +186,17 @@ Connections made before the insights and comments permissions were requested sho
 
 A store's own app needs no App Review while only people with a role on the app (admins, developers, testers) sign in with it, which covers a store connecting its own Pages and ad accounts.
 
+## 7. Flipkart partner app (seller sign-in)
+
+Keys: `FLIPKART_APP_ID` and `FLIPKART_APP_SECRET`. Flipkart forbids sellers sharing a self-access app with a third party, so hosted stores need this.
+
+1. Register as an **API Partner** at the [Flipkart Partner Dashboard](https://partners.flipkart.com/landing/home-page?redirect_url=/) with the company details.
+2. Profile, then Manage API Access, then Create Application, with the redirect URI `https://admin.jeffistores.in/api/admin/flipkart/oauth/callback` (https only).
+3. Put the two keys in `jeffi/production`, or save the app in the flagship admin under Flipkart, then the connect panel.
+4. Sign in with one seller account (turn on automatic invoicing in Seller Hub first) and run a pack, ready-to-dispatch, manifest and cancel before offering it to stores.
+
+Approval: partner verification takes about 3 days. Order notifications are a separate Seller Hub ticket (VAPT and NDA certificates) and are optional, since the sync job polls.
+
 ---
 
 ## Approvals that need no new keys
@@ -197,6 +228,7 @@ Pick Jeffi's main Merchant Center account, which has a verified homepage, for th
 - [ ] Amazon Ads API: security profile created, access requested
 - [ ] SP-API public app: profile, roles, app client, redirect URI
 - [ ] Pinterest app: Standard access requested
+- [ ] Flipkart partner app: API Partner verified, application created, live pack and dispatch checked
 - [ ] LinkedIn app: page verified, Community Management API requested
 - [ ] X: Basic tier, OAuth 2.0 client
 - [ ] Google Cloud: YouTube API on, GBP access form, scopes added, verification submitted

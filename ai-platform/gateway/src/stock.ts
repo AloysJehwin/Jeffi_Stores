@@ -1,8 +1,8 @@
 // POST /v1/images/stock: keyword search over free photo libraries, in AI_STOCK_PROVIDERS order (default pexels,
-// pixabay). Keys from the admin panel come with the request (x-stock-key-pexels, x-stock-key-pixabay) and win; else
-// the gateway's own key (PEXELS_API_KEY / PIXABAY_API_KEY). Never logged. A provider without either is skipped; the first one with a usable hit answers. No key, no hits or every
-// provider failing all answer 200 with no results, so the app falls back to AI generation. Each provider's hits are
-// cached in Redis for 24 h by provider, query and orientation (Pixabay's caching rule, and one quota for all stores).
+// pixabay), with the gateway's own keys (PEXELS_API_KEY / PIXABAY_API_KEY from the platform's secrets; never logged).
+// A provider without its key is skipped; the first one with a usable hit answers. No key, no hits or every provider
+// failing all answer 200 with no results, so the app falls back to AI generation. Each provider's hits are cached in
+// Redis for 24 h by provider, query and orientation (Pixabay's caching rule, and one quota for all stores).
 
 import { createHash } from 'node:crypto'
 import type { Redis } from 'ioredis'
@@ -62,22 +62,9 @@ async function readCache(redis: StockDeps['redis'], key: string): Promise<StockI
   }
 }
 
-export type StockKeys = Partial<Record<StockProviderName, string>>
-
-/** The per-request keys from the x-stock-key-<provider> headers. */
-export function stockKeysFrom(headers: Record<string, string | string[] | undefined>): StockKeys {
-  const out: StockKeys = {}
-  for (const name of STOCK_PROVIDER_ORDER) {
-    const v = headers[`x-stock-key-${name}`]
-    const key = (Array.isArray(v) ? v[0] : v)?.trim()
-    if (key) out[name] = key
-  }
-  return out
-}
-
-export async function handleStockSearch(body: unknown, deps: StockDeps, keys: StockKeys = {}): Promise<StockSearchResponse> {
+export async function handleStockSearch(body: unknown, deps: StockDeps): Promise<StockSearchResponse> {
   const p = parseStockRequest(body)
-  const route = (p.providers ?? deps.order).filter(n => deps.providers[n] && (keys[n] || deps.providers[n]!.configured()))
+  const route = (p.providers ?? deps.order).filter(n => deps.providers[n]?.configured())
   const tried: { provider: string; error: string }[] = []
   for (const name of route) {
     const key = stockCacheKey(name, p.query, p.orientation)
@@ -85,7 +72,7 @@ export async function handleStockSearch(body: unknown, deps: StockDeps, keys: St
     const cached = !!hits
     if (!hits) {
       try {
-        hits = await deps.providers[name]!.search({ query: p.query, orientation: p.orientation, perPage: FETCH_PER_PAGE }, keys[name])
+        hits = await deps.providers[name]!.search({ query: p.query, orientation: p.orientation, perPage: FETCH_PER_PAGE })
       } catch (err) {
         tried.push({ provider: name, error: (err instanceof Error ? err.message : String(err)).slice(0, 300) })
         continue

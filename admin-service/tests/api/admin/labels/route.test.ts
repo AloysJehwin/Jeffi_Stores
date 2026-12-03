@@ -34,6 +34,7 @@ import { POST } from '@admin/app/api/(admin)/admin/labels/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryMany } from '@/lib/shared/db'
+import { generateLabelPDF } from '@/lib/documents/label-pdf'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -118,5 +119,16 @@ describe('POST /api/admin/labels', () => {
     const res = await POST(makeReq({ product_ids: ['variant:v1', 'subvariant:sv1'], size: '40x25' }))
     // variant and subvariant queries both return rows but only variant found → 200
     expect([200, 404]).toContain(res.status)
+  })
+
+  it('passes the chosen codes and a quick-action link to the renderer', async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    mockQueryMany.mockResolvedValue([{ id: 'p1', product_id: 'p1', variant_id: null, name: 'Bolt', sku: 'B1' }])
+    await POST(makeReq({ product_ids: ['product:p1', 'product:p1'], size: '40x25', qrAction: true, codes: 'qr' }))
+    const [items] = vi.mocked(generateLabelPDF).mock.calls[0]
+    expect(items).toHaveLength(2)
+    expect(items[0]).toMatchObject({ codes: 'qr', showPrice: false })
+    expect(items[0].qrUrl).toContain('/admin/dashboard?scan_pid=p1')
   })
 })

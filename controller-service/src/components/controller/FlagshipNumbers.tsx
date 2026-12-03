@@ -48,7 +48,6 @@ export default function FlagshipNumbers({ senders, storeName, dltHeaders = [] }:
                 channel={ch}
                 audience={g.audience}
                 initial={find(ch, g.audience)}
-                platformAccount
                 empty={
                   g.audience === 'customer'
                     ? `Not set: ${CHANNEL_LABEL[ch]} goes out from the platform default number.`
@@ -66,7 +65,7 @@ export default function FlagshipNumbers({ senders, storeName, dltHeaders = [] }:
           </div>
         </Card>
       ))}
-      <p className="text-xs text-foreground-muted">Credentials are stored encrypted and never shown again.</p>
+      <p className="text-xs text-foreground-muted">Twilio and AWS keys come from the platform&apos;s secrets and are never entered here.</p>
     </div>
   )
 }

@@ -9,7 +9,6 @@ import { AdminHostProvider } from '@/contexts/AdminHostContext'
 
 const links = [
   { href: '/admin/dashboard', label: 'Dashboard' },
-  { href: '/admin/scan', label: 'Scan' },
   { href: '/admin/orders', label: 'Orders', group: 'Sales', matchPaths: ['/admin/returns'] },
   { href: '/admin/customers', label: 'Customers', group: 'Sales' },
   { href: '/admin/products', label: 'Products', group: 'Catalog' },
@@ -45,11 +44,10 @@ describe('AdminMobileNav', () => {
     document.body.style.overflow = ''
   })
 
-  it('shows the user and role and the QuickScan link', () => {
+  it('shows the user and role', () => {
     mount()
     expect(screen.getByText(/Asha/)).toBeInTheDocument()
     expect(screen.getByText('(owner)')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'QuickScan' })).toHaveAttribute('href', '/admin/scan')
   })
 
   it('renders ungrouped, grouped and pinned links', () => {
@@ -119,15 +117,5 @@ describe('AdminMobileNav', () => {
   it('strips /admin from links on an admin host', () => {
     mount('admin.shop.test')
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/dashboard')
-    expect(screen.getByRole('link', { name: 'QuickScan' })).toHaveAttribute('href', '/scan')
-  })
-
-  it('omits the QuickScan entry when there is no scan link', () => {
-    render(
-      <AdminHostProvider host="shop.test">
-        <AdminMobileNav navLinks={[{ href: '/admin/orders', label: 'Orders' }]} username="A" role="r" />
-      </AdminHostProvider>
-    )
-    expect(screen.queryByText('QuickScan')).toBeNull()
   })
 })

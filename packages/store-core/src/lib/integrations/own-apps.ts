@@ -8,7 +8,7 @@ import { deleteIntegrationCredential, getIntegrationCredential, saveIntegrationC
 // way; only the app that shows the consent screen changes. The app that signed a store in is
 // recorded in the OAuth state and stored with its tokens, so code exchange and refresh use it.
 
-export const OWN_APP_FAMILIES = ['google', 'amazon_seller', 'amazon_ads', 'pinterest', 'linkedin', 'x'] as const
+export const OWN_APP_FAMILIES = ['google', 'amazon_seller', 'amazon_ads', 'flipkart', 'pinterest', 'linkedin', 'x'] as const
 export type OwnAppFamily = (typeof OWN_APP_FAMILIES)[number]
 export type AppSource = 'own' | 'platform'
 
@@ -26,6 +26,7 @@ export const PLATFORM_APP_ENV: Record<OwnAppFamily, { clientId: string; clientSe
   google: { clientId: 'GOOGLE_OAUTH_CLIENT_ID', clientSecret: 'GOOGLE_OAUTH_CLIENT_SECRET' },
   amazon_seller: { clientId: 'AMAZON_LWA_APP_CLIENT_ID', clientSecret: 'AMAZON_LWA_APP_CLIENT_SECRET', applicationId: 'AMAZON_SP_APP_ID' },
   amazon_ads: { clientId: 'AMAZON_ADS_CLIENT_ID', clientSecret: 'AMAZON_ADS_CLIENT_SECRET' },
+  flipkart: { clientId: 'FLIPKART_APP_ID', clientSecret: 'FLIPKART_APP_SECRET' },
   pinterest: { clientId: 'PINTEREST_APP_ID', clientSecret: 'PINTEREST_APP_SECRET' },
   linkedin: { clientId: 'LINKEDIN_CLIENT_ID', clientSecret: 'LINKEDIN_CLIENT_SECRET' },
   x: { clientId: 'X_CLIENT_ID', clientSecret: 'X_CLIENT_SECRET' },
@@ -35,6 +36,7 @@ export const OWN_APP_LABEL: Record<OwnAppFamily, string> = {
   google: 'Google OAuth client',
   amazon_seller: 'Amazon Selling Partner app',
   amazon_ads: 'Amazon Ads (Login with Amazon) app',
+  flipkart: 'Flipkart partner app',
   pinterest: 'Pinterest app',
   linkedin: 'LinkedIn app',
   x: 'X app',

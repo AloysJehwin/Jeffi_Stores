@@ -223,6 +223,7 @@ const PORTAL_URL: Partial<Record<OrderChannel, (id: string) => string>> = {
   amazon: id => `https://sellercentral.amazon.in/orders-v3/order/${encodeURIComponent(id)}`,
   flipkart: () => 'https://seller.flipkart.com/index.html#dashboard/orders',
   myntra: () => 'https://partners.myntra.com',
+  ajio: () => 'https://seller.ajio.com',
 }
 
 interface DetailRow {
@@ -256,10 +257,14 @@ interface ShipmentRow {
 const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null)
 
 function documentList(row: DetailRow, s: ShipmentRow | null, mode: MarketplaceMode): MarketplaceOrderDetail['documents'] {
+  // AJIO has no seller API, so its documents are only on Seller Central.
+  if (row.channel === 'ajio' && mode !== 'mock') {
+    return (['label', 'invoice', 'manifest'] as const).map(kind => ({ kind, available: false, hint: 'Download from AJIO Seller Central.' }))
+  }
   const hasPacket = !!(s?.packet_id || s?.doc_report_ref || s?.label_key)
   const packable = row.logistics === 'marketplace' && hasPacket
-  const labelHint = row.logistics === 'fba' ? 'Amazon fulfils this order.' : row.logistics === 'self' ? 'Self-shipped orders use your own courier label.' : 'Available once the order is packed.'
-  // Flipkart's labels call returns the label and tax invoice in one PDF; Amazon's invoice comes from our own Orders.
+  const labelHint = row.logistics === 'fba' ? 'The marketplace fulfils this order.' : row.logistics === 'self' ? 'Self-shipped orders use your own courier label.' : 'Available once the order is packed.'
+  // The marketplace serves its own tax invoice; Amazon's invoice comes from our own Orders.
   const invoiceOk = packable && row.channel !== 'amazon'
   return [
     { kind: 'label', available: packable || (mode === 'mock' && row.logistics === 'marketplace' && row.status !== 'created'), ...(packable ? {} : { hint: labelHint }) },

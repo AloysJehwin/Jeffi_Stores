@@ -23,8 +23,8 @@ import type { TenantSender } from '@/lib/messaging/tenant-senders'
 // AWS End User Messaging: WhatsApp through Social Messaging (the Cloud API JSON is passed through to
 // Meta), SMS through SMS-Voice v2. Configured only when the linked phone number id / SMS origination
 // identity are set; until then `configured` is false and callers treat sends as not sent. Status and
-// inbound events arrive through SNS at /api/webhooks/aws-messaging. A store with its own AWS account
-// (tenant_messaging_senders) gets the same providers bound to its ids and keys through the *For factories.
+// inbound events arrive through SNS at /api/webhooks/aws-messaging. A store with its own sender
+// (tenant_messaging_senders) gets the same providers bound to its ids through the *For factories, on the platform's keys.
 
 const REGION = process.env.AWS_MESSAGING_REGION || process.env.AWS_REGION || 'us-east-1'
 const WA_PHONE_ID = process.env.AWS_WHATSAPP_PHONE_NUMBER_ID || ''
@@ -41,11 +41,11 @@ const credentials =
     ? { accessKeyId: process.env.AWS_ACCESS_KEY_ID, secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY }
     : undefined
 
-// An India DLT sender ("use the platform's AWS account"): the platform env credentials from ap-south-1, none stored.
+// An India DLT sender sends from ap-south-1.
 export const IN_DLT_REGION = 'ap-south-1'
 export const usesPlatformCredentials = (ov?: SenderOverride) => ov?.config.credentials === 'platform'
 
-// Everything a send reads: the platform env, or the store's own account.
+// Everything a send reads: the platform env, or the store sender's ids.
 const cfg = (ov?: SenderOverride) =>
   ov
     ? {
@@ -56,7 +56,7 @@ const cfg = (ov?: SenderOverride) =>
         waFrom: ov.sender,
         configurationSet: ov.config.configuration_set || '',
         dltEntityId: ov.config.dlt_entity_id || '',
-        credentials: usesPlatformCredentials(ov) ? credentials : { accessKeyId: ov.config.access_key_id, secretAccessKey: ov.config.secret_access_key },
+        credentials,
       }
     : {
         region: REGION,
@@ -72,10 +72,10 @@ const cfg = (ov?: SenderOverride) =>
 let social: SocialMessagingClient | null = null
 let sms: PinpointSMSVoiceV2Client | null = null
 let s3: S3Client | null = null
-// Per-store clients are kept by account + region so a store's sends reuse one connection pool.
+// Store senders' clients are kept by region so their sends reuse one connection pool.
 const socials = new Map<string, SocialMessagingClient>()
 const smss = new Map<string, PinpointSMSVoiceV2Client>()
-const ovKey = (ov: SenderOverride) => `${cfg(ov).region}:${usesPlatformCredentials(ov) ? 'platform' : ov.config.access_key_id}`
+const ovKey = (ov: SenderOverride) => cfg(ov).region
 function socialClient(ov?: SenderOverride) {
   if (!ov) return (social ??= new SocialMessagingClient({ region: REGION, credentials }))
   const k = ovKey(ov)

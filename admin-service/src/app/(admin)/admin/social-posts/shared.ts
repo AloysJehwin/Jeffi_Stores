@@ -58,7 +58,6 @@ export interface NetworkInfo {
   /** A manual connection carries the store's own app for refreshes. */
   ownApp: boolean
   configured: boolean
-  missing: string[]
   redirectUri: string | null
   limits: { caption: number; title?: number; hashtags?: number }
   requires: { image?: boolean; video?: boolean }

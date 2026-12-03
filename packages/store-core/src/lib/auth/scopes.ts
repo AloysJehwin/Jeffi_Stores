@@ -402,7 +402,7 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
   {
     key: 'quick_scan:write',
     label: 'QuickScan (Write)',
-    description: 'Scan and update order shipping status',
+    description: 'Scan barcodes into documents and update order status from packing slips',
     routes: ['/admin/scan'],
     group: 'Fulfilment',
   },
@@ -593,7 +593,7 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
   {
     key: 'myntra_ads:write',
     label: 'Myntra Ads (Write)',
-    description: 'Import Myntra Ads reports from the Myntra Partner Portal',
+    description: 'Import Myntra Ads performance reports',
     routes: ['/admin/myntra-ads'],
     group: 'Marketing',
   },

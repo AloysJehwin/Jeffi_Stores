@@ -76,8 +76,8 @@ export interface ProvidersData {
   voice?: VoiceView
   tenants?: TenantRow[]
   messaging?: { sms: Record<'twilio' | 'aws', boolean>; whatsapp: Record<'twilio' | 'aws' | 'meta', boolean> }
-  /** Which provider actually sends per channel for this scope, and what the chosen one still needs. */
-  messagingEffective?: Record<'sms' | 'whatsapp', { chosen: 'twilio' | 'aws' | 'meta'; effective: 'twilio' | 'aws' | 'meta' | null; fellBack: boolean; needs: string | null; requires: Record<'twilio' | 'aws', string> & { meta?: string } }>
+  /** Which provider actually sends per channel for this scope; the controller also gets what the chosen one still needs. */
+  messagingEffective?: Record<'sms' | 'whatsapp', { chosen: 'twilio' | 'aws' | 'meta'; effective: 'twilio' | 'aws' | 'meta' | null; fellBack: boolean; needs?: string | null; requires?: Record<'twilio' | 'aws', string> & { meta?: string } }>
   dlt?: DltView
 }
 
@@ -172,7 +172,7 @@ export const defaultModel = (models: ModelOption[] | undefined) => models?.find(
 /** Why a provider cannot serve: null when it can, or when the gateway's state is unknown. */
 export function unavailableReason(s: ProviderStatus | undefined): string | null {
   if (!s) return null
-  if (!s.configured) return 'Not configured: its key is missing from the gateway secret'
+  if (!s.configured) return 'Not configured on the platform'
   if (s.healthy === false) return 'Unhealthy: the gateway is skipping it for now'
   return null
 }

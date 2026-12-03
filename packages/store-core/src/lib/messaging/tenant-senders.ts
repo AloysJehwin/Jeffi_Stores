@@ -7,11 +7,12 @@ import { AUDIENCE_CHANNELS, PLATFORM_TENANT_ID, audiencesFor, isSenderAudience, 
 
 export { AUDIENCE_CHANNELS, PLATFORM_TENANT_ID, audiencesFor, isSenderAudience, type MessagingChannel, type SenderAudience }
 
-// A store's own SMS / WhatsApp senders (DLT header or WhatsApp number) with the provider credentials to send
-// through them: control-plane `tenant_messaging_senders`, one row per (tenant, channel, audience). Audiences:
+// A store's own SMS / WhatsApp senders (DLT header or WhatsApp number): control-plane `tenant_messaging_senders`,
+// one row per (tenant, channel, audience). Twilio and AWS senders use the platform's accounts; only a Meta number
+// the store connected itself holds a token. Audiences:
 // customer (shoppers), admin (store staff: the admin agent, staff OTP), ecom (flagship only: store owners on the
 // ecom portal). A missing audience falls back to the customer row; the platform tenant with no row sends from
-// the platform env. The credential blob is AES-GCM encrypted (token-cipher, SOCIAL_TOKEN_ENC_KEY); `meta` keeps
+// the platform env. The config blob is AES-GCM encrypted (token-cipher, SOCIAL_TOKEN_ENC_KEY); `meta` keeps
 // masked hints for the UI. messaging-service reads the same rows (src/providers/senders.ts).
 
 export type SenderProvider = 'twilio' | 'aws' | 'meta'
@@ -22,8 +23,8 @@ export interface TenantSender {
   provider: SenderProvider
   /** DLT header / Twilio number for SMS, the WhatsApp number for WhatsApp. */
   sender: string
-  /** Decrypted credentials — twilio: account_sid, auth_token | api_key_sid + api_key_secret, messaging_service_sid?;
-   *  aws: region, access_key_id, secret_access_key, whatsapp_phone_number_id?, waba_id?, sms_origination?, dlt_entity_id?, configuration_set?;
+  /** Decrypted config — twilio: messaging_service_sid?;
+   *  aws: region, whatsapp_phone_number_id?, waba_id?, sms_origination?, dlt_entity_id?, configuration_set?, credentials? ('platform' = India DLT);
    *  meta (a number the store connected itself, Meta Cloud API direct): access_token, phone_number_id, waba_id, business_id?, mode (coexistence | cloud). */
   config: Record<string, string>
   meta: Record<string, unknown>
@@ -48,6 +49,8 @@ const cache = new Map<string, { at: number; sender: TenantSender | null }>()
 
 const SECRET_KEYS = new Set(['auth_token', 'api_key_secret', 'secret_access_key', 'access_token'])
 const LAST4_KEYS = new Set(['account_sid', 'api_key_sid', 'messaging_service_sid', 'access_key_id', 'waba_id', 'whatsapp_phone_number_id', 'phone_number_id', 'business_id'])
+/** Twilio / AWS account keys: the platform's, read from env only, so never saved on a sender. */
+const ACCOUNT_KEYS = ['account_sid', 'auth_token', 'api_key_sid', 'api_key_secret', 'access_key_id', 'secret_access_key']
 
 const isChannel = (v: unknown): v is MessagingChannel => v === 'sms' || v === 'whatsapp'
 const isProvider = (v: unknown): v is SenderProvider => v === 'twilio' || v === 'aws' || v === 'meta'
@@ -77,17 +80,11 @@ function cleanConfig(config: Record<string, string | null | undefined>): Record<
   return out
 }
 
-/** The flagship may leave Twilio credentials out: its numbers are bought in the platform's own Twilio account, which
- *  the platform env already holds — no second copy of that auth token in the database. */
-export const usesPlatformAccount = (tenantId: string, provider: SenderProvider, c: Record<string, string>) =>
-  tenantId === PLATFORM_TENANT_ID && provider === 'twilio' && !c.account_sid && !c.auth_token && !c.api_key_sid && !c.api_key_secret
-
-function validate(channel: MessagingChannel, provider: SenderProvider, sender: string, c: Record<string, string>, tenantId: string) {
+function validate(channel: MessagingChannel, provider: SenderProvider, sender: string, c: Record<string, string>) {
   if (!sender) throw new Error('sender is required')
-  if (usesPlatformAccount(tenantId, provider, c)) return
+  if (ACCOUNT_KEYS.some(k => c[k])) throw new Error("Do not enter Twilio or AWS keys: they come from the platform's secrets")
   if (provider === 'aws' && isIndiaDltConfig(c)) {
     if (channel !== 'sms') throw new Error('The platform AWS account is only for India SMS (DLT)')
-    if (c.access_key_id || c.secret_access_key) throw new Error("Do not enter AWS keys with the platform's AWS account")
     return
   }
   if (provider === 'meta') {
@@ -95,11 +92,8 @@ function validate(channel: MessagingChannel, provider: SenderProvider, sender: s
     if (!c.access_token || !c.phone_number_id || !c.waba_id) throw new Error('Meta needs the access token, phone number id and WhatsApp Business Account id')
     return
   }
-  if (provider === 'twilio') {
-    if (!c.account_sid) throw new Error('Twilio account SID is required')
-    if (!c.auth_token && !(c.api_key_sid && c.api_key_secret)) throw new Error('Twilio needs an auth token or an API key SID + secret')
-  } else {
-    if (!c.region || !c.access_key_id || !c.secret_access_key) throw new Error('AWS needs region, access key id and secret access key')
+  if (provider === 'aws') {
+    if (!c.region) throw new Error('AWS needs a region')
     if (channel === 'whatsapp' && !c.whatsapp_phone_number_id) throw new Error('AWS WhatsApp needs the phone number id')
   }
 }
@@ -119,6 +113,8 @@ function decrypt(channel: MessagingChannel, row: Row): TenantSender | null {
   } catch (e: any) {
     throw new Error(`tenant sender for ${channel} cannot be decrypted: ${e?.message ?? e}`)
   }
+  // Account keys left on an older Twilio / AWS row are ignored: the send uses the platform's env keys.
+  if (row.provider !== 'meta') for (const k of ACCOUNT_KEYS) delete config[k]
   return {
     channel,
     audience: isSenderAudience(row.audience) ? row.audience : 'customer',
@@ -251,8 +247,8 @@ export async function saveTenantSender(i: {
   sender: string
   config: Record<string, string | null | undefined>
   createdBy?: string | null
-  /** A number the platform bought in its own Twilio account (lib/messaging/tenant-numbers): sends with the platform
-   *  env's credentials, so none are stored. Server code only, after checking the number is in that account. */
+  /** A number the platform bought in its own Twilio account (lib/messaging/tenant-numbers), so removing it releases it.
+   *  Server code only, after checking the number is in that account. */
   platformAccount?: boolean
   /** Merged into `meta` (e.g. the Twilio number SID and WhatsApp sender SID). */
   extraMeta?: Record<string, unknown>
@@ -276,8 +272,7 @@ export async function saveTenantSender(i: {
       if (bad) throw new Error(bad)
     }
   }
-  if (!(i.platformAccount && i.provider === 'twilio' && !Object.keys(config).length)) validate(i.channel, i.provider, sender, config, i.tenantId)
-  else if (!sender) throw new Error('sender is required')
+  validate(i.channel, i.provider, sender, config)
   const dltHeader = i.provider === 'aws' && isIndiaDltConfig(config) // a header is shared across stores, not a number
   const taken = dltHeader ? { rows: [] as { tenant_id: string; audience: string }[] } : await controlPlanePool().query<{ tenant_id: string; audience: string }>(
     `SELECT tenant_id::text, audience FROM tenant_messaging_senders

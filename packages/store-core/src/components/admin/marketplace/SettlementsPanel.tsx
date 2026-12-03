@@ -146,6 +146,7 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
         <Table rows={data.settlements} cols={SETTLEMENT_COLS} rowKey={r => r.id} empty={`No ${name} payouts in this period. Import the settlement report from the ${name} seller portal.`} />
         <p className="mt-3 text-xs text-foreground-muted">
           Download the payment / settlement report from the {name} seller portal and import it here. Re-importing the same payout replaces it, so overlapping reports are safe.
+          {channel === 'myntra' ? ' Import both the forward (sales) and reverse (returns) settled reports.' : ''}
           {data.mapping ? ' The column mapping from your last import is reused.' : ''}
         </p>
       </Section>

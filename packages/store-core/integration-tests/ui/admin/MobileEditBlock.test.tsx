@@ -9,7 +9,7 @@ import MobileEditBlock from '@/components/admin/MobileEditBlock'
 describe('MobileEditBlock', () => {
   it('shows the mobile notice and still renders the children for desktop', () => {
     render(<MobileEditBlock><p>Edit form</p></MobileEditBlock>)
-    expect(screen.getByText('Editing is not available on mobile')).toBeInTheDocument()
+    expect(screen.getByText('Open this on a computer')).toBeInTheDocument()
     expect(screen.getByText('Edit form')).toBeInTheDocument()
     expect(screen.getByText('Edit form').parentElement?.className).toMatch(/hidden md:block/)
   })

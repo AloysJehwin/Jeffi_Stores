@@ -339,8 +339,8 @@ function ConnectPanel({
             </a>
             {!oauthOk && (
               <p className="text-xs text-foreground-muted">
-                Sign-in needs your own Meta app (below) or {(status.oauth?.missing ?? []).join(', ')} on the platform, with
-                redirect URI <code className="break-all">{status.oauth?.redirectUri}</code>. A system user token works without it.
+                Sign-in is not set up on this platform. Use your own Meta app (below), with redirect URI{' '}
+                <code className="break-all">{status.oauth?.redirectUri}</code>. A system user token works without it.
               </p>
             )}
           </div>

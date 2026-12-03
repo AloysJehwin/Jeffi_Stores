@@ -28,6 +28,8 @@ import { cookies } from 'next/headers'
 
 const mockCookies = vi.mocked(cookies)
 
+const post = (headers?: Record<string, string>) => POST(new NextRequest('http://localhost/api/admin/logout', { method: 'POST', headers }))
+
 function makeSetFn() {
   return vi.fn()
 }
@@ -43,7 +45,7 @@ describe('POST /api/admin/logout', () => {
     const setCookie = makeSetFn()
     mockCookies.mockResolvedValue({ set: setCookie, get: vi.fn().mockReturnValue(undefined) } as any)
 
-    const res = await POST()
+    const res = await post()
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.message).toMatch(/logged out/i)
@@ -54,7 +56,7 @@ describe('POST /api/admin/logout', () => {
     const setCookie = makeSetFn()
     mockCookies.mockResolvedValue({ set: setCookie, get: vi.fn().mockReturnValue(undefined) } as any)
 
-    await POST()
+    await post()
     const firstCall = setCookie.mock.calls[0]
     expect(firstCall[0]).toBe('admin_sid')
     expect(firstCall[1]).toBe('')
@@ -65,7 +67,7 @@ describe('POST /api/admin/logout', () => {
     const setCookie = makeSetFn()
     mockCookies.mockResolvedValue({ set: setCookie, get: vi.fn().mockReturnValue(undefined) } as any)
 
-    const res = await POST()
+    const res = await post()
     const setCookieHeader = res.headers.get('Set-Cookie')
     expect(setCookieHeader).toContain('admin_sid=')
     expect(setCookieHeader).toContain('Max-Age=0')
@@ -77,7 +79,7 @@ describe('POST /api/admin/logout', () => {
     mockCookies.mockResolvedValue({ set: setCookie, get } as any)
     mockVerifyToken.mockResolvedValue({ adminId: 'admin-1', sid: 'admin-sid', role: 'admin', scopes: [] })
 
-    const res = await POST()
+    const res = await post()
     expect(res.status).toBe(200)
     expect(mockVerifyToken).toHaveBeenCalledWith('cookie-sid')
     expect(mockRevokeAll).toHaveBeenCalledWith('admin', 'admin-1')
@@ -85,10 +87,20 @@ describe('POST /api/admin/logout', () => {
     expect(setCookie).toHaveBeenCalled()
   })
 
+  it('answers a plain form post with a redirect to the sign-in page', async () => {
+    const setCookie = makeSetFn()
+    mockCookies.mockResolvedValue({ set: setCookie, get: vi.fn().mockReturnValue(undefined) } as any)
+
+    const res = await post({ accept: 'text/html' })
+    expect(res.status).toBe(303)
+    expect(res.headers.get('location')).toBe('/login')
+    expect(setCookie).toHaveBeenCalledTimes(2)
+  })
+
   it('returns 500 on unexpected error', async () => {
     mockCookies.mockRejectedValue(new Error('unexpected'))
 
-    const res = await POST()
+    const res = await post()
     expect(res.status).toBe(500)
     expect((await res.json()).error).toMatch(/internal server error/i)
   })
@@ -99,7 +111,7 @@ it('handles verifyToken throwing without crashing (best-effort revoke)', async (
   const get = vi.fn().mockReturnValue({ value: 'bad-token' })
   mockCookies.mockResolvedValue({ set: setCookie, get } as any)
   mockVerifyToken.mockRejectedValue(new Error('bad token'))
-  const res = await POST()
+  const res = await post()
   expect(res.status).toBe(200)
   expect(mockRevokeSession).not.toHaveBeenCalled()
 })
@@ -109,7 +121,7 @@ it('does not revoke when payload has no sid', async () => {
   const get = vi.fn().mockReturnValue({ value: 'cookie-val' })
   mockCookies.mockResolvedValue({ set: setCookie, get } as any)
   mockVerifyToken.mockResolvedValue({ adminId: 'a1', role: 'admin', scopes: [] } as any)
-  const res = await POST()
+  const res = await post()
   expect(res.status).toBe(200)
   expect(mockRevokeSession).not.toHaveBeenCalled()
 })

@@ -1,5 +1,5 @@
 import { createAdminNotification } from '@/lib/shared/admin-notify'
-import { recordPurchaseOrder } from './purchase-order'
+import { flagAjioCreditNote, recordPurchaseOrder } from './purchase-order'
 import { availabilityMoved } from './order-state'
 import { recordMarketplaceReturn } from './returns'
 import { pushStockAfterOrderEvent } from './stock'
@@ -22,12 +22,13 @@ async function tellStaff(order: NormalizedOrder, outcome: UpsertOutcome): Promis
   })
 }
 
-/** What an order event carries beyond the order itself: AJIO's purchase order (our B2B invoice)
- * and returns. Runs after the upsert; throwing leaves the event pending for a retry. */
+/** What an order event carries beyond the order itself: AJIO's purchase order and invoice, and
+ * returns. Runs after the upsert; throwing leaves the event pending for a retry. */
 export async function afterOrderEvent(order: NormalizedOrder, outcome: UpsertOutcome): Promise<void> {
   // First: a retry would see the order as already there.
   await tellStaff(order, outcome)
-  if (order.po?.number) await recordPurchaseOrder(order)
+  await recordPurchaseOrder(order)
+  await flagAjioCreditNote(order, outcome)
   await recordMarketplaceReturn(order, outcome)
   if (availabilityMoved(outcome)) pushStockAfterOrderEvent()
 }

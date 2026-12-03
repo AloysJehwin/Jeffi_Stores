@@ -15,14 +15,14 @@ Every store sends and receives SMS and WhatsApp on numbers split by **audience**
 
 `AUDIENCE_CHANNELS` (lib/messaging/tenant-senders.ts) and the `tenant_messaging_senders_audience_channel_check` constraint enforce the channels. An SMS to staff (a sign-in code sent by SMS) goes out from the customer SMS sender: in India SMS goes out under the DLT header, which names the store rather than an audience.
 
-Numbers live in control-plane `tenant_messaging_senders`, one row per (tenant, channel, audience), with the provider credentials encrypted (`SOCIAL_TOKEN_ENC_KEY`). One number serves one audience: saving a number already used by another store or audience is refused.
+Numbers live in control-plane `tenant_messaging_senders`, one row per (tenant, channel, audience), with the number's settings encrypted (`SOCIAL_TOKEN_ENC_KEY`). Twilio and AWS keys are never typed in or stored (2026-12-03): both are platform services, so every Twilio and AWS sender sends on the platform's secrets. Only a store's own Meta Cloud API number keeps its own token. One number serves one audience: saving a number already used by another store or audience is refused.
 
 ## The flagship's numbers (Twilio, US, $1.15/month each)
 
 | Audience | Number | WhatsApp display name | WhatsApp sender, checked 2026-11-18 |
 | --- | --- | --- | --- |
 | customer | +1 (872) 217-9910 (the platform env `TWILIO_WHATSAPP_FROM`) | Jeffi Stores | Online |
-| admin | None: flagship staff use the customer number (decided 2026-11-18) | | |
+| admin | +1 (872) 217-1682 (bound in the controller's Numbers page on 2026-12-03; WhatsApp only) | Jeffi Stores Team | Online |
 | ecom | +1 (872) 270-4479 (bought 2026-11-19 with Get a number; WhatsApp and SMS) | | Online |
 
 +1 (872) 219-0609 was bought for ecom on 2026-11-15. Its WhatsApp sender went offline with Twilio error 410 ("create a support ticket"), and the number was released on 2026-11-18.
@@ -32,12 +32,12 @@ Numbers live in control-plane `tenant_messaging_senders`, one row per (tenant, c
 Both numbers are in the platform's own Twilio account, which has no sub-accounts, and on the same WhatsApp Business account. That means they share its business verification and approved templates, and each new number starts at Meta's lowest sending tier.
 
 - **Webhooks:** both WhatsApp webhooks point at `https://jeffistores.in/api/webhooks/twilio`, and so does the ecom number's SMS webhook. The customer number's incoming SMS goes to a separate n8n workflow.
-- **Entering them:** enter the ecom number in Settings → Numbers → Ecom portal → WhatsApp with the Twilio fields **blank**. A flagship row without credentials sends through the platform env's account.
+- **Entering them:** enter the ecom number in Settings → Numbers → Ecom portal → WhatsApp. It sends through the platform's Twilio account.
 - **Left empty:** admin-facing stays empty. The ecom portal's SMS waits for the DLT header on MSG91.
 
 ## Where they are set
 
-- **Flagship**: the controller's Numbers page (a controller session; the admin panel's Settings → Numbers is read-only). Five cards: customer WhatsApp + SMS, admin WhatsApp, ecom WhatsApp + SMS. Twilio credentials are optional here: blank means the platform's account. API: `PUT|DELETE /api/admin/settings/messaging-numbers/{channel}?audience=`.
+- **Flagship**: the controller's Numbers page (a controller session; the admin panel's Settings → Numbers is read-only). Five cards: customer WhatsApp + SMS, admin WhatsApp, ecom WhatsApp + SMS. No keys are asked for: the number must be in the platform's Twilio or AWS account. API: `PUT|DELETE /api/admin/settings/messaging-numbers/{channel}?audience=`.
   - The admin-facing and ecom cards also have **Get a number**, the same one-step buy as a store's (below), through `/api/admin/ecom/00000000-0000-0000-0000-000000000000/numbers`.
   - The customer-facing number can't be bought there (the API refuses it too). A bought number would take live shopper messages before WhatsApp approves it.
 - **A store**: the platform administrator, Ecom → Stores → the store → Numbers (customer-facing and admin-facing). API: `PUT|DELETE /api/admin/ecom/{tenantId}/messaging-senders/{channel}?audience=`.
@@ -104,7 +104,7 @@ All numbers point at one webhook: Twilio `https://jeffistores.in/api/webhooks/tw
 - **customer number**: the customer chat and the shopping assistant.
   - On a store **without** a separate admin number, an admin's verified mobile still reaches the assistant (the old shared-number behaviour).
   - Once the store has an admin number, the customer number never reaches the assistant.
-- **Twilio signatures**: checked against the platform token and the number's own auth token, so a store's own Twilio account works.
+- **Twilio signatures**: checked against the platform's `TWILIO_AUTH_TOKEN`.
 
 ## Admin assistant sign-in (WhatsApp)
 
@@ -137,26 +137,34 @@ WhatsApp shows a preview of the first link.
 3. Enter them:
    - flagship: Settings → Numbers
    - each store: Ecom → store → Numbers
-4. WhatsApp templates belong to the WhatsApp Business account. A number on the same account (the flagship's three) shares its approved templates. A store's own account needs its templates approved there.
+4. WhatsApp templates belong to the WhatsApp Business account. A number on the same account (the flagship's three) shares its approved templates. A store's own Meta account (Cloud API number) needs its templates approved there.
 
 ## Providers for Outreach
 
-_Added 2026-11-24._ The Outreach program's providers are set on the flagship in **Settings → Providers → Outreach providers**, by the platform owner only. Non-secret values go to `platform_provider_settings` (`voice_provider`, `voice_config`, `sms_dlt_entity_id`, `sms_dlt_sender_ids`). Secrets go to `tenant_integration_credentials` under the platform id, encrypted with `SOCIAL_TOKEN_ENC_KEY`. They are write-only: the screen shows `Configured · ••••1234`, never the value. voice-service reads the merged config, secrets included, from `GET /api/internal/outreach/voice-config` on the controller with a service token whose `service` is `voice`.
+_Added 2026-11-24._ The controller's **Settings → Providers → Integrations** holds the Outreach program's configuration, for the platform owner only. It is non-secret and goes to `platform_provider_settings` (`voice_provider`, `voice_config`, `sms_dlt_entity_id`, `sms_dlt_sender_ids`). No key, token or password is typed in, stored or shown: they come from the platform's secrets as env vars, and the page only says whether each is set and tests it. voice-service reads the configuration from `GET /api/internal/outreach/voice-config` on the controller with a service token whose `service` is `voice`, and reads its own copy of the secrets.
 
-| Field | Where it comes from |
+| Setting (typed in the controller) | Where it comes from |
 | --- | --- |
 | Call provider | Exotel places real calls (AgentStream). Twilio test line calls only the test numbers. |
-| Exotel Account SID, API key, API token, region | Exotel dashboard → Settings → API settings (the host beside the keys: `api.in.exotel.com` for Mumbai) |
+| Exotel Account SID, region | Exotel dashboard → Settings → API settings (the host beside the keys: `api.in.exotel.com` for Mumbai) |
 | Exotel caller number | Exotel → ExoPhones: the 140-series number |
 | AgentStream app ID | Exotel App Bazaar: the flow with the AgentStream applet, the number in its URL |
-| Twilio from number, Account SID, Auth token | Twilio Console → Phone numbers, Account info. The credentials are optional: without them the messaging account (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`) is used |
+| Twilio from number | Twilio Console → Phone numbers |
 | Test numbers | Your own phones, E.164, at most 20 |
-| Sarvam API key | Sarvam dashboard → API keys. Models default to Saaras v3 (speech-to-text) and Bulbul v3 (text-to-speech) |
-| Voice per language | Sarvam's Bulbul v3 voice list (`en` ishita, `hi` priya, `ta` ishita, `te` neha, `kn` neha, `ml` pooja, `mr` priya, `bn` roopa, `gu` priya by default) |
-| Claude model ID, Anthropic API key | Default `claude-haiku-5-5`. The key is optional: without it `ANTHROPIC_API_KEY` is used. Console → API keys |
+| Voice per language, speech models | Sarvam's Bulbul v3 voice list (`en` ishita, `hi` priya, `ta` ishita, `te` neha, `kn` neha, `ml` pooja, `mr` priya, `bn` roopa, `gu` priya by default); models default to Saaras v3 (speech-to-text) and Bulbul v3 (text-to-speech) |
+| Azure Speech region | The region of the Speech resource |
+| Claude model ID | Default `claude-haiku-5-5` |
 | DLT entity ID, sender IDs | Airtel DLT portal: Entity → Profile, and Headers. Env fallbacks are `AWS_SMS_DLT_ENTITY_ID` and `AWS_SMS_DLT_SENDER_IDS` (comma-separated); a store override row wins over both. Each SMS template's DLT template ID is set on the template |
 
-On the Airtel DLT portal, add PE–TM chains for Karix and Sinch, the telemarketers AWS End User Messaging delivers through, and Exotel's TM ID `1002641844184516305` for calls. **Test Exotel** reads the account balance with the saved credentials; it places no call. Sarvam has no read-only endpoint, so it has no test.
+| Secret (env only) | Where it comes from |
+| --- | --- |
+| `EXOTEL_API_KEY`, `EXOTEL_API_TOKEN` | Exotel dashboard → Settings → API settings |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | Twilio Console → Account info (the messaging account) |
+| `SARVAM_API_KEY` | Sarvam dashboard → API keys |
+| `AZURE_SPEECH_KEY` | Azure portal → the Speech resource → Keys |
+| Claude | Workload identity federation (`ANTHROPIC_ORGANIZATION_ID` plus the environment's identity ids); `ANTHROPIC_API_KEY` only as a fallback |
+
+On the Airtel DLT portal, add PE–TM chains for Karix and Sinch, the telemarketers AWS End User Messaging delivers through, and Exotel's TM ID `1002641844184516305` for calls. **Test Exotel** reads the account balance with the keys in the secrets; it places no call.
 
 ## India DLT on AWS
 

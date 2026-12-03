@@ -251,6 +251,8 @@ describe('/api/admin/settings/providers', () => {
   it('is read-only on an admin panel: nothing editable, and writes are refused', async () => {
     const j = await (await GET(new NextRequest(adminUrl))).json()
     expect(j.canEdit).toEqual({ messaging: false, calling: false, ai: false, integrations: false })
+    expect([j.secrets, j.voice, j.dlt]).toEqual([undefined, undefined, undefined])
+    expect(j.messagingEffective.sms).toEqual({ chosen: 'twilio', effective: 'twilio', fellBack: false })
     const res = await PUT(new NextRequest(adminUrl, { method: 'PUT', body: JSON.stringify({ key: 'sms_provider', value: 'twilio' }) }))
     expect(res.status).toBe(403)
     expect(await res.json()).toEqual({ error: 'Providers are changed in the controller.' })

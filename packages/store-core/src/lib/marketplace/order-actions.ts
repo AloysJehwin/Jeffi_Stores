@@ -45,7 +45,8 @@ function startsFrom(action: QueueAction, channel: OrderChannel, logistics: Logis
     case 'pack':
       return self || channel === 'amazon' ? [] : ['accepted']
     case 'ready_to_dispatch':
-      return self ? [] : channel === 'amazon' ? ['accepted'] : ['accepted', 'packed']
+      // Myntra's ready-to-ship needs the tracking number that packing returns.
+      return self ? [] : channel === 'amazon' ? ['accepted'] : channel === 'myntra' ? ['packed'] : ['accepted', 'packed']
     case 'ship':
       return self ? ['accepted', 'packed', 'ready_to_dispatch'] : []
     case 'mark_delivered':
@@ -59,6 +60,8 @@ const ORDER: QueueAction[] = ['accept', 'pack', 'ready_to_dispatch', 'ship', 'ma
 export function actionSpecs(row: { channel: OrderChannel; status: MarketStatus; logistics: Logistics; mode?: MarketplaceMode | null }): ActionSpec[] {
   const live = row.mode !== 'mock'
   const portalOnly = row.channel === 'myntra' || row.channel === 'ajio'
+  // AJIO has no seller API: outside mock every step only records what was done on Seller Central.
+  const recordOnly = row.channel === 'ajio' && live
   const out: ActionSpec[] = []
   for (const action of ORDER) {
     if (!startsFrom(action, row.channel, row.logistics).includes(row.status)) continue
@@ -70,6 +73,7 @@ export function actionSpecs(row: { channel: OrderChannel; status: MarketStatus; 
         break
       case 'pack':
         spec.label = 'Pack and get label'
+        if (row.channel === 'myntra') spec.hint = 'Myntra creates the packet and gives the courier and tracking number. If you raise your own Myntra invoices, pack on the Partner Portal and record it here.'
         break
       case 'ready_to_dispatch':
         spec.label = row.channel === 'amazon' ? 'Schedule pickup' : 'Ready to dispatch'
@@ -102,6 +106,11 @@ export function actionSpecs(row: { channel: OrderChannel; status: MarketStatus; 
         }
         break
     }
+    if (recordOnly) {
+      if (action === 'pack') spec.label = 'Mark packed'
+      spec.manualOnly = true
+      spec.hint = 'Do this on AJIO Seller Central, then record it here.'
+    }
     out.push(spec)
   }
   return out
@@ -117,6 +126,7 @@ export interface ActionTarget {
   currency: string | null
   raw: unknown
   line_ids: string[]
+  line_tax_rates?: Record<string, number> | null
   packet_id: string | null
   tracking_number: string | null
 }
@@ -127,9 +137,11 @@ export async function loadActionTargets(channel: OrderChannel | null, ids: strin
   return queryMany<ActionTarget>(
     `SELECT mo.id, mo.channel, mo.logistics, mo.external_order_id, mo.order_id, mo.status, mo.currency, mo.raw,
             COALESCE(array_agg(DISTINCT i.external_line_id) FILTER (WHERE i.id IS NOT NULL AND COALESCE(i.status, '') NOT IN ('cancelled', 'rejected')), '{}') AS line_ids,
+            jsonb_object_agg(i.external_line_id, p.gst_percentage::float8) FILTER (WHERE p.gst_percentage IS NOT NULL) AS line_tax_rates,
             max(s.packet_id) AS packet_id, max(s.tracking_number) AS tracking_number
        FROM marketplace_orders mo
        LEFT JOIN marketplace_order_items i ON i.marketplace_order_id = mo.id
+       LEFT JOIN products p ON p.id = i.product_id
        LEFT JOIN LATERAL (SELECT packet_id, tracking_number FROM marketplace_shipments ms WHERE ms.marketplace_order_id = mo.id ORDER BY ms.created_at DESC LIMIT 1) s ON true
       WHERE ($1::text IS NULL OR mo.channel = $1) AND mo.id = ANY($2::uuid[])
       GROUP BY mo.id`,
@@ -142,7 +154,7 @@ type ActionInput = Pick<ActionRequest, 'reason' | 'packet' | 'tracking' | 'picku
 export function actionProblem(t: Pick<ActionTarget, 'status'> & Partial<Pick<ActionTarget, 'channel' | 'logistics'>>, action: QueueAction, reason?: string | null, input: ActionInput = {}): string | null {
   const channel = t.channel ?? 'flipkart'
   const logistics = t.logistics ?? 'marketplace'
-  if (logistics === 'fba') return 'Amazon fulfils this order from its warehouse; there is nothing to do here.'
+  if (logistics === 'fba') return `${CHANNEL_LABEL[channel]} fulfils this order from its warehouse; there is nothing to do here.`
   if (action === 'reject' && (reason ?? '').trim().length < 3) return 'Give a reason for rejecting.'
   if (!startsFrom(action, channel, logistics).includes(t.status)) {
     if (action === 'ship' && logistics !== 'self') return `${CHANNEL_LABEL[channel]}'s courier ships this order; it can't be shipped here.`
@@ -178,7 +190,19 @@ async function callAdapter(adapter: MarketplaceAdapter, t: ActionTarget, input: 
     if (!adapter.markDelivered) throw new Error(`${CHANNEL_LABEL[t.channel]} has no delivery call here: record it with "already done".`)
     return adapter.markDelivered({ externalOrderId: t.external_order_id, lineIds, deliveredAt: now.toISOString() })
   }
-  return adapter.orderAction({ action: input.action, externalOrderId: t.external_order_id, lineIds, reason, packet: input.packet, pickupSlotId: input.pickupSlotId })
+  return adapter.orderAction({
+    action: input.action,
+    externalOrderId: t.external_order_id,
+    lineIds,
+    reason,
+    packet: input.packet,
+    pickupSlotId: input.pickupSlotId,
+    status: t.status,
+    packetId: t.packet_id,
+    trackingNumber: t.tracking_number,
+    raw: t.raw,
+    lineTaxRates: t.line_tax_rates ?? undefined,
+  })
 }
 
 /** Keeps the tracking a failed marketplace confirmation was sent with, and why it failed. */
@@ -199,13 +223,15 @@ async function recordConfirmError(t: ActionTarget, input: ActionInput, message: 
   }
 }
 
-/** Sends the action to the marketplace (or, with `manual`, only records it), then records its result as an order event. */
+/** Sends the action to the marketplace (or, with `manual` or a file-only channel, only records it), then records its result as an order event. */
 export async function runOrderAction(adapter: MarketplaceAdapter, t: ActionTarget, input: ActionInput & { action: QueueAction }, now = new Date()): Promise<ActionResult> {
   const reason = input.reason?.trim() || undefined
   const trk = input.tracking
+  const manual = !!input.manual || !!adapter.fileOnly
   let res: OrderActionResult
-  if (input.manual) {
-    res = { ok: true, status: STATUS_AFTER[input.action], message: 'Recorded without calling the marketplace.' }
+  if (manual) {
+    const message = adapter.fileOnly ? `Recorded here only. Do the same on ${CHANNEL_LABEL[t.channel]} Seller Central.` : 'Recorded without calling the marketplace.'
+    res = { ok: true, status: STATUS_AFTER[input.action], message }
   } else {
     try {
       res = await callAdapter(adapter, t, input, reason, now)
@@ -227,7 +253,7 @@ export async function runOrderAction(adapter: MarketplaceAdapter, t: ActionTarge
       courier: trk.courier.trim(),
       trackingUrl: trk.trackingUrl?.trim() || null,
       dispatchedAt: trk.shipDate ?? now.toISOString(),
-      shipConfirmedAt: input.manual ? null : now.toISOString(),
+      shipConfirmedAt: manual ? null : now.toISOString(),
       lineIds: t.line_ids,
     }
   } else if (input.action === 'mark_delivered' && (t.packet_id || t.tracking_number)) {
@@ -237,7 +263,7 @@ export async function runOrderAction(adapter: MarketplaceAdapter, t: ActionTarge
     channel: t.channel,
     externalOrderId: t.external_order_id,
     status: res.status ?? STATUS_AFTER[input.action],
-    rawStatus: `${input.manual ? 'manual' : 'admin'}:${input.action}`,
+    rawStatus: `${manual ? 'manual' : 'admin'}:${input.action}`,
     eventAt: input.action === 'ship' && trk?.shipDate ? trk.shipDate : now.toISOString(),
     currency: t.currency,
     shipment,

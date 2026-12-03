@@ -42,6 +42,8 @@ import {
   type ThemeTokens,
 } from '@jeffi/site-blocks'
 import { useCanUseAi, useCanWrite } from '@/contexts/AdminScopesContext'
+import DesktopOnlyNotice from '@/components/admin/DesktopOnlyNotice'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { useToast } from '@/contexts/ToastContext'
 import { api } from '@/components/admin/kit/core'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -180,7 +182,20 @@ export interface SiteBuilderEditorProps {
   hasApp?: boolean
 }
 
-export default function SiteBuilderEditor({ options, planTypes, business, initialDraftId, drafts: draftsProp, live = true, customPages = [], visual = false, hasApp = true }: SiteBuilderEditorProps) {
+/** The builder needs a larger screen; phones don't load it. */
+export default function SiteBuilderEditor(props: SiteBuilderEditorProps) {
+  const isMobile = useIsMobile()
+  if (isMobile) {
+    return <DesktopOnlyNotice title="Build your site on a computer" message="The site builder needs a larger screen. Your live store stays as it is." />
+  }
+  return (
+    <div className="max-md:hidden">
+      <Builder {...props} />
+    </div>
+  )
+}
+
+function Builder({ options, planTypes, business, initialDraftId, drafts: draftsProp, live = true, customPages = [], visual = false, hasApp = true }: SiteBuilderEditorProps) {
   const canWrite = useCanWrite('settings:write')
   const canAi = useCanUseAi('settings:write')
   const [picking, setPicking] = useState(true)

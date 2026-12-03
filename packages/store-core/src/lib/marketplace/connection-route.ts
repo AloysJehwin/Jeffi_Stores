@@ -26,12 +26,15 @@ export interface MarketplaceFieldStatus {
   set: boolean
   /** Only for non-secret fields. */
   value: string | null
+  options?: { value: string; label: string }[]
 }
 
 export interface MarketplaceConnectionStatus {
   channel: MarketplaceChannel
   connected: boolean
   mode: MarketplaceMode | null
+  /** Connected by signing in on the marketplace (Flipkart), not with typed keys. */
+  signedIn?: boolean
   fields: MarketplaceFieldStatus[]
   pushUrl: string
   hasPushToken: boolean
@@ -80,7 +83,7 @@ function previousValidUntil(c: MarketplaceCreds | null): string | null {
 function redact(channel: MarketplaceChannel, c: MarketplaceCreds | null) {
   return fieldDefs(channel).map<MarketplaceFieldStatus>(f => {
     const v = c?.fields?.[f.key]
-    return { key: f.key, label: f.label, secret: !!f.secret, placeholder: f.placeholder ?? null, set: !!v, value: f.secret || !v ? null : v }
+    return { key: f.key, label: f.label, secret: !!f.secret, placeholder: f.placeholder ?? null, set: !!v, value: f.secret || !v ? null : v, ...(f.options ? { options: f.options } : {}) }
   })
 }
 
@@ -90,6 +93,7 @@ export async function marketplaceConnectionStatus(channel: MarketplaceChannel): 
     channel,
     connected: !!c,
     mode: c?.mode ?? null,
+    signedIn: !!c?.fields?.refresh_token,
     fields: redact(channel, c),
     pushUrl,
     hasPushToken: !!c?.push_token,
@@ -113,26 +117,31 @@ const SaveBody = z.object({
   fields: z.record(z.string(), z.string().max(2000)).default({}),
 })
 
-/** Typed values over the stored ones; a blank input keeps what is saved. */
+/** Typed values over the stored ones; a blank input keeps what is saved, as do sign-in tokens the form never shows. */
 function mergeCreds(channel: MarketplaceChannel, current: MarketplaceCreds | null, body: z.infer<typeof SaveBody>): MarketplaceCreds {
-  const fields: Record<string, string> = {}
+  const fields: Record<string, string> = { ...(current?.fields ?? {}) }
   for (const f of fieldDefs(channel)) {
     const typed = body.fields[f.key]?.trim()
-    const v = typed || current?.fields?.[f.key]
-    if (v) fields[f.key] = v
+    if (typed) fields[f.key] = typed
   }
   return { ...(current ?? {}), mode: body.mode, fields }
 }
 
 function missingFields(channel: MarketplaceChannel, creds: MarketplaceCreds): string[] {
   if (creds.mode === 'mock') return []
-  const missing = fieldDefs(channel).filter(f => !creds.fields[f.key])
+  const signedIn = !!creds.fields.refresh_token
+  const missing = fieldDefs(channel).filter(f => !f.optional && !creds.fields[f.key] && !(signedIn && f.optionalWhenSignedIn))
   return missing.length ? [`Enter ${missing.map(f => f.label).join(', ')}.`] : []
 }
 
 async function testCreds(channel: MarketplaceChannel, creds: MarketplaceCreds): Promise<{ ok: boolean; message?: string }> {
   try {
-    return await getAdapter(channel, creds).test()
+    const adapter = getAdapter(channel, creds)
+    const result = await adapter.test()
+    // Tokens issued during the test are saved with the credentials.
+    const session = result.ok ? adapter.session?.() : null
+    if (session) creds.session = session
+    return result
   } catch (e: any) {
     return { ok: false, message: String(e?.message ?? e) }
   }
@@ -148,6 +157,10 @@ async function save(request: NextRequest, channel: MarketplaceChannel, admin: Ad
   const missing = missingFields(channel, creds)
   if (testOnly) {
     if (missing.length) return refused(missing)
+    // Myntra issues a first token only once: new keys are checked by Save, which keeps the token.
+    if (channel === 'myntra' && creds.mode === 'live' && ['merchant_id', 'secret_key'].some(k => current?.fields?.[k] !== creds.fields[k])) {
+      return refused(['Myntra issues the first token only once, so use Save and connect: it checks these keys and keeps the token.'])
+    }
     return NextResponse.json(await testCreds(channel, creds))
   }
   let test: { ok: boolean; message?: string } = { ok: false }
