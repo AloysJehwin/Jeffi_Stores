@@ -27,7 +27,7 @@ function Row({ c, large }: { c: AtRiskEntry; large?: boolean }) {
       className={`flex items-center justify-between gap-3 ${large ? 'py-2.5' : 'py-2'} hover:bg-surface-secondary/50 -mx-2 px-2 rounded-lg transition-colors`}
     >
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-foreground truncate">{c.name}</p>
+        <p className="text-sm font-medium text-foreground truncate" title={c.name}>{c.name}</p>
         <p className="text-[11px] text-foreground-muted break-words">
           <span className="hover:underline">{c.email}</span>
           {' · '}Last order {fmtDate(c.lastOrderAt)} · LTV ₹{Math.round(c.ltv).toLocaleString('en-IN')}
@@ -48,7 +48,7 @@ export default function AtRiskCard({ items }: { items: AtRiskEntry[] }) {
 
   return (
     <>
-      <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+      <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Just Crossed Into At-Risk</h2>
           <div className="flex items-center gap-3">

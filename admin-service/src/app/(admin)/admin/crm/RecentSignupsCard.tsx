@@ -28,8 +28,8 @@ function SignupRow({ s }: { s: SignupEntry }) {
       className="flex items-center justify-between gap-3 py-2 hover:bg-surface-secondary/50 -mx-2 px-2 rounded-lg transition-colors"
     >
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-foreground truncate">{s.name}</p>
-        <p className="text-[11px] text-foreground-muted truncate hover:underline">{s.email}</p>
+        <p className="text-sm font-medium text-foreground truncate" title={s.name}>{s.name}</p>
+        <p className="text-[11px] text-foreground-muted truncate hover:underline" title={s.email}>{s.email}</p>
       </div>
       <span className="text-[10px] text-foreground-muted whitespace-nowrap">{timeAgo(s.createdAt)}</span>
     </Link>
@@ -43,7 +43,7 @@ export default function RecentSignupsCard({ items }: { items: SignupEntry[] }) {
 
   return (
     <>
-      <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+      <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Recent Signups</h2>
           <div className="flex items-center gap-3">

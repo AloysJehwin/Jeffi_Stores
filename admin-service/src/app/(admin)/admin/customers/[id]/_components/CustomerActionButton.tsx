@@ -69,7 +69,7 @@ export default function CustomerActionButton({
             className="w-full px-3 h-control border border-border-default rounded-lg bg-surface text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-red-500 disabled:opacity-50"
           />
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={() => handleAction('flag')}
             disabled={isLoading}
@@ -83,7 +83,7 @@ export default function CustomerActionButton({
               setFlagReason('')
             }}
             disabled={isLoading}
-            className="px-4 py-2 text-foreground-secondary hover:text-foreground text-sm font-medium transition-colors"
+            className="px-4 h-control text-foreground-secondary hover:text-foreground text-sm font-medium transition-colors"
           >
             Cancel
           </button>
@@ -94,7 +94,7 @@ export default function CustomerActionButton({
 
   if (confirm === 'deactivate') {
     return (
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <button
           onClick={() => handleAction('deactivate')}
           disabled={isLoading}
@@ -105,7 +105,7 @@ export default function CustomerActionButton({
         <button
           onClick={() => setConfirm(null)}
           disabled={isLoading}
-          className="px-4 py-2 text-foreground-secondary hover:text-foreground text-sm font-medium transition-colors"
+          className="px-4 h-control text-foreground-secondary hover:text-foreground text-sm font-medium transition-colors"
         >
           Cancel
         </button>
@@ -115,7 +115,7 @@ export default function CustomerActionButton({
 
   if (confirm === 'activate') {
     return (
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <button
           onClick={() => handleAction('activate')}
           disabled={isLoading}
@@ -126,7 +126,7 @@ export default function CustomerActionButton({
         <button
           onClick={() => setConfirm(null)}
           disabled={isLoading}
-          className="px-4 py-2 text-foreground-secondary hover:text-foreground text-sm font-medium transition-colors"
+          className="px-4 h-control text-foreground-secondary hover:text-foreground text-sm font-medium transition-colors"
         >
           Cancel
         </button>

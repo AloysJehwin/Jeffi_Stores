@@ -20,8 +20,8 @@ interface ChurnRisk {
 function ScoreBadge({ score }: { score: number }) {
   return (
     <span
-      className={`px-1.5 py-0.5 text-[10px] font-bold rounded shrink-0 ml-2 ${
-        score < 20 ? 'bg-red-200 text-red-700 dark:text-red-400' : 'bg-red-500/10 text-red-700 dark:text-red-400'
+      className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-medium tabular-nums shrink-0 ml-2 ${
+        score < 20 ? 'bg-red-200 text-red-700 dark:bg-red-500/30 dark:text-red-300' : 'bg-red-500/10 text-red-700 dark:text-red-400'
       }`}
     >
       {score}
@@ -36,7 +36,7 @@ function Row({ c, large }: { c: ChurnRisk; large?: boolean }) {
       className={`flex items-center justify-between ${large ? 'text-sm py-2.5' : 'text-sm py-1'} hover:bg-surface-secondary/50 px-2 -mx-2 rounded transition-colors`}
     >
       <div className="min-w-0 flex-1">
-        <p className="text-foreground truncate font-medium">{c.name}</p>
+        <p className="text-foreground truncate font-medium" title={c.name}>{c.name}</p>
         <p className="text-[10px] text-foreground-muted break-words">
           <span className="hover:underline">{c.email}</span>
           {' · '}₹{Math.round(c.ltv).toLocaleString('en-IN')} lifetime
@@ -56,7 +56,7 @@ export default function ChurnRisksCard({ items }: { items: ChurnRisk[] }) {
 
   return (
     <>
-      <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+      <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Top Churn Risks</h2>
           {hasMore && (

@@ -30,6 +30,7 @@ import CustomerMailerPanel from '@admin/app/(admin)/admin/customers/[id]/_compon
 import CustomerEngagementChips from '@admin/app/(admin)/admin/customers/[id]/_components/CustomerEngagementChips'
 import CustomerTags from '@admin/app/(admin)/admin/customers/[id]/_components/CustomerTags'
 import CustomerNotes from '@/components/admin/CustomerNotes'
+import RowActions from '@/components/admin/RowActions'
 import { listNotes } from '@/lib/shared/customer-notes'
 import CustomerTasks from '@admin/app/(admin)/admin/customers/[id]/_components/CustomerTasks'
 import CustomerTimeline from '@admin/app/(admin)/admin/customers/[id]/_components/CustomerTimeline'
@@ -157,7 +158,7 @@ export default async function CustomerDetailPage({
   const aside = (
     <>
       {hasCrm && (
-        <div id="engagement" className="rounded-xl border border-border-default bg-surface-elevated p-5">
+        <div id="engagement" className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
           <CustomerEngagementChips
             customerId={customer.id}
             phone={customer.phone}
@@ -184,15 +185,15 @@ export default async function CustomerDetailPage({
         )}
       </Card>
 
-      <div className="rounded-xl border border-border-default bg-surface-elevated p-5">
+      <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <CustomerTags customerId={customer.id} initialTags={customer.tags || []} canWrite={canWrite} />
       </div>
 
-      <div className="rounded-xl border border-border-default bg-surface-elevated p-5">
+      <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <CustomerNotes customerId={customer.id} initialNotes={notes} canWrite={canWrite} />
       </div>
 
-      <div className="rounded-xl border border-border-default bg-surface-elevated p-5">
+      <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <CustomerTasks customerId={customer.id} canWrite={canWrite} />
       </div>
 
@@ -254,10 +255,10 @@ export default async function CustomerDetailPage({
 
   const main = (
     <>
-      <div className="rounded-xl border border-border-default bg-surface-elevated p-5">
+      <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <CustomerAiSummary customerId={customer.id} canWrite={canWrite} />
       </div>
-      <div className="rounded-xl border border-border-default bg-surface-elevated p-5">
+      <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <CustomerConversations
           customerId={customer.id}
           email={customer.email}
@@ -266,7 +267,7 @@ export default async function CustomerDetailPage({
           isBusiness={customer.user_type === 'business'}
         />
       </div>
-      <div className="rounded-xl border border-border-default bg-surface-elevated p-5">
+      <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <CustomerTimeline customerId={customer.id} />
       </div>
 
@@ -359,13 +360,10 @@ export default async function CustomerDetailPage({
                       <td className="px-3 py-2.5">
                         <span className={badgeCls(orderTone(order.status))}>{formatOrderStatus(order.status)}</span>
                       </td>
-                      <td className="px-5 py-2.5 text-right">
-                        <Link
-                          href={ap(`/admin/orders/${order.id}`, host)}
-                          className="text-xs font-medium text-accent-500 hover:text-accent-600"
-                        >
-                          View →
-                        </Link>
+                      <td className="w-px px-5 py-1.5 text-right">
+                        <RowActions
+                          actions={[{ key: 'view', kind: 'view', label: 'View', href: ap(`/admin/orders/${order.id}`, host) }]}
+                        />
                       </td>
                     </tr>
                   ))}

@@ -49,7 +49,7 @@ export default async function CustomerReferralsCard({
   if (!code && !referredBy && count === 0) return null
 
   return (
-    <div className="bg-surface-elevated rounded-lg border border-border-default p-4 space-y-3">
+    <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5 space-y-3">
       <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">Referrals</h3>
       {code && (
         <p className="text-sm text-foreground-secondary">

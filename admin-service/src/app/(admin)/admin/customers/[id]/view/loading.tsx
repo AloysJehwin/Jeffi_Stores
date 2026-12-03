@@ -27,7 +27,7 @@ export default function Loading() {
             <LoadingSection title="Health Score" lines={3} />
             <LoadingSection title="Account actions" lines={2} />
             <LoadingSection title="Tags" lines={1} />
-            <div className="rounded-xl border border-border-default bg-surface-elevated p-5">
+            <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
               <LoadingLines lines={3} />
             </div>
             <LoadingSection title="Tasks" lines={3} />

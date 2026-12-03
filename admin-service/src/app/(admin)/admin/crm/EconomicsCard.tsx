@@ -40,7 +40,7 @@ export default function EconomicsCard({
   const topDecilePct = economics.totalValue > 0 ? (economics.topDecileValue / economics.totalValue) * 100 : null
 
   return (
-    <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+    <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-4">Value and Economics</h2>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
@@ -90,11 +90,13 @@ export default function EconomicsCard({
                   <span className="text-xs text-foreground-secondary tabular-nums">
                     {s.aov == null ? 'n/a' : rs(s.aov)}
                   </span>
-                  {ret && ret.returnRate != null && (
-                    <Chip tone={ret.returnRate >= 15 ? 'bad' : ret.returnRate >= 5 ? 'warn' : 'good'}>
-                      {pctStr(ret.returnRate, 0)} ret
-                    </Chip>
-                  )}
+                  <span className="w-16 shrink-0 text-right">
+                    {ret && ret.returnRate != null && (
+                      <Chip tone={ret.returnRate >= 15 ? 'bad' : ret.returnRate >= 5 ? 'warn' : 'good'}>
+                        {pctStr(ret.returnRate, 0)} ret
+                      </Chip>
+                    )}
+                  </span>
                 </Link>
               )
             })}

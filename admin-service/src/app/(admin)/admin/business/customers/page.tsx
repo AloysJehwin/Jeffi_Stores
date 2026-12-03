@@ -154,9 +154,9 @@ function KpiRowSkeleton() {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {CARDS.map(s => (
-        <div key={s} className="flex h-[84px] flex-col gap-1 rounded-xl border border-border-default bg-surface-elevated p-3 sm:p-4">
-          <p className="text-xs font-medium uppercase tracking-wide text-foreground-muted">{s}</p>
-          <Sk className="mt-1 h-6 w-16" />
+        <div key={s} className="flex flex-col gap-0.5 rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5 sm:px-4">
+          <p className="text-xs font-medium uppercase leading-tight tracking-wide text-foreground-muted">{s}</p>
+          <Sk className="my-1 h-5 w-16" />
         </div>
       ))}
     </div>

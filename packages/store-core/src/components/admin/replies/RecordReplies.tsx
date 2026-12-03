@@ -125,8 +125,8 @@ export default function RecordReplies({ entityType, entityId, canWrite }: { enti
                   {!!i.attachments?.length && (
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                       {i.attachments.map(a => (
-                        <a key={a.id} href={a.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded border border-border-default px-1.5 py-0.5 text-xs hover:bg-surface-secondary">
-                          <Paperclip className="h-3 w-3" /> {a.name}
+                        <a key={a.id} href={a.url} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1 rounded border border-border-default px-1.5 py-0.5 text-xs hover:bg-surface-secondary">
+                          <Paperclip className="h-3 w-3 shrink-0" /> <span className="truncate" title={a.name}>{a.name}</span>
                         </a>
                       ))}
                     </div>

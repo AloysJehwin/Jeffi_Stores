@@ -27,7 +27,7 @@ export default function CustomerEngagementChart({
   const total = rows.reduce((s, d) => s + d.value, 0)
 
   return (
-    <div className="bg-surface-elevated border border-border-default rounded-xl p-4 h-full min-h-[220px] flex flex-col overflow-hidden">
+    <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 h-full min-h-[220px] flex flex-col overflow-hidden">
       <div className="flex items-center justify-between mb-2 flex-shrink-0 gap-2">
         <p className="text-sm font-semibold text-foreground">Customer Engagement</p>
         <AdminSelect xs value={view} options={VIEWS} onChange={setView} className="w-32" />
@@ -43,7 +43,7 @@ export default function CustomerEngagementChart({
             return (
               <div key={row.label} className="group">
                 <div className="flex items-center justify-between text-xs mb-0.5">
-                  <span className="text-foreground-secondary truncate mr-2">{row.label}</span>
+                  <span title={row.label} className="text-foreground-secondary truncate mr-2">{row.label}</span>
                   <span className="text-foreground-muted flex-shrink-0">
                     {row.value.toLocaleString('en-IN')}
                     <span className="ml-1 text-[10px]">({share}%)</span>

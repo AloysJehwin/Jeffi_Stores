@@ -1011,14 +1011,15 @@ export default function CustomerMailerPanel({
               type="button"
               onClick={handleSend}
               disabled={sending || !ready}
-              className="flex items-center gap-1.5 px-4 h-control-sm whitespace-nowrap rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold transition-colors disabled:opacity-60"
+              title={`Send to ${customerName}`}
+              className="flex max-w-full items-center gap-1.5 px-4 h-control-sm whitespace-nowrap rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold transition-colors disabled:opacity-60"
             >
               {sending ? (
                 <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
-                <Mail className="w-3.5 h-3.5" />
+                <Mail className="w-3.5 h-3.5 shrink-0" />
               )}
-              {sending ? 'Sending…' : `Send to ${customerName}`}
+              <span className="min-w-0 truncate">{sending ? 'Sending…' : `Send to ${customerName}`}</span>
             </button>
           </RequireWrite>
           <p className="text-[10px] text-foreground-muted">{storeLayout ? 'Subject and headline required.' : 'Subject and message required.'}</p>

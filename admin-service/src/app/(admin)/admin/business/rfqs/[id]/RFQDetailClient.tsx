@@ -377,7 +377,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
       <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">Counter Price per Item (incl. GST)</p>
       {items.map(item => (
         <div key={item.id} className="flex items-center gap-2">
-          <span className="flex-1 truncate text-xs text-foreground-secondary">{item.description}</span>
+          <span className="min-w-0 flex-1 truncate text-xs text-foreground-secondary" title={item.description}>{item.description}</span>
           <div className="relative w-28 shrink-0">
             <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-foreground-muted">₹</span>
             <input
@@ -475,14 +475,14 @@ export default function RFQDetailClient({ id }: { id: string }) {
                   <button onClick={() => setShowRejectForm(s => !s)} className="control-md border border-red-500/40 font-semibold text-red-600 hover:bg-red-500/10 dark:text-red-400">
                     Reject
                   </button>
-                  <button onClick={() => handleStatusChange('reviewed')} disabled={actionLoading} className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-60">
+                  <button onClick={() => handleStatusChange('reviewed')} disabled={actionLoading} className="control-md whitespace-nowrap bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-60">
                     Mark Reviewed
                   </button>
                 </RequireWrite>
               )}
               {(rfq.status === 'reviewed' || rfq.status === 'negotiating' || rfq.status === 'offer_accepted') && (
                 <RequireWrite scope="business_rfqs:write">
-                  <button onClick={() => setConfirmOpen(true)} disabled={converting} className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-60">
+                  <button onClick={() => setConfirmOpen(true)} disabled={converting} className="control-md whitespace-nowrap bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-60">
                     {converting && spinner}
                     {rfq.status === 'offer_accepted' ? 'Convert to Quotation ✓' : 'Convert to Quotation'}
                   </button>
@@ -491,12 +491,12 @@ export default function RFQDetailClient({ id }: { id: string }) {
               {rfq.status === 'converted' && rfq.converted_quotation_id && (
                 <>
                   {rfq.order_id && (
-                    <Link href={ap(`/admin/invoices/${rfq.order_id}/view`)} className="control-md border border-border-default bg-surface-elevated font-medium text-foreground hover:bg-surface-secondary">
+                    <Link href={ap(`/admin/invoices/${rfq.order_id}/view`)} className="control-md whitespace-nowrap border border-border-default bg-surface-elevated font-medium text-foreground hover:bg-surface-secondary">
                       View Invoice {rfq.invoice_number ? `(${rfq.invoice_number})` : ''}
                       {rfq.order_status === 'draft' && <span className={badgeCls('amber')}>Draft</span>}
                     </Link>
                   )}
-                  <Link href={ap(`/admin/quotations/${rfq.converted_quotation_id}/view`)} className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600">
+                  <Link href={ap(`/admin/quotations/${rfq.converted_quotation_id}/view`)} className="control-md whitespace-nowrap bg-accent-500 font-semibold text-white hover:bg-accent-600">
                     View Quotation {rfq.quote_number ? `(${rfq.quote_number})` : ''}
                   </Link>
                 </>
@@ -769,7 +769,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                           </div>
 
                           {/* Price column */}
-                          <div className="shrink-0 text-right space-y-2 min-w-[130px]">
+                          <div className="shrink-0 text-right space-y-2 min-w-[130px] tabular-nums">
                             {/* MRP — only show if higher than selling price (guards bad data) */}
                             {mrpPrice != null && (sellingPrice == null || mrpPrice >= sellingPrice) && (
                               <div>
@@ -871,7 +871,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
 
           {/* Summary row */}
           {(totalMrp > 0 || totalSelling > 0 || totalRequested > 0) && (
-            <div className="bg-surface-elevated rounded-xl border border-border-default p-4 flex flex-wrap items-center gap-6">
+            <div className="bg-surface-elevated rounded-xl border border-border-default p-4 flex flex-wrap items-center gap-6 tabular-nums">
               {totalMrp > 0 && (
                 <div>
                   <p className="text-xs text-foreground-muted mb-0.5">Total MRP</p>
@@ -899,7 +899,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                 </div>
               )}
               {totalSellingForDiscountedItems > 0 && totalRequested > 0 && (
-                <div className="ml-auto flex items-start gap-5">
+                <div className="ml-auto flex flex-wrap items-start justify-end gap-5">
                   {totalSellingForDiscountedItems > totalBusinessPriceForRequestedItems &&
                     totalBusinessPriceForRequestedItems > 0 && (
                       <div className="text-right">
@@ -1058,7 +1058,7 @@ export default function RFQDetailClient({ id }: { id: string }) {
                               const item = items.find(it => it.id === ci.rfq_item_id)
                               return (
                                 <div key={ci.rfq_item_id} className="flex items-center justify-between gap-2 text-xs">
-                                  <span className="text-foreground-secondary truncate">
+                                  <span className="min-w-0 truncate text-foreground-secondary" title={item?.description || ci.rfq_item_id}>
                                     {item?.description || ci.rfq_item_id}
                                   </span>
                                   <span className="shrink-0 font-semibold tabular-nums text-blue-700 dark:text-blue-400">

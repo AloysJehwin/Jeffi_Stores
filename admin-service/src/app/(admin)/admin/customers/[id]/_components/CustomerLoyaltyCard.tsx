@@ -99,7 +99,7 @@ export default function CustomerLoyaltyCard({ customerId }: { customerId: string
   }
 
   return (
-    <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+    <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-4">Loyalty</h2>
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-2xl font-bold text-foreground">{view.account.points.toLocaleString('en-IN')}</p>
@@ -119,7 +119,7 @@ export default function CustomerLoyaltyCard({ customerId }: { customerId: string
                   {new Date(entry.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                 </span>
               </span>
-              <span className={entry.delta > 0 ? 'font-semibold text-green-600 dark:text-green-400' : 'font-semibold'}>
+              <span className={`shrink-0 tabular-nums ${entry.delta > 0 ? 'font-semibold text-green-600 dark:text-green-400' : 'font-semibold'}`}>
                 {entry.delta > 0 ? '+' : ''}
                 {entry.delta.toLocaleString('en-IN')}
               </span>

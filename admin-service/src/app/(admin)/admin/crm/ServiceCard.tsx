@@ -23,7 +23,7 @@ export default function ServiceCard({ service, lowReviews }: { service: Service;
   if (empty) return null
 
   return (
-    <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+    <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-4">Service and Support</h2>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
@@ -68,10 +68,10 @@ export default function ServiceCard({ service, lowReviews }: { service: Service;
                 className="flex items-center gap-3 py-2 group hover:bg-surface-secondary/50 -mx-2 px-2 rounded-lg transition-colors"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium text-foreground truncate group-hover:text-accent-600 transition-colors">
+                  <p className="text-xs font-medium text-foreground truncate group-hover:text-accent-600 transition-colors" title={lr.productName || 'A product'}>
                     {lr.productName || 'A product'}
                   </p>
-                  <p className="text-[11px] text-foreground-muted truncate mt-0.5">
+                  <p className="text-[11px] text-foreground-muted truncate mt-0.5" title={`${lr.name}, ${agoStr(lr.createdAt)}`}>
                     {lr.name}, {agoStr(lr.createdAt)}
                   </p>
                 </div>
