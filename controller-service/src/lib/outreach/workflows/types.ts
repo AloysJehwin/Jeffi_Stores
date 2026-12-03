@@ -39,7 +39,12 @@ export interface NodeSettings {
   retry?: NodeRetry
   /** Longest the node may work before it takes its error exit (or fails the run): 1 to 600 s. Not for waiting nodes. */
   timeoutSeconds?: number
+  /** After retries: 'stop' fails the run, 'continue' takes the first regular exit with { error } in the output, 'errorOutput' (default) takes the error exit if the node has one. */
+  onError?: NodeOnError
 }
+
+export const NODE_ON_ERROR = ['stop', 'continue', 'errorOutput'] as const
+export type NodeOnError = (typeof NODE_ON_ERROR)[number]
 
 /** An output kept from a run: test runs take it instead of running the node. */
 export interface PinnedOutput {
@@ -151,7 +156,7 @@ export interface WaitSpec {
   match: Record<string, unknown>
   nodeId: string
   timeoutAt: string | null
-  /** ISO start of the advance that parked this wait; an inbox event created at or after it may satisfy it (WP1.3). */
+  /** ISO start of the advance that parked: an event created at or after it satisfies this wait (the inbox reads it). */
   since?: string
 }
 
@@ -183,6 +188,10 @@ export interface WorkflowRunRow {
   parent_run_id: string | null
   /** When it took its first step, past the workflow's concurrency and rate limits. */
   admitted_at: string | null
+  /** Fencing token of the advancer that claimed the run; set by claim(), carried by every write of that advance. */
+  lease_token?: string | null
+  /** Consecutive advances that threw; 5 fails the run. */
+  advance_errors?: number
 }
 
 export interface WorkflowStepRow {

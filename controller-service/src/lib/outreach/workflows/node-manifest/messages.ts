@@ -1,5 +1,5 @@
 import { casePorts } from './shared'
-import type { NodeSpec } from './types'
+import { needContact, type NodeSpec } from './types'
 
 const LINKS = [
   { value: 'preview', label: 'Preview link' },
@@ -7,7 +7,7 @@ const LINKS = [
   { value: 'claim', label: 'Claim link' },
 ] as const
 
-export const MESSAGE_NODES: Record<string, NodeSpec> = {
+export const MESSAGE_NODES: Record<string, NodeSpec> = needContact({
   // Messages
   'whatsapp.template': {
     label: 'Send WhatsApp template',
@@ -96,4 +96,4 @@ export const MESSAGE_NODES: Record<string, NodeSpec> = {
       { key: 'body', label: 'Message', kind: 'textarea', required: true },
     ],
   },
-}
+})

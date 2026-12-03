@@ -1,6 +1,6 @@
-import type { NodeSpec } from './types'
+import { needContact, type NodeSpec } from './types'
 
-export const VOICE_NODES: Record<string, NodeSpec> = {
+export const VOICE_NODES: Record<string, NodeSpec> = needContact({
   // Voice
   'call.place': {
     label: 'Phone call',
@@ -31,4 +31,4 @@ export const VOICE_NODES: Record<string, NodeSpec> = {
       { key: 'hasRecording', help: 'True when a recording was stored.' },
     ],
   },
-}
+})

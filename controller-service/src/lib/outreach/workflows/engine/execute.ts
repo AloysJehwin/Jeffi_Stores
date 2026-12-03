@@ -8,7 +8,7 @@ import type { OutreachContact } from '../../types'
 import type { NodeSpec } from '../node-manifest'
 import { NODE_EXECUTORS } from '../nodes'
 import { NIL_UUID } from '../nodes/shared'
-import type { NodeContext } from '../nodes/types'
+import { withNodeSignal, type NodeContext } from '../nodes/types'
 import type { NodeResult } from '../types'
 
 const DISABLED_RETRY_MIN = 30
@@ -54,7 +54,10 @@ async function withPhoneLock(contact: OutreachContact, type: string, fn: () => P
   }
 }
 
-export async function execute(ctx: NodeContext, spec: NodeSpec): Promise<NodeResult> {
+/** Runs the node with its abort signal reachable from helpers that take no context. */
+export const execute = (ctx: NodeContext, spec: NodeSpec): Promise<NodeResult> => withNodeSignal(ctx.signal, () => runNode(ctx, spec))
+
+async function runNode(ctx: NodeContext, spec: NodeSpec): Promise<NodeResult> {
   const exec = NODE_EXECUTORS[ctx.node.type]
   if (!spec.channel) return exec.execute(ctx)
   const blocked = await gate(ctx.contact)
@@ -62,12 +65,15 @@ export async function execute(ctx: NodeContext, spec: NodeSpec): Promise<NodeRes
   return withPhoneLock(ctx.contact, ctx.node.type, () => exec.execute(ctx))
 }
 
-/** The node's time limit. The node itself cannot be stopped; its late answer is dropped. */
-export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+/** The node's time limit: `onTimeout` aborts its signal; a node that ignores the signal has its late answer dropped. */
+export function withTimeout<T>(p: Promise<T>, ms: number, onTimeout?: () => void): Promise<T> {
   p.catch(() => {})
   let timer: ReturnType<typeof setTimeout> | undefined
   const limit = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('node_timeout')), ms)
+    timer = setTimeout(() => {
+      onTimeout?.()
+      reject(new Error('node_timeout'))
+    }, ms)
   })
   return Promise.race([p, limit]).finally(() => clearTimeout(timer))
 }

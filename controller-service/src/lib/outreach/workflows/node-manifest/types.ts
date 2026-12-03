@@ -45,6 +45,17 @@ export interface NodeSpec {
   waits?: boolean
   /** Touches the contact's phone (call, WhatsApp, SMS): runs under the per-phone lock and the outreach guards. */
   channel?: boolean
+  /**
+   * Reads the run's contact: a run without one (subject 'none') fails it with no_contact, and publishing refuses it after
+   * a trigger that can start such runs. On a trigger, `false` marks one that may start runs without a contact.
+   */
+  needsContact?: boolean
   /** What the step puts out, readable later as {{nodes.<id>.<key>}}. */
   outputs?: readonly { key: string; help: string }[]
 }
+
+/** Marks every node of a category as needing the contact. */
+export const needContact = (nodes: Record<string, NodeSpec>): Record<string, NodeSpec> => Object.fromEntries(Object.entries(nodes).map(([k, v]) => [k, { ...v, needsContact: true }]))
+
+/** A channel node always needs the contact, flagged or not. */
+export const specNeedsContact = (spec: Pick<NodeSpec, 'needsContact' | 'channel' | 'trigger'>): boolean => !spec.trigger && (spec.needsContact === true || spec.channel === true)

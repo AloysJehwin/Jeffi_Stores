@@ -31,6 +31,8 @@ export const WAIT_NODES: Record<string, NodeSpec> = {
     ports: ['reply', 'timeout'],
     fields: [{ key: 'timeoutMinutes', label: 'Time out after (minutes)', kind: 'minutes', required: true, default: 1440 }],
     waits: true,
+
+    needsContact: true,
   },
   'wait.event': {
     label: 'Wait for event',

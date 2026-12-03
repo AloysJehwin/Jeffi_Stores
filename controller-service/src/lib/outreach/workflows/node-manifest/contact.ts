@@ -1,6 +1,6 @@
-import type { NodeSpec } from './types'
+import { needContact, type NodeSpec } from './types'
 
-export const CONTACT_NODES: Record<string, NodeSpec> = {
+export const CONTACT_NODES: Record<string, NodeSpec> = needContact({
   'contact.tag': {
     label: 'Tag contact',
     category: 'contact',
@@ -74,4 +74,4 @@ export const CONTACT_NODES: Record<string, NodeSpec> = {
       },
     ],
   },
-}
+})

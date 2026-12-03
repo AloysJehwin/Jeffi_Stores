@@ -1,6 +1,6 @@
-import type { NodeSpec } from './types'
+import { needContact, type NodeSpec } from './types'
 
-export const PEOPLE_NODES: Record<string, NodeSpec> = {
+export const PEOPLE_NODES: Record<string, NodeSpec> = needContact({
   'notify.staff': {
     label: 'Notify staff',
     category: 'people',
@@ -48,4 +48,4 @@ export const PEOPLE_NODES: Record<string, NodeSpec> = {
     ],
     waits: true,
   },
-}
+})

@@ -1,6 +1,6 @@
-import type { NodeSpec } from './types'
+import { needContact, type NodeSpec } from './types'
 
-export const SHOWCASE_NODES: Record<string, NodeSpec> = {
+export const SHOWCASE_NODES: Record<string, NodeSpec> = needContact({
   // Showcase
   'showcase.build': {
     label: 'Build Showcase site',
@@ -22,4 +22,4 @@ export const SHOWCASE_NODES: Record<string, NodeSpec> = {
     waits: true,
     channel: true,
   },
-}
+})
