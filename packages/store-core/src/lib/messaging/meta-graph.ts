@@ -127,8 +127,27 @@ export async function grantedWabaIds(token: string): Promise<string[]> {
   return (await debugToken(token)).wabaIds
 }
 
-/** Our app receives the WABA's webhooks (messages, statuses, echoes, template updates). */
+/** The platform's own WhatsApp webhook, set on each WABA (override_callback_uri): the callback on the Meta app itself can
+ *  belong to another integration. Null without a verify token, or locally where Meta can't reach us. */
+export async function waWebhookOverride(): Promise<{ override_callback_uri: string; verify_token: string } | null> {
+  const root = (process.env.PLATFORM_ROOT_DOMAIN || 'jeffistores.in').trim()
+  const { verifyToken } = await metaWhatsAppEnv()
+  if (!verifyToken || /(^|\.)localhost(:\d+)?$|^127\./.test(root)) return null
+  return { override_callback_uri: `https://${root}/api/webhooks/meta-whatsapp`, verify_token: verifyToken }
+}
+
+/** Our app receives the WABA's webhooks (messages, statuses, echoes, template updates) at the platform's endpoint.
+ *  If Meta refuses the override (its verify call failed), linking still succeeds on the app's callback. */
 export async function subscribeApp(wabaId: string, token: string): Promise<void> {
+  const override = await waWebhookOverride().catch(() => null)
+  if (override) {
+    try {
+      await graph(`${wabaId}/subscribed_apps`, { method: 'POST', token, body: override })
+      return
+    } catch (e) {
+      console.error('[meta-whatsapp] webhook override refused, using the app callback:', e instanceof Error ? e.message : e)
+    }
+  }
   await graph(`${wabaId}/subscribed_apps`, { method: 'POST', token, body: {} })
 }
 

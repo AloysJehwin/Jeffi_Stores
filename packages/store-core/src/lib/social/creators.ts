@@ -1,9 +1,10 @@
 import { META_GRAPH } from '@/lib/catalog/meta'
 import { getTenantSocialAccounts } from '@/lib/tenant-registry'
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
+import { query, queryOne } from '@/lib/shared/db'
 import { authFor } from './accounts'
 
-// Creators (branded content / partnership ads), read live from Meta; nothing is stored.
+// Creators (branded content / partnership ads), read live from Meta; only the approved creators' ids are stored.
 // Instagram: branded_content_tag_approval (approved creators), branded_content_ad_permissions (partnership-ad
 // permissions). Facebook: partnership-ads/fb-account-level-permissions and fb-branded-content (Bearer token).
 // Advertisable posts: the Partnership Ads advertisable-content API (the per-network endpoints were removed 2026-12-01).
@@ -124,9 +125,34 @@ async function advertisablePosts(network: 'instagram' | 'facebook', businessId: 
   })
 }
 
+// Meta only answers for given creator ids (user_ids is required), so the creators added here are remembered in the
+// store's site_settings and their approval is read live.
+export const IG_CREATORS_SETTING = 'ig_approved_creators'
+
+async function rememberedCreators(): Promise<Creator[]> {
+  const row = await queryOne<{ value: string | null }>(`SELECT value FROM site_settings WHERE key = $1`, [IG_CREATORS_SETTING]).catch(() => null)
+  try {
+    const list = row?.value ? JSON.parse(row.value) : []
+    return Array.isArray(list) ? list.filter(c => c?.id).map(c => ({ id: String(c.id), username: c.username ?? null })) : []
+  } catch {
+    return []
+  }
+}
+
+async function rememberCreators(list: Creator[]): Promise<void> {
+  await query(
+    `INSERT INTO site_settings (key, value, updated_at) VALUES ($1, $2, NOW())
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+    [IG_CREATORS_SETTING, JSON.stringify(list.slice(0, 100))]
+  )
+}
+
 async function igCreators(igUserId: string, token: string): Promise<Creator[]> {
-  const j = await graph(`${igUserId}/branded_content_tag_approval`, token, { params: { fields: 'id,username' } })
-  return rowsOf(j).map(r => ({ id: String(r.id), username: r.username ?? null }))
+  const known = await rememberedCreators()
+  if (!known.length) return []
+  const j = await graph(`${igUserId}/branded_content_tag_approval`, token, { params: { user_ids: JSON.stringify(known.map(c => c.id)), fields: 'id,username' } })
+  const names = new Map(known.map(c => [c.id, c.username]))
+  return rowsOf(j).map(r => ({ id: String(r.id), username: r.username ?? names.get(String(r.id)) ?? null }))
 }
 
 async function igPermissions(igUserId: string, token: string): Promise<AdPermission[]> {
@@ -256,6 +282,8 @@ export async function runCreatorAction(tenantId: string | null, a: CreatorAction
         params: { user_ids: JSON.stringify([creator.id]) },
       })
       if (j?.success === false || j === false) throw new CreatorsError('Meta did not accept the change. Check the account and try again.')
+      const known = (await rememberedCreators()).filter(c => c.id !== creator.id)
+      await rememberCreators(a.action === 'approve' ? [...known, { id: creator.id, username: creator.username }] : known).catch(() => {})
       return { ok: true, message: a.action === 'approve' ? `@${creator.username} can now tag your brand.` : 'Creator removed.' }
     }
     scopeGuard(granted, IG_ADS_SCOPE)
