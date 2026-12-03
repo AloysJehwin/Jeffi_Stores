@@ -151,6 +151,8 @@ export interface WaitSpec {
   match: Record<string, unknown>
   nodeId: string
   timeoutAt: string | null
+  /** ISO start of the advance that parked this wait; an inbox event created at or after it may satisfy it (WP1.3). */
+  since?: string
 }
 
 export interface WorkflowRunRow {
@@ -240,6 +242,8 @@ export interface WorkflowEvent {
   subjectId: string | null
   data: Record<string, unknown>
   at?: string
+  /** A provider's id for the event; the same key is delivered once (the inbox ignores a repeat). */
+  dedupeKey?: string
 }
 
 /** What a node's executor returns; the engine records a step and moves on. */

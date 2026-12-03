@@ -86,6 +86,8 @@ export async function cleanupWorkflowData(o: { force?: boolean; now?: Date } = {
     )
     executions = ex.rowCount ?? 0
     await db.query(`UPDATE workflow_settings SET last_cleanup = $1 WHERE id = 'global'`, [JSON.stringify({ runs, executions, at })])
+    // Inbox events (WP1.3): delivered and expired ones go after 7 days; not part of the summary.
+    await db.query(`DELETE FROM workflow_events WHERE status IN ('delivered', 'expired') AND COALESCE(delivered_at, created_at) < now() - interval '7 days'`).catch(() => {})
   } catch (e) {
     console.error('[workflow] cleanup failed', e)
   }
