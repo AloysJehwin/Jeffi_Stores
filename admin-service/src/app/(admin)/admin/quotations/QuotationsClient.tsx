@@ -1237,20 +1237,20 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                               <table className="w-full text-sm">
                                 <thead className="bg-surface border-b border-border-default">
                                   <tr>
-                                    <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium w-8"></th>
-                                    <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">
+                                    <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium w-8"></th>
+                                    <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
                                       Lot
                                     </th>
-                                    <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">
+                                    <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
                                       Expiry
                                     </th>
-                                    <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">
+                                    <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
                                       Available
                                     </th>
-                                    <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">
+                                    <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
                                       Take
                                     </th>
-                                    <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">
+                                    <th className="hidden sm:table-cell px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
                                       Location
                                     </th>
                                   </tr>
@@ -1265,7 +1265,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                         className={`transition-colors ${isChecked ? 'bg-accent-500/10' : 'hover:bg-surface cursor-pointer'}`}
                                         onClick={() => toggleBatch(batch.id, batch.quantity_remaining)}
                                       >
-                                        <td className="px-3 py-2.5" onClick={e => e.stopPropagation()}>
+                                        <td className="px-1.5 py-2.5 sm:px-3" onClick={e => e.stopPropagation()}>
                                           <input
                                             type="checkbox"
                                             checked={isChecked}
@@ -1273,7 +1273,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                             className="accent-accent-500"
                                           />
                                         </td>
-                                        <td className="px-3 py-2.5 font-mono text-xs text-foreground">
+                                        <td className="px-1.5 py-2.5 sm:px-3 font-mono text-xs text-foreground">
                                           {batch.lot_number || <span className="text-foreground-muted">—</span>}
                                           {idx === 0 && (
                                             <span className="ml-1.5 text-[10px] bg-accent-500/10 text-accent-600 px-1.5 py-0.5 rounded font-medium">
@@ -1281,7 +1281,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                             </span>
                                           )}
                                         </td>
-                                        <td className={`px-3 py-2.5 text-xs ${expiryColor(batch.expiry_date)}`}>
+                                        <td className={`px-1.5 py-2.5 sm:px-3 text-xs ${expiryColor(batch.expiry_date)}`}>
                                           {batch.expiry_date ? (
                                             new Date(batch.expiry_date).toLocaleDateString('en-IN', {
                                               day: 'numeric',
@@ -1292,13 +1292,13 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                             <span className="text-foreground-muted">—</span>
                                           )}
                                         </td>
-                                        <td className="px-3 py-2.5 text-xs text-foreground">
+                                        <td className="px-1.5 py-2.5 sm:px-3 text-xs text-foreground">
                                           {batch.quantity_remaining}
                                           {batch.quantity_remaining < item.required_qty && (
                                             <span className="ml-1 text-orange-500 text-[10px]">⚠ low</span>
                                           )}
                                         </td>
-                                        <td className="px-3 py-2.5" onClick={e => e.stopPropagation()}>
+                                        <td className="px-1.5 py-2.5 sm:px-3" onClick={e => e.stopPropagation()}>
                                           {isChecked ? (
                                             <div className="flex items-center gap-1">
                                               <button
@@ -1333,7 +1333,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                             <span className="text-foreground-muted text-xs">—</span>
                                           )}
                                         </td>
-                                        <td className="px-3 py-2.5 font-mono text-xs text-foreground-muted">
+                                        <td className="hidden sm:table-cell px-1.5 py-2.5 sm:px-3 font-mono text-xs text-foreground-muted">
                                           {batch.location || <span>—</span>}
                                         </td>
                                       </tr>
@@ -1716,8 +1716,8 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                 className={inputCls + ' min-w-0'}
               />
             </div>
-            <div className="flex gap-2">
-              <div className="flex flex-1 min-w-0">
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="flex min-w-0 sm:flex-1">
                 <span className="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-border-default bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
                   +91
                 </span>
@@ -1738,7 +1738,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                 onChange={e => setCEmail(e.target.value)}
                 placeholder="Email address"
                 disabled={isFinal}
-                className={inputCls + ' flex-1 min-w-0'}
+                className={inputCls + ' min-w-0 sm:flex-1'}
               />
             </div>
             <input
@@ -1836,8 +1836,8 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                   className={inputCls + ' min-w-0'}
                 />
               </div>
-              <div className="flex gap-2">
-                <div className="flex flex-1 min-w-0">
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <div className="flex min-w-0 sm:flex-1">
                   <span className="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-border-default bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
                     +91
                   </span>
@@ -1858,7 +1858,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                   onChange={e => setBEmail(e.target.value)}
                   placeholder="Email address"
                   disabled={isFinal}
-                  className={inputCls + ' flex-1 min-w-0'}
+                  className={inputCls + ' min-w-0 sm:flex-1'}
                 />
               </div>
               <input
@@ -2109,20 +2109,20 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                             <table className="w-full text-sm">
                               <thead className="bg-surface border-b border-border-default">
                                 <tr>
-                                  <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium w-8"></th>
-                                  <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">
+                                  <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium w-8"></th>
+                                  <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
                                     Lot
                                   </th>
-                                  <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">
+                                  <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
                                     Expiry
                                   </th>
-                                  <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">
+                                  <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
                                     Available
                                   </th>
-                                  <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">
+                                  <th className="px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
                                     Take
                                   </th>
-                                  <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">
+                                  <th className="hidden sm:table-cell px-1.5 py-2 sm:px-3 text-left text-xs text-foreground-muted font-medium">
                                     Location
                                   </th>
                                 </tr>
@@ -2137,7 +2137,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                       className={`transition-colors ${isChecked ? 'bg-accent-500/10' : 'hover:bg-surface cursor-pointer'}`}
                                       onClick={() => toggleBatch2(batch.id, batch.quantity_remaining)}
                                     >
-                                      <td className="px-3 py-2.5" onClick={e => e.stopPropagation()}>
+                                      <td className="px-1.5 py-2.5 sm:px-3" onClick={e => e.stopPropagation()}>
                                         <input
                                           type="checkbox"
                                           checked={isChecked}
@@ -2145,7 +2145,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                           className="accent-accent-500"
                                         />
                                       </td>
-                                      <td className="px-3 py-2.5 font-mono text-xs text-foreground">
+                                      <td className="px-1.5 py-2.5 sm:px-3 font-mono text-xs text-foreground">
                                         {batch.lot_number || <span className="text-foreground-muted">—</span>}
                                         {idx === 0 && (
                                           <span className="ml-1.5 text-[10px] bg-accent-500/10 text-accent-600 px-1.5 py-0.5 rounded font-medium">
@@ -2153,7 +2153,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                           </span>
                                         )}
                                       </td>
-                                      <td className={`px-3 py-2.5 text-xs ${expiryColor(batch.expiry_date)}`}>
+                                      <td className={`px-1.5 py-2.5 sm:px-3 text-xs ${expiryColor(batch.expiry_date)}`}>
                                         {batch.expiry_date ? (
                                           new Date(batch.expiry_date).toLocaleDateString('en-IN', {
                                             day: 'numeric',
@@ -2164,13 +2164,13 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                           <span className="text-foreground-muted">—</span>
                                         )}
                                       </td>
-                                      <td className="px-3 py-2.5 text-xs text-foreground">
+                                      <td className="px-1.5 py-2.5 sm:px-3 text-xs text-foreground">
                                         {batch.quantity_remaining}
                                         {batch.quantity_remaining < item.required_qty && (
                                           <span className="ml-1 text-orange-500 text-[10px]">⚠ low</span>
                                         )}
                                       </td>
-                                      <td className="px-3 py-2.5" onClick={e => e.stopPropagation()}>
+                                      <td className="px-1.5 py-2.5 sm:px-3" onClick={e => e.stopPropagation()}>
                                         {isChecked ? (
                                           <div className="flex items-center gap-1">
                                             <button
@@ -2205,7 +2205,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                                           <span className="text-foreground-muted text-xs">—</span>
                                         )}
                                       </td>
-                                      <td className="px-3 py-2.5 font-mono text-xs text-foreground-muted">
+                                      <td className="hidden sm:table-cell px-1.5 py-2.5 sm:px-3 font-mono text-xs text-foreground-muted">
                                         {batch.location || <span>—</span>}
                                       </td>
                                     </tr>

@@ -220,7 +220,7 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
             maxLength={2000}
             className="w-full px-2.5 py-1.5 text-sm border border-border-secondary rounded bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-1 focus:ring-accent-500 resize-none"
           />
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <DatePicker value={dueDate} onChange={setDueDate} placeholder="Due date" className="w-full" />
             <AdminSelect
               sm
@@ -319,7 +319,7 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
                         <button
                           type="button"
                           onClick={() => remove(t.id)}
-                          className="opacity-0 group-hover:opacity-100 transition-opacity text-foreground-muted hover:text-red-600 shrink-0"
+                          className="relative hit-44 shrink-0 text-foreground-muted transition-opacity hover:text-red-600 md:opacity-0 md:group-hover:opacity-100"
                           aria-label="Delete task"
                         >
                           <svg

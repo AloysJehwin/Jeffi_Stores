@@ -1414,8 +1414,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                 </div>
                 <div>
                   <label className={labelCls}>Phone &amp; Email</label>
-                  <div className="flex gap-2">
-                    <div className="flex flex-1 min-w-0">
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <div className="flex min-w-0 sm:flex-1">
                       <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
                         +91
                       </span>
@@ -1451,7 +1451,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                       type="email"
                       value={customerEmail}
                       onChange={e => setCustomerEmail(e.target.value)}
-                      className={inputCls + ' flex-1 min-w-0'}
+                      className={inputCls + ' min-w-0 sm:flex-1'}
                       placeholder="email"
                     />
                   </div>
@@ -1569,8 +1569,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                     </div>
                     <div>
                       <label className={labelCls}>Phone &amp; Email</label>
-                      <div className="flex gap-2">
-                        <div className="flex flex-1 min-w-0">
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <div className="flex min-w-0 sm:flex-1">
                           <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
                             +91
                           </span>
@@ -1588,7 +1588,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                           type="email"
                           value={buyerEmail}
                           onChange={e => setBuyerEmail(e.target.value)}
-                          className={inputCls + ' flex-1 min-w-0'}
+                          className={inputCls + ' min-w-0 sm:flex-1'}
                           placeholder="email"
                         />
                       </div>
@@ -2249,12 +2249,12 @@ function DraftStockPill({ draft }: { draft: any }) {
   if (total === 0 || lines.length === 0) return pill
 
   return (
-    <span className="relative group inline-flex">
+    <span className="relative group inline-flex" tabIndex={0}>
       {pill}
       {/* Hover popup — hidden (removed from layout) until hover, so it never reserves vertical
           space inside the table's scroll container. Shown below the pill to avoid top clipping. */}
       <span
-        className="pointer-events-none hidden group-hover:block absolute top-full left-0 md:left-1/2 md:-translate-x-1/2 mt-2 z-50
+        className="pointer-events-none hidden group-hover:block group-focus-within:block absolute top-full left-0 md:left-1/2 md:-translate-x-1/2 mt-2 z-50
         w-72 rounded-lg border border-border-default bg-surface shadow-lg p-2"
       >
         <span className="block text-xs font-semibold text-foreground mb-1.5">Stock breakdown</span>

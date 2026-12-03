@@ -14,6 +14,7 @@ import { formatDate } from '@/lib/shared/format'
 import { generateSerialNumber, generateLotNumber, generateSerialRun } from '@/lib/catalog/selling-unit'
 import CopySku from '@/components/ui/CopySku'
 import { useBarcodeScanner } from '@/hooks/useBarcodeScanner'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { CameraScanDialog } from '@/components/admin/scan/CameraScanner'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { round3 } from '@/lib/shared/number-display'
@@ -201,6 +202,8 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   const [poCategories, setPoCategories] = useState<{ id: string; name: string }[]>([])
   const [saving, setSaving] = useState(false)
   const [receiveItems, setReceiveItems] = useState<any[]>([])
+  // Phones hide three receive columns; the full-width rows must span only what shows.
+  const receiveCols = useIsMobile() ? 4 : 7
   const [receiveNotes, setReceiveNotes] = useState('')
   const [receiveSaving, setReceiveSaving] = useState(false)
   const [receiveWarehouseId, setReceiveWarehouseId] = useState('')
@@ -795,25 +798,25 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
             <table className="w-full text-sm">
               <thead className="bg-surface-secondary border-b border-border-default">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="px-2 md:px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Product
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Ordered
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="hidden md:table-cell px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Prev. Received
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Receive Now
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Unit Cost (₹)
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="hidden md:table-cell px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Tax %
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="hidden md:table-cell px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Line Total (₹)
                   </th>
                 </tr>
@@ -832,7 +835,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                   return (
                     <React.Fragment key={it.id}>
                       <tr className="hover:bg-surface-secondary/50 transition-colors">
-                        <td className="px-4 py-3 text-foreground">
+                        <td className="px-2 md:px-4 py-3 text-foreground">
                           <p className="font-medium">
                             {it.product_name}
                             {it.variant_name && (
@@ -861,21 +864,22 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-right text-foreground-secondary">
+                        <td className="px-2 md:px-4 py-3 text-right text-foreground-secondary">
                           {orderedInPu}
                           {puLabel && <span className="text-xs text-foreground-muted ml-1">{puLabel}</span>}
+                          {prevInPu > 0 && <span className="block text-xs text-foreground-muted md:hidden">{prevInPu} received</span>}
                         </td>
-                        <td className="px-4 py-3 text-right text-foreground-secondary">
+                        <td className="hidden md:table-cell px-2 md:px-4 py-3 text-right text-foreground-secondary">
                           {prevInPu}
                           {puLabel && <span className="text-xs text-foreground-muted ml-1">{puLabel}</span>}
                         </td>
-                        <td className="px-4 py-3 text-right align-middle">
+                        <td className="px-2 md:px-4 py-3 text-right align-middle">
                           <div className="flex items-center justify-end gap-1.5">
                             <input
                               type="number"
                               min="0"
                               step="0.001"
-                              className="w-24 field-compact border border-border-default bg-surface text-foreground text-right focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
+                              className="w-16 md:w-24 field-compact border border-border-default bg-surface text-foreground text-right focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
                               value={it.receive_qty}
                               onChange={e =>
                                 setReceiveItems(items =>
@@ -891,12 +895,12 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                             )}
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-right align-middle">
+                        <td className="px-2 md:px-4 py-3 text-right align-middle">
                           <input
                             type="number"
                             min="0"
                             step="0.01"
-                            className="w-28 field-compact border border-border-default bg-surface text-foreground text-right focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
+                            className="w-20 md:w-28 field-compact border border-border-default bg-surface text-foreground text-right focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
                             value={it.receive_cost}
                             onChange={e =>
                               setReceiveItems(items =>
@@ -905,10 +909,10 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                             }
                           />
                         </td>
-                        <td className="px-4 py-3 text-right text-foreground-secondary align-middle">
+                        <td className="hidden md:table-cell px-2 md:px-4 py-3 text-right text-foreground-secondary align-middle">
                           {parseFloat(it.tax_rate || '0') > 0 ? `${it.tax_rate}%` : '—'}
                         </td>
-                        <td className="px-4 py-3 text-right text-foreground align-middle">
+                        <td className="hidden md:table-cell px-2 md:px-4 py-3 text-right text-foreground align-middle">
                           {(() => {
                             const qty = parseFloat(it.receive_qty) || 0
                             const cost = parseFloat(it.receive_cost) || 0
@@ -922,7 +926,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                       </tr>
                       {it.perishable && (
                         <tr className="bg-amber-500/5 border-t border-amber-500/20">
-                          <td colSpan={7} className="px-4 py-3">
+                          <td colSpan={receiveCols} className="px-2 md:px-4 py-3">
                             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 items-start">
                               <div>
                                 <label className={labelCls}>
@@ -1019,7 +1023,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                             )
                           return (
                             <tr className="bg-blue-500/5 border-t border-blue-500/20">
-                              <td colSpan={7} className="px-4 py-3">
+                              <td colSpan={receiveCols} className="px-2 md:px-4 py-3">
                                 <div>
                                   <div className="flex items-center justify-between mb-2">
                                     <label className={labelCls + ' mb-0'}>
@@ -1215,25 +1219,25 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
             <table className="w-full text-sm">
               <thead className="bg-surface-secondary border-b border-border-default">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="px-2 sm:px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Product
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wide hidden sm:table-cell">
+                  <th className="px-2 sm:px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wide hidden sm:table-cell">
                     SKU
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="px-2 sm:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Qty
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="px-2 sm:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Unit Cost
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide hidden sm:table-cell">
+                  <th className="px-2 sm:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide hidden sm:table-cell">
                     Tax %
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="px-2 sm:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Total
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="px-2 sm:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Received
                   </th>
                 </tr>
@@ -1253,7 +1257,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                   const recvPartial = recvInPu > 0 && !recvFull
                   return (
                     <tr key={it.id} className="hover:bg-surface-secondary/50 transition-colors">
-                      <td className="px-4 py-3 text-foreground">
+                      <td className="px-2 sm:px-4 py-3 text-foreground">
                         <p className="font-medium">
                           {it.product_name}
                           {it.variant_name && (
@@ -1266,24 +1270,24 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                           </p>
                         )}
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-foreground-secondary hidden sm:table-cell">
+                      <td className="px-2 sm:px-4 py-3 font-mono text-xs text-foreground-secondary hidden sm:table-cell">
                         <span className="inline-flex items-center gap-1">
                           {it.sku || '—'}
                           {it.sku && <CopySku sku={it.sku} />}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-right text-foreground-secondary">
+                      <td className="px-2 sm:px-4 py-3 text-right text-foreground-secondary">
                         {qtyInPu}
                         {puLabel && <span className="text-xs text-foreground-muted ml-1">{puLabel}</span>}
                       </td>
-                      <td className="px-4 py-3 text-right text-foreground">{formatINR(parseFloat(it.unit_cost))}</td>
-                      <td className="px-4 py-3 text-right text-foreground-secondary hidden sm:table-cell">
+                      <td className="px-2 sm:px-4 py-3 text-right text-foreground">{formatINR(parseFloat(it.unit_cost))}</td>
+                      <td className="px-2 sm:px-4 py-3 text-right text-foreground-secondary hidden sm:table-cell">
                         {it.tax_rate}%
                       </td>
-                      <td className="px-4 py-3 text-right font-semibold text-foreground">
+                      <td className="px-2 sm:px-4 py-3 text-right font-semibold text-foreground">
                         {formatINR(parseFloat(it.total_cost))}
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-2 sm:px-4 py-3 text-right">
                         <span
                           className={`text-xs font-medium ${recvFull ? 'text-green-600 dark:text-green-400' : recvPartial ? 'text-amber-600 dark:text-amber-400' : 'text-foreground-secondary'}`}
                         >
