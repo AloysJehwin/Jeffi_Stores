@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
+import { marketplaceRefusal } from '../../lib/marketplace-guard'
 import { queryOne, queryMany } from '@jeffi/tenancy'
 import { generateIRN, cancelIRN, isEInvoiceConfigured, EInvoicePayload, EInvoiceItem } from '../../lib/einvoice'
 
@@ -27,6 +28,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     )
 
     if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+    const refused = marketplaceRefusal(order.source)
+    if (refused) return NextResponse.json({ error: refused }, { status: 409 })
     if (!order.invoice_number) return NextResponse.json({ error: 'Invoice not generated yet' }, { status: 422 })
     if (order.irn && order.irn_status === 'generated') {
       return NextResponse.json({ error: 'IRN already generated', irn: order.irn }, { status: 409 })
@@ -124,8 +127,10 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     if (!hasScope(admin.role, admin.scopes, 'orders:write'))
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
-    const order = await queryOne('SELECT irn, irn_status FROM orders WHERE id = $1', [id])
+    const order = await queryOne('SELECT irn, irn_status, source FROM orders WHERE id = $1', [id])
     if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+    const refused = marketplaceRefusal(order.source)
+    if (refused) return NextResponse.json({ error: refused }, { status: 409 })
     if (!order.irn) return NextResponse.json({ error: 'No IRN on this order' }, { status: 422 })
     if (order.irn_status === 'cancelled') return NextResponse.json({ error: 'IRN already cancelled' }, { status: 409 })
 
