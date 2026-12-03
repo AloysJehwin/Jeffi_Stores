@@ -137,7 +137,7 @@ function ReplacementCard({ row, onValuated }: { row: ReplacementRow; onValuated:
   const isRejected = row.status === 'rejected'
 
   return (
-    <div className="bg-surface border border-border-default rounded-xl overflow-hidden">
+    <div className="bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-border-default bg-surface-secondary">
         <div className="flex flex-wrap items-center gap-2">
@@ -161,7 +161,7 @@ function ReplacementCard({ row, onValuated }: { row: ReplacementRow; onValuated:
 
       <div className="p-4 space-y-4">
         {/* Customer + reason */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm [&>*]:min-w-0">
           <div>
             <p className="text-foreground-secondary text-xs mb-0.5">Customer</p>
             <p className="font-medium text-foreground">{customerName(row)}</p>
@@ -220,10 +220,10 @@ function ReplacementCard({ row, onValuated }: { row: ReplacementRow; onValuated:
               {row.items.map(item => (
                 <div key={item.id} className="flex items-center justify-between px-3 py-2 bg-surface text-sm">
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium text-foreground truncate">{item.product_name}</p>
+                    <p className="font-medium text-foreground truncate" title={item.product_name ?? undefined}>{item.product_name}</p>
                     {item.variant_name && <p className="text-xs text-foreground-secondary">{item.variant_name}</p>}
                   </div>
-                  <div className="text-right flex-shrink-0 ml-4 max-w-[45%]">
+                  <div className="text-right tabular-nums flex-shrink-0 ml-4 max-w-[45%]">
                     <p className="text-foreground-secondary text-xs">
                       Qty {fmtQty(item.quantity)} × ₹{parseFloat(String(item.unit_price)).toFixed(0)}
                     </p>

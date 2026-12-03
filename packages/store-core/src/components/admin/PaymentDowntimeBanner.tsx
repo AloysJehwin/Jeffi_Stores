@@ -9,7 +9,7 @@ export default async function PaymentDowntimeBanner() {
   const rows = await activeDowntimes()
   if (!rows.length) return null
   return (
-    <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-sm text-amber-800 dark:text-amber-300">
+    <div className="mx-4 mt-4 sm:mx-6 sm:mt-6 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-sm text-amber-800 dark:text-amber-300">
       {rows.map(d => (
         <div key={d.id} className="flex items-start gap-2">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />

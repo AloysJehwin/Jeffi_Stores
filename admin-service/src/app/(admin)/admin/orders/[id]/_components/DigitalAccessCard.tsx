@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { Card } from '@/components/admin/kit/layout'
+import RowActions from '@/components/admin/RowActions'
 import { useActionToast } from '@/components/admin/kit/toast'
 
 export interface DigitalAccessLine {
@@ -64,9 +65,9 @@ export default function DigitalAccessCard({ orderId, initial }: { orderId: strin
     >
       <div className="divide-y divide-border-default border-t border-border-default">
         {lines.map(l => (
-          <div key={l.order_item_id} className="px-6 py-3 flex items-start justify-between gap-3 text-sm">
+          <div key={l.order_item_id} className="flex items-start justify-between gap-3 px-4 py-3 text-sm sm:px-5">
             <div className="min-w-0">
-              <p className="font-medium text-foreground truncate">{l.product_name}</p>
+              <p className="font-medium text-foreground truncate" title={l.product_name}>{l.product_name}</p>
               <p className="text-xs text-foreground-muted mt-0.5">
                 {l.status === 'active' ? (
                   <span className="text-green-600 dark:text-green-400 font-medium">Active</span>
@@ -85,14 +86,20 @@ export default function DigitalAccessCard({ orderId, initial }: { orderId: strin
             </div>
             {l.status === 'active' && (
               <RequireWrite scope="orders:write">
-                <button
-                  onClick={() => act('revoke', [l.order_item_id])}
-                  disabled={busy !== null}
-                  type="button"
-                  className="control-sm shrink-0 border border-red-500/40 font-semibold text-red-600 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400"
-                >
-                  {busy === 'revoke' + l.order_item_id ? 'Revoking…' : 'Revoke'}
-                </button>
+                <RowActions
+                  className="shrink-0"
+                  actions={[
+                    {
+                      key: 'revoke',
+                      kind: 'revoke',
+                      danger: false,
+                      variant: 'danger',
+                      disabled: busy !== null,
+                      busy: busy === 'revoke' + l.order_item_id,
+                      onSelect: () => act('revoke', [l.order_item_id]),
+                    },
+                  ]}
+                />
               </RequireWrite>
             )}
           </div>

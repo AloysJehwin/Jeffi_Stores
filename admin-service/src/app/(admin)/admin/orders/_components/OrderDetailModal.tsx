@@ -26,7 +26,7 @@ interface Props {
   onClose: () => void
 }
 
-const linkBtn = 'control-sm border border-border-default bg-surface-secondary text-xs font-semibold text-foreground hover:bg-surface-secondary/70'
+const linkBtn = 'control-md border border-border-default bg-surface-secondary font-medium text-foreground hover:bg-surface'
 
 export default function OrderDetailModal({ order, onClose }: Props) {
   const canPackingSlips = useHasScope('packing_slips:read')
@@ -184,7 +184,7 @@ export default function OrderDetailModal({ order, onClose }: Props) {
                           <p className="truncate" title={item.product_name}>
                             {item.product_name}
                           </p>
-                          {item.variant_name && <p className="truncate text-xs text-foreground-muted">{item.variant_name}</p>}
+                          {item.variant_name && <p className="truncate text-xs text-foreground-muted" title={item.variant_name}>{item.variant_name}</p>}
                           <ProductWarningBadges fragile={item.fragile} hazardous={item.hazardous} flammable={item.flammable} size="xs" />
                           {item.is_digital && (
                             <span className="mt-0.5 inline-block">
@@ -192,7 +192,7 @@ export default function OrderDetailModal({ order, onClose }: Props) {
                             </span>
                           )}
                         </td>
-                        <td className="truncate px-3 py-2 text-xs text-foreground-muted">
+                        <td className="truncate px-3 py-2 text-xs text-foreground-muted" title={item.product_sku || undefined}>
                           <span className="inline-flex items-center gap-1">
                             {item.product_sku || '-'}
                             {item.product_sku && <CopySku sku={item.product_sku} />}

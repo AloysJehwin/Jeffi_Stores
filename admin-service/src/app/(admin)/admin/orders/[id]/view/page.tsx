@@ -472,7 +472,7 @@ export default async function OrderDetailsPage({
                         })()}
                       </div>
                       <div className="text-right shrink-0">
-                        <p className="font-semibold text-foreground">
+                        <p className="font-semibold text-foreground tabular-nums">
                           Rs.{' '}
                           {Number(item.total_price).toLocaleString('en-IN', {
                             minimumFractionDigits: 2,
@@ -490,7 +490,7 @@ export default async function OrderDetailsPage({
               <div className="mt-6 pt-6 border-t border-border-default space-y-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-foreground-secondary">Subtotal</span>
-                  <span className="text-foreground">
+                  <span className="text-foreground tabular-nums">
                     Rs.{' '}
                     {Number(order.subtotal).toLocaleString('en-IN', {
                       minimumFractionDigits: 2,
@@ -512,7 +512,7 @@ export default async function OrderDetailsPage({
                 )}
                 <div className="flex justify-between text-sm">
                   <span className="text-foreground-secondary">GST (incl.)</span>
-                  <span className="text-foreground">
+                  <span className="text-foreground tabular-nums">
                     Rs.{' '}
                     {Number(order.tax_amount).toLocaleString('en-IN', {
                       minimumFractionDigits: 2,
@@ -522,7 +522,7 @@ export default async function OrderDetailsPage({
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-foreground-secondary">Shipping</span>
-                  <span className="text-foreground">
+                  <span className="text-foreground tabular-nums">
                     Rs.{' '}
                     {Number(order.shipping_amount).toLocaleString('en-IN', {
                       minimumFractionDigits: 2,
@@ -533,7 +533,7 @@ export default async function OrderDetailsPage({
                 {Number(order.cod_fee_amount) > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-foreground-secondary">COD handling fee</span>
-                    <span className="text-foreground">
+                    <span className="text-foreground tabular-nums">
                       Rs.{' '}
                       {Number(order.cod_fee_amount).toLocaleString('en-IN', {
                         minimumFractionDigits: 2,
@@ -598,9 +598,9 @@ export default async function OrderDetailsPage({
                       const isOut = inv < deductedQty
                       const isLow = !isOut && inv < deductedQty * 2
                       return (
-                        <div key={item.id} className="px-6 py-4 flex items-center justify-between gap-4">
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-medium text-foreground truncate">
+                        <div key={item.id} className="flex flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-5">
+                          <div className="min-w-0 flex-1 basis-48">
+                            <p className="text-sm font-medium text-foreground truncate" title={item.product_name}>
                               {item.product_id ? (
                                 <ProductLink
                                   productId={item.product_id}
@@ -647,7 +647,7 @@ export default async function OrderDetailsPage({
                               />
                             </div>
                           </div>
-                          <div className="text-right shrink-0">
+                          <div className="ml-auto text-right shrink-0">
                             <p
                               className={`text-sm font-semibold tabular-nums ${isOut ? 'text-red-500' : isLow ? 'text-amber-600 dark:text-amber-400' : 'text-green-600 dark:text-green-400'}`}
                             >
@@ -670,7 +670,7 @@ export default async function OrderDetailsPage({
                       )
                     })
                   ) : (
-                    <p className="px-6 py-4 text-sm text-foreground-muted">No items</p>
+                    <p className="px-4 py-4 text-sm text-foreground-muted sm:px-5">No items</p>
                   )}
                 </div></Card>
             )}
@@ -919,7 +919,7 @@ export default async function OrderDetailsPage({
                     <p className="mt-2">Phone: +91 {order.shipping_address.phone.replace(/^\+91|^91/, '')}</p>
                   )}
                   {!isAllDigital && (
-                    <div className="mt-4 px-4 py-3 rounded-xl border border-border-default bg-surface">
+                    <div className="mt-4 rounded-lg border border-border-default bg-surface p-3">
                       {edd ? (
                         <div className="flex items-center gap-3">
                           <Truck className="h-7 w-7 shrink-0 text-green-600 dark:text-green-400" />
@@ -974,13 +974,13 @@ export default async function OrderDetailsPage({
                     const returnCharge = resp?.returnCharge
                     return (
                       <div key={p.id || idx} className="rounded-lg border border-border-default p-3 space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold text-foreground">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="min-w-0 text-xs font-semibold text-foreground">
                             {isRecordedRefund ? 'Refund (recorded)' : isVariantChange ? 'Variant-change top-up' : isAdjustment ? 'Order-changes top-up' : idx === 0 ? 'Order payment' : 'Payment'}
                           </span>
                           <Badge tone={p.status === 'completed' ? 'green' : p.status === 'refunded' ? 'red' : 'amber'}>{p.status}</Badge>
                         </div>
-                        <div className="flex justify-between text-sm">
+                        <div className="flex justify-between gap-3 text-sm">
                           <span className="text-foreground-secondary">Method</span>
                           <span className="text-foreground capitalize">{isRecordedRefund ? externalRefundLabel(p.payment_method) : p.payment_method}</span>
                         </div>
@@ -991,15 +991,15 @@ export default async function OrderDetailsPage({
                           </div>
                         )}
                         {p.payment_gateway && (
-                          <div className="flex justify-between text-sm">
+                          <div className="flex justify-between gap-3 text-sm">
                             <span className="text-foreground-secondary">Gateway</span>
                             <span className="text-foreground capitalize">{p.payment_gateway}</span>
                           </div>
                         )}
                         {p.payment_gateway === 'razorpay' && (
-                          <div className="flex justify-between text-sm">
+                          <div className="flex justify-between gap-3 text-sm">
                             <span className="text-foreground-secondary">Collected via</span>
-                            <span className="text-foreground">{collectedViaLabel}</span>
+                            <span className="min-w-0 text-right text-foreground">{collectedViaLabel}</span>
                           </div>
                         )}
                         {paidWith(p) && (
@@ -1009,15 +1009,15 @@ export default async function OrderDetailsPage({
                           </div>
                         )}
                         {p.fee != null && (
-                          <div className="flex justify-between text-sm">
+                          <div className="flex justify-between gap-3 text-sm">
                             <span className="text-foreground-secondary">Razorpay fee (incl. GST)</span>
                             <span className="text-foreground tabular-nums">Rs. {Number(p.fee).toFixed(2)}</span>
                           </div>
                         )}
                         {p.captured_at && (
-                          <div className="flex justify-between text-sm">
+                          <div className="flex justify-between gap-3 text-sm">
                             <span className="text-foreground-secondary">Captured</span>
-                            <span className="text-foreground">{new Date(p.captured_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })}</span>
+                            <span className="min-w-0 text-right text-foreground">{new Date(p.captured_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })}</span>
                           </div>
                         )}
                         {showSettlement && p.payment_gateway === 'razorpay' && p.status === 'completed' && String(p.transaction_id || '').startsWith('pay_') && (
@@ -1061,7 +1061,7 @@ export default async function OrderDetailsPage({
                             <span className="min-w-0 text-right text-red-600 dark:text-red-400">{p.error_description || p.error_reason}</span>
                           </div>
                         )}
-                        <div className="flex justify-between text-sm">
+                        <div className="flex justify-between gap-3 text-sm">
                           <span className="text-foreground-secondary">Amount</span>
                           <span className="text-foreground font-semibold">
                             Rs.{' '}
