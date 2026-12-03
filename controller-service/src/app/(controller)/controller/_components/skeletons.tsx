@@ -92,19 +92,20 @@ export function BillingOverviewLoading() {
   return (
     <>
       <LoadingKpis
-        labels={['MRR', 'Paying stores', 'New MRR', 'Churned MRR', 'Net new MRR', 'MRR churn', 'Subscriptions collected', 'Store GMV', 'Commission', 'Wallet top-ups', 'Messaging revenue', 'Documents revenue', 'Servers revenue']}
+        labels={['MRR', 'Paying workspaces', 'New MRR', 'Churned MRR', 'Net new MRR', 'MRR churn', 'Subscriptions collected', 'Store GMV', 'Commission', 'Wallet top-ups', 'Messaging revenue', 'Documents revenue', 'Servers revenue']}
       />
       <LoadingChart title="Revenue over time" />
       <Grid2>
         <LoadingSection title="Subscriptions">
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {Array.from({ length: 5 }).map((_, i) => <Sk key={i} className="h-14 rounded-lg last:col-span-2 sm:last:col-span-1" />)}
           </div>
         </LoadingSection>
         <Bars title="MRR by plan" />
       </Grid2>
+      <TableSection title="Subscription lines" columns={['Line', 'Active', 'Trial', 'Not paid yet', 'Wallet (legacy)', 'MRR', 'Collected', 'vs before']} rows={4} />
       <TableSection title="Plans" columns={['Plan', 'Price / month', 'Paying', 'MRR', 'ARR']} rows={4} />
-      <TableSection title="Renewals in the next 7 days" columns={['Store', 'Plan', 'Billing', 'Due', 'Amount']} rows={4} />
+      <TableSection title="Renewals in the next 7 days" columns={['Store', 'For', 'Billing', 'Due', 'Amount']} rows={4} />
     </>
   )
 }
