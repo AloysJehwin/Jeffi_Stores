@@ -118,15 +118,23 @@ const USE: readonly RegExp[] = [
 // DELETE only removes content the review features create or manage (a post, a template, a tag).
 const REMOVE: readonly RegExp[] = [
   /^\/api\/admin\/social-posts\/[^/]+(\/instagram)?$/,
-  /^\/api\/admin\/social\/(product-tags|templates\/[^/]+|autopost\/[^/]+)$/,
+  /^\/api\/admin\/social\/(product-tags|templates\/[^/]+)$/,
   /^\/api\/admin\/google-ads\/campaign-drafts\/[^/]+$/,
+]
+
+// Reads only: customer lists sent to Google, alert mail, conversion setup and auto-posting stay as the store set them.
+const NO_WRITE: readonly RegExp[] = [
+  /^\/api\/admin\/google-ads\/(audiences|alerts|digest|conversions\/(settings|action))$/,
+  /^\/api\/admin\/social\/autopost(\/|$)/,
 ]
 
 export function reviewApiAllowed(path: string, method: string): boolean {
   const verb = method.toUpperCase()
   const matches = (rules: readonly RegExp[]) => rules.some(r => r.test(path))
   if (verb === 'OPTIONS') return true
+  const read = verb === 'GET' || verb === 'HEAD'
+  if (!read && matches(NO_WRITE)) return false
   if (verb === 'DELETE') return matches(REMOVE)
-  if ((verb === 'GET' || verb === 'HEAD') && matches(GET_ONLY)) return true
+  if (read && matches(GET_ONLY)) return true
   return matches(USE)
 }
