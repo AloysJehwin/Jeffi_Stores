@@ -76,6 +76,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     </form>
   )
 
+  const logoutMenuItem = (
+    <form action={logoutAction}>
+      <button type="submit" className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-4 text-sm font-medium text-gray-300 hover:bg-white/10 hover:text-white">
+        <LogOut className="w-5 h-5" />
+        Log out
+      </button>
+    </form>
+  )
+
   const sidebarCollapsed = cookieStore.get('sidebar_collapsed')?.value === 'true'
   const [controls, host] = await Promise.all([getSiteControls(), getHost()])
 
@@ -121,6 +130,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         adminId={session.adminId}
         agentDockButton={controls.flags.agentDockEnabled}
         logoutForm={logoutForm}
+        logoutMenuItem={logoutMenuItem}
         initialCollapsed={sidebarCollapsed}
         wallet={wallet}
         searchEntries={searchEntries}

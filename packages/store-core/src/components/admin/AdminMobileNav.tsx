@@ -40,9 +40,11 @@ interface AdminMobileNavProps {
   navLinks: NavLink[]
   username: string
   role: string
+  /** Account rows under the links, shown below md where the top bar has no room for them. */
+  footer?: React.ReactNode
 }
 
-export default function AdminMobileNav({ navLinks, username, role }: AdminMobileNavProps) {
+export default function AdminMobileNav({ navLinks, username, role, footer }: AdminMobileNavProps) {
   const host = useAdminHost()
   const [isOpen, setIsOpen] = useState(false)
   useEffect(() => {
@@ -84,7 +86,7 @@ export default function AdminMobileNav({ navLinks, username, role }: AdminMobile
     <>
       <button
         type="button"
-        className="lg:hidden p-2 text-gray-300 hover:text-white transition-colors"
+        className="lg:hidden p-2.5 text-gray-300 hover:text-white transition-colors"
         onClick={() => setIsOpen(true)}
         aria-label="Open navigation"
       >
@@ -105,7 +107,7 @@ export default function AdminMobileNav({ navLinks, username, role }: AdminMobile
         <div className="flex flex-col h-full">
           <div className="flex items-center justify-between p-4 border-b border-white/10">
             <h2 className="text-lg font-bold text-white">Admin Panel</h2>
-            <button type="button" onClick={() => setIsOpen(false)} className="p-2 text-gray-300 hover:text-white">
+            <button type="button" onClick={() => setIsOpen(false)} aria-label="Close navigation" className="p-2.5 text-gray-300 hover:text-white">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
@@ -148,6 +150,12 @@ export default function AdminMobileNav({ navLinks, username, role }: AdminMobile
               </a>
             ))}
           </nav>
+
+          {footer && (
+            <div className="shrink-0 border-t border-white/10 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden">
+              {footer}
+            </div>
+          )}
         </div>
       </div>
     </>
