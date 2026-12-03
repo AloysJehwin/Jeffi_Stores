@@ -67,8 +67,8 @@ describe('MarketplaceAdsConsole', () => {
   it('shows the import prompt on an empty overview and sends a writer to the Import tab', async () => {
     routeFetch([[/tab=overview/, res({ data: { coverage: null } })]])
     renderAs(<MarketplaceAdsConsole channel="myntra_ads" />)
-    expect(await screen.findByText('Import a report from the Myntra Partner Portal')).toBeInTheDocument()
-    expect(screen.getAllByRole('link', { name: /Myntra Partner Portal/ })[0]).toHaveAttribute('href', 'https://partners.myntrainfo.com')
+    expect(await screen.findByText('Import a report from the Myntra Ads console')).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: /Myntra Ads console/ })[0]).toHaveAttribute('href', 'https://ads.myntra.com')
     fireEvent.click(screen.getByRole('button', { name: /Import a report/ }))
     expect(push).toHaveBeenCalledWith(expect.stringContaining('tab=import'), { scroll: false })
   })
@@ -76,7 +76,7 @@ describe('MarketplaceAdsConsole', () => {
   it('does not offer a read-only admin the import button', async () => {
     routeFetch([[/tab=overview/, res({ data: { coverage: null } })]])
     renderAs(<MarketplaceAdsConsole channel="myntra_ads" />, 'reader')
-    await screen.findByText('Import a report from the Myntra Partner Portal')
+    await screen.findByText('Import a report from the Myntra Ads console')
     expect(screen.queryByRole('button', { name: /Import a report/ })).toBeNull()
   })
 

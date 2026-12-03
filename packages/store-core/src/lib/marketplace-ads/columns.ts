@@ -69,6 +69,7 @@ const COMMON: Record<AdField, string[]> = {
 
 // Report headers seen on each seller portal, on top of COMMON.
 const BY_MARKET: Record<AdsMarket, Partial<Record<AdField, string[]>>> = {
+  // Unconfirmed: Myntra publishes no sample report, so the store maps any column these miss.
   myntra: {
     style_id: ['style', 'myntra style id', 'article id'],
     sku: ['seller sku code', 'sku code'],
