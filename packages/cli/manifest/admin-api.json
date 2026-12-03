@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "58108adc9d000f554693803691aeac61bb06204f1c392d25d757fa98fac439d8",
+ "manifestHash": "a548fcacf90a1fe3e75034867ba0924de4dc85663d3264a4c06be3116dbba7bb",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -59074,12 +59074,19 @@
        "runTimeoutMinutes",
        "variables"
       ]
+     },
+     "rev": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "force": {
+      "type": "boolean"
      }
     }
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "PATCH { name?, description?, audience?, graph?, settings? } (settings merge into the current ones, null clears a key) → the updated draft; a draft may be invalid, only publishing checks it.",
+   "summary": "PATCH { name?, description?, audience?, graph?, settings?, rev?, force? } (settings merge into the current ones, null clears a key) → the updated draft with its new draft_rev; a draft may be invalid, only publishing checks it.",
    "command": "platform outreach-workflows update"
   },
   {
@@ -59109,6 +59116,69 @@
    "command": "platform outreach-workflows delete"
   },
   {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/{id}/duplicate",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/duplicate",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/duplicate",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/duplicate/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "noBody": true,
+   "summary": "POST → { workflow } 201: a new draft (new slug, \"(copy)\" name) with the same graph and settings.",
+   "command": "platform outreach-workflows duplicate"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/{id}/export",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/export",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/export",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/export/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "pinned"
+   ],
+   "queryParams": [
+    {
+     "name": "pinned",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    }
+   ],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET ?pinned=1 → the workflow as a { format: 'jeffi-workflow', v: 1, workflow, requires } file download: names and slugs, no ids or secret values; pinned outputs only with pinned=1.",
+   "command": "platform outreach-workflows export"
+  },
+  {
    "id": "platform POST /api/admin/ecom/outreach/workflows/{id}/publish",
    "host": "platform",
    "method": "POST",
@@ -59129,9 +59199,18 @@
    "scopes": [],
    "guard": "delegated",
    "platform": "admin",
-   "body": null,
-   "noBody": true,
-   "summary": "POST → freezes the draft as a new version; an invalid graph is refused (400 with the issues).",
+   "body": {
+    "type": "object",
+    "properties": {
+     "note": {
+      "type": "string",
+      "maxLength": 200
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { note? } → { workflow, version, unchanged? }: freezes the draft as the next version (201); a draft equal to the current version returns it with unchanged: true (200). An invalid graph is refused with the issues.",
    "command": "platform outreach-workflows publish"
   },
   {
@@ -59329,6 +59408,257 @@
    "noBody": true,
    "summary": "POST → { workflow, validation }: copies a published version back into the draft.",
    "command": "platform outreach-workflows-versions restore"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/import",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/import",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/import",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/import/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "format": {
+      "const": "jeffi-workflow",
+      "type": "string"
+     },
+     "v": {
+      "const": 1,
+      "type": "number"
+     },
+     "workflow": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+       },
+       "description": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 500
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "audience": {
+        "type": "string",
+        "enum": [
+         "lead",
+         "shopper",
+         "owner"
+        ]
+       },
+       "settings": {
+        "type": "object",
+        "properties": {
+         "retentionDays": {},
+         "alertOnFailure": {},
+         "maxConcurrentRuns": {},
+         "maxRunsPerHour": {},
+         "runTimeoutMinutes": {},
+         "variables": {},
+         "errorWorkflow": {
+          "type": "string",
+          "maxLength": 120
+         }
+        },
+        "required": [
+         "retentionDays",
+         "alertOnFailure",
+         "maxConcurrentRuns",
+         "maxRunsPerHour",
+         "runTimeoutMinutes",
+         "variables"
+        ]
+       },
+       "graph": {
+        "type": "object",
+        "properties": {
+         "nodes": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 64
+            },
+            "type": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 64
+            },
+            "label": {
+             "type": "string",
+             "maxLength": 120
+            },
+            "config": {
+             "type": "object",
+             "additionalProperties": {}
+            },
+            "position": {
+             "type": "object",
+             "properties": {
+              "x": {
+               "type": "number"
+              },
+              "y": {
+               "type": "number"
+              }
+             },
+             "required": [
+              "x",
+              "y"
+             ]
+            },
+            "settings": {
+             "type": "object",
+             "properties": {
+              "retry": {
+               "type": "object",
+               "properties": {
+                "maxAttempts": {
+                 "type": "integer",
+                 "minimum": 2,
+                 "maximum": 10
+                },
+                "delaySeconds": {
+                 "type": "integer",
+                 "minimum": 1,
+                 "maximum": 86400
+                },
+                "backoff": {
+                 "type": "string",
+                 "enum": [
+                  "fixed",
+                  "exponential"
+                 ]
+                }
+               },
+               "required": [
+                "maxAttempts",
+                "delaySeconds",
+                "backoff"
+               ]
+              },
+              "timeoutSeconds": {
+               "type": "integer",
+               "minimum": 1,
+               "maximum": 600
+              }
+             }
+            },
+            "disabled": {
+             "type": "boolean"
+            },
+            "pinned": {
+             "type": "object",
+             "properties": {
+              "port": {
+               "type": "string",
+               "maxLength": 40
+              },
+              "output": {
+               "type": "object",
+               "additionalProperties": {}
+              },
+              "runId": {
+               "type": "string",
+               "maxLength": 40
+              },
+              "pinnedAt": {
+               "type": "string",
+               "maxLength": 40
+              }
+             },
+             "required": [
+              "port",
+              "output"
+             ]
+            }
+           },
+           "required": [
+            "id",
+            "type",
+            "config",
+            "position"
+           ]
+          },
+          "maxItems": 200
+         },
+         "edges": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 128
+            },
+            "from": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 64
+            },
+            "fromPort": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 64
+            },
+            "to": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 64
+            }
+           },
+           "required": [
+            "id",
+            "from",
+            "fromPort",
+            "to"
+           ]
+          },
+          "maxItems": 600
+         }
+        },
+        "required": [
+         "nodes",
+         "edges"
+        ]
+       }
+      },
+      "required": [
+       "name",
+       "graph"
+      ]
+     }
+    },
+    "required": [
+     "format",
+     "v",
+     "workflow"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST an export file → { workflow, validation, unresolved } 201: a new draft with names resolved to this install's ids; `unresolved` lists the agents, lists and workflows with no match (left empty).",
+   "command": "platform outreach-workflows import"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/workflows/options",
