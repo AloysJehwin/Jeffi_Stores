@@ -135,6 +135,11 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   // Team & access > Roles: the edit controls render only with the server-derived canEdit (canEditRoles: administrator
   // with team:write); PATCH …/team/roles/[role] re-checks it.
   'controller-service/src/app/(controller)/controller/team/RolesMatrix.tsx',
+  // Self-service: the member approving or refusing their own terminal's sign-in (any member; the route checks).
+  'controller-service/src/app/(controller)/controller/cli/approve/ApproveClient.tsx',
+  // Team & access > Dev credentials: controls follow the route's canWrite / canManage (devcreds:write, team:write),
+  // which every handler checks again.
+  'controller-service/src/app/(controller)/controller/team/dev-credentials/DevCredentialsClient.tsx',
   // Gated on the stricter isSuperAdmin, which no tenant :write scope expresses.
   'packages/store-core/src/components/admin/CustomerTagDefinitionsCard.tsx',
 ])
