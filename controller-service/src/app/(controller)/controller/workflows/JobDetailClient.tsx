@@ -183,7 +183,7 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Calls</h2>
         {!calls.length && <p className="text-sm text-foreground-muted">No calls yet.</p>}
         {calls.map(call => (
-          <div key={call.id} className="rounded-xl border border-border-default bg-surface-elevated p-4 space-y-2">
+          <div key={call.id} className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 space-y-2">
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <Badge tone={call.status === 'completed' ? 'green' : call.status === 'failed' ? 'red' : 'muted'}>{call.status}</Badge>
               <span className="text-foreground-muted">{when(call.started_at ?? call.created_at)}</span>
@@ -198,11 +198,11 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
 
       <Card title="Messages" flush>
         {!messages.length ? (
-          <p className="px-5 pb-5 text-sm text-foreground-muted">No messages.</p>
+          <p className="px-4 pb-4 sm:px-5 sm:pb-5 text-sm text-foreground-muted">No messages.</p>
         ) : (
           <ul className="divide-y divide-border-default/60">
             {messages.map(m => (
-              <li key={m.id} className="px-5 py-2 text-sm space-y-0.5">
+              <li key={m.id} className="px-4 sm:px-5 py-2 text-sm space-y-0.5">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-foreground-muted">
                   <Badge tone={m.direction === 'inbound' ? 'blue' : 'muted'}>{m.direction === 'inbound' ? 'In' : 'Out'}</Badge>
                   <span>{when(m.created_at)}</span>
@@ -218,13 +218,13 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
 
       <Card title="Tool calls" hint="What the agent did, in order." flush>
         {!toolCalls.length ? (
-          <p className="px-5 pb-5 text-sm text-foreground-muted">No tool calls.</p>
+          <p className="px-4 pb-4 sm:px-5 sm:pb-5 text-sm text-foreground-muted">No tool calls.</p>
         ) : (
           <ol className="divide-y divide-border-default/60">
             {toolCalls.map(t => {
               const data = (t.data ?? {}) as Row
               return (
-                <li key={t.id} className="px-5 py-2 text-sm">
+                <li key={t.id} className="px-4 sm:px-5 py-2 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs font-medium">{data.tool ?? 'tool'}</span>
                     <Badge tone={data.ok ? 'green' : 'red'}>{data.ok ? 'ok' : 'failed'}</Badge>
