@@ -30,6 +30,7 @@ const KV = ({ k, children }: { k: string; children: React.ReactNode }) => (
   </div>
 )
 const show = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v))
+const LOG_PAGE = 500
 
 export default function RunPage({ runId }: { runId: string }) {
   const router = useRouter()
@@ -43,19 +44,24 @@ export default function RunPage({ runId }: { runId: string }) {
   const [now, setNow] = useState(() => Date.now())
   const lastLog = useRef<string | null>(null)
 
+  // The log comes a page at a time; a long call writes more than one.
+  const loadLogs = useCallback(async () => {
+    for (let page = 0; page < 10; page++) {
+      const lg = await api<{ logs: WorkflowRunLogRow[] }>(`${WF_API}/runs/${runId}/logs${lastLog.current ? `?after=${lastLog.current}` : ''}`)
+      if (!lg.ok || !lg.data.logs?.length) return
+      const got = lg.data.logs
+      lastLog.current = got[got.length - 1].id
+      setLogs(cur => { const seen = new Set(cur.map(l => l.id)); return [...cur, ...got.filter(l => !seen.has(l.id))].sort((a, b) => Number(a.id) - Number(b.id)) })
+      if (got.length < LOG_PAGE) return
+    }
+  }, [runId])
+
   const load = useCallback(async () => {
-    const [det, lg] = await Promise.all([
-      api<RunDetail>(`${WF_API}/runs/${runId}`),
-      api<{ logs: WorkflowRunLogRow[] }>(`${WF_API}/runs/${runId}/logs${lastLog.current ? `?after=${lastLog.current}` : ''}`),
-    ])
+    const [det] = await Promise.all([api<RunDetail>(`${WF_API}/runs/${runId}`), loadLogs()])
     if (!det.ok) return setError(det.data.error || 'Could not load the run')
     setError(null)
     setD(det.data)
-    if (lg.ok && lg.data.logs.length) {
-      lastLog.current = lg.data.logs[lg.data.logs.length - 1].id
-      setLogs(cur => { const seen = new Set(cur.map(l => l.id)); return [...cur, ...lg.data.logs.filter(l => !seen.has(l.id))] })
-    }
-  }, [runId])
+  }, [runId, loadLogs])
 
   useEffect(() => {
     lastLog.current = null
@@ -74,6 +80,16 @@ export default function RunPage({ runId }: { runId: string }) {
       clearInterval(c)
     }
   }, [open, load])
+
+  // Once the run closes, read the log again from the start: lines written as it closed are not behind the last id.
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    if (wasOpen.current && !open) {
+      lastLog.current = null
+      loadLogs()
+    }
+    wasOpen.current = open
+  }, [open, loadLogs])
 
   const graph = d?.workflow?.graph ?? null
   const labelOf = useCallback((id: string) => graph?.nodes.find(n => n.id === id)?.label?.trim() || id, [graph])
