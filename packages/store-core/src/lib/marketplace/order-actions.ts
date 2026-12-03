@@ -60,6 +60,8 @@ const ORDER: QueueAction[] = ['accept', 'pack', 'ready_to_dispatch', 'ship', 'ma
 export function actionSpecs(row: { channel: OrderChannel; status: MarketStatus; logistics: Logistics; mode?: MarketplaceMode | null }): ActionSpec[] {
   const live = row.mode !== 'mock'
   const portalOnly = row.channel === 'myntra' || row.channel === 'ajio'
+  // AJIO has no seller API: outside mock every step only records what was done on Seller Central.
+  const recordOnly = row.channel === 'ajio' && live
   const out: ActionSpec[] = []
   for (const action of ORDER) {
     if (!startsFrom(action, row.channel, row.logistics).includes(row.status)) continue
@@ -103,6 +105,11 @@ export function actionSpecs(row: { channel: OrderChannel; status: MarketStatus; 
           spec.hint = 'Cancel the order on Seller Central, then record it here.'
         }
         break
+    }
+    if (recordOnly) {
+      if (action === 'pack') spec.label = 'Mark packed'
+      spec.manualOnly = true
+      spec.hint = 'Do this on AJIO Seller Central, then record it here.'
     }
     out.push(spec)
   }
@@ -216,13 +223,15 @@ async function recordConfirmError(t: ActionTarget, input: ActionInput, message: 
   }
 }
 
-/** Sends the action to the marketplace (or, with `manual`, only records it), then records its result as an order event. */
+/** Sends the action to the marketplace (or, with `manual` or a file-only channel, only records it), then records its result as an order event. */
 export async function runOrderAction(adapter: MarketplaceAdapter, t: ActionTarget, input: ActionInput & { action: QueueAction }, now = new Date()): Promise<ActionResult> {
   const reason = input.reason?.trim() || undefined
   const trk = input.tracking
+  const manual = !!input.manual || !!adapter.fileOnly
   let res: OrderActionResult
-  if (input.manual) {
-    res = { ok: true, status: STATUS_AFTER[input.action], message: 'Recorded without calling the marketplace.' }
+  if (manual) {
+    const message = adapter.fileOnly ? `Recorded here only. Do the same on ${CHANNEL_LABEL[t.channel]} Seller Central.` : 'Recorded without calling the marketplace.'
+    res = { ok: true, status: STATUS_AFTER[input.action], message }
   } else {
     try {
       res = await callAdapter(adapter, t, input, reason, now)
@@ -244,7 +253,7 @@ export async function runOrderAction(adapter: MarketplaceAdapter, t: ActionTarge
       courier: trk.courier.trim(),
       trackingUrl: trk.trackingUrl?.trim() || null,
       dispatchedAt: trk.shipDate ?? now.toISOString(),
-      shipConfirmedAt: input.manual ? null : now.toISOString(),
+      shipConfirmedAt: manual ? null : now.toISOString(),
       lineIds: t.line_ids,
     }
   } else if (input.action === 'mark_delivered' && (t.packet_id || t.tracking_number)) {
@@ -254,7 +263,7 @@ export async function runOrderAction(adapter: MarketplaceAdapter, t: ActionTarge
     channel: t.channel,
     externalOrderId: t.external_order_id,
     status: res.status ?? STATUS_AFTER[input.action],
-    rawStatus: `${input.manual ? 'manual' : 'admin'}:${input.action}`,
+    rawStatus: `${manual ? 'manual' : 'admin'}:${input.action}`,
     eventAt: input.action === 'ship' && trk?.shipDate ? trk.shipDate : now.toISOString(),
     currency: t.currency,
     shipment,

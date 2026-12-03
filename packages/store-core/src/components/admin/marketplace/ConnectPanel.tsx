@@ -20,12 +20,17 @@ const MODE_OPTIONS = [
   { value: 'sandbox', label: 'Sandbox', hint: 'The marketplace test environment' },
   { value: 'live', label: 'Live', hint: 'Real orders, stock and listings' },
 ]
+// AJIO has no seller API: live means its real reports and files, with nothing sent to AJIO.
+const FILE_MODE_OPTIONS = [
+  { value: 'mock', label: 'Mock', hint: 'Simulated orders for trying the flow' },
+  { value: 'live', label: 'Live', hint: 'Real orders from AJIO reports; stock goes out as a file' },
+]
 const MODE_TONE: Record<Mode, Tone> = { mock: 'muted', sandbox: 'amber', live: 'green' }
 
 export const modeBadge = (mode: Mode | null) => (mode ? <Badge tone={MODE_TONE[mode]}>{mode[0].toUpperCase() + mode.slice(1)}</Badge> : null)
 
-/** Credentials, mode, push URL and token for a marketplace. Field list comes from the status
- * (MARKETPLACE_FIELDS on the server), so secret values never reach the browser. */
+/** Credentials, mode, push URL and token for a marketplace (for AJIO, the file steps instead of a push).
+ * Field list comes from the status (MARKETPLACE_FIELDS on the server), so secret values never reach the browser. */
 export default function ConnectPanel({
   status,
   canWrite,
@@ -43,7 +48,9 @@ export default function ConnectPanel({
   const ch = status.channel
   const name = LABEL[ch]
   const url = `/api/admin/${ch}/connection`
-  const [mode, setMode] = useState<Mode>(status.mode ?? 'mock')
+  const byFile = ch === 'ajio'
+  const modeOptions = byFile ? FILE_MODE_OPTIONS : MODE_OPTIONS
+  const [mode, setMode] = useState<Mode>(byFile && status.mode === 'sandbox' ? 'live' : status.mode ?? 'mock')
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(status.fields.map(f => [f.key, f.secret ? '' : f.value ?? '']))
   )
@@ -70,7 +77,7 @@ export default function ConnectPanel({
     const r = await call('save', url, { method: 'POST', json: body })
     if (!r.ok) return
     setValues(v => Object.fromEntries(Object.entries(v).map(([k, x]) => [k, status.fields.find(f => f.key === k)?.secret ? '' : x])))
-    if (r.data.pushToken) setToken(r.data.pushToken)
+    if (r.data.pushToken && !byFile) setToken(r.data.pushToken)
     onChanged(`${name} ${status.connected ? 'connection updated' : 'connected'}.`)
   }
   const rotate = async () => {
@@ -88,7 +95,7 @@ export default function ConnectPanel({
     if (r.ok) onChanged(`${name} disconnected. Imported orders and listings are kept.`)
   }
 
-  const modes = ch === 'myntra' ? MODE_OPTIONS.map(o => (o.value === 'sandbox' ? { ...o, hint: 'Myntra publishes no test environment; only if it gave you a test address' } : o)) : MODE_OPTIONS
+  const modes = ch === 'myntra' ? MODE_OPTIONS.map(o => (o.value === 'sandbox' ? { ...o, hint: 'Myntra publishes no test environment; only if it gave you a test address' } : o)) : modeOptions
   const changed = status.fields.some(f => (f.secret ? !!values[f.key] : (values[f.key] ?? '') !== (f.value ?? ''))) || mode !== status.mode
   const testMode = status.connected && status.mode !== 'live'
   // Flipkart signs in on its own site; app keys are only for a seller's self-access app.
@@ -126,6 +133,21 @@ export default function ConnectPanel({
         onChange={e => setValues(v => ({ ...v, [f.key]: e.target.value }))}
       />
     </label>
+  )
+  const lastEvent = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p className="text-xs text-foreground-muted">
+        Last event: {status.lastEventAt ? when(status.lastEventAt) : 'none yet'}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <IconButton icon={RefreshCw} label="Refresh status" onClick={() => onChanged()} />
+        {canWrite && testMode && (
+          <button type="button" className={btnGhost} disabled={!!busy} onClick={testOrder}>
+            <PackagePlus className="w-4 h-4" /> {busy === 'order' ? 'Sending...' : 'Send test order'}
+          </button>
+        )}
+      </div>
+    </div>
   )
 
   return (
@@ -180,9 +202,11 @@ export default function ConnectPanel({
         )}
         {canWrite && (
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={btnGhost} disabled={!!busy} onClick={test}>
-              {busy === 'test' ? 'Testing...' : 'Test'}
-            </button>
+            {!byFile && (
+              <button type="button" className={btnGhost} disabled={!!busy} onClick={test}>
+                {busy === 'test' ? 'Testing...' : 'Test'}
+              </button>
+            )}
             <button type="button" className={flipkart && !signedIn ? btnGhost : btnPrimary} disabled={!!busy || (status.connected && !changed)} onClick={save}>
               {busy === 'save' ? 'Saving...' : status.connected ? 'Save' : 'Save and connect'}
             </button>
@@ -195,7 +219,24 @@ export default function ConnectPanel({
         )}
       </div>
 
-      {status.connected && (
+      {status.connected && byFile && (
+        <div className="space-y-3 rounded-xl border border-border-default p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-medium text-foreground">How AJIO connects</p>
+            {modeBadge(status.mode)}
+          </div>
+          <p className="text-xs text-foreground-secondary">AJIO gives sellers no API, so nothing is sent to or fetched from AJIO. You work with the files in AJIO Seller Central.</p>
+          <ol className="list-decimal space-y-1 pl-5 text-xs text-foreground-secondary">
+            <li>Download the order, shipment and return reports from Seller Central and import them under Import reports.</li>
+            <li>Pack and dispatch on Seller Central, and record each step here so stock and order status stay right.</li>
+            <li>Under Inventory, fill AJIO&apos;s inventory file with your stock and upload it on Seller Central.</li>
+            <li>Under Settlements, import the payment report.</li>
+          </ol>
+          {lastEvent}
+        </div>
+      )}
+
+      {status.connected && !byFile && (
         <div className="space-y-3 rounded-xl border border-border-default p-4">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-medium text-foreground">{flipkart ? 'Order notifications (optional)' : 'Order push'}</p>
@@ -258,19 +299,7 @@ export default function ConnectPanel({
             <li>Switch the mode to Live after a successful test.</li>
           </ol>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-foreground-muted">
-              Last event: {status.lastEventAt ? when(status.lastEventAt) : 'none yet'}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <IconButton icon={RefreshCw} label="Refresh status" onClick={() => onChanged()} />
-              {canWrite && testMode && (
-                <button type="button" className={btnGhost} disabled={!!busy} onClick={testOrder}>
-                  <PackagePlus className="w-4 h-4" /> {busy === 'order' ? 'Sending...' : 'Send test order'}
-                </button>
-              )}
-            </div>
-          </div>
+          {lastEvent}
         </div>
       )}
     </div>

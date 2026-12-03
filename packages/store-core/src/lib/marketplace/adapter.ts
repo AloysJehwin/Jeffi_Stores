@@ -114,6 +114,8 @@ export interface SettlementRow {
 export interface MarketplaceAdapter {
   readonly channel: OrderChannel
   readonly mode: MarketplaceMode
+  /** No seller API: the owner works from the marketplace's own files and portal; actions here only record. */
+  readonly fileOnly?: boolean
   /** Checks the credentials with a cheap authenticated call. */
   test(): Promise<{ ok: boolean; message: string }>
   /** Splits a push body into events. Throws on a body the marketplace would never send. */
