@@ -21,6 +21,7 @@ vi.mock('@/lib/filters/run', () => ({ cappedCount: mockCappedCount }))
 import { NextResponse } from 'next/server'
 import { GET } from '@admin/app/api/(admin)/admin/audit/mail-log/route'
 import { queryMany } from '@/lib/shared/db'
+import { hasScope } from '@/lib/auth/scopes'
 
 const mockQueryMany = vi.mocked(queryMany)
 const counted = (count: number) => mockCappedCount.mockResolvedValue({ count, capped: false })
@@ -44,6 +45,14 @@ const sampleRows = [
   },
 ]
 
+// A staff admin holding only these scopes, checked the way requireAdminScope does.
+function signedInWith(scopes: string[]) {
+  mockRequireAdminScope.mockImplementation(async (_req: unknown, scope: string | null) =>
+    scope && !hasScope('admin', scopes, scope)
+      ? NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+      : { adminId: 'admin-2', role: 'admin', scopes })
+}
+
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('GET /api/admin/audit/mail-log', () => {
@@ -57,6 +66,21 @@ describe('GET /api/admin/audit/mail-log', () => {
     const res = await GET(makeRequest())
     expect(res.status).toBe(401)
     expect(mockQueryMany).not.toHaveBeenCalled()
+  })
+
+  it('returns 403 to an admin without audit:read', async () => {
+    signedInWith(['orders:read', 'customers:write'])
+    const res = await GET(makeRequest())
+    expect(res.status).toBe(403)
+    expect(mockQueryMany).not.toHaveBeenCalled()
+    expect(mockCappedCount).not.toHaveBeenCalled()
+  })
+
+  it('serves an admin holding only audit:read', async () => {
+    signedInWith(['audit:read'])
+    mockQueryMany.mockResolvedValue(sampleRows as any)
+    counted(1)
+    expect((await GET(makeRequest())).status).toBe(200)
   })
 
   it('returns paginated rows and total', async () => {
