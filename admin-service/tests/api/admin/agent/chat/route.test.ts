@@ -529,7 +529,8 @@ describe('POST /api/admin/agent/chat', () => {
     expect(res.status).toBe(200)
     const data = await res.json()
     expect(data.uiBlocks).toHaveLength(1)
-    expect(data.uiBlocks[0].type).toBe('heading')
+    expect(data.uiBlocks[0].type).toBe('a2ui')
+    expect(JSON.stringify(data.uiBlocks[0].messages)).toContain('## Products')
     expect(data.message).toBe('Here are the products:')
   })
 
@@ -712,7 +713,9 @@ describe('POST /api/admin/agent/chat', () => {
     const res = await POST(makePost({ message: 'find x' }))
     expect(res.status).toBe(200)
     const data = await res.json()
-    expect(data.uiBlocks).toEqual([{ type: 'callout', tone: 'warn', message: 'hi' }])
+    expect(data.uiBlocks).toHaveLength(1)
+    expect(data.uiBlocks[0].type).toBe('a2ui')
+    expect(JSON.stringify(data.uiBlocks[0].messages)).toContain('"text":"hi"')
   })
 
   // ── Deterministic quotation auto-advance inside LLM loop ──────────────────────
@@ -770,7 +773,9 @@ describe('POST /api/admin/agent/chat', () => {
     expect(data.message).toMatch(/All items matched/i)
     expect(data.proposedActions).toHaveLength(1)
     expect(data.proposedActions[0].kind).toBe('create_quotation')
-    expect(data.uiBlocks).toContainEqual({ type: 'heading', value: 'Quote', level: 2 })
+    // The preview travels with its proposed change, to be drawn inside the confirmation card.
+    expect(data.proposedActions[0].blocks[0].type).toBe('a2ui')
+    expect(JSON.stringify(data.proposedActions[0].blocks)).toContain('## Quote')
     expect(proposeTool.handler).toHaveBeenCalledOnce()
   })
 
@@ -853,7 +858,9 @@ describe('POST /api/admin/agent/chat', () => {
     expect(data.proposedActions[0].kind).toBe('create_quotation')
     expect(data.message).toMatch(/Quotation ready/i)
     expect(data.message).toMatch(/1 item skipped/i)
-    expect(data.uiBlocks).toContainEqual({ type: 'heading', value: 'Quote', level: 2 })
+    // The preview travels with its proposed change, to be drawn inside the confirmation card.
+    expect(data.proposedActions[0].blocks[0].type).toBe('a2ui')
+    expect(JSON.stringify(data.proposedActions[0].blocks)).toContain('## Quote')
     // propose called with the non-skipped item only
     expect(proposeTool.handler).toHaveBeenCalledWith(
       { customerEmail: 'buyer@example.com', items: JSON.stringify([{ productId: 'p1', quantity: 2 }]) },

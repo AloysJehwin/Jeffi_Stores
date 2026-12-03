@@ -2,6 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
+// The real renderer, loaded directly rather than on demand.
+vi.mock('@/components/admin/agent/a2ui/Surface', async () => ({
+  default: (await import('@/components/admin/agent/a2ui/A2uiView')).default,
+}))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('@/components/admin/product-preview/ProductPreview', () => ({ useProductPreview: () => null }))
 vi.mock('@/components/admin/AdminAgentMessage', () => ({
   default: ({ text }: any) => <div data-testid="assistant-text">{text}</div>,
   AdminAgentUserMessage: ({ text }: any) => <span>{text}</span>,
@@ -20,7 +26,8 @@ const confirmFn = vi.fn()
 const promptFn = vi.fn()
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirmFn, usePrompt: () => promptFn }))
 let hasDrive = false
-vi.mock('@/contexts/AdminScopesContext', () => ({ useHasScope: () => hasDrive }))
+let canWrite = true
+vi.mock('@/contexts/AdminScopesContext', () => ({ useHasScope: () => hasDrive, useCanWrite: () => canWrite }))
 const pickFile = vi.fn()
 vi.mock('@/components/admin/drive/DrivePicker', () => ({ useDrivePicker: () => ({ pick: pickFile, node: <div data-testid="drive-node" /> }) }))
 const showToast = vi.fn()
@@ -44,6 +51,7 @@ const panel = (chat: any, p: any = {}) => render(<AgentChatPanel chat={chat} var
 
 beforeEach(() => {
   hasDrive = false
+  canWrite = true
   confirmFn.mockReset()
   promptFn.mockReset()
   pickFile.mockReset()
@@ -112,12 +120,17 @@ describe('transcript', () => {
     expect(chat.retry).toHaveBeenCalledWith('a1')
   })
 
-  it('offers pickers and reports the choice', () => {
+  it('offers pickers and reports the choice', async () => {
     const chat = mkChat({ turns: [{ id: 'a1', role: 'assistant', content: 'Which one?', pickers: [{ choice_kind: 'customer', note: 'several match', options: [{ id: 'c1', label: 'Priya', sublabel: 'Pune' }] }] }] })
     panel(chat)
-    expect(screen.getByText(/Pick a customer — several match/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Priya/ }))
-    expect(chat.pick).toHaveBeenCalledWith('a1', 'customer', expect.objectContaining({ id: 'c1' }))
+    expect(await screen.findByText('Pick a customer')).toBeInTheDocument()
+    expect(screen.getByText(/several match/)).toBeInTheDocument()
+    const next = screen.getByRole('button', { name: 'Continue' })
+    expect(next).toBeDisabled()
+    fireEvent.click(screen.getByRole('radio', { name: 'Priya — Pune' }))
+    await waitFor(() => expect(next).toBeEnabled())
+    fireEvent.click(next)
+    await waitFor(() => expect(chat.pick).toHaveBeenCalledWith('a1', 'customer', expect.objectContaining({ id: 'c1' })))
   })
 
   it('renders blocks and routes their picks and messages through the chat', () => {
@@ -141,10 +154,10 @@ describe('proposed actions', () => {
   it('shows a card per action, decides one, and approves all at once', async () => {
     const chat = mkChat({ turns: [{ id: 'a1', role: 'assistant', content: 'Proposals', proposedActions: actions }] })
     panel(chat)
-    expect(screen.getByText('Create QT?')).toBeInTheDocument()
+    expect(await screen.findByText('Create QT?')).toBeInTheDocument()
     expect(screen.getByText('2 changes waiting')).toBeInTheDocument()
     fireEvent.click(screen.getAllByRole('button', { name: /^Approve$/ })[0])
-    expect(chat.decideAction).toHaveBeenCalledWith('a1', 'p1', 'approve')
+    await waitFor(() => expect(chat.decideAction).toHaveBeenCalledWith('a1', 'p1', 'approve'))
     fireEvent.click(screen.getByRole('button', { name: 'Approve all (2)' }))
     await waitFor(() => expect(chat.decideAll).toHaveBeenCalledWith('a1', 'approve'), { timeout: 5000 })
     // The batch bar is busy until the first decision settles; slow runners take longer.
@@ -158,9 +171,16 @@ describe('proposed actions', () => {
     expect(screen.queryByText(/changes waiting/)).toBeNull()
   })
 
-  it('gates the buttons through the wrapper', () => {
+  it('gates the batch bar through the wrapper', () => {
     panel(mkChat({ turns: [{ id: 'a1', role: 'assistant', content: 'x', proposedActions: actions }] }), { approveWrapper: (n: any) => <div data-testid="gate">{n}</div> })
-    expect(screen.getAllByTestId('gate').length).toBeGreaterThan(0)
+    expect(screen.getByTestId('gate')).toHaveTextContent('2 changes waiting')
+  })
+
+  it('offers no Approve or Reject without agent:write', async () => {
+    canWrite = false
+    panel(mkChat({ turns: [{ id: 'a1', role: 'assistant', content: 'x', proposedActions: [actions[0]] }] }))
+    expect(await screen.findByText('Create QT?')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^(Approve|Reject)$/ })).toBeNull()
   })
 })
 
