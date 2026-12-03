@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import type { Block, FieldMeta } from '@jeffi/site-blocks'
 import { INPUT_CLASS, Image as MediaImage, LABEL_CLASS, Select } from '@/components/admin/homepage/editors/fields'
 import { siteRegistry } from '@/lib/site/blocks'
+import GoogleDocsActions from '@/components/admin/google-docs/GoogleDocsActions'
 
 // The settings form for a block that is not a homepage section, generated from its definition's field metadata
 // (text, long text, link, image, yes/no, select, and lists of links or of items such as questions and answers).
@@ -125,10 +126,21 @@ export default function BlockFields({ block, canWrite, onChange }: { block: Bloc
           </label>
         )
         if (f.kind === 'richtext') return (
-          <label key={key} className="block">
-            <span className={LABEL_CLASS}>{label}</span>
-            <textarea className={`${INPUT_CLASS} min-h-28`} disabled={!canWrite} value={String(v ?? '')} onChange={e => set(key, e.target.value)} />
-          </label>
+          <div key={key}>
+            <label className="block">
+              <span className={LABEL_CLASS}>{label}</span>
+              <textarea className={`${INPUT_CLASS} min-h-28`} disabled={!canWrite} value={String(v ?? '')} onChange={e => set(key, e.target.value)} />
+            </label>
+            <GoogleDocsActions
+              key={block.id}
+              linkKey={`page-block:${block.id}:${key}`}
+              title={`${def?.label ?? 'Page'}: ${label}`}
+              value={String(v ?? '')}
+              onChange={text => set(key, text)}
+              disabled={!canWrite}
+              importable
+            />
+          </div>
         )
         if (f.kind === 'select') return <Select key={key} label={label} value={String(v ?? '')} options={f.options ?? []} disabled={!canWrite} onChange={next => set(key, next)} />
         return (
