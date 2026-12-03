@@ -33,6 +33,9 @@ interface Commerce {
   available: CatalogRef[]
 }
 
+// Meta can answer without some fields; never render a missing list.
+const asCommerce = (d?: Partial<Commerce>): Commerce => ({ connected: d?.connected ?? [], settings: d?.settings ?? {}, suggested: d?.suggested ?? null, available: d?.available ?? [] })
+
 const VERTICAL_LABELS: Record<string, string> = {
   ALCOHOL: 'Alcohol', APPAREL: 'Clothing and apparel', AUTO: 'Automotive', BEAUTY: 'Beauty, spa and salon', EDU: 'Education', ENTERTAIN: 'Entertainment',
   EVENT_PLAN: 'Event planning', FINANCE: 'Finance and banking', GOVT: 'Public service', GROCERY: 'Food and grocery', HEALTH: 'Medical and health', HOTEL: 'Hotel and lodging',
@@ -239,7 +242,7 @@ export function CatalogBlock({ owner: isOwner }: { owner: boolean }) {
     void waApi('commerce').then(r => {
       if (!live) return
       if (!r.ok) return void setError(r.error)
-      setData(r.data)
+      setData(asCommerce(r.data))
     })
     return () => {
       live = false
@@ -251,7 +254,7 @@ export function CatalogBlock({ owner: isOwner }: { owner: boolean }) {
     const r = await waApi('commerce', method, body)
     setBusy(false)
     if (!r.ok) return void toast.error(r.error ?? 'Meta did not accept that')
-    setData(r.data)
+    setData(asCommerce(r.data))
     toast.success(done)
   }
 
