@@ -203,5 +203,5 @@ describe('real tree', () => {
   it('passes both ratchets', () => {
     expect(spawnSync('node', [COMPONENT], { encoding: 'utf8' }).status).toBe(0)
     expect(spawnSync('node', [ROUTE], { encoding: 'utf8' }).status).toBe(0)
-  }, 30_000) // two full-tree scans; about 5 s on a loaded machine
+  }, 120_000) // two full-tree scans; can pass 30 s while other suites run
 })

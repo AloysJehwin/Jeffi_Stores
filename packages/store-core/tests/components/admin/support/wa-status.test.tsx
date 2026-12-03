@@ -44,18 +44,18 @@ describe('withLiveWindow', () => {
 describe('WaStatus', () => {
   it('shows the dot and "Active now" only while they have just written', () => {
     render(<><WaActiveDot expiresAt={expiryFor(MIN)} /><WaActivity expiresAt={expiryFor(MIN)} /></>)
-    expect(screen.getByLabelText('Active now')).toBeInTheDocument()
-    expect(screen.getByText('Active now')).toBeInTheDocument()
+    expect(screen.getByLabelText('Active now')).toBeTruthy()
+    expect(screen.getByText('Active now')).toBeTruthy()
     cleanup()
     render(<><WaActiveDot expiresAt={expiryFor(H)} /><WaActivity expiresAt={expiryFor(H)} /></>)
     expect(screen.queryByLabelText('Active now')).toBeNull()
-    expect(screen.getByText('Last message 1h ago')).toBeInTheDocument()
+    expect(screen.getByText('Last message 1h ago')).toBeTruthy()
   })
   it('shows whether a free-form reply is allowed', () => {
     render(<WaWindowChip expiresAt={expiryFor(H)} />)
-    expect(screen.getByText(/Reply window open until/)).toBeInTheDocument()
+    expect(screen.getByText(/Reply window open until/)).toBeTruthy()
     cleanup()
     render(<WaWindowChip short expiresAt={null} />)
-    expect(screen.getByText('Template only')).toBeInTheDocument()
+    expect(screen.getByText('Template only')).toBeTruthy()
   })
 })
