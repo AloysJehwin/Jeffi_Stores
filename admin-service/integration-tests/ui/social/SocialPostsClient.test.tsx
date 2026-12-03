@@ -115,11 +115,29 @@ describe('SocialPostsClient', () => {
     await waitFor(() => expect(apiMock).toHaveBeenCalled())
   })
 
-  it('an OAuth callback success lands on Accounts, toasts and preselects the network', async () => {
-    sp = new URLSearchParams('connected=1&pick=1&network=facebook')
+  it('a network sign-in lands on Accounts, names the network and opens its picker', async () => {
+    sp = new URLSearchParams('tab=accounts&connected=1&pick=1&network=gbp')
     render(<SocialPostsClient canWrite canApprove />)
-    await waitFor(() => expect(screen.getByText('accounts-tab:facebook')).toBeInTheDocument())
-    expect(toastResult).toHaveBeenCalledWith({ ok: true, text: 'Signed in. Choose where to post below.' })
+    await waitFor(() => expect(screen.getByText('accounts-tab:gbp')).toBeInTheDocument())
+    expect(toastResult).toHaveBeenCalledWith({ ok: true, text: 'Business Profile connected. Choose where to post.' })
+  })
+
+  it('a network sign-in with its one target chosen just says it connected', async () => {
+    sp = new URLSearchParams('tab=accounts&connected=1&network=youtube')
+    render(<SocialPostsClient canWrite canApprove />)
+    await waitFor(() => expect(toastResult).toHaveBeenCalledWith({ ok: true, text: 'YouTube connected.' }))
+    expect(screen.getByText('accounts-tab:-')).toBeInTheDocument()
+  })
+
+  it('leaves a Meta sign-in to the Configure dialog', async () => {
+    toastResult.mockClear()
+    for (const q of ['connected=meta&pick=1', 'connected=0&provider=meta&error=bad_state']) {
+      sp = new URLSearchParams(q)
+      const { unmount } = render(<SocialPostsClient canWrite canApprove />)
+      await waitFor(() => expect(screen.getByText('accounts-tab:-')).toBeInTheDocument())
+      unmount()
+    }
+    expect(toastResult).not.toHaveBeenCalled()
   })
 
   it('an OAuth callback failure toasts the mapped error', async () => {

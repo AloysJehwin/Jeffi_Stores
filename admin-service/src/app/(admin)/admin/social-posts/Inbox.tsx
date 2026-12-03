@@ -8,6 +8,7 @@ import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { Badge, Empty, Section, api, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/channels/ui'
 import { CardsLoading } from './loading-parts'
 import DirectMessages from './DirectMessages'
+import { NETWORK_LABEL } from './shared'
 
 interface Item {
   id: string
@@ -22,16 +23,6 @@ interface Item {
   reply_by: string | null
   post_caption: string | null
   post_permalink: string | null
-}
-
-const NETWORK_LABEL: Record<string, string> = {
-  facebook: 'Facebook',
-  instagram: 'Instagram',
-  gbp: 'Business Profile',
-  youtube: 'YouTube',
-  pinterest: 'Pinterest',
-  linkedin: 'LinkedIn',
-  x: 'X',
 }
 
 function Stars({ n }: { n: number }) {

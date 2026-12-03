@@ -44,12 +44,17 @@ const ERROR_TEXT: Record<string, string> = {
   access_denied: 'access was declined.',
 }
 
-function resultToast(): Toast {
+// The sign-ins this popup reports. Others land on the same pages (YouTube, Business Profile… on Social posts,
+// as connected=1|0&network=..) and are reported by the page.
+const SCOPE_PROVIDERS: Record<'merchant' | 'social', string[]> = { merchant: ['google', 'amazon'], social: ['meta'] }
+
+function resultToast(scope: 'merchant' | 'social'): Toast {
   const p = new URLSearchParams(window.location.search)
   const connected = p.get('connected')
-  if (!connected) return null
+  const provider = p.get('provider') || connected
+  if (!connected || !provider || !SCOPE_PROVIDERS[scope].includes(provider)) return null
   const err = p.get('error')
-  const name = PROVIDER_NAMES[p.get('provider') || connected] || connected
+  const name = PROVIDER_NAMES[provider]
   if (connected === '0' || err) return { ok: false, text: `Could not connect ${name}: ${ERROR_TEXT[err || ''] || err}` }
   const reg = p.get('register_error')
   if (reg) return { ok: false, text: `${name} connected, but Merchant API sync could not be enabled: ${reg}` }
@@ -77,14 +82,14 @@ export default function AdminIntegrationsPopup({
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('connect') === '1') setOpen(true)
-    const t = resultToast()
+    const t = resultToast(scope)
     if (!t) return
     setToast(t)
     setOpen(true)
     const url = new URL(window.location.href)
     for (const k of ['connected', 'error', 'provider', 'register_error', 'pick']) url.searchParams.delete(k)
     window.history.replaceState({}, '', url.toString())
-  }, [])
+  }, [scope])
 
   const google = integrations.find(i => i.provider === 'google_merchant')
   const amazon = integrations.find(i => i.provider === 'amazon_seller')

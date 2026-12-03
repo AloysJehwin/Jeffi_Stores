@@ -37,6 +37,16 @@ export const TITLE_PLATFORMS: Platform[] = ['youtube', 'pinterest']
 
 export const label = (p: string) => PLATFORM_LABEL[p as Platform] ?? p
 
+export const NETWORK_LABEL: Record<string, string> = {
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  gbp: 'Business Profile',
+  youtube: 'YouTube',
+  pinterest: 'Pinterest',
+  linkedin: 'LinkedIn',
+  x: 'X',
+}
+
 export interface NetworkInfo {
   network: string
   label: string
