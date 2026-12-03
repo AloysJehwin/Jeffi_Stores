@@ -45,19 +45,34 @@ export interface DueWorkflows {
   failed: number
 }
 
-/**
- * The outreach cron's workflow step: runs for contacts new on the lists of active list-triggered workflows, then every
- * run whose wake time has passed (a delay ends, a wait times out, a retry or a held run is due) or that is stuck running
- * with a lapsed lease. Bounded to 200 runs a tick.
- */
-export async function runDueWorkflows(now: Date = new Date()): Promise<DueWorkflows> {
-  const sum: DueWorkflows = { listStarted: 0, resumed: 0, timedOut: 0, failed: 0 }
-  let budget = TICK_LIMIT
+export interface DueRunsResult {
+  claimed: number
+  advanced: number
+  timedOut: number
+  failed: number
+}
+
+const BATCH = 50
+const CONCURRENCY = 5
+
+/** Runs `fn` over `items`, at most `limit` at once; `stop` is checked before each item is taken. */
+export async function mapLimit<T>(items: readonly T[], limit: number, fn: (item: T) => Promise<void>, stop: () => boolean = () => false): Promise<void> {
+  let next = 0
+  const lane = async () => {
+    while (next < items.length && !stop()) await fn(items[next++])
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, lane))
+}
+
+/** Runs for contacts new on the lists of active list-triggered workflows; at most `limit` starts. */
+export async function startListTriggeredRuns(limit: number = TICK_LIMIT, stop: () => boolean = () => false): Promise<{ started: number; failed: number }> {
+  const sum = { started: 0, failed: 0 }
+  let budget = limit
   const pool = outreachPool()
   try {
     for (const { wf, trigger } of await activeWorkflows('trigger.list')) {
       const listId = String(trigger.config?.listId ?? '')
-      if (!listId || budget <= 0) continue
+      if (!listId || budget <= 0 || stop()) continue
       const rows = await pool.query(
         `SELECT c.id FROM outreach_contacts c
           WHERE c.list_id = $1 AND c.kind = $4 AND c.opted_out_at IS NULL AND c.status NOT IN ('opted_out', 'suppressed')
@@ -66,39 +81,59 @@ export async function runDueWorkflows(now: Date = new Date()): Promise<DueWorkfl
         [listId, wf.id, Math.min(budget, 50), wf.audience ?? 'lead']
       )
       for (const { id } of (rows.rows ?? []) as { id: string }[]) {
+        if (stop()) break
         const r = await startRun({ workflowId: wf.id, subject: { type: 'contact', id }, source: 'list', sourceRef: `list:${listId}:${id}`, triggerData: { listId }, advance: false })
         budget--
-        if ('run' in r) sum.listStarted++
+        if ('run' in r) sum.started++
       }
     }
   } catch (e) {
     log('list triggers failed', e)
     sum.failed++
   }
+  return sum
+}
+
+async function advanceDueRow(row: any, sum: DueRunsResult): Promise<void> {
   try {
-    const due = await pool.query(
-      `SELECT * FROM workflow_runs
-        WHERE status IN ('running', 'waiting') AND (lease_until IS NULL OR lease_until < $1)
-          AND ((wake_at IS NOT NULL AND wake_at <= $1) OR (status = 'running' AND wake_at IS NULL))
-        ORDER BY COALESCE(wake_at, updated_at) LIMIT $2`,
-      [now, budget]
-    )
-    for (const row of due.rows ?? []) {
-      try {
-        if (row.wait) {
-          const res = await resumeFor(toRun(row), 'timeout').catch(() => null)
-          sum.timedOut++
-          if (!res || isKeepWaiting(res)) continue
-          await logRunEvent(row.id, row.workflow_id, { level: 'warn', kind: 'wait', message: `Timed out waiting for ${row.wait?.event ?? 'an event'}`, data: { port: res.port }, nodeId: row.wait?.nodeId ?? null }).catch(() => {})
-          await advanceRun(row.id, res, row.wait?.nodeId ?? null)
-        } else {
-          sum.resumed++
-          await advanceRun(row.id)
-        }
-      } catch (e) {
-        sum.failed++
-        log(`run ${row.id} failed in the tick`, e)
-      }
+    if (row.wait) {
+      const res = await resumeFor(toRun(row), 'timeout').catch(() => null)
+      sum.timedOut++
+      if (!res || isKeepWaiting(res)) return
+      await logRunEvent(row.id, row.workflow_id, { level: 'warn', kind: 'wait', message: `Timed out waiting for ${row.wait?.event ?? 'an event'}`, data: { port: res.port }, nodeId: row.wait?.nodeId ?? null }).catch(() => {})
+      if (await advanceRun(row.id, res, row.wait?.nodeId ?? null)) sum.advanced++
+    } else if (await advanceRun(row.id)) sum.advanced++
+  } catch (e) {
+    sum.failed++
+    log(`run ${row.id} failed in the tick`, e)
+  }
+}
+
+/**
+ * Every run whose wake time has passed (a delay ends, a wait times out, a retry or a held run is due) or that is stuck
+ * running with a lapsed lease, oldest first, 5 at a time. advanceRun's lease decides who advances a run, so overlapping
+ * callers never double-advance. Takes batches until none is due, `max` runs are taken or `stop()` says so.
+ */
+export async function advanceDueRuns(now: Date = new Date(), o: { max?: number; concurrency?: number; stop?: () => boolean } = {}): Promise<DueRunsResult> {
+  const sum: DueRunsResult = { claimed: 0, advanced: 0, timedOut: 0, failed: 0 }
+  const stop = o.stop ?? (() => false)
+  const max = o.max ?? Infinity
+  const seen: string[] = []
+  try {
+    while (!stop() && sum.claimed < max) {
+      const due = await outreachPool().query(
+        `SELECT * FROM workflow_runs
+          WHERE status IN ('running', 'waiting') AND (lease_until IS NULL OR lease_until < $1) AND id <> ALL($3::uuid[])
+            AND ((wake_at IS NOT NULL AND wake_at <= $1) OR (status = 'running' AND wake_at IS NULL))
+          ORDER BY COALESCE(wake_at, updated_at) LIMIT $2`,
+        [now, Math.min(BATCH, max - sum.claimed), seen]
+      )
+      const rows = (due.rows ?? []) as any[]
+      if (!rows.length) break
+      for (const r of rows) seen.push(r.id)
+      sum.claimed += rows.length
+      await mapLimit(rows, o.concurrency ?? CONCURRENCY, row => advanceDueRow(row, sum), stop)
+      if (rows.length < BATCH) break
     }
   } catch (e) {
     log('due runs failed', e)
@@ -107,9 +142,26 @@ export async function runDueWorkflows(now: Date = new Date()): Promise<DueWorkfl
   return sum
 }
 
+/** Seconds the oldest overdue, unleased run has waited past its wake time; 0 when none is overdue. */
+export async function oldestOverdueSeconds(now: Date = new Date()): Promise<number> {
+  const r = await outreachPool().query(
+    `SELECT EXTRACT(EPOCH FROM ($1::timestamptz - MIN(wake_at))) AS lag FROM workflow_runs
+      WHERE status IN ('running', 'waiting') AND wake_at IS NOT NULL AND wake_at <= $1 AND (lease_until IS NULL OR lease_until < $1)`,
+    [now]
+  )
+  return Math.max(0, Math.round(Number(r.rows?.[0]?.lag ?? 0)))
+}
+
+/** The old combined step, kept for callers outside the cron; the worker runs the two halves as phases. */
+export async function runDueWorkflows(now: Date = new Date()): Promise<DueWorkflows> {
+  const list = await startListTriggeredRuns()
+  const due = await advanceDueRuns(now, { max: TICK_LIMIT })
+  return { listStarted: list.started, resumed: due.advanced, timedOut: due.timedOut, failed: list.failed + due.failed }
+}
+
 /**
  * Fails open runs older than their workflow's run time limit (settings.runTimeoutMinutes) with run_timeout, and stops the
- * agent job one waits on. The outreach cron calls it each tick. Never throws.
+ * agent job one waits on. The workflow worker calls it each call. Never throws.
  */
 export async function failTimedOutRuns(now: Date = new Date()): Promise<{ failed: number }> {
   let failed = 0
@@ -147,7 +199,7 @@ export interface EventStarts {
 }
 
 /**
- * The outreach-triggers cron: for each active store-event workflow, the same poll the task agents use. The run's
+ * The worker's store-event phase: for each active store-event workflow, the same poll the task agents use. The run's
  * sourceRef is <event>:<order or checkout>, so one occurrence never starts twice.
  */
 export async function startEventTriggeredRuns(now: Date = new Date()): Promise<EventStarts> {
