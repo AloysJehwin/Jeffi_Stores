@@ -115,6 +115,6 @@ describe('team-env', () => {
 
   it('refuses a plain-http controller that is not this machine', () => {
     expect(() => (cli.origins as any)({ api: 'http://example.com' }, {})).toThrow('not https')
-    expect((cli.origins as any)({ local: true }, {}).api).toBe('http://certificate.localhost:3013')
+    expect((cli.origins as any)({ local: true }, {}).api).toBe('http://certificate.localhost:3000')
   })
 })

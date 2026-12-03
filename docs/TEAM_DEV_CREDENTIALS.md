@@ -38,7 +38,7 @@ node ../scripts/team-env.mjs run --set messaging -- node --import tsx --watch sr
 | --- | --- |
 | `--set <name>` | `app` (default), `messaging`, `documents`, `public-api`, `mobile`; repeat or comma-separate |
 | `--from aws` | read the `jeffi/*local` secrets with your own AWS sign-in (or `TEAM_ENV_FROM=aws`); controller-added credentials are not included |
-| `--local` | use the controller on this machine (`certificate.localhost:3013`) |
+| `--local` | use the controller on this machine (`certificate.localhost:3000`, the dev router) |
 | `--api` / `--web` | another controller (or `TEAM_ENV_API` / `TEAM_ENV_WEB`); https only, except localhost |
 | `--names` | also print the credential names (never values) |
 | `--no-browser` | don't open the approval page |

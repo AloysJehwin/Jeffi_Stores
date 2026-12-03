@@ -28,7 +28,8 @@ export const SETS = {
 
 // certificate.<root> serves the terminal API: it asks for no client certificate.
 const LIVE = { api: 'https://certificate.jeffistores.in', web: 'https://controller.jeffistores.in' }
-const LOCAL = { api: 'http://certificate.localhost:3013', web: 'http://controller.localhost:3013' }
+// Through the dev router: the controller's own port serves no page assets.
+const LOCAL = { api: 'http://certificate.localhost:3000', web: 'http://controller.localhost:3000' }
 
 // Never taken from a bundle: they change what runs, or the mode the command runs in.
 const NEVER = /^(PATH|HOME|SHELL|USER|IFS|ENV|BASH_ENV|PROMPT_COMMAND|NODE_ENV|SM_ENV|NODE_OPTIONS|NODE_PATH|LD_.*|DYLD_.*|JEFFI_TEAM_ENV.*)$/
