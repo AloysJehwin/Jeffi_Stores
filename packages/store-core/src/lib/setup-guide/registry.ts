@@ -1110,14 +1110,14 @@ export const PLATFORM_ITEMS: PlatformItem[] = [
   },
   {
     id: 'ajio-partner',
-    title: 'AJIO partner programme',
-    why: 'VMS API docs and credentials to build against the live AJIO API.',
+    title: 'AJIO integration access',
+    why: 'AJIO publishes no seller API, so stores work from its files until AJIO gives the platform API access.',
     env: [],
     consoles: [{ label: 'AJIO seller (VMS)', url: 'https://seller.ajio.com/ajiocommerce/' }],
     steps: [
-      'Ask AJIO (through a seller account manager) for the VMS API documentation.',
-      'Confirm authentication, purchase order and invoice upload, and the manifest and catalogue endpoints.',
-      'Put endpoint corrections in MARKETPLACE_ENDPOINTS_JSON.',
+      'Ask AJIO (through a seller account manager) whether it gives API access to a store platform, and for the API documentation.',
+      'Get sample order, shipment, returns (RTV), payment, inventory and ads files from a seller, to confirm the column names.',
+      'Confirm who raises the B2B invoice to AJIO, which report carries its number, and whether PO values include GST.',
     ],
   },
   {

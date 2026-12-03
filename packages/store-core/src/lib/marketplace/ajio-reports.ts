@@ -39,8 +39,8 @@ const COLUMNS = {
   po_date: { label: 'PO date', synonyms: ['po date'] },
   po_amount: { label: 'PO value', synonyms: ['po value', 'po amount'] },
   // Only the invoice to AJIO (B2B): a bare "invoice no" column may be the buyer's B2C invoice.
-  invoice_no: { label: 'Your invoice number to AJIO (B2B)', synonyms: ['b2b invoice no', 'b2b invoice number', 'supplier invoice no', 'supplier invoice number'] },
-  invoice_date: { label: 'Your invoice date to AJIO (B2B)', synonyms: ['b2b invoice date', 'supplier invoice date'] },
+  invoice_no: { label: "AJIO's B2B invoice number", synonyms: ['b2b invoice no', 'b2b invoice number', 'supplier invoice no', 'supplier invoice number'] },
+  invoice_date: { label: "AJIO's B2B invoice date", synonyms: ['b2b invoice date', 'supplier invoice date'] },
 } as const
 type Column = keyof typeof COLUMNS
 

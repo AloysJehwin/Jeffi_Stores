@@ -107,7 +107,7 @@ export default function AjioReportImport() {
       <div className="space-y-3">
         <p className="text-xs text-foreground-muted">
           Download a report from AJIO Seller Central and upload it here. Import the order report first: shipment and return reports only update orders already imported. Importing an
-          order that has already shipped takes its units from stock.
+          order that has already shipped takes its units from stock. If the order report has AJIO&apos;s B2B invoice number, map it: your GST report uses it.
         </p>
         {!canWrite ? (
           <p className="text-sm text-foreground-muted">Importing needs AJIO write access.</p>

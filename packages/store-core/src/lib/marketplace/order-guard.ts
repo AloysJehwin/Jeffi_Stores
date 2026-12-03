@@ -6,7 +6,7 @@ import { CHANNEL_LABEL, isOrderChannel } from './types'
 // by the marketplace events) or book them with Delhivery.
 
 // Refunds, invoices, payment, e-documents, edits, customer mail and the storefront's cancel/return reviews belong to the
-// marketplace for these orders too, so the same guard refuses them (409). AJIO is invoiced by us on purpose.
+// marketplace for these orders too, so the same guard refuses them (409). AJIO's invoice is left to staff.
 
 export type RefusalKind =
   | 'status'

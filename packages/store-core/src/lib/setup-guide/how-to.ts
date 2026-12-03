@@ -308,6 +308,7 @@ export const HOW_TO: Record<string, HowTo> = {
       'After the brand and catalogue review and the agreement, you get an AJIO Seller Central login and your POB ID.',
       'Connect here with the POB ID: see "Use your own credentials".',
       'AJIO has no seller API: import its order, shipment and return reports here, and upload the stock file back on Seller Central.',
+      'AJIO raises the B2B invoice for what it buys from you: map its number when you import orders so your GST report carries it.',
     ],
     links: [{ label: 'AJIO Seller Central', url: 'https://seller.ajio.com/ajiocommerce/' }],
     wait: 'onboarding usually takes a few weeks',
