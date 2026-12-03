@@ -93,6 +93,11 @@ next-env.d.ts
 !/scripts/check-ai-routing.mjs
 !/scripts/check-ai-routing.test.mjs
 !/scripts/ai-routing-allowlist.txt
+# Local setup, light run profiles and the fast clone (docs/LOCAL_DEVELOPMENT.md).
+!/scripts/onboarding.mjs
+!/scripts/dev-profile.mjs
+!/scripts/fast-clone.mjs
+!/scripts/dev/
 *.csv
 RDS_SECURITY_GROUP_FIX.md
 ADD_IP_TO_SECURITY_GROUP.md
@@ -144,6 +149,7 @@ graphify-out/20*/
 .idea/
 .vault-store/
 .env.local.overrides
+.jeffi-local.json
 
 **/node_modules
 **/.env.local

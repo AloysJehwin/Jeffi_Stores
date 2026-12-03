@@ -32,6 +32,8 @@
     "test:coverage": "vitest run --coverage",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:db": "API_DB=1 vitest run --config vitest.db.config.ts",
+    "setup": "node scripts/onboarding.mjs",
+    "dev:profile": "node scripts/dev-profile.mjs",
     "setup:test-db": "bash scripts/setup-test-db.sh",
     "sweep:responsive": "playwright test --config playwright.config.ts",
     "test:ui": "playwright test --config playwright.ui.config.ts",
