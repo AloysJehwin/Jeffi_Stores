@@ -96,7 +96,7 @@ export default function OffersListClient({ canWrite: canWriteProp }: { canWrite:
               <div className="w-full h-full flex items-center justify-center text-foreground-muted text-[10px]">No image</div>
             )}
           </div>
-          <span className="min-w-0 truncate font-semibold text-foreground group-hover:text-accent-500 transition-colors">{offer.title || 'Untitled offer'}</span>
+          <span className="min-w-0 truncate font-semibold text-foreground group-hover:text-accent-500 transition-colors" title={offer.title || undefined}>{offer.title || 'Untitled offer'}</span>
           <DraftLockBadge lock={offer.draft_lock} mine={offer.draft_lock?.mine} />
         </Link>
       ),
@@ -154,7 +154,7 @@ export default function OffersListClient({ canWrite: canWriteProp }: { canWrite:
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-foreground truncate">{offer.title || 'Untitled offer'}</p>
+              <p className="text-sm font-semibold text-foreground truncate" title={offer.title || undefined}>{offer.title || 'Untitled offer'}</p>
               <p className="text-[11px] text-foreground-muted truncate">
                 {offer.product_count} product{offer.product_count === 1 ? '' : 's'}
               </p>

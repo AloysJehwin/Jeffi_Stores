@@ -121,7 +121,7 @@ export default function CouponUserPicker({ onAdd, existingIds = new Set() }: Pro
   }
 
   const tabClass = (m: PickerMode) =>
-    `px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+    `px-3 h-control-sm text-xs font-medium rounded-md transition-colors ${
       pickerMode === m
         ? 'bg-accent-500 text-white'
         : 'bg-surface-secondary text-foreground-secondary hover:bg-border-default'
@@ -179,15 +179,15 @@ export default function CouponUserPicker({ onAdd, existingIds = new Set() }: Pro
                     key={u.id}
                     className="flex items-center justify-between px-3 py-2.5 bg-surface hover:bg-surface-secondary text-sm border-b border-border-secondary last:border-0"
                   >
-                    <div>
-                      <p className="font-medium text-foreground">{u.full_name?.trim() || '—'}</p>
-                      <p className="text-xs text-foreground-muted">{u.email}</p>
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-foreground" title={u.full_name?.trim() || undefined}>{u.full_name?.trim() || '—'}</p>
+                      <p className="truncate text-xs text-foreground-muted" title={u.email}>{u.email}</p>
                     </div>
                     <button
                       type="button"
                       disabled={already || adding === u.id}
                       onClick={() => handleAdd(u)}
-                      className={`ml-3 px-3 py-1 text-xs font-semibold rounded-full transition-colors ${
+                      className={`ml-3 shrink-0 px-3 py-1 text-xs font-semibold rounded-full transition-colors ${
                         already
                           ? 'bg-surface-secondary text-foreground-muted cursor-default'
                           : 'bg-accent-500 hover:bg-accent-600 text-white'

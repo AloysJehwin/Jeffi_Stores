@@ -152,14 +152,15 @@ export default function CouponForm({
                     style={{ textTransform: 'uppercase' }}
                   />
                 </FormField>
-                <AdminSelect
-                  name="discount_type"
-                  label="Discount Type *"
-                  options={DISCOUNT_TYPE_OPTIONS}
-                  value={discountType}
-                  onChange={setDiscountType}
-                  required
-                />
+                <FormField label="Discount Type" required>
+                  <AdminSelect
+                    name="discount_type"
+                    options={DISCOUNT_TYPE_OPTIONS}
+                    value={discountType}
+                    onChange={setDiscountType}
+                    required
+                  />
+                </FormField>
               </div>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

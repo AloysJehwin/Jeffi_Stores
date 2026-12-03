@@ -187,7 +187,7 @@ export default function OfferProductPicker({
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-foreground">Products in this offer</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Products in this offer</h2>
         {loading && !members.length ? (
           <Sk className="h-3 w-20" />
         ) : (
@@ -225,9 +225,9 @@ export default function OfferProductPicker({
                         className="w-full text-left px-3 py-2 text-sm hover:bg-surface-secondary disabled:opacity-40 flex items-center justify-between gap-2"
                       >
                         <span className="min-w-0">
-                          <span className="block truncate text-foreground">{item.label}</span>
+                          <span className="block truncate text-foreground" title={item.label}>{item.label}</span>
                           {item.sublabel && (
-                            <span className="block truncate text-[11px] text-foreground-muted">{item.sublabel}</span>
+                            <span className="block truncate text-[11px] text-foreground-muted" title={item.sublabel}>{item.sublabel}</span>
                           )}
                         </span>
                         {already && <span className="text-[10px] text-foreground-muted shrink-0">added</span>}
@@ -288,7 +288,7 @@ export default function OfferProductPicker({
               key={m.id}
               className="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-full bg-surface-secondary border border-border-default text-xs text-foreground"
             >
-              <span className="max-w-[16rem] truncate">
+              <span className="max-w-[16rem] truncate" title={m.sku ? `${m.name} · ${m.sku}` : m.name}>
                 {m.name}
                 {m.sku ? ` · ${m.sku}` : ''}
               </span>
@@ -334,8 +334,9 @@ function BulkAssign({
 
   return (
     <div className="rounded-lg border border-border-default bg-surface-secondary/40 p-3 space-y-2">
+      <p className="mb-1.5 text-xs font-medium text-foreground-secondary">{label}</p>
       <AdminSelect
-        label={label}
+        ariaLabel={label}
         value={value}
         options={options}
         placeholder={options.length ? placeholder : 'Nothing available'}
