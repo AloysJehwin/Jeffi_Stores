@@ -97,6 +97,11 @@ next-env.d.ts
 !/scripts/graphify.mjs
 !/scripts/check-conventions.mjs
 !/scripts/install-hooks.mjs
+# Local setup, light run profiles and the fast clone (docs/LOCAL_DEVELOPMENT.md).
+!/scripts/onboarding.mjs
+!/scripts/dev-profile.mjs
+!/scripts/fast-clone.mjs
+!/scripts/dev/
 *.csv
 RDS_SECURITY_GROUP_FIX.md
 ADD_IP_TO_SECURITY_GROUP.md
@@ -157,6 +162,7 @@ graphify-out/.graph.tmp.json
 .idea/
 .vault-store/
 .env.local.overrides
+.jeffi-local.json
 
 **/node_modules
 **/.env.local
