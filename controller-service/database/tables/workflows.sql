@@ -58,7 +58,10 @@ CREATE TABLE IF NOT EXISTS public.workflow_runs (
     execution_id uuid,                                 -- the execution that started it (NULL for event, webhook and list-trigger runs)
     is_test boolean NOT NULL DEFAULT false,            -- started by a test execution (pinned outputs apply only here)
     parent_run_id uuid,                                -- the run this one re-runs
-    admitted_at timestamp with time zone               -- when it passed the workflow's concurrency and rate limits (its first step)
+    admitted_at timestamp with time zone,              -- when it passed the workflow's concurrency and rate limits (its first step)
+    lease_token uuid,                                  -- fencing token set by claim(); every write of an advancer carries it
+    advance_errors integer NOT NULL DEFAULT 0,         -- consecutive advances that threw; 5 fails the run
+    last_advance_error text
 );
 
 CREATE SEQUENCE IF NOT EXISTS public.workflow_steps_id_seq START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1;

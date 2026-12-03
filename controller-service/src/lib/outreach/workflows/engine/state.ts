@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { outreachPool } from '../../db'
 import { recordEvent } from '../../events'
 import type { OutreachContact } from '../../types'
@@ -12,6 +13,11 @@ import { emitWorkflowEvent } from './events'
 import { onFailure } from './failure'
 
 const LEASE_MS = 90_000
+export const HEARTBEAT_MS = 30_000
+/** A node output kept on the run context, and the whole context; past the first the full output stays on the step. */
+export const MAX_OUTPUT_BYTES = 32 * 1024
+export const MAX_CONTEXT_BYTES = 512 * 1024
+const MAX_STEP_BYTES = 64 * 1024
 
 export const log = (msg: string, e?: unknown) => console.error(`[workflow] ${msg}`, e instanceof Error ? e.message : e ?? '')
 
@@ -30,8 +36,11 @@ export async function load(run: Pick<WorkflowRunRow, 'workflow_id' | 'version_id
   return { wf, graph: version.graph, nodes: nodeById(version.graph), tools: graphTools(version.graph) }
 }
 
+/** What a run without a contact (subject 'none') hands to nodes that do not read one. */
+export const NO_CONTACT: OutreachContact = Object.freeze({ id: '', phone: '', business_name: null, owner_name: null, extra: {}, status: 'new', kind: 'lead' }) as unknown as OutreachContact
+
 export async function freshContact(id: string | null): Promise<OutreachContact | null> {
-  if (!id) return null
+  if (!id) return NO_CONTACT
   const r = await outreachPool().query(`SELECT * FROM outreach_contacts WHERE id = $1`, [id])
   return r.rows[0] ?? null
 }
@@ -53,7 +62,7 @@ const contactScope = (c: OutreachContact): Record<string, unknown> => ({
 })
 
 const scopeOf = (run: WorkflowRunRow, c: OutreachContact, l?: Loaded) => ({
-  contact: contactScope(c),
+  contact: c === NO_CONTACT ? {} : contactScope(c),
   trigger: run.context.trigger,
   vars: run.context.vars,
   nodes: run.context.nodes,
@@ -64,7 +73,7 @@ const scopeOf = (run: WorkflowRunRow, c: OutreachContact, l?: Loaded) => ({
 // {{secrets.*}} stays unrendered for the HTTP request node, which resolves it in its headers only.
 const keepSecrets = { keep: (p: string) => p.startsWith('secrets.') }
 
-export function nodeContext(run: WorkflowRunRow, l: Loaded, node: WorkflowNode, contact: OutreachContact, now: Date): NodeContext {
+export function nodeContext(run: WorkflowRunRow, l: Loaded, node: WorkflowNode, contact: OutreachContact, now: Date, signal: AbortSignal = new AbortController().signal): NodeContext {
   const scope = scopeOf(run, contact, l)
   return {
     run,
@@ -76,6 +85,7 @@ export function nodeContext(run: WorkflowRunRow, l: Loaded, node: WorkflowNode, 
     scope,
     allowedTools: l.tools,
     now,
+    signal,
   }
 }
 
@@ -94,15 +104,18 @@ export function runLog(run: WorkflowRunRow, line: LogLine): Promise<void> {
 const cap = (v: unknown): unknown => {
   if (v == null) return null
   const s = JSON.stringify(v)
-  return s.length <= 8000 ? v : { truncated: true, preview: s.slice(0, 2000) }
+  return s.length <= MAX_STEP_BYTES ? v : { truncated: true, preview: s.slice(0, 2000) }
 }
 
 export async function recordStep(run: WorkflowRunRow, node: WorkflowNode, status: WorkflowStepStatus, port: string | null, input: unknown, output: unknown, error: string | null, startedAt: Date, attempt = 1): Promise<void> {
-  await outreachPool().query(
+  // Written only while this advancer still holds the lease.
+  const r = await outreachPool().query(
     `INSERT INTO workflow_steps (run_id, node_id, node_type, status, port, input, output, error, started_at, finished_at, seq, attempt)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now(), $10, $11)`,
-    [run.id, node.id, node.type, status, port, input == null ? null : JSON.stringify(cap(input)), output == null ? null : JSON.stringify(cap(output)), error, startedAt, run.steps, attempt]
+     SELECT $1::uuid, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8, $9::timestamptz, now(), $10::int, $11::int
+      WHERE EXISTS (SELECT 1 FROM workflow_runs WHERE id = $1::uuid AND lease_token = $12::uuid)`,
+    [run.id, node.id, node.type, status, port, input == null ? null : JSON.stringify(cap(input)), output == null ? null : JSON.stringify(cap(output)), error, startedAt, run.steps, attempt, run.lease_token ?? null]
   )
+  if (r.rowCount === 0) log(`lease lost: step of run ${run.id} not written`)
 }
 
 /**
@@ -112,7 +125,8 @@ export async function recordStep(run: WorkflowRunRow, node: WorkflowNode, status
 export async function save(run: WorkflowRunRow, lease: boolean): Promise<boolean> {
   const r = await outreachPool().query(
     `UPDATE workflow_runs SET status = $2, current_node_id = $3, context = $4, wait = $5, wake_at = $6, steps = $7, outcome = $8, error = $9, finished_at = $10,
-            lease_until = $11, updated_at = now(), admitted_at = COALESCE(admitted_at, $12) WHERE id = $1 AND status IN ('running', 'waiting')`,
+            lease_until = $11, updated_at = now(), admitted_at = COALESCE(admitted_at, $12), advance_errors = 0, last_advance_error = NULL
+      WHERE id = $1 AND status IN ('running', 'waiting') AND lease_token = $13::uuid`,
     [
       run.id,
       run.status,
@@ -126,7 +140,29 @@ export async function save(run: WorkflowRunRow, lease: boolean): Promise<boolean
       run.finished_at,
       lease ? new Date(Date.now() + LEASE_MS) : null,
       run.admitted_at ?? null,
+      run.lease_token ?? null,
     ]
+  )
+  if (r.rowCount === 0) await noteRefused(run)
+  return r.rowCount !== 0
+}
+
+/** A refused write is either a cancel (status closed) or a lost lease (another advancer owns the run); the second is logged. */
+async function noteRefused(run: WorkflowRunRow): Promise<void> {
+  try {
+    const r = await outreachPool().query(`SELECT status, lease_token FROM workflow_runs WHERE id = $1`, [run.id])
+    const row = r.rows?.[0]
+    if (row && ['running', 'waiting'].includes(row.status) && row.lease_token !== run.lease_token) log(`lease lost: run ${run.id} is held by another advancer; this one stops`)
+  } catch {
+    /* the refusal stands either way */
+  }
+}
+
+/** Pushes the lease on while a node runs. False when the run was cancelled or another advancer holds it now. */
+export async function renewLease(run: WorkflowRunRow): Promise<boolean> {
+  const r = await outreachPool().query(
+    `UPDATE workflow_runs SET lease_until = $2 WHERE id = $1 AND status IN ('running', 'waiting') AND lease_token = $3::uuid RETURNING id`,
+    [run.id, new Date(Date.now() + LEASE_MS), run.lease_token ?? null]
   )
   return r.rowCount !== 0
 }
@@ -152,7 +188,7 @@ export async function finish(run: WorkflowRunRow, status: 'completed' | 'failed'
   // A run started by a Sub-workflow node (source_ref 'sub:...') tells its parent, which waits for it.
   if (run.source_ref?.startsWith('sub:')) {
     await runLog(run, { kind: 'event', message: 'Event out: workflow.finished (to the parent run)', data: { status, outcome: run.outcome }, nodeId: null })
-    await emitWorkflowEvent({ kind: 'workflow.finished', subjectType: 'contact', subjectId: run.subject_id, data: { runId: run.id, status, outcome: run.outcome } })
+    await emitWorkflowEvent({ kind: 'workflow.finished', subjectType: run.subject_type, subjectId: run.subject_id, data: { runId: run.id, status, outcome: run.outcome } })
   }
   if (status === 'failed') await onFailure(run)
 }
@@ -160,10 +196,16 @@ export async function finish(run: WorkflowRunRow, status: 'completed' | 'failed'
 /** Takes the run's lease. With `waitNodeId`, only while the run still waits at that node: an answer read at one wait
  *  never lands on the next one after another event moved the run on. */
 export async function claim(runId: string, now: Date, waitNodeId: string | null = null): Promise<WorkflowRunRow | null> {
+  const token = randomUUID()
   const r = await outreachPool().query(
-    `UPDATE workflow_runs SET lease_until = $2, updated_at = now() WHERE id = $1 AND status IN ('running', 'waiting') AND (lease_until IS NULL OR lease_until < $3)
+    `UPDATE workflow_runs SET lease_until = $2, lease_token = $5::uuid, updated_at = now() WHERE id = $1 AND status IN ('running', 'waiting') AND (lease_until IS NULL OR lease_until < $3)
        AND ($4::text IS NULL OR wait->>'nodeId' = $4) RETURNING *`,
-    [runId, new Date(now.getTime() + LEASE_MS), now, waitNodeId]
+    [runId, new Date(now.getTime() + LEASE_MS), now, waitNodeId, token]
   )
-  return r.rows[0] ? toRun(r.rows[0]) : null
+  const row = r.rows[0]
+  if (!row) return null
+  const run = toRun(row)
+  run.lease_token = token
+  run.advance_errors = Number(row.advance_errors ?? 0)
+  return run
 }

@@ -1,7 +1,30 @@
+import { outreachPool } from '../../db'
 import { startRun } from '../runs'
 import { getWorkflowRow } from '../store'
 import type { WorkflowRunRow } from '../types'
-import { log, runLog } from './state'
+import { finish, log, runLog } from './state'
+
+export const MAX_ADVANCE_ERRORS = 5
+
+/**
+ * An advance that threw: the run backs off 2, 4, 8, 16 minutes (its lease is pushed out, so the worker skips it), and the
+ * fifth failure in a row fails it as engine_error. A good save resets the count. Fenced: a run another advancer took is left alone.
+ */
+export async function advanceFailed(run: WorkflowRunRow, e: unknown): Promise<void> {
+  const n = (run.advance_errors ?? 0) + 1
+  const msg = ((e as Error)?.message || 'error').slice(0, 300)
+  if (n >= MAX_ADVANCE_ERRORS) {
+    await runLog(run, { level: 'error', kind: 'run', message: `The run could not advance ${n} times in a row; it is failed`, data: { error: msg }, nodeId: null })
+    await finish(run, 'failed', { error: `engine_error: ${msg}` })
+    return
+  }
+  const mins = 2 ** n
+  await outreachPool().query(
+    `UPDATE workflow_runs SET lease_until = $2, advance_errors = $3, last_advance_error = $4, updated_at = now() WHERE id = $1 AND status IN ('running', 'waiting') AND lease_token = $5::uuid`,
+    [run.id, new Date(Date.now() + mins * 60_000), n, msg, run.lease_token ?? null]
+  )
+  await runLog(run, { level: 'warn', kind: 'run', message: `The run could not advance (${n} of ${MAX_ADVANCE_ERRORS}); tried again in ${mins} minutes`, data: { error: msg }, nodeId: null })
+}
 
 let globalAlert: { at: number; on: boolean } | null = null
 
@@ -25,7 +48,7 @@ export async function onFailure(run: WorkflowRunRow): Promise<void> {
     const wf = await getWorkflowRow(run.workflow_id)
     if (!wf) return
     const s = wf.settings ?? {}
-    if (s.alertOnFailure || (await alertsForAll())) {
+    if (s.alertOnFailure || run.error?.startsWith('engine_error:') || (await alertsForAll())) {
       const { createAdminNotification } = await import('@/lib/shared/admin-notify')
       // One unread alert per workflow (createAdminNotification dedupes on entity), so a burst of failures is one bell.
       await createAdminNotification({
@@ -40,13 +63,14 @@ export async function onFailure(run: WorkflowRunRow): Promise<void> {
       })
       await runLog(run, { kind: 'run', message: 'Failure alert raised', nodeId: null })
     }
-    if (s.errorWorkflowId && s.errorWorkflowId !== wf.id && !run.source_ref?.startsWith('error:') && run.subject_type === 'contact' && run.subject_id) {
+    if (s.errorWorkflowId && s.errorWorkflowId !== wf.id && !run.source_ref?.startsWith('error:')) {
+      const subject = run.subject_type === 'contact' && run.subject_id ? { type: 'contact' as const, id: run.subject_id } : { type: 'none' as const, id: null }
       const r = await startRun({
         workflowId: s.errorWorkflowId,
-        subject: { type: 'contact', id: run.subject_id },
+        subject,
         source: 'event',
         sourceRef: `error:${run.id}`,
-        triggerData: { failedRunId: run.id, failedWorkflowId: wf.id, failedWorkflowName: wf.name, failedNodeId: run.current_node_id, error: run.error, outcome: run.outcome },
+        triggerData: { failedRunId: run.id, workflowId: wf.id, nodeId: run.current_node_id, error: run.error, failedWorkflowId: wf.id, failedWorkflowName: wf.name, failedNodeId: run.current_node_id, outcome: run.outcome },
       })
       await runLog(run, {
         level: 'run' in r ? 'info' : 'warn',

@@ -2,6 +2,7 @@ import { outreachPool } from '../../db'
 import { edgeFrom } from '../graph'
 import { installHttpCapture } from '../http-capture'
 import { nodePorts, nodeSpec } from '../node-manifest'
+import { specNeedsContact } from '../node-manifest/types'
 import { NODE_EXECUTORS } from '../nodes'
 import type { ResumeResult } from '../nodes/types'
 import { RunLogger, withRunLog } from '../run-log'
@@ -17,7 +18,8 @@ import {
 } from '../types'
 import { admit } from './admission'
 import { execute, retryable, withTimeout } from './execute'
-import { claim, finish, freshContact, load, log, nodeContext, recordStep, save } from './state'
+import { advanceFailed } from './failure'
+import { claim, finish, freshContact, HEARTBEAT_MS, load, log, MAX_CONTEXT_BYTES, MAX_OUTPUT_BYTES, NO_CONTACT, nodeContext, recordStep, renewLease, save } from './state'
 
 const MAX_RETRY_DELAY_S = 86_400
 const ERROR_PORTS = new Set(['error', 'failed'])
@@ -33,10 +35,36 @@ const priv = (run: WorkflowRunRow) => run.context as unknown as Private
 
 /** Records a node's output on the run; a reply also becomes {{nodes.last_reply.*}}. */
 function applyOutput(run: WorkflowRunRow, node: WorkflowNode, output: Record<string, unknown> | undefined, vars?: Record<string, unknown>, config?: Record<string, unknown>): void {
-  const out = output ?? {}
+  const full = output ?? {}
+  // Above the cap the context keeps a stub; the whole output stays on the step row (run.steps is that step's seq here).
+  const text = JSON.stringify(full)
+  const out = text.length <= MAX_OUTPUT_BYTES ? full : { truncated: true, preview: text.slice(0, 2000), stepSeq: run.steps }
   run.context.nodes[node.id] = out
   if (vars) run.context.vars = { ...run.context.vars, ...vars }
-  if (node.type === 'wait.reply' || (node.type === 'wait.event' && (config?.event ?? node.config?.event) === 'whatsapp.reply') || (node.type === 'wait.any' && out.event === 'whatsapp.reply')) run.context.nodes.last_reply = out
+  if (node.type === 'wait.reply' || (node.type === 'wait.event' && (config?.event ?? node.config?.event) === 'whatsapp.reply') || (node.type === 'wait.any' && full.event === 'whatsapp.reply')) run.context.nodes.last_reply = out
+}
+
+/** The whole context past its cap fails the run instead of bloating every save; the steps keep the outputs. */
+async function failIfContextTooLarge(run: WorkflowRunRow): Promise<boolean> {
+  if (JSON.stringify(run.context).length <= MAX_CONTEXT_BYTES) return false
+  run.context = { ...run.context, nodes: { truncated: true, reason: 'context_too_large' } }
+  await finish(run, 'failed', { error: 'context_too_large' })
+  return true
+}
+
+/** Keeps the lease alive while a node runs; a refused renewal (cancelled, or another advancer holds the run) aborts the node. */
+function heartbeat(run: WorkflowRunRow, ctrl: AbortController, lg: RunLogger): ReturnType<typeof setInterval> {
+  const t = setInterval(() => {
+    renewLease(run)
+      .then(ok => {
+        if (ok || ctrl.signal.aborted) return
+        lg.add({ level: 'warn', kind: 'run', message: 'Lease lost or run cancelled: the node is told to stop', nodeId: null })
+        ctrl.abort(new Error('lease_lost'))
+      })
+      .catch(() => {})
+  }, HEARTBEAT_MS)
+  t.unref?.()
+  return t
 }
 
 /**
@@ -54,12 +82,12 @@ export async function advanceRun(runId: string, resume?: ResumeResult, waitNodeI
     installHttpCapture()
     const claimed = run
     const lg = (logger = new RunLogger(claimed.id, claimed.workflow_id))
-    return await withRunLog(lg, () => drive(claimed, lg, resume))
+    return await withRunLog(lg, () => drive(claimed, lg, resume, now))
   } catch (e) {
     log(`run ${runId} could not advance`, e)
-    logger?.error('The run could not advance; it is tried again in 2 minutes', e)
-    // Back off: the lease lapses and the cron tries again.
-    if (run) await outreachPool().query(`UPDATE workflow_runs SET lease_until = $2 WHERE id = $1 AND status IN ('running', 'waiting')`, [runId, new Date(Date.now() + 2 * 60_000)]).catch(() => {})
+    logger?.error('The run could not advance', e)
+    // Back off 2, 4, 8, 16 minutes; the fifth failure in a row fails the run.
+    if (run) await advanceFailed(run, e).catch(err => log(`run ${runId} failure not recorded`, err))
     return null
   } finally {
     if (logger) await logger.flush()
@@ -74,7 +102,7 @@ function follow(graph: WorkflowGraph, node: WorkflowNode, port: string, lg: RunL
   return edge
 }
 
-async function drive(run: WorkflowRunRow, lg: RunLogger, resume?: ResumeResult): Promise<{ status: WorkflowRunStatus }> {
+async function drive(run: WorkflowRunRow, lg: RunLogger, resume: ResumeResult | undefined, startedAt: Date): Promise<{ status: WorkflowRunStatus }> {
   const l = await load(run)
   if (!l) {
     await finish(run, 'failed', { error: 'workflow_missing' })
@@ -97,6 +125,7 @@ async function drive(run: WorkflowRunRow, lg: RunLogger, resume?: ResumeResult):
     lg.add({ level: isError ? 'warn' : 'info', kind: 'node', message: `${labelOf(waiting)} resumed → ${resume.port}`, data: { port: resume.port, output: resume.output ?? null } })
     applyOutput(run, waiting, resume.output)
     run.steps++
+    if (await failIfContextTooLarge(run)) return { status: 'failed' }
     run.wait = null
     run.wake_at = null
     run.status = 'running'
@@ -111,7 +140,7 @@ async function drive(run: WorkflowRunRow, lg: RunLogger, resume?: ResumeResult):
     await lg.flush()
   } else if (run.wait) {
     // Parked on an event; only that event (or its timeout, via the cron) moves it.
-    await outreachPool().query(`UPDATE workflow_runs SET lease_until = NULL WHERE id = $1`, [run.id])
+    await outreachPool().query(`UPDATE workflow_runs SET lease_until = NULL WHERE id = $1 AND lease_token = $2::uuid`, [run.id, run.lease_token ?? null])
     return { status: 'waiting' }
   } else {
     run.status = 'running'
@@ -166,12 +195,15 @@ async function drive(run: WorkflowRunRow, lg: RunLogger, resume?: ResumeResult):
       continue
     }
 
-    const contact = await freshContact(run.subject_id)
-    if (!contact) {
+    // Only a contact run has a contact; a node that reads one fails a run without it before it runs.
+    const contact = run.subject_type === 'contact' ? await freshContact(run.subject_id) : NO_CONTACT
+    if (!contact || (contact === NO_CONTACT && specNeedsContact(spec))) {
+      lg.add({ level: 'error', kind: 'node', message: `${labelOf(node)} needs a contact and this run has none` })
       await finish(run, 'failed', { error: 'no_contact' })
       return { status: 'failed' }
     }
-    const ctx = nodeContext(run, l, node, contact, now)
+    const ctrl = new AbortController()
+    const ctx = nodeContext(run, l, node, contact, now, ctrl.signal)
     const attempts = (priv(run)._attempts ??= {})
     const attempt = attempts[node.id] ?? 1
     const pinned = run.is_test && node.pinned && nodePorts(node).includes(node.pinned.port) ? node.pinned : null
@@ -181,12 +213,15 @@ async function drive(run: WorkflowRunRow, lg: RunLogger, resume?: ResumeResult):
       result = { kind: 'next', port: pinned.port, output: pinned.output }
       lg.add({ kind: 'node', message: `Pinned output used (test run): the node did not run`, data: { port: pinned.port, pinnedFrom: pinned.runId ?? null } })
     } else {
+      const beat = heartbeat(run, ctrl, lg)
       try {
         const timeoutS = node.settings?.timeoutSeconds
-        result = timeoutS && timeoutS > 0 ? await withTimeout(execute(ctx, spec), timeoutS * 1000) : await execute(ctx, spec)
+        result = timeoutS && timeoutS > 0 ? await withTimeout(execute(ctx, spec), timeoutS * 1000, () => ctrl.abort(new Error('node_timeout'))) : await execute(ctx, spec)
       } catch (e) {
         lg.error(`${labelOf(node)} threw`, e)
         result = nodePorts(node).includes('error') ? { kind: 'next', port: 'error', output: { ok: false, error: errText(e) } } : { kind: 'fail', error: errText(e) }
+      } finally {
+        clearInterval(beat)
       }
     }
     // An executor that answers nothing usable fails the run instead of retrying it for ever.
@@ -209,14 +244,30 @@ async function drive(run: WorkflowRunRow, lg: RunLogger, resume?: ResumeResult):
     }
     delete attempts[node.id]
 
+    // Per-node onError, after the retries: 'stop' fails the run, 'continue' takes the first regular exit with the error in the output.
+    let continued: string | null = null
+    if (failedWith !== null && !pinned) {
+      const onError = node.settings?.onError
+      if (onError === 'stop' && result.kind === 'next') result = { kind: 'fail', error: failedWith }
+      else if (onError === 'continue') {
+        const port = nodePorts(node).find(p => !ERROR_PORTS.has(p) && p !== 'timeout')
+        const prior = result.kind === 'next' ? result.output : undefined
+        if (port) {
+          result = { kind: 'next', port, output: { ...(prior ?? {}), ok: false, error: failedWith } }
+          continued = failedWith
+        } else result = { kind: 'fail', error: failedWith }
+      }
+    }
+
     switch (result.kind) {
       case 'next': {
         const isError = ERROR_PORTS.has(result.port)
-        const error = isError ? String(result.output?.error ?? result.port) : null
-        await recordStep(run, node, isError ? 'error' : 'ok', result.port, ctx.config, result.output, error, now, attempt)
+        const error = isError ? String(result.output?.error ?? result.port) : continued
+        await recordStep(run, node, isError || continued !== null ? 'error' : 'ok', result.port, ctx.config, result.output, error, now, attempt)
         lg.add({ level: isError ? 'warn' : 'info', kind: 'node', message: `${labelOf(node)} → ${result.port}${error ? ` (${error})` : ''}`, data: { port: result.port, output: result.output ?? null }, durationMs: took })
         applyOutput(run, node, result.output, result.vars, ctx.config)
         run.steps++
+        if (await failIfContextTooLarge(run)) return { status: 'failed' }
         const edge = follow(graph, node, result.port, lg, nodes)
         if (!edge) {
           // An error exit that leads nowhere fails the run with the node's error; any other exit ends it.
@@ -234,8 +285,9 @@ async function drive(run: WorkflowRunRow, lg: RunLogger, resume?: ResumeResult):
         lg.add({ kind: 'wait', message: `Waiting for ${events.join(' or ')}${result.wait.timeoutAt ? ` until ${result.wait.timeoutAt}` : ''}`, data: { wait: result.wait, output: result.output ?? null }, durationMs: took })
         if (result.output) applyOutput(run, node, result.output, undefined, ctx.config)
         run.steps++
+        if (await failIfContextTooLarge(run)) return { status: 'failed' }
         run.status = 'waiting'
-        run.wait = { ...result.wait, nodeId: node.id } as WaitSpec
+        run.wait = { ...result.wait, nodeId: node.id, since: startedAt.toISOString() } as WaitSpec
         run.wake_at = result.wait.timeoutAt
         return { status: (await save(run, false)) ? 'waiting' : 'cancelled' }
       }
