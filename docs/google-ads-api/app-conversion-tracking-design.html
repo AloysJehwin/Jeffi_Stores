@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jeffi Stores - App Conversion Tracking and Remarketing API Design Document</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 10pt; line-height: 1.45; color: #1a1a1a; }
+  h1 { font-size: 20pt; margin: 0 0 4px; }
+  h2 { font-size: 13pt; margin: 22px 0 6px; padding-bottom: 3px; border-bottom: 1px solid #ccc; }
+  .meta { color: #555; margin-bottom: 18px; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 9.5pt; }
+  th, td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: #f2f2f2; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 9pt; }
+  ul { margin: 4px 0 8px 18px; padding: 0; }
+  li { margin: 2px 0; }
+</style>
+</head>
+<body>
+<h1>Jeffi Stores: App Conversion Tracking and Remarketing API</h1>
+<div class="meta">
+  Design document for the App Conversion Tracking and Remarketing API application<br>
+  Company: Jeffi Stores, https://jeffistores.in &middot; API contact: admin@jeffistores.in<br>
+  Google Ads manager account (MCC): 587-534-7299 &middot; Google Cloud project number: 658812117189<br>
+  App: Jeffi Stores (<code>com.jeffistores.app</code>) on Google Play, https://play.google.com/store/apps/details?id=com.jeffistores.app
+</div>
+
+<h2>1. Company and app</h2>
+<p>Jeffi Stores is an Indian online retailer of industrial tools, hardware, fasteners and safety equipment. We sell through jeffistores.in and through our own Android app, Jeffi Stores (<code>com.jeffistores.app</code>), which is published on Google Play in India. We advertise only our own store, from Google Ads accounts under our own manager account. We are not an agency, an ad network or a mobile measurement partner, and we do not resell the API to anyone.</p>
+
+<h2>2. Who uses the integration</h2>
+<ul>
+  <li><b>Internal only.</b> Our own backend calls the API for our own app. The Jeffi Stores marketing team sees the results in Google Ads. No client, store or third party gets access to the API or to the developer token.</li>
+  <li>We built the integration ourselves. We do not use a tool developed by someone else.</li>
+</ul>
+
+<h2>3. Data flow</h2>
+<ol>
+  <li><b>In the app.</b> When an event happens (see section 4), the app reads the Google advertising ID and the limit-ad-tracking setting from Google Play services. The app declares the <code>AD_ID</code> permission for this. If the user has opted out of ads personalisation, or the ID is zeroed, the app sends the limit-ad-tracking flag and no ID.</li>
+  <li><b>To our backend.</b> The app sends the event over HTTPS to our backend. The request carries the event type, the advertising ID or the opt-out flag, the app version, the Android version, a timestamp and, for purchases, the order value in INR. No name, email, phone number or address is sent.</li>
+  <li><b>To Google.</b> Our backend forwards the event to the App Conversion Tracking and Remarketing API at <code>https://www.googleadservices.com/pagead/conversion/app/1.0</code>. It sends <code>dev_token</code>, <code>link_id</code> (from the app's link in Google Ads), <code>app_event_type</code>, <code>rdid</code>, <code>id_type=advertisingid</code>, <code>lat</code>, <code>app_version</code>, <code>os_version</code>, <code>sdk_version</code> and <code>timestamp</code>. Purchases also carry <code>value</code> and <code>currency_code=INR</code>.</li>
+  <li><b>Response.</b> We keep only whether the install was attributed to a Google Ads campaign, and to which one. We use this for our own campaign reporting.</li>
+</ol>
+
+<h2>4. Events</h2>
+<table>
+  <tr><th>Event</th><th>When it is sent</th><th>API event type</th></tr>
+  <tr><td>First open</td><td>The first launch after an install</td><td><code>first_open</code></td></tr>
+  <tr><td>Session start</td><td>When the app comes to the foreground after 30 minutes or more in the background</td><td><code>session_start</code></td></tr>
+  <tr><td>Sign-up</td><td>When a customer creates an account in the app</td><td><code>custom</code> (<code>sign_up</code>)</td></tr>
+  <tr><td>Purchase</td><td>When our payment gateway confirms payment for an order placed in the app. Sent once per order, with the order value in INR.</td><td><code>in_app_purchase</code></td></tr>
+</table>
+
+<h2>5. Remarketing</h2>
+<p>We use these events to measure and optimise our own app campaigns, and to build rule-based app user lists in our own Google Ads account, such as "opened the app but has not bought" or "bought in the last 90 days". The lists are used only in our own campaigns. Users who opted out of ads personalisation are never added to a list.</p>
+
+<h2>6. Privacy and compliance</h2>
+<ul>
+  <li>Only the advertising ID and the limit-ad-tracking flag identify a device. We never send personal details, and we never send hashed personal data.</li>
+  <li>We follow the user's ads personalisation choice and Google's EU user consent policy.</li>
+  <li>Before forwarding is switched on, our Google Play Data safety form is updated to declare the device ID collected for advertising and analytics.</li>
+  <li>Our privacy policy is published at https://jeffistores.in/legal/privacy-policy.</li>
+  <li>Attribution results are kept for 13 months, then deleted.</li>
+</ul>
+
+<h2>7. Volume, reliability and security</h2>
+<ul>
+  <li>Volume is low: tens of installs and orders a day at launch. We send one request per event.</li>
+  <li>A request that fails is retried with exponential backoff, up to 24 hours. Each event has its own id, so no event is sent twice.</li>
+  <li>The developer token lives only in our server secret store, never in the app or in a browser. All calls use HTTPS. Logs do not contain advertising IDs.</li>
+</ul>
+
+<h2>8. Current status</h2>
+<p>The app is live on Google Play. Purchases on the website already reach Google Ads as offline conversions through the Data Manager API. The app update that reads the advertising ID and forwards these events, with the matching Data safety declaration, ships once the API is approved for our token.</p>
+</body>
+</html>
