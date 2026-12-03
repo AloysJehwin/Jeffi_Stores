@@ -13,7 +13,7 @@ interface MobileListCardProps {
 
 export default function MobileListCard({ children, accent, onTap, ariaLabel, className = '' }: MobileListCardProps) {
   const prefersReduced = useReducedMotion()
-  const base = `bg-surface-elevated rounded-lg shadow-sm border p-4 w-full text-left ${accent ? 'border-yellow-400 dark:border-yellow-600' : 'border-border-default'}`
+  const base = `bg-surface-elevated rounded-xl shadow-sm border p-4 w-full text-left ${accent ? 'border-yellow-400 dark:border-yellow-600' : 'border-border-default'}`
 
   return (
     <motion.button

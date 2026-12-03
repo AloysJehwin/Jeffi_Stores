@@ -210,7 +210,7 @@ export default function DateTimePicker({
         type="button"
         disabled={disabled}
         onClick={openPicker}
-        className={`w-full flex items-center justify-between ${size === 'xs' ? 'field-xs gap-1 rounded' : size === 'sm' ? 'field-sm gap-2 rounded-lg' : 'px-3 py-2 rounded-lg text-sm'} border bg-surface-secondary transition-colors focus:outline-none focus:ring-2 focus:ring-accent-500 dark:focus:ring-accent-400 ${
+        className={`w-full flex items-center justify-between ${size === 'xs' ? 'field-xs gap-1 rounded' : size === 'sm' ? 'field-sm gap-2 rounded-lg' : 'h-control px-3 rounded-lg text-sm'} border bg-surface-secondary transition-colors focus:outline-none focus:ring-2 focus:ring-accent-500 dark:focus:ring-accent-400 ${
           open
             ? 'border-accent-500 ring-2 ring-accent-500 dark:ring-accent-400'
             : 'border-border-default hover:border-border-secondary'

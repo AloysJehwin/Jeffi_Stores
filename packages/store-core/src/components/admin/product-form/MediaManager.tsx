@@ -662,7 +662,7 @@ export default function MediaManager({
                       }
                       className="absolute right-1 top-1"
                     />
-                    <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-black/50 px-1 py-0.5 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                    <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-black/50 px-1 py-0.5 text-white opacity-0 max-md:opacity-100 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                       <button type="button" title="Move earlier" disabled={readOnly || idx === 0} onClick={() => reorder(m.id, idx - 1)}>
                         <ArrowLeft className="h-3.5 w-3.5" />
                       </button>
