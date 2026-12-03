@@ -290,6 +290,8 @@ function titlePart({ content, width, scale: s }: FitInput, plan: Plan): { block:
 function compose(input: FitInput, plan: Plan, split: boolean): Fitted & { width: number } {
   const { content, rows, width, scale: s, part } = input
   const gap = Math.round(em(1.4 * s))
+  // With no price or badges for it, a wide label's second column takes the detail rows.
+  const rowsBeside = split && !content.price && !content.warnings?.length
   const leftW = split ? Math.round(width * 0.6) : width
   const rightW = split ? width - leftW - gap * 2 : width
   let loss = rows.filter(r => !plan.rows.includes(r)).reduce((sum, r) => sum + r.keep, 0)
@@ -302,14 +304,15 @@ function compose(input: FitInput, plan: Plan, split: boolean): Fitted & { width:
     : plan.rows.map(row => {
           const bold = !!row.bold
           const lines = row.lines ?? 1
+          const rowW = rowsBeside ? rightW : leftW
           const base = Math.max(MIN_PT, 5.5 * s)
           const floor = Math.max(MIN_PT, base * 0.7)
           // A row that may wrap keeps its size before shrinking; a one-line row shrinks to fit.
-          let pt = lines > 1 ? base : shrink(row.text, base, leftW, bold)
-          let wrapped = wrapText(row.text, leftW * DOT_PT, pt, bold, lines)
+          let pt = lines > 1 ? base : shrink(row.text, base, rowW, bold)
+          let wrapped = wrapText(row.text, rowW * DOT_PT, pt, bold, lines)
           while (wrapped.hidden && pt > floor) {
             pt = Math.max(floor, pt - 0.5)
-            wrapped = wrapText(row.text, leftW * DOT_PT, pt, bold, lines)
+            wrapped = wrapText(row.text, rowW * DOT_PT, pt, bold, lines)
           }
           if (wrapped.hidden) loss += lines > 1 ? 20 : 2
           return textBlock(wrapped.lines, pt, bold)
@@ -320,8 +323,8 @@ function compose(input: FitInput, plan: Plan, split: boolean): Fitted & { width:
     hasPrice(part) && content.price ? priceBlock(content.price, rightW, s, plan.inlinePrice, plan.exGst) : EMPTY
   if (hasPrice(part) && content.price && !plan.exGst) loss += 1
 
-  const top = stack([head.block, stack(rowBlocks)], gap)
-  const bottom = stack([badges, price], gap)
+  const top = stack(rowsBeside ? [head.block] : [head.block, stack(rowBlocks)], gap)
+  const bottom = rowsBeside ? stack(rowBlocks) : stack([badges, price], gap)
   const overflows = (bottom.width ?? 0) > rightW + 0.5 || (top.width ?? 0) > leftW + 0.5
   const height = overflows
     ? Infinity
@@ -335,7 +338,7 @@ function compose(input: FitInput, plan: Plan, split: boolean): Fitted & { width:
     width,
     draw: (x, y, h) => [
       ...top.draw(x, y),
-      ...bottom.draw(split ? x + width - rightW : x, y + h - bottom.height),
+      ...bottom.draw(split ? x + width - rightW : x, rowsBeside ? y : y + h - bottom.height),
     ],
   }
 }
@@ -343,8 +346,16 @@ function compose(input: FitInput, plan: Plan, split: boolean): Fitted & { width:
 /** Drops detail step by step until the text fits the region; null when even the bare name does not. */
 function fit(input: FitInput, height: number): Fitted | null {
   const { content, part } = input
-  const split =
-    part === 'all' && input.width > height * 3.2 && (!!content.price || !!content.warnings?.length) && height > 0
+  const wide = part === 'all' && height > 0 && input.width > height * 3.2
+  const priced = !!content.price || !!content.warnings?.length
+  const first = degrade(input, height, wide && priced)
+  if (!wide || priced || !input.rows.length || first?.loss === 0) return first
+  const beside = degrade(input, height, true)
+  return beside && (!first || beside.loss < first.loss) ? beside : first
+}
+
+function degrade(input: FitInput, height: number, split: boolean): Fitted | null {
+  const { content, part } = input
   const plan: Plan = {
     titleLines: input.titleLines,
     subLines: 2,

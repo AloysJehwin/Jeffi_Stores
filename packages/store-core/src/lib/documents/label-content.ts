@@ -20,7 +20,7 @@ export interface ProductLabelData {
 
 export function productContent(p: ProductLabelData): LabelContent {
   const rows: LabelRow[] = []
-  if (p.brand_name) rows.push({ text: p.brand_name, keep: 2 })
+  if (p.brand_name) rows.push({ text: p.brand_name, keep: 4 })
   if (p.sku) rows.push({ text: `SKU: ${p.sku}`, keep: 8, lines: 3, repeats: p.sku })
   return {
     title: p.name,

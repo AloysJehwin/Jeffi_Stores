@@ -269,7 +269,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
   const safePreviewIdx = Math.min(previewIndex, Math.max(0, selectedProducts.length - 1))
   const previewProduct = selectedProducts.length > 0 ? selectedProducts[safePreviewIdx] : searchResults[0] || null
   const noBarcodeCount =
-    codes === 'qr' ? 0 : selectedProducts.filter(p => !barcodeFits(p.sku, labelWmm, labelHmm, stock?.pad)).length
+    codes === 'qr' ? 0 : selectedProducts.filter(p => p.sku && !barcodeFits(p.sku, labelWmm, labelHmm, stock?.pad)).length
 
   const RULER_LEFT = 28 // px reserved for y-axis ruler
 

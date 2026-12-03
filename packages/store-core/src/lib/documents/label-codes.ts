@@ -20,7 +20,7 @@ const STOP = 106
 
 /** Symbol values for `text` (subsets B and C), or null when it holds characters outside printable ASCII. */
 export function code128Symbols(text: string): number[] | null {
-  if (!/^[\x20-\x7e]+$/.test(text)) return null
+  if (!text || !/^[\x20-\x7e]+$/.test(text)) return null
   const digitsFrom = (i: number) => /^\d*/.exec(text.slice(i))![0].length
   const lead = digitsFrom(0)
   let inC = lead >= 4 || (lead === 2 && text.length === 2)
