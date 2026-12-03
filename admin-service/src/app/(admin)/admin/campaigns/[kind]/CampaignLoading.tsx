@@ -2,7 +2,7 @@ import { LoadingLines, Sk } from '@/components/admin/kit/skeleton'
 import { LoadingCard } from '../../products/_components/loading-parts'
 
 const card = 'rounded-xl border border-border-default bg-surface-elevated'
-const h3 = 'mb-3 text-sm font-semibold uppercase tracking-widest text-foreground-muted'
+const h3 = 'mb-3 text-sm font-semibold uppercase tracking-wide text-foreground'
 const label = 'mb-1 block text-xs font-semibold uppercase tracking-wide text-foreground-muted'
 
 function Collapsed({ title }: { title: string }) {
@@ -76,7 +76,7 @@ export function CampaignEditLoading() {
   return (
     <div className="space-y-5" aria-busy="true">
       <div className={`space-y-3 p-5 ${card}`}>
-        <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Regenerate template with AI</p>
+        <p className="text-sm font-semibold uppercase tracking-wide text-foreground">Regenerate template with AI</p>
         <div className="flex gap-2">
           <Sk className="h-control flex-1 rounded-lg" />
           <Sk className="h-control w-24 rounded-lg" />
@@ -125,7 +125,7 @@ export function NewCampaignLoading() {
   return (
     <div className="space-y-5" aria-busy="true">
       <div className={`space-y-3 p-5 ${card}`}>
-        <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Generate template with AI</p>
+        <p className="text-sm font-semibold uppercase tracking-wide text-foreground">Generate template with AI</p>
         <div className="flex gap-2">
           <Sk className="h-control flex-1 rounded-lg" />
           <Sk className="h-control w-24 rounded-lg" />

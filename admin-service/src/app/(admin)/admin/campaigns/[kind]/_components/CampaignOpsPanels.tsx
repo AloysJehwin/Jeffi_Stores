@@ -8,6 +8,7 @@ import { MessageCircle, ChevronDown } from 'lucide-react'
 import { campaignSupportsWhatsApp } from '@/lib/campaigns/whatsapp-kinds'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { Dialog } from '@/components/admin/kit/dialog'
+import { badgeCls } from '@/components/admin/kit/tones'
 import type { CampaignMetric } from '../../_components/campaign-presentation'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 
@@ -207,7 +208,7 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
                 className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-surface-secondary/50"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm text-foreground truncate">
+                  <p className="text-sm text-foreground truncate" title={r.user_name || r.user_email || undefined}>
                     {r.user_name || r.user_email || <span className="text-foreground-muted italic">No user</span>}
                     {r.marketing_opt_out && (
                       <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-surface-secondary text-foreground-muted">
@@ -215,14 +216,17 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
                       </span>
                     )}
                   </p>
-                  <p className="text-[11px] text-foreground-muted truncate">
+                  <p
+                    className="text-[11px] text-foreground-muted truncate"
+                    title={[r.user_email, r.raw?.order_number && `#${r.raw.order_number}`, r.raw?.product_name].filter(Boolean).join(' · ') || undefined}
+                  >
                     {r.user_email || ''}
                     {r.raw?.order_number ? ` · #${r.raw.order_number}` : ''}
                     {r.raw?.total_amount ? ` · ₹${Number(r.raw.total_amount).toLocaleString('en-IN')}` : ''}
                     {r.raw?.product_name ? ` · ${r.raw.product_name}` : ''}
                   </p>
                 </div>
-                <span className="text-[10px] font-mono text-foreground-muted">
+                <span className="shrink-0 text-[10px] font-mono text-foreground-muted">
                   {(r.reference_id || '').slice(0, 8) || '—'}…
                 </span>
               </div>
@@ -263,10 +267,13 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
                   className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-surface-secondary/50"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm text-foreground truncate">
+                    <p className="text-sm text-foreground truncate" title={r.user_name || r.user_email || undefined}>
                       {r.user_name || r.user_email || <span className="text-foreground-muted italic">No user</span>}
                     </p>
-                    <p className="text-[11px] text-foreground-muted truncate">
+                    <p
+                      className="text-[11px] text-foreground-muted truncate"
+                      title={[r.user_email, r.reason_detail].filter(Boolean).join(' · ') || undefined}
+                    >
                       {r.user_email || ''}
                       {r.reason_detail ? ` · ${r.reason_detail}` : ''}
                       {r.blocked_until
@@ -274,7 +281,7 @@ export function EligibleRecipientsPanel({ kind }: { kind: string }) {
                         : ''}
                     </p>
                   </div>
-                  <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${reasonColor}`}>
+                  <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium ${reasonColor}`}>
                     {reasonLabel}
                   </span>
                 </div>
@@ -330,9 +337,9 @@ export function RecentSendsPanel({
         <p className="p-8 text-sm text-foreground-muted text-center">No sends yet</p>
       ) : (
         <div>
-          <div className="grid grid-cols-[1fr_auto_auto] gap-3 px-5 py-2 border-b border-border-default bg-surface-secondary/40">
+          <div className="grid grid-cols-[minmax(0,1fr)_3rem_5.5rem] gap-3 px-5 py-2 border-b border-border-default bg-surface-secondary/40">
             <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">Customer</span>
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted text-center">
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted text-right">
               Sends
             </span>
             <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted text-right">
@@ -345,19 +352,19 @@ export function RecentSendsPanel({
               return (
                 <div
                   key={s.id}
-                  className="grid grid-cols-[1fr_auto_auto] gap-3 items-center px-5 py-3 hover:bg-surface-secondary/50"
+                  className="grid grid-cols-[minmax(0,1fr)_3rem_5.5rem] gap-3 items-center px-5 py-3 hover:bg-surface-secondary/50"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm text-foreground truncate">{s.user_name || s.user_email}</p>
-                    <p className="text-[10px] text-foreground-muted truncate">
+                    <p className="text-sm text-foreground truncate" title={s.user_name || s.user_email || undefined}>{s.user_name || s.user_email}</p>
+                    <p className="text-[10px] text-foreground-muted truncate" title={s.user_email || undefined}>
                       {s.user_email}
                       {' · '}
                       {new Date(s.sent_at).toLocaleDateString('en-IN', { dateStyle: 'medium' })}
                     </p>
                   </div>
-                  <p className="text-sm font-semibold text-foreground text-center">{Number(s.send_count)}</p>
+                  <p className="text-sm font-semibold text-foreground text-right tabular-nums">{Number(s.send_count)}</p>
                   <div className="flex justify-end">
-                    <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${st.color}`}>{st.label}</span>
+                    <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap ${st.color}`}>{st.label}</span>
                   </div>
                 </div>
               )
@@ -389,7 +396,7 @@ export function WhatsAppLogPanel({ kind, logs }: { kind: string; logs: WhatsAppL
         <p className="p-8 text-sm text-foreground-muted text-center">No WhatsApp messages sent yet.</p>
       ) : (
         <>
-          <div className="grid grid-cols-[120px_1fr_auto] gap-3 px-5 py-2 border-b border-border-default bg-surface-secondary/40">
+          <div className="grid grid-cols-[120px_minmax(0,1fr)_4rem] gap-3 px-5 py-2 border-b border-border-default bg-surface-secondary/40">
             <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">Recipient</span>
             <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted">Message</span>
             <span className="text-[10px] font-semibold uppercase tracking-wide text-foreground-muted text-right">
@@ -402,7 +409,7 @@ export function WhatsAppLogPanel({ kind, logs }: { kind: string; logs: WhatsAppL
               return (
                 <div
                   key={`${w.to_number}-${w.sent_at}-${i}`}
-                  className="grid grid-cols-[120px_1fr_auto] gap-3 items-center px-5 py-3 hover:bg-surface-secondary/50"
+                  className="grid grid-cols-[120px_minmax(0,1fr)_4rem] gap-3 items-center px-5 py-3 hover:bg-surface-secondary/50"
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-mono text-foreground truncate">{maskNumber(w.to_number)}</p>
@@ -415,7 +422,7 @@ export function WhatsAppLogPanel({ kind, logs }: { kind: string; logs: WhatsAppL
                   </p>
                   <div className="flex justify-end">
                     <span
-                      className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${
+                      className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${
                         sent
                           ? 'bg-green-500/10 text-green-700 dark:text-green-400'
                           : 'bg-red-500/10 text-red-700 dark:text-red-400'
@@ -493,10 +500,10 @@ export function CampaignRecipientsDialog({
         <div>
           <div className="divide-y divide-border-default rounded-lg border border-border-default">
             {list.rows.map(r => (
-              <div key={r.id} className="flex items-center gap-3 px-4 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm text-foreground">{r.user_name || r.user_email || r.user_phone || 'Unknown customer'}</p>
-                  <p className="truncate text-[11px] text-foreground-muted">
+              <div key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
+                <div className="min-w-[10rem] flex-1">
+                  <p className="truncate text-sm text-foreground" title={r.user_name || r.user_email || r.user_phone || undefined}>{r.user_name || r.user_email || r.user_phone || 'Unknown customer'}</p>
+                  <p className="truncate text-[11px] text-foreground-muted" title={(r.user_name ? r.user_email || r.user_phone : null) || undefined}>
                     {[r.user_name ? r.user_email || r.user_phone : null, r.at && new Date(r.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })]
                       .filter(Boolean)
                       .join(' · ')}
@@ -508,12 +515,12 @@ export function CampaignRecipientsDialog({
                   </span>
                 )}
                 {r.reason && (
-                  <span className="shrink-0 rounded-full bg-surface-secondary px-2 py-0.5 text-[10px] text-foreground-muted">
+                  <span className={`shrink-0 ${badgeCls('muted')}`}>
                     {r.reason.replace(/_/g, ' ')}
                   </span>
                 )}
                 {!push && r.channel && r.channel !== 'email' && (
-                  <span className="shrink-0 rounded-full bg-surface-secondary px-2 py-0.5 text-[10px] text-foreground-muted">{r.channel}</span>
+                  <span className={`shrink-0 ${badgeCls('muted')}`}>{r.channel}</span>
                 )}
               </div>
             ))}

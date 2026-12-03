@@ -52,7 +52,7 @@ export default function DurationField({
             if (!Number.isFinite(parsed) || parsed <= 0) return onChange(undefined)
             onChange(toMinutes(parsed, unit))
           }}
-          className="field-normal w-full border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
+          className="field-normal w-full min-w-0 border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
         />
         <AdminSelect
           value={unit}

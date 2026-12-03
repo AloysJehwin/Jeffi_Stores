@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Power, Play, Eye } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
+import { badgeCls } from '@/components/admin/kit/tones'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
@@ -83,14 +84,12 @@ export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNo
           <MobileListCard key={c.kind} ariaLabel={`Open ${c.name}`} onTap={() => setSelected(c)}>
             <div className="min-w-0 space-y-2">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-sm font-semibold text-foreground truncate">{c.name}</span>
-                <span
-                  className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${c.enabled ? 'bg-green-500/10 text-green-700 dark:text-green-400' : 'bg-surface-secondary text-foreground-muted '}`}
-                >
+                <span className="min-w-0 text-sm font-semibold text-foreground truncate" title={c.name}>{c.name}</span>
+                <span className={badgeCls(c.enabled ? 'green' : 'muted')}>
                   {c.enabled ? 'Active' : 'Paused'}
                 </span>
                 {c.draft_fields != null && (
-                  <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400">
+                  <span className={badgeCls('amber')}>
                     Draft pending
                   </span>
                 )}
@@ -100,12 +99,12 @@ export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNo
                   <ChannelChip key={ch} channel={ch} />
                 ))}
                 {c.discount_percent > 0 && (
-                  <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400">
+                  <span className={badgeCls('amber')}>
                     {c.discount_percent}% off
                   </span>
                 )}
               </div>
-              {c.description && <p className="text-xs text-foreground-muted line-clamp-1">{c.description}</p>}
+              {c.description && <p className="text-xs text-foreground-muted line-clamp-1" title={c.description}>{c.description}</p>}
             </div>
           </MobileListCard>
         ))}
@@ -145,7 +144,7 @@ export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNo
                 <ChannelChip key={ch} channel={ch} />
               ))}
               {selected.discount_percent > 0 && (
-                <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400">
+                <span className={badgeCls('amber')}>
                   {selected.discount_percent}% off
                 </span>
               )}

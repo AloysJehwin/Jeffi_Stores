@@ -106,7 +106,7 @@ describe('ScenariosListClient', () => {
     await screen.findByText('Cart recovery')
     expect(screen.getAllByRole('button', { name: /Activate|Pause/ })).toHaveLength(1)
     expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(1)
-    expect(screen.getAllByRole('link', { name: '+ New campaign' })).toHaveLength(2)
+    expect(screen.getAllByRole('link', { name: 'New campaign' })).toHaveLength(2)
   })
 
   it('hides write controls without campaigns write', async () => {
@@ -114,7 +114,7 @@ describe('ScenariosListClient', () => {
     await screen.findByText('Cart recovery')
     expect(screen.queryByRole('button', { name: 'Activate' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: '+ New campaign' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'New campaign' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Configure' }).length).toBe(2)
   })
 })

@@ -32,8 +32,10 @@ export default async function CampaignEditPage({ params }: { params: Promise<{ k
 
       {/* The block builder / rich editor aren't usable on a phone — editing is desktop-only. */}
       <MobileEditBlock>
-        <CampaignDetailClient kind={kind} />
-        {kind === 'replenishment' && <ReorderIntervalsPanel />}
+        <div className="space-y-5">
+          <CampaignDetailClient kind={kind} />
+          {kind === 'replenishment' && <ReorderIntervalsPanel />}
+        </div>
       </MobileEditBlock>
     </div>
   )

@@ -796,7 +796,7 @@ function VariablePicker({
                 <code className="min-w-0 [overflow-wrap:anywhere] text-xs text-violet-600 dark:text-violet-400 font-mono">{`{${v.key}}`}</code>
                 <span className="text-[10px] text-foreground-muted shrink-0">{v.label}</span>
               </div>
-              <p className="text-[11px] text-foreground-muted mt-0.5 truncate">
+              <p className="text-[11px] text-foreground-muted mt-0.5 truncate" title={v.sample ? `${v.description} · e.g. ${v.sample}` : v.description}>
                 {v.description}
                 {v.sample && <span className="text-foreground-secondary"> · e.g. {v.sample}</span>}
               </p>

@@ -177,10 +177,10 @@ export function PushLinkField({
                   </span>
                 )}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm text-foreground">{it.label}</span>
-                  <span className="block truncate font-mono text-[11px] text-foreground-muted">{it.path}</span>
+                  <span className="block truncate text-sm text-foreground" title={it.label}>{it.label}</span>
+                  <span className="block truncate font-mono text-[11px] text-foreground-muted" title={it.path}>{it.path}</span>
                 </span>
-                <span className="text-[10px] uppercase tracking-wide text-foreground-muted">{it.kind}</span>
+                <span className="shrink-0 text-[10px] uppercase tracking-wide text-foreground-muted">{it.kind}</span>
               </button>
             ))}
           </div>
@@ -236,7 +236,7 @@ export function PushFields({
         <Bell className="h-3.5 w-3.5" /> App push
       </p>
       <div>
-        <div className="flex items-center justify-between">
+        <div className="flex items-baseline justify-between gap-2">
           <label className={labelClass}>Title</label>
           {counter(value.title.length, PUSH_TITLE_MAX)}
         </div>
@@ -249,7 +249,7 @@ export function PushFields({
         />
       </div>
       <div>
-        <div className="flex items-center justify-between">
+        <div className="flex items-baseline justify-between gap-2">
           <label className={labelClass}>Text</label>
           {counter(value.body.length, PUSH_BODY_MAX)}
         </div>

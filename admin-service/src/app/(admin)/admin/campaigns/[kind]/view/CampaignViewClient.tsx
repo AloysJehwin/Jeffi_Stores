@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Pencil } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
+import { badgeCls } from '@/components/admin/kit/tones'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { renderTemplate as renderVars, sampleVariableMap } from '@/lib/templates/variables-shared'
@@ -156,22 +157,20 @@ export default function CampaignViewClient({
     <div className="space-y-5">
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
         {/* Left: summary */}
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
             <div className="flex items-start justify-between gap-3 flex-wrap">
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-xl font-bold text-foreground">{c.name}</h2>
-                  <span
-                    className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${c.enabled ? 'bg-green-500/10 text-green-700 dark:text-green-400' : 'bg-surface-secondary text-foreground-muted '}`}
-                  >
+                  <h2 className="min-w-0 break-words text-xl font-bold text-foreground">{c.name}</h2>
+                  <span className={badgeCls(c.enabled ? 'green' : 'muted')}>
                     {c.enabled ? 'Active' : 'Paused'}
                   </span>
                   {getChannels(kind, c.parameters, c.scenario_kind, msg).map(ch => (
                     <ChannelChip key={ch} channel={ch} />
                   ))}
                   {hasDraft && (
-                    <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400">
+                    <span className={badgeCls('amber')}>
                       Draft pending
                     </span>
                   )}
@@ -212,7 +211,7 @@ export default function CampaignViewClient({
           </div>
 
           <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
-            <h3 className="text-sm font-semibold text-foreground-muted uppercase tracking-widest mb-3">Performance</h3>
+            <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">Performance</h3>
             <CampaignStatsGrid c={c} onOpen={(metric, label) => setOpenMetric({ metric, label })} />
             {(pushEnabled || pushHistory) && (
               <div className="mt-4 pt-4 border-t border-border-default">
@@ -236,11 +235,11 @@ export default function CampaignViewClient({
         </div>
 
         {/* Right: previews; stays in view beside the summary once the columns sit side by side (xl). */}
-        <div className="space-y-5 xl:self-start admin-sticky-pane max-xl:!static max-xl:!max-h-none max-xl:!overflow-visible">
+        <div className="min-w-0 space-y-5 xl:self-start admin-sticky-pane max-xl:!static max-xl:!max-h-none max-xl:!overflow-visible">
           <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
-            <h3 className="text-sm font-semibold text-foreground-muted uppercase tracking-widest mb-3">Email</h3>
+            <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">Email</h3>
             <div className="border border-border-default rounded-lg overflow-hidden">
-              <div className="px-4 py-2 bg-surface-secondary border-b border-border-default text-xs">
+              <div className="px-4 py-2 bg-surface-secondary border-b border-border-default text-xs break-words">
                 <span className="text-foreground-muted">Subject:</span>{' '}
                 <span className="font-semibold text-foreground">{previewSubject}</span>
               </div>
@@ -256,7 +255,7 @@ export default function CampaignViewClient({
 
           {smsPreview && (
             <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
-              <h3 className="text-sm font-semibold text-foreground-muted uppercase tracking-widest mb-3">SMS</h3>
+              <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">SMS</h3>
               <div className="rounded-lg bg-surface-secondary p-3 text-sm text-foreground whitespace-pre-line break-words">
                 {smsPreview}
               </div>
@@ -265,7 +264,7 @@ export default function CampaignViewClient({
 
           {waEnabled && (
             <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
-              <h3 className="text-sm font-semibold text-foreground-muted uppercase tracking-widest mb-3">WhatsApp</h3>
+              <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">WhatsApp</h3>
               <WhatsAppPreview
                 value={{ slug: c.wa_template_slug ?? null, variables: c.wa_variables ?? {} }}
                 vars={vars}
@@ -275,7 +274,7 @@ export default function CampaignViewClient({
 
           {pushEnabled && (
             <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
-              <h3 className="text-sm font-semibold text-foreground-muted uppercase tracking-widest mb-3">App push</h3>
+              <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">App push</h3>
               <PushPreview
                 title={pushCopy.title}
                 body={pushCopy.body}

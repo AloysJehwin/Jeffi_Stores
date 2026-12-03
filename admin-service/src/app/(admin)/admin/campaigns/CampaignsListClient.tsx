@@ -7,6 +7,7 @@ import CampaignsListLoading from './_components/CampaignsListLoading'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { ap } from '@/lib/shared/admin-path'
+import { badgeCls } from '@/components/admin/kit/tones'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import {
   type CampaignRow,
@@ -136,7 +137,7 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
     if (!pendingDrafts.length) return null
     return (
       <div className="overflow-hidden rounded-xl border border-amber-500/40 bg-amber-500/5">
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-amber-500/40">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 px-4 py-2.5 border-b border-amber-500/40">
           <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">
             Pending Drafts ({pendingDrafts.length})
           </p>
@@ -146,7 +147,7 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
           {pendingDrafts.map(d => (
             <div
               key={d.kind}
-              className="flex items-center justify-between px-4 py-2.5 hover:bg-amber-500/10 transition-colors"
+              className="flex flex-wrap items-center justify-between gap-y-2 px-4 py-2.5 hover:bg-amber-500/10 transition-colors"
             >
               <Link href={ap(`/admin/campaigns/${d.kind}/edit`)} className="flex-1 min-w-0 mr-4">
                 <p className="text-sm font-medium text-amber-700 dark:text-amber-400">{d.name}</p>
@@ -317,22 +318,20 @@ export default function CampaignsListClient({ draftsOnly = false }: { draftsOnly
                     >
                       {c.name}
                     </Link>
-                    <span
-                      className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${c.enabled ? 'bg-green-500/10 text-green-700 dark:text-green-400' : 'bg-surface-secondary text-foreground-muted '}`}
-                    >
+                    <span className={badgeCls(c.enabled ? 'green' : 'muted')}>
                       {c.enabled ? 'Active' : 'Paused'}
                     </span>
                     {getChannels(c.kind, c.parameters, c.scenario_kind, { whatsapp: waOn, push: pushOn }).map(ch => (
                       <ChannelChip key={ch} channel={ch} />
                     ))}
                     {c.draft_fields != null && (
-                      <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400">
+                      <span className={badgeCls('amber')}>
                         Draft pending
                       </span>
                     )}
                     {c.draft_fields != null && <DraftLockBadge lock={c.draft_lock} mine={c.draft_lock?.mine} />}
                     {c.discount_percent > 0 && (
-                      <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400">
+                      <span className={badgeCls('amber')}>
                         {c.discount_percent}% off
                       </span>
                     )}
