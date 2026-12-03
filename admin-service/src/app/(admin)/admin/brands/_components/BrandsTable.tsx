@@ -151,7 +151,7 @@ export default function BrandsTable({
                 {b.website && (
                   <div className="flex justify-between gap-4">
                     <span>Website</span>
-                    <a href={b.website} target="_blank" rel="noopener noreferrer" className="text-accent-500 hover:underline truncate max-w-[140px]">
+                    <a href={b.website} target="_blank" rel="noopener noreferrer" title={b.website} className="text-accent-500 hover:underline truncate max-w-[140px]">
                       {site(b.website)}
                     </a>
                   </div>
@@ -161,10 +161,10 @@ export default function BrandsTable({
                   <StatusBadge status={String(b.is_active)} map={ACTIVE_STATUS} />
                 </div>
               </div>
-              {b.description && <p className="text-xs text-foreground-muted border-t border-border-default pt-2 line-clamp-3">{b.description}</p>}
+              {b.description && <p className="text-xs text-foreground-muted border-t border-border-default pt-2 line-clamp-3" title={b.description}>{b.description}</p>}
             </div>
           </HoverCard>
-          {b.description && <div className="mt-0.5 max-w-xs truncate text-xs text-foreground-muted">{b.description}</div>}
+          {b.description && <div className="mt-0.5 max-w-xs truncate text-xs text-foreground-muted" title={b.description}>{b.description}</div>}
         </div>
       ),
     },

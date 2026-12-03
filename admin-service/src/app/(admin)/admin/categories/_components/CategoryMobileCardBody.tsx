@@ -32,7 +32,7 @@ export default function CategoryMobileCardBody({ category, isSubcat, subCount }:
             />
           </div>
           {isSubcat && <span className="text-foreground-muted">&#9492;</span>}
-          <span className={`truncate ${isSubcat ? 'text-sm text-foreground' : 'text-sm font-semibold text-foreground'}`}>
+          <span className={`truncate ${isSubcat ? 'text-sm text-foreground' : 'text-sm font-semibold text-foreground'}`} title={category.name}>
             {category.name}
           </span>
           {!isSubcat && subCount != null && subCount > 0 && (
@@ -48,7 +48,7 @@ export default function CategoryMobileCardBody({ category, isSubcat, subCount }:
         </span>
       </div>
       <div className="flex items-center justify-between text-xs text-foreground-muted">
-        <span className="truncate">{category.slug}</span>
+        <span className="truncate" title={category.slug}>{category.slug}</span>
         <span className="flex-shrink-0 ml-2">Order: {category.display_order}</span>
       </div>
     </>

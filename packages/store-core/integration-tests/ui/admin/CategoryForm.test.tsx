@@ -34,10 +34,10 @@ vi.mock('@/components/admin/CategoryFaqEditor', () => ({
 }))
 vi.mock('@/components/admin/AIEnrichButton', () => ({ default: ({ children }: any) => <>{children}</> }))
 vi.mock('@/components/admin/AdminSelect', () => ({
-  default: ({ name, label, options, defaultValue }: any) => (
+  default: ({ id, name, label, options, defaultValue }: any) => (
     <label>
       {label}
-      <select name={name} defaultValue={defaultValue}>
+      <select id={id} name={name} defaultValue={defaultValue}>
         {options.map((o: any) => (
           <option key={o.value} value={o.value}>
             {o.label}
