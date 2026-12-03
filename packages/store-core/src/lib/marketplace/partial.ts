@@ -20,7 +20,7 @@ export interface KnownUnit {
 
 const GONE: MarketStatus[] = ['cancelled', 'rejected', 'returned']
 export const isCancelled = (s?: string | null) => s === 'cancelled' || s === 'rejected'
-const isLive = (s?: string | null) => !GONE.includes(s as MarketStatus)
+export const isLive = (s?: string | null) => !GONE.includes(s as MarketStatus)
 const rank = (s?: string | null) => (isMarketStatus(s) ? STATUS_RANK[s] : 0)
 
 export async function loadUnits(db: PoolClient, marketplaceOrderId: string): Promise<KnownUnit[]> {
