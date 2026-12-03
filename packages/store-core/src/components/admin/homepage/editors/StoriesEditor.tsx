@@ -1,6 +1,8 @@
 'use client'
 
+import { ChevronDown, ChevronUp, Trash2 } from 'lucide-react'
 import AiCopyButton from '@/components/admin/ai/AiCopyButton'
+import IconButton from '@/components/ui/IconButton'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { safeHref, storyGroups } from '@/lib/catalog/homepage-sections'
 import { Grid, HeadingFields, Image, LABEL_CLASS, Note, Text, useSectionBinding, type EditorProps } from './fields'
@@ -13,7 +15,7 @@ const SLIDE_KEYS = ['id', 'image', 'video', 'caption', 'ctaLabel', 'url', 'secon
 const BLANK_SLIDE: Tile = { id: '', image: '', video: '', caption: '', ctaLabel: '', url: '', seconds: '' }
 
 const BTN_CLASS =
-  'px-2 py-1 text-xs font-medium rounded-md border border-border-secondary bg-surface text-foreground hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed'
+  'px-2 py-1 max-md:min-h-11 text-xs font-medium rounded-md border border-border-secondary bg-surface text-foreground hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed'
 
 interface GroupDraft {
   id: string
@@ -112,31 +114,15 @@ export default function StoriesEditor(props: EditorProps) {
         <div className="space-y-3">
           {groups.map((g, i) => (
             <div key={g.id || `group-${i}`} className="rounded-lg border border-border-default bg-surface-secondary/30 p-3">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold text-foreground truncate">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-xs font-semibold text-foreground truncate" title={`Story ${i + 1}${g.title ? ` · ${g.title}` : ''}`}>
                   Story {i + 1}
                   {g.title ? ` · ${g.title}` : ''}
                 </span>
                 <div className="flex items-center gap-1 flex-shrink-0">
-                  <button type="button" disabled={!canWrite || i === 0} onClick={() => move(i, -1)} className={BTN_CLASS}>
-                    Up
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!canWrite || i === groups.length - 1}
-                    onClick={() => move(i, 1)}
-                    className={BTN_CLASS}
-                  >
-                    Down
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!canWrite}
-                    onClick={() => commit(groups.filter((_, j) => j !== i))}
-                    className={`${BTN_CLASS} text-red-600 dark:text-red-400`}
-                  >
-                    Remove
-                  </button>
+                  <IconButton icon={ChevronUp} label="Up" size="sm" disabled={!canWrite || i === 0} onClick={() => move(i, -1)} />
+                  <IconButton icon={ChevronDown} label="Down" size="sm" disabled={!canWrite || i === groups.length - 1} onClick={() => move(i, 1)} />
+                  <IconButton icon={Trash2} label="Remove" variant="danger" size="sm" disabled={!canWrite} onClick={() => commit(groups.filter((_, j) => j !== i))} />
                 </div>
               </div>
 

@@ -42,7 +42,7 @@ export default function ValueStatsEditor(props: EditorProps) {
               key={m.metric}
               className="grid grid-cols-1 sm:grid-cols-[200px_minmax(0,1fr)] items-end gap-2 sm:gap-3"
             >
-              <label className="flex items-center gap-2 text-sm text-foreground min-h-[38px] cursor-pointer">
+              <label className="flex items-center gap-2 text-sm text-foreground min-h-8 max-md:min-h-11 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={on}

@@ -1,6 +1,8 @@
 'use client'
 
 import { Fragment, useState } from 'react'
+import { ChevronDown, ChevronUp, Trash2 } from 'lucide-react'
+import IconButton from '@/components/ui/IconButton'
 import type { SelectOption } from '@/components/admin/AdminSelect'
 import type { MediaSize } from '@/components/admin/media/MediaField'
 import IconByName from '@/components/visitor/home/IconByName'
@@ -49,7 +51,7 @@ interface TileListEditorProps {
 const NOT_COPY_KEY = /(url|href|link|id|slug|code|email|phone|seconds|days|weight|value|purchase|discount)$/i
 
 const BTN_CLASS =
-  'px-2 py-1 text-xs font-medium rounded-md border border-border-secondary bg-surface text-foreground hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed'
+  'px-2 py-1 max-md:min-h-11 text-xs font-medium rounded-md border border-border-secondary bg-surface text-foreground hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed'
 
 export default function TileListEditor({
   label,
@@ -164,25 +166,9 @@ export default function TileListEditor({
                 </span>
               </div>
               <div className="flex items-center gap-1 flex-shrink-0">
-                <button type="button" disabled={disabled || i === 0} onClick={() => move(i, -1)} className={BTN_CLASS}>
-                  Up
-                </button>
-                <button
-                  type="button"
-                  disabled={disabled || i === shown.length - 1}
-                  onClick={() => move(i, 1)}
-                  className={BTN_CLASS}
-                >
-                  Down
-                </button>
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => onCommit(shown.filter((_, j) => j !== i))}
-                  className={`${BTN_CLASS} text-red-600 dark:text-red-400`}
-                >
-                  Remove
-                </button>
+                <IconButton icon={ChevronUp} label="Up" size="sm" disabled={disabled || i === 0} onClick={() => move(i, -1)} />
+                <IconButton icon={ChevronDown} label="Down" size="sm" disabled={disabled || i === shown.length - 1} onClick={() => move(i, 1)} />
+                <IconButton icon={Trash2} label="Remove" variant="danger" size="sm" disabled={disabled} onClick={() => onCommit(shown.filter((_, j) => j !== i))} />
               </div>
             </div>
 

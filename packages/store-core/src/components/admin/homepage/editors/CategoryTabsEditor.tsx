@@ -49,7 +49,7 @@ export default function CategoryTabsEditor(props: EditorProps) {
             return (
               <label
                 key={c.value}
-                className="flex items-center gap-2 rounded-lg border border-border-default px-2.5 py-1.5 text-sm text-foreground cursor-pointer"
+                className="flex items-center gap-2 rounded-lg border border-border-default px-2.5 py-1.5 max-md:min-h-11 text-sm text-foreground cursor-pointer"
               >
                 <input
                   type="checkbox"
@@ -58,7 +58,7 @@ export default function CategoryTabsEditor(props: EditorProps) {
                   onChange={() => toggle(c.value)}
                   className="accent-accent-500"
                 />
-                <span className="flex-1 truncate">{c.label}</span>
+                <span className="min-w-0 flex-1 truncate" title={c.label}>{c.label}</span>
                 {position >= 0 && (
                   <span className="text-[11px] text-foreground-muted tabular-nums">{position + 1}</span>
                 )}

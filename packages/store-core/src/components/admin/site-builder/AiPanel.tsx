@@ -169,7 +169,7 @@ export default function AiPanel({
           <p className="text-xs font-medium text-foreground">Check this page</p>
           <div className="flex gap-1.5">
             {fixable > 0 && canWrite && (
-              <button type="button" disabled={checking} onClick={() => critique(true)} className="inline-flex items-center gap-1 rounded-md bg-accent-500 px-2 py-1 text-xs font-medium text-white disabled:opacity-50">
+              <button type="button" disabled={checking} onClick={() => critique(true)} className="inline-flex items-center gap-1 rounded-md border border-transparent bg-accent-500 px-2 py-1 text-xs font-medium text-white disabled:opacity-50">
                 Fix {fixable}
               </button>
             )}
@@ -197,13 +197,13 @@ export default function AiPanel({
           <button
             type="button"
             onClick={onPickMode}
-            className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs ${picking ? 'bg-accent-500 text-white' : 'border border-border-default text-foreground-secondary'}`}
+            className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs ${picking ? 'border border-transparent bg-accent-500 text-white' : 'border border-border-default text-foreground-secondary'}`}
             title="Arrow tool: click a part of the preview to target it"
           >
             <MousePointer2 className="w-3.5 h-3.5" /> {picking ? 'Arrow on' : 'Arrow off'}
           </button>
         </div>
-        {block && pointed && <p className="text-xs text-foreground-muted truncate">Pointed at: “{pointed}”</p>}
+        {block && pointed && <p className="text-xs text-foreground-muted truncate" title={pointed}>Pointed at: “{pointed}”</p>}
         {!block && <p className="text-xs text-foreground-muted">Turn the arrow on and click a block in the preview to correct just that part.</p>}
       </div>
       <textarea
@@ -222,16 +222,16 @@ export default function AiPanel({
       </div>
       <div className="flex flex-wrap gap-2">
         {block && (
-          <button type="button" disabled={!canWrite || !!busy || prompt.trim().length < 3} onClick={() => run('block')} className="inline-flex items-center gap-1.5 px-3 h-9 text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50">
+          <button type="button" disabled={!canWrite || !!busy || prompt.trim().length < 3} onClick={() => run('block')} className="inline-flex items-center gap-1.5 px-3 h-control text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50">
             <Wand2 className="w-4 h-4" /> {busy === 'block' || (composed && busy === 'new') ? 'Correcting…' : `Correct ${label}`}
           </button>
         )}
         {canCompose && !composed && (
-          <button type="button" disabled={!canWrite || !!busy || prompt.trim().length < 3} onClick={compose} className="inline-flex items-center gap-1.5 px-3 h-9 whitespace-nowrap text-sm font-medium rounded-lg border border-border-default text-foreground disabled:opacity-50" title="The AI builds a new block from your products, categories, reviews and offers">
+          <button type="button" disabled={!canWrite || !!busy || prompt.trim().length < 3} onClick={compose} className="inline-flex items-center gap-1.5 px-3 h-control whitespace-nowrap text-sm font-medium rounded-lg border border-border-default text-foreground disabled:opacity-50" title="The AI builds a new block from your products, categories, reviews and offers">
             <Blocks className="w-4 h-4" /> {busy === 'new' ? 'Building…' : 'Make a new block'}
           </button>
         )}
-        <button type="button" disabled={!canWrite || !!busy || prompt.trim().length < 3} onClick={() => run('page')} className={`inline-flex items-center gap-1.5 px-3 h-9 text-sm font-medium rounded-lg disabled:opacity-50 ${block ? 'border border-border-default text-foreground' : 'bg-accent-500 text-white'}`}>
+        <button type="button" disabled={!canWrite || !!busy || prompt.trim().length < 3} onClick={() => run('page')} className={`inline-flex items-center gap-1.5 px-3 h-control text-sm font-medium rounded-lg disabled:opacity-50 ${block ? 'border border-border-default text-foreground' : 'bg-accent-500 text-white'}`}>
           <Sparkles className="w-4 h-4" /> {busy === 'page' ? 'Building…' : 'Build the whole page'}
         </button>
       </div>

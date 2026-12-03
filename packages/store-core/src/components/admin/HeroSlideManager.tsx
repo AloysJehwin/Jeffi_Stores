@@ -259,14 +259,14 @@ function SlideCard({
         </div>
         <div className={`flex-1 min-w-0 ${slide.is_active ? '' : 'opacity-60'}`}>
           <div className="flex items-center gap-2">
-            <p className="text-sm font-semibold text-foreground truncate">{slide.title || 'Untitled slide'}</p>
+            <p className="text-sm font-semibold text-foreground truncate" title={slide.title || 'Untitled slide'}>{slide.title || 'Untitled slide'}</p>
             {!slide.is_active && (
               <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-surface-secondary text-foreground-muted border border-border-default">
                 Hidden
               </span>
             )}
           </div>
-          <p className="text-[11px] text-foreground-muted truncate">{href}</p>
+          <p className="text-[11px] text-foreground-muted truncate" title={href}>{href}</p>
         </div>
         {saving && <span className="text-[10px] text-foreground-muted">Saving…</span>}
         {/* Active toggle — shared admin Toggle component */}
@@ -283,7 +283,7 @@ function SlideCard({
         <button
           type="button"
           onClick={() => setExpanded(v => !v)}
-          className="p-1.5 rounded-lg hover:bg-surface-secondary text-foreground-muted shrink-0"
+          className="relative hit-44 p-1.5 rounded-lg hover:bg-surface-secondary text-foreground-muted shrink-0"
         >
           <svg
             viewBox="0 0 20 20"
@@ -344,10 +344,10 @@ function SlideCard({
             {/* AI generation: one scenario fills the copy and the desktop image */}
             <RequireAi scope="settings:write">
               <div className="rounded-lg border border-violet-200 dark:border-violet-800/50 bg-violet-50 dark:bg-violet-900/10 p-3">
-                <div className="flex items-center gap-1.5 mb-2">
+                <div className="flex flex-wrap items-center gap-1.5 mb-2">
                   <svg
                     viewBox="0 0 24 24"
-                    className="w-4 h-4 text-violet-500"
+                    className="w-4 h-4 shrink-0 text-violet-500"
                     fill="none"
                     stroke="currentColor"
                     strokeWidth={1.8}
@@ -472,7 +472,7 @@ function SlideCard({
                     title={c.label}
                     onClick={() => field({ badge_color: c.value }, { badgeColor: c.value })}
                     disabled={!canWrite}
-                    className={`w-6 h-6 rounded-full border-2 transition-all disabled:opacity-60 ${slide.badge_color === c.value ? 'border-foreground scale-110' : 'border-transparent'}`}
+                    className={`w-6 h-6 max-md:w-9 max-md:h-9 rounded-full border-2 transition-all disabled:opacity-60 ${slide.badge_color === c.value ? 'border-foreground scale-110' : 'border-transparent'}`}
                     style={{ background: c.swatch }}
                   />
                 ))}
@@ -562,7 +562,7 @@ function SlideCard({
             </div>
 
             <div className="flex items-center gap-4">
-              <label className="flex items-center gap-2 text-xs text-foreground-secondary cursor-pointer">
+              <label className="flex items-center gap-2 max-md:min-h-11 text-xs text-foreground-secondary cursor-pointer">
                 <input
                   type="checkbox"
                   checked={slide.filter_in_stock}
@@ -572,7 +572,7 @@ function SlideCard({
                 />
                 In stock only
               </label>
-              <label className="flex items-center gap-2 text-xs text-foreground-secondary cursor-pointer">
+              <label className="flex items-center gap-2 max-md:min-h-11 text-xs text-foreground-secondary cursor-pointer">
                 <input
                   type="checkbox"
                   checked={slide.filter_on_sale}
@@ -706,12 +706,12 @@ export default function HeroSlideManager({
         <div key={slide.id} className="flex items-start gap-2">
           {/* Reorder controls */}
           <RequireWrite scope="settings:write">
-            <LockedFieldset readOnly={!canWrite} className="flex flex-col gap-1 pt-3">
+            <LockedFieldset readOnly={!canWrite} className="flex flex-col gap-1 pt-3 max-md:pt-0">
               <button
                 type="button"
                 onClick={() => move(slide.id, -1)}
                 disabled={i === 0}
-                className="p-0.5 rounded text-foreground-muted hover:text-foreground disabled:opacity-30"
+                className="p-0.5 max-md:p-2 rounded text-foreground-muted hover:text-foreground disabled:opacity-30"
                 title="Move up"
               >
                 <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2}>
@@ -722,7 +722,7 @@ export default function HeroSlideManager({
                 type="button"
                 onClick={() => move(slide.id, 1)}
                 disabled={i === slides.length - 1}
-                className="p-0.5 rounded text-foreground-muted hover:text-foreground disabled:opacity-30"
+                className="p-0.5 max-md:p-2 rounded text-foreground-muted hover:text-foreground disabled:opacity-30"
                 title="Move down"
               >
                 <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2}>

@@ -152,7 +152,7 @@ export default function AiSiteBuilder({ onOpen }: { onOpen: (draftId: string) =>
   const secondary = 'inline-flex items-center gap-1.5 px-3 h-control text-sm font-medium rounded-lg border border-border-secondary text-foreground disabled:opacity-50'
 
   return (
-    <div className="rounded-xl border border-accent-500/40 bg-surface-elevated p-5 space-y-4">
+    <div className="rounded-xl border border-accent-500/40 bg-surface-elevated p-4 sm:p-5 space-y-4">
       <div>
         <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
           <Sparkles className="w-4 h-4 text-accent-600" /> Redesign my whole site with AI
@@ -326,7 +326,7 @@ function Progress({ pages, built }: { pages: PageRow[]; built: number }) {
         {pages.map(p => (
           <li key={p.key} className={`flex items-center gap-1.5 text-xs ${p.status === 'waiting' ? 'text-foreground-muted' : 'text-foreground-secondary'}`}>
             <span className="flex w-4 shrink-0 justify-center">{ICON[p.status]}</span>
-            <span className="truncate">{p.label}</span>
+            <span className="truncate" title={p.label}>{p.label}</span>
             {p.status === 'building' && p.sections ? (
               <span className="shrink-0 text-foreground-muted">
                 {p.written ?? 0}/{p.sections}

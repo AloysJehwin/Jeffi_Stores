@@ -22,8 +22,8 @@ function LinkList({ value, canWrite, onChange }: { value: Link[]; canWrite: bool
     <div className="space-y-2">
       {value.map((l, i) => (
         <div key={i} className="flex items-center gap-1.5">
-          <input className={INPUT_CLASS} disabled={!canWrite} placeholder="Label" value={l.label} onChange={e => set(i, { label: e.target.value })} />
-          <input className={INPUT_CLASS} disabled={!canWrite} placeholder="/path or https://" value={l.href} onChange={e => set(i, { href: e.target.value })} />
+          <input className={`${INPUT_CLASS} min-w-0`} disabled={!canWrite} placeholder="Label" value={l.label} onChange={e => set(i, { label: e.target.value })} />
+          <input className={`${INPUT_CLASS} min-w-0`} disabled={!canWrite} placeholder="/path or https://" value={l.href} onChange={e => set(i, { href: e.target.value })} />
           {canWrite && (
             <span className="flex shrink-0">
               <button type="button" className="p-1 disabled:opacity-30" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up">

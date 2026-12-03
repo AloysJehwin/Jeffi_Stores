@@ -124,7 +124,7 @@ export default function OfferSliderControl({
                     checked={checked}
                     disabled={!canPick}
                     onChange={e => toggle(offer.id, e.target.checked)}
-                    className="w-4 h-4 shrink-0 accent-accent-500 disabled:opacity-40"
+                    className="w-4 h-4 max-md:w-5 max-md:h-5 shrink-0 accent-accent-500 disabled:opacity-40"
                     aria-label={`Include ${offer.title} in the slider`}
                   />
 
@@ -140,8 +140,11 @@ export default function OfferSliderControl({
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <span className="block text-sm text-foreground truncate">{offer.title}</span>
-                    <span className="block text-[11px] text-foreground-muted truncate">
+                    <span className="block text-sm text-foreground truncate" title={offer.title}>{offer.title}</span>
+                    <span
+                      className="block text-[11px] text-foreground-muted truncate"
+                      title={`${offer.badge_text ? `${offer.badge_text} · ` : ''}${offer.product_count} product${offer.product_count === 1 ? '' : 's'}${!offer.is_active ? ' · hidden' : ''}`}
+                    >
                       {offer.badge_text ? `${offer.badge_text} · ` : ''}
                       {offer.product_count} product{offer.product_count === 1 ? '' : 's'}
                       {!offer.is_active && ' · hidden'}
@@ -153,7 +156,7 @@ export default function OfferSliderControl({
                       <button
                         type="button"
                         onClick={() => setEditing(isEditing ? null : offer.id)}
-                        className={`inline-flex items-center gap-1 px-2 h-control-sm rounded text-xs shrink-0 hover:bg-surface-secondary ${isEditing ? 'text-accent-600 dark:text-accent-400' : 'text-foreground-muted hover:text-foreground'}`}
+                        className={`inline-flex items-center gap-1 px-2 h-control-sm max-md:h-11 rounded text-xs shrink-0 hover:bg-surface-secondary ${isEditing ? 'text-accent-600 dark:text-accent-400' : 'text-foreground-muted hover:text-foreground'}`}
                         aria-label={`Edit ${offer.title} card display`}
                         aria-expanded={isEditing}
                       >
@@ -165,7 +168,7 @@ export default function OfferSliderControl({
                           type="button"
                           onClick={() => move(offer.id, -1)}
                           disabled={!canPick || pos === 0}
-                          className="p-0.5 rounded text-foreground-muted hover:text-foreground disabled:opacity-30"
+                          className="p-0.5 max-md:p-2 rounded text-foreground-muted hover:text-foreground disabled:opacity-30"
                           aria-label={`Move ${offer.title} up`}
                         >
                           <ChevronUp className="w-3.5 h-3.5" />
@@ -174,7 +177,7 @@ export default function OfferSliderControl({
                           type="button"
                           onClick={() => move(offer.id, 1)}
                           disabled={!canPick || pos === chosen.length - 1}
-                          className="p-0.5 rounded text-foreground-muted hover:text-foreground disabled:opacity-30"
+                          className="p-0.5 max-md:p-2 rounded text-foreground-muted hover:text-foreground disabled:opacity-30"
                           aria-label={`Move ${offer.title} down`}
                         >
                           <ChevronDown className="w-3.5 h-3.5" />

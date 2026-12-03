@@ -144,7 +144,7 @@ function HeroSlidesField({ block, canWrite, onChange }: { block: Block; canWrite
       {slides.map((s, i) => (
         <details key={s.id} className="rounded-lg border border-border-default">
           <summary className="flex items-center gap-2 px-3 py-2 cursor-pointer text-sm">
-            <span className="flex-1 truncate">{String(s.title || `Slide ${i + 1}`)}</span>
+            <span className="min-w-0 flex-1 truncate" title={String(s.title || `Slide ${i + 1}`)}>{String(s.title || `Slide ${i + 1}`)}</span>
             {s.is_active === false && <span className="text-[10px] uppercase text-foreground-muted">Hidden</span>}
           </summary>
           <div className="px-3 pb-3 space-y-2">

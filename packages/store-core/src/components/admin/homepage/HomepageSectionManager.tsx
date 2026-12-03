@@ -428,7 +428,7 @@ export default function HomepageSectionManager({
                   type="button"
                   disabled={copying}
                   onClick={() => copyFrom(s, audience, false)}
-                  className="inline-flex items-center gap-1 px-2 h-7 rounded-md border border-border-secondary text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
+                  className="inline-flex items-center gap-1 px-2 h-7 max-md:h-11 rounded-md border border-border-secondary text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
                 >
                   <Copy className="w-3.5 h-3.5" /> {SURFACE_NAME[s]}
                 </button>
@@ -438,7 +438,7 @@ export default function HomepageSectionManager({
                   type="button"
                   disabled={copying}
                   onClick={() => copyFrom(surface, 'store', false)}
-                  className="inline-flex items-center gap-1 px-2 h-7 rounded-md border border-border-secondary text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
+                  className="inline-flex items-center gap-1 px-2 h-7 max-md:h-11 rounded-md border border-border-secondary text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
                 >
                   <Copy className="w-3.5 h-3.5" /> Store homepage
                 </button>
@@ -591,7 +591,7 @@ function SectionRow({
         <button
           ref={setActivatorNodeRef}
           type="button"
-          className="cursor-grab active:cursor-grabbing text-foreground-muted disabled:opacity-40 touch-none"
+          className="relative hit-44 shrink-0 cursor-grab active:cursor-grabbing text-foreground-muted disabled:opacity-40 touch-none"
           disabled={!canWrite}
           aria-label={`Move ${meta.label}`}
           {...attributes}
@@ -603,13 +603,13 @@ function SectionRow({
         <span className="w-6 text-xs tabular-nums text-foreground-muted shrink-0">{position}</span>
 
         {alwaysExpanded ? (
-          <div className="flex-1 flex items-center gap-2 min-w-0">
-            <span className="text-sm font-medium text-foreground truncate">{section.title || meta.label}</span>
+          <div className="flex-1 flex items-center gap-2 min-w-0 max-sm:flex-wrap max-sm:gap-y-1">
+            <span className="text-sm font-medium text-foreground truncate" title={section.title || meta.label}>{section.title || meta.label}</span>
             {badges}
           </div>
         ) : (
-          <button type="button" onClick={() => setExpanded(e => !e)} aria-expanded={expanded} className="flex-1 flex items-center gap-2 text-left min-w-0">
-            <span className="text-sm font-medium text-foreground truncate">{section.title || meta.label}</span>
+          <button type="button" onClick={() => setExpanded(e => !e)} aria-expanded={expanded} className="flex-1 flex items-center gap-2 text-left min-w-0 max-sm:flex-wrap max-sm:gap-y-1 max-md:min-h-11">
+            <span className="text-sm font-medium text-foreground truncate" title={section.title || meta.label}>{section.title || meta.label}</span>
             {badges}
             <ChevronDown className={`w-4 h-4 ml-auto shrink-0 text-foreground-muted transition-transform ${expanded ? 'rotate-180' : ''}`} />
           </button>
@@ -618,12 +618,12 @@ function SectionRow({
         {half && (
           <div className="flex items-center gap-0.5 shrink-0">
             {onSwap && (
-              <button type="button" onClick={onSwap} title="Swap left and right" className="p-1 rounded text-foreground-muted hover:text-foreground">
+              <button type="button" onClick={onSwap} title="Swap left and right" className="p-1 max-md:p-2.5 rounded text-foreground-muted hover:text-foreground">
                 <ArrowLeftRight className="w-3.5 h-3.5" />
               </button>
             )}
             {onFull && (
-              <button type="button" onClick={onFull} title="Make both full width" className="p-1 rounded text-foreground-muted hover:text-foreground">
+              <button type="button" onClick={onFull} title="Make both full width" className="p-1 max-md:p-2.5 rounded text-foreground-muted hover:text-foreground">
                 <Maximize2 className="w-3.5 h-3.5" />
               </button>
             )}
@@ -653,7 +653,7 @@ function SectionRow({
           <SectionConfigFields section={section} canWrite={editable} options={options} onChange={onChange} onSave={onSave} half={half} />
         </LockedFieldset>
         {canWrite && (
-          <button type="button" onClick={() => onRemove(section)} className="inline-flex items-center gap-1.5 text-xs text-red-600 hover:text-red-700">
+          <button type="button" onClick={() => onRemove(section)} className="inline-flex items-center gap-1.5 max-md:min-h-11 text-xs text-red-600 hover:text-red-700">
             <Trash2 className="w-3.5 h-3.5" /> Remove section
           </button>
         )}

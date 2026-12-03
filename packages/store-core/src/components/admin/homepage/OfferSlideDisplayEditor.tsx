@@ -245,7 +245,7 @@ export default function OfferSlideDisplayEditor({
                   save({ badgeColor: c.value })
                 }}
                 disabled={!canWrite}
-                className={`w-6 h-6 rounded-full border-2 transition-all disabled:opacity-60 ${offer.badge_color === c.value ? 'border-foreground scale-110' : 'border-transparent'}`}
+                className={`w-6 h-6 max-md:w-9 max-md:h-9 rounded-full border-2 transition-all disabled:opacity-60 ${offer.badge_color === c.value ? 'border-foreground scale-110' : 'border-transparent'}`}
                 style={{ background: c.swatch }}
               />
             ))}

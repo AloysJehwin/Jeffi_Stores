@@ -59,7 +59,7 @@ export default function HomepagePreviewButton({ token, audience, surface = 'web'
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="control-sm inline-flex items-center gap-1.5 rounded-md border border-border-secondary bg-surface text-xs font-medium text-foreground hover:bg-surface-secondary"
+        className="control-sm inline-flex items-center gap-1.5 border border-border-secondary bg-surface text-xs font-medium text-foreground hover:bg-surface-secondary"
       >
         <Eye className="w-3.5 h-3.5" /> Preview
       </button>
@@ -128,7 +128,7 @@ function HomepagePreviewModal({ token, audience, surface, hasApp, onClose }: { t
         onClick={() => setDevice(d)}
         aria-pressed={on}
         title={`${d.label} · ${d.w}×${d.h}`}
-        className={`inline-flex items-center gap-1.5 px-2.5 h-8 rounded-md text-xs font-medium ${on ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground hover:bg-surface-secondary'}`}
+        className={`inline-flex items-center gap-1.5 px-2.5 h-8 max-md:h-10 max-md:px-3 rounded-md text-xs font-medium ${on ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground hover:bg-surface-secondary'}`}
       >
         <Icon className="w-3.5 h-3.5" />
         <span className="hidden sm:inline">{d.label}</span>
@@ -142,7 +142,7 @@ function HomepagePreviewModal({ token, audience, surface, hasApp, onClose }: { t
       onClick={onClick}
       aria-pressed={on}
       title={label}
-      className={`inline-flex items-center justify-center w-8 h-8 rounded-md ${on ? 'bg-surface-secondary text-foreground' : 'text-foreground-muted hover:text-foreground hover:bg-surface-secondary'}`}
+      className={`inline-flex items-center justify-center w-8 h-8 max-md:w-11 max-md:h-11 rounded-md ${on ? 'bg-surface-secondary text-foreground' : 'text-foreground-muted hover:text-foreground hover:bg-surface-secondary'}`}
     >
       <I className="w-4 h-4" />
     </button>
@@ -168,7 +168,7 @@ function HomepagePreviewModal({ token, audience, surface, hasApp, onClose }: { t
         {audience === 'business' && (
           <span className="text-[10px] px-1.5 py-0.5 rounded bg-surface-secondary text-foreground-muted">Business homepage</span>
         )}
-        <div className="ml-auto flex items-center gap-0.5">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-0.5">
           <Icon label="Rotate" icon={RotateCw} on={landscape} onClick={() => setLandscape(l => !l)} />
           <Icon label={fit ? 'Actual size' : 'Zoom to fit'} icon={Scan} on={fit} onClick={() => setFit(f => !f)} />
           <Icon label="Reload" icon={RefreshCw} onClick={() => setReloads(n => n + 1)} />
@@ -177,7 +177,7 @@ function HomepagePreviewModal({ token, audience, surface, hasApp, onClose }: { t
             target="_blank"
             rel="noreferrer"
             title="Open in a new tab"
-            className="inline-flex items-center justify-center w-8 h-8 rounded-md text-foreground-muted hover:text-foreground hover:bg-surface-secondary"
+            className="inline-flex items-center justify-center w-8 h-8 max-md:w-11 max-md:h-11 rounded-md text-foreground-muted hover:text-foreground hover:bg-surface-secondary"
           >
             <ExternalLink className="w-4 h-4" />
           </a>

@@ -59,9 +59,9 @@ const rowW = ['w-2/3', 'w-1/2', 'w-3/4', 'w-3/5', 'w-1/2', 'w-2/3']
 /** The block list while a page's layout loads: switch, name and drag handle per row. */
 export function BlockListSkeleton({ rows = 6 }: { rows?: number }) {
   return (
-    <div role="status" aria-busy="true" aria-label="Loading blocks" className="space-y-1.5">
+    <div role="status" aria-busy="true" aria-label="Loading blocks" className="space-y-1">
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="flex items-center gap-2 rounded-lg border border-border-default bg-surface px-2.5 py-2.5">
+        <div key={i} className="flex items-center gap-2 rounded-lg border border-border-default bg-surface px-2 py-2">
           <Sk className="h-4 w-4 shrink-0" />
           <Sk className={`h-3.5 ${rowW[i % rowW.length]}`} />
           <Sk className="ml-auto h-4 w-4 shrink-0" />
@@ -86,16 +86,21 @@ export function PanelSkeleton({ cards = 3, label = 'Loading' }: { cards?: number
   )
 }
 
-/** The draft list view while the editor opens a draft or the visual editor. */
+/** The editor (toolbar and three columns) while it opens a draft or the visual editor. */
 export function EditorSkeleton({ label = 'Opening the editor…' }: { label?: string }) {
   return (
-    <div role="status" aria-busy="true" aria-label={label} className="rounded-xl border border-border-default bg-surface-elevated p-3">
+    <div role="status" aria-busy="true" aria-label={label} className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border-default bg-surface-elevated p-2">
+        <Sk className="h-8 w-48" />
+        <Sk className="h-8 w-60" />
+        <Sk className="ml-auto h-8 w-24" />
+      </div>
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-[260px_minmax(0,1fr)_340px]">
-        <div className="hidden xl:block">
+        <div className="hidden rounded-xl border border-border-default bg-surface-elevated p-3 xl:block">
           <BlockListSkeleton />
         </div>
         <PreviewSkeleton step={label} className="rounded-xl border border-border-default" />
-        <div className="hidden xl:block">
+        <div className="hidden rounded-xl border border-border-default bg-surface-elevated p-3 xl:block">
           <PanelSkeleton />
         </div>
       </div>

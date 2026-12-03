@@ -112,7 +112,7 @@ function PreviewTile({ kind, item }: { kind: Exclude<PreviewKind, 'none'>; item:
   if (item.value) {
     return (
       <div className="w-full h-full flex items-center justify-center bg-primary-500/10 px-1">
-        <span className="text-primary-700 dark:text-primary-300 text-sm font-black truncate">{item.value}</span>
+        <span className="text-primary-700 dark:text-primary-300 text-sm font-black truncate" title={item.value}>{item.value}</span>
       </div>
     )
   }

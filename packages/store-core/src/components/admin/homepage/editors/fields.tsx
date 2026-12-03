@@ -449,7 +449,7 @@ export function ToggleField({
 }) {
   return (
     <div>
-      <div className="flex items-center justify-between gap-3 min-h-[38px]">
+      <div className="flex items-center justify-between gap-3 min-h-8">
         <span className={`${LABEL_CLASS} mb-0`}>{label}</span>
         <Toggle checked={checked} disabled={disabled} onChange={onChange} />
       </div>
