@@ -1132,7 +1132,7 @@ export const PLATFORM_ITEMS: PlatformItem[] = [
     steps: [
       'Ask Razorpay support or your account manager to enable Route on the platform account.',
       'Make sure the platform webhook includes the transfer events.',
-      'Save the central Razorpay account in the controller (Providers › Central providers); the RAZORPAY_* env keys are only the fallback.',
+      'Put the central account’s RAZORPAY_* keys in the platform secrets; test them in the controller (Providers › Central providers).',
       'Each store’s linked account is created when its KYC is approved, and its payouts follow automatically.',
     ],
     approval: [{ step: 'Route enablement', wait: 'about 1 week' }],

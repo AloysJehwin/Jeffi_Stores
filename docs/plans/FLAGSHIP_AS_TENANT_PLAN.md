@@ -3,8 +3,9 @@
 Founder, 2026-12-01: every service except the controller runs the same code for Jeffi Stores as for any store.
 Jeffi Stores is a tenant in the controller (on Azure). Every chargeable operation debits its wallet like any
 store's; its wallet is **unlimited**, a feature the controller can grant any tenant. The flagship exemptions are
-deleted, not switched off. The platform's main Razorpay and Delhivery accounts are **central providers**,
-configured in the controller; Jeffi Stores uses them, and stores use their own accounts or the central ones.
+deleted, not switched off. The platform's main Razorpay and Delhivery accounts are **central providers**, keyed
+by the platform secrets and shown and tested in the controller; Jeffi Stores uses them, and stores use their own
+accounts or the central ones.
 
 Supersedes Track C of [`CONTROLLER_PANEL_PLAN.md`](CONTROLLER_PANEL_PLAN.md).
 
@@ -27,9 +28,8 @@ Supersedes Track C of [`CONTROLLER_PANEL_PLAN.md`](CONTROLLER_PANEL_PLAN.md).
 - **Pre-checks.** `walletCanPay(tenantId, amountInr, floorInr)` in store-core `wallet.ts`; `isUnlimited` in
   `@jeffi/wallet`.
 - **Central accounts.** store-core `lib/integrations/central.ts`: `centralRazorpay()` / `centralDelhivery()`
-  read the controller-saved account (`tenant_integration_credentials`, flagship id, provider
-  `central_razorpay` / `central_delhivery`), with the env keys as the fallback; `saveCentralAccount` /
-  `clearCentralAccount`.
+  read env only (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `DELHIVERY_API_KEY`). The
+  controller-saved copy (`central_razorpay` / `central_delhivery` rows) was removed on 2026-12-03.
 
 ## Workstreams (one session each, disjoint files)
 

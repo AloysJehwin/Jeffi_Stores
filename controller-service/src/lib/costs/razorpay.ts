@@ -15,12 +15,12 @@ export const razorpayFetcher: CostFetcher = {
   label: 'Razorpay',
   covers: 'Gateway fees on subscription charges and wallet top-ups',
   status() {
-    // The central account may be saved in the controller (async to read), so this can't tell: a sync with none set fails with a clear error.
+    // A sync with no central account set fails with a clear error.
     return {
       configured: true,
       missing: [],
       notes: ['Fees come from each payment on the central account (fee includes GST).'],
-      setup: ['Set the central Razorpay account in the controller, under Central providers.'],
+      setup: ['Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to the platform secrets (controller › Central providers tests them).'],
     }
   },
   async fetch(range, ctx) {
