@@ -98,6 +98,8 @@ export const AJIO_MAP = {
       CANCELLED: 'cancelled',
     },
   } satisfies PushMap,
+  // The seller's own B2B invoice to AJIO, when AJIO or the seller has already numbered it.
+  supplierInvoice: { number: ['supplierInvoiceNumber'], date: ['supplierInvoiceDate'] },
 } as const
 
 const noApi = () => Promise.reject(Object.assign(new AdapterUnavailableError('ajio', AJIO_NO_API), { status: 409 }))
