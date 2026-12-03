@@ -20,7 +20,7 @@ import { round3 } from '@/lib/shared/number-display'
 import PurchaseOrdersMobileList from './PurchaseOrdersMobileList'
 import { poDaysLate, poReceivedShare } from '@/lib/purchasing/po-status'
 import { documentUrlForLocation } from '@/lib/tenancy/forms-host'
-import { ChevronLeft, ScanBarcode } from 'lucide-react'
+import { ChevronLeft, FilePen, PackageCheck, ScanBarcode } from 'lucide-react'
 import { Kpi, KpiGrid } from '@/components/admin/kit/core'
 import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
@@ -1140,10 +1140,10 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
               : undefined
           }
         >
-          <FormButton type="button" variant="secondary" onClick={saveDraftAndExit} disabled={receiveSaving}>
+          <FormButton type="button" variant="secondary" icon={FilePen} onClick={saveDraftAndExit} disabled={receiveSaving}>
             Save as Draft
           </FormButton>
-          <FormButton type="button" onClick={submitReceive} pending={receiveSaving} pendingLabel="Saving...">
+          <FormButton type="button" icon={PackageCheck} onClick={submitReceive} pending={receiveSaving} pendingLabel="Saving...">
             Confirm Receipt
           </FormButton>
         </FormFooter>

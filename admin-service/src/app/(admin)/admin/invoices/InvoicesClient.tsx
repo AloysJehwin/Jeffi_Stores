@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
-import { AlertTriangle, Check, Download, Plus, X } from 'lucide-react'
+import { AlertTriangle, Check, Download, FileCheck, FilePen, FilePlus, Plus, QrCode, Rocket, Save, X } from 'lucide-react'
 import { INVOICE_ALIASES, INVOICE_FIELDS, INVOICE_SEARCH } from '@jeffi/list-filters/fields'
 import { TabAction, TabActionsPortal, PageHeader, PAYMENT_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, Field, Fields, LockedFieldset, FormFooter, FormButton, fieldInputCls, InfiniteFooter, ListFilters, SortTh, fetchJson, useFilterQuery, useInfiniteList, useListSort, type SortCol, type StatusMap } from '@/components/admin/kit'
 import { useDraftLock } from '@/hooks/useDraftLock'
@@ -1720,14 +1720,14 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
               }
             >
               {canWrite && (
-                <div className="grid w-full grid-cols-2 gap-2 md:flex md:w-auto md:items-center md:gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {(!isEdit || editIsDraft) && (
                     <FormButton
                       type="button"
                       variant="secondary"
+                      icon={FilePen}
                       disabled={submitting}
                       onClick={isEdit ? handleSaveDraftEdit : handleSaveDraft}
-                      className="w-full md:w-auto"
                     >
                       {submitting ? 'Saving…' : 'Save as Draft'}
                     </FormButton>
@@ -1735,14 +1735,14 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                   {isEdit && editIsDraft ? (
                     <FormButton
                       type="button"
+                      icon={editIsAmendment ? Rocket : FileCheck}
                       disabled={submitting}
                       onClick={editIsAmendment ? handlePublishAmendmentEdit : handleFinalizeEdit}
-                      className="w-full md:w-auto"
                     >
                       {editIsAmendment ? (submitting ? 'Publishing…' : 'Publish Amendment') : submitting ? 'Finalizing…' : 'Save & Finalize'}
                     </FormButton>
                   ) : (
-                    <FormButton disabled={submitting} className={`w-full md:w-auto ${isEdit ? 'col-span-2 md:col-span-1' : ''}`}>
+                    <FormButton icon={isEdit ? Save : paymentMode === 'upi_qr' ? QrCode : FilePlus} disabled={submitting}>
                       {submitting ? (isEdit ? 'Saving…' : 'Creating…') : isEdit ? 'Save Changes' : paymentMode === 'upi_qr' ? 'Show payment QR' : 'Create Invoice'}
                     </FormButton>
                   )}

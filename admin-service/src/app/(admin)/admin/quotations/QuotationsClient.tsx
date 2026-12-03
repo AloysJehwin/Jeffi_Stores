@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import QrPaymentDialog, { createQrIntent, type QrIntent, type QrResult } from '@/components/admin/payments/QrPaymentDialog'
 import { useSearchParams, useRouter } from 'next/navigation'
-import { Check, Plus } from 'lucide-react'
+import { Check, Download, FileCheck, FilePen, Plus } from 'lucide-react'
 import { QUOTATION_ALIASES, QUOTATION_FIELDS, QUOTATION_SEARCH } from '@jeffi/list-filters/fields'
 import { TabAction, TabActionsPortal, PageHeader, QUOTATION_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, LockedFieldset, FormFooter, FormButton, fieldInputCls, useActionToast, InfiniteFooter, ListFilters, SortTh, fetchJson, FormSkeleton, useFilterQuery, useInfiniteList, useListSort, type SortCol, Pager, usePagedList, EMBEDDED_PAGE_SIZE } from '@/components/admin/kit'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
@@ -1900,15 +1900,15 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
           ) : undefined
         }
       >
-        <FormButton type="button" variant="secondary" onClick={downloadPDF} disabled={downloading || saving}>
+        <FormButton type="button" variant="secondary" icon={Download} onClick={downloadPDF} disabled={downloading || saving}>
           {downloading ? 'Generating…' : 'Download PDF'}
         </FormButton>
         {!isFinal && canWrite && (
           <>
-            <FormButton type="button" variant="secondary" onClick={() => save('draft')} disabled={saving || lock.readOnly}>
+            <FormButton type="button" variant="secondary" icon={FilePen} onClick={() => save('draft')} disabled={saving || lock.readOnly}>
               {saving ? 'Saving…' : 'Save as Draft'}
             </FormButton>
-            <FormButton type="button" onClick={() => save('final')} disabled={saving || lock.readOnly}>
+            <FormButton type="button" icon={FileCheck} onClick={() => save('final')} disabled={saving || lock.readOnly}>
               {saving ? 'Saving…' : 'Save & Finalize'}
             </FormButton>
           </>

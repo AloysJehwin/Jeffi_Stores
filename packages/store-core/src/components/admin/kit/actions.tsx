@@ -6,6 +6,7 @@ import type { LucideIcon } from 'lucide-react'
 import { Check, Copy, Loader2 } from 'lucide-react'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { phoneIcon } from './phone-icon'
 
 type ConfirmSpec = { title?: string; message: string; confirmLabel?: string; cancelLabel?: string; variant?: 'default' | 'danger' }
 
@@ -22,6 +23,8 @@ export interface KitAction {
   scope?: string
   disabled?: boolean
   busy?: boolean
+  /** Icon only below md (needs `icon`). */
+  compact?: boolean
 }
 
 const VARIANT = {
@@ -44,17 +47,18 @@ export function ActionButton({
   const allowed = useCanWrite(action.scope ?? 'none')
   const [running, setRunning] = useState(false)
   const disabled = action.disabled || action.busy || running || (!!action.scope && !allowed)
-  const cls = `${size === 'lg' ? 'control-lg' : 'control-md'} whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none ${action.danger ? VARIANT.danger : VARIANT[variant]}`
+  const cls = `${size === 'lg' ? 'control-lg' : 'control-md'} whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none ${action.danger ? VARIANT.danger : VARIANT[variant]}${action.compact && action.icon ? ` ${phoneIcon}` : ''}`
+  const name = action.compact && action.icon ? action.label : undefined
   const Icon = action.busy || running ? Loader2 : action.icon
   const inner = (
     <>
-      {Icon && <Icon className={`w-4 h-4 ${action.busy || running ? 'animate-spin' : ''}`} />}
+      {Icon && <Icon className={`w-4 h-4 ${name ? 'max-md:h-5 max-md:w-5' : ''} ${action.busy || running ? 'animate-spin' : ''}`} />}
       {action.label}
     </>
   )
   if (action.href !== undefined && !disabled) {
     return (
-      <Link href={action.href} className={cls}>
+      <Link href={action.href} aria-label={name} title={name} className={cls}>
         {inner}
       </Link>
     )
@@ -63,7 +67,8 @@ export function ActionButton({
     <button
       type="button"
       disabled={disabled}
-      title={action.scope && !allowed ? 'You do not have write access' : undefined}
+      aria-label={name}
+      title={action.scope && !allowed ? 'You do not have write access' : name}
       className={cls}
       onClick={async () => {
         if (action.confirm && !(await confirm(action.confirm))) return
