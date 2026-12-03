@@ -32,6 +32,8 @@ export interface MarketplaceConnectionStatus {
   channel: MarketplaceChannel
   connected: boolean
   mode: MarketplaceMode | null
+  /** Connected by signing in on the marketplace (Flipkart), not with typed keys. */
+  signedIn?: boolean
   fields: MarketplaceFieldStatus[]
   pushUrl: string
   hasPushToken: boolean
@@ -90,6 +92,7 @@ export async function marketplaceConnectionStatus(channel: MarketplaceChannel): 
     channel,
     connected: !!c,
     mode: c?.mode ?? null,
+    signedIn: !!c?.fields?.refresh_token,
     fields: redact(channel, c),
     pushUrl,
     hasPushToken: !!c?.push_token,
@@ -113,20 +116,20 @@ const SaveBody = z.object({
   fields: z.record(z.string(), z.string().max(2000)).default({}),
 })
 
-/** Typed values over the stored ones; a blank input keeps what is saved. */
+/** Typed values over the stored ones; a blank input keeps what is saved, as do sign-in tokens the form never shows. */
 function mergeCreds(channel: MarketplaceChannel, current: MarketplaceCreds | null, body: z.infer<typeof SaveBody>): MarketplaceCreds {
-  const fields: Record<string, string> = {}
+  const fields: Record<string, string> = { ...(current?.fields ?? {}) }
   for (const f of fieldDefs(channel)) {
     const typed = body.fields[f.key]?.trim()
-    const v = typed || current?.fields?.[f.key]
-    if (v) fields[f.key] = v
+    if (typed) fields[f.key] = typed
   }
   return { ...(current ?? {}), mode: body.mode, fields }
 }
 
 function missingFields(channel: MarketplaceChannel, creds: MarketplaceCreds): string[] {
   if (creds.mode === 'mock') return []
-  const missing = fieldDefs(channel).filter(f => !creds.fields[f.key])
+  const signedIn = !!creds.fields.refresh_token
+  const missing = fieldDefs(channel).filter(f => !creds.fields[f.key] && !(signedIn && f.optionalWhenSignedIn))
   return missing.length ? [`Enter ${missing.map(f => f.label).join(', ')}.`] : []
 }
 

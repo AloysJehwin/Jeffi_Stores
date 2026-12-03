@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Plug } from 'lucide-react'
 import ConnectionsGear, { type ConnectionState } from '@/components/admin/ConnectionsGear'
@@ -52,7 +52,14 @@ const COMING: Partial<Record<Tab, string>> = {
   settlements: 'settlement reports appear here once imported.',
 }
 
-/** Console shell for Myntra and AJIO: the connection lives in the gear; tabs fill in as they land. */
+const SIGN_IN_ERRORS: Record<string, string> = {
+  location_required: 'Enter the Location ID first.',
+  not_configured: 'Sign-in is not set up: save a partner app or ask your platform to.',
+  bad_state: 'That sign-in link expired. Try again.',
+  missing_params: 'Sign-in was not completed. Try again.',
+}
+
+/** Console shell for Myntra, AJIO and Flipkart: the connection lives in the gear; tabs fill in as they land. */
 export default function MarketplaceConsole({ channel }: { channel: Channel }) {
   const router = useRouter()
   const sp = useSearchParams()
@@ -79,6 +86,19 @@ export default function MarketplaceConsole({ channel }: { channel: Channel }) {
   useEffect(() => {
     if (sp.get('connect') === '1') setGearOpen(true)
   }, [sp])
+  // Back from a marketplace sign-in (?connected=1, or 0 with an error).
+  const signInReported = useRef(false)
+  useEffect(() => {
+    const connected = sp.get('connected')
+    if (!connected || signInReported.current) return
+    signInReported.current = true
+    if (connected === '1') toast.result({ ok: true, text: `${info.title} connected.` })
+    else {
+      const error = sp.get('error') ?? ''
+      toast.error(SIGN_IN_ERRORS[error] || error || 'Sign-in failed.')
+      setGearOpen(true)
+    }
+  }, [sp, info.title, toast])
 
   const onChanged = useCallback(
     (msg?: string) => {

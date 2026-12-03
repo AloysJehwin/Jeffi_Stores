@@ -28,6 +28,7 @@ Register both where the provider allows it. The Accounts tab on Social Posts als
 | Social Posts: Facebook and Instagram (Meta app) | `/api/admin/social/callback` |
 | Meta Ads (Meta app) | `/api/admin/integrations/meta-ads/callback` |
 | Pinterest, LinkedIn, X, Google Business Profile, YouTube | `/api/admin/social/network/callback` |
+| Flipkart seller sign-in | `/api/admin/flipkart/oauth/callback` |
 
 Production example: `https://admin.jeffistores.in/api/admin/social/network/callback`.
 
@@ -166,6 +167,17 @@ Connections made before the insights and comments permissions were requested sho
 
 A store's own app needs no App Review while only people with a role on the app (admins, developers, testers) sign in with it, which covers a store connecting its own Pages and ad accounts.
 
+## 7. Flipkart partner app (seller sign-in)
+
+Keys: `FLIPKART_APP_ID` and `FLIPKART_APP_SECRET`. Flipkart forbids sellers sharing a self-access app with a third party, so hosted stores need this.
+
+1. Register as an **API Partner** at the [Flipkart Partner Dashboard](https://partners.flipkart.com/landing/home-page?redirect_url=/) with the company details.
+2. Profile, then Manage API Access, then Create Application, with the redirect URI `https://admin.jeffistores.in/api/admin/flipkart/oauth/callback` (https only).
+3. Put the two keys in `jeffi/production`, or save the app in the flagship admin under Flipkart, then the connect panel.
+4. Sign in with one seller account (turn on automatic invoicing in Seller Hub first) and run a pack, ready-to-dispatch, manifest and cancel before offering it to stores.
+
+Approval: partner verification takes about 3 days. Order notifications are a separate Seller Hub ticket (VAPT and NDA certificates) and are optional, since the sync job polls.
+
 ---
 
 ## Approvals that need no new keys
@@ -197,6 +209,7 @@ Pick Jeffi's main Merchant Center account, which has a verified homepage, for th
 - [ ] Amazon Ads API: security profile created, access requested
 - [ ] SP-API public app: profile, roles, app client, redirect URI
 - [ ] Pinterest app: Standard access requested
+- [ ] Flipkart partner app: API Partner verified, application created, live pack and dispatch checked
 - [ ] LinkedIn app: page verified, Community Management API requested
 - [ ] X: Basic tier, OAuth 2.0 client
 - [ ] Google Cloud: YouTube API on, GBP access form, scopes added, verification submitted

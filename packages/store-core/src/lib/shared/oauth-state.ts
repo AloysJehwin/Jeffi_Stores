@@ -24,6 +24,9 @@ export interface AdminOAuthState {
   metaApp?: 'own' | 'platform'
   // Every other provider: which app opened the consent screen (lib/integrations/own-apps).
   app?: 'own' | 'platform'
+  // Flipkart connect: the seller location and mode picked before consent.
+  locationId?: string
+  mode?: 'live' | 'sandbox'
   // Issued-at (unix seconds); stamped by signAdminState and checked by verifyAdminState.
   iat?: number
 }
