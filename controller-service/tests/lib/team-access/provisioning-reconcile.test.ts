@@ -39,6 +39,7 @@ vi.mock('@/lib/shared/db', () => ({
   queryMany: vi.fn(async () => [...h.users.values()].filter(u => u.status === 'active' && u.recent).map(u => ({ id: u.id }))),
 }))
 vi.mock('@/lib/controller-auth/audit', () => ({ controllerAudit: vi.fn() }))
+vi.mock('@controller/lib/team-access/dev-credentials/revoke', () => ({ revokeMemberDevices: vi.fn(async () => 0), sweepDevices: vi.fn(async () => 0) }))
 vi.mock('@/lib/controller-auth/users', () => ({
   getControllerUser: vi.fn(async (id: string) => h.users.get(id) ?? null),
   listControllerUsers: vi.fn(async () => [...h.users.values()]),

@@ -3,6 +3,7 @@ import { controllerAudit } from '@/lib/controller-auth/audit'
 import { hasControllerScope, ROLE_LABELS, isControllerRole } from '@/lib/controller-auth/roles'
 import { getControllerUser, listControllerUsers, type ControllerUser } from '@/lib/controller-auth/users'
 import { activateGrant, audit, getGrant, listGrants, member, revokeOne, type AccessGrant } from '../grants'
+import { sweepDevices } from '../dev-credentials/revoke'
 import { connectorFor, type ConnectorStatus } from '../connectors'
 import { TeamError, type Actor } from '../errors'
 import { PROVISIONED_SYSTEMS, ROLE_ACCESS, SYSTEM_LABELS, roleTargets, type ProvisionedSystem } from './matrix'
@@ -176,6 +177,8 @@ export function reconcileNewlyActive(): void {
 
 /** Everyone: active members, and anyone else still holding (or failing to lose) a grant. */
 export async function reconcileAll(trigger: Trigger, actor?: Actor | null, req?: Request | null): Promise<{ members: number; granted: number; revoked: number; failed: number; planned: number }> {
+  // Signed-in terminals of anyone no longer active (whatever the connector modes).
+  await sweepDevices().catch(err => console.error('[team-access] terminal sweep failed', (err as Error)?.message))
   const [users, grants] = await Promise.all([listControllerUsers(), listGrants()])
   const holding = new Set(grants.filter(g => g.state !== 'revoked').map(g => g.user_id))
   const sum = { members: 0, granted: 0, revoked: 0, failed: 0, planned: 0 }

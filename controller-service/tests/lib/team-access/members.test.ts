@@ -43,6 +43,7 @@ vi.mock('@controller/lib/team-access/certificates', () => certs)
 vi.mock('@controller/lib/team-access/grants', () => ({ revokeAllGrantsFor: vi.fn(async () => 1) }))
 vi.mock('@controller/lib/team-access/provisioning/reconcile', () => ({ reconcileSoon: vi.fn() }))
 vi.mock('@controller/lib/team-access/roles', () => ({ loadRolePresets: vi.fn(async () => h.presets) }))
+vi.mock('@controller/lib/team-access/dev-credentials/revoke', () => ({ revokeMemberDevices: vi.fn(async () => 0), sweepDevices: vi.fn(async () => 0) }))
 
 import { expireDueMembers, inviteMember, reactivateMember, reissueCertificate, removeMember, resendInvite, revokeCertificate, setMemberGithubLogin, setMemberScopes, suspendMember, updateMember } from '@controller/lib/team-access/members'
 import { sendControllerInvite, sendGithubLoginNotice } from '@/lib/controller-auth/emails'

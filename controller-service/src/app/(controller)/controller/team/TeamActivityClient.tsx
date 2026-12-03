@@ -10,7 +10,7 @@ import { EmptyState, ErrorState } from '@/components/admin/kit/states'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { btnGhost } from '@/components/admin/kit/core'
 
-type System = 'github' | 'azure' | 'aws'
+type System = 'github' | 'azure' | 'aws' | 'devcreds'
 interface ActivityRow {
   id: string
   user_id: string
@@ -41,6 +41,7 @@ const SYSTEM: StatusMap = {
   github: { label: 'GitHub', tone: 'muted' },
   azure: { label: 'Azure', tone: 'blue' },
   aws: { label: 'AWS', tone: 'amber' },
+  devcreds: { label: 'Dev credentials', tone: 'green' },
 }
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -150,7 +151,7 @@ export default function TeamActivityClient({ members, initialMember }: { members
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-foreground-muted">What team members did in GitHub, Azure and AWS. Only people managed here are shown.</p>
+      <p className="text-sm text-foreground-muted">What team members did in GitHub, Azure and AWS, and their dev credential use. Only people managed here are shown.</p>
       <div className="flex flex-wrap items-center gap-3">
         <SegmentedControl
           ariaLabel="System"
@@ -161,6 +162,7 @@ export default function TeamActivityClient({ members, initialMember }: { members
             { value: 'github', label: 'GitHub' },
             { value: 'azure', label: 'Azure' },
             { value: 'aws', label: 'AWS' },
+            { value: 'devcreds', label: 'Dev creds' },
           ]}
         />
         <Select value={member} onChange={setMember} options={[{ value: '', label: 'All members' }, ...members.map(m => ({ value: m.id, label: m.name || m.email }))]} aria-label="Member" />
