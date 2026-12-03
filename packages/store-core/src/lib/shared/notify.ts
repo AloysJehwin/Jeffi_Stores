@@ -20,6 +20,7 @@ import {
   sendVariantChangeRequestedWhatsApp,
 } from '@/lib/shared/whatsapp'
 import { notifyPush } from '@/lib/push/notify'
+import { mayContactBuyer } from '@/lib/marketplace/buyer-contact'
 
 // Unified order-notification dispatcher.
 // Always fire-and-forget. Routes each order event to the customer's chosen
@@ -43,7 +44,8 @@ async function getRecipient(userId: string | null): Promise<Recipient | null> {
 function pushOrder(userId: string | null, orderNumber: string, type: string, title: string, body: string): void {
   if (!userId) return
   ;(async () => {
-    const order = await queryOne<{ id: string }>('SELECT id FROM orders WHERE order_number = $1', [orderNumber]).catch(() => null)
+    const order = await queryOne<{ id: string; source: string | null }>('SELECT id, source FROM orders WHERE order_number = $1', [orderNumber]).catch(() => null)
+    if (!mayContactBuyer(order?.source)) return
     const id = typeof order?.id === 'string' ? order.id : null
     await notifyPush(userId, {
       category: 'orders',
