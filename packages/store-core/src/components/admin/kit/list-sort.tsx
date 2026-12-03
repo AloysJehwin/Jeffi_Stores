@@ -96,7 +96,7 @@ export function SortTh({
       className={`cursor-pointer select-none whitespace-nowrap hover:text-foreground ${align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'} ${className}`}
       onClick={() => cycle(col.key, col.type)}
     >
-      <span className="inline-flex items-center gap-1">
+      <span className={`inline-flex items-center gap-1 ${align === 'right' ? 'flex-row-reverse' : ''}`}>
         {children ?? col.label}
         <SortArrow state={s} />
       </span>
