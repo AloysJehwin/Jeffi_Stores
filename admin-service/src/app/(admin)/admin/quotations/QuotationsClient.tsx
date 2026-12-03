@@ -12,6 +12,7 @@ import { lockHeaders } from '@/lib/client/draft-lock-client'
 import { useToast } from '@/contexts/ToastContext'
 import RowActions from '@/components/admin/RowActions'
 import AdminSelect from '@/components/admin/AdminSelect'
+import GoogleDocsActions from '@/components/admin/google-docs/GoogleDocsActions'
 import { ap } from '@/lib/shared/admin-path'
 import LineItemsSection, {
   LineItem,
@@ -1643,6 +1644,14 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
                 disabled={isFinal}
                 className={inputCls + ' resize-none'}
                 placeholder="Any special terms or references..."
+              />
+              <GoogleDocsActions
+                key={editId ?? 'new'}
+                linkKey={editId ? `quotation:${editId}:notes` : null}
+                title={`${quoteNumber || 'Quotation'}: notes and terms`}
+                value={notes}
+                onChange={setNotes}
+                disabled={isFinal}
               />
             </div>
           </div>

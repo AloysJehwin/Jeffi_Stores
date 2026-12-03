@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ChevronRight, CornerLeftUp, HardDrive } from 'lucide-react'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
 import { Dialog } from '@/components/admin/kit'
@@ -9,7 +9,26 @@ import { driveApi, type DriveCrumb } from './api'
 import { FolderGlyph } from './DriveItems'
 
 /** Pick a destination folder. `exclude` hides the folders being moved (a folder can't go inside itself). */
-export default function MoveDialog({ title, exclude = [], allowRoot, onMove, onClose }: { title: string; exclude?: string[]; allowRoot?: boolean; onMove: (folderId: string | null) => Promise<void>; onClose: () => void }) {
+export default function MoveDialog({
+  title,
+  exclude = [],
+  allowRoot,
+  onMove,
+  onClose,
+  verb = 'Move',
+  rootLabel = 'the top level',
+  extra,
+}: {
+  title: string
+  exclude?: string[]
+  allowRoot?: boolean
+  onMove: (folderId: string | null) => Promise<void>
+  onClose: () => void
+  verb?: string
+  rootLabel?: string
+  /** Choices shown above the folder list (import format). */
+  extra?: ReactNode
+}) {
   const [at, setAt] = useState<string>('root')
   const [folders, setFolders] = useState<DriveFolder[] | null>(null)
   const [path, setPath] = useState<DriveCrumb[]>([])
@@ -56,11 +75,12 @@ export default function MoveDialog({ title, exclude = [], allowRoot, onMove, onC
             }}
             className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
           >
-            {!canDrop ? 'Open a folder' : at === 'root' ? 'Move to the top level' : `Move to ${here?.name}`}
+            {!canDrop ? 'Open a folder' : `${verb} to ${at === 'root' ? rootLabel : here?.name}`}
           </button>
         </>
       }
     >
+      {extra}
       <div className="mb-2 flex items-center gap-1 text-sm text-foreground-secondary">
         <HardDrive className="h-4 w-4" />
         <button type="button" onClick={() => setAt('root')} className="hover:underline">

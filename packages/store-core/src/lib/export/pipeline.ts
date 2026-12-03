@@ -176,14 +176,12 @@ export interface ExportResult {
   filename: string
 }
 
-export async function runExport(def: ExportDefinition, admin: AdminJWTPayload, body: ExportRequestBody, request?: Request): Promise<ExportResult> {
-  const { ctx, filters, columns } = await runContext(def, admin, body)
+/** The export's resolved document (header facts and row streams), shared by the file download and Google Sheets. */
+export async function buildDocument(def: ExportDefinition, admin: AdminJWTPayload, { ctx, filters, columns }: Awaited<ReturnType<typeof runContext>>) {
   const tenant = await resolveTenant()
   const run: Run = fn => (tenant ? runWithTenantContext(tenant, fn) : fn())
   const { options } = ctx
   const b = options.branding
-
-  await savePreset(admin.adminId, def.key, '', options).catch(err => console.error('[export] last-used not saved', err))
 
   const needBrand = b.header && (b.storeName || b.gstin || b.address || b.logo)
   const [sections, brand, generatedBy, described] = await Promise.all([
@@ -220,6 +218,17 @@ export async function runExport(def: ExportDefinition, admin: AdminJWTPayload, b
       summary: s.summary,
     })
   )
+  return { doc, run, rows: () => rows }
+}
+
+export async function runExport(def: ExportDefinition, admin: AdminJWTPayload, body: ExportRequestBody, request?: Request): Promise<ExportResult> {
+  const prepared = await runContext(def, admin, body)
+  const { ctx } = prepared
+  const { options } = ctx
+
+  await savePreset(admin.adminId, def.key, '', options).catch(err => console.error('[export] last-used not saved', err))
+
+  const { doc, run, rows: rowCount } = await buildDocument(def, admin, prepared)
 
   const render =
     ctx.format === 'csv'
@@ -234,6 +243,7 @@ export async function runExport(def: ExportDefinition, admin: AdminJWTPayload, b
   const finish = (completed: boolean) => {
     if (ended) return
     ended = true
+    const rows = rowCount()
     void run(() =>
       logAdminAudit({
         adminId: admin.adminId,

@@ -13,6 +13,7 @@ import ProductSupplierList, { SupplierRow } from './ProductSupplierList'
 import Toggle from '@/components/ui/Toggle'
 import DatePicker from '@/components/ui/DatePicker'
 import AIEnrichButton from './AIEnrichButton'
+import GoogleDocsActions from './google-docs/GoogleDocsActions'
 import AiMediaButton from './ai/AiMediaButton'
 import { AI_SIZE_PRESETS } from '@/lib/ai/media-features'
 import UnitsManager, { UnitLoadedInfo } from './UnitsManager'
@@ -3955,6 +3956,14 @@ export default function ProductForm({
                       placeholder="Enter product description"
                     />
                   </AIEnrichButton>
+                  <GoogleDocsActions
+                    key={product?.id ?? 'new'}
+                    linkKey={product?.id ? `product:${product.id}:description` : null}
+                    title={`${productName || 'Product'}: description`}
+                    value={description}
+                    onChange={setDescription}
+                    importable
+                  />
                 </div>
 
                 {/* Checkboxes */}
