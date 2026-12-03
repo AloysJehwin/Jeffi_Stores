@@ -59,8 +59,9 @@ export interface LabelLayout {
   height: number
   ops: LabelOp[]
   notes: LabelNote[]
-  barcode: { value: string; moduleDots: number; heightDots: number; quietDots: number } | null
-  qr: { value: string; version: number; ecc: Ecc; moduleDots: number; sizeDots: number; quietDots: number } | null
+  /** x/y is the top-left dot; quietDots is the least white left either side of the bars. */
+  barcode: { value: string; x: number; y: number; widthDots: number; moduleDots: number; heightDots: number; quietDots: number } | null
+  qr: { value: string; x: number; y: number; version: number; ecc: Ecc; moduleDots: number; sizeDots: number; quietDots: number } | null
 }
 
 // ── Prices ──────────────────────────────────────────────────────────────────
@@ -469,7 +470,8 @@ function attempt(a: Attempt): Candidate | null {
   const textW = (stacked || arrangement === 'plain' ? W - P : textRight) - P
   if (matrix && (stacked ? textRight - P : textW) < W * 0.34) return null
 
-  const span = arrangement === 'column' ? qrX : W
+  // Beside a full-height QR, the bars' own quiet zone (20 dots at least) must cover the rest of the QR's.
+  const span = arrangement === 'column' ? qrX - Math.max(0, quiet - 20) : W
   const modules = bars ? barModules(bars) : 0
   const x = bars ? barModuleDots(modules, span, P) : 0
   const blockH = x ? barHeight + f.hrLine : 0
@@ -544,7 +546,7 @@ function attempt(a: Attempt): Candidate | null {
     const text = ellipsize(content.barcode, (span - 2 * P) * DOT_PT, pt, false)
     const tw = widthOf(text, pt)
     ops.push({ type: 'text', x: left + (barsW - tw) / 2, y: top + hb + Math.round(em(pt) * 0.86), w: tw, sizePt: pt, text })
-    barcode = { value: content.barcode, moduleDots: x, heightDots: hb, quietDots: left }
+    barcode = { value: content.barcode, x: left, y: top, widthDots: barsW, moduleDots: x, heightDots: hb, quietDots: left }
   }
   if (matrix) ops.push(...qrOps(matrix, qrX, qrY, m))
 
@@ -559,7 +561,7 @@ function attempt(a: Attempt): Candidate | null {
     ops,
     barcode,
     qr: matrix
-      ? { value: a.qrValue, version: matrix.version, ecc: matrix.ecc, moduleDots: m, sizeDots: symbol, quietDots: quiet }
+      ? { value: a.qrValue, x: qrX, y: qrY, version: matrix.version, ecc: matrix.ecc, moduleDots: m, sizeDots: symbol, quietDots: quiet }
       : null,
   }
 }
