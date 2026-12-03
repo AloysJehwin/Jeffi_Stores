@@ -43,7 +43,7 @@ Common ground, and what this repo had before this work:
 | Waits and approvals | all | wait nodes, `human.approval`, `human.task` | kept; decide from the run page |
 | Schedules | all | executions at a time, daily or weekly | kept |
 | Versions and diffs | n8n, Zapier, Activepieces | versions, no diff | diff any two versions or a version and the draft; restore a version to the draft |
-| Variables and secrets | all | none | `{{env.NAME}}` per workflow; `{{secrets.NAME}}` encrypted, HTTP headers only, redacted in logs |
+| Variables and secrets | all | none | `{{env.NAME}}` per workflow; `{{secrets.NAME}}` from the platform's secrets, HTTP headers only, redacted in logs |
 | Rate limits, concurrency | Pipedream, Inngest, Windmill, Power Automate | per-program call caps only | `settings.maxRunsPerHour`, `settings.maxConcurrentRuns` |
 | Run search and filters | all | per-workflow list, status filter | Runs tab: workflow, status, source, test, date, text search |
 | Failure alerts | Zapier, Pipedream, Power Automate | none | bell notification per workflow or for all |
@@ -81,8 +81,8 @@ workflow variables and secrets, `flow.loop`.
   (run, node, branch, http, tool, event, message, wait, retry, admission, error, log), `message`, `data`, `duration_ms`.
 - `workflow_settings` (one row, id `global`): `retention_days` (default 30), `alert_on_failure`, `last_cleanup_at`,
   `last_cleanup`.
-- `workflow_secrets`: `name` (`^[A-Z][A-Z0-9_]{0,63}$`, unique), `value_enc` (AES-256-GCM via `token-cipher.ts`, the
-  existing `SOCIAL_TOKEN_ENC_KEY`: no new secret), `hint` (last 4 characters).
+- No secrets table (removed 2026-12-03): `{{secrets.NAME}}` reads `WORKFLOW_SECRET_<NAME>` from the platform's
+  secrets (`jeffi/production`, `jeffi-production` in Key Vault, `jeffi/local` in development).
 
 Graph JSON (no table change): `node.settings` (`retry`, `timeoutSeconds`), `node.disabled`, `node.pinned`
 (`{ port, output, runId, pinnedAt }`).
@@ -209,8 +209,7 @@ Section 7 lists every stage checked, what was wrong and what changed. Per-node b
 | `POST /runs/[runId]/decision` | | approval (unchanged) |
 | `GET /settings` · `PUT /settings` | `{ retentionDays?, alertOnFailure? }` | `{ settings: WorkflowGlobalSettings }` |
 | `POST /settings/cleanup` | | `{ result: { runs, executions, at } }` |
-| `GET /secrets` · `POST /secrets` | `{ name, value }` | `{ secrets }` · `201 { secret }` (value never returned) |
-| `DELETE /secrets/[id]` | | `{ ok: true }` |
+| `GET /secrets` | | `{ secrets: string[] }` (names only) |
 | `PATCH /[id]` | adds `settings?: Partial<WorkflowSettings>` | `{ workflow, validation }` |
 | `POST /[id]/versions/[versionId]/restore` | | `{ workflow, validation }` |
 
@@ -227,8 +226,8 @@ Execution rows (`/executions`) gain `skipped` and `skippedCount`.
 - **Runs tab** on Workflows: every run of every workflow, with workflow (inline dropdown search), status, source, test,
   date range and text search (contact name, last digits of a number, run id, error, outcome); "Load more" by cursor.
 - **Execution page** `/workflows/executions/[id]`: the execution, its skipped subjects and its runs.
-- **Settings tab**: retention days, failure alerts for all workflows, last cleanup and "Clean up now", secrets
-  (add, replace, delete; values never shown again).
+- **Settings tab**: retention days, failure alerts for all workflows, last cleanup and "Clean up now", secret
+  names (read-only; add `WORKFLOW_SECRET_<NAME>` to the platform's secrets, then redeploy).
 - **Editor**: workflow settings (gear icon): retention, error workflow, alerts, limits, run timeout, variables. Node
   settings in the inspector: retry, timeout, deactivate, pinned output (unpin). Versions (history icon): diff any two
   versions or a version and the draft, restore one to the draft.

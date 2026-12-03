@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "78bb20dcbf187865bfa63edd62deaeb57b0c38bb5c7c8cd637ad455b53a9dade",
+ "manifestHash": "5267a8f39055c52ecd3773b3ec2f821d443ef18e25520871be219b1ae67f5be6",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -58742,71 +58742,8 @@
    "guard": "delegated",
    "platform": "admin",
    "body": null,
-   "summary": "GET → { secrets }: names and timestamps only, never values.",
-   "command": "platform outreach-workflows-secrets list"
-  },
-  {
-   "id": "platform POST /api/admin/ecom/outreach/workflows/secrets",
-   "host": "platform",
-   "method": "POST",
-   "path": "/api/admin/ecom/outreach/workflows/secrets",
-   "gatewayPath": "/v1/platform/ecom/outreach/workflows/secrets",
-   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/secrets/route.ts",
-   "pathParams": [],
-   "query": [],
-   "queryParams": [],
-   "scope": "ecom_outreach:read",
-   "scopeSource": "path",
-   "scopes": [],
-   "guard": "delegated",
-   "platform": "admin",
-   "body": {
-    "type": "object",
-    "properties": {
-     "name": {
-      "type": "string"
-     },
-     "value": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 10000
-     }
-    },
-    "required": [
-     "name",
-     "value"
-    ]
-   },
-   "bodySource": "zod",
-   "bodyContentType": "application/json",
-   "summary": "POST { name, value } → 201 { secret }: creates or replaces a secret; the value is never returned.",
-   "command": "platform outreach-workflows-secrets create"
-  },
-  {
-   "id": "platform DELETE /api/admin/ecom/outreach/workflows/secrets/{id}",
-   "host": "platform",
-   "method": "DELETE",
-   "path": "/api/admin/ecom/outreach/workflows/secrets/{id}",
-   "gatewayPath": "/v1/platform/ecom/outreach/workflows/secrets/{id}",
-   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/secrets/[id]/route.ts",
-   "pathParams": [
-    {
-     "name": "id",
-     "catchAll": false,
-     "optional": false
-    }
-   ],
-   "query": [],
-   "queryParams": [],
-   "scope": "ecom_outreach:read",
-   "scopeSource": "path",
-   "scopes": [],
-   "guard": "delegated",
-   "platform": "admin",
-   "body": null,
-   "noBody": true,
-   "summary": "Removes a secret; 404 when it does not exist.",
-   "command": "platform outreach-workflows-secrets delete"
+   "summary": "GET → { secrets }: the names set in the platform's secrets, never values.",
+   "command": "platform outreach-workflows secrets"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/workflows/settings",

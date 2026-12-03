@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 
 const calls: { url: string; init?: RequestInit }[] = []
 let settings = { retentionDays: 30, alertOnFailure: false, lastCleanupAt: null as string | null, lastCleanup: null as null | { runs: number; executions: number; at: string }, updatedBy: null, updatedAt: null }
-let secrets: object[] = []
+let secrets: string[] = []
 
 beforeEach(() => {
   calls.length = 0
@@ -21,10 +21,6 @@ beforeEach(() => {
         settings = { ...settings, lastCleanup: { runs: 4, executions: 2, at: '2026-12-02T10:00:00Z' } }
         body = { result: settings.lastCleanup }
       } else if (url.endsWith('/secrets') && m === 'GET') body = { secrets }
-      else if (url.endsWith('/secrets') && m === 'POST') {
-        secrets = [{ id: 's1', name: 'API_KEY', hint: '…cret', created_by: null, created_at: '2026-12-02T10:00:00Z', updated_at: '2026-12-02T10:00:00Z' }]
-        body = { secret: secrets[0] }
-      }
       return { ok: true, json: async () => body } as Response
     }),
   )
@@ -55,17 +51,11 @@ describe('WorkflowSettingsClient', () => {
     expect(await screen.findByText(/removed 4 runs and 2 executions/)).toBeTruthy()
   })
 
-  it('adds a secret in upper snake case and never shows its value', async () => {
-    render(<WorkflowSettingsClient />)
-    const name = (await screen.findByLabelText('Secret name')) as HTMLInputElement
-    fireEvent.change(name, { target: { value: 'api key' } })
-    expect(name.value).toBe('API_KEY')
-    const value = screen.getByLabelText('Secret value') as HTMLInputElement
-    fireEvent.change(value, { target: { value: 'sekret' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save secret' }))
-    expect(await screen.findByText('…cret')).toBeTruthy()
-    expect(JSON.parse(calls.find(c => c.init?.method === 'POST' && c.url.endsWith('/secrets'))!.init!.body as string)).toEqual({ name: 'API_KEY', value: 'sekret' })
-    expect(value.value).toBe('')
-    expect(screen.queryByText('sekret')).toBeNull()
+  it('lists the secret names and has no input for a value', async () => {
+    secrets = ['N8N_TOKEN']
+    const { container } = render(<WorkflowSettingsClient />)
+    expect(await screen.findByText('N8N_TOKEN')).toBeTruthy()
+    expect(container.querySelector('input[type="password"]')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Save secret' })).toBeNull()
   })
 })
