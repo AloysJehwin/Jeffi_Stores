@@ -219,7 +219,7 @@ function ScanDialogBody({ onClose, onCode, title = 'Scan a barcode' }: DialogPro
   return (
     <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[1200] flex flex-col bg-black text-white">
       <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))]">
-        <h2 className="truncate text-base font-semibold">{title}</h2>
+        <h2 className="truncate text-base font-semibold" title={title}>{title}</h2>
         <button ref={closeRef} type="button" onClick={onClose} aria-label="Close scanner" title="Close scanner" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20">
           <X className="h-5 w-5" />
         </button>

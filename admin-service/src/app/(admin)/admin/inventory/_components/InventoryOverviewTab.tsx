@@ -219,13 +219,13 @@ function PeriodPicker({ value, today, onChange }: { value: Range; today: string;
   const active = matchPreset(value, today)
   return (
     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:justify-between">
-      <div className="flex w-fit gap-1 p-1 bg-surface-elevated border border-border-default rounded-lg overflow-x-auto max-w-full">
+      <div className="flex w-fit h-control gap-0.5 p-0.5 shrink-0 bg-surface-elevated border border-border-default rounded-lg overflow-x-auto max-w-full">
         {PRESETS.map(p => (
           <button
             key={p.id}
             type="button"
             onClick={() => onChange(presetRange(p.id, today))}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap ${
+            className={`px-2.5 text-xs font-medium rounded-md whitespace-nowrap ${
               active === p.id ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'
             }`}
           >
@@ -282,16 +282,16 @@ function AttentionList({ items }: { items: AttentionItem[] }) {
                       <li key={x.key} className="text-xs text-foreground-secondary flex flex-wrap gap-x-2">
                         {x.href ? (
                           x.external ? (
-                            <a href={x.href} className="hover:text-foreground hover:underline truncate max-w-full">
+                            <a href={x.href} title={x.text} className="hover:text-foreground hover:underline truncate max-w-full">
                               {x.text}
                             </a>
                           ) : (
-                            <Link href={x.href} className="hover:text-foreground hover:underline truncate max-w-full">
+                            <Link href={x.href} title={x.text} className="hover:text-foreground hover:underline truncate max-w-full">
                               {x.text}
                             </Link>
                           )
                         ) : (
-                          <span className="truncate max-w-full">{x.text}</span>
+                          <span className="truncate max-w-full" title={x.text}>{x.text}</span>
                         )}
                         {x.meta && <span className="text-foreground-muted">{x.meta}</span>}
                       </li>
@@ -549,7 +549,7 @@ export default function InventoryOverviewTab() {
             render: (r: ReorderRow) => (
               <Link
                 href={newPoHref(r)}
-                className="text-xs font-medium text-accent-500 hover:underline whitespace-nowrap"
+                className="block text-right text-xs font-medium text-accent-500 hover:underline whitespace-nowrap"
               >
                 Create PO
               </Link>
@@ -651,7 +651,7 @@ export default function InventoryOverviewTab() {
           disabled={loading}
           title="Refresh"
           aria-label="Refresh"
-          className="p-2 rounded-lg border border-border-default text-foreground-muted hover:text-foreground disabled:opacity-50"
+          className="control-md control-icon shrink-0 border border-border-default text-foreground-muted hover:text-foreground disabled:opacity-50"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
         </button>
@@ -856,7 +856,7 @@ export default function InventoryOverviewTab() {
                   {TYPE_LABEL[m.transaction_type] || m.transaction_type}
                 </Badge>
                 <div className="min-w-0 flex-1">
-                  <p className="text-foreground truncate">{label(m)}</p>
+                  <p className="text-foreground truncate" title={label(m)}>{label(m)}</p>
                   <p className="text-xs text-foreground-muted">
                     {when(m.created_at)}
                     {m.reference_label ? ` · ${m.reference_label}` : ''}

@@ -294,8 +294,8 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
           {/* ── Left panel ── */}
           <div className="flex-1 min-w-0 space-y-4">
             {/* Size selector */}
-            <div className="bg-surface-elevated border border-border-default rounded-xl p-4">
-              <h2 className="text-sm font-semibold text-foreground mb-3">Label Size</h2>
+            <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">Label Size</h2>
               <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                 {labelSizes
                   .filter(spec => spec.size !== 'shelf-card')
@@ -338,7 +338,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
             </div>
 
             {/* Output + copies */}
-            <div className="bg-surface-elevated border border-border-default rounded-xl p-4 flex flex-wrap items-center gap-3">
+            <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 flex flex-wrap items-center gap-3">
               <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
                 <CodesToggle value={codes} onChange={setCodes} />
                 <div className="flex items-center gap-2">
@@ -404,8 +404,8 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
             </div>
 
             {/* Category filter + product search */}
-            <div className="bg-surface-elevated border border-border-default rounded-xl p-4">
-              <h2 className="text-sm font-semibold text-foreground mb-3">Select Products &amp; Variants</h2>
+            <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">Select Products &amp; Variants</h2>
 
               {/* Category filters */}
               <div className="flex gap-2 mb-3">
@@ -477,7 +477,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                   className="w-full px-3 h-control-sm pl-9 rounded-lg border border-border-default bg-surface-secondary text-foreground text-sm placeholder:text-foreground-muted"
                 />
                 <svg
-                  className="absolute left-3 top-2.5 w-4 h-4 text-foreground-muted"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -517,11 +517,11 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                               idx === taIndex ? 'bg-amber-500/5' : 'hover:bg-surface-secondary'
                             } ${isSelected ? 'opacity-60' : ''}`}
                           >
-                            <span className="font-medium text-foreground truncate">
+                            <span className="font-medium text-foreground truncate" title={item.label}>
                               <Highlight text={item.label} query={query} />
                             </span>
                             {item.sublabel && (
-                              <span className="text-xs text-foreground-muted truncate">{item.sublabel}</span>
+                              <span className="text-xs text-foreground-muted truncate" title={item.sublabel}>{item.sublabel}</span>
                             )}
                           </button>
                         )
@@ -564,9 +564,9 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                           className="w-4 h-4 flex-shrink-0 accent-orange-500"
                         />
                         <div className="flex-1 min-w-0">
-                          <div className="text-sm font-medium text-foreground truncate leading-tight">{p.name}</div>
+                          <div className="text-sm font-medium text-foreground truncate leading-tight" title={p.name}>{p.name}</div>
                           {p.variant_name && (
-                            <div className="text-xs text-foreground-secondary truncate">{p.variant_name}</div>
+                            <div className="text-xs text-foreground-secondary truncate" title={p.variant_name}>{p.variant_name}</div>
                           )}
                           <div className="text-xs text-foreground-muted [overflow-wrap:anywhere]">
                             <span className="inline-flex items-center gap-1">
@@ -577,7 +577,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                           </div>
                         </div>
                         {displayPrice && (
-                          <div className="text-xs font-medium text-foreground-secondary shrink-0">{displayPrice}</div>
+                          <div className="text-xs font-medium tabular-nums text-foreground-secondary shrink-0">{displayPrice}</div>
                         )}
                       </label>
                     )
@@ -587,9 +587,9 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
 
             {/* Selected basket */}
             {selectedProducts.length > 0 && (
-              <div className="bg-surface-elevated border border-border-default rounded-xl p-4">
+              <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
                 <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-sm font-semibold text-foreground">
+                  <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">
                     Selected — {selectedProducts.length} item{selectedProducts.length !== 1 ? 's' : ''}
                   </h2>
                   <button
@@ -611,7 +611,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                       onClick={() => setPreviewIndex(idx)}
                     >
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium text-foreground truncate leading-tight">{p.name}</div>
+                        <div className="text-sm font-medium text-foreground truncate leading-tight" title={p.name}>{p.name}</div>
                         {p.variant_name && <div className="text-xs text-foreground-secondary">{p.variant_name}</div>}
                         <div className="text-xs text-foreground-muted [overflow-wrap:anywhere]">
                           <span className="inline-flex items-center gap-1">
@@ -627,7 +627,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                             e.stopPropagation()
                             updateProductCopies(p.id, p.copies - 1)
                           }}
-                          className="w-6 h-6 flex items-center justify-center rounded border border-border-default bg-surface-primary text-foreground-secondary hover:bg-surface-secondary transition-colors text-sm font-medium"
+                          className="w-6 h-6 flex items-center justify-center rounded border border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary transition-colors text-sm font-medium"
                         >
                           −
                         </button>
@@ -639,7 +639,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                             e.stopPropagation()
                             updateProductCopies(p.id, p.copies + 1)
                           }}
-                          className="w-6 h-6 flex items-center justify-center rounded border border-border-default bg-surface-primary text-foreground-secondary hover:bg-surface-secondary transition-colors text-sm font-medium"
+                          className="w-6 h-6 flex items-center justify-center rounded border border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary transition-colors text-sm font-medium"
                         >
                           +
                         </button>
@@ -665,9 +665,9 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
 
           {/* ── Right panel — preview ── */}
           <div className="w-full lg:w-72 shrink-0 admin-sticky-pane">
-            <div className="bg-surface-elevated border border-border-default rounded-xl p-4">
+            <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
               <div className="flex items-center justify-between mb-1">
-                <h2 className="text-sm font-semibold text-foreground">Preview</h2>
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Preview</h2>
                 <span className="text-xs text-foreground-muted">{activeSize.label}</span>
               </div>
               <p className="text-xs text-foreground-muted mb-3">
@@ -756,7 +756,10 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
               )}
 
               {previewProduct ? (
-                <p className="text-xs text-foreground-muted text-center mt-2 truncate">
+                <p
+                  className="text-xs text-foreground-muted text-center mt-2 truncate"
+                  title={`${previewProduct.name}${previewProduct.variant_name ? ` — ${previewProduct.variant_name}` : ''}`}
+                >
                   {previewProduct.name}
                   {previewProduct.variant_name ? ` — ${previewProduct.variant_name}` : ''}
                 </p>

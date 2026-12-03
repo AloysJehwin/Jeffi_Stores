@@ -138,7 +138,7 @@ export default function ScanActionPopup({ role, scopes, host }: { role: string; 
   return createPortal(
     <div className="fixed inset-0 z-[10000] flex items-start justify-center p-4 sm:pt-16 bg-black/50" onClick={close}>
       <div
-        className="w-full max-w-md bg-surface-elevated rounded-2xl shadow-2xl border border-border-default overflow-hidden"
+        className="w-full max-w-md max-h-full overflow-y-auto bg-surface-elevated rounded-2xl shadow-2xl border border-border-default"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-3 border-b border-border-default">

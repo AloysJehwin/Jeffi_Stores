@@ -8,6 +8,8 @@ import { SortTh, useListSort, type SortCol } from '@/components/admin/kit/list-s
 import { TONE_CLS } from '@/components/admin/kit/tones'
 import Link from 'next/link'
 import AdminSelect from '@/components/admin/AdminSelect'
+import IconButton from '@/components/ui/IconButton'
+import { ACTION_ICONS } from '@/components/admin/action-icons'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { ap } from '@/lib/shared/admin-path'
 import DatePicker from '@/components/ui/DatePicker'
@@ -98,7 +100,7 @@ function todayIST(): string {
 
 function OwnDelhiveryNote() {
   return (
-    <div className="rounded-xl border border-border-default bg-surface-elevated px-6 py-4">
+    <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Delhivery Account</h2>
       <p className="text-sm text-foreground-secondary mt-1">
         This store ships on its own Delhivery account and is billed by Delhivery directly. The store owner manages the
@@ -110,7 +112,7 @@ function OwnDelhiveryNote() {
 
 function CentralDelhiveryNote() {
   return (
-    <div className="rounded-xl border border-border-default bg-surface-elevated px-6 py-4">
+    <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Delhivery Account</h2>
       <p className="text-sm text-foreground-secondary mt-1">Central account, managed in the controller.</p>
     </div>
@@ -237,8 +239,8 @@ function WarehousesCard({ defaultWarehouse }: { defaultWarehouse: DefaultWarehou
   const extraWarehouses = warehouses.filter(w => w.name !== defaultWarehouse.pickupLocation)
 
   return (
-    <div className="rounded-xl border border-border-default bg-surface-elevated mb-6">
-      <div className="px-6 py-4 border-b border-border-default flex flex-wrap items-center justify-between gap-3">
+    <div className="rounded-xl border border-border-default bg-surface-elevated">
+      <div className="px-4 py-4 sm:px-5 border-b border-border-default flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Pickup Warehouses</h2>
           <span className="text-sm text-foreground-secondary">
@@ -255,7 +257,7 @@ function WarehousesCard({ defaultWarehouse }: { defaultWarehouse: DefaultWarehou
           </button>
         )}
       </div>
-      <div className="px-6 py-4 space-y-3">
+      <div className="px-4 py-4 sm:px-5 space-y-3">
         {open && canWrite && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-border-default bg-surface-secondary/40 p-4">
             {(
@@ -305,13 +307,18 @@ function WarehousesCard({ defaultWarehouse }: { defaultWarehouse: DefaultWarehou
               className="w-full flex items-center justify-between gap-3 text-left"
             >
               <div className="min-w-0">
-                <p className="text-sm font-medium text-foreground truncate">
-                  {defaultWarehouse.pickupLocation || 'Default pickup'}
-                  <span className="ml-2 inline-block rounded bg-accent-500/10 px-1.5 py-0.5 text-[11px] font-medium text-accent-600">
+                <p className="flex items-center gap-2 text-sm font-medium text-foreground">
+                  <span className="min-w-0 truncate" title={defaultWarehouse.pickupLocation || undefined}>
+                    {defaultWarehouse.pickupLocation || 'Default pickup'}
+                  </span>
+                  <span className="shrink-0 rounded bg-accent-500/10 px-1.5 py-0.5 text-[11px] font-medium text-accent-600">
                     Default
                   </span>
                 </p>
-                <p className="text-xs text-foreground-secondary truncate">
+                <p
+                  className="text-xs text-foreground-secondary truncate"
+                  title={[defaultWarehouse.sellerAddress, defaultWarehouse.sellerPhone].filter(Boolean).join(' · ') || undefined}
+                >
                   {[defaultWarehouse.sellerAddress, defaultWarehouse.sellerPhone].filter(Boolean).join(' · ') ||
                     'Registered pickup identity used on shipments'}
                 </p>
@@ -366,8 +373,8 @@ function WarehousesCard({ defaultWarehouse }: { defaultWarehouse: DefaultWarehou
             extraWarehouses.map(w => (
               <li key={w.name} className="py-2 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-foreground truncate">{w.name}</p>
-                  <p className="text-xs text-foreground-secondary truncate">
+                  <p className="text-sm font-medium text-foreground truncate" title={w.name}>{w.name}</p>
+                  <p className="text-xs text-foreground-secondary truncate" title={[w.address, w.pin].filter(Boolean).join(' · ') || undefined}>
                     {[w.address, w.pin].filter(Boolean).join(' · ') || '—'}
                   </p>
                 </div>
@@ -383,14 +390,14 @@ function WarehousesCard({ defaultWarehouse }: { defaultWarehouse: DefaultWarehou
                       >
                         {rowBusy === w.name ? '…' : 'Set as default'}
                       </button>
-                      <button
-                        type="button"
+                      <IconButton
+                        icon={ACTION_ICONS.delete.icon}
+                        label="Remove"
+                        variant="danger"
+                        size="sm"
                         onClick={() => remove(w.name)}
                         disabled={rowBusy === w.name}
-                        className="px-2.5 h-control-sm rounded-lg border border-red-500/40 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-500/10 disabled:opacity-40 transition-colors"
-                      >
-                        Remove
-                      </button>
+                      />
                     </>
                   )}
                 </div>
@@ -637,7 +644,7 @@ export default function DelhiveryPageClient({
   }
 
   return (
-    <div>
+    <div className="space-y-5">
       {/* An own-account tenant is billed by Delhivery and manages its token in the ecom portal.
           Platform-Delhivery tenants are billed by wallet per AWB — the wallet lives on the common
           Wallet page + top-nav badge now, so it is not duplicated here. */}
@@ -646,8 +653,8 @@ export default function DelhiveryPageClient({
 
       <WarehousesCard defaultWarehouse={defaultWarehouse} />
 
-      <div className="rounded-xl border border-border-default bg-surface-elevated mb-6">
-        <div className="px-6 py-4 border-b border-border-default flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-xl border border-border-default bg-surface-elevated">
+        <div className="px-4 py-4 sm:px-5 border-b border-border-default flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Eligible Orders</h2>
             {loading ? <Sk className="h-3.5 w-16" /> : <span className="text-sm text-foreground-secondary">{orders.length} found</span>}
@@ -689,7 +696,7 @@ export default function DelhiveryPageClient({
           </div>
         ) : (
           <>
-            <div className="md:hidden p-4 pt-0 space-y-3">
+            <div className="md:hidden p-4 space-y-3">
               <EligibleOrdersMobileList orders={pagedOrders} selected={selected} onToggle={toggle} />
             </div>
             <div className="hidden md:block overflow-x-auto">
@@ -756,9 +763,9 @@ export default function DelhiveryPageClient({
               </table>
             </div>
 
-            <Pager control={ordersPager} noun="orders" className="px-6 pb-3" />
+            <Pager control={ordersPager} noun="orders" className="px-4 pb-3 sm:px-5" />
 
-            <div className="px-6 py-4 border-t border-border-default flex flex-wrap items-center justify-between gap-3">
+            <div className="px-4 py-4 sm:px-5 border-t border-border-default flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-foreground-secondary">
                 {selected.size} of {orders.length} selected
               </p>
@@ -802,7 +809,7 @@ export default function DelhiveryPageClient({
 
       {pickupHistory.length > 0 && (
         <div className="rounded-xl border border-border-default bg-surface-elevated">
-          <div className="px-6 py-4 border-b border-border-default flex flex-wrap items-start justify-between gap-3">
+          <div className="px-4 py-4 sm:px-5 border-b border-border-default flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Pickup Request History</h2>
               <p className="text-sm text-foreground-secondary mt-0.5">
@@ -876,7 +883,7 @@ export default function DelhiveryPageClient({
                         </td>
                         <td className="px-4 py-3">
                           <span
-                            className={`inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-medium capitalize ${STATUS_STYLES[status] ?? STATUS_STYLES.pending}`}
+                            className={`inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium capitalize ${STATUS_STYLES[status] ?? STATUS_STYLES.pending}`}
                           >
                             {status.replace('_', ' ')}
                           </span>
@@ -888,7 +895,7 @@ export default function DelhiveryPageClient({
                                 onClick={() => handleDownloadLabels(req)}
                                 disabled={downloadingId === req.id}
                                 title="Download all shipping labels in this pickup request (one PDF)"
-                                className="h-[34px] px-3 flex items-center gap-1.5 rounded-lg border border-border-default text-foreground-secondary hover:text-foreground hover:border-accent-500 disabled:opacity-50 transition-colors whitespace-nowrap"
+                                className="h-control px-3 flex items-center gap-1.5 rounded-lg border border-border-default text-foreground-secondary hover:text-foreground hover:border-accent-500 disabled:opacity-50 transition-colors whitespace-nowrap"
                               >
                                 {downloadingId === req.id ? (
                                   <svg className="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24">
@@ -929,7 +936,7 @@ export default function DelhiveryPageClient({
                                 onClick={() => handleRefresh(req)}
                                 disabled={refreshingId === req.id}
                                 title="Poll AWB tracking for live pickup status"
-                                className="h-[34px] w-[34px] flex items-center justify-center rounded-lg border border-border-default text-foreground-secondary hover:text-foreground hover:border-accent-500 disabled:opacity-50 transition-colors"
+                                className="h-control w-8 shrink-0 flex items-center justify-center rounded-lg border border-border-default text-foreground-secondary hover:text-foreground hover:border-accent-500 disabled:opacity-50 transition-colors"
                               >
                                 <svg
                                   className={`w-3.5 h-3.5 ${refreshingId === req.id ? 'animate-spin' : ''}`}
@@ -952,7 +959,7 @@ export default function DelhiveryPageClient({
                                   setAddAwbFor(addAwbFor === req.id ? null : req.id)
                                   setAddAwbOrderId('')
                                 }}
-                                className="hidden lg:inline-flex items-center justify-center h-[34px] px-3 rounded-lg text-sm font-medium bg-surface border border-border-default text-foreground-secondary hover:text-foreground hover:border-accent-500 transition-colors whitespace-nowrap"
+                                className="hidden lg:inline-flex items-center justify-center h-control px-3 rounded-lg text-sm font-medium bg-surface border border-border-default text-foreground-secondary hover:text-foreground hover:border-accent-500 transition-colors whitespace-nowrap"
                               >
                                 + Add AWB
                               </button>
@@ -1011,7 +1018,7 @@ export default function DelhiveryPageClient({
                               <button
                                 onClick={() => handleAddAwb(req.id)}
                                 disabled={!addAwbOrderId || addAwbLoading}
-                                className="h-[34px] px-3 text-xs font-semibold rounded-lg bg-accent-500 hover:bg-accent-600 text-white disabled:opacity-50 transition-colors whitespace-nowrap"
+                                className="h-control px-3 text-xs font-semibold rounded-lg bg-accent-500 hover:bg-accent-600 text-white disabled:opacity-50 transition-colors whitespace-nowrap"
                               >
                                 {addAwbLoading ? 'Adding…' : 'Confirm'}
                               </button>
@@ -1020,7 +1027,7 @@ export default function DelhiveryPageClient({
                                   setAddAwbFor(null)
                                   setAddAwbOrderId('')
                                 }}
-                                className="h-[34px] px-3 text-xs font-medium rounded-lg border border-border-default text-foreground-secondary hover:text-foreground transition-colors"
+                                className="h-control px-3 text-xs font-medium rounded-lg border border-border-default text-foreground-secondary hover:text-foreground transition-colors"
                               >
                                 Cancel
                               </button>
@@ -1034,7 +1041,7 @@ export default function DelhiveryPageClient({
               </tbody>
             </table>
           </div>
-          <Pager control={historyPager} noun="pickups" className="px-6 pb-3" />
+          <Pager control={historyPager} noun="pickups" className="px-4 pb-3 sm:px-5" />
         </div>
       )}
     </div>

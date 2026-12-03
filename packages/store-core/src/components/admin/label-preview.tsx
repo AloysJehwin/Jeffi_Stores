@@ -45,14 +45,14 @@ const CODE_CHOICES: { value: LabelCodes; label: string }[] = [
 
 export function CodesToggle({ value, onChange }: { value: LabelCodes; onChange: (value: LabelCodes) => void }) {
   return (
-    <div role="group" aria-label="Codes to print" className="flex rounded-lg border border-border-default overflow-hidden">
+    <div role="group" aria-label="Codes to print" className="flex h-control rounded-lg border border-border-default overflow-hidden">
       {CODE_CHOICES.map(c => (
         <button
           key={c.value}
           type="button"
           aria-pressed={value === c.value}
           onClick={() => onChange(c.value)}
-          className={`px-3 h-control-sm text-sm font-medium whitespace-nowrap transition-colors ${value === c.value ? 'bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
+          className={`px-3 text-sm font-medium whitespace-nowrap transition-colors ${value === c.value ? 'bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
         >
           {c.label}
         </button>

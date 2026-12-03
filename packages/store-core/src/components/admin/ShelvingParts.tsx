@@ -243,14 +243,14 @@ export function LocationForm({
                   {!lvl.required && <span className="normal-case font-normal ml-0.5">(opt)</span>}
                 </span>
                 {locked ? (
-                  <div className="w-16 px-2 py-1.5 rounded-lg border border-border-default bg-surface-secondary text-foreground text-sm font-mono text-center select-none text-foreground-muted">
+                  <div className="w-16 h-control flex items-center justify-center px-2 rounded-lg border border-border-default bg-surface-secondary text-sm font-mono select-none text-foreground-muted">
                     {lvl.value || '–'}
                   </div>
                 ) : (
                   <input
                     value={lvl.value}
                     onChange={e => lvl.onChange(e.target.value)}
-                    className={`${fieldInputCls} w-16 px-2 font-mono text-center`}
+                    className={`${fieldInputCls} !w-16 px-2 font-mono text-center`}
                     placeholder={lvl.placeholder}
                     maxLength={10}
                   />
@@ -337,8 +337,8 @@ export function StockRow({
     const days = Math.round((new Date(expiry).getTime() - Date.now()) / 86400000)
     if (days < 0) return 'text-red-500 font-semibold'
     if (days <= 7) return 'text-orange-500 font-semibold'
-    if (days <= 30) return 'text-yellow-600 font-semibold'
-    return 'text-green-600'
+    if (days <= 30) return 'text-yellow-600 dark:text-yellow-400 font-semibold'
+    return 'text-green-600 dark:text-green-400'
   }
 
   async function saveQty() {
@@ -428,11 +428,11 @@ export function StockRow({
   const unitStep = isContinuous ? (factor < 1 ? factor : 0.001) : 1
 
   return (
-    <div className="px-4 py-3">
+    <div className="px-4 py-3 sm:px-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-foreground truncate">{row.product_name}</p>
-          {row.variant_name && <p className="text-xs text-foreground-secondary truncate mt-0.5">{row.variant_name}</p>}
+          <p className="text-sm font-medium text-foreground truncate" title={row.product_name}>{row.product_name}</p>
+          {row.variant_name && <p className="text-xs text-foreground-secondary truncate mt-0.5" title={row.variant_name}>{row.variant_name}</p>}
           <p className="text-xs font-mono text-foreground-muted mt-0.5 [overflow-wrap:anywhere]">
             <span className="inline-flex items-center gap-1">
               {row.sku}
@@ -450,7 +450,7 @@ export function StockRow({
                 min={unitStep}
                 step={unitStep}
                 max={undefined}
-                className={`${fieldInputCls} w-20 px-2 text-center`}
+                className={`${fieldInputCls} !w-20 px-2 text-center`}
               />
               <span className="text-xs text-foreground-muted">{unitLabel}</span>
               <button
@@ -617,7 +617,7 @@ export function StockRow({
                     <th className="px-3 py-1.5 w-7"></th>
                     <th className="px-3 py-1.5 text-left font-medium text-foreground-muted">Lot</th>
                     <th className="px-3 py-1.5 text-left font-medium text-foreground-muted">Expiry</th>
-                    <th className="px-3 py-1.5 text-left font-medium text-foreground-muted">Avail</th>
+                    <th className="px-3 py-1.5 text-right font-medium text-foreground-muted">Avail</th>
                     <th className="px-3 py-1.5 text-left font-medium text-foreground-muted">Move qty</th>
                   </tr>
                 </thead>
@@ -684,7 +684,7 @@ export function StockRow({
                             <span className="text-foreground-muted">—</span>
                           )}
                         </td>
-                        <td className="px-3 py-2 text-foreground">{toSell(b.quantity_remaining)}</td>
+                        <td className="px-3 py-2 text-right tabular-nums text-foreground">{toSell(b.quantity_remaining)}</td>
                         <td className="px-3 py-2" onClick={e => e.stopPropagation()}>
                           {checked ? (
                             <div className="flex items-center gap-1">

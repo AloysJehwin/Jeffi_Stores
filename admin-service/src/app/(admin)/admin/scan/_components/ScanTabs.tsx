@@ -17,7 +17,7 @@ export default function ScanTabs() {
   const [tab, setTab] = useTab<Tab>(['scan', 'overview'], 'scan')
   return (
     <div className="flex flex-1 flex-col">
-      <div className="px-4 pt-3 bg-surface space-y-3">
+      <div className="px-4 pt-4 sm:px-6 sm:pt-6 bg-surface space-y-5">
         <PageHeader title="QuickScan" description="Scan a packing slip QR to update orders, or a product label QR to view product details" />
         <Tabs tabs={[...TABS]} value={tab} onChange={setTab} />
       </div>

@@ -331,11 +331,11 @@ export default function BatchSerialLabelPicker({
   )
 
   return (
-    <div className={`grid ${compact ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-[1fr_260px]'} gap-4`}>
+    <div className={`grid ${compact ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-[minmax(0,1fr)_18rem]'} gap-4`}>
       <div className="space-y-4 min-w-0">
         {/* Label Size */}
-        <div className="bg-surface-elevated border border-border-default rounded-xl p-4">
-          <h2 className="text-sm font-semibold text-foreground mb-3">Label Size</h2>
+        <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">Label Size</h2>
           <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
             {printableSizes.map(spec => {
               const isActive = spec.size === selectedSize
@@ -375,7 +375,7 @@ export default function BatchSerialLabelPicker({
         </div>
 
         {/* Output + copies */}
-        <div className="bg-surface-elevated border border-border-default rounded-xl p-4 flex flex-wrap items-center gap-3 sm:gap-4">
+        <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 flex flex-wrap items-center gap-3">
           <CodesToggle value={codes} onChange={setCodes} />
           <div className="flex items-center gap-2">
             {(['thermal', 'sheet'] as const).map(m => (
@@ -429,8 +429,8 @@ export default function BatchSerialLabelPicker({
 
         {/* Picker */}
         {mode === 'batch' ? (
-          <div className="bg-surface-elevated border border-border-default rounded-xl p-4">
-            <h2 className="text-sm font-semibold text-foreground mb-3">Select batches</h2>
+          <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">Select batches</h2>
             {!lockProduct && (
               <div className="mb-3">
                 <AdminTypeahead
@@ -481,7 +481,10 @@ export default function BatchSerialLabelPicker({
                           )}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-foreground truncate">
+                          <p
+                            className="text-sm font-medium text-foreground truncate"
+                            title={`${b.product_name}${b.variant_name ? ` — ${b.variant_name}` : ''}`}
+                          >
                             {b.product_name}
                             {b.variant_name ? ` — ${b.variant_name}` : ''}
                           </p>
@@ -523,8 +526,8 @@ export default function BatchSerialLabelPicker({
             )}
           </div>
         ) : (
-          <div className="bg-surface-elevated border border-border-default rounded-xl p-4">
-            <h2 className="text-sm font-semibold text-foreground mb-1">Select serials</h2>
+          <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-1">Select serials</h2>
             {/* Product picker: pick a serialized product, then its in-stock serials load.
                 Skipped when the popup locks a single product, or once a product is chosen. */}
             {!lockProduct && !chosenProduct ? (
@@ -577,7 +580,10 @@ export default function BatchSerialLabelPicker({
                         className="w-full flex items-center gap-3 px-3 py-2 rounded-lg border border-border-default hover:bg-surface-secondary text-left transition-colors"
                       >
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-foreground truncate">
+                          <p
+                            className="text-sm font-medium text-foreground truncate"
+                            title={`${p.product_name}${p.variant_name ? ` — ${p.variant_name}` : ''}`}
+                          >
                             {p.product_name}
                             {p.variant_name ? ` — ${p.variant_name}` : ''}
                           </p>
@@ -671,7 +677,7 @@ export default function BatchSerialLabelPicker({
                             </svg>
                           )}
                         </div>
-                        <span className="text-sm font-mono text-foreground truncate">{s.serial_number}</span>
+                        <span className="text-sm font-mono text-foreground truncate" title={s.serial_number}>{s.serial_number}</span>
                         {s.lot_number && (
                           <span className="text-[10px] text-foreground-muted ml-auto shrink-0">LOT {s.lot_number}</span>
                         )}
@@ -687,9 +693,9 @@ export default function BatchSerialLabelPicker({
 
       {/* Preview */}
       <div className={compact ? '' : 'admin-sticky-pane self-start'}>
-        <div className="bg-surface-elevated border border-border-default rounded-xl p-4">
+        <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
           <div className="flex items-center justify-between mb-2">
-            <h3 className="text-sm font-semibold text-foreground">Preview</h3>
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">Preview</h3>
             <span className="text-[11px] text-foreground-muted">{activeSize.label}</span>
           </div>
           <div className="flex items-center justify-center bg-surface-secondary rounded-lg p-4 min-h-[120px]">
