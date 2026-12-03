@@ -275,5 +275,17 @@ ALTER TABLE ONLY public.drive_shares
 
 ALTER TABLE ONLY public.drive_shares
     ADD CONSTRAINT drive_shares_file_id_fkey FOREIGN KEY (file_id) REFERENCES public.drive_files(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.drive_google_links
+    ADD CONSTRAINT drive_google_links_file_id_fkey FOREIGN KEY (file_id) REFERENCES public.drive_files(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.drive_google_links
+    ADD CONSTRAINT drive_google_links_sync_folder_id_fkey FOREIGN KEY (sync_folder_id) REFERENCES public.drive_folders(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.drive_google_folders
+    ADD CONSTRAINT drive_google_folders_folder_id_fkey FOREIGN KEY (folder_id) REFERENCES public.drive_folders(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.drive_google_folders
+    ADD CONSTRAINT drive_google_folders_synced_under_fkey FOREIGN KEY (synced_under) REFERENCES public.drive_folders(id) ON DELETE CASCADE;
 ALTER TABLE shelf_stock_transactions DROP CONSTRAINT IF EXISTS shelf_stock_transactions_location_id_fkey;
 ALTER TABLE shelf_stock_transactions ADD CONSTRAINT shelf_stock_transactions_location_id_fkey FOREIGN KEY (location_id) REFERENCES shelf_locations(id) ON DELETE SET NULL;
