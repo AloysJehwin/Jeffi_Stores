@@ -362,6 +362,7 @@ describe('publishInstagramImage', () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ id: 'c1' }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ status_code: 'FINISHED' }) })
       .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ id: 'pub1' }) })
     vi.stubGlobal('fetch', fetchMock)
     expect(await publishInstagramImage({ igUserId: 'ig', imageUrl: 'u', caption: 'c', accessToken: 't' })).toEqual({
@@ -385,6 +386,7 @@ describe('publishInstagramCarousel', () => {
       .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ id: 'ch1' }) })
       .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ id: 'ch2' }) })
       .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ id: 'parent' }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ status_code: 'FINISHED' }) })
       .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ id: 'pub' }) })
     vi.stubGlobal('fetch', fetchMock)
     const r = await publishInstagramCarousel({ igUserId: 'ig', imageUrls: ['a', 'b'], caption: 'c', accessToken: 't' })

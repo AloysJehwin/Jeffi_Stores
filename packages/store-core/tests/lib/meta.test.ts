@@ -211,6 +211,7 @@ describe('publishInstagramImage', () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(res(200, { id: 'CONT_1' })) // media create
+      .mockResolvedValueOnce(res(200, { status_code: 'FINISHED' })) // poll
       .mockResolvedValueOnce(res(200, { id: 'PUB_1' })) // media_publish
     vi.stubGlobal('fetch', fetchMock)
     const { publishInstagramImage } = await import('@/lib/catalog/meta')
@@ -222,7 +223,7 @@ describe('publishInstagramImage', () => {
     })
     expect(r).toEqual({ id: 'PUB_1' })
     expect(fetchMock.mock.calls[0][0]).toContain('/IG1/media')
-    expect(fetchMock.mock.calls[1][0]).toContain('/IG1/media_publish')
+    expect(fetchMock.mock.calls[2][0]).toContain('/IG1/media_publish')
   })
 
   it('propagates error from container create', async () => {
@@ -258,6 +259,7 @@ describe('publishInstagramCarousel', () => {
       .mockResolvedValueOnce(res(200, { id: 'CHILD_1' }))
       .mockResolvedValueOnce(res(200, { id: 'CHILD_2' }))
       .mockResolvedValueOnce(res(200, { id: 'PARENT_1' }))
+      .mockResolvedValueOnce(res(200, { status_code: 'FINISHED' }))
       .mockResolvedValueOnce(res(200, { id: 'PUB_1' }))
     vi.stubGlobal('fetch', fetchMock)
     const { publishInstagramCarousel } = await import('@/lib/catalog/meta')
