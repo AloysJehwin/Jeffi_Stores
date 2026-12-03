@@ -1,0 +1,175 @@
+import { casePorts, saveAs } from './shared'
+import type { NodeSpec } from './types'
+
+export const AI_NODES: Record<string, NodeSpec> = {
+  // AI (all through the AI gateway)
+  'ai.agent': {
+    label: 'AI agent',
+    category: 'ai',
+    description: "Hands the contact to an agent (its skill and tools) until it sets an outcome or hands off. The agent's own skill decides whether it calls or writes on WhatsApp.",
+    ports: ['done', 'handed_off', 'failed'],
+    fields: [
+      { key: 'skillId', label: 'Agent', kind: 'skill', required: true },
+      { key: 'instruction', label: 'Goal for this step', kind: 'textarea' },
+      { key: 'inputs', label: 'Agent inputs', kind: 'args', help: "The agent's declared inputs by name; the phone, name and language fill themselves, other inputs fall back to {{trigger.data.<name>}}." },
+      { key: 'timeoutMinutes', label: 'Give up after (minutes)', kind: 'minutes', default: 4320 },
+    ],
+    waits: true,
+    channel: true,
+  },
+  'ai.classify': {
+    label: 'Classify reply',
+    category: 'ai',
+    description: 'Sorts a text (usually the last reply) into one of your labels; one exit per label, plus "other".',
+    ports: casePorts('labels', 'other'),
+    fields: [
+      { key: 'text', label: 'Text', kind: 'text', required: true, default: '{{nodes.last_reply.text}}' },
+      { key: 'labels', label: 'Labels', kind: 'labels', required: true, default: ['interested', 'not_interested', 'later'] },
+      { key: 'instruction', label: 'How to decide', kind: 'textarea' },
+    ],
+  },
+  'ai.respond': {
+    label: 'AI reply',
+    category: 'ai',
+    description: 'Writes a WhatsApp reply from your instruction and the conversation so far, and sends it.',
+    ports: ['ok', 'error'],
+    fields: [
+      { key: 'instruction', label: 'What to say', kind: 'textarea', required: true },
+      { key: 'skillId', label: 'Voice and facts from agent', kind: 'skill' },
+    ],
+    channel: true,
+  },
+
+  // Agents working together
+  'agent.router': {
+    label: 'Route to agent',
+    category: 'ai',
+    description: 'A supervisor: reads a text and picks the agent whose title and description fit it best. One exit per agent, plus "none".',
+    ports: casePorts('agents', 'none'),
+    fields: [
+      { key: 'agents', label: 'Agents to choose from', kind: 'agents', required: true },
+      { key: 'text', label: 'Text to route', kind: 'text', required: true, default: '{{nodes.last_reply.text}}' },
+      { key: 'instruction', label: 'How to decide', kind: 'textarea', help: 'Optional: rules for the supervisor, like "refund requests always go to billing".' },
+    ],
+  },
+  'agent.team': {
+    label: 'Agent team',
+    category: 'ai',
+    description: 'Gives the same contact and inputs to several agents (one job each) and waits until all have finished, or the time runs out.',
+    ports: ['done', 'partial', 'failed'],
+    fields: [
+      { key: 'agents', label: 'Agents', kind: 'agents', required: true },
+      { key: 'inputs', label: 'Agent inputs', kind: 'args', help: 'Each agent’s declared inputs by name; the phone, name and language fill themselves.' },
+      { key: 'timeoutMinutes', label: 'Give up after (minutes)', kind: 'minutes', default: 4320 },
+    ],
+    waits: true,
+    channel: true,
+  },
+
+  // AI helpers (through the AI gateway)
+  'ai.extract': {
+    label: 'Extract fields',
+    category: 'ai',
+    description: 'Pulls named facts out of a text (a name, an order number, a date) into {{vars.<field>}}.',
+    ports: ['ok', 'error'],
+    fields: [
+      { key: 'text', label: 'Text', kind: 'text', required: true, default: '{{nodes.last_reply.text}}' },
+      { key: 'fields', label: 'Fields to extract', kind: 'labels', required: true, help: 'Short names like order_number or city.' },
+      { key: 'instruction', label: 'Hints', kind: 'textarea' },
+    ],
+  },
+  'ai.summarize': {
+    label: 'Summarize',
+    category: 'ai',
+    description: 'Shortens a text. The result is {{nodes.<id>.summary}}.',
+    ports: ['ok', 'error'],
+    fields: [
+      { key: 'text', label: 'Text', kind: 'text', required: true },
+      {
+        key: 'style',
+        label: 'Style',
+        kind: 'select',
+        default: 'short',
+        options: [
+          { value: 'short', label: 'One or two sentences' },
+          { value: 'bullets', label: 'Bullet points' },
+          { value: 'detailed', label: 'A short paragraph' },
+        ],
+      },
+    ],
+  },
+  'ai.translate': {
+    label: 'Translate',
+    category: 'ai',
+    description: 'Translates a text. The result is {{nodes.<id>.text}}.',
+    ports: ['ok', 'error'],
+    fields: [
+      { key: 'text', label: 'Text', kind: 'text', required: true },
+      { key: 'language', label: 'Translate into', kind: 'text', required: true, default: 'Hindi' },
+    ],
+  },
+  'ai.sentiment': {
+    label: 'Sentiment',
+    category: 'ai',
+    description: 'Reads the mood of a text. If the AI cannot be reached it takes "neutral", never a guess.',
+    ports: ['positive', 'neutral', 'negative'],
+    fields: [
+      { key: 'text', label: 'Text', kind: 'text', required: true, default: '{{nodes.last_reply.text}}' },
+      { key: 'instruction', label: 'How to decide', kind: 'textarea' },
+    ],
+  },
+  'ai.generate': {
+    label: 'Write text',
+    category: 'ai',
+    description: 'Writes a message or a piece of text from your prompt. The result is {{nodes.<id>.text}}; it is not sent.',
+    ports: ['ok', 'error'],
+    fields: [
+      { key: 'prompt', label: 'What to write', kind: 'textarea', required: true },
+      { key: 'context', label: 'Facts to use', kind: 'text', help: 'Text the writer may draw on, for example {{nodes.summary.summary}}.' },
+      { key: 'maxChars', label: 'Up to (characters)', kind: 'number', default: 400 },
+    ],
+  },
+
+  // Second wave: AI helpers (through the AI gateway)
+  'ai.score': {
+    label: 'Score',
+    category: 'ai',
+    description: 'Scores a text from 0 to 100 against your rubric and sorts it into hot, warm or cold. If the AI cannot be reached it takes "error", never a guess.',
+    ports: ['hot', 'warm', 'cold', 'error'],
+    fields: [
+      { key: 'text', label: 'Text to score', kind: 'text', required: true, default: '{{nodes.last_reply.text}}' },
+      { key: 'rubric', label: 'Rubric', kind: 'textarea', required: true, help: 'What makes a high score, in plain words.' },
+      { key: 'hot', label: 'Hot from', kind: 'number', default: 70, help: 'A score at or above this is hot.' },
+      { key: 'warm', label: 'Warm from', kind: 'number', default: 40, help: 'At or above this (and below hot) is warm; the rest is cold.' },
+      saveAs('Keeps the score as {{vars.<name>}}.'),
+    ],
+  },
+  'ai.decide': {
+    label: 'Decide yes or no',
+    category: 'ai',
+    description: 'Answers a yes/no question about a text. When the AI is unsure or cannot be reached it takes "unsure".',
+    ports: ['yes', 'no', 'unsure'],
+    fields: [
+      { key: 'question', label: 'Question', kind: 'textarea', required: true, help: 'For example: Is the customer asking for a refund?' },
+      { key: 'text', label: 'Text to read', kind: 'text', required: true, default: '{{nodes.last_reply.text}}' },
+    ],
+  },
+  'ai.answer': {
+    label: 'Answer a question',
+    category: 'ai',
+    description: 'Answers a customer’s question from the store’s details and matching products, only from those facts. "unsure" when they do not cover it or the AI is not sure.',
+    ports: ['answered', 'unsure'],
+    fields: [
+      { key: 'question', label: 'Question', kind: 'text', required: true, default: '{{nodes.last_reply.text}}' },
+      { key: 'instruction', label: 'Style', kind: 'textarea', help: 'Optional: tone or rules, like "short, friendly, in the customer’s language".' },
+      { key: 'minConfidence', label: 'Answer only when at least this sure', kind: 'number', default: 60, help: '0 to 100.' },
+    ],
+  },
+  'ai.moderate': {
+    label: 'Check a message',
+    category: 'ai',
+    description: 'Sorts a message into safe, abusive or spam. If the AI cannot be reached it takes "safe".',
+    ports: ['safe', 'abusive', 'spam'],
+    fields: [{ key: 'text', label: 'Text', kind: 'text', required: true, default: '{{nodes.last_reply.text}}', help: 'The message to check, usually the customer’s last reply.' }],
+  },
+}
