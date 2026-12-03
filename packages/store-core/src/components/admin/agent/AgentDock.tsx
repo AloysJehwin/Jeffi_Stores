@@ -143,12 +143,12 @@ export default function AgentDock() {
               <Bot className="w-4 h-4 text-white" />
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-sm font-semibold text-foreground truncate">{title}</h2>
-              <p className="text-[10px] text-foreground-muted truncate">{where}</p>
+              <h2 title={title} className="text-sm font-semibold text-foreground truncate">{title}</h2>
+              <p title={where} className="text-[10px] text-foreground-muted truncate">{where}</p>
             </div>
             <button
               onClick={() => setShowHistory(s => !s)}
-              className={showHistory ? 'p-1.5 rounded-lg bg-surface-secondary text-foreground' : btn}
+              className={showHistory ? 'p-1.5 max-sm:p-3 rounded-lg bg-surface-secondary text-foreground' : btn}
               title="Your chats"
               aria-label="Your chats"
             >
@@ -198,7 +198,7 @@ export default function AgentDock() {
                         chat.setInput(s.prompt)
                         requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('[aria-label="Admin Assistant"] textarea')?.focus())
                       }}
-                      className="px-2.5 py-1.5 rounded-full border border-border-default text-xs text-foreground hover:border-accent-500 hover:bg-surface-secondary transition-colors"
+                      className="px-2.5 py-1.5 max-md:py-2.5 rounded-full border border-border-default text-xs text-foreground hover:border-accent-500 hover:bg-surface-secondary transition-colors"
                     >
                       {s.label}
                     </button>

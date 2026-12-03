@@ -52,9 +52,9 @@ const FIELD =
 const LABEL = 'text-[11px] font-medium text-foreground-secondary'
 const BUTTON = {
   primary:
-    'inline-flex min-h-8 items-center justify-center gap-1 rounded-lg bg-accent-500 px-3 py-1 text-xs font-semibold text-white hover:bg-accent-600 disabled:opacity-50',
+    'inline-flex min-h-8 max-md:min-h-11 items-center justify-center gap-1 rounded-lg bg-accent-500 px-3 py-1 text-xs font-semibold text-white hover:bg-accent-600 disabled:opacity-50',
   default:
-    'inline-flex min-h-8 items-center justify-center gap-1 rounded-lg border border-border-default bg-surface px-3 py-1 text-xs font-semibold text-foreground hover:bg-surface-secondary disabled:opacity-50',
+    'inline-flex min-h-8 max-md:min-h-11 items-center justify-center gap-1 rounded-lg border border-border-default bg-surface px-3 py-1 text-xs font-semibold text-foreground hover:bg-surface-secondary disabled:opacity-50',
   borderless:
     'inline-flex min-w-0 items-center gap-1 self-start text-left text-xs text-accent-600 dark:text-accent-400 hover:underline disabled:opacity-50',
 }
@@ -273,7 +273,7 @@ function TabsView({ props, buildChild }: ViewProps) {
             role="tab"
             aria-selected={i === open}
             onClick={() => setChosen(i)}
-            className={`min-h-8 shrink-0 border-b-2 px-2 text-xs font-semibold ${
+            className={`min-h-8 max-md:min-h-11 shrink-0 border-b-2 px-2 text-xs font-semibold ${
               i === open ? 'border-accent-500 text-foreground' : 'border-transparent text-foreground-muted hover:text-foreground'
             }`}
           >
@@ -386,7 +386,7 @@ function TextFieldView({ props, accessibilityRef }: ViewProps) {
 function CheckBoxView({ props, accessibilityRef }: ViewProps) {
   return (
     <div className="flex min-w-0 flex-col gap-1" style={flexOf(props.weight)}>
-      <label className="flex min-h-8 items-center gap-2 text-xs text-foreground">
+      <label className="flex min-h-8 max-md:min-h-11 items-center gap-2 text-xs text-foreground">
         <input ref={accessibilityRef} type="checkbox" checked={!!props.value} onChange={e => props.setValue(e.target.checked)} className="h-4 w-4 rounded border-border-secondary text-accent-500 focus:ring-accent-500" />
         {String(props.label ?? '')}
       </label>
@@ -421,7 +421,7 @@ function ChoicePickerView({ props }: ViewProps) {
               type="button"
               aria-pressed={selected.includes(o.value)}
               onClick={() => choose(o.value)}
-              className={`min-h-8 rounded-full border px-3 text-xs font-medium ${
+              className={`min-h-8 max-md:min-h-11 rounded-full border px-3 text-xs font-medium ${
                 selected.includes(o.value) ? 'border-accent-500 bg-accent-500 text-white' : 'border-border-default bg-surface text-foreground'
               }`}
             >
@@ -432,7 +432,7 @@ function ChoicePickerView({ props }: ViewProps) {
       ) : (
         <div className="flex max-h-60 flex-col overflow-y-auto">
           {shown.map(o => (
-            <label key={o.value} className="flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-1 text-xs text-foreground hover:bg-surface-secondary">
+            <label key={o.value} className="flex min-h-8 max-md:min-h-11 cursor-pointer items-center gap-2 rounded-md px-1 text-xs text-foreground hover:bg-surface-secondary">
               <input
                 type={many ? 'checkbox' : 'radio'}
                 name={name}

@@ -201,7 +201,7 @@ export default function NotificationBell() {
         ref={btnRef}
         onClick={toggle}
         aria-label="Notifications"
-        className="relative w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors"
+        className="relative hit-44 w-9 h-9 flex shrink-0 items-center justify-center rounded-lg hover:bg-white/10 transition-colors"
       >
         <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path
@@ -239,14 +239,14 @@ export default function NotificationBell() {
               {unread > 0 && (
                 <button
                   onClick={markAll}
-                  className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                  className="shrink-0 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline max-md:-my-3 max-md:py-3"
                 >
                   Mark all read
                 </button>
               )}
             </div>
 
-            <div className="max-h-[420px] overflow-y-auto">
+            <div className="max-h-[min(420px,calc(100dvh-8rem))] overflow-y-auto overscroll-contain">
               {items.length === 0 ? (
                 <div className="px-4 py-10 text-center text-sm text-foreground-muted">You&apos;re all caught up.</div>
               ) : (
@@ -258,11 +258,12 @@ export default function NotificationBell() {
                       />
                       <div className="min-w-0 flex-1">
                         <p
+                          title={n.title}
                           className={`text-sm truncate ${n.is_read ? 'text-foreground-muted' : 'font-semibold text-foreground'}`}
                         >
                           {n.title}
                         </p>
-                        {n.message && <p className="text-xs text-foreground-muted truncate">{n.message}</p>}
+                        {n.message && <p title={n.message} className="text-xs text-foreground-muted truncate">{n.message}</p>}
                         <p className="text-[11px] text-foreground-muted mt-0.5">{relativeTime(n.created_at)}</p>
                       </div>
                       {!n.is_read && <span className="mt-1.5 w-2 h-2 rounded-full bg-blue-500 shrink-0" />}

@@ -91,7 +91,7 @@ export default function AgentChatPanel({ chat, variant, showHistory, onConversat
             <button
               onClick={chat.loadConversations}
               disabled={chat.loadingHistory}
-              className="text-[10px] text-foreground-muted hover:text-foreground"
+              className="text-[10px] text-foreground-muted hover:text-foreground max-md:-my-2 max-md:-mr-2 max-md:px-2 max-md:py-2"
             >
               {chat.loadingHistory ? '...' : 'refresh'}
             </button>
@@ -178,7 +178,7 @@ function HistoryItem({
     if (ok) await chat.deleteConversation(c.id)
   }
 
-  const action = 'p-1 rounded text-foreground-muted hover:text-foreground hover:bg-surface'
+  const action = 'p-1 max-md:p-2 rounded text-foreground-muted hover:text-foreground hover:bg-surface'
   return (
     <div
       className={`group/item relative rounded transition-colors ${
@@ -189,9 +189,9 @@ function HistoryItem({
         onClick={async () => {
           if (await chat.loadConversation(c.id)) onPicked?.()
         }}
-        className={`w-full text-left px-2 [@media(hover:none)]:pr-20 ${page ? 'py-2.5 md:py-1.5 text-sm md:text-xs' : 'py-1.5 text-xs'}`}
+        className={`w-full text-left px-2 [@media(hover:none)]:pr-20 max-md:!pr-24 ${page ? 'py-2.5 md:py-1.5 text-sm md:text-xs' : 'py-1.5 text-xs'}`}
       >
-        <p className="font-medium text-foreground truncate">{title}</p>
+        <p title={title} className="font-medium text-foreground truncate">{title}</p>
         <p className="flex items-center gap-1 text-[10px] text-foreground-muted">
           {c.shared && <Users className="w-3 h-3 text-accent-500" aria-label="Shared" />}
           {c.channel === 'whatsapp' && <MessageCircle className="w-3 h-3 text-emerald-600" aria-label="WhatsApp" />}
@@ -229,7 +229,7 @@ function ReadOnlyBar({ chat, page }: { chat: AdminAgentChat; page: boolean }) {
           chat.reset()
           chat.setInput(`Following up on "${chatTitle(title)}": `)
         }}
-        className="px-2.5 py-1.5 rounded-lg bg-accent-500 hover:bg-accent-600 text-white font-semibold"
+        className="px-2.5 py-1.5 max-md:py-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white font-semibold"
       >
         Continue in a new chat
       </button>
@@ -313,7 +313,7 @@ function TurnView({
               <button
                 onClick={() => chat.retry(turn.id)}
                 disabled={chat.loading}
-                className="flex items-center gap-1 font-semibold hover:underline disabled:opacity-50 shrink-0"
+                className="flex items-center gap-1 font-semibold hover:underline disabled:opacity-50 shrink-0 max-md:-my-2 max-md:py-2"
               >
                 <RotateCcw className="w-3 h-3" /> Retry
               </button>
@@ -420,14 +420,14 @@ function BatchBar({
       <button
         onClick={() => run('reject')}
         disabled={!!busy}
-        className="px-2.5 py-1 rounded-md border border-border-default text-foreground hover:bg-surface disabled:opacity-50"
+        className="px-2.5 py-1 max-md:py-2.5 rounded-md border border-border-default text-foreground hover:bg-surface disabled:opacity-50"
       >
         {busy === 'reject' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Reject all'}
       </button>
       <button
         onClick={() => run('approve')}
         disabled={!!busy}
-        className="px-2.5 py-1 rounded-md bg-accent-500 hover:bg-accent-600 text-white font-semibold disabled:opacity-50"
+        className="px-2.5 py-1 max-md:py-2.5 rounded-md border border-transparent bg-accent-500 hover:bg-accent-600 text-white font-semibold disabled:opacity-50"
       >
         {busy === 'approve' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : `Approve all (${pending})`}
       </button>
@@ -482,7 +482,7 @@ function ToolTimeline({ items, live }: { items: TimelineItem[]; live: boolean })
     <div className="text-[11px] mb-1">
       <button
         onClick={() => setOpen(o => !o)}
-        className="flex items-center gap-1 text-foreground-muted hover:text-foreground"
+        className="flex items-center gap-1 text-foreground-muted hover:text-foreground max-md:py-2"
       >
         <ChevronRight className={`w-3 h-3 transition-transform ${open ? 'rotate-90' : ''}`} />
         <Wrench className="w-3 h-3" />
@@ -521,10 +521,10 @@ function StepRow({ step }: { step: ToolStep }) {
   const result = step.output !== undefined ? pretty(step.output) : step.preview
   return (
     <li>
-      <button onClick={() => setOpen(o => !o)} className="w-full flex items-center gap-1.5 text-left hover:text-foreground">
+      <button onClick={() => setOpen(o => !o)} className="w-full flex items-center gap-1.5 text-left hover:text-foreground max-md:py-1.5">
         {icon}
         <span className="font-mono font-medium text-foreground">{step.name}</span>
-        {args && <span className="font-mono text-foreground-muted truncate min-w-0">{args}</span>}
+        {args && <span title={args} className="font-mono text-foreground-muted truncate min-w-0">{args}</span>}
         {step.durationMs != null && (
           <span className="ml-auto text-foreground-muted shrink-0">{(step.durationMs / 1000).toFixed(1)}s</span>
         )}
@@ -584,14 +584,14 @@ function Composer({
       {pendingFile && (
         <div className="flex items-center gap-2 px-2 py-1.5 bg-surface-secondary rounded-lg text-xs">
           <Paperclip className="w-3.5 h-3.5 text-foreground-muted shrink-0" />
-          <span className="truncate flex-1 min-w-0 text-foreground">{pendingFile.name}</span>
+          <span title={pendingFile.name} className="truncate flex-1 min-w-0 text-foreground">{pendingFile.name}</span>
           <span className="text-[10px] text-foreground-muted shrink-0">{(pendingFile.size / 1024).toFixed(0)} KB</span>
           {uploading && <Loader2 className="w-3 h-3 animate-spin text-foreground-muted" />}
           {attachmentId && <CheckCircle className="w-3 h-3 text-green-600" />}
           <button
             type="button"
             onClick={chat.clearAttachment}
-            className="p-0.5 text-foreground-muted hover:text-foreground"
+            className="p-0.5 max-md:-m-2 max-md:p-2.5 text-foreground-muted hover:text-foreground"
             aria-label="Remove attachment"
           >
             <X className="w-3 h-3" />
@@ -620,7 +620,7 @@ function Composer({
           maxLength={2000}
           disabled={loading}
           placeholder={pendingFile ? 'Add an instruction (optional)' : 'Ask anything about the store'}
-          className="flex-1 min-w-0 px-3 py-2 text-sm leading-5 bg-surface text-foreground placeholder:text-foreground-muted rounded-lg border border-border-secondary focus:outline-none focus:ring-2 focus:ring-accent-500"
+          className="flex-1 min-w-0 px-3 py-[7px] text-sm leading-5 bg-surface text-foreground placeholder:text-foreground-muted rounded-lg border border-border-secondary focus:outline-none focus:ring-2 focus:ring-accent-500"
         />
         <button
           type="button"

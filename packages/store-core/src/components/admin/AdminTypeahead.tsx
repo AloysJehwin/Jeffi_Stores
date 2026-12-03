@@ -195,7 +195,7 @@ export default function AdminTypeahead({
   }
 
   const defaultInputCls =
-    'w-full px-3 py-1.5 pr-9 bg-surface border border-border-secondary rounded-lg text-sm text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent transition-colors hover:border-border-default placeholder:text-foreground-muted'
+    'w-full px-3 py-1.5 bg-surface border border-border-secondary rounded-lg text-sm text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent transition-colors hover:border-border-default placeholder:text-foreground-muted'
 
   return (
     <div ref={containerRef} className={`relative ${className}`}>
@@ -212,7 +212,7 @@ export default function AdminTypeahead({
           disabled={disabled}
           autoFocus={autoFocus}
           autoComplete="off"
-          className={inputClassName || defaultInputCls}
+          className={`${inputClassName || defaultInputCls} pr-9`}
         />
         <span className="absolute right-2 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none">
           {loading ? (
@@ -232,8 +232,8 @@ export default function AdminTypeahead({
 
       {open && items.length > 0 && dropPos && (
         <div
-          style={{ position: 'fixed', top: dropPos.top, left: dropPos.left, width: dropPos.width, zIndex: 9999 }}
-          className="bg-surface-elevated rounded-lg shadow-xl border border-border-default overflow-hidden max-h-64 overflow-y-auto"
+          style={{ position: 'fixed', top: dropPos.top, left: dropPos.left, width: dropPos.width, zIndex: 9999, maxHeight: `max(120px, min(256px, calc(100dvh - ${dropPos.top + 8}px)))` }}
+          className="bg-surface-elevated rounded-lg shadow-xl border border-border-default overflow-y-auto overscroll-contain"
         >
           {items.map((item, idx) => (
             <button
@@ -246,10 +246,10 @@ export default function AdminTypeahead({
               className={`w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors ${activeIdx === idx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
             >
               <div className="flex-1 min-w-0">
-                <p className="text-sm text-foreground font-medium truncate">
+                <p title={item.label} className="text-sm text-foreground font-medium truncate">
                   <Highlight text={item.label} query={value} />
                 </p>
-                {item.sublabel && <p className="text-xs text-foreground-muted truncate mt-0.5">{item.sublabel}</p>}
+                {item.sublabel && <p title={item.sublabel} className="text-xs text-foreground-muted truncate mt-0.5">{item.sublabel}</p>}
               </div>
               <svg
                 className="w-3.5 h-3.5 text-foreground-muted flex-shrink-0"
