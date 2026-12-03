@@ -7,6 +7,7 @@ import { getEmailLayout } from '@/lib/templates/email-layouts'
 import type { PushChannel } from '@/lib/push/copy'
 import type { MessagingEmail } from '@/lib/messaging/broadcast-shared'
 import { sesConnections } from '@jeffi/mail-shell'
+import { buyerContactSql } from '@/lib/marketplace/buyer-contact'
 
 const transporter = nodemailer.createTransport({
   host: 'email-smtp.us-east-1.amazonaws.com',
@@ -339,7 +340,7 @@ export async function resolveAudience(audienceType: string, audienceFilter: Reco
   if (audienceType === 'order_history') {
     const days = (audienceFilter.daysSinceOrder as number) || 30
     return queryMany<Recipient>(
-      `${base} ${where} AND u.id IN (SELECT DISTINCT user_id FROM orders WHERE created_at > NOW() - INTERVAL '${days} days' AND user_id IS NOT NULL)`
+      `${base} ${where} AND u.id IN (SELECT DISTINCT user_id FROM orders WHERE created_at > NOW() - INTERVAL '${days} days' AND user_id IS NOT NULL AND ${buyerContactSql('orders')})`
     )
   }
 
@@ -375,7 +376,7 @@ export async function resolveAudience(audienceType: string, audienceFilter: Reco
     }
     const cond = segConditions[seg]
     if (cond) {
-      const from = `SELECT u.id AS user_id, u.email, u.phone, u.first_name, u.last_name, u.unsubscribe_token::text AS unsubscribe_token FROM users u LEFT JOIN (SELECT user_id, COUNT(*) AS order_count, SUM(total_amount) AS lifetime_value, MAX(created_at) AS last_order_at, COUNT(*) FILTER (WHERE payment_status='paid') AS paid_orders FROM orders GROUP BY user_id) o ON o.user_id=u.id LEFT JOIN customer_profiles cp ON cp.user_id=u.id`
+      const from = `SELECT u.id AS user_id, u.email, u.phone, u.first_name, u.last_name, u.unsubscribe_token::text AS unsubscribe_token FROM users u LEFT JOIN (SELECT user_id, COUNT(*) AS order_count, SUM(total_amount) AS lifetime_value, MAX(created_at) AS last_order_at, COUNT(*) FILTER (WHERE payment_status='paid') AS paid_orders FROM orders WHERE ${buyerContactSql('orders')} GROUP BY user_id) o ON o.user_id=u.id LEFT JOIN customer_profiles cp ON cp.user_id=u.id`
       return queryMany<Recipient>(`${from} ${where} AND ${cond}`)
     }
   }
