@@ -2,9 +2,10 @@
 
 import { useState } from 'react'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
-import { Mail } from 'lucide-react'
+import { Loader2, Mail } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { Badge } from '@/components/admin/kit/core'
+import { phoneIcon } from '@/components/admin/kit/phone-icon'
 
 export default function RetryPaymentEmailButton({ orderId }: { orderId: string }) {
   const toast = useActionToast()
@@ -29,15 +30,19 @@ export default function RetryPaymentEmailButton({ orderId }: { orderId: string }
     )
   }
 
+  const label = state === 'loading' ? 'Sending…' : state === 'error' ? 'Retry failed — try again' : 'Send re-order email'
+
   return (
     <RequireWrite scope="orders:write">
       <button
         onClick={handleClick}
         disabled={state === 'loading'}
-        className="control-md border border-red-500/40 text-red-600 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-60 dark:text-red-400"
+        aria-label={label}
+        title={label}
+        className={`control-md border border-red-500/40 text-red-600 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-60 dark:text-red-400 ${phoneIcon}`}
       >
-        <Mail className="h-4 w-4" />
-        {state === 'loading' ? 'Sending…' : state === 'error' ? 'Retry failed — try again' : 'Send re-order email'}
+        {state === 'loading' ? <Loader2 className="h-4 w-4 animate-spin max-md:h-5 max-md:w-5" /> : <Mail className="h-4 w-4 max-md:h-5 max-md:w-5" />}
+        {label}
       </button>
     </RequireWrite>
   )

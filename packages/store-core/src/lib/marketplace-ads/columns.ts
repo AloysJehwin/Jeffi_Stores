@@ -69,6 +69,7 @@ const COMMON: Record<AdField, string[]> = {
 
 // Report headers seen on each seller portal, on top of COMMON.
 const BY_MARKET: Record<AdsMarket, Partial<Record<AdField, string[]>>> = {
+  // Unconfirmed: Myntra publishes no sample report, so the store maps any column these miss.
   myntra: {
     style_id: ['style', 'myntra style id', 'article id'],
     sku: ['seller sku code', 'sku code'],
@@ -76,8 +77,9 @@ const BY_MARKET: Record<AdsMarket, Partial<Record<AdField, string[]>>> = {
     sales: ['direct revenue', 'total gmv', 'revenue generated'],
     units: ['units sold', 'quantity sold'],
   },
+  // Unconfirmed: AJIO documents no ads report format. JioCode is its product code in listing reports.
   ajio: {
-    style_id: ['option code', 'article code', 'ajio product code', 'product option code', 'item code'],
+    style_id: ['jiocode', 'jio code', 'option code', 'article code', 'ajio product code', 'product option code', 'item code'],
     sku: ['seller article code', 'ean', 'vendor article code'],
     spend: ['ad spends', 'campaign spend'],
     sales: ['ad gmv', 'revenue generated'],

@@ -7,6 +7,7 @@ import { sendAuditedMail } from '@/lib/shared/mail-audit'
 import { mailShell } from '@/lib/shared/mail-template'
 import { askAboutOrder } from '@/lib/replies/ask'
 import type { AgentAction, ActionResult } from './shared'
+import { mayContactBuyer, NO_BUYER_CONTACT } from '@/lib/marketplace/buyer-contact'
 
 export async function sendTestEmail(action: AgentAction): Promise<ActionResult> {
   const { campaignKind, toEmail } = action.payload
@@ -39,7 +40,8 @@ export async function sendOrderDelayEmail(action: AgentAction): Promise<ActionRe
       reason: String(reason),
     })
   // "Just reply" in the delay email: an "I'll wait" or "cancel it" comes back to the order.
-  const order = await queryOne<{ id: string }>(`SELECT id FROM orders WHERE order_number = $1`, [orderNumber])
+  const order = await queryOne<{ id: string; source: string | null }>(`SELECT id, source FROM orders WHERE order_number = $1`, [orderNumber])
+  if (!mayContactBuyer(order?.source)) return { result: null, error: NO_BUYER_CONTACT }
   const r = order ? await askAboutOrder('order_delay', order.id, send) : await send()
   if (!r.success) return { result: null, error: 'Send failed' }
   return { result: { sentTo: customerEmail, orderNumber, delayDays, messageId: r.messageId }, error: null }

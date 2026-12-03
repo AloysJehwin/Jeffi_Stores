@@ -2,11 +2,12 @@ import { query, queryMany } from '@/lib/shared/db'
 import { readSetting } from '@/lib/google-ads/notify'
 import { withChannelLock, errorText, type RunResult } from '@/lib/channels/sync-run'
 import { AMAZON_PUSH_DISABLED, patchListingsItem } from './client'
+import { submissionProblems } from './submission'
 
 // Merchant-fulfilled stock to Amazon. Our catalogue is the source of truth: what Amazon shows is
-// our available quantity minus units held for Amazon orders still Pending there (marketplace_orders), minus a safety
-// buffer, never below zero. Only SKUs that track stock (inventory_sync) and are not FBA are pushed,
-// and only when the number changed. Off until the owner enables it.
+// our available quantity minus units sold on any marketplace but not yet deducted, minus a safety
+// buffer, never below zero. Only SKUs that track stock (inventory_sync) and that Amazon reports as
+// merchant-fulfilled are pushed, and only when the number changed. Off until the owner enables it.
 
 export const SETTING_STOCK = 'amazon_stock_push'
 export const SETTING_BUFFER = 'amazon_stock_buffer'
@@ -32,7 +33,7 @@ export interface StockRow {
   pushed_qty: number | null
 }
 
-/** Listed, merchant-fulfilled, stock-tracked SKUs with our quantity and Pending Amazon units. */
+/** Listed, merchant-fulfilled, stock-tracked SKUs with our quantity and units reserved on any marketplace. */
 export async function stockRows(): Promise<StockRow[]> {
   return queryMany<StockRow>(
     `WITH cat AS (
@@ -44,18 +45,19 @@ export async function stockRows(): Promise<StockRow[]> {
         WHERE p.inventory_sync AND NOT COALESCE(p.is_digital, false) AND p.sku IS NOT NULL
           AND NOT EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.is_active)
      ),
-     pending AS (
-       SELECT i.sku, count(*) AS units FROM marketplace_order_items i JOIN marketplace_orders o ON o.id = i.marketplace_order_id
-        WHERE o.channel = 'amazon' AND o.logistics <> 'fba' AND o.status = 'created' AND o.stock_state = 'none'
-        GROUP BY i.sku
+     reserved AS (
+       SELECT i.product_id, i.variant_id, count(*) AS units FROM marketplace_order_items i JOIN marketplace_orders o ON o.id = i.marketplace_order_id
+        WHERE o.status IN ('created', 'accepted', 'packed', 'ready_to_dispatch') AND o.stock_state IN ('none', 'short')
+          AND o.logistics <> 'fba' AND i.product_id IS NOT NULL AND i.sub_variant_id IS NULL AND COALESCE(i.status, '') NOT IN ('cancelled', 'rejected', 'returned')
+        GROUP BY 1, 2
      )
      SELECT l.sku, cat.product_id, cat.variant_id, l.summaries->0->>'productType' AS product_type, cat.qty AS available,
-            COALESCE(pending.units, 0) AS reserved, s.pushed_qty
+            COALESCE(r.units, 0) AS reserved, s.pushed_qty
        FROM amazon_listing_status l
        JOIN cat ON cat.sku = l.sku
-       LEFT JOIN pending ON pending.sku = l.sku
+       LEFT JOIN reserved r ON r.product_id = cat.product_id AND r.variant_id IS NOT DISTINCT FROM cat.variant_id
        LEFT JOIN amazon_inventory_state s ON s.sku = l.sku
-      WHERE NOT COALESCE((l.summaries->0->>'fulfillmentChannel') ILIKE '%AMAZON%', false)`
+      WHERE l.summaries->0->>'fulfillmentChannel' = 'DEFAULT'`
   )
 }
 
@@ -76,9 +78,11 @@ export async function pushAmazonStock(): Promise<RunResult> {
       pushes++
       await step('pushed', async () => {
         try {
-          await patchListingsItem(r.sku, r.product_type!, [
+          const res = await patchListingsItem(r.sku, r.product_type!, [
             { op: 'replace', path: '/attributes/fulfillment_availability', value: [{ fulfillment_channel_code: 'DEFAULT', quantity: want }] },
           ])
+          const problems = submissionProblems(res)
+          if (problems.length) throw new Error(problems.join('; '))
           await query(`UPDATE amazon_inventory_state SET pushed_qty = $2, pushed_at = now(), push_error = NULL WHERE sku = $1`, [r.sku, want])
           return 1
         } catch (e) {

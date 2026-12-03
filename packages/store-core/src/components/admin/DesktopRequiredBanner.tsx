@@ -20,9 +20,9 @@ export default function DesktopRequiredBanner() {
         />
       </svg>
       <div>
-        <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">Desktop required for editing</p>
+        <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">Open this on a computer</p>
         <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
-          Write actions are only available on desktop. Please switch to a larger screen.
+          That form needs a larger screen, so you were brought here instead.
         </p>
       </div>
     </div>

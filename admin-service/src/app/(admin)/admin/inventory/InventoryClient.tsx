@@ -490,7 +490,7 @@ function StockTab({ view }: { view: StockView }) {
         <tr
           className={`hover:bg-surface-secondary/50 transition-colors ${isEditing ? 'bg-surface-secondary/40' : ''}`}
         >
-          <td className="px-3 py-2 font-medium text-foreground min-w-[14rem] max-w-[22rem]">{firstCell}</td>
+          <td className="px-3 py-2 font-medium text-foreground min-w-[9rem] md:min-w-[14rem] max-w-[22rem]">{firstCell}</td>
           <td className="px-3 py-2 text-foreground-secondary hidden sm:table-cell">{variantCell}</td>
           <td className="px-3 py-2 font-mono text-xs whitespace-nowrap text-foreground-secondary hidden md:table-cell">
             <span className="inline-flex items-center gap-1">
@@ -670,7 +670,7 @@ function StockTab({ view }: { view: StockView }) {
         {isEditing && (
           <tr className="bg-surface-secondary/40">
             <td colSpan={10} className="px-4 pb-3 pt-0">
-              <div className="flex items-center justify-end gap-2 flex-wrap">
+              <div className="flex items-center justify-start gap-2 flex-wrap md:justify-end">
                 <input
                   type="text"
                   placeholder="Note (optional)"
@@ -1460,7 +1460,7 @@ function StockTab({ view }: { view: StockView }) {
                         <SortTh col={VAL_SORT_COLS[6]} align="right" className={VAL_TH} />
                         <SortTh col={VAL_SORT_COLS[7]} align="right" className={VAL_TH} />
                         <SortTh col={VAL_SORT_COLS[8]} align="right" className={VAL_TH} />
-                        <th className="px-3 py-2 text-right whitespace-nowrap text-xs font-semibold text-foreground-secondary uppercase tracking-wide w-[130px]">
+                        <th className="px-3 py-2 text-right whitespace-nowrap text-xs font-semibold text-foreground-secondary uppercase tracking-wide md:w-[130px]">
                           Actions
                         </th>
                       </tr>
@@ -1539,7 +1539,7 @@ function StockTab({ view }: { view: StockView }) {
                         return (
                           <React.Fragment key={prod.productId}>
                             <tr className="hover:bg-surface-secondary/50 transition-colors">
-                              <td className="px-3 py-2 font-medium text-foreground min-w-[14rem] max-w-[22rem]">
+                              <td className="px-3 py-2 font-medium text-foreground min-w-[9rem] md:min-w-[14rem] max-w-[22rem]">
                                 <button
                                   onClick={() => toggleValProduct(prod.productId)}
                                   className="flex items-center gap-1.5 text-left hover:text-secondary-500 transition-colors"
@@ -1625,7 +1625,7 @@ function StockTab({ view }: { view: StockView }) {
                                 return (
                                   <React.Fragment key={variant.variantId}>
                                     <tr className="hover:bg-surface-secondary/50 transition-colors">
-                                      <td className="px-3 py-2 font-medium text-foreground min-w-[14rem] max-w-[22rem]">
+                                      <td className="px-3 py-2 font-medium text-foreground min-w-[9rem] md:min-w-[14rem] max-w-[22rem]">
                                         <button
                                           onClick={() => toggleValVariant(variant.variantId)}
                                           className="pl-8 flex items-center gap-1.5 text-left hover:text-secondary-500 transition-colors"

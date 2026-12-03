@@ -1,61 +1,5 @@
-import { vi, describe, it, expect, beforeEach } from 'vitest'
-
-// pdfkit is loaded via eval('require')('pdfkit') — vi.mock intercepts require cache.
-// We cannot track MockPDF.mock.results because the eval path doesn't use the
-// imported symbol. Instead, we expose a spy on `end` via a module-level array.
-const endSpies: (() => void)[] = []
-const addPageSpies: (() => void)[] = []
-
-vi.mock('pdfkit', () => {
-  function makeMockDoc() {
-    let dataCb: ((c: Buffer) => void) | null = null
-    let endCb: (() => void) | null = null
-    const endSpy = vi.fn().mockImplementation(function () {
-      dataCb?.(Buffer.from('mock-pdf-chunk'))
-      endCb?.()
-    })
-    const addPageSpy = vi.fn().mockReturnThis()
-    endSpies.push(endSpy)
-    addPageSpies.push(addPageSpy)
-    const doc: Record<string, any> = {
-      on: vi.fn().mockImplementation(function (event: string, cb: any) {
-        if (event === 'data') dataCb = cb
-        if (event === 'end') endCb = cb
-        return doc
-      }),
-      end: endSpy,
-      addPage: addPageSpy,
-      font: vi.fn().mockReturnThis(),
-      fontSize: vi.fn().mockReturnThis(),
-      fillColor: vi.fn().mockReturnThis(),
-      strokeColor: vi.fn().mockReturnThis(),
-      lineWidth: vi.fn().mockReturnThis(),
-      text: vi.fn().mockReturnThis(),
-      moveTo: vi.fn().mockReturnThis(),
-      lineTo: vi.fn().mockReturnThis(),
-      stroke: vi.fn().mockReturnThis(),
-      fill: vi.fn().mockReturnThis(),
-      rect: vi.fn().mockReturnThis(),
-      image: vi.fn().mockReturnThis(),
-      opacity: vi.fn().mockReturnThis(),
-      save: vi.fn().mockReturnThis(),
-      restore: vi.fn().mockReturnThis(),
-      widthOfString: vi.fn().mockReturnValue(50),
-      heightOfString: vi.fn().mockReturnValue(10),
-      x: 50,
-      y: 100,
-      page: { width: 288, height: 432, margins: { top: 0, bottom: 0, left: 0, right: 0 } },
-    }
-    return doc
-  }
-  return { default: vi.fn().mockImplementation(() => makeMockDoc()) }
-})
-
-const mockBwipToBuffer = vi.fn()
-vi.mock('bwip-js', () => ({
-  default: { toBuffer: mockBwipToBuffer },
-  toBuffer: mockBwipToBuffer,
-}))
+import { vi, describe, it, expect } from 'vitest'
+import { inflateSync } from 'node:zlib'
 
 vi.mock('path', () => ({
   default: { join: (...parts: string[]) => parts.join('/') },
@@ -64,12 +8,20 @@ vi.mock('path', () => ({
 
 import { buildLabelPDF, buildMergedLabelsPDF, type LabelItem, type LabelInput } from '@/lib/documents/shipping-label-pdf'
 
-beforeEach(() => {
-  vi.clearAllMocks()
-  endSpies.length = 0
-  addPageSpies.length = 0
-  mockBwipToBuffer.mockResolvedValue(Buffer.from('mock-barcode-png'))
-})
+const pages = (pdf: Buffer) => pdf.toString('latin1').match(/\/Type \/Page(?!s)/g)?.length ?? 0
+
+/** Filled or stroked rectangles drawn on the pages; barcode bars are all rectangles. */
+function rectangles(pdf: Buffer): number {
+  let count = 0
+  for (const [, stream] of pdf.toString('latin1').matchAll(/stream\n([\s\S]*?)\nendstream/g)) {
+    try {
+      count += inflateSync(Buffer.from(stream, 'latin1')).toString('latin1').match(/ re\n/g)?.length ?? 0
+    } catch {
+      /* not a deflated stream */
+    }
+  }
+  return count
+}
 
 // ── Shared test data ──────────────────────────────────────────────────────
 
@@ -113,10 +65,17 @@ describe('buildLabelPDF', () => {
     expect(buf.length).toBeGreaterThan(0)
   })
 
-  it('calls bwipjs for AWB barcode (succeeds without throwing)', async () => {
-    // bwip mock resolves — no throw means the barcode path ran
+  it('is one 4x6 in page that prints at actual size', async () => {
     const buf = await buildLabelPDF(basePkg, baseAwb, baseOrder, baseItems)
-    expect(Buffer.isBuffer(buf)).toBe(true)
+    expect(buf.toString('latin1')).toContain('/MediaBox [0 0 288 432]')
+    expect(buf.toString('latin1')).toContain('/PrintScaling /None')
+    expect(pages(buf)).toBe(1)
+  })
+
+  it('draws the AWB as bars', async () => {
+    const withAwb = await buildLabelPDF(basePkg, baseAwb, baseOrder, baseItems)
+    const without = await buildLabelPDF(basePkg, '', baseOrder, baseItems)
+    expect(rectangles(withAwb) - rectangles(without)).toBeGreaterThan(30)
   })
 
   it('uses order fallbacks when pkg fields are missing', async () => {
@@ -125,10 +84,10 @@ describe('buildLabelPDF', () => {
     expect(buf.length).toBeGreaterThan(0)
   })
 
-  it('handles barcode generation failure gracefully (bwip throws)', async () => {
-    mockBwipToBuffer.mockRejectedValue(new Error('bwip error'))
-    const buf = await buildLabelPDF(basePkg, baseAwb, baseOrder, baseItems)
-    expect(Buffer.isBuffer(buf)).toBe(true)
+  it('prints no bars for a number too long to scan at this width', async () => {
+    const long = await buildLabelPDF(basePkg, 'A'.repeat(60), baseOrder, baseItems)
+    const without = await buildLabelPDF(basePkg, '', baseOrder, baseItems)
+    expect(rectangles(long)).toBe(rectangles(without))
   })
 
   it('handles empty items list without throwing', async () => {
@@ -208,18 +167,7 @@ describe('buildLabelPDF', () => {
     expect(Buffer.isBuffer(buf)).toBe(true)
   })
 
-  it('uses DELHIVERY_SELLER_ADDRESS env var without throwing', async () => {
-    process.env.DELHIVERY_SELLER_ADDRESS = 'Env Seller Address'
-    try {
-      const buf = await buildLabelPDF({ ...basePkg, sadd: undefined }, baseAwb, baseOrder, baseItems)
-      expect(Buffer.isBuffer(buf)).toBe(true)
-    } finally {
-      delete process.env.DELHIVERY_SELLER_ADDRESS
-    }
-  })
-
-  it('falls back to hardcoded default address when pkg.sadd and env var both absent', async () => {
-    delete process.env.DELHIVERY_SELLER_ADDRESS
+  it('prints without a return address when neither the carrier nor the store has one', async () => {
     const buf = await buildLabelPDF({ ...basePkg, sadd: undefined }, baseAwb, baseOrder, baseItems)
     expect(Buffer.isBuffer(buf)).toBe(true)
   })
@@ -265,13 +213,13 @@ describe('buildMergedLabelsPDF', () => {
     expect(Buffer.isBuffer(buf)).toBe(true)
   })
 
-  it('calls addPage for each merged label (buffer produced)', async () => {
+  it('prints one page per merged label, at actual size', async () => {
     const buf = await buildMergedLabelsPDF([
       { pkg: basePkg, awb: 'AWB001', orderRow: baseOrder, items: baseItems },
       { pkg: basePkg, awb: 'AWB002', orderRow: baseOrder, items: baseItems },
     ])
-    expect(Buffer.isBuffer(buf)).toBe(true)
-    expect(buf.length).toBeGreaterThan(0)
+    expect(pages(buf)).toBe(2)
+    expect(buf.toString('latin1')).toContain('/PrintScaling /None')
   })
 
   it('multiple labels: each label produces barcodes without throwing', async () => {
@@ -296,12 +244,6 @@ describe('buildMergedLabelsPDF', () => {
     ])
     expect(Buffer.isBuffer(buf)).toBe(true)
     expect(buf.length).toBeGreaterThan(0)
-  })
-
-  it('handles bwip failure in merged labels gracefully', async () => {
-    mockBwipToBuffer.mockRejectedValue(new Error('bwip down'))
-    const buf = await buildMergedLabelsPDF([{ pkg: basePkg, awb: 'AWB001', orderRow: baseOrder, items: baseItems }])
-    expect(Buffer.isBuffer(buf)).toBe(true)
   })
 
   it('handles overflow items in a merged label without throwing', async () => {

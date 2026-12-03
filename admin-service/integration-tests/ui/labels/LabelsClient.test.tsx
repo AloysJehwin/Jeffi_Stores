@@ -112,9 +112,23 @@ describe('LabelsClient', () => {
     await waitFor(() => expect(click).toHaveBeenCalled())
     const [url, init] = fetchMock.mock.calls.find(c => c[0] === '/api/admin/labels')!
     expect(url).toBe('/api/admin/labels')
-    expect(JSON.parse(init.body)).toEqual({ product_ids: ['p1', 'p1'], size: '50x25', copies: 1, sheet: true, showPrice: true, qrAction: true })
+    expect(JSON.parse(init.body)).toEqual({ product_ids: ['p1', 'p1'], size: '50x25', copies: 1, sheet: true, showPrice: true, qrAction: true, codes: 'both' })
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:x')
     click.mockRestore()
+  })
+
+  it('posts the chosen codes and drops the QR action for barcode-only labels', async () => {
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    render(asAdmin(<LabelsClient labelSizes={labelSizes} categories={categories} />))
+    await screen.findByText('Power Drill')
+    fireEvent.click(screen.getAllByRole('checkbox')[0])
+    fireEvent.click(screen.getByRole('button', { name: /QR Action/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Barcode' }))
+    expect(screen.getByRole('button', { name: /QR Action/ })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: /Download PDF/ }))
+    await waitFor(() => expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/labels')).toBe(true))
+    const [, init] = fetchMock.mock.calls.find(c => c[0] === '/api/admin/labels')!
+    expect(JSON.parse(init.body)).toMatchObject({ qrAction: false, codes: 'barcode' })
   })
 
   it('toasts the server error when label generation fails', async () => {

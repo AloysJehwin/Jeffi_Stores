@@ -5,6 +5,7 @@ import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
 import { minutes, readDurationParam, cooldownMinutes } from '../duration'
 import type { ScenarioModule } from '../types'
 import { verifyDraftToken } from '@/lib/orders/order-draft'
+import { buyerContactSql } from '@/lib/marketplace/buyer-contact'
 
 interface Params extends Record<string, unknown> {
   minMinutesAfterCancel: number
@@ -98,6 +99,7 @@ export const abandonedCheckout: ScenarioModule<Params, Row> = {
       JOIN users u ON u.id = o.user_id
       LEFT JOIN business_profiles bp ON bp.user_id = u.id
       WHERE o.status = 'cancelled' AND o.payment_status = 'cancelled'
+        AND ${buyerContactSql()}
         AND (o.updated_at - o.created_at) <= ($6 || ' minutes')::interval
         AND o.updated_at > NOW() - ($2 || ' hours')::interval
         AND o.updated_at < NOW() - ($3 || ' minutes')::interval
@@ -178,6 +180,7 @@ export const abandonedCheckout: ScenarioModule<Params, Row> = {
           o.id::text, o.user_id::text, o.order_number, o.total_amount::text, o.updated_at
         FROM orders o
         WHERE o.status = 'cancelled' AND o.payment_status = 'cancelled'
+          AND ${buyerContactSql()}
           AND (o.updated_at - o.created_at) <= ($5 || ' minutes')::interval
           AND o.updated_at > NOW() - ($2 || ' hours')::interval
           AND o.updated_at < NOW() - ($3 || ' minutes')::interval

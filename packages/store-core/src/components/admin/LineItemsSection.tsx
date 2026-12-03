@@ -2,6 +2,11 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { ScanBarcode } from 'lucide-react'
+import { CameraScanDialog } from '@/components/admin/scan/CameraScanner'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useIsMobile } from '@/hooks/useIsMobile'
+import { toResolvableCode } from '@/lib/admin/scan-code'
 import AdminSelect from '@/components/admin/AdminSelect'
 import AdminTypeahead from '@/components/admin/AdminTypeahead'
 import { applyDiscount, mrpDiscountPct, lineItemInclGst } from '@/lib/catalog/pricing'
@@ -380,6 +385,8 @@ const inputCls =
   'field-sm w-full border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent disabled:opacity-60 disabled:cursor-not-allowed'
 const labelCls = 'block text-xs font-medium text-foreground-secondary mb-1'
 
+type ScanFail = (message: string) => void
+
 export interface ScannedSerial {
   serial_number: string
   serial_id: string | null
@@ -420,6 +427,11 @@ export default function LineItemsSection({
 }: LineItemsSectionProps) {
   const { showToast } = useToast()
   const [scanEnabled, setScanEnabled] = useState(true)
+  const isMobile = useIsMobile()
+  // The resolve API needs this scope, so without it there is no camera button.
+  const canScan = useCanWrite('quick_scan:write')
+  // Open camera scanner: the line it fills, or null to add / increment like the hardware scanner.
+  const [camera, setCamera] = useState<{ itemId: string | null } | null>(null)
   // Per-line Scanner mode input text, keyed by line id. Predictive-search fields
   // debounce/re-render and drop characters mid-burst; a plain per-line scan field
   // (data-scan-box, ignored by the global wedge hook) doesn't.
@@ -635,7 +647,8 @@ export default function LineItemsSection({
   // Suggestion shape. Returns null (and toasts) if unresolved or a duplicate serial.
   // Shared by the always-on keyboard-wedge (handleScan → append) and the per-line
   // Scanner mode (fillScanLine → fill that line).
-  async function resolveScanToSuggestion(code: string): Promise<Suggestion | null> {
+  async function resolveScanToSuggestion(scanned: string, fail: ScanFail): Promise<Suggestion | null> {
+    const code = await toResolvableCode(scanned)
     const res = await fetch('/api/admin/scan/resolve', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -643,8 +656,12 @@ export default function LineItemsSection({
       body: JSON.stringify({ code }),
     })
     const data = await res.json().catch(() => ({}))
+    if (res.status === 403) {
+      fail('Scanning needs the QuickScan permission. Ask an admin to grant it.')
+      return null
+    }
     if (!res.ok || data.kind === 'not_found' || (!data.item && !data.serial)) {
-      showToast(`No product found for "${code}"`, 'error')
+      fail(`No product found for "${code}"`)
       return null
     }
     // Reset the captured serial each resolve; set only on a serial match below.
@@ -660,7 +677,7 @@ export default function LineItemsSection({
       const status = String(data.serial.status || '')
       if (status && status !== 'in_stock') {
         const label = status === 'sold' ? 'already sold' : status === 'reserved' ? 'reserved' : status
-        showToast(`Serial ${data.serial.serial_number || code} is ${label}`, 'error')
+        fail(`Serial ${data.serial.serial_number || code} is ${label}`)
         return null
       }
       // Serial units are UNIQUE — a given serial may be added only once. A repeat
@@ -668,7 +685,7 @@ export default function LineItemsSection({
       // a DIFFERENT serial of the same product still increments that product's line.
       const sn = String(data.serial.serial_number || code)
       if (scannedSerialsRef.current.has(sn)) {
-        showToast(`Serial ${sn} already scanned`, 'error')
+        fail(`Serial ${sn} already scanned`)
         return null
       }
       // NOTE: recorded into scannedSerialsRef by the scan sink (handleScan /
@@ -747,10 +764,10 @@ export default function LineItemsSection({
     }
   }
 
-  async function handleScan(code: string) {
+  async function handleScan(code: string, fail: ScanFail = toastFail): Promise<boolean> {
     try {
-      const suggestion = await resolveScanToSuggestion(code)
-      if (!suggestion) return
+      const suggestion = await resolveScanToSuggestion(code, fail)
+      if (!suggestion) return false
       // Build the line with its selling-unit defaults, then merge — increments an
       // existing matching line by ONE selling unit (respects the unit factor via
       // populated.quantity), or adds a new line. Same path manual add uses.
@@ -781,8 +798,10 @@ export default function LineItemsSection({
         if (onSerialScanned) onSerialScanned(survivingLineId, scanned)
       }
       showToast(`Added ${withUnits.product_name}`, 'success')
+      return true
     } catch {
-      showToast('Scan lookup failed', 'error')
+      fail('Scan lookup failed')
+      return false
     }
   }
 
@@ -797,13 +816,17 @@ export default function LineItemsSection({
   // mergeOrReplaceItem fills the target row, or (if a matching row already exists)
   // increments that row by one selling unit and drops the now-empty target. Then
   // auto-append a fresh blank line in Scanner mode so scanning continues hands-free.
-  async function fillScanLine(itemId: string, code: string) {
+  async function fillScanLine(
+    itemId: string,
+    code: string,
+    { fail = toastFail, nextScanLine = true }: { fail?: ScanFail; nextScanLine?: boolean } = {}
+  ): Promise<boolean> {
     const trimmed = code.trim()
-    if (!trimmed) return
+    if (!trimmed) return false
     const target = items.find(it => it.id === itemId)
-    if (!target) return
+    if (!target) return false
     try {
-      const suggestion = await resolveScanToSuggestion(trimmed)
+      const suggestion = await resolveScanToSuggestion(trimmed, fail)
       if (!suggestion) {
         // Not found (or duplicate serial) — clear this line's field so the operator
         // can immediately re-scan without manually clearing the bad value.
@@ -812,7 +835,7 @@ export default function LineItemsSection({
           delete n[itemId]
           return n
         })
-        return
+        return false
       }
       const populated = buildLineItemFromSuggestion(target, suggestion)
       const withUnits = await populateUnits(populated)
@@ -828,9 +851,13 @@ export default function LineItemsSection({
       )
       const survivingLineId = dupLine ? dupLine.id : itemId
       const merged = mergeOrReplaceItem(itemId, withUnits)
-      const blank = newLineItem()
-      onChange([...merged, blank])
-      setSearchModes(p => ({ ...p, [blank.id]: 'scanner' }))
+      if (nextScanLine) {
+        const blank = newLineItem()
+        onChange([...merged, blank])
+        setSearchModes(p => ({ ...p, [blank.id]: 'scanner' }))
+      } else {
+        onChange(merged)
+      }
       setScanInputs(p => {
         const n = { ...p }
         delete n[itemId]
@@ -843,9 +870,41 @@ export default function LineItemsSection({
         if (onSerialScanned) onSerialScanned(survivingLineId, scanned)
       }
       showToast(`Added ${withUnits.product_name}`, 'success')
+      return true
     } catch {
-      showToast('Scan lookup failed', 'error')
+      fail('Scan lookup failed')
+      return false
     }
+  }
+
+  function toastFail(message: string) {
+    showToast(message, 'error')
+  }
+
+  // A camera read: errors stay inside the scanner so the operator can aim again.
+  async function addFromCamera(code: string): Promise<string | null> {
+    let message = 'No product found for that code'
+    const fail: ScanFail = m => {
+      message = m
+    }
+    const target = camera?.itemId ?? items.find(isBlankLine)?.id ?? null
+    const added = target ? await fillScanLine(target, code, { fail, nextScanLine: false }) : await handleScan(code, fail)
+    return added ? null : message
+  }
+
+  function cameraButton(itemId: string) {
+    if (!canScan) return null
+    return (
+      <button
+        type="button"
+        onClick={() => setCamera({ itemId })}
+        aria-label="Scan barcode with camera"
+        title="Scan barcode with camera"
+        className="hit-44 relative inline-flex h-control-sm w-11 shrink-0 items-center justify-center rounded-lg bg-accent-500 text-white hover:bg-accent-600 md:hidden"
+      >
+        <ScanBarcode className="h-5 w-5" aria-hidden />
+      </button>
+    )
   }
 
   // Free every scanned-serial dedupe entry that belongs to a line, so those physical
@@ -986,12 +1045,24 @@ export default function LineItemsSection({
     <div className="bg-surface-elevated border border-border-default rounded-xl p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h2 className="text-sm font-semibold text-foreground">Line Items</h2>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-4 md:gap-3">
+          {canScan && (
+            <button
+              type="button"
+              onClick={() => setCamera({ itemId: null })}
+              aria-label="Scan to add an item"
+              title="Scan to add an item"
+              className="hit-44 relative flex items-center gap-1.5 text-xs font-semibold px-2 h-control-sm rounded-lg border border-accent-500 text-accent-500 md:hidden"
+            >
+              <ScanBarcode className="h-4 w-4" aria-hidden />
+              Scan
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setScanEnabled(v => !v)}
             title={scanEnabled ? 'Barcode scanning on — scan a product to add it' : 'Barcode scanning off'}
-            className={`flex items-center gap-1.5 text-xs font-semibold px-2 h-control-sm rounded-lg border transition-colors ${scanEnabled ? 'border-accent-500 bg-accent-500/10 text-accent-500' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
+            className={`hidden md:flex items-center gap-1.5 text-xs font-semibold px-2 h-control-sm rounded-lg border transition-colors ${scanEnabled ? 'border-accent-500 bg-accent-500/10 text-accent-500' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
               <path
@@ -1006,14 +1077,14 @@ export default function LineItemsSection({
             type="button"
             onClick={() => onChange([...items.filter(it => !isBlankLine(it)), newCustomLineItem()])}
             title="Add an item that is not in the store — it is billed but never touches inventory"
-            className="text-xs text-foreground-secondary font-semibold hover:text-foreground transition-colors"
+            className="hit-44 relative text-xs text-foreground-secondary font-semibold hover:text-foreground transition-colors"
           >
             + Custom item
           </button>
           <button
             type="button"
             onClick={() => onChange([...items, newLineItem()])}
-            className="flex items-center gap-1 text-xs text-accent-500 font-semibold hover:text-accent-600 transition-colors"
+            className="hit-44 relative flex items-center gap-1 text-xs text-accent-500 font-semibold hover:text-accent-600 transition-colors"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -1025,7 +1096,8 @@ export default function LineItemsSection({
 
       <div className="space-y-3">
         {items.map((item, idx) => {
-          const mode = searchModes[item.id] ?? 'scanner'
+          // Phones have no hardware scanner: name search first, the camera button beside it.
+          const mode = searchModes[item.id] ?? (isMobile ? 'name' : 'scanner')
           const custom = isCustomLine(item)
           const hasProduct = !!item.product_id
           const issues = custom && (item.product_name || Number(item.unit_price)) ? lineItemIssues(item) : []
@@ -1043,7 +1115,7 @@ export default function LineItemsSection({
                       freeScannedSerialsForLine(item.id)
                       onChange(items.filter(i => i.id !== item.id))
                     }}
-                    className="text-xs text-red-500 hover:text-red-600 font-medium"
+                    className="hit-44 relative text-xs text-red-500 hover:text-red-600 font-medium"
                   >
                     Remove
                   </button>
@@ -1157,7 +1229,7 @@ export default function LineItemsSection({
                     <button
                       type="button"
                       onClick={() => clearProduct(item.id)}
-                      className="shrink-0 text-xs text-accent-500 font-semibold hover:text-accent-600 transition-colors"
+                      className="hit-44 relative shrink-0 text-xs text-accent-500 font-semibold hover:text-accent-600 transition-colors"
                     >
                       Change
                     </button>
@@ -1203,76 +1275,86 @@ export default function LineItemsSection({
                     </div>
 
                     {mode === 'name' && (
-                      <AdminTypeahead
-                        type="line_items"
-                        value={nameInputs[item.id] ?? ''}
-                        onChange={v => setNameInputs(p => ({ ...p, [item.id]: v }))}
-                        onSelect={async s => {
-                          const d = decodeLineItemId(s.id)
-                          const populated: LineItem = {
-                            ...item,
-                            product_id: d.product_id,
-                            product_name: s.label,
-                            product_sku: s.sublabel?.split(' · ')[0] ?? '',
-                            variant_id: d.variant_id,
-                            sub_variant_id: d.sub_variant_id,
-                            variant_name: d.variant_name,
-                            sub_variant_name: d.sub_variant_name,
-                            hsn_code: d.hsn_code,
-                            gst_rate: d.gst_percentage,
-                            unit_price: d.unit_price,
-                            discount_pct: d.discount_pct,
-                            mrp: d.mrp,
-                            inventory_quantity: d.inventory_quantity,
-                            buy_unit: item.buy_unit,
-                            buy_mode: item.buy_mode,
-                            sell_unit_factor: item.sell_unit_factor,
-                            sell_unit_dimension: item.sell_unit_dimension,
-                            available_units: item.available_units,
-                          }
-                          const withUnits = await populateUnits(populated)
-                          onChange(mergeOrReplaceItem(item.id, withUnits))
-                        }}
-                        inputClassName={inputCls}
-                        placeholder="Search by product name..."
-                      />
+                      <div className="flex items-start gap-2">
+                        <div className="min-w-0 flex-1">
+                          <AdminTypeahead
+                            type="line_items"
+                            value={nameInputs[item.id] ?? ''}
+                            onChange={v => setNameInputs(p => ({ ...p, [item.id]: v }))}
+                            onSelect={async s => {
+                              const d = decodeLineItemId(s.id)
+                              const populated: LineItem = {
+                                ...item,
+                                product_id: d.product_id,
+                                product_name: s.label,
+                                product_sku: s.sublabel?.split(' · ')[0] ?? '',
+                                variant_id: d.variant_id,
+                                sub_variant_id: d.sub_variant_id,
+                                variant_name: d.variant_name,
+                                sub_variant_name: d.sub_variant_name,
+                                hsn_code: d.hsn_code,
+                                gst_rate: d.gst_percentage,
+                                unit_price: d.unit_price,
+                                discount_pct: d.discount_pct,
+                                mrp: d.mrp,
+                                inventory_quantity: d.inventory_quantity,
+                                buy_unit: item.buy_unit,
+                                buy_mode: item.buy_mode,
+                                sell_unit_factor: item.sell_unit_factor,
+                                sell_unit_dimension: item.sell_unit_dimension,
+                                available_units: item.available_units,
+                              }
+                              const withUnits = await populateUnits(populated)
+                              onChange(mergeOrReplaceItem(item.id, withUnits))
+                            }}
+                            inputClassName={inputCls}
+                            placeholder="Search by product name..."
+                          />
+                        </div>
+                        {cameraButton(item.id)}
+                      </div>
                     )}
 
                     {mode === 'sku' && (
-                      <AdminTypeahead
-                        type="line_items"
-                        value={skuInputs[item.id] ?? ''}
-                        onChange={v => setSkuInputs(p => ({ ...p, [item.id]: v }))}
-                        onSelect={async s => {
-                          const d = decodeLineItemId(s.id)
-                          const sku = s.sublabel?.split(' · ')[0] ?? ''
-                          const populated: LineItem = {
-                            ...item,
-                            product_id: d.product_id,
-                            product_name: s.label,
-                            product_sku: sku,
-                            variant_id: d.variant_id,
-                            sub_variant_id: d.sub_variant_id,
-                            variant_name: d.variant_name,
-                            sub_variant_name: d.sub_variant_name,
-                            hsn_code: d.hsn_code,
-                            gst_rate: d.gst_percentage,
-                            unit_price: d.unit_price,
-                            discount_pct: d.discount_pct,
-                            mrp: d.mrp,
-                            inventory_quantity: d.inventory_quantity,
-                            buy_unit: item.buy_unit,
-                            buy_mode: item.buy_mode,
-                            sell_unit_factor: item.sell_unit_factor,
-                            sell_unit_dimension: item.sell_unit_dimension,
-                            available_units: item.available_units,
-                          }
-                          const withUnits = await populateUnits(populated)
-                          onChange(mergeOrReplaceItem(item.id, withUnits))
-                        }}
-                        inputClassName={inputCls + ' font-mono'}
-                        placeholder="e.g. JFS-1234"
-                      />
+                      <div className="flex items-start gap-2">
+                        <div className="min-w-0 flex-1">
+                          <AdminTypeahead
+                            type="line_items"
+                            value={skuInputs[item.id] ?? ''}
+                            onChange={v => setSkuInputs(p => ({ ...p, [item.id]: v }))}
+                            onSelect={async s => {
+                              const d = decodeLineItemId(s.id)
+                              const sku = s.sublabel?.split(' · ')[0] ?? ''
+                              const populated: LineItem = {
+                                ...item,
+                                product_id: d.product_id,
+                                product_name: s.label,
+                                product_sku: sku,
+                                variant_id: d.variant_id,
+                                sub_variant_id: d.sub_variant_id,
+                                variant_name: d.variant_name,
+                                sub_variant_name: d.sub_variant_name,
+                                hsn_code: d.hsn_code,
+                                gst_rate: d.gst_percentage,
+                                unit_price: d.unit_price,
+                                discount_pct: d.discount_pct,
+                                mrp: d.mrp,
+                                inventory_quantity: d.inventory_quantity,
+                                buy_unit: item.buy_unit,
+                                buy_mode: item.buy_mode,
+                                sell_unit_factor: item.sell_unit_factor,
+                                sell_unit_dimension: item.sell_unit_dimension,
+                                available_units: item.available_units,
+                              }
+                              const withUnits = await populateUnits(populated)
+                              onChange(mergeOrReplaceItem(item.id, withUnits))
+                            }}
+                            inputClassName={inputCls + ' font-mono'}
+                            placeholder="e.g. JFS-1234"
+                          />
+                        </div>
+                        {cameraButton(item.id)}
+                      </div>
                     )}
 
                     {mode === 'category' && (
@@ -1329,6 +1411,7 @@ export default function LineItemsSection({
                           spellCheck={false}
                           autoFocus
                         />
+                        {cameraButton(item.id)}
                       </div>
                     )}
                   </>
@@ -1663,17 +1746,32 @@ export default function LineItemsSection({
       </div>
 
       {items.length > 0 && (
-        <button
-          type="button"
-          onClick={() => onChange([...items, newLineItem()])}
-          className="mt-3 w-full flex items-center justify-center gap-1.5 h-control-sm rounded-lg border border-dashed border-border-default text-xs font-semibold text-accent-500 hover:bg-surface-secondary hover:border-accent-500 transition-colors"
-        >
-          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-          </svg>
-          Add Item
-        </button>
+        <div className="mt-3 flex gap-2">
+          <button
+            type="button"
+            onClick={() => onChange([...items, newLineItem()])}
+            className="flex-1 flex items-center justify-center gap-1.5 h-11 md:h-control-sm rounded-lg border border-dashed border-border-default text-xs font-semibold text-accent-500 hover:bg-surface-secondary hover:border-accent-500 transition-colors"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+            Add Item
+          </button>
+          {canScan && (
+            <button
+              type="button"
+              onClick={() => setCamera({ itemId: null })}
+              aria-label="Scan to add another item"
+              title="Scan to add another item"
+              className="inline-flex h-11 w-14 shrink-0 items-center justify-center rounded-lg bg-accent-500 text-white hover:bg-accent-600 md:hidden"
+            >
+              <ScanBarcode className="h-5 w-5" aria-hidden />
+            </button>
+          )}
+        </div>
       )}
+
+      <CameraScanDialog open={!!camera} onClose={() => setCamera(null)} onCode={addFromCamera} title="Scan a product" />
 
       <div className="flex justify-end border-t border-border-default pt-3 mt-1">
         <div className="text-right space-y-1 min-w-[220px]">

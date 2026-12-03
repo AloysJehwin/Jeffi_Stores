@@ -8,6 +8,7 @@ import { Badge, Banner, Kpi, KpiGrid, Section, Table, api, btnGhost, count, inpu
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { InventoryRow, InventoryView } from '@/lib/marketplace/stock'
+import AjioStockFile from './AjioStockFile'
 import { InventoryLoading } from './skeletons'
 
 type Channel = 'myntra' | 'ajio' | 'flipkart'
@@ -76,8 +77,13 @@ const COLS: Col<InventoryRow>[] = [
   },
 ]
 
-/** Stock pushed to the marketplace: your stock less open orders and the safety buffer, per mapped listing. */
-export default function InventoryPanel({ channel }: { channel: Channel }) {
+// Without a stock API there is no push to report, only the number the file gets.
+const TO_UPLOAD: Col<InventoryRow> = { key: 'file', label: 'To upload', num: true, render: r => count(r.desired), sort: r => r.desired }
+const FILE_COLS = COLS.filter(c => c.key !== 'at').map(c => (c.key === 'push' ? TO_UPLOAD : c))
+
+/** Stock on the marketplace: your stock less open orders and the safety buffer, per mapped listing.
+ * `byFile`: the channel takes it as an uploaded file, not a push. */
+export default function InventoryPanel({ channel, byFile = false }: { channel: Channel; byFile?: boolean }) {
   const name = LABEL[channel]
   const base = `/api/admin/${channel}/stock`
   const canWrite = useCanWrite(channel)
@@ -118,7 +124,7 @@ export default function InventoryPanel({ channel }: { channel: Channel }) {
     const r = await api(base, { method: 'PUT', json: { buffer: n } })
     setBusy(null)
     if (!r.ok) return toast.error(r.data.error || 'Could not save')
-    toast.success(`${name} buffer set to ${n}. It applies from the next push.`)
+    toast.success(`${name} buffer set to ${n}. It applies from the next ${byFile ? 'file' : 'push'}.`)
     load()
   }
 
@@ -131,11 +137,13 @@ export default function InventoryPanel({ channel }: { channel: Channel }) {
     <div className="space-y-5">
       {error && <Banner ok={false}>{error}</Banner>}
       <KpiGrid>
-        <Kpi label="Listings with stock" value={count(t.rows)} sub={data.warehouse ? `Warehouse ${data.warehouse}` : 'No warehouse set'} highlight />
-        <Kpi label="Waiting to push" value={count(t.pending)} sub={data.lastPushAt ? `Last pushed ${when(data.lastPushAt)}` : 'Not pushed yet'} />
-        <Kpi label="Push errors" value={count(t.errors)} />
+        <Kpi label="Listings with stock" value={count(t.rows)} sub={byFile ? 'Mapped listings' : data.warehouse ? `Warehouse ${data.warehouse}` : 'No warehouse set'} highlight />
+        {!byFile && <Kpi label="Waiting to push" value={count(t.pending)} sub={data.lastPushAt ? `Last pushed ${when(data.lastPushAt)}` : 'Not pushed yet'} />}
+        {!byFile && <Kpi label="Push errors" value={count(t.errors)} />}
         <Kpi label="Price differs" value={count(t.drift)} sub="Listed price is not your price" />
       </KpiGrid>
+
+      {byFile && <AjioStockFile />}
 
       <Section
         title="Stock on the marketplace"
@@ -143,17 +151,23 @@ export default function InventoryPanel({ channel }: { channel: Channel }) {
           <div className="flex items-center gap-1">
             <ExportButton exportKey={`${channel}.stock`} />
             <IconButton icon={RefreshCw} label="Refresh" busy={busy === 'load'} onClick={load} />
-            {canWrite && <IconButton icon={Upload} label="Push stock now" variant="accent" busy={busy === 'push'} disabled={!t.rows} onClick={push} />}
+            {canWrite && !byFile && <IconButton icon={Upload} label="Push stock now" variant="accent" busy={busy === 'push'} disabled={!t.rows} onClick={push} />}
           </div>
         }
       >
         <p className="mb-3 text-xs text-foreground-muted">
-          Every 10 minutes, and right after an order is accepted or cancelled, {name} gets each mapped listing&apos;s stock less units in orders not yet taken from stock and the buffer.
-          Only listings whose number changed are sent. Out-of-stock or hidden products go as 0.
+          {byFile ? (
+            'Each mapped listing gets its stock less units in orders not yet taken from stock and the buffer. Out-of-stock or hidden products go as 0.'
+          ) : (
+            <>
+              Every 10 minutes, and right after an order is accepted or cancelled, {name} gets each mapped listing&apos;s stock less units in orders not yet taken from stock and the buffer.
+              Only listings whose number changed are sent. Out-of-stock or hidden products go as 0.
+            </>
+          )}
         </p>
-        {!data.warehouse && <Banner ok={false}>Add your {name} warehouse ID in the connection settings (gear, top right); stock cannot be pushed without it.</Banner>}
+        {!byFile && !data.warehouse && <Banner ok={false}>Add your {name} warehouse ID in the connection settings (gear, top right); stock cannot be pushed without it.</Banner>}
         <div className="mt-3">
-          <Table rows={data.rows} cols={COLS} rowKey={r => r.sku} empty={`No mapped listings yet. Map your products to ${name} SKUs on the Listings tab.`} />
+          <Table rows={data.rows} cols={byFile ? FILE_COLS : COLS} rowKey={r => r.sku} empty={`No mapped listings yet. Map your products to ${name} SKUs on the Listings tab.`} />
         </div>
       </Section>
 

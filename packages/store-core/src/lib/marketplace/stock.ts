@@ -10,7 +10,7 @@ import { getAdapter } from './registry'
 import { MARKETPLACE_CHANNELS, type MarketplaceChannel } from './types'
 
 // Stock to Myntra, AJIO and Flipkart. Our catalogue is the source of truth: the marketplace gets the unit's
-// quantity minus units held by marketplace orders not yet accepted, minus a safety buffer, never
+// quantity minus units sold on a marketplace but not yet deducted (not accepted, or short), minus a safety buffer, never
 // below zero (0 for inactive or out-of-stock units). Only rows whose number changed (or whose last
 // push failed) are sent, in the endpoint config's batch size, paced to its rate limit. Runs from
 // the sync cron, "Push now", and after every order event that moved stock.
@@ -46,6 +46,8 @@ export interface MarketStockRow {
   listing_status: string
   available: string | number | null
   reserved: string | number
+  /** Units in this marketplace's own open orders that it still counts as stock (Myntra, until ready to dispatch). */
+  held?: string | number
   sellable: boolean
   our_price: string | number | null
   listed_price: string | number | null
@@ -54,19 +56,30 @@ export interface MarketStockRow {
   push_error: string | null
 }
 
+// Myntra wants the number to include its open orders until they are packed (ready to dispatch).
+const COUNTS_OPEN_ORDERS: MarketplaceChannel[] = ['myntra']
+
 /** Mapped listings with our quantity, reserved units and what was last pushed to the warehouse. */
 export async function marketStockRows(channel: MarketplaceChannel, warehouseId: string): Promise<MarketStockRow[]> {
   return queryMany<MarketStockRow>(
     `WITH reserved AS (
        SELECT i.product_id, i.variant_id, i.sub_variant_id, count(*) AS units
          FROM marketplace_order_items i JOIN marketplace_orders o ON o.id = i.marketplace_order_id
-        WHERE o.status = 'created' AND o.stock_state = 'none' AND i.product_id IS NOT NULL
+        WHERE o.status IN ('created', 'accepted', 'packed', 'ready_to_dispatch') AND o.stock_state IN ('none', 'short')
+          AND o.logistics <> 'fba' AND i.product_id IS NOT NULL AND COALESCE(i.status, '') NOT IN ('cancelled', 'rejected', 'returned')
+        GROUP BY 1, 2, 3
+     ), held AS (
+       SELECT i.product_id, i.variant_id, i.sub_variant_id, count(*) AS units
+         FROM marketplace_order_items i JOIN marketplace_orders o ON o.id = i.marketplace_order_id
+        WHERE o.channel = $3 AND ((o.status = 'created' AND o.stock_state = 'none') OR (o.status = 'accepted' AND o.stock_state = 'deducted'))
+          AND i.product_id IS NOT NULL AND COALESCE(i.status, '') NOT IN ('cancelled', 'rejected')
         GROUP BY 1, 2, 3
      )
      SELECT l.id AS listing_id, l.marketplace_sku AS sku, l.product_id, l.variant_id, l.sub_variant_id, l.status AS listing_status,
             concat_ws(' · ', p.name, v.variant_name, sv.sub_variant_name) AS title,
             CASE WHEN l.sub_variant_id IS NOT NULL THEN sv.inventory_quantity WHEN l.variant_id IS NOT NULL THEN v.inventory_quantity ELSE p.inventory_quantity END AS available,
             COALESCE(r.units, 0) AS reserved,
+            COALESCE(h.units, 0) AS held,
             (COALESCE(p.is_active, true) AND COALESCE(v.is_active, true) AND COALESCE(sv.is_active, true)
               AND COALESCE(CASE WHEN l.sub_variant_id IS NOT NULL THEN sv.stock_status WHEN l.variant_id IS NOT NULL THEN v.stock_status ELSE p.stock_status END, '') <> 'Out of Stock') AS sellable,
             COALESCE(sv.price, v.price, p.base_price) AS our_price, l.listed_price,
@@ -76,10 +89,11 @@ export async function marketStockRows(channel: MarketplaceChannel, warehouseId: 
        LEFT JOIN product_variants v ON v.id = l.variant_id
        LEFT JOIN product_sub_variants sv ON sv.id = l.sub_variant_id
        LEFT JOIN reserved r ON r.product_id = l.product_id AND r.variant_id IS NOT DISTINCT FROM l.variant_id AND r.sub_variant_id IS NOT DISTINCT FROM l.sub_variant_id
+       LEFT JOIN held h ON h.product_id = l.product_id AND h.variant_id IS NOT DISTINCT FROM l.variant_id AND h.sub_variant_id IS NOT DISTINCT FROM l.sub_variant_id
        LEFT JOIN marketplace_inventory_state s ON s.channel = l.channel AND s.marketplace_sku = l.marketplace_sku AND s.warehouse_id = $2
       WHERE l.channel = $1 AND l.marketplace_sku IS NOT NULL AND l.status IN ('mapped', 'submitted', 'live')
       ORDER BY title`,
-    [channel, warehouseId]
+    [channel, warehouseId, COUNTS_OPEN_ORDERS.includes(channel) ? channel : '']
   )
 }
 
@@ -92,7 +106,8 @@ export interface PlannedRow {
 /** What each row should show on the marketplace, and which rows need sending. */
 export function planPush(rows: MarketStockRow[], buffer: number): PlannedRow[] {
   return rows.map(row => {
-    const qty = desiredQuantity(row.available == null ? null : Number(row.available), Number(row.reserved) || 0, buffer, row.sellable !== false)
+    const available = row.available == null ? null : Number(row.available) + (Number(row.held) || 0)
+    const qty = desiredQuantity(available, Number(row.reserved) || 0, buffer, row.sellable !== false)
     return { row, qty, changed: row.pushed_qty !== qty || !!row.push_error }
   })
 }
@@ -155,14 +170,16 @@ export interface PushOptions {
   wait?: (ms: number) => Promise<unknown>
 }
 
-/** Pushes changed rows under the channel's stock lock. Null when onlyIfChanged found nothing to send. */
+/** Pushes changed rows under the channel's stock lock. Null when there is nothing to do: a file-only
+ * channel, or onlyIfChanged with nothing to send. */
 export async function pushMarketplaceStock(channel: MarketplaceChannel, opts: PushOptions = {}): Promise<RunResult | null> {
   const creds = await resolveMarketplaceCreds(channel)
   if (!creds) throw new IntegrationNotConnectedError(MARKETPLACE_PROVIDER[channel], getCurrentTenantId() ?? 'platform')
+  const adapter = opts.adapter ?? getAdapter(channel, creds)
+  if (adapter.fileOnly) return null
   const warehouse = primaryWarehouse(creds)
   const { buffer } = await stockSettings(channel)
   if (opts.onlyIfChanged && !planPush(await marketStockRows(channel, warehouse), buffer).some(p => p.changed)) return null
-  const adapter = opts.adapter ?? getAdapter(channel, creds)
   const ep = resolveEndpoints(channel, creds)
   const wait = opts.wait ?? sleep
   const gapMs = Math.ceil(1000 / Math.max(0.1, ep.rateLimit.perSecond))

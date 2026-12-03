@@ -1,14 +1,10 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { ajioAdapter } from '@/lib/marketplace/ajio'
-import { clearTokenCache } from '@/lib/marketplace/http'
+import { AJIO_NO_API, ajioAdapter } from '@/lib/marketplace/ajio'
 
-const adapter = ajioAdapter({ mode: 'live', fields: { seller_id: 'S-1', password: 'pw', pob_id: 'DV0001' } })
+const adapter = ajioAdapter({ mode: 'live', fields: { pob_id: 'DV0001' } })
 const ev = (payload: unknown) => ({ key: 'k', type: 't', externalOrderId: null, occurredAt: null, payload })
 
-afterEach(() => {
-  vi.unstubAllGlobals()
-  clearTokenCache()
-})
+afterEach(() => vi.unstubAllGlobals())
 
 describe('ajio push mapping', () => {
   it('normalises an order push', () => {
@@ -47,7 +43,7 @@ describe('ajio push mapping', () => {
 
   it('maps events to statuses', () => {
     const status = (orderStatus: string) => adapter.normalize(ev({ orderId: 'FN-1', orderStatus }))!.status
-    expect(['NEW', 'CONFIRMED', 'PACKED', 'READY_TO_SHIP', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'RTO'].map(status)).toEqual([
+    expect(['NEW', 'CONFIRMED', 'PACKED', 'Ready To Dispatch', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'RTO'].map(status)).toEqual([
       'created',
       'accepted',
       'packed',
@@ -64,28 +60,18 @@ describe('ajio push mapping', () => {
     })
   })
 
-  it('refuses a manifest over the packet limit without calling AJIO', async () => {
+  it('never calls AJIO: it has no seller API', async () => {
     const fetch = vi.fn()
     vi.stubGlobal('fetch', fetch)
-    await expect(adapter.createManifest!(Array.from({ length: 251 }, (_, i) => `SH-${i}`))).rejects.toThrow('at most 250')
+    expect(adapter.fileOnly).toBe(true)
+    await expect(adapter.pushInventory([{ sku: 'KURTA-S', quantity: 3 }])).rejects.toThrow(AJIO_NO_API)
+    await expect(adapter.orderAction({ action: 'accept', externalOrderId: 'FN-1' })).rejects.toMatchObject({ status: 409 })
+    await expect(adapter.document('label', 'FN-1')).rejects.toThrow(AJIO_NO_API)
+    await adapter.ack(['FN-1'])
+    expect(adapter.createManifest).toBeUndefined()
+    expect(adapter.returnAction).toBeUndefined()
+    expect(await adapter.test()).toMatchObject({ ok: true })
+    expect(await ajioAdapter({ mode: 'live', fields: {} }).test()).toEqual({ ok: false, message: 'Enter the POB ID.' })
     expect(fetch).not.toHaveBeenCalled()
-  })
-
-  it('creates a manifest with the POB and returns its id', async () => {
-    const calls: { url: string; body: any }[] = []
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init: RequestInit) => {
-        calls.push({ url, body: init.body ? JSON.parse(String(init.body)) : null })
-        if (url.endsWith('/auth/login')) return Response.json({ token: 't' })
-        if (url.endsWith('/manifests')) return Response.json({ manifestId: 'MAN-7' })
-        return new Response('%PDF-1.4', { headers: { 'content-type': 'application/pdf' } })
-      })
-    )
-    const r = await adapter.createManifest!(['SH-1', 'SH-2'])
-    expect(r.manifestId).toBe('MAN-7')
-    expect(r.document?.body.toString()).toBe('%PDF-1.4')
-    expect(calls[1]).toEqual({ url: 'https://vms-api.ajio.com/api/v1/manifests', body: { pobId: 'DV0001', shipmentIds: ['SH-1', 'SH-2'] } })
-    expect(calls[2].url).toBe('https://vms-api.ajio.com/api/v1/manifests/MAN-7')
   })
 })

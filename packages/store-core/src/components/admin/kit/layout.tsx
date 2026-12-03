@@ -21,7 +21,7 @@ export interface PageHeaderProps {
 
 export function BackLink({ href, label }: { href: string; label: string }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-1 text-xs text-foreground-muted hover:text-foreground transition-colors">
+    <Link href={href} className="relative hit-44 inline-flex items-center gap-1 text-xs text-foreground-muted hover:text-foreground transition-colors">
       <ChevronLeft className="w-3.5 h-3.5" />
       {label}
     </Link>

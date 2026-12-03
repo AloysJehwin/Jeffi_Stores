@@ -212,8 +212,10 @@ function buildPurchasableOffer(listPrice: number, salePrice: number | null, mark
   return [offer]
 }
 
-function buildFulfillmentAvailability(inStock: boolean) {
-  return [{ fulfillment_channel_code: 'DEFAULT', quantity: inStock ? 10 : 0 }]
+// Tracked stock sends our count; untracked products show 10 while in stock.
+function buildFulfillmentAvailability(inStock: boolean, product: any, variant?: any) {
+  const tracked = product.inventory_sync ? Math.max(0, Math.floor(Number((variant ?? product).inventory_quantity) || 0)) : 10
+  return [{ fulfillment_channel_code: 'DEFAULT', quantity: inStock ? tracked : 0 }]
 }
 
 // Variation blocks (Amazon needs an explicit parent listing + parentage_level on children).
@@ -327,7 +329,7 @@ export function productToAmazonListings(product: any, marketplaceId: string, con
           ...buildModelNumber(product, marketplaceId, v),
           item_name: attr(`${product.name} - ${v.variant_name}`, marketplaceId),
           purchasable_offer: buildPurchasableOffer(listPrice, salePrice, marketplaceId),
-          fulfillment_availability: buildFulfillmentAvailability(inStock),
+          fulfillment_availability: buildFulfillmentAvailability(inStock, product, v),
           ...(v.variant_name ? { size: attr(v.variant_name, marketplaceId) } : {}),
           ...childVariationAttrs(parentSku, marketplaceId),
         },
@@ -355,7 +357,7 @@ export function productToAmazonListings(product: any, marketplaceId: string, con
         ...buildModelNumber(product, marketplaceId),
         item_name: attr(product.name, marketplaceId),
         purchasable_offer: buildPurchasableOffer(listPrice, salePrice, marketplaceId),
-        fulfillment_availability: buildFulfillmentAvailability(inStock),
+        fulfillment_availability: buildFulfillmentAvailability(inStock, product),
         ...(product.size ? { size: attr(product.size, marketplaceId) } : {}),
       },
     },
@@ -391,7 +393,7 @@ export function productToAmazonOfferListing(
       merchant_suggested_asin: attr(asin, marketplaceId),
       condition_type: attr('new_new', marketplaceId),
       purchasable_offer: buildPurchasableOffer(listPrice, salePrice, marketplaceId),
-      fulfillment_availability: buildFulfillmentAvailability(inStock),
+      fulfillment_availability: buildFulfillmentAvailability(inStock, product, variant),
     },
   }
 }

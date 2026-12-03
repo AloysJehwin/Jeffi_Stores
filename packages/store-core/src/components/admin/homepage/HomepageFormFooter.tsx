@@ -7,6 +7,7 @@ import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useEditSession } from '@/hooks/useEditSession'
 import AutosaveStatusPill from '@/components/admin/AutosaveStatusPill'
 import { Badge, FormButton, FormFooter } from '@/components/admin/kit'
+import { FilePen, Rocket } from 'lucide-react'
 import type { AutosaveStatus } from '@/hooks/useAutosaveDraft'
 import type { DraftDiff, HomepageDraftSummary } from '@/lib/catalog/homepage-draft'
 import type { MergeConflict } from '@/lib/admin/draft-merge'
@@ -203,12 +204,13 @@ export default function HomepageFormFooter({ draftId, initialSummary, cancelHref
         <FormButton
           type="button"
           variant="secondary"
+          icon={FilePen}
           disabled={busy !== null || !pending}
           onClick={handleSaveAsDraft}
         >
           {busy === 'draft' ? 'Saving...' : 'Save as Draft'}
         </FormButton>
-        <FormButton type="button" disabled={busy !== null || !pending} onClick={handlePublish}>
+        <FormButton type="button" icon={Rocket} disabled={busy !== null || !pending} onClick={handlePublish}>
           {busy === 'publish' ? 'Publishing...' : 'Publish'}
         </FormButton>
       </RequireWrite>

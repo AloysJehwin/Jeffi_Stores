@@ -16,33 +16,45 @@ import { CHANNEL_LABEL, type Logistics, type MarketplaceChannel, type OrderChann
 
 export interface MarketplaceField {
   key: string
+  /** A fixed choice; the first is the default. */
+  options?: { value: string; label: string }[]
+  optional?: boolean
   label: string
   secret?: boolean
   placeholder?: string
+  /** Not needed once the store signed in on the marketplace. */
+  optionalWhenSignedIn?: boolean
 }
 
 export const MARKETPLACE_FIELDS: Record<MarketplaceChannel, MarketplaceField[]> = {
   myntra: [
-    { key: 'merchant_id', label: 'Merchant ID', placeholder: 'From Myntra Partner Portal' },
+    { key: 'merchant_id', label: 'Merchant ID', placeholder: 'Issued by Myntra for API access' },
     { key: 'secret_key', label: 'Secret Key', secret: true },
-    { key: 'warehouse_ids', label: 'Store/Warehouse IDs', placeholder: 'Comma-separated, e.g. 1234, 5678' },
+    { key: 'warehouse_ids', label: 'Store (warehouse) codes', placeholder: 'Comma-separated; the first carries stock' },
+    {
+      key: 'fulfilment_model',
+      label: 'Integration model',
+      optional: true,
+      options: [
+        { value: 'ppmp', label: 'PPMP: orders arrive ready to pack' },
+        { value: 'omni', label: 'Omni: accept or reject each order' },
+      ],
+    },
+    { key: 'processing_days', label: 'Days to dispatch', optional: true, placeholder: 'Sent with stock; 1 if blank' },
   ],
-  ajio: [
-    { key: 'seller_id', label: 'Seller ID', placeholder: 'From AJIO Seller Central' },
-    { key: 'password', label: 'Password', secret: true },
-    { key: 'pob_id', label: 'POB ID', placeholder: 'DV…' },
-  ],
+  // AJIO has no seller API: only the dropship account's ID, nothing secret.
+  ajio: [{ key: 'pob_id', label: 'POB ID', placeholder: 'DV… (the ID AJIO gave your dropship account)' }],
   flipkart: [
-    { key: 'app_id', label: 'Application ID', placeholder: 'Seller Hub › Manage Profile › Developer Access' },
-    { key: 'app_secret', label: 'Application Secret', secret: true },
+    { key: 'app_id', label: 'Application ID', placeholder: 'Seller Hub › Manage Profile › Developer Access', optionalWhenSignedIn: true },
+    { key: 'app_secret', label: 'Application Secret', secret: true, optionalWhenSignedIn: true },
     { key: 'location_id', label: 'Location ID', placeholder: 'LOC…' },
   ],
 }
 
 /** Mock, or the live/sandbox adapter driven by endpoints.ts and the store's credentials. */
-export function getAdapter(channel: MarketplaceChannel, creds: Pick<MarketplaceCreds, 'mode'> & Partial<Pick<MarketplaceCreds, 'fields' | 'endpoints'>>): MarketplaceAdapter {
+export function getAdapter(channel: MarketplaceChannel, creds: Pick<MarketplaceCreds, 'mode'> & Partial<Pick<MarketplaceCreds, 'fields' | 'endpoints' | 'session'>>): MarketplaceAdapter {
   if (creds.mode === 'mock') return mockAdapter(channel)
-  const c = { mode: creds.mode, fields: creds.fields ?? {}, endpoints: creds.endpoints }
+  const c = { mode: creds.mode, fields: creds.fields ?? {}, endpoints: creds.endpoints, session: creds.session }
   return channel === 'myntra' ? myntraAdapter(c) : channel === 'flipkart' ? flipkartAdapter(c) : ajioAdapter(c)
 }
 

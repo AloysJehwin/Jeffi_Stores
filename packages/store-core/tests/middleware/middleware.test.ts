@@ -217,6 +217,7 @@ describe('middleware', () => {
       '/api/admin/data-source/google/callback',
       '/api/admin/integrations/google/callback',
       '/api/admin/integrations/amazon/callback',
+      '/api/admin/integrations/amazon/login',
       '/api/admin/social/callback',
     ])('lets the cookieless OAuth callback %s through (state is checked in the route)', async path => {
       const res = await middleware(makeNextRequest(`http://localhost${path}?code=x&state=y`))

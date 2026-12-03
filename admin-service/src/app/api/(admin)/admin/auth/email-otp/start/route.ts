@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { generateOTP, storeOTP, checkSendOtpRateLimit, recordSendOtp } from '@/lib/auth/otp'
 import { sendAdminOTPEmail } from '@/lib/email'
 import { resolveAdminByEmail, enforceCertGate } from '@/lib/auth/admin-identity'
+import { reviewCodeFor, reviewOtpKey } from '@/lib/auth/admin-review'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,9 +43,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: gate.error }, { status: gate.status })
     }
 
-    const otp = generateOTP()
-    await storeOTP(email, otp)
-    await sendAdminOTPEmail(email, otp, admin.first_name || undefined)
+    // The review account is sent nothing: its code is the configured one. The rest of the step is the same.
+    const reviewCode = reviewCodeFor(request.headers, admin)
+    if (reviewCode) {
+      await storeOTP(reviewOtpKey(email), reviewCode)
+    } else {
+      const otp = generateOTP()
+      await storeOTP(email, otp)
+      await sendAdminOTPEmail(email, otp, admin.first_name || undefined)
+    }
     await recordSendOtp(email)
 
     return NextResponse.json({ ...SENT, nextCooldown: rate.nextCooldown })

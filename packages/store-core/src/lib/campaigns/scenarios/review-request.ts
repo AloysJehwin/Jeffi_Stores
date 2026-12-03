@@ -8,6 +8,7 @@ import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
 import { days, minutes, readDurationParam, cooldownMinutes } from '../duration'
 import type { ScenarioModule } from '../types'
+import { buyerContactSql } from '@/lib/marketplace/buyer-contact'
 
 interface Params extends Record<string, unknown> {
   lookbackDays: number
@@ -77,6 +78,7 @@ export const reviewRequest: ScenarioModule<Params, Row> = {
       JOIN users u ON u.id = o.user_id
       LEFT JOIN business_profiles bp ON bp.user_id = u.id
       WHERE ${FULFILLED_SQL}
+        AND ${buyerContactSql()}
         AND o.delivered_at < NOW() - ($2 || ' hours')::interval
         AND o.delivered_at > NOW() - ($3 || ' minutes')::interval
         AND u.marketing_opt_out = FALSE AND u.is_active = TRUE

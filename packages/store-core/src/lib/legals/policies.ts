@@ -124,7 +124,7 @@ export const policies: Policy[] = [
     slug: 'privacy-policy',
     title: 'Privacy Policy',
     description: 'What we collect, why we collect it, how long we keep it, and your rights over your data.',
-    lastUpdated: '21 Oct 2026',
+    lastUpdated: '4 Dec 2026',
     sections: [
       {
         heading: '1. The short version',
@@ -188,17 +188,18 @@ export const policies: Policy[] = [
         body: [
           'Razorpay (payments): order amount, your name, email, phone, and the order id. Razorpay is PCI-DSS Level 1 — they store your card data, not us.',
           'Delhivery (shipping): the recipient name, full shipping address, phone, and weight/dimensions of the package.',
-          'Amazon Web Services (hosting): all of our application data sits in AWS RDS, S3, and EC2 in their us-east-1 region. AWS is bound by their Data Processing Addendum.',
+          'Microsoft Azure (hosting): our application servers and main database run in Azure\'s Central India region. Microsoft is bound by its Data Protection Addendum.',
+          'Amazon Web Services (files, email and store traffic): uploaded files such as product images, invoices and documents sit in AWS S3, emails are sent through AWS SES (the recipient address and the email body), and some store traffic passes through AWS servers, all in their us-east-1 region. AWS is bound by its Data Processing Addendum.',
           'Google (sign-in, Maps autocomplete, Analytics, AdSense): your email and Google id when you choose Google sign-in; address autocomplete queries when you type in an address field; and, for ads, the pages you view and the cookie or device identifiers Google uses to serve and measure them.',
-          'OpenAI / our self-hosted models (AI assistant): the prompt you type. We do not send your account email or phone to the model.',
-          'SES (email): the recipient address and the email body. Standard email delivery.',
+          'Meta (WhatsApp, Facebook, Instagram): when you message us on WhatsApp or interact with our Facebook or Instagram pages, Meta passes us your name, phone number or account id and the message. We use it only to reply to you and handle your order.',
+          'AI providers (Anthropic and Azure OpenAI, through our own AI gateway): the prompt you type, or the message text our team asks the assistant to work from, such as a WhatsApp chat turned into a quote. We do not send your account email or phone to the model, and these providers do not train their models on it.',
           'Tax authorities: invoice and GSTIN data when filing GSTR-1 / GSTR-3B / e-invoicing.',
           'Law enforcement: only when compelled by valid Indian legal process. We will tell you if we are required to share and the law lets us.',
         ],
       },
       {
         heading: '8. Where it is stored',
-        body: 'Right now, in AWS US-East-1 (Northern Virginia). India does not currently require local hosting for ecommerce data, but we monitor the DPDP Act rules and will move to in-region hosting if and when required. Any cross-border transfer relies on the AWS Data Processing Addendum and the Indian Data Protection rules.',
+        body: 'Our main database and application servers are in India, in Microsoft Azure\'s Central India region. Uploaded files and outgoing email are held in AWS US-East-1 (Northern Virginia). We monitor the DPDP Act rules and will move these to India too if and when required. Any cross-border transfer relies on the providers\' Data Processing Addenda and the Indian data protection rules.',
       },
       {
         heading: '9. Your rights',

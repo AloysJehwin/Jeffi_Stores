@@ -18,6 +18,10 @@ import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { type PageContext } from '@/lib/admin-agent/conversations'
 import { MAX_PROPOSALS_PER_TURN, pageContextNote, pageTools } from '@/lib/admin-agent/page-context'
 import { internalFetch } from '@/lib/admin-agent/actions/shared'
+import type { DisplayBlock } from '@/lib/admin-agent/a2ui/from-blocks'
+import { isA2uiBlock, type A2uiBlock } from '@/lib/admin-agent/a2ui/protocol'
+import { RENDER_UI_TOOL, renderContext, renderUi } from '@/lib/admin-agent/a2ui/render-ui'
+import { checkedBlocks, previewBlocks } from '@/lib/admin-agent/a2ui/server'
 
 // One assistant turn: the model, its tools and the proposals it makes, for the admin panel's chat and
 // for WhatsApp. The caller has stored the admin's message.
@@ -347,72 +351,6 @@ async function invokeAdminApiInternal(
 
 // ── Claude path ────────────────────────────────────────────────────────────────
 
-const UI_BLOCK_TYPES = [
-  'heading',
-  'text',
-  'kv_pairs',
-  'table',
-  'product_grid',
-  'order_list',
-  'customer_list',
-  'callout',
-  'link_button',
-  'image_card',
-  'code_block',
-  'card',
-  'cards',
-]
-
-// Structured display instead of <ui_blocks> in prose; the prose parser stays as a fallback.
-const RENDER_UI_TOOL: AiToolDef = {
-  type: 'function',
-  function: {
-    name: 'render_ui',
-    description:
-      'Show structured data to the admin below your reply (tables, product grids, order/customer lists, key-value cards, callouts). ' +
-      'Use this for any list or record instead of markdown tables or long bullet lists. Block shapes:\n' +
-      '- {"type":"heading","value":"Title","level":2}\n' +
-      '- {"type":"text","value":"...","weight":"normal|bold|muted"}\n' +
-      '- {"type":"kv_pairs","pairs":[{"key":"Status","value":"Active"}]}\n' +
-      '- {"type":"table","headers":["Col1","Col2"],"rows":[["a","b"]]}\n' +
-      '- {"type":"product_grid","products":[{"id":"<uuid>","name":"Name","sku":"SKU","price":1234,"stock_status":"In Stock","inventory_qty":5,"image_url":"..."}]}\n' +
-      '- {"type":"order_list","orders":[{"id":"<uuid>","order_number":"ORD-001","status":"shipped","total":5000,"created_at":"...","customer_name":"..."}]}\n' +
-      '- {"type":"customer_list","customers":[{"id":"<uuid>","email":"x@y.com","name":"Name","total_orders":3,"lifetime_value":12000}]}\n' +
-      '- {"type":"callout","tone":"info|warn|error|success","title":"...","message":"..."}\n' +
-      '- {"type":"link_button","label":"Open orders","href":"/admin/orders"}\n' +
-      '- {"type":"card", ...} for ONE record or summary of anything else (invoice, quotation, coupon, campaign, supplier, ' +
-      'an order or customer in detail, KPIs). Every key except title is optional: ' +
-      '{"type":"card","title":"INV-0042","subtitle":"Acme Traders","eyebrow":"Invoice","icon":"invoice",' +
-      '"entity":{"kind":"invoice","id":"<uuid>"},"tone":"warn","badges":[{"label":"Overdue","tone":"danger"}],' +
-      '"stats":[{"label":"Total","value":24975,"format":"inr"},{"label":"Paid","value":10000,"format":"inr","delta":-12,"hint":"vs last month"}],' +
-      '"fields":[{"label":"Due","value":"2026-11-05","format":"date"},{"label":"Customer","value":"Acme","entity":{"kind":"customer","id":"<uuid>"}}],' +
-      '"items":[{"title":"Drill 13mm","subtitle":"5 box × 10 pcs","value":4995,"format":"inr","entity":{"kind":"product","id":"<uuid>"}}],' +
-      '"progress":{"label":"Collected","value":10000,"max":24975},"note":"Due in 7 days.",' +
-      '"actions":[{"label":"Open invoice","entity":{"kind":"invoice","id":"<uuid>"},"primary":true},{"label":"Draft a reminder","prompt":"Draft a payment reminder for INV-0042"}]}\n' +
-      '  formats: inr|number|percent|date|datetime|text; tones: neutral|info|success|warn|danger; entity kinds: ' +
-      'product, order, customer, invoice, quotation, coupon, supplier, rfq, category, brand, campaign (id = kind slug); ' +
-      'icons: those kinds plus payment, shipment, email, report, inventory, alert. href only for app paths ("/admin/...") or https URLs. ' +
-      'An action with "prompt" sends that text as the admin\'s next message; it never changes data itself.\n' +
-      '- {"type":"cards","layout":"grid|list","cards":[<card without "type">, ...]} for several such records.\n' +
-      'IDs must be real UUIDs from tool output (they become links). Numbers raw: price 1234, not "₹1,234".',
-    parameters: {
-      type: 'object',
-      properties: {
-        blocks: {
-          type: 'array',
-          description: 'Blocks to render, in order.',
-          items: {
-            type: 'object',
-            properties: { type: { type: 'string', enum: UI_BLOCK_TYPES } },
-            required: ['type'],
-          },
-        },
-      },
-      required: ['blocks'],
-    },
-  },
-}
-
 function buildClaudeSystemPrompt(brand: string): string {
   const today = new Date().toLocaleDateString('en-IN', {
     timeZone: 'Asia/Kolkata',
@@ -445,10 +383,11 @@ ${STOCK_RULES}
 
 ## Answers
 - Lead with the answer. Be concise: short sentences, bullets and numbers; no filler and no restating the question.
-- Show records and lists with the render_ui tool, then add at most a sentence or two of text. Do not repeat in prose what render_ui shows.
+- Show records and lists with the render_ui tool, then add at most a sentence or two of text. Do not repeat in prose what render_ui shows. Copy values, ids and URLs only from tool results.
   - Lists of products, orders or customers: product_grid (2+ products), order_list, customer_list.
   - One record or summary of anything (an invoice, quotation, coupon, campaign, supplier, an order or customer in detail, KPIs for a period): card, with stats for the headline numbers, fields for the details, items for its lines, and actions to open it or ask the obvious next question. Several such records: cards.
-  - Wide comparisons: table. Warnings and outcomes: callout.
+  - Wide comparisons: table. Warnings and outcomes: callout. Related views of one subject: tabs.
+  - Need several details before you can propose a change (a coupon, a campaign, a product edit)? Ask with one form block, prefilled with what you know, not a list of questions. One choice among a few matches: choice_picker.
 - Link records inline as [[product:<uuid>|Name]], [[order:<uuid>|ORD-001]], [[customer:<uuid>|Name]] or [[campaign:<kind>|Label]], using real ids from tool output only.
 - Short markdown (bold, lists, \`code\`) is fine. Never use emojis.
 
@@ -541,6 +480,21 @@ export interface TurnContext {
   channel?: AgentChannel
 }
 
+interface Proposal {
+  id: string
+  kind: string
+  payload: any
+  confirmation: string
+  /** Preview surfaces, drawn inside the confirmation card. */
+  blocks?: A2uiBlock[]
+}
+
+function proposal(id: string, change: { kind: string; payload: any; confirmation: string }, out: unknown): Proposal {
+  const blocks = previewBlocks(out)
+  const { kind, payload, confirmation } = change
+  return { id, kind, payload, confirmation, ...(blocks.length ? { blocks } : {}) }
+}
+
 export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: AbortSignal | undefined): Promise<TurnResult> {
   const { admin, conversationId, userMessage, pageContext, cookieHeader } = ctx
   const wa = ctx.channel === 'whatsapp'
@@ -611,8 +565,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
           output: proposeOut,
         },
       ]
-      const proposedActions: Array<{ id: string; kind: string; payload: any; confirmation: string }> = []
-      const finalUiBlocks: any[] = []
+      const proposedActions: Proposal[] = []
 
       // Address (or other) disambiguation required — surface picker to admin
       if (proposeOut?.needs_choice === true) {
@@ -648,15 +601,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
            RETURNING id`,
           [admin.adminId, conversationId, proposeOut.kind, JSON.stringify(proposeOut.payload)]
         )
-        if (inserted) {
-          proposedActions.push({
-            id: inserted.id,
-            kind: proposeOut.kind,
-            payload: proposeOut.payload,
-            confirmation: proposeOut.confirmation,
-          })
-        }
-        if (Array.isArray(proposeOut.ui_blocks)) finalUiBlocks.push(...proposeOut.ui_blocks)
+        if (inserted) proposedActions.push(proposal(inserted.id, proposeOut, proposeOut))
       }
 
       const skippedNote =
@@ -669,20 +614,13 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
           : [proposeOut?.summary || 'Could not create quotation.', proposeOut?.hint].filter(Boolean).join(' ')
       await query(
         `INSERT INTO admin_agent_messages (admin_id, conversation_id, role, content, tool_calls, ui_blocks, proposed_actions, pickers)
-         VALUES ($1, $2, 'assistant', $3, $4::jsonb, $5::jsonb, $6::jsonb, '[]'::jsonb)`,
-        [
-          admin.adminId,
-          conversationId,
-          finalText,
-          JSON.stringify(toolCallRecords),
-          JSON.stringify(finalUiBlocks),
-          JSON.stringify(proposedActions),
-        ]
+         VALUES ($1, $2, 'assistant', $3, $4::jsonb, '[]'::jsonb, $5::jsonb, '[]'::jsonb)`,
+        [admin.adminId, conversationId, finalText, JSON.stringify(toolCallRecords), JSON.stringify(proposedActions)]
       )
       return done({
         conversationId,
         message: finalText,
-        uiBlocks: finalUiBlocks,
+        uiBlocks: [],
         toolCalls: toolCallRecords,
         proposedActions,
         pickers: [],
@@ -732,8 +670,8 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
               output: { ok: true, data: { lines: allLines, counts } },
             },
           ]
-          let finalUiBlocks: any[] = [resolverBlock]
-          const proposedActions: Array<{ id: string; kind: string; payload: any; confirmation: string }> = []
+          const finalUiBlocks = [resolverBlock]
+          const proposedActions: Proposal[] = []
           let finalText = ''
 
           // All matched — auto-propose
@@ -755,14 +693,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
                    VALUES ($1, $2, $3, $4::jsonb, 'proposed') RETURNING id`,
                   [admin.adminId, conversationId, proposeOut.kind, JSON.stringify(proposeOut.payload)]
                 )
-                if (inserted)
-                  proposedActions.push({
-                    id: inserted.id,
-                    kind: proposeOut.kind,
-                    payload: proposeOut.payload,
-                    confirmation: proposeOut.confirmation,
-                  })
-                if (Array.isArray(proposeOut.ui_blocks)) finalUiBlocks = finalUiBlocks.concat(proposeOut.ui_blocks)
+                if (inserted) proposedActions.push(proposal(inserted.id, proposeOut, proposeOut))
                 finalText = 'All items matched. Review the quotation proposal below.'
               }
             }
@@ -864,14 +795,14 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
     : forChannel(buildToolsDef(actor, userMessage, onPage))
   let maxIterations = claude ? CLAUDE_MAX_ITERATIONS : MAX_ITERATIONS
   const toolCallRecords: ToolCallRecord[] = []
-  const proposedActions: Array<{ id: string; kind: string; payload: any; confirmation: string }> = []
+  const proposedActions: Proposal[] = []
   const pickers: Array<{
     choice_kind: string
     options: Array<{ id: string; label: string; sublabel?: string }>
     note?: string
   }> = []
   let finalText = ''
-  let finalUiBlocks: any[] = []
+  let finalUiBlocks: DisplayBlock[] = []
   let provider = ''
   let model = ''
   let done2 = false
@@ -879,15 +810,20 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
   let streamedText = ''
   const usage = { promptTokens: 0, completionTokens: 0, priceInr: 0, calls: 0 }
 
-  const addUi = (blocks: any[]) => {
-    if (!blocks.length) return
+  // Surfaces stream as their A2UI messages; the quotation resolver is still a block of its own.
+  const addUi = (blocks: DisplayBlock[]) => {
     finalUiBlocks = finalUiBlocks.concat(blocks)
-    send('ui_blocks', { blocks })
+    for (const b of blocks) {
+      if (isA2uiBlock(b)) b.messages.forEach(m => send('a2ui', m))
+      else send('ui_blocks', { blocks: [b] })
+    }
   }
-  const addAction = (a: { id: string; kind: string; payload: any; confirmation: string }) => {
+  const addAction = (a: Proposal) => {
     proposedActions.push(a)
     send('proposed_action', a)
   }
+  const earlierCalls = history.flatMap(h => (Array.isArray(h.tool_calls) ? (h.tool_calls as ToolCallRecord[]) : []))
+  const uiContext = () => renderContext(toolCallRecords, earlierCalls, userMessage)
   const toolMessage = (id: string, content: string) => messages.push({ role: 'tool', tool_call_id: id, content })
   const outChars = () => (claude ? CLAUDE_TOOL_OUTPUT_CHARS : TOOL_OUTPUT_CHARS)
 
@@ -937,7 +873,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
       if (!r.toolCalls || r.toolCalls.length === 0) {
         const ui = parseUiBlocks(r.content)
         finalText = ui.remainder
-        addUi(ui.blocks)
+        if (ui.blocks.length) addUi(renderUi({ blocks: ui.blocks }, uiContext()).blocks)
         break
       }
 
@@ -969,12 +905,11 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
         }
 
         if (tc.name === 'render_ui') {
-          const blocks = Array.isArray((parsed as any).blocks)
-            ? (parsed as any).blocks.filter((b: any) => b && typeof b === 'object' && typeof b.type === 'string')
-            : []
-          addUi(blocks)
-          record({ tool: tc.name, input: { blocks: `${blocks.length} block(s)` }, output: { ok: true, rendered: blocks.length } })
-          toolMessage(tc.id, JSON.stringify({ ok: true, rendered: blocks.length }))
+          const ui = renderUi(parsed, uiContext())
+          addUi(ui.blocks)
+          const result = { ok: ui.blocks.length > 0, rendered: ui.blocks.length, ...(ui.errors.length ? { errors: ui.errors } : {}) }
+          record({ tool: tc.name, input: { surfaces: ui.blocks.length }, output: result, isError: !result.ok })
+          toolMessage(tc.id, JSON.stringify(result))
           continue
         }
 
@@ -1009,9 +944,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
                RETURNING id`,
               [admin.adminId, conversationId, o.kind, JSON.stringify(o.payload)]
             )
-            if (inserted) {
-              addAction({ id: inserted.id, kind: o.kind, payload: o.payload, confirmation: o.confirmation })
-            }
+            if (inserted) addAction(proposal(inserted.id, o, o))
             record({ tool: tc.name, input: parsed, output: out })
             toolMessage(tc.id, clip({ ...o, action_id: inserted?.id }, outChars()))
           } else if (
@@ -1030,9 +963,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
                RETURNING id`,
               [admin.adminId, conversationId, a.kind, JSON.stringify(a.payload)]
             )
-            if (inserted) {
-              addAction({ id: inserted.id, kind: a.kind, payload: a.payload, confirmation: a.confirmation })
-            }
+            if (inserted) addAction(proposal(inserted.id, a, o))
             record({ tool: tc.name, input: parsed, output: out })
             toolMessage(tc.id, clip({ ...o, action_id: inserted?.id }, outChars()))
           } else if (out && typeof out === 'object' && (out as any).needs_choice === true) {
@@ -1044,8 +975,9 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
             toolMessage(tc.id, clip(out, 4000))
           } else {
             record({ tool: tc.name, input: parsed, output: out })
-            // Hoist any uiBlocks the tool embedded (e.g. quotation_resolver from match_quotation_items)
-            if (out && typeof out === 'object' && Array.isArray((out as any).uiBlocks)) addUi((out as any).uiBlocks)
+            // Show any blocks the tool embedded (a callout, or the resolver from match_quotation_items)
+            const embedded = (out as any)?.uiBlocks ?? (out as any)?.ui_blocks
+            if (Array.isArray(embedded)) addUi(checkedBlocks(embedded, 'server').blocks)
             toolMessage(tc.id, clip(out, outChars()))
 
             // Deterministic quotation advance: if match_quotation_items resolved all lines, auto-call propose_create_quotation
@@ -1089,11 +1021,7 @@ export async function runTurn(ctx: TurnContext, emit: Emit | null, signal: Abort
                        RETURNING id`,
                       [admin.adminId, conversationId, o.kind, JSON.stringify(o.payload)]
                     )
-                    if (inserted) {
-                      addAction({ id: inserted.id, kind: o.kind, payload: o.payload, confirmation: o.confirmation })
-                    }
-                    // Surface the quotation preview ui_blocks
-                    if (Array.isArray(o.ui_blocks)) addUi(o.ui_blocks)
+                    if (inserted) addAction(proposal(inserted.id, o, o))
                   }
                 } catch {
                   /* proposal failed; the resolver block still shows */

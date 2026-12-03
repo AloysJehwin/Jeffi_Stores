@@ -34,7 +34,8 @@ import LibraryTemplatePicker from '@/components/admin/messaging-templates/Librar
 import LinkedTemplateEditor from '@/components/admin/messaging-templates/LinkedTemplateEditor'
 import type { EditorTemplate } from '@/components/admin/messaging-templates/TemplateEditor'
 import { bridgeVars, campaignCanFill } from '@/lib/templates/var-bridge'
-import { Badge, DraftLockBanner, FormFooter, LockedFieldset, stickyAboveFooter } from '@/components/admin/kit'
+import { Badge, DraftLockBanner, FormButton, FormFooter, LockedFieldset, stickyAboveFooter } from '@/components/admin/kit'
+import { FilePen, Rocket } from 'lucide-react'
 import { resnapshotCampaignSession } from './edit/actions'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
@@ -1086,22 +1087,12 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
             router.push(ap(`/admin/campaigns/${kind}/view`))
           }}
         >
-          <button
-            type="button"
-            onClick={save}
-            disabled={saving || publishing}
-            className="control-md inline-flex items-center justify-center whitespace-nowrap border border-border-secondary bg-surface text-foreground hover:bg-surface-secondary font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
+          <FormButton type="button" variant="secondary" icon={FilePen} onClick={save} disabled={saving || publishing}>
             {saving ? 'Saving…' : 'Save as Draft'}
-          </button>
-          <button
-            type="button"
-            onClick={publish}
-            disabled={saving || publishing}
-            className="control-md inline-flex items-center justify-center whitespace-nowrap bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
+          </FormButton>
+          <FormButton type="button" icon={Rocket} onClick={publish} disabled={saving || publishing}>
             {publishing ? 'Publishing…' : 'Update & Publish'}
-          </button>
+          </FormButton>
         </FormFooter>
       </RequireWrite>
     </div>

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "24239a9edbd1b08f1d5796ec471090a1c1dd65ee4d9d18bbfb6f1a35a7f0ab27",
+ "manifestHash": "0d773f0081383f1bd283b6f38d292131701189975994171feed7c0f925e7ace2",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -3498,8 +3498,10 @@
     }
    ],
    "scope": "audit:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scopeSource": "literal",
+   "scopes": [
+    "audit:read"
+   ],
    "guard": "auth",
    "platform": null,
    "body": null,
@@ -3523,8 +3525,10 @@
    "query": [],
    "queryParams": [],
    "scope": "audit:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scopeSource": "literal",
+   "scopes": [
+    "audit:read"
+   ],
    "guard": "auth",
    "platform": null,
    "body": null,
@@ -3581,8 +3585,10 @@
     }
    ],
    "scope": "audit:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scopeSource": "literal",
+   "scopes": [
+    "audit:read"
+   ],
    "guard": "auth",
    "platform": null,
    "body": null,

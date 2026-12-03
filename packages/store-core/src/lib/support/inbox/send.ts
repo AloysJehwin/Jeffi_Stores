@@ -21,6 +21,7 @@ import { inboxCapabilities } from './context'
 import { loadDocument, type AdminClaims, type DocKind } from './documents'
 import { loadMatch } from './catalog'
 import { InboxError, windowClosed } from './errors'
+import { mayContactBuyer, NO_BUYER_CONTACT } from '@/lib/marketplace/buyer-contact'
 
 export type SendInput =
   | { kind: 'product'; productId: string; variantId?: string | null }
@@ -189,18 +190,20 @@ interface OrderRow {
   awb_number: string | null
   shipping_method: string | null
   tracking_url: string | null
+  source?: string | null
 }
 
 async function loadOrder(id: string): Promise<OrderRow> {
   const o = /^[0-9a-f-]{36}$/i.test(id)
     ? await queryOne<OrderRow>(
-        `SELECT o.id::text, o.order_number, o.total_amount::float AS total, o.status, o.payment_status, o.user_id::text, o.awb_number, o.shipping_method, o.tracking_url,
+        `SELECT o.id::text, o.order_number, o.total_amount::float AS total, o.status, o.payment_status, o.user_id::text, o.awb_number, o.shipping_method, o.tracking_url, o.source,
                 COALESCE(NULLIF(o.customer_name, ''), NULLIF(trim(concat_ws(' ', u.first_name, u.last_name)), '')) AS name
            FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = $1`,
         [id]
       )
     : null
   if (!o) throw new InboxError('Order not found', 404)
+  if (!mayContactBuyer(o.source)) throw new InboxError(NO_BUYER_CONTACT, 409)
   return o
 }
 

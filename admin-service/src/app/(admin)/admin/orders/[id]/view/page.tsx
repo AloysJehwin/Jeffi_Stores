@@ -47,8 +47,9 @@ import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import DigitalAccessCard, {
   type DigitalAccessLine,
 } from '@admin/app/(admin)/admin/orders/[id]/_components/DigitalAccessCard'
-import { Download, Eye, ImageIcon, Printer, Truck } from 'lucide-react'
+import { Download, Eye, FileText, ImageIcon, Package, Printer, Truck } from 'lucide-react'
 import { Badge, Card, DetailHeader, EntityPage, Field, Fields, StatusBadge } from '@/components/admin/kit'
+import { phoneIcon, phonePair } from '@/components/admin/kit/phone-icon'
 import { ChangeLog, OrderStatusHistory } from '@/components/admin/change-log'
 import { ORDER_STATUS_FULL, PAYMENT_STATUS_FULL, inr, sourceLabel, sourceTone } from '../../_components/status-maps'
 import { isOrderChannel, type OrderChannel } from '@/lib/marketplace/types'
@@ -57,7 +58,7 @@ import { MARKET_STATUS } from '@/components/admin/marketplace/queue-shared'
 import MarketplaceFulfilmentCard from '@admin/app/(admin)/admin/orders/[id]/_components/MarketplaceFulfilmentCard'
 
 const pill = 'control-md border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary'
-const pillIcon = 'control-md control-icon border border-border-default bg-surface-elevated text-foreground-muted hover:bg-surface-secondary hover:text-foreground'
+const pillIcon = 'control-md control-icon border border-border-default bg-surface-elevated text-foreground-muted hover:bg-surface-secondary hover:text-foreground max-md:h-11 max-md:!w-11'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -313,9 +314,10 @@ export default async function OrderDetailsPage({
       actions={
         <>
           {canPackingSlips && !isAllDigital && (
-            <span className="inline-flex w-full sm:w-auto items-center gap-1">
-              <a href={`/api/admin/packing-slips/${order.id}`} download title="Download Packing Slip" className={`${pill} flex-1 sm:flex-none`}>
-                <Download className="h-4 w-4" /> Packing Slip
+            <span className={phonePair}>
+              <a href={`/api/admin/packing-slips/${order.id}`} download title="Download Packing Slip" aria-label="Download Packing Slip" className={`${pill} ${phoneIcon}`}>
+                <Download className="h-4 w-4 max-md:hidden" />
+                <Package className="h-5 w-5 md:hidden" /> Packing Slip
               </a>
               <a href={`/api/admin/packing-slips/${order.id}?inline=1`} target="_blank" rel="noopener noreferrer" title="Print Packing Slip" aria-label="Print Packing Slip" className={pillIcon}>
                 <Printer className="h-4 w-4" />
@@ -323,9 +325,9 @@ export default async function OrderDetailsPage({
             </span>
           )}
           {order.awb_number && (
-            <span className="inline-flex w-full sm:w-auto items-center gap-1">
-              <a href={`/api/admin/orders/${order.id}/shipping-label?size=4R`} download title="Download Shipping Label" className={`${pill} flex-1 sm:flex-none`}>
-                <Truck className="h-4 w-4" /> Shipping Label
+            <span className={phonePair}>
+              <a href={`/api/admin/orders/${order.id}/shipping-label?size=4R`} download title="Download Shipping Label" aria-label="Download Shipping Label" className={`${pill} ${phoneIcon}`}>
+                <Truck className="h-4 w-4 max-md:h-5 max-md:w-5" /> Shipping Label
               </a>
               <a href={`/api/admin/orders/${order.id}/shipping-label?size=4R&print=1`} target="_blank" rel="noopener noreferrer" title="Print Shipping Label" aria-label="Print Shipping Label" className={pillIcon}>
                 <Printer className="h-4 w-4" />
@@ -334,15 +336,17 @@ export default async function OrderDetailsPage({
           )}
           {!order.original_order_id &&
             (order.invoice_number ? (
-              <span className="inline-flex w-full sm:w-auto items-center gap-1">
+              <span className={phonePair}>
                 <a
                   href={order.view_token ? `/invoice/${order.view_token}` : `/api/orders/${order.id}/invoice`}
                   target="_blank"
                   rel="noopener noreferrer"
                   title={`View Invoice ${order.invoice_number}`}
-                  className={`${pill} flex-1 sm:flex-none`}
+                  aria-label={`View Invoice ${order.invoice_number}`}
+                  className={`${pill} ${phoneIcon}`}
                 >
-                  <Eye className="h-4 w-4" /> Invoice
+                  <Eye className="h-4 w-4 max-md:hidden" />
+                  <FileText className="h-5 w-5 md:hidden" /> Invoice
                 </a>
                 <a href={`/api/orders/${order.id}/invoice`} target="_blank" rel="noopener noreferrer" title="Download PDF" aria-label="Download invoice PDF" className={pillIcon}>
                   <Download className="h-4 w-4" />

@@ -13,6 +13,7 @@ import { orderUrlById } from '@/lib/shared/customer-links'
 import { mailShell } from '@/lib/shared/mail-template'
 import { isFulfilledStatus } from '@/lib/orders/fulfilled-status'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
+import { buyerContactSql } from '@/lib/marketplace/buyer-contact'
 
 export const dynamic = 'force-dynamic'
 
@@ -193,7 +194,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     if (d.estimated_delivery_date !== undefined) {
       const order = await queryOne<any>(
-        `SELECT o.order_number, o.id, u.email, u.first_name FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = $1`,
+        `SELECT o.order_number, o.id, u.email, u.first_name FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = $1 AND ${buyerContactSql()}`,
         [id]
       )
       if (order?.email) {

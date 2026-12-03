@@ -4,6 +4,7 @@ import type { Campaign, CampaignKind } from '@/lib/shared/marketing'
 import type { SweepResult } from './types'
 import { validateScenarioSql } from './sql-safety'
 import { cooldownDays as resolveCooldownDays } from './duration'
+import { buyerContactSql } from '@/lib/marketplace/buyer-contact'
 
 const STATEMENT_TIMEOUT_MS = 10000
 
@@ -25,7 +26,7 @@ export const LATEST_ORDER_ITEMS_SQL = `
   LEFT JOIN products p ON p.id = oi.product_id
   WHERE oi.order_id = (
     SELECT o.id FROM orders o
-    WHERE o.user_id = $1 AND o.payment_status = 'paid'
+    WHERE o.user_id = $1 AND o.payment_status = 'paid' AND ${buyerContactSql()}
     ORDER BY o.created_at DESC
     LIMIT 1
   )

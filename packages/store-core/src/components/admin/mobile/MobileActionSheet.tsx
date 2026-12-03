@@ -48,7 +48,7 @@ export default function MobileActionSheet({ open, onClose, title, actions }: Mob
             onClick={onClose}
           />
           <motion.div
-            className="relative m-2 mb-3"
+            className="relative m-2 mb-[max(0.75rem,env(safe-area-inset-bottom))]"
             initial={prefersReduced ? false : { y: '110%' }}
             animate={{ y: 0 }}
             exit={prefersReduced ? { opacity: 0 } : { y: '110%' }}
