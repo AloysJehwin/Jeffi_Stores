@@ -30,6 +30,8 @@ export interface DriveFile {
   /** Documents (invoices, quotations, POs): a line under the name, and the record's admin page. */
   meta?: string
   href?: string
+  /** A copy of this file in the store's Google Drive (imported from, saved to or synced with). */
+  google?: { url: string }
 }
 
 export interface DriveFolder {

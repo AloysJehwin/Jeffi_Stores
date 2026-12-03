@@ -2,12 +2,13 @@ import 'server-only'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { atLeast, fileLevel, folderLevel, visibleFolderSql, type DriveActor } from './access'
 import { toDriveFile, type DriveFileRow } from './files'
+import { googleUrlSql } from './google-url'
 import type { DriveFile, DriveKind, DriveLevel } from './types'
 
 // Listing and searching Drive files, and the file operations behind the Drive page and pickers.
 
 const FILE_SELECT = `
-  SELECT df.*, NULLIF(trim(concat_ws(' ', u.first_name, u.last_name)), '') AS uploader_name
+  SELECT df.*, NULLIF(trim(concat_ws(' ', u.first_name, u.last_name)), '') AS uploader_name, ${googleUrlSql('df')}
     FROM drive_files df
     LEFT JOIN admins a ON a.id = df.uploaded_by_admin_id
     LEFT JOIN users u ON u.id = a.user_id`
