@@ -116,7 +116,8 @@ export function evaluateMarketplace(channel: MarketplaceChannel, s: MarketplaceA
       message: `${sample(s.rejected.map(r => r.title || r.sku))}. Open Listings for the reasons.`,
     })
   }
-  if (cfg.no_push.enabled && s.mappedListings) {
+  // AJIO has no stock API (stock goes as a file the owner uploads), so there is no push to miss.
+  if (cfg.no_push.enabled && s.mappedListings && channel !== 'ajio') {
     const since = s.lastPushAt ?? s.firstMappedAt
     const hours = since ? (now.getTime() - new Date(since).getTime()) / 3_600_000 : 0
     if (since && hours >= cfg.no_push.hours) {

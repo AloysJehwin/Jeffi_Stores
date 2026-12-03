@@ -156,14 +156,16 @@ export interface PushOptions {
   wait?: (ms: number) => Promise<unknown>
 }
 
-/** Pushes changed rows under the channel's stock lock. Null when onlyIfChanged found nothing to send. */
+/** Pushes changed rows under the channel's stock lock. Null when there is nothing to do: a file-only
+ * channel, or onlyIfChanged with nothing to send. */
 export async function pushMarketplaceStock(channel: MarketplaceChannel, opts: PushOptions = {}): Promise<RunResult | null> {
   const creds = await resolveMarketplaceCreds(channel)
   if (!creds) throw new IntegrationNotConnectedError(MARKETPLACE_PROVIDER[channel], getCurrentTenantId() ?? 'platform')
+  const adapter = opts.adapter ?? getAdapter(channel, creds)
+  if (adapter.fileOnly) return null
   const warehouse = primaryWarehouse(creds)
   const { buffer } = await stockSettings(channel)
   if (opts.onlyIfChanged && !planPush(await marketStockRows(channel, warehouse), buffer).some(p => p.changed)) return null
-  const adapter = opts.adapter ?? getAdapter(channel, creds)
   const ep = resolveEndpoints(channel, creds)
   const wait = opts.wait ?? sleep
   const gapMs = Math.ceil(1000 / Math.max(0.1, ep.rateLimit.perSecond))

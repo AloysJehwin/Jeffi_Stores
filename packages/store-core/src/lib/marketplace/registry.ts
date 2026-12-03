@@ -27,11 +27,8 @@ export const MARKETPLACE_FIELDS: Record<MarketplaceChannel, MarketplaceField[]> 
     { key: 'secret_key', label: 'Secret Key', secret: true },
     { key: 'warehouse_ids', label: 'Store/Warehouse IDs', placeholder: 'Comma-separated, e.g. 1234, 5678' },
   ],
-  ajio: [
-    { key: 'seller_id', label: 'Seller ID', placeholder: 'From AJIO Seller Central' },
-    { key: 'password', label: 'Password', secret: true },
-    { key: 'pob_id', label: 'POB ID', placeholder: 'DV…' },
-  ],
+  // AJIO has no seller API: only the dropship account's ID, nothing secret.
+  ajio: [{ key: 'pob_id', label: 'POB ID', placeholder: 'DV… (the ID AJIO gave your dropship account)' }],
   flipkart: [
     { key: 'app_id', label: 'Application ID', placeholder: 'Seller Hub › Manage Profile › Developer Access' },
     { key: 'app_secret', label: 'Application Secret', secret: true },

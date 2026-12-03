@@ -68,9 +68,10 @@ const DEFAULTS: Record<MarketplaceChannel, ChannelEndpoints> = {
     rateLimit: { perSecond: 5 },
     tokenTtlSecs: 3600,
   },
+  // AJIO publishes no seller API and nothing calls these: placeholders the channel type requires.
   ajio: {
-    baseUrl: 'https://vms-api.ajio.com',
-    sandboxBaseUrl: 'https://vms-api-uat.ajio.com',
+    baseUrl: 'https://seller.ajio.com',
+    sandboxBaseUrl: 'https://seller.ajio.com',
     paths: {
       token: '/api/v1/auth/login',
       inventory: '/api/v1/inventory',

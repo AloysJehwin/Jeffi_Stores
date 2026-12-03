@@ -346,7 +346,11 @@ export async function stockPush(channel: MarketplaceChannel, admin: AdminJWTPayl
         action: 'stock.push',
         entityType: 'inventory',
         summary: `Pushed stock to ${CHANNEL_LABEL[channel]}`,
-        validate: async () => ((await resolveMarketplaceCreds(channel)) ? [] : [`Connect ${CHANNEL_LABEL[channel]} first.`]),
+        validate: async () => {
+          const creds = await resolveMarketplaceCreds(channel)
+          if (!creds) return [`Connect ${CHANNEL_LABEL[channel]} first.`]
+          return getAdapter(channel, creds).fileOnly ? [`${CHANNEL_LABEL[channel]} has no stock API: download the stock file instead.`] : []
+        },
         apply: () => pushMarketplaceStock(channel),
       },
       actorOf(admin),
