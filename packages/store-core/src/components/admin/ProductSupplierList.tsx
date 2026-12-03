@@ -117,7 +117,7 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                     type="button"
                     onClick={() => setPreferred(i)}
                     title={row.is_preferred ? 'Preferred supplier' : 'Set as preferred'}
-                    className={`p-1.5 rounded border transition-colors ${row.is_preferred ? 'border-amber-400 text-amber-500 bg-amber-50 dark:bg-amber-900/20' : 'border-border-secondary text-foreground-muted hover:text-amber-500'}`}
+                    className={`inline-flex h-control w-8 shrink-0 items-center justify-center rounded border transition-colors ${row.is_preferred ? 'border-amber-400 text-amber-500 bg-amber-50 dark:bg-amber-900/20' : 'border-border-secondary text-foreground-muted hover:text-amber-500'}`}
                   >
                     <Star className="w-4 h-4" fill={row.is_preferred ? 'currentColor' : 'none'} />
                   </button>
@@ -130,7 +130,7 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                     type="button"
                     onClick={() => remove(i)}
                     title="Remove supplier"
-                    className="p-1.5 rounded border border-border-secondary text-foreground-muted hover:text-red-500 hover:border-red-300"
+                    className="inline-flex h-control w-8 shrink-0 items-center justify-center rounded border border-border-secondary text-foreground-muted hover:text-red-500 hover:border-red-300"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

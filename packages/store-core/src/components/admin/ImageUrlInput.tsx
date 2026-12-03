@@ -152,10 +152,10 @@ export default function ImageUrlInput({
         )}
         {preview && value && /^(https?:)?\/\/|^\//.test(value) && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={value} alt="" className="h-9 w-9 shrink-0 rounded object-cover border border-border-default" />
+          <img src={value} alt="" className="h-8 w-8 shrink-0 rounded object-cover border border-border-default" />
         )}
       </div>
-      {err && <p className="mt-1 text-xs text-red-600">{err}</p>}
+      {err && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{err}</p>}
       {picker && (
         <GalleryPicker
           mode="single"

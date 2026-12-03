@@ -205,7 +205,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
                       <div className="flex items-center justify-center h-7 w-full">
                         <div
                           style={{ width: rW, height: rH }}
-                          className={`border-2 rounded-sm ${size === s.size ? 'border-accent-500 bg-accent-500/15' : 'border-border-strong'}`}
+                          className={`border-2 rounded-sm ${size === s.size ? 'border-accent-500 bg-accent-500/15' : 'border-border-secondary'}`}
                         />
                       </div>
                     )
@@ -256,7 +256,9 @@ export default function ProductLabelModal({ product, onClose }: Props) {
               <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">
                 Print Price
               </p>
-              <Toggle id="label-show-price" size="sm" checked={showPrice} onChange={setShowPrice} label={showPrice ? 'On' : 'Off'} />
+              <div className="flex h-control-sm items-center">
+                <Toggle id="label-show-price" size="sm" checked={showPrice} onChange={setShowPrice} label={showPrice ? 'On' : 'Off'} />
+              </div>
             </div>
           </div>
 
@@ -313,9 +315,9 @@ export default function ProductLabelModal({ product, onClose }: Props) {
                       />
                       <div className="flex-1 min-w-0">
                         {e.variant_name ? (
-                          <div className="text-sm font-medium text-foreground truncate">{e.variant_name}</div>
+                          <div className="text-sm font-medium text-foreground truncate" title={e.variant_name}>{e.variant_name}</div>
                         ) : (
-                          <div className="text-sm font-medium text-foreground truncate">{e.name}</div>
+                          <div className="text-sm font-medium text-foreground truncate" title={e.name}>{e.name}</div>
                         )}
                         <div className="text-xs text-foreground-muted">
                           <span className="inline-flex items-center gap-1">
@@ -351,7 +353,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
                 {widthMm} × {heightMm} mm
               </p>
               {previewEntry && (
-                <p className="text-[10px] text-foreground-muted text-center max-w-[160px] truncate">
+                <p className="text-[10px] text-foreground-muted text-center max-w-[160px] truncate" title={previewEntry.variant_name || previewEntry.name}>
                   {previewEntry.variant_name || previewEntry.name}
                 </p>
               )}

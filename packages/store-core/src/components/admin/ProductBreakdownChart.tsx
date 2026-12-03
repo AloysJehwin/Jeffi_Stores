@@ -37,7 +37,7 @@ export default function ProductBreakdownChart({
   const fmt = (v: number) => (isMoney ? `Rs. ${Math.round(v).toLocaleString('en-IN')}` : v.toLocaleString('en-IN'))
 
   return (
-    <div className="bg-surface-elevated border border-border-default rounded-lg shadow-sm p-4 h-full flex flex-col overflow-hidden">
+    <div className="bg-surface-elevated border border-border-default rounded-xl p-4 h-full flex flex-col overflow-hidden">
       <div className="flex items-center justify-between mb-2 flex-shrink-0 gap-2">
         <p className="text-sm font-semibold text-foreground">Product Breakdown</p>
         <AdminSelect xs value={view} options={VIEWS} onChange={setView} className="w-32" />
@@ -53,7 +53,7 @@ export default function ProductBreakdownChart({
             return (
               <div key={row.label} className="group">
                 <div className="flex items-center justify-between text-xs mb-0.5">
-                  <span className="text-foreground-secondary truncate mr-2">{row.label}</span>
+                  <span className="min-w-0 text-foreground-secondary truncate mr-2" title={row.label}>{row.label}</span>
                   <span className="text-foreground-muted flex-shrink-0">
                     {fmt(row.value)}
                     {!isMoney && <span className="ml-1 text-[10px]">({share}%)</span>}
