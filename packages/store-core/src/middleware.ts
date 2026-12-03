@@ -16,6 +16,7 @@ import { controllerPathFor, controllerHostFor } from './lib/tenancy/controller-p
 import { controllerApiVerdict, controllerLoginUrl, controllerPageRefusal } from './lib/auth/controller-access'
 import { ROOT_DOMAIN } from './lib/tenant-registry/shared'
 import { bindingGate } from './lib/auth/session-binding-gate'
+import { adminReviewConfig, reviewApiAllowed, reviewPageAllowed, REVIEW_HOME } from './lib/auth/admin-review'
 import { currentTraceId } from './lib/shared/otel'
 import { clientCertFromProxy, TRAEFIK_CERT_HEADER, TRAEFIK_CERT_INFO_HEADER } from './lib/tenancy/edge-client-cert'
 import { GATEWAY_HEADER } from '@jeffi/service-auth'
@@ -334,6 +335,17 @@ async function handle(request: NextRequest) {
   // Sessions and admins live in each tenant's OWN database, so every session lookup below
   // must run against that DB. Unwrapped, they all resolve against the platform pool.
   const inTenant = <T>(fn: () => Promise<T>): Promise<T> => (tenant ? runWithTenantContext(tenant, fn) : fn())
+
+  // A review sign-in (lib/auth/admin-review.ts) reaches only its listed APIs, on every host the shared cookie travels
+  // to and whatever the gate mode. A pure lookup: no signals, no activity touch.
+  const isReviewToken = async (token: string | undefined) =>
+    !!token && !!adminReviewConfig() && !!(await inTenant(() => verifyToken(token, null, { touch: false })))?.review
+  const reviewRefusal = () => addSecurityHeaders(NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 }))
+  if (pathname.startsWith('/api/') && adminReviewConfig() && !reviewApiAllowed(pathname, request.method)) {
+    // Both credentials: a route may read the cookie while the header holds something else.
+    const bearer = request.headers.get('authorization')?.match(/^bearer (.+)$/i)?.[1]
+    if ((await isReviewToken(request.cookies.get(adminCookie)?.value)) || (await isReviewToken(bearer))) return reviewRefusal()
+  }
 
   // Defence in depth behind the per-tenant DB: a session must have been minted for exactly
   // the tenant addressed by this host. Cookies are NOT cleared — admin_sid is shared across
@@ -770,6 +782,11 @@ async function handle(request: NextRequest) {
       const slug = pathname === '/' ? '' : pathname
       const search = request.nextUrl.search
 
+      // Server actions answer on any page URL, the sign-in page included: none for a review session.
+      if (request.method !== 'GET' && request.method !== 'HEAD' && (await isReviewToken(request.cookies.get(adminCookie)?.value))) {
+        return reviewRefusal()
+      }
+
       // Auth check before rewrite so server components receive x-user-id etc.
       const isAdminLogin = pathname === '/login'
       if (!isAdminLogin) {
@@ -788,6 +805,10 @@ async function handle(request: NextRequest) {
           const res = NextResponse.redirect(toLogin())
           res.cookies.delete(adminCookie)
           return res
+        }
+        // Also the landing after sign-in: a review account has no dashboard.
+        if (payload.review && !reviewPageAllowed(`/admin${slug}`)) {
+          return NextResponse.redirect(buildRedirectUrl(request, REVIEW_HOME))
         }
         const rewriteUrl = new URL(`/admin${slug}${search}`, request.url)
         if (`/admin${slug}`.startsWith('/admin/ecom') && !isPlatformAdmin(payload.role)) {
