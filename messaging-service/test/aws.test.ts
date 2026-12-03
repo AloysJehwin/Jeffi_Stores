@@ -103,7 +103,7 @@ describe('aws sendSms', () => {
     settingEntity.mockResolvedValue('SETTING')
     expect(await entity({ tenantId: 't1' })).toBe('SETTING')
     expect(settingEntity).toHaveBeenCalledWith('t1')
-    const ov = { sender: 'S', config: { access_key_id: 'AK', secret_access_key: 'S', region: 'ap-south-1', sms_origination: 'OV', dlt_entity_id: 'SENDER' } }
+    const ov = { sender: 'S', config: { region: 'ap-south-1', sms_origination: 'OV', dlt_entity_id: 'SENDER' } }
     expect(await entity({}, ov)).toBe('SENDER')
     settingEntity.mockResolvedValue('')
     expect(await entity()).toBe('ENV')
@@ -116,9 +116,9 @@ describe('aws sendSms', () => {
     await expect(aws.sendSms({ to: '9', body: 'x', messageId: 'm' })).rejects.toThrow(/no message id/)
   })
 
-  it("uses a store's own AWS override credentials/region", async () => {
+  it("sends with a store sender's own ids", async () => {
     smsSend.mockResolvedValue({ MessageId: 'sms-ov' })
-    await aws.sendSms({ to: '9876543210', body: 'hi', messageId: 'm' }, { sender: '+1999', config: { access_key_id: 'AK', secret_access_key: 'S', region: 'ap-south-1', sms_origination: 'OV' } })
+    await aws.sendSms({ to: '9876543210', body: 'hi', messageId: 'm' }, { sender: '+1999', config: { region: 'ap-south-1', sms_origination: 'OV' } })
     expect(smsSend.mock.calls[0][0].input.OriginationIdentity).toBe('OV')
   })
 })

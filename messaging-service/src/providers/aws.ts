@@ -14,11 +14,10 @@ import { smsDltEntityId } from './policy.js'
 
 // AWS End User Messaging, ported from the app's lib/shared/messaging/aws-provider.ts: WhatsApp through
 // Social Messaging (the Cloud API JSON is passed through to Meta), SMS through SMS-Voice v2. Same call
-// shapes as twilio.ts. Env is read per call; a missing id means not configured. A store's own AWS account
-// (tenant_messaging_senders) comes in as `ov` and replaces every env value, including the credentials.
+// shapes as twilio.ts. Env is read per call; a missing id means not configured. A store's own sender
+// (tenant_messaging_senders) comes in as `ov` and replaces the env ids; the keys are always the platform's.
 
-// An India DLT sender ("use the platform's AWS account"): sends with the platform env credentials from ap-south-1,
-// the only region with AWS's local DLT route. No keys are stored on its row.
+// An India DLT sender sends from ap-south-1, the only region with AWS's local DLT route.
 export const IN_DLT_REGION = 'ap-south-1'
 export const usesPlatformCredentials = (ov?: SenderOverride) => ov?.config.credentials === 'platform'
 
@@ -41,20 +40,12 @@ const env = (ov?: SenderOverride) => ov
       configurationSet: process.env.AWS_SMS_CONFIGURATION_SET || '',
       dltEntityId: '',
     }
-const platformCredentials = () =>
+const credentials = () =>
   process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY
     ? { accessKeyId: process.env.AWS_ACCESS_KEY_ID, secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY }
     : undefined
-const credentials = (ov?: SenderOverride) =>
-  ov && usesPlatformCredentials(ov)
-    ? platformCredentials()
-    : ov
-    ? { accessKeyId: ov.config.access_key_id, secretAccessKey: ov.config.secret_access_key }
-    : process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY
-      ? { accessKeyId: process.env.AWS_ACCESS_KEY_ID, secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY }
-      : undefined
-// Per-store clients are kept by account + region so a tenant's sends reuse one connection pool.
-const ovKey = (ov: SenderOverride) => `${env(ov).region}:${usesPlatformCredentials(ov) ? 'platform' : ov.config.access_key_id}`
+// Store senders' clients are kept by region so their sends reuse one connection pool.
+const ovKey = (ov: SenderOverride) => env(ov).region
 
 export const awsSmsConfigured = () => !!env().smsOrigination
 export const awsWhatsAppConfigured = () => !!env().waPhoneId
@@ -69,7 +60,7 @@ function socialClient(ov?: SenderOverride) {
   if (!ov) return (social ??= new SocialMessagingClient({ region: env().region, credentials: credentials() }))
   const k = ovKey(ov)
   let c = socials.get(k)
-  if (!c) socials.set(k, (c = new SocialMessagingClient({ region: env(ov).region, credentials: credentials(ov) })))
+  if (!c) socials.set(k, (c = new SocialMessagingClient({ region: env(ov).region, credentials: credentials() })))
   return c
 }
 // Loaded on first use so a missing SMS SDK can only fail AWS SMS sends, never the service.
@@ -81,7 +72,7 @@ async function sendText(input: SendTextMessageRequest, ov?: SenderOverride) {
   if (!ov) c = sms ??= new m.PinpointSMSVoiceV2Client({ region: env().region, credentials: credentials() })
   else {
     const k = ovKey(ov)
-    c = smss.get(k) ?? new m.PinpointSMSVoiceV2Client({ region: env(ov).region, credentials: credentials(ov) })
+    c = smss.get(k) ?? new m.PinpointSMSVoiceV2Client({ region: env(ov).region, credentials: credentials() })
     smss.set(k, c)
   }
   return c.send(new m.SendTextMessageCommand(input))

@@ -113,6 +113,8 @@ function decrypt(channel: MessagingChannel, row: Row): TenantSender | null {
   } catch (e: any) {
     throw new Error(`tenant sender for ${channel} cannot be decrypted: ${e?.message ?? e}`)
   }
+  // Account keys left on an older Twilio / AWS row are ignored: the send uses the platform's env keys.
+  if (row.provider !== 'meta') for (const k of ACCOUNT_KEYS) delete config[k]
   return {
     channel,
     audience: isSenderAudience(row.audience) ? row.audience : 'customer',
