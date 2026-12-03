@@ -155,7 +155,7 @@ async function waitingWorkflowContact(phone: string): Promise<OutreachContact | 
 }
 async function resumeWorkflows(contact: OutreachContact, m: OutreachInbound, messageId: string): Promise<number> {
   try {
-    const r = await (await workflowEngine()).emitWorkflowEvent({ kind: 'whatsapp.reply', subjectType: 'contact', subjectId: contact.id, data: { text: m.text, messageId, hasMedia: !!m.hasMedia, buttonId: m.buttonId ?? null } })
+    const r = await (await workflowEngine()).emitWorkflowEvent({ kind: 'whatsapp.reply', subjectType: 'contact', subjectId: contact.id, data: { text: m.text, messageId, hasMedia: !!m.hasMedia, buttonId: m.buttonId ?? null }, ...(messageId ? { dedupeKey: `wa:${messageId}` } : {}) })
     return r.resumed
   } catch {
     return 0

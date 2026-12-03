@@ -36,3 +36,6 @@ ALTER TABLE ONLY public.workflow_executions ADD CONSTRAINT workflow_executions_p
 ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_execution_id_fkey FOREIGN KEY (execution_id) REFERENCES public.workflow_executions(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_parent_run_id_fkey FOREIGN KEY (parent_run_id) REFERENCES public.workflow_runs(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.workflow_run_logs ADD CONSTRAINT workflow_run_logs_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.workflow_runs(id) ON DELETE CASCADE;
+
+-- WP1.3: event inbox
+ALTER TABLE ONLY public.workflow_events ADD CONSTRAINT workflow_events_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.workflow_runs(id) ON DELETE SET NULL;

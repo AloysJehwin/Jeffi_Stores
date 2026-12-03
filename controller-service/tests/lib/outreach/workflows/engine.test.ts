@@ -35,6 +35,7 @@ vi.mock('@controller/lib/outreach/workflows/runs', () => ({
 }))
 
 import { advanceRun, emitWorkflowEvent, emitSiteEvent, findWaitingContactByPhone, runDueWorkflows, startEventTriggeredRuns } from '@controller/lib/outreach/workflows/engine'
+import { drainInbox } from '@controller/lib/outreach/workflows/inbox'
 import { MAX_STEPS_PER_ADVANCE, MAX_STEPS_PER_RUN, type WorkflowGraph } from '@controller/lib/outreach/workflows/types'
 
 const NOW = new Date('2026-12-02T06:00:00.000Z')
@@ -49,6 +50,7 @@ interface Db {
   active: any[]
   listContacts: any[]
   known: string[]
+  events: any[]
   tick: number
   statements: string[]
 }
@@ -116,6 +118,45 @@ function makePool(d: Db) {
       })
       return { rows: rows.map((r: any) => ({ ...r })) }
     }
+    // The event inbox (workflow_events).
+    if (s.startsWith('INSERT INTO workflow_events')) {
+      if (p[4] && d.events.some(e => e.dedupe_key === p[4])) return { rows: [] }
+      const e = { id: String(d.events.length + 1), kind: p[0], subject_type: p[1], subject_id: p[2], data: JSON.parse(p[3]), dedupe_key: p[4], status: 'pending', run_id: null, attempts: 0, next_attempt_at: p[5], created_at: p[6] }
+      d.events.push(e)
+      return { rows: [{ id: e.id }] }
+    }
+    if (s.startsWith("UPDATE workflow_events SET status = 'delivered'")) {
+      Object.assign(d.events.find(e => e.id === p[0]), { status: 'delivered', run_id: p[1], delivered_at: p[2] })
+      return { rows: [] }
+    }
+    if (s.startsWith('UPDATE workflow_events SET status = CASE')) {
+      const e = d.events.find(x => x.id === p[0])
+      if (['pending', 'unmatched'].includes(e.status)) Object.assign(e, { status: e.attempts + 1 >= p[3] ? 'expired' : 'pending', attempts: e.attempts + 1, next_attempt_at: p[2], run_id: p[1] ?? e.run_id })
+      return { rows: [] }
+    }
+    if (s.startsWith("UPDATE workflow_events SET status = 'unmatched'")) {
+      const e = d.events.find(x => x.id === p[0])
+      if (['pending', 'unmatched'].includes(e.status)) Object.assign(e, { status: 'unmatched', attempts: e.attempts + 1, next_attempt_at: new Date(new Date(e.created_at).getTime() + p[1] * 1000) })
+      return { rows: [] }
+    }
+    if (s.startsWith("UPDATE workflow_events SET status = 'expired'")) {
+      const gone = d.events.filter(e => e.status === 'unmatched' && new Date(e.next_attempt_at) <= p[0])
+      gone.forEach(e => (e.status = 'expired'))
+      return { rows: [], rowCount: gone.length }
+    }
+    if (s.startsWith('UPDATE workflow_events SET next_attempt_at = $2 WHERE id IN')) {
+      const due = d.events.filter(e => e.status === 'pending' && new Date(e.next_attempt_at) <= p[0])
+      due.forEach(e => (e.next_attempt_at = p[1]))
+      return { rows: due.map(e => ({ ...e })) }
+    }
+    if (s.startsWith('SELECT e.* FROM workflow_events e')) {
+      const rows = d.events.filter(
+        e =>
+          e.status === 'unmatched' && new Date(e.next_attempt_at) > p[0] &&
+          Object.values(d.runs).some((r: any) => r.status === 'waiting' && r.subject_id === e.subject_id && (r.wait?.event === e.kind || r.wait?.events?.includes(e.kind)) && r.wait?.since && new Date(r.wait.since) <= new Date(e.created_at))
+      )
+      return { rows: rows.map(e => ({ ...e })) }
+    }
     if (s.startsWith('SELECT w.*, v.graph AS version_graph')) return { rows: d.active }
     if (s.startsWith('SELECT c.id FROM outreach_contacts c WHERE c.list_id')) return { rows: d.listContacts }
     if (s.startsWith('SELECT source_ref FROM workflow_runs')) return { rows: d.known.map(source_ref => ({ source_ref })) }
@@ -154,7 +195,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(NOW)
-  db = { runs: {}, steps: [], contacts: { c1: { ...CONTACT } }, liveCall: false, active: [], listContacts: [], known: [], tick: 1_800_000_000_000, statements: [] }
+  db = { runs: {}, steps: [], contacts: { c1: { ...CONTACT } }, liveCall: false, active: [], listContacts: [], known: [], events: [], tick: 1_800_000_000_000, statements: [] }
   h.pool = makePool(db)
   h.workflows.clear()
   h.versions.clear()
@@ -700,4 +741,67 @@ describe('workflow.finished', () => {
     await start()
     expect(db.statements.some(s => s.startsWith("SELECT * FROM workflow_runs WHERE subject_type = 'contact'"))).toBe(false)
   })
+})
+
+describe('the event inbox (WP1.3)', () => {
+  const replyGraph = () => line([node('t', 'trigger.manual'), node('w', 'wait.reply', {}), node('e', 'end', { outcome: '{{nodes.last_reply.text}}' })], [edge('t', 'out', 'w'), edge('w', 'reply', 'e')])
+  const reply = (text: string, dedupeKey?: string) => ({ kind: 'whatsapp.reply' as const, subjectType: 'contact' as const, subjectId: 'c1', data: { text }, ...(dedupeKey ? { dedupeKey } : {}) })
+
+  it('an event while the run is leased stays pending and is delivered once the lease is over', async () => {
+    addWorkflow(replyGraph())
+    addRun()
+    await start()
+    db.runs.r1.lease_until = new Date(NOW.getTime() + 60_000).toISOString()
+    expect(await emitWorkflowEvent(reply('hello'))).toEqual({ resumed: 0 })
+    expect(db.runs.r1.status).toBe('waiting')
+    expect(db.events[0]).toMatchObject({ status: 'pending', attempts: 1, run_id: 'r1' })
+    expect(new Date(db.events[0].next_attempt_at).getTime()).toBe(NOW.getTime() + 15_000)
+
+    // Too early: the retry is not due and the run is still busy.
+    expect(await drainInbox(NOW)).toMatchObject({ delivered: 0 })
+    vi.setSystemTime(new Date(NOW.getTime() + 2 * 60_000))
+    expect(await drainInbox(new Date())).toMatchObject({ delivered: 1 })
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'hello' })
+    expect(db.events[0]).toMatchObject({ status: 'delivered', run_id: 'r1' })
+  })
+
+  it('a reply between the send and the park is kept and resumes the wait that parks after it', async () => {
+    addWorkflow(replyGraph())
+    addRun()
+    // The run is mid-advance (running), not yet waiting: nothing to deliver to.
+    expect(await emitWorkflowEvent(reply('early'))).toEqual({ resumed: 0 })
+    expect(db.events[0]).toMatchObject({ status: 'unmatched' })
+    await start()
+    expect(db.runs.r1.status).toBe('waiting')
+
+    // A wait parked after the event does not take it; one parked by an advance that began before it does.
+    db.runs.r1.wait.since = new Date(NOW.getTime() + 1_000).toISOString()
+    expect(await drainInbox(new Date())).toMatchObject({ delivered: 0 })
+    expect(db.runs.r1.status).toBe('waiting')
+    db.runs.r1.wait.since = new Date(NOW.getTime() - 1_000).toISOString()
+    expect(await drainInbox(new Date())).toMatchObject({ delivered: 1 })
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'early' })
+    expect(db.events[0].status).toBe('delivered')
+  })
+
+  it('an unmatched event expires after 15 minutes', async () => {
+    expect(await emitWorkflowEvent(reply('nobody'))).toEqual({ resumed: 0 })
+    vi.setSystemTime(new Date(NOW.getTime() + 16 * 60_000))
+    expect(await drainInbox(new Date())).toMatchObject({ expired: 1 })
+    expect(db.events[0].status).toBe('expired')
+  })
+
+  it('the same provider id twice resumes once', async () => {
+    addWorkflow(replyGraph())
+    addRun('r1')
+    await start('r1')
+    expect(await emitWorkflowEvent(reply('hi', 'wa:m1'))).toEqual({ resumed: 1 })
+    // The next wait of the same kind must not take the redelivery.
+    addRun('r2')
+    await start('r2')
+    expect(await emitWorkflowEvent(reply('hi', 'wa:m1'))).toEqual({ resumed: 0 })
+    expect(db.runs.r2.status).toBe('waiting')
+    expect(db.events).toHaveLength(1)
+  })
+
 })
