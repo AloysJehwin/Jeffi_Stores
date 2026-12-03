@@ -359,7 +359,7 @@ describe('GoogleAdsClient', () => {
         initialStatus={
           {
             env: { developerToken: true, oauthClient: true, managerId: null, managerRefreshToken: false, platformCustomerId: null, ready: true, missing: [] },
-            oauth: { enabled: true, redirectUri: '', missing: [] },
+            oauth: { enabled: true, redirectUri: '' },
             flagship: false,
             serviceAccountEmail: null,
             connected: true,

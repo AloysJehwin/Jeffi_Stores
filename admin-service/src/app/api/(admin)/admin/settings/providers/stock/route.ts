@@ -8,9 +8,9 @@ import { STOCK_KEY_PROVIDERS, getStockKeys, removeStockKey, saveStockKey, stockK
 
 export const dynamic = 'force-dynamic'
 
-// Providers > Stock images: the Pexels and Pixabay keys every store's stock search uses. A service integration, so
-// it is entered in the controller (stored encrypted), never in env or the secret stores; the flagship admin only
-// reads it. Values are accepted but never returned: GET says only which keys are set.
+// Providers > Stock images: the Pexels and Pixabay keys every store's stock search uses. A service integration,
+// entered in the controller (stored encrypted); every admin panel is refused. Values are accepted but never
+// returned: GET says only which keys are set.
 
 const NO_STORE = { 'Cache-Control': 'no-store' }
 

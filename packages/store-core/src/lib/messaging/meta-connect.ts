@@ -1,6 +1,6 @@
 import 'server-only'
 import { query, queryMany } from '@/lib/shared/db'
-import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
+import { hasScope, isPlatformAdmin, isPlatformOwner } from '@/lib/auth/scopes'
 import { messagingTenant, serviceToken } from '@/lib/messaging/library'
 import { STORE_WHATSAPP_KEY } from '@/lib/catalog/store-socials'
 import type { WhatsAppConnection } from '@/lib/support/inbox-types'
@@ -80,7 +80,8 @@ export async function whatsappConnection(tenantId: string, viewer: Viewer): Prom
   }
   return {
     configured: env.configured,
-    missing: isPlatformOwner(viewer.role) ? env.missing : [],
+    // Env var names: a controller session only.
+    missing: isPlatformAdmin(viewer.role) ? env.missing : [],
     appId: env.configured ? env.appId : null,
     configId: env.configured ? env.configId : null,
     graphVersion: env.graphVersion,
