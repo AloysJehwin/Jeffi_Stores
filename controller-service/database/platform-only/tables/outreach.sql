@@ -93,7 +93,9 @@ CREATE TABLE IF NOT EXISTS public.outreach_calls (
     cost_paise integer,
     error text,
     workflow_run_id uuid,                 -- the workflow run whose node placed it (workflow_runs)
-    created_at timestamp with time zone NOT NULL DEFAULT now()
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    workflow_node_id text,                -- the node and step that dialled, for the run's call log
+    workflow_seq integer
 );
 
 CREATE TABLE IF NOT EXISTS public.outreach_messages (

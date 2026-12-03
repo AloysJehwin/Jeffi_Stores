@@ -183,6 +183,28 @@ describe('handleCallEvent', () => {
   })
 })
 
+describe("a workflow call's run log", () => {
+  beforeEach(() => {
+    const rest = h.query.getMockImplementation()!
+    h.query.mockImplementation(async (sql: string, params?: unknown[]) =>
+      sql.startsWith('SELECT c.workflow_run_id') ? { rows: [{ workflow_run_id: 'r1', workflow_id: 'w1', workflow_seq: 1, workflow_node_id: 'n', answered_at: null }] } : rest(sql, params)
+    )
+  })
+  const messages = () => sqlCalls('INSERT INTO workflow_run_logs').flatMap(c => (c[1] as unknown[]).filter((_, i) => i % 10 === 6))
+
+  it('writes turns and activity as they arrive', async () => {
+    await ev('transcript', { turns: [{ role: 'user', text: 'hello', at: '2026-11-25T05:59:00Z' }] })
+    expect((await ev('activity', { items: [{ kind: 'llm_timeout', at: 'a' }] })).body).toEqual({ ok: true, items: 1 })
+    expect(messages()).toEqual(['Caller: hello', 'Language model timed out'])
+  })
+
+  it('writes the end with the late turns, even for a repeated terminal event', async () => {
+    terminalRow = null
+    await ev('ended', { durationS: 5, hangupBy: 'caller', transcript: [{ role: 'agent', text: 'Hi', at: '2026-11-25T05:59:00Z' }] })
+    expect(messages()).toEqual(['Agent: Hi', 'Call ended after 0:05 · the caller hung up'])
+  })
+})
+
 describe('the agent follow-up after a terminal event', () => {
   it('asks the runtime once the contact has been settled, with the event type', async () => {
     contact.status = 'preview_sent'

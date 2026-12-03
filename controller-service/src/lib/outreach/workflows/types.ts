@@ -203,7 +203,7 @@ export interface WorkflowStepRow {
 
 export const LOG_LEVELS = ['debug', 'info', 'warn', 'error'] as const
 export type LogLevel = (typeof LOG_LEVELS)[number]
-export const LOG_KINDS = ['run', 'node', 'branch', 'http', 'tool', 'event', 'message', 'wait', 'retry', 'admission', 'error', 'log'] as const
+export const LOG_KINDS = ['run', 'node', 'branch', 'http', 'tool', 'event', 'message', 'wait', 'retry', 'admission', 'error', 'log', 'call'] as const
 export type LogKind = (typeof LOG_KINDS)[number]
 
 /** One line of a run's log (workflow_run_logs). */

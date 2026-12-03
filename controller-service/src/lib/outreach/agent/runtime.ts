@@ -10,6 +10,7 @@ import { InvalidTransitionError, transition } from '../state'
 import { isSuppressed } from '../suppress'
 import { LANGUAGES, type OutreachCall, type OutreachContact, type OutreachLanguage } from '../types'
 import { VoiceServiceError, voiceServiceUrl } from '../voice-client'
+import { appendCallLog, dialFailureLine, dialingLine, linkCallToStep, type CallLink } from '../workflows/call-log'
 import { sendOutreachText, windowOpen } from '../whatsapp'
 import { callCounts, inCallingWindow, nextWindowTime, place } from '../worker'
 import { allowedTools, llmSchemas } from './catalog'
@@ -402,7 +403,7 @@ async function callsToday(contactId: string, now: Date): Promise<number> {
   return Number(r.rows[0]?.n ?? 0)
 }
 
-async function dialFor(contact: OutreachContact, what: DialFor, now: Date): Promise<DialAgentResult> {
+async function dialFor(contact: OutreachContact, what: DialFor, now: Date, link?: CallLink): Promise<DialAgentResult> {
   if (!voiceServiceUrl()) return { reschedule: new Date(now.getTime() + 30 * 60_000), reason: 'voice_not_configured' }
   const state = await getProgramState(settingsProgram(contact)).catch(() => null)
   if (!state || !mayReach(state, contact.phone)) return { fail: 'program_disabled' }
@@ -430,9 +431,15 @@ async function dialFor(contact: OutreachContact, what: DialFor, now: Date): Prom
   await pool.query(`UPDATE outreach_contacts SET last_call_id = $2, updated_at = now() WHERE id = $1`, [contact.id, callId])
   // A task call is an 'agent_call' (counted by the quota); a job's call is a 'job_call'.
   await recordEvent(contact.id, what.kind === 'task' ? 'agent_call' : 'job_call', { callId, actor: AGENT_ACTOR, data: what.kind === 'task' ? { taskId: what.task.id, language } : { jobId: what.job.id, language } })
+  // Linked before dialling, so the first events already reach the run's log.
+  if (link) {
+    await linkCallToStep(callId, link)
+    await appendCallLog(callId, [dialingLine(callId, contact.phone, provider, language)])
+  }
   try {
     await place(contact, callId, { language, actor: AGENT_ACTOR, from: testMode ? settings.twilioTest.from : settings.exotel.callerId, provider, test: testMode }, false)
   } catch (e) {
+    if (link) await appendCallLog(callId, [dialFailureLine(callId, e as VoiceServiceError)])
     // place() already marked a refused call failed; an unconfirmed one may still ring and settles through its events.
     if (e instanceof VoiceServiceError && e.refused) return { reschedule: new Date(now.getTime() + RETRY_MS), reason: 'dial_failed' }
   }
@@ -443,7 +450,7 @@ async function dialFor(contact: OutreachContact, what: DialFor, now: Date): Prom
 export const dialAgentCall = (contact: OutreachContact, task: AgentTaskRow, now: Date): Promise<DialAgentResult> => dialFor(contact, { kind: 'task', task }, now)
 
 /** Rings a contact for a task-agent job that already has its run (a workflow's call node): the same gates as the job runner's first call. */
-export const dialJobCall = (contact: OutreachContact, job: JobRow, now: Date): Promise<DialAgentResult> => dialFor(contact, { kind: 'job', job }, now)
+export const dialJobCall = (contact: OutreachContact, job: JobRow, now: Date, link?: CallLink): Promise<DialAgentResult> => dialFor(contact, { kind: 'job', job }, now, link)
 
 export interface DueRun {
   claimed: number
