@@ -20,13 +20,11 @@ vi.mock('../src/pools.js', () => ({ poolsForTenant: vi.fn() }))
 vi.mock('@jeffi/wallet', () => ({ trueUp: vi.fn() }))
 vi.mock('../src/pricing-sheet.js', () => ({ ensurePricing: vi.fn() }))
 vi.mock('../src/providers/twilio.js', () => ({ callbacksEnabled: vi.fn(() => true), fetchStatus: vi.fn() }))
-vi.mock('../src/providers/senders.js', () => ({ tenantSender: vi.fn() }))
 
 import { db, one } from '../src/db'
 import { poolsForTenant } from '../src/pools'
 import * as wallet from '@jeffi/wallet'
 import { callbacksEnabled, fetchStatus } from '../src/providers/twilio'
-import { tenantSender } from '../src/providers/senders'
 import { applyStatus, deliveryReason, startDeliverySync } from '../src/delivery'
 
 describe('deliveryReason', () => {
@@ -110,26 +108,23 @@ describe('startDeliverySync', () => {
     spy.mockRestore()
   })
 
-  it('polls pending sends, uses the store account when the send was from one, and records the status', async () => {
+  it('polls pending sends on the platform account and records the status', async () => {
     vi.mocked(callbacksEnabled).mockReturnValue(false)
     rows.set('m1', { id: 'm1', tenant_id: 't1', channel: 'sms', status: 'sent' })
     vi.mocked(db.query).mockImplementation((async (sql: string) =>
       sql.includes('FROM messages') && sql.includes("status='sent'")
         ? { rows: [
-            { id: 'm1', provider_ref: 'SM1', tenant_id: 't1', channel: 'sms', metadata: { sender: { own: true, tenant: 's1', audience: 'customer' } } },
-            { id: 'm2', provider_ref: 'SM2', tenant_id: 't1', channel: 'whatsapp', metadata: {} },
+            { id: 'm1', provider_ref: 'SM1' },
+            { id: 'm2', provider_ref: 'SM2' },
           ] }
         : { rows: [], rowCount: 1 }) as any)
     rows.set('m2', { id: 'm2', tenant_id: 't1', channel: 'whatsapp', status: 'sent' })
-    vi.mocked(tenantSender).mockResolvedValue({ sender: '+1', config: { auth_token: 't' } } as any)
     vi.mocked(fetchStatus).mockResolvedValue({ status: 'delivered' })
     const timer = vi.spyOn(global, 'setInterval').mockReturnValue({ unref: () => {} } as any)
 
     startDeliverySync(() => {}, { tenantId: null, skipStoreTenants: false })
     await new Promise(r => setTimeout(r, 0)) // let the immediate sweep run
-    // the store-account send polled with its own client; the platform one without
-    expect(tenantSender).toHaveBeenCalledWith('s1', 'sms', 'customer')
-    expect(fetchStatus).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(fetchStatus).mock.calls).toEqual([['SM1'], ['SM2']])
     timer.mockRestore()
   })
 })

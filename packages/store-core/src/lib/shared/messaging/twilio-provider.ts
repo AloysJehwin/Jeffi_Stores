@@ -6,7 +6,7 @@ import type { TenantSender } from '@/lib/messaging/tenant-senders'
 // All Twilio specifics live here: client construction (API key preferred, auth-token fallback),
 // the sender numbers, the `whatsapp:` channel prefix, and the two `messages.create` payload shapes.
 // A store with its own sender (tenant_messaging_senders) gets the same providers bound to its number
-// and credentials through the *For factories; the bare exports are the platform env.
+// through the *For factories; the account and keys are always the platform's, from env.
 
 const ACCOUNT_SID = process.env.TWILIO_ACCOUNT_SID
 const AUTH_TOKEN = process.env.TWILIO_AUTH_TOKEN
@@ -18,21 +18,12 @@ const MAX_INBOUND_MEDIA = 25 * 1024 * 1024
 
 export type SenderOverride = Pick<TenantSender, 'sender' | 'config'>
 
-// A sender row without an account (the flagship's numbers, bought in the platform's account) uses the env credentials.
-function creds(ov?: SenderOverride) {
-  const c = ov?.config
-  return c?.account_sid
-    ? { accountSid: c.account_sid, authToken: c.auth_token, apiKeySid: c.api_key_sid, apiKeySecret: c.api_key_secret }
-    : { accountSid: ACCOUNT_SID, authToken: AUTH_TOKEN, apiKeySid: API_KEY_SID, apiKeySecret: API_KEY_SECRET }
-}
-
-function getClient(ov?: SenderOverride) {
-  const { accountSid, authToken, apiKeySid, apiKeySecret } = creds(ov)
-  if (!accountSid) return null
-  if (apiKeySid && apiKeySecret) {
-    return twilio(apiKeySid, apiKeySecret, { accountSid })
+function getClient() {
+  if (!ACCOUNT_SID) return null
+  if (API_KEY_SID && API_KEY_SECRET) {
+    return twilio(API_KEY_SID, API_KEY_SECRET, { accountSid: ACCOUNT_SID })
   }
-  if (authToken) return twilio(accountSid, authToken)
+  if (AUTH_TOKEN) return twilio(ACCOUNT_SID, AUTH_TOKEN)
   return null
 }
 
@@ -51,12 +42,12 @@ export function twilioSmsProviderFor(ov?: SenderOverride): SmsProvider {
   const mss = ov?.config.messaging_service_sid
   return {
     get configured() {
-      return getClient(ov) !== null && !!(from || mss)
+      return getClient() !== null && !!(from || mss)
     },
     name: 'twilio',
     from,
     async sendText(toE164, body) {
-      const client = getClient(ov)
+      const client = getClient()
       if (!client) throw new Error('Twilio SMS not configured')
       const cb = statusCallback()
       const msg = await client.messages.create({
@@ -75,12 +66,12 @@ export function twilioWhatsAppProviderFor(ov?: SenderOverride): WhatsAppProvider
   const from = ov ? ov.sender : WA_FROM
   return {
     get configured() {
-      return getClient(ov) !== null && !!from
+      return getClient() !== null && !!from
     },
     name: 'twilio',
     from,
     async sendTemplate(toE164, templateRef, vars) {
-      const client = getClient(ov)
+      const client = getClient()
       if (!client) throw new Error('Twilio WhatsApp not configured')
       const cb = statusCallback()
       const msg = await client.messages.create({
@@ -94,7 +85,7 @@ export function twilioWhatsAppProviderFor(ov?: SenderOverride): WhatsAppProvider
     },
     // Twilio ignores replyTo (no quote support) and has no sendReaction.
     async sendText(toE164, body) {
-      const client = getClient(ov)
+      const client = getClient()
       if (!client) throw new Error('Twilio WhatsApp not configured')
       const cb = statusCallback()
       const msg = await client.messages.create({
@@ -107,7 +98,7 @@ export function twilioWhatsAppProviderFor(ov?: SenderOverride): WhatsAppProvider
     },
     // Twilio fetches mediaUrl itself, so it must be a public (presigned) https URL.
     async sendMedia(toE164, media) {
-      const client = getClient(ov)
+      const client = getClient()
       if (!client) throw new Error('Twilio WhatsApp not configured')
       if (!/^https:\/\//.test(media.url)) throw new Error('Twilio media needs a public https URL')
       const cb = statusCallback()
@@ -126,9 +117,8 @@ export function twilioWhatsAppProviderFor(ov?: SenderOverride): WhatsAppProvider
     async downloadMedia(ref) {
       const u = new URL(ref)
       if (u.protocol !== 'https:' || !/(^|\.)twilio\.com$/.test(u.hostname)) throw new Error('not a Twilio media URL')
-      const { accountSid, authToken, apiKeySid, apiKeySecret } = creds(ov)
-      const user = apiKeySid && apiKeySecret ? apiKeySid : accountSid
-      const pass = apiKeySid && apiKeySecret ? apiKeySecret : authToken
+      const user = API_KEY_SID && API_KEY_SECRET ? API_KEY_SID : ACCOUNT_SID
+      const pass = API_KEY_SID && API_KEY_SECRET ? API_KEY_SECRET : AUTH_TOKEN
       if (!user || !pass) throw new Error('Twilio WhatsApp not configured')
       const res = await fetch(ref, {
         headers: { Authorization: `Basic ${Buffer.from(`${user}:${pass}`).toString('base64')}` },
