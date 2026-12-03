@@ -98,4 +98,42 @@ describe('Workflows tab', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Confirm archive' }))
     await waitFor(() => expect(calls.some(c => c.init?.method === 'DELETE')).toBe(true))
   })
+
+  it('duplicates a workflow and opens the copy', async () => {
+    routes = { [`GET ${API}`]: () => ({ workflows: [wf()] }), [`POST ${API}/w1/duplicate`]: () => ({ workflow: { id: 'copy1' } }) }
+    render(<WorkflowsClient />)
+    const card = await screen.findByTestId('workflow-w1')
+    fireEvent.click(within(card).getByRole('button', { name: 'Duplicate' }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/workflows/copy1'))
+  })
+
+  it('exports through the download route', async () => {
+    const assign = vi.fn()
+    vi.stubGlobal('location', { ...window.location, assign })
+    routes = { [`GET ${API}`]: () => ({ workflows: [wf()] }) }
+    render(<WorkflowsClient />)
+    fireEvent.click(within(await screen.findByTestId('workflow-w1')).getByRole('button', { name: 'Export' }))
+    expect(assign).toHaveBeenCalledWith(`${API}/w1/export`)
+  })
+
+  it('imports a file: straight to the draft when everything resolved, a notice when something did not', async () => {
+    const fileOf = (text: string) => new File([text], 'w.jeffi-workflow.json', { type: 'application/json' })
+    // jsdom's File has no text() in some versions.
+    const withText = (f: File, text: string) => Object.assign(f, { text: async () => text })
+    routes = { [`GET ${API}`]: () => ({ workflows: [] }), [`POST ${API}/import`]: () => ({ workflow: { id: 'imp1', name: 'Showcase' }, unresolved: [] }) }
+    render(<WorkflowsClient />)
+    const input = (await screen.findByLabelText('Workflow file')) as HTMLInputElement
+    const body = JSON.stringify({ format: 'jeffi-workflow', v: 1, workflow: { name: 'Showcase', graph: { nodes: [], edges: [] } } })
+    fireEvent.change(input, { target: { files: [withText(fileOf(body), body)] } })
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/workflows/imp1'))
+    expect(JSON.parse(calls.find(c => c.url === `${API}/import`)!.init!.body as string).format).toBe('jeffi-workflow')
+
+    push.mockClear()
+    routes[`POST ${API}/import`] = () => ({ workflow: { id: 'imp2', name: 'Showcase' }, unresolved: [{ kind: 'agent', name: 'showcase-offer', nodeId: 'a', field: 'skillId' }] })
+    fireEvent.change(input, { target: { files: [withText(fileOf(body), body)] } })
+    const notice = await screen.findByTestId('import-notice')
+    expect(within(notice).getByText(/showcase-offer/)).toBeTruthy()
+    expect(within(notice).getByRole('link', { name: 'Open the draft' }).getAttribute('href')).toBe('/workflows/imp2')
+    expect(push).not.toHaveBeenCalled()
+  })
 })

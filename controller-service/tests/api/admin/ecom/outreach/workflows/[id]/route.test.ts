@@ -61,7 +61,7 @@ describe('GET/PATCH/DELETE /workflows/[id]', () => {
     expect(m.update).not.toHaveBeenCalled()
     const r = await PATCH(req('PATCH', { name: 'New', graph }), ctx())
     expect(r.status).toBe(200)
-    expect(m.update).toHaveBeenCalledWith(ID, { name: 'New', graph }, actor)
+    expect(m.update).toHaveBeenCalledWith(ID, { name: 'New', graph }, actor, { rev: undefined, force: undefined })
   })
 
   it('PATCH passes settings through and refuses a bad one', async () => {
@@ -69,7 +69,24 @@ describe('GET/PATCH/DELETE /workflows/[id]', () => {
     expect((await PATCH(req('PATCH', { settings: { variables: { 'bad name': 'x' } } }), ctx())).status).toBe(400)
     expect(m.update).not.toHaveBeenCalled()
     expect((await PATCH(req('PATCH', { settings: { retentionDays: 7, alertOnFailure: null } }), ctx())).status).toBe(200)
-    expect(m.update).toHaveBeenCalledWith(ID, { settings: { retentionDays: 7, alertOnFailure: null } }, actor)
+    expect(m.update).toHaveBeenCalledWith(ID, { settings: { retentionDays: 7, alertOnFailure: null } }, actor, { rev: undefined, force: undefined })
+  })
+
+  it('PATCH passes the edited revision and the force flag, which alone are not an update', async () => {
+    expect((await PATCH(req('PATCH', { rev: 3 }), ctx())).status).toBe(400)
+    expect((await PATCH(req('PATCH', { graph, rev: -1 }), ctx())).status).toBe(400)
+    expect((await PATCH(req('PATCH', { graph, rev: 3 }), ctx())).status).toBe(200)
+    expect(m.update).toHaveBeenLastCalledWith(ID, { graph }, actor, { rev: 3, force: undefined })
+    await PATCH(req('PATCH', { graph, rev: 3, force: true }), ctx())
+    expect(m.update).toHaveBeenLastCalledWith(ID, { graph }, actor, { rev: 3, force: true })
+  })
+
+  it('PATCH answers a stale revision with 409 and who saved when', async () => {
+    const conflict = { rev: 8, saved_by: 'admin:b', saved_at: '2026-12-04T10:00:00.000Z' }
+    m.update.mockRejectedValueOnce(Object.assign(new Error('Someone else saved this draft while you were editing'), { status: 409, conflict }))
+    const r = await PATCH(req('PATCH', { graph, rev: 7 }), ctx())
+    expect(r.status).toBe(409)
+    expect(await r.json()).toEqual({ error: 'Someone else saved this draft while you were editing', conflict })
   })
 
   it('DELETE archives', async () => {
@@ -85,6 +102,16 @@ describe('publish, status and webhook', () => {
     const r = await PUBLISH(req('POST'), ctx())
     expect(r.status).toBe(400)
     expect(await r.json()).toEqual({ error: 'The graph is invalid', issues: [{ nodeId: 'a', message: 'x' }] })
+  })
+
+  it('passes the version note and answers an unchanged draft with 200', async () => {
+    await PUBLISH(req('POST', { note: ' fix wording ' }), ctx())
+    expect(m.publish).toHaveBeenLastCalledWith(ID, actor, { note: 'fix wording' })
+    expect((await PUBLISH(req('POST', { note: 'x'.repeat(201) }), ctx())).status).toBe(400)
+    m.publish.mockResolvedValueOnce({ version: { version: 2 }, unchanged: true })
+    const r = await PUBLISH(req('POST'), ctx())
+    expect(r.status).toBe(200)
+    expect((await r.json()).unchanged).toBe(true)
   })
 
   it('sets active or paused only', async () => {

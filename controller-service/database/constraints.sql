@@ -23,6 +23,8 @@ ALTER TABLE ONLY public.workflows ADD CONSTRAINT workflows_audience_check CHECK 
 ALTER TABLE ONLY public.workflows ADD CONSTRAINT workflows_outreach_audience_check CHECK (((scope <> 'outreach'::text) OR (audience IS NOT NULL)));
 ALTER TABLE ONLY public.workflow_versions ADD CONSTRAINT workflow_versions_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.workflow_versions ADD CONSTRAINT workflow_versions_workflow_version_key UNIQUE (workflow_id, version);
+-- WP1.5: versions
+ALTER TABLE ONLY public.workflows ADD CONSTRAINT workflows_draft_rev_check CHECK ((draft_rev >= 0));
 ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_subject_type_check CHECK ((subject_type = ANY (ARRAY['contact'::text, 'customer'::text, 'order'::text, 'product'::text, 'store'::text, 'none'::text])));
 ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_subject_id_check CHECK (((subject_type = 'none'::text) = (subject_id IS NULL)));

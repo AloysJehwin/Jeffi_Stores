@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const h = vi.hoisted(() => ({ query: vi.fn(), getAgent: vi.fn() }))
-vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query }) }))
+const h = vi.hoisted(() => ({ query: vi.fn(), cq: vi.fn(), release: vi.fn(), getAgent: vi.fn() }))
+vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.query, connect: async () => ({ query: h.cq, release: h.release }) }) }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: vi.fn(async () => {}) }))
 vi.mock('@controller/lib/outreach/agent/skill/store', () => ({ getAgent: (...a: unknown[]) => h.getAgent(...a) }))
 vi.mock('@controller/lib/outreach/agent/catalog', () => ({ TOOL_NAMES: ['sendReviewLink', 'confirmCodOrder'] }))
@@ -16,6 +16,7 @@ import {
   publishWorkflow,
   rotateWebhookToken,
   setWorkflowStatus,
+  DraftConflict,
   updateDraft,
   verifyWebhookToken,
   WorkflowError,
@@ -25,10 +26,12 @@ const actor = { id: 'u1', label: 'admin' }
 const GOOD = { nodes: [{ id: 't', type: 'trigger.manual', config: {}, position: { x: 0, y: 0 } }, { id: 'e', type: 'end', config: { outcome: 'x' }, position: { x: 0, y: 0 } }], edges: [{ id: 'a', from: 't', fromPort: 'out', to: 'e' }] }
 const row = (over: Record<string, unknown> = {}) => ({ id: 'w1', scope: 'outreach', slug: 'w', name: 'W', audience: 'lead', status: 'draft', draft_graph: GOOD, current_version_id: null, webhook_token_hash: null, created_at: new Date(), updated_at: new Date(), archived_at: null, ...over })
 const sqls = () => h.query.mock.calls.map(c => String(c[0]).replace(/\s+/g, ' '))
+const csqls = () => h.cq.mock.calls.map(c => String(c[0]).replace(/\s+/g, ' '))
 
 beforeEach(() => {
   vi.clearAllMocks()
   h.query.mockResolvedValue({ rows: [] })
+  h.cq.mockResolvedValue({ rows: [] })
 })
 
 describe('webhook token', () => {
@@ -114,27 +117,78 @@ describe('updateDraft', () => {
   it('404s an unknown workflow', async () => {
     await expect(updateDraft('nope', { name: 'x' }, actor)).rejects.toMatchObject({ status: 404 })
   })
+  it('bumps the revision and guards on the one the caller edited', async () => {
+    h.query.mockResolvedValueOnce({ rows: [row({ draft_rev: 4 })] }).mockResolvedValueOnce({ rows: [row({ draft_rev: 5 })] })
+    const r = await updateDraft('w1', { name: 'N' }, actor, { rev: 4 })
+    expect(r.workflow.draft_rev).toBe(5)
+    expect(sqls()[1]).toContain('draft_rev = draft_rev + 1')
+    expect(sqls()[1]).toContain('AND draft_rev = $')
+  })
+  it('a stale revision is a 409 naming who saved and when', async () => {
+    const at = new Date('2026-12-04T10:00:00Z')
+    h.query
+      .mockResolvedValueOnce({ rows: [row({ draft_rev: 7 })] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [row({ draft_rev: 8, draft_saved_by: 'admin:b', updated_at: at })] })
+    const err = await updateDraft('w1', { name: 'N' }, actor, { rev: 7 }).catch(e => e)
+    expect(err).toBeInstanceOf(DraftConflict)
+    expect(err.status).toBe(409)
+    expect(err.conflict).toEqual({ rev: 8, saved_by: 'admin:b', saved_at: at.toISOString() })
+  })
+  it('a forced save skips the revision guard', async () => {
+    h.query.mockResolvedValueOnce({ rows: [row({ draft_rev: 9 })] }).mockResolvedValueOnce({ rows: [row({ draft_rev: 10 })] })
+    await updateDraft('w1', { name: 'N' }, actor, { rev: 3, force: true })
+    expect(sqls()[1]).not.toContain('AND draft_rev = $')
+  })
 })
 
 describe('publishWorkflow', () => {
+  const vrow = (over: Record<string, unknown> = {}) => ({ id: 'v1', workflow_id: 'w1', version: 3, graph: GOOD, validation: { ok: true, errors: [], warnings: [] }, created_at: new Date(), note: null, ...over })
+
   it('refuses a graph that does not validate, handing back the problems', async () => {
-    h.query.mockResolvedValueOnce({ rows: [row({ draft_graph: { nodes: [], edges: [] } })] })
+    h.cq.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [row({ draft_graph: { nodes: [], edges: [] } })] })
     const err = await publishWorkflow('w1', actor).catch(e => e)
     expect(err).toBeInstanceOf(WorkflowError)
     expect(err.status).toBe(422)
     expect(err.validation.errors.length).toBeGreaterThan(0)
-    expect(sqls().some(s => s.startsWith('INSERT INTO workflow_versions'))).toBe(false)
+    expect(csqls().some(s => s.startsWith('INSERT INTO workflow_versions'))).toBe(false)
+    expect(csqls()).toContain('ROLLBACK')
+    expect(h.release).toHaveBeenCalled()
   })
 
-  it('freezes the draft as the next version and points the workflow at it', async () => {
-    h.query
+  it('locks the row, freezes the draft as the next version with its note and points the workflow at it', async () => {
+    h.cq
+      .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [row()] })
-      .mockResolvedValueOnce({ rows: [{ id: 'v1', workflow_id: 'w1', version: 3, graph: GOOD, validation: { ok: true, errors: [], warnings: [] }, created_at: new Date() }] })
+      .mockResolvedValueOnce({ rows: [vrow({ note: 'first' })] })
       .mockResolvedValueOnce({ rows: [row({ current_version_id: 'v1' })] })
-    const r = await publishWorkflow('w1', actor)
+    const r = await publishWorkflow('w1', actor, { note: ' first ' })
     expect(r.version.version).toBe(3)
+    expect(r.unchanged).toBeUndefined()
     expect(r.workflow.current_version_id).toBe('v1')
-    expect(sqls()[1]).toContain('COALESCE((SELECT max(version) FROM workflow_versions WHERE workflow_id = $1), 0) + 1')
+    const q = csqls()
+    expect(q[0]).toBe('BEGIN')
+    expect(q[1]).toContain('FOR UPDATE')
+    expect(q[2]).toContain('COALESCE((SELECT max(version) FROM workflow_versions WHERE workflow_id = $1), 0) + 1')
+    expect(h.cq.mock.calls[2][1][4]).toBe('first')
+    expect(q).toContain('COMMIT')
+  })
+
+  it('an unchanged draft returns the current version and writes nothing', async () => {
+    h.cq
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [row({ current_version_id: 'v1' })] })
+      .mockResolvedValueOnce({ rows: [vrow({ version: 2 })] })
+    const r = await publishWorkflow('w1', actor)
+    expect(r.unchanged).toBe(true)
+    expect(r.version.version).toBe(2)
+    expect(csqls().some(s => s.startsWith('INSERT INTO workflow_versions'))).toBe(false)
+    expect(csqls()).toContain('COMMIT')
+  })
+
+  it('404s a missing workflow and releases the connection', async () => {
+    await expect(publishWorkflow('nope', actor)).rejects.toMatchObject({ status: 404 })
+    expect(h.release).toHaveBeenCalled()
   })
 })
 

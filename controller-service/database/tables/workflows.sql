@@ -22,7 +22,10 @@ CREATE TABLE IF NOT EXISTS public.workflows (
     created_by text,
     created_at timestamp with time zone NOT NULL DEFAULT now(),
     updated_at timestamp with time zone NOT NULL DEFAULT now(),
-    archived_at timestamp with time zone
+    archived_at timestamp with time zone,
+    -- WP1.5: versions
+    draft_rev integer NOT NULL DEFAULT 0,              -- raised on every draft write; PATCH sends the one it edited
+    draft_saved_by text                                -- who made the last draft write (shown on a conflict)
 );
 
 CREATE TABLE IF NOT EXISTS public.workflow_versions (
@@ -32,7 +35,8 @@ CREATE TABLE IF NOT EXISTS public.workflow_versions (
     graph jsonb NOT NULL,
     validation jsonb NOT NULL DEFAULT '{}',
     created_by text,
-    created_at timestamp with time zone NOT NULL DEFAULT now()
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    note text                                          -- WP1.5: optional note given at publish
 );
 
 CREATE TABLE IF NOT EXISTS public.workflow_runs (
