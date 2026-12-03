@@ -283,7 +283,7 @@ describe('advanceRun', () => {
     addRun()
     expect(await start()).toEqual({ status: 'waiting' })
     expect(db.runs.r1).toMatchObject({ status: 'waiting', current_node_id: 'w', wake_at: '2026-12-02T08:00:00.000Z', lease_until: null })
-    expect(db.runs.r1.wait).toEqual({ event: 'whatsapp.reply', match: {}, timeoutAt: '2026-12-02T08:00:00.000Z', nodeId: 'w' })
+    expect(db.runs.r1.wait).toEqual({ event: 'whatsapp.reply', match: {}, timeoutAt: '2026-12-02T08:00:00.000Z', nodeId: 'w', since: '2026-12-02T06:00:00.000Z' })
     expect(stepStatuses()).toEqual(['t:ok:out', 'w:waiting'])
 
     expect(await emitWorkflowEvent({ kind: 'call.ended', subjectType: 'contact', subjectId: 'c1', data: {} })).toEqual({ resumed: 0 })

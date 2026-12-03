@@ -126,7 +126,7 @@ export async function advanceDueRuns(now: Date = new Date(), o: { max?: number; 
           WHERE status IN ('running', 'waiting') AND (lease_until IS NULL OR lease_until < $1) AND id <> ALL($3::uuid[])
             AND ((wake_at IS NOT NULL AND wake_at <= $1) OR (status = 'running' AND wake_at IS NULL))
           ORDER BY COALESCE(wake_at, updated_at) LIMIT $2`,
-        [now, Math.min(BATCH, max - sum.claimed), seen]
+        [now, Math.min(BATCH, max - sum.claimed), [...seen]]
       )
       const rows = (due.rows ?? []) as any[]
       if (!rows.length) break

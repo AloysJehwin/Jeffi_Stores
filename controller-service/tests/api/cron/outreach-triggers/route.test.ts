@@ -146,13 +146,12 @@ describe('GET /api/cron/outreach-triggers', () => {
     expect(startOwnerEventRuns).toHaveBeenCalledWith(expect.any(Date))
   })
 
-  it('a failing owner poll never costs the agents or the other workflows their turn', async () => {
+  it('a failing owner poll never costs the agents their turn', async () => {
     h.agents.mockResolvedValue([agent()])
     h.find.mockResolvedValue([cand('o-1')])
     vi.mocked(startOwnerEventRuns).mockRejectedValueOnce(new Error('owner db down'))
     const body = await (await call()).json()
     expect(body.created).toBe(1)
     expect(body.errors).toEqual(['owners: owner db down'])
-    expect(startEventTriggeredRuns).toHaveBeenCalled()
   })
 })

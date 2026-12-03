@@ -53,7 +53,7 @@ describe('evaluate', () => {
     if (err instanceof ExprError) expect(err.code).toBe('timeout')
   })
   it('refuses a result over 64 KB', async () => {
-    const err = await evaluate('$join([1..20000].$string(), ",")', scope).catch(e => e)
+    const err = await evaluate('$join([1..9000].$string(), "-------")', scope).catch(e => e)
     expect(err).toBeInstanceOf(ExprError)
     expect(err.code).toBe('too_large')
     expect(EXPR_LIMITS.resultBytes).toBe(65536)
