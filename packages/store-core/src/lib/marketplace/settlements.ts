@@ -325,7 +325,8 @@ export interface Receivable {
 const RECEIVABLE_SQL = `
   WITH d AS (
     SELECT mo.id, mo.external_order_id, COALESCE(mo.order_total, 0) AS total, COALESCE(o.delivered_at, mo.event_at, mo.updated_at) AS delivered_at, o.order_number,
-           EXISTS (SELECT 1 FROM marketplace_settlement_lines sl WHERE sl.marketplace_order_id = mo.id) AS settled
+           -- A fee or penalty alone does not pay for the sale.
+           EXISTS (SELECT 1 FROM marketplace_settlement_lines sl WHERE sl.marketplace_order_id = mo.id AND (sl.line_type = 'sale' OR sl.net_amount > 0)) AS settled
       FROM marketplace_orders mo LEFT JOIN orders o ON o.id = mo.order_id
      WHERE mo.channel = $1 AND mo.status = 'delivered'
   )`
