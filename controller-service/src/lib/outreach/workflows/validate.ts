@@ -1,6 +1,7 @@
 import { evalMath } from './nodes/math'
 import { nodePorts, nodeSpec, WORKFLOW_TOOL_EXCLUDE, type FieldSpec } from './node-manifest'
 import { templatePaths } from './template'
+import { checkExpression, collectExpressions } from './expr'
 import type { GraphIssue, GraphValidation, WorkflowGraph, WorkflowNode } from './types'
 
 // Static checks on a graph, shared by the editor (live) and the server (publish, activate). Import-free apart from
@@ -363,6 +364,21 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
     }
     for (const id of gone) warnings.push({ nodeId: n.id, message: `{{nodes.${id}}} is not a node in this workflow, so it will be empty` })
     if (secretHere) warnings.push({ nodeId: n.id, message: '{{secrets.*}} works only in HTTP request headers; here it will be empty' })
+  }
+
+  // {{= }} expressions: a syntax error or an unknown $name stops publishing; reported with the field.
+  for (const n of nodes) {
+    if (!nodeSpec(n.type)) continue
+    for (const [key, v] of Object.entries(n.config ?? {})) {
+      const seen = new Set<string>()
+      for (const { expr } of collectExpressions(v, key)) {
+        if (seen.has(expr)) continue
+        seen.add(expr)
+        const c = checkExpression(expr)
+        if (!c.ok) errors.push({ nodeId: n.id, field: key, message: `Expression {{= ${expr} }}: ${c.error}` })
+        else if (c.unknown.length) errors.push({ nodeId: n.id, field: key, message: `Expression {{= ${expr} }} uses ${c.unknown.join(', ')}, which is not a name or function here` })
+      }
+    }
   }
 
   // A cycle is fine only when it passes a node that waits or a For each (which ends after its items); any other would spin.
