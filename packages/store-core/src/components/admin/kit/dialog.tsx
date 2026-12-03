@@ -107,7 +107,7 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
       <div
         ref={panel}
         tabIndex={-1}
-        className={`relative flex max-h-[90vh] w-full ${SIZES[size]} ${size === 'full' ? 'max-h-[90dvh]' : ''} max-md:max-h-full flex-col rounded-xl border border-border-default bg-surface-elevated shadow-2xl outline-none animate-fade-in-up`}
+        className={`admin-dialog relative flex max-h-[90vh] w-full ${SIZES[size]} ${size === 'full' ? 'max-h-[90dvh]' : ''} max-md:max-h-full flex-col rounded-xl border border-border-default bg-surface-elevated shadow-2xl outline-none animate-fade-in-up`}
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-border-default p-5">
@@ -220,7 +220,7 @@ export function Sheet({ open, onClose, title, description, footer, children }: S
       <div
         ref={panel}
         tabIndex={-1}
-        className="relative flex max-h-[85vh] w-full max-md:max-h-[85dvh] flex-col rounded-t-2xl border border-border-default bg-surface-elevated shadow-2xl outline-none animate-fade-in-up sm:max-w-md sm:rounded-xl"
+        className="admin-dialog relative flex max-h-[85vh] w-full max-md:max-h-[85dvh] flex-col rounded-t-2xl border border-border-default bg-surface-elevated shadow-2xl outline-none animate-fade-in-up sm:max-w-md sm:rounded-xl"
         onClick={e => e.stopPropagation()}
       >
         <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-border-default sm:hidden" />
