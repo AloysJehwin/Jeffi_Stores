@@ -24,7 +24,7 @@ const HELP = `npm run setup -- [options]
   --tenant <slug>       also create a local store with its own database
   --test-db             also create jeffi_test
   --with <list>         extras: mobile,ai,browsers,voice
-  --reload-schema       add tables created since the database was set up
+  --reload-schema       run the schema files again, for tables added since the database was set up
   --check               report what is missing and change nothing
   --yes                 answer yes to every question`
 
@@ -348,7 +348,7 @@ async function database(url, email) {
       const note = flags['reload-schema'] ? ' (expected for things that already exist)' : ''
       warn(`${result.errors.length} statements failed${note}; first: ${firstLine(result.errors[0])}`)
     }
-  } else if (!missing.length) skip('tables are there (--reload-schema adds tables created since)')
+  } else if (!missing.length) skip('core tables are there (--reload-schema picks up later schema changes)')
 
   if (query(url, 'select count(*) from plans').out === '0' || flags['reload-schema']) {
     const seeded = await seedReference(url)

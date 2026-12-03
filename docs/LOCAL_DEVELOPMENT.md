@@ -73,11 +73,11 @@ Options go after `--` (`npm run setup -- --help` lists them):
 | `--tenant demo` | A local store with its own database: http://admin-demo.localhost:3000/login |
 | `--test-db` | Create `jeffi_test` for `npm run test:db` |
 | `--with mobile,ai,browsers,voice` | Install the extras you need |
-| `--reload-schema` | After a pull that added tables |
+| `--reload-schema` | After a pull that changed the schema |
 | `--check` | Report what is missing and change nothing |
 
-`--reload-schema` creates new tables only; it does not add columns to tables you already have. Add those by
-hand from the table's file, or start a fresh database: change the database name in the `*_DATABASE_URL` lines of
+`--reload-schema` creates new tables and runs the table files' `ADD COLUMN IF NOT EXISTS` lines. A column added
+only inside a `CREATE TABLE` is not added to a table you already have: add it by hand, or start a fresh database: change the database name in the `*_DATABASE_URL` lines of
 `.env.local.overrides` and run setup again.
 
 ## Credentials
