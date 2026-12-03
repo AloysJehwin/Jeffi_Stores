@@ -132,6 +132,22 @@ describe('POST /api/admin/labels/batch — serial mode', () => {
     expect(mockSerialPdf).toHaveBeenCalledWith(expect.any(Array), 2, true, '40x60')
   })
 
+  it('passes the stock row own SKU and prices, and the chosen codes', async () => {
+    mockQueryMany.mockResolvedValue([
+      { serial_number: 'SN3', product_name: 'Bolt', sku: 'V-1', mrp: 25, base_price: 20, price_ex_gst: 16.95 },
+    ])
+    await POST(makeReq({ serial_ids: ['s1'], codes: 'barcode', showPrice: true }))
+    expect(String(mockQueryMany.mock.calls.at(-1)![0])).toContain('COALESCE(pv.sku, p.sku) AS sku')
+    expect(mockSerialPdf.mock.calls.at(-1)![0][0]).toMatchObject({
+      sku: 'V-1',
+      mrp: 25,
+      basePrice: 20,
+      priceExGst: 16.95,
+      codes: 'barcode',
+      showPrice: true,
+    })
+  })
+
   it('returns 404 when no serials found', async () => {
     mockQueryMany.mockResolvedValue([])
     const res = await POST(makeReq({ serial_ids: ['s1'] }))
