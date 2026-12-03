@@ -161,7 +161,7 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
           </label>
           <div className="space-y-1 text-xs text-foreground-muted">
             Size
-            <div role="radiogroup" aria-label="Mode" className="flex gap-2">
+            <div role="radiogroup" aria-label="Mode" className="flex flex-wrap gap-2">
               {([['test', 'Test (1 to 5 rows)'], ['production', 'Production (any number)']] as const).map(([m, label]) => (
                 <button
                   key={m}
@@ -169,7 +169,7 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
                   role="radio"
                   aria-checked={mode === m}
                   onClick={() => pickMode(m)}
-                  className={`rounded-lg border px-3 py-2 text-sm ${mode === m ? 'border-accent-500 bg-surface-secondary text-foreground' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
+                  className={`h-control whitespace-nowrap rounded-lg border px-3 text-sm ${mode === m ? 'border-accent-500 bg-surface-secondary text-foreground' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
                 >
                   {label}
                 </button>
@@ -195,7 +195,7 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
                       setSource(s.key)
                       setConfirm(false)
                     }}
-                    className={`rounded-lg border px-3 py-1.5 text-sm ${source === s.key ? 'border-accent-500 bg-surface-secondary text-foreground' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
+                    className={`h-control rounded-lg border px-3 text-sm ${source === s.key ? 'border-accent-500 bg-surface-secondary text-foreground' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
                   >
                     {s.label}
                   </button>
@@ -242,7 +242,7 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="space-y-1 text-xs text-foreground-muted">
                 When
-                <div role="radiogroup" aria-label="Schedule" className="flex gap-2">
+                <div role="radiogroup" aria-label="Schedule" className="flex flex-wrap gap-2">
                   {([[false, 'Now'], [true, 'At a time']] as const).map(([v, label]) => (
                     <button
                       key={label}
@@ -250,7 +250,7 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
                       role="radio"
                       aria-checked={later === v}
                       onClick={() => setLater(v)}
-                      className={`rounded-lg border px-3 py-2 text-sm ${later === v ? 'border-accent-500 bg-surface-secondary text-foreground' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
+                      className={`h-control rounded-lg border px-3 text-sm ${later === v ? 'border-accent-500 bg-surface-secondary text-foreground' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
                     >
                       {label}
                     </button>

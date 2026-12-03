@@ -395,7 +395,7 @@ function Editor({ workflowId }: { workflowId: string }) {
               {([['URL', hook.url], ['Secret', hook.token]] as const).map(([k, v]) => (
                 <div key={k} className="flex items-center gap-2">
                   <span className="w-14 text-xs text-foreground-muted">{k}</span>
-                  <code className="min-w-0 flex-1 truncate rounded bg-surface-secondary px-2 py-1 text-xs">{v}</code>
+                  <code className="min-w-0 flex-1 truncate rounded bg-surface-secondary px-2 py-1 text-xs" title={v}>{v}</code>
                   <IconButton icon={Copy} label={`Copy ${k.toLowerCase()}`} size="sm" onClick={() => copy(v)} />
                 </div>
               ))}
