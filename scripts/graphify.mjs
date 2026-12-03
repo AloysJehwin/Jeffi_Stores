@@ -9,12 +9,15 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { MERGED_DIR, UNITS, cutGraph, ownsUnit, resolveUnit, scrubText, serializeGraph, unitsOf } from './lib/graph-cut.mjs'
-import { changedFiles, defaultBase } from './lib/changes.mjs'
+import { changedFiles, defaultBase, tryGit } from './lib/changes.mjs'
 
 process.chdir(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'))
 const merged = path.join(MERGED_DIR, 'graph.json')
 const cutDir = unit => path.join(unit, 'graphify-out')
 const stampOf = () => { const s = fs.statSync(merged); return `${s.size}:${Math.round(s.mtimeMs)}` }
+
+// In a Jeffi-ERP workspace each service repository carries its graph, written by the export.
+const exported = unit => fs.existsSync(unit) && !!tryGit(['ls-files', '--', 'graphify-out/graph.json'], unit)
 
 function fail(message) {
   console.error(`graphify: ${message}`)
@@ -39,6 +42,10 @@ function split(units, { report = true } = {}) {
   const graph = JSON.parse(fs.readFileSync(merged, 'utf8'))
   const stamp = stampOf()
   for (const unit of units) {
+    if (exported(unit)) {
+      console.log(`${unit}: its graph comes from the export, left as is`)
+      continue
+    }
     const out = cutDir(unit)
     const cut = cutGraph(graph, { owns: ownsUnit(unit) })
     fs.mkdirSync(out, { recursive: true })
@@ -80,7 +87,7 @@ function ask(command, [name, ...args]) {
   if (name === 'root') return graphify([command, ...args])
   const unit = unitNamed(name)
   const stamp = path.join(cutDir(unit), '.cut')
-  if (!fs.existsSync(stamp) || fs.readFileSync(stamp, 'utf8') !== stampOf()) split([unit], { report: false })
+  if (!exported(unit) && (!fs.existsSync(stamp) || fs.readFileSync(stamp, 'utf8') !== stampOf())) split([unit], { report: false })
   return graphify([command, ...args, '--graph', path.join(cutDir(unit), 'graph.json')])
 }
 

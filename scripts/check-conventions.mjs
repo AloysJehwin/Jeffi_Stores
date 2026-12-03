@@ -32,7 +32,8 @@ const GATE = /\b\w*(Scope|Admin|Guard|Gate|Denial|Staff|Infrastructure|Owner|Ser
 const argv = process.argv.slice(2)
 const flag = name => argv.includes(`--${name}`)
 const value = name => (flag(name) ? argv[argv.indexOf(`--${name}`) + 1] : undefined)
-const ci = flag('ci')
+// A Jeffi-ERP pull request check runs the same command a contributor runs; Actions tells them apart.
+const ci = flag('ci') || (flag('repo') && !!process.env.GITHUB_ACTIONS)
 const staged = flag('staged')
 
 const errors = []
