@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Archive, Check, Plus, Save, Search, Send, X } from 'lucide-react'
 import { ActionButton, Pager, usePagedRows } from '@/components/admin/kit'
 import { Sk } from '@/components/admin/kit/skeleton'
+import { badgeCls } from '@/components/admin/kit/tones'
 import TemplateEditor, { toEditorTemplate, type Channel, type EditorTemplate } from '@/components/admin/messaging-templates/TemplateEditor'
 import PhonePreview from '@/components/admin/messaging-templates/PhonePreview'
 import { useToast } from '@/contexts/ToastContext'
@@ -20,6 +21,7 @@ const CHANNELS: Channel[] = ['email', 'sms', 'whatsapp']
 const LABEL: Record<Channel, string> = { email: 'Email', sms: 'SMS', whatsapp: 'WhatsApp' }
 const box = 'rounded-xl border border-border-default bg-surface-elevated min-w-0'
 const card = `${box} p-4 sm:p-5`
+const title = 'text-sm font-semibold uppercase tracking-wide text-foreground'
 const tabCls = (on: boolean) => `shrink-0 rounded-md px-3 py-1.5 text-sm font-medium ${on ? 'bg-surface-elevated text-foreground shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`
 
 const ACCESS = [
@@ -31,7 +33,7 @@ function SettingsLoading() {
   return (
     <div className="space-y-5 sm:space-y-6 min-w-0" aria-busy="true">
       <div className={`${card} space-y-4`}>
-        <h3 className="font-semibold text-foreground">Customer access</h3>
+        <h3 className={title}>Customer access</h3>
         {ACCESS.map(a => (
           <div key={a.label} className="flex items-start gap-3">
             <Sk className="mt-0.5 h-5 w-9 shrink-0 rounded-full" />
@@ -41,8 +43,8 @@ function SettingsLoading() {
       </div>
       <div className={card}>
         <div className="mb-3 flex flex-wrap items-center gap-3">
-          <h3 className="font-semibold text-foreground">Standard templates</h3>
-          <Sk className="h-9 w-44 rounded-lg" />
+          <h3 className={title}>Standard templates</h3>
+          <Sk className="h-10 w-44 rounded-lg" />
         </div>
         <Sk className="h-3.5 w-2/3" />
       </div>
@@ -164,14 +166,14 @@ function SettingsPanel({ settings, setSettings, catalog, dirty, busy, onSave }: 
   return (
     <div className="space-y-5 sm:space-y-6 min-w-0">
       <div className={`${card} space-y-4`}>
-        <h3 className="font-semibold text-foreground">Customer access</h3>
+        <h3 className={title}>Customer access</h3>
         <Toggle on={settings.editing_enabled} onChange={v => setSettings({ ...settings, editing_enabled: v })} {...ACCESS[0]} />
         <Toggle on={settings.review_required} onChange={v => setSettings({ ...settings, review_required: v })} {...ACCESS[1]} />
       </div>
 
       <div className={card}>
         <div className="mb-3 flex flex-wrap items-center gap-3">
-          <h3 className="font-semibold text-foreground">Standard templates</h3>
+          <h3 className={title}>Standard templates</h3>
           <div className="inline-flex max-w-full rounded-lg bg-surface-secondary p-1">
             {(['all', 'selected'] as const).map(m => <button key={m} className={tabCls(settings.standard_templates === m)} onClick={() => setSettings({ ...settings, standard_templates: m })}>{m === 'all' ? 'All' : 'Only selected'}</button>)}
           </div>
@@ -185,7 +187,7 @@ function SettingsPanel({ settings, setSettings, catalog, dirty, busy, onSave }: 
               <div className="inline-flex max-w-full flex-wrap gap-1">
                 {CHANNELS.map(c => <button key={c} className={tabCls(channel === c)} onClick={() => setChannel(c)}>{LABEL[c]} <span className="text-xs text-foreground-muted">{count(c)}</span></button>)}
               </div>
-              <div className="flex w-full items-center gap-2 rounded-lg border border-border-default px-2 sm:ml-auto sm:w-auto"><Search className="w-4 h-4 shrink-0 text-foreground-muted" /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Filter" aria-label="Filter templates" className="h-8 min-w-0 flex-1 bg-transparent text-sm outline-none sm:w-40 sm:flex-none" /></div>
+              <div className="relative w-full sm:ml-auto sm:w-52"><Search className="pointer-events-none absolute left-2.5 top-1/2 w-4 h-4 -translate-y-1/2 text-foreground-muted" /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Filter" aria-label="Filter templates" className="h-control w-full rounded-lg border border-border-default bg-transparent pl-8 pr-2 text-sm outline-none" /></div>
               <ActionButton action={{ label: 'Tick all shown', icon: Check, onClick: () => setAll(true) }} />
               <ActionButton action={{ label: 'Clear shown', icon: X, onClick: () => setAll(false) }} />
             </div>
@@ -193,8 +195,8 @@ function SettingsPanel({ settings, setSettings, catalog, dirty, busy, onSave }: 
               {shown.map(i => (
                 <label key={i.slug} className="flex min-w-0 cursor-pointer items-center gap-2 border-b border-border-default py-2 text-sm">
                   <input type="checkbox" checked={isOn(i.slug)} onChange={() => toggle(i.slug)} className="h-4 w-4 shrink-0 accent-green-600" />
-                  <span className="min-w-0 truncate">{i.name || i.slug}</span>
-                  <span className="ml-auto min-w-0 truncate font-mono text-[11px] text-foreground-muted">{i.slug}</span>
+                  <span className="min-w-0 truncate" title={i.name || i.slug}>{i.name || i.slug}</span>
+                  <span className="ml-auto min-w-0 truncate font-mono text-[11px] text-foreground-muted" title={i.slug}>{i.slug}</span>
                 </label>
               ))}
             </div>
@@ -232,8 +234,8 @@ function ReviewCard({ row, onDecide }: { row: ReviewRow; onDecide: (r: ReviewRow
       <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0">
         <span className="font-semibold text-foreground break-words">{row.name}</span>
         <span className="font-mono text-xs text-foreground-muted break-all">{row.slug}</span>
-        <span className="rounded-full bg-surface-secondary px-2 py-0.5 text-xs">{LABEL[row.channel]}</span>
-        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold break-words ${row.review_status === 'pending' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'}`}>{row.review_status === 'pending' ? 'Waiting for review' : `Rejected${row.review_note ? ` — ${row.review_note}` : ''}`}</span>
+        <span className={badgeCls('muted')}>{LABEL[row.channel]}</span>
+        <span className={`${badgeCls(row.review_status === 'pending' ? 'amber' : 'red')} break-words`}>{row.review_status === 'pending' ? 'Waiting for review' : `Rejected${row.review_note ? ` — ${row.review_note}` : ''}`}</span>
         {row.review_status === 'pending' && (
           <div className="flex flex-wrap gap-2 sm:ml-auto">
             <ActionButton variant="primary" action={{ label: 'Approve', icon: Check, onClick: () => onDecide(row, 'approved') }} />
@@ -318,9 +320,9 @@ function TemplatesPanel({ base, storeName, onChanged }: { base: string; storeNam
             </div>
           ) : paged.shown.map(i => (
             <button key={`${i.source}-${i.slug}`} onClick={() => open(i)} className="flex w-full min-w-0 items-center gap-2 border-b border-border-default px-3 py-2 text-left text-sm hover:bg-surface-secondary">
-              <span className="min-w-0 truncate">{i.name || i.slug}</span>
-              <span className={`ml-auto shrink-0 rounded-full px-1.5 text-[10px] font-semibold ${i.source === 'tenant' ? 'bg-sky-100 text-sky-700' : 'bg-surface-secondary text-foreground-muted'}`}>{i.source === 'tenant' ? 'Customer' : 'Standard'}</span>
-              {i.review_status && i.review_status !== 'approved' && <span className="shrink-0 rounded-full bg-yellow-100 px-1.5 text-[10px] font-semibold text-yellow-700">{i.review_status}</span>}
+              <span className="min-w-0 truncate" title={i.name || i.slug}>{i.name || i.slug}</span>
+              <span className={`${badgeCls(i.source === 'tenant' ? 'blue' : 'muted')} ml-auto shrink-0`}>{i.source === 'tenant' ? 'Customer' : 'Standard'}</span>
+              {i.review_status && i.review_status !== 'approved' && <span className={`${badgeCls('amber')} shrink-0`}>{i.review_status}</span>}
             </button>
           ))}
         </div>
