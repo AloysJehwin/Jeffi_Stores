@@ -123,6 +123,12 @@ describe('layoutLabel', () => {
     for (const content of contents) expect(faults(layoutLabel(content, w, h, { padMm }))).toEqual([])
   })
 
+  it('gives the QR the space the text leaves blank, keeping the bars 7 mm tall', () => {
+    const l = layoutLabel(productContent(product), 60, 40)
+    expect(l.qr?.moduleDots).toBe(5)
+    expect(l.barcode?.heightDots).toBeGreaterThanOrEqual(56)
+  })
+
   it('prints the QR and a note when the SKU is too long for bars', () => {
     const l = layoutLabel(productContent({ ...product, sku: longSku }), 30, 20)
     expect(l.barcode).toBeNull()

@@ -10,6 +10,8 @@ const MIN_PT = 5
 const MIN_SCALE = 0.72
 const MAX_X = 5
 const MAX_QR_MODULE = 10
+// Bars may give up height to a bigger QR, but not go under this.
+const ROOMY_BAR_MM = 7
 
 const dots = (mm: number) => Math.round(mm / DOT_MM)
 const em = (pt: number) => pt / DOT_PT
@@ -405,6 +407,8 @@ type Arrangement = 'side' | 'column' | 'header' | 'band' | 'plain'
 
 interface Candidate {
   score: number
+  /** Text size kept less detail lost. */
+  fitted: number
   ops: LabelOp[]
   barcode: LabelLayout['barcode']
   qr: LabelLayout['qr']
@@ -558,6 +562,7 @@ function attempt(a: Attempt): Candidate | null {
 
   return {
     score,
+    fitted: best.value,
     ops,
     barcode,
     qr: matrix
@@ -575,6 +580,23 @@ function padDots(widthMm: number, heightMm: number, padMm?: number): number {
 export function barcodeFits(value: string, widthMm: number, heightMm: number, padMm?: number): boolean {
   const bars = code128Widths(value)
   return !!bars && barModuleDots(barModules(bars), Math.floor(widthMm / DOT_MM), padDots(widthMm, heightMm, padMm)) > 0
+}
+
+/** Smallest and average type size, so a bigger QR cannot quietly shrink a line. */
+function typeSizes(ops: LabelOp[]) {
+  const texts = ops.flatMap(op => (op.type === 'text' && op.text ? [{ pt: op.sizePt, n: op.text.length }] : []))
+  const chars = texts.reduce((sum, t) => sum + t.n, 0)
+  return { min: Math.min(...texts.map(t => t.pt)), mean: texts.reduce((sum, t) => sum + t.pt * t.n, 0) / (chars || 1) }
+}
+
+/** Whether `next` fills more of the label with its QR while the text and bars stay as good to scan and read. */
+function growsQr(next: Candidate, base: Candidate): boolean {
+  if (!next.qr || !base.qr || next.qr.sizeDots <= base.qr.sizeDots || next.fitted < base.fitted) return false
+  if ((next.barcode?.moduleDots ?? 0) < (base.barcode?.moduleDots ?? 0)) return false
+  if ((next.barcode?.heightDots ?? 0) < Math.min(base.barcode?.heightDots ?? 0, dots(ROOMY_BAR_MM))) return false
+  const a = typeSizes(next.ops)
+  const b = typeSizes(base.ops)
+  return a.min >= b.min - 0.01 && a.mean >= b.mean - 0.01
 }
 
 export function layoutLabel(
@@ -620,9 +642,12 @@ export function layoutLabel(
   const arrangements: Arrangement[] = matrices.length ? ['side', 'column', 'header', 'band'] : ['plain']
 
   let best: Candidate | null = null
+  const candidates: Candidate[] = []
   const consider = (a: Omit<Attempt, 'frame' | 'content' | 'bars' | 'qrValue'>) => {
     const c = attempt({ ...a, frame, content, bars, qrValue })
-    if (c && (!best || c.score > best.score)) best = c
+    if (!c) return
+    candidates.push(c)
+    if (!best || c.score > best.score) best = c
   }
   for (const arrangement of arrangements) {
     for (const barHeight of barHeights) {
@@ -643,7 +668,12 @@ export function layoutLabel(
     }
   }
   // `consider` assigns inside a closure, which TypeScript does not track.
-  const chosen = best as Candidate | null
+  const top = best as Candidate | null
+  // Space the text leaves blank goes to the QR.
+  const grown = top
+    ? candidates.filter(c => growsQr(c, top)).sort((a, b) => b.qr!.sizeDots - a.qr!.sizeDots || b.score - a.score)[0]
+    : undefined
+  const chosen = grown ?? top
 
   if (wantBarcode && !chosen?.barcode && !notes.includes('barcode-replaced')) notes.push('barcode-omitted')
 
