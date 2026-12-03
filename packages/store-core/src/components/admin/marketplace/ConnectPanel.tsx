@@ -88,6 +88,7 @@ export default function ConnectPanel({
     if (r.ok) onChanged(`${name} disconnected. Imported orders and listings are kept.`)
   }
 
+  const modes = ch === 'myntra' ? MODE_OPTIONS.map(o => (o.value === 'sandbox' ? { ...o, hint: 'Myntra publishes no test environment; only if it gave you a test address' } : o)) : MODE_OPTIONS
   const changed = status.fields.some(f => (f.secret ? !!values[f.key] : (values[f.key] ?? '') !== (f.value ?? ''))) || mode !== status.mode
   const testMode = status.connected && status.mode !== 'live'
   // Flipkart signs in on its own site; app keys are only for a seller's self-access app.
@@ -100,7 +101,19 @@ export default function ConnectPanel({
     if (!location) return toast.error('Enter the Location ID first.')
     window.location.assign(`/api/admin/flipkart/oauth/connect?${new URLSearchParams({ location, mode: mode === 'sandbox' ? 'sandbox' : 'live' }).toString()}`)
   }
-  const field = (f: MarketplaceConnectionStatus['fields'][number]) => (
+  const field = (f: MarketplaceConnectionStatus['fields'][number]) => f.options ? (
+    <div key={f.key} className="min-w-0 text-xs text-foreground-muted">
+      {f.label}
+      <AdminSelect
+        className="mt-1"
+        ariaLabel={f.label}
+        value={values[f.key] || f.options[0].value}
+        onChange={v => setValues(x => ({ ...x, [f.key]: v }))}
+        options={f.options}
+        disabled={!canWrite}
+      />
+    </div>
+  ) : (
     <label key={f.key} className="block min-w-0 text-xs text-foreground-muted">
       {f.label}
       <input
@@ -118,6 +131,15 @@ export default function ConnectPanel({
   return (
     <div className="space-y-5">
       <div className="space-y-3">
+        {ch === 'myntra' && (
+          <p className="text-xs text-foreground-secondary">
+            Myntra issues these after it enables API access for your seller account: ask your account manager, or register on{' '}
+            <a className="underline" href="https://mmip.myntrainfo.com/registration" target="_blank" rel="noreferrer">
+              Myntra&apos;s integration portal
+            </a>
+            . Your Partner Portal password does not work here.
+          </p>
+        )}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {mainFields.map(field)}
           <div className="min-w-0 text-xs text-foreground-muted">
@@ -126,9 +148,9 @@ export default function ConnectPanel({
               className="mt-1"
               value={mode}
               onChange={v => setMode(v as Mode)}
-              options={MODE_OPTIONS}
+              options={modes}
               disabled={!canWrite}
-              hint={MODE_OPTIONS.find(o => o.value === mode)?.hint}
+              hint={modes.find(o => o.value === mode)?.hint}
             />
           </div>
         </div>
@@ -180,7 +202,7 @@ export default function ConnectPanel({
             {modeBadge(status.mode)}
           </div>
           <div className="space-y-1">
-            <p className="text-xs text-foreground-muted">Push URL</p>
+            <p className="text-xs text-foreground-muted">{ch === 'myntra' ? 'Base URL Myntra calls' : 'Push URL'}</p>
             <div className="flex min-w-0 items-center gap-2">
               <code className="min-w-0 break-all text-xs text-foreground">{status.pushUrl}</code>
               <CopyValue value={status.pushUrl} label="Copy push URL" />
@@ -220,7 +242,14 @@ export default function ConnectPanel({
           ) : (
           <ol className="list-decimal space-y-1 pl-5 text-xs text-foreground-secondary">
             <li>Copy the push URL and the push token.</li>
-            <li>Send both to your {name} account manager and ask them to register them for order push.</li>
+            {ch === 'myntra' ? (
+              <li>
+                Ask Myntra to register the URL as your system&apos;s base URL, with the token as the <code>access_token</code> header it sends. Orders,
+                cancellations, shipping updates and returns then arrive here.
+              </li>
+            ) : (
+              <li>Send both to your {name} account manager and ask them to register them for order push.</li>
+            )}
             <li>
               {status.mode === 'live'
                 ? `Once registered, new ${name} orders arrive here on their own.`

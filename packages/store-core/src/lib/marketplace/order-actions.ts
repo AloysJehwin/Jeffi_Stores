@@ -45,7 +45,8 @@ function startsFrom(action: QueueAction, channel: OrderChannel, logistics: Logis
     case 'pack':
       return self || channel === 'amazon' ? [] : ['accepted']
     case 'ready_to_dispatch':
-      return self ? [] : channel === 'amazon' ? ['accepted'] : ['accepted', 'packed']
+      // Myntra's ready-to-ship needs the tracking number that packing returns.
+      return self ? [] : channel === 'amazon' ? ['accepted'] : channel === 'myntra' ? ['packed'] : ['accepted', 'packed']
     case 'ship':
       return self ? ['accepted', 'packed', 'ready_to_dispatch'] : []
     case 'mark_delivered':
@@ -70,6 +71,7 @@ export function actionSpecs(row: { channel: OrderChannel; status: MarketStatus; 
         break
       case 'pack':
         spec.label = 'Pack and get label'
+        if (row.channel === 'myntra') spec.hint = 'Myntra creates the packet and gives the courier and tracking number. If you raise your own Myntra invoices, pack on the Partner Portal and record it here.'
         break
       case 'ready_to_dispatch':
         spec.label = row.channel === 'amazon' ? 'Schedule pickup' : 'Ready to dispatch'
@@ -181,7 +183,19 @@ async function callAdapter(adapter: MarketplaceAdapter, t: ActionTarget, input: 
     if (!adapter.markDelivered) throw new Error(`${CHANNEL_LABEL[t.channel]} has no delivery call here: record it with "already done".`)
     return adapter.markDelivered({ externalOrderId: t.external_order_id, lineIds, deliveredAt: now.toISOString() })
   }
-  return adapter.orderAction({ action: input.action, externalOrderId: t.external_order_id, lineIds, reason, packet: input.packet, pickupSlotId: input.pickupSlotId, lineTaxRates: t.line_tax_rates ?? undefined })
+  return adapter.orderAction({
+    action: input.action,
+    externalOrderId: t.external_order_id,
+    lineIds,
+    reason,
+    packet: input.packet,
+    pickupSlotId: input.pickupSlotId,
+    status: t.status,
+    packetId: t.packet_id,
+    trackingNumber: t.tracking_number,
+    raw: t.raw,
+    lineTaxRates: t.line_tax_rates ?? undefined,
+  })
 }
 
 /** Keeps the tracking a failed marketplace confirmation was sent with, and why it failed. */

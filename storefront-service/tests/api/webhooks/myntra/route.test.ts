@@ -8,12 +8,14 @@ vi.mock('@/lib/tenant-registry', () => ({
 vi.mock('@/lib/integrations/resolve', () => ({ resolveMarketplaceCreds: vi.fn() }))
 vi.mock('@/lib/marketplace/ingest', () => ({ recordEvents: vi.fn(), processEvents: vi.fn() }))
 
-import { POST as myntra } from '@storefront/app/api/(public)/webhooks/myntra/route'
+import { POST as myntraRoute } from '@storefront/app/api/(public)/webhooks/myntra/[[...path]]/route'
 import { POST as ajio } from '@storefront/app/api/(public)/webhooks/ajio/route'
 import { resolveTenantFromHost } from '@/lib/tenant-registry'
 import { resolveMarketplaceCreds } from '@/lib/integrations/resolve'
 import { recordEvents, processEvents } from '@/lib/marketplace/ingest'
 import { getCurrentTenant } from '@/lib/tenancy/tenant-context'
+
+const myntra = (request: any, path?: string[]) => myntraRoute(request, { params: Promise.resolve({ path }) })
 
 const store = { tenantId: 't-acme', slug: 'acme', displayName: 'Acme', plan: 'growth', infra: null }
 const body = { orders: [{ eventId: 'ev-1', orderId: 'MO-1', status: 'CREATED', lines: [{ lineId: 'L1', sku: 'TEE-RED-M', price: 499 }] }] }
@@ -47,6 +49,14 @@ describe('POST /api/webhooks/{myntra,ajio}', () => {
     expect(vi.mocked(recordEvents).mock.calls[0][1][0]).toMatchObject({ key: 'ev-1', externalOrderId: 'MO-1' })
     expect(processEvents).toHaveBeenCalledWith(['e1'], 5000)
     expect(seen).toBe('t-acme')
+  })
+
+  it('takes an order call on Myntra’s own path and answers in Myntra’s shape', async () => {
+    vi.mocked(resolveMarketplaceCreds).mockResolvedValue({ mode: 'live', fields: {}, push_token: 'tok-current' })
+    const order = JSON.stringify({ sellerOrderId: 'SO-1', orderLineEntries: [{ orderLineId: 'L1', sku: 'TEE-RED-M', quantity: 1, lineFinalAmount: 499 }] })
+    const res = await myntra(push('tok-current', 'acme.jeffistores.in', order), ['storefront', 'v4', 'order', 'SO-1'])
+    expect(await res.json()).toMatchObject({ statusCode: 1006, statusType: 'SUCCESS' })
+    expect(vi.mocked(recordEvents).mock.calls[0][1][0]).toMatchObject({ externalOrderId: 'SO-1', type: 'myntra.order.create' })
   })
 
   it('404s an unknown store', async () => {

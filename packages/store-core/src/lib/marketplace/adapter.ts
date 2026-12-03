@@ -34,6 +34,11 @@ export interface OrderActionInput {
   externalOrderId: string
   /** Marketplace line ids; all lines when omitted. */
   lineIds?: string[]
+  /** Where the order stands, for marketplaces whose calls depend on it (Myntra). */
+  status?: MarketStatus
+  packetId?: string | null
+  trackingNumber?: string | null
+  raw?: unknown
   reason?: string
   /** Packed dimensions for RTD, when the marketplace asks for them. */
   packet?: Partial<PacketDimensions>
@@ -117,6 +122,8 @@ export interface MarketplaceAdapter {
   hydrate?(event: PushEvent): Promise<PushEvent>
   /** The order an event describes, or null for events that are not about an order. */
   normalize(event: PushEvent): NormalizedOrder | null
+  /** Tokens test() obtained that must be kept with the credentials. */
+  session?(): Record<string, string> | null
   /** Tells the marketplace the orders were received, where it expects that. */
   ack(externalOrderIds: string[]): Promise<void>
   /** Absolute quantities. */

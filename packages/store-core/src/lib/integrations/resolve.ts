@@ -390,6 +390,8 @@ export interface MarketplaceCreds {
   push_token_rotated_at?: string
   ip_allowlist?: string[]
   endpoints?: Record<string, string>
+  /** Tokens an adapter must keep between runs (Myntra's refresh token). */
+  session?: Record<string, string>
 }
 
 export const MARKETPLACE_PROVIDER: Record<MarketplaceChannel, string> = { myntra: 'myntra_seller', ajio: 'ajio_seller', flipkart: 'flipkart_seller' }
@@ -411,6 +413,7 @@ function toMarketplaceCreds(cfg: Record<string, any>): MarketplaceCreds {
   if (cfg.push_token_rotated_at) creds.push_token_rotated_at = String(cfg.push_token_rotated_at)
   if (Array.isArray(cfg.ip_allowlist)) creds.ip_allowlist = cfg.ip_allowlist.map(String).filter(Boolean)
   if (cfg.endpoints) creds.endpoints = strRecord(cfg.endpoints)
+  if (cfg.session) creds.session = strRecord(cfg.session)
   return creds
 }
 
