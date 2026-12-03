@@ -53,7 +53,10 @@
     "test:service-routes": "node --test scripts/check-service-routes.test.mjs",
     "cli:manifest": "tsx scripts/gen-admin-manifest.ts",
     "cli:check": "tsx scripts/gen-admin-manifest.ts --check",
-    "cli:build": "node packages/cli/build.mjs"
+    "cli:build": "node packages/cli/build.mjs",
+    "graphify": "node scripts/graphify.mjs",
+    "graphify:update": "node scripts/graphify.mjs update",
+    "graphify:split": "node scripts/graphify.mjs split"
   },
   "dependencies": {
     "@a2ui/react": "^0.17.0",
