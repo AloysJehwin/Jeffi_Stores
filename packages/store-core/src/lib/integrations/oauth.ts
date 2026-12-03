@@ -41,15 +41,15 @@ export function oauthRedirectUri(provider: OAuthProvider): string {
 export interface OAuthProviderInfo {
   enabled: boolean
   redirectUri: string
-  missing: string[]
 }
 
 /** Whether the platform has the app credentials for a provider's OAuth flow, and the redirect URI
  * that must be registered in that provider's developer console. `ownKeys` are required keys the
  * store supplies itself (e.g. its own GOOGLE_ADS_DEVELOPER_TOKEN). */
 export function oauthProviderInfo(provider: OAuthProvider, ownKeys: string[] = []): OAuthProviderInfo {
-  const missing = REQUIRED_ENV[provider].filter(k => !process.env[k] && !ownKeys.includes(k))
-  return { enabled: missing.length === 0, redirectUri: oauthRedirectUri(provider), missing }
+  // Admin panels receive this: never name the env vars that are unset.
+  const enabled = REQUIRED_ENV[provider].every(k => !!process.env[k] || ownKeys.includes(k))
+  return { enabled, redirectUri: oauthRedirectUri(provider) }
 }
 
 const PROVIDER_FAMILY: Partial<Record<OAuthProvider, OwnAppFamily>> = {

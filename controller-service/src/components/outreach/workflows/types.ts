@@ -60,16 +60,6 @@ export type RunSearchRow = RunListRow & { workflow_name: string }
 
 export type { WorkflowRunLogRow, WorkflowGlobalSettings, WorkflowSettings, NodeSettings, PinnedOutput } from '@controller/lib/outreach/workflows/types'
 
-/** GET /workflows/secrets: never the value. */
-export interface WorkflowSecretRow {
-  id: string
-  name: string
-  hint: string | null
-  created_by: string | null
-  created_at: string
-  updated_at: string
-}
-
 export const runPath = (runId: string) => `/workflows/runs/${runId}`
 export const executionPath = (executionId: string) => `/workflows/executions/${executionId}`
 

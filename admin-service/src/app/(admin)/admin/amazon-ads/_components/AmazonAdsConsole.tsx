@@ -314,8 +314,8 @@ function ConnectPanel({
             </a>
             {!envReady && (
               <p className="text-xs text-foreground-muted">
-                Sign-in needs {(status.oauth?.missing ?? []).join(', ')} on the platform, with redirect URI{' '}
-                <code className="break-all">{status.oauth?.redirectUri}</code>. Or enter your own app below.
+                Sign-in is not set up on this platform. Enter your own app below; its redirect URI is{' '}
+                <code className="break-all">{status.oauth?.redirectUri}</code>.
               </p>
             )}
           </div>

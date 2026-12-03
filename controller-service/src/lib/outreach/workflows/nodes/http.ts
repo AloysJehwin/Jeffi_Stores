@@ -3,6 +3,7 @@ import https from 'node:https'
 import { isIP } from 'node:net'
 import { currentRunLog } from '../run-log'
 import { redact, redactHeaders, redactString, redactUrl } from '../redact'
+import { resolveSecrets } from '../secrets'
 import { errText } from './shared'
 import type { NodeContext, NodeExecutor } from './types'
 
@@ -178,10 +179,9 @@ async function buildHeaders(raw: unknown): Promise<{ headers: Record<string, str
   }
   if (names.size !== checked.length) throw new HttpRefused('bad_header', 'A header is set twice')
   const wanted = [...new Set(checked.flatMap(([, v]) => [...v.matchAll(SECRET_TOKEN)].map(m => m[1])))]
-  // Loaded on demand: secrets.ts pulls in the workflow store, which this node otherwise never needs.
-  const found = wanted.length ? await (await import('../secrets')).resolveSecrets(wanted) : {}
+  const found: Record<string, string> = wanted.length ? resolveSecrets(wanted) : {}
   const missing = wanted.find(n => typeof found[n] !== 'string')
-  if (missing) throw new HttpRefused(`missing_secret:${missing}`, `The secret ${missing} is not set (Workflows, Settings, Secrets)`)
+  if (missing) throw new HttpRefused(`missing_secret:${missing}`, `The secret ${missing} is not set: add WORKFLOW_SECRET_${missing} to the platform secrets`)
   const headers: Record<string, string> = {}
   for (const [name, value] of checked) headers[name] = value.replace(SECRET_TOKEN, (_m, n: string) => found[n])
   return { headers, secrets: Object.values(found) }

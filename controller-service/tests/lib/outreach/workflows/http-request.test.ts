@@ -120,7 +120,7 @@ describe('httpRequest headers', () => {
 
   it('sends the headers, resolving a secret that is never logged', async () => {
     net.sent.length = 0
-    resolveSecrets.mockResolvedValueOnce({ N8N_TOKEN: 'sup3r-secret-value' })
+    resolveSecrets.mockReturnValueOnce({ N8N_TOKEN: 'sup3r-secret-value' })
     const log = new RunLogger('r1', 'w1')
     const add = vi.spyOn(log, 'add')
     const r: any = await withRunLog(log, () => httpRequest.execute(ctx({ headers: { 'X-Api-Key': '{{secrets.N8N_TOKEN}}', 'X-Plain': 'a' } })))
@@ -132,7 +132,7 @@ describe('httpRequest headers', () => {
   })
 
   it('takes the error exit for a missing secret', async () => {
-    resolveSecrets.mockResolvedValueOnce({})
+    resolveSecrets.mockReturnValueOnce({})
     const r: any = await httpRequest.execute(ctx({ headers: { Authorization: 'Bearer {{secrets.NOPE}}' } }))
     expect(r).toMatchObject({ port: 'error', output: { ok: false, error: 'missing_secret:NOPE' } })
   })

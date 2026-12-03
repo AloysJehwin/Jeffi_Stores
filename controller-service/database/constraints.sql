@@ -41,6 +41,3 @@ ALTER TABLE ONLY public.workflow_run_logs ADD CONSTRAINT workflow_run_logs_level
 ALTER TABLE ONLY public.workflow_settings ADD CONSTRAINT workflow_settings_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.workflow_settings ADD CONSTRAINT workflow_settings_singleton_check CHECK ((id = 'global'::text));
 ALTER TABLE ONLY public.workflow_settings ADD CONSTRAINT workflow_settings_retention_check CHECK (((retention_days >= 1) AND (retention_days <= 3650)));
-ALTER TABLE ONLY public.workflow_secrets ADD CONSTRAINT workflow_secrets_pkey PRIMARY KEY (id);
-ALTER TABLE ONLY public.workflow_secrets ADD CONSTRAINT workflow_secrets_name_key UNIQUE (name);
-ALTER TABLE ONLY public.workflow_secrets ADD CONSTRAINT workflow_secrets_name_check CHECK ((name ~ '^[A-Z][A-Z0-9_]{0,63}$'::text));

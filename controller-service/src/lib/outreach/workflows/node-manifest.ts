@@ -766,7 +766,7 @@ export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
     fields: [
       { key: 'url', label: 'URL (https)', kind: 'text', required: true },
       { key: 'method', label: 'Method', kind: 'select', default: 'POST', options: [{ value: 'POST', label: 'POST' }, { value: 'GET', label: 'GET' }] },
-      { key: 'headers', label: 'Headers', kind: 'args', help: 'Values may use {{secrets.NAME}} (Workflows → Settings → Secrets).' },
+      { key: 'headers', label: 'Headers', kind: 'args', help: 'Values may use {{secrets.NAME}}: WORKFLOW_SECRET_NAME in the platform secrets.' },
       { key: 'body', label: 'Extra body fields', kind: 'args' },
     ],
   },

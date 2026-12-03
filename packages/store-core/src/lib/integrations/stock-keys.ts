@@ -1,78 +1,24 @@
 import 'server-only'
-import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
-import { decryptToken, encryptToken } from '@/lib/crypto/token-cipher'
-import { deleteIntegrationCredential, getIntegrationCredential, saveIntegrationCredential } from '@/lib/tenant-registry'
 
-// Stock-photo keys (Pexels, Pixabay): a service integration entered in the controller,
-// stored encrypted as the platform's `stock_images` credential. Every store's stock search sends them with each
-// /v1/images/stock request, where they win; a library with no key here falls back to the gateway's own key
-// (PIXABAY_API_KEY / PEXELS_API_KEY in its secret).
+// Stock-photo keys (Pexels, Pixabay) are platform secrets: the AI gateway searches with its own PEXELS_API_KEY /
+// PIXABAY_API_KEY. Nothing is entered, stored or sent from the app; the controller only sees which are set and tests them.
 
 export const STOCK_KEY_PROVIDERS = ['pexels', 'pixabay'] as const
 export type StockKeyProvider = (typeof STOCK_KEY_PROVIDERS)[number]
-export type StockKeys = Partial<Record<StockKeyProvider, string>>
 
-const PROVIDER = 'stock_images'
-const TTL_MS = 60_000
-let cache: { at: number; keys: StockKeys } | null = null
-
-export const isStockKeyProvider = (v: unknown): v is StockKeyProvider => STOCK_KEY_PROVIDERS.includes(v as StockKeyProvider)
-
-async function readKeys(): Promise<StockKeys> {
-  const row = await getIntegrationCredential(PLATFORM_TENANT_ID, PROVIDER)
-  if (!row?.config_enc) return {}
-  const raw = JSON.parse(decryptToken(row.config_enc)) as Record<string, unknown>
-  const out: StockKeys = {}
-  for (const p of STOCK_KEY_PROVIDERS) if (typeof raw[p] === 'string' && raw[p]) out[p] = raw[p] as string
-  return out
-}
-
-/** The stored keys, cached for a minute. {} when none are set or they can't be read. */
-export async function getStockKeys(): Promise<StockKeys> {
-  if (cache && Date.now() - cache.at < TTL_MS) return cache.keys
-  const keys = await readKeys().catch(() => ({}))
-  cache = { at: Date.now(), keys }
-  return keys
-}
+const ENV_NAME: Record<StockKeyProvider, string> = { pexels: 'PEXELS_API_KEY', pixabay: 'PIXABAY_API_KEY' }
+const secret = (provider: StockKeyProvider) => process.env[ENV_NAME[provider]]?.trim() || ''
 
 /** Which keys are set, never their values. */
-export async function stockKeyStatus(): Promise<Record<StockKeyProvider, boolean>> {
-  const keys = await readKeys().catch(() => ({}) as StockKeys)
-  return { pexels: !!keys.pexels, pixabay: !!keys.pixabay }
+export function stockKeyStatus(): Record<StockKeyProvider, boolean> {
+  return { pexels: !!secret('pexels'), pixabay: !!secret('pixabay') }
 }
 
-/** Sets or replaces one key, keeping the other. */
-export async function saveStockKey(provider: StockKeyProvider, key: string, by: string | null): Promise<void> {
-  const keys = { ...(await readKeys()), [provider]: key }
-  await saveIntegrationCredential({
-    tenantId: PLATFORM_TENANT_ID,
-    provider: PROVIDER,
-    label: 'Stock images',
-    configEnc: encryptToken(JSON.stringify(keys)),
-    meta: { set: STOCK_KEY_PROVIDERS.filter(p => keys[p]), updated_at: new Date().toISOString(), updated_by: by },
-  })
-  cache = null
-}
-
-/** Removes one key; the row goes when none is left. */
-export async function removeStockKey(provider: StockKeyProvider, by: string | null): Promise<void> {
-  const keys = await readKeys()
-  delete keys[provider]
-  if (!STOCK_KEY_PROVIDERS.some(p => keys[p])) await deleteIntegrationCredential(PLATFORM_TENANT_ID, PROVIDER)
-  else
-    await saveIntegrationCredential({
-      tenantId: PLATFORM_TENANT_ID,
-      provider: PROVIDER,
-      label: 'Stock images',
-      configEnc: encryptToken(JSON.stringify(keys)),
-      meta: { set: STOCK_KEY_PROVIDERS.filter(p => keys[p]), updated_at: new Date().toISOString(), updated_by: by },
-    })
-  cache = null
-}
-
-/** One cheap search with the key; says whether the provider accepted it. */
-export async function testStockKey(provider: StockKeyProvider, key: string): Promise<{ ok: boolean; message: string }> {
+/** One cheap search with the key in the secrets; says whether the provider accepted it. */
+export async function testStockKey(provider: StockKeyProvider): Promise<{ ok: boolean; message: string }> {
   const name = provider === 'pexels' ? 'Pexels' : 'Pixabay'
+  const key = secret(provider)
+  if (!key) return { ok: false, message: `${ENV_NAME[provider]} is not set in the platform secrets.` }
   const url =
     provider === 'pexels'
       ? 'https://api.pexels.com/v1/search?query=tea&per_page=1'
@@ -91,17 +37,4 @@ export async function testStockKey(provider: StockKeyProvider, key: string): Pro
   } catch {
     return { ok: false, message: `${name} did not answer.` }
   }
-}
-
-/** Request headers carrying the keys to the gateway's stock search. */
-export async function stockKeyHeaders(): Promise<Record<string, string>> {
-  const keys = await getStockKeys()
-  const h: Record<string, string> = {}
-  for (const p of STOCK_KEY_PROVIDERS) if (keys[p]) h[`x-stock-key-${p}`] = keys[p]!
-  return h
-}
-
-/** Test seam: forget the cached keys. */
-export function resetStockKeysCache(): void {
-  cache = null
 }

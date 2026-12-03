@@ -3,7 +3,7 @@ import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { resolveRazorpayCreds, type RazorpayCreds } from '@/lib/integrations/resolve'
 import { centralRazorpay } from '@/lib/integrations/central'
 
-/** The central (platform) Razorpay account: saved in the controller, else env. Async: it may read the saved row. */
+/** The central (platform) Razorpay account, from the platform secrets. */
 export async function getCentralRazorpay(): Promise<Razorpay> {
   const c = await centralRazorpay()
   if (!c) throw new Error('The central Razorpay account is not set (controller > Central providers)')

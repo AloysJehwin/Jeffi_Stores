@@ -133,14 +133,3 @@ CREATE TABLE IF NOT EXISTS public.workflow_settings (
     updated_by text,
     updated_at timestamp with time zone NOT NULL DEFAULT now()
 );
-
--- Named secrets for workflow nodes ({{secrets.NAME}} in an HTTP request's headers), AES-GCM encrypted at rest.
-CREATE TABLE IF NOT EXISTS public.workflow_secrets (
-    id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
-    name text NOT NULL,
-    value_enc text NOT NULL,
-    hint text,                                         -- the last 4 characters, to tell secrets apart
-    created_by text,
-    created_at timestamp with time zone NOT NULL DEFAULT now(),
-    updated_at timestamp with time zone NOT NULL DEFAULT now()
-);

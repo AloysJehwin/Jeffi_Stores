@@ -22,7 +22,7 @@ const env = {
 }
 const base = {
   env,
-  oauth: { enabled: true, redirectUri: 'https://admin.jeffistores.in/api/admin/integrations/google/callback', missing: [] },
+  oauth: { enabled: true, redirectUri: 'https://admin.jeffistores.in/api/admin/integrations/google/callback' },
   flagship: false,
   serviceAccountEmail: null,
   connected: false,

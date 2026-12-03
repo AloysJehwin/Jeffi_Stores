@@ -117,8 +117,7 @@ export default function ProvidersPage({ variant = 'settings' }: { variant?: 'set
           )}
           <ChannelProviders data={data} flagship={flagship} canWrite={canWrite} onSaved={reload} />
           <AiRouting data={data} canWrite={canWrite} onSaved={reload} />
-          {/* The flagship's own Settings tab: which secrets are set, read-only. Tests and keys live in the controller. */}
-          {flagship && !store && readOnly && data.secrets && <SecretsStatus secrets={data.secrets} />}
+          {/* Secret status and tests: the controller only. */}
           {flagship && !store && !readOnly && (data.voice || data.secrets) && (
             <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
               <div className="min-w-0 space-y-5">
