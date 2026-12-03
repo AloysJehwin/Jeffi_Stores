@@ -77,9 +77,9 @@ function TagField({ field, initial }: { field: Field; initial: string }) {
 
   return (
     <div>
-      <label className="flex items-baseline gap-2 mb-1 min-w-0">
+      <label className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 mb-1 min-w-0">
         <span className="text-sm font-medium text-foreground shrink-0">{field.label}</span>
-        <span className="text-xs text-foreground-muted truncate">{field.hint}</span>
+        <span title={field.hint} className="text-xs text-foreground-muted truncate max-md:whitespace-normal">{field.hint}</span>
       </label>
       <input
         type="text"

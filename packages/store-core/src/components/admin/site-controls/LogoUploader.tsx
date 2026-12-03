@@ -54,8 +54,8 @@ export default function LogoUploader({ initialUrl, storeName }: { initialUrl: st
         Shown in the site header, emails and PDFs. PNG with transparency recommended. Required — upload a replacement to
         change it.
       </p>
-      <div className="flex items-center gap-4">
-        <div className="h-16 w-40 rounded-lg border border-border-default bg-surface-secondary flex items-center justify-center overflow-hidden">
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="h-16 w-40 shrink-0 rounded-lg border border-border-default bg-surface-secondary flex items-center justify-center overflow-hidden">
           {url ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img src={url} alt="Store logo" className="max-h-14 max-w-[9rem] object-contain" />

@@ -174,7 +174,7 @@ function ShortcutRow({
       <span className="order-4 col-span-3 sm:order-none sm:col-span-1 sm:flex-1 min-w-0 text-xs text-foreground-muted font-mono truncate" title={shortcut.path}>
         {shortcut.path}
       </span>
-      <kbd className="order-2 sm:order-none w-24 shrink-0 inline-flex items-center justify-center px-2 py-1.5 rounded-lg border border-border-secondary bg-surface text-xs font-mono text-foreground-secondary select-none">
+      <kbd className="order-2 sm:order-none w-24 h-control-sm shrink-0 inline-flex items-center justify-center px-2 rounded-lg border border-border-secondary bg-surface text-xs font-mono text-foreground-secondary select-none">
         {preview}
       </kbd>
       <div className="order-5 col-span-2 sm:order-none sm:col-span-1 min-w-0 sm:w-36 sm:shrink-0">
@@ -213,7 +213,7 @@ function ShortcutRow({
         <button
           type="button"
           onClick={onDelete}
-          className="order-3 sm:order-none shrink-0 w-7 h-7 flex items-center justify-center rounded-lg text-foreground-muted hover:text-red-500 hover:bg-red-500/10 transition-colors"
+          className="order-3 sm:order-none shrink-0 w-8 h-control-sm max-md:w-11 max-md:h-11 flex items-center justify-center rounded-lg text-foreground-muted hover:text-red-500 hover:bg-red-500/10 transition-colors"
           title="Remove"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

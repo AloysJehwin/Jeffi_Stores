@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Pencil, Trash2 } from 'lucide-react'
+import IconButton from '@/components/ui/IconButton'
 import { SectionCard } from '@/components/admin/site-controls/controls'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { BUILTIN_VARIABLE_KEYS, VARIABLE_KEY_RE, type TemplateVariableDef } from '@/lib/templates/variables-shared'
@@ -21,9 +23,9 @@ const EMPTY: Draft = { key: '', label: '', description: '', value: '', isEnabled
 const INPUT =
   'w-full min-w-0 px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500'
 const BTN_PRIMARY =
-  'px-3 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed'
+  'inline-flex h-control items-center justify-center whitespace-nowrap px-3 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed'
 const BTN_GHOST =
-  'px-3 py-2 border border-border-secondary rounded-lg text-sm text-foreground hover:bg-surface transition-colors disabled:opacity-50'
+  'inline-flex h-control items-center justify-center whitespace-nowrap px-3 border border-border-secondary rounded-lg text-sm text-foreground hover:bg-surface transition-colors disabled:opacity-50'
 
 function KeyChip({ k }: { k: string }) {
   return (
@@ -89,7 +91,7 @@ function VariableForm({
         className={INPUT}
       />
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <label className="inline-flex items-center gap-2 text-sm text-foreground">
+        <label className="inline-flex items-center gap-2 text-sm text-foreground max-md:min-h-11">
           <input type="checkbox" checked={d.isEnabled} onChange={e => setD({ ...d, isEnabled: e.target.checked })} />
           Enabled
         </label>
@@ -168,14 +170,14 @@ export default function TemplateVariablesPanel() {
                 <KeyChip k={v.key} />
                 <span className="text-sm font-medium text-foreground">{v.label}</span>
                 <span className="text-xs text-foreground-muted flex-1 min-w-[12rem]">{v.description}</span>
-                <span className="text-xs text-foreground-muted italic">e.g. {v.sample}</span>
+                <span className="text-xs text-foreground-muted italic [overflow-wrap:anywhere]">e.g. {v.sample}</span>
               </div>
             ))}
           </div>
         </div>
 
         <div>
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center justify-between gap-2 mb-2">
             <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">Custom</p>
             {canWrite && !adding && (
               <button type="button" onClick={() => setAdding(true)} disabled={busy} className={BTN_GHOST}>
@@ -222,37 +224,32 @@ export default function TemplateVariablesPanel() {
                     <span className="text-xs text-foreground-muted flex-1 min-w-[12rem] truncate" title={v.value}>
                       {v.value || <em>empty</em>}
                     </span>
-                    <label className="inline-flex items-center gap-1.5 text-xs text-foreground-muted">
-                      <input
-                        type="checkbox"
-                        checked={v.isEnabled}
-                        disabled={busy || !canWrite}
-                        onChange={e =>
-                          call(`/api/admin/template-variables/${v.id}`, 'PATCH', { isEnabled: e.target.checked })
-                        }
-                      />
-                      Enabled
-                    </label>
-                    {canWrite && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => setEditing(v.id)}
-                          disabled={busy}
-                          className="text-xs text-accent-600 hover:underline"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => call(`/api/admin/template-variables/${v.id}`, 'DELETE')}
-                          disabled={busy}
-                          className="text-xs text-red-600 hover:underline"
-                        >
-                          Delete
-                        </button>
-                      </>
-                    )}
+                    <div className="ml-auto flex shrink-0 items-center gap-1">
+                      <label className="mr-1 inline-flex items-center gap-1.5 text-xs text-foreground-muted max-md:min-h-11">
+                        <input
+                          type="checkbox"
+                          checked={v.isEnabled}
+                          disabled={busy || !canWrite}
+                          onChange={e =>
+                            call(`/api/admin/template-variables/${v.id}`, 'PATCH', { isEnabled: e.target.checked })
+                          }
+                        />
+                        Enabled
+                      </label>
+                      {canWrite && (
+                        <>
+                          <IconButton icon={Pencil} label="Edit" size="sm" onClick={() => setEditing(v.id)} disabled={busy} />
+                          <IconButton
+                            icon={Trash2}
+                            label="Delete"
+                            size="sm"
+                            variant="danger"
+                            onClick={() => call(`/api/admin/template-variables/${v.id}`, 'DELETE')}
+                            disabled={busy}
+                          />
+                        </>
+                      )}
+                    </div>
                   </div>
                 )
               )}

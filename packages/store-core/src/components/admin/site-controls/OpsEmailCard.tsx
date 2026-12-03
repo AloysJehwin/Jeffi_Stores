@@ -24,8 +24,11 @@ export interface OpsEmailAdmin {
   role: string
 }
 
-const inputCls =
-  'w-full px-2.5 h-control-sm rounded-lg border border-border-secondary bg-surface text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
+// Width and height are added per use: `w-full`/`h-control-sm` here would beat a later `w-20` or `h-auto`.
+const fieldCls =
+  'px-2.5 rounded-lg border border-border-secondary bg-surface text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
+const inputCls = `w-full h-control-sm ${fieldCls}`
+const fieldLabelCls = 'block mb-2 text-sm font-medium text-foreground-secondary'
 const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `${String(h).padStart(2, '0')}:00 IST` }))
 const ROLE_LABEL = (r: string) => r.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 
@@ -126,9 +129,9 @@ export default function OpsEmailCard({
 
   const disabled = !canWrite
   return (
-    <section className="bg-surface-elevated border border-border-default rounded-xl p-5 space-y-6">
+    <section className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide">Daily ops email</h2>
           <p className="text-xs text-foreground-muted mt-1">
             A morning summary for your team: yesterday&apos;s numbers, what needs shipping, and anything stuck. Choose the time, the people,
@@ -139,7 +142,7 @@ export default function OpsEmailCard({
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <AdminSelect sm label="Send at" value={String(cfg.hour)} onChange={v => set({ hour: Number(v) })} options={HOURS} disabled={disabled} />
             <AdminSelect
@@ -158,7 +161,7 @@ export default function OpsEmailCard({
           {cfg.recipients.mode === 'roles' && (
             <div className="flex flex-wrap gap-2">
               {roles.map(r => (
-                <label key={r} className="inline-flex items-center gap-1.5 text-sm text-foreground">
+                <label key={r} className="inline-flex items-center gap-1.5 text-sm text-foreground max-md:min-h-11">
                   <input
                     type="checkbox"
                     className="h-4 w-4 accent-accent-500"
@@ -176,7 +179,7 @@ export default function OpsEmailCard({
           {cfg.recipients.mode === 'admins' && (
             <div className="max-h-48 overflow-y-auto space-y-1.5 rounded-lg border border-border-default p-2">
               {admins.map(a => (
-                <label key={a.id} className="flex items-center gap-2 text-sm text-foreground">
+                <label key={a.id} className="flex items-center gap-2 text-sm text-foreground max-md:min-h-11">
                   <input
                     type="checkbox"
                     className="h-4 w-4 accent-accent-500"
@@ -191,25 +194,25 @@ export default function OpsEmailCard({
                       })
                     }
                   />
-                  <span className="truncate">{a.name || a.email}</span>
-                  <span className="text-xs text-foreground-muted truncate">{a.email}</span>
+                  <span title={a.name || a.email} className="truncate">{a.name || a.email}</span>
+                  <span title={a.email} className="text-xs text-foreground-muted truncate">{a.email}</span>
                 </label>
               ))}
             </div>
           )}
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-foreground-secondary">Also send to (up to 10 addresses)</span>
+          <label className="block">
+            <span className={fieldLabelCls}>Also send to (up to 10 addresses)</span>
             <input className={inputCls} value={extra} onChange={e => setExtra(e.target.value)} placeholder="ops@yourstore.com, owner@yourstore.com" disabled={disabled} />
           </label>
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-foreground-secondary">Subject</span>
+          <label className="block">
+            <span className={fieldLabelCls}>Subject</span>
             <input className={inputCls} value={cfg.subject} maxLength={150} onChange={e => set({ subject: e.target.value })} disabled={disabled} />
-            <span className="text-xs text-foreground-muted">Fills in {'{store}'}, {'{date}'}, {'{orders}'} and {'{revenue}'}.</span>
+            <span className="mt-1 block text-xs text-foreground-muted">Fills in {'{store}'}, {'{date}'}, {'{orders}'} and {'{revenue}'}.</span>
           </label>
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-foreground-secondary">Opening note (optional)</span>
+          <label className="block">
+            <span className={fieldLabelCls}>Opening note (optional)</span>
             <textarea
-              className={`${inputCls} h-auto py-2 resize-y`}
+              className={`w-full py-2 resize-y ${fieldCls}`}
               rows={2}
               maxLength={1000}
               value={cfg.intro}
@@ -255,7 +258,7 @@ export default function OpsEmailCard({
                                   type="number"
                                   min={k === 'threshold' ? 0 : 1}
                                   max={k === 'days' ? 60 : k === 'limit' ? 50 : 100000}
-                                  className={`${inputCls} w-20`}
+                                  className={`w-20 h-control-sm ${fieldCls}`}
                                   value={s[k]}
                                   disabled={disabled}
                                   onChange={e => setSection(s.id, { [k]: Math.max(k === 'threshold' ? 0 : 1, Number(e.target.value) || 0) })}
@@ -266,11 +269,11 @@ export default function OpsEmailCard({
                         </div>
                       )}
                     </div>
-                    <div className="flex shrink-0 gap-1">
-                      <button type="button" onClick={() => move(i, -1)} disabled={disabled || i === 0} className="h-7 w-7 inline-flex items-center justify-center rounded-md hover:bg-surface-secondary disabled:opacity-30" aria-label={`Move ${meta.label} up`}>
+                    <div className="flex shrink-0 gap-1 max-md:flex-col">
+                      <button type="button" onClick={() => move(i, -1)} disabled={disabled || i === 0} className="h-7 w-7 max-md:h-11 max-md:w-11 inline-flex items-center justify-center rounded-md hover:bg-surface-secondary disabled:opacity-30" aria-label={`Move ${meta.label} up`}>
                         <ArrowUp className="h-3.5 w-3.5" />
                       </button>
-                      <button type="button" onClick={() => move(i, 1)} disabled={disabled || i === cfg.sections.length - 1} className="h-7 w-7 inline-flex items-center justify-center rounded-md hover:bg-surface-secondary disabled:opacity-30" aria-label={`Move ${meta.label} down`}>
+                      <button type="button" onClick={() => move(i, 1)} disabled={disabled || i === cfg.sections.length - 1} className="h-7 w-7 max-md:h-11 max-md:w-11 inline-flex items-center justify-center rounded-md hover:bg-surface-secondary disabled:opacity-30" aria-label={`Move ${meta.label} down`}>
                         <ArrowDown className="h-3.5 w-3.5" />
                       </button>
                     </div>
@@ -286,7 +289,7 @@ export default function OpsEmailCard({
               {(Object.keys(OPS_ATTACHMENTS) as Array<keyof typeof OPS_ATTACHMENTS>).map(k => {
                 const lock = lockedAttachments[k]
                 return (
-                  <label key={k} className={`inline-flex items-center gap-1.5 text-sm text-foreground ${lock ? 'opacity-60' : ''}`}>
+                  <label key={k} className={`inline-flex items-center gap-1.5 text-sm text-foreground max-md:min-h-11 ${lock ? 'opacity-60' : ''}`}>
                     <input
                       type="checkbox"
                       className="h-4 w-4 accent-accent-500"
@@ -312,8 +315,8 @@ export default function OpsEmailCard({
                 ]}
                 disabled={disabled || !cfg.attachments.labels}
               />
-              <label className="block space-y-1">
-                <span className="text-xs font-medium text-foreground-secondary">Largest attachment (MB)</span>
+              <label className="block">
+                <span className={fieldLabelCls}>Largest attachment (MB)</span>
                 <input
                   type="number"
                   min={1}
@@ -348,7 +351,7 @@ export default function OpsEmailCard({
           </div>
         </div>
 
-        <div className="space-y-2 xl:sticky xl:top-4 xl:self-start">
+        <div className="min-w-0 space-y-2 xl:sticky xl:top-4 xl:self-start">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">Preview</p>
             {loadingPreview && <Loader2 className="h-4 w-4 animate-spin text-foreground-muted" />}

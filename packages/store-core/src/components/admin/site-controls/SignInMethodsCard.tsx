@@ -135,7 +135,7 @@ function ProviderCard({
     )
 
   return (
-    <section className="bg-surface-elevated border border-border-default rounded-xl p-5 space-y-4">
+    <section className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">
           <span className="mt-0.5 text-foreground">
@@ -201,8 +201,8 @@ function ProviderCard({
         <ul className="space-y-1.5">
           {redirectUris.map(r => (
             <li key={r.uri} className="flex items-center gap-2 rounded-lg border border-border-default bg-surface px-3 py-2">
-              <span className="shrink-0 text-xs text-foreground-muted w-28 truncate">{r.label}</span>
-              <code className="min-w-0 flex-1 truncate text-xs text-foreground">{r.uri}</code>
+              <span title={r.label} className="shrink-0 text-xs text-foreground-muted w-28 max-sm:w-20 truncate">{r.label}</span>
+              <code title={r.uri} className="min-w-0 flex-1 truncate text-xs text-foreground">{r.uri}</code>
               <CopyValue value={r.uri} label="Copy redirect URI" />
             </li>
           ))}
