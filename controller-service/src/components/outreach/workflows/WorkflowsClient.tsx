@@ -147,7 +147,7 @@ export default function WorkflowsClient() {
             <ul className="list-disc pl-5 text-xs">
               {imported.unresolved.map((u, i) => (
                 <li key={`${u.nodeId}-${u.field}-${i}`}>
-                  {u.kind} "{u.name}"{u.nodeId ? ` (step ${u.nodeId}, ${u.field})` : ` (${u.field})`}
+                  {u.kind} &ldquo;{u.name}&rdquo;{u.nodeId ? ` (step ${u.nodeId}, ${u.field})` : ` (${u.field})`}
                 </li>
               ))}
             </ul>
