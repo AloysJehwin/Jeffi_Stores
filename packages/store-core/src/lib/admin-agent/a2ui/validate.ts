@@ -88,6 +88,8 @@ function checkComponent(c: A2uiComponent, origin: SurfaceOrigin, data: unknown, 
   const at = `${c.component}#${c.id}`
   if (!COMPONENT_NAMES.includes(c.component)) return [`${at}: component is not in the basic catalog`]
   if ('@catalogId' in c) errors.push(`${at}: @catalogId is not allowed`)
+  // The chat never asks for secrets, so no surface may draw a password box.
+  if (c.component === 'TextField' && c.variant === 'obscured') errors.push(`${at}: obscured fields are not allowed`)
 
   // `template` marks formatString arguments, whose ${…} expressions can call functions too.
   const walk = (v: unknown, template = false) => {

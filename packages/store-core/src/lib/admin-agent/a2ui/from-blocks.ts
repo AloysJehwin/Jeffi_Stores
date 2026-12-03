@@ -109,11 +109,14 @@ function tableNode(b: Record<string, any>): Node {
   const cells = (values: unknown[], make: (v: unknown) => Node) =>
     row(Array.from({ length: width }, (_, i) => weighted(make(values[i] ?? ''), 1)), { align: 'start' })
   return col([
-    list([
-      headers.length ? cells(headers, v => text(bold(v), { caption: true })) : null,
-      headers.length ? divider() : null,
-      ...rows.slice(0, max).map(r => cells(r, v => plain(v))),
-    ]),
+    list(
+      [
+        headers.length ? cells(headers, v => text(bold(v), { caption: true })) : null,
+        headers.length ? divider() : null,
+        ...rows.slice(0, max).map(r => cells(r, v => plain(v))),
+      ],
+      { layout: 'table' }
+    ),
     rows.length > max ? caption(`${rows.length - max} more rows not shown`) : null,
   ])
 }
@@ -588,14 +591,15 @@ export type DisplayBlock = A2uiBlock | QuotationResolverBlock
 /**
  * Turns blocks into what the chat draws: runs of blocks become one A2UI surface each, the quotation
  * resolver stays a block (see docs/adr/0003-admin-agent.md), surfaces already built pass through.
+ * `id` names the surfaces, so converting the same stored blocks again gives the same messages.
  */
-export function toDisplayBlocks(blocks: unknown[], origin: SurfaceOrigin): DisplayBlock[] {
+export function toDisplayBlocks(blocks: unknown[], origin: SurfaceOrigin, id?: string): DisplayBlock[] {
   const out: DisplayBlock[] = []
   let nodes: Node[] = []
   let data: Data = {}
   const flush = () => {
     if (nodes.length) {
-      const messages = surface({ kind: 'blocks', origin, root: col(nodes), data })
+      const messages = surface({ kind: 'blocks', id: id ? `${id}_${out.length}` : undefined, origin, root: col(nodes), data })
       out.push({ type: 'a2ui', surfaceId: messages[0].createSurface!.surfaceId, messages })
     }
     nodes = []
