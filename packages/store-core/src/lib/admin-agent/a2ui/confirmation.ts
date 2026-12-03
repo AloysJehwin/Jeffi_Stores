@@ -1,7 +1,7 @@
 // One surface per proposed change, whatever its kind: the preview, the confirmation sentence,
 // Approve / Reject, then the outcome. Built in the browser so it follows the change's status.
 
-import { fmtINR, humanizeKind, parseNumber } from '@/components/admin/agent/format'
+import { fmtINR, humanizeKind, parseNumber } from '@/lib/admin-agent/format'
 import type { ActionStatus, ProposedAction } from '@/hooks/useAdminAgentChat'
 import { button, card, col, divider, event, flatten, icon, openUrl, row, surface, text, unflatten, type Node } from './build'
 import { blockToNode, bold, esc, type Data } from './from-blocks'

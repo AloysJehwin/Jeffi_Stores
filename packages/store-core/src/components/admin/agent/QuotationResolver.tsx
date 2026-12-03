@@ -6,60 +6,12 @@ import AdminSelect from '../AdminSelect'
 import CopySku from '@/components/ui/CopySku'
 import { normUnit, validatePurchaseQuantity } from '@/lib/catalog/selling-unit'
 import { fmtINR, fmtQty } from './format'
+import type { QuotationResolverBlock, ResolverCandidate, ResolverLine, SellUnitOption } from '@/lib/admin-agent/a2ui/quotation-resolver-types'
 
 // Line-by-line review of a quotation request: pick the product, variant, selling unit and
 // quantity, then confirm (sends __quotation_confirm__[…] to the agent).
 
-/** factor = pieces per unit (count only); [] = sold in plain pieces. */
-export interface SellUnitOption {
-  unit: string
-  label: string
-  factor: number
-  dimension: string
-  minQty: number
-  maxQty: number | null
-  qtyStep: number
-  isDefault: boolean
-}
-
-interface ResolverSubVariant {
-  id: string
-  name: string
-  sku: string | null
-  price: number
-  units?: SellUnitOption[]
-}
-interface ResolverVariant {
-  id: string
-  name: string
-  sku: string | null
-  price: number
-  subVariants?: ResolverSubVariant[]
-  units?: SellUnitOption[]
-}
-interface ResolverCandidate {
-  productId: string
-  name: string
-  sku: string | null
-  price: number
-  sim?: number
-  score?: number
-  imageUrl?: string | null
-  variants?: ResolverVariant[]
-  units?: SellUnitOption[]
-}
-interface ResolverLine {
-  requestedText: string
-  qty: number
-  requestedUnit?: string | null
-  status: 'matched' | 'ambiguous' | 'unmatched'
-  candidates: ResolverCandidate[]
-}
-export interface QuotationResolverBlock {
-  type: 'quotation_resolver'
-  lines: ResolverLine[]
-  counts: { matched: number; ambiguous: number; unmatched: number }
-}
+export type { QuotationResolverBlock, SellUnitOption }
 
 interface Confirmed {
   productId: string
