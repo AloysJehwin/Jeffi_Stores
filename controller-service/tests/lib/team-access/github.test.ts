@@ -136,3 +136,24 @@ describe('GitHub connector', () => {
     expect(h.calls).toHaveLength(0)
   })
 })
+
+describe('GitHub connector: owners and invitations', () => {
+  it('an organisation owner already has access: nothing added, nothing removed', async () => {
+    configure()
+    h.members.set('octo-cat', 'admin')
+    const ref = await githubConnector.grant(m, 'developers')
+    expect(ref).toEqual({ login: 'octo-cat', team: 'developers', preexisting: true, orgAdmin: true, addedToOrg: false })
+    await githubConnector.revoke(m, 'developers', ref)
+    expect(h.calls.some(c => c.method === 'PUT' || (c.method === 'DELETE' && c.path !== '/app/installations/77/access_tokens'))).toBe(false)
+  })
+
+  it('check: a pending team invitation becomes active, or is gone', async () => {
+    configure()
+    const ref = await githubConnector.grant(m, 'developers')
+    h.members.set('octo-cat', 'member')
+    expect(await githubConnector.check!(m, 'developers', ref)).toMatchObject({ state: 'active', addedToOrg: true })
+    h.teams.get('developers')!.delete('octo-cat')
+    expect(await githubConnector.check!(m, 'developers', ref)).toBeNull()
+    expect(await githubConnector.check!(m, 'developers', { login: 'octo-cat', state: 'active' })).toEqual({ login: 'octo-cat', state: 'active' })
+  })
+})

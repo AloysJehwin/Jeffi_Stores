@@ -70,15 +70,31 @@ describe('GitHub connector: the root repo', () => {
     expect(h.calls.some(c => c.method === 'PUT' && c.path === '/repos/AloysJehwin/Jeffi_Stores/collaborators/octo-cat')).toBe(true)
   })
 
-  it('leaves existing collaborators and the owner alone', async () => {
+  it('leaves existing collaborators and the owner alone; the owner counts as having access', async () => {
     configure()
     const ref = await githubConnector.grant({ ...m, githubLogin: 'UtkarshDhavale' }, T)
     expect(ref).toMatchObject({ preexisting: true })
     await githubConnector.revoke({ ...m, githubLogin: 'UtkarshDhavale' }, T, ref)
     expect(h.collaborators.has('UtkarshDhavale')).toBe(true)
-    await expect(githubConnector.grant({ ...m, githubLogin: 'aloysjehwin' }, T)).rejects.toThrow(/owner/)
+    h.calls.length = 0
+    const owner = await githubConnector.grant({ ...m, githubLogin: 'aloysjehwin' }, T)
+    expect(owner).toEqual({ login: 'aloysjehwin', repo: 'AloysJehwin/Jeffi_Stores', preexisting: true, owner: true })
+    expect(h.calls).toHaveLength(0)
+    await githubConnector.revoke({ ...m, githubLogin: 'AloysJehwin' }, T, owner)
     await githubConnector.revoke({ ...m, githubLogin: 'AloysJehwin' }, T, { login: 'AloysJehwin' })
     expect(h.calls.some(c => c.method === 'DELETE')).toBe(false)
+  })
+
+  it('re-reads a pending invitation: still open, accepted or gone', async () => {
+    configure()
+    const ref = await githubConnector.grant(m, T)
+    const list = vi.fn((): any[] => [{ id: ref.invitationId, expired: false, invitee: { login: 'octo-cat' } }])
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i: any) => (u.endsWith('/invitations?per_page=100') ? { ok: true, status: 200, json: async () => list() } : fetchMock(u, i))))
+    expect(await githubConnector.check!(m, T, ref)).toEqual(ref)
+    list.mockReturnValue([{ id: ref.invitationId, expired: true, invitee: { login: 'octo-cat' } }])
+    expect(await githubConnector.check!(m, T, ref)).toBeNull()
+    h.collaborators.add('octo-cat')
+    expect(await githubConnector.check!(m, T, ref)).toMatchObject({ invitationId: null, state: 'active' })
   })
 
   it('revokes the pending invitation and the collaborator it added', async () => {

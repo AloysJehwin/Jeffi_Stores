@@ -118,3 +118,30 @@ describe('planSystem', () => {
     expect(nextAttemptAt(MAX_ATTEMPTS, NOW)).toBeNull()
   })
 })
+
+describe('GitHub invitations, stale usernames and role teams', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('a grant not accepted yet is pending, with what to do', () => {
+    vi.stubEnv('TEAM_GITHUB_ROOT_REPO', 'AloysJehwin/Jeffi_Stores')
+    const team = g({ external_ref: { login: 'octo', state: 'pending' } })
+    const repo = g({ target: REPO, external_ref: { login: 'octo', repo: 'AloysJehwin/Jeffi_Stores', invitationId: 7 } })
+    const p = planSystem(dev, 'github', [team, repo], GH, 'live', { now: NOW })
+    expect(p).toMatchObject({ state: 'pending', check: [team.id, repo.id], grant: [] })
+    expect(p.items.map(i => i.status)).toEqual(['invited', 'invited'])
+    expect(p.items[1].reason).toContain('github.com/AloysJehwin/Jeffi_Stores/invitations')
+  })
+
+  it('a failed take-back of an old username is not turned into a grant on the same row', () => {
+    const stuck = g({ state: 'failed', external_ref: { login: 'old-name' }, attempts: 0, next_attempt_at: null })
+    expect(planSystem(dev, 'github', [stuck], GH, 'live', { now: NOW })).toMatchObject({ replace: [stuck.id], retry: [] })
+  })
+
+  it('TEAM_GITHUB_ROLE_TEAMS moves a role to another allowlisted team, never off the allowlist', () => {
+    vi.stubEnv('TEAM_GITHUB_ROOT_REPO', 'AloysJehwin/Jeffi_Stores')
+    vi.stubEnv('TEAM_GITHUB_ROLE_TEAMS', 'manager:contributors, viewer:none, developer:org-admins')
+    expect(roleTargets('manager', 'github').targets).toEqual(['contributors', REPO])
+    expect(roleTargets('viewer', 'github').targets).toEqual([])
+    expect(roleTargets('developer', 'github').targets).toEqual(['developers', REPO])
+  })
+})

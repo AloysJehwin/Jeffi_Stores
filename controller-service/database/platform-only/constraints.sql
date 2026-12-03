@@ -75,3 +75,12 @@ ALTER TABLE ONLY public.team_activity_events ADD CONSTRAINT team_activity_events
 ALTER TABLE ONLY public.team_activity_events ADD CONSTRAINT team_activity_events_external_key UNIQUE (system, external_id);
 ALTER TABLE ONLY public.team_activity_events ADD CONSTRAINT team_activity_events_system_check CHECK ((system = ANY (ARRAY['aws'::text, 'azure'::text, 'github'::text])));
 ALTER TABLE ONLY public.team_activity_cursors ADD CONSTRAINT team_activity_cursors_pkey PRIMARY KEY (system, source);
+ALTER TABLE ONLY public.team_dev_logins ADD CONSTRAINT team_dev_logins_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.team_dev_logins ADD CONSTRAINT team_dev_logins_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'denied'::text, 'used'::text])));
+ALTER TABLE ONLY public.team_dev_logins ADD CONSTRAINT team_dev_logins_machine_check CHECK ((char_length(machine) BETWEEN 1 AND 100));
+ALTER TABLE ONLY public.team_dev_tokens ADD CONSTRAINT team_dev_tokens_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.team_dev_tokens ADD CONSTRAINT team_dev_tokens_expiry_check CHECK ((expires_at <= max_expires_at));
+ALTER TABLE ONLY public.team_dev_credentials ADD CONSTRAINT team_dev_credentials_pkey PRIMARY KEY (set_name, name);
+ALTER TABLE ONLY public.team_dev_credentials ADD CONSTRAINT team_dev_credentials_name_check CHECK ((name ~ '^[A-Z][A-Z0-9_]{1,63}$'));
+ALTER TABLE ONLY public.team_dev_credentials ADD CONSTRAINT team_dev_credentials_roles_check CHECK ((roles IS NULL OR jsonb_typeof(roles) = 'array'));
+ALTER TABLE ONLY public.team_dev_credential_use ADD CONSTRAINT team_dev_credential_use_pkey PRIMARY KEY (set_name, name);
