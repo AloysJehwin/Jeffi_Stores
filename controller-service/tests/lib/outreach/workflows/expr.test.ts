@@ -42,24 +42,24 @@ describe('evaluate', () => {
   })
   it('stops a runaway recursion within the time box or depth', async () => {
     const t = Date.now()
-    const err = await evaluate('(  $f := function($n){ $f($n + 1) }; $f(0) )', scope).catch(e => e)
+    const err: any = await evaluate('(  $f := function($n){ $f($n + 1) }; $f(0) )', scope).catch(e => e)
     expect(err).toBeInstanceOf(ExprError)
     expect(['timeout', 'depth']).toContain(err.code)
     expect(Date.now() - t).toBeLessThan(2000)
   })
   it('stops a long chain by time', async () => {
-    const err = await evaluate('$sum([1..10000].($ * $))', scope).catch(e => e)
+    const err: any = await evaluate('$sum([1..10000].($ * $))', scope).catch(e => e)
     // may finish inside the budget on a fast machine; if not, it is a timeout
     if (err instanceof ExprError) expect(err.code).toBe('timeout')
   })
   it('refuses a result over 64 KB', async () => {
-    const err = await evaluate('$join([1..9000].$string(), "-------")', scope).catch(e => e)
+    const err: any = await evaluate('$join([1..9000].$string(), "-------")', scope).catch(e => e)
     expect(err).toBeInstanceOf(ExprError)
     expect(err.code).toBe('too_large')
     expect(EXPR_LIMITS.resultBytes).toBe(65536)
   })
   it('reports a syntax error', async () => {
-    const err = await evaluate('$count(', scope).catch(e => e)
+    const err: any = await evaluate('$count(', scope).catch(e => e)
     expect(err).toBeInstanceOf(ExprError)
     expect(err.code).toBe('syntax')
   })

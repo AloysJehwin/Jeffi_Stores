@@ -17,7 +17,7 @@ const h = vi.hoisted(() => ({
   bell: vi.fn(async () => {}),
 }))
 
-vi.mock('@/lib/shared/admin-notify', () => ({ createAdminNotification: (...a: unknown[]) => h.bell(...a) }))
+vi.mock('@/lib/shared/admin-notify', () => ({ createAdminNotification: (...a: unknown[]) => (h.bell as (...x: unknown[]) => unknown)(...a) }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => h.pool }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: vi.fn(async () => {}) }))
 vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: (...a: unknown[]) => h.suppressed(...a) }))
@@ -582,7 +582,7 @@ describe('per-node onError', () => {
   })
 
   it('validation rejects an unknown value', () => {
-    const bad = validateGraph(line([node('t', 'trigger.manual'), { ...node('s', 'set', { values: { a: '1' } }), settings: { onError: 'explode' as never } }, node('e', 'end', { outcome: 'x' })], [edge('t', 'out', 's'), edge('s', 'out', 'e')]))
+    const bad = validateGraph(line([node('t', 'trigger.manual'), ({ ...node('s', 'set', { values: { a: '1' } }), settings: { onError: 'explode' } } as ReturnType<typeof node>), node('e', 'end', { outcome: 'x' })], [edge('t', 'out', 's'), edge('s', 'out', 'e')]))
     expect(bad.errors.some(e => e.nodeId === 's' && e.field === 'settings.onError')).toBe(true)
   })
 })
