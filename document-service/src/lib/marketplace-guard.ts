@@ -1,10 +1,14 @@
 // Mirrors store-core lib/marketplace/order-guard.ts (this service doesn't depend on store-core): the
-// marketplace invoices and mails its own buyer, and moves stock through its own events. AJIO's invoice to
-// AJIO is issued from the purchase order, not from these routes.
+// marketplace invoices and mails its own buyer, and moves stock through its own events.
+// AJIO: the order page may generate the invoice (order-invoice route, unguarded here), but it is never
+// finalised from a draft, amended or emailed. GST corrects a cancel or return by credit note, not amendment.
 const NAMES: Record<string, string> = { amazon: 'Amazon', myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
+
+const AJIO = "This is an AJIO order: its invoice isn't finalised, amended or emailed from Invoices. Generate it on the order page. A cancel or return takes a credit note or AJIO's return invoice, not an amendment."
 
 /** The 409 message for a marketplace order, or null when it is not one. */
 export function marketplaceRefusal(source: unknown): string | null {
+  if (source === 'ajio') return AJIO
   const name = typeof source === 'string' ? NAMES[source] : undefined
   return name ? `This is a ${name} order: use the ${name} page. Its invoices, e-invoices and customer mail aren't handled here.` : null
 }
