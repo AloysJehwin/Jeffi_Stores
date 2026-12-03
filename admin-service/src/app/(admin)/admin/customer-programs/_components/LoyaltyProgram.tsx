@@ -50,17 +50,17 @@ const memberCard = (member: LoyaltyMember, host: string): PagedNode => ({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-medium text-foreground truncate">{member.name}</p>
-          <p className="text-xs text-foreground-muted truncate">{member.email}</p>
+          <p className="font-medium text-foreground truncate" title={member.name}>{member.name}</p>
+          <p className="text-xs text-foreground-muted truncate" title={member.email}>{member.email}</p>
         </div>
         <span
-          className={`shrink-0 px-2.5 py-0.5 rounded-full text-xs font-semibold ${TIER_BADGE[member.tier] ?? TIER_BADGE.bronze}`}
+          className={`shrink-0 inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${TIER_BADGE[member.tier] ?? TIER_BADGE.bronze}`}
         >
           {tierName(member.tier)}
         </span>
       </div>
-      <div className="mt-3 flex items-center justify-between text-xs text-foreground-muted">
-        <span>
+      <div className="mt-3 flex items-center justify-between gap-2 text-xs text-foreground-muted">
+        <span className="min-w-0">
           <span className="font-medium text-foreground">{number(member.points)}</span> pts ·{' '}
           <span>{number(member.lifetimePoints)}</span> ever
         </span>
@@ -91,13 +91,13 @@ const memberRow = (member: LoyaltyMember, host: string): PagedNode => ({
     </td>
     <td className="px-4 py-3">
       <span
-        className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${TIER_BADGE[member.tier] ?? TIER_BADGE.bronze}`}
+        className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${TIER_BADGE[member.tier] ?? TIER_BADGE.bronze}`}
       >
         {tierName(member.tier)}
       </span>
     </td>
-    <td className="px-4 py-3 text-right font-medium text-foreground">{number(member.points)}</td>
-    <td className="px-4 py-3 text-right text-foreground-secondary">{number(member.lifetimePoints)}</td>
+    <td className="px-4 py-3 text-right tabular-nums font-medium text-foreground">{number(member.points)}</td>
+    <td className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{number(member.lifetimePoints)}</td>
     <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">
       {new Date(member.updatedAt).toLocaleDateString('en-IN', {
         day: 'numeric',

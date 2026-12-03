@@ -167,7 +167,7 @@ export default function LinkedTemplateEditor({
               type="button"
               onClick={makeCopy}
               disabled={copying}
-              className="rounded-lg border border-border-default px-3 py-1 font-medium text-foreground hover:bg-surface-secondary disabled:opacity-60"
+              className="h-control rounded-lg border border-border-default px-3 whitespace-nowrap font-medium text-foreground hover:bg-surface-secondary disabled:opacity-60"
             >
               {copying ? 'Copying…' : 'Make my own copy'}
             </button>
