@@ -63,6 +63,8 @@ function stamps(s: MarketStatus, at: string) {
 
 type Db = PoolClient
 
+const rankSql = (col: string) => `CASE ${col} ${Object.entries(STATUS_RANK).map(([s, r]) => `WHEN '${s}' THEN ${r}`).join(' ')} ELSE 0 END`
+
 /** Mock and sandbox test orders (registry.sendMockTestOrder) carry a TEST- marketplace id. */
 const isTestOrder = (ext: string) => ext.startsWith('TEST-')
 
@@ -130,13 +132,26 @@ async function upsertUnits(db: Db, marketplaceOrderId: string, o: NormalizedOrde
        FROM jsonb_to_recordset($3::jsonb) AS r(line_id text, unit_index smallint, sku text, style_id text, title text, size text, colour text,
             unit_price numeric, unit_tax numeric, mrp numeric, status text, product_id uuid, variant_id uuid, sub_variant_id uuid, matched_by text)
      ON CONFLICT (marketplace_order_id, external_line_id, unit_index) DO UPDATE SET
-       status = EXCLUDED.status,
+       status = CASE WHEN marketplace_order_items.status IN ('cancelled', 'rejected', 'returned') THEN marketplace_order_items.status
+         WHEN ${rankSql('EXCLUDED.status')} < ${rankSql('marketplace_order_items.status')} THEN marketplace_order_items.status
+         ELSE EXCLUDED.status END,
        product_id = COALESCE(marketplace_order_items.product_id, EXCLUDED.product_id),
        variant_id = COALESCE(marketplace_order_items.variant_id, EXCLUDED.variant_id),
        sub_variant_id = COALESCE(marketplace_order_items.sub_variant_id, EXCLUDED.sub_variant_id),
        matched_by = COALESCE(marketplace_order_items.matched_by, EXCLUDED.matched_by),
        updated_at = now()`,
     [marketplaceOrderId, o.channel, JSON.stringify(rows)]
+  )
+}
+
+/** A whole-order event moves every live unit it gives no status of its own up to the order's, so events
+ * without lines (our ship action, packet events) don't leave units behind. */
+async function advanceUnits(db: Db, marketplaceOrderId: string, status: MarketStatus, ownStatus: string[]) {
+  await db.query(
+    `UPDATE marketplace_order_items SET status = $2, updated_at = now()
+      WHERE marketplace_order_id = $1 AND NOT (external_line_id = ANY($3::text[]))
+        AND COALESCE(status, '') NOT IN ('cancelled', 'rejected', 'returned') AND ${rankSql('status')} < $4`,
+    [marketplaceOrderId, status, ownStatus, STATUS_RANK[status]]
   )
 }
 
@@ -356,6 +371,7 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
   )
   const marketplaceOrderId = mo.rows[0].id
   await upsertUnits(db, marketplaceOrderId, { ...o, lines: plan.lines.map(taxed) }, plan.partial ? o.status : t.status, matches)
+  if (prior && !plan.partial) await advanceUnits(db, marketplaceOrderId, t.status, plan.lines.filter(l => l.status).map(l => l.lineId))
   await upsertShipment(db, marketplaceOrderId, orderId, o, t.status)
 
   const dbState: StockState = prior?.stock_state ?? 'none'

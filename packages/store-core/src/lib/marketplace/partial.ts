@@ -51,13 +51,15 @@ export function planEvent(
   const whole = (): EventPlan => ({ transition: decideTransition(prior, { status: o.status, eventAt: o.eventAt }), partial: false, lines: o.lines, cancelled: [], returnedLineIds: [] })
   if (!prior || !units.length || !o.lines.length || !isLive(prior.status)) return whole()
 
+  // The order's status is a floor for its live lines: rows written before an order-only event may lag.
+  const known = units.map(u => (isLive(u.status) && rank(u.status) < rank(prior.status) ? { ...u, status: prior.status } : u))
   const before = new Map<string, string | null>()
-  for (const u of units) if (!before.has(u.external_line_id) || isLive(u.status)) before.set(u.external_line_id, u.status)
+  for (const u of known) if (!before.has(u.external_line_id) || isLive(u.status)) before.set(u.external_line_id, u.status)
   // Unknown line ids mean the event identifies lines differently: treat it as about the whole order.
   if (o.lines.some(l => !before.has(l.lineId))) return whole()
 
   const named = new Set(o.lines.map(l => l.lineId))
-  const others = units.filter(u => !named.has(u.external_line_id) && isLive(u.status))
+  const others = known.filter(u => !named.has(u.external_line_id) && isLive(u.status))
   const partial = others.length > 0
   const mixed = o.lines.some(l => l.status && !isLive(l.status) && isLive(o.status))
   if (!partial && !mixed) return whole()
@@ -82,7 +84,7 @@ export function planEvent(
   if (!transition.apply || !isLive(transition.status)) return { transition, partial, lines, cancelled: [], returnedLineIds: [] }
 
   const nextByLine = new Map(lines.map(l => [l.lineId, l.status]))
-  const cancelled = units.filter(u => isLive(u.status) && isCancelled(nextByLine.get(u.external_line_id)))
+  const cancelled = known.filter(u => isLive(u.status) && isCancelled(nextByLine.get(u.external_line_id)))
   const returnedLineIds = lines.filter(l => l.status === 'returned' && isLive(before.get(l.lineId))).map(l => l.lineId)
   return { transition, partial, lines, cancelled, returnedLineIds }
 }
