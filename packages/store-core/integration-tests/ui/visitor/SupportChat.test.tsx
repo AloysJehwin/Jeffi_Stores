@@ -15,6 +15,9 @@ vi.mock('@/components/chat/useSupportChat', () => ({
   },
 }))
 
+const presence = vi.fn()
+vi.mock('@/components/chat/useVisitorPresence', () => ({ useVisitorPresence: (...a: unknown[]) => presence(...a) }))
+
 import SupportChat from '@/components/visitor/SupportChat'
 
 const fetchMock = vi.fn()
@@ -44,6 +47,7 @@ describe('SupportChat', () => {
   beforeEach(() => {
     fetchMock.mockReset()
     hookArgs.mockReset()
+    presence.mockReset()
     showToast.mockReset()
     chat = mkChat()
     vi.stubGlobal('fetch', fetchMock)
@@ -61,6 +65,20 @@ describe('SupportChat', () => {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument()
     }
     expect(screen.queryByRole('button', { name: 'End chat' })).not.toBeInTheDocument()
+  })
+
+  it('beats page presence only while no open chat does', async () => {
+    fetchMock.mockResolvedValue(res({}))
+    const { unmount } = render(<SupportChat />)
+    expect(presence).toHaveBeenLastCalledWith(false, null)
+    await screen.findByText('Hi! How can we help?')
+    expect(presence).toHaveBeenLastCalledWith(true, null)
+    unmount()
+    fetchMock.mockResolvedValue(res({ session: { id: 's1' } }))
+    chat = mkChat({ session: session() })
+    render(<SupportChat portalHeader="business" />)
+    await screen.findByRole('button', { name: 'End chat' })
+    expect(presence).toHaveBeenLastCalledWith(false, 'business')
   })
 
   it('resumes an existing session and passes it to the chat hook', async () => {
