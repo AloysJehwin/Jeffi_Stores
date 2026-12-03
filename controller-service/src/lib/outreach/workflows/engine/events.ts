@@ -26,7 +26,7 @@ export async function resumeFor(run: WorkflowRunRow, what: WorkflowEvent | 'time
   try {
     const contact = await freshContact(run.subject_id)
     if (!contact) return fallback()
-    return await exec.resume(nodeContext(run, l, node, contact, new Date()), what)
+    return await exec.resume(await nodeContext(run, l, node, contact, new Date()), what)
   } catch (e) {
     log(`resume of ${node.type} failed`, e)
     return fallback()

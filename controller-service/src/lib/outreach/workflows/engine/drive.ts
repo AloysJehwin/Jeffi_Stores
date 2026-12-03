@@ -203,7 +203,7 @@ async function drive(run: WorkflowRunRow, lg: RunLogger, resume: ResumeResult | 
       return { status: 'failed' }
     }
     const ctrl = new AbortController()
-    const ctx = nodeContext(run, l, node, contact, now, ctrl.signal)
+    const ctx = await nodeContext(run, l, node, contact, now, ctrl.signal)
     const attempts = (priv(run)._attempts ??= {})
     const attempt = attempts[node.id] ?? 1
     const pinned = run.is_test && node.pinned && nodePorts(node).includes(node.pinned.port) ? node.pinned : null

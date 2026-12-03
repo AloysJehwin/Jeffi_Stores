@@ -7,7 +7,7 @@ import type { NodeContext } from '../nodes/types'
 import { currentRunLog, logRunEvent, type LogLine } from '../run-log'
 import { toRun } from '../runs'
 import { getVersion, getWorkflowRow } from '../store'
-import { renderTemplate } from '../template'
+import { renderTemplateAsync, type ExpressionFailure } from '../template'
 import type { WorkflowGraph, WorkflowNode, WorkflowRowFull, WorkflowRunRow, WorkflowStepStatus } from '../types'
 import { emitWorkflowEvent } from './events'
 import { onFailure } from './failure'
@@ -73,14 +73,17 @@ const scopeOf = (run: WorkflowRunRow, c: OutreachContact, l?: Loaded) => ({
 // {{secrets.*}} stays unrendered for the HTTP request node, which resolves it in its headers only.
 const keepSecrets = { keep: (p: string) => p.startsWith('secrets.') }
 
-export function nodeContext(run: WorkflowRunRow, l: Loaded, node: WorkflowNode, contact: OutreachContact, now: Date, signal: AbortSignal = new AbortController().signal): NodeContext {
+export async function nodeContext(run: WorkflowRunRow, l: Loaded, node: WorkflowNode, contact: OutreachContact, now: Date, signal: AbortSignal = new AbortController().signal): Promise<NodeContext> {
   const scope = scopeOf(run, contact, l)
+  const failed: ExpressionFailure[] = []
+  const config = await renderTemplateAsync(withDefaults(node.type, node.config), scope, { ...(node.type === 'http.request' ? keepSecrets : {}), onError: f => failed.push(f) })
+  for (const f of failed) await runLog(run, { level: 'warn', kind: 'node', message: `${f.field}: the expression failed and rendered empty (${f.message})`, data: { field: f.field, expression: f.expression, error: f.message } })
   return {
     run,
     workflow: { id: l.wf.id, slug: l.wf.slug, audience: l.wf.audience ?? 'lead' },
     graph: l.graph,
     node,
-    config: renderTemplate(withDefaults(node.type, node.config), scope, node.type === 'http.request' ? keepSecrets : undefined),
+    config,
     contact,
     scope,
     allowedTools: l.tools,
