@@ -93,7 +93,8 @@ export async function flagAjioCreditNote(order: Pick<NormalizedOrder, 'channel' 
   const whole = GONE.has(outcome.status)
   const lines = whole ? [] : order.lines.filter(l => l.status && GONE.has(l.status)).map(l => l.sku || l.lineId)
   if (!whole && !lines.length) return
-  const what = whole ? `${outcome.status === 'returned' ? 'returned' : 'cancelled'} this order` : `cancelled or returned ${lines.join(', ')}`
+  // A return report can cover only part of the order, so it is not called a returned order.
+  const what = whole ? (outcome.status === 'returned' ? 'reported a return on this order' : 'cancelled this order') : `cancelled or returned ${lines.join(', ')}`
   const noted = await withTransaction(async db => {
     const row = (await db.query<{ invoice_number: string | null }>(`SELECT invoice_number FROM orders WHERE id = $1 FOR UPDATE`, [outcome.orderId])).rows[0]
     if (!row?.invoice_number) return null
