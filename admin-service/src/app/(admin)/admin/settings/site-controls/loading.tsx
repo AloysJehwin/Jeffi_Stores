@@ -6,14 +6,14 @@ export default function Loading() {
       title="Site Controls"
       description="One place to control your store: branding, contact info, feature toggles, delivery rules and storefront content. Changes take effect within 30 seconds."
     >
-      <LoadingTabs tabs={['Store', 'Payments & tax', 'Orders & delivery', 'Customers', 'Storefront', 'Daily email', 'AI & shortcuts']} />
+      <LoadingTabs tabs={['Store', 'Payments & tax', 'Orders & delivery', 'Notifications', 'Customers', 'Storefront', 'Sign-in methods', 'Daily email', 'AI & shortcuts']} />
       <LoadingForm
         footer={false}
         sections={[
           {
             title: 'Store Identity',
             description: 'Name, logo and contact details used across the site, emails, invoices and documents.',
-            fields: ['Favicon URL', 'Store name', 'Contact email', 'Contact phone', 'Website URL', 'Email accent colour'],
+            fields: ['Favicon URL', 'Store name', 'Contact email', 'Contact phone', 'Website URL', 'Email accent colour', 'Tagline', 'Business hours'],
           },
           {
             title: 'Legal & Banking',

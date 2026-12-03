@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Card } from '@/components/admin/kit/layout'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
-import { Badge, btnGhost, when } from '@/components/admin/kit/core'
+import { Badge, when } from '@/components/admin/kit/core'
 import { EmptyState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useConfirm } from '@/contexts/ConfirmContext'
+import IconButton from '@/components/ui/IconButton'
+import { ACTION_ICONS } from '@/components/admin/action-icons'
 
 interface TokenRow {
   id: string
@@ -84,7 +86,7 @@ export default function CliTokensPanel({ owner }: { owner: boolean }) {
         flush
       >
         {error ? (
-          <p className="px-5 pb-5 text-sm text-red-500">{error}</p>
+          <p className="px-4 pb-4 sm:px-5 sm:pb-5 text-sm text-red-500">{error}</p>
         ) : !rows ? (
           <LoadingTable bare rows={4} columns={['Token', 'Access', 'Last used', 'Expires', '']} />
         ) : rows.length === 0 ? (
@@ -94,18 +96,18 @@ export default function CliTokensPanel({ owner }: { owner: boolean }) {
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-foreground-muted border-b border-border-default">
-                  <th className="px-5 py-2 font-medium">Token</th>
+                  <th className="px-4 sm:px-5 py-2 font-medium">Token</th>
                   {all && <th className="px-3 py-2 font-medium">Holder</th>}
                   <th className="px-3 py-2 font-medium">Access</th>
                   <th className="px-3 py-2 font-medium">Last used</th>
                   <th className="px-3 py-2 font-medium">Expires</th>
-                  <th className="px-5 py-2" />
+                  <th className="w-px px-4 sm:px-5 py-2" />
                 </tr>
               </thead>
               <tbody>
                 {[...live, ...past].map(t => (
                   <tr key={t.id} className={`border-b border-border-default last:border-0 ${t.live ? '' : 'opacity-60'}`}>
-                    <td className="px-5 py-2">
+                    <td className="px-4 sm:px-5 py-2">
                       <div className="flex items-center gap-2">
                         <Badge tone={t.kind === 'service_account' ? 'blue' : 'muted'}>{KIND[t.kind]}</Badge>
                         <span className="font-mono text-xs text-foreground-secondary">{t.prefix}…</span>
@@ -119,11 +121,9 @@ export default function CliTokensPanel({ owner }: { owner: boolean }) {
                     <td className="px-3 py-2 text-foreground-secondary">{t.scopes.includes('*') ? 'Everything the holder can do' : `${t.scopes.length} scope(s)`}</td>
                     <td className="px-3 py-2 text-foreground-secondary">{when(t.lastUsedAt)}</td>
                     <td className="px-3 py-2 text-foreground-secondary">{t.revokedAt ? `Revoked ${when(t.revokedAt)}` : t.expiresAt ? when(t.expiresAt) : 'Never'}</td>
-                    <td className="px-5 py-2 text-right">
+                    <td className="w-px px-4 sm:px-5 py-2 text-right">
                       {t.live && (t.mine || owner) && (
-                        <button type="button" className={btnGhost} onClick={() => revoke(t)}>
-                          Revoke
-                        </button>
+                        <IconButton icon={ACTION_ICONS.revoke.icon} label="Revoke" variant="danger" size="sm" onClick={() => revoke(t)} />
                       )}
                     </td>
                   </tr>

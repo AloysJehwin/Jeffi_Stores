@@ -6,7 +6,7 @@ const FILTERS = ['All', 'To do', 'Waiting', 'Needs attention', 'Done']
 /** The "N of M done" card with its bar. */
 export function ProgressLoading() {
   return (
-    <div className="space-y-2 rounded-xl border border-border-default bg-surface-elevated p-4">
+    <div className="space-y-2 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
       <Sk className="h-6 w-32" />
       <Sk className="h-2 w-full rounded-full" />
     </div>
@@ -19,7 +19,7 @@ function StepsLoading() {
       {Array.from({ length: 3 }).map((_, i) => (
         <li key={i} className="space-y-2 border-t border-border-default py-3 first:border-t-0 first:pt-0">
           <div className="flex items-center gap-2">
-            <Sk className="h-5 w-16 rounded-full" />
+            <Sk className="h-4 w-16" />
             <Sk className={`h-4 ${i % 2 ? 'w-1/3' : 'w-1/2'}`} />
           </div>
           <Sk className="h-3.5 w-3/4" />

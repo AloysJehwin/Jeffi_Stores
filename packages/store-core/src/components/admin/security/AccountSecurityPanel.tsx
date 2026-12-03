@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState, type ComponentProps } from 'react'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import Toggle from '@/components/ui/Toggle'
+import IconButton from '@/components/ui/IconButton'
+import { ACTION_ICONS } from '@/components/admin/action-icons'
 import { Banner, Card, EmptyState, ErrorState, FormButton, FormSkeleton, TextInput, when } from '@/components/admin/kit'
 import { createPasskey, defaultPasskeyName, PasskeyCancelled } from '@/lib/client/webauthn'
 import { FACTOR_LABELS, STEP_UP_LABELS, type AuthPolicy, type FactorMethod, type SecondFactor } from '@/lib/auth/factors'
@@ -186,7 +188,7 @@ export default function AccountSecurityPanel() {
     if (ok) run(async () => setCodes((await call('/api/admin/mfa/recovery-codes', 'POST')).recovery_codes || []))
   }
 
-  const row = 'px-5 py-4 space-y-3'
+  const row = 'px-4 sm:px-5 py-4 space-y-3'
   const head = 'flex items-start justify-between gap-3 flex-wrap'
   const title = 'text-sm font-semibold text-foreground'
   const sub = 'text-xs text-foreground-muted'
@@ -217,8 +219,8 @@ export default function AccountSecurityPanel() {
               {methods.passkey.passkeys.length > 0 && (
                 <ul className="space-y-2">
                   {methods.passkey.passkeys.map(p => (
-                    <li key={p.id} className="flex items-center justify-between gap-3 flex-wrap rounded-lg border border-border-default px-3 py-2">
-                      <div className="min-w-0">
+                    <li key={p.id} className="flex items-start justify-between gap-3 rounded-lg border border-border-default px-3 py-2">
+                      <div className="min-w-0 flex-1">
                         {renaming?.id === p.id ? (
                           <form
                             className="flex gap-2 flex-wrap"
@@ -237,7 +239,7 @@ export default function AccountSecurityPanel() {
                             <B onClick={() => setRenaming(null)}>Cancel</B>
                           </form>
                         ) : (
-                          <p className="text-sm font-medium text-foreground truncate">{p.name}</p>
+                          <p title={p.name} className="text-sm font-medium text-foreground truncate">{p.name}</p>
                         )}
                         <p className={sub}>
                           Added {fmt(p.created_at)} · {p.last_used_at ? `Last used ${fmt(p.last_used_at)}` : 'Never used'} · {p.backed_up ? 'Synced' : 'This device'}
@@ -245,11 +247,9 @@ export default function AccountSecurityPanel() {
                         </p>
                       </div>
                       {renaming?.id !== p.id && (
-                        <div className="flex gap-2">
-                          <B onClick={() => setRenaming({ id: p.id, name: p.name })}>Rename</B>
-                          <B disabled={busy} onClick={() => removePasskey(p)}>
-                            Remove
-                          </B>
+                        <div className="flex shrink-0 gap-1">
+                          <IconButton size="sm" icon={ACTION_ICONS.edit.icon} label="Rename" onClick={() => setRenaming({ id: p.id, name: p.name })} />
+                          <IconButton size="sm" variant="danger" icon={ACTION_ICONS.delete.icon} label="Remove" disabled={busy} onClick={() => removePasskey(p)} />
                         </div>
                       )}
                     </li>
@@ -361,7 +361,7 @@ export default function AccountSecurityPanel() {
             ) : (
               <ol className="divide-y divide-border-default border-t border-border-default">
                 {order.map((m, i) => (
-                  <li key={m} className="flex items-center justify-between gap-3 px-5 py-3">
+                  <li key={m} className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3">
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-foreground">{label(m)}</p>
                       <p className={sub}>{i === 0 ? 'Asked first' : 'Fallback'}</p>
@@ -378,7 +378,7 @@ export default function AccountSecurityPanel() {
                 ))}
               </ol>
             )}
-            {elsewhere && <p className={`${sub} px-5 py-3 border-t border-border-default`}>Your passkey was made on another address, so sign-in here doesn’t ask for it. Add one on this address to use it here.</p>}
+            {elsewhere && <p className={`${sub} px-4 sm:px-5 py-3 border-t border-border-default`}>Your passkey was made on another address, so sign-in here doesn’t ask for it. Add one on this address to use it here.</p>}
           </Card>
 
           <Card title="This session">

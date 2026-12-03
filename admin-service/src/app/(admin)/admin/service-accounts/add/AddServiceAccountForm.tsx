@@ -119,7 +119,7 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
           </div>
 
           {/* Warning */}
-          <div className="flex gap-3 bg-amber-500/5 border border-amber-500/40/40 rounded-xl px-4 py-3.5">
+          <div className="flex gap-3 bg-amber-500/5 border border-amber-500/40 rounded-xl px-4 py-3.5">
             <svg
               className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"
               fill="none"
@@ -150,7 +150,7 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
               </div>
               <div className="p-5 space-y-3">
                 <div className="flex items-center gap-2">
-                  <code className="flex-1 px-3 py-2.5 bg-surface-secondary rounded-lg text-xs font-mono text-foreground border border-border-default break-all select-all">
+                  <code className="flex-1 min-w-0 px-3 py-[7px] bg-surface-secondary rounded-lg text-xs font-mono text-foreground border border-border-default break-all select-all">
                     {created.api_key}
                   </code>
                   <button
@@ -191,13 +191,13 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
               <div>
                 <p className="text-xs text-foreground-muted mb-1.5">P12 Password</p>
                 <div className="flex items-center gap-2">
-                  <code className="flex-1 px-3 py-2.5 bg-surface-secondary rounded-lg text-sm font-mono text-foreground border border-border-default break-all select-all">
+                  <code className="flex-1 min-w-0 px-3 py-[5px] bg-surface-secondary rounded-lg text-sm font-mono text-foreground border border-border-default break-all select-all">
                     {created.p12_password}
                   </code>
                   <button
                     type="button"
                     onClick={copyPassword}
-                    className="shrink-0 p-2.5 rounded-lg bg-surface-secondary hover:bg-surface text-foreground-muted hover:text-foreground border border-border-default transition-colors"
+                    className="shrink-0 h-control w-8 inline-flex items-center justify-center rounded-lg bg-surface-secondary hover:bg-surface text-foreground-muted hover:text-foreground border border-border-default transition-colors"
                     title="Copy password"
                   >
                     {copied ? (
@@ -231,7 +231,7 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
                 type="button"
                 onClick={handleDownload}
                 disabled={downloaded}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-secondary-500 hover:bg-secondary-600 disabled:bg-surface-secondary disabled:text-foreground-muted text-white font-medium text-sm transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 h-control rounded-lg bg-secondary-500 hover:bg-secondary-600 disabled:bg-surface-secondary disabled:text-foreground-muted text-white font-medium text-sm transition-colors"
               >
                 {downloaded ? (
                   <>

@@ -6,7 +6,7 @@ import TeamOverviewSkeleton from './_components/TeamOverviewSkeleton'
 export default function Loading() {
   return (
     <PageLoading title="Settings" description="Your account, team, service accounts, CLI tokens and the audit log">
-      <LoadingTabs tabs={['Account', 'Team', 'Service accounts', 'CLI & tokens', 'Audit log']} active={1} />
+      <LoadingTabs tabs={['Account', 'Account security', 'Team', 'Numbers', 'WhatsApp', 'Providers', 'Service accounts', 'CLI & tokens', 'Audit log']} active={2} />
       <div className="space-y-6">
         <LoadingTabs tabs={['Overview', 'Members']} />
         <div className="pt-1 space-y-3">

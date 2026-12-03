@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ShieldOff } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
+import { badgeCls } from '@/components/admin/kit/tones'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
@@ -93,16 +94,10 @@ export default function ServiceAccountsMobileList({ accounts, scopeLabels, canWr
             <MobileListCard accent={sa.is_revoked} ariaLabel={`Open ${sa.name}`} onTap={() => setSelected(sa)}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-semibold text-foreground truncate">{sa.name}</div>
-                  <div className="text-xs text-foreground-muted font-mono truncate mt-0.5">{sa.common_name}</div>
+                  <div title={sa.name} className="text-sm font-semibold text-foreground truncate">{sa.name}</div>
+                  <div title={sa.common_name} className="text-xs text-foreground-muted font-mono truncate mt-0.5">{sa.common_name}</div>
                 </div>
-                <span
-                  className={`flex-shrink-0 px-2 py-0.5 text-xs font-semibold rounded-full ${
-                    sa.is_revoked
-                      ? 'bg-red-500/10 text-red-600 dark:text-red-400'
-                      : 'bg-green-500/10 text-green-700 dark:text-green-400'
-                  }`}
-                >
+                <span className={`flex-shrink-0 ${badgeCls(sa.is_revoked ? 'red' : 'green')}`}>
                   {sa.is_revoked ? 'Revoked' : 'Active'}
                 </span>
               </div>
@@ -135,13 +130,7 @@ export default function ServiceAccountsMobileList({ accounts, scopeLabels, canWr
         {selected && (
           <div className="p-5 space-y-4">
             <div className="flex flex-wrap gap-2">
-              <span
-                className={`px-2 py-0.5 text-xs font-semibold rounded-full ${
-                  selected.is_revoked
-                    ? 'bg-red-500/10 text-red-600 dark:text-red-400'
-                    : 'bg-green-500/10 text-green-700 dark:text-green-400'
-                }`}
-              >
+              <span className={badgeCls(selected.is_revoked ? 'red' : 'green')}>
                 {selected.is_revoked ? 'Revoked' : 'Active'}
               </span>
             </div>
@@ -150,10 +139,7 @@ export default function ServiceAccountsMobileList({ accounts, scopeLabels, canWr
               <div className="flex flex-wrap gap-1">
                 {(selected.allowed_scopes || []).length > 0 ? (
                   (selected.allowed_scopes || []).map(s => (
-                    <span
-                      key={s}
-                      className="px-2 py-0.5 text-xs rounded-full bg-surface-secondary text-foreground-secondary"
-                    >
+                    <span key={s} className={badgeCls('muted')}>
                       {scopeLabels[s] || s}
                     </span>
                   ))

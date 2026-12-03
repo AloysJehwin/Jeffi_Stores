@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { isPlatformOwner } from '@/lib/auth/scopes'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
+import { badgeCls } from '@/components/admin/kit/tones'
 
 interface Props {
   admins: any[]
@@ -45,7 +46,7 @@ export default function TeamMobileList({ admins, currentAdminId, scopeLabels }: 
                     </span>
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-foreground truncate">
+                    <p title={displayName(admin)} className="text-sm font-semibold text-foreground truncate">
                       {displayName(admin)}
                       {admin.id === currentAdminId && (
                         <span className="ml-1.5 text-xs font-normal text-accent-500">(you)</span>
@@ -54,35 +55,22 @@ export default function TeamMobileList({ admins, currentAdminId, scopeLabels }: 
                     <p className="text-xs text-foreground-muted capitalize">{admin.role.replace('_', ' ')}</p>
                   </div>
                 </div>
-                <span
-                  className={`shrink-0 px-2 py-0.5 rounded-full text-xs font-medium ${
-                    admin.is_active !== false
-                      ? 'bg-green-500/10 text-green-700 dark:text-green-400'
-                      : 'bg-surface-secondary text-foreground-muted'
-                  }`}
-                >
+                <span className={`shrink-0 ${badgeCls(admin.is_active !== false ? 'green' : 'muted')}`}>
                   {admin.is_active !== false ? 'Active' : 'Inactive'}
                 </span>
               </div>
               <div className="flex flex-wrap gap-1 mt-2">
                 {isSuper ? (
-                  <span className="px-2 py-0.5 bg-purple-500/10 text-purple-700 dark:text-purple-400 rounded-full text-xs font-medium">
-                    All Access
-                  </span>
+                  <span className={badgeCls('blue')}>All Access</span>
                 ) : scopes.length > 0 ? (
                   <>
                     {scopes.slice(0, 4).map(scope => (
-                      <span
-                        key={scope}
-                        className="px-2 py-0.5 bg-surface-secondary text-foreground-secondary rounded-full text-xs"
-                      >
+                      <span key={scope} className={badgeCls('muted')}>
                         {scopeLabels[scope] || scope}
                       </span>
                     ))}
                     {scopes.length > 4 && (
-                      <span className="px-2 py-0.5 bg-surface-secondary text-foreground-muted rounded-full text-xs">
-                        +{scopes.length - 4}
-                      </span>
+                      <span className={badgeCls('muted')}>+{scopes.length - 4}</span>
                     )}
                   </>
                 ) : (
@@ -103,18 +91,10 @@ export default function TeamMobileList({ admins, currentAdminId, scopeLabels }: 
         {selected && (
           <div className="p-5 space-y-4">
             <div className="flex flex-wrap gap-2">
-              <span
-                className={`px-2 py-0.5 text-xs font-semibold rounded-full ${
-                  selected.is_active !== false
-                    ? 'bg-green-500/10 text-green-700 dark:text-green-400'
-                    : 'bg-surface-secondary text-foreground-muted'
-                }`}
-              >
+              <span className={badgeCls(selected.is_active !== false ? 'green' : 'muted')}>
                 {selected.is_active !== false ? 'Active' : 'Inactive'}
               </span>
-              <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-surface-secondary text-foreground-secondary capitalize">
-                {selected.role.replace('_', ' ')}
-              </span>
+              <span className={`capitalize ${badgeCls('muted')}`}>{selected.role.replace('_', ' ')}</span>
             </div>
             <div className="grid grid-cols-2 gap-x-4 gap-y-3">
               <div>
@@ -140,15 +120,10 @@ export default function TeamMobileList({ admins, currentAdminId, scopeLabels }: 
               <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1.5">Scopes</p>
               <div className="flex flex-wrap gap-1">
                 {isPlatformOwner(selected.role) ? (
-                  <span className="px-2 py-0.5 bg-purple-500/10 text-purple-700 dark:text-purple-400 rounded-full text-xs font-medium">
-                    All Access
-                  </span>
+                  <span className={badgeCls('blue')}>All Access</span>
                 ) : (selected.scopes || []).length > 0 ? (
                   (selected.scopes as string[]).map(s => (
-                    <span
-                      key={s}
-                      className="px-2 py-0.5 text-xs rounded-full bg-surface-secondary text-foreground-secondary"
-                    >
+                    <span key={s} className={badgeCls('muted')}>
                       {scopeLabels[s] || s}
                     </span>
                   ))

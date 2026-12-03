@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Check, Lock } from 'lucide-react'
 import { Card, LoadingTable, LoadingToolbar, PageBody, PageHeader, PageIcon } from '@/components/admin/kit'
+import { badgeCls } from '@/components/admin/kit/tones'
 
 export interface PlanLockedStateProps {
   feature: string
@@ -34,7 +35,7 @@ export default function PlanLockedState({ feature, description, benefits, planNa
         }
         title={feature}
         description={description}
-        badges={<span className="rounded-full bg-surface-secondary px-2 py-0.5 text-xs font-medium text-foreground-muted">Not in your plan</span>}
+        badges={<span className={badgeCls('muted')}>Not in your plan</span>}
       />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <div className="min-w-0 lg:col-span-2">
