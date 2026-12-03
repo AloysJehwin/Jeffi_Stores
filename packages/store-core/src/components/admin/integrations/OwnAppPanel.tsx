@@ -20,6 +20,7 @@ type AppState = {
   /** The flagship: its saved app is every store's default sign-in app. */
   isPlatform?: boolean
   redirectUris: string[]
+  loginUri?: string | null
 }
 
 const LABEL: Record<OwnAppFamily, string> = {
@@ -47,6 +48,7 @@ const HELP: Record<OwnAppFamily, string[]> = {
   ],
   amazon_seller: [
     'In Seller Central, open Develop apps and create an SP-API app. Copy its LWA client ID and secret, and the app ID (amzn1.sp.solution…).',
+    'Give the app these roles: Product Listing, Pricing, Inventory and Order Tracking, Amazon Fulfilment, Selling Partner Insights, Finance and Accounting. Easy Ship and shipment confirmation also need Direct-to-Consumer Shipping.',
   ],
   amazon_ads: [
     'In the Amazon developer console, create a Login with Amazon security profile that is approved for the Amazon Ads API.',
@@ -183,6 +185,12 @@ export default function OwnAppPanel({
               <CopyLinkButton key={u} url={u} />
             ))}
           </div>
+          {app.loginUri && (
+            <div className="space-y-1.5">
+              <p className="text-xs text-foreground-muted">And this as the Log-in URI:</p>
+              <CopyLinkButton url={app.loginUri} />
+            </div>
+          )}
           {canWrite ? (
             <>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

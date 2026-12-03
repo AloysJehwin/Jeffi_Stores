@@ -215,6 +215,7 @@ describe('integrations/resolve', () => {
         refreshToken: 'tenant-rtok',
         sellerId: 'tenant-seller',
         marketplaceId: 'tenant-marketplace',
+        spApiHost: process.env.AMAZON_SP_API_HOST || 'https://sellingpartnerapi-eu.amazon.com',
       })
     })
 

@@ -4,6 +4,7 @@ import { encryptToken, decryptToken } from '@/lib/crypto/token-cipher'
 import { verifyAdminState, returnToAdmin } from '@/lib/shared/oauth-state'
 import { oauthRedirectUri, tenantAdminBase, errorParam } from '@/lib/integrations/oauth'
 import { appForSource } from '@/lib/integrations/own-apps'
+import { AMAZON_STATE_COOKIE, AMAZON_STATE_COOKIE_PATH } from '@/lib/amazon/authorize'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,7 +16,14 @@ export async function GET(request: NextRequest) {
   const rawState = params.get('state')
   const state = rawState ? verifyAdminState(rawState) : null
   const backTo = `${await tenantAdminBase(state)}/amazon`
-  const fail = (reason: string) => returnToAdmin(`${backTo}?connected=0&provider=amazon&error=${reason}`)
+  // The code is in this URL: send no referrer on, and drop the sign-in cookie.
+  const done = (url: string) => {
+    const res = returnToAdmin(url)
+    res.headers.set('Referrer-Policy', 'no-referrer')
+    res.cookies.set(AMAZON_STATE_COOKIE, '', { path: AMAZON_STATE_COOKIE_PATH, maxAge: 0 })
+    return res
+  }
+  const fail = (reason: string) => done(`${backTo}?connected=0&provider=amazon&error=${reason}`)
 
   const err = params.get('error_description') || params.get('error')
   if (err) return fail(errorParam(err))
@@ -69,7 +77,7 @@ export async function GET(request: NextRequest) {
       ),
       meta: { seller_id: sellerId, marketplace_id: marketplaceId, connected_via: 'oauth' },
     })
-    return returnToAdmin(`${backTo}?connected=amazon`)
+    return done(`${backTo}?connected=amazon`)
   } catch (e) {
     return fail(errorParam(e))
   }
