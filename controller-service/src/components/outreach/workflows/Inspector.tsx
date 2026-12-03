@@ -425,6 +425,19 @@ export default function Inspector({ node, nodeIds, options, audience, disabled, 
         {!disabled && <IconButton icon={Trash2} label="Delete node" variant="danger" onClick={onDelete} />}
       </div>
       <p className="text-xs text-foreground-muted">{spec.description}</p>
+      {spec.outputs && (
+        <details className="text-xs text-foreground-muted">
+          <summary className="cursor-pointer select-none">What later steps can use</summary>
+          <dl className="mt-1.5 space-y-1">
+            {spec.outputs.map(o => (
+              <div key={o.key}>
+                <dt className="break-all font-mono text-foreground">{`{{nodes.${node.id}.${o.key}}}`}</dt>
+                <dd>{o.help}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
       <label className="block space-y-1 text-xs text-foreground-muted">
         Name on the canvas
         <input aria-label="Node name" className={inputCls} disabled={disabled} placeholder={spec.label} value={node.label ?? ''} onChange={e => onChange({ label: e.target.value })} />

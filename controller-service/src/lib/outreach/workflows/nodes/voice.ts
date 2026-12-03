@@ -3,6 +3,8 @@ import * as runs from '../../agent/runs'
 import { dialJobCall } from '../../agent/runtime'
 import { getAgent, loadJobSkill } from '../../agent/skill/store'
 import { outreachPool } from '../../db'
+import { normalizeTurns } from '../../turns'
+import { maskCallText } from '../call-log'
 import { at, actorOf, agentInputs, errText, minutesOf } from './shared'
 import type { NodeContext, NodeExecutor } from './types'
 
@@ -53,6 +55,55 @@ export const aiAgent: NodeExecutor = {
   },
 }
 
+const callIdOf = (ctx: NodeContext): string | null => {
+  const o = ctx.run.context.nodes[ctx.node.id] as { callId?: unknown } | undefined
+  return typeof o?.callId === 'string' ? o.callId : null
+}
+
+// The engine keeps a step's output only up to 8000 characters, so a long call keeps its latest turns.
+const TRANSCRIPT_BUDGET = 5500
+
+/** What later nodes can use from the call (documented in node-manifest.ts). Phone numbers are masked. */
+async function callTrace(callId: string | null, data: Record<string, unknown>): Promise<Record<string, unknown>> {
+  if (!callId) return {}
+  let row: Record<string, any> | undefined
+  try {
+    const r = await outreachPool().query(`SELECT duration_s, transcript, summary, error, recording_key, answered_at FROM outreach_calls WHERE id = $1`, [callId])
+    row = r.rows[0]
+  } catch {
+    return {}
+  }
+  if (!row) return {}
+  const answered = row.answered_at ? new Date(row.answered_at).getTime() : null
+  const turns = normalizeTurns(row.transcript).map(t => {
+    const at = t.at ? new Date(t.at).getTime() : NaN
+    return {
+      role: t.role,
+      text: maskCallText(t.text).slice(0, 600),
+      ...(answered != null && !Number.isNaN(at) ? { offsetS: Math.max(0, Math.round((at - answered) / 1000)) } : {}),
+      ...(t.interrupted ? { interrupted: true } : {}),
+    }
+  })
+  let first = turns.length
+  for (let used = 0; first > 0; first--) {
+    used += JSON.stringify(turns[first - 1]).length + turns[first - 1].text.length + 12
+    if (used > TRANSCRIPT_BUDGET) break
+  }
+  const kept = turns.slice(first)
+  return {
+    callId,
+    duration: row.duration_s ?? null,
+    transcript: kept,
+    transcriptText: kept.map(t => `${t.role === 'agent' ? 'Agent' : 'Caller'}: ${t.text}`).join('\n'),
+    ...(first > 0 ? { transcriptTruncated: true } : {}),
+    summary: row.summary ? maskCallText(String(row.summary)).slice(0, 800) : null,
+    hangupBy: typeof data.hangupBy === 'string' ? data.hangupBy : null,
+    endReason: typeof data.endReason === 'string' ? data.endReason : null,
+    error: row.error ? maskCallText(String(row.error)).slice(0, 300) : null,
+    hasRecording: !!row.recording_key,
+  }
+}
+
 /**
  * One call with the chosen agent. The job is made and taken at once (so the job runner leaves it), its run opened, and
  * the call dialled through the runtime's own dialler: window, DND, test numbers, daily cap, concurrency and the live-call
@@ -96,7 +147,7 @@ export const callPlace: NodeExecutor = {
         await release('contact_in_run')
         return { kind: 'delay', until: at(ctx.now, 15).toISOString(), blocked: true, reason: 'contact_in_agent_run' }
       }
-      const r = await dialJobCall(ctx.contact, job, ctx.now)
+      const r = await dialJobCall(ctx.contact, job, ctx.now, { runId: ctx.run.id, nodeId: ctx.node.id, seq: ctx.run.steps })
       if ('callId' in r) {
         await outreachPool().query(`UPDATE outreach_calls SET workflow_run_id = $2 WHERE id = $1`, [r.callId, ctx.run.id]).catch(() => {})
         return {
@@ -117,7 +168,7 @@ export const callPlace: NodeExecutor = {
     const jobId = jobIdOf(ctx)
     if (event === 'timeout') {
       if (jobId) await failJob(jobId, 'timeout', 'workflow_timeout').catch(() => {})
-      return { port: 'no_answer', output: { timedOut: true } }
+      return { port: 'no_answer', output: { timedOut: true, ...(await callTrace(callIdOf(ctx), {})) } }
     }
     const d = event.data
     const answered = d.answered === true
@@ -125,7 +176,7 @@ export const callPlace: NodeExecutor = {
       if (answered) await completeJob(jobId, 'call_ended', { actor: actorOf(ctx) }).catch(() => {})
       else await failJob(jobId, 'unreachable', 'call_unanswered').catch(() => {})
     }
-    const output = { callId: d.callId ?? null, answered, outcome: d.outcome ?? null, status: d.status ?? null }
+    const output = { callId: d.callId ?? null, answered, outcome: d.outcome ?? null, status: d.status ?? null, ...(await callTrace(typeof d.callId === 'string' ? d.callId : null, d)) }
     return { port: answered ? 'answered' : d.status === 'failed' ? 'failed' : 'no_answer', output }
   },
 }

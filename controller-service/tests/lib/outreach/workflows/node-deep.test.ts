@@ -532,6 +532,31 @@ describe('call.place: retries, timeouts and what it leaves behind', () => {
     expect(h.query.mock.calls.some(([sql]) => String(sql).includes('UPDATE outreach_calls SET workflow_run_id'))).toBe(true)
   })
 
+  it('tells the dialler which step is calling, so the call logs onto this run', async () => {
+    await place()
+    expect(h.dialJobCall.mock.calls[0][3]).toEqual({ runId: 'r1', nodeId: 'n', seq: 3 })
+  })
+
+  it('puts the transcript and how it ended in the output, numbers masked and a long call trimmed', async () => {
+    const turns = [
+      { role: 'agent', text: 'Hello', at: '2026-12-02T06:00:02Z' },
+      { role: 'caller', text: 'ring me on +91 98765 43210', at: '2026-12-02T06:00:07Z' },
+    ]
+    const row = { duration_s: 42, answered_at: '2026-12-02T06:00:00Z', recording_key: 'k', summary: null, error: null, transcript: turns }
+    h.query.mockImplementation(async (sql: string) => ({ rows: String(sql).startsWith('SELECT duration_s') ? [row] : [] }))
+    const waiting = ctx({ skillId: AGENT_ID }, { nodes: { n: { callId: 'call1', jobId: 'job1' } } })
+    const event = { kind: 'call.ended' as const, subjectType: 'contact' as const, subjectId: 'c1', data: { callId: 'call1', answered: true, hangupBy: 'caller', endReason: 'remote_hangup' } }
+    const r: any = await callPlace.resume!(waiting, event)
+    expect(r.output).toMatchObject({ duration: 42, hangupBy: 'caller', endReason: 'remote_hangup', hasRecording: true, transcriptText: 'Agent: Hello\nCaller: ring me on ••••3210' })
+    expect(r.output.transcript[0]).toEqual({ role: 'agent', text: 'Hello', offsetS: 2 })
+
+    row.transcript = Array.from({ length: 200 }, (_, i) => ({ role: 'caller', text: `line ${i} ${'x'.repeat(100)}`, at: '2026-12-02T06:00:07Z' }))
+    const long: any = await callPlace.resume!(waiting, event)
+    expect(long.output.transcriptTruncated).toBe(true)
+    expect(JSON.stringify(long.output).length).toBeLessThan(8000)
+    expect(long.output.transcript.at(-1).text).toContain('line 199')
+  })
+
   it('a replayed step asks for the same job: the job key is the run, the node and the step', async () => {
     await place()
     await place()

@@ -50,6 +50,8 @@ export interface NodeSpec {
   waits?: boolean
   /** Touches the contact's phone (call, WhatsApp, SMS): runs under the per-phone lock and the outreach guards. */
   channel?: boolean
+  /** What the step puts out, readable later as {{nodes.<id>.<key>}}. */
+  outputs?: readonly { key: string; help: string }[]
 }
 
 /** Store events for a shopper workflow. */
@@ -220,6 +222,21 @@ export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
     ],
     waits: true,
     channel: true,
+    outputs: [
+      { key: 'callId', help: 'The call.' },
+      { key: 'answered', help: 'True when the contact picked up.' },
+      { key: 'status', help: 'completed, no_answer, busy, voicemail or failed.' },
+      { key: 'outcome', help: 'What the agent recorded (interested, callback and so on).' },
+      { key: 'duration', help: 'Seconds connected.' },
+      { key: 'transcript', help: 'Turns as {role: agent|caller, text, offsetS, interrupted}; phone numbers masked.' },
+      { key: 'transcriptText', help: 'The same turns as "Agent: …" and "Caller: …" lines.' },
+      { key: 'transcriptTruncated', help: 'True when only the latest turns of a long call are kept.' },
+      { key: 'summary', help: 'The call summary, when there is one.' },
+      { key: 'hangupBy', help: 'caller, agent, system or operator.' },
+      { key: 'endReason', help: 'Why the call ended.' },
+      { key: 'error', help: 'The error of a failed call.' },
+      { key: 'hasRecording', help: 'True when a recording was stored.' },
+    ],
   },
 
   // Waiting
