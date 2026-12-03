@@ -252,7 +252,7 @@ export default function WalletClient({
       {aiSpend.length > 0 && <AiSpendSection rows={aiSpend} days={aiSpendDays} />}
 
       <Card title="Ledger" flush>
-        <div className="px-5 pb-4">
+        <div className="px-4 pb-4 sm:px-5">
           <ListFilters entity="wallet" fields={WALLET_FIELDS} search={WALLET_SEARCH} noun="Entries" exportable />
         </div>
         <DataTable<LedgerEntry> bare mode="server" loadPage={loadPage} rows={ledger.rows} total={ledger.total} page={1} pageSize={ledger.pageSize} noun="entries" cols={cols} rowKey={e => e.id} exportKey="wallet" empty="No matching entries." />

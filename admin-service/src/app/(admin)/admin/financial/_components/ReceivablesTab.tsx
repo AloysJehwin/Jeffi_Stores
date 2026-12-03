@@ -28,6 +28,7 @@ import {
   useFinancePeriod,
   type FinanceOverviewContract,
 } from './finance'
+import { pinLastCol } from './shared'
 
 // Finance → Receivables, cloned from the AiCosts tab shape. Range comes from the shared ?from&to;
 // each row deep-links into orders/customers and the mark-paid button hits the existing write route.
@@ -161,14 +162,16 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
       label: '',
       render: r =>
         canWrite ? (
-          <button
-            type="button"
-            className={btnGhost}
-            disabled={paying === r.order_id}
-            onClick={() => markPaid(r.order_id)}
-          >
-            {paying === r.order_id ? '…' : 'Mark paid'}
-          </button>
+          <div className="text-right">
+            <button
+              type="button"
+              className={btnGhost}
+              disabled={paying === r.order_id}
+              onClick={() => markPaid(r.order_id)}
+            >
+              {paying === r.order_id ? '…' : 'Mark paid'}
+            </button>
+          </div>
         ) : null,
     },
   ]
@@ -229,7 +232,9 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
       </Section>
 
       <Section title="Overdue invoices">
-        <Table rows={d.overdue} cols={overdueCols} rowKey={r => r.order_id} empty="Nothing overdue in this period." />
+        <div className={pinLastCol}>
+          <Table rows={d.overdue} cols={overdueCols} rowKey={r => r.order_id} empty="Nothing overdue in this period." />
+        </div>
       </Section>
     </div>
   )

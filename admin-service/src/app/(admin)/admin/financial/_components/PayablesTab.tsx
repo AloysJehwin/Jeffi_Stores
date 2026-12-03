@@ -20,7 +20,7 @@ import {
   type AgingDonutRow,
 } from './finance'
 import { PayablesPayModal } from './PayablesPayModal'
-import { StatusBadge, formatINR } from './shared'
+import { StatusBadge, formatINR, pinLastCol } from './shared'
 
 // Client-side mirror of the server contract (see api/.../payables/summary.ts). Narrowed once here.
 
@@ -100,18 +100,24 @@ export function PayablesTab({ initialData: _initialData }: { initialData?: unkno
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <FinancePeriodBar onRefresh={reload} busy={loading} actions={<ExportButton exportKey="financial.payables" range={{ from, to }} />} />
-        {canWrite && (
-          <button
-            type="button"
-            onClick={() => setShowAdd(true)}
-            className="control-md inline-flex items-center gap-1.5 rounded-lg bg-accent-500 px-3 text-sm font-medium text-white hover:bg-accent-600"
-          >
-            <Plus className="h-4 w-4" /> Add bill
-          </button>
-        )}
-      </div>
+      <FinancePeriodBar
+        onRefresh={reload}
+        busy={loading}
+        actions={
+          <>
+            <ExportButton exportKey="financial.payables" range={{ from, to }} />
+            {canWrite && (
+              <button
+                type="button"
+                onClick={() => setShowAdd(true)}
+                className="control-md inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-accent-500 px-3 text-sm font-medium text-white hover:bg-accent-600"
+              >
+                <Plus className="h-4 w-4 shrink-0" /> Add bill
+              </button>
+            )}
+          </>
+        }
+      />
 
       {error && <Banner ok={false}>{error}</Banner>}
       {loading && !data ? <PayablesTabSkeleton /> : data && <Body d={data} canWrite={canWrite} onPay={setPayBill} />}
@@ -203,13 +209,15 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
       label: '',
       render: r =>
         canWrite ? (
-          <button
-            type="button"
-            onClick={() => onPay(r)}
-            className="control-sm rounded-md bg-accent-500 px-2 text-xs font-medium text-white hover:bg-accent-600"
-          >
-            Pay
-          </button>
+          <div className="text-right">
+            <button
+              type="button"
+              onClick={() => onPay(r)}
+              className="control-sm rounded-md bg-accent-500 px-2 text-xs font-medium text-white hover:bg-accent-600"
+            >
+              Pay
+            </button>
+          </div>
         ) : null,
     },
   ]
@@ -284,7 +292,9 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
       />
 
       <Section title="Open bills">
-        <Table rows={d.top} cols={billCols} rowKey={r => r.id} empty="No open bills right now." />
+        <div className={pinLastCol}>
+          <Table rows={d.top} cols={billCols} rowKey={r => r.id} empty="No open bills right now." />
+        </div>
       </Section>
 
       <Section title="Top suppliers by outstanding">

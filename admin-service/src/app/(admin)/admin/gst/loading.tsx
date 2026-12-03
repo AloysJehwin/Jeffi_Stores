@@ -3,7 +3,7 @@ import { GstKpisSkeleton, GstTabSkeleton } from './_components/GstSkeleton'
 
 export default function Loading() {
   return (
-    <PageLoading title="GST Compliance" description="GSTR-1 · GSTR-3B · e-Invoice status · ITC Ledger" actions={1}>
+    <PageLoading title="GST Compliance" description="GSTR-1 · GSTR-3B · e-Invoice status · ITC Ledger" actions={2}>
       <div className="flex flex-wrap items-end gap-3">
         <div className="inline-flex h-control max-w-full items-center overflow-x-auto rounded-lg border border-border-default bg-surface-elevated p-0.5">
           {['This Month', 'Last Month', 'This Quarter', 'Custom'].map((p, i) => (
