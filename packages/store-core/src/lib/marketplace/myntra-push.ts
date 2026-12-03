@@ -296,7 +296,8 @@ function packetEvent(p: Payload & { context: MyntraContext }): NormalizedOrder {
   return {
     channel: 'myntra',
     externalOrderId: ctx.externalOrderId,
-    status,
+    // A packet whose items are all gone says nothing about the rest of the order.
+    status: ctx.packetLines.length && !mine.length ? ctx.status : status,
     rawStatus: event.toUpperCase(),
     eventAt: at,
     currency: 'INR',
