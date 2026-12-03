@@ -1,6 +1,7 @@
 'use client'
 
 import { Fragment, useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
 import { ChevronDown, ChevronRight, FileKey, History, RefreshCw, RotateCw, ShieldOff, Users } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { Dialog } from '@/components/admin/kit/dialog'
@@ -14,7 +15,7 @@ import type { SystemPlan, PlanItem } from '@controller/lib/team-access/provision
 import type { AccessMode, ModeSystem } from '@controller/lib/team-access/provisioning/settings'
 import type { CertPlan } from '@controller/lib/team-access/provisioning/certificates'
 
-type Data = AccessOverview & { canWrite: boolean; canSetMode: boolean }
+type Data = AccessOverview & { canWrite: boolean; canSetMode: boolean; me?: string }
 type Member = Data['members'][number]
 type System = 'github' | 'azure' | 'aws'
 
@@ -84,11 +85,26 @@ function itemLabel(i: PlanItem, mode: AccessMode): string {
       return 'Extra grant (Cloud access)'
     case 'granted':
       return 'Granted'
+    case 'invited':
+      return 'Invitation pending: not accepted yet'
     case 'pending':
       return 'Pending'
     case 'failed':
       return 'Failed'
   }
+}
+
+// Blocked only because the username is missing (the planner's NO_GITHUB_LOGIN).
+const needsLogin = (m: Member, p: SystemPlan) => p.system === 'github' && !m.github_login && p.items.some(i => i.status === 'blocked' && /GitHub username/.test(i.reason ?? ''))
+
+function FixLogin({ m, me, canWrite }: { m: Member; me?: string; canWrite: boolean }) {
+  const href = m.id === me ? '/settings' : canWrite ? `/team?tab=members&github=${m.id}` : null
+  if (!href) return <div className="mt-1 text-xs text-foreground-muted">No GitHub username</div>
+  return (
+    <Link href={href} className="mt-1 block text-xs font-medium text-amber-600 underline underline-offset-2 dark:text-amber-400">
+      Add GitHub username
+    </Link>
+  )
 }
 
 const itemTone = (s: PlanItem['status']) => (s === 'failed' ? 'text-red-600 dark:text-red-400' : s === 'granted' ? 'text-foreground' : 'text-foreground-muted')
@@ -258,6 +274,7 @@ export default function AccessPanel() {
                             {p ? (
                               <>
                                 <StatusBadge status={p.state} map={STATE} />
+                                {needsLogin(m, p) && <FixLogin m={m} me={data.me} canWrite={data.canWrite} />}
                                 {p.state === 'failed' && (p.error || p.items.find(i => i.error)?.error) && (
                                   <div className="mt-1 max-w-xs text-xs text-red-600 dark:text-red-400">{p.error || p.items.find(i => i.error)?.error}</div>
                                 )}

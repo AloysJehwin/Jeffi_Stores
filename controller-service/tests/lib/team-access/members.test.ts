@@ -31,7 +31,8 @@ vi.mock('@/lib/controller-auth/users', async () => {
   }
 })
 vi.mock('@/lib/controller-auth/sessions', () => ({ revokeAllControllerSessions: vi.fn(async () => 2) }))
-vi.mock('@/lib/controller-auth/emails', () => ({ sendControllerInvite: vi.fn() }))
+vi.mock('@/lib/controller-auth/emails', () => ({ sendControllerInvite: vi.fn(), sendGithubLoginNotice: vi.fn(async () => undefined) }))
+vi.mock('@controller/lib/team-access/github-login', () => ({ checkGithubLogin: vi.fn(async (_id: string, v: unknown) => (v ? String(v) : null)), saveGithubLogin: vi.fn() }))
 vi.mock('@/lib/controller-auth/audit', () => ({ controllerAudit: vi.fn() }))
 const certs = vi.hoisted(() => ({
   hasLiveCertificate: vi.fn(async () => false),
@@ -43,8 +44,9 @@ vi.mock('@controller/lib/team-access/grants', () => ({ revokeAllGrantsFor: vi.fn
 vi.mock('@controller/lib/team-access/provisioning/reconcile', () => ({ reconcileSoon: vi.fn() }))
 vi.mock('@controller/lib/team-access/roles', () => ({ loadRolePresets: vi.fn(async () => h.presets) }))
 
-import { expireDueMembers, inviteMember, reactivateMember, reissueCertificate, removeMember, resendInvite, revokeCertificate, setMemberScopes, suspendMember, updateMember } from '@controller/lib/team-access/members'
-import { sendControllerInvite } from '@/lib/controller-auth/emails'
+import { expireDueMembers, inviteMember, reactivateMember, reissueCertificate, removeMember, resendInvite, revokeCertificate, setMemberGithubLogin, setMemberScopes, suspendMember, updateMember } from '@controller/lib/team-access/members'
+import { sendControllerInvite, sendGithubLoginNotice } from '@/lib/controller-auth/emails'
+import { saveGithubLogin } from '@controller/lib/team-access/github-login'
 import { revokeAllControllerSessions } from '@/lib/controller-auth/sessions'
 import { revokeAllGrantsFor } from '@controller/lib/team-access/grants'
 import { reconcileSoon } from '@controller/lib/team-access/provisioning/reconcile'
@@ -254,5 +256,23 @@ describe('member scopes', () => {
     await expect(removeMember(last, 'a4')).rejects.toMatchObject({ status: 409 })
     await expect(updateMember(last, 'a4', { role: 'manager' })).rejects.toMatchObject({ status: 409 })
     expect(h.users.get('a4')).toMatchObject({ role: 'administrator', status: 'active' })
+  })
+})
+
+describe('a member’s GitHub username, set for them', () => {
+  it('saves, audits, tells the member and reconciles', async () => {
+    await setMemberGithubLogin(manager, 'd1', 'octo-cat')
+    expect(saveGithubLogin).toHaveBeenCalledWith('d1', 'octo-cat')
+    expect(sendGithubLoginNotice).toHaveBeenCalledWith(expect.objectContaining({ email: 'd@x.test', login: 'octo-cat', by: manager.email }))
+    expect(vi.mocked(controllerAudit).mock.calls.at(-1)![0]).toMatchObject({ action: 'member_github_changed', metadata: { after: { github_login: 'octo-cat' }, member_emailed: true } })
+    expect(vi.mocked(reconcileSoon).mock.calls.at(-1)!.slice(0, 2)).toEqual(['d1', 'github_login'])
+  })
+
+  it('does nothing when unchanged, and needs team write over the member', async () => {
+    put({ id: 'd2', email: 'd2@x.test', role: 'developer', github_login: 'same' })
+    await setMemberGithubLogin(manager, 'd2', 'same')
+    expect(saveGithubLogin).not.toHaveBeenCalled()
+    await expect(setMemberGithubLogin(manager, 'm1', 'x')).rejects.toMatchObject({ status: 403 })
+    await expect(setMemberGithubLogin({ userId: 'v1', email: 'v@x.test', role: 'viewer' }, 'd1', 'x')).rejects.toMatchObject({ status: 403 })
   })
 })

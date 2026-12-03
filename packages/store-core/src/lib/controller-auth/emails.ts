@@ -72,3 +72,34 @@ export async function sendControllerInvite(a: { email: string; role: ControllerR
     entityId: null,
   })
 }
+
+/** A team manager set or removed the member's GitHub username. */
+export async function sendGithubLoginNotice(a: { email: string; name?: string | null; login: string | null; by: string }): Promise<void> {
+  const url = `${controllerBaseUrl()}/settings`
+  const did = a.login ? `set your GitHub username to ${a.login}` : 'removed your GitHub username'
+  const next = a.login
+    ? 'Repository access goes to that GitHub account. If GitHub sends you an invitation, accept it.'
+    : 'Repository access on GitHub is taken back until a username is set again.'
+  const html = mailShell({
+    brand: BRAND,
+    kicker: 'Team access',
+    title: 'Your GitHub username changed',
+    preheader: `${a.by} ${did}.`,
+    content: `
+      <p>Hello ${esc(a.name || 'there')}, ${esc(a.by)} ${esc(did)}.</p>
+      <p>${next}</p>
+      <p>Not your account? Correct it in <a href="${url}">Settings</a> or reply to the person who changed it.</p>`,
+    footerLines: [`${BRAND}: platform access`, 'This is an automated message.'],
+  })
+  await sendAuditedMail({
+    from: adminMailFrom(),
+    to: a.email,
+    subject: 'Your GitHub username on the Jeffi controller changed',
+    html,
+    text: `${a.by} ${did}.\n\n${next}\n\nSettings: ${url}`,
+    kind: 'admin_notification',
+    templateName: 'controller_github_login',
+    entityType: null,
+    entityId: null,
+  })
+}

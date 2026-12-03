@@ -5,8 +5,8 @@ import { CONTROLLER_BRAND } from '@/lib/controller-auth/emails'
 import { effectiveScopes, isCustomScopes } from '@/lib/controller-auth/roles'
 import { confirmTotp, startTotp } from '@/lib/controller-auth/login'
 import { listControllerSessions, type ControllerSession } from '@/lib/controller-auth/sessions'
-import { cleanName, getControllerUser, markRecoveryCodesSaved, replaceRecoveryCodes, saveTotp, setGithubLogin, setName } from '@/lib/controller-auth/users'
-import { isGithubLogin } from './connectors/github'
+import { cleanName, getControllerUser, markRecoveryCodesSaved, replaceRecoveryCodes, saveTotp, setName } from '@/lib/controller-auth/users'
+import { checkGithubLogin, saveGithubLogin } from './github-login'
 import { TeamError } from './errors'
 import { reconcileSoon } from './provisioning/reconcile'
 
@@ -52,11 +52,9 @@ export async function renameSelf(req: Request, s: ControllerSession, raw: unknow
 }
 
 export async function setGithubLoginSelf(req: Request, s: ControllerSession, raw: unknown) {
-  const v = typeof raw === 'string' ? raw.trim() : ''
-  if (v && !isGithubLogin(v)) throw new TeamError(400, 'That isn’t a valid GitHub username.')
-  const login = v || null
-  await setGithubLogin(s.userId, login)
-  void audit(s, 'profile_updated', login ? 'Set their GitHub username' : 'Removed their GitHub username', req)
+  const login = await checkGithubLogin(s.userId, raw)
+  await saveGithubLogin(s.userId, login)
+  void audit(s, 'profile_updated', login ? 'Set their GitHub username' : 'Removed their GitHub username', req, { github_login: login })
   // GitHub access follows the username: given to a new one, taken from an old one.
   reconcileSoon(s.userId, 'github_login', null, req)
   return { ok: true, githubLogin: login }

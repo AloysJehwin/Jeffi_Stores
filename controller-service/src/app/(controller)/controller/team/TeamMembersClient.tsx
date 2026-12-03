@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { CalendarClock, KeyRound, Mail, Pause, Play, Plus, RefreshCw, RotateCw, ShieldCheck, ShieldOff, UserMinus } from 'lucide-react'
+import Link from 'next/link'
+import { CalendarClock, GitBranch, KeyRound, Mail, Pause, Play, Plus, RefreshCw, RotateCw, ShieldCheck, ShieldOff, UserMinus } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import Select from '@/components/ui/Select'
 import DatePicker from '@/components/ui/DatePicker'
@@ -33,6 +34,7 @@ export interface Member {
   passkeys: number
   totp: boolean
   owner: boolean
+  github_login?: string | null
   certificate?: { serial: string; expires_at: string; revoked_at: string | null; downloaded: boolean } | null
 }
 
@@ -73,7 +75,7 @@ const day = (v: string | null) => (v ? new Date(v).toLocaleDateString('en-IN', {
 const endOfDayIso = (d: string) => new Date(`${d}T23:59:59`).toISOString()
 const roleOptions = (roles: ControllerRole[]) => roles.map(r => ({ value: r, label: ROLE_LABELS[r] }))
 
-type Dlg = { kind: 'invite' } | { kind: 'role' | 'expiry' | 'offboard' | 'scopes' | 'revokeCert'; m: Member } | null
+type Dlg = { kind: 'invite' } | { kind: 'role' | 'expiry' | 'offboard' | 'scopes' | 'revokeCert' | 'github'; m: Member } | null
 
 export default function TeamMembersClient({ initial }: { initial?: MembersData }) {
   const [data, setData] = useState<MembersData | null>(initial ?? null)
@@ -115,6 +117,16 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
   const canInvite = !!data?.assignableRoles.length
   useEffect(() => {
     if (canInvite && new URLSearchParams(window.location.search).get('invite') === '1') setDlg({ kind: 'invite' })
+  }, [canInvite])
+
+  // /team?github=<id> (from the Access tab) opens that member's GitHub username dialog.
+  useEffect(() => {
+    if (!data?.assignableRoles.length) return
+    const id = new URLSearchParams(window.location.search).get('github')
+    const m = id ? data.members.find(x => x.id === id && !x.owner && x.id !== data.me.id && x.status !== 'removed') : null
+    if (m) setDlg(d => d ?? { kind: 'github', m })
+    // Only on the first load of the list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canInvite])
 
   if (error && !data) return <ErrorState body={error} actionNode={<button type="button" className={btnGhost} onClick={load}>Retry</button>} />
@@ -171,6 +183,19 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
                       <div className="font-medium text-foreground">{m.name || m.email}</div>
                       {m.name && <div className="text-xs text-foreground-muted">{m.email}</div>}
                       {m.owner && <span className="text-xs text-foreground-muted">Owner</span>}
+                      {!m.owner && m.status !== 'removed' &&
+                        (m.github_login ? (
+                          <div className="text-xs text-foreground-muted">GitHub @{m.github_login}</div>
+                        ) : (
+                          <div className="text-xs text-amber-600 dark:text-amber-400">
+                            No GitHub username
+                            {manageable ? (
+                              <button type="button" className="ml-1 font-medium underline underline-offset-2" onClick={() => setDlg({ kind: 'github', m })}>Add</button>
+                            ) : m.id === data.me.id ? (
+                              <Link href="/settings" className="ml-1 font-medium underline underline-offset-2">Add yours</Link>
+                            ) : null}
+                          </div>
+                        ))}
                     </td>
                     <td className="px-3 py-2">
                       {ROLE_LABELS[m.role] ?? m.role}
@@ -197,6 +222,7 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
                           <IconButton icon={ShieldCheck} label="Change role" onClick={() => setDlg({ kind: 'role', m })} />
                           {m.role !== 'administrator' && <IconButton icon={KeyRound} label="Permissions" onClick={() => setDlg({ kind: 'scopes', m })} />}
                           <IconButton icon={CalendarClock} label="Set access end date" onClick={() => setDlg({ kind: 'expiry', m })} />
+                          <IconButton icon={GitBranch} label="GitHub username" onClick={() => setDlg({ kind: 'github', m })} />
                           {m.status === 'active' && <IconButton icon={Pause} label="Suspend" busy={busy === m.id} onClick={() => patch(m, { action: 'suspend' }, 'Member suspended.')} />}
                           {m.status === 'suspended' && <IconButton icon={Play} label="Reactivate" busy={busy === m.id} onClick={() => patch(m, { action: 'reactivate' }, 'Member reactivated.')} />}
                           <IconButton icon={RotateCw} label="Re-issue certificate" busy={busy === `cert:${m.id}`} onClick={() => send(`cert:${m.id}`, `/api/controller/team/members/${m.id}/certificate`, 'POST', undefined, 'A new certificate link was emailed.')} />
@@ -252,6 +278,16 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
           onClose={() => setDlg(null)}
           onSubmit={async accessExpiresAt => {
             if (await patch(dlg.m, { accessExpiresAt }, 'Access end date saved.')) setDlg(null)
+          }}
+        />
+      )}
+      {dlg?.kind === 'github' && (
+        <GithubDialog
+          m={dlg.m}
+          busy={busy === dlg.m.id}
+          onClose={() => setDlg(null)}
+          onSubmit={async githubLogin => {
+            if (await patch(dlg.m, { githubLogin }, githubLogin ? 'GitHub username saved.' : 'GitHub username removed.')) setDlg(null)
           }}
         />
       )}
@@ -370,6 +406,33 @@ function ExpiryDialog({ m, busy, onClose, onSubmit }: { m: Member; busy: boolean
     >
       <FormField label="Access ends" hint="Leave empty for no end date.">
         <DatePicker value={end} onChange={setEnd} clearable aria-label="Access end date" />
+      </FormField>
+    </Dialog>
+  )
+}
+
+function GithubDialog({ m, busy, onClose, onSubmit }: { m: Member; busy: boolean; onClose: () => void; onSubmit: (login: string) => void }) {
+  const [login, setLogin] = useState(m.github_login ?? '')
+  const next = login.trim().replace(/^@/, '')
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title="GitHub username"
+      description={m.email}
+      footer={
+        <>
+          <button type="button" className={btnGhost} onClick={onClose}>
+            Cancel
+          </button>
+          <button type="button" className={btnPrimary} disabled={busy || next === (m.github_login ?? '')} onClick={() => onSubmit(next)}>
+            Save
+          </button>
+        </>
+      }
+    >
+      <FormField label="Their GitHub username" htmlFor="member-github" hint="As in github.com/<name>. They are emailed about the change. Leave empty to remove it.">
+        <TextInput id="member-github" value={login} onChange={e => setLogin(e.target.value)} autoComplete="off" spellCheck={false} />
       </FormField>
     </Dialog>
   )

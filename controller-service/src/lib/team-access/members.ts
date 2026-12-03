@@ -1,6 +1,6 @@
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { controllerAudit } from '@/lib/controller-auth/audit'
-import { sendControllerInvite } from '@/lib/controller-auth/emails'
+import { sendControllerInvite, sendGithubLoginNotice } from '@/lib/controller-auth/emails'
 import {
   assignableRoles,
   canManage,
@@ -19,6 +19,7 @@ import {
 } from '@/lib/controller-auth/roles'
 import { revokeAllControllerSessions } from '@/lib/controller-auth/sessions'
 import { cleanName, getControllerUser, getControllerUserByEmail, isOwnerEmail, newInviteToken, type ControllerUser } from '@/lib/controller-auth/users'
+import { checkGithubLogin, saveGithubLogin } from './github-login'
 import { revokeAllGrantsFor } from './grants'
 import { hasLiveCertificate, issueMemberCertificate, revokeMemberCertificates } from './certificates'
 import { TeamError, type Actor } from './errors'
@@ -158,6 +159,29 @@ export async function updateMember(actor: Actor, id: string, input: { role?: unk
   void audit(actor, u, 'member_updated', `Changed ${u.email}: ${cols.join(', ')}`, req, { before: { role: u.role, name: u.name, access_expires_at: u.access_expires_at, scopes: u.scopes }, after: changes })
   // The new role's GitHub, Azure and AWS access follows (provisioning/).
   if (changes.role) reconcileSoon(u.id, 'role_changed', actor, req)
+  return (await getControllerUser(u.id))!
+}
+
+/** Sets or corrects a member's GitHub username for them (empty removes it). They are told by email. */
+export async function setMemberGithubLogin(actor: Actor, id: string, raw: unknown, req?: Request | null): Promise<ControllerUser> {
+  const u = await target(actor, id)
+  if (u.status === 'removed') throw new TeamError(409, 'This member was removed.')
+  const login = await checkGithubLogin(u.id, raw)
+  if (login === (u.github_login || null)) return u
+  await saveGithubLogin(u.id, login)
+  const told = await sendGithubLoginNotice({ email: u.email, name: u.name, login, by: actor.email }).then(
+    () => true,
+    err => {
+      console.warn('[controller-team] GitHub username notice not sent to', u.email, (err as Error)?.message)
+      return false
+    }
+  )
+  void audit(actor, u, 'member_github_changed', login ? `Set ${u.email}'s GitHub username to ${login}` : `Removed ${u.email}'s GitHub username`, req, {
+    before: { github_login: u.github_login },
+    after: { github_login: login },
+    member_emailed: told,
+  })
+  reconcileSoon(u.id, 'github_login', actor, req)
   return (await getControllerUser(u.id))!
 }
 
