@@ -27,7 +27,14 @@ export interface PlanMember {
 
 export type SystemState = 'skipped' | 'off' | 'failed' | 'planned' | 'pending' | 'blocked' | 'granted' | 'revoked' | 'none'
 
-export type ItemStatus = 'granted' | 'pending' | 'failed' | 'waiting' | 'to_grant' | 'to_retry' | 'to_replace' | 'to_revoke' | 'blocked' | 'extra'
+export type ItemStatus = 'granted' | 'invited' | 'pending' | 'failed' | 'waiting' | 'to_grant' | 'to_retry' | 'to_replace' | 'to_revoke' | 'blocked' | 'extra'
+
+export const NO_GITHUB_LOGIN = 'No GitHub username on their profile.'
+
+/** A GitHub grant the member has to accept before it gives them anything. */
+export const isInvited = (ref: Record<string, unknown> | null | undefined) => ref?.state === 'pending' || typeof ref?.invitationId === 'number'
+const inviteHint = (ref: Record<string, unknown>) =>
+  typeof ref.repo === 'string' ? `They accept the invitation at github.com/${ref.repo}/invitations.` : 'They accept the organisation invitation GitHub emailed them.'
 
 export interface PlanItem {
   target: string
@@ -55,6 +62,8 @@ export interface SystemPlan {
   revoke: string[]
   /** GitHub grants (ids) made for an old username: taken back, then given to the current one. */
   replace: string[]
+  /** Invitations (grant ids) to re-read: accepted, still open or gone. */
+  check: string[]
   items: PlanItem[]
 }
 
@@ -84,7 +93,7 @@ export function planSystem(m: PlanMember, system: ProvisionedSystem, grants: Acc
   const now = opts.now ?? Date.now()
   const force = !!opts.force
   const mine = grants.filter(g => g.connector === system)
-  const base = { system, label: SYSTEM_LABELS[system], mode, error: null, desired: [] as string[], grant: [] as string[], retry: [] as string[], revoke: [] as string[], replace: [] as string[], items: [] as PlanItem[] }
+  const base = { system, label: SYSTEM_LABELS[system], mode, error: null, desired: [] as string[], grant: [] as string[], retry: [] as string[], revoke: [] as string[], replace: [] as string[], check: [] as string[], items: [] as PlanItem[] }
   // The founder's own accounts: never touched by the automation.
   if (m.owner) return { ...base, state: 'skipped', items: mine.filter(g => OPEN.includes(g.state)).map(g => item(g.target, 'extra', g)) }
 
@@ -96,6 +105,7 @@ export function planSystem(m: PlanMember, system: ProvisionedSystem, grants: Acc
   const retry: string[] = []
   const revoke: string[] = []
   const replace: string[] = []
+  const check: string[] = []
   const gh = (m.github_login || '').toLowerCase()
 
   for (const t of targets) {
@@ -107,26 +117,40 @@ export function planSystem(m: PlanMember, system: ProvisionedSystem, grants: Acc
         items.push(item(t, 'to_replace', open, `GitHub username changed from ${was}.`))
       } else {
         revoke.push(open.id)
-        items.push(item(t, 'to_revoke', open, gh ? null : 'No GitHub username on their profile.'))
+        items.push(item(t, 'to_revoke', open, gh ? null : NO_GITHUB_LOGIN))
       }
       continue
     }
     if (open) {
-      items.push(item(t, open.state === 'active' ? 'granted' : 'pending', open))
+      if (system === 'github' && open.state === 'active' && isInvited(open.external_ref)) {
+        if (open.origin === 'role') check.push(open.id)
+        items.push(item(t, 'invited', open, inviteHint(open.external_ref)))
+      } else items.push(item(t, open.state === 'active' ? 'granted' : 'pending', open))
       continue
     }
     const failed = mine.find(g => g.target === t && g.state === 'failed' && g.origin === 'role')
     if (failed) {
-      if (due(failed, now, force)) {
+      // A failed grant still holding an old username's access: that is taken back first, not overwritten.
+      const old = system === 'github' && failed.activated_at ? loginOf(failed) : null
+      if (!due(failed, now, force)) items.push(item(t, 'waiting', failed, failed.next_attempt_at ? null : 'Retries used up: press Retry.'))
+      else if (old && old.toLowerCase() !== gh) {
+        if (gh && status.configured && allowed.has(t)) {
+          replace.push(failed.id)
+          items.push(item(t, 'to_replace', failed, `GitHub username changed from ${old}.`))
+        } else {
+          revoke.push(failed.id)
+          items.push(item(t, 'to_revoke', failed, gh ? null : NO_GITHUB_LOGIN))
+        }
+      } else {
         retry.push(failed.id)
         items.push(item(t, 'to_retry', failed))
-      } else items.push(item(t, 'waiting', failed, failed.next_attempt_at ? null : 'Retries used up: press Retry.'))
+      }
       continue
     }
     let reason: string | null = null
     if (!status.configured) reason = `${SYSTEM_LABELS[system]} is not configured yet.`
     else if (!allowed.has(t)) reason = `Not on the ${SYSTEM_LABELS[system]} allowlist.`
-    else if (system === 'github' && !m.github_login) reason = 'No GitHub username on their profile.'
+    else if (system === 'github' && !m.github_login) reason = NO_GITHUB_LOGIN
     if (reason) items.push(item(t, 'blocked', null, reason))
     else {
       grant.push(t)
@@ -163,10 +187,10 @@ export function planSystem(m: PlanMember, system: ProvisionedSystem, grants: Acc
   if (mode === 'off') state = 'off'
   else if (failed.length) state = 'failed'
   else if (acts && mode === 'dry_run') state = 'planned'
-  else if (acts || relevant.some(g => PENDING.includes(g.state))) state = 'pending'
+  else if (acts || check.length || relevant.some(g => PENDING.includes(g.state))) state = 'pending'
   else if (items.some(i => i.status === 'blocked')) state = 'blocked'
   else if (targets.length && targets.every(t => mine.some(g => g.target === t && g.state === 'active'))) state = 'granted'
   else if (relevant.some(g => g.state === 'revoked')) state = 'revoked'
   else state = 'none'
-  return { ...base, state, error: failed[0]?.error ?? null, desired: targets, grant, retry, revoke, replace, items }
+  return { ...base, state, error: failed[0]?.error ?? null, desired: targets, grant, retry, revoke, replace, check, items }
 }

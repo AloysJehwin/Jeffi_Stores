@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   calls: [] as string[],
   fail: new Set<string>(),
   status: {} as Record<string, any>,
+  check: vi.fn(),
 }))
 
 const OPEN = ['requested', 'approved', 'active', 'revoking']
@@ -48,6 +49,7 @@ vi.mock('@controller/lib/team-access/grants', () => {
     audit: vi.fn(),
     listGrants: vi.fn(async (f: { userId?: string } = {}) => [...h.grants.values()].filter(g => !f.userId || g.user_id === f.userId).map(view)),
     getGrant: vi.fn(async (id: string) => view(h.grants.get(id)) ?? null),
+    member: vi.fn((u: any) => ({ id: u.id, email: u.email, name: u.name, githubLogin: u.github_login })),
     activateGrant: vi.fn(async (_a: unknown, g: any) => {
       h.calls.push(`grant ${g.connector} ${g.target}`)
       const row = h.grants.get(g.id)
@@ -67,7 +69,7 @@ vi.mock('@controller/lib/team-access/grants', () => {
   }
 })
 vi.mock('@controller/lib/team-access/connectors', () => ({
-  connectorFor: (id: string) => ({ id, label: id, status: () => h.status[id] }),
+  connectorFor: (id: string) => ({ id, label: id, status: () => h.status[id], check: h.check }),
 }))
 vi.mock('@controller/lib/team-access/provisioning/certificates', () => ({
   certificatePlans: vi.fn(async (users: any[]) => new Map(users.map(u => [u.id, { state: 'downloaded', certificate: null, daysLeft: 300, action: null }]))),
@@ -231,5 +233,28 @@ describe('reconcileAll and the overview', () => {
     expect(o.connectors.map(c => c.id)).toEqual(['github', 'azure', 'aws'])
     expect(o.members[0].certificate).toMatchObject({ state: 'downloaded', action: null })
     expect(h.calls).toEqual([])
+  })
+})
+
+describe('reconcileMember: invitations', () => {
+  const invite = () => held({ user_id: 'u1', connector: 'github', target: 'contributors', external_ref: { login: 'octo', state: 'pending' } })
+
+  it('records an accepted invitation', async () => {
+    user({ id: 'u1', role: 'viewer' })
+    const id = invite()
+    h.check.mockResolvedValue({ login: 'octo', state: 'active' })
+    await reconcileMember('u1', { trigger: 'cron', systems: ['github'] })
+    expect(h.check).toHaveBeenCalledWith(expect.objectContaining({ githubLogin: 'octo' }), 'contributors', { login: 'octo', state: 'pending' })
+    const { query } = await import('@/lib/shared/db')
+    expect(vi.mocked(query).mock.calls.some(c => String(c[0]).includes('SET external_ref = $2') && c[1]![0] === id)).toBe(true)
+    expect(h.calls).toEqual([])
+  })
+
+  it('a gone invitation fails the grant and waits for Retry', async () => {
+    user({ id: 'u1', role: 'viewer' })
+    invite()
+    h.check.mockResolvedValue(null)
+    const r = (await reconcileMember('u1', { trigger: 'cron', systems: ['github'] }))!
+    expect(r.applied.failed).toBe(1)
   })
 })

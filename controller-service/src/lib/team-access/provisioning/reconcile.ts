@@ -2,7 +2,7 @@ import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { controllerAudit } from '@/lib/controller-auth/audit'
 import { hasControllerScope, ROLE_LABELS, isControllerRole } from '@/lib/controller-auth/roles'
 import { getControllerUser, listControllerUsers, type ControllerUser } from '@/lib/controller-auth/users'
-import { activateGrant, audit, getGrant, listGrants, revokeOne, type AccessGrant } from '../grants'
+import { activateGrant, audit, getGrant, listGrants, member, revokeOne, type AccessGrant } from '../grants'
 import { connectorFor, type ConnectorStatus } from '../connectors'
 import { TeamError, type Actor } from '../errors'
 import { PROVISIONED_SYSTEMS, ROLE_ACCESS, SYSTEM_LABELS, roleTargets, type ProvisionedSystem } from './matrix'
@@ -58,10 +58,12 @@ async function recordAttempt(id: string, ok: boolean): Promise<void> {
   await query(`UPDATE access_grants SET attempts = $2, last_attempt_at = now(), next_attempt_at = $3 WHERE id = $1`, [id, attempts, nextAttemptAt(attempts)])
 }
 
+const INVITE_GONE = 'The GitHub invitation expired or was declined. Press Retry to send a new one.'
+
 const why = (u: ControllerUser, trigger: Trigger) => (u.status !== 'active' ? u.status : trigger === 'role_changed' ? 'role changed' : 'not in the role')
 
 async function apply(u: ControllerUser, plan: SystemPlan, actor: Actor | null, trigger: Trigger, req?: Request | null) {
-  const out = { granted: 0, revoked: 0, failed: 0 }
+  const out = { granted: 0, revoked: 0, failed: 0, changed: 0 }
   const c = connectorFor(plan.system)!
   const give = async (target: string) => {
     const row = await queryOne<{ id: string }>(
@@ -100,6 +102,25 @@ async function apply(u: ControllerUser, plan: SystemPlan, actor: Actor | null, t
     else out.failed++
   }
   for (const id of plan.revoke) await takeBack(id, why(u, trigger))
+  for (const id of plan.check) {
+    const g = await getGrant(id)
+    if (!g || g.state !== 'active' || !c.check) continue
+    try {
+      const ref = await c.check(member(u), g.target, g.external_ref || {})
+      if (!ref) {
+        // No automatic re-invite: the member may have declined it.
+        await query(`UPDATE access_grants SET state = 'failed', error = $2, attempts = $3, next_attempt_at = NULL, updated_at = now() WHERE id = $1 AND state = 'active'`, [g.id, INVITE_GONE, MAX_ATTEMPTS])
+        void audit(actor, g, 'grant_failed', `${u.email} did not accept the ${c.label} ${g.target} invitation`, req, { error: INVITE_GONE })
+        out.failed++
+      } else if (JSON.stringify(ref) !== JSON.stringify(g.external_ref)) {
+        await query(`UPDATE access_grants SET external_ref = $2::jsonb, updated_at = now() WHERE id = $1 AND state = 'active'`, [g.id, JSON.stringify(ref)])
+        void audit(actor, g, 'grant_accepted', `${u.email} accepted the ${c.label} ${g.target} invitation`, req)
+        out.changed++
+      }
+    } catch (err) {
+      console.warn('[team-access] invitation not checked for', u.email, (err as Error)?.message)
+    }
+  }
   return out
 }
 
@@ -111,16 +132,19 @@ export function reconcileMember(userId: string, opts: { trigger: Trigger; actor?
     const [modes, grants] = await Promise.all([readModes(), listGrants({ userId })])
     const statuses = statusesOf()
     const applied = { granted: 0, revoked: 0, failed: 0 }
+    let accepted = 0
     const only = (s: ProvisionedSystem) => !opts.systems || opts.systems.includes(s)
     const plans = planMember(u, grants, modes, statuses, { force: opts.force })
     for (const p of plans) {
-      if (!only(p.system) || !(p.grant.length || p.retry.length || p.revoke.length || p.replace.length)) continue
+      const acts = p.grant.length + p.retry.length + p.revoke.length + p.replace.length
+      if (!only(p.system) || !(acts || p.check.length)) continue
       if (p.mode === 'live') {
         const r = await apply(u, p, opts.actor ?? null, opts.trigger, opts.req)
         applied.granted += r.granted
         applied.revoked += r.revoked
         applied.failed += r.failed
-      } else if (p.mode === 'dry_run' && opts.trigger !== 'cron') {
+        accepted += r.changed
+      } else if (p.mode === 'dry_run' && opts.trigger !== 'cron' && acts) {
         void controllerAudit({
           actorId: opts.actor?.userId ?? null,
           actorEmail: opts.actor?.email ?? null,
@@ -133,7 +157,7 @@ export function reconcileMember(userId: string, opts: { trigger: Trigger; actor?
         })
       }
     }
-    const systems = applied.granted + applied.revoked + applied.failed ? planMember(u, await listGrants({ userId }), modes, statuses) : plans
+    const systems = applied.granted + applied.revoked + applied.failed + accepted ? planMember(u, await listGrants({ userId }), modes, statuses) : plans
     return { userId: u.id, email: u.email, systems, applied }
   })
 }
