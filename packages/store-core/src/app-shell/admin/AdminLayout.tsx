@@ -56,7 +56,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     }
     return navLinkLocked(link, role, scopes, lockedScopes) ? [{ ...link, locked: true }] : []
   })
-  const desktopNavLinks = filteredNavLinks.filter(link => !('mobileOnly' in link && link.mobileOnly))
 
   const displayName =
     session?.displayName ||
@@ -98,14 +97,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     // Lives in the Finance group visually, but gated on delhivery:read (every plan) — not
     // financial:* (Pro+) — because the shipping wallet applies to all platform-Delhivery tenants.
     const walletLink = { href: '/admin/wallet', label: 'Wallet', scope: 'delhivery:read', group: 'Finance' }
-    const at = (arr: typeof desktopNavLinks) => {
-      // Just after UPI confirmations (or Financial); at the group's head when neither is present.
-      const after = Math.max(arr.findIndex(l => l.href === '/admin/financial/upi'), arr.findIndex(l => l.href === '/admin/financial'))
-      const head = arr.findIndex(l => l.group === 'Finance')
-      arr.splice(after >= 0 ? after + 1 : head >= 0 ? head : arr.length, 0, walletLink)
-    }
-    at(desktopNavLinks)
-    at(filteredNavLinks)
+    // Just after UPI confirmations (or Financial); at the group's head when neither is present.
+    const after = Math.max(filteredNavLinks.findIndex(l => l.href === '/admin/financial/upi'), filteredNavLinks.findIndex(l => l.href === '/admin/financial'))
+    const head = filteredNavLinks.findIndex(l => l.group === 'Finance')
+    filteredNavLinks.splice(after >= 0 ? after + 1 : head >= 0 ? head : filteredNavLinks.length, 0, walletLink)
   }
 
   const searchEntries = buildAdminSearchIndex({ role, scopes, lockedScopes, showWallet, shortcuts: controls.shortcuts })
@@ -115,7 +110,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <AdminShortcutHandler shortcuts={controls.shortcuts} host={host} role={role} scopes={scopes} />
       <AdminShell
         brandName={controls.identity.name}
-        desktopNavLinks={desktopNavLinks}
+        desktopNavLinks={filteredNavLinks}
         allNavLinks={filteredNavLinks}
         displayName={displayName}
         usernameInitial={usernameInitial}

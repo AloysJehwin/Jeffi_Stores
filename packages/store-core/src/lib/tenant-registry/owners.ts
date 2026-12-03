@@ -374,7 +374,7 @@ export const COMPARISON_ROWS: { group: string; label: string; scopeKey: string |
   { group: 'Sales', label: 'CRM & tasks', scopeKey: 'crm:read' },
   { group: 'Fulfilment', label: 'Packing slips & labels', scopeKey: 'packing_slips:read' },
   { group: 'Fulfilment', label: 'Delhivery pickup scheduling', scopeKey: 'delhivery:read' },
-  { group: 'Fulfilment', label: 'QuickScan (mobile)', scopeKey: 'quick_scan:read' },
+  { group: 'Fulfilment', label: 'QuickScan', scopeKey: 'quick_scan:read' },
   { group: 'Inventory', label: 'Inventory & purchase orders', scopeKey: 'inventory:read' },
   { group: 'Inventory', label: 'Warehouse shelving', scopeKey: 'shelving:read' },
   { group: 'Finance', label: 'GST compliance & filing', scopeKey: 'gst:read' },

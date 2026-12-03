@@ -9,7 +9,6 @@ export interface AdminNavLink {
   group?: string
   bottom?: boolean
   exactMatch?: boolean
-  mobileOnly?: boolean
   ownerOnly?: boolean
   matchPaths?: string[]
   /** The role would see it, but the store's plan doesn't include it: shown with a lock (AdminLayout sets it). */
@@ -57,7 +56,6 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/delhivery', label: 'Pickup requests', scope: 'delhivery:read', group: 'Orders & fulfilment' },
   { href: '/admin/packing-slips', label: 'Packing slips', scope: 'packing_slips:read', group: 'Orders & fulfilment' },
   { href: '/admin/labels', label: 'Labels', scope: 'labels:read', group: 'Orders & fulfilment' },
-  { href: '/admin/scan', label: 'QuickScan', scope: 'quick_scan:read', group: 'Orders & fulfilment', mobileOnly: true },
   { href: '/admin/products', label: 'Products', scope: 'products:read', group: 'Catalog' },
   { href: '/admin/categories', label: 'Categories', scope: 'categories:read', group: 'Catalog' },
   { href: '/admin/brands', label: 'Brands', scope: 'brands:read', group: 'Catalog' },

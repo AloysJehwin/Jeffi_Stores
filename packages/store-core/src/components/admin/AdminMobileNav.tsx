@@ -10,7 +10,6 @@ import NavBadge from './NavBadge'
 interface NavLink {
   href: string
   label: string
-  mobileOnly?: boolean
   group?: string
   exactMatch?: boolean
   matchPaths?: string[]
@@ -71,11 +70,9 @@ export default function AdminMobileNav({ navLinks, username, role }: AdminMobile
     }
   }, [isOpen])
 
-  const scanLink = navLinks.find(l => l.href === '/admin/scan')
-  const nonScanLinks = navLinks.filter(l => l.href !== '/admin/scan')
-  const pinned = nonScanLinks.filter(l => l.bottom)
-  const ungrouped = nonScanLinks.filter(l => !l.group && !l.bottom)
-  const groups = nonScanLinks.reduce<Record<string, NavLink[]>>((acc, l) => {
+  const pinned = navLinks.filter(l => l.bottom)
+  const ungrouped = navLinks.filter(l => !l.group && !l.bottom)
+  const groups = navLinks.reduce<Record<string, NavLink[]>>((acc, l) => {
     if (l.group) {
       acc[l.group] = acc[l.group] || []
       acc[l.group].push(l)
@@ -120,36 +117,6 @@ export default function AdminMobileNav({ navLinks, username, role }: AdminMobile
           </div>
 
           <nav className="flex flex-col p-3 gap-1 flex-1 overflow-y-auto">
-            {scanLink && (
-              <a
-                href={ap(scanLink.href, host)}
-                className={`flex items-center gap-3 px-4 py-3.5 rounded-xl font-semibold transition-colors mb-1 ${
-                  pathname === ap(scanLink.href, host)
-                    ? 'bg-secondary-400/40 text-white'
-                    : 'bg-white/10 text-white hover:bg-white/20'
-                }`}
-              >
-                <svg
-                  className="w-5 h-5 shrink-0"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={1.8}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"
-                  />
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M6.75 6.75h.75v.75h-.75v-.75zM6.75 16.5h.75v.75h-.75v-.75zM16.5 6.75h.75v.75h-.75v-.75zM13.5 13.5h.75v.75h-.75v-.75zM13.5 19.5h.75v.75h-.75v-.75zM19.5 13.5h.75v.75h-.75v-.75zM19.5 19.5h.75v.75h-.75v-.75zM16.5 16.5h.75v.75h-.75v-.75z"
-                  />
-                </svg>
-                QuickScan
-              </a>
-            )}
             {ungrouped.map(link => (
               <a
                 key={link.href}
