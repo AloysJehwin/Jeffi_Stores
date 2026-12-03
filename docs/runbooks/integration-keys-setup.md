@@ -53,7 +53,7 @@ Keys for the services the platform provides to every store live only in the secr
 | AWS SMS and WhatsApp | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | `jeffi/production`, `jeffi/store`, `jeffi/messaging/production` |
 | Calls and speech | `EXOTEL_API_KEY`, `EXOTEL_API_TOKEN`, `SARVAM_API_KEY`, `AZURE_SPEECH_KEY` | `jeffi/production` (`voice-secret.sh` copies them to voice-service) |
 | AI providers | see `deploy/k8s/bootstrap/ai-gateway-secret.sh` | `jeffi/ai-gateway/production`, `jeffi/production` |
-| Stock photos | `PEXELS_API_KEY`, `PIXABAY_API_KEY` | `jeffi/production`, `jeffi/store` (`ai-gateway-secret.sh` copies them to the gateway) |
+| Stock photos | `PEXELS_API_KEY`, `PIXABAY_API_KEY` | `jeffi/ai-gateway/production` or `jeffi/production`; then run `ai-gateway-secret.sh` by hand and restart the gateway (no release does it) |
 | Workflow secrets (`{{secrets.NAME}}`) | `WORKFLOW_SECRET_<NAME>` | `jeffi/production` only |
 
 `deploy/k8s/bootstrap/ensure-release-secrets.sh` warns when `META_APP_ID` or `META_APP_SECRET` is missing from `jeffi/production`.

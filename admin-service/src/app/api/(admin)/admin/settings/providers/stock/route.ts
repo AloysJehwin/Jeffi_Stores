@@ -8,8 +8,9 @@ import { STOCK_KEY_PROVIDERS, stockKeyStatus, testStockKey } from '@/lib/integra
 
 export const dynamic = 'force-dynamic'
 
-// Providers > Stock images: the Pexels and Pixabay keys every store's stock search uses are platform secrets. The
-// controller says which are set and tests them; no key is accepted or returned, and every admin panel is refused.
+// Providers > Stock images: the Pexels and Pixabay keys every store's stock search uses are platform secrets in the
+// AI gateway. The controller says which it has and tests them; no key is accepted or returned, and every admin panel
+// is refused.
 
 const NO_STORE = { 'Cache-Control': 'no-store' }
 
@@ -27,7 +28,8 @@ async function platformOwner(req: NextRequest, scope: 'settings:read' | 'setting
 export async function GET(req: NextRequest) {
   const admin = await platformOwner(req, 'settings:read')
   if (admin instanceof NextResponse) return admin
-  return NextResponse.json({ keys: stockKeyStatus() }, { headers: NO_STORE })
+  const status = await stockKeyStatus()
+  return NextResponse.json(status, { status: 'error' in status ? 502 : 200, headers: NO_STORE })
 }
 
 const Body = z.object({ action: z.literal('test'), provider: z.enum(STOCK_KEY_PROVIDERS) })
