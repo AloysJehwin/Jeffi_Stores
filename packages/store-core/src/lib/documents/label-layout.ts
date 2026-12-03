@@ -553,6 +553,17 @@ function attempt(a: Attempt): Candidate | null {
   }
 }
 
+function padDots(widthMm: number, heightMm: number, padMm?: number): number {
+  const shortMm = Math.min(widthMm, heightMm)
+  return dots(padMm ?? (shortMm < 25 ? 1.5 : shortMm < 60 ? 2 : 3))
+}
+
+/** Whether `value` can print as a scannable barcode across a label this size. */
+export function barcodeFits(value: string, widthMm: number, heightMm: number, padMm?: number): boolean {
+  const bars = code128Widths(value)
+  return !!bars && barModuleDots(barModules(bars), Math.floor(widthMm / DOT_MM), padDots(widthMm, heightMm, padMm)) > 0
+}
+
 export function layoutLabel(
   content: LabelContent,
   widthMm: number,
@@ -562,7 +573,7 @@ export function layoutLabel(
   const width = Math.floor(widthMm / DOT_MM)
   const height = Math.floor(heightMm / DOT_MM)
   const shortMm = Math.min(widthMm, heightMm)
-  const pad = dots(opts.padMm ?? (shortMm < 25 ? 1.5 : shortMm < 60 ? 2 : 3))
+  const pad = padDots(widthMm, heightMm, opts.padMm)
   const hrPt = clamp(height / 42, MIN_PT, 11)
   const frame: Frame = {
     width,
