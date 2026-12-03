@@ -136,7 +136,7 @@ export const notifyStaff: NodeExecutor = {
         category: 'support',
         title,
         message: String(ctx.config.message ?? '').trim().slice(0, 1000) || null,
-        link: `/workflows/${ctx.workflow.id}?run=${ctx.run.id}`,
+        link: `/workflows/runs/${ctx.run.id}`,
         entityType: 'workflow_run',
         entityId: `${ctx.run.id}:${ctx.node.id}:${ctx.run.steps}`.slice(0, 64),
         severity: sev === 'warning' || sev === 'critical' ? sev : 'info',

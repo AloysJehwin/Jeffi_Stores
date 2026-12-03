@@ -1,5 +1,6 @@
 import { evalMath } from './nodes/math'
 import { nodePorts, nodeSpec, WORKFLOW_TOOL_EXCLUDE, type FieldSpec } from './node-manifest'
+import { templatePaths } from './template'
 import type { GraphIssue, GraphValidation, WorkflowGraph, WorkflowNode } from './types'
 
 // Static checks on a graph, shared by the editor (live) and the server (publish, activate). Import-free apart from
@@ -68,6 +69,30 @@ const EVENT_NAME_HELP = 'An event name uses letters, numbers, dots, dashes and u
 const TIME = /^([01]?\d|2[0-3]):[0-5]\d$/
 const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').map(x => x.trim()).filter(Boolean) : [])
+
+/** Retry, time limit, turned off and pinned output (docs/plans/WORKFLOWS_UPGRADE.md). */
+function checkExtras(n: WorkflowNode, errors: GraphIssue[], warnings: GraphIssue[]) {
+  const spec = nodeSpec(n.type)
+  if (!spec) return
+  const err = (field: string, message: string) => errors.push({ nodeId: n.id, field, message })
+  const int = (v: unknown, min: number, max: number) => Number.isInteger(v) && (v as number) >= min && (v as number) <= max
+  if (spec.trigger) {
+    if (n.settings && Object.keys(n.settings).length) err('settings', 'A trigger has no retry or time limit')
+    if (n.disabled) err('disabled', 'A trigger cannot be turned off; pause the workflow instead')
+    if (n.pinned) err('pinned', 'A trigger cannot have a pinned output')
+    return
+  }
+  const r = n.settings?.retry
+  if (r) {
+    if (!int(r.maxAttempts, 2, 10)) err('settings.retry', 'Tries must be a whole number from 2 to 10')
+    if (!int(r.delaySeconds, 1, 86_400)) err('settings.retry', 'The wait between tries must be 1 to 86400 seconds')
+    if (!nodePorts(n).some(p => p === 'error' || p === 'failed')) warnings.push({ nodeId: n.id, message: 'Retry runs again only when the node fails; this node fails only by failing the run' })
+  }
+  const t = n.settings?.timeoutSeconds
+  if (t !== undefined && !int(t, 1, 600)) err('settings.timeoutSeconds', 'The time limit must be 1 to 600 seconds')
+  if (n.pinned && !nodePorts(n).includes(n.pinned.port)) err('pinned', `The pinned output leaves by "${n.pinned.port}", which this node does not have; unpin it`)
+  if (n.disabled) warnings.push({ nodeId: n.id, message: 'This node is turned off: runs skip it' })
+}
 
 /** Checks for the newer nodes whose config can be wrong in ways a field kind cannot say. */
 function checkNode(n: WorkflowNode, errors: GraphIssue[], warnings: GraphIssue[]) {
@@ -261,6 +286,7 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
       if (typeof url === 'string' && url.trim() && !hasTemplate(url) && !/^https:\/\//i.test(url.trim())) errors.push({ nodeId: n.id, field: 'url', message: 'Only https URLs are allowed' })
     }
     checkNode(n, errors, warnings)
+    checkExtras(n, errors, warnings)
     if (n.type === 'logic.switch' || n.type === 'ai.classify') {
       const key = n.type === 'logic.switch' ? 'cases' : 'labels'
       const list = n.config?.[key]
@@ -313,16 +339,34 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
     for (const n of nodes) if (!seen.has(n.id) && nodeSpec(n.type)) errors.push({ nodeId: n.id, message: 'This node is not connected to the trigger' })
   }
 
-  // Unconnected error and timeout exits are allowed (the run just ends) but worth a look.
+  // Unconnected error and timeout exits are allowed but worth a look: an error exit that leads nowhere fails the run.
   for (const n of nodes) {
     if (!nodeSpec(n.type)) continue
     for (const port of nodePorts(n)) {
-      if ((port === 'error' || port === 'timeout' || port === 'failed') && !used.has(`${n.id}\u0000${port}`)) warnings.push({ nodeId: n.id, message: `The "${port}" exit goes nowhere; the run will end there` })
+      if (used.has(`${n.id}\u0000${port}`)) continue
+      if (port === 'error' || port === 'failed') warnings.push({ nodeId: n.id, message: `The "${port}" exit goes nowhere; the run will fail there` })
+      else if (port === 'timeout') warnings.push({ nodeId: n.id, message: `The "${port}" exit goes nowhere; the run will end there` })
     }
   }
 
-  // A cycle is fine only when it passes a node that waits; a cycle among non-waiting nodes would spin.
-  const free = new Set(nodes.filter(n => nodeSpec(n.type) && !nodeSpec(n.type)!.waits).map(n => n.id))
+  // References that can only render empty: a node not in the graph (renamed or deleted), a secret outside HTTP headers.
+  for (const n of nodes) {
+    if (!nodeSpec(n.type)) continue
+    const gone = new Set<string>()
+    let secretHere = false
+    for (const [key, v] of Object.entries(n.config ?? {})) {
+      for (const p of templatePaths(v)) {
+        const [root, id] = p.split('.')
+        if (root === 'nodes' && id && id !== 'last_reply' && !byId.has(id)) gone.add(id)
+        if (root === 'secrets' && !(n.type === 'http.request' && key === 'headers')) secretHere = true
+      }
+    }
+    for (const id of gone) warnings.push({ nodeId: n.id, message: `{{nodes.${id}}} is not a node in this workflow, so it will be empty` })
+    if (secretHere) warnings.push({ nodeId: n.id, message: '{{secrets.*}} works only in HTTP request headers; here it will be empty' })
+  }
+
+  // A cycle is fine only when it passes a node that waits or a For each (which ends after its items); any other would spin.
+  const free = new Set(nodes.filter(n => nodeSpec(n.type) && !nodeSpec(n.type)!.waits && n.type !== 'flow.loop').map(n => n.id))
   const color = new Map<string, 0 | 1 | 2>()
   let reported = false
   const visit = (id: string): void => {

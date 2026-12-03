@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { triggerNode } from '@controller/lib/outreach/workflows/graph'
 import { startRun, upsertWorkflowContact } from '@controller/lib/outreach/workflows/runs'
 import { getVersion, getWorkflowRow, verifyWebhookToken, WorkflowError } from '@controller/lib/outreach/workflows/store'
+import { templatePaths } from '@controller/lib/outreach/workflows/template'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -29,7 +30,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!(await verifyWebhookToken(id, request.headers.get('x-workflow-token') ?? ''))) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (wf.status !== 'active' || !wf.current_version_id) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   const version = await getVersion(wf.current_version_id)
-  if (triggerNode(version?.graph ?? { nodes: [], edges: [] })?.type !== 'trigger.webhook') return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  const graph = version?.graph ?? { nodes: [], edges: [] }
+  if (triggerNode(graph)?.type !== 'trigger.webhook') return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
   let raw: unknown
   try {
@@ -40,6 +42,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const parsed = body.safeParse(raw)
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid body', field: parsed.error.issues[0]?.path.join('.') }, { status: 400 })
   const { phone, name, businessName, data } = parsed.data
+  // The same data a test run must carry: every {{trigger.data.<key>}} the graph reads (else it renders empty).
+  const reads = new Set([...templatePaths(graph.nodes.map(n => n.config))].filter(p => p.startsWith('trigger.data.')).map(p => p.split('.')[2]).filter(Boolean))
+  const missing = [...reads].filter(k => data?.[k] == null || data[k] === '')
+  if (missing.length) return NextResponse.json({ error: `data is missing what the workflow reads: ${missing.join(', ')}`, missing }, { status: 400 })
 
   try {
     const contact = await upsertWorkflowContact(wf.audience ?? 'lead', { phone, name, businessName })

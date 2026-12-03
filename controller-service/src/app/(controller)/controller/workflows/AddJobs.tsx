@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from 'react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, Badge, btnGhost, btnPrimary, inputCls, Tabs } from '@/components/admin/kit/core'
 import { FileButton } from '@/components/admin/kit/form'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { REF_TYPES, type InputSpec } from '@controller/lib/outreach/agent/types'
@@ -103,11 +103,11 @@ function InputsForm({ inputs, submitLabel, busy, disabled, withDue, onSubmit }: 
             )
           else if (s.type === 'enum')
             field = (
-              <Select aria-label={k} className="w-full" value={String(vals[k] ?? '')} onChange={v => set(k, v)} placeholder="Choose…" options={[{ value: '', label: 'Choose…' }, ...(s.enum ?? []).map(o => ({ value: o, label: o }))]} />
+              <AdminSelect ariaLabel={k} className="w-full" value={String(vals[k] ?? '')} onChange={v => set(k, v)} placeholder="Choose…" options={[{ value: '', label: 'Choose…' }, ...(s.enum ?? []).map(o => ({ value: o, label: o }))]} />
             )
           else if (s.type === 'language')
             field = (
-              <Select aria-label={k} className="w-full" value={String(vals[k] ?? '')} onChange={v => set(k, v)} placeholder="Choose…" options={[{ value: '', label: 'Choose…' }, ...Object.entries(LANGUAGE_LABEL).map(([c, l]) => ({ value: c, label: l }))]} />
+              <AdminSelect ariaLabel={k} className="w-full" value={String(vals[k] ?? '')} onChange={v => set(k, v)} placeholder="Choose…" options={[{ value: '', label: 'Choose…' }, ...Object.entries(LANGUAGE_LABEL).map(([c, l]) => ({ value: c, label: l }))]} />
             )
           else {
             const type = s.type === 'datetime' ? 'datetime-local' : s.type === 'date' ? 'date' : s.type === 'number' || s.type === 'money' ? 'number' : s.type === 'email' ? 'email' : s.type === 'url' ? 'url' : 'text'
@@ -233,7 +233,7 @@ function ImportPanel({ agentId, inputs, disabled, onCreated }: { agentId: string
                   {s.required && <Badge tone="blue">Required</Badge>}
                 </span>
                 {isCsv && headers.length ? (
-                  <Select aria-label={`Column for ${k}`} className="w-full" value={mapping[k] ?? ''} onChange={v => setMapping(m => ({ ...m, [k]: v }))} options={[{ value: '', label: s.required ? 'Choose a column…' : 'Skip' }, ...headers.map(h => ({ value: h, label: h }))]} />
+                  <AdminSelect ariaLabel={`Column for ${k}`} className="w-full" value={mapping[k] ?? ''} onChange={v => setMapping(m => ({ ...m, [k]: v }))} options={[{ value: '', label: s.required ? 'Choose a column…' : 'Skip' }, ...headers.map(h => ({ value: h, label: h }))]} />
                 ) : (
                   <input className={inputCls} placeholder={s.required ? 'Column header' : 'Column header (optional)'} value={mapping[k] ?? ''} onChange={e => setMapping(m => ({ ...m, [k]: e.target.value }))} />
                 )}

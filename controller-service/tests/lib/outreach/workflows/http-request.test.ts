@@ -1,5 +1,32 @@
 import { describe, it, expect, vi } from 'vitest'
 
+const net = vi.hoisted(() => ({ sent: [] as any[] }))
+vi.mock('node:https', async () => {
+  const { EventEmitter } = await import('node:events')
+  return {
+    default: {
+      request: (opts: any, cb: (r: any) => void) => {
+        const req: any = new EventEmitter()
+        const call = { opts, body: '' }
+        net.sent.push(call)
+        req.write = (b: string) => { call.body += b }
+        req.destroy = () => {}
+        req.end = () => {
+          const res: any = new EventEmitter()
+          res.statusCode = 200
+          res.destroy = () => {}
+          cb(res)
+          res.emit('data', Buffer.from('{"ok":true}'))
+          res.emit('close')
+        }
+        return req
+      },
+    },
+  }
+})
+const resolveSecrets = vi.hoisted(() => vi.fn())
+vi.mock('@controller/lib/outreach/workflows/secrets', () => ({ resolveSecrets }))
+
 vi.mock('@controller/lib/outreach/agent/invoke', () => ({}))
 vi.mock('@controller/lib/outreach/agent/catalog', () => ({}))
 vi.mock('@controller/lib/outreach/agent/limits', () => ({}))
@@ -7,7 +34,8 @@ vi.mock('@controller/lib/outreach/agent/store/refs', () => ({}))
 vi.mock('@controller/lib/outreach/db', () => ({}))
 vi.mock('@controller/lib/outreach/prompt', () => ({}))
 
-import { HttpRefused, isPrivateAddress, requestBody, vetUrl } from '@controller/lib/outreach/workflows/nodes/http'
+import { HttpRefused, httpRequest, isPrivateAddress, requestBody, vetUrl } from '@controller/lib/outreach/workflows/nodes/http'
+import { RunLogger, withRunLog } from '@controller/lib/outreach/workflows/run-log'
 
 const public1 = async () => [{ address: '93.184.216.34', family: 4 }]
 const refuses = async (url: string, lookup = public1) => {
@@ -77,5 +105,40 @@ describe('requestBody', () => {
       contact: { id: 'c1', kind: 'shopper', business_name: null, owner_name: 'Asha', category: null, city: 'Pune', address: null, language: 'en', status: 'queued', extra: { x: 1 } },
     })
     expect(JSON.stringify(body)).not.toMatch(/9876543210|secret/)
+  })
+})
+
+describe('httpRequest headers', () => {
+  const ctx = (config: Record<string, unknown>) =>
+    ({
+      config: { url: 'https://93.184.216.34/hook', ...config },
+      workflow: { id: 'w1', slug: 'cod', audience: 'shopper' },
+      node: { id: 'n1', type: 'http.request', config: {}, position: { x: 0, y: 0 } },
+      run: { id: 'r1', context: { trigger: { kind: 'trigger.event', data: {} }, vars: {}, nodes: {} } },
+      contact: { id: 'c1', phone: '+919876543210', extra: {} },
+    }) as any
+
+  it('sends the headers, resolving a secret that is never logged', async () => {
+    net.sent.length = 0
+    resolveSecrets.mockResolvedValueOnce({ N8N_TOKEN: 'sup3r-secret-value' })
+    const log = new RunLogger('r1', 'w1')
+    const add = vi.spyOn(log, 'add')
+    const r: any = await withRunLog(log, () => httpRequest.execute(ctx({ headers: { 'X-Api-Key': '{{secrets.N8N_TOKEN}}', 'X-Plain': 'a' } })))
+    expect(r.port).toBe('ok')
+    expect(net.sent[0].opts.headers).toMatchObject({ 'x-api-key': 'sup3r-secret-value', 'x-plain': 'a' })
+    expect(log.secretValues).toContain('sup3r-secret-value')
+    expect(add.mock.calls[0][0]).toMatchObject({ kind: 'http', level: 'info' })
+    expect(JSON.stringify(add.mock.calls)).not.toContain('sup3r-secret-value')
+  })
+
+  it('takes the error exit for a missing secret', async () => {
+    resolveSecrets.mockResolvedValueOnce({})
+    const r: any = await httpRequest.execute(ctx({ headers: { Authorization: 'Bearer {{secrets.NOPE}}' } }))
+    expect(r).toMatchObject({ port: 'error', output: { ok: false, error: 'missing_secret:NOPE' } })
+  })
+
+  it('refuses forbidden header names', async () => {
+    const r: any = await httpRequest.execute(ctx({ headers: { Host: 'evil.example.com' } }))
+    expect(r).toMatchObject({ port: 'error', output: { ok: false, error: 'bad_header' } })
   })
 })

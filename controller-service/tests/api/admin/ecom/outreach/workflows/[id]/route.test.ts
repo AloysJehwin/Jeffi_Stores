@@ -64,6 +64,14 @@ describe('GET/PATCH/DELETE /workflows/[id]', () => {
     expect(m.update).toHaveBeenCalledWith(ID, { name: 'New', graph }, actor)
   })
 
+  it('PATCH passes settings through and refuses a bad one', async () => {
+    expect((await PATCH(req('PATCH', { settings: { retentionDays: 0 } }), ctx())).status).toBe(400)
+    expect((await PATCH(req('PATCH', { settings: { variables: { 'bad name': 'x' } } }), ctx())).status).toBe(400)
+    expect(m.update).not.toHaveBeenCalled()
+    expect((await PATCH(req('PATCH', { settings: { retentionDays: 7, alertOnFailure: null } }), ctx())).status).toBe(200)
+    expect(m.update).toHaveBeenCalledWith(ID, { settings: { retentionDays: 7, alertOnFailure: null } }, actor)
+  })
+
   it('DELETE archives', async () => {
     expect((await DELETE(req('DELETE'), ctx())).status).toBe(200)
     expect(m.archive).toHaveBeenCalledWith(ID, actor)

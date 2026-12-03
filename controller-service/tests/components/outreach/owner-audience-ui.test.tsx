@@ -14,9 +14,9 @@ vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => ({ succes
 vi.mock('@/components/admin/kit/list-filters', () => ({ ListFilters: () => createElement('div', { 'data-testid': 'list-filters' }) }))
 vi.mock('@/components/admin/export/export-rows', () => ({ useExportRows: () => {} }))
 // A native select shows every option, so a test can read what the audience choices are.
-vi.mock('@/components/ui/Select', () => ({
+vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ value, onChange, options, ...rest }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
-    <select aria-label={(rest as { 'aria-label'?: string })['aria-label']} value={value} onChange={e => onChange(e.target.value)}>
+    <select aria-label={(rest as { ariaLabel?: string }).ariaLabel} value={value} onChange={e => onChange(e.target.value)}>
       {options.map(o => (
         <option key={o.value} value={o.value}>
           {o.label}

@@ -10,7 +10,7 @@ import { humanTask } from './human-task'
 import { storeCheckoutLink, storeCodConfirm, storePaymentLink, storeProductLink, storeProductSearch, storeReviewRequest, storeTrackShipment, supportTicket } from './store-tools'
 import { waitAny } from './wait-any'
 import { contactNote, contactTag, dataDate, dataLookup, dataTransform, listAdd } from './data'
-import { flowSplit, flowStop, flowSubworkflow, flowWaitUntil } from './flow'
+import { flowLoop, flowSplit, flowStop, flowSubworkflow, flowWaitUntil } from './flow'
 import { humanApproval } from './people'
 import { storeOrder } from './store-nodes'
 import { contactHandoff, contactOptout, contactUpdate, toolNode } from './contact'
@@ -54,6 +54,7 @@ export const NODE_EXECUTORS: Record<string, NodeExecutor> = {
   'flow.split': flowSplit,
   'flow.wait_until': flowWaitUntil,
   'flow.stop': flowStop,
+  'flow.loop': flowLoop,
   'data.lookup': dataLookup,
   'data.transform': dataTransform,
   'data.date': dataDate,

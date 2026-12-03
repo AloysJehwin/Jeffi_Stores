@@ -31,13 +31,18 @@ const show = (v: unknown): string => {
   }
 }
 
+export interface RenderOptions {
+  /** Paths left as written (the http.request node resolves {{secrets.*}} itself). */
+  keep?: (path: string) => boolean
+}
+
 /** Every {{path}} in the string, or in every string of an object or array, replaced; a missing path becomes ''. */
-export function renderTemplate<T>(value: T, scope: unknown): T {
-  if (typeof value === 'string') return value.replace(TOKEN, (_m, path: string) => show(resolvePath(scope, path))) as T
-  if (Array.isArray(value)) return value.map(v => renderTemplate(v, scope)) as T
+export function renderTemplate<T>(value: T, scope: unknown, o?: RenderOptions): T {
+  if (typeof value === 'string') return value.replace(TOKEN, (m, path: string) => (o?.keep?.(path) ? m : show(resolvePath(scope, path)))) as T
+  if (Array.isArray(value)) return value.map(v => renderTemplate(v, scope, o)) as T
   if (value && typeof value === 'object') {
     const out: Record<string, unknown> = {}
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) out[k] = renderTemplate(v, scope)
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) out[k] = renderTemplate(v, scope, o)
     return out as T
   }
   return value

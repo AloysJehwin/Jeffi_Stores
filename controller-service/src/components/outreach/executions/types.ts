@@ -32,6 +32,9 @@ export interface ExecutionRow {
   startedAt: string | null
   finishedAt: string | null
   error: string | null
+  /** Subjects that could not start (first 200) and how many in all. */
+  skipped?: { row: number; reason: string; label?: string }[]
+  skippedCount?: number
 }
 
 export interface ExecutionDetailData {

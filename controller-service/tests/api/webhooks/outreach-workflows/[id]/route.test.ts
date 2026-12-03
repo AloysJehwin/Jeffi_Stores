@@ -81,6 +81,14 @@ describe('POST /api/webhooks/outreach-workflows/[id]', () => {
     expect(h.startRun).not.toHaveBeenCalled()
   })
 
+  it('400s data missing a trigger field the graph reads, as a test run would', async () => {
+    h.getVersion.mockResolvedValue({ graph: { nodes: [...graph().nodes, { id: 's', type: 'set', config: { values: { o: '{{trigger.data.order}}' } }, position: { x: 0, y: 0 } }], edges: [] } })
+    const res = await call({ phone: '9876543210', data: {} })
+    expect(res.status).toBe(400)
+    expect((await res.json()).missing).toEqual(['order'])
+    expect((await call({ phone: '9876543210', data: { order: 'A1' } })).status).toBe(200)
+  })
+
   it('maps a skipped start to a status', async () => {
     h.startRun.mockResolvedValueOnce({ skipped: 'opted_out' })
     expect((await call({ phone: '9876543210' })).status).toBe(422)

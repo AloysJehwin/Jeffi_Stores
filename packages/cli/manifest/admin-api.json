@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "ccf01c4136d47cba32ea08135da2b0981379e0627ddca2a4b1eac3b1f6d1b1a5",
+ "manifestHash": "9fa576a6a9dcd7d93d92cfd0c135ed2a5a63afe510956d5fe49a32ddbce6cc75",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -57819,6 +57819,71 @@
             "x",
             "y"
            ]
+          },
+          "settings": {
+           "type": "object",
+           "properties": {
+            "retry": {
+             "type": "object",
+             "properties": {
+              "maxAttempts": {
+               "type": "integer",
+               "minimum": 2,
+               "maximum": 10
+              },
+              "delaySeconds": {
+               "type": "integer",
+               "minimum": 1,
+               "maximum": 86400
+              },
+              "backoff": {
+               "type": "string",
+               "enum": [
+                "fixed",
+                "exponential"
+               ]
+              }
+             },
+             "required": [
+              "maxAttempts",
+              "delaySeconds",
+              "backoff"
+             ]
+            },
+            "timeoutSeconds": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 600
+            }
+           }
+          },
+          "disabled": {
+           "type": "boolean"
+          },
+          "pinned": {
+           "type": "object",
+           "properties": {
+            "port": {
+             "type": "string",
+             "maxLength": 40
+            },
+            "output": {
+             "type": "object",
+             "additionalProperties": {}
+            },
+            "runId": {
+             "type": "string",
+             "maxLength": 40
+            },
+            "pinnedAt": {
+             "type": "string",
+             "maxLength": 40
+            }
+           },
+           "required": [
+            "port",
+            "output"
+           ]
           }
          },
          "required": [
@@ -57870,12 +57935,33 @@
        "nodes",
        "edges"
       ]
+     },
+     "settings": {
+      "type": "object",
+      "properties": {
+       "retentionDays": {},
+       "errorWorkflowId": {},
+       "alertOnFailure": {},
+       "maxConcurrentRuns": {},
+       "maxRunsPerHour": {},
+       "runTimeoutMinutes": {},
+       "variables": {}
+      },
+      "required": [
+       "retentionDays",
+       "errorWorkflowId",
+       "alertOnFailure",
+       "maxConcurrentRuns",
+       "maxRunsPerHour",
+       "runTimeoutMinutes",
+       "variables"
+      ]
      }
     }
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "PATCH { name?, description?, audience?, graph? } → the updated draft; a draft may be invalid, only publishing checks it.",
+   "summary": "PATCH { name?, description?, audience?, graph?, settings? } (settings merge into the current ones, null clears a key) → the updated draft; a draft may be invalid, only publishing checks it.",
    "command": "platform outreach-workflows update"
   },
   {
@@ -58096,6 +58182,37 @@
    "command": "platform outreach-workflows status"
   },
   {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/{id}/versions/{versionId}/restore",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/versions/{versionId}/restore",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/versions/{versionId}/restore",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/versions/[versionId]/restore/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "versionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "noBody": true,
+   "summary": "POST → { workflow, validation }: copies a published version back into the draft.",
+   "command": "platform outreach-workflows-versions restore"
+  },
+  {
    "id": "platform GET /api/admin/ecom/outreach/workflows/options",
    "host": "platform",
    "method": "GET",
@@ -58113,6 +58230,25 @@
    "body": null,
    "summary": "GET → the pickers the editor needs: agents (with their slugs), other workflows, lists, approved WhatsApp templates, DLT SMS templates and usable tools.",
    "command": "platform outreach-workflows options"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/runs",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/runs",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/runs",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/runs/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET ?workflowId&status&source&test=1|0&executionId&from&to&q&before&limit → { runs } for the run search.",
+   "command": "platform outreach-workflows-runs list"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/workflows/runs/{runId}",
@@ -58216,6 +58352,228 @@
    "bodyContentType": "application/json",
    "summary": "POST { nodeId, decision: 'approve' | 'reject' | 'done', note? } → decides the run's pending step: a Human approval node takes approve (counts one) or reject (ends it at once), an Assign a task node takes done.",
    "command": "platform outreach-workflows-runs decision"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/runs/{runId}/logs",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/runs/{runId}/logs",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/runs/{runId}/logs",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/runs/[runId]/logs/route.ts",
+   "pathParams": [
+    {
+     "name": "runId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET ?after=<log id>&limit → { logs } of the run, oldest first.",
+   "command": "platform outreach-workflows-runs logs"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/runs/{runId}/rerun",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/runs/{runId}/rerun",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/runs/{runId}/rerun",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/runs/[runId]/rerun/route.ts",
+   "pathParams": [
+    {
+     "name": "runId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "fromNodeId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "version": {
+      "type": "string",
+      "enum": [
+       "original",
+       "latest"
+      ]
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { fromNodeId?, version? } → 201 { run }: re-runs a finished run (from a node, on its original or the latest version); 422 when it could not start.",
+   "command": "platform outreach-workflows-runs rerun"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/secrets",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/secrets",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/secrets",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/secrets/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET → { secrets }: names and timestamps only, never values.",
+   "command": "platform outreach-workflows-secrets list"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/secrets",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/secrets",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/secrets",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/secrets/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "value": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10000
+     }
+    },
+    "required": [
+     "name",
+     "value"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { name, value } → 201 { secret }: creates or replaces a secret; the value is never returned.",
+   "command": "platform outreach-workflows-secrets create"
+  },
+  {
+   "id": "platform DELETE /api/admin/ecom/outreach/workflows/secrets/{id}",
+   "host": "platform",
+   "method": "DELETE",
+   "path": "/api/admin/ecom/outreach/workflows/secrets/{id}",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/secrets/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/secrets/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "noBody": true,
+   "summary": "Removes a secret; 404 when it does not exist.",
+   "command": "platform outreach-workflows-secrets delete"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/settings",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/settings",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/settings",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/settings/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET → { settings }: the platform's workflow settings (retention, failure alerts, last cleanup).",
+   "command": "platform outreach-workflows settings"
+  },
+  {
+   "id": "platform PUT /api/admin/ecom/outreach/workflows/settings",
+   "host": "platform",
+   "method": "PUT",
+   "path": "/api/admin/ecom/outreach/workflows/settings",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/settings",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/settings/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "retentionDays": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3650
+     },
+     "alertOnFailure": {
+      "type": "boolean"
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "PUT { retentionDays?, alertOnFailure? } → { settings }.",
+   "command": "platform outreach-workflows settings-update"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/settings/cleanup",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/settings/cleanup",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/settings/cleanup",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/settings/cleanup/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "noBody": true,
+   "summary": "POST → { result: { runs, executions, at } }: purges data past retention now, skipping the hourly throttle.",
+   "command": "platform outreach-workflows-settings cleanup"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/workflows/templates",

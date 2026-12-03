@@ -9,7 +9,7 @@ import { api, Badge, btnGhost, btnPrimary, inputCls } from '@/components/admin/k
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import Toggle from '@/components/ui/Toggle'
 import { BASE, AUDIENCE_LABEL, NEW_AUDIENCES } from '@controller/app/(controller)/controller/workflows/shared'
 import { TRIGGER_NAME, triggerOf } from './graph-utils'
@@ -96,7 +96,7 @@ export default function WorkflowsClient() {
             {!pick && (
               <label className="block space-y-1 text-xs text-foreground-muted">
                 Who is it for?
-                <Select aria-label="Audience" className="sm:w-48" value={audience} onChange={v => setAudience(v as Audience)} options={NEW_AUDIENCES.map(a => ({ value: a.value, label: a.label }))} />
+                <AdminSelect ariaLabel="Audience" className="sm:w-48" value={audience} onChange={v => setAudience(v as Audience)} options={NEW_AUDIENCES.map(a => ({ value: a.value, label: a.label }))} />
               </label>
             )}
             <div role="radiogroup" aria-label="Starting point" className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">

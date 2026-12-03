@@ -1,3 +1,4 @@
+import { maskPhone } from '../agent/guards'
 import { outreachPool } from '../db'
 import { recordEvent } from '../events'
 import { getList } from '../lists'
@@ -40,7 +41,18 @@ export interface ExecutionRow {
   startedAt: string | null
   finishedAt: string | null
   error: string | null
+  /** Subjects that could not start (the first 200) and how many in all. */
+  skipped: ExecutionSkip[]
+  skippedCount: number
 }
+
+export interface ExecutionSkip {
+  row: number
+  reason: string
+  label?: string
+}
+
+const MAX_SKIPS = 200
 
 export type ExecutionSourceInput = { kind: 'rows'; rows: Record<string, unknown>[] } | { kind: 'list'; listId: string }
 
@@ -101,6 +113,8 @@ function toExecution(r: any): ExecutionRow {
     startedAt: isoOrNull(r.started_at),
     finishedAt: isoOrNull(r.finished_at),
     error: r.error ?? null,
+    skipped: Array.isArray(r.skipped) ? r.skipped : [],
+    skippedCount: Number(r.skipped_count ?? 0),
   }
 }
 
@@ -204,6 +218,17 @@ export interface BatchSummary {
  * When everyone has been started the execution is `running` and a repeat inserts its next occurrence.
  */
 async function processExecution(id: string, now: Date, advance: boolean): Promise<BatchSummary | null> {
+  const r = await startBatch(id, now)
+  // Driven after the batch commits: a run driven under the execution's lock held a third connection of the pool's
+  // three, so a node that needed one more (a send that starts the draft) waited out the connect timeout.
+  if (r && advance) {
+    const { advanceRun } = await import('./engine')
+    for (const runId of r.runIds) await advanceRun(runId).catch(e => console.error('[executions] first advance failed:', (e as Error)?.message))
+  }
+  return r?.sum ?? null
+}
+
+async function startBatch(id: string, now: Date): Promise<{ sum: BatchSummary; runIds: string[] } | null> {
   const client = await outreachPool().connect()
   try {
     await client.query('BEGIN')
@@ -222,7 +247,7 @@ async function processExecution(id: string, now: Date, advance: boolean): Promis
     if (!wf || !wf.current_version_id) {
       await client.query(`UPDATE workflow_executions SET status = 'failed', error = $2, finished_at = now() WHERE id = $1`, [id, wf ? 'The workflow is not published' : 'The workflow was archived or deleted'])
       await client.query('COMMIT')
-      return { started: 0, skipped: 0, finishedStarting: true }
+      return { sum: { started: 0, skipped: 0, finishedStarting: true }, runIds: [] }
     }
     const audience = wf.audience ?? 'lead'
     const source = e.source as { kind: string; listId?: string }
@@ -230,11 +255,22 @@ async function processExecution(id: string, now: Date, advance: boolean): Promis
     const sum: BatchSummary = { started: 0, skipped: 0, finishedStarting: false }
     let cursor: string | null = e.cursor ?? null
     let tried = 0
+    const runIds: string[] = []
+    // Why a subject did not start, kept on the execution: before, a skip was only a count and a test that started
+    // nothing looked like a run that finished with no output.
+    const skips: ExecutionSkip[] = []
+    const skip = (row: number, reason: string, label?: string) => {
+      sum.skipped++
+      skips.push({ row, reason: reason.slice(0, 200), ...(label ? { label } : {}) })
+    }
 
-    const start = async (n: number, subjectId: string, triggerData: Record<string, unknown>) => {
-      const r = await startRun({ workflowId: wf.id, subject: { type: 'contact', id: subjectId }, source: 'manual', sourceRef: `exec:${id}:${n}`, triggerData, advance, executionId: id })
-      if ('run' in r) sum.started++
-      else sum.skipped++
+    const start = async (n: number, subjectId: string, triggerData: Record<string, unknown>, label?: string) => {
+      const r = await startRun({ workflowId: wf.id, subject: { type: 'contact', id: subjectId }, source: 'manual', sourceRef: `exec:${id}:${n}`, triggerData, advance: false, executionId: id, isTest: e.mode === 'test' })
+      if ('run' in r) {
+        sum.started++
+        runIds.push(r.run.id)
+      }
+      else skip(n, r.skipped, label)
     }
 
     if (source.kind === 'list' && source.listId) {
@@ -249,9 +285,8 @@ async function processExecution(id: string, now: Date, advance: boolean): Promis
         for (const r of t.rows as { id: string; tenant_id: string }[]) tenants.set(r.id, r.tenant_id)
       }
       for (const row of page.rows as { id: string; extra: Record<string, unknown> | null }[]) {
-        await start(startedSoFar + tried, row.id, { ...(row.extra ?? {}), ...(tenants.has(row.id) ? { tenant: tenants.get(row.id) } : {}), listId: source.listId }).catch(() => {
-          sum.skipped++
-        })
+        const n = startedSoFar + tried
+        await start(n, row.id, { ...(row.extra ?? {}), ...(tenants.has(row.id) ? { tenant: tenants.get(row.id) } : {}), listId: source.listId }).catch(err => skip(n, `error: ${(err as Error)?.message ?? 'failed'}`))
         tried++
         cursor = row.id
       }
@@ -259,15 +294,15 @@ async function processExecution(id: string, now: Date, advance: boolean): Promis
     } else {
       const rows = ((e.inputs ?? []) as Record<string, unknown>[]).slice(startedSoFar, startedSoFar + BATCH)
       for (const row of rows) {
+        const n = startedSoFar + tried
+        const label = text(row.phone) ? maskPhone(text(row.phone)) : undefined
         await (async () => {
           const { phone, name, owner_name, business_name, ...rest } = row
           const made = await upsertWorkflowContact(audience, { phone: text(phone), name: text(name) || text(owner_name) || null, businessName: text(business_name) || null, extra: { ...rest, ...(owner_name ? { owner_name } : {}) } })
           const trigger: Record<string, unknown> = {}
           for (const [k, v] of Object.entries(rest)) if (!CONTACT_FIELDS.has(k)) trigger[k] = v
-          await start(startedSoFar + tried, made.id, trigger)
-        })().catch(() => {
-          sum.skipped++
-        })
+          await start(n, made.id, trigger, label)
+        })().catch(err => skip(n, `invalid: ${(err as Error)?.message ?? 'the row could not be used'}`, label))
         tried++
       }
     }
@@ -277,20 +312,46 @@ async function processExecution(id: string, now: Date, advance: boolean): Promis
     sum.finishedStarting = done
     // A list that shrank since it was counted: the total follows what was really there.
     const total = done ? started : Number(e.total)
+    const allSkips = [...(Array.isArray(e.skipped) ? e.skipped : []), ...skips].slice(0, MAX_SKIPS)
+    const skippedCount = Number(e.skipped_count ?? 0) + skips.length
+    // Everyone was tried and nobody started: the execution failed, and says why.
+    const nobody = done && skippedCount >= started && started > 0
+    const error = nobody ? `No run started: ${summarizeSkips(allSkips)}` : null
     await client.query(
-      `UPDATE workflow_executions SET started = $2, total = $3, cursor = $4, status = $5, started_at = COALESCE(started_at, now()) WHERE id = $1`,
-      [id, started, total, cursor, done ? 'running' : 'starting']
+      `UPDATE workflow_executions SET started = $2, total = $3, cursor = $4, status = $5, started_at = COALESCE(started_at, now()), skipped = $6, skipped_count = $7,
+              error = COALESCE($8, error), finished_at = CASE WHEN $8::text IS NULL THEN finished_at ELSE now() END WHERE id = $1`,
+      [id, started, total, cursor, nobody ? 'failed' : done ? 'running' : 'starting', JSON.stringify(allSkips), skippedCount, error]
     )
     if (done && e.repeat) await insertNextOccurrence(client, e, now)
     await client.query('COMMIT')
     if (startedSoFar === 0) await recordEvent(null, 'execution_started', { actor: 'executions', data: { executionId: id, workflowId: wf.id, mode: e.mode } }).catch(() => {})
-    return sum
+    return { sum, runIds }
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {})
     throw err
   } finally {
     client.release()
   }
+}
+
+const SKIP_WORDS: Record<string, string> = {
+  duplicate_or_open: 'already has an open run of this workflow',
+  already_running: 'already has an open run of this workflow',
+  opted_out: 'opted out or suppressed',
+  wrong_audience: "not this workflow's audience",
+  not_test_number: "not one of the program's test numbers",
+  no_contact: 'contact not found',
+  not_published: 'the workflow is not published',
+}
+
+/** "2 already have an open run of this workflow; 1 invalid: ..." */
+export function summarizeSkips(skips: ExecutionSkip[]): string {
+  const by = new Map<string, number>()
+  for (const s of skips) {
+    const k = SKIP_WORDS[s.reason] ?? s.reason
+    by.set(k, (by.get(k) ?? 0) + 1)
+  }
+  return [...by].map(([k, n]) => `${n} ${k}`).join('; ').slice(0, 500) || 'every subject was skipped'
 }
 
 /** Same workflow, mode, source and inputs, a day or a week after this one; never twice for the same time. */

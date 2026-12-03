@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { outreachGuard, firstIssue } from '@controller/lib/outreach/guard'
 import { archiveWorkflow, getWorkflow, updateDraft } from '@controller/lib/outreach/workflows/store'
-import { AudienceSchema, failure, GraphSchema, UUID, type IdCtx } from '../_shared'
+import { AudienceSchema, failure, GraphSchema, SettingsSchema, UUID, type IdCtx } from '../_shared'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,10 +26,11 @@ const Patch = z
     description: z.string().trim().max(500).optional(),
     audience: AudienceSchema.optional(),
     graph: GraphSchema.optional(),
+    settings: SettingsSchema.optional(),
   })
   .refine(v => Object.keys(v).length > 0, 'Nothing to update')
 
-// PATCH { name?, description?, audience?, graph? } → the updated draft; a draft may be invalid, only publishing checks it.
+// PATCH { name?, description?, audience?, graph?, settings? } (settings merge into the current ones, null clears a key) → the updated draft; a draft may be invalid, only publishing checks it.
 export async function PATCH(req: NextRequest, { params }: IdCtx) {
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin

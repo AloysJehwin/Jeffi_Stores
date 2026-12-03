@@ -111,9 +111,12 @@ describe('sendWhatsAppTemplate', () => {
     expect(await sendWhatsAppTemplate.run(ctx({ status: 'published' }), { template: 'trial_ending' })).toMatchObject({ ok: false, error: 'no_trial' })
   })
 
-  it('refuses over the template quota, and with no site to link', async () => {
+  it('refuses over the template quota; details_needed starts a missing draft, and is no_site when it cannot', async () => {
     h.sendQuota.mockResolvedValueOnce('template_limit')
     expect(await sendWhatsAppTemplate.run(ctx(), { template: 'details_needed' })).toMatchObject({ error: 'template_limit' })
+    expect(await sendWhatsAppTemplate.run(ctx({ showcase_site_id: null }), { template: 'details_needed' })).toMatchObject({ ok: true })
+    expect(h.startDraft).toHaveBeenCalledWith('k1', { businessName: 'Ravi Stores', language: 'en' })
+    h.startDraft.mockRejectedValueOnce(new Error('no build'))
     expect(await sendWhatsAppTemplate.run(ctx({ showcase_site_id: null }), { template: 'details_needed' })).toMatchObject({ error: 'no_site' })
   })
 })

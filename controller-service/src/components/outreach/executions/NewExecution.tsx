@@ -6,7 +6,7 @@ import { api, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { WF_API, type WorkflowItem } from '../workflows/types'
 import InputsGrid from './InputsGrid'
 import { useInputFields } from './useInputFields'
@@ -145,8 +145,8 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block space-y-1 text-xs text-foreground-muted">
             Workflow
-            <Select
-              aria-label="Workflow"
+            <AdminSelect
+              ariaLabel="Workflow"
               className="w-full"
               value={workflowId}
               placeholder={workflows ? (workflows.length ? 'Pick a published workflow' : 'No published workflows') : 'Loading…'}
@@ -224,8 +224,8 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
               <div className="space-y-1 text-xs text-foreground-muted">
                 <label className="block space-y-1">
                   List
-                  <Select
-                    aria-label="List"
+                  <AdminSelect
+                    ariaLabel="List"
                     className="w-full sm:w-96"
                     value={listId}
                     placeholder={lists.length ? 'Pick a list' : 'No lists yet'}
@@ -265,7 +265,7 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
               )}
               <label className="block space-y-1 text-xs text-foreground-muted">
                 Repeat
-                <Select aria-label="Repeat" className="w-full" value={repeat} onChange={v => setRepeat(v as Repeat)} options={(Object.keys(REPEAT_LABEL) as Repeat[]).map(r => ({ value: r, label: REPEAT_LABEL[r] }))} />
+                <AdminSelect ariaLabel="Repeat" className="w-full" value={repeat} onChange={v => setRepeat(v as Repeat)} options={(Object.keys(REPEAT_LABEL) as Repeat[]).map(r => ({ value: r, label: REPEAT_LABEL[r] }))} />
               </label>
             </div>
           </>

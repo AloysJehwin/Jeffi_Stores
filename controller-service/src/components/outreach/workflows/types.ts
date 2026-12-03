@@ -47,8 +47,31 @@ export interface RunDetail {
   steps: WorkflowStepRow[]
   subject?: { type: string; id: string | null; label?: string | null } | null
   /** Only when the subject is a contact; the phone is masked. */
-  contact?: { phone?: string | null; name?: string | null; business_name?: string | null } | null
+  contact?: { id?: string; phone?: string | null; name?: string | null; business_name?: string | null; status?: string; kind?: string } | null
+  /** runs.ts getRun: the workflow, the version the run used (its graph) and the version published now. */
+  workflow?: { id: string; name: string; audience: string | null; version: number; graph: WorkflowGraph; currentVersion: number | null }
+  execution?: { id: string; mode: string; status: string } | null
+  parent?: { id: string; status: string; started_at: string } | null
+  reruns?: { id: string; status: string; started_at: string }[]
 }
+
+/** GET /workflows/runs (runs.ts searchRuns): every workflow's runs. */
+export type RunSearchRow = RunListRow & { workflow_name: string }
+
+export type { WorkflowRunLogRow, WorkflowGlobalSettings, WorkflowSettings, NodeSettings, PinnedOutput } from '@controller/lib/outreach/workflows/types'
+
+/** GET /workflows/secrets: never the value. */
+export interface WorkflowSecretRow {
+  id: string
+  name: string
+  hint: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export const runPath = (runId: string) => `/workflows/runs/${runId}`
+export const executionPath = (executionId: string) => `/workflows/executions/${executionId}`
 
 export const WF_STATUS_LABEL: Record<WorkflowStatus, string> = { draft: 'Draft', active: 'Active', paused: 'Paused' }
 export const WF_STATUS_TONE: Record<WorkflowStatus, 'muted' | 'green' | 'amber'> = { draft: 'muted', active: 'green', paused: 'amber' }

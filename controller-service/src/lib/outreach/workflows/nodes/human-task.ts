@@ -22,7 +22,7 @@ export const humanTask: NodeExecutor = {
       category: 'support',
       title: `Task${assignee ? ` for ${assignee}` : ''}: ${title}`,
       message: details || null,
-      link: `/workflows/${ctx.workflow.id}?run=${ctx.run.id}`,
+      link: `/workflows/runs/${ctx.run.id}`,
       entityType: 'workflow_run',
       entityId: `${ctx.run.id}:${ctx.node.id}`.slice(0, 64),
       severity: 'warning',
