@@ -5,7 +5,7 @@ import { rupees, type Buyer, type Referrer, type VariantSales } from './analytic
 export function ReferrerRow({ r }: { r: Referrer }) {
   return (
     <div className="flex items-center justify-between gap-2 text-sm">
-      <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">{r.referrer}</span>
+      <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground" title={r.referrer}>{r.referrer}</span>
       <span className="shrink-0 text-xs tabular-nums text-foreground-secondary">{r.sessions.toLocaleString()}</span>
     </div>
   )
@@ -43,7 +43,7 @@ export function BuyerRow({ b, large }: { b: Buyer; large?: boolean }) {
       className={`flex items-center justify-between text-sm ${large ? 'py-2.5' : 'py-1.5'} -mx-2 rounded px-2 transition-colors hover:bg-surface-secondary/50`}
     >
       <div className="min-w-0 flex-1">
-        <p className="truncate text-foreground">{b.customerName}</p>
+        <p className="truncate text-foreground" title={b.customerName}>{b.customerName}</p>
         <p className="text-xs text-foreground-muted">
           {new Date(b.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} · {b.quantity}× #{b.orderNumber}
         </p>

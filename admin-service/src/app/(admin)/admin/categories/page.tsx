@@ -94,7 +94,7 @@ async function CategoryPendingDrafts() {
           <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 px-4 h-11">
             <span className="flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-400">
               <svg
-                className="w-4 h-4 transition-transform group-open:rotate-90"
+                className="w-4 h-4 shrink-0 transition-transform group-open:rotate-90"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -129,7 +129,7 @@ async function CategoryPendingDrafts() {
                   />
                 ) : (
                   <div key={`new-${d.id}`} className="px-4 py-2.5 flex items-center gap-2">
-                    <p className="text-sm font-medium text-foreground truncate">{d.name}</p>
+                    <p className="min-w-0 text-sm font-medium text-foreground truncate" title={d.name}>{d.name}</p>
                     <span className="text-xs text-foreground-muted">new</span>
                     <DraftLockBadge lock={locks[d.id]} mine={locks[d.id]?.mine} />
                   </div>
@@ -152,7 +152,7 @@ async function CategoryPendingDrafts() {
                   />
                 ) : (
                   <div key={d.id} className="px-4 py-2.5 flex items-center gap-2">
-                    <p className="text-sm font-medium text-foreground truncate">{d.title ? `${d.name} · ${d.title}` : d.name}</p>
+                    <p className="min-w-0 text-sm font-medium text-foreground truncate" title={d.title ? `${d.name} · ${d.title}` : d.name}>{d.title ? `${d.name} · ${d.title}` : d.name}</p>
                     <DraftLockBadge lock={locks[d.id]} mine={locks[d.id]?.mine} />
                   </div>
                 )
@@ -199,27 +199,25 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
     <PageBody>
       <PageHeader title="Categories" description="Manage product categories and subcategories" />
 
-      <div className="mb-6">
-        <TabLinks
-          tabs={[
-            { id: 'overview', label: 'Overview', href: href('overview') },
-            { id: 'list', label: 'Categories', href: href('list') },
-            { id: 'drafts', label: <DraftsTabLabel type="category" />, href: href('drafts') },
-          ]}
-          value={tab}
-          scroll={false}
-          actions={
-            <>
-              <RequireWrite scope="products:write">
-                <BrochureButton mode="category" />
-              </RequireWrite>
-              <Suspense fallback={null}>
-                <AddCategoryButton />
-              </Suspense>
-            </>
-          }
-        />
-      </div>
+      <TabLinks
+        tabs={[
+          { id: 'overview', label: 'Overview', href: href('overview') },
+          { id: 'list', label: 'Categories', href: href('list') },
+          { id: 'drafts', label: <DraftsTabLabel type="category" />, href: href('drafts') },
+        ]}
+        value={tab}
+        scroll={false}
+        actions={
+          <>
+            <RequireWrite scope="products:write">
+              <BrochureButton mode="category" />
+            </RequireWrite>
+            <Suspense fallback={null}>
+              <AddCategoryButton />
+            </Suspense>
+          </>
+        }
+      />
       <Suspense fallback={null}>
         <TabMemory storageKey="category" tab={tab} explicit={typeof sp.tab === 'string'} />
       </Suspense>

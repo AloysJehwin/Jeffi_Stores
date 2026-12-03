@@ -47,7 +47,7 @@ export default async function BirthdayProgram({ host }: { host: string }) {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-surface-elevated rounded-xl border border-border-default p-4 min-w-0">
+        <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5 min-w-0">
           <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">Campaigns</h3>
           <ul className="space-y-3">
             {CAMPAIGNS.map(campaign => {
@@ -64,7 +64,7 @@ export default async function BirthdayProgram({ host }: { host: string }) {
                     <p className="text-xs text-foreground-muted">{campaign.does}</p>
                   </div>
                   <span
-                    className={`shrink-0 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                    className={`shrink-0 inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${
                       enabled
                         ? 'bg-green-500/10 text-green-700 dark:text-green-400'
                         : 'bg-surface-secondary text-foreground-secondary'
@@ -78,7 +78,7 @@ export default async function BirthdayProgram({ host }: { host: string }) {
           </ul>
         </div>
 
-        <div className="bg-surface-elevated rounded-xl border border-border-default p-4 min-w-0">
+        <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5 min-w-0">
           <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">Coming up</h3>
           {stats.upcoming.length === 0 ? (
             <p className="text-sm text-foreground-muted">No birthdays in the next 30 days.</p>
@@ -89,6 +89,7 @@ export default async function BirthdayProgram({ host }: { host: string }) {
                   <Link
                     href={ap(`/admin/customers/${person.userId}/view`, host)}
                     className="min-w-0 truncate text-sm font-medium text-foreground hover:text-accent-600"
+                    title={person.name}
                   >
                     {person.name}
                   </Link>

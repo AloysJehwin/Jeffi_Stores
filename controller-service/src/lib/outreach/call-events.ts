@@ -6,48 +6,27 @@ import { getProgram } from './programs/_registry'
 import { asLanguage, isLanguage } from './prompt'
 import { readVoiceSettings } from './session'
 import { applyOptOut } from './tools'
+import { normalizeTurns, type TranscriptTurn } from './turns'
 import { onCallEnded } from './agent/runtime'
 import { recordCallUsage } from './call-usage'
+import { activityLines, appendCallLog, endLine, turnLines, type CallEnd } from './workflows/call-log'
 import { inCallingWindow, redialContact, retryOrFail } from './worker'
 import type { CallOutcome, CallStatus, OutreachCall, OutreachContact, OutreachEvent } from './types'
 
 // POST /api/internal/outreach/calls/{callId}/events (plan §8; shapes per voice-service's controller.py and calls.py).
 // ringing / answered move the call row; transcript batches append; exactly one terminal event (no_answer, busy,
-// voicemail, ended, error) closes it, and a repeat is acknowledged and ignored. Then the contact: a call that went
+// voicemail, ended, error) closes it, and a repeat is acknowledged and ignored. `activity` (silences, errors) only goes
+// to the run log, as does everything else for a workflow's call (workflows/call-log.ts). Then the contact: a call that went
 // nowhere goes back on the retry path (no_answer in 4h, failed after the 3rd attempt), an engaged one keeps its
 // status, and `ended` with redialLanguage rings back in that language.
 
-export const EVENT_TYPES = ['ringing', 'answered', 'no_answer', 'busy', 'voicemail', 'transcript', 'ended', 'error'] as const
+export const EVENT_TYPES = ['ringing', 'answered', 'no_answer', 'busy', 'voicemail', 'transcript', 'activity', 'ended', 'error'] as const
 export type CallEventType = (typeof EVENT_TYPES)[number]
 const TERMINAL: Record<string, CallStatus> = { no_answer: 'no_answer', busy: 'busy', voicemail: 'voicemail', ended: 'completed', error: 'failed' }
 const ENGAGED = new Set(['interested', 'building', 'preview_sent', 'published', 'claimed'])
 const MAX_REDIALS_PER_HOUR = 2
 
-export interface TranscriptTurn {
-  role: 'agent' | 'caller'
-  text: string
-  at?: string
-}
-
-const CALLER_ROLES = new Set(['user', 'caller', 'customer', 'human'])
-const AGENT_ROLES = new Set(['agent', 'assistant', 'bot', 'ai'])
-
-/** voice-service turns ({role: user|agent, text, at}) as {role: agent|caller, text, at}; anything else dropped. */
-export function normalizeTurns(raw: unknown, max = 500): TranscriptTurn[] {
-  if (!Array.isArray(raw)) return []
-  const out: TranscriptTurn[] = []
-  for (const t of raw) {
-    if (!t || typeof t !== 'object') continue
-    const o = t as Record<string, unknown>
-    const role = String(o.role ?? o.speaker ?? '').toLowerCase()
-    const text = typeof o.text === 'string' ? o.text : typeof o.content === 'string' ? o.content : ''
-    const r = CALLER_ROLES.has(role) ? 'caller' : AGENT_ROLES.has(role) ? 'agent' : null
-    if (!r || !text.trim()) continue
-    out.push({ role: r, text: text.trim().slice(0, 2000), ...(typeof o.at === 'string' ? { at: o.at.slice(0, 40) } : {}) })
-    if (out.length >= max) break
-  }
-  return out
-}
+export { normalizeTurns, type TranscriptTurn }
 
 export const RECORDING_KEY = /^(?:[A-Za-z0-9._-]+\/)*outreach\/recordings\/[0-9a-f-]{36}\.(mp3|ogg|opus|wav|m4a)$/
 
@@ -143,8 +122,15 @@ export async function handleCallEvent(callId: string, input: CallEventInput, now
         callId,
         JSON.stringify(turns),
       ])
+      await appendCallLog(callId, turnLines(callId, turns))
     }
     return { status: 200, body: { ok: true, turns: turns.length } }
+  }
+
+  if (type === 'activity') {
+    const lines = activityLines(callId, data.items)
+    await appendCallLog(callId, lines)
+    return { status: 200, body: { ok: true, items: lines.length } }
   }
 
   if (type === 'ringing') {
@@ -155,6 +141,7 @@ export async function handleCallEvent(callId: string, input: CallEventInput, now
       [callId, str(data.provider, 40), str(data.providerCallId, 200), at]
     )
     await recordEvent(row.contact_id, 'call_ringing', { callId, actor: 'voice' })
+    await appendCallLog(callId, [{ stage: 'ringing', key: `ringing:${callId}`, at, message: 'Ringing' }])
     return { status: 200, body: { ok: true } }
   }
 
@@ -166,6 +153,7 @@ export async function handleCallEvent(callId: string, input: CallEventInput, now
       [callId, at]
     )
     await recordEvent(row.contact_id, 'call_answered', { callId, actor: 'voice' })
+    await appendCallLog(callId, [{ stage: 'answered', key: `answered:${callId}`, at, message: 'Answered' }])
     return { status: 200, body: { ok: true } }
   }
 
@@ -181,6 +169,24 @@ export async function handleCallEvent(callId: string, input: CallEventInput, now
     [callId, TERMINAL[type], at, num(data.durationS), JSON.stringify(transcript), str(data.recordingKey, 300), reason]
   )
   const call = upd.rows[0] as OutreachCall | undefined
+  const why = Object.fromEntries(
+    (['hangupBy', 'endReason', 'providerCode', 'providerReason'] as const).flatMap(k => {
+      const v = str(data[k], 200)
+      return v ? [[k, v]] : []
+    })
+  ) as Pick<CallEnd, 'hangupBy' | 'endReason' | 'providerCode' | 'providerReason'>
+  // Before the duplicate check and the workflow event: a replay only adds what is missing (turns that landed late).
+  const ending: CallEnd = {
+    status: TERMINAL[type] as CallEnd['status'],
+    reason,
+    ...why,
+    providerStatus: str(data.providerStatus, 20),
+    durationS: num(data.durationS),
+    turns: transcript.length,
+    hasRecording: !!(call?.recording_key ?? str(data.recordingKey, 300)),
+    outcome: call?.outcome ?? null,
+  }
+  await appendCallLog(callId, [...turnLines(callId, transcript), endLine(callId, ending, at)])
   if (!call) return { status: 200, body: { ok: true, duplicate: true } }
   const aiCostPaise = await recordCallUsage(call, data.usage, transcript.filter(t => t.role === 'caller').length).catch(e => {
     console.warn(`[outreach] call ${callId} usage not priced:`, (e as Error)?.message)
@@ -193,6 +199,7 @@ export async function handleCallEvent(callId: string, input: CallEventInput, now
       durationS: num(data.durationS),
       durationSource: str(data.durationSource, 20),
       providerStatus: str(data.providerStatus, 20),
+      ...why,
       reason,
       turns: transcript.length,
       recording: !!call.recording_key,
@@ -210,7 +217,7 @@ export async function handleCallEvent(callId: string, input: CallEventInput, now
     }
     // A workflow's call node waits for this; fire and forget, never an error here.
     void import('./workflows/engine')
-      .then(m => m.emitWorkflowEvent({ kind: 'call.ended', subjectType: 'contact', subjectId: row.contact_id, data: { callId, answered: !!call.answered_at, outcome: call.outcome ?? null, status: TERMINAL[type] } }))
+      .then(m => m.emitWorkflowEvent({ kind: 'call.ended', subjectType: 'contact', subjectId: row.contact_id, data: { callId, answered: !!call.answered_at, outcome: call.outcome ?? null, status: TERMINAL[type], ...(why.hangupBy ? { hangupBy: why.hangupBy } : {}), ...(why.endReason ? { endReason: why.endReason } : {}) } }))
       .catch(() => {})
   }
   return { status: 200, body: { ok: true } }
@@ -239,7 +246,7 @@ async function tryRedial(contact: OutreachContact, call: OutreachCall, language:
   const testMode = provider === 'twilio_test'
   if (testMode && !(state?.test_numbers ?? []).includes(contact.phone)) return false
   try {
-    await redialContact(contact, {
+    const next = await redialContact(contact, {
       language: asLanguage(language),
       actor: 'voice',
       from: testMode ? settings.twilioTest.from : settings.exotel.callerId,
@@ -247,6 +254,7 @@ async function tryRedial(contact: OutreachContact, call: OutreachCall, language:
       test: testMode,
       fromCallId: call.id,
     })
+    await appendCallLog(call.id, [{ stage: 'redial', key: `redial:${call.id}`, message: `Ringing back in ${language} as a new call`, data: { language, newCallId: next?.callId } }])
     return true
   } catch {
     return false

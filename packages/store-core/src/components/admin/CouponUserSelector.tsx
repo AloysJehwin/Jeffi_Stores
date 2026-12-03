@@ -126,7 +126,7 @@ export default function CouponUserSelector({ name = 'eligible_user_ids' }: Props
   }
 
   const tabClass = (m: BulkMode) =>
-    `px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+    `px-3 h-control-sm text-xs font-medium rounded-md transition-colors ${
       mode === m ? 'bg-accent-500 text-white' : 'bg-surface-secondary text-foreground-secondary hover:bg-border-default'
     }`
 
@@ -214,8 +214,8 @@ export default function CouponUserSelector({ name = 'eligible_user_ids' }: Props
                   className="w-full flex items-center gap-3 px-3 py-2.5 bg-surface hover:bg-surface-secondary text-sm text-left border-b border-border-secondary last:border-0 transition-colors"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium text-foreground truncate">{u.full_name?.trim() || '—'}</p>
-                    <p className="text-xs text-foreground-muted truncate">{u.email}</p>
+                    <p className="font-medium text-foreground truncate" title={u.full_name?.trim() || undefined}>{u.full_name?.trim() || '—'}</p>
+                    <p className="text-xs text-foreground-muted truncate" title={u.email}>{u.email}</p>
                   </div>
                   <svg
                     className="w-4 h-4 text-accent-500 shrink-0"

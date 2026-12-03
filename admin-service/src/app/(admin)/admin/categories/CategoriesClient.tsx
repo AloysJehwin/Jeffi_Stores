@@ -3,7 +3,8 @@
 import { useState, useCallback, useEffect, useMemo, Fragment } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import DraftEditButton from '@/components/admin/DraftEditButton'
+import DraftConfirmModal from '@/components/admin/DraftConfirmModal'
+import { Undo2 } from 'lucide-react'
 import RowActions from '@/components/admin/RowActions'
 import {
   DndContext,
@@ -190,8 +191,8 @@ function PolicyExpandRow({
   return (
     <tr className="bg-surface-secondary border-b border-border-default">
       <td colSpan={colSpan} className="px-4 py-3">
-        <div className="flex flex-wrap items-start gap-4">
-          <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide self-center">
+        <div className="flex flex-wrap items-center gap-4">
+          <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
             Return &amp; Replacement Policy
           </p>
 
@@ -224,7 +225,7 @@ function PolicyExpandRow({
               {isSubcat && (
                 <button
                   onClick={() => setOverriding(false)}
-                  className="text-xs text-foreground-muted hover:text-foreground underline underline-offset-2 self-center"
+                  className="text-xs text-foreground-muted hover:text-foreground underline underline-offset-2"
                 >
                   Reset to inherited
                 </button>
@@ -327,6 +328,7 @@ function SortableRow({
 
   const router = useRouter()
   const { showToast } = useToast()
+  const [editOpen, setEditOpen] = useState(false)
 
   async function deleteCategory() {
     const res = await fetch(`/api/categories/${category.id}`, { method: 'DELETE' })
@@ -408,7 +410,7 @@ function SortableRow({
                   {category.name}
                 </Link>
                 {category.description && (
-                  <div className="text-xs text-foreground-muted max-w-xs truncate">{category.description}</div>
+                  <div className="text-xs text-foreground-muted max-w-xs truncate" title={category.description}>{category.description}</div>
                 )}
               </div>
             }
@@ -430,7 +432,7 @@ function SortableRow({
                 <span className="text-sm font-semibold text-foreground">{category.name}</span>
               </div>
               {category.description && (
-                <p className="text-xs text-foreground-secondary line-clamp-2">{category.description}</p>
+                <p className="text-xs text-foreground-secondary line-clamp-2" title={category.description}>{category.description}</p>
               )}
               <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
                 <span className="text-foreground-muted">Slug</span>
@@ -495,7 +497,7 @@ function SortableRow({
         </div>
       </td>
       <td className="hidden lg:table-cell px-4 py-3 whitespace-nowrap text-sm text-foreground-secondary">{category.slug}</td>
-      <td className="px-4 py-3 whitespace-nowrap text-sm text-foreground">{category.display_order}</td>
+      <td className="px-4 py-3 whitespace-nowrap text-right text-sm tabular-nums text-foreground">{category.display_order}</td>
       <td className="px-4 py-3 whitespace-nowrap">
         <RequireWrite
           scope="categories:write"
@@ -520,42 +522,50 @@ function SortableRow({
       </td>
       <td className="px-4 py-3 whitespace-nowrap text-right text-sm font-medium" onClick={e => e.stopPropagation()}>
         <RequireWrite scope="categories:write">
-          <button
-            onClick={onTogglePolicy}
-            title="Edit return & replacement policy"
-            className={`mr-3 control-sm border ${policyOpen ? 'bg-accent-500/10 border-accent-400 text-accent-500' : 'border-border-secondary text-foreground-muted hover:text-foreground hover:bg-surface-secondary'}`}
-          >
-            Policy
-          </button>
-          <DraftEditButton
-            entity="categories"
-            id={category.id}
-            name={category.name}
-            hasDraft={false}
-            backUrl={backUrl}
-            label="Edit"
-            className="text-accent-500 hover:text-accent-600 mr-4 text-sm"
+          <RowActions
+            className="inline-flex"
+            size="sm"
+            actions={[
+              {
+                key: 'policy',
+                icon: Undo2,
+                label: 'Policy',
+                variant: policyOpen ? 'accent' : 'default',
+                onSelect: onTogglePolicy,
+              },
+              {
+                key: 'edit',
+                kind: 'edit',
+                label: 'Edit',
+                onSelect: () => setEditOpen(true),
+              },
+              {
+                key: 'delete',
+                kind: 'delete',
+                label: 'Delete Category',
+                scope: 'categories:write',
+                onSelect: deleteCategory,
+                confirm: {
+                  title: 'Delete Category',
+                  message: `Delete "${category.name}"? This action cannot be undone.`,
+                  confirmLabel: 'Delete',
+                  variant: 'danger',
+                },
+              },
+            ]}
           />
         </RequireWrite>
-        <RowActions
-          className="inline-flex"
-          size="sm"
-          actions={[
-            {
-              key: 'delete',
-              kind: 'delete',
-              label: 'Delete Category',
-              scope: 'categories:write',
-              onSelect: deleteCategory,
-              confirm: {
-                title: 'Delete Category',
-                message: `Delete "${category.name}"? This action cannot be undone.`,
-                confirmLabel: 'Delete',
-                variant: 'danger',
-              },
-            },
-          ]}
-        />
+        {editOpen && (
+          <DraftConfirmModal
+            entity="categories"
+            productId={category.id}
+            productName={category.name}
+            productSku={null}
+            existingDraftId={null}
+            backUrl={backUrl}
+            onClose={() => setEditOpen(false)}
+          />
+        )}
       </td>
     </tr>
   )
@@ -811,7 +821,7 @@ export default function CategoriesClient({
                     <th className="hidden lg:table-cell px-4 py-2.5 text-left text-xs font-medium text-foreground-muted">
                       Slug
                     </th>
-                    <th className="px-4 py-2.5 text-left text-xs font-medium text-foreground-muted">
+                    <th className="px-4 py-2.5 text-right text-xs font-medium text-foreground-muted">
                       Order
                     </th>
                     <th className="px-4 py-2.5 text-left text-xs font-medium text-foreground-muted">

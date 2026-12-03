@@ -128,10 +128,10 @@ export function MessagingTabSkeleton() {
 export function AiCostsTabSkeleton() {
   return (
     <Body>
-      <LoadingKpis labels={['Calls', 'Platform cost', 'Failed']} />
-      <ChartRow chart="By provider" donut="By capability" />
-      <TableSection title="By feature" columns={['Feature', 'Calls', 'Platform cost', 'Failed']} />
-      <TableSection title="By provider" rows={3} columns={['Provider', 'Calls', 'Platform cost', 'Failed']} />
+      <LoadingKpis labels={['Charged to wallet', 'Calls', 'Failed', 'Unpaid']} />
+      <ChartRow chart="Charged to wallet by provider" donut="By capability" />
+      <TableSection title="By feature" columns={['Feature', 'Calls', 'Charged to wallet', 'Failed']} />
+      <TableSection title="By provider" rows={3} columns={['Provider', 'Calls', 'Charged to wallet', 'Failed']} />
     </Body>
   )
 }

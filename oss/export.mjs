@@ -7,14 +7,16 @@
 // Env: GH_TOKEN (push to the org repos, open issues), OSS_BOT_NAME / OSS_BOT_EMAIL (commit identity in CI).
 // Every export commit carries "Upstream-Commit: <sha>": the org repos' merge pipeline skips those commits, and the
 // next export diffs from that sha. Changes apply 3-way, so contributions merged in the org but not yet promoted
-// survive; a conflict stops that repo and opens an issue there. Files under oss/templates and oss/workspace are
-// "managed": rewritten on every export (the org's PR gate refuses changes to them). Every changed file is scanned
+// survive; a conflict stops that repo and opens an issue there. Files under oss/templates and oss/workspace,
+// docs/CODE_STYLE.md and each repo's graph are "managed": rewritten on every export (the org's PR gate refuses
+// changes to them). Every changed file is scanned
 // with trufflehog before anything is pushed; findings not listed in oss/secret-scan-allow.txt stop that repo.
 import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { cutGraph, serializeGraph } from '../scripts/lib/graph-cut.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const mono = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: here, encoding: 'utf8' }).trim()
@@ -79,6 +81,30 @@ function specs(r) {
   if (!r.path) return [...r.include, ...(r.exclude ?? []).map(e => `:(exclude)${e}`)]
   return [`${r.path}/`, ...[...(r.exclude ?? []), ...managedOf(r)].map(e => `:(exclude)${r.path}/${e.replace(/\/$/, '')}`)]
 }
+// Is `file` (a monorepo path) one of the files this repo gets?
+const covered = (file, list) => list.some(e => (e.endsWith('/') ? file.startsWith(e) : file === e))
+function gets(r, file) {
+  if (!r.path) return covered(file, r.include) && !covered(file, r.exclude ?? [])
+  return file.startsWith(`${r.path}/`) && !covered(file.slice(r.path.length + 1), [...(r.exclude ?? []), ...managedOf(r)])
+}
+
+// Each service repo gets its cut of the merged graph. It names only files that exist at U1 and that some repo
+// publishes, so a stale or private entry in the upstream graph never leaves.
+let graphSource
+function serviceGraph(r) {
+  if (!r.path) return null
+  if (graphSource === undefined) {
+    const show = run('git', ['show', `${U1}:graphify-out/graph.json`], { allowFail: true })
+    const tree = new Set(monoGit(['ls-tree', '-r', '-z', '--name-only', U1]).split('\0'))
+    const published = new Set([...tree].filter(f => manifest.repos.some(repo => gets(repo, f))))
+    graphSource = show.status === 0 ? { graph: JSON.parse(show.stdout), published } : null
+  }
+  if (!graphSource) return null
+  const { graph, published } = graphSource
+  const cut = cutGraph(graph, { owns: f => published.has(f) && gets(r, f), allowed: f => published.has(f) })
+  return cut.nodes.length ? serializeGraph(cut) : null
+}
+
 const exportsReadme = r => !!r.path && run('git', ['cat-file', '-e', `${U1}:${r.path}/README.md`], { allowFail: true }).status === 0
 
 function walk(dir, base = dir, out = []) {
@@ -117,6 +143,10 @@ function managedFiles(r) {
     return files
   }
   files.set('LICENSE', monoGit(['show', `${U1}:LICENSE`], { binary: true }))
+  const style = run('git', ['show', `${U1}:docs/CODE_STYLE.md`], { allowFail: true })
+  if (style.status === 0) files.set('docs/CODE_STYLE.md', style.stdout)
+  const graph = serviceGraph(r)
+  if (graph) files.set('graphify-out/graph.json', graph)
   const repoDir = path.join(here, 'templates', 'repo')
   for (const f of walk(repoDir)) {
     const rel = f.split(path.sep).join('/')
@@ -127,6 +157,7 @@ function managedFiles(r) {
     const ws = path.join(here, 'workspace')
     for (const f of walk(ws)) files.set(`oss/${f.split(path.sep).join('/')}`, fs.readFileSync(path.join(ws, f)))
     files.set('oss/repos.json', fs.readFileSync(path.join(here, 'repos.json')))
+    files.set('CLAUDE.md', render(fs.readFileSync(path.join(here, 'templates', 'workspace', 'CLAUDE.md'), 'utf8'), r))
   }
   const list = [...files.keys(), '.github/managed-files.txt'].sort()
   files.set('.github/managed-files.txt', `# Written by the export from ${manifest.upstream.repo}; edits are overwritten. Change them there (oss/).\n${list.join('\n')}\n`)

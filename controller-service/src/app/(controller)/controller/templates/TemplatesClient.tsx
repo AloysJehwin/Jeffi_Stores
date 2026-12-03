@@ -8,6 +8,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Tabs, TabAction, inputCls } from '@/components/admin/kit'
 import { EMBEDDED_PAGE_SIZE, Pager, usePagedRows } from '@/components/admin/kit/pager'
 import { Sk } from '@/components/admin/kit/skeleton'
+import { badgeCls, type Tone } from '@/components/admin/kit/tones'
 import TemplateEditor, {
   toEditorTemplate,
   type Channel,
@@ -39,10 +40,7 @@ type ListItem = {
 
 const parseChannel = (v: string | null): Channel => (CHANNELS as string[]).includes(v || '') ? (v as Channel) : 'email'
 
-const APPROVAL_CLS: Record<string, string> = {
-  approved: 'bg-green-500/10 text-green-700 dark:text-green-400',
-  rejected: 'bg-red-500/10 text-red-700 dark:text-red-400',
-}
+const APPROVAL_TONE: Record<string, Tone> = { approved: 'green', rejected: 'red', unsubmitted: 'muted' }
 
 export default function TemplatesClient() {
   const router = useRouter()
@@ -193,7 +191,7 @@ export default function TemplatesClient() {
       />
 
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[320px_1fr]">
-        <aside className="overflow-hidden rounded-lg border border-border-default bg-surface-elevated">
+        <aside className="overflow-hidden rounded-xl border border-border-default bg-surface-elevated">
           <div className="border-b border-border-default p-3">
             <input
               className={inputCls}
@@ -256,9 +254,9 @@ export default function TemplatesClient() {
                                 : 'border-l-transparent hover:bg-surface-secondary/60'
                             }`}
                           >
-                            <div className="truncate text-sm font-medium text-foreground">{it.name || it.slug}</div>
+                            <div className="truncate text-sm font-medium text-foreground" title={it.name || it.slug}>{it.name || it.slug}</div>
                             <div className="mt-0.5 flex items-center gap-2 text-xs text-foreground-muted">
-                              <code className="truncate">{it.slug}</code>
+                              <code className="truncate" title={it.slug}>{it.slug}</code>
                               {it.channel === 'whatsapp' &&
                                 ([['TW', it.approval_status], ['AWS', it.aws_approval_status]] as const).map(
                                   ([label, st]) =>
@@ -266,11 +264,7 @@ export default function TemplatesClient() {
                                       <span
                                         key={label}
                                         title={`${label === 'AWS' ? 'AWS' : 'Twilio'}: ${st}`}
-                                        className={`rounded px-1.5 text-[10px] font-medium ${
-                                          st === 'unsubmitted'
-                                            ? 'bg-surface-secondary text-foreground-muted'
-                                            : (APPROVAL_CLS[st] ?? 'bg-amber-500/10 text-amber-700 dark:text-amber-400')
-                                        }`}
+                                        className={`${badgeCls(APPROVAL_TONE[st] ?? 'amber')} shrink-0`}
                                       >
                                         {label} {st}
                                       </span>
@@ -288,7 +282,7 @@ export default function TemplatesClient() {
           {!loading && !failed && <Pager className="px-3 pb-3" control={paged.pager} noun="templates" />}
         </aside>
 
-        <section className="min-w-0 rounded-lg border border-border-default bg-surface-elevated p-6">
+        <section className="min-w-0 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
           {!selected && (
             <div className="py-16 text-center">
               <p className="text-sm font-medium text-foreground">Select a template</p>
@@ -301,7 +295,7 @@ export default function TemplatesClient() {
                 <div className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">
                   {CHANNEL_LABEL[selected.channel]}
                 </div>
-                <div className="truncate text-lg font-semibold text-foreground">
+                <div className="truncate text-lg font-semibold text-foreground" title={selected.name || selected.slug || undefined}>
                   {selected.name || selected.slug || 'New template'}
                 </div>
               </div>

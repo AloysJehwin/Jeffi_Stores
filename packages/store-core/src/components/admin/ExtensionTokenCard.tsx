@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
+import { Card } from '@/components/admin/kit/layout'
 
 export default function ExtensionTokenCard() {
   const [copied, setCopied] = useState(false)
@@ -48,14 +49,8 @@ export default function ExtensionTokenCard() {
   }
 
   return (
-    <div className="bg-surface-elevated rounded-xl shadow-sm border border-border-default">
-      <div className="px-5 py-4 border-b border-border-default">
-        <h2 className="text-sm font-semibold text-foreground">Chrome Extension Token</h2>
-        <p className="text-xs text-foreground-muted mt-0.5">
-          Generate a scoped upload token for the Jeffi Gallery Uploader extension.
-        </p>
-      </div>
-      <div className="p-5 space-y-3">
+    <Card title="Chrome Extension Token" hint="Generate a scoped upload token for the Jeffi Gallery Uploader extension.">
+      <div className="space-y-3">
         <div className="flex items-center gap-3 p-3 bg-surface-secondary rounded-lg border border-border-default font-mono text-sm text-foreground-secondary">
           {token ? (
             <input
@@ -77,7 +72,7 @@ export default function ExtensionTokenCard() {
         <RequireWrite scope="settings:write">
           <button
             onClick={handleCopy}
-            className={`w-full py-2 rounded-lg text-sm font-semibold transition-colors ${copied ? 'bg-green-500 text-white' : 'bg-accent-500 hover:bg-accent-600 text-white'}`}
+            className={`w-full h-control rounded-lg text-sm font-semibold transition-colors ${copied ? 'bg-green-500 text-white' : 'bg-accent-500 hover:bg-accent-600 text-white'}`}
           >
             {copied ? 'Copied!' : 'Copy Token'}
           </button>
@@ -87,6 +82,6 @@ export default function ExtensionTokenCard() {
           Your login session is never shared.
         </p>
       </div>
-    </div>
+    </Card>
   )
 }

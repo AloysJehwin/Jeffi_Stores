@@ -128,14 +128,12 @@ export function TabLinks({
   query?: string
 }) {
   return (
-    <div className="mb-6">
-      <SharedTabLinks
-        tabs={tabs.map(t => ({ ...t, href: ap(`${base}?tab=${t.id}${query ? `&${query}` : ''}`) }))}
-        value={active}
-        actions={actions}
-        scroll={false}
-      />
-    </div>
+    <SharedTabLinks
+      tabs={tabs.map(t => ({ ...t, href: ap(`${base}?tab=${t.id}${query ? `&${query}` : ''}`) }))}
+      value={active}
+      actions={actions}
+      scroll={false}
+    />
   )
 }
 

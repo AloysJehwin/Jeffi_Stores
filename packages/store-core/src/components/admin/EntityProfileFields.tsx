@@ -63,16 +63,17 @@ function Field({ spec, values }: { spec: FieldSpec; values: Record<string, any> 
         </FormField>
       )
     case 'select':
+      // FormField's label, so the select lines up with the inputs beside it.
       return (
-        <AdminSelect
-          id={id}
-          name={spec.key}
-          label={spec.label}
-          hint={spec.hint}
-          defaultValue={str(raw ?? spec.fallback ?? '')}
-          placeholder="—"
-          options={[...(spec.fallback === undefined ? [{ value: '', label: '—' }] : []), ...(spec.options ?? [])]}
-        />
+        <FormField label={spec.label} htmlFor={id} hint={spec.hint}>
+          <AdminSelect
+            id={id}
+            name={spec.key}
+            defaultValue={str(raw ?? spec.fallback ?? '')}
+            placeholder="—"
+            options={[...(spec.fallback === undefined ? [{ value: '', label: '—' }] : []), ...(spec.options ?? [])]}
+          />
+        </FormField>
       )
     case 'longtext':
       return (

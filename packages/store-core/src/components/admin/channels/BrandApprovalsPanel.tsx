@@ -159,8 +159,8 @@ export default function BrandApprovalsPanel({ channel }: { channel: BrandChannel
       sort: b => b.brandName.toLowerCase(),
       render: b => (
         <div className="min-w-0 max-w-xs">
-          <p className="truncate text-foreground">{b.brandName}</p>
-          {b.note && <p className="line-clamp-2 whitespace-normal text-xs text-foreground-muted">{b.note}</p>}
+          <p className="truncate text-foreground" title={b.brandName}>{b.brandName}</p>
+          {b.note && <p className="line-clamp-2 whitespace-normal text-xs text-foreground-muted" title={b.note}>{b.note}</p>}
         </div>
       ),
     },
@@ -235,7 +235,7 @@ export default function BrandApprovalsPanel({ channel }: { channel: BrandChannel
         )}
 
         <div className="flex flex-wrap items-center gap-3">
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search brands…" className={`${inputCls} w-64 max-w-full`} />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search brands…" className={`${inputCls} sm:w-64`} />
           <label className="inline-flex items-center gap-2 text-sm text-foreground-secondary">
             <input type="checkbox" checked={blockedOnly} onChange={e => setBlockedOnly(e.target.checked)} className="h-4 w-4 rounded border-border-secondary" />
             Blocked only

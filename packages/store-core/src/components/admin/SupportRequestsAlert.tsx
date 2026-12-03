@@ -24,17 +24,17 @@ export default function SupportRequestsAlert() {
   if (sessions.length === 0) return null
 
   return (
-    <div className="bg-surface-elevated rounded-lg shadow border border-red-400/40 p-4 sm:p-6">
+    <div className="bg-surface-elevated rounded-xl border border-red-400/40 p-4 sm:p-5">
       <div className="flex items-center gap-2.5 mb-4">
-        <span className="relative flex h-3 w-3">
+        <span className="relative flex h-3 w-3 shrink-0">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />
           <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500" />
         </span>
-        <h2 className="text-lg font-bold text-foreground">
+        <h2 className="min-w-0 text-sm font-semibold uppercase tracking-wide text-foreground">
           Customers waiting for a person
           <span className="ml-2 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">{sessions.length}</span>
         </h2>
-        <a href={ap('/admin/support')} className="ml-auto text-xs font-medium text-primary-600 hover:underline">
+        <a href={ap('/admin/support')} className="ml-auto shrink-0 whitespace-nowrap text-xs font-medium text-primary-600 hover:underline">
           Open inbox
         </a>
       </div>
@@ -50,8 +50,8 @@ export default function SupportRequestsAlert() {
                 <Headset className="w-4 h-4 text-red-600 dark:text-red-400" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-foreground truncate">{s.customer.name}</p>
-                <p className="text-xs text-foreground-muted truncate">{s.handoffReason || s.lastMessage?.text || s.customer.email || s.customer.phone}</p>
+                <p title={s.customer.name ?? undefined} className="text-sm font-semibold text-foreground truncate">{s.customer.name}</p>
+                <p title={s.handoffReason || s.lastMessage?.text || s.customer.email || s.customer.phone || undefined} className="text-xs text-foreground-muted truncate">{s.handoffReason || s.lastMessage?.text || s.customer.email || s.customer.phone}</p>
               </div>
             </div>
             <div className="flex items-center gap-3 shrink-0 ml-3">

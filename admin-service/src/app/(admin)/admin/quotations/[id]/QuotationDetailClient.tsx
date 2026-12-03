@@ -154,9 +154,9 @@ export default function QuotationDetailClient({ id }: { id: string }) {
                   <tr className="border-y border-border-default bg-surface-secondary/50">
                     <th className={`${th} text-left`}>Item</th>
                     <th className={`${th} text-center`}>HSN</th>
-                    <th className={`${th} text-center`}>GST%</th>
+                    <th className={`${th} text-right`}>GST%</th>
                     <th className={`${th} text-center`}>Unit</th>
-                    <th className={`${th} text-center`}>Qty</th>
+                    <th className={`${th} text-right`}>Qty</th>
                     <th className={`${th} text-right`}>Rate</th>
                     <th className={`${th} text-right`}>Disc%</th>
                     <th className={`${th} text-right`}>Amount</th>
@@ -170,9 +170,9 @@ export default function QuotationDetailClient({ id }: { id: string }) {
                         {!item.product_id && <span className={badgeCls('amber')}>Custom – not in inventory</span>}
                       </td>
                       <td className="px-4 py-3 text-center font-mono text-xs text-foreground-secondary">{item.hsn_code || '—'}</td>
-                      <td className="px-4 py-3 text-center text-xs text-foreground-secondary">{Number(item.gst_rate)}%</td>
+                      <td className="px-4 py-3 text-right text-xs tabular-nums text-foreground-secondary">{Number(item.gst_rate)}%</td>
                       <td className="px-4 py-3 text-center text-xs text-foreground-secondary">{item.unit || 'PCS'}</td>
-                      <td className="px-4 py-3 text-center tabular-nums text-foreground">
+                      <td className="px-4 py-3 text-right tabular-nums text-foreground">
                         {parseFloat(item.quantity)}
                         {item.sell_unit_dimension === 'count' && Number(item.sell_unit_factor) > 1 && (
                           <span className="ml-1 text-xs text-foreground-secondary">

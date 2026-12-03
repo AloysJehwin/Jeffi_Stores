@@ -13,6 +13,7 @@ import AccessPanel from './AccessPanel'
 import TeamActivityClient from './TeamActivityClient'
 import ConnectorsPanel from './ConnectorsPanel'
 import RolesMatrix from './RolesMatrix'
+import { PageIcon } from '@/components/admin/kit/page-icon'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,9 +39,9 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
         title="Team & access"
         description="Controller members, their roles and cloud access, and the sign-in policy every store's admins follow."
         media={
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-secondary text-foreground-muted">
+          <PageIcon>
             <UsersRound className="h-5 w-5" />
-          </span>
+          </PageIcon>
         }
       />
       <TabLinks tabs={TABS} value={tab} replace />

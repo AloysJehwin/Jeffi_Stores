@@ -97,7 +97,7 @@ export default function DirectMessages({ reloadKey }: { reloadKey: number }) {
                   {!t.windowOpen && <Badge>Reply window closed</Badge>}
                   <span className="text-xs text-foreground-muted ml-auto">{when(t.updatedAt)}</span>
                 </div>
-                {t.lastText && <p className="text-sm text-foreground-muted truncate">{t.lastText}</p>}
+                {t.lastText && <p className="text-sm text-foreground-muted truncate" title={t.lastText}>{t.lastText}</p>}
               </button>
               {openId === t.id &&
                 (!thread ? (

@@ -24,6 +24,8 @@ export async function POST(req: NextRequest) {
 
   const f = await fileFor(actor, parsed.data.fileId)
   if (!f) return denied()
+  // Google's Limited Use rules: file content taken from Google does not go to the AI.
+  if (f.row.from_google) return NextResponse.json({ error: 'Files from Google Drive are not shared with the assistant' }, { status: 403 })
   const mime = resolveMime(f.row.name, f.row.mime_type)
   if (!mime) return NextResponse.json({ error: unsupportedMessage(f.row.mime_type.toLowerCase()) }, { status: 415 })
   if (Number(f.row.size_bytes) > MAX_ATTACHMENT_BYTES)

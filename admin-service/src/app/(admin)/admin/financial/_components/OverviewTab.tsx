@@ -219,7 +219,7 @@ function NeedsAttention({ d }: { d: Overview }) {
             <div className="flex items-center justify-between gap-2 mb-2">
               <p className="text-sm font-medium text-foreground flex items-center gap-2 min-w-0">
                 <Badge tone={g.tone}>{g.items.length}</Badge>
-                <span className="truncate">{g.title}</span>
+                <span className="truncate" title={g.title}>{g.title}</span>
               </p>
               <Link href={ap(g.href)} className="text-xs text-accent-500 hover:underline shrink-0">{g.action}</Link>
             </div>
@@ -228,7 +228,7 @@ function NeedsAttention({ d }: { d: Overview }) {
                 <li key={it.key}>
                   <Link href={ap(it.href)} className="flex items-center gap-3 py-2 hover:bg-surface-secondary rounded px-1 -mx-1">
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm text-foreground truncate">{it.primary}</p>
+                      <p className="text-sm text-foreground truncate" title={it.primary}>{it.primary}</p>
                       <p className="text-xs text-foreground-muted">{it.secondary}</p>
                     </div>
                     {it.amount != null && <span className="text-sm font-medium tabular-nums text-foreground">{money(it.amount)}</span>}

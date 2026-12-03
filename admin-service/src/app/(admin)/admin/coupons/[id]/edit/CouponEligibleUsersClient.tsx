@@ -2,9 +2,12 @@
 
 import { useState, useTransition } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { Trash2 } from 'lucide-react'
 import CouponUserPicker from './CouponUserPicker'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { EMBEDDED_PAGE_SIZE, Pager } from '@/components/admin/kit/pager'
+import { badgeCls } from '@/components/admin/kit/tones'
+import IconButton from '@/components/ui/IconButton'
 
 interface EligibleUser {
   id: string
@@ -91,7 +94,7 @@ export default function CouponEligibleUsersClient({ couponId, initialUsers, canR
   return (
     <div>
       {showAdd && (
-        <div className="px-5 py-3 border-b border-border-default">
+        <div className="px-4 py-3 border-b border-border-default sm:px-5">
           {!showPicker ? (
             <button
               type="button"
@@ -134,33 +137,20 @@ export default function CouponEligibleUsersClient({ couponId, initialUsers, canR
             <div key={u.id} className="rounded-lg border border-border-default bg-surface-elevated p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-medium text-foreground truncate">
+                  <p className="font-medium text-foreground truncate" title={`${u.first_name ?? ''} ${u.last_name ?? ''}`.trim() || undefined}>
                     {u.first_name || u.last_name ? `${u.first_name ?? ''} ${u.last_name ?? ''}`.trim() : '—'}
                   </p>
-                  <p className="text-xs text-foreground-muted truncate">{u.email}</p>
+                  <p className="text-xs text-foreground-muted truncate" title={u.email}>{u.email}</p>
                 </div>
-                {u.times_used > 0 ? (
-                  <span className="shrink-0 px-2 py-0.5 text-xs font-medium rounded-full bg-green-500/10 text-green-700 dark:text-green-400">
-                    {u.times_used}x used
+                <div className="flex shrink-0 items-center gap-1">
+                  <span className={badgeCls(u.times_used > 0 ? 'green' : 'muted')}>
+                    {u.times_used > 0 ? `${u.times_used}x used` : 'Not used'}
                   </span>
-                ) : (
-                  <span className="shrink-0 px-2 py-0.5 text-xs font-medium rounded-full bg-surface-secondary text-foreground-muted">
-                    Not used
-                  </span>
-                )}
+                  {showRemove && (
+                    <IconButton icon={Trash2} label="Remove" variant="danger" size="sm" busy={removing === u.id} onClick={() => handleRemove(u.id)} />
+                  )}
+                </div>
               </div>
-              {showRemove && (
-                <div className="mt-3 flex justify-end">
-                  <button
-                    type="button"
-                    disabled={removing === u.id}
-                    onClick={() => handleRemove(u.id)}
-                    className="text-xs text-red-500 hover:text-red-700 disabled:opacity-40 transition-colors font-medium"
-                  >
-                    {removing === u.id ? '…' : 'Remove'}
-                  </button>
-                </div>
-              )}
             </div>
           ))
         )}
@@ -170,7 +160,7 @@ export default function CouponEligibleUsersClient({ couponId, initialUsers, canR
         <table className="w-full text-sm">
           <thead className="bg-surface-secondary">
             <tr>
-              <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wider">
+              <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wider sm:pl-5">
                 User
               </th>
               <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wider">
@@ -179,37 +169,24 @@ export default function CouponEligibleUsersClient({ couponId, initialUsers, canR
               <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wider">
                 Redeemed
               </th>
-              {showRemove && <th className="px-4 py-3 w-16" />}
+              {showRemove && <th className="px-4 py-3 w-16 sm:pr-5" />}
             </tr>
           </thead>
           <tbody className="divide-y divide-border-default">
             {users.map(u => (
               <tr key={u.id} className="hover:bg-surface-secondary/50 transition-colors">
-                <td className="px-4 py-3 font-medium text-foreground">
+                <td className="px-4 py-3 font-medium text-foreground sm:pl-5">
                   {u.first_name || u.last_name ? `${u.first_name ?? ''} ${u.last_name ?? ''}`.trim() : '—'}
                 </td>
                 <td className="px-4 py-3 text-foreground-secondary">{u.email}</td>
                 <td className="px-4 py-3">
-                  {u.times_used > 0 ? (
-                    <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-green-500/10 text-green-700 dark:text-green-400">
-                      {u.times_used}x used
-                    </span>
-                  ) : (
-                    <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-surface-secondary text-foreground-muted">
-                      Not used
-                    </span>
-                  )}
+                  <span className={badgeCls(u.times_used > 0 ? 'green' : 'muted')}>
+                    {u.times_used > 0 ? `${u.times_used}x used` : 'Not used'}
+                  </span>
                 </td>
                 {showRemove && (
-                  <td className="px-4 py-3 text-right">
-                    <button
-                      type="button"
-                      disabled={removing === u.id}
-                      onClick={() => handleRemove(u.id)}
-                      className="text-xs text-red-500 hover:text-red-700 disabled:opacity-40 transition-colors font-medium"
-                    >
-                      {removing === u.id ? '…' : 'Remove'}
-                    </button>
+                  <td className="px-4 py-2 text-right sm:pr-5">
+                    <IconButton icon={Trash2} label="Remove" variant="danger" size="sm" busy={removing === u.id} onClick={() => handleRemove(u.id)} />
                   </td>
                 )}
               </tr>
@@ -225,7 +202,7 @@ export default function CouponEligibleUsersClient({ couponId, initialUsers, canR
         </table>
       </div>
       <Pager
-        className="px-4 pb-3"
+        className="px-4 pb-3 sm:px-5"
         noun="users"
         control={{ page, pageSize: EMBEDDED_PAGE_SIZE, total, hasNext: page * EMBEDDED_PAGE_SIZE < total, loading: paging, setPage }}
       />

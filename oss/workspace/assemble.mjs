@@ -78,6 +78,7 @@ const checkouts = [{ path: '' }, ...repos].filter(r => fs.existsSync(path.join(o
 for (const parent of checkouts) {
   const inside = repos.filter(r => r.path !== parent.path && (parent.path === '' || r.path.startsWith(`${parent.path}/`)))
     .map(r => `/${parent.path ? r.path.slice(parent.path.length + 1) : r.path}/`)
+  if (parent.path === '') inside.push('/graphify-out/') // a merged graph built here (npm run graphify:update)
   if (!inside.length) continue
   const gitDir = path.join(opts.root, parent.path, '.git')
   const exclude = fs.statSync(gitDir).isDirectory()

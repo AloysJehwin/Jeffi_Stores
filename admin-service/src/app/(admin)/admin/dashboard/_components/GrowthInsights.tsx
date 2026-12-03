@@ -42,8 +42,8 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
   const shippingRecovery = cash.shippingCost > 0 ? Math.round((cash.shippingCharged / cash.shippingCost) * 100) : null
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+    <div className="space-y-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
         <Section title="Acquisition & Traffic" action={<SectionLink href={canTraffic ? ap('/admin/traffic', host) : undefined} label={canTraffic ? 'Traffic' : undefined} />}>
           <div className="grid grid-cols-2 gap-2">
             <CompactStat
@@ -160,7 +160,7 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
         </Section>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <Section title="Peak Hours" action={<SectionLink href={ap('/admin/orders', host)} label="Orders" />}>
           <div className="space-y-4">
             <div>

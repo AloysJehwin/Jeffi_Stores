@@ -197,19 +197,20 @@ export default function GoogleAdsClient({
   const canWrite = useCanWrite('google_ads')
 
   const state: ConnectionState = connected ? 'connected' : status.pendingAccount ? 'pending' : 'none'
+  const accountLine = connected
+    ? `${status.accountName || 'Account'} ${formatCid(status.customerId)}${
+        status.loginCustomerId ? ` · via manager ${formatCid(status.loginCustomerId)}` : ''
+      } · ${VIA_LABEL[status.connectedVia ?? 'oauth']}`
+    : 'Reporting and campaigns for your Google Ads account'
   return (
     <div className="p-4 sm:p-6 space-y-5">
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <CurrentPageIcon />
           <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Google Ads</h1>
-          <p className="text-sm text-foreground-secondary mt-0.5 break-words line-clamp-2">
-            {connected
-              ? `${status.accountName || 'Account'} ${formatCid(status.customerId)}${
-                  status.loginCustomerId ? ` · via manager ${formatCid(status.loginCustomerId)}` : ''
-                } · ${VIA_LABEL[status.connectedVia ?? 'oauth']}`
-              : 'Reporting and campaigns for your Google Ads account'}
+          <h1 className="text-2xl font-bold text-foreground">Google Ads</h1>
+          <p className="text-sm text-foreground-muted mt-0.5 break-words line-clamp-2" title={accountLine}>
+            {accountLine}
           </p>
           </div>
         </div>

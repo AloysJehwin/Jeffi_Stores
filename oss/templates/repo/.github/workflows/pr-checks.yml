@@ -28,6 +28,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           path: ${{ github.event.repository.name == 'workspace' && 'ws' || 'pr' }}
+          fetch-depth: 2 # the merge commit and the base it is compared with (the conventions check)
           persist-credentials: false
       - name: Workspace (main)
         if: github.event.repository.name != 'workspace'
@@ -54,6 +55,8 @@ jobs:
           ONNXRUNTIME_NODE_INSTALL: skip
       - name: Checks
         working-directory: ws
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: node oss/checks.mjs "${{ github.event.repository.name }}" pr
 
   result:

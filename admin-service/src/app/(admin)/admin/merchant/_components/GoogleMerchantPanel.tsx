@@ -69,13 +69,13 @@ const ITEM_STATUS: StatusMap = {
 
 const ITEM_COLS: DataCol<Row>[] = [
   { key: 'offer', label: 'Offer ID', sortParam: 'offer', render: r => <span className="font-mono text-xs">{r.offer_id}</span> },
-  { key: 'title', label: 'Title', sortParam: 'title', render: r => <span className="block max-w-md truncate">{r.title || '-'}</span> },
+  { key: 'title', label: 'Title', sortParam: 'title', render: r => <span className="block max-w-md truncate" title={r.title || undefined}>{r.title || '-'}</span> },
   { key: 'status', label: 'Status', sortParam: 'status', render: r => <StatusBadge status={(r.status || 'unknown').toLowerCase()} map={ITEM_STATUS} /> },
   {
     key: 'issue',
     label: 'Top issue',
     sortParam: 'issue',
-    render: r => <span className="block max-w-xs truncate text-xs text-foreground-secondary">{r.item_issues?.[0]?.description || (r.status === 'approved' ? '-' : '')}</span>,
+    render: r => <span className="block max-w-xs truncate text-xs text-foreground-secondary" title={r.item_issues?.[0]?.description}>{r.item_issues?.[0]?.description || (r.status === 'approved' ? '-' : '')}</span>,
   },
 ]
 
@@ -270,7 +270,7 @@ export default function GoogleMerchantPanel() {
                 if (e.key === 'Enter') doSearch()
               }}
               placeholder="Search SKU or title…"
-              className={`${fieldInputCls} w-64 max-w-full`}
+              className={`${fieldInputCls} !w-64 min-w-0 max-w-full`}
             />
             <button onClick={doSearch} className={btn}>
               Search
@@ -298,10 +298,10 @@ export default function GoogleMerchantPanel() {
           mobileCard={r => (
             <div className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs text-foreground truncate">{r.offer_id}</span>
+                <span className="min-w-0 font-mono text-xs text-foreground truncate" title={r.offer_id}>{r.offer_id}</span>
                 <StatusBadge status={(r.status || 'unknown').toLowerCase()} map={ITEM_STATUS} />
               </div>
-              <p className="text-sm text-foreground truncate">{r.title || '-'}</p>
+              <p className="text-sm text-foreground truncate" title={r.title || undefined}>{r.title || '-'}</p>
               {r.item_issues?.[0]?.description && <p className="text-xs text-foreground-muted">{r.item_issues[0].description}</p>}
             </div>
           )}

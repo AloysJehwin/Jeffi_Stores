@@ -116,11 +116,12 @@ CREATE TABLE IF NOT EXISTS public.workflow_run_logs (
     seq integer,                                       -- workflow_steps.seq of the step it belongs to; NULL for run-level lines
     node_id text,
     level text NOT NULL DEFAULT 'info',                -- debug | info | warn | error
-    kind text NOT NULL,                                -- run | node | branch | http | tool | event | message | wait | retry | admission | error | log
+    kind text NOT NULL,                                -- run | node | branch | http | tool | event | message | wait | retry | admission | error | log | call
     message text NOT NULL,
     data jsonb,
     duration_ms integer,
-    created_at timestamp with time zone NOT NULL DEFAULT now()
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    dedupe_key text                                    -- lines from replayable sources (call events) are written once
 );
 
 -- One row: platform-wide workflow settings (retention of finished runs and their logs, failure alerts, the cleanup).

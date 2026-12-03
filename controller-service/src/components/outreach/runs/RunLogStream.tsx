@@ -48,7 +48,7 @@ export default function RunLogStream({ logs, labelOf, live }: { logs: WorkflowRu
     <Card title="Log" hint={`${shown.length} of ${logs.length} lines`} action={live ? <Badge tone="green">Live</Badge> : undefined}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <AdminSelect ariaLabel="Log level" className="w-40" value={level} onChange={setLevel} options={LEVELS.map(o => ({ value: o.value, label: o.label }))} />
-        <TextInput aria-label="Search the log" className="min-w-0 flex-1" placeholder="Search messages and data" value={q} onChange={e => setQ(e.target.value)} />
+        <TextInput aria-label="Search the log" className="min-w-40 flex-1" placeholder="Search messages and data" value={q} onChange={e => setQ(e.target.value)} />
         {present.map(k => (
           <button key={k} type="button" aria-pressed={kinds.includes(k)} onClick={() => toggle(k)} className={`rounded-full border px-2 py-0.5 text-[11px] ${kinds.includes(k) ? 'border-accent-500 bg-accent-500/10 text-foreground' : 'border-border-default text-foreground-muted'}`}>
             {k}
@@ -73,7 +73,7 @@ export default function RunLogStream({ logs, labelOf, live }: { logs: WorkflowRu
               <Badge tone={LEVEL_TONE[l.level] ?? 'muted'}>{l.level}</Badge>
               <Badge tone="muted">{l.kind}</Badge>
               {l.node_id && <span className="text-foreground-secondary">{labelOf(l.node_id)}</span>}
-              <span className="text-foreground">{mask(l.message)}</span>
+              <span className="min-w-0 break-words text-foreground">{mask(l.message)}</span>
               {l.duration_ms != null && <span className="ml-auto text-foreground-muted">{l.duration_ms} ms</span>}
             </div>
             {l.data != null && (

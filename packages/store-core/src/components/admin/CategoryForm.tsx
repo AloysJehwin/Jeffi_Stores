@@ -490,15 +490,19 @@ export default function CategoryForm({
               </p>
             </div>
 
-            <AdminSelect
-              id="parent_id"
-              name="parent_id"
-              label="Parent Category"
-              defaultValue={category?.parent_category_id || ''}
-              hint="Leave empty to create a main category. Any category can be the parent, at any depth."
-              placeholder="None (Main Category)"
-              options={[{ value: '', label: 'None (Main Category)' }, ...parentChoices]}
-            />
+            <div>
+              <label htmlFor="parent_id" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
+                Parent Category
+              </label>
+              <AdminSelect
+                id="parent_id"
+                name="parent_id"
+                defaultValue={category?.parent_category_id || ''}
+                hint="Leave empty to create a main category. Any category can be the parent, at any depth."
+                placeholder="None (Main Category)"
+                options={[{ value: '', label: 'None (Main Category)' }, ...parentChoices]}
+              />
+            </div>
 
             <div>
               <label htmlFor="display_order" className="mb-1.5 block text-xs font-medium text-foreground-secondary">

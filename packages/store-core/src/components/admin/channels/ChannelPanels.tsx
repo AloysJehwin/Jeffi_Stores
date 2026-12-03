@@ -139,7 +139,7 @@ function AlertSettings({
                 {Object.entries(r)
                   .filter(([k]) => k !== 'enabled')
                   .map(([k, v]) => (
-                    <label key={k} className="text-xs text-foreground-muted flex flex-col gap-1 w-36">
+                    <label key={k} className="text-xs text-foreground-muted flex flex-col justify-between gap-1 w-36">
                       {params[k] ?? k}
                       <input type="number" className={inputCls} value={Number(v)} disabled={!r.enabled} onChange={e => set(rule, k, Number(e.target.value))} />
                     </label>

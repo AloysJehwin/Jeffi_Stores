@@ -10,6 +10,7 @@ import { useHasScope } from '@/contexts/AdminScopesContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
+import { badgeCls } from '@/components/admin/kit/tones'
 
 interface FormRow {
   id: string
@@ -112,16 +113,10 @@ export default function ReviewFormsMobileList({ forms, backUrl, formsBase }: Pro
           <MobileListCard ariaLabel={`Open ${f.title}`} onTap={() => setSelected(f)}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-semibold text-foreground truncate">{f.title}</div>
-                <div className="text-xs text-foreground-muted truncate">/{f.slug}</div>
+                <div className="text-sm font-semibold text-foreground truncate" title={f.title}>{f.title}</div>
+                <div className="text-xs text-foreground-muted truncate" title={`/${f.slug}`}>/{f.slug}</div>
               </div>
-              <span
-                className={`flex-shrink-0 px-2 py-0.5 text-xs font-semibold rounded-full ${
-                  f.is_active
-                    ? 'bg-green-500/10 text-green-700 dark:text-green-400'
-                    : 'bg-surface-secondary text-foreground'
-                }`}
-              >
+              <span className={`flex-shrink-0 ${badgeCls(f.is_active ? 'green' : 'muted')}`}>
                 {f.is_active ? 'Active' : 'Inactive'}
               </span>
             </div>
@@ -150,13 +145,7 @@ export default function ReviewFormsMobileList({ forms, backUrl, formsBase }: Pro
         {selected && (
           <div className="p-5 space-y-4">
             <div className="flex flex-wrap gap-2">
-              <span
-                className={`px-2 py-0.5 text-xs font-semibold rounded-full ${
-                  selected.is_active
-                    ? 'bg-green-500/10 text-green-700 dark:text-green-400'
-                    : 'bg-surface-secondary text-foreground-muted'
-                }`}
-              >
+              <span className={badgeCls(selected.is_active ? 'green' : 'muted')}>
                 {selected.is_active ? 'Active' : 'Inactive'}
               </span>
             </div>

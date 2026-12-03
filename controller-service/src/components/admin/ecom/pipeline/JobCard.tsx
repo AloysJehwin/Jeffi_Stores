@@ -27,7 +27,7 @@ export function JobCard({ job, startIndex, certificatesHref }: { job: JobView; s
         className="flex w-full items-center gap-2.5 px-3 py-3 text-left hover:bg-surface-secondary"
       >
         <Icon className={`w-4 h-4 shrink-0 ${cls}`} />
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{job.label}</span>
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground" title={job.label}>{job.label}</span>
         <span className="shrink-0 text-[11px] tabular-nums text-foreground-muted">
           {finished}/{job.steps.length}
           {job.durationMs != null && ` · ${fmtDuration(job.durationMs)}`}

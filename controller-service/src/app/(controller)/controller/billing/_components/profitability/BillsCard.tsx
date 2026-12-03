@@ -7,8 +7,8 @@ import { BILL_GAPS, SPEND_GROUP_LABEL, billerLabel, type SpendGroup, type StoreO
 import BillsActions, { DeleteBillButton } from './BillsActions'
 import { inr } from './palette'
 
-const th = 'pb-2 text-left text-[11px] font-medium uppercase tracking-wide text-foreground-muted'
-const td = 'py-2 text-sm text-foreground'
+const th = 'pb-2 pr-3 last:pr-0 text-left text-[11px] font-medium uppercase tracking-wide text-foreground-muted'
+const td = 'py-2 pr-3 last:pr-0 text-sm text-foreground'
 
 const when = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : '–'
@@ -120,7 +120,7 @@ export function BillsCard({
             <tbody className="divide-y divide-border-default">
               {shown.map(b => (
                 <tr key={b.id}>
-                  <td className={`${td} pr-2`}>
+                  <td className={td}>
                     <span className="block font-medium">{billerLabel(b.provider)}</span>
                     <span className="block text-[11px] text-foreground-muted">{[b.service, b.ref && `#${b.ref}`, b.note].filter(Boolean).join(' · ')}</span>
                   </td>
@@ -132,7 +132,7 @@ export function BillsCard({
                     {b.currency !== 'INR' && <span className="block text-[11px] text-foreground-muted">{`${b.currency} ${b.amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`}</span>}
                   </td>
                   <td className={`${td} text-xs text-foreground-muted`}>{b.created_by ?? '–'}</td>
-                  <td className={td}>
+                  <td className={`${td} text-right`}>
                     <DeleteBillButton id={b.id} label={`${billerLabel(b.provider)} ${b.from}`} />
                   </td>
                 </tr>

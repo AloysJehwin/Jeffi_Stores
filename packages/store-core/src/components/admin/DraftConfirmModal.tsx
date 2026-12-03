@@ -149,7 +149,7 @@ export default function DraftConfirmModal({
 
   return createPortal(
     <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="bg-surface-elevated rounded-2xl shadow-2xl border border-border-default w-full max-w-md p-6">
+      <div className="bg-surface-elevated rounded-2xl shadow-2xl border border-border-default w-full max-w-md max-h-full overflow-y-auto p-6">
         {/* Icon */}
         <div className="flex items-center gap-3 mb-4">
           <div className="w-10 h-10 rounded-xl bg-accent-100 dark:bg-accent-900/30 flex items-center justify-center shrink-0">
@@ -231,7 +231,7 @@ export default function DraftConfirmModal({
             <button
               onClick={() => router.push(editUrl)}
               disabled={loading}
-              className="flex-1 px-4 py-2.5 rounded-xl border border-border-default text-sm font-semibold text-foreground-secondary hover:bg-surface-secondary transition-colors disabled:opacity-50"
+              className="flex-1 control-md max-md:h-11 whitespace-nowrap border border-border-default font-semibold text-foreground-secondary hover:bg-surface-secondary transition-colors disabled:opacity-50"
             >
               Open read-only
             </button>
@@ -241,7 +241,7 @@ export default function DraftConfirmModal({
               <button
                 onClick={() => void requestAccess()}
                 disabled={loading || !!notice}
-                className="flex-1 px-4 py-2.5 rounded-xl border border-border-default text-sm font-semibold text-foreground hover:bg-surface-secondary transition-colors disabled:opacity-50"
+                className="flex-1 control-md max-md:h-11 whitespace-nowrap border border-border-default font-semibold text-foreground hover:bg-surface-secondary transition-colors disabled:opacity-50"
               >
                 Request access
               </button>
@@ -249,7 +249,7 @@ export default function DraftConfirmModal({
                 <button
                   onClick={() => void takeOver()}
                   disabled={loading}
-                  className="flex-1 px-4 py-2.5 rounded-xl bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors disabled:opacity-50"
+                  className="flex-1 control-md max-md:h-11 whitespace-nowrap bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors disabled:opacity-50"
                 >
                   Take over
                 </button>
@@ -261,7 +261,7 @@ export default function DraftConfirmModal({
           <button
             onClick={goBack}
             disabled={loading}
-            className="flex-1 px-4 py-2.5 rounded-xl border border-border-default text-sm font-semibold text-foreground-secondary hover:bg-surface-secondary transition-colors disabled:opacity-50"
+            className="flex-1 control-md max-md:h-11 whitespace-nowrap border border-border-default font-semibold text-foreground-secondary hover:bg-surface-secondary transition-colors disabled:opacity-50"
           >
             Cancel
           </button>
@@ -269,7 +269,7 @@ export default function DraftConfirmModal({
             <button
                 onClick={existingDraftId ? () => router.push(editUrl) : createDraft}
               disabled={loading}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+              className="flex-1 control-md max-md:h-11 whitespace-nowrap bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors disabled:opacity-50"
             >
               {loading ? (
                 <>

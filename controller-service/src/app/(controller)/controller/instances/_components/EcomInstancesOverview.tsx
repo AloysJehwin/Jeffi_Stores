@@ -33,7 +33,7 @@ const JOB_COLS: Col<Job>[] = [
   {
     key: 'error',
     label: 'Last error',
-    render: r => <span className="text-xs text-foreground-muted line-clamp-2">{r.last_error || '-'}</span>,
+    render: r => <span className="text-xs text-foreground-muted line-clamp-2" title={r.last_error || undefined}>{r.last_error || '-'}</span>,
   },
   { key: 'updated', label: 'Updated', render: r => when(r.updated_at), sort: r => r.updated_at },
 ]

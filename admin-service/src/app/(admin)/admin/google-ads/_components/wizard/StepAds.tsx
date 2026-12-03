@@ -171,7 +171,7 @@ function AdGroupCard({
   return (
     <div className="rounded-xl border border-border-default p-4 space-y-3">
       <div className="flex items-start gap-3">
-        <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid min-w-0 flex-1 grid-cols-1 items-end gap-3 sm:grid-cols-2">
           <Field label="Ad group name">
             <input className={inputCls} value={g.name} onChange={e => update({ name: e.target.value })} placeholder="e.g. Cordless drills" />
           </Field>
@@ -187,7 +187,7 @@ function AdGroupCard({
           />
         </div>
         {d.adGroups.length > 1 && (
-          <button type="button" aria-label={`Remove ad group ${i + 1}`} className="p-1.5 text-foreground-muted hover:text-red-500" onClick={() => set({ adGroups: d.adGroups.filter(x => x.key !== g.key) })}>
+          <button type="button" aria-label={`Remove ad group ${i + 1}`} className="mt-[1.875rem] shrink-0 p-1.5 text-foreground-muted hover:text-red-500" onClick={() => set({ adGroups: d.adGroups.filter(x => x.key !== g.key) })}>
             <Trash2 className="w-4 h-4" />
           </button>
         )}

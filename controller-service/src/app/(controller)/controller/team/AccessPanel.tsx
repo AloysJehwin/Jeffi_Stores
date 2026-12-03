@@ -288,8 +288,8 @@ export default function AccessPanel() {
                       </td>
                       <td className="px-3 py-2">
                         <div className="flex items-center justify-end gap-1">
-                          {data.canWrite && <IconButton icon={RotateCw} label={`Reconcile ${m.email} now`} busy={busy === `rec:${m.id}`} onClick={() => reconcile(m)} />}
-                          <IconButton icon={History} label={`Activity for ${m.email}`} href={`/team?tab=activity&member=${m.id}`} />
+                          {data.canWrite && <IconButton size="sm" icon={RotateCw} label={`Reconcile ${m.email} now`} busy={busy === `rec:${m.id}`} onClick={() => reconcile(m)} />}
+                          <IconButton size="sm" icon={History} label={`Activity for ${m.email}`} href={`/team?tab=activity&member=${m.id}`} />
                         </div>
                       </td>
                     </tr>

@@ -19,6 +19,7 @@ import NodesPanel from '@controller/components/controller/infrastructure/NodesPa
 import StoresPanel from '@controller/components/controller/infrastructure/StoresPanel'
 import ProvisioningPanel from '@controller/components/controller/infrastructure/ProvisioningPanel'
 import CapacityPanel from '@controller/components/controller/infrastructure/CapacityPanel'
+import { PageIcon } from '@/components/admin/kit/page-icon'
 
 export const dynamic = 'force-dynamic'
 
@@ -54,7 +55,7 @@ export default async function InfrastructurePage({ searchParams }: { searchParam
 
   return (
     <PageBody>
-      <PageHeader title="Clouds & nodes" description={INFRA_DESCRIPTION} media={<ServerCog className="h-5 w-5 text-accent-500" />} />
+      <PageHeader title="Clouds & nodes" description={INFRA_DESCRIPTION} media={<PageIcon><ServerCog className="h-5 w-5" /></PageIcon>} />
       <KpiGrid>
         <Kpi label="Cluster" value={cluster.connected ? cluster.name : 'Not connected'} sub={cluster.connected ? cluster.version ?? undefined : 'Nodes and usage unknown'} href="/infrastructure?tab=nodes" />
         <Kpi label="Nodes ready" value={nodesReady} href="/infrastructure?tab=nodes" />

@@ -126,7 +126,7 @@ export default async function CrmDashboardPage({
         {s.total.toLocaleString('en-IN')} customers · {data.leadsThisWeek} new this week without an order
       </p>
       <SegmentsCard segments={s} />
-      <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+      <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-4">Top Tags</h2>
         {data.topTags.length === 0 ? (
           <p className="text-sm text-foreground-muted">No tags applied yet.</p>

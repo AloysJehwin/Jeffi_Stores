@@ -89,7 +89,7 @@ export default function AdminFilters({
       <button
         type="button"
         onClick={() => setMobileOpen(o => !o)}
-        className="sm:hidden w-full flex items-center justify-between text-sm font-medium text-foreground"
+        className="sm:hidden w-full flex items-center justify-between text-sm font-medium text-foreground max-sm:-my-3 max-sm:py-3"
       >
         <span className="flex items-center gap-2">
           <svg className="w-4 h-4 text-foreground-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -117,7 +117,7 @@ export default function AdminFilters({
         </svg>
       </button>
 
-      <div className={`${mobileOpen ? 'mt-4' : 'hidden'} sm:block`}>
+      <div className={`${mobileOpen ? 'mt-4 max-sm:mt-7' : 'hidden'} sm:block`}>
         {/* Filter row — flex-wrap so advanced panel's w-full child wraps to own row */}
         <div className="flex flex-wrap sm:items-end gap-3 sm:gap-4">
           {filters.map(filter => (
@@ -180,7 +180,7 @@ export default function AdminFilters({
                       />
                       <button
                         type="submit"
-                        className="absolute right-2 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-accent-500 transition-colors"
+                        className="hit-44 absolute right-2 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-accent-500 transition-colors"
                       >
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path
@@ -217,7 +217,7 @@ export default function AdminFilters({
               <button
                 type="button"
                 onClick={() => setAdvOpen(o => !o)}
-                className="flex items-center gap-1 px-3 py-1 text-xs text-foreground-muted hover:text-foreground transition-colors rounded-full hover:bg-surface-secondary"
+                className="flex items-center gap-1 px-3 py-1 max-md:py-3 text-xs text-foreground-muted hover:text-foreground transition-colors rounded-full hover:bg-surface-secondary"
               >
                 <svg
                   className={`w-4 h-4 transition-transform ${advOpen ? 'rotate-180' : ''}`}

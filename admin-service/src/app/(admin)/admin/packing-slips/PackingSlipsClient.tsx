@@ -154,7 +154,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
     <div className="p-4 sm:p-6">
       {header}
 
-      <div className="mb-6 space-y-2">
+      <div className="mb-5 space-y-2">
         <ListFilters entity="packing_slips" fields={PACKING_FIELDS} search={PACKING_SEARCH} noun="Orders" tab="slips" exportable />
         {windowed && (
           <p className="text-xs text-foreground-muted">
@@ -170,10 +170,10 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
       )}
 
       <div className="bg-surface-elevated rounded-xl border border-border-default">
-        <div className="px-6 py-4 border-b border-border-default flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-foreground">
+        <div className="px-4 py-4 sm:px-5 border-b border-border-default flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">
             Orders
-            <span className="ml-2 text-sm font-normal text-foreground-muted">
+            <span className="ml-2 font-normal tabular-nums text-foreground-muted">
               {list.total != null && list.total > orders.length ? `${orders.length} of ${list.total}` : orders.length}
             </span>
           </h2>
@@ -196,12 +196,12 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
         {orders.length === 0 && list.loading ? (
           <LoadingTable bare columns={['Order #', 'Customer', 'Date', 'Status', 'Total', 'Documents']} />
         ) : orders.length === 0 ? (
-          <div className="px-6 py-12 text-center text-foreground-muted text-sm">
+          <div className="px-4 py-12 text-center text-foreground-muted text-sm sm:px-5">
             {filters ? 'No orders match the current filters.' : 'No orders found for the selected date range.'}
           </div>
         ) : (
           <>
-            <div className="lg:hidden p-4 pt-0 space-y-3">
+            <div className="lg:hidden p-4 space-y-3">
               <PackingSlipsMobileList
                 orders={orders}
                 statusColors={STATUS_COLORS}
@@ -233,7 +233,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
                     <SortTh col={col('created_at')} className="px-4 py-3 font-semibold text-foreground-secondary" />
                     <SortTh col={col('status')} className="px-4 py-3 font-semibold text-foreground-secondary" />
                     <SortTh col={col('total')} align="right" className="px-4 py-3 font-semibold text-foreground-secondary" />
-                    <th className="px-4 py-3 text-center font-semibold text-foreground-secondary">Documents</th>
+                    <th className="px-4 py-3 text-right font-semibold text-foreground-secondary">Documents</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-default">
@@ -265,12 +265,12 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
                       </td>
                       <td className="px-4 py-3">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_COLORS[order.status] || 'bg-surface-secondary text-foreground-secondary'}`}
+                          className={`inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium ${STATUS_COLORS[order.status] || TONE_CLS.muted}`}
                         >
                           {statusLabel(order.status)}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-right text-foreground font-medium">
+                      <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-foreground font-medium">
                         ₹
                         {Number(order.total_amount).toLocaleString('en-IN', {
                           minimumFractionDigits: 2,
@@ -278,7 +278,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
                         })}
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex items-center justify-center gap-1.5">
+                        <div className="flex items-center justify-end gap-1.5">
                           {rowDocs.map(doc => {
                             const ok = docAvailable(order, doc)
                             return (

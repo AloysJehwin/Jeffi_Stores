@@ -75,10 +75,10 @@ describe('CatalogEnrichmentPage', () => {
   it('expands a row to show the AI detail and embed error', async () => {
     render(asAdmin(<CatalogEnrichmentPage />))
     await screen.findByText('Hammer')
-    fireEvent.click(screen.getAllByTitle('Expand')[1])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Expand' })[1])
     expect(screen.getByText('Embed Error')).toBeInTheDocument()
     expect(screen.getByText('Embed failed')).toBeInTheDocument()
-    fireEvent.click(screen.getAllByTitle('Expand')[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Expand' })[0])
     expect(screen.getAllByText('Original Description').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Home repair').length).toBeGreaterThan(0)
     expect(screen.getAllByText('proposed-fills').length).toBe(2)
@@ -87,7 +87,7 @@ describe('CatalogEnrichmentPage', () => {
   it('approves one item, posts to the approve endpoint and removes it from the queue', async () => {
     render(asAdmin(<CatalogEnrichmentPage />))
     await screen.findByText('Cordless Drill')
-    fireEvent.click(screen.getAllByTitle('Approve')[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Approve' })[0])
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Approved + re-embedded', 'success'))
     expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/catalog-enrichment/i1/approve' && c[1]?.method === 'POST')).toBe(true)
     await waitFor(() => expect(screen.queryByText('Cordless Drill')).not.toBeInTheDocument())
@@ -96,10 +96,10 @@ describe('CatalogEnrichmentPage', () => {
   it('rejects one item, and toasts the server error when it fails', async () => {
     render(asAdmin(<CatalogEnrichmentPage />))
     await screen.findByText('Cordless Drill')
-    fireEvent.click(screen.getAllByTitle('Reject')[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reject' })[0])
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Rejected', 'success'))
     fetchMock.mockImplementation(async (_u: string, init?: any) => (init?.method === 'POST' ? json(false, { error: 'Nope' }) : json(true, { items, total: 2 })))
-    fireEvent.click(screen.getAllByTitle('Approve')[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Approve' })[0])
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Nope', 'error'))
   })
 
@@ -150,6 +150,6 @@ describe('CatalogEnrichmentPage', () => {
     render(asMember(<CatalogEnrichmentPage />, ['catalog_enrichment:read']))
     await screen.findByText('Cordless Drill')
     expect(screen.queryByRole('button', { name: 'Run All' })).not.toBeInTheDocument()
-    expect(screen.queryByTitle('Approve')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
   })
 })

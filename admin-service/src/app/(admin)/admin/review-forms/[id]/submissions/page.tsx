@@ -7,6 +7,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { PageBody, PageHeader } from '@/components/admin/kit'
 import { Sk } from '@/components/admin/kit/skeleton'
+import { badgeCls } from '@/components/admin/kit/tones'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { SubmissionCardsLoading } from './SubmissionsLoading'
 
@@ -95,12 +96,7 @@ export default function SubmissionsPage({ params }: { params: Promise<{ id: stri
     setUpdating(null)
   }
 
-  const statusColor = (s: string) =>
-    s === 'approved'
-      ? 'bg-green-500/10 text-green-700'
-      : s === 'rejected'
-        ? 'bg-red-500/10 text-red-600'
-        : 'bg-amber-500/10 text-amber-700'
+  const statusTone = (s: string) => (s === 'approved' ? 'green' : s === 'rejected' ? 'red' : 'amber')
 
   return (
     <PageBody>
@@ -143,8 +139,8 @@ export default function SubmissionsPage({ params }: { params: Promise<{ id: stri
               </a>
               <div className="p-3 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-sm truncate">{s.email}</span>
-                  <span className={`shrink-0 text-xs px-2 py-0.5 rounded-full font-medium ${statusColor(s.status)}`}>
+                  <span className="min-w-0 font-medium text-sm truncate" title={s.email}>{s.email}</span>
+                  <span className={`shrink-0 ${badgeCls(statusTone(s.status))}`}>
                     {s.status}
                   </span>
                 </div>

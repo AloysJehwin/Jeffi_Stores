@@ -11,7 +11,7 @@ export default function Loading() {
         className="admin-split grid grid-cols-1 items-start gap-5 lg:grid-cols-[320px_1fr]"
         style={{ '--admin-split-offset': '15.5rem' } as React.CSSProperties}
       >
-        <div className="overflow-hidden rounded-lg border border-border-default bg-surface-elevated lg:flex lg:max-h-full lg:flex-col">
+        <div className="overflow-hidden rounded-xl border border-border-default bg-surface-elevated lg:flex lg:max-h-full lg:flex-col">
           <div className="border-b border-border-default p-3">
             <Sk className="h-control rounded-lg" />
           </div>
@@ -24,7 +24,7 @@ export default function Loading() {
             ))}
           </div>
         </div>
-        <div className="admin-pane rounded-lg border border-border-default bg-surface-elevated p-6 lg:max-h-full">
+        <div className="admin-pane rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 lg:max-h-full">
           <div className="py-16 text-center">
             <p className="text-sm font-medium text-foreground">Select a template</p>
             <p className="mt-1 text-xs text-foreground-muted">Standard templates are managed by the platform and update automatically. Make your own copy to change one.</p>

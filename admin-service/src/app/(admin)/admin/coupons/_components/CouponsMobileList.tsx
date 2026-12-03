@@ -98,14 +98,14 @@ export default function CouponsMobileList({ coupons, backUrl }: Props) {
           <MobileListCard ariaLabel={`Open ${c.code}`} onTap={() => setSelected(c)}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
-                <div className="font-mono font-bold text-accent-500 truncate">{c.code}</div>
+                <div className="font-mono font-bold text-accent-500 truncate" title={c.code}>{c.code}</div>
                 {c.generated_for_campaign && (
                   <span className={`${badgeCls('blue')} mt-1 w-fit`}>{c.generated_for_campaign}</span>
                 )}
               </div>
               <StatusBadge status={String(c.is_active)} map={ACTIVE_STATUS} />
             </div>
-            {c.description && <p className="text-sm text-foreground-secondary mt-2 line-clamp-2">{c.description}</p>}
+            {c.description && <p className="text-sm text-foreground-secondary mt-2 line-clamp-2" title={c.description}>{c.description}</p>}
             <div className="text-xs text-foreground-muted mt-1">
               {discountLabel(c)}
               {c.valid_until && ` · Expires ${new Date(c.valid_until).toLocaleDateString('en-IN')}`}

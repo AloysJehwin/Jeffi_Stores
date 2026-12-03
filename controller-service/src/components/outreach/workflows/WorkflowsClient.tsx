@@ -137,10 +137,10 @@ export default function WorkflowsClient() {
           // The list API sends `published` (it does not send the version id).
           const published = w.published ?? !!w.current_version_id
           return (
-            <section key={w.id} className="min-w-0 rounded-xl border border-border-default bg-surface-elevated p-5" data-testid={`workflow-${w.id}`}>
+            <section key={w.id} className="min-w-0 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5" data-testid={`workflow-${w.id}`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <Link href={`${BASE}/${w.id}`} className="block truncate text-sm font-semibold text-foreground hover:underline">
+                  <Link href={`${BASE}/${w.id}`} title={w.name} className="block truncate text-sm font-semibold text-foreground hover:underline">
                     {w.name}
                   </Link>
                   <p className="mt-0.5 text-xs text-foreground-muted">

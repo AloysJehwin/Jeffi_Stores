@@ -154,7 +154,7 @@ async function CouponPendingDrafts() {
           <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 px-4 h-11">
             <span className="flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-400">
               <svg
-                className="w-4 h-4 transition-transform group-open:rotate-90"
+                className="w-4 h-4 shrink-0 transition-transform group-open:rotate-90"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -189,7 +189,7 @@ async function CouponPendingDrafts() {
                   />
                 ) : (
                   <div key={`new-${d.id}`} className="px-4 py-2.5 flex items-center gap-2">
-                    <p className="text-sm font-medium text-amber-700 dark:text-amber-400 font-mono truncate">
+                    <p className="min-w-0 text-sm font-medium text-amber-700 dark:text-amber-400 font-mono truncate" title={d.code}>
                       {d.code}
                     </p>
                     <span className="text-xs text-amber-600 dark:text-amber-400">new</span>
@@ -215,7 +215,7 @@ async function CouponPendingDrafts() {
                   />
                 ) : (
                   <div key={d.id} className="px-4 py-2.5 flex items-center gap-2">
-                    <p className="text-sm font-medium text-amber-700 dark:text-amber-400 font-mono truncate">
+                    <p className="min-w-0 text-sm font-medium text-amber-700 dark:text-amber-400 font-mono truncate" title={d.title ? `${d.code} · ${d.title}` : d.code}>
                       {d.title ? `${d.code} · ${d.title}` : d.code}
                     </p>
                     <DraftLockBadge lock={locks[d.id]} mine={locks[d.id]?.mine} />

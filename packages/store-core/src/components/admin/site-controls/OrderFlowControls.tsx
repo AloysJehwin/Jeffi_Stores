@@ -125,15 +125,15 @@ export default function OrderFlowControls({
   return (
     <div className="space-y-3">
       <div className={row}>
-        <div>
+        <div className="min-w-0">
           <p className={title}>Status of a new order</p>
           <p className={hint}>{STATUS_HINT[status]}</p>
         </div>
-        <AdminSelect value={status} options={STATUS_OPTIONS} onChange={onStatus} disabled={!!busy || !canWrite} sm ariaLabel="Status of a new order" />
+        <AdminSelect className="shrink-0" value={status} options={STATUS_OPTIONS} onChange={onStatus} disabled={!!busy || !canWrite} sm ariaLabel="Status of a new order" />
       </div>
 
       <div className={`${row} ${validationLocked ? 'opacity-60' : ''}`}>
-        <div>
+        <div className="min-w-0">
           <p className={title}>Stock validation</p>
           <p className={hint}>
             {validationLocked && validationLockedHint
@@ -145,7 +145,7 @@ export default function OrderFlowControls({
       </div>
 
       <div className={row}>
-        <div>
+        <div className="min-w-0">
           <p className={title}>Create the shipment automatically</p>
           <p className={hint}>When an order reaches processing, register it with Delhivery (AWB) from the default pickup location. If that fails, the order stays in processing and you get a task.</p>
         </div>
@@ -177,7 +177,7 @@ export default function OrderFlowControls({
                     type="button"
                     onClick={syncAll}
                     disabled={!!busy}
-                    className="h-control-sm whitespace-nowrap rounded-lg bg-accent-500 px-3 text-xs font-semibold text-white hover:bg-accent-600 disabled:opacity-60"
+                    className="h-control-sm max-md:h-11 whitespace-nowrap rounded-lg bg-accent-500 px-3 text-xs font-semibold text-white hover:bg-accent-600 disabled:opacity-60"
                   >
                     {busy === 'sync' ? 'Switching on…' : 'Switch on for every product'}
                   </button>

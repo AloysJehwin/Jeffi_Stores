@@ -32,6 +32,8 @@
     "test:coverage": "vitest run --coverage",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:db": "API_DB=1 vitest run --config vitest.db.config.ts",
+    "setup": "node scripts/onboarding.mjs",
+    "dev:profile": "node scripts/dev-profile.mjs",
     "setup:test-db": "bash scripts/setup-test-db.sh",
     "sweep:responsive": "playwright test --config playwright.config.ts",
     "test:ui": "playwright test --config playwright.ui.config.ts",
@@ -53,7 +55,12 @@
     "test:service-routes": "node --test scripts/check-service-routes.test.mjs",
     "cli:manifest": "tsx scripts/gen-admin-manifest.ts",
     "cli:check": "tsx scripts/gen-admin-manifest.ts --check",
-    "cli:build": "node packages/cli/build.mjs"
+    "cli:build": "node packages/cli/build.mjs",
+    "check:conventions": "node scripts/check-conventions.mjs",
+    "hooks:install": "node scripts/install-hooks.mjs",
+    "graphify": "node scripts/graphify.mjs",
+    "graphify:update": "node scripts/graphify.mjs update",
+    "graphify:split": "node scripts/graphify.mjs split"
   },
   "dependencies": {
     "@a2ui/react": "^0.17.0",

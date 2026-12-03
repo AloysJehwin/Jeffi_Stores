@@ -78,7 +78,7 @@ export default function CategoryFaqEditor({ categoryId, disabled }: { categoryId
         <div key={r.id ?? `new-${i}`} className="rounded-lg border border-border-default p-3 space-y-2">
           <div className="flex items-start gap-2">
             <TextInput value={r.question} disabled={disabled} maxLength={300} onChange={e => set(i, { question: e.target.value })} placeholder="Question" />
-            <div className="flex shrink-0 items-center gap-0.5">
+            <div className="flex h-control shrink-0 items-center gap-0.5">
               <button type="button" title="Move up" disabled={disabled || i === 0} onClick={() => move(i, -1)} className="p-1.5 text-foreground-muted hover:text-foreground disabled:opacity-30">
                 <ChevronUp className="h-4 w-4" />
               </button>

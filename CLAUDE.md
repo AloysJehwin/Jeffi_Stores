@@ -3,15 +3,22 @@
 - **`docs/SAAS_MULTITENANT_STATUS.md` is the authoritative status** for the multi-tenant / provisioning work. Read it before answering anything about tenants, provisioning, or `ecom.jeffistores.in`.
 - The older design docs ([`docs/archive/SAAS_MULTITENANT_PLAN.md`](docs/archive/SAAS_MULTITENANT_PLAN.md), [`docs/archive/PROVISIONING_ENGINE_PLAN.md`](docs/archive/PROVISIONING_ENGINE_PLAN.md), [`docs/archive/PROXY_ASG_PLAN.md`](docs/archive/PROXY_ASG_PLAN.md), and `docs/MULTI_TENANT_PHASES.md`, which is gitignored and exists only in local checkouts) still describe this work as **not started** — that is false and they carry SUPERSEDED banners. Use them for design rationale only.
 
+## Code style
+
+- `docs/CODE_STYLE.md` has the house rules (no formatter, terse comments, file placement, admin scopes, test ratchets, generated files, Tailwind scanning, secrets, commit titles, graph upkeep) and the check behind each.
+- Run `npm run check:conventions` before committing. Each service has its own `CLAUDE.md` with what is specific to it.
+
 ## graphify
 
-This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+This project has a knowledge graph with god nodes, community structure, and cross-file relationships. `graphify-out/` is the merged graph of the whole repo; each service has its own graph cut from it in `<service>/graphify-out/` (gitignored, built on demand).
 
 Rules:
-- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- For a question about one service, first run `npm run graphify -- query <service> "<question>"` (`controller`, `storefront`, `admin`, `business`, `showcase`, `messaging`, `document`, `public-api`, `mobile`, `voice`, `ai-platform`, `store-core`, `packages`). It holds that service plus what it reaches out to.
+- For cross-service questions, or "who uses X", run `graphify query "<question>"` on the merged graph when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
-- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
-- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- Read graphify-out/GRAPH_REPORT.md (or `<service>/graphify-out/GRAPH_REPORT.md`) only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `npm run graphify:update -- <service>` for the services you touched (no name: those the branch touched). It rebuilds the merged graph and re-cuts them; AST-only, no API cost. Prefer it to a bare `graphify update .`, which leaves stale relations behind.
+- Conflicts in `graphify-out/`: keep either side, then `npm run graphify:update -- all`.
 
 ## Database schema
 

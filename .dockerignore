@@ -39,6 +39,7 @@ s3-bucket-policy*.json
 
 # Not needed by any image (builds from `git archive` skip untracked files anyway)
 graphify-out/
+**/graphify-out/
 coverage/
 **/tests/
 **/integration-tests/

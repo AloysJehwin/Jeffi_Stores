@@ -339,7 +339,7 @@ export function ChangeLogPanel() {
   }, [])
   const { shown, pager } = usePagedRows(rows ?? [])
   return (
-    <div className="bg-surface-elevated border border-border-default rounded-xl p-5">
+    <div className="min-w-0 bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
       <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-4">Changes made here</h2>
       {rows === null ? (
         <LoadingTable bare columns={CHANGE_LOG_COLUMNS} rows={4} />

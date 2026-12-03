@@ -196,11 +196,11 @@ function FeedItem({ item, phone }: { item: ConversationItem; phone: string | nul
       <div className="flex-1 min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-foreground">{label}</span>
-          <span className={`px-1.5 py-0.5 text-[10px] font-semibold rounded ${dir.className}`}>{dir.label}</span>
+          <span className={`inline-block px-1.5 py-0.5 text-[11px] font-medium rounded ${dir.className}`}>{dir.label}</span>
           {item.actor && <span className="text-[11px] text-foreground-muted">{item.actor}</span>}
           <span className="text-[11px] text-foreground-muted">· {relTime(item.at)}</span>
           {failed && (
-            <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-red-500/10 text-red-700 dark:text-red-400">
+            <span className="inline-block px-1.5 py-0.5 text-[11px] font-medium rounded bg-red-500/10 text-red-700 dark:text-red-400">
               {item.status}
             </span>
           )}

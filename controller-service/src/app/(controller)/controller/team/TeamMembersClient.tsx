@@ -9,7 +9,7 @@ import { Dialog } from '@/components/admin/kit/dialog'
 import { TextInput, FormField } from '@/components/admin/kit/form'
 import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
 import { EmptyState, ErrorState } from '@/components/admin/kit/states'
-import { btnPrimary, btnGhost } from '@/components/admin/kit/core'
+import { Badge, btnPrimary, btnGhost } from '@/components/admin/kit/core'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { ROLE_LABELS, isCustomScopes, type ControllerRole, type ControllerScope } from '@/lib/controller-auth/roles'
 import PermissionsDialog from './PermissionsDialog'
@@ -174,7 +174,7 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
                     </td>
                     <td className="px-3 py-2">
                       {ROLE_LABELS[m.role] ?? m.role}
-                      {isCustomScopes(m) && <span className="ml-2 rounded-full bg-surface-secondary px-2 py-0.5 text-xs text-foreground-muted">Custom</span>}
+                      {isCustomScopes(m) && <span className="ml-2"><Badge>Custom</Badge></span>}
                     </td>
                     <td className="px-3 py-2">
                       <StatusBadge status={m.status} map={STATUS} />
@@ -193,15 +193,15 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
                     <td className="px-3 py-2">
                       {manageable && (
                         <div className="flex items-center justify-end gap-1">
-                          {pending && <IconButton icon={Mail} label="Resend invitation" busy={busy === m.id} onClick={() => patch(m, { action: 'resend' }, 'Invitation sent.')} />}
-                          <IconButton icon={ShieldCheck} label="Change role" onClick={() => setDlg({ kind: 'role', m })} />
-                          {m.role !== 'administrator' && <IconButton icon={KeyRound} label="Permissions" onClick={() => setDlg({ kind: 'scopes', m })} />}
-                          <IconButton icon={CalendarClock} label="Set access end date" onClick={() => setDlg({ kind: 'expiry', m })} />
-                          {m.status === 'active' && <IconButton icon={Pause} label="Suspend" busy={busy === m.id} onClick={() => patch(m, { action: 'suspend' }, 'Member suspended.')} />}
-                          {m.status === 'suspended' && <IconButton icon={Play} label="Reactivate" busy={busy === m.id} onClick={() => patch(m, { action: 'reactivate' }, 'Member reactivated.')} />}
-                          <IconButton icon={RotateCw} label="Re-issue certificate" busy={busy === `cert:${m.id}`} onClick={() => send(`cert:${m.id}`, `/api/controller/team/members/${m.id}/certificate`, 'POST', undefined, 'A new certificate link was emailed.')} />
-                          {m.certificate && !m.certificate.revoked_at && <IconButton icon={ShieldOff} variant="danger" label="Revoke certificate" onClick={() => setDlg({ kind: 'revokeCert', m })} />}
-                          <IconButton icon={UserMinus} variant="danger" label={pending ? 'Withdraw invitation' : 'Offboard'} onClick={() => setDlg({ kind: 'offboard', m })} />
+                          {pending && <IconButton size="sm" icon={Mail} label="Resend invitation" busy={busy === m.id} onClick={() => patch(m, { action: 'resend' }, 'Invitation sent.')} />}
+                          <IconButton size="sm" icon={ShieldCheck} label="Change role" onClick={() => setDlg({ kind: 'role', m })} />
+                          {m.role !== 'administrator' && <IconButton size="sm" icon={KeyRound} label="Permissions" onClick={() => setDlg({ kind: 'scopes', m })} />}
+                          <IconButton size="sm" icon={CalendarClock} label="Set access end date" onClick={() => setDlg({ kind: 'expiry', m })} />
+                          {m.status === 'active' && <IconButton size="sm" icon={Pause} label="Suspend" busy={busy === m.id} onClick={() => patch(m, { action: 'suspend' }, 'Member suspended.')} />}
+                          {m.status === 'suspended' && <IconButton size="sm" icon={Play} label="Reactivate" busy={busy === m.id} onClick={() => patch(m, { action: 'reactivate' }, 'Member reactivated.')} />}
+                          <IconButton size="sm" icon={RotateCw} label="Re-issue certificate" busy={busy === `cert:${m.id}`} onClick={() => send(`cert:${m.id}`, `/api/controller/team/members/${m.id}/certificate`, 'POST', undefined, 'A new certificate link was emailed.')} />
+                          {m.certificate && !m.certificate.revoked_at && <IconButton size="sm" icon={ShieldOff} variant="danger" label="Revoke certificate" onClick={() => setDlg({ kind: 'revokeCert', m })} />}
+                          <IconButton size="sm" icon={UserMinus} variant="danger" label={pending ? 'Withdraw invitation' : 'Offboard'} onClick={() => setDlg({ kind: 'offboard', m })} />
                         </div>
                       )}
                     </td>

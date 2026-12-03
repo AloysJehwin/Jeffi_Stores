@@ -31,6 +31,8 @@ class StatusUpdate:
     status: CallStatus | None  # None: a state we ignore (queued, initiated)
     raw_status: str
     duration_s: int | None = None
+    code: str | None = None  # the provider's error / SIP / cause code, when it sends one
+    reason: str | None = None
 
 
 class Outcome(StrEnum):
@@ -63,6 +65,12 @@ class Call:
     redial_language: str | None = None
     hangup_requested: bool = False
     terminal_sent: bool = False
+    # For tracing a failed call: the provider's last word, who ended the call (caller|agent|system|operator) and why.
+    provider_raw: str | None = None
+    provider_code: str | None = None
+    provider_reason: str | None = None
+    hangup_by: str | None = None
+    end_reason: str | None = None
     # What the call spent on AI, reported with the terminal event: llm tokens, stt seconds, tts characters.
     usage: dict[str, Any] = field(default_factory=dict)
 
@@ -89,6 +97,18 @@ def usage_report(call: Call, duration_s: int) -> dict[str, Any]:
     return out
 
 
+def end_detail(call: Call) -> dict[str, Any]:
+    """Why and by whom the call ended, only the parts known."""
+    pairs = (
+        ("providerStatus", call.provider_raw),
+        ("providerCode", call.provider_code),
+        ("providerReason", call.provider_reason),
+        ("hangupBy", call.hangup_by),
+        ("endReason", call.end_reason),
+    )
+    return {k: v for k, v in pairs if v}
+
+
 def terminal_event(call: Call, now: float, grace_s: float = 30.0) -> tuple[str, dict[str, Any]] | None:
     """The one terminal event for a call, once it is decided; None while still waiting.
 
@@ -101,17 +121,18 @@ def terminal_event(call: Call, now: float, grace_s: float = 30.0) -> tuple[str, 
     status = call.provider_status
     provider_done = status in PROVIDER_TERMINAL
     if not call.answered:
+        why = end_detail(call)
         if status == CallStatus.NO_ANSWER:
-            return "no_answer", {"reason": "no_answer"}
+            return "no_answer", {"reason": "no_answer", **why}
         if status == CallStatus.BUSY:
-            return "busy", {"reason": "busy"}
+            return "busy", {"reason": "busy", **why}
         if status == CallStatus.FAILED:
-            return "error", {"reason": "failed"}
+            return "error", {"reason": "failed", **why}
         if status == CallStatus.COMPLETED:
             # Completed without an answer callback or a stream: the far end never reached the agent.
-            return "no_answer", {"reason": "completed_unanswered"}
+            return "no_answer", {"reason": "completed_unanswered", **why}
         if call.outcome == Outcome.ERROR:
-            return "error", {"reason": call.error_reason or "error"}
+            return "error", {"reason": call.error_reason or "error", **why}
         return None
     if provider_done and call.pipeline_done:
         source = "provider"
@@ -127,6 +148,7 @@ def terminal_event(call: Call, now: float, grace_s: float = 30.0) -> tuple[str, 
         "durationSource": "provider" if call.provider_duration_s is not None else "local",
         "transcript": call.transcript,
         "recordingKey": call.recording_key,
+        **end_detail(call),
     }
     if source == "local" and not provider_done:
         data["providerStatus"] = "missing"

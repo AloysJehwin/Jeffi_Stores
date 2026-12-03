@@ -65,9 +65,9 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
           <img src={thumb} alt="" className="w-12 h-12 rounded-md object-cover border border-border-default shrink-0" />
         )}
         <div className="min-w-0 flex-1">
-          {head.title && <p className="text-sm font-medium truncate">{head.title}</p>}
-          <p className="text-sm text-foreground line-clamp-2 whitespace-pre-line">{head.caption || <span className="text-foreground-muted">Caption from the product</span>}</p>
-          {head.hashtags && <p className="text-xs text-blue-600 dark:text-blue-400 truncate">{head.hashtags}</p>}
+          {head.title && <p className="text-sm font-medium truncate" title={head.title}>{head.title}</p>}
+          <p className="text-sm text-foreground line-clamp-2 whitespace-pre-line break-words" title={head.caption || undefined}>{head.caption || <span className="text-foreground-muted">Caption from the product</span>}</p>
+          {head.hashtags && <p className="text-xs text-blue-600 dark:text-blue-400 truncate" title={head.hashtags}>{head.hashtags}</p>}
           <p className="text-xs text-foreground-muted mt-0.5">
             {when(head.scheduled_at)}
             {head.source && head.source !== 'manual' ? ` - ${head.source}` : ''}

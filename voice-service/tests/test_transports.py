@@ -166,3 +166,13 @@ def test_twilio_signature() -> None:
     assert valid_signature("tok", "https://voice.test/x?t=1", params, sig)
     assert not valid_signature("tok", "https://voice.test/x?t=2", params, sig)
     assert not valid_signature("tok", "https://voice.test/x?t=1", params, None)
+
+
+async def test_provider_errors_carry_code_and_reason_with_numbers_masked() -> None:
+    http, _ = mock(lambda r: httpx.Response(400, json={"code": 21215, "message": "Cannot call +919876543210"}))
+    t = TwilioTransport(account_sid="AC1", auth_token="t", from_="+15550000000", http=http)
+    with pytest.raises(TransportError) as e:
+        await t.place_call(REQ)
+    assert e.value.code == "21215" and e.value.reason and "9876543210" not in e.value.reason
+    upd = t.parse_status({"CallSid": "CA1", "CallStatus": "failed", "SipResponseCode": "486"})
+    assert upd and upd.code == "486"

@@ -429,6 +429,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
       label = item.label
     }
     const href = hrefOf(item)
+    const name = item.kind === 'nav' ? item.entry.label : item.kind === 'recent' ? item.recent.label : item.label
     const cls = `flex w-full items-center gap-3 rounded-lg px-2.5 text-left outline-none h-12 sm:h-10 ${isActive ? 'bg-accent-500/10' : ''}`
     const body = (
       <>
@@ -440,8 +441,8 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
           {icon}
         </span>
         <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:gap-2">
-          <span className={`truncate text-sm ${locked ? 'text-foreground-muted' : 'text-foreground'} ${isActive ? 'font-medium' : ''}`}>{label}</span>
-          {meta && <span className="truncate text-xs text-foreground-muted sm:shrink-[4]">{meta}</span>}
+          <span title={name} className={`truncate text-sm ${locked ? 'text-foreground-muted' : 'text-foreground'} ${isActive ? 'font-medium' : ''}`}>{label}</span>
+          {meta && <span title={meta} className="truncate text-xs text-foreground-muted sm:shrink-[4]">{meta}</span>}
         </span>
         {shortcut && mac !== null && <Keys keys={formatCombo(shortcut, mac)} className="hidden shrink-0 sm:inline-flex" />}
         {locked && <Lock className="h-3.5 w-3.5 shrink-0 text-foreground-muted" aria-hidden />}
@@ -498,7 +499,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
                   type="button"
                   onMouseDown={e => e.preventDefault()}
                   onClick={s.action.run}
-                  className="text-[11px] font-medium text-foreground-muted hover:text-foreground"
+                  className="text-[11px] font-medium text-foreground-muted hover:text-foreground max-md:-my-2 max-md:-mr-2 max-md:px-2 max-md:py-2"
                 >
                   {s.action.label}
                 </button>
@@ -587,7 +588,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
         type="button"
         onClick={() => setSurface('mobile')}
         aria-label="Search the admin"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 lg:hidden"
+        className="relative hit-44 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 lg:hidden"
       >
         <Search className="h-5 w-5" aria-hidden />
       </button>
@@ -618,7 +619,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
                     mobileInput.current?.focus()
                   }}
                   aria-label="Clear search"
-                  className="absolute right-1 flex h-7 w-7 items-center justify-center rounded-md text-white/70"
+                  className="hit-44 absolute right-1 flex h-7 w-7 items-center justify-center rounded-md text-white/70"
                 >
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
                 </button>

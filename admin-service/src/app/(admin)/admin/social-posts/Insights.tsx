@@ -161,7 +161,7 @@ export default function Insights({ onSynced }: { onSynced: () => void }) {
                   sort: r => (r.title || r.caption || '').toLowerCase(),
                   render: r => (
                     <div className="max-w-md">
-                      <p className="truncate">{r.title || r.caption || '-'}</p>
+                      <p className="truncate" title={r.title || r.caption || undefined}>{r.title || r.caption || '-'}</p>
                       <p className="text-xs text-foreground-muted">
                         {label(r.platform)} - {when(r.scheduled_at)}
                         {r.permalink && (

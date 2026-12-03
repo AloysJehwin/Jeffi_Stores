@@ -22,7 +22,7 @@ export default function ProductInsights({ data, host }: { data: DashboardAnalyti
   const soldShare = c.activeProducts > 0 ? Math.round((c.productsSold / c.activeProducts) * 100) : 0
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
       <Section title="Catalog Health" action={<SectionLink href={ap('/admin/products', host)} label="Products" />}>
         <div className="grid grid-cols-2 gap-2">
           <CompactStat label="Active products" value={numStr(c.activeProducts)} href={ap('/admin/products', host)} />
@@ -87,7 +87,7 @@ export default function ProductInsights({ data, host }: { data: DashboardAnalyti
                 className="flex items-center gap-3 py-2 group hover:bg-surface-secondary rounded-md px-1 -mx-1 transition-colors"
               >
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-medium text-foreground truncate group-hover:text-accent-600 transition-colors">
+                  <p title={p.name} className="text-xs font-medium text-foreground truncate group-hover:text-accent-600 transition-colors">
                     {p.name}
                   </p>
                   <p className="text-[11px] text-foreground-muted tabular-nums">

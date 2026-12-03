@@ -29,7 +29,7 @@ export const BAR_CLS: Record<StepStatus, string> = {
   waiting: 'bg-amber-500',
   success: 'bg-green-500',
   failed: 'bg-red-500',
-  skipped: 'bg-foreground-muted/40',
+  skipped: 'bg-border-secondary',
   warning: 'bg-amber-500',
 }
 

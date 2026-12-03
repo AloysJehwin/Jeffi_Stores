@@ -272,7 +272,7 @@ export default function Composer({
                   className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${checked ? 'border-accent-500 bg-accent-500/5' : 'border-border-default'} ${on ? 'cursor-pointer' : 'opacity-50'}`}
                 >
                   <input type="checkbox" disabled={!on} checked={checked} onChange={() => togglePlatform(p)} />
-                  <span className="flex-1">{PLATFORM_LABEL[p]}</span>
+                  <span className="min-w-0 flex-1">{PLATFORM_LABEL[p]}</span>
                   {!on && (
                     <button type="button" onClick={goAccounts} className="text-xs text-accent-500 hover:underline">
                       Connect
@@ -319,7 +319,7 @@ export default function Composer({
           </div>
 
           {productId && (productLoading || product) && (
-            <div className="flex items-center gap-3 p-2.5 rounded-lg border border-border-default bg-surface-secondary">
+            <div className="flex flex-wrap items-center gap-3 p-2.5 rounded-lg border border-border-default bg-surface-secondary">
               {productLoading || !product ? (
                 <>
                   <Sk className="h-10 w-10 shrink-0 rounded-md" />
@@ -341,8 +341,8 @@ export default function Composer({
                       />
                     ) : null
                   })()}
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium truncate">{product.name}</p>
+                  <div className="min-w-[8rem] flex-1">
+                    <p className="text-sm font-medium truncate" title={product.name}>{product.name}</p>
                     <p className="text-xs text-foreground-muted truncate">
                       {product.base_price != null ? `Rs ${product.base_price}` : ''}
                       {product.stock_status ? ` - ${product.stock_status}` : ''}

@@ -160,10 +160,10 @@ export default function AccessGrantsClient({ initial, canWrite = true }: { initi
                   <td className="px-3 py-2">
                     <div className="flex items-center justify-end gap-1">
                       {canWrite && data.canApprove && (g.state === 'requested' || (g.state === 'failed' && !g.activated_at)) && (
-                        <IconButton icon={Check} variant="accent" label="Approve" busy={busy === g.id} onClick={() => act(g, 'approve')} />
+                        <IconButton size="sm" icon={Check} variant="accent" label="Approve" busy={busy === g.id} onClick={() => act(g, 'approve')} />
                       )}
-                      {canWrite && data.canApprove && g.state === 'requested' && <IconButton icon={X} label="Reject" busy={busy === g.id} onClick={() => act(g, 'reject')} />}
-                      {canWrite && REVOKABLE.includes(g.state) && <IconButton icon={Undo2} variant="danger" label="Revoke" busy={busy === g.id} onClick={() => act(g, 'revoke')} />}
+                      {canWrite && data.canApprove && g.state === 'requested' && <IconButton size="sm" icon={X} label="Reject" busy={busy === g.id} onClick={() => act(g, 'reject')} />}
+                      {canWrite && REVOKABLE.includes(g.state) && <IconButton size="sm" icon={Undo2} variant="danger" label="Revoke" busy={busy === g.id} onClick={() => act(g, 'revoke')} />}
                     </div>
                   </td>
                 </tr>

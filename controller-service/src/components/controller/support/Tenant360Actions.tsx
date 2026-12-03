@@ -2,6 +2,8 @@
 
 import { createContext, useContext, useId, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { Send } from 'lucide-react'
+import IconButton from '@/components/ui/IconButton'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { FormButton, FormField, NumberInput, TextArea } from '@/components/admin/kit/form'
 import {
@@ -65,7 +67,7 @@ function ResultLine({ result }: { result: Result }) {
 function ConfirmRow({ text, pending, onConfirm, onCancel }: { text: string; pending: boolean; onConfirm: () => void; onCancel: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border-default bg-surface-secondary px-3 py-2">
-      <p className="min-w-0 flex-1 text-sm text-foreground">{text}</p>
+      <p className="min-w-40 flex-1 text-sm text-foreground">{text}</p>
       <FormButton type="button" onClick={onConfirm} pending={pending} pendingLabel="Working…">
         Confirm
       </FormButton>
@@ -204,15 +206,13 @@ export function ResendEmail({ tenantId, email, available, reason }: { tenantId: 
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm text-foreground">{RESEND_LABEL[email]}</p>
           {!available && reason && <p className="text-xs text-foreground-muted">{reason}</p>}
         </div>
         {!confirming && (
-          <FormButton type="button" variant="secondary" onClick={() => setConfirming(true)} disabled={!available || pending} aria-label={`Resend ${RESEND_LABEL[email]}`}>
-            Resend
-          </FormButton>
+          <IconButton icon={Send} label={`Resend ${RESEND_LABEL[email]}`} size="sm" variant="accent" onClick={() => setConfirming(true)} disabled={!available || pending} />
         )}
       </div>
       {confirming && <ConfirmRow text={`Send the ${email} email to the store's owner again?`} pending={pending} onConfirm={go} onCancel={() => setConfirming(false)} />}

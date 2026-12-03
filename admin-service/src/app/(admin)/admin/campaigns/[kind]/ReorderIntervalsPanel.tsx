@@ -91,7 +91,7 @@ export default function ReorderIntervalsPanel() {
   }
 
   return (
-    <div className="bg-surface-elevated rounded-lg border border-border-default">
+    <div className="bg-surface-elevated rounded-xl border border-border-default">
       <div className="p-4 sm:p-5 border-b border-border-default space-y-1">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Reorder intervals</h2>
         <p className="text-sm text-foreground-secondary">

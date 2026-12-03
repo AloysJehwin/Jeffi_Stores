@@ -10,7 +10,8 @@ import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Tabs } from '@/components/admin/channels/ui'
 import { Dialog, EmptyState, InfiniteFooter, ListFilters, PageBody, PageHeader, badgeCls, fetchJson, useInfiniteList } from '@/components/admin/kit'
-import { Check, MessageSquare, ExternalLink, Trash2, AlertTriangle } from 'lucide-react'
+import { Check, MessageSquare, ExternalLink, AlertTriangle } from 'lucide-react'
+import RowActions from '@/components/admin/RowActions'
 import { tabHref } from '@/lib/admin/filter-url'
 import { REVIEW_ALIASES, REVIEW_FIELDS, REVIEW_LIST_PRESET, REVIEW_SEARCH } from '@/lib/filters/fields/reviews'
 import ReviewsOverview from './_components/ReviewsOverview'
@@ -303,10 +304,11 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
                           href={`/products/${review.products.slug}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs text-accent-500 hover:underline font-medium truncate max-w-[160px] sm:max-w-xs md:max-w-md"
+                          title={review.products.name}
+                          className="inline-flex min-w-0 items-center gap-1 text-xs text-accent-500 hover:underline font-medium max-w-[160px] sm:max-w-xs md:max-w-md"
                         >
                           <ExternalLink className="h-3 w-3 shrink-0" />
-                          {review.products.name}
+                          <span className="truncate">{review.products.name}</span>
                         </a>
                       </div>
 
@@ -347,30 +349,20 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
                         </div>
                       )}
                     </div>
+
+                    {!review.is_approved && canWrite && (
+                      <RowActions
+                        className="shrink-0"
+                        size="sm"
+                        actions={[
+                          { key: 'approve', icon: Check, label: 'Approve', variant: 'accent', onSelect: () => handleApprove(review.id) },
+                          // handleReject asks first itself.
+                          { key: 'delete', kind: 'delete', danger: false, variant: 'danger', onSelect: () => handleReject(review.id) },
+                        ]}
+                      />
+                    )}
                   </div>
                 </div>
-
-                {/* Action bar */}
-                {!review.is_approved && canWrite && (
-                  <div className="flex flex-wrap items-center gap-2 border-t border-border-default bg-surface-secondary/40 px-4 py-2.5">
-                    <button
-                      type="button"
-                      onClick={() => handleApprove(review.id)}
-                      className="control-md bg-green-600 font-medium text-white hover:bg-green-700"
-                    >
-                      <Check className="h-4 w-4" />
-                      Approve
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleReject(review.id)}
-                      className="control-md border border-red-500/40 font-medium text-red-600 hover:bg-red-500/10 dark:text-red-400"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      Delete
-                    </button>
-                  </div>
-                )}
               </div>
             )
           })}

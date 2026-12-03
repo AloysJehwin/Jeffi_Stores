@@ -71,12 +71,12 @@ export default function MessagingAddonPricingClient() {
                 value={l.inrMonth}
                 disabled={!canWrite}
                 onChange={e => set(i, { inrMonth: Number(e.target.value) })}
-                className={`${inputCls} w-28`}
+                className={`${inputCls} !w-28`}
               />
               <span className="text-xs text-foreground-muted">/month</span>
             </div>
             {canWrite && lines.length > 1 && (
-              <button type="button" title="Remove" onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} className="control-sm border border-border-default">
+              <button type="button" title="Remove" onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} className="control-md control-icon border border-border-default">
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
             )}
@@ -91,7 +91,7 @@ export default function MessagingAddonPricingClient() {
 
       <label className="flex items-center gap-2 text-sm">
         <span className="text-foreground-secondary">Margin</span>
-        <input type="number" min={0} max={500} value={margin} disabled={!canWrite} onChange={e => setMargin(Number(e.target.value))} className={`${inputCls} w-20`} />
+        <input type="number" min={0} max={500} value={margin} disabled={!canWrite} onChange={e => setMargin(Number(e.target.value))} className={`${inputCls} !w-20`} />
         <span className="text-foreground-muted">%</span>
       </label>
 

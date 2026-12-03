@@ -69,7 +69,7 @@ export default function OutreachSuppressionsClient() {
     <div className="space-y-5">
       <Card title="Add a number" hint="Suppressed numbers are never called or messaged. Live contacts on the number move to Suppressed.">
         <div className="flex flex-col sm:flex-row gap-3">
-          <input aria-label="Phone" className={`${inputCls} sm:w-56`} placeholder="+91 98765 43210" value={phone} disabled={!canWrite} onChange={e => setPhone(e.target.value)} />
+          <input aria-label="Phone" className={`${inputCls} sm:w-56 sm:shrink-0`} placeholder="+91 98765 43210" value={phone} disabled={!canWrite} onChange={e => setPhone(e.target.value)} />
           <input aria-label="Reason" className={inputCls} placeholder="Reason (optional)" value={reason} disabled={!canWrite} onChange={e => setReason(e.target.value)} />
           <button type="button" className={btnPrimary} disabled={!canWrite || busy || !phone.trim()} onClick={add}>
             Suppress
@@ -89,12 +89,12 @@ export default function OutreachSuppressionsClient() {
               <li key={r.phone} className="px-4 py-2.5 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="font-medium text-foreground tabular-nums">{r.phone}</div>
-                  <div className="text-xs text-foreground-muted truncate">
+                  <div className="text-xs text-foreground-muted truncate" title={r.reason || undefined}>
                     {r.reason || 'No reason'} · {r.source || 'unknown'} · {when(r.created_at)}
                     {!!r.contacts && ` · ${r.contacts} suppressed contact${r.contacts === 1 ? '' : 's'}`}
                   </div>
                 </div>
-                {canWrite && <IconButton icon={Trash2} label="Remove suppression" variant="danger" onClick={() => askRemove(r)} />}
+                {canWrite && <IconButton icon={Trash2} label="Remove suppression" variant="danger" size="sm" onClick={() => askRemove(r)} />}
               </li>
             ))}
           </ul>

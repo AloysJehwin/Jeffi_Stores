@@ -79,16 +79,16 @@ export function FormSection({ title, description, children, aside, id, collapsib
   if (collapsible) {
     return (
       <details id={id} open className="group scroll-mt-20 rounded-xl border border-border-default bg-surface-elevated">
-        <summary className="flex cursor-pointer list-none items-start justify-between gap-3 p-5">
+        <summary className="flex cursor-pointer list-none items-start justify-between gap-3 p-4 sm:p-5">
           {head}
           <span className="text-xs text-foreground-muted group-open:hidden">Show</span>
         </summary>
-        <div className="space-y-4 px-5 pb-5">{children}</div>
+        <div className="space-y-4 px-4 pb-4 sm:px-5 sm:pb-5">{children}</div>
       </details>
     )
   }
   return (
-    <section id={id} className="scroll-mt-20 rounded-xl border border-border-default bg-surface-elevated p-5">
+    <section id={id} className="scroll-mt-20 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         {head}
         {aside}

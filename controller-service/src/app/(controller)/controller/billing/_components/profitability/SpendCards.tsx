@@ -75,7 +75,7 @@ export function SpendLinesCard({ spend, className = '' }: { spend: Spend; classN
           <ul className="mt-1 divide-y divide-border-default">
             {spend.credits.lines.map(c => (
               <li key={c.key} className="flex items-center justify-between gap-2 py-1.5 text-sm">
-                <span className="min-w-0 truncate text-foreground">{c.label}</span>
+                <span className="min-w-0 truncate text-foreground" title={c.label}>{c.label}</span>
                 <span className="shrink-0 tabular-nums text-foreground">{inr(c.cur)}</span>
               </li>
             ))}
@@ -180,8 +180,8 @@ export function AiFeaturesCard({ spend, limit = 12 }: { spend: Spend; limit?: nu
             {rows.map(f => (
               <tr key={f.feature}>
                 <td className={`${td} truncate pr-2`}>
-                  <span className="block truncate">{f.label}</span>
-                  <span className="block truncate text-[11px] text-foreground-muted">{f.providers.join(', ')}</span>
+                  <span className="block truncate" title={f.label}>{f.label}</span>
+                  <span className="block truncate text-[11px] text-foreground-muted" title={f.providers.join(', ')}>{f.providers.join(', ')}</span>
                 </td>
                 <td className={`${td} text-right`}>{numStr(f.calls)}</td>
                 <td className={`${td} text-right font-semibold`}>{inr(f.cost)}</td>
