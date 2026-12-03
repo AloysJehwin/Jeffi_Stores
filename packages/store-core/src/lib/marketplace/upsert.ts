@@ -278,7 +278,8 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
     if (!orderNumber) orderNumber = await orderNumberOf(db, orderId, legacyNumber)
     await db.query(`UPDATE orders SET external_order_id = COALESCE(external_order_id, $2), is_test = is_test OR $3 WHERE id = $1 AND (external_order_id IS NULL OR (is_test = false AND $3))`, [orderId, ext, isTestOrder(ext)])
     if (t.changed) {
-      const keepPayment = t.status === 'cancelled' || t.status === 'rejected' || t.status === 'returned'
+      // A cancelled order was never paid to the store; a return stays paid until the marketplace settles it.
+      const keepPayment = t.status === 'returned'
       await db.query(
         `UPDATE orders SET status = $2, payment_status = COALESCE($3, payment_status),
            confirmed_at = COALESCE(confirmed_at, $4::timestamptz), shipped_at = COALESCE(shipped_at, $5::timestamptz),
