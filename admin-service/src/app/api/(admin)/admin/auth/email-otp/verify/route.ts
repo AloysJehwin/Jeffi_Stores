@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyOTP, deleteOTP, resetSendOtpCounter } from '@/lib/auth/otp'
-import { continueAfterIdentity } from '@/lib/auth/admin-login'
+import { continueAfterIdentity, signInReviewAccount } from '@/lib/auth/admin-login'
+import { isReviewAddress, reviewCodeFor, reviewOtpKey } from '@/lib/auth/admin-review'
 import { resolveAdminByEmail, enforceCertGate } from '@/lib/auth/admin-identity'
 import { logActivity } from '@/lib/shared/activity'
 
 export const dynamic = 'force-dynamic'
 
 // Layer 1 (identity) — verify the email OTP, then hand over to the admin's chosen second factor
-// (or an enrolment step). Never mints admin_sid here.
+// (or an enrolment step). Only the configured review account gets a session here.
 export async function POST(request: NextRequest) {
   try {
     const { email, code } = await request.json().catch(() => ({}))
@@ -20,14 +21,23 @@ export async function POST(request: NextRequest) {
     const devOtp = process.env.ADMIN_DEV_OTP || '000000'
     const devBypass = !isProduction && code === devOtp
 
+    // Looked up early only for the configured review address, whose code lives under its own key.
+    const account = isReviewAddress(request.headers, email) ? await resolveAdminByEmail(email) : null
+    const reviewCode = account ? reviewCodeFor(request.headers, account) : null
+    const otpKey = reviewCode ? reviewOtpKey(email) : email
+
     if (!devBypass) {
-      const result = await verifyOTP(email, code)
+      const result = await verifyOTP(otpKey, code)
       if (!result.valid) {
         return NextResponse.json({ error: result.message || 'Invalid or expired code' }, { status: 401 })
       }
+      // A code stored before the configured one changed does not count.
+      if (reviewCode && code !== reviewCode) {
+        return NextResponse.json({ error: 'Invalid OTP. Please try again.' }, { status: 401 })
+      }
     }
 
-    const admin = await resolveAdminByEmail(email)
+    const admin = account ?? (await resolveAdminByEmail(email))
     if (!admin) {
       return NextResponse.json({ error: 'Invalid or expired code' }, { status: 401 })
     }
@@ -40,7 +50,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Consume the OTP (anti-replay).
-    if (!devBypass) await deleteOTP(email)
+    if (!devBypass) await deleteOTP(otpKey)
     // Verified login clears the resend cooldown so a fresh login (e.g. login→logout→login) never
     // inherits the previous backoff. Only a *verified* OTP resets it, so abuse protection is intact.
     await resetSendOtpCounter(email).catch(() => {})
@@ -52,6 +62,7 @@ export async function POST(request: NextRequest) {
       metadata: { provider: 'email_otp' },
     }).catch(() => {})
 
+    if (reviewCode && !devBypass) return await signInReviewAccount(request, admin, gate.certCN)
     return await continueAfterIdentity(request, admin, { identity: 'email_otp', certCN: gate.certCN, surface: 'admin' })
   } catch {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
