@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "0d773f0081383f1bd283b6f38d292131701189975994171feed7c0f925e7ace2",
+ "manifestHash": "2db2bed0a4d518f047aa2bff4d791ecd52bfb8f05a7a48fd66519d9606a352ba",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -2390,6 +2390,53 @@
    "command": "ajio-orders action"
   },
   {
+   "id": "admin POST /api/admin/ajio/reports",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/ajio/reports",
+   "gatewayPath": "/v1/admin/ajio/reports",
+   "file": "admin-service/src/app/api/(admin)/admin/ajio/reports/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ajio:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "ajio:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string"
+     },
+     "file": {
+      "format": "binary",
+      "type": "string"
+     },
+     "mapping": {
+      "type": "string",
+      "description": "JSON-encoded"
+     },
+     "commit": {
+      "type": "string",
+      "enum": [
+       "1"
+      ]
+     }
+    },
+    "required": [
+     "commit"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "multipart/form-data",
+   "summary": "An AJIO order, shipment or return report: preview with a column mapping, `commit=1` imports.",
+   "command": "ajio reports"
+  },
+  {
    "id": "admin POST /api/admin/ajio/returns/action",
    "host": "admin",
    "method": "POST",
@@ -2581,6 +2628,47 @@
    "bodyContentType": "application/json",
    "summary": "The safety buffer.",
    "command": "ajio stock-update"
+  },
+  {
+   "id": "admin POST /api/admin/ajio/stock/file",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/ajio/stock/file",
+   "gatewayPath": "/v1/admin/ajio/stock/file",
+   "file": "admin-service/src/app/api/(admin)/admin/ajio/stock/file/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ajio:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "ajio:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "format": "binary",
+      "type": "string"
+     },
+     "fill": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     },
+     "mapping": {
+      "type": "string",
+      "description": "JSON-encoded"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "multipart/form-data",
+   "summary": "The inventory file downloaded from AJIO: preview its columns, `fill=1` returns it filled.",
+   "command": "ajio-stock file"
   },
   {
    "id": "admin GET /api/admin/amazon-ads/connection",
@@ -3695,7 +3783,7 @@
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "Layer 1 (identity) — verify the email OTP, then hand over to the admin's chosen second factor (or an enrolment step). Never mints admin_sid here.",
+   "summary": "Layer 1 (identity) — verify the email OTP, then hand over to the admin's chosen second factor (or an enrolment step). Only the configured review account gets a session here.",
    "command": "auth-email-otp verify"
   },
   {
@@ -14714,6 +14802,46 @@
    "command": "flipkart manifest"
   },
   {
+   "id": "admin GET /api/admin/flipkart/oauth/connect",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/flipkart/oauth/connect",
+   "gatewayPath": "/v1/admin/flipkart/oauth/connect",
+   "file": "admin-service/src/app/api/(admin)/admin/flipkart/oauth/connect/route.ts",
+   "pathParams": [],
+   "query": [
+    "location",
+    "mode"
+   ],
+   "queryParams": [
+    {
+     "name": "location",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "mode",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "sandbox"
+      ]
+     }
+    }
+   ],
+   "scope": "flipkart:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "flipkart:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "\"Sign in with Flipkart\": ?location=LOC…&mode=live|sandbox, with the store's own partner app when it saved one, else the platform's. The seller approves on Flipkart and returns to ../callback.",
+   "command": "flipkart-oauth connect"
+  },
+  {
    "id": "admin GET /api/admin/flipkart/orders/{id}/document",
    "host": "admin",
    "method": "GET",
@@ -20649,8 +20777,60 @@
    "guard": "auth",
    "platform": null,
    "body": null,
-   "summary": "Store-admin \"Connect Amazon Seller\" (SP-API website authorization). Signs a state carrying the tenant, then sends the seller to Seller Central's consent page.",
+   "summary": "Store-admin \"Connect Amazon Seller\" (SP-API website authorization). Signs a state carrying the tenant, then hands over to the platform Log-in URI, which opens Seller Central's consent page.",
    "command": "integrations-amazon connect"
+  },
+  {
+   "id": "admin GET /api/admin/integrations/amazon/login",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/integrations/amazon/login",
+   "gatewayPath": "/v1/admin/integrations/amazon/login",
+   "file": "admin-service/src/app/api/(admin)/admin/integrations/amazon/login/route.ts",
+   "pathParams": [],
+   "query": [
+    "amazon_callback_uri",
+    "amazon_state",
+    "state",
+    "version"
+   ],
+   "queryParams": [
+    {
+     "name": "amazon_callback_uri",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "amazon_state",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "state",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "version",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "beta"
+      ]
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "Get login (integrations amazon)",
+   "command": "integrations-amazon login"
   },
   {
    "id": "admin GET /api/admin/integrations/google-ads/connect",
@@ -25178,6 +25358,13 @@
       "examples": [
        true
       ]
+     },
+     "codes": {
+      "type": "string",
+      "enum": [
+       "barcode",
+       "qr"
+      ]
      }
     },
     "required": [
@@ -25238,6 +25425,13 @@
       "type": "boolean",
       "examples": [
        true
+      ]
+     },
+     "codes": {
+      "type": "string",
+      "enum": [
+       "barcode",
+       "qr"
       ]
      },
      "serial_ids": {
