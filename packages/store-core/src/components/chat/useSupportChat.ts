@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { HEARTBEAT_MS, type MessageStatus, type SupportEvent, type SupportMessage, type SupportPayload, type SupportSession } from '@/lib/support/types'
+import { HEARTBEAT_MS, windowAfter, type MessageStatus, type SupportEvent, type SupportMessage, type SupportPayload, type SupportSession } from '@/lib/support/types'
 import { apiProofHeaders } from '@/lib/client/session-guard'
 import type { ReadyAttachment } from './Composer'
 
@@ -155,6 +155,12 @@ export function useSupportChat(opts: { sessionId: string | null; role: Role; por
         return
       case 'message': {
         upsert([normalize(e.message, langRef.current, e.translations)])
+        // No session event follows an inbound WhatsApp message, so move the reply window here.
+        setSessionState(s => {
+          if (!s) return s
+          const until = windowAfter(s.waWindowExpiresAt, e.message)
+          return until === (s.waWindowExpiresAt ?? null) ? s : { ...s, waWindowExpiresAt: until }
+        })
         const from = e.message.sender === 'customer' ? 'customer' : e.message.sender === 'admin' ? 'admin' : 'ai'
         setTyping(t => (t?.who === from ? null : t))
         return

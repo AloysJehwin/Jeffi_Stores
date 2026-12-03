@@ -172,6 +172,14 @@ export function isActive(lastSeenAt: string | null | undefined, now = Date.now()
   return !!lastSeenAt && now - new Date(lastSeenAt).getTime() < PRESENCE_TTL_MS
 }
 
+/** The reply window after a live message: a customer's WhatsApp message keeps it open 24h from then. */
+export function windowAfter(expiresAt: string | null | undefined, m: { sender: SupportSender; channel: SupportChannel; at: string }): string | null {
+  const current = expiresAt ?? null
+  if (m.sender !== 'customer' || m.channel !== 'whatsapp') return current
+  const next = new Date(m.at).getTime() + WA_WINDOW_MS
+  return current && new Date(current).getTime() >= next ? current : new Date(next).toISOString()
+}
+
 export const SUPPORT_LANGUAGES: Array<{ code: string; label: string; native: string }> = [
   { code: 'en', label: 'English', native: 'English' },
   { code: 'hi', label: 'Hindi', native: 'हिन्दी' },
