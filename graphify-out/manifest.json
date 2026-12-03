@@ -23860,8 +23860,8 @@
     "semantic_hash": ""
   },
   "packages/cli/manifest/admin-api.json": {
-    "mtime": 1796288473.9795136,
-    "ast_hash": "9415a0c15264d1addc9b519e352f5dbe",
+    "mtime": 1796289145.2892768,
+    "ast_hash": "1f2d4aba38e29769e9e72748a9eca14e",
     "semantic_hash": ""
   },
   "packages/cli/manifest/overrides.json": {
@@ -45120,8 +45120,8 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/whatsapp/profile/route.ts": {
-    "mtime": 1796287243.316871,
-    "ast_hash": "663337901c2ac9ee7f20635ceecff9ca",
+    "mtime": 1796288959.9644485,
+    "ast_hash": "18f74a4d09c90d2f01fa7947eb8a99b7",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/whatsapp/route.ts": {
@@ -45160,8 +45160,8 @@
     "semantic_hash": ""
   },
   "admin-service/tests/api/admin/whatsapp/routes.test.ts": {
-    "mtime": 1796149363.5896258,
-    "ast_hash": "70f64f330f1adc01b573074ceb7d2352",
+    "mtime": 1796289074.0585759,
+    "ast_hash": "22818048cb2d393808ca46fc5f3999d3",
     "semantic_hash": ""
   },
   "controller-service/tests/api/controller/team/sign-in-policy.test.ts": {
@@ -48510,23 +48510,23 @@
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/whatsapp/commerce/route.ts": {
-    "mtime": 1796287243.3380785,
-    "ast_hash": "d07769c5588ce5d7a36b018aebff6bdb",
+    "mtime": 1796288959.9626818,
+    "ast_hash": "2f5da71e1728b81d5959f62187f40723",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/whatsapp/profile/name/route.ts": {
-    "mtime": 1796287243.3312612,
-    "ast_hash": "c817aea67adb9e22730ae76eb868ffd6",
+    "mtime": 1796288959.9649749,
+    "ast_hash": "dff0a48c9021ec4002b50cb0f7ea0145",
     "semantic_hash": ""
   },
   "admin-service/src/app/api/(admin)/admin/whatsapp/profile/photo/route.ts": {
-    "mtime": 1796287243.3256555,
-    "ast_hash": "c52b3966fe405192b3224b1f21fead5a",
+    "mtime": 1796288959.965414,
+    "ast_hash": "bc37f415421ffe05d6c0d84c32cada05",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/whatsapp/app/BusinessSections.tsx": {
-    "mtime": 1796287279.7452717,
-    "ast_hash": "22f27393b460ee97547d57b8848b763c",
+    "mtime": 1796288987.1743855,
+    "ast_hash": "a123b39136855bb936c61feec2eaaad5",
     "semantic_hash": ""
   },
   "packages/store-core/src/lib/whatsapp/profile-api.ts": {
@@ -48732,6 +48732,11 @@
   "docs/plans/WORKFLOWS_UPGRADE.md": {
     "mtime": 1796288464.092982,
     "ast_hash": "5b658fe0e1e6288b97850003ec2d4b88",
+    "semantic_hash": ""
+  },
+  "packages/store-core/tests/components/admin/whatsapp/app/business-sections.test.tsx": {
+    "mtime": 1796289058.1320996,
+    "ast_hash": "fb92764475f03f9a89f543f606aa3b2c",
     "semantic_hash": ""
   }
 }
