@@ -106,7 +106,7 @@ export async function sendGithubLoginNotice(a: { email: string; name?: string | 
 
 /** A terminal was signed in to fetch the member's dev credentials. */
 export async function sendDevDeviceNotice(a: { email: string; name?: string | null; machine: string; ip: string | null }): Promise<void> {
-  const url = `${controllerBaseUrl()}/settings`
+  const url = `${controllerBaseUrl()}/team/dev-credentials`
   const where = `${a.machine}${a.ip ? ` (${a.ip})` : ''}`
   const html = mailShell({
     brand: BRAND,
@@ -115,7 +115,7 @@ export async function sendDevDeviceNotice(a: { email: string; name?: string | nu
     preheader: `Dev credentials are now available on ${where}.`,
     content: `
       <p>Hello ${esc(a.name || 'there')}, you approved a terminal on ${esc(where)} to fetch development credentials.</p>
-      <p>Not you? Sign it out in <a href="${url}">Settings</a> and tell an administrator.</p>`,
+      <p>Not you? Sign it out under <a href="${url}">Dev credentials</a> and tell an administrator.</p>`,
     footerLines: [`${BRAND}: platform access`, 'This is an automated message.'],
   })
   await sendAuditedMail({
