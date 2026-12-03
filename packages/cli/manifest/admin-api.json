@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "e1e72ea4792689a4237e54ae2dc7febc7e9447a260d551c63875178ac97fa284",
+ "manifestHash": "78bb20dcbf187865bfa63edd62deaeb57b0c38bb5c7c8cd637ad455b53a9dade",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -52283,11 +52283,13 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "whatsapp:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
    "guard": "delegated",
-   "platform": "owner",
+   "platform": null,
    "body": {
     "type": "object",
     "properties": {
@@ -52315,11 +52317,13 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "whatsapp:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
    "guard": "delegated",
-   "platform": "owner",
+   "platform": null,
    "body": {
     "type": "object",
     "properties": {
@@ -52346,11 +52350,13 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "whatsapp:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
    "guard": "delegated",
-   "platform": "owner",
+   "platform": null,
    "body": {
     "type": "object",
     "properties": {
@@ -52601,11 +52607,13 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "whatsapp:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
    "guard": "delegated",
-   "platform": "owner",
+   "platform": null,
    "body": {
     "type": "object",
     "properties": {
@@ -52695,11 +52703,13 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "whatsapp:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
    "guard": "delegated",
-   "platform": "owner",
+   "platform": null,
    "body": {
     "type": "object",
     "properties": {
@@ -52728,11 +52738,13 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": "whatsapp:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
    "guard": "delegated",
-   "platform": "owner",
+   "platform": null,
    "body": {
     "type": "object",
     "properties": {

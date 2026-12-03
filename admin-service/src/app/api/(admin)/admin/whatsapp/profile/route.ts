@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { adminFor, ownerFor } from '@/lib/support/http'
+import { adminFor, ownerOnly } from '@/lib/support/http'
 import { refreshConnectionProfile } from '@/lib/whatsapp/api'
 import { getProfile, patchProfile } from '@/lib/whatsapp/profile-api'
 
@@ -14,8 +14,10 @@ export async function GET(request: NextRequest) {
 
 // Edit about, description, address, email, websites and category. Store owner only.
 export async function PATCH(request: NextRequest) {
-  const admin = await ownerFor(request)
+  const admin = await adminFor(request, 'whatsapp:write')
   if (admin instanceof NextResponse) return admin
+  const denied = ownerOnly(admin)
+  if (denied) return denied
   return patchProfile(request)
 }
 

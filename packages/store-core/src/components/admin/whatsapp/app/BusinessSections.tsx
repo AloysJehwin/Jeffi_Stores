@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Badge, btnGhost, btnPrimary, inputCls, useActionToast, type Tone } from '@/components/admin/kit'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { waApi } from './api'
 
 interface Profile {
@@ -62,7 +63,9 @@ function Field({ id, label: text, hint, children }: { id: string; label: string;
 }
 
 /** Public business profile and display name of the linked number (what the WhatsApp Business app used to edit). */
-export function BusinessProfileBlock({ owner }: { owner: boolean }) {
+export function BusinessProfileBlock({ owner: isOwner }: { owner: boolean }) {
+  const canWrite = useCanWrite('whatsapp')
+  const owner = isOwner && canWrite
   const toast = useActionToast()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [name, setName] = useState<NameState>({})
@@ -222,7 +225,9 @@ export function BusinessProfileBlock({ owner }: { owner: boolean }) {
 }
 
 /** Meta commerce catalog on the number's WhatsApp account, with the catalog and cart switches. */
-export function CatalogBlock({ owner }: { owner: boolean }) {
+export function CatalogBlock({ owner: isOwner }: { owner: boolean }) {
+  const canWrite = useCanWrite('whatsapp')
+  const owner = isOwner && canWrite
   const toast = useActionToast()
   const [data, setData] = useState<Commerce | null>(null)
   const [error, setError] = useState<string | null>(null)

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { adminFor, ownerFor } from '@/lib/support/http'
+import { adminFor, ownerOnly } from '@/lib/support/http'
 import { deleteCatalog, getCommerce, patchCommerceSettings, postCatalog } from '@/lib/whatsapp/profile-api'
 
 export const dynamic = 'force-dynamic'
@@ -13,21 +13,27 @@ export async function GET(request: NextRequest) {
 
 // Connect a catalog: { catalogId }. Store owner only.
 export async function POST(request: NextRequest) {
-  const admin = await ownerFor(request)
+  const admin = await adminFor(request, 'whatsapp:write')
   if (admin instanceof NextResponse) return admin
+  const denied = ownerOnly(admin)
+  if (denied) return denied
   return postCatalog(request)
 }
 
 // Disconnect a catalog: { catalogId }.
 export async function DELETE(request: NextRequest) {
-  const admin = await ownerFor(request)
+  const admin = await adminFor(request, 'whatsapp:write')
   if (admin instanceof NextResponse) return admin
+  const denied = ownerOnly(admin)
+  if (denied) return denied
   return deleteCatalog(request)
 }
 
 // { isCatalogVisible?, isCartEnabled? }
 export async function PATCH(request: NextRequest) {
-  const admin = await ownerFor(request)
+  const admin = await adminFor(request, 'whatsapp:write')
   if (admin instanceof NextResponse) return admin
+  const denied = ownerOnly(admin)
+  if (denied) return denied
   return patchCommerceSettings(request)
 }
