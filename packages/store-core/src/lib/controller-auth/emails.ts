@@ -103,3 +103,30 @@ export async function sendGithubLoginNotice(a: { email: string; name?: string | 
     entityId: null,
   })
 }
+
+/** A terminal was signed in to fetch the member's dev credentials. */
+export async function sendDevDeviceNotice(a: { email: string; name?: string | null; machine: string; ip: string | null }): Promise<void> {
+  const url = `${controllerBaseUrl()}/settings`
+  const where = `${a.machine}${a.ip ? ` (${a.ip})` : ''}`
+  const html = mailShell({
+    brand: BRAND,
+    kicker: 'Team access',
+    title: 'A terminal was signed in',
+    preheader: `Dev credentials are now available on ${where}.`,
+    content: `
+      <p>Hello ${esc(a.name || 'there')}, you approved a terminal on ${esc(where)} to fetch development credentials.</p>
+      <p>Not you? Sign it out in <a href="${url}">Settings</a> and tell an administrator.</p>`,
+    footerLines: [`${BRAND}: platform access`, 'This is an automated message.'],
+  })
+  await sendAuditedMail({
+    from: adminMailFrom(),
+    to: a.email,
+    subject: 'A terminal was signed in to the Jeffi controller',
+    html,
+    text: `You approved a terminal on ${where} to fetch development credentials.\n\nNot you? Sign it out: ${url}`,
+    kind: 'admin_notification',
+    templateName: 'controller_dev_device',
+    entityType: null,
+    entityId: null,
+  })
+}

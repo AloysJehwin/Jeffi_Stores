@@ -43,3 +43,7 @@ CREATE INDEX IF NOT EXISTS idx_team_activity_events_system ON public.team_activi
 CREATE INDEX IF NOT EXISTS idx_outreach_messages_workflow_run ON public.outreach_messages (workflow_run_id) WHERE workflow_run_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_outreach_calls_workflow_run ON public.outreach_calls (workflow_run_id) WHERE workflow_run_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_outreach_contacts_tenant ON public.outreach_contacts (tenant_id) WHERE tenant_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_team_dev_logins_device ON public.team_dev_logins (device_code_hash);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_team_dev_logins_code ON public.team_dev_logins (user_code) WHERE (status = 'pending');
+CREATE UNIQUE INDEX IF NOT EXISTS idx_team_dev_tokens_hash ON public.team_dev_tokens (token_hash);
+CREATE INDEX IF NOT EXISTS idx_team_dev_tokens_user ON public.team_dev_tokens (user_id, created_at DESC);
