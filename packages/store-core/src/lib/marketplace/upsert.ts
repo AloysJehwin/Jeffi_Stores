@@ -209,7 +209,7 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
 
   const matches = await matchSkus(db, channel, o.lines.map(l => l.sku))
   // Marketplace prices include GST: work it out from the product when no tax is sent.
-  const gstOn = (await getFeatureFlags()).gstEnabled
+  const gstOn = o.lines.length ? (await getFeatureFlags()).gstEnabled : false
   const taxed = (l: NormalizedLine): NormalizedLine => {
     const rate = Number(matches.get(l.sku.trim())?.gst_rate) || 0
     return l.unitTax != null || !gstOn || rate <= 0 ? l : { ...l, unitTax: r2(l.unitPrice - l.unitPrice / (1 + rate / 100)) }
