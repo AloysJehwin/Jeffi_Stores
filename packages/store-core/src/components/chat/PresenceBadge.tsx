@@ -4,19 +4,22 @@ import { useEffect, useState } from 'react'
 import { isActive } from '@/lib/support/types'
 import { ago } from './format'
 
-/** "In the chat" / "Away · 5m": re-evaluated every few seconds as heartbeats age out. */
-export default function PresenceBadge({ lastSeenAt, who = 'Customer', compact = false }: { lastSeenAt: string | null | undefined; who?: string; compact?: boolean }) {
-  const [now, setNow] = useState(() => Date.now())
+/** Whether they are on the support page: "Online", else when they last were. `compact` = the avatar dot. */
+export default function PresenceBadge({ lastSeenAt, compact = false }: { lastSeenAt: string | null | undefined; compact?: boolean }) {
+  // Heartbeats age out between events, so re-render every few seconds.
+  const [, tick] = useState(0)
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 5000)
+    const t = setInterval(() => tick(n => n + 1), 5000)
     return () => clearInterval(t)
   }, [])
-  const on = isActive(lastSeenAt, now)
-  const label = on ? `${who} in the chat` : lastSeenAt ? `${who} away · ${ago(lastSeenAt, now)}` : `${who} not seen yet`
-  if (compact) return <span title={label} aria-label={label} className={`inline-block w-2.5 h-2.5 rounded-full ring-2 ring-surface ${on ? 'bg-emerald-500' : 'bg-foreground-muted/40'}`} />
+  const on = isActive(lastSeenAt)
+  const since = ago(lastSeenAt)
+  const label = on ? 'Online' : lastSeenAt ? `Last seen ${since === 'now' ? 'just now' : `${since} ago`}` : 'Not seen yet'
+  const dot = on ? 'bg-green-500' : 'bg-gray-400 dark:bg-gray-500'
+  if (compact) return <span title={label} aria-label={label} className={`block w-2.5 h-2.5 rounded-full ring-2 ring-surface ${dot}`} />
   return (
-    <span className="inline-flex items-center gap-1.5 text-[11px] text-foreground-muted">
-      <span className={`w-2 h-2 rounded-full ${on ? 'bg-emerald-500 animate-pulse' : 'bg-foreground-muted/40'}`} />
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] ${on ? 'text-green-600 dark:text-green-400' : 'text-foreground-muted'}`}>
+      <span aria-hidden className={`w-1.5 h-1.5 rounded-full ${dot}`} />
       {label}
     </span>
   )

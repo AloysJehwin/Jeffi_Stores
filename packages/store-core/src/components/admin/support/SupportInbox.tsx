@@ -9,13 +9,14 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import { ChatAppShell, ChatEmptyState, ChatListHeader } from '@/components/admin/chat-app/ChatAppShell'
 import WaAvatar from '@/components/admin/whatsapp/app/avatar'
 import { dayLabel, previewOf, sameDay, timeLabel } from '@/components/chat/format'
-import type { SupportChannel, SupportEvent, SupportSession } from '@/lib/support/types'
+import { withLiveWindow, type SupportChannel, type SupportEvent, type SupportSession } from '@/lib/support/types'
 import SupportConversation, { CHANNEL_ICON, CHANNEL_LABEL } from './SupportConversation'
 import NewChatPanel from './NewChatPanel'
 import SupportInfoPane from './SupportInfoPane'
 import { SessionRowsLoading } from './SupportInboxLoading'
 import { useSupportBus } from './support-bus'
 import { resetTemplateCache } from './templates'
+import { WaActiveDot, WaActivity, WaWindowChip } from './WaStatus'
 
 type Filter = 'needs_human' | 'approval' | 'mine' | 'ai' | 'open' | 'closed'
 const TABS: Array<{ key: Filter; label: string }> = [
@@ -163,7 +164,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
               if (s.id !== e.sessionId) return s
               known = true
               return {
-                ...s,
+                ...withLiveWindow(s, m),
                 lastMessageAt: m.at,
                 lastMessage: { sender: m.sender, text: previewOf(m), at: m.at },
                 unread: m.sender === 'customer' && selectedRef.current !== s.id ? s.unread + 1 : s.unread,
@@ -301,16 +302,18 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
             const who = s.lastMessage?.sender
             const prefix = who === 'admin' ? (s.assignedAdminId === me ? 'You: ' : `${s.adminName ?? 'Agent'}: `) : who === 'ai' || who === 'bot' ? 'Assistant: ' : ''
             const at = s.lastMessageAt ?? s.createdAt
+            const isWa = s.channel === 'whatsapp'
+            // Presence needs an account (or an earlier chat on the site) to hang on.
+            const present = !isWa && !!(s.customer.id || s.customerLastSeenAt)
             return (
               <li key={s.id} className={`border-b border-border-default/40 ${selected === s.id ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}>
                 <button type="button" onClick={() => pick(s.id)} aria-current={selected === s.id ? 'true' : undefined} className="flex w-full items-center gap-3 px-3 py-2.5 text-left">
                   <span className="relative shrink-0">
                     <WaAvatar name={s.customer.name} colorKey={s.customer.phone ?? s.customer.id ?? s.id} size="md" />
-                    {s.channel !== 'whatsapp' && s.status === 'open' && (
-                      <span className="absolute -bottom-0.5 -right-0.5">
-                        <PresenceBadge compact lastSeenAt={s.customerLastSeenAt} />
-                      </span>
-                    )}
+                    <span className="absolute -bottom-0.5 -right-0.5">
+                      {isWa && <WaActiveDot expiresAt={s.waWindowExpiresAt} />}
+                      {present && <PresenceBadge compact lastSeenAt={s.customerLastSeenAt} />}
+                    </span>
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline gap-2">
@@ -326,7 +329,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
                         </span>
                       )}
                     </span>
-                    <span className="mt-1 flex items-center gap-1.5">
+                    <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
                       {needsHuman(s) ? (
                         <span className="whitespace-nowrap rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold text-red-600 dark:bg-red-900/20 dark:text-red-400">Needs a person</span>
                       ) : s.status === 'closed' ? (
@@ -342,6 +345,13 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
                       )}
                       {(s.approvals ?? 0) > 0 && (
                         <span className="whitespace-nowrap rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-900/20 dark:text-amber-400">Needs approval</span>
+                      )}
+                      {present && <PresenceBadge lastSeenAt={s.customerLastSeenAt} />}
+                      {isWa && (
+                        <>
+                          <WaActivity expiresAt={s.waWindowExpiresAt} />
+                          <WaWindowChip short expiresAt={s.waWindowExpiresAt} />
+                        </>
                       )}
                       {s.ticket && <span className="truncate font-mono text-[10px] text-foreground-muted">{s.ticket}</span>}
                     </span>

@@ -2,6 +2,7 @@ import 'server-only'
 import { query, queryOne, queryMany } from '@/lib/shared/db'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { publishSupportEvent } from './events'
+import { withVisitorPresence } from './presence'
 import type { SupportChannel, SupportSession, SupportSender } from './types'
 
 export interface SessionRow {
@@ -112,7 +113,7 @@ export async function getSessionRow(id: string): Promise<SessionRow | null> {
 
 export async function getSessionDto(id: string): Promise<SupportSession | null> {
   const r = await queryOne(`${SESSION_SELECT} WHERE s.id = $1`, [id])
-  return r ? toSessionDto(r) : null
+  return r ? (await withVisitorPresence([toSessionDto(r)]))[0] : null
 }
 
 /** The customer's open chat, if any. */
@@ -210,7 +211,7 @@ export async function listInbox(opts: {
       LIMIT ${limit}`,
     params
   )
-  return rows.map(toSessionDto)
+  return withVisitorPresence(rows.map(toSessionDto))
 }
 
 export async function inboxCounts(adminId: string): Promise<Record<InboxFilter, number>> {
