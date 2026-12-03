@@ -89,6 +89,8 @@ next-env.d.ts
 !/scripts/component-owners.json
 !/scripts/check-service-routes.mjs
 !/scripts/service-routes-allowlist.json
+# Local development credentials from the controller (docs/TEAM_DEV_CREDENTIALS.md).
+!/scripts/team-env.mjs
 # Every AI call goes through the gateway (CI ratchet).
 !/scripts/check-ai-routing.mjs
 !/scripts/check-ai-routing.test.mjs
