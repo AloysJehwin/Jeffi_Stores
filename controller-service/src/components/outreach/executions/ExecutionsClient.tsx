@@ -1,13 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Eye, Plus, RefreshCw, Settings } from 'lucide-react'
+import { Eye, ExternalLink, Plus, RefreshCw, Settings } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, Badge, Table, when, type Col } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
 import IconButton from '@/components/ui/IconButton'
-import Select from '@/components/ui/Select'
-import { WF_API, type WorkflowItem } from '../workflows/types'
+import AdminSelect from '@/components/admin/AdminSelect'
+import { executionPath, WF_API, type WorkflowItem } from '../workflows/types'
 import ExecutionDetail from './ExecutionDetail'
 import ExecutionSettings from './ExecutionSettings'
 import NewExecution from './NewExecution'
@@ -76,7 +76,16 @@ export default function ExecutionsClient() {
     },
     { key: 'by', label: 'Started by', render: r => r.createdBy ?? '-' },
     { key: 'when', label: 'When', sort: r => r.createdAt, render: r => when(r.createdAt) },
-    { key: 'open', label: '', render: r => <IconButton icon={Eye} label="Open execution" size="sm" onClick={() => setOpenId(r.id)} /> },
+    {
+      key: 'open',
+      label: '',
+      render: r => (
+        <span className="flex items-center justify-end gap-1">
+          <IconButton icon={Eye} label="Open execution" size="sm" onClick={() => setOpenId(r.id)} />
+          <IconButton icon={ExternalLink} label="Open execution page" size="sm" href={executionPath(r.id)} />
+        </span>
+      ),
+    },
   ]
 
   return (
@@ -99,8 +108,8 @@ export default function ExecutionsClient() {
         hint="Each one starts a workflow for a set of subjects: rows you type, a CSV or a list."
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <Select aria-label="Filter by workflow" className="w-48" value={workflowId} onChange={setWorkflowId} options={[{ value: '', label: 'All workflows' }, ...workflows.map(w => ({ value: w.id, label: w.name }))]} />
-            <Select aria-label="Filter by status" className="w-40" value={status} onChange={setStatus} options={STATUS_FILTERS} />
+            <AdminSelect ariaLabel="Filter by workflow" className="w-48" value={workflowId} onChange={setWorkflowId} options={[{ value: '', label: 'All workflows' }, ...workflows.map(w => ({ value: w.id, label: w.name }))]} />
+            <AdminSelect ariaLabel="Filter by status" className="w-40" value={status} onChange={setStatus} options={STATUS_FILTERS} />
             <IconButton icon={RefreshCw} label="Refresh executions" onClick={load} />
             <IconButton icon={Settings} label="Settings" onClick={() => setPanel(p => (p === 'settings' ? null : 'settings'))} />
             {canWrite && <IconButton icon={Plus} label="New execution" onClick={() => setPanel(p => (p === 'new' ? null : 'new'))} />}

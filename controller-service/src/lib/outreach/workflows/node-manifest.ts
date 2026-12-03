@@ -397,6 +397,16 @@ export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
     ports: [],
     fields: [{ key: 'reason', label: 'Reason', kind: 'text', required: true, default: 'Stopped by the workflow' }],
   },
+  'flow.loop': {
+    label: 'For each',
+    category: 'flow',
+    description: 'Runs the steps after "item" once for each entry of a list, then goes on from "done". Connect the last step back into this node.',
+    ports: ['item', 'done'],
+    fields: [
+      { key: 'items', label: 'List', kind: 'text', required: true, help: 'A JSON array like {{trigger.data.items}}, or values separated by commas. Each turn sees {{vars.item}} and {{vars.index}}.' },
+      { key: 'max', label: 'At most', kind: 'number', default: 20, help: '1 to 50 entries. A run takes at most 200 steps in all.' },
+    ],
+  },
 
   // Data
   'data.lookup': {
@@ -756,6 +766,7 @@ export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
     fields: [
       { key: 'url', label: 'URL (https)', kind: 'text', required: true },
       { key: 'method', label: 'Method', kind: 'select', default: 'POST', options: [{ value: 'POST', label: 'POST' }, { value: 'GET', label: 'GET' }] },
+      { key: 'headers', label: 'Headers', kind: 'args', help: 'Values may use {{secrets.NAME}} (Workflows → Settings → Secrets).' },
       { key: 'body', label: 'Extra body fields', kind: 'args' },
     ],
   },

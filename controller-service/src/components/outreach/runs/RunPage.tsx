@@ -1,0 +1,203 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { ExternalLink, ListRestart, RefreshCw, RotateCcw, Workflow, X } from 'lucide-react'
+import { api, Badge, when } from '@/components/admin/kit/core'
+import { FormButton } from '@/components/admin/kit/form'
+import { Card } from '@/components/admin/kit/layout'
+import { SegmentedControl } from '@/components/admin/kit/segmented'
+import IconButton from '@/components/ui/IconButton'
+import { OPEN_RUN_STATUSES, type WorkflowRunLogRow } from '@controller/lib/outreach/workflows/types'
+import { maskPhone } from '@controller/app/(controller)/controller/workflows/shared'
+import ApprovalBar from '../workflows/ApprovalBar'
+import { executionPath, RUN_STATUS_TONE, runPath, WF_API, type RunDetail } from '../workflows/types'
+import RunLogStream from './RunLogStream'
+import RunTimeline from './RunTimeline'
+
+// Not inside an id (a UUID segment can hold 10+ digits).
+const PHONE_LIKE = /(?<![\w-])\+?\d{10,14}(?![\w-])/g
+const mask = (s: string) => s.replace(PHONE_LIKE, m => maskPhone(m))
+const span = (a: string, b: number) => {
+  const s = Math.max(0, Math.round((b - new Date(a).getTime()) / 1000))
+  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`
+}
+const KV = ({ k, children }: { k: string; children: React.ReactNode }) => (
+  <div className="min-w-0">
+    <dt className="text-[11px] font-medium text-foreground-muted">{k}</dt>
+    <dd className="break-words text-sm text-foreground">{children}</dd>
+  </div>
+)
+const show = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v))
+
+export default function RunPage({ runId }: { runId: string }) {
+  const router = useRouter()
+  const [d, setD] = useState<RunDetail | null>(null)
+  const [logs, setLogs] = useState<WorkflowRunLogRow[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [confirmCancel, setConfirmCancel] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const [version, setVersion] = useState<'original' | 'latest'>('original')
+  const [now, setNow] = useState(() => Date.now())
+  const lastLog = useRef<string | null>(null)
+
+  const load = useCallback(async () => {
+    const [det, lg] = await Promise.all([
+      api<RunDetail>(`${WF_API}/runs/${runId}`),
+      api<{ logs: WorkflowRunLogRow[] }>(`${WF_API}/runs/${runId}/logs${lastLog.current ? `?after=${lastLog.current}` : ''}`),
+    ])
+    if (!det.ok) return setError(det.data.error || 'Could not load the run')
+    setError(null)
+    setD(det.data)
+    if (lg.ok && lg.data.logs.length) {
+      lastLog.current = lg.data.logs[lg.data.logs.length - 1].id
+      setLogs(cur => { const seen = new Set(cur.map(l => l.id)); return [...cur, ...lg.data.logs.filter(l => !seen.has(l.id))] })
+    }
+  }, [runId])
+
+  useEffect(() => {
+    lastLog.current = null
+    setLogs([])
+    setD(null)
+    load()
+  }, [load])
+
+  const open = !!d && OPEN_RUN_STATUSES.includes(d.run.status)
+  useEffect(() => {
+    if (!open) return
+    const t = setInterval(load, 3000)
+    const c = setInterval(() => setNow(Date.now()), 1000)
+    return () => {
+      clearInterval(t)
+      clearInterval(c)
+    }
+  }, [open, load])
+
+  const graph = d?.workflow?.graph ?? null
+  const labelOf = useCallback((id: string) => graph?.nodes.find(n => n.id === id)?.label?.trim() || id, [graph])
+
+  const nodeChoices = useMemo(() => {
+    if (!d || !graph) return []
+    const order = [...new Set(d.steps.map(s => s.node_id)), ...graph.nodes.map(n => n.id)]
+    return [...new Set(order)].filter(id => graph.nodes.some(n => n.id === id)).map(id => ({ id, label: graph.nodes.find(n => n.id === id)!.label?.trim() || graph.nodes.find(n => n.id === id)!.type }))
+  }, [d, graph])
+
+  async function rerun(body: { fromNodeId?: string; version?: 'original' | 'latest' }) {
+    setActionError(null)
+    setMenu(false)
+    const { ok, data } = await api<{ run: { id: string } }>(`${WF_API}/runs/${runId}/rerun`, { method: 'POST', json: body })
+    if (!ok) return setActionError(data.error || 'Could not re-run')
+    router.push(runPath(data.run.id))
+  }
+  async function cancel() {
+    if (!confirmCancel) return setConfirmCancel(true)
+    setConfirmCancel(false)
+    const { ok, data } = await api(`${WF_API}/runs/${runId}`, { method: 'DELETE' })
+    if (!ok) return setActionError(data.error || 'Could not cancel the run')
+    load()
+  }
+
+  if (error) return <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+  if (!d) return <div className="h-48 animate-pulse rounded-lg bg-surface-secondary" />
+
+  const { run } = d
+  const latestDiffers = d.workflow?.currentVersion != null && d.workflow.currentVersion !== d.workflow.version
+  const subject = [d.subject?.label ?? d.contact?.name ?? d.contact?.business_name, d.contact?.phone ? maskPhone(d.contact.phone) : null].filter(Boolean).join(' · ')
+  const trigger = (run.context?.trigger ?? { kind: '-', data: {} }) as { kind: string; data?: Record<string, unknown> }
+  const inputs = Object.entries(trigger.data ?? {})
+  const end = run.finished_at ? new Date(run.finished_at).getTime() : now
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-lg font-semibold text-foreground">
+              {d.workflow ? <Link href={`/workflows/${d.workflow.id}`} className="hover:underline">{d.workflow.name}</Link> : 'Run'}
+              {subject && <span className="font-normal text-foreground-muted"> · {subject}</span>}
+            </h1>
+            <Badge tone={RUN_STATUS_TONE[run.status] ?? 'muted'}>{run.status}</Badge>
+            {run.is_test && <Badge tone="amber">Test</Badge>}
+          </div>
+        </div>
+        <div className="relative flex items-center gap-1">
+          <IconButton icon={RefreshCw} label="Refresh" onClick={load} />
+          <IconButton icon={RotateCcw} label="Re-run" onClick={() => rerun({})} />
+          <IconButton icon={ListRestart} label="Re-run from a node" onClick={() => setMenu(m => !m)} />
+          {open &&
+            (confirmCancel ? (
+              <FormButton type="button" variant="secondary" onClick={cancel}>Confirm cancel</FormButton>
+            ) : (
+              <IconButton icon={X} label="Cancel run" variant="danger" onClick={cancel} />
+            ))}
+          {d.workflow && <IconButton icon={Workflow} label="Open workflow" href={`/workflows/${d.workflow.id}`} />}
+          {d.execution && <IconButton icon={ExternalLink} label="Open execution" href={executionPath(d.execution.id)} />}
+          {menu && (
+            <div role="menu" aria-label="Re-run from a node" className="absolute right-0 top-10 z-20 w-64 rounded-lg border border-border-default bg-surface p-2 shadow-lg">
+              {latestDiffers && (
+                <SegmentedControl className="mb-2" ariaLabel="Version to re-run" value={version} onChange={setVersion} options={[{ value: 'original', label: "This run's version" }, { value: 'latest', label: 'Latest published' }]} />
+              )}
+              <ul className="max-h-64 overflow-auto">
+                {nodeChoices.length === 0 && <li className="px-2 py-1 text-xs text-foreground-muted">No nodes.</li>}
+                {nodeChoices.map(n => (
+                  <li key={n.id}>
+                    <button type="button" role="menuitem" className="w-full rounded px-2 py-1 text-left text-sm text-foreground hover:bg-surface-secondary" onClick={() => rerun({ fromNodeId: n.id, version: latestDiffers ? version : 'original' })}>
+                      {n.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </div>
+      {actionError && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{actionError}</p>}
+
+      <Card title="Summary">
+        {run.error && <p className="mb-3 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm font-medium text-red-700 dark:text-red-300">{mask(run.error)}</p>}
+        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <KV k="Status">{run.status}</KV>
+          <KV k="Outcome">{run.outcome ?? '-'}</KV>
+          <KV k="Trigger">{trigger.kind}</KV>
+          <KV k="Source">
+            {run.source}
+            {d.parent && <> · re-run of <Link className="underline" href={runPath(d.parent.id)}>{d.parent.id.slice(0, 8)}</Link></>}
+          </KV>
+          <KV k="Version">
+            v{d.workflow?.version ?? '-'}
+            {latestDiffers && <span className="text-foreground-muted"> (latest is v{d.workflow!.currentVersion})</span>}
+          </KV>
+          <KV k="Started">{when(run.started_at)}</KV>
+          <KV k="Ended">{when(run.finished_at)}</KV>
+          <KV k="Duration">{span(run.started_at, end)}</KV>
+          <KV k="Steps">{run.steps}</KV>
+          <KV k="Admitted">{when(run.admitted_at)}</KV>
+          {d.execution && <KV k="Execution"><Link className="underline" href={executionPath(d.execution.id)}>{d.execution.id.slice(0, 8)}</Link></KV>}
+          {d.reruns && d.reruns.length > 0 && (
+            <KV k="Re-runs">
+              {d.reruns.map(r => (
+                <Link key={r.id} className="mr-2 underline" href={runPath(r.id)}>{r.id.slice(0, 8)}</Link>
+              ))}
+            </KV>
+          )}
+        </dl>
+        {inputs.length > 0 && (
+          <div className="mt-3 border-t border-border-default pt-3">
+            <p className="mb-1 text-[11px] font-medium text-foreground-muted">Inputs</p>
+            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {inputs.map(([k, v]) => (
+                <KV key={k} k={k}>{mask(show(v))}</KV>
+              ))}
+            </dl>
+          </div>
+        )}
+      </Card>
+
+      <ApprovalBar run={run} onDecided={load} />
+      <RunTimeline steps={d.steps} logs={logs} graph={graph} workflowId={run.workflow_id} runId={run.id} finished={run.status !== 'running' && run.status !== 'waiting'} />
+      <RunLogStream logs={logs} labelOf={labelOf} live={open} />
+    </div>
+  )
+}

@@ -7,23 +7,25 @@ import {
   type Connection, type Edge, type EdgeChange, type Node, type NodeChange,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { Copy, FlaskConical, KeyRound, Save, TriangleAlert, Upload, Webhook } from 'lucide-react'
+import { Copy, FlaskConical, History, KeyRound, Save, Settings, TriangleAlert, Upload, Webhook } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, Badge, btnPrimary, inputCls } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import Toggle from '@/components/ui/Toggle'
 import { nodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
 import { validateGraph } from '@controller/lib/outreach/workflows/validate'
 import type { WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
 import { connectEdge, EMPTY_GRAPH, GRID, isTrigger, makeNode, nodeSummary, pruneEdges, removeNode, triggerOf } from './graph-utils'
-import Inspector from './Inspector'
+import Inspector, { type NodePatch } from './Inspector'
 import Palette, { DRAG_TYPE } from './Palette'
 import { RunsTable, RunView } from './RunsPanel'
 import TestRunForm from './TestRunForm'
+import VersionsPanel from './VersionsPanel'
 import WfNode, { type WfNodeData } from './WfNode'
+import WorkflowSettingsPanel from './WorkflowSettingsPanel'
 import { NEW_AUDIENCES } from '@controller/app/(controller)/controller/workflows/shared'
 import { EMPTY_OPTIONS, WF_API, stableJson, workflowState, type Audience, type Options, type WorkflowDetail } from './types'
 
@@ -32,6 +34,7 @@ const AUTOSAVE_MS = 1200
 const RETRY_MS = 5000
 
 type Panel = 'test' | 'webhook' | null
+type SidePanel = 'settings' | 'versions' | null
 type SaveState = 'saved' | 'dirty' | 'saving' | 'error'
 
 export default function WorkflowEditorClient({ workflowId }: { workflowId: string }) {
@@ -59,6 +62,7 @@ function Editor({ workflowId }: { workflowId: string }) {
   const [optionsLoaded, setOptionsLoaded] = useState(false)
   const [save, setSave] = useState<SaveState>('saved')
   const [panel, setPanel] = useState<Panel>(null)
+  const [side, setSide] = useState<SidePanel>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [hook, setHook] = useState<{ token: string; url: string } | null>(null)
   const [runsKey, setRunsKey] = useState(0)
@@ -185,9 +189,26 @@ function Editor({ workflowId }: { workflowId: string }) {
   const selectedId = rfNodes.find(n => n.selected)?.id ?? null
   const selected: WorkflowNode | null = graph.nodes.find(n => n.id === selectedId) ?? null
 
-  function patchNode(id: string, patch: { label?: string; config?: Record<string, unknown> }) {
-    edit(g => pruneEdges({ ...g, nodes: g.nodes.map(n => (n.id === id ? { ...n, ...(patch.label !== undefined ? { label: patch.label } : {}), ...(patch.config ? { config: patch.config } : {}) } : n)) }))
+  function patchNode(id: string, patch: NodePatch) {
+    const apply = (n: WorkflowNode): WorkflowNode => {
+      const next: WorkflowNode = { ...n, ...(patch.label !== undefined ? { label: patch.label } : {}), ...(patch.config ? { config: patch.config } : {}) }
+      if ('settings' in patch) {
+        if (patch.settings) next.settings = patch.settings
+        else delete next.settings
+      }
+      if ('disabled' in patch) {
+        if (patch.disabled) next.disabled = true
+        else delete next.disabled
+      }
+      if ('pinned' in patch) delete next.pinned
+      return next
+    }
+    edit(g => pruneEdges({ ...g, nodes: g.nodes.map(n => (n.id === id ? apply(n) : n)) }))
   }
+  // Picking a node shows its Inspector, so a settings or versions panel makes way.
+  useEffect(() => {
+    if (selectedId) setSide(null)
+  }, [selectedId])
 
   function focusNode(id: string) {
     setRfNodes(cur => cur.map(n => ({ ...n, selected: n.id === id })))
@@ -196,7 +217,15 @@ function Editor({ workflowId }: { workflowId: string }) {
 
   // ---- saving ----
   const failures = useRef(0)
-  const saveNow = useCallback(async (): Promise<boolean> => {
+  // Saves run one after another: two PATCHes in flight could land out of order and put an older graph back.
+  const saveChain = useRef<Promise<unknown>>(Promise.resolve())
+  const saveNow = useCallback((): Promise<boolean> => {
+    const p = saveChain.current.then(() => saveOnce())
+    saveChain.current = p.catch(() => {})
+    return p
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workflowId, toast])
+  const saveOnce = async (): Promise<boolean> => {
     const sent = rev.current
     setSave('saving')
     const { ok, data } = await api<Partial<WorkflowDetail>>(`${WF_API}/${workflowId}`, { method: 'PATCH', json: { graph: graphRef.current } })
@@ -209,7 +238,7 @@ function Editor({ workflowId }: { workflowId: string }) {
     if (data.workflow) setDetail(d => (d ? { ...d, workflow: { ...d.workflow, ...data.workflow! } } : d))
     setSave(rev.current === sent ? 'saved' : 'dirty')
     return true
-  }, [workflowId, toast])
+  }
   useEffect(() => {
     if (!canWrite) return
     // A failed save is tried once more on its own; after that the Retry button does it.
@@ -265,6 +294,13 @@ function Editor({ workflowId }: { workflowId: string }) {
     setHook({ token: data.token, url: data.url })
   }
 
+  async function reloadAfterRestore() {
+    rev.current = 0
+    await load()
+    setSave('saved')
+    toast.success('Restored to the draft')
+  }
+
   const copy = (text: string) => navigator.clipboard?.writeText(text).then(() => toast.success('Copied'), () => toast.error('Could not copy'))
 
   const closeRun = () => router.replace(pathname)
@@ -287,7 +323,7 @@ function Editor({ workflowId }: { workflowId: string }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <input aria-label="Workflow name" className={`${inputCls} !w-64`} disabled={dis} value={name} onChange={e => setName(e.target.value)} onBlur={() => name.trim() && name.trim() !== wf.name && patchMeta({ name: name.trim() })} />
-        <Select aria-label="Audience" className="w-36" disabled={dis} value={audience} onChange={v => patchMeta({ audience: v })} options={[...NEW_AUDIENCES.map(a => ({ value: a.value, label: a.label })), ...(audience === 'shopper' ? [{ value: 'shopper', label: 'Shoppers' }] : [])]} />
+        <AdminSelect ariaLabel="Audience" className="w-36" disabled={dis} value={audience} onChange={v => patchMeta({ audience: v })} options={[...NEW_AUDIENCES.map(a => ({ value: a.value, label: a.label })), ...(audience === 'shopper' ? [{ value: 'shopper', label: 'Shoppers' }] : [])]} />
         <Badge tone={state.tone}>{state.label}</Badge>
         {published && <Badge tone={changed ? 'amber' : 'green'}>{`Published v${current!.version}${changed ? ' · unpublished changes' : ''}`}</Badge>}
         <span className={`text-xs ${save === 'error' ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`} aria-live="polite">
@@ -309,6 +345,8 @@ function Editor({ workflowId }: { workflowId: string }) {
           <button type="button" className={btnPrimary} disabled={dis || !!busy || !validation.ok} onClick={publish}>
             <Upload size={14} aria-hidden /> Publish
           </button>
+          <IconButton icon={Settings} label="Workflow settings" onClick={() => setSide(p => (p === 'settings' ? null : 'settings'))} />
+          <IconButton icon={History} label="Versions" onClick={() => setSide(p => (p === 'versions' ? null : 'versions'))} />
           <IconButton icon={FlaskConical} label="Test run" disabled={!published} onClick={() => setPanel(p => (p === 'test' ? null : 'test'))} />
           {hasWebhook && <IconButton icon={Webhook} label="Webhook" onClick={() => setPanel(p => (p === 'webhook' ? null : 'webhook'))} />}
         </div>
@@ -384,7 +422,11 @@ function Editor({ workflowId }: { workflowId: string }) {
           </ReactFlow>
         </div>
         <aside className="max-h-[calc(100vh-16rem)] min-h-[520px] overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-4 lg:order-3" aria-label="Inspector">
-          {selected ? (
+          {side === 'settings' ? (
+            <WorkflowSettingsPanel workflowId={workflowId} settings={wf.settings} workflows={options.workflows ?? []} disabled={dis} onSaved={w => setDetail(d => (d ? { ...d, workflow: { ...d.workflow, ...w } } : d))} onClose={() => setSide(null)} />
+          ) : side === 'versions' ? (
+            <VersionsPanel workflowId={workflowId} versions={detail.versions} currentVersionId={wf.current_version_id} draft={graph} disabled={dis} onRestored={reloadAfterRestore} onClose={() => setSide(null)} />
+          ) : selected ? (
             <Inspector key={selected.id} node={selected} nodeIds={graph.nodes.map(n => n.id)} options={options} audience={audience} disabled={dis} onChange={p => patchNode(selected.id, p)} onDelete={() => edit(g => removeNode(g, selected.id))} />
           ) : (
             <p className="text-sm text-foreground-muted">Select a node to edit it. Click or drag a node from the left to add one, drag from a port to connect, Delete removes the selection.</p>

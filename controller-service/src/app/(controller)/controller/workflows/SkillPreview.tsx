@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { api, btnGhost, inputCls } from '@/components/admin/kit/core'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { LlmToolSchema } from '@controller/lib/outreach/agent/types'
 import { API, CHANNEL_LABEL, LANGUAGE_LABEL } from './shared'
@@ -42,11 +42,11 @@ export default function SkillPreview({ content, versionId, languages }: { conten
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 sm:items-end">
         <label className="text-xs text-foreground-muted space-y-1">
           Channel
-          <Select aria-label="Preview channel" className="w-full" value={channel} onChange={v => setChannel(v as typeof channel)} options={Object.entries(CHANNEL_LABEL).map(([k, l]) => ({ value: k, label: l }))} />
+          <AdminSelect ariaLabel="Preview channel" className="w-full" value={channel} onChange={v => setChannel(v as typeof channel)} options={Object.entries(CHANNEL_LABEL).map(([k, l]) => ({ value: k, label: l }))} />
         </label>
         <label className="text-xs text-foreground-muted space-y-1">
           Language
-          <Select aria-label="Preview language" className="w-full" value={language} onChange={setLanguage} options={[{ value: '', label: 'Skill default' }, ...languages.map(l => ({ value: l, label: LANGUAGE_LABEL[l] ?? l }))]} />
+          <AdminSelect ariaLabel="Preview language" className="w-full" value={language} onChange={setLanguage} options={[{ value: '', label: 'Skill default' }, ...languages.map(l => ({ value: l, label: LANGUAGE_LABEL[l] ?? l }))]} />
         </label>
         <label className="text-xs text-foreground-muted space-y-1">
           Contact id (optional)

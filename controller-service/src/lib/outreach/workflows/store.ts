@@ -11,10 +11,13 @@ import { validateGraph } from './validate'
 import {
   WORKFLOW_AUDIENCES,
   type GraphValidation,
+  type NodeSettings,
   type WorkflowActor,
   type WorkflowAudience,
   type WorkflowGraph,
+  type WorkflowNode,
   type WorkflowRowFull,
+  type WorkflowSettings,
   type WorkflowStatus,
   type WorkflowVersionRow,
 } from './types'
@@ -36,7 +39,7 @@ const MAX_NODES = 200
 const MAX_EDGES = 400
 const iso = (v: unknown): string => (v instanceof Date ? v.toISOString() : String(v))
 const isoOrNull = (v: unknown): string | null => (v == null ? null : iso(v))
-const COLS = `id, tenant_id, scope, slug, name, description, audience, status, draft_graph, current_version_id, webhook_token_hash, created_by, created_at, updated_at, archived_at`
+const COLS = `id, tenant_id, scope, slug, name, description, audience, status, draft_graph, current_version_id, webhook_token_hash, settings, created_by, created_at, updated_at, archived_at`
 
 export function toWorkflow(r: any): WorkflowRowFull {
   return {
@@ -51,6 +54,7 @@ export function toWorkflow(r: any): WorkflowRowFull {
     draft_graph: r.draft_graph ?? EMPTY_GRAPH,
     current_version_id: r.current_version_id ?? null,
     webhook_token_hash: r.webhook_token_hash ?? null,
+    settings: r.settings && typeof r.settings === 'object' && !Array.isArray(r.settings) ? r.settings : {},
     created_by: r.created_by ?? null,
     created_at: iso(r.created_at),
     updated_at: iso(r.updated_at),
@@ -78,9 +82,83 @@ export function cleanGraph(raw: unknown): WorkflowGraph {
       ...(typeof n?.label === 'string' && n.label.trim() ? { label: n.label.trim().slice(0, 80) } : {}),
       config: n?.config && typeof n.config === 'object' && !Array.isArray(n.config) ? n.config : {},
       position: { x: Number(n?.position?.x) || 0, y: Number(n?.position?.y) || 0 },
+      ...nodeExtras(n),
     })),
     edges: edges.map(e => ({ id: String(e?.id ?? ''), from: String(e?.from ?? ''), fromPort: String(e?.fromPort ?? ''), to: String(e?.to ?? '') })),
   }
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+const MAX_PIN_BYTES = 32_000
+
+/** Retry, timeout, deactivated and pinned output, in the shape the engine reads; validate.ts checks the ranges. */
+function nodeExtras(n: unknown): Pick<WorkflowNode, 'settings' | 'disabled' | 'pinned'> {
+  if (!isObj(n)) return {}
+  const out: Pick<WorkflowNode, 'settings' | 'disabled' | 'pinned'> = {}
+  const st = n.settings
+  if (isObj(st)) {
+    const settings: NodeSettings = {}
+    if (isObj(st.retry)) {
+      const r = st.retry
+      settings.retry = { maxAttempts: Math.trunc(Number(r.maxAttempts) || 0), delaySeconds: Math.trunc(Number(r.delaySeconds) || 0), backoff: r.backoff === 'exponential' ? 'exponential' : 'fixed' }
+    }
+    if (st.timeoutSeconds != null && st.timeoutSeconds !== '') settings.timeoutSeconds = Math.trunc(Number(st.timeoutSeconds) || 0)
+    if (Object.keys(settings).length) out.settings = settings
+  }
+  if (n.disabled === true) out.disabled = true
+  const pin = n.pinned
+  if (isObj(pin) && typeof pin.port === 'string' && isObj(pin.output)) {
+    if (JSON.stringify(pin.output).length > MAX_PIN_BYTES) throw new WorkflowError('A pinned output can be at most 32 KB', 422)
+    out.pinned = {
+      port: pin.port.slice(0, 40),
+      output: pin.output,
+      ...(typeof pin.runId === 'string' ? { runId: pin.runId.slice(0, 40) } : {}),
+      ...(typeof pin.pinnedAt === 'string' ? { pinnedAt: pin.pinnedAt.slice(0, 40) } : {}),
+    }
+  }
+  return out
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const VAR_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/
+
+function intIn(v: unknown, min: number, max: number, what: string): number | null {
+  if (v === null || v === undefined || v === '') return null
+  const n = Number(v)
+  if (!Number.isInteger(n) || n < min || n > max) throw new WorkflowError(`${what} must be a whole number from ${min} to ${max}`)
+  return n
+}
+
+/** Workflow settings from the editor, checked. A key left out is dropped (the platform default applies). */
+export function cleanSettings(raw: unknown, workflowId?: string): WorkflowSettings {
+  if (!isObj(raw)) return {}
+  const out: WorkflowSettings = {}
+  const num = (key: 'retentionDays' | 'maxConcurrentRuns' | 'maxRunsPerHour' | 'runTimeoutMinutes', min: number, max: number, what: string) => {
+    if (!(key in raw)) return
+    const v = intIn(raw[key], min, max, what)
+    if (v !== null) out[key] = v
+  }
+  num('retentionDays', 1, 3650, 'Keep runs for (days)')
+  num('maxConcurrentRuns', 1, 10_000, 'Runs at once')
+  num('maxRunsPerHour', 1, 100_000, 'Runs per hour')
+  num('runTimeoutMinutes', 1, 43_200, 'Run time limit (minutes)')
+  if (raw.alertOnFailure === true) out.alertOnFailure = true
+  if (typeof raw.errorWorkflowId === 'string' && raw.errorWorkflowId) {
+    if (!UUID_RE.test(raw.errorWorkflowId)) throw new WorkflowError('Pick an error workflow from the list')
+    if (raw.errorWorkflowId === workflowId) throw new WorkflowError('A workflow cannot be its own error workflow')
+    out.errorWorkflowId = raw.errorWorkflowId
+  }
+  if (isObj(raw.variables)) {
+    const entries = Object.entries(raw.variables)
+    if (entries.length > 50) throw new WorkflowError('A workflow can have at most 50 variables')
+    const vars: Record<string, string> = {}
+    for (const [k, v] of entries) {
+      if (!VAR_NAME.test(k)) throw new WorkflowError(`Variable names use letters, digits and _ (${k.slice(0, 40)})`)
+      vars[k] = String(v ?? '').slice(0, 2000)
+    }
+    if (Object.keys(vars).length) out.variables = vars
+  }
+  return out
 }
 
 const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'workflow'
@@ -235,6 +313,8 @@ export interface DraftPatch {
   description?: string | null
   audience?: WorkflowAudience
   graph?: unknown
+  /** Merged into the current settings; null clears a key. */
+  settings?: Record<string, unknown>
 }
 
 export async function updateDraft(id: string, patch: DraftPatch, actor: WorkflowActor): Promise<{ workflow: WorkflowRowFull; validation: GraphValidation }> {
@@ -262,6 +342,11 @@ export async function updateDraft(id: string, patch: DraftPatch, actor: Workflow
     graph = cleanGraph(patch.graph)
     set('draft_graph', JSON.stringify(graph))
   }
+  if (patch.settings !== undefined) {
+    const merged = cleanSettings({ ...(cur.settings ?? {}), ...(isObj(patch.settings) ? patch.settings : {}) }, cur.id)
+    if (merged.errorWorkflowId && merged.errorWorkflowId !== cur.settings?.errorWorkflowId && !(await getWorkflowRow(merged.errorWorkflowId))) throw new WorkflowError('That error workflow does not exist')
+    set('settings', JSON.stringify(merged))
+  }
   if (!sets.length) return { workflow: cur, validation: validate(graph) }
   const r = await outreachPool().query(`UPDATE workflows SET ${sets.join(', ')}, updated_at = now() WHERE id = $1 AND archived_at IS NULL RETURNING ${COLS}`, params)
   if (!r.rows[0]) throw new WorkflowError('Workflow not found', 404)
@@ -269,12 +354,48 @@ export async function updateDraft(id: string, patch: DraftPatch, actor: Workflow
   return { workflow: toWorkflow(r.rows[0]), validation: validate(graph) }
 }
 
+/** Puts a published version's graph back in the draft (publish to make it live again). */
+export async function restoreVersion(id: string, versionId: string, actor: WorkflowActor): Promise<{ workflow: WorkflowRowFull; validation: GraphValidation }> {
+  const cur = await getWorkflowRow(id)
+  if (!cur) throw new WorkflowError('Workflow not found', 404)
+  const v = await getVersion(versionId)
+  if (!v || v.workflow_id !== id) throw new WorkflowError('Version not found', 404)
+  const out = await updateDraft(id, { graph: v.graph }, actor)
+  await recordEvent(null, 'workflow_version_restored', { actor: actor.label, data: { workflowId: id, version: v.version } }).catch(() => {})
+  return out
+}
+
 /** Freezes the draft as the next version. Refuses a graph that does not validate. */
+/** The agents a graph uses that are gone, archived or not active: an active workflow may only run live agents. */
+async function inactiveAgents(graph: WorkflowGraph): Promise<string[]> {
+  const bad: string[] = []
+  const listed = new Set(graphListedAgents(graph))
+  for (const ref of graphAgentIds(graph)) {
+    // A router's or team's list holds slugs (the flagship's agents) or ids; a skill field holds an id.
+    if (listed.has(ref)) {
+      const p = await resolveAgent(ref)
+      if (!p) bad.push(`${ref} (gone or archived)`)
+      else if (p.status !== 'active') bad.push(`${p.title} (${p.status})`)
+      continue
+    }
+    const a = await getAgent(ref)
+    if (!a) bad.push('an agent that no longer exists')
+    else if (a.archived) bad.push(`${a.resolved.skill.meta.title} (archived)`)
+    else if (a.status !== 'active') bad.push(`${a.resolved.skill.meta.title} (${a.status})`)
+  }
+  return bad
+}
+
 export async function publishWorkflow(id: string, actor: WorkflowActor): Promise<{ workflow: WorkflowRowFull; version: WorkflowVersionRow }> {
   const cur = await getWorkflowRow(id)
   if (!cur) throw new WorkflowError('Workflow not found', 404)
   const validation = validate(cur.draft_graph)
   if (!validation.ok) throw new WorkflowError('Fix the problems in the workflow before publishing', 422, validation)
+  // An active workflow runs the new version at once, so it gets the same agent check as activating.
+  if (cur.status === 'active') {
+    const bad = await inactiveAgents(cur.draft_graph)
+    if (bad.length) throw new WorkflowError(`Activate the agents this workflow uses first: ${[...new Set(bad)].join(', ')}`, 409)
+  }
   const pool = outreachPool()
   const v = await pool.query(
     `INSERT INTO workflow_versions (workflow_id, version, graph, validation, created_by)
@@ -297,21 +418,7 @@ export async function setWorkflowStatus(id: string, status: WorkflowStatus, acto
     if (!version) throw new WorkflowError('The published version is missing', 409)
     const validation = validate(version.graph)
     if (!validation.ok) throw new WorkflowError('The published version has problems; fix and publish again', 422, validation)
-    const bad: string[] = []
-    const listed = new Set(graphListedAgents(version.graph))
-    for (const ref of graphAgentIds(version.graph)) {
-      // A router's or team's list holds slugs (the flagship's agents) or ids; a skill field holds an id.
-      if (listed.has(ref)) {
-        const p = await resolveAgent(ref)
-        if (!p) bad.push(`${ref} (gone or archived)`)
-        else if (p.status !== 'active') bad.push(`${p.title} (${p.status})`)
-        continue
-      }
-      const a = await getAgent(ref)
-      if (!a) bad.push('an agent that no longer exists')
-      else if (a.archived) bad.push(`${a.resolved.skill.meta.title} (archived)`)
-      else if (a.status !== 'active') bad.push(`${a.resolved.skill.meta.title} (${a.status})`)
-    }
+    const bad = await inactiveAgents(version.graph)
     if (bad.length) throw new WorkflowError(`Activate the agents this workflow uses first: ${[...new Set(bad)].join(', ')}`, 409)
   }
   const r = await outreachPool().query(`UPDATE workflows SET status = $2, updated_at = now() WHERE id = $1 AND archived_at IS NULL RETURNING ${COLS}`, [id, status])

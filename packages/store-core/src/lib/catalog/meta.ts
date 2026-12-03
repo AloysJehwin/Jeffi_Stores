@@ -407,6 +407,7 @@ export async function publishInstagramImage(opts: {
     ...(opts.productTags?.length ? { product_tags: JSON.stringify(imageTags(opts.productTags)) } : {}),
     access_token: opts.accessToken,
   })
+  await waitForContainerReady(container.id, opts.accessToken)
   return publishIgContainer(opts.igUserId, container.id, opts.accessToken)
 }
 
@@ -438,6 +439,7 @@ export async function publishInstagramCarousel(opts: {
     caption: opts.caption,
     access_token: opts.accessToken,
   })
+  await waitForContainerReady(parent.id, opts.accessToken)
   return publishIgContainer(opts.igUserId, parent.id, opts.accessToken)
 }
 

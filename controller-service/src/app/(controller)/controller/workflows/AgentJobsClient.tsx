@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, btnGhost, when } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
-import Select from '@/components/ui/Select'
+import AdminSelect from '@/components/admin/AdminSelect'
 import type { InputSpec, JobStatus } from '@controller/lib/outreach/agent/types'
 import { JOB_STATUSES } from '@controller/lib/outreach/agent/types'
 import { API, JOB_STATUS_LABEL, SOURCE_LABEL, slugLabel } from './shared'
@@ -99,7 +99,7 @@ export default function AgentJobsClient({
                 Clear
               </button>
             )}
-            <Select aria-label="Filter by outcome" className="sm:max-w-[14rem] ml-auto" value={outcome} onChange={v => { setOutcome(v); setPage(1) }} options={[{ value: '', label: 'Any outcome' }, ...outcomes.map(o => ({ value: o, label: slugLabel(o) }))]} />
+            <AdminSelect ariaLabel="Filter by outcome" className="sm:max-w-[14rem] ml-auto" value={outcome} onChange={v => { setOutcome(v); setPage(1) }} options={[{ value: '', label: 'Any outcome' }, ...outcomes.map(o => ({ value: o, label: slugLabel(o) }))]} />
           </div>
 
           {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}

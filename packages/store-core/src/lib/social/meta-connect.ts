@@ -43,8 +43,8 @@ export async function saveMetaPage(tenantId: string, page: MetaPage, s: { fbUser
   else await deleteTenantSocialAccount(tenantId, 'instagram')
 }
 
-/** Page webhook fields the platform Meta app receives for a connected Page: feed (posts and comments) and messages (Instagram Direct). */
-export const META_PAGE_WEBHOOK_FIELDS = ['feed', 'messages']
+/** Page webhook fields for a connected Page: feed (posts and comments). Not messages: it needs pages_messaging, and without it Meta rejects the whole subscription. */
+export const META_PAGE_WEBHOOK_FIELDS = ['feed']
 
 async function pageSubscription(pageId: string, token: string, method: 'POST' | 'DELETE'): Promise<boolean> {
   const body = new URLSearchParams(method === 'POST' ? { subscribed_fields: META_PAGE_WEBHOOK_FIELDS.join(',') } : {})

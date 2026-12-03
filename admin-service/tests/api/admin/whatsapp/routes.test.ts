@@ -41,12 +41,16 @@ vi.mock('@/lib/support/inbox/api/dispatch', () => okBodies(['templateList', 'sen
 vi.mock('@/lib/support/inbox/api/ai', () => okBodies(['chatInsights', 'analyzeChatMessage', 'summarizeChat']))
 vi.mock('@/lib/support/inbox/api/ai-cards', () => okBodies(['draftChatQuotation', 'confirmChatPayment', 'actOnInsight']))
 vi.mock('@/lib/support/inbox/api/upload', () => okBodies(['uploadChatAttachment']))
+vi.mock('@/lib/whatsapp/profile-api', () => okBodies(['getProfile', 'patchProfile', 'putProfilePhoto', 'postDisplayName', 'getCommerce', 'postCatalog', 'deleteCatalog', 'patchCommerceSettings']))
 
 import * as root from '@admin/app/api/(admin)/admin/whatsapp/route'
 import * as connect from '@admin/app/api/(admin)/admin/whatsapp/connect/route'
 import * as settings from '@admin/app/api/(admin)/admin/whatsapp/settings/route'
 import * as templates from '@admin/app/api/(admin)/admin/whatsapp/templates/route'
 import * as profile from '@admin/app/api/(admin)/admin/whatsapp/profile/route'
+import * as profileName from '@admin/app/api/(admin)/admin/whatsapp/profile/name/route'
+import * as profilePhoto from '@admin/app/api/(admin)/admin/whatsapp/profile/photo/route'
+import * as commerce from '@admin/app/api/(admin)/admin/whatsapp/commerce/route'
 import * as agents from '@admin/app/api/(admin)/admin/whatsapp/agents/route'
 import * as products from '@admin/app/api/(admin)/admin/whatsapp/products/route'
 import * as newChat from '@admin/app/api/(admin)/admin/whatsapp/new-chat/route'
@@ -104,6 +108,14 @@ const ROUTES: Array<[string, Mod, 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', s
   ['templates', templates, 'GET', '/templates', 'whatsapp:read'],
   ['templates', templates, 'POST', '/templates', 'whatsapp:write'],
   ['profile', profile, 'POST', '/profile', 'whatsapp:write'],
+  ['profile', profile, 'GET', '/profile', 'whatsapp:read'],
+  ['profile', profile, 'PATCH', '/profile', 'whatsapp:write'],
+  ['profile name', profileName, 'POST', '/profile/name', 'whatsapp:write'],
+  ['profile photo', profilePhoto, 'POST', '/profile/photo', 'whatsapp:write'],
+  ['commerce', commerce, 'GET', '/commerce', 'whatsapp:read'],
+  ['commerce', commerce, 'POST', '/commerce', 'whatsapp:write'],
+  ['commerce', commerce, 'DELETE', '/commerce', 'whatsapp:write'],
+  ['commerce', commerce, 'PATCH', '/commerce', 'whatsapp:write'],
   ['agents', agents, 'GET', '/agents', 'whatsapp:read'],
   ['products', products, 'GET', '/products?q=a', 'whatsapp:read'],
   ['new-chat', newChat, 'POST', '/new-chat', 'whatsapp:write'],
@@ -157,7 +169,7 @@ beforeEach(() => {
 
 describe('every WhatsApp route is gated', () => {
   it('covers every route file', () => {
-    expect(ROUTES.length).toBe(35)
+    expect(ROUTES.length).toBe(43)
   })
 
   describe.each(ROUTES)('%s %s %s', (_label, mod, method, path, scope) => {
@@ -186,7 +198,7 @@ describe('every WhatsApp route is gated', () => {
 
   it('the owner-only routes refuse a member who has whatsapp:write but is not the store owner', async () => {
     vi.mocked(isPlatformOwner).mockReturnValue(false)
-    for (const [mod, method, path] of [[connect, 'POST', '/connect'], [connect, 'DELETE', '/connect'], [settings, 'PUT', '/settings'], [templates, 'POST', '/templates']] as const) {
+    for (const [mod, method, path] of [[connect, 'POST', '/connect'], [connect, 'DELETE', '/connect'], [settings, 'PUT', '/settings'], [templates, 'POST', '/templates'], [profile, 'PATCH', '/profile'], [profileName, 'POST', '/profile/name'], [profilePhoto, 'POST', '/profile/photo'], [commerce, 'POST', '/commerce'], [commerce, 'DELETE', '/commerce'], [commerce, 'PATCH', '/commerce']] as const) {
       const res = await (mod as Mod)[method](req(method, path, {}), PARAMS)
       expect(res.status).toBe(403)
       expect(await res.json()).toEqual({ error: 'Only the store owner can change WhatsApp' })
@@ -194,6 +206,12 @@ describe('every WhatsApp route is gated', () => {
     expect(connectWhatsApp).not.toHaveBeenCalled()
     expect(saveInboxSettings).not.toHaveBeenCalled()
   })
+})
+
+it('the owner reaches the profile and catalog writes', async () => {
+  for (const [mod, method, path] of [[profile, 'PATCH', '/profile'], [profileName, 'POST', '/profile/name'], [profilePhoto, 'POST', '/profile/photo'], [commerce, 'POST', '/commerce'], [commerce, 'DELETE', '/commerce'], [commerce, 'PATCH', '/commerce']] as const) {
+    expect((await (mod as Mod)[method](req(method, path, {}), PARAMS)).status).toBe(200)
+  }
 })
 
 describe('GET /api/admin/whatsapp', () => {

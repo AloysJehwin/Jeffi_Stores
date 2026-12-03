@@ -25,7 +25,7 @@ describe('human.task', () => {
       wait: { event: 'approval.decided', match: { runId: 'r1', nodeId: 'task' }, timeoutAt: '2026-12-02T08:00:00.000Z' },
       output: pending,
     })
-    expect(h.bell).toHaveBeenCalledWith(expect.objectContaining({ type: 'workflow_task', title: 'Task for Support: Call Ravi', message: 'Parcel late', link: '/workflows/w1?run=r1', entityType: 'workflow_run', entityId: 'r1:task' }))
+    expect(h.bell).toHaveBeenCalledWith(expect.objectContaining({ type: 'workflow_task', title: 'Task for Support: Call Ravi', message: 'Parcel late', link: '/workflows/runs/r1', entityType: 'workflow_run', entityId: 'r1:task' }))
   })
 
   it('works without an assignee or details, and times out after two days by default', async () => {

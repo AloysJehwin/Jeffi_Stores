@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS public.workflows (
     draft_graph jsonb NOT NULL DEFAULT '{"nodes": [], "edges": []}',
     current_version_id uuid,
     webhook_token_hash text,
+    settings jsonb NOT NULL DEFAULT '{}',              -- WorkflowSettings: retention, error workflow, alerts, limits, variables
     created_by text,
     created_at timestamp with time zone NOT NULL DEFAULT now(),
     updated_at timestamp with time zone NOT NULL DEFAULT now(),
@@ -54,7 +55,10 @@ CREATE TABLE IF NOT EXISTS public.workflow_runs (
     started_at timestamp with time zone NOT NULL DEFAULT now(),
     updated_at timestamp with time zone NOT NULL DEFAULT now(),
     finished_at timestamp with time zone,
-    execution_id uuid                                  -- the execution that started it (NULL for event, webhook and list-trigger runs)
+    execution_id uuid,                                 -- the execution that started it (NULL for event, webhook and list-trigger runs)
+    is_test boolean NOT NULL DEFAULT false,            -- started by a test execution (pinned outputs apply only here)
+    parent_run_id uuid,                                -- the run this one re-runs
+    admitted_at timestamp with time zone               -- when it passed the workflow's concurrency and rate limits (its first step)
 );
 
 CREATE SEQUENCE IF NOT EXISTS public.workflow_steps_id_seq START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1;
@@ -70,7 +74,9 @@ CREATE TABLE IF NOT EXISTS public.workflow_steps (
     output jsonb,
     error text,
     started_at timestamp with time zone NOT NULL DEFAULT now(),
-    finished_at timestamp with time zone
+    finished_at timestamp with time zone,
+    seq integer,                                       -- the run's step count when this node ran; ties log lines to the step
+    attempt integer NOT NULL DEFAULT 1                 -- 2.. for a node's retries
 );
 
 -- An execution starts one published version for a set of subjects with the inputs the workflow needs: rows typed or
@@ -91,8 +97,50 @@ CREATE TABLE IF NOT EXISTS public.workflow_executions (
     repeat text,                                       -- NULL | daily | weekly
     parent_id uuid,                                    -- the execution a repeat came from
     error text,
+    skipped jsonb NOT NULL DEFAULT '[]',               -- [{ row, reason }] for subjects that could not start (first 200)
+    skipped_count integer NOT NULL DEFAULT 0,
     created_by text,
     created_at timestamp with time zone NOT NULL DEFAULT now(),
     started_at timestamp with time zone,
     finished_at timestamp with time zone
+);
+
+-- Everything a run did, line by line: node start and end, branch decisions, outbound HTTP and tool calls (secrets
+-- redacted), events in and out, retries and errors with stacks. Deleted with the run (retention.ts).
+CREATE SEQUENCE IF NOT EXISTS public.workflow_run_logs_id_seq START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1;
+
+CREATE TABLE IF NOT EXISTS public.workflow_run_logs (
+    id bigint DEFAULT nextval('public.workflow_run_logs_id_seq'::regclass) NOT NULL,
+    run_id uuid NOT NULL,
+    workflow_id uuid NOT NULL,
+    seq integer,                                       -- workflow_steps.seq of the step it belongs to; NULL for run-level lines
+    node_id text,
+    level text NOT NULL DEFAULT 'info',                -- debug | info | warn | error
+    kind text NOT NULL,                                -- run | node | branch | http | tool | event | message | wait | retry | admission | error | log
+    message text NOT NULL,
+    data jsonb,
+    duration_ms integer,
+    created_at timestamp with time zone NOT NULL DEFAULT now()
+);
+
+-- One row: platform-wide workflow settings (retention of finished runs and their logs, failure alerts, the cleanup).
+CREATE TABLE IF NOT EXISTS public.workflow_settings (
+    id text NOT NULL DEFAULT 'global',
+    retention_days integer NOT NULL DEFAULT 30,
+    alert_on_failure boolean NOT NULL DEFAULT false,
+    last_cleanup_at timestamp with time zone,
+    last_cleanup jsonb,
+    updated_by text,
+    updated_at timestamp with time zone NOT NULL DEFAULT now()
+);
+
+-- Named secrets for workflow nodes ({{secrets.NAME}} in an HTTP request's headers), AES-GCM encrypted at rest.
+CREATE TABLE IF NOT EXISTS public.workflow_secrets (
+    id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
+    name text NOT NULL,
+    value_enc text NOT NULL,
+    hint text,                                         -- the last 4 characters, to tell secrets apart
+    created_by text,
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now()
 );

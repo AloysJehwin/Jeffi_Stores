@@ -31,6 +31,13 @@ const err = (status: number, code: string, message: string) => Object.assign(new
 export const inboxCatalog = (): TemplateSeed[] =>
   CATALOG.filter(t => t.channel === 'whatsapp' && t.meta_category === 'UTILITY' && !t.tags?.includes('outreach') && t.slug !== 'otp/verify' && !t.slug.startsWith('otp/'))
 
+const isOutreach = (t: TemplateSeed) => t.slug.startsWith('outreach/') || !!t.tags?.includes('outreach')
+
+/** Everything a store's own number may send, so none of it fails once the number carries its WhatsApp: the inbox set plus
+ *  OTP and marketing. Outreach goes out from the platform's number only. */
+export const storeCatalog = (tenantId: string): TemplateSeed[] =>
+  CATALOG.filter(t => t.channel === 'whatsapp' && (!isOutreach(t) || tenantId === tpl.PLATFORM_TENANT_ID))
+
 export function mapMetaStatus(s: string | undefined | null): string {
   switch ((s ?? '').toUpperCase()) {
     case 'APPROVED': return 'approved'
@@ -102,14 +109,14 @@ async function upsert(pool: Db, r: { slug: string; locale: string; meta_name: st
 const alreadyExists = (e: any) => /already exist|name.*in use|same name/i.test(String(e?.message ?? ''))
 const lang = (locale: string) => locale.replace(/-/g, '_')
 
-/** Submits every inbox template the store has no row for (or whose rejected/failed row needs another go) to its own WABA. */
+/** Submits every store template it has no row for (or whose rejected/failed row needs another go) to its own WABA. */
 export async function submitStoreTemplates(tenantId: string) {
   const sender = await metaSender(tenantId)
   const pool = (await poolsForTenant(tenantId)).pools.tenant
   const existing = new Map((await rowsOf(pool)).map(r => [`${r.slug}|${r.locale}`, r]))
   const handles = new Map<string, string>()
   const results: Array<{ slug: string; status: string; reason?: string | null }> = []
-  for (const entry of inboxCatalog()) {
+  for (const entry of storeCatalog(tenantId)) {
     const locale = entry.locale ?? 'en'
     const row = existing.get(`${entry.slug}|${locale}`)
     const changed = !!row && row.body !== entry.body
@@ -118,7 +125,8 @@ export async function submitStoreTemplates(tenantId: string) {
     const version = row?.status === 'rejected' ? (Number(/_v(\d+)$/.exec(row.meta_name)?.[1] ?? 1) + 1) : Number(/_v(\d+)$/.exec(row?.meta_name ?? '')?.[1] ?? 1)
     const base = { slug: entry.slug, locale, body: entry.body }
     try {
-      const errors = validateForMeta(entry.body, entry.blocks as WaBlocks, metaSamples(entry.body, entry.blocks as WaBlocks))
+      // Meta writes the AUTHENTICATION body itself; only {{1}} (the code) is ours.
+      const errors = entry.meta_category === 'AUTHENTICATION' ? [] : validateForMeta(entry.body, entry.blocks as WaBlocks, metaSamples(entry.body, entry.blocks as WaBlocks))
       if (errors.length) throw new Error(errors.join(' '))
       let built = buildDefinition(entry, { version })
       let headerHandle: string | undefined

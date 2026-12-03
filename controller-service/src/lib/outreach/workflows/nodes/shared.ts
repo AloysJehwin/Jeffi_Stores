@@ -4,6 +4,7 @@ import { effectiveLimits } from '../../agent/limits'
 import { outreachPool } from '../../db'
 import { asLanguage } from '../../prompt'
 import { resolveRefs } from '../../agent/store/refs'
+import { currentRunLog } from '../run-log'
 import type { AgentChannel, InputSpec, JobRow, ToolContext } from '../../agent/types'
 import { EVENT_INPUTS, REF_KEYS } from '../trigger-inputs'
 import type { NodeResult } from '../types'
@@ -59,6 +60,24 @@ async function standInJob(ctx: NodeContext): Promise<JobRow | null> {
 
 /** One tool through invokeTool: the same args check, contact gate, quotas and audit as the agent's own calls. */
 export async function callTool(ctx: NodeContext, name: string, args: unknown, channel: AgentChannel = 'follow_up'): Promise<InvokeOutcome> {
+  const started = Date.now()
+  const note = (out: InvokeOutcome | null, threw: boolean) => {
+    try {
+      const log = currentRunLog()
+      if (!log) return
+      const ok = !!out?.ok
+      const error = out ? out.error : 'failed'
+      log.add({
+        level: threw ? 'error' : ok ? 'info' : 'warn',
+        kind: 'tool',
+        message: `${name} → ${ok ? 'ok' : error ?? 'failed'}`,
+        durationMs: Date.now() - started,
+        data: { tool: name, args, ok, error: ok ? null : error ?? 'failed', data: out?.data ?? null, ...(out?.detail ? { detail: out.detail } : {}) },
+      })
+    } catch {
+      /* logging never breaks a run */
+    }
+  }
   try {
     const toolCtx: ToolContext = {
       channel,
@@ -72,10 +91,13 @@ export async function callTool(ctx: NodeContext, name: string, args: unknown, ch
       limits: effectiveLimits(),
       scriptVersion: `workflow:${ctx.workflow.slug}`,
     }
-    return await invokeTool({ ...toolCtx, name, args, allowed: [...ctx.allowedTools, ...MANDATORY_TOOLS] })
+    const out = await invokeTool({ ...toolCtx, name, args, allowed: [...ctx.allowedTools, ...MANDATORY_TOOLS] })
+    note(out, false)
+    return out
   } catch (e) {
     // A store lookup or the contact gate failing is the tool failing: the node takes its error exit, it does not throw.
     console.error(`[workflow] tool ${name} could not run:`, errText(e))
+    note(null, true)
     return { status: 200, ok: false, error: 'failed' }
   }
 }

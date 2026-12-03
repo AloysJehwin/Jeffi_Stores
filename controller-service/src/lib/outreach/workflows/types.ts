@@ -24,6 +24,32 @@ export const OPEN_RUN_STATUSES: readonly WorkflowRunStatus[] = ['running', 'wait
 export const STEP_STATUSES = ['ok', 'error', 'waiting', 'blocked', 'skipped'] as const
 export type WorkflowStepStatus = (typeof STEP_STATUSES)[number]
 
+/** Re-runs a node that took an error exit or failed, after a pause that can grow (docs/plans/WORKFLOWS_UPGRADE.md). */
+export interface NodeRetry {
+  /** Attempts in all, the first included: 2 to 10. */
+  maxAttempts: number
+  /** The pause before the second attempt, 1 s to 1 day. */
+  delaySeconds: number
+  /** 'exponential' doubles the pause after every attempt. */
+  backoff: 'fixed' | 'exponential'
+}
+
+/** How a node runs, beside what it does (its config). */
+export interface NodeSettings {
+  retry?: NodeRetry
+  /** Longest the node may work before it takes its error exit (or fails the run): 1 to 600 s. Not for waiting nodes. */
+  timeoutSeconds?: number
+}
+
+/** An output kept from a run: test runs take it instead of running the node. */
+export interface PinnedOutput {
+  port: string
+  output: Record<string, unknown>
+  /** The run it was taken from. */
+  runId?: string
+  pinnedAt?: string
+}
+
 export interface WorkflowNode {
   id: string
   /** A key of NODE_MANIFEST. */
@@ -32,6 +58,28 @@ export interface WorkflowNode {
   /** Shape given by the node type's `fields`; string values may hold {{templates}}. */
   config: Record<string, unknown>
   position: { x: number; y: number }
+  settings?: NodeSettings
+  /** Skipped when a run reaches it: the run goes straight on by its first exit. */
+  disabled?: boolean
+  pinned?: PinnedOutput
+}
+
+/** Per-workflow settings (workflows.settings); a missing key takes the platform default. */
+export interface WorkflowSettings {
+  /** Days finished runs and their logs are kept; null uses the platform setting. */
+  retentionDays?: number | null
+  /** An active workflow started for the same contact when a run fails ({{trigger.data.failedRunId}}, error...). */
+  errorWorkflowId?: string | null
+  /** A bell notification when a run fails. */
+  alertOnFailure?: boolean
+  /** Runs that may be past their first step at once; more wait their turn. */
+  maxConcurrentRuns?: number | null
+  /** Runs that may start (take their first step) in any hour; more wait. */
+  maxRunsPerHour?: number | null
+  /** A run still open this long after it started fails with run_timeout. */
+  runTimeoutMinutes?: number | null
+  /** {{env.NAME}} in any node. Not for secrets: those are {{secrets.NAME}}. */
+  variables?: Record<string, string>
 }
 
 export interface WorkflowEdge {
@@ -67,6 +115,7 @@ export interface WorkflowRow {
   name: string
   description: string | null
   status: WorkflowStatus
+  settings: WorkflowSettings
   /** The editable graph; published as an immutable version. */
   draft_graph: WorkflowGraph
   current_version_id: string | null
@@ -125,6 +174,13 @@ export interface WorkflowRunRow {
   started_at: string
   updated_at: string
   finished_at: string | null
+  execution_id: string | null
+  /** Started by a test execution: pinned outputs apply. */
+  is_test: boolean
+  /** The run this one re-runs. */
+  parent_run_id: string | null
+  /** When it took its first step, past the workflow's concurrency and rate limits. */
+  admitted_at: string | null
 }
 
 export interface WorkflowStepRow {
@@ -139,6 +195,39 @@ export interface WorkflowStepRow {
   error: string | null
   started_at: string
   finished_at: string | null
+  /** The run's step count when the node ran: log lines carry the same number. */
+  seq: number | null
+  /** 1, then 2.. for retries. */
+  attempt: number
+}
+
+export const LOG_LEVELS = ['debug', 'info', 'warn', 'error'] as const
+export type LogLevel = (typeof LOG_LEVELS)[number]
+export const LOG_KINDS = ['run', 'node', 'branch', 'http', 'tool', 'event', 'message', 'wait', 'retry', 'admission', 'error', 'log'] as const
+export type LogKind = (typeof LOG_KINDS)[number]
+
+/** One line of a run's log (workflow_run_logs). */
+export interface WorkflowRunLogRow {
+  id: string
+  run_id: string
+  seq: number | null
+  node_id: string | null
+  level: LogLevel
+  kind: LogKind
+  message: string
+  data: unknown
+  duration_ms: number | null
+  created_at: string
+}
+
+/** The platform's workflow settings (workflow_settings, one row). */
+export interface WorkflowGlobalSettings {
+  retentionDays: number
+  alertOnFailure: boolean
+  lastCleanupAt: string | null
+  lastCleanup: { runs: number; executions: number; at: string } | null
+  updatedBy: string | null
+  updatedAt: string | null
 }
 
 export const WORKFLOW_EVENT_KINDS = ['whatsapp.reply', 'call.ended', 'site.ready', 'site.published', 'agent.finished', 'webhook', 'workflow.finished', 'approval.decided', 'custom'] as const

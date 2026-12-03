@@ -145,7 +145,7 @@ describe('email.send', () => {
 describe('notify.staff', () => {
   it('puts a bell notification linking to the run', async () => {
     expect(await notifyStaff.execute(ctx({ title: ' Unhappy customer ', message: 'said no', severity: 'critical' }))).toEqual({ kind: 'next', port: 'ok', output: { ok: true } })
-    expect(h.bell).toHaveBeenCalledWith(expect.objectContaining({ title: 'Unhappy customer', message: 'said no', severity: 'critical', link: '/workflows/w1?run=r1', entityType: 'workflow_run', entityId: 'r1:n:4' }))
+    expect(h.bell).toHaveBeenCalledWith(expect.objectContaining({ title: 'Unhappy customer', message: 'said no', severity: 'critical', link: '/workflows/runs/r1', entityType: 'workflow_run', entityId: 'r1:n:4' }))
   })
 
   it('an unknown importance is info, an empty title is an error', async () => {
@@ -168,7 +168,7 @@ describe('human.approval', () => {
       wait: { event: 'approval.decided', match: { runId: 'r1', nodeId: 'n' }, timeoutAt: '2026-12-02T07:00:00.000Z' },
       output: { status: 'pending', title: 'Refund', details: 'order JS-1', approvalsNeeded: 1, approvals: [] },
     })
-    expect(h.bell).toHaveBeenCalledWith(expect.objectContaining({ title: 'Approval needed: Refund', severity: 'warning', link: '/workflows/w1?run=r1' }))
+    expect(h.bell).toHaveBeenCalledWith(expect.objectContaining({ title: 'Approval needed: Refund', severity: 'warning', link: '/workflows/runs/r1' }))
   })
 
   it('still parks when the bell fails, and clamps the approvals needed to 1..5', async () => {

@@ -21,7 +21,31 @@ const Node = z.object({
   label: z.string().max(120).optional(),
   config: z.record(z.string(), z.unknown()),
   position: z.object({ x: z.number().finite(), y: z.number().finite() }),
+  settings: z
+    .object({
+      retry: z.object({ maxAttempts: z.number().int().min(2).max(10), delaySeconds: z.number().int().min(1).max(86400), backoff: z.enum(['fixed', 'exponential']) }).optional(),
+      timeoutSeconds: z.number().int().min(1).max(600).optional(),
+    })
+    .optional(),
+  disabled: z.boolean().optional(),
+  pinned: z.object({ port: z.string().max(40), output: z.record(z.string(), z.unknown()), runId: z.string().max(40).optional(), pinnedAt: z.string().max(40).optional() }).optional(),
 })
 const Edge = z.object({ id: z.string().min(1).max(128), from: z.string().min(1).max(64), fromPort: z.string().min(1).max(64), to: z.string().min(1).max(64) })
 export const GraphSchema = z.object({ nodes: z.array(Node).max(200), edges: z.array(Edge).max(600) })
 export const AudienceSchema = z.enum(['lead', 'shopper', 'owner'])
+
+const nullable = <T extends z.ZodTypeAny>(t: T) => t.nullable().optional()
+// Every key optional; null clears it.
+export const SettingsSchema = z.object({
+  retentionDays: nullable(z.number().int().min(1).max(3650)),
+  errorWorkflowId: nullable(z.string().regex(UUID, 'Invalid workflow id')),
+  alertOnFailure: nullable(z.boolean()),
+  maxConcurrentRuns: nullable(z.number().int().min(1).max(10000)),
+  maxRunsPerHour: nullable(z.number().int().min(1).max(100000)),
+  runTimeoutMinutes: nullable(z.number().int().min(1).max(43200)),
+  variables: nullable(
+    z
+      .record(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,63}$/, 'Invalid variable name'), z.string().max(2000))
+      .refine(v => Object.keys(v).length <= 50, 'At most 50 variables')
+  ),
+})

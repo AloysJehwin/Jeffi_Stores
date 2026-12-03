@@ -1,5 +1,6 @@
 'use client'
 
+import { Clock, Pin } from 'lucide-react'
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import { nodePorts, nodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
 import type { WorkflowNode } from '@controller/lib/outreach/workflows/types'
@@ -32,7 +33,7 @@ export default function WfNode({ data, selected }: NodeProps) {
     <div
       data-testid={`wf-node-${n.id}`}
       data-invalid={d.invalid ? 'true' : undefined}
-      className={`w-[224px] rounded-lg border border-border-default border-l-4 bg-surface-elevated text-foreground shadow-sm ${CATEGORY_STYLE[category].stripe} ${ring}`}
+      className={`${n.disabled ? 'opacity-50 ' : ''}w-[224px] rounded-lg border border-border-default border-l-4 bg-surface-elevated text-foreground shadow-sm ${CATEGORY_STYLE[category].stripe} ${ring}`}
     >
       {!isTrigger(n) && <Handle type="target" position={Position.Left} id="in" className="!h-2.5 !w-2.5 !border-2 !border-border-default !bg-surface" />}
       <div className="flex items-start gap-2 px-3 py-2">
@@ -43,6 +44,14 @@ export default function WfNode({ data, selected }: NodeProps) {
           <p className="truncate text-xs font-semibold">{nodeLabel(n)}</p>
           <p className="truncate text-[11px] text-foreground-muted">{d.summary || spec?.label || n.type}</p>
           {!spec && <p className="text-[11px] text-red-600 dark:text-red-400">Unknown node type</p>}
+          {(n.disabled || n.pinned || n.settings?.retry || n.settings?.timeoutSeconds) && (
+            <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-foreground-muted">
+              {n.disabled && <span className="rounded bg-surface-secondary px-1 font-medium">Off</span>}
+              {n.pinned && <span title="Pinned output"><Pin size={11} aria-hidden /></span>}
+              {n.settings?.retry && <span title={`Retries up to ${n.settings.retry.maxAttempts - 1} times`}>↻</span>}
+              {n.settings?.timeoutSeconds ? <span title={`Time limit ${n.settings.timeoutSeconds} seconds`}><Clock size={11} aria-hidden /></span> : null}
+            </div>
+          )}
         </div>
       </div>
       {ports.length > 0 && (
