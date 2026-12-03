@@ -1,8 +1,8 @@
 # SMS & WhatsApp add-on
 
 A tenant store sends SMS or WhatsApp only when two things are true: its owner has bought the add-on for
-that channel, and the platform has assigned the store a sender (a DLT header or a WhatsApp number) with the
-provider credentials to send through it. The flagship store is exempt and sends from the platform env.
+that channel, and the platform has assigned the store a sender (a DLT header or a WhatsApp number) in the
+platform's Twilio or AWS account. The flagship store is exempt and sends from the platform env.
 Design contract: `docs/plans/UPI_AND_MESSAGING_ADDON.md` §2.
 
 ## Price
@@ -46,14 +46,14 @@ once bought or declined.
 ## What the flagship admin enters
 
 Flagship admin → Ecom Stores → a store → "SMS & WhatsApp numbers" tab. One card per channel:
-provider, sender, credentials. Saved to `tenant_messaging_senders` (one row per tenant and channel) with the
-credentials AES-GCM encrypted (`SOCIAL_TOKEN_ENC_KEY`); the page only ever shows the sender, the last 4 of
-ids and "stored" for secrets. Replacing a sender means entering every credential again.
+provider, sender, settings. Saved to `tenant_messaging_senders` (one row per tenant and channel) with the
+settings AES-GCM encrypted (`SOCIAL_TOKEN_ENC_KEY`). No Twilio or AWS keys are entered or stored (2026-12-03):
+both are platform services, read from the platform's secrets.
 
-| Provider | Sender | Credentials |
+| Provider | Sender | Settings |
 | --- | --- | --- |
-| Twilio | SMS: DLT header or Twilio number. WhatsApp: the WhatsApp number | Account SID, Auth token (required: Twilio signs the store's delivery callbacks with it), optional API key SID + secret, optional Messaging service SID |
-| AWS | SMS: DLT header / sender ID. WhatsApp: the WhatsApp number | Region, Access key ID, Secret access key; WhatsApp: phone number ID (required), WABA ID; SMS: origination identity, DLT entity ID, configuration set |
+| Twilio | SMS: DLT header or Twilio number. WhatsApp: the WhatsApp number | Optional Messaging service SID |
+| AWS | SMS: DLT header / sender ID. WhatsApp: the WhatsApp number | Region; WhatsApp: phone number ID (required), WABA ID; SMS: origination identity, DLT entity ID, configuration set |
 
 API: `GET/PUT/DELETE /api/admin/ecom/[tenantId]/messaging-senders/[channel]` (`channel` = `sms|whatsapp`),
 platform admins only. A sender can be assigned before the add-on is bought; it is used once the add-on covers

@@ -40,6 +40,20 @@ These callbacks run in **admin-service** (every `/api/admin/*` path is routed th
 | Local | `.env.local.overrides` at the repo root, then restart `npm run dev`. Not `.env.local`, which `predev` rewrites from Secrets Manager. |
 | Production | `jeffi/production` in Secrets Manager. The store apps (storefront, admin, business) read `jeffi/store`, which `deploy/k8s/bootstrap/store-secret.sh` copies from `jeffi/production` on every release (`deploy/k8s/README.md`). Do not paste keys in chat or commit them. |
 
+## Platform credentials
+
+Keys for the services the platform provides to every store live only in the secret stores (AWS Secrets Manager and Azure Key Vault) and reach pods as env vars. No controller or admin screen asks for them; the controller's Providers page holds their non-secret settings and tests them. A store's own accounts (marketplaces, social, ads, own OAuth apps, own delivery account) are entered by its owner in the store admin.
+
+| Service | Env names | Secrets (Key Vault names use dashes) |
+|---|---|---|
+| Central Razorpay | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | `jeffi/production`, `jeffi/store` |
+| Central Delhivery | `DELHIVERY_API_KEY` | `jeffi/production`, `jeffi/store` |
+| Twilio | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` (optionally `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET`) | `jeffi/production`, `jeffi/store`, `jeffi/messaging/production` |
+| AWS SMS and WhatsApp | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | `jeffi/production`, `jeffi/store`, `jeffi/messaging/production` |
+| Calls and speech | `EXOTEL_API_KEY`, `EXOTEL_API_TOKEN`, `SARVAM_API_KEY`, `AZURE_SPEECH_KEY` | `jeffi/production` (`voice-secret.sh` copies them to voice-service) |
+| AI providers | see `deploy/k8s/bootstrap/ai-gateway-secret.sh` | `jeffi/ai-gateway/production`, `jeffi/production` |
+| Workflow secrets (`{{secrets.NAME}}`) | `WORKFLOW_SECRET_<NAME>` | `jeffi/production` only |
+
 `deploy/k8s/bootstrap/ensure-release-secrets.sh` warns when `META_APP_ID` or `META_APP_SECRET` is missing from `jeffi/production`.
 
 ---
