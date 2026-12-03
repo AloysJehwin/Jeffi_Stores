@@ -5,6 +5,7 @@ import { getHost } from '@/lib/tenancy/get-host'
 import { ap } from '@/lib/shared/admin-path'
 import { queryMany } from '@/lib/shared/db'
 import { generateLabelPDF, generateLabelSheetPDF, LABEL_SIZES, LabelProduct, LabelSize } from '@/lib/documents/label-pdf'
+import { scanQuery } from '@/lib/documents/label-content'
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,13 +14,14 @@ export async function POST(request: NextRequest) {
     if (!hasScope(admin.role, admin.scopes, 'labels:write'))
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
-    const { product_ids, size, copies, sheet, showPrice, qrAction } = await request.json()
+    const { product_ids, size, copies, sheet, showPrice, qrAction, codes } = await request.json()
 
     if (!Array.isArray(product_ids) || product_ids.length === 0) {
       return NextResponse.json({ error: 'product_ids required' }, { status: 400 })
     }
-    if (product_ids.length > 200) {
-      return NextResponse.json({ error: 'Maximum 200 items per download' }, { status: 400 })
+    // A per-item quantity arrives as repeated ids, so the item limit counts distinct ones.
+    if (new Set(product_ids).size > 200 || product_ids.length > 2000) {
+      return NextResponse.json({ error: 'Maximum 200 items and 2000 labels per download' }, { status: 400 })
     }
     if (!LABEL_SIZES.find(s => s.size === size)) {
       return NextResponse.json({ error: 'Invalid size' }, { status: 400 })
@@ -111,12 +113,10 @@ export async function POST(request: NextRequest) {
     const host = await getHost()
     const orderedWithPrice = ordered.map(p => {
       const item: LabelProduct = { ...p, showPrice: showPrice === true }
+      if (codes === 'barcode' || codes === 'qr') item.codes = codes
       if (qrAction === true && p.product_id) {
-        const params = new URLSearchParams({ scan_pid: p.product_id })
-        if (p.variant_id) params.set('scan_vid', String(p.variant_id))
-        if (p.sku) params.set('scan_sku', p.sku)
         const proto = process.env.NODE_ENV === 'production' ? 'https' : 'http'
-        item.qrUrl = `${proto}://${host}${ap(`/admin/dashboard?${params.toString()}`, host)}`
+        item.qrUrl = `${proto}://${host}${ap(`/admin/dashboard?${scanQuery(p.product_id, p.variant_id)}`, host)}`
       }
       return item
     })

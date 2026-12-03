@@ -5,15 +5,21 @@ import { getHost } from '@/lib/tenancy/get-host'
 import { ap } from '@/lib/shared/admin-path'
 import { queryMany } from '@/lib/shared/db'
 import { generateBatchLabelPDF, generateSerialLabelPDF, type LabelBatch, type LabelSerial } from '@/lib/documents/label-pdf'
+import { scanQuery } from '@/lib/documents/label-content'
 
-function buildQrUrl(host: string, productId: string, sku?: string | null): string {
-  const params = new URLSearchParams({ scan_pid: productId })
-  if (sku) params.set('scan_sku', sku)
+function buildQrUrl(host: string, productId: string, variantId?: string | null): string {
   const proto = process.env.NODE_ENV === 'production' ? 'https' : 'http'
-  return `${proto}://${host}${ap(`/admin/dashboard?${params.toString()}`, host)}`
+  return `${proto}://${host}${ap(`/admin/dashboard?${scanQuery(productId, variantId)}`, host)}`
 }
 
 export const dynamic = 'force-dynamic'
+
+// A variant's stock prints the variant's own SKU and prices, not the parent product's.
+const STOCK_COLUMNS = `COALESCE(pv.sku, p.sku) AS sku, pv.id AS variant_id, pv.variant_name,
+                CASE WHEN pv.id IS NULL THEN p.mrp ELSE pv.mrp END AS mrp,
+                COALESCE(pv.price, p.base_price) AS base_price,
+                CASE WHEN pv.price IS NULL THEN p.price_ex_gst ELSE pv.price_ex_gst END AS price_ex_gst,
+                COALESCE(p.gst_percentage, 0) AS gst_percentage`
 
 // POST /api/admin/labels/batch  { batch_ids: string[], copies?, sheet? }
 //   -> PDF, one label per batch (× copies)
@@ -32,6 +38,7 @@ export async function POST(request: NextRequest) {
     const size = typeof body?.size === 'string' ? body.size : undefined
     const showPrice = body?.showPrice === true
     const qrAction = body?.qrAction === true
+    const codes = body?.codes === 'barcode' || body?.codes === 'qr' ? body.codes : undefined
     const host = qrAction ? await getHost() : ''
 
     // ── Serial mode ──
@@ -39,9 +46,8 @@ export async function POST(request: NextRequest) {
     const serialNumbers: string[] = Array.isArray(body?.serial_numbers) ? body.serial_numbers.filter(Boolean) : []
     if (serialIds.length || serialNumbers.length) {
       const rows = await queryMany<any>(
-        `SELECT ps.serial_number, ps.product_id, p.name AS product_name, p.sku, pv.variant_name,
-                pb.lot_number, p.mrp, COALESCE(pv.price, p.base_price) AS base_price,
-                p.price_ex_gst, COALESCE(p.gst_percentage, 0) AS gst_percentage
+        `SELECT ps.serial_number, ps.product_id, p.name AS product_name, pb.lot_number,
+                ${STOCK_COLUMNS}
          FROM product_serials ps
          JOIN products p ON p.id = ps.product_id
          LEFT JOIN product_variants pv ON pv.id = ps.variant_id
@@ -58,10 +64,12 @@ export async function POST(request: NextRequest) {
         variantName: r.variant_name,
         lotNumber: r.lot_number,
         mrp: r.mrp,
-        priceExGst: r.price_ex_gst ?? r.base_price,
+        basePrice: r.base_price,
+        priceExGst: r.price_ex_gst,
         gstPercentage: r.gst_percentage,
         showPrice,
-        qrUrl: qrAction && r.product_id ? buildQrUrl(host, r.product_id, r.sku) : undefined,
+        qrUrl: qrAction && r.product_id ? buildQrUrl(host, r.product_id, r.variant_id) : undefined,
+        codes,
       }))
       const pdf = await generateSerialLabelPDF(serials, copies, sheet, size)
       return pdfResponse(pdf, `serial-labels-${serials.length}.pdf`)
@@ -83,10 +91,9 @@ export async function POST(request: NextRequest) {
 
     if (batchIds.length) {
       const rows = await queryMany<any>(
-        `SELECT pb.id AS batch_id, pb.product_id, p.name AS product_name, p.sku, pv.variant_name,
+        `SELECT pb.id AS batch_id, pb.product_id, p.name AS product_name,
                 pb.lot_number, pb.manufacture_date, pb.expiry_date, pb.quantity_remaining,
-                p.mrp, COALESCE(pv.price, p.base_price) AS base_price,
-                p.price_ex_gst, COALESCE(p.gst_percentage, 0) AS gst_percentage
+                ${STOCK_COLUMNS}
          FROM product_batches pb
          JOIN products p ON p.id = pb.product_id
          LEFT JOIN product_variants pv ON pv.id = pb.variant_id
@@ -109,10 +116,12 @@ export async function POST(request: NextRequest) {
           expiryDate: r.expiry_date ? String(r.expiry_date).slice(0, 10) : null,
           quantity: r.quantity_remaining != null ? Number(r.quantity_remaining) : null,
           mrp: r.mrp,
-          priceExGst: r.price_ex_gst ?? r.base_price,
+          basePrice: r.base_price,
+          priceExGst: r.price_ex_gst,
           gstPercentage: r.gst_percentage,
           showPrice,
-          qrUrl: qrAction && r.product_id ? buildQrUrl(host, r.product_id, r.sku) : undefined,
+          qrUrl: qrAction && r.product_id ? buildQrUrl(host, r.product_id, r.variant_id) : undefined,
+          codes,
         }
         const n = countById.get(r.batch_id) ?? 1
         for (let i = 0; i < n; i++) batches.push(one)

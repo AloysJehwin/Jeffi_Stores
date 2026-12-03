@@ -83,37 +83,43 @@ function buildPdf(pageSize: [number, number] | 'A4', draw: (doc: any) => void): 
   })
 }
 
-function layoutCache(widthMm: number, heightMm: number, padMm?: number) {
+/** Lays out each distinct label once, yielding in between so a long run does not stall the server. */
+async function layoutAll(contents: LabelContent[], widthMm: number, heightMm: number, padMm?: number) {
   const seen = new Map<string, LabelLayout>()
-  return (content: LabelContent) => {
+  const layouts: LabelLayout[] = []
+  for (const content of contents) {
     const key = JSON.stringify(content)
     let layout = seen.get(key)
-    if (!layout) seen.set(key, (layout = layoutLabel(content, widthMm, heightMm, { padMm })))
-    return layout
+    if (!layout) {
+      await new Promise(resolve => setImmediate(resolve))
+      seen.set(key, (layout = layoutLabel(content, widthMm, heightMm, { padMm })))
+    }
+    layouts.push(layout)
   }
+  return layouts
 }
 
 /** One label per page, for thermal printers. */
-function thermalPdf(contents: LabelContent[], copies: number, spec: LabelSpec): Promise<Buffer> {
-  const layoutFor = layoutCache(spec.widthMm, spec.heightMm)
+async function thermalPdf(contents: LabelContent[], copies: number, spec: LabelSpec): Promise<Buffer> {
+  const layouts = await layoutAll(contents, spec.widthMm, spec.heightMm)
   return buildPdf([spec.widthPt, spec.heightPt], doc => {
-    for (const content of contents) {
+    for (const layout of layouts) {
       for (let i = 0; i < copies; i++) {
         doc.addPage()
-        drawLabel(doc, layoutFor(content), 0, 0)
+        drawLabel(doc, layout, 0, 0)
       }
     }
   })
 }
 
 /** A4 pages laid out on the pre-cut stock for the size. */
-function sheetPdf(contents: LabelContent[], copies: number, spec: LabelSpec): Promise<Buffer> {
+async function sheetPdf(contents: LabelContent[], copies: number, spec: LabelSpec): Promise<Buffer> {
   const stock = SHEET_STOCK[spec.size]
-  const layoutFor = layoutCache(stock.labelW, stock.labelH, stock.pad)
-  const all = contents.flatMap(c => Array<LabelContent>(copies).fill(c))
+  const layouts = await layoutAll(contents, stock.labelW, stock.labelH, stock.pad)
+  const all = layouts.flatMap(l => Array<LabelLayout>(copies).fill(l))
   const perPage = stock.cols * stock.rows
   return buildPdf('A4', doc => {
-    all.forEach((content, i) => {
+    all.forEach((layout, i) => {
       if (i % perPage === 0) doc.addPage()
       const x = (stock.left + (i % stock.cols) * stock.pitchX) * MM
       const y = (stock.top + Math.floor((i % perPage) / stock.cols) * stock.pitchY) * MM
@@ -125,7 +131,7 @@ function sheetPdf(contents: LabelContent[], copies: number, spec: LabelSpec): Pr
           .stroke('#999999')
           .undash()
       }
-      drawLabel(doc, layoutFor(content), x, y)
+      drawLabel(doc, layout, x, y)
     })
   })
 }
