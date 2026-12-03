@@ -258,8 +258,8 @@ const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null)
 function documentList(row: DetailRow, s: ShipmentRow | null, mode: MarketplaceMode): MarketplaceOrderDetail['documents'] {
   const hasPacket = !!(s?.packet_id || s?.doc_report_ref || s?.label_key)
   const packable = row.logistics === 'marketplace' && hasPacket
-  const labelHint = row.logistics === 'fba' ? 'Amazon fulfils this order.' : row.logistics === 'self' ? 'Self-shipped orders use your own courier label.' : 'Available once the order is packed.'
-  // Flipkart's labels call returns the label and tax invoice in one PDF; Amazon's invoice comes from our own Orders.
+  const labelHint = row.logistics === 'fba' ? 'The marketplace fulfils this order.' : row.logistics === 'self' ? 'Self-shipped orders use your own courier label.' : 'Available once the order is packed.'
+  // The marketplace serves its own tax invoice; Amazon's invoice comes from our own Orders.
   const invoiceOk = packable && row.channel !== 'amazon'
   return [
     { kind: 'label', available: packable || (mode === 'mock' && row.logistics === 'marketplace' && row.status !== 'created'), ...(packable ? {} : { hint: labelHint }) },

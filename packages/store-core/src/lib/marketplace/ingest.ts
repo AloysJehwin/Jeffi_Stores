@@ -101,7 +101,8 @@ export async function processEvent(id: string): Promise<ProcessResult> {
       await processEvents(ids)
       return { outcome: 'done' }
     }
-    const order = adapter.normalize({ key: ev.event_key, type: ev.event_type ?? '', externalOrderId: ev.external_order_id, occurredAt: iso(ev.occurred_at), payload: ev.payload })
+    const event: PushEvent = { key: ev.event_key, type: ev.event_type ?? '', externalOrderId: ev.external_order_id, occurredAt: iso(ev.occurred_at), payload: ev.payload }
+    const order = adapter.normalize(adapter.hydrate ? await adapter.hydrate(event) : event)
     if (!order) {
       await query(`UPDATE marketplace_webhook_events SET status = 'ignored', processed_at = now(), last_error = NULL WHERE id = $1`, [ev.id])
       return { outcome: 'ignored' }
