@@ -360,8 +360,8 @@ export default function ControllerSearch({ entries, userId, onToggleSidebar }: P
       <>
         <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md [&_svg]:h-4 [&_svg]:w-4 ${isActive ? 'bg-accent-500/20 text-foreground' : 'bg-surface-secondary text-foreground-muted'}`}>{icon}</span>
         <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:gap-2">
-          <span className={`truncate text-sm text-foreground ${isActive ? 'font-medium' : ''}`}>{label}</span>
-          {meta && <span className="truncate text-xs text-foreground-muted sm:shrink-[4]">{meta}</span>}
+          <span title={labelOf(item) ?? undefined} className={`truncate text-sm text-foreground ${isActive ? 'font-medium' : ''}`}>{label}</span>
+          {meta && <span title={meta} className="truncate text-xs text-foreground-muted sm:shrink-[4]">{meta}</span>}
         </span>
         <CornerDownLeft className={`hidden h-3.5 w-3.5 shrink-0 text-foreground-muted sm:block ${isActive ? 'visible' : 'invisible'}`} aria-hidden />
       </>

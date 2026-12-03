@@ -351,14 +351,14 @@ export default function Tenant360View({ data, compact = false }: { data: Tenant3
               <li key={c.id}>
                 <Link href={`/support?c=${c.id}`} className="flex flex-col gap-0.5 rounded-lg py-2 hover:bg-surface-secondary">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="min-w-0 truncate text-sm font-medium text-foreground">{c.ownerName ?? c.contactName ?? c.ownerEmail ?? 'Unknown contact'}</span>
+                    <span title={c.ownerName ?? c.contactName ?? c.ownerEmail ?? undefined} className="min-w-0 truncate text-sm font-medium text-foreground">{c.ownerName ?? c.contactName ?? c.ownerEmail ?? 'Unknown contact'}</span>
                     <span className="text-xs text-foreground-muted">{ago(c.lastMessageAt ?? c.createdAt)}</span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge>{CHANNEL_LABEL[c.channel]}</Badge>
                     <Badge tone={convoTone(c.status)}>{STATUS_LABEL[c.status] ?? c.status}</Badge>
                   </div>
-                  {c.lastMessage && <p className="line-clamp-2 break-words text-xs text-foreground-muted">{c.lastMessage.text}</p>}
+                  {c.lastMessage && <p title={c.lastMessage.text} className="line-clamp-2 break-words text-xs text-foreground-muted">{c.lastMessage.text}</p>}
                 </Link>
               </li>
             ))}
