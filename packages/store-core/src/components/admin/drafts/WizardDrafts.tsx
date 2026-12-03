@@ -73,16 +73,16 @@ export default function WizardDrafts({ endpoint, heading, icon, writeScope, labe
     'control-sm inline-flex items-center border border-accent-500/40 bg-accent-500/10 text-xs font-semibold text-accent-500 hover:bg-accent-500/20'
   return (
     <section className="overflow-hidden rounded-xl border border-border-default bg-surface-elevated">
-      <p className="border-b border-border-default px-4 py-2.5 text-sm font-semibold text-foreground">{heading}</p>
+      <p className="border-b border-border-default px-4 py-2.5 text-sm font-semibold uppercase tracking-wide text-foreground sm:px-5">{heading}</p>
       <ul className="divide-y divide-border-default">
         {drafts.map(d => {
           const pre = detail?.(d)
           return (
-            <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
               <div className="flex min-w-0 items-center gap-3">
                 <span className="shrink-0 text-foreground-muted">{icon}</span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-foreground">{label(d)}</p>
+                  <p title={label(d)} className="truncate text-sm font-medium text-foreground">{label(d)}</p>
                   <p className="text-xs text-foreground-muted">
                     {pre ? `${pre} · ` : ''}started by {d.admin_name || 'someone'} · {timeAgo(d.updated_at)}
                     {d.lock && !d.lock.mine && ` · being edited by ${d.lock.ownerName || 'another admin'}`}

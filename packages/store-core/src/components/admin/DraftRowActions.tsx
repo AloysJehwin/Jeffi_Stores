@@ -110,15 +110,15 @@ export default function DraftRowActions({
   }
 
   return (
-    <div className="flex items-center justify-between px-4 py-2.5 hover:bg-amber-100 dark:hover:bg-amber-900/30 transition-colors">
-      <Link href={editHref} className="flex-1 min-w-0 mr-4">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 hover:bg-amber-100 dark:hover:bg-amber-900/30 transition-colors">
+      <Link href={editHref} className="flex-1 min-w-[10rem]">
         <p className="text-sm font-medium text-amber-900 dark:text-amber-200 break-words">{name}</p>
         {subtitle && <p className="text-xs text-amber-600 dark:text-amber-400">{subtitle}</p>}
         {error && <p className="text-xs text-red-500 mt-0.5">{error}</p>}
       </Link>
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 shrink-0">
         <DraftLockBadge lock={lock} mine={lock?.mine} />
-        <p className="text-xs text-amber-500 mr-2">
+        <p className="text-xs text-amber-600 dark:text-amber-400 mr-2">
           {new Date(updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
         </p>
         <RequireWrite scope={writeScope}>

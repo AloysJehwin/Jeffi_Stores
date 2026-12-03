@@ -20,7 +20,7 @@ export default function MergeOnLoad({ publishPath, doneHref, closeHref }: { publ
       else setError(r.error)
     })
   }, [publishPath, doneHref, router])
-  if (error) return <p className="mb-3 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-900/20">{error}</p>
+  if (error) return <p className="mb-3 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-700 dark:bg-red-900/20 dark:text-red-300">{error}</p>
   if (!conflicts) return null
   return <MergeDialog open conflicts={conflicts} publishPath={publishPath} onClose={() => router.replace(closeHref)} onDone={() => router.replace(doneHref)} />
 }
