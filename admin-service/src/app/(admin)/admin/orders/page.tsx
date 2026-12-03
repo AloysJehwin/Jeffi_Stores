@@ -1,5 +1,8 @@
 import { Suspense } from 'react'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { ScanLine } from 'lucide-react'
+import { RequireScope } from '@/contexts/AdminScopesContext'
 import { canonicalQuery, filterScope, normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { pageUrls } from '@/lib/admin/page-urls'
@@ -99,7 +102,23 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
 
   return (
     <PageBody>
-      <PageHeader title="Orders" description="Manage customer orders" />
+      <PageHeader
+        title="Orders"
+        description="Manage customer orders"
+        actions={
+          // Phones only: packing-slip QR codes move an order on.
+          <RequireScope scope="quick_scan:read">
+            <Link
+              href={ap('/admin/scan', host)}
+              aria-label="Scan a packing slip"
+              title="Scan a packing slip"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border-default text-foreground-secondary hover:text-foreground md:hidden"
+            >
+              <ScanLine className="h-5 w-5" aria-hidden />
+            </Link>
+          </RequireScope>
+        }
+      />
 
       <TabLinks
         tabs={[

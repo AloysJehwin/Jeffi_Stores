@@ -858,7 +858,7 @@ function WarehouseChip({
           </span>
         )}
       </button>
-      <div className="hidden group-hover:flex items-center gap-0.5 ml-0.5">
+      <div className="flex items-center gap-0.5 ml-0.5 md:hidden md:group-hover:flex">
         {canWrite && (
           <button
             onClick={e => {
@@ -1230,7 +1230,7 @@ function LabelsTab({
                 >
                   <button
                     onClick={() => toggleSelection(loc.id)}
-                    className="absolute top-1 right-1 opacity-0 group-hover/card:opacity-100 w-4 h-4 flex items-center justify-center rounded-full bg-red-500/10 text-red-500 hover:bg-red-200 transition-all text-[10px] leading-none"
+                    className="absolute top-1 right-1 md:opacity-0 md:group-hover/card:opacity-100 w-4 h-4 flex items-center justify-center rounded-full bg-red-500/10 text-red-500 hover:bg-red-200 transition-all text-[10px] leading-none"
                     title="Remove"
                   >
                     ×

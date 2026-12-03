@@ -17,6 +17,8 @@ import { CSS } from '@dnd-kit/utilities'
 import { GripVertical, Trash2, Plus, Image as ImageIcon, Type, Heading, MousePointerClick, Minus, Space, Package, LayoutGrid, Sparkles, Ticket, ShoppingBag, Search, Loader2 } from 'lucide-react'
 import EmailComposer from '@/components/admin/email-composer/EmailComposer'
 import AdminSelect from '@/components/admin/AdminSelect'
+import DesktopOnlyNotice from '@/components/admin/DesktopOnlyNotice'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { CAMPAIGN_VARIABLES } from '@/components/admin/email-composer/campaign-variables'
 import type { ComposerVariable } from '@/components/admin/email-composer/variables'
 import { renderBlocks, type EmailBlock, type EmailProduct } from '@/lib/templates/blocks'
@@ -337,7 +339,24 @@ function BlockRow({
   )
 }
 
-export default function EmailBlockBuilder({ blocks, onChange, extraVariables, scenarioFill, hideTypes }: Props) {
+export default function EmailBlockBuilder(props: Props) {
+  return useIsMobile() ? <PhonePreview blocks={props.blocks} /> : <Builder {...props} />
+}
+
+const PREVIEW_HEAD = '<meta name="viewport" content="width=device-width"><style>body{margin:12px;font-family:sans-serif;color:#111}img{max-width:100%;height:auto}</style>'
+
+/** Phones read the email; the block builder needs a larger screen. The empty sandbox runs no scripts. */
+function PhonePreview({ blocks }: { blocks: EmailBlock[] }) {
+  const html = renderBlocks(blocks)
+  return (
+    <div className="space-y-3">
+      <DesktopOnlyNotice title="Build this email on a computer" message={html ? 'The block builder needs a larger screen. This is the email as it stands.' : 'The block builder needs a larger screen.'} />
+      {html && <iframe title="Email preview" sandbox="" srcDoc={PREVIEW_HEAD + html} className="h-96 w-full rounded-lg border border-border-default bg-white" />}
+    </div>
+  )
+}
+
+function Builder({ blocks, onChange, extraVariables, scenarioFill, hideTypes }: Props) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
   // Stable keys by index are fine here — blocks have no ids; we reorder the array directly.
   const ids = blocks.map((_, i) => `block-${i}`)

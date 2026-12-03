@@ -402,7 +402,7 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
   {
     key: 'quick_scan:write',
     label: 'QuickScan (Write)',
-    description: 'Scan and update order shipping status',
+    description: 'Scan barcodes into documents and update order status from packing slips',
     routes: ['/admin/scan'],
     group: 'Fulfilment',
   },

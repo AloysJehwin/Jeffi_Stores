@@ -296,7 +296,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
           </div>
         </div>
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+      <div className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
         <LanguagePicker value={chat.lang} onChange={chat.setLanguage} title="Your chat language" />
         {!closed && <AssignMenu session={s} me={chat.me} canWrite={canWrite} onAssigned={ns => chat.setSession(() => ns)} />}
         {!closed && canWrite && !mineToHandle && (

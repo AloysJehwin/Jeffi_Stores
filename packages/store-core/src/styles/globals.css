@@ -391,6 +391,31 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   margin-bottom: calc(8rem + env(safe-area-inset-bottom, 0px));
 }
 
+@media (max-width: 767px) {
+  /* 16px text fields in the admin and controller on phones (portalled dialogs too), so iOS Safari doesn't zoom on focus. */
+  body:has(.admin-shell)
+    :is(
+      input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='button'], [type='submit'], [type='reset'], [type='image']),
+      select,
+      textarea
+    ):not(.text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl) {
+    font-size: 16px;
+  }
+  /* Full-width toasts, kept above a sticky form footer. */
+  body:has(.admin-shell) [data-toast] {
+    left: 1rem;
+    max-width: none;
+  }
+  body:has(.admin-shell) [data-toast] p {
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  body:has(.admin-shell [data-form-footer]) [data-toast] {
+    margin-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 @media (max-width: 639px) {
   /* Full-width storefront toasts on phones. */
   body:has([data-storefront]) [data-toast] {

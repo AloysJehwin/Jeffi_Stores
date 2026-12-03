@@ -161,7 +161,18 @@ export async function middleware(request: NextRequest) {
   const traceId = currentTraceId()
   if (traceId && response) response.headers.set('x-trace-id', traceId)
   if (response) allowPreviewFraming(request, response)
+  if (response) allowAdminCamera(request, response)
   return response
+}
+
+// Barcode scanning in the admin editors needs the camera; every other page keeps it off.
+function allowAdminCamera(request: NextRequest, response: NextResponse) {
+  if (!response.headers.has('Permissions-Policy')) return
+  const { pathname } = request.nextUrl
+  if (pathname.startsWith('/api/')) return
+  const onAdmin = pathname === '/admin' || pathname.startsWith('/admin/')
+    || appFromHost(pinnedHost(resolveTrustedHost(request))) === 'admin'
+  if (onAdmin) response.headers.set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()')
 }
 
 async function handle(request: NextRequest) {

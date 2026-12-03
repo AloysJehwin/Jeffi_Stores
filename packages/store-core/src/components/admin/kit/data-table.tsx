@@ -149,10 +149,10 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
   const active = filters.some(f => sp.get(f.name)) || !!sp.get(param) || activeExtra > 0
   const clearAll = () => set(Object.fromEntries([param, ...filters.map(f => f.name), ...clear].map(k => [k, null])))
   return (
-    <div className="flex items-center gap-2 overflow-x-auto -mx-4 px-4 pb-1">
+    <div className="flex items-center gap-2 overflow-x-auto -mx-4 px-4 pb-1 max-md:flex-wrap">
       {search &&
         (search.suggestType ? (
-          <div className="min-w-[200px] flex-1 shrink-0">
+          <div className="min-w-[200px] flex-1 shrink-0 max-md:basis-full">
             <AdminTypeahead
               type={search.suggestType}
               value={q}
@@ -164,7 +164,7 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
           </div>
         ) : (
           <form
-            className="relative min-w-[200px] flex-1 shrink-0"
+            className="relative min-w-[200px] flex-1 shrink-0 max-md:basis-full"
             onSubmit={e => {
               e.preventDefault()
               set({ [param]: q.trim() || null })

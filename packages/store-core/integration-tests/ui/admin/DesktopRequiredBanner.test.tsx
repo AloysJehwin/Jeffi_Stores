@@ -19,7 +19,7 @@ describe('DesktopRequiredBanner', () => {
   it('explains that write actions need desktop when the param is set', () => {
     search = 'desktop_required=1'
     render(<DesktopRequiredBanner />)
-    expect(screen.getByText('Desktop required for editing')).toBeInTheDocument()
-    expect(screen.getByText(/Write actions are only available on desktop/)).toBeInTheDocument()
+    expect(screen.getByText('Open this on a computer')).toBeInTheDocument()
+    expect(screen.getByText(/That form needs a larger screen/)).toBeInTheDocument()
   })
 })
