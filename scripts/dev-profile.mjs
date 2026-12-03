@@ -67,8 +67,9 @@ function heapOptions(appCount) {
 
 function commands({ apps, services }, mode) {
   const overrides = readEnv(OVERRIDES_FILE)
-  // .env.local.overrides goes on top of whatever the credentials gave, so the database stays local.
-  const env = { ...process.env, ...overrides }
+  // .env.local.overrides beats .env.local, so the database stays local; a variable set in the shell still wins
+  // (team-env does the same with what it injects).
+  const env = { ...overrides, ...process.env }
   const database = env.DATABASE_URL || readEnv(ENV_FILE).DATABASE_URL
   if (database && !isLocalDbUrl(database)) warn('DATABASE_URL is not on this machine. Run npm run setup to add .env.local.overrides.')
   const { options, heap } = heapOptions(apps.length)
@@ -108,7 +109,9 @@ async function main() {
   }
   // Team credentials exist only in the memory of a process team-env starts, so run again inside it.
   if (mode === 'team' && !flags.inner) {
-    const ok = stream(process.execPath, [TEAM_ENV, 'run', '--', process.execPath, 'scripts/dev-profile.mjs', ...argv, '--inner'])
+    // Each service has its own secret set. 'app' goes last so the apps keep their own values where keys repeat.
+    const sets = [...picked.services, 'app'].join(',')
+    const ok = stream(process.execPath, [TEAM_ENV, 'run', '--set', sets, '--', process.execPath, 'scripts/dev-profile.mjs', ...argv, '--inner'])
     process.exit(ok ? 0 : 1)
   }
   if (mode === 'aws') {

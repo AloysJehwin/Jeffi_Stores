@@ -84,14 +84,16 @@ only inside a `CREATE TABLE` is not added to a table you already have: add it by
 
 | Mode | How | What works |
 |---|---|---|
-| `team` | `node scripts/team-env.mjs login` once; `dev:profile` then runs everything through `node scripts/team-env.mjs run -- ...`. Nothing is written to disk | What the dev credentials allow |
+| `team` | `node scripts/team-env.mjs login` once; `dev:profile` then runs everything through `node scripts/team-env.mjs run -- ...`, adding `--set` for each service you start. Nothing is written to disk | What your role's dev credentials allow |
 | `aws` | `aws login`, then `deploy/load-secrets.mjs` writes `.env.local` | What the dev secrets allow |
 | `offline` | Setup writes random local keys to `.env.local` | Browsing, sign-in and data. No uploads, payments, mail or AI |
 
 Team sign-in is used automatically once `scripts/team-env.mjs` is in your checkout; until then setup says so
-and carries on. Force a mode with `--creds` or the `JEFFI_CREDS` variable.
+and carries on. Force a mode with `--creds` or the `JEFFI_CREDS` variable. Details of team sign-in:
+`docs/TEAM_DEV_CREDENTIALS.md`.
 
-`.env.local.overrides` is applied on top of every mode, so your database stays local. Add your own lines there
+`.env.local.overrides` is applied on top of every mode, so your database stays local (a variable exported in your
+shell still wins). Add your own lines there
 (a provider sandbox key, for example). Never commit it or `.env.local`.
 
 ### What needs a maintainer
