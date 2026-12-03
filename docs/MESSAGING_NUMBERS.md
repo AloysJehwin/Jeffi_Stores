@@ -22,7 +22,7 @@ Numbers live in control-plane `tenant_messaging_senders`, one row per (tenant, c
 | Audience | Number | WhatsApp display name | WhatsApp sender, checked 2026-11-18 |
 | --- | --- | --- | --- |
 | customer | +1 (872) 217-9910 (the platform env `TWILIO_WHATSAPP_FROM`) | Jeffi Stores | Online |
-| admin | None: flagship staff use the customer number (decided 2026-11-18) | | |
+| admin | +1 (872) 217-1682 (bound in the controller's Numbers page on 2026-12-03; WhatsApp only) | Jeffi Stores Team | Online |
 | ecom | +1 (872) 270-4479 (bought 2026-11-19 with Get a number; WhatsApp and SMS) | | Online |
 
 +1 (872) 219-0609 was bought for ecom on 2026-11-15. Its WhatsApp sender went offline with Twilio error 410 ("create a support ticket"), and the number was released on 2026-11-18.
