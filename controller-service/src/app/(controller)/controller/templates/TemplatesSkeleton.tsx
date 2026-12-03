@@ -1,10 +1,12 @@
-import { Sk } from '@/components/admin/kit/skeleton'
+import { LoadingTabs, Sk } from '@/components/admin/kit/skeleton'
 import { EMBEDDED_PAGE_SIZE } from '@/components/admin/kit/page-size'
 
 export default function TemplatesSkeleton() {
   return (
+    <div className="space-y-5">
+    <LoadingTabs tabs={['Email', 'SMS', 'WhatsApp']} />
     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[320px_1fr]">
-      <div className="overflow-hidden rounded-lg border border-border-default bg-surface-elevated">
+      <div className="overflow-hidden rounded-xl border border-border-default bg-surface-elevated">
         <div className="border-b border-border-default p-3">
           <Sk className="h-control rounded-lg" />
         </div>
@@ -15,9 +17,10 @@ export default function TemplatesSkeleton() {
           </div>
         ))}
       </div>
-      <div className="rounded-lg border border-border-default bg-surface-elevated p-6">
+      <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <Sk className="h-4 w-1/3" />
       </div>
+    </div>
     </div>
   )
 }

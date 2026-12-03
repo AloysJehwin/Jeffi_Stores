@@ -1,6 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Trash2 } from 'lucide-react'
+import IconButton from '@/components/ui/IconButton'
+import { badgeCls } from '@/components/admin/kit/tones'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -153,7 +156,7 @@ export default function DigitalFilesPanel({ productId, draftId = null }: Props) 
               type="button"
               onClick={() => inputRef.current?.click()}
               disabled={busy}
-              className="px-3 h-control-sm text-sm rounded bg-accent-600 text-white disabled:opacity-50"
+              className="px-3 h-control-sm text-sm rounded-lg bg-accent-600 text-white disabled:opacity-50"
             >
               {busy ? 'Uploading…' : 'Upload file'}
             </button>
@@ -172,14 +175,14 @@ export default function DigitalFilesPanel({ productId, draftId = null }: Props) 
         <ul className="divide-y divide-border-default border border-border-default rounded">
           {files.map(f => (
             <li key={f.id} className="flex flex-wrap sm:flex-nowrap items-center gap-3 px-3 py-2 text-sm">
-              <span className="shrink-0 uppercase text-[10px] px-1.5 py-0.5 rounded bg-surface-secondary text-foreground-muted">
+              <span className={`shrink-0 uppercase ${badgeCls('muted')}`}>
                 {f.kind}
               </span>
               <span className="flex-1 min-w-0 truncate text-foreground" title={f.display_name}>
                 {f.display_name}
               </span>
               {f.draft_id && (
-                <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600">In draft</span>
+                <span className={`shrink-0 ${badgeCls('amber')}`}>In draft</span>
               )}
               <span className="shrink-0 text-xs text-foreground-muted">{fmtBytes(Number(f.size_bytes))}</span>
               <label className="shrink-0 flex items-center gap-1 text-xs text-foreground-muted">
@@ -192,13 +195,7 @@ export default function DigitalFilesPanel({ productId, draftId = null }: Props) 
                 Downloadable
               </label>
               {canWrite && (
-                <button
-                  type="button"
-                  onClick={() => remove(f)}
-                  className="shrink-0 text-xs text-danger-600 hover:underline"
-                >
-                  Delete
-                </button>
+                <IconButton icon={Trash2} label="Delete" variant="danger" size="sm" className="shrink-0" onClick={() => remove(f)} />
               )}
             </li>
           ))}

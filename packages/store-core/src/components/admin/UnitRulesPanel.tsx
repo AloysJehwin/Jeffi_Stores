@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { Trash2 } from 'lucide-react'
+import IconButton from '@/components/ui/IconButton'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -170,7 +172,7 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
                     <span className="text-[10px] font-bold uppercase tracking-wide bg-accent-500/10 text-accent-600 px-1.5 py-0.5 rounded">
                       {rule.rule_type}
                     </span>
-                    <span className="text-[11px] text-foreground flex-1">
+                    <span className="min-w-0 flex-1 text-[11px] text-foreground">
                       {tiers.length === 0 ? (
                         <span className="italic text-foreground-muted">empty config</span>
                       ) : (
@@ -201,14 +203,7 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
                         >
                           {rule.is_active ? 'on' : 'off'}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteRule(rule)}
-                          disabled={busy}
-                          className="text-[10px] text-red-600 hover:underline disabled:opacity-50"
-                        >
-                          delete
-                        </button>
+                        <IconButton icon={Trash2} label="Delete" variant="danger" size="sm" disabled={busy} onClick={() => deleteRule(rule)} />
                       </>
                     )}
                   </div>

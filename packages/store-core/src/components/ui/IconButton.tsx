@@ -54,7 +54,7 @@ const IconButton = forwardRef<HTMLElement, IconButtonProps>(function IconButton(
   } = props
   const isDisabled = disabled || busy
   const iconSize = size === 'sm' ? 'w-4 h-4' : 'w-5 h-5'
-  const classes = `inline-flex items-center justify-center p-1.5 rounded-lg transition-colors disabled:opacity-40 disabled:pointer-events-none ${VARIANT_CLASSES[variant]} ${className}`
+  const classes = `inline-flex items-center justify-center p-1.5 max-md:p-2 rounded-lg transition-colors disabled:opacity-40 disabled:pointer-events-none ${VARIANT_CLASSES[variant]} ${className}`
 
   const inner = busy ? <Loader2 className={`${iconSize} animate-spin`} /> : <Icon className={iconSize} />
 

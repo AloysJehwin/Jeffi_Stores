@@ -18,7 +18,7 @@ export default function DeliveryLogPager({ page, total }: { page: number; total:
   }
   return (
     <Pager
-      className="px-5 pb-3"
+      className="px-4 pb-3 sm:px-5"
       noun="deliveries"
       control={{ page, pageSize: EMBEDDED_PAGE_SIZE, total, hasNext: page * EMBEDDED_PAGE_SIZE < total, loading: paging, setPage }}
     />

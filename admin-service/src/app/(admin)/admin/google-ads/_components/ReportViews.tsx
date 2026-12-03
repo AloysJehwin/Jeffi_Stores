@@ -140,22 +140,22 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
         </Section>
         <Section title="Account health">
           <ul className="text-sm space-y-2">
-            <li className="flex justify-between">
+            <li className="flex justify-between gap-2">
               <span className="text-foreground-muted">Optimization score</span>
               <span>{score == null ? '-' : `${Math.round(score * 100)}%`}</span>
             </li>
-            <li className="flex justify-between">
+            <li className="flex justify-between gap-2">
               <span className="text-foreground-muted">Disapproved ads</span>
               <span className={d.disapproved ? 'text-red-500 font-medium' : ''}>{d.disapproved}</span>
             </li>
-            <li className="flex justify-between">
+            <li className="flex justify-between gap-2">
               <span className="text-foreground-muted">Ads with policy issues</span>
               <span>{d.policyIssues}</span>
             </li>
             {d.account?.budget_status && (
-              <li className="flex justify-between">
+              <li className="flex justify-between gap-2">
                 <span className="text-foreground-muted">Account budget</span>
-                <span>
+                <span className="text-right">
                   {humanize(d.account.budget_status)}
                   {d.account.budget_limit_micros
                     ? ` · ${money(Number(d.account.budget_served_micros ?? 0) / 1e6, currency)} of ${money(Number(d.account.budget_limit_micros) / 1e6, currency)}`
@@ -180,9 +180,9 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
                 </span>
               </li>
             )}
-            <li className="flex justify-between">
+            <li className="flex justify-between gap-2">
               <span className="text-foreground-muted">Last sync</span>
-              <span>
+              <span className="text-right">
                 {d.lastSync ? `${new Date(d.lastSync.finished_at ?? d.lastSync.started_at).toLocaleString('en-IN')} (${d.lastSync.status})` : 'Never'}
               </span>
             </li>
@@ -249,8 +249,8 @@ export function AdGroupsView({ d, currency }: { d: { adGroups: any[]; ads: any[]
               label: 'Ad',
               render: r => (
                 <div className="max-w-xs">
-                  <p className="font-medium truncate">{r.name || humanize(r.type)}</p>
-                  <p className="text-xs text-foreground-muted truncate">{r.adGroupName} · {r.campaignName}</p>
+                  <p className="font-medium truncate" title={r.name || humanize(r.type)}>{r.name || humanize(r.type)}</p>
+                  <p className="text-xs text-foreground-muted truncate" title={`${r.adGroupName} · ${r.campaignName}`}>{r.adGroupName} · {r.campaignName}</p>
                 </div>
               ),
             },
@@ -287,7 +287,7 @@ export function KeywordsView({ d, currency, range }: { d: { keywords: any[]; sea
       <Section
         title={`Search terms (${d.searchTerms.length})`}
         action={
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <label className="text-xs flex items-center gap-2 text-foreground-muted">
               <input type="checkbox" checked={onlyMissing} onChange={e => setOnlyMissing(e.target.checked)} />
               Only terms we don&apos;t sell ({money(missingSpend, currency)})
@@ -366,7 +366,7 @@ export function ProductsView({ d, currency, range }: { d: { items: ProductRow[];
               label: 'Item',
               render: r => (
                 <div className="max-w-xs">
-                  <p className="font-medium truncate">{r.productName || r.title || r.itemId}</p>
+                  <p className="font-medium truncate" title={r.productName || r.title || r.itemId}>{r.productName || r.title || r.itemId}</p>
                   <p className="text-xs text-foreground-muted">{r.sku || r.itemId}</p>
                   <div className="flex flex-wrap gap-1 mt-1">
                     {r.flags.map(f => (
@@ -487,7 +487,7 @@ export function SyncView({ rows }: { rows: any[] }) {
             label: 'Errors',
             render: r =>
               (r.errors ?? []).length ? (
-                <ul className="text-xs text-red-600 dark:text-red-400 space-y-1 max-w-md">
+                <ul className="text-xs text-red-600 dark:text-red-400 space-y-1 min-w-[14rem] max-w-md whitespace-normal">
                   {(r.errors as any[]).map((e, i) => (
                     <li key={i}>
                       <b>{e.step}</b>: {e.message}

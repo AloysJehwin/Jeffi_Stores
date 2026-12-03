@@ -242,7 +242,7 @@ export default function CrmOverview({
       render: c => (
         <Link href={ap(`/admin/customers/${c.id}`, host)} className="block min-w-0 hover:text-accent-500">
           <span className="font-medium text-foreground">{c.name}</span>
-          {c.email && <span className="block text-[11px] text-foreground-muted truncate max-w-[14rem]">{c.email}</span>}
+          {c.email && <span className="block text-[11px] text-foreground-muted truncate max-w-[14rem]" title={c.email}>{c.email}</span>}
         </Link>
       ),
     },

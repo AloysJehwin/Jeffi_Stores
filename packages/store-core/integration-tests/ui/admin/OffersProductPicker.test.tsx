@@ -9,8 +9,8 @@ vi.mock('@/contexts/AdminScopesContext', () => ({
   RequireWrite: ({ children }: any) => (canWriteScope ? <>{children}</> : null),
 }))
 vi.mock('@/components/admin/AdminSelect', () => ({
-  default: ({ label, value, onChange, options, disabled, placeholder }: any) => (
-    <select aria-label={label} value={value} disabled={disabled} onChange={e => onChange(e.target.value)}>
+  default: ({ ariaLabel, value, onChange, options, disabled, placeholder }: any) => (
+    <select aria-label={ariaLabel} value={value} disabled={disabled} onChange={e => onChange(e.target.value)}>
       <option value="">{placeholder}</option>
       {options.map((o: any) => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>

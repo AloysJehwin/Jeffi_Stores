@@ -28,7 +28,7 @@ export function ProgressHeader({ counts }: { counts: StatusCounts }) {
   const base = Math.max(1, counts.total - counts.skipped)
   const pct = Math.round((counts.done / base) * 100)
   return (
-    <div className="rounded-xl border border-border-default bg-surface-elevated p-4 space-y-2">
+    <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-lg font-semibold text-foreground">
           {counts.done} of {base} done
@@ -106,11 +106,11 @@ export function ManualControls({ state, canWrite, busy, onSave }: { state: Manua
   if (applying)
     return (
       <div className="flex w-full flex-wrap items-end gap-2">
-        <div className="text-xs space-y-1">
+        <div className="flex flex-col gap-1 text-xs">
           <span className="text-foreground-muted">Applied on</span>
           <DatePicker value={date} max={today()} onChange={setDate} aria-label="Applied on" className="w-44" />
         </div>
-        <label className="text-xs space-y-1 min-w-0 flex-1 basis-40">
+        <label className="flex min-w-0 flex-1 basis-40 flex-col gap-1 text-xs">
           <span className="text-foreground-muted">Note (optional)</span>
           <input className={inputCls} value={note} maxLength={500} onChange={e => setNote(e.target.value)} placeholder="Reference number, contact…" />
         </label>

@@ -71,7 +71,7 @@ export default function RevenueTrendChart({ data: initial, query = '' }: { data:
   }
 
   return (
-    <div className="bg-surface-elevated border border-border-default rounded-lg shadow-sm p-4 h-full flex flex-col overflow-hidden">
+    <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 h-full flex flex-col overflow-hidden">
       <div className="flex items-center justify-between mb-2 flex-shrink-0 gap-2">
         <p className="text-sm font-semibold text-foreground">Revenue Trend</p>
         <div className="flex items-center gap-1.5">

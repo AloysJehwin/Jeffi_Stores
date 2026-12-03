@@ -42,7 +42,7 @@ export default function PurchaseOrderDrafts() {
         {paged.shown.map(d => (
           <li key={d.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-foreground">{d.supplier_name || 'No supplier yet'}</p>
+              <p className="truncate text-sm font-medium text-foreground" title={d.supplier_name || undefined}>{d.supplier_name || 'No supplier yet'}</p>
               <p className="text-xs text-foreground-muted">
                 {d.line_count} line{d.line_count === 1 ? '' : 's'} · edited {timeAgo(d.updated_at)}
               </p>

@@ -89,8 +89,8 @@ const SEV = {
 
 export function AttentionList({ items, title = 'Needs attention', empty = 'Nothing needs attention right now.' }: { items: AttentionItem[]; title?: string; empty?: string }) {
   return (
-    <div className="bg-surface-elevated border border-border-default rounded-xl p-4">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted mb-3">{title}</h3>
+    <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
+      <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{title}</h3>
       {items.length === 0 ? (
         <p className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
           <CheckCircle2 className="w-4 h-4" />

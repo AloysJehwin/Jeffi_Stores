@@ -169,7 +169,7 @@ export default function RunsSearchClient() {
               <thead>
                 <tr className="border-b border-border-default text-left text-xs text-foreground-muted">
                   {['Started', 'Workflow', 'Subject', 'Status', 'Outcome / error', 'Source', 'Steps', 'Duration', ''].map(h => (
-                    <th key={h} className="whitespace-nowrap px-2 py-2 font-medium">{h}</th>
+                    <th key={h} className={`whitespace-nowrap px-2 py-2 font-medium ${h === 'Steps' || h === 'Duration' ? 'text-right' : ''}`}>{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -191,9 +191,9 @@ export default function RunsSearchClient() {
                       {r.error ? <span className="text-red-600 dark:text-red-400">{r.error}</span> : r.outcome ?? '-'}
                     </td>
                     <td className="whitespace-nowrap px-2 py-2">{r.source}</td>
-                    <td className="px-2 py-2 tabular-nums">{r.steps}</td>
-                    <td className="whitespace-nowrap px-2 py-2">{duration(r)}</td>
-                    <td className="px-2 py-2"><IconButton icon={ExternalLink} label="Open run" size="sm" href={runPath(r.id)} /></td>
+                    <td className="px-2 py-2 text-right tabular-nums">{r.steps}</td>
+                    <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">{duration(r)}</td>
+                    <td className="px-2 py-2 text-right"><IconButton icon={ExternalLink} label="Open run" size="sm" href={runPath(r.id)} /></td>
                   </tr>
                 ))}
               </tbody>

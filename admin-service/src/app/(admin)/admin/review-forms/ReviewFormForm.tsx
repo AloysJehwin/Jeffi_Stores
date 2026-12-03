@@ -502,15 +502,18 @@ export default function ReviewFormForm({
             </div>
           )}
 
-          <AdminSelect label="Reward Coupon" options={couponOptions} value={couponId} onChange={setCouponId} />
-          {coupons.length === 0 && (
-            <p className="text-xs text-amber-600">
-              No active coupons found.{' '}
-              <Link href={ap('/admin/coupons/add')} className="underline">
-                Create one first.
-              </Link>
-            </p>
-          )}
+          <div>
+            <label className={labelClass}>Reward Coupon</label>
+            <AdminSelect options={couponOptions} value={couponId} onChange={setCouponId} />
+            {coupons.length === 0 && (
+              <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
+                No active coupons found.{' '}
+                <Link href={ap('/admin/coupons/add')} className="underline">
+                  Create one first.
+                </Link>
+              </p>
+            )}
+          </div>
 
           <div>
             <label className={labelClass}>Description</label>

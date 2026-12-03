@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { Receipt, Server, Trash2, Radar } from 'lucide-react'
 import { DataTable, badgeCls, StatusBadge, useActionToast, type DataCol } from '@/components/admin/kit'
 import { usePrompt } from '@/contexts/ConfirmContext'
+import IconButton from '@/components/ui/IconButton'
 import {
   CostCell,
   JOB_STATUS,
@@ -48,15 +49,15 @@ function Money({ v, signed }: { v: number | null | undefined; signed?: boolean }
 
 const reviewChip = <span className={badgeCls('amber')}>Needs review</span>
 
-/** Mobile card: the body links to the detail page; an optional action sits under it. */
+/** Mobile card: the body links to the detail page; an optional icon action sits top-right, outside the link. */
 function Card({ href, title, sub, badges, left, right, action }: { href: string; title: string; sub: string; badges: ReactNode; left?: ReactNode; right?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="rounded-xl border border-border-default bg-surface-elevated">
+    <div className="relative rounded-xl border border-border-default bg-surface-elevated">
       <Link href={href} className="block p-3 space-y-2 rounded-xl active:bg-surface-secondary/60">
-        <div className="flex items-start justify-between gap-2">
+        <div className={`flex items-start justify-between gap-2 ${action ? 'pr-9' : ''}`}>
           <div className="min-w-0">
-            <p className="text-sm font-medium text-foreground truncate">{title}</p>
-            <p className="text-xs text-foreground-muted truncate">{sub}</p>
+            <p className="text-sm font-medium text-foreground truncate" title={title}>{title}</p>
+            <p className="text-xs text-foreground-muted truncate" title={sub}>{sub}</p>
           </div>
           <div className="shrink-0 flex flex-col items-end gap-1">{badges}</div>
         </div>
@@ -67,7 +68,7 @@ function Card({ href, title, sub, badges, left, right, action }: { href: string;
           </div>
         )}
       </Link>
-      {action && <div className="flex justify-end border-t border-border-default/60 px-3 py-2">{action}</div>}
+      {action && <div className="absolute right-1.5 top-1.5">{action}</div>}
     </div>
   )
 }
@@ -202,12 +203,7 @@ export function EcomCustomersTable({ rows, fleetKnown }: Props) {
           left={t.isStore ? <span className="capitalize">{t.plan || 'No plan'}</span> : 'Messaging / Documents · pay as you go'}
           right={t.isStore ? (priceMonth(t) == null ? '—' : `${inr(priceMonth(t))}/mo`) : null}
           action={
-            deletable(t) ? (
-              <button type="button" disabled={busy === t.id} onClick={() => del(t)} className="control-sm border border-red-500/40 text-red-600 dark:text-red-400 hover:bg-red-500/10 disabled:opacity-50">
-                <Trash2 className="w-3.5 h-3.5" />
-                {busy === t.id ? 'Deleting…' : 'Delete'}
-              </button>
-            ) : null
+            deletable(t) ? <IconButton icon={Trash2} label="Delete" variant="danger" size="sm" busy={busy === t.id} onClick={() => del(t)} /> : null
           }
         />
       )}
@@ -239,7 +235,7 @@ function DbCell({ t }: { t: EcomRow }) {
   return (
     <div className="max-w-[12rem]">
       <p className="text-foreground-secondary">{kind}</p>
-      <p className="font-mono text-xs text-foreground-muted truncate">{t.rds_endpoint.split('.')[0]}</p>
+      <p className="font-mono text-xs text-foreground-muted truncate" title={t.rds_endpoint}>{t.rds_endpoint.split('.')[0]}</p>
     </div>
   )
 }
@@ -338,7 +334,7 @@ function JobCell({ t }: { t: EcomRow }) {
   return (
     <span className="inline-flex items-center gap-1.5">
       <StatusBadge status={t.job_status} map={JOB_STATUS} title={t.job_status === 'failed' ? t.job_error : null} />
-      {t.job_step && t.job_status !== 'done' && <span className="max-w-[10rem] truncate text-xs text-foreground-muted">{t.job_step}</span>}
+      {t.job_step && t.job_status !== 'done' && <span className="max-w-[10rem] truncate text-xs text-foreground-muted" title={t.job_step}>{t.job_step}</span>}
     </span>
   )
 }

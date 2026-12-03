@@ -17,6 +17,7 @@ import { useToast } from '@/contexts/ToastContext'
 import { productLabel, variantLabel } from '@/lib/catalog/product-label'
 import { useBarcodeScanner } from '@/hooks/useBarcodeScanner'
 import CopySku from '@/components/ui/CopySku'
+import { badgeCls } from '@/components/admin/kit/tones'
 
 export interface SellUnit {
   unit: string
@@ -1042,9 +1043,9 @@ export default function LineItemsSection({
   const roundOff = round2(total - rawTotal)
 
   return (
-    <div className="bg-surface-elevated border border-border-default rounded-xl p-4">
+    <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h2 className="text-sm font-semibold text-foreground">Line Items</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Line Items</h2>
         <div className="flex flex-wrap items-center gap-4 md:gap-3">
           {canScan && (
             <button
@@ -1126,7 +1127,7 @@ export default function LineItemsSection({
                 {custom ? (
                   <div className="px-3 py-2 bg-surface-secondary rounded-lg border border-dashed border-amber-500/60 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-400">
+                      <span className={badgeCls('amber')}>
                         Custom – not in inventory
                       </span>
                       <span className="flex items-center gap-3 shrink-0">
@@ -1164,9 +1165,9 @@ export default function LineItemsSection({
                 ) : hasProduct ? (
                   <div className="flex items-center justify-between gap-2 px-3 py-2 bg-surface-secondary rounded-lg border border-border-default">
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">{item.product_name}</p>
+                      <p className="text-sm font-medium text-foreground truncate" title={item.product_name}>{item.product_name}</p>
                       {variantLabel({ variant_name: item.variant_name, sub_variant_name: item.sub_variant_name }) && (
-                        <p className="text-xs text-foreground-secondary truncate">
+                        <p className="text-xs text-foreground-secondary truncate" title={variantLabel({ variant_name: item.variant_name, sub_variant_name: item.sub_variant_name }) || undefined}>
                           {variantLabel({ variant_name: item.variant_name, sub_variant_name: item.sub_variant_name })}
                         </p>
                       )}
@@ -1183,7 +1184,7 @@ export default function LineItemsSection({
                           <button
                             type="button"
                             onClick={() => onStockBadgeClick?.(item)}
-                            className="text-xs font-medium px-1.5 py-0.5 rounded-full cursor-pointer hover:opacity-80 transition-opacity bg-blue-500/10 text-blue-700 dark:text-blue-400"
+                            className={`${badgeCls('blue')} !whitespace-normal text-left cursor-pointer hover:opacity-80 transition-opacity`}
                           >
                             Batch: {assignedBatchLabels[item.id]}
                           </button>
@@ -1201,24 +1202,12 @@ export default function LineItemsSection({
                               <button
                                 type="button"
                                 onClick={() => onStockBadgeClick(item)}
-                                className={`text-xs font-medium px-1.5 py-0.5 rounded-full cursor-pointer hover:opacity-80 transition-opacity ${
-                                  isLow
-                                    ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                                    : 'bg-green-500/10 text-green-700 dark:text-green-400'
-                                }`}
+                                className={`${badgeCls(isLow ? 'amber' : 'green')} cursor-pointer hover:opacity-80 transition-opacity`}
                               >
                                 {`Stock: ${stockInUnits} ${unitLabel}`}
                               </button>
                             ) : (
-                              <span
-                                className={`text-xs font-medium px-1.5 py-0.5 rounded-full ${
-                                  isOut
-                                    ? 'bg-red-500/10 text-red-600 dark:text-red-400'
-                                    : isLow
-                                      ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                                      : 'bg-green-500/10 text-green-700 dark:text-green-400'
-                                }`}
-                              >
+                              <span className={badgeCls(isOut ? 'red' : isLow ? 'amber' : 'green')}>
                                 {isOut ? 'Out of stock' : `Stock: ${stockInUnits} ${unitLabel}`}
                               </span>
                             )
@@ -1660,7 +1649,7 @@ export default function LineItemsSection({
               )}
 
               {Number(item.unit_price) > 0 && (
-                <div className="flex items-center justify-between text-xs text-foreground-secondary">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-foreground-secondary tabular-nums">
                   {Number(item.discount_pct) > 0 ? (
                     (() => {
                       // MRP is per piece; a pack unit (set of 10) also shows the net for one pack.
@@ -1688,7 +1677,7 @@ export default function LineItemsSection({
                   ) : (
                     <span />
                   )}
-                  <span>
+                  <span className="ml-auto">
                     Line total:{' '}
                     <span className="font-semibold text-foreground">₹{fmt(calcLine(item, gstEnabled))}</span>
                   </span>
@@ -1721,13 +1710,7 @@ export default function LineItemsSection({
                         </span>
                         <span className="flex items-center gap-2 shrink-0">
                           {summary && (
-                            <span
-                              className={`text-xs font-medium px-1.5 py-0.5 rounded-full ${
-                                summary.complete
-                                  ? 'bg-green-500/10 text-green-700 dark:text-green-400'
-                                  : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                              }`}
-                            >
+                            <span className={badgeCls(summary.complete ? 'green' : 'amber')}>
                               {summary.complete ? 'Ready' : 'Needed'}
                             </span>
                           )}
@@ -1774,7 +1757,7 @@ export default function LineItemsSection({
       <CameraScanDialog open={!!camera} onClose={() => setCamera(null)} onCode={addFromCamera} title="Scan a product" />
 
       <div className="flex justify-end border-t border-border-default pt-3 mt-1">
-        <div className="text-right space-y-1 min-w-[220px]">
+        <div className="text-right space-y-1 min-w-[220px] tabular-nums">
           <div className="flex justify-between gap-8 text-xs text-foreground-secondary">
             <span>{gstEnabled ? 'Taxable Value' : 'Subtotal'}</span>
             <span>₹{fmt(taxableValue)}</span>
@@ -1868,7 +1851,7 @@ export default function LineItemsSection({
                               Product / Variant
                             </th>
                             <th className="px-4 py-2 text-left text-xs font-semibold text-foreground-secondary">SKU</th>
-                            <th className="px-4 py-2 text-right text-xs font-semibold text-foreground-secondary">
+                            <th className="px-4 py-2 text-right text-xs font-semibold text-foreground-secondary tabular-nums">
                               Price
                             </th>
                           </tr>
@@ -1905,7 +1888,7 @@ export default function LineItemsSection({
                                       {s.sku && <CopySku sku={s.sku} />}
                                     </span>
                                   </td>
-                                  <td className="px-4 py-2.5 text-right text-foreground font-medium">
+                                  <td className="px-4 py-2.5 text-right tabular-nums text-foreground font-medium">
                                     {s.base_price != null ? `₹${s.base_price}` : '—'}
                                   </td>
                                 </tr>

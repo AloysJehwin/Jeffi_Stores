@@ -131,7 +131,7 @@ export default function B2bCustomersOverview() {
                           href={ap(`/admin/business/customers/${p.user_id}/view`)}
                           className="flex items-center justify-between gap-2 py-2 text-sm hover:text-accent-500"
                         >
-                          <span className="truncate">{p.company_name}</span>
+                          <span className="min-w-0 truncate" title={p.company_name}>{p.company_name}</span>
                           <span className="text-xs text-foreground-muted whitespace-nowrap">{when(p.created_at)}</span>
                         </Link>
                       </li>

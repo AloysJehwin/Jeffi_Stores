@@ -4,8 +4,8 @@ import type { Period } from '@/lib/overview/period'
 import type { StoreProfitRow } from '@controller/lib/overviews/profitability'
 import { inr, pctOf, profitHref } from './palette'
 
-const th = 'pb-2 text-right text-[11px] font-medium uppercase tracking-wide text-foreground-muted'
-const td = 'py-2 text-right text-sm tabular-nums text-foreground'
+const th = 'pb-2 pl-3 first:pl-0 text-[11px] font-medium uppercase tracking-wide text-foreground-muted'
+const td = 'py-2 pl-3 text-right text-sm tabular-nums text-foreground'
 
 /** Every store billed or costing something this period: income, direct spend by kind, profit and margin. */
 export function StoreProfitCard({ rows, period }: { rows: StoreProfitRow[]; period: Period }) {
@@ -19,22 +19,22 @@ export function StoreProfitCard({ rows, period }: { rows: StoreProfitRow[]; peri
             <thead>
               <tr>
                 <th className={`${th} text-left`}>Store</th>
-                <th className={th}>Income</th>
-                <th className={th}>AI</th>
-                <th className={th}>Servers</th>
-                <th className={th}>Messaging</th>
-                <th className={th}>Domains</th>
-                <th className={th}>Fees</th>
-                <th className={th}>Overhead</th>
-                <th className={th}>Spend</th>
-                <th className={th}>Profit</th>
-                <th className={th}>Margin</th>
+                <th className={`${th} text-right`}>Income</th>
+                <th className={`${th} text-right`}>AI</th>
+                <th className={`${th} text-right`}>Servers</th>
+                <th className={`${th} text-right`}>Messaging</th>
+                <th className={`${th} text-right`}>Domains</th>
+                <th className={`${th} text-right`}>Fees</th>
+                <th className={`${th} text-right`}>Overhead</th>
+                <th className={`${th} text-right`}>Spend</th>
+                <th className={`${th} text-right`}>Profit</th>
+                <th className={`${th} text-right`}>Margin</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-default">
               {rows.map(r => (
                 <tr key={r.id}>
-                  <td className="max-w-[14rem] truncate py-2 pr-2 text-sm text-foreground">
+                  <td className="max-w-[14rem] truncate py-2 pr-2 text-sm text-foreground" title={r.name}>
                     <Link href={profitHref(period, r.id)} className="font-medium hover:text-accent-600">
                       {r.name}
                     </Link>

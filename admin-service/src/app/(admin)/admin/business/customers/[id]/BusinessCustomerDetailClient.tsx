@@ -5,6 +5,8 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, RequireWrite } from '@/contexts/AdminScopesContext'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
+import IconButton from '@/components/ui/IconButton'
+import { ACTION_ICONS } from '@/components/admin/action-icons'
 import { Card, DetailHeader, EmptyState, EntityPage, Field, Fields, Kpi, KpiGrid, StatusBadge, TextArea, fieldInputCls, useActionToast } from '@/components/admin/kit'
 import { APPROVAL_STATUS, fmtDay } from '../../_status'
 import { ChangeLog } from '@/components/admin/change-log'
@@ -231,7 +233,7 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
               <div className="divide-y divide-border-default">
                 {discounts.map(d => (
                   <div key={d.category_id} className="flex flex-wrap items-center justify-between gap-4 py-3">
-                    <span className="flex-1 text-sm font-medium text-foreground">{d.category_name}</span>
+                    <span className="min-w-0 flex-1 break-words text-sm font-medium text-foreground">{d.category_name}</span>
                     <div className="flex items-center gap-2">
                       <input
                         type="number"
@@ -249,9 +251,13 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
                       <span className="text-sm text-foreground-secondary">%</span>
                       {savingDiscount === d.category_id && <span className="text-xs text-accent-500">Saving...</span>}
                       <RequireWrite scope="business_customers:write">
-                        <button onClick={() => handleDiscountChange(d.category_id, 0)} className="control-sm text-xs font-medium text-red-600 hover:bg-red-500/10 dark:text-red-400">
-                          Remove
-                        </button>
+                        <IconButton
+                          icon={ACTION_ICONS.delete.icon}
+                          label="Remove"
+                          variant="danger"
+                          size="sm"
+                          onClick={() => handleDiscountChange(d.category_id, 0)}
+                        />
                       </RequireWrite>
                     </div>
                   </div>
@@ -276,7 +282,7 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
                   </div>
                   <div className="flex w-full gap-2 sm:w-auto">
                     <div className="w-28">
-                      <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">Discount %</label>
+                      <label className="mb-2 block text-sm font-medium text-foreground-secondary">Discount %</label>
                       <input
                         type="number"
                         value={newDiscountPct}

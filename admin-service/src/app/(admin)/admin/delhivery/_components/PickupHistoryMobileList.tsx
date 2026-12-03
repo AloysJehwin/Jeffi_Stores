@@ -109,13 +109,13 @@ export default function PickupHistoryMobileList({
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium text-foreground text-sm">{pickupDate(req.pickup_date)}</span>
                 <span
-                  className={`shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-medium capitalize ${statusStyles[status] ?? statusStyles.pending}`}
+                  className={`shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium capitalize ${statusStyles[status] ?? statusStyles.pending}`}
                 >
                   {status.replace('_', ' ')}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2 text-xs text-foreground-secondary">
-                <span className="font-mono truncate">{req.pickup_id ?? '-'}</span>
+                <span className="font-mono truncate" title={req.pickup_id ?? undefined}>{req.pickup_id ?? '-'}</span>
                 <span className="shrink-0">{req.awb_count} AWB</span>
               </div>
               <div className="text-xs text-foreground-muted">{requestedAt(req.created_at)}</div>
@@ -146,7 +146,7 @@ export default function PickupHistoryMobileList({
             <div className="flex justify-between">
               <span className="text-foreground-secondary">Status</span>
               <span
-                className={`px-2 py-0.5 rounded-full text-xs font-medium capitalize ${statusStyles[active.pickup_status] ?? statusStyles.pending}`}
+                className={`rounded px-1.5 py-0.5 text-[11px] font-medium capitalize ${statusStyles[active.pickup_status] ?? statusStyles.pending}`}
               >
                 {(active.pickup_status || 'pending').replace('_', ' ')}
               </span>

@@ -37,7 +37,7 @@ export function SubscriptionDetails({ p, variants }: { p: any; variants: any[] }
         <Field label="Minimum Billing Cycles" value={p.subscription_min_cycles ?? '—'} />
       </FieldGrid>
       <div className="overflow-x-auto">
-        <table className="w-full text-xs">
+        <table className="w-full text-xs tabular-nums">
           <thead>
             <tr className="text-foreground-muted">
               <th className="py-1.5 pr-2 text-left font-semibold">Item</th>

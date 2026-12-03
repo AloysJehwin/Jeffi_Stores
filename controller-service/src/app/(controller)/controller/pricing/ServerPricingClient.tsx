@@ -125,7 +125,7 @@ export default function ComputePricingClient() {
         </table>
       </section>
 
-      <section className="rounded-xl border border-border-default bg-surface-elevated p-4">
+      <section className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <LiveUsdInr fx={view.fx} />
           {SETTINGS.map(s => (
@@ -208,7 +208,7 @@ function UsdCell({ value, editable, onSave }: { value: number; editable: boolean
   }
   return (
     <input
-      className={`${ctl} w-28 text-right tabular-nums`}
+      className={`${ctl} !w-28 text-right tabular-nums`}
       type="number"
       min="0"
       step="0.0001"
@@ -231,7 +231,7 @@ function FeeCell({ value, editable, onSave }: { value: number; editable: boolean
   }
   return (
     <input
-      className={`${ctl} w-28 text-right tabular-nums`}
+      className={`${ctl} !w-28 text-right tabular-nums`}
       type="number"
       min="0"
       step="1"
@@ -273,7 +273,7 @@ function MarginsSection({ view, editable, save }: { view: View; editable: boolea
   const smallOnServer = presetSpec('small')
 
   return (
-    <section className="rounded-xl border border-border-default bg-surface-elevated p-4">
+    <section className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Margins</h2>
       <p className="mt-0.5 text-xs text-foreground-muted">
         Markup on the AWS cost of a store&apos;s whole infrastructure. Its plan&apos;s server margin applies with the database on its own
@@ -366,7 +366,7 @@ function MarginField(props: {
       <span className="flex items-center gap-2">
         {props.editable ? (
           <input
-            className={`${ctl} w-24 text-right tabular-nums ${props.invalid ? 'border-red-400' : ''}`}
+            className={`${ctl} !w-24 text-right tabular-nums ${props.invalid ? 'border-red-400' : ''}`}
             type="number"
             min="0"
             max="300"

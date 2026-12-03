@@ -6,6 +6,7 @@ import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
 import { DOC_META, docAvailable, type DocKey, type DocOrder } from './order-documents'
+import { TONE_CLS } from '@/components/admin/kit/tones'
 
 interface Order extends DocOrder {
   customer_name: string
@@ -98,17 +99,17 @@ export default function PackingSlipsMobileList({
             />
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono font-medium text-foreground text-sm truncate">#{order.order_number}</span>
-                <span className="shrink-0 font-medium text-foreground text-sm">
+                <span className="font-mono font-medium text-foreground text-sm truncate" title={`#${order.order_number}`}>#{order.order_number}</span>
+                <span className="shrink-0 font-medium tabular-nums text-foreground text-sm">
                   &#8377;{fmtAmount(Number(order.total_amount))}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm text-foreground truncate">{order.customer_name || '-'}</span>
+                <span className="text-sm text-foreground truncate" title={order.customer_name || undefined}>{order.customer_name || '-'}</span>
                 <span className="shrink-0 text-xs text-foreground-muted">{fmtDate(order.created_at)}</span>
               </div>
               <span
-                className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[order.status] || 'bg-surface-secondary text-foreground-secondary'}`}
+                className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${statusColors[order.status] || TONE_CLS.muted}`}
               >
                 {statusLabel(order.status)}
               </span>
@@ -134,9 +135,9 @@ export default function PackingSlipsMobileList({
       >
         {selected && (
           <div className="px-5 py-4 space-y-3 text-sm">
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-3">
               <span className="text-foreground-secondary">Customer</span>
-              <span className="text-foreground font-medium">{selected.customer_name || '-'}</span>
+              <span className="min-w-0 text-right text-foreground font-medium">{selected.customer_name || '-'}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-foreground-secondary">Date</span>
@@ -145,7 +146,7 @@ export default function PackingSlipsMobileList({
             <div className="flex justify-between">
               <span className="text-foreground-secondary">Status</span>
               <span
-                className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[selected.status] || 'bg-surface-secondary text-foreground-secondary'}`}
+                className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${statusColors[selected.status] || TONE_CLS.muted}`}
               >
                 {statusLabel(selected.status)}
               </span>

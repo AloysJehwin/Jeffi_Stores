@@ -57,8 +57,8 @@ export default function TenantInfoPane({ conv, onClose }: { conv: OwnerConversat
         {conv && (
           <div className="flex flex-col items-center gap-1 border-b border-border-default px-4 py-5 text-center">
             <WaAvatar name={name} colorKey={conv.ownerId ?? conv.id} size="lg" />
-            <p className="mt-2 max-w-full truncate text-base font-semibold text-foreground">{name}</p>
-            <p className="max-w-full truncate text-xs text-foreground-muted">{[conv.contactPhone, conv.contactEmail ?? conv.ownerEmail].filter(Boolean).join(' · ') || CHANNEL_LABEL[conv.channel]}</p>
+            <p title={name} className="mt-2 max-w-full truncate text-base font-semibold text-foreground">{name}</p>
+            <p title={[conv.contactPhone, conv.contactEmail ?? conv.ownerEmail].filter(Boolean).join(' · ')} className="max-w-full truncate text-xs text-foreground-muted">{[conv.contactPhone, conv.contactEmail ?? conv.ownerEmail].filter(Boolean).join(' · ') || CHANNEL_LABEL[conv.channel]}</p>
           </div>
         )}
         {!tenantId && <p className="p-4 text-sm text-foreground-muted">Not linked to a store yet. Link one from the conversation to see its health, billing and provisioning here.</p>}
@@ -72,10 +72,10 @@ export default function TenantInfoPane({ conv, onClose }: { conv: OwnerConversat
           <>
             <div className="space-y-2 border-b border-border-default px-4 py-3">
               <div className="flex items-center gap-2">
-                <p className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{tenant.name}</p>
+                <p title={tenant.name} className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{tenant.name}</p>
                 <Badge tone={tone(tenant.status)}>{humanize(tenant.status)}</Badge>
               </div>
-              <p className="truncate text-xs text-foreground-muted">{tenant.slug}</p>
+              <p title={tenant.slug} className="truncate text-xs text-foreground-muted">{tenant.slug}</p>
               <div className="flex flex-wrap gap-1.5">
                 <Link href={`/support/tenants/${tenant.id}`} className={linkCls}>
                   Tenant 360 page

@@ -28,9 +28,9 @@ export function EcomHero({
       </div>
       <div className={`grid ${tileCols(tiles.length)} gap-2 sm:gap-3 mt-4`}>
         {tiles.map((t, i) => (
-          <div key={i} className="rounded-lg bg-surface-secondary/60 px-2.5 py-2 sm:px-3 sm:py-2.5 min-w-0">
-            <p className="text-base sm:text-xl font-bold leading-tight tabular-nums text-foreground truncate">{t.value}</p>
-            <p className="text-[11px] sm:text-xs text-foreground-muted mt-1 truncate">{t.label}</p>
+          <div key={i} className="rounded-lg bg-surface-secondary px-2.5 py-2 sm:px-3 sm:py-2.5 min-w-0">
+            <p className="text-base sm:text-xl font-bold leading-tight tabular-nums text-foreground truncate" title={String(t.value)}>{t.value}</p>
+            <p className="text-[11px] sm:text-xs text-foreground-muted mt-1 truncate" title={t.label}>{t.label}</p>
           </div>
         ))}
       </div>
@@ -205,7 +205,7 @@ export function EcomStatCard({
       <div className="flex-1 flex flex-col justify-center divide-y divide-border-default/60">
         {rows.map(r => (
           <div key={r.label} className="flex items-center justify-between gap-3 py-2">
-            <span className="text-sm text-foreground-muted min-w-0 truncate">{r.label}</span>
+            <span className="text-sm text-foreground-muted min-w-0 truncate" title={r.label}>{r.label}</span>
             <span className={`text-sm font-semibold tabular-nums shrink-0 ${r.tone || 'text-foreground'}`}>{r.value}</span>
           </div>
         ))}

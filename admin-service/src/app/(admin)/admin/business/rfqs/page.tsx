@@ -143,7 +143,7 @@ function StatsSkeleton() {
           ))}
         </div>
       }
-      narrow={<LoadingChart title="RFQs Received" height="h-32" />}
+      narrow={<LoadingChart title="RFQs Received" height="h-40" />}
     />
   )
 }

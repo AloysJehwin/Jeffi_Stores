@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { RefreshCw, Trash2 } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import IconButton from '@/components/ui/IconButton'
 import { useActionToast } from '@/components/admin/kit'
 import { Badge, Empty, Kpi, KpiGrid, Section, Table, api, btnGhost, btnPrimary, count, inputCls } from '@/components/admin/channels/ui'
 
@@ -96,7 +97,8 @@ export default function Catalog() {
         <div className="flex items-center gap-3 flex-wrap">
           <select
             aria-label="Catalog"
-            className={`${inputCls} max-w-xs`}
+            // inputCls has py-2; a select needs it off to stay one control high
+            className={`${inputCls} h-control !py-0 max-w-xs`}
             value={d.selected?.id ?? ''}
             disabled={!canWrite || busy}
             onChange={e => e.target.value && post({ action: 'select', catalogId: e.target.value }, 'Catalog selected.')}
@@ -145,9 +147,9 @@ export default function Catalog() {
                   {products.map(p => (
                     <li key={p.id}>
                       <label className="flex items-center gap-2 px-3 py-2 text-sm cursor-pointer">
-                        <input type="checkbox" checked={picked.has(p.id)} onChange={() => toggle(p.id)} />
-                        <span className="flex-1 truncate">{p.name}</span>
-                        <span className="text-xs text-foreground-muted">{p.sku}</span>
+                        <input type="checkbox" className="shrink-0" checked={picked.has(p.id)} onChange={() => toggle(p.id)} />
+                        <span className="min-w-0 flex-1 truncate" title={p.name}>{p.name}</span>
+                        <span className="shrink-0 text-xs text-foreground-muted">{p.sku}</span>
                       </label>
                     </li>
                   ))}
@@ -171,22 +173,23 @@ export default function Catalog() {
                   },
                   { key: 'id', label: 'Retailer ID', render: r => r.retailerId, sort: r => r.retailerId },
                   { key: 'name', label: 'Name', render: r => r.name ?? '-', sort: r => r.name ?? '' },
-                  { key: 'price', label: 'Price', render: r => r.price ?? '-' },
+                  { key: 'price', label: 'Price', num: true, render: r => r.price ?? '-' },
                   { key: 'av', label: 'Availability', render: r => r.availability ?? '-', sort: r => r.availability ?? '' },
                   {
                     key: 'rm',
                     label: '',
                     render: r =>
                       canWrite ? (
-                        <button
-                          type="button"
-                          aria-label={`Remove ${r.retailerId}`}
-                          className={btnGhost}
-                          disabled={busy}
-                          onClick={() => post({ action: 'delete', retailerId: r.retailerId }, 'Item removed from the catalog.')}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <div className="flex justify-end">
+                          <IconButton
+                            icon={Trash2}
+                            size="sm"
+                            variant="danger"
+                            label={`Remove ${r.retailerId}`}
+                            disabled={busy}
+                            onClick={() => post({ action: 'delete', retailerId: r.retailerId }, 'Item removed from the catalog.')}
+                          />
+                        </div>
                       ) : null,
                   },
                 ]}

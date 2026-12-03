@@ -82,8 +82,8 @@ export function TextList({
   const filledCount = items.filter(s => s.trim()).length
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-foreground-secondary">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <span className="min-w-0 text-xs font-medium text-foreground-secondary">
           {label}{' '}
           <span className={filledCount < min ? 'text-red-500' : 'text-foreground-muted'}>
             ({filledCount}/{maxItems}, at least {min}, up to {max} characters each)

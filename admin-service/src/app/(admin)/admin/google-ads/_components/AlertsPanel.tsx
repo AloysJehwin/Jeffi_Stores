@@ -82,7 +82,7 @@ export default function AlertsPanel() {
   const dismissed = d?.alerts.filter(a => a.status === 'dismissed').length ?? 0
 
   return (
-    <div className="bg-surface-elevated border border-border-default rounded-xl p-5">
+    <div className="min-w-0 bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
       <div className="flex items-center justify-between mb-3 gap-3">
         <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide flex items-center gap-2">
           <BellRing className="w-4 h-4" /> Alerts {open.length > 0 && <span className="text-accent-500">({open.length})</span>}
@@ -126,7 +126,7 @@ export default function AlertsPanel() {
                   aria-label="Dismiss alert"
                   disabled={busy === `d:${a.id}`}
                   onClick={() => send('POST', { op: 'dismiss', id: a.id }, `d:${a.id}`)}
-                  className="text-foreground-muted hover:text-foreground"
+                  className="shrink-0 text-foreground-muted hover:text-foreground"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -161,7 +161,7 @@ function AlertSettings({ d, busy, onSave }: { d: Payload; busy: boolean; onSave:
                 {Object.entries(r)
                   .filter(([k]) => k !== 'enabled')
                   .map(([k, v]) => (
-                    <label key={k} className="text-xs text-foreground-muted flex flex-col gap-1 w-36">
+                    <label key={k} className="text-xs text-foreground-muted flex flex-col justify-between gap-1 w-36">
                       {PARAM_LABEL[k] ?? k}
                       <input
                         type="number"

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Bot, RefreshCw, CheckCircle2, XCircle } from 'lucide-react'
 import { PageHeader } from '@/components/admin/kit/layout'
+import { EmptyState } from '@/components/admin/kit/states'
 import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
 import { useExportRows } from '@/components/admin/export/export-rows'
@@ -55,21 +56,21 @@ export default function AgentLogsPage() {
 
   return (
     <div className="p-4 sm:p-6 w-full space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader
-          title="Agent Tool Logs"
-          description="Tool calls made by the AI admin assistant. Each row is one assistant response that invoked one or more tools."
-        />
-        <button
-          type="button"
-          onClick={list.reload}
-          disabled={loading}
-          className="control-md border border-border-default text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
-      </div>
+      <PageHeader
+        title="Agent Tool Logs"
+        description="Tool calls made by the AI admin assistant. Each row is one assistant response that invoked one or more tools."
+        actions={
+          <button
+            type="button"
+            onClick={list.reload}
+            disabled={loading}
+            className="control-md border border-border-default text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
+        }
+      />
 
       <ListFilters entity="agent.actions" fields={AGENT_LOG_FIELDS} noun="Responses" exportable={canExport} />
       {(meta?.window || meta?.capped) && (
@@ -84,13 +85,15 @@ export default function AgentLogsPage() {
       {loading && toolLogs.length === 0 ? (
         <LogRowsSkeleton />
       ) : toolLogs.length === 0 ? (
-        <p className="text-sm text-foreground-muted italic">
-          {filters
-            ? 'No tool calls match these filters.'
-            : meta?.window
-              ? `No tool calls in the last ${meta.window.days} days.`
-              : 'No tool calls logged yet.'}
-        </p>
+        <EmptyState
+          title={
+            filters
+              ? 'No tool calls match these filters.'
+              : meta?.window
+                ? `No tool calls in the last ${meta.window.days} days.`
+                : 'No tool calls logged yet.'
+          }
+        />
       ) : (
         <>
           <div className="space-y-2">
@@ -125,7 +128,10 @@ export default function AgentLogsPage() {
                         <span className="text-[10px] text-foreground-muted">{relTime(msg.created_at)}</span>
                         <span className="text-[10px] text-foreground-muted">by {adminName}</span>
                       </div>
-                      <p className="text-[11px] text-foreground-muted mt-0.5 font-mono truncate">
+                      <p
+                        title={msg.tool_calls.map(tc => tc.tool).join(', ')}
+                        className="text-[11px] text-foreground-muted mt-0.5 font-mono truncate"
+                      >
                         {msg.tool_calls.map(tc => tc.tool).join(', ')}
                       </p>
                     </div>
@@ -156,7 +162,7 @@ export default function AgentLogsPage() {
                               <div>
                                 <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-1">Output</p>
                                 <pre
-                                  className={`rounded p-2 overflow-x-auto whitespace-pre-wrap break-all font-mono leading-relaxed ${tc.isError ? 'bg-red-500/10/50 text-red-600 dark:text-red-400' : 'bg-surface-secondary text-foreground'}`}
+                                  className={`rounded p-2 overflow-x-auto whitespace-pre-wrap break-all font-mono leading-relaxed ${tc.isError ? 'bg-red-500/10 text-red-600 dark:text-red-400' : 'bg-surface-secondary text-foreground'}`}
                                 >
                                   {outputStr}
                                 </pre>

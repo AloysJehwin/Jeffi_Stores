@@ -54,7 +54,7 @@ export default function EcomFilters({
 
   return (
     <div
-      className={`bg-surface-elevated rounded-lg border border-border-default p-3 sm:p-4 grid grid-cols-2 gap-3 items-end ${
+      className={`bg-surface-elevated rounded-xl border border-border-default p-3 sm:p-4 grid grid-cols-2 gap-3 items-end ${
         showPlan ? 'sm:grid-cols-[minmax(0,200px)_minmax(0,200px)_1fr]' : 'sm:grid-cols-[minmax(0,200px)_1fr]'
       }`}
     >
@@ -77,7 +77,7 @@ export default function EcomFilters({
         />
       )}
       <div className="col-span-2 sm:col-span-1 min-w-0">
-        <label className="block text-xs font-medium text-foreground-muted mb-1 uppercase tracking-wide">Search</label>
+        <label className="block text-sm font-medium text-foreground-secondary mb-2">Search</label>
         <input
           className="w-full rounded-lg border border-border-default bg-surface-elevated px-3 h-control text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
           placeholder="Search store name or subdomain…"

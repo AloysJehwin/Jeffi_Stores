@@ -106,8 +106,8 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
     <div className="mt-3 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold text-foreground break-words">{c.business_name}</h1>
-          <p className="text-sm text-foreground-muted mt-1">
+          <h1 className="text-2xl font-bold text-foreground break-words">{c.business_name}</h1>
+          <p className="text-sm text-foreground-muted mt-0.5">
             {maskPhone(c.phone)} · {c.city || 'No city'} · {(c.language && LANGUAGE_LABEL[c.language]) || 'No language'}
           </p>
         </div>
@@ -138,7 +138,7 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
             </>
           )}
           {canWrite && (
-            <button type="button" className={`${btnGhost} inline-flex items-center gap-1.5 text-red-600 dark:text-red-400`} disabled={!!busy || live} onClick={() => setConfirmDelete(true)}>
+            <button type="button" className={`${btnGhost} !text-red-600 dark:!text-red-400`} disabled={!!busy || live} onClick={() => setConfirmDelete(true)}>
               <Trash2 className="h-4 w-4" aria-hidden />
               {busy === 'delete' ? 'Deleting…' : 'Delete data'}
             </button>
@@ -194,16 +194,16 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
         </Card>
         <Card title="WhatsApp messages" flush>
           {!messages.length ? (
-            <p className="px-5 pb-5 text-sm text-foreground-muted">No messages yet.</p>
+            <p className="px-4 pb-4 sm:px-5 sm:pb-5 text-sm text-foreground-muted">No messages yet.</p>
           ) : (
             <ul className="divide-y divide-border-default/60">
               {messages.map(m => (
-                <li key={m.id} className="px-5 py-2.5 text-sm">
+                <li key={m.id} className="px-4 sm:px-5 py-2.5 text-sm">
                   <div className="flex items-center gap-2 text-xs text-foreground-muted">
                     <Badge tone={m.direction === 'in' ? 'blue' : 'muted'}>{m.direction === 'in' ? 'In' : 'Out'}</Badge>
                     <span>{when(m.created_at)}</span>
                     {m.status && <span>{m.status}</span>}
-                    {m.template_slug && <span className="truncate">{m.template_slug}</span>}
+                    {m.template_slug && <span className="truncate" title={m.template_slug}>{m.template_slug}</span>}
                   </div>
                   {m.body && <p className="mt-1 break-words">{m.body}</p>}
                 </li>
@@ -219,7 +219,7 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Calls</h2>
         {!calls.length && <p className="text-sm text-foreground-muted">No calls yet.</p>}
         {calls.map(call => (
-          <div key={call.id} className="rounded-xl border border-border-default bg-surface-elevated p-4 space-y-2">
+          <div key={call.id} className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 space-y-2">
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <Badge tone={call.status === 'completed' ? 'green' : call.status === 'failed' ? 'red' : 'muted'}>{call.status}</Badge>
               <span className="text-foreground-muted">{when(call.started_at ?? call.created_at)}</span>
@@ -232,11 +232,11 @@ export default function ContactDetailClient({ contactId }: { contactId: string }
 
       <Card title="Timeline" flush>
         {!events.length ? (
-          <p className="px-5 pb-5 text-sm text-foreground-muted">No events.</p>
+          <p className="px-4 pb-4 sm:px-5 sm:pb-5 text-sm text-foreground-muted">No events.</p>
         ) : (
           <ol className="divide-y divide-border-default/60">
             {events.map(e => (
-              <li key={e.id} className="px-5 py-2 text-sm flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+              <li key={e.id} className="px-4 sm:px-5 py-2 text-sm flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                 <span className="font-medium text-foreground">{e.kind.replace(/[._]/g, ' ')}</span>
                 <span className="text-xs text-foreground-muted">{when(e.created_at)}</span>
                 {e.actor && <span className="text-xs text-foreground-muted">{e.actor}</span>}
@@ -300,7 +300,7 @@ function AgentCard({ contact: c, agent, canWrite, busy, reason, setReason, act }
                     <th className="py-1.5 pr-3">Status</th>
                     <th className="py-1.5 pr-3">Reason</th>
                     <th className="py-1.5 pr-3">Instruction</th>
-                    <th className="py-1.5">Attempts</th>
+                    <th className="py-1.5 text-right">Attempts</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -311,7 +311,7 @@ function AgentCard({ contact: c, agent, canWrite, busy, reason, setReason, act }
                       <td className="py-1.5 pr-3"><Badge tone={TASK_TONE[t.status]}>{t.status}</Badge></td>
                       <td className="py-1.5 pr-3">{t.reason || '-'}</td>
                       <td className="py-1.5 pr-3 max-w-xs" title={t.instruction ?? undefined}>{truncate(t.instruction)}</td>
-                      <td className="py-1.5 tabular-nums">{t.attempts}</td>
+                      <td className="py-1.5 text-right tabular-nums">{t.attempts}</td>
                     </tr>
                   ))}
                 </tbody>

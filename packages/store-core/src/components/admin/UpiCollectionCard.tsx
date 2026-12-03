@@ -90,7 +90,7 @@ export default function UpiCollectionCard() {
   const [vpaSaving, setVpaSaving] = useState(false)
 
   if (error) return null
-  if (!data) return <div className="h-14 rounded-xl border border-border-default bg-surface-elevated animate-pulse" />
+  if (!data) return <div className="h-[46px] rounded-xl border border-border-default bg-surface-elevated animate-pulse" />
 
   const pp: UpiPhonePeInfo = data.phonepe ?? {}
   const alerts = data.alerts ?? null
@@ -100,6 +100,8 @@ export default function UpiCollectionCard() {
   const confirmation = alerts?.gmailConfirmation ?? null
   const confirmLink = googleLink(confirmation?.link)
   const vpaValid = vpaEdit !== null && VPA_RE.test(vpaEdit.trim())
+
+  const summary = prov.label + (data.provider === 'phonepe' ? (pp.clientId ? ` · ${pp.clientId}` : '') : data.vpa ? ` · ${data.vpa}` : '')
 
   const copy = (v: string) => navigator.clipboard?.writeText(v).then(() => toast.success('Copied.'))
 
@@ -149,13 +151,12 @@ export default function UpiCollectionCard() {
 
   return (
     <div className="rounded-xl border border-border-default bg-surface-elevated">
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left sm:px-5">
         <span className="flex min-w-0 items-center gap-2">
           {open ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
-          <span className="shrink-0 text-sm font-semibold text-foreground">UPI collection</span>
-          <span className="truncate text-xs text-foreground-muted">
-            {prov.label}
-            {data.provider === 'phonepe' ? (pp.clientId ? ` · ${pp.clientId}` : '') : data.vpa ? ` · ${data.vpa}` : ''}
+          <span className="shrink-0 text-sm font-semibold uppercase tracking-wide text-foreground">UPI collection</span>
+          <span className="truncate text-xs text-foreground-muted" title={summary}>
+            {summary}
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-2">
@@ -173,7 +174,7 @@ export default function UpiCollectionCard() {
       </button>
 
       {open && (
-        <div className="space-y-5 border-t border-border-default px-4 py-4 text-sm">
+        <div className="space-y-5 border-t border-border-default p-4 text-sm sm:px-5">
           <div className="space-y-1">
             <p className={subhead}>In effect</p>
             <p className="font-medium text-foreground">{data.killed ? `UPI is off (would use: ${prov.label})` : prov.label}</p>
@@ -188,7 +189,7 @@ export default function UpiCollectionCard() {
               <div className="flex flex-wrap items-center gap-2">
                 {data.vpa ? <code className="break-all font-mono text-sm text-foreground">{data.vpa}</code> : <span className="text-xs text-red-600 dark:text-red-400">Not set</span>}
                 {data.vpa && (
-                  <button type="button" title="Copy UPI ID" aria-label="Copy UPI ID" onClick={() => copy(data.vpa!)} className="control-sm border border-border-default">
+                  <button type="button" title="Copy UPI ID" aria-label="Copy UPI ID" onClick={() => copy(data.vpa!)} className="control-sm control-icon shrink-0 border border-border-default">
                     <Copy className="h-3.5 w-3.5" />
                   </button>
                 )}
@@ -251,7 +252,7 @@ export default function UpiCollectionCard() {
               <div className="flex flex-wrap items-center gap-2">
                 <p className={subhead}>Bank alerts</p>
                 <span className={badgeCls(alerts.connected ? 'green' : 'amber')}>{alerts.connected ? 'connected' : 'not connected'}</span>
-                <button type="button" onClick={reload} title="Refresh" aria-label="Refresh" className="control-sm border border-border-default">
+                <button type="button" onClick={reload} title="Refresh" aria-label="Refresh" className="control-sm control-icon shrink-0 border border-border-default">
                   <RefreshCw className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -261,8 +262,8 @@ export default function UpiCollectionCard() {
                 {typeof alerts.trustedCount30d === 'number' && alerts.trustedCount30d > 0 ? ` ${alerts.trustedCount30d} verified in the last 30 days.` : ''}
               </p>
               <div className="flex items-center gap-2">
-                <code className="min-w-0 flex-1 truncate rounded-md bg-surface-secondary px-2 py-1.5 text-xs">{alerts.address}</code>
-                <button type="button" title="Copy forwarding address" aria-label="Copy forwarding address" onClick={() => copy(alerts.address!)} className="control-sm border border-border-default">
+                <code className="min-w-0 flex-1 truncate rounded-md bg-surface-secondary px-2 py-1.5 text-xs" title={alerts.address}>{alerts.address}</code>
+                <button type="button" title="Copy forwarding address" aria-label="Copy forwarding address" onClick={() => copy(alerts.address!)} className="control-sm control-icon shrink-0 border border-border-default">
                   <Copy className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -278,7 +279,7 @@ export default function UpiCollectionCard() {
                         <>
                           <span className="text-foreground-muted">Code</span>
                           <code className="font-mono text-sm font-semibold text-foreground">{confirmation.code}</code>
-                          <button type="button" title="Copy code" aria-label="Copy code" onClick={() => copy(confirmation.code!)} className="control-sm border border-border-default">
+                          <button type="button" title="Copy code" aria-label="Copy code" onClick={() => copy(confirmation.code!)} className="control-sm control-icon shrink-0 border border-border-default">
                             <Copy className="h-3.5 w-3.5" />
                           </button>
                         </>
@@ -318,8 +319,8 @@ export default function UpiCollectionCard() {
               <div className="space-y-1.5">
                 <p className="text-xs font-medium text-foreground-secondary">Webhook</p>
                 <div className="flex items-center gap-2">
-                  <code className="min-w-0 flex-1 truncate rounded-md bg-surface-secondary px-2 py-1.5 text-xs">{pp.webhookUrl}</code>
-                  <button type="button" title="Copy" aria-label="Copy webhook URL" onClick={() => copy(pp.webhookUrl!)} className="control-sm border border-border-default">
+                  <code className="min-w-0 flex-1 truncate rounded-md bg-surface-secondary px-2 py-1.5 text-xs" title={pp.webhookUrl}>{pp.webhookUrl}</code>
+                  <button type="button" title="Copy" aria-label="Copy webhook URL" onClick={() => copy(pp.webhookUrl!)} className="control-sm control-icon shrink-0 border border-border-default">
                     <Copy className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -372,6 +373,7 @@ export default function UpiCollectionCard() {
                 </p>
                 <AdminSelect
                   sm
+                  className="[&>label]:mb-1 [&>label]:text-xs"
                   label="Environment"
                   value={form.env}
                   options={[

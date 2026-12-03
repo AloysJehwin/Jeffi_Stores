@@ -35,8 +35,8 @@ const WALLET_PAGES = 100
 
 function Tile({ label, value, tone = 'text-foreground' }: { label: string; value: string; tone?: string }) {
   return (
-    <div className="rounded-lg border border-border-default bg-surface-elevated px-3 py-2.5 sm:p-4 min-w-0">
-      <div className="text-[11px] sm:text-xs text-foreground-muted uppercase tracking-wide font-medium truncate">{label}</div>
+    <div className="rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5 sm:p-4 min-w-0">
+      <div className="text-[11px] sm:text-xs text-foreground-muted uppercase tracking-wide font-medium truncate" title={label}>{label}</div>
       <div className={`text-base sm:text-xl font-bold tabular-nums break-words ${tone}`}>{value}</div>
     </div>
   )

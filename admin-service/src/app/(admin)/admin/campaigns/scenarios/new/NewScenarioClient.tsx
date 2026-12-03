@@ -356,7 +356,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
       <div className="space-y-5">
 
       <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
-        <div className="flex items-center gap-2 mb-1">
+        <div className="flex flex-wrap items-center gap-2 mb-1">
           {(['Describe', 'Review SQL', 'Dry run', 'Save'] as const).map((label, idx) => {
             const active = idx === stepIndex[step]
             const done = idx < stepIndex[step]
@@ -478,7 +478,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
 
           {productSql && (
             <div className="pt-3 border-t border-border-default">
-              <div className="mb-2 flex items-center justify-between">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide">
                   Product query (read-only)
                 </label>
@@ -564,13 +564,13 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
                             <img
                               src={p.image_url}
                               alt=""
-                              className="w-10 h-10 object-cover rounded border border-border-default"
+                              className="w-10 h-10 shrink-0 object-cover rounded border border-border-default"
                             />
                           ) : (
-                            <div className="w-10 h-10 rounded bg-surface-secondary border border-border-default" />
+                            <div className="w-10 h-10 shrink-0 rounded bg-surface-secondary border border-border-default" />
                           )}
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs font-semibold text-foreground truncate">{p.name}</p>
+                            <p className="text-xs font-semibold text-foreground truncate" title={p.name}>{p.name}</p>
                             {p.price != null && (
                               <p className="text-[10px] text-foreground-muted">
                                 ₹{Math.round(p.price).toLocaleString('en-IN')}

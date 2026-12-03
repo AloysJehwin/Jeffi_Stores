@@ -28,7 +28,7 @@ function TagRow({ t }: { t: TagEntry }) {
       className="flex items-center justify-between gap-3 py-2 hover:bg-surface-secondary/50 -mx-2 px-2 rounded-lg transition-colors"
     >
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-foreground truncate">{t.name}</p>
+        <p className="text-sm font-medium text-foreground truncate" title={t.name}>{t.name}</p>
         <span className="inline-block px-2 py-0.5 mt-0.5 bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 rounded-full text-[10px] font-medium">
           {t.tag}
         </span>
@@ -45,7 +45,7 @@ export default function RecentTagsCard({ items }: { items: TagEntry[] }) {
 
   return (
     <>
-      <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+      <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Recently Tagged</h2>
           {hasMore && (

@@ -51,7 +51,7 @@ export default function ConnectionsGear({
         onClick={() => onOpenChange(true)}
         title={`${title}: ${STATE_TEXT[state]}`}
         aria-label={`${title} (${STATE_TEXT[state]})`}
-        className="relative inline-flex items-center justify-center w-9 h-control-sm rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary transition-colors"
+        className="relative inline-flex items-center justify-center w-8 h-control-sm rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary transition-colors"
       >
         <Settings className="w-4 h-4" />
         <span

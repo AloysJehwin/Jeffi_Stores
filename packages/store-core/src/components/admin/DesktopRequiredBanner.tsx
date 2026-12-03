@@ -5,7 +5,7 @@ export default function DesktopRequiredBanner() {
   const params = useSearchParams()
   if (!params.get('desktop_required')) return null
   return (
-    <div className="md:hidden mb-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700 rounded-lg px-4 py-3 flex items-start gap-3">
+    <div className="md:hidden mx-4 mt-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700 rounded-lg px-4 py-3 flex items-start gap-3">
       <svg
         className="w-5 h-5 text-amber-600 shrink-0 mt-0.5"
         fill="none"

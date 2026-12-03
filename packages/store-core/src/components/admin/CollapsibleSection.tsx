@@ -13,7 +13,7 @@ interface Props {
 export default function CollapsibleSection({ title, count, defaultOpen = false, children, className }: Props) {
   const [open, setOpen] = useState(defaultOpen)
   return (
-    <div className={className ?? 'bg-surface-elevated rounded-xl border border-border-default p-5'}>
+    <div className={className ?? 'bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5'}>
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
@@ -21,7 +21,7 @@ export default function CollapsibleSection({ title, count, defaultOpen = false, 
         className="w-full flex items-center justify-between gap-3 group"
       >
         <span className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-foreground-muted uppercase tracking-widest">{title}</span>
+          <span className="text-sm font-semibold text-foreground uppercase tracking-wide">{title}</span>
           {typeof count === 'number' && count > 0 && (
             <span className="text-xs font-semibold bg-surface-secondary text-foreground-secondary px-1.5 py-0.5 rounded-full tabular-nums">
               {count}

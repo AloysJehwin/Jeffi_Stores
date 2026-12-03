@@ -24,7 +24,7 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between px-5 py-3 hover:bg-surface-secondary transition-colors focus:outline-none"
+        className="w-full flex items-center justify-between px-4 sm:px-5 py-3 hover:bg-surface-secondary transition-colors focus:outline-none"
       >
         <div className="flex items-center gap-2">
           <p className="text-xs uppercase tracking-wide text-foreground-muted font-medium">My Pending Tasks</p>
@@ -63,12 +63,12 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
 
       {/* Collapsed summary — shows when closed and has tasks */}
       {!open && tasks.length > 0 && (
-        <div className="px-5 py-2 border-t border-border-default/50 flex items-center gap-3 text-xs text-foreground-muted">
-          <span className="flex items-center gap-1">
+        <div className="px-4 sm:px-5 py-2 border-t border-border-default/50 flex items-center gap-3 text-xs text-foreground-muted">
+          <span className="flex shrink-0 items-center gap-1">
             <span className={`w-1.5 h-1.5 rounded-full ${overdueCount > 0 ? 'bg-red-500' : 'bg-amber-500'}`} />
             {overdueCount > 0 ? `${overdueCount} overdue` : `${tasks.length} pending`}
           </span>
-          {tasks[0] && <span className="truncate text-foreground-secondary">{tasks[0].title}</span>}
+          {tasks[0] && <span title={tasks[0].title} className="min-w-0 truncate text-foreground-secondary">{tasks[0].title}</span>}
         </div>
       )}
 
@@ -82,17 +82,17 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
                   <li key={t.id}>
                     <Link
                       href={viewAllHref}
-                      className="flex items-center gap-3 px-5 py-2.5 group hover:bg-surface-secondary transition-colors"
+                      className="flex items-center gap-3 px-4 sm:px-5 py-2.5 group hover:bg-surface-secondary transition-colors"
                     >
                       <span
                         className={`w-1.5 h-1.5 rounded-full shrink-0 ${t.priority === 'urgent' ? 'bg-red-500' : t.priority === 'high' ? 'bg-amber-500' : 'bg-foreground-muted/50'}`}
                       />
                       <span className="flex-1 min-w-0">
-                        <span className="block text-sm text-foreground group-hover:text-accent-600 transition-colors truncate">
+                        <span title={t.title} className="block text-sm text-foreground group-hover:text-accent-600 transition-colors truncate">
                           {t.title}
                         </span>
                         {t.customer_name && (
-                          <span className="block text-xs text-foreground-muted truncate">{t.customer_name}</span>
+                          <span title={t.customer_name} className="block text-xs text-foreground-muted truncate">{t.customer_name}</span>
                         )}
                       </span>
                       {t.due_date && (
@@ -109,13 +109,13 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
                 ))}
               </ul>
               {pager.hasNext || pager.page > 1 ? (
-                <div className="px-4 pb-2.5 border-t border-border-default/50">
+                <div className="px-4 sm:px-5 pb-2.5 border-t border-border-default/50">
                   <Pager control={pager} noun="tasks" />
                 </div>
               ) : null}
             </>
           ) : (
-            <div className="flex items-center gap-2.5 px-5 py-3 text-foreground-muted">
+            <div className="flex items-center gap-2.5 px-4 sm:px-5 py-3 text-foreground-muted">
               <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-green-500/10 text-green-600 dark:text-green-400 shrink-0">
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />

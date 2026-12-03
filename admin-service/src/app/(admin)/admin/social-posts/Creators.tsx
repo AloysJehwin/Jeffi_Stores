@@ -1,9 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { ShieldOff, Trash2 } from 'lucide-react'
+import IconButton from '@/components/ui/IconButton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit'
-import { Badge, Section, Table, api, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/channels/ui'
+import { Badge, Section, Table, api, btnPrimary, inputCls, when } from '@/components/admin/channels/ui'
 
 interface Creator {
   id: string
@@ -101,7 +103,7 @@ export default function Creators() {
       label: 'Post',
       render: (p: Post) =>
         p.permalink ? (
-          <a href={p.permalink} target="_blank" rel="noreferrer" className="text-accent-500 hover:underline">
+          <a href={p.permalink} target="_blank" rel="noreferrer" title={p.caption || undefined} className="text-accent-500 hover:underline">
             {p.caption ? p.caption.slice(0, 60) : 'View post'}
           </a>
         ) : (
@@ -123,14 +125,16 @@ export default function Creators() {
       label: '',
       render: (p: Perm) =>
         canWrite && p.creatorId && !p.status.startsWith('REVOKED') ? (
-          <button
-            type="button"
-            className={btnGhost}
-            disabled={busy}
-            onClick={() => act(network === 'instagram' ? { network, action: 'revoke_ad_permission', creatorId: p.creatorId! } : { network, action: 'revoke_ad_permission', partnerPageId: p.creatorId! })}
-          >
-            Revoke
-          </button>
+          <div className="flex justify-end">
+            <IconButton
+              icon={ShieldOff}
+              size="sm"
+              variant="danger"
+              label="Revoke"
+              disabled={busy}
+              onClick={() => act(network === 'instagram' ? { network, action: 'revoke_ad_permission', creatorId: p.creatorId! } : { network, action: 'revoke_ad_permission', partnerPageId: p.creatorId! })}
+            />
+          </div>
         ) : null,
     },
   ]
@@ -157,7 +161,12 @@ export default function Creators() {
               {
                 key: 'x',
                 label: '',
-                render: c => (canWrite ? <button type="button" className={btnGhost} disabled={busy} onClick={() => act({ network: 'instagram', action: 'remove', creatorId: c.id })}>Remove</button> : null),
+                render: c =>
+                  canWrite ? (
+                    <div className="flex justify-end">
+                      <IconButton icon={Trash2} size="sm" variant="danger" label="Remove" disabled={busy} onClick={() => act({ network: 'instagram', action: 'remove', creatorId: c.id })} />
+                    </div>
+                  ) : null,
               },
             ]}
           />

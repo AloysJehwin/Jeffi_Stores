@@ -87,7 +87,7 @@ function InputsForm({ inputs, submitLabel, busy, disabled, withDue, onSubmit }: 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {entries.map(([k, s]) => {
           const label = (
-            <span className="flex flex-wrap items-center gap-1.5">
+            <span className="flex min-h-5 flex-wrap items-center gap-1.5">
               <span className="font-mono">{k}</span>
               {s.required && <Badge tone="blue">Required</Badge>}
             </span>
@@ -96,7 +96,7 @@ function InputsForm({ inputs, submitLabel, busy, disabled, withDue, onSubmit }: 
           let field: React.ReactNode
           if (s.type === 'boolean')
             field = (
-              <label className="flex items-center gap-2 text-sm text-foreground">
+              <label className="flex h-control items-center gap-2 text-sm text-foreground">
                 <input type="checkbox" checked={!!vals[k]} onChange={e => set(k, e.target.checked)} />
                 Yes
               </label>
@@ -228,7 +228,7 @@ function ImportPanel({ agentId, inputs, disabled, onCreated }: { agentId: string
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {entries.map(([k, s]) => (
               <label key={k} className="text-xs text-foreground-muted space-y-1 block">
-                <span className="flex flex-wrap items-center gap-1.5">
+                <span className="flex min-h-5 flex-wrap items-center gap-1.5">
                   <span className="font-mono">{k}</span>
                   {s.required && <Badge tone="blue">Required</Badge>}
                 </span>

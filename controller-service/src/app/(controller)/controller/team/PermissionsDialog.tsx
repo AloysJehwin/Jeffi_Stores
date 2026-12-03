@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { btnPrimary, btnGhost } from '@/components/admin/kit/core'
+import { badgeCls } from '@/components/admin/kit/tones'
 import { AREA_LABELS, CONTROLLER_AREAS, effectiveScopes, hasControllerScope, isCustomScopes, presetScopes, ROLE_LABELS, sameScopes, type ControllerRole, type ControllerScope } from '@/lib/controller-auth/roles'
 
 export interface ScopeMember {
@@ -72,7 +73,7 @@ export default function PermissionsDialog({
         <div className="flex items-center gap-2 text-sm text-foreground-muted">
           <span>Starts from the {ROLE_LABELS[m.role]} role.</span>
           {custom && (
-            <span data-testid="custom-badge" className="rounded-full bg-surface-secondary px-2 py-0.5 text-xs font-medium text-foreground">
+            <span data-testid="custom-badge" className={badgeCls('muted')}>
               Custom
             </span>
           )}

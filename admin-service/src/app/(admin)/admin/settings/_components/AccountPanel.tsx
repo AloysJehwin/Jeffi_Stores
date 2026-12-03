@@ -6,6 +6,7 @@ import { headers } from 'next/headers'
 import { ADMIN_SCOPES, isPlatformOwner } from '@/lib/auth/scopes'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import SettingsHub from '@/components/admin/SettingsHub'
+import { Card } from '@/components/admin/kit/layout'
 
 async function getAdminInfo(adminId: string) {
   return queryOne(
@@ -44,12 +45,9 @@ export default async function AccountPanel() {
       <div className="p-4 sm:p-6 space-y-5">
         {/* ── Account ─────────────────────────────────────────────── */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="bg-surface-elevated rounded-xl border border-border-default shadow-sm">
-            <div className="px-5 py-4 border-b border-border-default">
-              <h2 className="text-sm font-semibold text-foreground">Account</h2>
-            </div>
+          <Card title="Account">
             {adminInfo && (
-              <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
                 <div>
                   <p className="text-foreground-muted text-xs mb-0.5">Name</p>
                   <p className="font-medium text-foreground">
@@ -84,7 +82,7 @@ export default async function AccountPanel() {
                   <p className="text-foreground-muted text-xs mb-1.5">Scopes</p>
                   <div className="flex flex-wrap gap-1.5">
                     {isSuperAdmin ? (
-                      <span className="px-2 py-0.5 bg-purple-500/10 text-purple-700 dark:text-purple-400 rounded-full text-xs font-medium">
+                      <span className="px-2 py-0.5 bg-purple-500/10 text-purple-700 dark:text-purple-400 rounded-md text-xs font-medium">
                         All Access
                       </span>
                     ) : (adminInfo.scopes || []).length > 0 ? (
@@ -103,35 +101,22 @@ export default async function AccountPanel() {
                 </div>
               </div>
             )}
-          </div>
+          </Card>
 
-          <div className="bg-surface-elevated rounded-xl border border-border-default shadow-sm">
-            <div className="px-5 py-4 border-b border-border-default">
-              <h2 className="text-sm font-semibold text-foreground">Two-Factor Authentication</h2>
-            </div>
-            <div className="p-5">
-              <TwoFactorCard />
-            </div>
-          </div>
+          <Card title="Two-Factor Authentication">
+            <TwoFactorCard />
+          </Card>
 
-          <div className="bg-surface-elevated rounded-xl border border-border-default shadow-sm">
-            <div className="px-5 py-4 border-b border-border-default">
-              <h2 className="text-sm font-semibold text-foreground">Mobile number</h2>
-            </div>
-            <div className="p-5">
-              <MobileNumberCard />
-            </div>
-          </div>
+          <Card title="Mobile number">
+            <MobileNumberCard />
+          </Card>
 
           <ExtensionTokenCard />
         </section>
 
         {/* ── System info ─────────────────────────────────────────── */}
-        <section className="bg-surface-elevated rounded-xl border border-border-default shadow-sm">
-          <div className="px-5 py-4 border-b border-border-default">
-            <h2 className="text-sm font-semibold text-foreground">System</h2>
-          </div>
-          <div className="p-5 flex flex-wrap gap-8 text-sm">
+        <Card title="System">
+          <div className="flex flex-wrap gap-x-8 gap-y-4 text-sm">
             <div>
               <p className="text-xs text-foreground-muted mb-0.5">Platform</p>
               <p className="font-medium text-foreground">{storeName} Admin</p>
@@ -161,7 +146,7 @@ export default async function AccountPanel() {
               </>
             )}
           </div>
-        </section>
+        </Card>
       </div>
     </>
   )

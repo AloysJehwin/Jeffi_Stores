@@ -198,7 +198,7 @@ function Body({ d }: { d: ProductsOverviewData }) {
                 {h.samples[i.id]?.length > 0 && (
                   <ul className="mt-2 space-y-1 text-xs">
                     {h.samples[i.id].map(s => (
-                      <li key={s.id} className="truncate">
+                      <li key={s.id} className="truncate" title={s.name}>
                         <Link
                           href={ap(`/admin/products/${s.id}${canWrite ? '/edit' : ''}`)}
                           className="text-foreground-secondary hover:text-accent-500"

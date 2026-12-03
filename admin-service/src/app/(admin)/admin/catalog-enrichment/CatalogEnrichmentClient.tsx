@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, InfiniteFooter, PageBody, PageHeader, badgeCls,
 import { LoadingTable } from '@/components/admin/kit/skeleton'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import AdminSelect from '@/components/admin/AdminSelect'
+import IconButton from '@/components/ui/IconButton'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import EnrichmentOverview from './EnrichmentOverview'
 import EntityEnrichmentPanel from './EntityEnrichmentPanel'
@@ -355,7 +356,7 @@ export default function CatalogEnrichmentPage() {
                             <p className="text-[10px] text-foreground-muted mt-0.5">{item.model}</p>
                           </td>
                           <td className="px-4 py-3 hidden md:table-cell max-w-xs">
-                            <p className="text-xs text-foreground line-clamp-2">{item.ai_description}</p>
+                            <p className="text-xs text-foreground line-clamp-2" title={item.ai_description}>{item.ai_description}</p>
                           </td>
                           <td className="px-4 py-3 hidden lg:table-cell">
                             <TagList tags={item.ai_use_cases} max={4} />
@@ -372,39 +373,30 @@ export default function CatalogEnrichmentPage() {
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-1">
-                              <button
+                              <IconButton
+                                size="sm"
+                                icon={expanded.has(item.id) ? ChevronUp : ChevronDown}
+                                label="Expand"
                                 onClick={() => toggleExpand(item.id)}
-                                className="p-1 text-foreground-muted hover:text-foreground rounded"
-                                title="Expand"
-                              >
-                                {expanded.has(item.id) ? (
-                                  <ChevronUp className="w-3.5 h-3.5" />
-                                ) : (
-                                  <ChevronDown className="w-3.5 h-3.5" />
-                                )}
-                              </button>
+                              />
                               {item.status === 'proposed' && (
                                 <RequireWrite scope="catalog_enrichment:write">
-                                  <button
-                                    disabled={busyId === item.id}
+                                  <IconButton
+                                    size="sm"
+                                    variant="accent"
+                                    icon={CheckCircle}
+                                    label="Approve"
+                                    busy={busyId === item.id}
                                     onClick={() => decide(item.id, 'approve')}
-                                    className="p-1 text-accent-500 hover:text-accent-600 disabled:opacity-50"
-                                    title="Approve"
-                                  >
-                                    {busyId === item.id ? (
-                                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                    ) : (
-                                      <CheckCircle className="w-3.5 h-3.5" />
-                                    )}
-                                  </button>
-                                  <button
+                                  />
+                                  <IconButton
+                                    size="sm"
+                                    variant="danger"
+                                    icon={XCircle}
+                                    label="Reject"
                                     disabled={busyId === item.id}
                                     onClick={() => decide(item.id, 'reject')}
-                                    className="p-1 text-red-500 hover:text-red-600 disabled:opacity-50"
-                                    title="Reject"
-                                  >
-                                    <XCircle className="w-3.5 h-3.5" />
-                                  </button>
+                                  />
                                 </RequireWrite>
                               )}
                             </div>

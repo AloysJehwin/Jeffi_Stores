@@ -66,7 +66,7 @@ function SubVariantHover({ v, subs, shelfStock }: { v: any; subs: any[]; shelfSt
               <div key={sv.id} className="space-y-1">
                 <div className="flex items-center justify-between gap-3 text-xs">
                   <div className="flex min-w-0 flex-col">
-                    <span className="truncate font-medium text-foreground">{sv.sub_variant_name}</span>
+                    <span className="truncate font-medium text-foreground" title={sv.sub_variant_name}>{sv.sub_variant_name}</span>
                     {sv.sku && (
                       <span className="inline-flex items-center gap-1 font-mono text-[10px] text-foreground-muted">
                         {sv.sku}
@@ -105,7 +105,7 @@ export function VariantsTable({ productId, productActive, variants, shelfStock, 
   return (
     <Card title={<>Variants ({variants.length})</>} flush>
       <div className="overflow-x-auto border-t border-border-default">
-        <table className="w-full text-sm">
+        <table className="w-full text-sm tabular-nums">
           <thead className="border-b border-border-default bg-surface-secondary">
             <tr>
               <th className={`${th} text-left`}>Image</th>

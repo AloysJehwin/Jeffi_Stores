@@ -39,7 +39,7 @@ export function AttentionCard({ items, className = '' }: { items: AttentionItem[
                 <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${cls}`} aria-label={it.severity} />
                 <div className="min-w-0">
                   <p className="text-sm text-foreground">{it.title}</p>
-                  {it.sub && <p className="truncate text-xs text-foreground-muted">{it.sub}</p>}
+                  {it.sub && <p className="truncate text-xs text-foreground-muted" title={it.sub}>{it.sub}</p>}
                 </div>
               </div>
             )
@@ -129,7 +129,7 @@ export function TopStoresCard({ top }: { top: HomeTopStores }) {
               <tbody className="divide-y divide-border-default">
                 {top.by_revenue.map(r => (
                   <tr key={r.id}>
-                    <td className={`${td} truncate pr-2`}>
+                    <td className={`${td} truncate pr-2`} title={r.name}>
                       <Link href={`/billing/${r.id}`} className="hover:text-accent-600">
                         {r.name}
                       </Link>
@@ -160,7 +160,7 @@ export function TopStoresCard({ top }: { top: HomeTopStores }) {
               <tbody className="divide-y divide-border-default">
                 {top.by_usage.map(r => (
                   <tr key={r.id}>
-                    <td className={`${td} truncate pr-2`}>
+                    <td className={`${td} truncate pr-2`} title={r.name}>
                       <Link href={`/tenants/${r.id}`} className="hover:text-accent-600">
                         {r.name}
                       </Link>

@@ -134,7 +134,7 @@ export function ChangeEntry({ item, noun }: { item: ChangeItem; noun: string; la
     <li className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2 border-b border-border-default last:border-0 sm:grid sm:grid-cols-[minmax(0,10rem)_5.5rem_minmax(0,1fr)]">
       <span className="flex items-center gap-1.5 min-w-0">
         <ActorIcon actor={item.actor} size="sm" />
-        <span className="text-xs font-medium text-foreground truncate">{item.actor.name}</span>
+        <span title={item.actor.name} className="text-xs font-medium text-foreground truncate">{item.actor.name}</span>
       </span>
       <span className="text-xs text-foreground-muted whitespace-nowrap sm:pt-0.5" title={`${formatWhen(item.at)}${item.ip ? ` · ${item.ip}` : ''}`}>
         {timeAgo(item.at)}
@@ -259,17 +259,17 @@ export default function ChangeLog({ kind, id, variant = 'card', title, preset, v
           type="button"
           onClick={() => setOpen(o => !o)}
           aria-expanded={open}
-          className="w-full flex items-center justify-between gap-2 px-5 py-3 text-left hover:bg-surface-secondary/40 transition-colors"
+          className="w-full flex items-center justify-between gap-2 px-4 sm:px-5 py-3 text-left hover:bg-surface-secondary/40 transition-colors"
         >
           <span className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-foreground">
-            <History className="w-4 h-4 text-foreground-muted" />
+            <History className="w-4 h-4 shrink-0 text-foreground-muted" />
             {title ?? 'Change log'}
             {variant === 'card' && <span className="font-normal text-xs text-foreground-muted">Who changed what, and when</span>}
           </span>
-          <ChevronDown className={`w-4 h-4 text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`} />
+          <ChevronDown className={`w-4 h-4 shrink-0 text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
         {open && (
-          <div className="px-5 pb-4 pt-1 border-t border-border-default">
+          <div className="px-4 sm:px-5 pb-4 pt-1 border-t border-border-default">
             <ChangeList log={log} noun={noun} preset={preset} />
           </div>
         )}
@@ -297,7 +297,7 @@ export default function ChangeLog({ kind, id, variant = 'card', title, preset, v
                 <ActorIcon actor={i.actor} size="sm" />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-foreground break-words">{oneLine(i, noun)}</p>
-                  <p className="text-[11px] text-foreground-muted truncate" title={formatWhen(i.at)}>
+                  <p className="text-[11px] text-foreground-muted truncate" title={`${i.actor.name} · ${formatWhen(i.at)}`}>
                     {i.actor.name} · {timeAgo(i.at)}
                   </p>
                 </div>

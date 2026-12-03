@@ -159,7 +159,7 @@ function ProductList({
     <ul className="divide-y divide-border-default/60">
       {rows.map(r => (
         <li key={r.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-          <ProductLink productId={r.id} className="min-w-0 truncate text-foreground hover:text-accent-500">
+          <ProductLink productId={r.id} title={r.name} className="min-w-0 truncate text-foreground hover:text-accent-500">
             {r.name}
           </ProductLink>
           <span className="shrink-0 text-xs text-foreground-secondary tabular-nums">{metric(r)}</span>

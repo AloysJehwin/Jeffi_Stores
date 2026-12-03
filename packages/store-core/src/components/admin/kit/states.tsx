@@ -77,15 +77,17 @@ export function ListSkeleton({ kpis = 3, rows = 8, cols = 5, header = true }: { 
     <div className="space-y-5 animate-pulse">
       {header && <HeaderSkeleton />}
       {kpis > 0 && (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-          {Array.from({ length: kpis }).map((_, i) => (
-            <div key={i} className={`${card} h-[84px]`} />
-          ))}
+        <div className="kpi-grid">
+          <div>
+            {Array.from({ length: kpis }).map((_, i) => (
+              <div key={i} className={`${card} h-16`} />
+            ))}
+          </div>
         </div>
       )}
       <div className="flex gap-2">
-        <div className={`h-control w-40 ${card} rounded-lg`} />
         <div className={`h-control flex-1 ${card} rounded-lg`} />
+        <div className={`h-control w-40 ${card} rounded-lg`} />
       </div>
       <TableSkeleton rows={rows} cols={cols} />
     </div>
@@ -102,8 +104,8 @@ export function DetailSkeleton({ kpis = 3 }: { kpis?: number }) {
           <div key={i} className={`${card} h-[84px]`} />
         ))}
       </div>
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <div className={`${card} h-72 xl:col-span-2`} />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 xl:grid-cols-4">
+        <div className={`${card} h-72 lg:col-span-2 xl:col-span-3`} />
         <div className={`${card} h-72`} />
       </div>
     </div>
@@ -116,7 +118,7 @@ export function FormSkeleton({ sections = 2 }: { sections?: number }) {
     <div className="space-y-5 animate-pulse">
       <HeaderSkeleton />
       {Array.from({ length: sections }).map((_, i) => (
-        <div key={i} className={`${card} space-y-4 p-5`}>
+        <div key={i} className={`${card} space-y-4 p-4 sm:p-5`}>
           <div className={`h-4 w-40 ${bar}`} />
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {Array.from({ length: 4 }).map((__, j) => (

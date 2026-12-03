@@ -119,7 +119,7 @@ export function insightsExportQuery(title: string, s: InsightsSeries<unknown>, f
 function Stat({ label, value, sub, accent }: InsightsStat) {
   return (
     <div className="min-w-0">
-      <p className="truncate text-[11px] text-foreground-muted">{label}</p>
+      <p className="truncate text-[11px] text-foreground-muted" title={label}>{label}</p>
       <p className="mt-0.5 text-xl font-semibold tabular-nums leading-tight" style={accent ? { color: acc(600) } : undefined}>
         {value}
       </p>
@@ -272,7 +272,7 @@ export function InsightsDrawer<E = unknown>({
               <h2 id={titleId} className="text-base font-semibold text-foreground">
                 {title}
               </h2>
-              <p className="mt-0.5 truncate text-[11px] text-foreground-muted">
+              <p className="mt-0.5 truncate text-[11px] text-foreground-muted" title={`${subtitle ? `${subtitle} · ` : ''}${range}`}>
                 {subtitle ? `${subtitle} · ` : ''}
                 {range}
               </p>
