@@ -54,6 +54,8 @@
     "cli:manifest": "tsx scripts/gen-admin-manifest.ts",
     "cli:check": "tsx scripts/gen-admin-manifest.ts --check",
     "cli:build": "node packages/cli/build.mjs",
+    "check:conventions": "node scripts/check-conventions.mjs",
+    "hooks:install": "node scripts/install-hooks.mjs",
     "graphify": "node scripts/graphify.mjs",
     "graphify:update": "node scripts/graphify.mjs update",
     "graphify:split": "node scripts/graphify.mjs split"

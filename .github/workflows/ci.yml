@@ -9,7 +9,7 @@ name: Jeffi Stores Pipeline
 #         ├→ Security                                  │
 #         ├→ Unit tests (12) → Coverage ───────────────┤
 #         ├→ Integration tests · app, API tests · app ─┤  (affected apps only on a PR)
-#         ├→ UI kit, Service API · service, Test ratchets
+#         ├→ UI kit, Service API · service, Test ratchets, Conventions
 #         └→ Images (9, release only, after Lint and Type check)
 #
 # Init decides what a PR touches (scripts/affected.mjs: files to apps and services, store-core through
@@ -579,6 +579,34 @@ jobs:
         run: npm run check:ai-routing
       - run: npm run test:ai-routing
 
+  # docs/CODE_STYLE.md on the pull request's diff. The job succeeds without checking anything on other events, so a
+  # release (which needs every job green) is not held by it.
+  conventions:
+    name: Conventions
+    runs-on: ubuntu-latest
+    needs: init
+    if: ${{ !cancelled() && needs.init.result == 'success' }}
+    permissions: { contents: read, pull-requests: read }
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with: { fetch-depth: 2 }
+      - uses: actions/setup-node@v4
+        if: github.event_name == 'pull_request'
+        with: { node-version: 20 }
+      - name: House rules
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+        # The title is read now, so a re-run sees an edited one.
+        run: |
+          PR_TITLE=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json title --jq .title)
+          export PR_TITLE
+          node scripts/check-conventions.mjs --ci
+
   # Advisory (not in Checks passed): paddlepaddle and its tree are heavy to install; promote it once it has proven
   # reliable and quick.
   ocr:
@@ -816,10 +844,10 @@ jobs:
   checks:
     name: Checks passed
     runs-on: ubuntu-latest
-    needs: [init, lint, typecheck, security, test, coverage, integration, api-db-tests, browser, ui-kit, service-api, ratchets, voice, build, images]
+    needs: [init, lint, typecheck, security, test, coverage, integration, api-db-tests, browser, ui-kit, service-api, ratchets, conventions, voice, build, images]
     # A PR (or a release whose checks all passed) runs this; a release with a failed check skips it, so nobody is
     # asked to approve a broken build. On a release it is also the approval: the `production` environment.
-    if: ${{ always() && (needs.init.outputs.release != 'true' || (needs.lint.result == 'success' && needs.typecheck.result == 'success' && needs.test.result == 'success' && needs.coverage.result == 'success' && needs.integration.result == 'success' && needs.api-db-tests.result == 'success' && needs.browser.result == 'success' && needs.ui-kit.result == 'success' && needs.service-api.result == 'success' && needs.ratchets.result == 'success' && needs.voice.result == 'success' && needs.build.result == 'success' && needs.images.result == 'success')) }}
+    if: ${{ always() && (needs.init.outputs.release != 'true' || (needs.lint.result == 'success' && needs.typecheck.result == 'success' && needs.test.result == 'success' && needs.coverage.result == 'success' && needs.integration.result == 'success' && needs.api-db-tests.result == 'success' && needs.browser.result == 'success' && needs.ui-kit.result == 'success' && needs.service-api.result == 'success' && needs.ratchets.result == 'success' && needs.conventions.result == 'success' && needs.voice.result == 'success' && needs.build.result == 'success' && needs.images.result == 'success')) }}
     environment:
       name: ${{ needs.init.outputs.release == 'true' && 'production' || '' }}
       url: ${{ needs.init.outputs.release == 'true' && 'https://jeffistores.in' || '' }}
