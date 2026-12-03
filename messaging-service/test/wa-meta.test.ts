@@ -5,7 +5,8 @@ vi.mock('../src/pools.js', () => ({ poolsForTenant: vi.fn() }))
 vi.mock('../src/providers/policy.js', () => ({ messagingProvider: vi.fn(async () => 'twilio') }))
 vi.mock('../src/providers/senders.js', () => ({ tenantSender: vi.fn(async () => null) }))
 
-import { buildDefinition, inboxCatalog, mapMetaStatus, minimalPdf, submitStoreTemplates } from '../src/wa-meta'
+import { buildDefinition, inboxCatalog, mapMetaStatus, minimalPdf, storeCatalog, submitStoreTemplates } from '../src/wa-meta'
+import { PLATFORM_TENANT_ID } from '../src/templates-v2'
 import { parseMetaTemplateRef, validateForMeta, metaSamples } from '@jeffi/api-contracts'
 
 const entry = (slug: string) => inboxCatalog().find(t => t.slug === slug)!
@@ -16,6 +17,13 @@ describe('inbox template set', () => {
     for (const s of ['invoice/document', 'quotation/document', 'order/document', 'payment/request', 'chat/followup', 'chat/start']) expect(slugs).toContain(s)
     expect(slugs.some(s => s.startsWith('outreach/') || s.startsWith('otp/'))).toBe(false)
     expect(inboxCatalog().every(t => t.meta_category === 'UTILITY')).toBe(true)
+  })
+
+  it('the store set adds OTP and marketing, and outreach only on the platform number', () => {
+    const store = storeCatalog('t1').map(t => t.slug)
+    expect(store).toEqual(expect.arrayContaining(['otp/verify', 'cart/abandoned', ...inboxCatalog().map(t => t.slug)]))
+    expect(store.some(s => s.startsWith('outreach/'))).toBe(false)
+    expect(storeCatalog(PLATFORM_TENANT_ID).some(t => t.slug.startsWith('outreach/'))).toBe(true)
   })
 
   it.each(['invoice/document', 'quotation/document', 'order/document', 'payment/request', 'chat/followup', 'chat/start'])('%s passes the Meta checks', slug => {

@@ -197,6 +197,93 @@ export async function getBusinessProfile(phoneNumberId: string, token: string): 
   return r.data?.[0] ?? {}
 }
 
+export interface MetaFullProfile extends MetaBusinessProfile {
+  address?: string
+  email?: string
+}
+
+/** Every editable field of the public business profile. */
+export async function getFullBusinessProfile(phoneNumberId: string, token: string): Promise<MetaFullProfile> {
+  const r = await graph<{ data?: MetaFullProfile[] }>(`${phoneNumberId}/whatsapp_business_profile`, {
+    token,
+    query: { fields: 'about,address,description,email,profile_picture_url,websites,vertical' },
+  })
+  return r.data?.[0] ?? {}
+}
+
+/** Meta's `vertical` enum (business profiles reference). */
+export const PROFILE_VERTICALS = [
+  'ALCOHOL', 'APPAREL', 'AUTO', 'BEAUTY', 'EDU', 'ENTERTAIN', 'EVENT_PLAN', 'FINANCE', 'GOVT', 'GROCERY', 'HEALTH', 'HOTEL', 'NONPROFIT',
+  'ONLINE_GAMBLING', 'OTC_DRUGS', 'OTHER', 'PHYSICAL_GAMBLING', 'PROF_SERVICES', 'RESTAURANT', 'RETAIL', 'TRAVEL',
+] as const
+
+export interface BusinessProfileUpdate {
+  about?: string
+  address?: string
+  description?: string
+  email?: string
+  vertical?: string
+  websites?: string[]
+  profile_picture_handle?: string
+}
+
+export async function updateBusinessProfile(phoneNumberId: string, token: string, update: BusinessProfileUpdate): Promise<void> {
+  await graph(`${phoneNumberId}/whatsapp_business_profile`, { method: 'POST', token, body: { messaging_product: 'whatsapp', ...update } })
+}
+
+export interface MetaDisplayName {
+  verified_name?: string
+  name_status?: string
+  new_display_name?: string
+  new_name_status?: string
+}
+
+export async function getDisplayName(phoneNumberId: string, token: string): Promise<MetaDisplayName> {
+  return graph<MetaDisplayName>(phoneNumberId, { token, query: { fields: 'verified_name,name_status,new_display_name,new_name_status' } })
+}
+
+/** Submits a new display name for review (10 changes per 30 days). Once approved the number must be registered again. */
+export async function requestDisplayName(phoneNumberId: string, token: string, name: string): Promise<void> {
+  await graph(phoneNumberId, { method: 'POST', token, query: { new_display_name: name } })
+}
+
+// ── catalog (the store's own WABA) ──
+
+export interface MetaWabaCatalog {
+  id: string
+  name?: string
+}
+
+export async function listWabaCatalogs(wabaId: string, token: string): Promise<MetaWabaCatalog[]> {
+  const r = await graph<{ data?: MetaWabaCatalog[] }>(`${wabaId}/product_catalogs`, { token, query: { fields: 'id,name', limit: '25' } })
+  return r.data ?? []
+}
+
+export async function connectWabaCatalog(wabaId: string, token: string, catalogId: string): Promise<void> {
+  await graph(`${wabaId}/product_catalogs`, { method: 'POST', token, body: { catalog_id: catalogId } })
+}
+
+export async function disconnectWabaCatalog(wabaId: string, token: string, catalogId: string): Promise<void> {
+  await graph(`${wabaId}/product_catalogs`, { method: 'DELETE', token, query: { catalog_id: catalogId } })
+}
+
+export interface MetaCommerceSettings {
+  is_cart_enabled?: boolean
+  is_catalog_visible?: boolean
+}
+
+export async function getCommerceSettings(phoneNumberId: string, token: string): Promise<MetaCommerceSettings> {
+  const r = await graph<{ data?: MetaCommerceSettings[] }>(`${phoneNumberId}/whatsapp_commerce_settings`, { token })
+  return r.data?.[0] ?? {}
+}
+
+export async function setCommerceSettings(phoneNumberId: string, token: string, s: MetaCommerceSettings): Promise<void> {
+  const query: Record<string, string> = {}
+  if (s.is_cart_enabled !== undefined) query.is_cart_enabled = String(s.is_cart_enabled)
+  if (s.is_catalog_visible !== undefined) query.is_catalog_visible = String(s.is_catalog_visible)
+  await graph(`${phoneNumberId}/whatsapp_commerce_settings`, { method: 'POST', token, query })
+}
+
 /** A number that is not on the WhatsApp Business app is registered for Cloud API with a 6-digit two-step PIN. */
 export async function registerNumber(phoneNumberId: string, token: string, pin: string): Promise<void> {
   await graph(`${phoneNumberId}/register`, { method: 'POST', token, body: { messaging_product: 'whatsapp', pin } })

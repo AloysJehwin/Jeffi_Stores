@@ -25,7 +25,7 @@ export class WhatsAppConnectError extends Error {
 }
 
 /** Meta's error codes → what the store owner can act on. */
-function friendly(e: unknown): WhatsAppConnectError {
+export function friendly(e: unknown): WhatsAppConnectError {
   if (e instanceof WhatsAppConnectError) return e
   if (e instanceof MetaGraphError) {
     const ref = e.traceId ? ` (Meta ref ${e.traceId})` : ''

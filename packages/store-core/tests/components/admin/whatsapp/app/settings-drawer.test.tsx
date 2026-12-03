@@ -49,7 +49,8 @@ describe('SettingsDrawer', () => {
     fireEvent.click(screen.getByText('Disconnect'))
     fireEvent.click(screen.getByText('Keep it'))
     expect(screen.queryByText('Yes, disconnect')).toBeNull()
-    expect(fetchMock).not.toHaveBeenCalled()
+    // Only the profile and catalog blocks' reads; nothing was disconnected.
+    expect(fetchMock.mock.calls.filter(c => c[1]?.method !== 'GET')).toEqual([])
   })
 
   it('hides Disconnect and Resubmit and disables the AI form for non-owners', () => {

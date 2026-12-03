@@ -7,6 +7,7 @@ import { Badge, btnGhost, btnPrimary, inputCls, useActionToast, type Tone } from
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { DEFAULT_INBOX_SETTINGS, type InboxSettings } from '@/lib/support/inbox-types'
 import { waApi } from './api'
+import { BusinessProfileBlock, CatalogBlock } from './BusinessSections'
 import { useWaApp } from './context'
 
 const TIME_SLOTS = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
@@ -120,6 +121,9 @@ export default function SettingsDrawer({ onClose }: { onClose: () => void }) {
             )}
           </Block>
         )}
+
+        {c && <BusinessProfileBlock owner={owner} />}
+        {c && <CatalogBlock owner={owner} />}
 
         <AiSettings key={JSON.stringify(settings)} settings={settings} owner={owner} onSaved={refresh} />
       </div>

@@ -13,7 +13,7 @@ import { messagingProvider } from '../src/providers/policy'
 import { tenantSender } from '../src/providers/senders'
 import * as meta from '../src/providers/meta'
 import * as tpl from '../src/templates-v2'
-import { inboxCatalog, inboxTemplates, listStoreTemplates, startMetaTemplateSync, submitStoreTemplates, syncStoreTemplates } from '../src/wa-meta'
+import { inboxCatalog, inboxTemplates, storeCatalog, listStoreTemplates, startMetaTemplateSync, submitStoreTemplates, syncStoreTemplates } from '../src/wa-meta'
 
 const sender = { provider: 'meta', config: { access_token: 't', waba_id: 'w', phone_number_id: 'p' } }
 let rows: any[]
@@ -57,9 +57,9 @@ describe('submitStoreTemplates', () => {
     await expect(submitStoreTemplates('t1')).rejects.toMatchObject({ status: 409, code: 'no_meta_sender' })
   })
 
-  it('submits every inbox template, uploading each header sample kind once', async () => {
+  it('submits every store template, uploading each header sample kind once', async () => {
     const res = await submitStoreTemplates('t1')
-    const cat = inboxCatalog()
+    const cat = storeCatalog('t1')
     expect(res).toHaveLength(cat.length)
     expect(res.every(r => r.status === 'pending')).toBe(true)
     expect(inserts()).toHaveLength(cat.length)
@@ -72,13 +72,13 @@ describe('submitStoreTemplates', () => {
   })
 
   it('skips templates that already have a live row', async () => {
-    rows = inboxCatalog().map(e => rowFor(e))
+    rows = storeCatalog('t1').map(e => rowFor(e))
     expect(await submitStoreTemplates('t1')).toEqual([])
     expect(meta.createTemplate).not.toHaveBeenCalled()
   })
 
   it('retries a failed row as is, and a rejected row with a changed body as the next version', async () => {
-    const cat = inboxCatalog()
+    const cat = storeCatalog('t1')
     rows = cat.map(e => rowFor(e))
     rows[0] = rowFor(cat[0], { status: 'rejected', body: 'old body', meta_name: 'name_v1' })
     rows[1] = rowFor(cat[1], { status: 'failed', meta_name: 'other_v3' })
@@ -91,7 +91,7 @@ describe('submitStoreTemplates', () => {
   })
 
   it('adopts the WABA state when the name already exists there', async () => {
-    const cat = inboxCatalog()
+    const cat = storeCatalog('t1')
     rows = cat.slice(1).map(e => rowFor(e))
     vi.mocked(meta.createTemplate).mockRejectedValue(new Error('Template name already in use'))
     vi.mocked(meta.listTemplates).mockImplementation(async () => [{ id: '77', name: `${cat[0].slug.toLowerCase().replace(/[^a-z0-9_]+/g, '_')}_v1`, language: 'en', status: 'REJECTED', category: 'UTILITY', rejected_reason: 'INCORRECT_CATEGORY' }])
@@ -101,7 +101,7 @@ describe('submitStoreTemplates', () => {
   })
 
   it('records the row as failed when the name exists but is not listed, or Meta errors', async () => {
-    const cat = inboxCatalog()
+    const cat = storeCatalog('t1')
     rows = cat.slice(2).map(e => rowFor(e))
     vi.mocked(meta.createTemplate).mockRejectedValueOnce(new Error('same name'))
     vi.mocked(meta.createTemplate).mockRejectedValueOnce(new Error('x'.repeat(600)))
@@ -113,7 +113,7 @@ describe('submitStoreTemplates', () => {
   })
 
   it('takes the category Meta reports and a NONE rejection as no reason', async () => {
-    const cat = inboxCatalog()
+    const cat = storeCatalog('t1')
     rows = cat.slice(1).map(e => rowFor(e))
     vi.mocked(meta.createTemplate).mockRejectedValue(new Error('name in use'))
     vi.mocked(meta.listTemplates).mockImplementation(async () => [{ id: '5', name: `${cat[0].slug.toLowerCase().replace(/[^a-z0-9_]+/g, '_')}_v1`, language: 'en', status: 'APPROVED', rejected_reason: 'NONE' }])
