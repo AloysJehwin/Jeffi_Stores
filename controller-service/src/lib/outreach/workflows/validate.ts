@@ -1,6 +1,7 @@
 import { evalMath } from './nodes/math'
 import { nodePorts, nodeSpec, WORKFLOW_TOOL_EXCLUDE, type FieldSpec } from './node-manifest'
 import { specNeedsContact } from './node-manifest/types'
+import { parallelIssues, parallelWarnings } from './parallel'
 import { templatePaths } from './template'
 import { checkExpression, collectExpressions } from './expr'
 import { NODE_ON_ERROR, type GraphIssue, type GraphValidation, type WorkflowGraph, type WorkflowNode } from './types'
@@ -336,6 +337,10 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
       if (spec && specNeedsContact(spec)) errors.push({ nodeId: n.id, message: `${spec.label} needs a contact, but ${nodeSpec(triggers[0].type)!.label} can start runs without one` })
     }
   }
+
+  // Do at once / Merge: structured fork and join, nothing crossing between branches.
+  errors.push(...parallelIssues({ nodes, edges }))
+  warnings.push(...parallelWarnings({ nodes, edges }))
 
   // Reachability from the trigger.
   if (triggers.length === 1) {

@@ -57,3 +57,7 @@ CREATE INDEX IF NOT EXISTS idx_workflow_runs_parent ON public.workflow_runs (par
 CREATE UNIQUE INDEX IF NOT EXISTS idx_workflow_events_dedupe ON public.workflow_events (dedupe_key) WHERE dedupe_key IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_workflow_events_subject ON public.workflow_events (subject_type, subject_id, status);
 CREATE INDEX IF NOT EXISTS idx_workflow_events_due ON public.workflow_events (status, next_attempt_at);
+
+-- WP2.1: parallel branches and Merge
+CREATE INDEX IF NOT EXISTS idx_workflow_run_branches_run ON public.workflow_run_branches (run_id, status);
+CREATE INDEX IF NOT EXISTS idx_workflow_run_branches_wait ON public.workflow_run_branches (status) WHERE status = 'waiting';

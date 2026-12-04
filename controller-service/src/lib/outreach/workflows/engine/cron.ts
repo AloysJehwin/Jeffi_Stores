@@ -1,6 +1,6 @@
 import { outreachPool } from '../../db'
 import { triggerNode } from '../graph'
-import { isKeepWaiting } from '../nodes/types'
+import { isKeepWaiting, isReWait } from '../nodes/types'
 import { logRunEvent } from '../run-log'
 import { startRun, toRun, upsertWorkflowContact } from '../runs'
 import { toWorkflow } from '../store'
@@ -100,7 +100,7 @@ async function advanceDueRow(row: any, sum: DueRunsResult): Promise<void> {
       const res = await resumeFor(toRun(row), 'timeout').catch(() => null)
       sum.timedOut++
       if (!res || isKeepWaiting(res)) return
-      await logRunEvent(row.id, row.workflow_id, { level: 'warn', kind: 'wait', message: `Timed out waiting for ${row.wait?.event ?? 'an event'}`, data: { port: res.port }, nodeId: row.wait?.nodeId ?? null }).catch(() => {})
+      await logRunEvent(row.id, row.workflow_id, { level: 'warn', kind: 'wait', message: `Timed out waiting for ${row.wait?.event ?? 'an event'}`, data: { port: isReWait(res) ? null : res.port }, nodeId: row.wait?.nodeId ?? null }).catch(() => {})
       if (await advanceRun(row.id, res, row.wait?.nodeId ?? null)) sum.advanced++
     } else if (await advanceRun(row.id)) sum.advanced++
   } catch (e) {

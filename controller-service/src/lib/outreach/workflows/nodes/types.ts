@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import type { OutreachContact } from '../../types'
-import type { NodeResult, WorkflowAudience, WorkflowEvent, WorkflowGraph, WorkflowNode, WorkflowRunRow } from '../types'
+import type { NodeResult, WaitSpec, WorkflowAudience, WorkflowEvent, WorkflowGraph, WorkflowNode, WorkflowRunRow } from '../types'
 
 export interface NodeContext {
   run: WorkflowRunRow
@@ -30,6 +30,15 @@ export interface ResumeResult {
   output?: Record<string, unknown>
 }
 
+/** A resume that parks the run on the same node again with a new wait (C10): no edge is followed. */
+export interface ReWait {
+  kind: 'wait'
+  wait: Omit<WaitSpec, 'nodeId'>
+  output?: Record<string, unknown>
+}
+
+export const isReWait = (r: ResumeResult | KeepWaiting | ReWait | null | undefined): r is ReWait => (r as ReWait | null)?.kind === 'wait'
+
 /** A waiting node that has not heard everything yet: its progress is saved on the run and the wait goes on. */
 export interface KeepWaiting {
   keepWaiting: true
@@ -39,10 +48,10 @@ export interface KeepWaiting {
   match?: Record<string, unknown>
 }
 
-export const isKeepWaiting = (r: ResumeResult | KeepWaiting): r is KeepWaiting => (r as KeepWaiting).keepWaiting === true
+export const isKeepWaiting = (r: ResumeResult | KeepWaiting | ReWait): r is KeepWaiting => (r as KeepWaiting).keepWaiting === true
 
 export interface NodeExecutor {
   execute(ctx: NodeContext): Promise<NodeResult>
   /** A waiting node turns the event (or its timeout) into the exit to take. Without it the first port is taken. */
-  resume?(ctx: NodeContext, event: WorkflowEvent | 'timeout'): ResumeResult | KeepWaiting | Promise<ResumeResult | KeepWaiting>
+  resume?(ctx: NodeContext, event: WorkflowEvent | 'timeout'): ResumeResult | KeepWaiting | ReWait | Promise<ResumeResult | KeepWaiting | ReWait>
 }

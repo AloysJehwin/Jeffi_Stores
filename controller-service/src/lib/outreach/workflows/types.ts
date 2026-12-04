@@ -145,6 +145,8 @@ export interface RunContext {
   trigger: { kind: string; data: Record<string, unknown> }
   vars: Record<string, unknown>
   nodes: Record<string, unknown>
+  /** What an End node handed back (`NodeResult` end `result`); the workflow.finished event carries it to a waiting parent. */
+  result?: Record<string, unknown>
 }
 
 export interface WaitSpec {
@@ -210,6 +212,8 @@ export interface WorkflowStepRow {
   seq: number | null
   /** 1, then 2.. for retries. */
   attempt: number
+  /** The parallel branch that ran it (workflow_run_branches.id); null outside a fork. */
+  branch_id?: string | null
 }
 
 export const LOG_LEVELS = ['debug', 'info', 'warn', 'error'] as const
@@ -260,7 +264,7 @@ export type NodeResult =
   | { kind: 'next'; port: string; output?: Record<string, unknown>; /** Merged into the run's {{vars.*}} (the Set node). */ vars?: Record<string, unknown> }
   | { kind: 'wait'; wait: Omit<WaitSpec, 'nodeId'>; output?: Record<string, unknown> }
   | { kind: 'delay'; until: string; blocked?: boolean; reason?: string }
-  | { kind: 'end'; outcome: string; output?: Record<string, unknown> }
+  | { kind: 'end'; outcome: string; output?: Record<string, unknown>; /** Stored as the run's context.result. */ result?: Record<string, unknown> }
   | { kind: 'fail'; error: string }
 
 /** Per advance and per run, so a cycle in a graph can't spin forever. */

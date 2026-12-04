@@ -11,6 +11,7 @@ import { storeCheckoutLink, storeCodConfirm, storePaymentLink, storeProductLink,
 import { waitAny } from './wait-any'
 import { contactNote, contactTag, dataDate, dataLookup, dataTransform, listAdd } from './data'
 import { flowLoop, flowSplit, flowStop, flowSubworkflow, flowWaitUntil } from './flow'
+import { flowMerge, flowParallel } from './parallel'
 import { humanApproval } from './people'
 import { storeOrder } from './store-nodes'
 import { contactHandoff, contactOptout, contactUpdate, toolNode } from './contact'
@@ -55,6 +56,8 @@ export const NODE_EXECUTORS: Record<string, NodeExecutor> = {
   'flow.wait_until': flowWaitUntil,
   'flow.stop': flowStop,
   'flow.loop': flowLoop,
+  'flow.parallel': flowParallel,
+  'flow.merge': flowMerge,
   'data.lookup': dataLookup,
   'data.transform': dataTransform,
   'data.date': dataDate,

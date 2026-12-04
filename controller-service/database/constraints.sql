@@ -47,3 +47,7 @@ ALTER TABLE ONLY public.workflow_settings ADD CONSTRAINT workflow_settings_reten
 -- WP1.3: event inbox
 ALTER TABLE ONLY public.workflow_events ADD CONSTRAINT workflow_events_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.workflow_events ADD CONSTRAINT workflow_events_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'delivered'::text, 'unmatched'::text, 'expired'::text])));
+
+-- WP2.1: parallel branches and Merge
+ALTER TABLE ONLY public.workflow_run_branches ADD CONSTRAINT workflow_run_branches_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.workflow_run_branches ADD CONSTRAINT workflow_run_branches_status_check CHECK ((status = ANY (ARRAY['running'::text, 'waiting'::text, 'arrived'::text, 'joining'::text, 'ended'::text, 'done'::text, 'cancelled'::text])));
