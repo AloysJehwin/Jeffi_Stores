@@ -14,6 +14,7 @@ describe('amazon/sync disabled + config branches', () => {
       fetchAllActiveProducts: vi.fn().mockResolvedValue([]),
       fetchProduct: vi.fn().mockResolvedValue({ id: 'p1', sku: 'S', name: 'n', has_variants: false }),
     }))
+    vi.doMock('@/lib/amazon/product-types', () => ({ requirementsAdvisor: () => async () => undefined }))
     vi.doMock('@/lib/amazon/mapper', () => ({
       productToAmazonListings: vi.fn().mockReturnValue([]),
       productToAmazonOfferListing: vi.fn(),

@@ -289,3 +289,71 @@ CREATE TABLE public.amazon_settlements (
     breakdown jsonb DEFAULT '{}'::jsonb NOT NULL,
     imported_at timestamp with time zone DEFAULT now() NOT NULL
 );
+
+
+--
+-- Name: amazon_finance_transactions; Type: TABLE; Schema: public; Owner: -
+-- Finances API transactions (lib/amazon/finances.ts). Amounts are signed (negative = charged to us);
+-- sales + fees + tax_withheld (TCS, TDS) + other = total_amount. Not the settlement ledger.
+-- deferred/release_transaction_id link a deferred amount to its release.
+--
+
+CREATE TABLE public.amazon_finance_transactions (
+    transaction_id text NOT NULL,
+    amazon_order_id text,
+    transaction_type text,
+    transaction_status text,
+    description text,
+    posted_at timestamp with time zone,
+    total_amount numeric(14,2) DEFAULT 0 NOT NULL,
+    currency character varying(8) DEFAULT 'INR'::character varying NOT NULL,
+    sales numeric(14,2) DEFAULT 0 NOT NULL,
+    fees numeric(14,2) DEFAULT 0 NOT NULL,
+    tax_withheld numeric(14,2) DEFAULT 0 NOT NULL,
+    other numeric(14,2) DEFAULT 0 NOT NULL,
+    deferred_transaction_id text,
+    release_transaction_id text,
+    breakdowns jsonb DEFAULT '[]'::jsonb NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: amazon_finance_event_groups; Type: TABLE; Schema: public; Owner: -
+-- Amazon's payout periods (Finances v0 financial event groups), the open one included.
+--
+
+CREATE TABLE public.amazon_finance_event_groups (
+    group_id text NOT NULL,
+    processing_status text,
+    fund_transfer_status text,
+    original_total numeric(14,2),
+    beginning_balance numeric(14,2),
+    currency character varying(8) DEFAULT 'INR'::character varying NOT NULL,
+    group_start timestamp with time zone,
+    group_end timestamp with time zone,
+    fund_transfer_date timestamp with time zone,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: amazon_fba_inventory; Type: TABLE; Schema: public; Owner: -
+-- Stock in Amazon's warehouses (FBA Inventory API), replaced on each complete read. Information
+-- only: it never changes our stock.
+--
+
+CREATE TABLE public.amazon_fba_inventory (
+    sku text NOT NULL,
+    fnsku text DEFAULT ''::text NOT NULL,
+    asin text,
+    name text,
+    fulfillable integer DEFAULT 0 NOT NULL,
+    inbound_working integer DEFAULT 0 NOT NULL,
+    inbound_shipped integer DEFAULT 0 NOT NULL,
+    inbound_receiving integer DEFAULT 0 NOT NULL,
+    reserved integer DEFAULT 0 NOT NULL,
+    unfulfillable integer DEFAULT 0 NOT NULL,
+    total integer DEFAULT 0 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);

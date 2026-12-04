@@ -14,6 +14,7 @@ import {
   getListingsRestrictions,
 } from './client'
 import { submissionProblems } from './submission'
+import { requirementsAdvisor } from './product-types'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { countSyncErrorItems } from '@/lib/merchant/sync-errors'
 import { AMAZON_SYNC_IN_PROGRESS_MESSAGE, amazonErrorReason, groupAmazonSyncErrors } from './sync-errors'
@@ -333,7 +334,7 @@ export async function deleteProductFromAmazon(sku: string): Promise<void> {
 export async function validateProductForAmazon(
   productId: string
 ): Promise<
-  Array<{ sku: string; productType: string; requirements?: string; status?: string; issues: any[]; error?: string }>
+  Array<{ sku: string; productType: string; requirements?: string; status?: string; issues: any[]; error?: string; requires?: string }>
 > {
   if (!(await amazonConfigured()))
     return [{ sku: '__config__', productType: '', issues: [], error: 'Amazon is not connected' }]
@@ -347,8 +348,11 @@ export async function validateProductForAmazon(
     status?: string
     issues: any[]
     error?: string
+    requires?: string
   }> = []
+  const advise = requirementsAdvisor()
   for (const l of await resolveListingsForProduct(product)) {
+    const requires = await advise([l], product.name)
     try {
       const res = await validateListingsItem(l.sku, l)
       out.push({
@@ -357,9 +361,10 @@ export async function validateProductForAmazon(
         requirements: l.requirements,
         status: res?.status,
         issues: res?.issues || [],
+        requires,
       })
     } catch (err: any) {
-      out.push({ sku: l.sku, productType: l.productType, requirements: l.requirements, issues: [], error: err.message })
+      out.push({ sku: l.sku, productType: l.productType, requirements: l.requirements, issues: [], error: err.message, requires })
     }
   }
   return out
@@ -375,6 +380,7 @@ export interface AmazonDryRunRow {
   listable: boolean | null
   postable: boolean | null // VALIDATION_PREVIEW passed (would actually post)
   blockReason?: string // top issue code/message if not postable
+  requires?: string // what the product type definition says the listings lack
 }
 
 export interface AmazonDryRunReport {
@@ -394,6 +400,7 @@ export async function dryRunAmazonSync(limit = 100, scope: PushScope | null = nu
   const products = await fetchProductsForPush(scope)
   const slice = products.slice(0, limit)
   const gate = await loadBrandGate('amazon')
+  const advise = requirementsAdvisor()
   const rows: AmazonDryRunRow[] = []
 
   for (const product of slice) {
@@ -444,6 +451,10 @@ export async function dryRunAmazonSync(limit = 100, scope: PushScope | null = nu
         }
       }
 
+      // The table shows blockReason, so Amazon's requirements lead it unless the ASIN itself is restricted.
+      const requires = await advise(listings, product.name)
+      if (requires && postable !== true) blockReason = (listable === false ? [blockReason, requires] : [requires, blockReason]).filter(Boolean).join('. ')
+
       rows.push({
         productId: product.id,
         sku: product.sku,
@@ -454,6 +465,7 @@ export async function dryRunAmazonSync(limit = 100, scope: PushScope | null = nu
         listable,
         postable,
         blockReason,
+        requires,
       })
     } catch (err: any) {
       rows.push({

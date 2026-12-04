@@ -85,7 +85,8 @@ The flagship already works through `AMAZON_LWA_CLIENT_ID` and the refresh token.
 1. **Register as a developer.** In Seller Central (sellercentral.amazon.in), go to Apps and Services, then Develop Apps (Developer Central).
 2. **Complete the developer profile.**
    - Pick "public developer" so other sellers can authorise the app.
-   - Roles: Product Listing, Pricing, Inventory and Order Tracking, Amazon Fulfilment, Selling Partner Insights (the connection test) and Finance and Accounting (settlement reports).
+   - Roles: Product Listing (listings and product type definitions), Pricing, Inventory and Order Tracking (orders, order notifications, returns reports), Amazon Fulfilment (FBA stock and returns), Selling Partner Insights (the connection test), Finance and Accounting (settlement reports and the Finances API) and Brand Analytics (the sales and traffic report, `GET_SALES_AND_TRAFFIC_REPORT`).
+   - A role added later reaches a seller only after they authorise the app again.
    - Also request the restricted Direct-to-Consumer Shipping role for Easy Ship and shipment confirmation. It needs the security questionnaire. Imported orders carry only city, state and PIN code, never the buyer's name or street.
 3. **Add a new app client** with the API type SP-API.
 4. **Set the OAuth fields:**
@@ -98,9 +99,34 @@ The flagship already works through `AMAZON_LWA_CLIENT_ID` and the refresh token.
 
 A store using its own SP-API app registers the same two URIs; its app panel in the admin shows them.
 
-A saved connection talks to production unless a host is chosen or `AMAZON_SP_API_HOST` is set. Optional overrides: `AMAZON_ORDERS_API=v0` (old Orders calls), `AMAZON_CARRIER_CODES_JSON` (courier name to Amazon carrier code for self-ship confirmation), `AMAZON_SP_USER_AGENT`.
+A saved connection talks to production unless a host is chosen or `AMAZON_SP_API_HOST` is set. Optional overrides: `AMAZON_ORDERS_API=v0` (old Orders calls), `AMAZON_CARRIER_CODES_JSON` (courier name to Amazon carrier code for self-ship confirmation; it overrides the built-in map for common Indian couriers, and any other courier is sent as `Other` with its name), `AMAZON_SP_USER_AGENT`.
 
 Approval: the developer profile takes a few days. The restricted role takes 2 to 4 weeks.
+
+### Order notifications queue (optional)
+
+With `AMAZON_SP_SQS_ARN` set, Amazon pushes order changes and the controller reads them every minute. Without it, orders arrive by the 15-minute poll only; the poll stays on either way.
+
+1. **Create a standard SQS queue** (not FIFO) named `jeffi-amazon-order-changes`, in the platform's AWS account, with SSE-SQS encryption. With a KMS key instead, the principal below also needs `kms:GenerateDataKey` and `kms:Decrypt`. A dead-letter queue is optional.
+2. **Add this access policy** to the queue, which lets Amazon's SP-API account write to it (fill in region and account):
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [{
+       "Sid": "AmazonSpApi",
+       "Effect": "Allow",
+       "Principal": { "AWS": "arn:aws:iam::437568002678:root" },
+       "Action": ["sqs:SendMessage", "sqs:GetQueueAttributes"],
+       "Resource": "arn:aws:sqs:<region>:<account>:jeffi-amazon-order-changes"
+     }]
+   }
+   ```
+
+3. **Let the controller read it:** `bash deploy/azure/irsa/aws-roles.sh` (dry run), then `--apply`. The statement is in `deploy/azure/irsa/policies/controller.json`.
+4. **Set the ARN:** `scripts/set-secret.sh AMAZON_SP_SQS_ARN`, then `bash deploy/azure/kv-sync.sh` (dry run), then `--apply`.
+
+Each store's seller is subscribed on its next order import, using the Inventory and Order Tracking role. A seller whose app already sends order changes elsewhere is left alone, and the import run says so. Check one live message after setup: the code expects the notification as the whole message body.
 
 ## 3. Pinterest
 

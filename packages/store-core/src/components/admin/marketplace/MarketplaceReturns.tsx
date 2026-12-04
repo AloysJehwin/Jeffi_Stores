@@ -34,7 +34,10 @@ const PROMPTS: Record<Step, { title: string; message: string; confirmLabel: stri
   qc_fail: { title: 'QC failed', message: 'Stock is not restored. Say what was wrong (optional).', confirmLabel: 'Mark QC failed' },
 }
 
-export default function MarketplaceReturns({ channel }: { channel: Channel }) {
+// Where a claim is raised for channels that take none from here.
+const CLAIMS_AT: Partial<Record<Channel | 'amazon', string>> = { amazon: 'in Seller Central', myntra: 'on the Myntra Partner Portal' }
+
+export default function MarketplaceReturns({ channel }: { channel: Channel | 'amazon' }) {
   const name = CHANNEL_NAME[channel]
   const base = `/api/admin/${channel}`
   const scope = `${channel}_orders:write`
@@ -63,7 +66,7 @@ export default function MarketplaceReturns({ channel }: { channel: Channel }) {
     const p = PROMPTS[action]
     const note = await prompt({
       title: `${p.title}: ${row.external_return_id}`,
-      message: p.message + (channel === 'myntra' ? ' This is recorded here only; raise any claim on the Myntra Partner Portal.' : ''),
+      message: p.message + (CLAIMS_AT[channel] ? ` This is recorded here only; raise any claim ${CLAIMS_AT[channel]}.` : ''),
       placeholder: 'Note',
       confirmLabel: p.confirmLabel,
       defaultValue: p.defaultValue,

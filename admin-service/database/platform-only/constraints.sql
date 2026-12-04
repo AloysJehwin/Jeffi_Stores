@@ -17,3 +17,6 @@ ALTER TABLE public.admin_auth_policy
 
 ALTER TABLE public.admin_auth_policy
     ADD CONSTRAINT admin_auth_policy_step_up_minutes_check CHECK (((step_up_minutes >= 1) AND (step_up_minutes <= 120)));
+
+ALTER TABLE ONLY public.amazon_notification_subscriptions
+    ADD CONSTRAINT amazon_notification_subscriptions_pkey PRIMARY KEY (tenant_id);

@@ -400,6 +400,18 @@ export const CRON_JOBS: readonly CronJob[] = [
     tenantScope: 'amazon:read',
   },
   {
+    // Platform-only: one queue for every store's Amazon order changes.
+    id: 'amazon_notifications',
+    name: 'Amazon order notifications',
+    path: '/api/cron/amazon-notifications',
+    method: 'GET',
+    intervalMs: MIN,
+    intervalLabel: 'every 1 min',
+    startDelayMs: 472 * SEC,
+    lockTtlMs: MIN - 5 * SEC,
+    tenantScope: null,
+  },
+  {
     id: 'amazon_stock',
     name: 'Amazon stock push',
     path: '/api/cron/amazon-stock',

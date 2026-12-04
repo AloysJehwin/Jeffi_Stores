@@ -4,6 +4,8 @@ import { chunk } from '@/lib/channels/ratelimit'
 import { runChange, type ChangeOutcome } from '@/lib/channels/change-log'
 import type { ChangeActor } from '@/lib/channels/types'
 import { AMAZON_PUSH_DISABLED } from './client'
+import { loadFbaInventory } from './fba-inventory'
+import { loadAmazonFinances } from './finances'
 import { getFeeEstimates, getItemOffersBatch, patchPrice, submissionProblems } from './pricing-api'
 import { marginAt, marginFloor, propose, ruleFor, type PriceInputs, type Proposal, type RepricerRule } from './repricer'
 
@@ -327,8 +329,14 @@ export async function loadAmazonTab(tab: AmazonTab) {
   switch (tab) {
     case 'overview':
       return loadAmazonOverview()
-    case 'sales':
-      return (await import('./reports')).loadAmazonSales()
+    case 'sales': {
+      const { loadAmazonSales } = await import('./reports')
+      const [sales, finance] = await Promise.all([loadAmazonSales(), loadAmazonFinances()])
+      return { ...sales, finance }
+    }
+    case 'orders':
+      // Only the FBA list: the rest of that tab loads itself from the orders route.
+      return loadFbaInventory()
     case 'suppressed':
       return loadSuppressed()
     case 'buybox':

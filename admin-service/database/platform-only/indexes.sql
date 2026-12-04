@@ -10,3 +10,4 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_ai_prompt_presets_scope_scenario ON public.
     COALESCE(feature, ''::text),
     scenario
 );
+CREATE INDEX IF NOT EXISTS idx_amazon_notification_subscriptions_seller ON public.amazon_notification_subscriptions USING btree (seller_id);

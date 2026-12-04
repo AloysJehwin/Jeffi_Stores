@@ -79,9 +79,13 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `ai_cache` | `platform-only/tables/ai.sql` | no writes found; follows ai.sql |
 | `ai_prompt_presets` | `platform-only/tables/catalog.sql` | writes: admin 2 |
 | `ai_usage` | `tables/ai.sql` | writes: admin 9 |
+| `amazon_fba_inventory` | `tables/amazon.sql` | writes: admin 1 |
 | `amazon_fee_estimates` | `tables/amazon.sql` | writes: admin 1 |
+| `amazon_finance_event_groups` | `tables/amazon.sql` | writes: admin 1 |
+| `amazon_finance_transactions` | `tables/amazon.sql` | writes: admin 1 |
 | `amazon_inventory_state` | `tables/amazon.sql` | writes: admin 4 |
 | `amazon_listing_status` | `tables/amazon.sql` | writes: admin 2 |
+| `amazon_notification_subscriptions` | `platform-only/tables/amazon.sql` | writes: admin 1 |
 | `amazon_offers` | `tables/amazon.sql` | writes: admin 2 |
 | `amazon_order_items` | `tables/amazon.sql` | writes: admin 1 |
 | `amazon_orders` | `tables/amazon.sql` | writes: admin 2 |
