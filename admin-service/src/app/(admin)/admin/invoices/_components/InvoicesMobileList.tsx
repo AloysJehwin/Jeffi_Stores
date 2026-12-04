@@ -9,6 +9,7 @@ import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
 import { type Invoice, PAYMENT_COLORS, SOURCE_COLORS } from '../InvoicesClient'
 import { badgeCls } from '@/components/admin/kit/tones'
+import { PAYMENT_STATUS } from '@/components/admin/kit/status'
 
 interface Props {
   invoices: Invoice[]
@@ -129,7 +130,7 @@ export default function InvoicesMobileList({
               <span
                 className={PAYMENT_COLORS[inv.payment_status] || badgeCls()}
               >
-                {inv.payment_status}
+                {PAYMENT_STATUS[inv.payment_status]?.label ?? inv.payment_status}
               </span>
               <span className={SOURCE_COLORS[inv.source] || badgeCls()}>
                 {sourceLabel(inv.source)}
@@ -176,7 +177,7 @@ export default function InvoicesMobileList({
               <span
                 className={PAYMENT_COLORS[selected.payment_status] || badgeCls()}
               >
-                {selected.payment_status}
+                {PAYMENT_STATUS[selected.payment_status]?.label ?? selected.payment_status}
               </span>
               <span
                 className={SOURCE_COLORS[selected.source] || badgeCls()}
