@@ -11,7 +11,20 @@ const KEYS = {
   threshold: 'wa_ai_auto_reply_threshold',
   hours: 'wa_ai_business_hours',
   followUpHours: 'wa_ai_followup_hours',
+  greetingEnabled: 'wa_greeting_enabled',
+  greetingText: 'wa_greeting_text',
+  greetingIdleDays: 'wa_greeting_idle_days',
+  awayEnabled: 'wa_away_enabled',
+  awayText: 'wa_away_text',
+  awayCooldownHours: 'wa_away_cooldown_hours',
 } as const
+
+const TEXT_MAX = 1000
+const int = (raw: unknown, lo: number, hi: number, fallback: number) => {
+  const n = Number(raw)
+  return raw !== undefined && raw !== '' && raw !== null && Number.isFinite(n) ? clamp(Math.round(n), lo, hi) : fallback
+}
+const cleanText = (raw: unknown) => String(raw ?? '').trim().slice(0, TEXT_MAX)
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n))
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -37,6 +50,8 @@ export async function getInboxSettings(): Promise<InboxSettings> {
   const v = Object.fromEntries(rows.map(r => [r.key, r.value ?? '']))
   const threshold = Number(v[KEYS.threshold])
   const followUp = Number(v[KEYS.followUpHours])
+  const dg = DEFAULT_INBOX_SETTINGS.greeting!
+  const da = DEFAULT_INBOX_SETTINGS.away!
   return {
     aiEnabled: v[KEYS.aiEnabled] !== 'false',
     autoReply: v[KEYS.autoReply] === 'true',
@@ -44,6 +59,8 @@ export async function getInboxSettings(): Promise<InboxSettings> {
     threshold: Number.isFinite(threshold) && v[KEYS.threshold] ? clamp(threshold, 0.5, 0.99) : DEFAULT_INBOX_SETTINGS.threshold,
     hours: parseHours(v[KEYS.hours]),
     followUpHours: Number.isFinite(followUp) && v[KEYS.followUpHours] !== undefined && v[KEYS.followUpHours] !== '' ? clamp(Math.round(followUp), 0, 24 * 14) : DEFAULT_INBOX_SETTINGS.followUpHours,
+    greeting: { enabled: v[KEYS.greetingEnabled] === 'true', text: cleanText(v[KEYS.greetingText]) || dg.text, idleDays: int(v[KEYS.greetingIdleDays], 1, 365, dg.idleDays) },
+    away: { enabled: v[KEYS.awayEnabled] === 'true', text: cleanText(v[KEYS.awayText]) || da.text, cooldownHours: int(v[KEYS.awayCooldownHours], 1, 168, da.cooldownHours) },
   }
 }
 
@@ -56,6 +73,17 @@ export async function saveInboxSettings(next: InboxSettings): Promise<InboxSetti
     [KEYS.threshold]: String(clamp(Number(next.threshold) || DEFAULT_INBOX_SETTINGS.threshold, 0.5, 0.99)),
     [KEYS.hours]: hours ? JSON.stringify(hours) : 'null',
     [KEYS.followUpHours]: String(clamp(Math.round(Number(next.followUpHours) || 0), 0, 24 * 14)),
+  }
+  // Omitted greeting/away keep their stored values.
+  if (next.greeting) {
+    values[KEYS.greetingEnabled] = next.greeting.enabled ? 'true' : 'false'
+    values[KEYS.greetingText] = cleanText(next.greeting.text)
+    values[KEYS.greetingIdleDays] = String(int(next.greeting.idleDays, 1, 365, DEFAULT_INBOX_SETTINGS.greeting!.idleDays))
+  }
+  if (next.away) {
+    values[KEYS.awayEnabled] = next.away.enabled ? 'true' : 'false'
+    values[KEYS.awayText] = cleanText(next.away.text)
+    values[KEYS.awayCooldownHours] = String(int(next.away.cooldownHours, 1, 168, DEFAULT_INBOX_SETTINGS.away!.cooldownHours))
   }
   for (const [key, value] of Object.entries(values)) {
     await query(

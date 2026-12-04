@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "a548fcacf90a1fe3e75034867ba0924de4dc85663d3264a4c06be3116dbba7bb",
+ "manifestHash": "583f6d611437177faefbe470450cd13e882a005edfeee08429e220be3111cd45",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -50993,6 +50993,9 @@
        "open",
        "closed"
       ]
+     },
+     "unread": {
+      "type": "boolean"
      }
     }
    },
@@ -51444,6 +51447,45 @@
    "bodyContentType": "multipart/form-data",
    "summary": "An agent's upload for a reply, kept in the chat's Drive folder.",
    "command": "whatsapp-chats attachments"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/block",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/block",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/block",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/block/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "blocked": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "blocked"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Block or unblock the chat's contact on the store's WhatsApp number.",
+   "command": "whatsapp-chats block"
   },
   {
    "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/brochure",
@@ -51943,6 +51985,61 @@
    "bodyContentType": "application/json",
    "summary": "Send one as a short link with the inbox's UTM tags. Window open only (409 window_closed).",
    "command": "whatsapp-chats links-create"
+  },
+  {
+   "id": "admin GET /api/admin/whatsapp/chats/{sessionId}/media",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/media",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/media",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/media/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "before",
+    "kind",
+    "limit"
+   ],
+   "queryParams": [
+    {
+     "name": "before",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "kind",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "media",
+       "docs",
+       "links"
+      ]
+     }
+    },
+    {
+     "name": "limit",
+     "schema": {
+      "type": "number"
+     }
+    }
+   ],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "The info pane's Media / Docs / Links: ?kind=media|docs|links&before=<ISO>&limit=.",
+   "command": "whatsapp-chats media"
   },
   {
    "id": "admin GET /api/admin/whatsapp/chats/{sessionId}/messages",
@@ -52508,6 +52605,42 @@
    "command": "whatsapp-chats rewards"
   },
   {
+   "id": "admin GET /api/admin/whatsapp/chats/{sessionId}/search",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/search",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/search",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/search/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "q"
+   ],
+   "queryParams": [
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Find messages inside this contact's thread: ?q= (2 to 100 characters).",
+   "command": "whatsapp-chats search"
+  },
+  {
    "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/sell",
    "host": "admin",
    "method": "POST",
@@ -52900,6 +53033,125 @@
    "command": "whatsapp-chats send"
   },
   {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/share",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/share",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/share",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/share/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "location",
+        "type": "string"
+       },
+       "lat": {
+        "type": "number",
+        "minimum": -90,
+        "maximum": 90
+       },
+       "lng": {
+        "type": "number",
+        "minimum": -180,
+        "maximum": 180
+       },
+       "name": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 1000
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "address": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 1000
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "type",
+       "lat",
+       "lng"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "contacts",
+        "type": "string"
+       },
+       "contacts": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 100
+          },
+          "phones": {
+           "type": "array",
+           "items": {
+            "type": "string",
+            "pattern": "^\\+?\\d{5,20}$"
+           },
+           "minItems": 1,
+           "maxItems": 5
+          }
+         },
+         "required": [
+          "name",
+          "phones"
+         ]
+        },
+        "minItems": 1,
+        "maxItems": 5
+       }
+      },
+      "required": [
+       "type",
+       "contacts"
+      ]
+     }
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Send a location pin or contact cards into the chat (24 h window open).",
+   "command": "whatsapp-chats share"
+  },
+  {
    "id": "admin GET /api/admin/whatsapp/chats/{sessionId}/statement",
    "host": "admin",
    "method": "GET",
@@ -53098,6 +53350,34 @@
    "bodyContentType": "application/json",
    "summary": "Send an approved WhatsApp template into the chat (works outside the 24 h window).",
    "command": "whatsapp-chats template"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/typing",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/typing",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/typing",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/typing/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Sends \"typing…\" on the customer's newest message while the agent types; passive so it doesn't count as presence.",
+   "command": "whatsapp-chats typing"
   },
   {
    "id": "admin GET /api/admin/whatsapp/commerce",
@@ -53607,6 +53887,137 @@
    "command": "whatsapp-profile photo"
   },
   {
+   "id": "admin GET /api/admin/whatsapp/quick-replies",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/whatsapp/quick-replies",
+   "gatewayPath": "/v1/admin/whatsapp/quick-replies",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/quick-replies/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "The team's saved replies (/shortcut in the composer).",
+   "command": "whatsapp-quick-replies list"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/quick-replies",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/quick-replies",
+   "gatewayPath": "/v1/admin/whatsapp/quick-replies",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/quick-replies/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "shortcut": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{1,32}$"
+     },
+     "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+     }
+    },
+    "required": [
+     "shortcut",
+     "body"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Create a quick reply (whatsapp)",
+   "command": "whatsapp-quick-replies create"
+  },
+  {
+   "id": "admin PATCH /api/admin/whatsapp/quick-replies/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/whatsapp/quick-replies/{id}",
+   "gatewayPath": "/v1/admin/whatsapp/quick-replies/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/quick-replies/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "shortcut": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{1,32}$"
+     },
+     "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Update a quick reply (whatsapp)",
+   "command": "whatsapp-quick-replies update"
+  },
+  {
+   "id": "admin DELETE /api/admin/whatsapp/quick-replies/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/whatsapp/quick-replies/{id}",
+   "gatewayPath": "/v1/admin/whatsapp/quick-replies/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/quick-replies/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete a quick reply (whatsapp)",
+   "command": "whatsapp-quick-replies delete"
+  },
+  {
    "id": "admin POST /api/admin/whatsapp/send-document",
    "host": "admin",
    "method": "POST",
@@ -53721,6 +54132,50 @@
      "followUpHours": {
       "type": "integer",
       "minimum": 0
+     },
+     "greeting": {
+      "type": "object",
+      "properties": {
+       "enabled": {
+        "type": "boolean"
+       },
+       "text": {
+        "type": "string",
+        "maxLength": 1000
+       },
+       "idleDays": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 365
+       }
+      },
+      "required": [
+       "enabled",
+       "text",
+       "idleDays"
+      ]
+     },
+     "away": {
+      "type": "object",
+      "properties": {
+       "enabled": {
+        "type": "boolean"
+       },
+       "text": {
+        "type": "string",
+        "maxLength": 1000
+       },
+       "cooldownHours": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 168
+       }
+      },
+      "required": [
+       "enabled",
+       "text",
+       "cooldownHours"
+      ]
      }
     },
     "required": [

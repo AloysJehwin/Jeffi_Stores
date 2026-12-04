@@ -29,13 +29,14 @@ describe('inbox settings', () => {
       { key: 'wa_ai_business_hours', value: 'null' },
       { key: 'wa_ai_followup_hours', value: '0' },
     ])
-    expect(await getInboxSettings()).toEqual({ aiEnabled: false, autoReply: true, autoReplyAfterMinutes: 1440, threshold: 0.99, hours: null, followUpHours: 0 })
+    expect(await getInboxSettings()).toMatchObject({ aiEnabled: false, autoReply: true, autoReplyAfterMinutes: 1440, threshold: 0.99, hours: null, followUpHours: 0 })
   })
 
   it('saves every key', async () => {
     queryMany.mockResolvedValue([])
     await saveInboxSettings({ aiEnabled: true, autoReply: true, autoReplyAfterMinutes: 30, threshold: 0.9, hours: { days: [1], start: '10:00', end: '18:00' }, followUpHours: 24 })
     const saved = Object.fromEntries(query.mock.calls.map(c => c[1]))
+    expect(Object.keys(saved).some(k => k.startsWith('wa_greeting') || k.startsWith('wa_away'))).toBe(false)
     expect(saved).toEqual({
       wa_ai_enabled: 'true',
       wa_ai_auto_reply: 'true',
