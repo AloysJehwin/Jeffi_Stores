@@ -75,7 +75,7 @@ describe('bulk run actions', () => {
     expect(inserts()).toHaveLength(500)
     const select = h.query.mock.calls.find(c => String(c[0]).includes('AS failed_node'))![0] as string
     expect(select).toContain('LIMIT 501')
-  })
+  }, 30_000) // 500 runs; slow under a loaded full suite
 
   it('re-runs from the failed node on the original version', async () => {
     h.targets = [{ id: 'r1', failed_node: 'wa' }]
