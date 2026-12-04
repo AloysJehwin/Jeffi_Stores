@@ -1,0 +1,268 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "cod-confirm",
+    "name": "Confirm cash-on-delivery orders",
+    "description": "Ask the customer to confirm a COD order on WhatsApp, record the answer and hand questions to your team.",
+    "category": "Orders",
+    "trigger": "trigger.event",
+    "requirements": [
+      {
+        "kind": "whatsapp_template",
+        "name": "order/confirmed"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Confirm cash-on-delivery orders",
+    "description": "Ask the customer to confirm a COD order on WhatsApp, record the answer and hand questions to your team.",
+    "audience": "shopper",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.event",
+          "label": "COD order placed",
+          "config": {
+            "event": "order.placed_cod"
+          },
+          "position": {
+            "x": 0,
+            "y": 150
+          }
+        },
+        {
+          "id": "ask",
+          "type": "whatsapp.template",
+          "label": "Ask to confirm",
+          "config": {
+            "template": "order/confirmed",
+            "variables": {}
+          },
+          "position": {
+            "x": 280,
+            "y": 150
+          }
+        },
+        {
+          "id": "reply",
+          "type": "wait.reply",
+          "label": "Wait for reply",
+          "config": {
+            "timeoutMinutes": 720
+          },
+          "position": {
+            "x": 560,
+            "y": 150
+          }
+        },
+        {
+          "id": "classify",
+          "type": "ai.classify",
+          "label": "Confirm?",
+          "config": {
+            "text": "{{nodes.last_reply.text}}",
+            "labels": [
+              "confirm",
+              "cancel",
+              "question"
+            ],
+            "instruction": "Do they confirm the cash-on-delivery order, refuse it, or ask something?"
+          },
+          "position": {
+            "x": 840,
+            "y": 150
+          }
+        },
+        {
+          "id": "yes",
+          "type": "tool",
+          "label": "Record: confirmed",
+          "config": {
+            "tool": "confirmCodOrder",
+            "args": {
+              "confirmed": true
+            }
+          },
+          "position": {
+            "x": 1120,
+            "y": 0
+          }
+        },
+        {
+          "id": "no",
+          "type": "tool",
+          "label": "Record: refused",
+          "config": {
+            "tool": "confirmCodOrder",
+            "args": {
+              "confirmed": false,
+              "note": "{{nodes.last_reply.text}}"
+            }
+          },
+          "position": {
+            "x": 1120,
+            "y": 150
+          }
+        },
+        {
+          "id": "person",
+          "type": "contact.handoff",
+          "label": "Hand to a person",
+          "config": {
+            "reason": "COD confirmation: customer needs a person"
+          },
+          "position": {
+            "x": 1120,
+            "y": 300
+          }
+        },
+        {
+          "id": "confirmed",
+          "type": "end",
+          "label": "Confirmed",
+          "config": {
+            "outcome": "confirmed"
+          },
+          "position": {
+            "x": 1400,
+            "y": 0
+          }
+        },
+        {
+          "id": "refused",
+          "type": "end",
+          "label": "Refused",
+          "config": {
+            "outcome": "refused"
+          },
+          "position": {
+            "x": 1400,
+            "y": 150
+          }
+        },
+        {
+          "id": "handed",
+          "type": "end",
+          "label": "Handed off",
+          "config": {
+            "outcome": "handed_off"
+          },
+          "position": {
+            "x": 1400,
+            "y": 300
+          }
+        },
+        {
+          "id": "unsent",
+          "type": "flow.stop",
+          "label": "Message not sent",
+          "config": {
+            "reason": "The confirmation message was not sent: {{nodes.ask.error}}"
+          },
+          "position": {
+            "x": 280,
+            "y": 450
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>ask",
+          "from": "start",
+          "fromPort": "out",
+          "to": "ask"
+        },
+        {
+          "id": "ask.ok>reply",
+          "from": "ask",
+          "fromPort": "ok",
+          "to": "reply"
+        },
+        {
+          "id": "ask.error>unsent",
+          "from": "ask",
+          "fromPort": "error",
+          "to": "unsent"
+        },
+        {
+          "id": "reply.reply>classify",
+          "from": "reply",
+          "fromPort": "reply",
+          "to": "classify"
+        },
+        {
+          "id": "reply.timeout>person",
+          "from": "reply",
+          "fromPort": "timeout",
+          "to": "person"
+        },
+        {
+          "id": "classify.confirm>yes",
+          "from": "classify",
+          "fromPort": "confirm",
+          "to": "yes"
+        },
+        {
+          "id": "classify.cancel>no",
+          "from": "classify",
+          "fromPort": "cancel",
+          "to": "no"
+        },
+        {
+          "id": "classify.question>person",
+          "from": "classify",
+          "fromPort": "question",
+          "to": "person"
+        },
+        {
+          "id": "classify.other>person",
+          "from": "classify",
+          "fromPort": "other",
+          "to": "person"
+        },
+        {
+          "id": "yes.ok>confirmed",
+          "from": "yes",
+          "fromPort": "ok",
+          "to": "confirmed"
+        },
+        {
+          "id": "yes.error>person",
+          "from": "yes",
+          "fromPort": "error",
+          "to": "person"
+        },
+        {
+          "id": "no.ok>refused",
+          "from": "no",
+          "fromPort": "ok",
+          "to": "refused"
+        },
+        {
+          "id": "no.error>person",
+          "from": "no",
+          "fromPort": "error",
+          "to": "person"
+        },
+        {
+          "id": "person.out>handed",
+          "from": "person",
+          "fromPort": "out",
+          "to": "handed"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [],
+    "lists": [],
+    "templates": [
+      "order/confirmed"
+    ],
+    "workflows": [],
+    "secrets": []
+  }
+}

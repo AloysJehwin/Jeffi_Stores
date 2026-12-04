@@ -1,0 +1,255 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "hot-lead-routing",
+    "name": "Hot lead routing",
+    "description": "Scores a lead against a rubric: hot leads get a call from the qualifier, warm ones a WhatsApp message, cold ones a tag.",
+    "category": "Sales",
+    "trigger": "trigger.manual",
+    "requirements": [
+      {
+        "kind": "agent",
+        "name": "lead-qualifier"
+      },
+      {
+        "kind": "whatsapp_template",
+        "name": "details_needed"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Hot lead routing",
+    "description": "Scores a lead against a rubric: hot leads get a call from the qualifier, warm ones a WhatsApp message, cold ones a tag.",
+    "audience": "lead",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.manual",
+          "label": "Start",
+          "config": {},
+          "position": {
+            "x": 0,
+            "y": 150
+          }
+        },
+        {
+          "id": "score",
+          "type": "ai.score",
+          "label": "Score the lead",
+          "config": {
+            "text": "Business: {{contact.business_name}}. Category: {{contact.category}}. City: {{contact.city}}. Source: {{contact.source}}.",
+            "rubric": "A high score is a business that sells products and would gain from an online store or a website soon: an established shop, a clear product category, a city we serve. A low score is a business with no products to sell online, or too little known about it.",
+            "hot": 70,
+            "warm": 40,
+            "name": "lead_score"
+          },
+          "position": {
+            "x": 280,
+            "y": 150
+          }
+        },
+        {
+          "id": "call",
+          "type": "call.place",
+          "label": "Qualifier calls",
+          "config": {
+            "skillId": "lead-qualifier",
+            "timeoutMinutes": 90
+          },
+          "position": {
+            "x": 560,
+            "y": 0
+          }
+        },
+        {
+          "id": "intro",
+          "type": "whatsapp.template",
+          "label": "WhatsApp intro",
+          "config": {
+            "template": "details_needed",
+            "variables": {}
+          },
+          "position": {
+            "x": 560,
+            "y": 150
+          }
+        },
+        {
+          "id": "tag",
+          "type": "contact.tag",
+          "label": "Tag: cold",
+          "config": {
+            "tags": [
+              "cold"
+            ],
+            "mode": "add"
+          },
+          "position": {
+            "x": 560,
+            "y": 300
+          }
+        },
+        {
+          "id": "called",
+          "type": "end",
+          "label": "Qualifier called",
+          "config": {
+            "outcome": "qualifier_called"
+          },
+          "position": {
+            "x": 840,
+            "y": 0
+          }
+        },
+        {
+          "id": "nurture",
+          "type": "end",
+          "label": "Nurture",
+          "config": {
+            "outcome": "nurture"
+          },
+          "position": {
+            "x": 840,
+            "y": 150
+          }
+        },
+        {
+          "id": "cold",
+          "type": "end",
+          "label": "Cold",
+          "config": {
+            "outcome": "cold"
+          },
+          "position": {
+            "x": 840,
+            "y": 300
+          }
+        },
+        {
+          "id": "unscored",
+          "type": "end",
+          "label": "Could not score",
+          "config": {
+            "outcome": "score_failed"
+          },
+          "position": {
+            "x": 560,
+            "y": 450
+          }
+        },
+        {
+          "id": "unreachable",
+          "type": "end",
+          "label": "Call failed",
+          "config": {
+            "outcome": "call_failed"
+          },
+          "position": {
+            "x": 840,
+            "y": 450
+          }
+        },
+        {
+          "id": "unsent",
+          "type": "flow.stop",
+          "label": "Intro not sent",
+          "config": {
+            "reason": "The WhatsApp intro was not sent: {{nodes.intro.error}}"
+          },
+          "position": {
+            "x": 1120,
+            "y": 150
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>score",
+          "from": "start",
+          "fromPort": "out",
+          "to": "score"
+        },
+        {
+          "id": "score.hot>call",
+          "from": "score",
+          "fromPort": "hot",
+          "to": "call"
+        },
+        {
+          "id": "score.warm>intro",
+          "from": "score",
+          "fromPort": "warm",
+          "to": "intro"
+        },
+        {
+          "id": "score.cold>tag",
+          "from": "score",
+          "fromPort": "cold",
+          "to": "tag"
+        },
+        {
+          "id": "score.error>unscored",
+          "from": "score",
+          "fromPort": "error",
+          "to": "unscored"
+        },
+        {
+          "id": "call.answered>called",
+          "from": "call",
+          "fromPort": "answered",
+          "to": "called"
+        },
+        {
+          "id": "call.no_answer>intro",
+          "from": "call",
+          "fromPort": "no_answer",
+          "to": "intro"
+        },
+        {
+          "id": "call.failed>unreachable",
+          "from": "call",
+          "fromPort": "failed",
+          "to": "unreachable"
+        },
+        {
+          "id": "intro.ok>nurture",
+          "from": "intro",
+          "fromPort": "ok",
+          "to": "nurture"
+        },
+        {
+          "id": "intro.error>unsent",
+          "from": "intro",
+          "fromPort": "error",
+          "to": "unsent"
+        },
+        {
+          "id": "tag.ok>cold",
+          "from": "tag",
+          "fromPort": "ok",
+          "to": "cold"
+        },
+        {
+          "id": "tag.error>cold",
+          "from": "tag",
+          "fromPort": "error",
+          "to": "cold"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [
+      "lead-qualifier"
+    ],
+    "lists": [],
+    "templates": [
+      "details_needed"
+    ],
+    "workflows": [],
+    "secrets": []
+  }
+}

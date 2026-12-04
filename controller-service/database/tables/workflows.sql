@@ -28,7 +28,10 @@ CREATE TABLE IF NOT EXISTS public.workflows (
     draft_saved_by text,                               -- who made the last draft write (shown on a conflict)
     -- WP2.3: webhook test URL
     test_listen_until timestamp with time zone,        -- a POST to the trigger's /test URL is captured as the sample until then
-    test_sample jsonb                                  -- the last captured call { body, headers, at }
+    test_sample jsonb,                                 -- the last captured call { body, headers, at }
+    -- WP4.3: organise
+    tags text[] NOT NULL DEFAULT '{}',                 -- free labels for the list filter
+    folder text                                        -- one folder name, NULL = none
 );
 
 CREATE TABLE IF NOT EXISTS public.workflow_versions (
