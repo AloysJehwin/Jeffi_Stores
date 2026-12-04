@@ -72,7 +72,7 @@ export function applyChoices(file: TemplateFile, choices: SetupChoices, maps: Re
   const renamed = new Map<string, Map<string, string>>()
   const nodes = (JSON.parse(JSON.stringify(file.workflow.graph.nodes)) as WorkflowNode[]).map(n => {
     const config = n.config ?? {}
-    const kindOf: Record<string, RequirementKind> = { skill: 'agent', agents: 'agent', list: 'list', workflow: 'workflow', template: 'whatsapp_template', sms_template: 'sms_template' }
+    const kindOf: Record<string, RequirementKind> = { skill: 'agent', agents: 'agent', list: 'list', workflow: 'workflow', workflows: 'workflow', template: 'whatsapp_template', sms_template: 'sms_template' }
     for (const f of nodeSpec(n.type)?.fields ?? []) {
       const kind = kindOf[f.kind]
       if (!kind) continue
@@ -85,13 +85,13 @@ export function applyChoices(file: TemplateFile, choices: SetupChoices, maps: Re
         }
         return replace.get(key) ?? name
       }
-      if (f.kind === 'agents' && Array.isArray(v)) {
+      if ((f.kind === 'agents' || f.kind === 'workflows') && Array.isArray(v)) {
         const out: string[] = []
         for (const a of v) {
           const name = str(a)
           const to = name ? fix(name) : null
           if (to && !out.includes(to)) out.push(to)
-          if (to && to !== name) renamed.set(n.id, (renamed.get(n.id) ?? new Map()).set(name, to))
+          if (to && to !== name && f.kind === 'agents') renamed.set(n.id, (renamed.get(n.id) ?? new Map()).set(name, to))
         }
         config[f.key] = out
       } else if (str(v)) config[f.key] = fix(str(v)) ?? ''

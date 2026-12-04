@@ -73,6 +73,7 @@ export function detectRequirements(graph: WorkflowGraph): TemplateRequirement[] 
       else if (f.kind === 'agents') for (const a of Array.isArray(v) ? v : []) add('agent', str(a))
       else if (f.kind === 'list') add('list', str(v))
       else if (f.kind === 'workflow') add('workflow', str(v))
+      else if (f.kind === 'workflows') for (const w of Array.isArray(v) ? v : []) add('workflow', str(w))
       else if (f.kind === 'template') add('whatsapp_template', str(v))
       else if (f.kind === 'sms_template') add('sms_template', str(v))
     }
