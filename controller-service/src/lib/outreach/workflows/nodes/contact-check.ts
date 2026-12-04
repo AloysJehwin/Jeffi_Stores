@@ -27,7 +27,7 @@ export const contactCheck: NodeExecutor = {
 
       if (channel === 'whatsapp' && !c.consent_whatsapp_at) {
         let optedIn = false
-        if (c.kind === 'shopper') {
+        if (c.kind === 'shopper' || ctx.config.from === 'store') {
           const { shopperConsent } = await import('../../agent/store')
           optedIn = (await shopperConsent(c.phone).catch(() => null))?.whatsappOptIn === true
         }

@@ -5,7 +5,7 @@ import { getAgent, loadJobSkill } from '../../agent/skill/store'
 import { outreachPool } from '../../db'
 import { normalizeTurns } from '../../turns'
 import { maskCallText } from '../call-log'
-import { at, actorOf, agentInputs, errText, minutesOf } from './shared'
+import { at, actorOf, agentInputs, callContext, errText, minutesOf } from './shared'
 import type { NodeContext, NodeExecutor } from './types'
 
 const jobSource = (ctx: NodeContext) => (ctx.run.source === 'test' ? ('test' as const) : ('api' as const))
@@ -18,16 +18,20 @@ const jobIdOf = (ctx: NodeContext): string | null => {
 }
 
 /**
- * Hands the contact to an agent: a job for it (the agent's declared inputs filled from the contact, the node and the
- * trigger), started by the job runner like any other. The run waits for the job to finish.
+ * Hands the recipient to an agent: a job for it (the agent's declared inputs filled from the node and the trigger's
+ * data, the call context from the node), started by the job runner like any other. The run waits for the job to finish.
  */
 export const aiAgent: NodeExecutor = {
   async execute(ctx) {
     try {
       const agent = await getAgent(String(ctx.config.skillId ?? ''))
       if (!agent) return { kind: 'next', port: 'failed', output: { error: 'agent_not_found' } }
+      if (!ctx.contact.phone) return { kind: 'next', port: 'failed', output: { error: 'no_recipient' } }
       const created = await createJob({
         skillId: String(ctx.config.skillId),
+        phone: ctx.contact.phone,
+        contactId: ctx.contact.id,
+        context: callContext(ctx),
         inputs: agentInputs(agent.resolved.skill.meta.inputs, ctx),
         source: jobSource(ctx),
         sourceRef: jobRef(ctx),
@@ -112,6 +116,7 @@ async function callTrace(callId: string | null, data: Record<string, unknown>): 
 export const callPlace: NodeExecutor = {
   async execute(ctx) {
     const skillId = String(ctx.config.skillId ?? '')
+    if (!ctx.contact.phone) return { kind: 'next', port: 'failed', output: { error: 'no_recipient' } }
     let agent: Awaited<ReturnType<typeof getAgent>>
     let created: Awaited<ReturnType<typeof createJob>>
     try {
@@ -119,6 +124,9 @@ export const callPlace: NodeExecutor = {
       if (!agent) return { kind: 'next', port: 'failed', output: { error: 'agent_not_found' } }
       created = await createJob({
         skillId,
+        phone: ctx.contact.phone,
+        contactId: ctx.contact.id,
+        context: callContext(ctx),
         inputs: agentInputs(agent.resolved.skill.meta.inputs, ctx),
         source: jobSource(ctx),
         sourceRef: jobRef(ctx),

@@ -7,6 +7,8 @@ import type { NodeContext, NodeExecutor } from './types'
 // The new message and staff nodes. Channel ones (media, buttons) run under the engine's phone lock and outreach gate.
 
 const fail = (error: string) => ({ kind: 'next' as const, port: 'error', output: { ok: false, error } })
+// The node's "Send from": platform is the ecom number, store the customer number, auto leaves the default rule.
+const senderOf = (from: unknown) => (from === 'platform' ? ('ecom' as const) : from === 'store' ? ('customer' as const) : undefined)
 const HTTPS = /^https:\/\/[^\s]+$/i
 const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
@@ -24,7 +26,7 @@ export const whatsappMedia: NodeExecutor = {
     return sendOnce(ctx, { channel: 'whatsapp', replayed: REPLAYED }, async () => {
     try {
       const t0 = since(ctx)
-      const r = await sendWaMedia(ctx.contact, { kind, url, caption, filename }, actorOf(ctx), ctx.now)
+      const r = await sendWaMedia(ctx.contact, { kind, url, caption, filename }, actorOf(ctx), ctx.now, senderOf(ctx.config.from))
       if (!r.ok) return fail(r.error)
       await attributeMessage(ctx, t0)
       return { kind: 'next', port: 'ok', output: { ok: true, sent: r.mode === 'sent', mode: r.mode, messageId: r.messageId } }
@@ -72,7 +74,7 @@ export const whatsappButtons: NodeExecutor = {
       async () => {
     try {
       const t0 = since(ctx)
-      const r = await sendWaButtons(ctx.contact, body, labels, actorOf(ctx), ctx.now)
+      const r = await sendWaButtons(ctx.contact, body, labels, actorOf(ctx), ctx.now, senderOf(ctx.config.from))
       // Not sent (window closed, no consent...): the timeout exit, so nobody is routed on an answer they never gave.
       if (!r.ok) return { kind: 'next', port: 'timeout', output: { sent: false, error: r.error } }
       await attributeMessage(ctx, t0)
@@ -98,7 +100,7 @@ export const emailSend: NodeExecutor = {
     const to = String(ctx.config.to ?? '').trim()
     const subject = String(ctx.config.subject ?? '').trim().slice(0, 200)
     const body = String(ctx.config.body ?? '').trim().slice(0, 5000)
-    // Not a channel node (no phone), so the engine's gate does not cover it: an opted-out or suppressed contact gets no mail either.
+    // Not a channel node (no phone), so the engine's gate does not cover it: an opted-out or suppressed recipient (when the run has one) gets no mail either.
     if (ctx.contact.opted_out_at || ctx.contact.status === 'opted_out' || ctx.contact.status === 'suppressed') return fail('opted_out')
     if (!EMAIL.test(to)) return fail('invalid_email')
     if (!subject || !body) return fail('empty_message')
@@ -112,8 +114,8 @@ export const emailSend: NodeExecutor = {
         text: body,
         html: `<p>${esc(body).replace(/\n/g, '<br>')}</p>`,
         kind: 'outreach_workflow',
-        entityType: 'outreach_contact',
-        entityId: ctx.contact.id,
+        entityType: ctx.contact.id ? 'outreach_contact' : 'workflow_run',
+        entityId: ctx.contact.id || ctx.run.id,
         metadata: { workflowId: ctx.workflow.id, runId: ctx.run.id },
       })
       return { kind: 'next', port: 'ok', output: { ok: true, sent: !!r.messageId, messageId: r.messageId ?? null } }

@@ -2,10 +2,11 @@
 
 import { useMemo, useRef, useState } from 'react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { api, Badge, btnGhost, btnPrimary, inputCls, Tabs } from '@/components/admin/kit/core'
-import { FileButton } from '@/components/admin/kit/form'
+import { api, Badge, btnGhost, btnPrimary, Tabs } from '@/components/admin/kit/core'
+import { FileButton, fieldInputCls } from '@/components/admin/kit/form'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Card } from '@/components/admin/kit/layout'
+import Toggle from '@/components/ui/Toggle'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { REF_TYPES, type InputSpec } from '@controller/lib/outreach/agent/types'
 import { API, LANGUAGE_LABEL } from './shared'
@@ -96,10 +97,9 @@ function InputsForm({ inputs, submitLabel, busy, disabled, withDue, onSubmit }: 
           let field: React.ReactNode
           if (s.type === 'boolean')
             field = (
-              <label className="flex h-control items-center gap-2 text-sm text-foreground">
-                <input type="checkbox" checked={!!vals[k]} onChange={e => set(k, e.target.checked)} />
-                Yes
-              </label>
+              <div className="flex h-control items-center">
+                <Toggle label="Yes" checked={!!vals[k]} onChange={v => set(k, v)} />
+              </div>
             )
           else if (s.type === 'enum')
             field = (
@@ -113,7 +113,7 @@ function InputsForm({ inputs, submitLabel, busy, disabled, withDue, onSubmit }: 
             const type = s.type === 'datetime' ? 'datetime-local' : s.type === 'date' ? 'date' : s.type === 'number' || s.type === 'money' ? 'number' : s.type === 'email' ? 'email' : s.type === 'url' ? 'url' : 'text'
             field = (
               <input
-                className={inputCls}
+                className={fieldInputCls}
                 type={type}
                 inputMode={s.type === 'phone' ? 'tel' : undefined}
                 placeholder={s.type === 'phone' ? '+91…' : REF_TYPES.includes(s.type) ? REF_HINT[s.type] : undefined}
@@ -133,7 +133,7 @@ function InputsForm({ inputs, submitLabel, busy, disabled, withDue, onSubmit }: 
         {withDue && (
           <label className="text-xs text-foreground-muted space-y-1 block">
             Start at (optional)
-            <input className={inputCls} type="datetime-local" value={due} onChange={e => setDue(e.target.value)} />
+            <input className={fieldInputCls} type="datetime-local" value={due} onChange={e => setDue(e.target.value)} />
             <span className="block">Blank: as soon as the calling window allows.</span>
           </label>
         )}
@@ -235,7 +235,7 @@ function ImportPanel({ agentId, inputs, disabled, onCreated }: { agentId: string
                 {isCsv && headers.length ? (
                   <AdminSelect ariaLabel={`Column for ${k}`} className="w-full" value={mapping[k] ?? ''} onChange={v => setMapping(m => ({ ...m, [k]: v }))} options={[{ value: '', label: s.required ? 'Choose a column…' : 'Skip' }, ...headers.map(h => ({ value: h, label: h }))]} />
                 ) : (
-                  <input className={inputCls} placeholder={s.required ? 'Column header' : 'Column header (optional)'} value={mapping[k] ?? ''} onChange={e => setMapping(m => ({ ...m, [k]: e.target.value }))} />
+                  <input className={fieldInputCls} placeholder={s.required ? 'Column header' : 'Column header (optional)'} value={mapping[k] ?? ''} onChange={e => setMapping(m => ({ ...m, [k]: e.target.value }))} />
                 )}
               </label>
             ))}

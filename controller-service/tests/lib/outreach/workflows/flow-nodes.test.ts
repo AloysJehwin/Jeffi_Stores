@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const h = vi.hoisted(() => ({ startRun: vi.fn(), contract: vi.fn() }))
+vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: async () => ({ rows: [] }) }) }))
 vi.mock('@controller/lib/outreach/workflows/runs', () => ({ startRun: (...a: unknown[]) => h.startRun(...a) }))
 vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({
   at: (n: Date, m: number) => new Date(n.getTime() + m * 60_000),
@@ -13,6 +14,7 @@ vi.mock('@controller/lib/outreach/workflows/nodes/callable', async () => {
   return { ...real, childContract: (...a: unknown[]) => h.contract(...a) }
 })
 
+import { flowForEachRun } from '@controller/lib/outreach/workflows/nodes/fanout'
 import { flowSplit, flowStop, flowSubworkflow, flowWaitUntil, splitSide } from '@controller/lib/outreach/workflows/nodes/flow'
 import { formatWhen, nextTimeOfDay, parseWhen } from '@controller/lib/outreach/workflows/nodes/time'
 
@@ -21,7 +23,7 @@ const ctx = (config: Record<string, unknown>, over: Record<string, unknown> = {}
   ({
     config,
     now: NOW,
-    run: { id: 'r1', steps: 3, source: 'manual', context: { trigger: { data: { order: 'JS-1' } }, vars: {}, nodes: { n: { runId: 'child' } } } },
+    run: { id: 'r1', steps: 3, source: 'manual', subject_type: 'contact', subject_id: 'c1', context: { trigger: { data: { order: 'JS-1' } }, vars: {}, nodes: { n: { runId: 'child' } } } },
     node: { id: 'n' },
     workflow: { id: 'w1' },
     contact: { id: 'c1' },
@@ -57,6 +59,15 @@ describe('flow.split', () => {
     expect(a / 2000).toBeGreaterThan(0.26)
     expect(a / 2000).toBeLessThan(0.34)
     expect(moved).toBeGreaterThan(0)
+  })
+
+  it('a run with no subject spreads by its run id, not one fixed side', async () => {
+    const sides = new Set<string>()
+    for (let i = 0; i < 40; i++) {
+      const r: any = await flowSplit.execute(ctx({ percent: 50 }, { run: { id: `run-${i}`, subject_type: 'none', subject_id: null, context: { trigger: { data: {} }, vars: {}, nodes: {} } }, contact: { id: '' } }))
+      sides.add(r.port)
+    }
+    expect(sides).toEqual(new Set(['a', 'b']))
   })
 
   it('exits by the side and records it; a bad percent means 50', async () => {
@@ -116,7 +127,7 @@ describe('flow.stop', () => {
 })
 
 describe('flow.subworkflow', () => {
-  it('starts the other workflow for the same contact, without advancing, and waits for it', async () => {
+  it('starts the other workflow for the run subject, without advancing, and waits for it', async () => {
     h.startRun.mockResolvedValue({ run: { id: 'child-1' } })
     const r = await flowSubworkflow.execute(ctx({ workflowId: 'w2', wait: true, timeoutMinutes: 30 }))
     expect(h.startRun).toHaveBeenCalledWith({
@@ -133,7 +144,7 @@ describe('flow.subworkflow', () => {
 
   it('a test run starts a test run', async () => {
     h.startRun.mockResolvedValue({ run: { id: 'child-1' } })
-    await flowSubworkflow.execute(ctx({ workflowId: 'w2' }, { run: { id: 'r1', steps: 1, source: 'test', context: { trigger: { data: {} }, vars: {}, nodes: {} } } }))
+    await flowSubworkflow.execute(ctx({ workflowId: 'w2' }, { run: { id: 'r1', steps: 1, source: 'test', subject_id: 'c1', context: { trigger: { data: {} }, vars: {}, nodes: {} } } }))
     expect(h.startRun.mock.calls[0][0].source).toBe('test')
   })
 
@@ -145,7 +156,7 @@ describe('flow.subworkflow', () => {
   it('exits failed when it cannot start: no workflow, itself, too deep, skipped, or an error', async () => {
     expect(await flowSubworkflow.execute(ctx({ workflowId: '' }))).toMatchObject({ port: 'failed', output: { error: 'no_workflow' } })
     expect(await flowSubworkflow.execute(ctx({ workflowId: 'w1' }))).toMatchObject({ port: 'failed', output: { error: 'same_workflow' } })
-    const deep = { run: { id: 'r1', steps: 1, source: 'manual', context: { trigger: { data: { _depth: 3 } }, vars: {}, nodes: {} } } }
+    const deep = { run: { id: 'r1', steps: 1, source: 'manual', subject_id: 'c1', context: { trigger: { data: { _depth: 3 } }, vars: {}, nodes: {} } } }
     expect(await flowSubworkflow.execute(ctx({ workflowId: 'w2' }, deep))).toMatchObject({ port: 'failed', output: { error: 'too_deep' } })
     h.startRun.mockResolvedValueOnce({ skipped: 'not_active' })
     expect(await flowSubworkflow.execute(ctx({ workflowId: 'w2' }))).toMatchObject({ port: 'failed', output: { error: 'not_active' } })
@@ -170,26 +181,65 @@ describe('flow.subworkflow with a callable child (WP2.4)', () => {
     h.contract.mockResolvedValue(contract)
     h.startRun.mockResolvedValue({ run: { id: 'child-1' } })
     await flowSubworkflow.execute(ctx({ workflowId: 'w2', inputs: { phone_text: 'hello', attempts: '3', urgent: 'yes', extra: '{"a":1}', stray: 'x' } }))
-    expect(h.startRun.mock.calls[0][0].triggerData).toEqual({ phone_text: 'hello', attempts: 3, urgent: true, extra: { a: 1 }, parentRunId: 'r1', _depth: 1 })
+    // Keys outside the schema ride along (accept-all); this run's trigger data does not.
+    expect(h.startRun.mock.calls[0][0].triggerData).toEqual({ phone_text: 'hello', attempts: 3, urgent: true, extra: { a: 1 }, stray: 'x', parentRunId: 'r1', _depth: 1 })
   })
 
   it('fails before starting when a required input is missing or one does not fit its type', async () => {
     h.contract.mockResolvedValue(contract)
-    expect(await flowSubworkflow.execute(ctx({ workflowId: 'w2', inputs: { attempts: '1' } }))).toMatchObject({ port: 'failed', output: { error: 'missing_input:phone_text' } })
-    expect(await flowSubworkflow.execute(ctx({ workflowId: 'w2', inputs: { phone_text: 'a', attempts: 'many' } }))).toMatchObject({ port: 'failed', output: { error: 'bad_input:attempts' } })
+    expect(await flowSubworkflow.execute(ctx({ workflowId: 'w2', inputs: { attempts: '1' } }))).toMatchObject({ port: 'failed', output: { error: expect.stringMatching(/^missing or invalid inputs: .*phone_text/) } })
+    expect(await flowSubworkflow.execute(ctx({ workflowId: 'w2', inputs: { phone_text: 'a', attempts: 'many' } }))).toMatchObject({ port: 'failed', output: { error: expect.stringMatching(/^missing or invalid inputs: .*attempts/) } })
     expect(h.startRun).not.toHaveBeenCalled()
   })
 
   it('starts the child with no subject when asked, or when this run has none', async () => {
     h.startRun.mockResolvedValue({ run: { id: 'child-1' } })
     await flowSubworkflow.execute(ctx({ workflowId: 'w2', subject: 'none' }))
-    expect(h.startRun.mock.calls[0][0].subject).toEqual({ type: 'none', id: null })
-    await flowSubworkflow.execute(ctx({ workflowId: 'w2' }, { contact: { id: '' } }))
-    expect(h.startRun.mock.calls[1][0].subject).toEqual({ type: 'none', id: null })
+    expect(h.startRun.mock.calls[0][0].subject).toEqual({ type: 'none' })
+    await flowSubworkflow.execute(ctx({ workflowId: 'w2' }, { run: { id: 'r1', steps: 1, source: 'manual', subject_type: 'none', subject_id: null, context: { trigger: { data: {} }, vars: {}, nodes: {} } }, contact: { id: '' } }))
+    expect(h.startRun.mock.calls[1][0].subject).toEqual({ type: 'none' })
   })
 
   it('puts the child’s returned value in its output when it finishes', async () => {
     const done = { kind: 'workflow.finished' as const, subjectType: 'contact' as const, subjectId: 'c1', data: { runId: 'child', status: 'completed', outcome: 'returned', result: { channel: 'sms' } } }
     expect(await flowSubworkflow.resume!(ctx({}), done)).toEqual({ port: 'completed', output: { runId: 'child', status: 'completed', outcome: 'returned', result: { channel: 'sms' } } })
+  })
+})
+
+describe('flow.for_each_run', () => {
+  const items = [{ phone: '9000000001', name: 'Asha', business_name: 'Sweet House', city: 'Pune' }, { name: 'No phone' }, { contact: { mobile: '9000000003' } }]
+
+  it('starts a child per item: the item phone is the subject, the item is the trigger data', async () => {
+    h.startRun.mockResolvedValue({ run: { id: 'child' } })
+    const r: any = await flowForEachRun.execute(ctx({ items, workflowId: 'w2' }, { run: { id: 'r1', steps: 1, source: 'manual', is_test: false, is_dry: false, subject_id: 'c1', context: { trigger: { data: {} }, vars: {}, nodes: {} } } }))
+    expect(h.startRun).toHaveBeenCalledTimes(3)
+    expect(h.startRun.mock.calls[0][0]).toMatchObject({
+      workflowId: 'w2',
+      subject: { type: 'phone', phone: '9000000001', display: { name: 'Asha', business_name: 'Sweet House' } },
+      source: 'manual',
+      isTest: false,
+      dry: false,
+      sourceRef: 'each:r1:n:0',
+      parentRunId: 'r1',
+      advance: false,
+      triggerData: { phone: '9000000001', name: 'Asha', city: 'Pune', index: 0, parentRunId: 'r1', _depth: 1 },
+    })
+    expect(h.startRun.mock.calls[1][0].subject).toEqual({ type: 'none' })
+    expect(r).toMatchObject({ port: 'out', output: { total: 3, started: 3, skipped: 0 } })
+  })
+
+  it('reads the phone from the configured field, and inherits test and dry from the parent', async () => {
+    h.startRun.mockResolvedValue({ run: { id: 'child' } })
+    await flowForEachRun.execute(ctx({ items, workflowId: 'w2', phoneField: 'contact.mobile' }, { run: { id: 'r1', steps: 1, source: 'test', is_test: true, is_dry: true, subject_id: null, context: { trigger: { data: {} }, vars: {}, nodes: {} } } }))
+    const third = h.startRun.mock.calls[2][0]
+    expect(third.subject).toMatchObject({ type: 'phone', phone: '9000000003' })
+    expect(third).toMatchObject({ source: 'test', isTest: true, dry: true })
+    expect(h.startRun.mock.calls[0][0].subject).toEqual({ type: 'none' })
+  })
+
+  it('takes the error exit for a workflow that cannot start, and for itself', async () => {
+    h.startRun.mockResolvedValueOnce({ skipped: 'not_published' })
+    expect(await flowForEachRun.execute(ctx({ items, workflowId: 'w2' }))).toMatchObject({ port: 'error', output: { error: 'not_published' } })
+    expect(await flowForEachRun.execute(ctx({ items, workflowId: 'w1' }))).toMatchObject({ port: 'error', output: { error: 'same_workflow' } })
   })
 })

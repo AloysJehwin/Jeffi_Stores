@@ -159,7 +159,7 @@ function Row({ item, choice, onChoose }: { item: SetupItem; choice: SetupChoice 
       )}
       {noLibrary && <p className="text-xs text-foreground-muted">There is no library entry for this agent here, so pick an existing agent.</p>}
       {!(item.kind !== 'secret' && item.matched && choice?.use === item.matched) && !(item.kind === 'secret' && item.matched) && (
-        <button type="button" className={`${btnGhost} !h-7 text-xs`} aria-pressed={!!choice?.leave} onClick={() => onChoose(choice?.leave ? null : { leave: true })}>
+        <button type="button" className={btnGhost} aria-pressed={!!choice?.leave} onClick={() => onChoose(choice?.leave ? null : { leave: true })}>
           {choice?.leave ? 'Resolve it instead' : 'Leave unconfigured'}
         </button>
       )}

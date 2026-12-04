@@ -57,7 +57,7 @@ describe('GET /api/admin/ecom/outreach/workflows/options', () => {
     const body = await (await get()).json()
     expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'ecom_outreach:read')
     expect(body.agents).toEqual([{ id: 's1', slug: 'offer', title: 'Offer', description: 'Sells the offer', status: 'active', audience: 'lead' }])
-    expect(body.workflows).toEqual([{ id: 'w1', name: 'Follow-up', status: 'active', audience: 'lead', published: true }])
+    expect(body.workflows).toEqual([{ id: 'w1', name: 'Follow-up', status: 'active', published: true }])
     expect(body.lists.map((l: any) => l.id)).toEqual(['l-showcase-offer', 'l-store'])
     expect(body.whatsappTemplates).toEqual([{ slug: 'a', name: 'A' }])
     expect(body.smsTemplates).toEqual([{ slug: 's1', name: 'Sms one' }])
@@ -66,6 +66,28 @@ describe('GET /api/admin/ecom/outreach/workflows/options', () => {
     expect(names).not.toContain('endCall')
     expect(names).not.toContain('switchLanguage')
     expect(names).toContain('getOrder')
+  })
+
+  it('does not filter the agents by audience: lead, shopper and owner agents all list, only archived ones go', async () => {
+    m.skills.mockResolvedValue([
+      { id: 's1', slug: 'a', title: 'A', description: null, status: 'active', audience: 'lead', archived_at: null },
+      { id: 's2', slug: 'b', title: 'B', description: null, status: 'active', audience: 'shopper', archived_at: null },
+      { id: 's3', slug: 'c', title: 'C', description: null, status: 'active', audience: 'owner', archived_at: null },
+    ])
+    const body = await (await get()).json()
+    expect(body.agents.map((a: any) => a.slug)).toEqual(['a', 'b', 'c'])
+    expect(m.skills).toHaveBeenCalledWith({ tenantId: null })
+  })
+
+  it('lists the lists of every program, and workflows without an audience', async () => {
+    m.workflows.mockResolvedValue([
+      { id: 'w1', name: 'One', status: 'active', audience: 'owner', published: true },
+      { id: 'w2', name: 'Two', status: 'paused', audience: 'shopper', published: false },
+    ])
+    const body = await (await get()).json()
+    expect(body.lists.map((l: any) => l.program).sort()).toEqual(['showcase-offer', 'store'])
+    expect(body.workflows.map((w: any) => w.id)).toEqual(['w1', 'w2'])
+    for (const w of body.workflows) expect(w).not.toHaveProperty('audience')
   })
 
   it('adds a callable workflow’s declared inputs to its entry', async () => {

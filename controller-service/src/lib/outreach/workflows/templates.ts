@@ -1,5 +1,5 @@
 import { nodeSpec } from './node-manifest'
-import type { WorkflowAudience, WorkflowGraph, WorkflowNode } from './types'
+import type { WorkflowGraph, WorkflowNode } from './types'
 import showcaseWhatsapp from './templates/showcase-whatsapp.json'
 import showcaseCall from './templates/showcase-call.json'
 import reviewAfterDelivery from './templates/review-after-delivery.json'
@@ -32,7 +32,7 @@ export interface TemplateFile {
   format: 'jeffi-workflow'
   v: 1
   template: { id: string; name: string; description: string; category: string; trigger: string; requirements: TemplateRequirement[] }
-  workflow: { name: string; description: string; audience: WorkflowAudience; settings: Record<string, unknown>; graph: WorkflowGraph }
+  workflow: { name: string; description: string; settings: Record<string, unknown>; graph: WorkflowGraph }
   requires: { agents: string[]; lists: string[]; templates: string[]; workflows: string[]; secrets: string[] }
 }
 
@@ -47,7 +47,6 @@ export interface WorkflowTemplate {
   key: string
   name: string
   description: string
-  audience: WorkflowAudience
   category: string
   /** The trigger node's type, for the picker. */
   trigger: string
@@ -137,7 +136,6 @@ export const WORKFLOW_TEMPLATES: readonly WorkflowTemplate[] = FILES.map(file =>
   key: file.template.id,
   name: file.template.name,
   description: file.template.description,
-  audience: file.workflow.audience,
   category: file.template.category,
   trigger: file.template.trigger,
   requirements: file.template.requirements,
@@ -147,10 +145,10 @@ export const WORKFLOW_TEMPLATES: readonly WorkflowTemplate[] = FILES.map(file =>
 
 export const getWorkflowTemplate = (key: string): WorkflowTemplate | null => WORKFLOW_TEMPLATES.find(t => t.key === key) ?? null
 
-export type TemplateListItem = Pick<WorkflowTemplate, 'key' | 'name' | 'description' | 'audience' | 'trigger' | 'category' | 'requirements'>
+export type TemplateListItem = Pick<WorkflowTemplate, 'key' | 'name' | 'description' | 'trigger' | 'category' | 'requirements'>
 
 /** For the picker: no graph. */
 export const listWorkflowTemplates = (): TemplateListItem[] =>
-  WORKFLOW_TEMPLATES.map(({ key, name, description, audience, trigger, category, requirements }) => ({ key, name, description, audience, trigger, category, requirements }))
+  WORKFLOW_TEMPLATES.map(({ key, name, description, trigger, category, requirements }) => ({ key, name, description, trigger, category, requirements }))
 
 export const EMPTY_GRAPH: WorkflowGraph = { nodes: [], edges: [] }

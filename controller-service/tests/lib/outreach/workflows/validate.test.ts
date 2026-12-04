@@ -89,3 +89,66 @@ describe('validateGraph', () => {
     expect(validateGraph({} as unknown as WorkflowGraph).ok).toBe(false)
   })
 })
+
+describe('validateGraph: trigger inputs and the run phone', () => {
+  const warns = (v: ReturnType<typeof validateGraph>) => v.warnings.map(x => x.message).filter(m => /is not an input|deprecated/.test(m))
+  const flow = (trigger: WorkflowNode, ...mid: WorkflowNode[]) => {
+    const nodes = [trigger, ...mid, n('x', 'end', {})]
+    return g(nodes, nodes.slice(1).map((node, i) => e(nodes[i].id, nodes[i].type.startsWith('trigger.') ? 'out' : 'ok', node.id)))
+  }
+  const phone = { name: 'phone', type: 'phone', required: true }
+
+  it('checks the input schema: names, duplicates, types, select options', () => {
+    const bad = validateGraph(flow(n('t', 'trigger.manual', { inputs: [{ name: 'a', type: 'text' }, { name: 'a', type: 'text' }, { name: '9x', type: 'text' }, { name: 'c', type: 'nope' }, { name: 'pick', type: 'select' }] })))
+    const m = msgs(bad).join(' | ')
+    expect(m).toMatch(/listed twice/)
+    expect(m).toMatch(/letters, numbers/)
+    expect(m).toMatch(/unknown type/)
+    expect(m).toMatch(/"pick" needs 1 to 50 choices/)
+    expect(validateGraph(flow(n('t', 'trigger.manual', { inputs: [{ name: 'pick', type: 'select', options: ['a', 'b'] }, phone] }))).errors).toEqual([])
+  })
+
+  it('the subject must name a phone input', () => {
+    const base = [{ name: 'city', type: 'text' }, phone]
+    expect(validateGraph(flow(n('t', 'trigger.manual', { inputs: base, subject: 'city' }))).errors).toContainEqual({ nodeId: 't', field: 'subject', message: 'Run is about must be one of the phone inputs' })
+    expect(validateGraph(flow(n('t', 'trigger.manual', { inputs: base, subject: 'phone' }))).errors).toEqual([])
+  })
+
+  it('a channel node needs To or a phone input on the trigger', () => {
+    const noPhone = n('t', 'trigger.manual', { inputs: [{ name: 'city', type: 'text' }] })
+    const v = validateGraph(flow(noPhone, n('w', 'whatsapp.text', { text: 'hi' })))
+    expect(v.errors).toContainEqual({ nodeId: 'w', field: 'to', message: "Send WhatsApp text: set To, or add a phone input to the trigger and pick it under 'Run is about'" })
+    expect(validateGraph(flow(noPhone, n('w', 'whatsapp.text', { text: 'hi', to: '{{input.city}}' }))).errors.filter(x => x.nodeId === 'w')).toEqual([])
+    expect(validateGraph(flow(n('t', 'trigger.manual', { inputs: [phone] }), n('w', 'whatsapp.text', { text: 'hi' }))).errors).toEqual([])
+  })
+
+  it('a trigger that cannot carry a phone refuses channel nodes without To', () => {
+    const sched = n('t', 'trigger.schedule', { mode: 'daily', time: '09:00' })
+    expect(validateGraph(flow(sched, n('w', 'whatsapp.text', { text: 'hi' }))).errors.some(x => x.nodeId === 'w' && x.field === 'to')).toBe(true)
+    expect(validateGraph(flow(sched, n('w', 'whatsapp.text', { text: 'hi', to: '+919876543210' }))).errors.filter(x => x.nodeId === 'w')).toEqual([])
+  })
+
+  it('a webhook with a phone path has a subject', () => {
+    const hook = (config: Record<string, unknown>) => validateGraph(flow(n('t', 'trigger.webhook', config), n('w', 'whatsapp.text', { text: 'hi' }))).errors.filter(x => x.nodeId === 'w')
+    expect(hook({ phonePath: 'customer.phone', inputs: [{ name: 'order', type: 'text' }] })).toEqual([])
+    expect(hook({ inputs: [{ name: 'order', type: 'text' }] })).toHaveLength(1)
+  })
+
+  it('warns about an input the trigger does not declare, only when it declares some', () => {
+    const t = (config: Record<string, unknown>) => validateGraph(flow(n('t', 'trigger.manual', config), n('d', 'whatsapp.text', { text: 'Hi {{input.name}} {{trigger.data.city}} {{input.phone}}', to: '{{input.phone}}' })))
+    expect(warns(t({ inputs: [phone] }))).toEqual(['{{input.name}} is not an input of this workflow, so it will be empty', '{{input.city}} is not an input of this workflow, so it will be empty'])
+    expect(warns(t({}))).toEqual([])
+  })
+
+  it('warns that contact.* is deprecated, in templates and expressions', () => {
+    const w = (config: Record<string, unknown>) => warns(validateGraph(flow(n('t', 'trigger.manual', { inputs: [phone] }), n('d', 'whatsapp.text', { to: '{{input.phone}}', ...config }))))
+    expect(w({ text: 'Hi {{contact.business_name}}' })).toContain('contact.* is deprecated: use input.*')
+    expect(w({ text: '{{= $contact.city }}' })).toContain('contact.* is deprecated: use input.*')
+    expect(w({ text: 'Hi {{input.phone}}' })).not.toContain('contact.* is deprecated: use input.*')
+  })
+
+  it('knows the new JSONata names', () => {
+    const v = validateGraph(flow(n('t', 'trigger.manual', { inputs: [phone] }), n('d', 'whatsapp.text', { to: '{{input.phone}}', text: '{{= $input.phone & $json.x & $recipient.phone }}' })))
+    expect(v.errors).toEqual([])
+  })
+})

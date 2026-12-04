@@ -17,7 +17,6 @@
   "workflow": {
     "name": "Wallet low → top up",
     "description": "When a store’s wallet drops under its minimum, the wallet agent tells the owner and sends the wallet page; no answer, one more try the next day, then your team hears.",
-    "audience": "owner",
     "settings": {},
     "graph": {
       "nodes": [
@@ -80,7 +79,7 @@
           "label": "Tell the team",
           "config": {
             "title": "Wallet low: owner needs a person",
-            "message": "{{contact.owner_name}} of {{contact.business_name}} needs a person. Open the run for the conversation.",
+            "message": "{{input.owner_name}} of {{input.store_name}} needs a person. Open the run for the conversation.",
             "severity": "warning"
           },
           "position": {
@@ -94,7 +93,7 @@
           "label": "Tell the team",
           "config": {
             "title": "Wallet low: no answer from the owner",
-            "message": "{{contact.owner_name}} of {{contact.business_name}} has not answered two messages. Open the run for what was said.",
+            "message": "{{input.owner_name}} of {{input.store_name}} has not answered two messages. Open the run for what was said.",
             "severity": "info"
           },
           "position": {

@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { api, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/kit/core'
+import { api, btnGhost, btnPrimary, when } from '@/components/admin/kit/core'
+import { fieldInputCls } from '@/components/admin/kit/form'
+import Toggle from '@/components/ui/Toggle'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -69,15 +71,15 @@ export default function OutreachSuppressionsClient() {
     <div className="space-y-5">
       <Card title="Add a number" hint="Suppressed numbers are never called or messaged. Live contacts on the number move to Suppressed.">
         <div className="flex flex-col sm:flex-row gap-3">
-          <input aria-label="Phone" className={`${inputCls} sm:w-56 sm:shrink-0`} placeholder="+91 98765 43210" value={phone} disabled={!canWrite} onChange={e => setPhone(e.target.value)} />
-          <input aria-label="Reason" className={inputCls} placeholder="Reason (optional)" value={reason} disabled={!canWrite} onChange={e => setReason(e.target.value)} />
+          <input aria-label="Phone" className={`${fieldInputCls} sm:w-56 sm:shrink-0`} placeholder="+91 98765 43210" value={phone} disabled={!canWrite} onChange={e => setPhone(e.target.value)} />
+          <input aria-label="Reason" className={fieldInputCls} placeholder="Reason (optional)" value={reason} disabled={!canWrite} onChange={e => setReason(e.target.value)} />
           <button type="button" className={btnPrimary} disabled={!canWrite || busy || !phone.trim()} onClick={add}>
             Suppress
           </button>
         </div>
       </Card>
 
-      <input aria-label="Search suppressions" className={`${inputCls} sm:max-w-sm`} placeholder="Search by number or reason" value={q} onChange={e => setQ(e.target.value)} />
+      <input aria-label="Search suppressions" className={`${fieldInputCls} sm:max-w-sm`} placeholder="Search by number or reason" value={q} onChange={e => setQ(e.target.value)} />
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       {!rows && !error && <div className="h-32 rounded-xl border border-border-default bg-surface-elevated animate-pulse" />}
       {rows && !rows.length && <div className="rounded-xl border border-border-default bg-surface-elevated p-6 text-center text-sm text-foreground-muted">No suppressed numbers.</div>}
@@ -94,7 +96,7 @@ export default function OutreachSuppressionsClient() {
                     {!!r.contacts && ` · ${r.contacts} suppressed contact${r.contacts === 1 ? '' : 's'}`}
                   </div>
                 </div>
-                {canWrite && <IconButton icon={Trash2} label="Remove suppression" variant="danger" size="sm" onClick={() => askRemove(r)} />}
+                {canWrite && <IconButton icon={Trash2} label="Remove suppression" variant="danger" onClick={() => askRemove(r)} />}
               </li>
             ))}
           </ul>
@@ -123,12 +125,9 @@ export default function OutreachSuppressionsClient() {
             to hear from us again.
           </p>
           {!!lifting?.contacts && (
-            <label className="flex items-start gap-2">
-              <input type="checkbox" className="mt-0.5" checked={restoreToo} onChange={e => setRestoreToo(e.target.checked)} />
-              <span>
-                Also queue its {lifting.contacts} suppressed contact{lifting.contacts === 1 ? '' : 's'} again (numbers on the DND registry stay out)
-              </span>
-            </label>
+            <div className="flex min-h-8 items-center">
+              <Toggle checked={restoreToo} onChange={setRestoreToo} label={`Also queue its ${lifting.contacts} suppressed contact${lifting.contacts === 1 ? '' : 's'} again (numbers on the DND registry stay out)`} />
+            </div>
           )}
         </div>
       </Dialog>

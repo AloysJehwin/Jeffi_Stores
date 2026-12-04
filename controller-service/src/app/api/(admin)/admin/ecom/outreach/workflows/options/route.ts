@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
       .map(([name, t]) => ({ name, effect: t.effect, group: t.group }))
     return NextResponse.json({
       agents: skills.filter(s => !s.archived_at).map(s => ({ id: s.id, slug: s.slug, title: s.title, description: s.description, status: s.status, audience: s.audience })),
-      workflows: workflows.map(w => ({ id: w.id, name: w.name, status: w.status, audience: w.audience, published: w.published, ...(callable.has(w.id) ? { inputs: callable.get(w.id) } : {}) })),
+      workflows: workflows.map(w => ({ id: w.id, name: w.name, status: w.status, published: w.published, ...(callable.has(w.id) ? { inputs: callable.get(w.id) } : {}) })),
       lists: [...leadLists, ...shopperLists].map(l => ({ id: l.id, name: l.name, program: l.program })),
       whatsappTemplates: whatsapp,
       smsTemplates: sms,

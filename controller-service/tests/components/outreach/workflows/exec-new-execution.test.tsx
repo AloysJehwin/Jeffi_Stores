@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
 vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ value, onChange, options, ...rest }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
@@ -41,9 +41,9 @@ afterEach(() => {
 const body = (method: string) => JSON.parse([...calls].reverse().find(c => c.init?.method === method)!.init!.body as string)
 
 const API = '/api/admin/ecom/outreach'
-const FIELDS = [
-  { path: 'phone', label: 'Phone', required: true, source: 'contact' },
-  { path: 'business_name', label: 'Business name', required: true, source: 'contact' },
+const INPUTS = [
+  { name: 'phone', type: 'phone', required: true },
+  { name: 'business_name', type: 'text', required: true },
 ]
 
 import NewExecution from '@controller/components/outreach/executions/NewExecution'
@@ -52,14 +52,19 @@ const wf = (o: object = {}) => ({ id: 'w1', name: 'Intro', scope: 'outreach', ar
 const exec = { id: 'x1', workflowId: 'w1', workflowName: 'Intro', version: 1, mode: 'production', status: 'scheduled', source: { kind: 'rows' }, total: 2, started: 0, counts: { running: 0, waiting: 0, completed: 0, failed: 0, cancelled: 0 }, scheduledAt: null, repeat: null, createdBy: null, createdAt: '', startedAt: null, finishedAt: null, error: null }
 const baseRoutes = () => ({
   [`GET ${API}/workflows`]: () => ({ workflows: [wf(), wf({ id: 'w2', name: 'Unpublished', current_version_id: null }), wf({ id: 'w3', name: 'Old', archived_at: '2026-01-01' })] }),
-  [`GET ${API}/executions/inputs`]: () => ({ fields: FIELDS, listColumns: ['phone', 'business_name'] }),
-  [`GET ${API}/lists`]: () => ({ lists: [{ id: 'l1', name: 'Pune', row_count: 40 }] }),
+  [`GET ${API}/executions/inputs`]: () => ({ inputs: INPUTS, subject: 'phone', sample: [] }),
+  [`GET ${API}/lists`]: () => ({ lists: [{ id: 'l1', name: 'Pune', row_count: 40, mapping: { rating: 'Rating' } }] }),
 })
 const pick = async () => {
   await waitFor(() => expect(screen.getByRole('option', { name: 'Intro' })).toBeTruthy())
   fireEvent.change(screen.getByLabelText('Workflow'), { target: { value: 'w1' } })
   await screen.findByLabelText('Phone row 1')
 }
+const upload = async (text: string) => {
+  fireEvent.change(screen.getByLabelText('CSV file'), { target: { files: [new File([text], 'leads.csv', { type: 'text/csv' })] } })
+  await screen.findByText(/leads.csv: \d+ rows? read/)
+}
+const goProduction = () => fireEvent.click(screen.getByRole('button', { name: 'Production (any number)' }))
 
 describe('NewExecution', () => {
   it('lists only published workflows and says test and production run the same way', async () => {
@@ -85,18 +90,18 @@ describe('NewExecution', () => {
     expect(body('POST')).toEqual({ workflowId: 'w1', mode: 'test', source: { kind: 'rows', rows: [{ phone: '+919876543210', business_name: 'Acme' }] } })
   })
 
-  it('production: confirms first, reads a CSV into rows by header name and sends the schedule and repeat', async () => {
+  it('production CSV: maps the columns to the inputs, confirms first, and sends rows with the schedule and repeat', async () => {
     routes = { ...baseRoutes(), [`POST ${API}/executions`]: () => ({ execution: exec }) }
     const onCreated = vi.fn()
     render(<NewExecution onCreated={onCreated} onClose={vi.fn()} />)
     await pick()
-    fireEvent.click(screen.getByRole('radio', { name: /Production/ }))
-    fireEvent.click(screen.getByRole('radio', { name: 'Upload a CSV' }))
-    const file = new File(['phone,Business Name\n+911,Acme\n+912,Beta\n'], 'leads.csv', { type: 'text/csv' })
-    fireEvent.change(screen.getByLabelText('CSV file'), { target: { files: [file] } })
-    expect(await screen.findByText(/leads.csv: 2 rows read/)).toBeTruthy()
-    expect((screen.getByLabelText('Business name row 2') as HTMLInputElement).value).toBe('Beta')
-    fireEvent.click(screen.getByRole('radio', { name: 'At a time' }))
+    goProduction()
+    fireEvent.click(screen.getByRole('button', { name: 'Upload a CSV' }))
+    await upload('phone,Business Name\n+911,Acme\n+912,Beta\n')
+    expect(screen.getByText(/leads.csv: 2 rows read/)).toBeTruthy()
+    expect((screen.getByLabelText('Column for Phone') as HTMLSelectElement).value).toBe('phone')
+    expect((screen.getByLabelText('Column for Business name') as HTMLSelectElement).value).toBe('Business Name')
+    fireEvent.click(screen.getByRole('button', { name: 'At a time' }))
     fireEvent.change(screen.getByLabelText('Start at'), { target: { value: '2026-12-05T10:00' } })
     fireEvent.change(screen.getByLabelText('Repeat'), { target: { value: 'weekly' } })
     fireEvent.click(screen.getByRole('button', { name: 'Start production execution' }))
@@ -109,45 +114,62 @@ describe('NewExecution', () => {
     })
   })
 
-  it('production: sends a list as the source', async () => {
+  it('production CSV: a required input without a column blocks Start until one is mapped', async () => {
     routes = { ...baseRoutes(), [`POST ${API}/executions`]: () => ({ execution: exec }) }
     render(<NewExecution onCreated={vi.fn()} onClose={vi.fn()} />)
     await pick()
-    fireEvent.click(screen.getByRole('radio', { name: /Production/ }))
-    fireEvent.click(screen.getByRole('radio', { name: 'Pick a list' }))
+    goProduction()
+    fireEvent.click(screen.getByRole('button', { name: 'Upload a CSV' }))
+    await upload('phone,Name\n+911,Acme\n')
+    const start = screen.getByRole('button', { name: 'Start production execution' }) as HTMLButtonElement
+    expect(start.disabled).toBe(true)
+    expect(screen.getByText('Map a column to: Business name')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Column for Business name'), { target: { value: 'Name' } })
+    expect(start.disabled).toBe(false)
+    expect(screen.queryByText(/Map a column to/)).toBeNull()
+  })
+
+  it('production list: maps the list columns to the inputs and sends the mapping', async () => {
+    routes = { ...baseRoutes(), [`POST ${API}/executions`]: () => ({ execution: exec }) }
+    render(<NewExecution onCreated={vi.fn()} onClose={vi.fn()} />)
+    await pick()
+    goProduction()
+    fireEvent.click(screen.getByRole('button', { name: 'Pick a list' }))
     await waitFor(() => expect(screen.getByRole('option', { name: 'Pune (40)' })).toBeTruthy())
     fireEvent.change(screen.getByLabelText('List'), { target: { value: 'l1' } })
-    expect(screen.getByText(/The list's columns are the inputs: phone, business_name/)).toBeTruthy()
+    expect((screen.getByLabelText('Column for Phone') as HTMLSelectElement).value).toBe('phone')
+    expect(within(screen.getByLabelText('Column for Phone')).getByRole('option', { name: 'rating' })).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Column for Business name'), { target: { value: 'owner_name' } })
     fireEvent.click(screen.getByRole('button', { name: 'Start production execution' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm: start production execution' }))
     await waitFor(() => expect(calls.some(c => c.init?.method === 'POST')).toBe(true))
-    expect(body('POST')).toEqual({ workflowId: 'w1', mode: 'production', source: { kind: 'list', listId: 'l1' } })
+    expect(body('POST')).toEqual({ workflowId: 'w1', mode: 'production', source: { kind: 'list', listId: 'l1', mapping: { phone: 'phone', business_name: 'owner_name' } } })
   })
 
-  it('shows the server missing-per-row errors inline', async () => {
+  it('shows what the server says is missing, on the field', async () => {
     routes = { ...baseRoutes(), [`POST ${API}/executions`]: () => ({ error: 'Rows are missing fields', rows: [{ row: 0, missing: ['phone'] }] }) }
     render(<NewExecution onCreated={vi.fn()} onClose={vi.fn()} />)
     await pick()
     fireEvent.change(screen.getByLabelText('Phone row 1'), { target: { value: 'x' } })
     fireEvent.change(screen.getByLabelText('Business name row 1'), { target: { value: 'y' } })
     fireEvent.click(screen.getByRole('button', { name: 'Start test execution' }))
-    expect(await screen.findByText('Row 1 is missing Phone')).toBeTruthy()
-    expect(screen.getByRole('alert').textContent).toBe('Rows are missing fields')
+    expect(await screen.findByText('is required')).toBeTruthy()
+    expect(screen.getByText('Rows are missing fields')).toBeTruthy()
   })
 
   it('hides Repeat in test mode and resets it when switching to test', async () => {
     routes = baseRoutes()
     render(<NewExecution onCreated={vi.fn()} onClose={vi.fn()} />)
     await pick()
-    fireEvent.click(screen.getByRole('radio', { name: /Production/ }))
+    goProduction()
     fireEvent.change(screen.getByLabelText('Repeat'), { target: { value: 'weekly' } })
-    fireEvent.click(screen.getByRole('radio', { name: /Test/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Test (1 to 5 rows)' }))
     expect(screen.queryByLabelText('Repeat')).toBeNull()
-    fireEvent.click(screen.getByRole('radio', { name: /Production/ }))
+    goProduction()
     expect((screen.getByLabelText('Repeat') as HTMLSelectElement).value).toBe('none')
   })
 
-  it('shows a per-row error from the server next to the row', async () => {
+  it('shows a per-row error from the server next to the rows', async () => {
     routes = { ...baseRoutes(), [`POST ${API}/executions`]: () => ({ error: 'Some rows are refused', rows: [{ row: 0, missing: [], error: 'Not a customer number' }] }) }
     render(<NewExecution onCreated={vi.fn()} onClose={vi.fn()} />)
     await pick()
@@ -155,5 +177,17 @@ describe('NewExecution', () => {
     fireEvent.change(screen.getByLabelText('Business name row 1'), { target: { value: 'y' } })
     fireEvent.click(screen.getByRole('button', { name: 'Start test execution' }))
     expect(await screen.findByText('Row 1: Not a customer number')).toBeTruthy()
+  })
+
+  it('dry run is a switch that posts dry:true for a test', async () => {
+    routes = { ...baseRoutes(), [`POST ${API}/executions`]: () => ({ execution: { ...exec, mode: 'test' } }) }
+    render(<NewExecution onCreated={vi.fn()} onClose={vi.fn()} />)
+    await pick()
+    fireEvent.click(screen.getByRole('switch', { name: 'Dry run (sends nothing)' }))
+    fireEvent.change(screen.getByLabelText('Phone row 1'), { target: { value: '+919876543210' } })
+    fireEvent.change(screen.getByLabelText('Business name row 1'), { target: { value: 'Acme' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start test execution' }))
+    await waitFor(() => expect(calls.some(c => c.init?.method === 'POST')).toBe(true))
+    expect(body('POST').dry).toBe(true)
   })
 })

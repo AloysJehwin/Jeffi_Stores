@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { evaluate, isExpression, checkExpression, ExprError, EXPR_LIMITS } from '@controller/lib/outreach/workflows/expr'
+import { evaluate, isExpression, checkExpression, ExprError, EXPR_LIMITS, SCOPE_NAMES } from '@controller/lib/outreach/workflows/expr'
 import { renderTemplate, renderTemplateAsync, templatePaths } from '@controller/lib/outreach/workflows/template'
 import { dateFn, addTimeFn, last4Fn, jsonFn, slugFn } from '@controller/lib/outreach/workflows/expr/functions'
 
@@ -100,7 +100,7 @@ describe('custom functions', () => {
     expect(addTimeFn('bad', 1, 'day')).toBeUndefined()
     expect(() => addTimeFn('2026-01-01T00:00:00Z', 1, 'fortnights')).toThrow()
   })
-  it('$last4, $json and $slug', () => {
+  it('$last4, $parseJson and $slug', () => {
     expect(last4Fn('+91 98765 43210')).toBe('3210')
     expect(last4Fn(null)).toBe('')
     expect(jsonFn('{"a":[1,2]}')).toEqual({ a: [1, 2] })
@@ -111,7 +111,7 @@ describe('custom functions', () => {
   it('work inside an expression', async () => {
     expect(await evaluate('$last4($contact.phone)', scope)).toBe('3210')
     expect(await evaluate('$addTime("2026-01-01T00:00:00Z", 1, "day")', scope)).toBe('2026-01-02T00:00:00.000Z')
-    expect(await evaluate('$json("{\\"a\\":1}").a', scope)).toBe(1)
+    expect(await evaluate('$parseJson("{\\"a\\":1}").a', scope)).toBe(1)
   })
 })
 
@@ -146,5 +146,24 @@ describe('templates with expressions', () => {
   it('templatePaths includes what expressions read', () => {
     const p = templatePaths({ a: 'Hi {{contact.name}} {{= $count($nodes.orders.items[status = "x"]) }}', b: '{{= $trigger.data.order }}' })
     expect([...p].sort()).toEqual(['contact.name', 'nodes.orders.items', 'trigger.data.order'])
+  })
+})
+
+describe('the scope names', () => {
+  const full = { ...scope, input: { business_name: 'Sri Ganesh', rating: 4.6 }, json: { answered: true }, recipient: { phone: '+919000000012' } }
+  it('are the documented set, input and json first', () => {
+    expect([...SCOPE_NAMES]).toEqual(['input', 'json', 'trigger', 'vars', 'nodes', 'env', 'run', 'recipient', 'contact'])
+  })
+  it('input, json and recipient are readable in JSONata and listed as paths', async () => {
+    expect(await evaluate('$input.business_name & " " & $input.rating', full)).toBe('Sri Ganesh 4.6')
+    expect(await evaluate('$json.answered', full)).toBe(true)
+    expect(await evaluate('$recipient.phone', full)).toBe('+919000000012')
+    const c = checkExpression('$input.rating > 4 and $json.answered and $recipient.phone')
+    expect(c.unknown).toEqual([])
+    expect(c.paths.sort()).toEqual(['input.rating', 'json.answered', 'recipient.phone'])
+  })
+  it('a name outside the set is not bound', async () => {
+    expect(await evaluate('$secrets', full)).toBeUndefined()
+    expect(checkExpression('$made_up.x').unknown).toEqual(['$made_up'])
   })
 })

@@ -257,7 +257,7 @@ export default function RunsSearchClient({ executionId: execFromUrl }: { executi
                     <td className="whitespace-nowrap px-2 py-2">{r.source}</td>
                     <td className="px-2 py-2 text-right tabular-nums">{r.steps}</td>
                     <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">{duration(r)}</td>
-                    <td className="px-2 py-2 text-right"><IconButton icon={ExternalLink} label="Open run" size="sm" href={runPath(r.id)} /></td>
+                    <td className="px-2 py-2 text-right"><IconButton icon={ExternalLink} label="Open run" href={runPath(r.id)} /></td>
                   </tr>
                 ))}
               </tbody>

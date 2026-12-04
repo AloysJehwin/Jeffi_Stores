@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { sendByTemplate } from '@/lib/shared/send-by-template'
 import { sendSupportReplyWhatsApp, sendWhatsAppDirect } from '@/lib/shared/whatsapp'
 import { outreachPool } from './db'
@@ -15,6 +16,14 @@ export const WA_WINDOW_HOURS = 24
 
 /** Which of the platform's numbers sends to a contact: a store owner gets the `ecom` number (where owner support lives), everyone else the customer number. */
 export const waAudience = (c: Pick<OutreachContact, 'kind'>): 'ecom' | 'customer' => (c.kind === 'owner' ? 'ecom' : 'customer')
+
+export type WaSender = 'ecom' | 'customer'
+
+// A workflow node's "Send from" choice reaches the send helpers (which the agent tools call) through this store.
+const senders = new AsyncLocalStorage<WaSender | undefined>()
+/** Runs `fn` with the sender override; undefined keeps the default rule. */
+export const withWaSender = <T>(sender: WaSender | undefined, fn: () => T): T => senders.run(sender, fn)
+const senderFor = (c: Pick<OutreachContact, 'kind'>, sender?: WaSender): WaSender => sender ?? senders.getStore() ?? waAudience(c)
 
 export const OUTREACH_TEMPLATES = ['preview_ready', 'details_needed', 'site_live', 'claim', 'callback', 'trial_ending'] as const
 export type OutreachTemplate = (typeof OUTREACH_TEMPLATES)[number]
@@ -65,6 +74,8 @@ export interface TemplateSendInput {
   trialEndsAt?: Date | string
   actor?: string
   callId?: string | null
+  /** Overrides the number the template goes from (default: the contact's kind decides). */
+  sender?: WaSender
 }
 
 /** Template variables in the catalog's order: {{1}} owner, {{2}} business, {{3}} the template's own detail. */
@@ -149,7 +160,7 @@ export async function sendOutreachTemplate(contactId: string, input: TemplateSen
 
   const res = await sendByTemplate({
     channel: 'whatsapp', slug, to: contact.phone, variables, buttonUrl: input.url,
-    asPlatform: true, audience: waAudience(contact), reference: `outreach:${contact.id}`,
+    asPlatform: true, audience: senderFor(contact, input.sender), reference: `outreach:${contact.id}`,
   })
   const ok = res.status !== 'failed' && res.status !== 'skipped'
   const body = claim ? (res.body || `[${slug}]`).split(input.url).join(CLAIM_MASK) : res.body || `[${slug}]`
@@ -165,7 +176,7 @@ export async function sendOutreachTemplate(contactId: string, input: TemplateSen
 export async function sendOutreachText(
   contactId: string,
   text: string,
-  opts: { actor?: string; optOutConfirmation?: boolean } = {},
+  opts: { actor?: string; optOutConfirmation?: boolean; sender?: WaSender } = {},
   now: Date = new Date()
 ): Promise<SendOutcome> {
   const actor = opts.actor ?? 'system'
@@ -190,7 +201,7 @@ export async function sendOutreachText(
     await recordEvent(contact.id, 'whatsapp_out', { actor, data: { ...base, message_id: messageId, mode: 'sent', via: 'template', status: sent ? 'sent' : 'failed' } })
     return sent ? { ok: true, mode: 'sent', messageId, providerMessageId: null } : { ok: false, reason: 'failed', error: 'send failed', messageId }
   }
-  const sid = await sendWhatsAppDirect({ phone: contact.phone, text: body, kind: 'outreach', audience: waAudience(contact) })
+  const sid = await sendWhatsAppDirect({ phone: contact.phone, text: body, kind: 'outreach', audience: senderFor(contact, opts.sender) })
   const messageId = await saveOut(contact.id, null, body, sid, sid ? 'sent' : 'failed')
   await recordEvent(contact.id, 'whatsapp_out', { actor, data: { ...base, message_id: messageId, mode: 'sent', status: sid ? 'sent' : 'failed' } })
   return sid ? { ok: true, mode: 'sent', messageId, providerMessageId: sid } : { ok: false, reason: 'failed', error: 'send failed', messageId }

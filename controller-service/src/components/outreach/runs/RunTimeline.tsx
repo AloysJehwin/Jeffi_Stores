@@ -110,7 +110,7 @@ export default function RunTimeline({ steps, logs, graph, workflowId, runId, fin
                   )}
                   {s.status === 'ok' && (
                     <div className="flex items-center gap-2">
-                      <IconButton icon={Pin} label="Pin this output" size="sm" busy={pinning === s.id} onClick={() => pin(s)} />
+                      <IconButton icon={Pin} label="Pin this output" busy={pinning === s.id} onClick={() => pin(s)} />
                       {note && <span className={`text-xs ${note.bad ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`}>{note.text}</span>}
                     </div>
                   )}

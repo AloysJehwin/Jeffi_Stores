@@ -15,7 +15,7 @@ export const FLOW_NODES: Record<string, NodeSpec> = {
   'flow.subworkflow': {
     label: 'Run workflow',
     category: 'flow',
-    description: 'Starts another active workflow, for this contact or with no subject, and, if you choose, waits until that run finishes. A workflow that returns a value gives it as {{nodes.<id>.output.result}}.',
+    description: 'Starts another active workflow, for the number this run is about or with no subject, and, if you choose, waits until that run finishes. A workflow that returns a value gives it as {{nodes.<id>.output.result}}.',
     ports: ['completed', 'failed'],
     outputs: [
       { key: 'runId', type: 'string', help: 'The child run.' },
@@ -23,7 +23,7 @@ export const FLOW_NODES: Record<string, NodeSpec> = {
       { key: 'result', type: 'object', help: 'What the child returned.' },
     ],
     fields: [
-      { key: 'workflowId', label: 'Workflow', kind: 'workflow', required: true, help: 'It must be published and active, and for the same kind of contact.' },
+      { key: 'workflowId', label: 'Workflow', kind: 'workflow', required: true, help: 'It must be published and active.' },
       { key: 'inputs', label: 'Inputs', kind: 'workflow_inputs', help: 'What the chosen workflow asks for, if it starts with "Called by another workflow"; the required ones must be filled in.' },
       {
         key: 'subject',
@@ -31,7 +31,7 @@ export const FLOW_NODES: Record<string, NodeSpec> = {
         kind: 'select',
         default: 'same',
         options: [
-          { value: 'same', label: 'this contact' },
+          { value: 'same', label: 'the same number' },
           { value: 'none', label: 'no subject' },
         ],
       },
@@ -43,7 +43,7 @@ export const FLOW_NODES: Record<string, NodeSpec> = {
   'flow.split': {
     label: 'Split A/B',
     category: 'flow',
-    description: 'Sends a share of contacts out of "a" and the rest out of "b". The same contact always takes the same side.',
+    description: 'Sends a share of runs out of "a" and the rest out of "b". The same number always takes the same side.',
     ports: ['a', 'b'],
     outputs: [
       { key: 'side', type: 'string', help: 'The side it took.' },
@@ -51,7 +51,7 @@ export const FLOW_NODES: Record<string, NodeSpec> = {
     ],
     fields: [
       { key: 'percent', label: 'Percent to "a"', kind: 'number', required: true, default: 50, help: '0 to 100.' },
-      { key: 'salt', label: 'Test name', kind: 'text', help: 'Contacts split differently under another name. Leave empty to use this node.' },
+      { key: 'salt', label: 'Test name', kind: 'text', help: 'Runs split differently under another name. Leave empty to use this node.' },
     ],
   },
   'flow.wait_until': {

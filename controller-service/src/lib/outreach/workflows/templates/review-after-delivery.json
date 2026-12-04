@@ -12,7 +12,6 @@
   "workflow": {
     "name": "Review after delivery",
     "description": "Two days after an order is delivered, send the customer a link to review it.",
-    "audience": "shopper",
     "settings": {},
     "graph": {
       "nodes": [

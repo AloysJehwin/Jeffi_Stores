@@ -1,4 +1,4 @@
-import { LANGUAGE_NAMES, LINES, PERSONA_NAMES, PERSONA_RULE, isLanguage, istStamp, knownLines } from '../../prompt'
+import { LANGUAGE_NAMES, LINES, PERSONA_NAMES, PERSONA_RULE, factsBlock, isLanguage, istStamp, knownLines } from '../../prompt'
 import type { OutreachLanguage } from '../../types'
 import type { AgentChannel, AgentTrigger, InputSpec, ParsedSkill, RenderContext } from '../types'
 import { moduleBlocks } from './modules'
@@ -283,7 +283,7 @@ function followUpPrompt(skill: ParsedSkill, ctx: RenderContext): string {
 
 /** The system prompt for one channel: code supplies identity, language, safety and state; the skill fills the middle. */
 export function renderSystemPrompt(skill: ParsedSkill, ctx: RenderContext): string {
-  if (ctx.channel === 'voice') return voicePrompt(skill, ctx)
-  if (ctx.channel === 'whatsapp') return whatsappPrompt(skill, ctx)
-  return followUpPrompt(skill, ctx)
+  const base = ctx.channel === 'voice' ? voicePrompt(skill, ctx) : ctx.channel === 'whatsapp' ? whatsappPrompt(skill, ctx) : followUpPrompt(skill, ctx)
+  const extra = factsBlock(ctx.facts, ctx.instruction)
+  return extra ? `${base}\n\n${extra}` : base
 }

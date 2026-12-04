@@ -29,22 +29,25 @@ const Body = z.object({
   mode: z.enum(['test', 'production']),
   source: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('rows'), rows: z.array(z.record(z.string(), z.unknown())).min(1).max(ROWS_MAX) }),
-    z.object({ kind: z.literal('list'), listId: z.string().uuid() }),
+    z.object({ kind: z.literal('list'), listId: z.string().uuid(), mapping: z.record(z.string().max(40), z.string().max(120)).optional() }),
   ]),
   schedule: z.object({ at: z.string().trim().max(40).nullish(), repeat: z.enum(['daily', 'weekly']).nullish() }).optional(),
   dry: z.boolean().optional(),
+  draft: z.boolean().optional(),
 })
 
-// POST { workflowId, mode: 'test' | 'production', source: { kind: 'rows', rows } | { kind: 'list', listId }, schedule?: { at?, repeat? } }
-// → 201 { execution }. A test takes 1 to 5 rows; a list is production only. Every row must carry every required input
-// (400 { error, missing, rows: { row, missing }[] }). A test due now starts in the request; the rest start on the cron.
+// POST { workflowId, mode: 'test' | 'production', dry?, draft?, source: { kind: 'rows', rows } | { kind: 'list', listId, mapping? }, schedule?: { at?, repeat? } }
+// → 201 ExecutionRow (also under `execution`). A test takes 1 to 5 rows, `draft` runs the current draft; a list is production only.
+// 400 { error, missing?, rows?: { row, missing, problems, error? }[] }; 409 { error, issues } when the draft does not validate.
+// A test due now starts in the request; the rest start on the cron.
 export async function POST(req: NextRequest) {
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin
   const parsed = Body.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 })
   try {
-    return NextResponse.json({ execution: await createExecution(parsed.data, admin) }, { status: 201 })
+    const execution = await createExecution(parsed.data, admin)
+    return NextResponse.json({ ...execution, execution }, { status: 201 })
   } catch (e) {
     if (e instanceof ExecutionInputError) return NextResponse.json({ error: e.message, ...(e.missing ? { missing: e.missing } : {}), ...(e.rows ? { rows: e.rows } : {}) }, { status: 400 })
     return failure(e)

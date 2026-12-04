@@ -41,89 +41,127 @@ afterEach(() => {
 const body = (method: string) => JSON.parse([...calls].reverse().find(c => c.init?.method === method)!.init!.body as string)
 
 const API = '/api/admin/ecom/outreach'
-const FIELDS = [
-  { path: 'phone', label: 'Phone', required: true, source: 'contact' },
-  { path: 'business_name', label: 'Business name', required: true, source: 'contact' },
+const SHOWCASE: WorkflowInput[] = [
+  { name: 'phone', type: 'phone', required: true, example: '+919000000012' },
+  { name: 'business_name', type: 'text', required: true },
+  { name: 'owner_name', type: 'text' },
+  { name: 'category', type: 'text' },
+  { name: 'city', type: 'text' },
+  { name: 'source', type: 'select', options: ['google_maps', 'referral'] },
+  { name: 'google_rating', type: 'number' },
+  { name: 'review_count', type: 'number' },
+  { name: 'years_running', type: 'number' },
+  { name: 'language', type: 'select', options: ['en', 'ta'] },
+  { name: 'notes', type: 'long_text' },
 ]
+const LABELS = ['Phone', 'Business name', 'Owner name', 'Category', 'City', 'Source', 'Google rating', 'Review count', 'Years running', 'Language', 'Notes']
+const SAMPLE = [{ phone: '+919000000012', business_name: 'Sri Ganesh Sweets', google_rating: 4.6 }]
+const EXEC = { id: 'x1', workflowId: 'w1', workflowName: 'Intro', version: -1, dry: true, mode: 'test', status: 'running', source: { kind: 'rows' }, total: 1, started: 1, counts: { running: 1, waiting: 0, completed: 0, failed: 0, cancelled: 0 }, scheduledAt: null, repeat: null, createdBy: null, createdAt: '2026-12-02T10:00:00Z', startedAt: null, finishedAt: null, error: null }
 
+import type { WorkflowInput } from '@controller/lib/outreach/workflows/inputs'
 import TestRunForm from '@controller/components/outreach/workflows/TestRunForm'
 
-describe('TestRunForm (a test execution)', () => {
-  it('shows the inputs grid for the workflow and says a test really calls and messages', async () => {
-    routes = { [`GET ${API}/executions/inputs?workflowId=w1`]: () => ({ fields: FIELDS }) }
-    render(<TestRunForm workflowId="w1" />)
-    expect(await screen.findByLabelText('Phone row 1')).toBeTruthy()
-    expect(screen.getByLabelText('Business name row 1')).toBeTruthy()
-    expect(screen.getByText(/really calls and messages it/)).toBeTruthy()
-    expect(screen.getByText('1 of 5 rows')).toBeTruthy()
+describe('TestRunForm (a test of the draft)', () => {
+  it('renders exactly the trigger inputs, typed, with no store or owner picker', () => {
+    render(<TestRunForm workflowId="w1" inputs={SHOWCASE} subject="phone" sample={SAMPLE} />)
+    for (const l of LABELS) expect(screen.getByLabelText(l)).toBeTruthy()
+    expect(screen.getAllByTestId('test-row')).toHaveLength(1)
+    expect((screen.getByLabelText('Google rating') as HTMLInputElement).type).toBe('number')
+    expect((screen.getByLabelText('Phone') as HTMLInputElement).type).toBe('tel')
+    expect(screen.queryByLabelText(/store/i)).toBeNull()
+    expect(screen.queryByPlaceholderText(/Search stores/)).toBeNull()
+    expect(screen.getByText('Run is about this number')).toBeTruthy()
+    expect(calls).toHaveLength(0)
   })
 
-  it('notes that unpublished edits are not tested', async () => {
-    routes = { [`GET ${API}/executions/inputs`]: () => ({ fields: FIELDS }) }
-    render(<TestRunForm workflowId="w1" changed publishedVersion={3} />)
-    expect(await screen.findByText('Runs published v3, not your unpublished edits. Publish to test them.')).toBeTruthy()
+  it('prefills from the sample, else from the example values', () => {
+    render(<TestRunForm workflowId="w1" inputs={SHOWCASE} subject="phone" sample={SAMPLE} />)
+    expect((screen.getByLabelText('Business name') as HTMLInputElement).value).toBe('Sri Ganesh Sweets')
+    expect((screen.getByLabelText('Google rating') as HTMLInputElement).value).toBe('4.6')
+    cleanup()
+    render(<TestRunForm workflowId="w1" inputs={SHOWCASE} subject="phone" />)
+    expect((screen.getByLabelText('Phone') as HTMLInputElement).value).toBe('+919000000012')
   })
 
-  it('caps the grid at 5 rows', async () => {
-    routes = { [`GET ${API}/executions/inputs`]: () => ({ fields: FIELDS }) }
-    render(<TestRunForm workflowId="w1" />)
-    await screen.findByLabelText('Phone row 1')
+  it('adds up to 5 rows and removes one', () => {
+    render(<TestRunForm workflowId="w1" inputs={SHOWCASE} subject="phone" sample={SAMPLE} />)
+    expect(screen.queryByRole('button', { name: 'Remove row 1' })).toBeNull()
     for (let i = 0; i < 6; i++) if (!(screen.getByRole('button', { name: 'Add row' }) as HTMLButtonElement).disabled) fireEvent.click(screen.getByRole('button', { name: 'Add row' }))
-    expect(screen.getByLabelText('Phone row 5')).toBeTruthy()
-    expect(screen.queryByLabelText('Phone row 6')).toBeNull()
+    expect(screen.getAllByTestId('test-row')).toHaveLength(5)
+    expect(screen.getByText('5 of 5 rows')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove row 5' }))
+    expect(screen.getAllByTestId('test-row')).toHaveLength(4)
   })
 
-  it('stays disabled until every field is filled, then posts a test execution and shows its runs', async () => {
-    const exec = { id: 'x1', workflowId: 'w1', workflowName: 'Intro', version: 1, dry: false, mode: 'test', status: 'running', source: { kind: 'rows' }, total: 1, started: 1, counts: { running: 1, waiting: 0, completed: 0, failed: 0, cancelled: 0 }, scheduledAt: null, repeat: null, createdBy: null, createdAt: '2026-12-02T10:00:00Z', startedAt: null, finishedAt: null, error: null }
+  it('stays disabled until every required field has a value', () => {
+    render(<TestRunForm workflowId="w1" inputs={SHOWCASE} subject="phone" sample={[{ phone: '+919000000012' }]} />)
+    const btn = screen.getByRole('button', { name: 'Start' }) as HTMLButtonElement
+    expect(btn.disabled).toBe(true)
+    fireEvent.change(screen.getByLabelText('Business name'), { target: { value: 'Acme' } })
+    expect(btn.disabled).toBe(false)
+  })
+
+  it('posts the draft as a dry run with the rows, then shows the execution', async () => {
     routes = {
-      [`GET ${API}/executions/inputs`]: () => ({ fields: FIELDS }),
-      [`POST ${API}/executions`]: () => ({ execution: exec }),
-      [`GET ${API}/executions/x1`]: () => ({ execution: exec, runs: [] }),
-      [`GET ${API}/workflows/w1`]: () => ({ workflow: {}, versions: [] }),
+      [`POST ${API}/executions`]: () => ({ execution: EXEC }),
+      [`GET ${API}/executions/x1`]: () => ({ execution: EXEC, runs: [] }),
     }
     const onStarted = vi.fn()
-    render(<TestRunForm workflowId="w1" onStarted={onStarted} />)
-    const btn = (await screen.findByRole('button', { name: 'Start test execution' })) as HTMLButtonElement
-    expect(btn.disabled).toBe(true)
-    fireEvent.change(screen.getByLabelText('Phone row 1'), { target: { value: '+919876543210' } })
-    expect(btn.disabled).toBe(true)
-    fireEvent.change(screen.getByLabelText('Business name row 1'), { target: { value: 'Acme' } })
-    expect(btn.disabled).toBe(false)
-    fireEvent.click(btn)
+    render(<TestRunForm workflowId="w1" inputs={SHOWCASE} subject="phone" sample={SAMPLE} onStarted={onStarted} />)
+    expect(screen.getByRole('switch', { name: 'Dry run' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByText(/Sends nothing; any number works/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
     await waitFor(() => expect(onStarted).toHaveBeenCalledWith('x1'))
-    expect(body('POST')).toEqual({ workflowId: 'w1', mode: 'test', source: { kind: 'rows', rows: [{ phone: '+919876543210', business_name: 'Acme' }] } })
+    expect(body('POST')).toEqual({ workflowId: 'w1', mode: 'test', dry: true, draft: true, source: { kind: 'rows', rows: SAMPLE } })
     expect(await screen.findByTestId('execution-detail')).toBeTruthy()
   })
 
-  it('shows the missing fields the server reports per row and does not report a start', async () => {
-    routes = {
-      [`GET ${API}/executions/inputs`]: () => ({ fields: FIELDS }),
-      [`POST ${API}/executions`]: () => ({ error: 'Some rows are incomplete', rows: [{ row: 0, missing: ['business_name'] }] }),
-    }
+  it('posts dry:false once the dry run is turned off', async () => {
+    routes = { [`POST ${API}/executions`]: () => ({ execution: EXEC }), [`GET ${API}/executions/x1`]: () => ({ execution: EXEC, runs: [] }) }
+    render(<TestRunForm workflowId="w1" inputs={SHOWCASE} subject="phone" sample={SAMPLE} />)
+    fireEvent.click(screen.getByRole('switch', { name: 'Dry run' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(calls.some(c => c.init?.method === 'POST')).toBe(true))
+    expect(body('POST').dry).toBe(false)
+  })
+
+  it('shows the per-field problems the server reports and does not report a start', async () => {
+    routes = { [`POST ${API}/executions`]: () => ({ error: 'Some rows are not valid', rows: [{ row: 0, missing: [], problems: [{ field: 'phone', message: 'not a valid Indian mobile number' }] }] }) }
     const onStarted = vi.fn()
-    render(<TestRunForm workflowId="w1" onStarted={onStarted} />)
-    await screen.findByLabelText('Phone row 1')
-    fireEvent.change(screen.getByLabelText('Phone row 1'), { target: { value: '+919876543210' } })
-    fireEvent.change(screen.getByLabelText('Business name row 1'), { target: { value: 'x' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Start test execution' }))
-    expect(await screen.findByText('Row 1 is missing Business name')).toBeTruthy()
-    expect(screen.getByRole('alert').textContent).toContain('Some rows are incomplete')
+    render(<TestRunForm workflowId="w1" inputs={SHOWCASE} subject="phone" sample={SAMPLE} onStarted={onStarted} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    expect(await screen.findByText('not a valid Indian mobile number')).toBeTruthy()
+    expect(screen.getByText('Some rows are not valid')).toBeTruthy()
     expect(onStarted).not.toHaveBeenCalled()
   })
 
+  it('lists the draft issues of a 409', async () => {
+    routes = { [`POST ${API}/executions`]: () => ({ error: 'The draft has errors', issues: [{ message: 'Call node has no skill' }, 'No trigger'] }) }
+    render(<TestRunForm workflowId="w1" inputs={SHOWCASE} subject="phone" sample={SAMPLE} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    const list = await screen.findByTestId('draft-issues')
+    expect(list.textContent).toContain('Call node has no skill')
+    expect(list.textContent).toContain('No trigger')
+  })
+
+  it('saves the rows as test data only when asked to', () => {
+    const onSaveSample = vi.fn()
+    render(<TestRunForm workflowId="w1" inputs={SHOWCASE} subject="phone" sample={SAMPLE} onSaveSample={onSaveSample} />)
+    fireEvent.change(screen.getByLabelText('City'), { target: { value: 'Madurai' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save as test data' }))
+    expect(onSaveSample).toHaveBeenCalledWith([{ ...SAMPLE[0], city: 'Madurai' }])
+    cleanup()
+    render(<TestRunForm workflowId="w1" inputs={SHOWCASE} subject="phone" sample={SAMPLE} />)
+    expect(screen.queryByRole('button', { name: 'Save as test data' })).toBeNull()
+  })
+
   it('links to the started run once the execution has one', async () => {
-    const exec = { id: 'x1', workflowId: 'w1', workflowName: 'Intro', version: 1, dry: false, mode: 'test', status: 'running', source: { kind: 'rows' }, total: 1, started: 1, counts: { running: 1, waiting: 0, completed: 0, failed: 0, cancelled: 0 }, scheduledAt: null, repeat: null, createdBy: null, createdAt: '2026-12-02T10:00:00Z', startedAt: null, finishedAt: null, error: null }
     routes = {
-      [`GET ${API}/executions/inputs`]: () => ({ fields: FIELDS }),
-      [`POST ${API}/executions`]: () => ({ execution: exec }),
-      [`GET ${API}/executions/x1`]: () => ({ execution: exec, runs: [{ id: 'r1', workflow_id: 'w1', version_id: 'v1', status: 'running', started_at: '2026-12-02T10:00:00Z', outcome: null, error: null }] }),
-      [`GET ${API}/workflows/w1`]: () => ({ workflow: {}, versions: [] }),
+      [`POST ${API}/executions`]: () => ({ execution: EXEC }),
+      [`GET ${API}/executions/x1`]: () => ({ execution: EXEC, runs: [{ id: 'r1', workflow_id: 'w1', version_id: 'v1', status: 'running', started_at: '2026-12-02T10:00:00Z', outcome: null, error: null }] }),
     }
-    render(<TestRunForm workflowId="w1" />)
-    await screen.findByLabelText('Phone row 1')
-    fireEvent.change(screen.getByLabelText('Phone row 1'), { target: { value: '+919876543210' } })
-    fireEvent.change(screen.getByLabelText('Business name row 1'), { target: { value: 'Acme' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Start test execution' }))
+    render(<TestRunForm workflowId="w1" inputs={SHOWCASE} subject="phone" sample={SAMPLE} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
     const links = await screen.findAllByRole('link', { name: 'Open run' }, { timeout: 4000 })
     expect(links.every(l => l.getAttribute('href') === '/workflows/runs/r1')).toBe(true)
     expect(screen.getByText('Test started')).toBeTruthy()

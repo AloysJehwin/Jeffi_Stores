@@ -35,13 +35,18 @@ describe('POST /workflows/[id]/nodes/[nodeId]/test', () => {
     const res = await post({ runId: RUN })
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ port: 'ok', output: { dry: true }, logs: [] })
-    expect(m.testStep).toHaveBeenCalledWith({ workflowId: WF, nodeId: 'n1', runId: RUN, scope: undefined })
+    expect(m.testStep).toHaveBeenCalledWith({ workflowId: WF, nodeId: 'n1', runId: RUN, input: undefined, scope: undefined })
   })
 
   it('takes an edited scope, and works with an empty body', async () => {
     await post({ scope: { trigger: { text: 'hi' }, vars: {}, nodes: {} } })
-    expect(m.testStep).toHaveBeenLastCalledWith({ workflowId: WF, nodeId: 'n1', runId: null, scope: { trigger: { text: 'hi' }, vars: {}, nodes: {} } })
+    expect(m.testStep).toHaveBeenLastCalledWith({ workflowId: WF, nodeId: 'n1', runId: null, input: undefined, scope: { trigger: { text: 'hi' }, vars: {}, nodes: {} } })
     expect((await post('')).status).toBe(200)
+  })
+
+  it('passes the typed input row on, with no run', async () => {
+    await post({ input: { phone: '9000000012', business_name: 'Sri Ganesh Sweets' } })
+    expect(m.testStep).toHaveBeenLastCalledWith({ workflowId: WF, nodeId: 'n1', runId: null, input: { phone: '9000000012', business_name: 'Sri Ganesh Sweets' }, scope: undefined })
   })
 
   it('passes a can-not-test-alone answer through', async () => {
@@ -53,6 +58,7 @@ describe('POST /workflows/[id]/nodes/[nodeId]/test', () => {
     expect((await post({}, 'nope')).status).toBe(400)
     expect((await post({ runId: 'nope' })).status).toBe(400)
     expect((await post({ scope: { vars: 'x' } })).status).toBe(400)
+    expect((await post({ input: 'x' })).status).toBe(400)
     m.testStep.mockResolvedValueOnce({ ok: false, status: 404, error: 'Node not found in the draft' })
     const res = await post({})
     expect(res.status).toBe(404)

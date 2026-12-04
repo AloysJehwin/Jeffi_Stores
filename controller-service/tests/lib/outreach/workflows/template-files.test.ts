@@ -57,6 +57,7 @@ describe('template export files', () => {
       expect(f.format).toBe(EXPORT_FORMAT)
       expect(f.v).toBe(EXPORT_VERSION)
       expect(f.template.name).toBe(f.workflow.name)
+      expect(f.workflow).not.toHaveProperty('audience')
       expect(f.template.description.length).toBeGreaterThan(10)
     }
   })

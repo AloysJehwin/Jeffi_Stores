@@ -45,6 +45,28 @@ export class OutreachBuildError extends Error {
   }
 }
 
+/** Business details a workflow gives explicitly; each overrides the matching contact column. */
+export interface BuildSeed {
+  businessName?: string
+  whatTheyDo?: string
+  city?: string
+  address?: string
+  hours?: string
+  highlights?: string[]
+  language?: string
+}
+
+const seedText = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
+
+/** The seed's brief fields (those with a value). */
+function seedBrief(seed?: BuildSeed): OutreachBrief {
+  const out: OutreachBrief = {}
+  for (const k of ['whatTheyDo', 'address', 'hours', 'language'] as const) if (seedText(seed?.[k])) out[k] = seedText(seed?.[k])
+  const hl = (seed?.highlights ?? []).map(seedText).filter(Boolean)
+  if (hl.length) out.highlights = hl
+  return out
+}
+
 const errText = (err: unknown) => ((err as Error)?.message || 'unknown error').slice(0, 300)
 
 /** The contact's status moved on (a contact still in its call goes through interested); never fails the build. */
@@ -71,7 +93,7 @@ async function contactOrThrow(contactId: string): Promise<OutreachContact> {
   return c
 }
 
-export async function startDraft(contactId: string, input: { businessName: string; language: string }): Promise<{ siteId: string; previewUrl: string }> {
+export async function startDraft(contactId: string, input: { businessName: string; language: string }, seed?: BuildSeed): Promise<{ siteId: string; previewUrl: string }> {
   const t0 = Date.now()
   const contact0 = await contactOrThrow(contactId)
   const holderId = await siteHolderId(contact0)
@@ -79,7 +101,7 @@ export async function startDraft(contactId: string, input: { businessName: strin
   const made = await withContact(contactId, async (c, tx) => {
     const existing = c.showcase_site_id ? await getShowcaseById(c.showcase_site_id) : null
     if (existing) return { site: existing, created: false, contact: c }
-    const business = cleanBusiness({ name: name || c.business_name, profession: c.category ?? '', city: c.city ?? '' })
+    const business = cleanBusiness({ name: name || c.business_name, profession: seedText(seed?.whatTheyDo) || c.category || '', city: seedText(seed?.city) || c.city || '' })
     if (business.name.length < 2) throw new OutreachBuildError('details', 'I need the name of the business to start the site.')
     const site = await createOutreachDraft(holderId, business, c.city)
     await writeExtra(tx, c.id, { build: { ...readBuild(c.extra), callLanguage: input.language } }, { showcaseSiteId: site.id })
@@ -108,26 +130,29 @@ export async function startDraft(contactId: string, input: { businessName: strin
 }
 
 /** The sketch follows the brief: details (shown live by the page), the studio's answers, and the look before the full design. */
-async function updateSketch(c: OutreachContact, brief: StoredBrief, build: BuildState): Promise<void> {
+async function updateSketch(c: OutreachContact, brief: StoredBrief, build: BuildState, seed?: BuildSeed): Promise<void> {
+  const category = seedText(seed?.whatTheyDo) || c.category
+  const city = seedText(seed?.city) || c.city
   const site = c.showcase_site_id ? await getShowcaseById(c.showcase_site_id) : null
   if (!site || site.ownerId !== (await siteHolderId(c))) return
-  const business = businessWith(site.business, brief, c.category)
+  const business = businessWith(site.business, brief, category)
   const fresh = JSON.stringify(business) === JSON.stringify(site.business) ? site : ((await updateShowcase(site.id, { business })) ?? site)
   const session = await getStudioSession(site.ownerId, 'showcase', site.id)
   if (!session) return
   const synced = await syncShowcaseStudio(session, fresh)
   // Filled until a design exists (a run takes minutes, and the caller watches the sketch meanwhile); a finished design is never touched.
   if (build.builtAt) return
-  await fillSketch(fresh, brief, { id: c.id, category: c.category, city: c.city }).catch(err => console.warn(`[outreach-build] sketch not filled for ${c.id}: ${errText(err)}`))
+  await fillSketch(fresh, brief, { id: c.id, category, city }).catch(err => console.warn(`[outreach-build] sketch not filled for ${c.id}: ${errText(err)}`))
   if (!brief.style || isRunning(build) || buildRunning(synced)) return
   const worn = wornTheme(synced.direction)
   const want = pickTheme(brief.style, c.id, worn)
   if (want !== worn) await applyTheme(synced, want, { replace: true })
 }
 
-export async function mergeBrief(contactId: string, partial: OutreachBrief): Promise<{ building: boolean; missing: (keyof OutreachBrief)[]; design: DesignState; aiDown: boolean }> {
+export async function mergeBrief(contactId: string, partial: OutreachBrief, seed?: BuildSeed): Promise<{ building: boolean; missing: (keyof OutreachBrief)[]; design: DesignState; aiDown: boolean }> {
   const contact = await contactOrThrow(contactId)
-  if (!contact.showcase_site_id) await startDraft(contactId, { businessName: contact.business_name, language: contact.language ?? 'en' })
+  if (!contact.showcase_site_id) await startDraft(contactId, { businessName: seedText(seed?.businessName) || contact.business_name, language: seedText(seed?.language) || contact.language || 'en' }, seed)
+  partial = { ...(partial ?? {}), ...seedBrief(seed) }
   const given = Object.keys(partial ?? {}).filter(k => (partial as Record<string, unknown>)[k] != null)
   const r = await withContact(contactId, async (c, tx) => {
     const brief = mergeBriefs(readBrief(c.extra), partial ?? {})
@@ -140,7 +165,7 @@ export async function mergeBrief(contactId: string, partial: OutreachBrief): Pro
     if (plan.action !== 'none') await recordEvent(c.id, plan.action === 'start' ? 'build_started' : 'build_queued', { actor: 'build', data: { build: plan.next.builds } }, tx)
     return { contact: c, brief, plan }
   })
-  await updateSketch(r.contact, r.brief, r.plan.next).catch(err => console.warn(`[outreach-build] sketch not updated for ${contactId}: ${errText(err)}`))
+  await updateSketch(r.contact, r.brief, r.plan.next, seed).catch(err => console.warn(`[outreach-build] sketch not updated for ${contactId}: ${errText(err)}`))
   if (r.plan.action === 'start') startRun(contactId, r.plan.next.runId!)
   return { building: isRunning(r.plan.next), missing: missingOf(r.brief), design: designOf(r.plan.next), aiDown: !!r.plan.next.waitingOnAi || siteAiKnownDown() }
 }

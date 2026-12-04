@@ -43,8 +43,23 @@ vi.mock('@/components/admin/AdminSelect', () => ({
   ),
 }))
 
+// The dropdown multi-select's popup needs a layout engine; the stub lists its options as pressable buttons.
+vi.mock('@/components/ui/Select', () => ({
+  MultiSelect: ({ value, onChange, options, disabled, 'aria-label': label }: any) => (
+    <div role="group" aria-label={label}>
+      {options.map((o: any) => (
+        <button key={o.value} type="button" aria-pressed={value.includes(o.value)} disabled={disabled} onClick={() => onChange(value.includes(o.value) ? value.filter((v: string) => v !== o.value) : [...value, o.value])}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  ),
+}))
+
 import ApprovalBar, { pendingApproval } from '@controller/components/outreach/workflows/ApprovalBar'
-import Inspector, { FieldInput, MultiSelectField } from '@controller/components/outreach/workflows/Inspector'
+import Inspector from '@controller/components/outreach/workflows/Inspector'
+import MultiSelectField from '@controller/components/outreach/workflows/params/MultiSelectField'
+import ParamField from '@controller/components/outreach/workflows/params/ParamField'
 import WfNode from '@controller/components/outreach/workflows/WfNode'
 import WorkflowEditorClient from '@controller/components/outreach/workflows/WorkflowEditorClient'
 import { nodeSummary } from '@controller/components/outreach/workflows/graph-utils'
@@ -90,9 +105,9 @@ describe('the multi-select field', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
-  it('FieldInput draws a multiselect field from the manifest, and the Inspector saves it on the node', () => {
+  it('ParamField draws a multiselect field from the manifest, and the Inspector saves it on the node', () => {
     const onField = vi.fn()
-    render(<FieldInput spec={field('events', 'wait.any')} value={['whatsapp.reply']} onChange={onField} options={EMPTY_OPTIONS} />)
+    render(<ParamField spec={field('events', 'wait.any')} value={['whatsapp.reply']} onChange={onField} options={EMPTY_OPTIONS} />)
     expect(screen.getByRole('button', { name: 'WhatsApp reply' }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.queryByRole('button', { name: 'Approval decided' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Call ended' }))
@@ -159,7 +174,7 @@ describe('the editor shows another workflow’s name on a Run workflow node', ()
   beforeEach(() => {
     const detail = {
       workflow: {
-        id: 'w1', name: 'Parent', status: 'draft', audience: 'lead', scope: 'outreach', current_version_id: null, archived_at: null,
+        id: 'w1', name: 'Parent', status: 'draft', scope: 'outreach', current_version_id: null, archived_at: null,
         draft_graph: { nodes: [node('t', 'trigger.manual'), node('sub', 'flow.subworkflow', { workflowId: 'w2', wait: true, timeoutMinutes: 60 })], edges: [{ id: 'e1', from: 't', fromPort: 'out', to: 'sub' }] },
       },
       versions: [],

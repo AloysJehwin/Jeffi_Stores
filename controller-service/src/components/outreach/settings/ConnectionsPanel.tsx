@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Pencil, Plus, Trash2, X, Zap } from 'lucide-react'
 import { api, Badge } from '@/components/admin/kit/core'
-import { fieldInputCls, FormButton, FormField, TextInput } from '@/components/admin/kit/form'
+import AdminSelect from '@/components/admin/AdminSelect'
+import { FormButton, FormField, TextInput } from '@/components/admin/kit/form'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
@@ -125,11 +126,7 @@ export default function ConnectionsPanel() {
             <TextInput id="conn-name" value={draft.name} maxLength={80} onChange={e => setDraft({ ...draft, name: e.target.value })} />
           </FormField>
           <FormField label="Auth" htmlFor="conn-kind">
-            <select id="conn-kind" className={fieldInputCls} value={draft.kind} onChange={e => setKind(e.target.value as Kind)}>
-              {KINDS.map(k => (
-                <option key={k.value} value={k.value}>{k.label}</option>
-              ))}
-            </select>
+            <AdminSelect id="conn-kind" ariaLabel="Auth" className="w-full" value={draft.kind} onChange={v => setKind(v as Kind)} options={KINDS.map(k => ({ value: k.value, label: k.label }))} />
           </FormField>
           {slots.map((slot, i) => (
             <FormField key={slot} label={`${slot}: secret name`} htmlFor={`conn-secret-${i}`} hint="The name after WORKFLOW_SECRET_, in capitals.">
@@ -165,11 +162,7 @@ export default function ConnectionsPanel() {
                 <TextInput id="conn-hmac-header" value={draft.settings.hmacHeader ?? ''} placeholder="X-Signature" onChange={e => setSetting('hmacHeader', e.target.value)} />
               </FormField>
               <FormField label="Algorithm" htmlFor="conn-hmac-alg">
-                <select id="conn-hmac-alg" className={fieldInputCls} value={draft.settings.hmacAlgorithm ?? 'sha256'} onChange={e => setSetting('hmacAlgorithm', e.target.value)}>
-                  <option value="sha256">SHA-256</option>
-                  <option value="sha512">SHA-512</option>
-                  <option value="sha1">SHA-1</option>
-                </select>
+                <AdminSelect id="conn-hmac-alg" ariaLabel="Algorithm" className="w-full" value={draft.settings.hmacAlgorithm ?? 'sha256'} onChange={v => setSetting('hmacAlgorithm', v)} options={[{ value: 'sha256', label: 'SHA-256' }, { value: 'sha512', label: 'SHA-512' }, { value: 'sha1', label: 'SHA-1' }]} />
               </FormField>
             </>
           )}

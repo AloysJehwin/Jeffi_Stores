@@ -1,9 +1,9 @@
 import type { InputSpec } from '../agent/types'
+import type { WorkflowInput } from './inputs'
 import { isOwnerEvent } from './node-manifest'
 
 // What a store-event trigger yields per occurrence (agent/store/triggers.ts findTriggerCandidates fills inputs by role
-// and type). Workflows have no agent file declaring inputs, so this is the declaration: it also names the fields a
-// test run must carry (runs.ts requiredRunInputs).
+// and type), and the fixed input schema each event gives a workflow (eventInputs).
 
 const spec = (type: InputSpec['type'], role: InputSpec['role'] = null, required = false): InputSpec => ({ type, required, role, description: null, enum: null })
 
@@ -28,46 +28,29 @@ export const EVENT_POLL: Record<string, { event: 'order.delivered' | 'order.plac
   'review.missing': { event: 'review.missing', when: {} },
 }
 
-/** The fields (keys of EVENT_INPUTS) each event yields, apart from the phone; the first is the main reference. */
-export const EVENT_FIELDS: Record<string, { key: string; label: string }[]> = {
-  order: [
-    { key: 'order', label: 'Order number' },
-    { key: 'first_name', label: 'First name' },
-    { key: 'customer', label: 'Customer id' },
-    { key: 'product', label: 'Product id' },
-    { key: 'total', label: 'Order total' },
-    { key: 'placed_at', label: 'Order placed at' },
-    { key: 'delivered_at', label: 'Delivered at' },
-  ],
-  checkout: [
-    { key: 'checkout', label: 'Checkout key' },
-    { key: 'first_name', label: 'First name' },
-    { key: 'customer', label: 'Customer id' },
-    { key: 'product', label: 'Product id' },
-    { key: 'total', label: 'Cart total' },
-  ],
-}
-
-/**
- * A store-owner subject is a store and its owner (a row in an execution, the same pair a poll finds): the owner is
- * optional because it defaults to the store's first owner. What an event measured (days left, balance) rides along in
- * the trigger data for the agent but is not asked for in a test.
- */
-const OWNER_FIELDS: { key: string; label: string; required?: boolean }[] = [
-  { key: 'tenant', label: 'Store (name or id)', required: true },
-  { key: 'owner', label: "Owner's email or phone (default: the store's first owner)" },
-]
-
-export const ownerSubjectFields = (): typeof OWNER_FIELDS => OWNER_FIELDS
-
 export const isOwnerEventName = (event: string): boolean => isOwnerEvent(event)
 
-export const eventFamily = (event: string): 'order' | 'checkout' | 'owner' => (isOwnerEventName(event) ? 'owner' : event === 'checkout.abandoned' ? 'checkout' : 'order')
+const phoneInput: WorkflowInput = { name: 'phone', label: 'Phone', type: 'phone', required: true }
+const STORE_EVENT_INPUTS: WorkflowInput[] = [
+  phoneInput,
+  { name: 'name', label: 'Name', type: 'text' },
+  { name: 'order', label: 'Order number', type: 'text' },
+  { name: 'checkout', label: 'Checkout key', type: 'text' },
+  { name: 'product', label: 'Product id', type: 'text' },
+  { name: 'customer', label: 'Customer id', type: 'text' },
+]
+const OWNER_EVENT_INPUTS: WorkflowInput[] = [
+  phoneInput,
+  { name: 'owner_name', label: 'Owner name', type: 'text' },
+  { name: 'store_name', label: 'Store name', type: 'text' },
+  { name: 'store_slug', label: 'Store slug', type: 'text' },
+  { name: 'tenant_id', label: 'Store id', type: 'text' },
+  { name: 'days_left', label: 'Days left', type: 'number' },
+  { name: 'amount', label: 'Amount', type: 'number' },
+]
 
-/** The trigger fields a test run of this event carries (the grid in the test form and in an execution). `required` marks the ones a run cannot do without. */
-export function eventFieldList(event: string): { key: string; label: string; required?: boolean }[] {
-  return eventFamily(event) === 'owner' ? OWNER_FIELDS : EVENT_FIELDS[eventFamily(event)].map((f, i) => ({ ...f, required: i === 0 }))
-}
+/** The fixed input schema of a trigger.event: plain fields, no store or owner lookups. */
+export const eventInputs = (event: string): WorkflowInput[] => (isOwnerEventName(event) ? OWNER_EVENT_INPUTS : STORE_EVENT_INPUTS).map(i => ({ ...i }))
 
 /** Keys of trigger data that name a store entity (resolved to refs for the store tools). */
 export const REF_KEYS = ['order', 'checkout', 'product', 'customer'] as const

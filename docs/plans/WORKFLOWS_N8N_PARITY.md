@@ -452,7 +452,7 @@ Paths below are relative to `controller-service/src/lib/outreach/workflows/` (**
     longer text the result is shown as text (n8n does the same with `={{ }}`).
   - Language: JSONata (recommended, see Decisions), the same language AWS Step Functions adopted for state data. Names
     in scope: `$contact`, `$trigger`, `$vars`, `$nodes`, `$env`, `$run`, `$now`, plus our functions: `$date(ts, fmt,
-    tz)` (India time by default), `$addTime(ts, n, unit)`, `$last4(phone)`, `$json(text)`, `$slug(text)`.
+    tz)` (India time by default), `$addTime(ts, n, unit)`, `$last4(phone)`, `$parseJson(text)`, `$slug(text)`.
   - Safety: no host objects, a 20 ms time box and a depth limit per evaluation (JSONata's evaluation hooks), results
     over 64 KB refused; an error renders empty and is logged on the step with the field and expression.
   - `templatePaths()` also returns the paths an expression reads, so `requiredRunInputs` and the webhook's required

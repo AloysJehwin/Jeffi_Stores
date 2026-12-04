@@ -1,7 +1,10 @@
 'use client'
 
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { inputCls } from '@/components/admin/kit/core'
+import { Braces } from 'lucide-react'
+import { TextArea, TextInput } from '@/components/admin/kit/form'
+import { SegmentedControl } from '@/components/admin/kit/segmented'
+import IconButton from '@/components/ui/IconButton'
 import { evaluate } from '@controller/lib/outreach/workflows/expr'
 import { renderTemplateAsync } from '@controller/lib/outreach/workflows/template'
 import { completionsFor, exprOf, NDV_MIME, NdvContext, spliceAt, tokenFor, wrapExpr } from './data'
@@ -31,7 +34,7 @@ type Preview = { text: string } | { error: string } | null
  * `{{= ... }}`). Under it, the value against the run picked in the data panel, or the error. Names drag in from the input
  * tree; in expression mode the scope names, functions and fields complete as you type.
  */
-export default function ExpressionInput({ label, value, onChange, disabled, multiline, placeholder, children, hint }: {
+export default function ExpressionInput({ label, value, onChange, disabled, multiline, placeholder, children, hint, paths }: {
   label: string
   value: unknown
   onChange: (v: unknown) => void
@@ -40,8 +43,10 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
   placeholder?: string
   /** The fixed-mode control of a number, select or toggle field; text fields leave it out. */
   children?: ReactNode
-  /** Under the fixed text box: the insert chips. */
+  /** Under the fixed text box. */
   hint?: ReactNode
+  /** What the `{ }` button offers: inputs, the previous node's keys and earlier nodes' outputs. */
+  paths?: { label: string; path: string }[]
 }) {
   const ndv = useContext(NdvContext)
   const expr = exprOf(value)
@@ -52,6 +57,7 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
   const [caret, setCaret] = useState(0)
   const [focused, setFocused] = useState(false)
   const [preview, setPreview] = useState<Preview>(null)
+  const [pathsOpen, setPathsOpen] = useState(false)
   const latest = useRef({ text, isExpr, onChange })
   latest.current = { text, isExpr, onChange }
 
@@ -95,6 +101,16 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
 
   const toggle = () => (isExpr ? onChange(literalOf(expr!)) : onChange(wrapExpr(str === '' ? '' : JSON.stringify(str))))
 
+  // A path is `{{a.b}}`. A text field takes it as is; a field with its own control (number, select, toggle) or an expression takes it as `$a.b`.
+  const pickPath = (path: string) => {
+    setPathsOpen(false)
+    const m = /^\{\{\s*([^}]+?)\s*\}\}$/.exec(path)
+    const [root, ...segments] = (m ? m[1] : path).split('.')
+    if (isExpr) return insert(tokenFor(root, segments, true))
+    if (children) return onChange(wrapExpr(tokenFor(root, segments, true)))
+    insert(path)
+  }
+
   const onDrop = (e: React.DragEvent) => {
     const raw = e.dataTransfer.getData(NDV_MIME)
     if (!raw || disabled) return
@@ -124,7 +140,7 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
     'aria-label': label,
     disabled,
     value: text,
-    className: `${inputCls} ${isExpr ? 'font-mono' : ''}`,
+    className: isExpr ? 'font-mono' : '',
     onFocus: () => {
       setFocused(true)
       claim()
@@ -139,18 +155,29 @@ export default function ExpressionInput({ label, value, onChange, disabled, mult
 
   return (
     <div className="space-y-1" onDragOver={e => e.dataTransfer.types.includes(NDV_MIME) && !disabled && e.preventDefault()} onDrop={onDrop} data-testid="expression-input">
-      <div className="flex items-center justify-end gap-1" role="group" aria-label={`${label} mode`}>
-        {(['Fixed', 'Expression'] as const).map(m => (
-          <button key={m} type="button" disabled={disabled} aria-pressed={(m === 'Expression') === isExpr} className={`rounded border px-1.5 py-0.5 text-[10px] disabled:opacity-60 ${(m === 'Expression') === isExpr ? 'border-foreground text-foreground' : 'border-border-default text-foreground-muted'}`} onClick={() => (m === 'Expression') !== isExpr && toggle()}>
-            {m}
-          </button>
-        ))}
+      <div className="relative flex items-center justify-end gap-1.5">
+        {paths && paths.length > 0 && !disabled && (
+          <IconButton icon={Braces} label="Insert a value" onClick={() => setPathsOpen(o => !o)} />
+        )}
+        <SegmentedControl ariaLabel={`${label} mode`} value={isExpr ? 'Expression' : 'Fixed'} options={[{ value: 'Fixed', label: 'Fixed' }, { value: 'Expression', label: 'Expression' }]} onChange={m => !disabled && (m === 'Expression') !== isExpr && toggle()} />
+        {pathsOpen && paths && (
+          <ul role="listbox" aria-label="Insert a value" className="absolute right-0 top-full z-20 mt-1 max-h-52 w-full min-w-48 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
+            {paths.map(p => (
+              <li key={p.path} role="option" aria-selected={false}>
+                <button type="button" className="block w-full px-3 py-2 text-left text-sm hover:bg-surface-secondary" onClick={() => pickPath(p.path)}>
+                  {p.label}
+                  <span className="ml-2 font-mono text-xs text-foreground-muted">{p.path}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       {!isExpr && children ? (
         <div onFocusCapture={claim}>{children}</div>
       ) : (
         <div className="relative">
-          {multiline && !isExpr ? <textarea rows={4} {...common} placeholder={placeholder} /> : <input {...common} placeholder={isExpr ? '$nodes.step.field' : placeholder} />}
+          {multiline && !isExpr ? <TextArea rows={4} {...common} placeholder={placeholder} /> : <TextInput {...common} placeholder={isExpr ? '$nodes.step.field' : placeholder} />}
           {suggestions.length > 0 && (
             <ul role="listbox" aria-label="Suggestions" className="absolute left-0 right-0 z-20 mt-1 max-h-40 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
               {suggestions.map(s => (

@@ -3,19 +3,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Archive, Copy, Download, Pencil, Plus, RotateCcw, Upload } from 'lucide-react'
+import { Archive, Copy, Download, Pencil, Plus, RotateCcw } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { api, Badge, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
+import { api, Badge, btnGhost, btnPrimary } from '@/components/admin/kit/core'
+import { FileButton, TextInput } from '@/components/admin/kit/form'
+import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
 import AdminSelect from '@/components/admin/AdminSelect'
 import Toggle from '@/components/ui/Toggle'
-import { BASE, AUDIENCE_LABEL, NEW_AUDIENCES } from '@controller/app/(controller)/controller/workflows/shared'
+import { BASE } from '@controller/app/(controller)/controller/workflows/shared'
 import type { TemplateRequirement } from '@controller/lib/outreach/workflows/templates'
 import { TRIGGER_NAME, triggerOf } from './graph-utils'
 import TemplateSetup from './TemplateSetup'
-import { WF_API, workflowState, type Audience, type WorkflowItem, type WorkflowTemplate } from './types'
+import { WF_API, workflowState, type WorkflowItem, type WorkflowTemplate } from './types'
 
 const triggerLabel = (w: WorkflowItem) => {
   const t = w.trigger ?? triggerOf(w.draft_graph)?.type
@@ -36,7 +38,7 @@ interface Facets {
 const NO_FOLDER = '__none'
 const countsOf = (w: WorkflowItem) => (w.runs ?? {}) as NonNullable<WorkflowItem['runs']>
 
-/** The Workflows tab: a card per workflow with its trigger, audience, status, run counts and an Activate/Pause switch. */
+/** The Workflows tab: a card per workflow with its trigger, status, run counts and an Activate/Pause switch. */
 export default function WorkflowsClient() {
   const canWrite = useCanWrite('ecom_outreach:write')
   const toast = useActionToast()
@@ -57,7 +59,6 @@ export default function WorkflowsClient() {
   const [templates, setTemplates] = useState<PickTemplate[]>([])
   const [pick, setPick] = useState<string>('')
   const [name, setName] = useState('')
-  const [audience, setAudience] = useState<Audience>('lead')
   const [busy, setBusy] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
   const [imported, setImported] = useState<ImportNotice | null>(null)
@@ -83,10 +84,9 @@ export default function WorkflowsClient() {
   }, [load, q])
   useEffect(() => {
     if (!creating || templates.length) return
-    // Shopper templates are not offered: shopper workflows belong to each store's admin panel.
     api<{ templates: PickTemplate[]; libraryAgents?: string[] }>(`${WF_API}/templates`).then(({ ok, data }) => {
       if (!ok) return
-      setTemplates(data.templates.filter(t => t.audience !== 'shopper'))
+      setTemplates(data.templates)
       setLibraryAgents(data.libraryAgents ?? [])
     })
   }, [creating, templates.length])
@@ -165,7 +165,7 @@ export default function WorkflowsClient() {
     // A sample that needs agents, templates or secrets goes through the setup step first.
     if (tpl?.requirements?.length) return setSetup(tpl)
     setBusy('new')
-    const { ok, data } = await api<{ workflow: { id: string } }>(WF_API, { method: 'POST', json: { name: name.trim(), ...(tpl ? { templateKey: tpl.key, audience: tpl.audience } : { audience }) } })
+    const { ok, data } = await api<{ workflow: { id: string } }>(WF_API, { method: 'POST', json: { name: name.trim(), ...(tpl ? { templateKey: tpl.key } : {}) } })
     setBusy(null)
     if (!ok) return toast.error(data.error || 'Could not create the workflow')
     router.push(`${BASE}/${data.workflow.id}`)
@@ -182,24 +182,22 @@ export default function WorkflowsClient() {
         action={
           canWrite ? (
             <span className="hidden items-center gap-1 md:inline-flex">
-              <IconButton icon={Upload} label="Import workflow" disabled={busy === 'import'} onClick={() => fileRef.current?.click()} />
+              <FileButton
+                ref={fileRef}
+                aria-label="Workflow file"
+                label="Import workflow"
+                accept="application/json,.json"
+                disabled={busy === 'import'}
+                onFile={f => {
+                  if (f) void importFile(f)
+                  if (fileRef.current) fileRef.current.value = ''
+                }}
+              />
               <IconButton icon={Plus} label="New workflow" onClick={() => setCreating(c => !c)} />
             </span>
           ) : undefined
         }
       >
-        <input
-          ref={fileRef}
-          type="file"
-          accept="application/json,.json"
-          aria-label="Workflow file"
-          className="hidden"
-          onChange={e => {
-            const f = e.target.files?.[0]
-            e.target.value = ''
-            if (f) void importFile(f)
-          }}
-        />
         {imported && (
           <div role="status" data-testid="import-notice" className="mb-3 space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
             <p className="font-medium">Imported {imported.name} as a draft. These were not found here and are left empty:</p>
@@ -232,16 +230,10 @@ export default function WorkflowsClient() {
           <div className="space-y-3" data-testid="new-workflow">
             <label className="block space-y-1 text-xs text-foreground-muted">
               Name
-              <input aria-label="Workflow name" className={`${inputCls} sm:w-96`} value={name} onChange={e => setName(e.target.value)} placeholder="e.g. WhatsApp intro for new leads" />
+              <TextInput aria-label="Workflow name" className="sm:w-96" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. WhatsApp intro for new leads" />
             </label>
-            {!pick && (
-              <label className="block space-y-1 text-xs text-foreground-muted">
-                Who is it for?
-                <AdminSelect ariaLabel="Audience" className="sm:w-48" value={audience} onChange={v => setAudience(v as Audience)} options={NEW_AUDIENCES.map(a => ({ value: a.value, label: a.label }))} />
-              </label>
-            )}
             <div role="radiogroup" aria-label="Starting point" className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {[{ key: '', name: 'Blank', description: 'Start with just a trigger.', audience: null }, ...templates].map(t => (
+              {[{ key: '', name: 'Blank', description: 'Start with just a trigger.' }, ...templates].map(t => (
                 <button
                   key={t.key}
                   type="button"
@@ -254,7 +246,6 @@ export default function WorkflowsClient() {
                     <span className="font-medium text-foreground">{t.name}</span>
                     <span className="flex shrink-0 items-center gap-1">
                       {'category' in t && t.category && <Badge tone="blue">{t.category}</Badge>}
-                      {t.audience && <Badge>{AUDIENCE_LABEL[t.audience] ?? t.audience}</Badge>}
                     </span>
                   </span>
                   <span className="mt-1 block text-xs text-foreground-muted">{t.description}</span>
@@ -276,14 +267,8 @@ export default function WorkflowsClient() {
       </Card>
 
       <div className="flex flex-wrap items-center gap-2" data-testid="list-filters">
-        <div role="group" aria-label="View" className="inline-flex overflow-hidden rounded-lg border border-border-default text-xs">
-          {(['live', 'archived'] as const).map(v => (
-            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`px-3 py-1.5 ${view === v ? 'bg-surface-secondary font-medium text-foreground' : 'text-foreground-muted hover:bg-surface-secondary'}`}>
-              {v === 'live' ? 'Workflows' : 'Archive'}
-            </button>
-          ))}
-        </div>
-        <input aria-label="Search workflows" type="search" className={`${inputCls} sm:w-64`} placeholder="Search name, tag…" value={q} onChange={e => setQ(e.target.value)} />
+        <SegmentedControl ariaLabel="View" value={view} onChange={setView} options={[{ value: 'live', label: 'Workflows' }, { value: 'archived', label: 'Archive' }]} />
+        <TextInput aria-label="Search workflows" type="search" className="sm:w-64" placeholder="Search name, tag…" value={q} onChange={e => setQ(e.target.value)} />
         {(facets.folders.length > 0 || folderFilter) && (
           <AdminSelect
             ariaLabel="Folder"
@@ -300,7 +285,7 @@ export default function WorkflowsClient() {
             type="button"
             aria-pressed={tagFilter.includes(t)}
             onClick={() => setTagFilter(cur => (cur.includes(t) ? cur.filter(x => x !== t) : [...cur, t]))}
-            className={`rounded-full border px-2.5 py-0.5 text-xs ${tagFilter.includes(t) ? 'border-accent-500 bg-surface-secondary text-foreground' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
+            className={`h-control rounded-lg border px-3 text-sm ${tagFilter.includes(t) ? 'border-accent-500 bg-surface-secondary text-foreground' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
           >
             {t}
           </button>
@@ -321,7 +306,7 @@ export default function WorkflowsClient() {
                     {w.name}
                   </Link>
                   <p className="mt-0.5 text-xs text-foreground-muted">
-                    {triggerLabel(w)} · {AUDIENCE_LABEL[w.audience ?? 'lead'] ?? w.audience}
+                    {triggerLabel(w)}
                     {w.folder ? ` · ${w.folder}` : ''}
                   </p>
                   {!!w.tags?.length && (
@@ -337,18 +322,18 @@ export default function WorkflowsClient() {
                     const st = workflowState(w.status, published)
                     return <Badge tone={st.tone}>{st.label}</Badge>
                   })()}
-                  <IconButton icon={Download} label="Export" size="sm" onClick={() => window.location.assign(`${WF_API}/${w.id}/export`)} />
-                  {canWrite && view === 'live' && <IconButton icon={Pencil} label="Tags and folder" size="sm" onClick={() => (editing === w.id ? setEditing(null) : startEdit(w))} />}
-                  {canWrite && view === 'live' && <IconButton icon={Copy} label="Duplicate" size="sm" disabled={busy === w.id} onClick={() => void duplicate(w)} />}
-                  {canWrite && view === 'archived' && <IconButton icon={RotateCcw} label="Restore" size="sm" disabled={busy === w.id} onClick={() => void restore(w)} />}
+                  <IconButton icon={Download} label="Export" onClick={() => window.location.assign(`${WF_API}/${w.id}/export`)} />
+                  {canWrite && view === 'live' && <IconButton icon={Pencil} label="Tags and folder" onClick={() => (editing === w.id ? setEditing(null) : startEdit(w))} />}
+                  {canWrite && view === 'live' && <IconButton icon={Copy} label="Duplicate" disabled={busy === w.id} onClick={() => void duplicate(w)} />}
+                  {canWrite && view === 'archived' && <IconButton icon={RotateCcw} label="Restore" disabled={busy === w.id} onClick={() => void restore(w)} />}
                   {canWrite &&
                     view === 'live' &&
                     (confirming === w.id ? (
-                      <button type="button" className={`${btnGhost} !h-7 text-xs`} onClick={() => archive(w)}>
+                      <button type="button" className={btnGhost} onClick={() => archive(w)}>
                         Confirm archive
                       </button>
                     ) : (
-                      <IconButton icon={Archive} label="Archive" size="sm" onClick={() => setConfirming(w.id)} />
+                      <IconButton icon={Archive} label="Archive" onClick={() => setConfirming(w.id)} />
                     ))}
                 </div>
               </div>
@@ -356,11 +341,11 @@ export default function WorkflowsClient() {
                 <div className="mt-3 space-y-2" data-testid={`labels-${w.id}`}>
                   <label className="block space-y-1 text-xs text-foreground-muted">
                     Tags (comma separated)
-                    <input aria-label="Tags" className={inputCls} value={draftTags} onChange={e => setDraftTags(e.target.value)} placeholder="e.g. onboarding, whatsapp" />
+                    <TextInput aria-label="Tags" value={draftTags} onChange={e => setDraftTags(e.target.value)} placeholder="e.g. onboarding, whatsapp" />
                   </label>
                   <label className="block space-y-1 text-xs text-foreground-muted">
                     Folder
-                    <input aria-label="Folder name" className={inputCls} value={draftFolder} onChange={e => setDraftFolder(e.target.value)} placeholder="e.g. Sales" />
+                    <TextInput aria-label="Folder name" value={draftFolder} onChange={e => setDraftFolder(e.target.value)} placeholder="e.g. Sales" />
                   </label>
                   <div className="flex gap-2">
                     <button type="button" className={btnPrimary} disabled={busy === w.id} onClick={() => void saveLabels(w)}>

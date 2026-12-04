@@ -5,15 +5,16 @@ import { failure, UUID } from '../../workflows/_shared'
 
 export const dynamic = 'force-dynamic'
 
-// GET ?workflowId= → { fields: { path, label, required, source }[], listColumns }: what every subject of an execution must carry,
-// and the column names a list must cover for it.
+// GET ?workflowId=&draft=1 → { inputs, subject, sample }: the fields a test or an execution of the workflow takes (its trigger's
+// inputs), the phone input the run is about, and the pinned test rows. draft=1 reads the draft, else the published version.
 export async function GET(req: NextRequest) {
   const admin = await outreachGuard(req, 'read')
   if (admin instanceof NextResponse) return admin
   const workflowId = req.nextUrl.searchParams.get('workflowId') ?? ''
   if (!UUID.test(workflowId)) return NextResponse.json({ error: 'Invalid workflow id' }, { status: 400 })
+  const draft = ['1', 'true'].includes(req.nextUrl.searchParams.get('draft') ?? '')
   try {
-    return NextResponse.json(await executionInputs(workflowId))
+    return NextResponse.json(await executionInputs(workflowId, draft))
   } catch (e) {
     return failure(e)
   }

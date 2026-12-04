@@ -63,6 +63,7 @@ export const CONTACT_NODES: Record<string, NodeSpec> = needContact({
       { key: 'reason', type: 'string', help: 'The first reason it is blocked.' },
     ],
     fields: [
+      { key: 'to', label: 'To (phone)', kind: 'phone', help: 'Empty: the number the run is about.' },
       {
         key: 'channel',
         label: 'For',

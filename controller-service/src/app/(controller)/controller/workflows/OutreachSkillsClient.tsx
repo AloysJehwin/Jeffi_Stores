@@ -8,6 +8,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, Badge, btnGhost, btnPrimary, when } from '@/components/admin/kit/core'
 import { FileButton } from '@/components/admin/kit/form'
 import { Card } from '@/components/admin/kit/layout'
+import Toggle from '@/components/ui/Toggle'
 import { useActionToast } from '@/components/admin/kit/toast'
 import {
   AGENT_STATUS_LABEL, AGENT_STATUS_TONE, API, AUDIENCE_LABEL, CHANNEL_LABEL, FLOW_LABEL, MAX_SKILL_BYTES, PURPOSE_LABEL, TRIGGER_LABEL,
@@ -153,10 +154,9 @@ export default function OutreachSkillsClient() {
           action={
             <div className="flex flex-wrap items-center gap-2">
               {archivedCount > 0 && (
-                <label className="flex items-center gap-1.5 text-xs text-foreground-muted">
-                  <input type="checkbox" checked={showArchived} onChange={e => setShowArchived(e.target.checked)} />
-                  {`Show archived (${archivedCount})`}
-                </label>
+                <div className="flex h-control items-center">
+                  <Toggle size="sm" checked={showArchived} onChange={setShowArchived} label={`Show archived (${archivedCount})`} />
+                </div>
               )}
               <button type="button" className={btnPrimary} disabled={!canWrite} aria-expanded={chooser} onClick={() => setChooser(c => !c)}>
                 New agent
@@ -190,7 +190,7 @@ export default function OutreachSkillsClient() {
                       {` · updated ${when(s.updated_at)}`}
                     </div>
                   </div>
-                  <IconButton icon={Eye} size="sm" label={`Open ${s.title}`} onClick={() => open(s.id)} />
+                  <IconButton icon={Eye} label={`Open ${s.title}`} onClick={() => open(s.id)} />
                 </li>
               ))}
             </ul>

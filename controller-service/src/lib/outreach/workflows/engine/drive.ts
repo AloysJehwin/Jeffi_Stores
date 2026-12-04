@@ -4,7 +4,8 @@ import { edgeFrom, withDefaults } from '../graph'
 import { installHttpCapture } from '../http-capture'
 import { nodePorts, nodeSpec } from '../node-manifest'
 import { specNeedsContact } from '../node-manifest/types'
-import { NODE_EXECUTORS } from '../nodes'
+import { isJoinNode } from '../library/hooks'
+import { executorOf } from '../library/registry'
 import { isKeepWaiting, isReWait, type ReWait, type ResumeResult } from '../nodes/types'
 import { closingMerge } from '../parallel'
 import { RunLogger, withRunLog, type LogLine } from '../run-log'
@@ -38,15 +39,15 @@ const priv = (run: WorkflowRunRow) => run.context as unknown as Private
 
 // ---- advancing ----
 
-/** Records a node's output on the run; a reply also becomes {{nodes.last_reply.*}}. */
-function applyOutput(run: WorkflowRunRow, node: WorkflowNode, output: Record<string, unknown> | undefined, vars?: Record<string, unknown>, config?: Record<string, unknown>): void {
+/** Records a node's output on the run; a wait resumed by a WhatsApp reply also becomes {{nodes.last_reply.*}}. */
+function applyOutput(run: WorkflowRunRow, node: WorkflowNode, output: Record<string, unknown> | undefined, vars?: Record<string, unknown>, heard?: string): void {
   const full = output ?? {}
   // Above the cap the context keeps a stub; the whole output stays on the step row (run.steps is that step's seq here).
   const text = JSON.stringify(full)
   const out = text.length <= MAX_OUTPUT_BYTES ? full : { truncated: true, preview: text.slice(0, 2000), stepSeq: run.steps }
   run.context.nodes[node.id] = out
   if (vars) run.context.vars = { ...run.context.vars, ...vars }
-  if (node.type === 'wait.reply' || (node.type === 'wait.event' && (config?.event ?? node.config?.event) === 'whatsapp.reply') || (node.type === 'wait.any' && full.event === 'whatsapp.reply')) run.context.nodes.last_reply = out
+  if (heard === 'whatsapp.reply') run.context.nodes.last_reply = out
 }
 
 /** What an End node hands back, kept on the run; past the output cap a stub stays. */
@@ -110,8 +111,9 @@ export async function advanceRun(runId: string, resume?: ResumeResult | ReWait, 
 }
 
 /** Where a node's exit leads, logged; null ends the run there. */
-function follow(graph: WorkflowGraph, node: WorkflowNode, port: string, lg: RunLogger, nodes: Map<string, WorkflowNode>) {
+function follow(run: WorkflowRunRow, graph: WorkflowGraph, node: WorkflowNode, port: string, lg: RunLogger, nodes: Map<string, WorkflowNode>) {
   const edge = edgeFrom(graph, node.id, port)
+  if (edge) run.context.prev = node.id
   const to = edge ? nodes.get(edge.to) : undefined
   lg.add({ kind: 'branch', message: edge ? `"${port}" → ${to ? labelOf(to) : edge.to}` : `"${port}" has no connection`, data: { port, to: edge?.to ?? null } })
   return edge
@@ -234,7 +236,7 @@ async function resumeFrame(env: Env, frame: Frame, resume: ResumeResult | ReWait
     const wait = { ...resume.wait, nodeId: waiting.id, since: env.startedAt.toISOString() } as WaitSpec
     await recordStep(run, waiting, 'waiting', null, null, resume.output ?? wait, null, t0, 1, row?.id ?? null)
     A({ kind: 'wait', message: `Waiting again for ${[wait.event, ...(wait.events ?? [])].filter((e, i, a) => a.indexOf(e) === i).join(' or ')}${wait.timeoutAt ? ` until ${wait.timeoutAt}` : ''}`, data: { wait, output: resume.output ?? null } })
-    if (resume.output) applyOutput(run, waiting, resume.output)
+    if (resume.output) applyOutput(run, waiting, resume.output, undefined, resume.heard)
     run.steps++
     // A re-park is a pause, not a node run: it does not count toward MAX_STEPS_PER_RUN (a fan-out ticks once per batch).
     priv(run)._rewaits = (priv(run)._rewaits ?? 0) + 1
@@ -258,14 +260,14 @@ async function resumeFrame(env: Env, frame: Frame, resume: ResumeResult | ReWait
   const resumeError = isError ? String((resume.output as Record<string, unknown> | undefined)?.error ?? resume.port) : null
   await recordStep(run, waiting, isError ? 'error' : 'ok', resume.port, null, resume.output ?? null, resumeError, t0, 1, row?.id ?? null)
   A({ level: isError ? 'warn' : 'info', kind: 'node', message: `${labelOf(waiting)} resumed → ${resume.port}`, data: { port: resume.port, output: resume.output ?? null } })
-  applyOutput(run, waiting, resume.output)
+  applyOutput(run, waiting, resume.output, undefined, isError ? undefined : resume.heard)
   if (row) row.output = run.context.nodes[waiting.id] as Record<string, unknown>
   run.steps++
   if (await failIfContextTooLarge(run)) return { status: 'failed' }
   run.wait = null
   run.wake_at = null
   run.status = 'running'
-  const edge = follow(graph, waiting, resume.port, lg, nodes)
+  const edge = follow(run, graph, waiting, resume.port, lg, nodes)
   if (!edge) {
     if (row) run.current_node_id = waiting.id
     if (isError) {
@@ -337,8 +339,8 @@ async function runFrame(env: Env, frame: Frame): Promise<FrameEnd> {
     row.wake_at = wakeAt
     return (await save(run, true, q => writeBranch(q, row))) ? 'parked' : cancelled
   }
-  const apply = (node: WorkflowNode, output: Record<string, unknown> | undefined, vars?: Record<string, unknown>, config?: Record<string, unknown>) => {
-    applyOutput(run, node, output, vars, config)
+  const apply = (node: WorkflowNode, output: Record<string, unknown> | undefined, vars?: Record<string, unknown>) => {
+    applyOutput(run, node, output, vars)
     if (row) row.output = run.context.nodes[node.id] as Record<string, unknown>
   }
 
@@ -348,14 +350,14 @@ async function runFrame(env: Env, frame: Frame): Promise<FrameEnd> {
     if (run.steps - (priv(run)._rewaits ?? 0) >= MAX_STEPS_PER_RUN) return finishRun('failed', { error: 'step_limit' })
     const node = nodes.get(cursor() ?? '')
     const spec = node ? nodeSpec(node.type) : null
-    if (!node || !spec || !NODE_EXECUTORS[node.type]) return finishRun('failed', { error: node ? `unknown_node:${node.type}` : 'node_missing' })
+    if (!node || !spec || !executorOf(node.type)) return finishRun('failed', { error: node ? `unknown_node:${node.type}` : 'node_missing' })
     lg.seq = run.steps
     lg.nodeId = node.id
     const now = new Date()
 
     // The engine runs Do at once and Merge itself.
-    if (node.type === 'flow.merge') return arrive(env, frame, node)
-    if (node.type === 'flow.parallel') return fork(env, frame, node)
+    // A join with fixed exits closes a fork; one whose exits come from its config opens it.
+    if (isJoinNode(node.type)) return typeof spec.ports === 'function' ? fork(env, frame, node) : arrive(env, frame, node)
 
     if (node.disabled && !spec.trigger) {
       const ports = nodePorts(node)
@@ -363,7 +365,7 @@ async function runFrame(env: Env, frame: Frame): Promise<FrameEnd> {
       await recordStep(run, node, 'skipped', port, null, { disabled: true }, null, now, 1, row?.id ?? null)
       A({ kind: 'node', message: `${labelOf(node)} is turned off: skipped`, data: { port } })
       run.steps++
-      const edge = port ? follow(graph, node, port, lg, nodes) : null
+      const edge = port ? follow(run, graph, node, port, lg, nodes) : null
       if (!edge) return endHere('done')
       if (!(await moveTo(edge.to))) return cancelled
       await lg.flush()
@@ -372,12 +374,12 @@ async function runFrame(env: Env, frame: Frame): Promise<FrameEnd> {
 
     // Only a contact run has a contact; a node that reads one fails a run without it before it runs.
     const contact = run.subject_type === 'contact' ? await freshContact(run.subject_id) : NO_CONTACT
-    if (!contact || (contact === NO_CONTACT && specNeedsContact(spec))) {
+    const ctrl = new AbortController()
+    const ctx = contact ? await nodeContext(run, l, node, contact, now, ctrl.signal) : null
+    if (!contact || !ctx || (contact === NO_CONTACT && specNeedsContact(spec) && !String(ctx.config.to ?? '').trim())) {
       A({ level: 'error', kind: 'node', message: `${labelOf(node)} needs a contact and this run has none` })
       return finishRun('failed', { error: 'no_contact' })
     }
-    const ctrl = new AbortController()
-    const ctx = await nodeContext(run, l, node, contact, now, ctrl.signal)
     const attempts = (priv(run)._attempts ??= {})
     const attempt = attempts[node.id] ?? 1
     const pinned = run.is_test && node.pinned && nodePorts(node).includes(node.pinned.port) ? node.pinned : null
@@ -437,10 +439,10 @@ async function runFrame(env: Env, frame: Frame): Promise<FrameEnd> {
         const error = isError ? String(result.output?.error ?? result.port) : continued
         await recordStep(run, node, isError || continued !== null ? 'error' : 'ok', result.port, ctx.config, result.output, error, now, attempt, bid)
         A({ level: isError ? 'warn' : 'info', kind: 'node', message: `${labelOf(node)} → ${result.port}${error ? ` (${error})` : ''}`, data: { port: result.port, output: result.output ?? null }, durationMs: took })
-        apply(node, result.output, result.vars, ctx.config)
+        apply(node, result.output, result.vars)
         run.steps++
         if (await failIfContextTooLarge(run)) return { out: { status: 'failed' } }
-        const edge = follow(graph, node, result.port, lg, nodes)
+        const edge = follow(run, graph, node, result.port, lg, nodes)
         if (!edge) {
           // An error exit that leads nowhere fails the run with the node's error; any other exit ends it.
           if (isError) return finishRun('failed', { error })
@@ -453,7 +455,7 @@ async function runFrame(env: Env, frame: Frame): Promise<FrameEnd> {
         await recordStep(run, node, 'waiting', null, ctx.config, result.output ?? result.wait, null, now, attempt, bid)
         const events = [result.wait.event, ...(result.wait.events ?? [])].filter((e, i, a) => a.indexOf(e) === i)
         A({ kind: 'wait', message: `Waiting for ${events.join(' or ')}${result.wait.timeoutAt ? ` until ${result.wait.timeoutAt}` : ''}`, data: { wait: result.wait, output: result.output ?? null }, durationMs: took })
-        if (result.output) apply(node, result.output, undefined, ctx.config)
+        if (result.output) apply(node, result.output)
         run.steps++
         if (await failIfContextTooLarge(run)) return { out: { status: 'failed' } }
         return park({ ...result.wait, nodeId: node.id, since: startedAt.toISOString() } as WaitSpec, result.wait.timeoutAt)
@@ -474,7 +476,7 @@ async function runFrame(env: Env, frame: Frame): Promise<FrameEnd> {
         A({ kind: 'wait', message: `Paused until ${result.until}`, data: { until: result.until }, durationMs: took })
         run.steps++
         run.context.nodes[node.id] = { until: result.until }
-        const edge = follow(graph, node, 'out', lg, nodes)
+        const edge = follow(run, graph, node, 'out', lg, nodes)
         if (!edge) return endHere('done')
         setCursor(edge.to)
         if (!(until > now.getTime())) {
@@ -663,7 +665,7 @@ async function joinGroup(env: Env, group: BranchRow[], kind: 'merge' | 'timeout'
   if (parent) parent.output = run.context.nodes[merge.id] as Record<string, unknown>
   run.steps++
   if (await failIfContextTooLarge(run)) return { status: 'failed' }
-  const edge = follow(graph, merge, port, lg, nodes)
+  const edge = follow(run, graph, merge, port, lg, nodes)
   const touched = [...doomed, ...arrived]
   if (parent) {
     touched.push(parent)

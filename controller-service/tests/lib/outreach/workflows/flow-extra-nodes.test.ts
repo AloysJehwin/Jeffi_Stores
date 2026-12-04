@@ -53,6 +53,11 @@ describe('flow.dedupe', () => {
     expect(r.output).toMatchObject({ key: 'w1', windowDays: 0 })
   })
 
+  it('keys a run with no subject on its own run id', async () => {
+    await flowDedupe.execute(ctx({ window: 30 }, { run: { id: 'r9', subject_id: null, subject_type: 'none', source: 'manual', context: {} }, contact: { id: '' } }))
+    expect(h.query.mock.calls[0][1][1]).toBe('r9')
+  })
+
   it('counts test runs only against test runs', async () => {
     await flowDedupe.execute(ctx({ window: 30 }, { run: { id: 'r2', subject_id: 'c1', source: 'test', context: {} } }))
     expect(h.query.mock.calls[0][1][5]).toBe(true)
@@ -139,6 +144,13 @@ describe('event.emit', () => {
     const r = await eventEmit.execute(ctx({ name: 'helpdesk.closed', data: { reason: 'solved', __proto__x: 1, '': 'x' } }))
     expect(h.emit).toHaveBeenCalledWith({ kind: 'custom', subjectType: 'contact', subjectId: 'c1', data: { reason: 'solved', __proto__x: 1, name: 'helpdesk.closed', fromRunId: 'r2' } })
     expect(r).toEqual({ kind: 'next', port: 'out', output: { name: 'helpdesk.closed', emitted: true, resumed: 1 } })
+  })
+
+  it('with no subject it emits a subject-less event that carries the run id', async () => {
+    h.emit.mockResolvedValueOnce({ resumed: 0 })
+    const none = { run: { id: 'r2', subject_id: null, subject_type: 'none', source: 'manual', context: { vars: {}, nodes: {}, trigger: { data: {} } } }, contact: { id: '' } }
+    expect(await eventEmit.execute(ctx({ name: 'batch.done', data: { n: 2 } }, none))).toMatchObject({ port: 'out', output: { name: 'batch.done', emitted: true } })
+    expect(h.emit).toHaveBeenCalledWith({ kind: 'custom', subjectType: 'none', subjectId: null, data: { n: 2, name: 'batch.done', fromRunId: 'r2', runId: 'r2' } })
   })
 
   it('cannot overwrite the name with its data, nor carry prototype keys', async () => {

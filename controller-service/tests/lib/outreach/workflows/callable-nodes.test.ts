@@ -15,18 +15,26 @@ beforeEach(() => vi.clearAllMocks())
 
 describe('declared inputs', () => {
   it('keeps well-formed unique names and defaults an unknown type to text', () => {
-    expect(declaredInputs({ inputs: [{ name: 'a', type: 'number', required: true, description: ' the a ' }, { name: 'a', type: 'text' }, { name: '1bad', type: 'text' }, { name: 'b', type: 'weird' }, null] })).toEqual([
+    expect(declaredInputs({ inputs: [{ name: 'a', type: 'number', required: true, description: ' the a ' }, { name: 'a', type: 'text' }, { name: '1bad', type: 'text' }, { name: 'b', type: 'weird' }, null] })).toMatchObject([
       { name: 'a', type: 'number', required: true, description: 'the a' },
       { name: 'b', type: 'text' },
     ])
     expect(declaredInputs({})).toEqual([])
   })
 
-  it('buildInputs requires, coerces and drops what is not declared', () => {
+  it('buildInputs requires, coerces and keeps what is not declared', () => {
     const inputs = declaredInputs({ inputs: [{ name: 'n', type: 'number', required: true }, { name: 'ok', type: 'boolean' }] })
-    expect(buildInputs(inputs, { n: '4', ok: 'true', other: 1 })).toEqual({ data: { n: 4, ok: true } })
-    expect(buildInputs(inputs, { ok: 'true' })).toEqual({ error: 'missing_input:n' })
-    expect(buildInputs(inputs, { n: 'x' })).toEqual({ error: 'bad_input:n' })
+    expect(buildInputs(inputs, { n: '4', ok: 'true', other: 1 })).toEqual({ data: { n: 4, ok: true, other: 1 } })
+    expect(buildInputs(inputs, { ok: 'true' })).toEqual({ error: expect.stringMatching(/^missing or invalid inputs: n /) })
+    expect(buildInputs(inputs, { n: 'x' })).toEqual({ error: expect.stringMatching(/^missing or invalid inputs: n /) })
+  })
+
+  it('buildInputs normalises a declared phone and names every problem', () => {
+    const inputs = declaredInputs({ inputs: [{ name: 'phone', type: 'phone', required: true }, { name: 'n', type: 'number', required: true }] })
+    expect(buildInputs(inputs, { phone: '98765 43210', n: 1 })).toEqual({ data: { phone: '+919876543210', n: 1 } })
+    const bad = buildInputs(inputs, { phone: '12', n: 'x' }) as { error: string }
+    expect(bad.error).toMatch(/phone/)
+    expect(bad.error).toMatch(/\bn\b/)
   })
 })
 
@@ -34,7 +42,13 @@ describe('callable nodes', () => {
   it('trigger.workflow passes its data on and fails on a missing required input', async () => {
     const cfg = { inputs: [{ name: 'order', type: 'text', required: true }] }
     expect(await CALLABLE_EXECUTORS['trigger.workflow'].execute(ctx(cfg, { order: 'JS-1' }))).toEqual({ kind: 'next', port: 'out', output: { order: 'JS-1' } })
-    expect(await CALLABLE_EXECUTORS['trigger.workflow'].execute(ctx(cfg, {}))).toEqual({ kind: 'fail', error: 'missing_input:order' })
+    expect(await CALLABLE_EXECUTORS['trigger.workflow'].execute(ctx(cfg, {}))).toEqual({ kind: 'fail', error: expect.stringMatching(/^missing or invalid inputs: order /) })
+  })
+
+  it('trigger.workflow copies the coerced data, not the raw values', async () => {
+    const cfg = { inputs: [{ name: 'attempts', type: 'number', required: true }] }
+    expect(await CALLABLE_EXECUTORS['trigger.workflow'].execute(ctx(cfg, { attempts: '3', parentRunId: 'r0' }))).toEqual({ kind: 'next', port: 'out', output: { attempts: 3, parentRunId: 'r0' } })
+    expect(await CALLABLE_EXECUTORS['trigger.workflow'].execute(ctx(cfg, { attempts: 'many' }))).toMatchObject({ kind: 'fail', error: expect.stringContaining('attempts') })
   })
 
   it('trigger.error passes the failure data on', async () => {
@@ -78,6 +92,6 @@ describe('validating callable workflows', () => {
 
   it('an error workflow cannot use contact nodes behind its trigger', () => {
     const g = validateGraph(line([node('t', 'trigger.error'), node('m', 'whatsapp.text', { text: 'hi' }), node('e', 'end', { outcome: 'x' })]) as any)
-    expect(g.errors.some((e: any) => e.nodeId === 'm' && /needs a contact/.test(e.message))).toBe(true)
+    expect(g.errors.some((e: any) => e.nodeId === 'm' && /set To/.test(e.message))).toBe(true)
   })
 })

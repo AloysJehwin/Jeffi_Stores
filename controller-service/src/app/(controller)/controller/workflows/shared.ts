@@ -50,11 +50,7 @@ export const versionRef = (v: Pick<SkillVersionRow, 'version'>) => `v${v.version
 // ---- task agents ----
 
 export const AUDIENCE_LABEL: Record<string, string> = { lead: 'Lead', shopper: 'Shopper', owner: 'Store owner' }
-/** Who a new workflow or agent can be for. Shoppers are not offered: their agents belong to each store's admin panel (existing shopper ones still show and run). */
-export const NEW_AUDIENCES = [
-  { value: 'lead', label: 'Leads' },
-  { value: 'owner', label: 'Store owners' },
-] as const
+
 /** The contacts the Contacts tab can show, by kind. */
 export const CONTACT_KINDS = [
   { value: 'lead', label: 'Business leads', program: null },

@@ -105,14 +105,13 @@ export const dataDate: NodeExecutor = {
 
 const fail = (error: string) => ({ kind: 'next' as const, port: 'error', output: { ok: false, error } })
 
-/** A contact is on one list: this moves it, and only to a list of its own program. */
+/** A contact is on one list: this moves the recipient onto the chosen one. */
 export const listAdd: NodeExecutor = {
   async execute(ctx) {
     const listId = String(ctx.config.listId ?? '').trim()
     try {
       const list = listId ? await getList(listId) : null
       if (!list) return fail('list_not_found')
-      if (list.program !== ctx.contact.program) return fail('wrong_program')
       await outreachPool().query(`UPDATE outreach_contacts SET list_id = $2, updated_at = now() WHERE id = $1`, [ctx.contact.id, list.id])
       await recordEvent(ctx.contact.id, 'lead_updated', { actor: actorOf(ctx), data: { fields: ['list_id'], listId: list.id, from: ctx.contact.list_id } })
       return { kind: 'next', port: 'ok', output: { ok: true, listId: list.id, from: ctx.contact.list_id } }

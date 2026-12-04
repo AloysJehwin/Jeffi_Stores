@@ -6,7 +6,7 @@ vi.mock('@controller/lib/outreach/workflows/engine/drive', () => ({ advanceRun: 
 vi.mock('@controller/lib/outreach/workflows/engine/events', () => ({ resumeFor: vi.fn() }))
 vi.mock('@controller/lib/outreach/workflows/run-log', () => ({ logRunEvent: vi.fn() }))
 
-import { advanceDueRuns, mapLimit, oldestOverdueSeconds } from '@controller/lib/outreach/workflows/engine/cron'
+import { advanceDueRuns, listRowInput, mapLimit, oldestOverdueSeconds } from '@controller/lib/outreach/workflows/engine/cron'
 
 const rows = (n: number, from = 0) => Array.from({ length: n }, (_, i) => ({ id: `r${from + i}`, workflow_id: 'w', wait: null }))
 
@@ -75,5 +75,15 @@ describe('oldestOverdueSeconds', () => {
     h.query.mockResolvedValueOnce({ rows: [{ lag: '125.4' }] }).mockResolvedValueOnce({ rows: [{ lag: null }] })
     expect(await oldestOverdueSeconds()).toBe(125)
     expect(await oldestOverdueSeconds()).toBe(0)
+  })
+})
+
+describe('listRowInput', () => {
+  const row = { id: 'c1', phone: '+919876543210', business_name: 'Sharma Sweets', owner_name: null, city: 'Madurai', language: '', extra: { rating: 4.5 } }
+  it('is the columns and extra, without blanks, by default', () => {
+    expect(listRowInput(row, undefined)).toEqual({ rating: 4.5, phone: '+919876543210', business_name: 'Sharma Sweets', city: 'Madurai' })
+  })
+  it('maps input names to columns and keeps the rest', () => {
+    expect(listRowInput(row, { shop: 'business_name', stars: 'rating', gone: 'nope', bad: 5 })).toEqual({ rating: 4.5, phone: '+919876543210', business_name: 'Sharma Sweets', city: 'Madurai', shop: 'Sharma Sweets', stars: 4.5 })
   })
 })

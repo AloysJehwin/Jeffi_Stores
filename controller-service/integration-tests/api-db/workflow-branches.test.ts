@@ -30,6 +30,7 @@ describe.skipIf(!API_DB_ENABLED)('parallel branches (real DB, real engine)', () 
   let store: typeof import('@controller/lib/outreach/workflows/store')
   let runsMod: typeof import('@controller/lib/outreach/workflows/runs')
   let engine: typeof import('@controller/lib/outreach/workflows/engine')
+  let recipient: typeof import('@controller/lib/outreach/workflows/recipient')
   const suffix = crypto.randomBytes(3).toString('hex')
   const base = 9_700_000_000 + (parseInt(suffix, 16) % 1_000_000) * 100
   let phoneIdx = 0
@@ -39,7 +40,7 @@ describe.skipIf(!API_DB_ENABLED)('parallel branches (real DB, real engine)', () 
   const q = (sql: string, params?: unknown[]) => pool.query(sql, params)
 
   async function publish(name: string, graph: unknown) {
-    const wf = await store.createWorkflow({ name: `wfbr ${name} ${suffix}`, audience: 'lead' }, actor)
+    const wf = await store.createWorkflow({ name: `wfbr ${name} ${suffix}` }, actor)
     made.workflows.push(wf.id)
     await store.updateDraft(wf.id, { graph }, actor)
     await store.publishWorkflow(wf.id, actor)
@@ -48,7 +49,7 @@ describe.skipIf(!API_DB_ENABLED)('parallel branches (real DB, real engine)', () 
   async function contact() {
     const phone = `+91${base + ++phoneIdx}`
     made.phones.push(phone)
-    const c = await runsMod.upsertWorkflowContact('lead', { phone, businessName: `BR ${phone.slice(-4)}`, extra: {} })
+    const c = await recipient.upsertRecipient(phone, { display: { business_name: `BR ${phone.slice(-4)}` }, overwrite: true })
     await q(`UPDATE outreach_program_state SET test_numbers = array_append(test_numbers, $2) WHERE program = $1`, [PROGRAM, phone])
     return c
   }
@@ -69,6 +70,7 @@ describe.skipIf(!API_DB_ENABLED)('parallel branches (real DB, real engine)', () 
     store = await import('@controller/lib/outreach/workflows/store')
     runsMod = await import('@controller/lib/outreach/workflows/runs')
     engine = await import('@controller/lib/outreach/workflows/engine')
+    recipient = await import('@controller/lib/outreach/workflows/recipient')
     const ps = await (await import('@controller/lib/outreach/program-state')).getProgramState(PROGRAM)
     programBefore = { enabled: ps.enabled, daily_cap: ps.daily_cap, concurrency: ps.concurrency, test_numbers: ps.test_numbers ?? [] }
     await q(`UPDATE outreach_program_state SET enabled = true, daily_cap = 100000, concurrency = 100000 WHERE program = $1`, [PROGRAM])
@@ -127,7 +129,7 @@ describe.skipIf(!API_DB_ENABLED)('parallel branches (real DB, real engine)', () 
     const g = forkGraph('all')
     g.edges.push(edgeOf('wr', 'reply', 'we'))
     g.edges = g.edges.filter(e => !(e.from === 'wr' && e.fromPort === 'reply' && e.to === 'm'))
-    const wf = await store.createWorkflow({ name: `wfbr bad ${suffix}`, audience: 'lead' }, actor)
+    const wf = await store.createWorkflow({ name: `wfbr bad ${suffix}` }, actor)
     made.workflows.push(wf.id)
     await store.updateDraft(wf.id, { graph: g }, actor)
     await expect(store.publishWorkflow(wf.id, actor)).rejects.toMatchObject({ status: 422 })

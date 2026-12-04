@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { btnGhost } from '@/components/admin/kit/core'
+import { SegmentedControl } from '@/components/admin/kit/segmented'
 import type { NodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
 import DataTree from './DataTree'
 import JsonView from './JsonView'
@@ -40,7 +41,7 @@ function ErrorView({ nodeId, step }: { nodeId: string; step: SampleStep }) {
           {req.body && <div className="whitespace-pre-wrap break-all">{req.body}</div>}
         </dl>
       )}
-      <button type="button" className={`${btnGhost} !h-7 text-xs`} onClick={copy}>
+      <button type="button" className={btnGhost} onClick={copy}>
         Copy as JSON
       </button>
     </div>
@@ -102,23 +103,11 @@ export default function NodeDataPanel({ nodeId, spec, nodeIds, nodeTypes, workfl
   return (
     <div className="space-y-2 rounded-lg border border-border-default p-2" data-testid="node-data-panel">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div role="tablist" aria-label="Data" className="flex gap-1">
-          {tabs.map(([k, label]) => (
-            <button key={k} type="button" role="tab" aria-selected={pane === k} className={`rounded px-2 py-0.5 text-xs ${pane === k ? 'bg-surface-secondary font-semibold text-foreground' : 'text-foreground-muted hover:text-foreground'}`} onClick={() => setPane(k)}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl ariaLabel="Data" value={pane} onChange={setPane} options={tabs.map(([k, label]) => ({ value: k, label }))} />
         {actions}
       </div>
       {workflowId && <RunPicker workflowId={workflowId} runId={runId} onChange={onRunChange} />}
-      <div role="group" aria-label="View" className="flex gap-1">
-        {views.map(([k, label]) => (
-          <button key={k} type="button" aria-pressed={shown === k} className={`rounded border px-1.5 py-0.5 text-[11px] ${shown === k ? 'border-foreground text-foreground' : 'border-border-default text-foreground-muted'}`} onClick={() => setView(k)}>
-            {label}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl ariaLabel="View" value={shown} onChange={setView} options={views.map(([k, label]) => ({ value: k, label }))} />
       {loading && <p className="text-[11px] text-foreground-muted">Reading the run…</p>}
       {error && <p role="alert" className="text-[11px] text-red-600 dark:text-red-400">{error}</p>}
       {pane === 'input' ? (

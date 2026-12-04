@@ -76,6 +76,19 @@
         "npm:dev:app:controller"
       ],
       "port": 3000
+    },
+    {
+      "name": "controller-test-db",
+      "runtimeExecutable": "/usr/bin/env",
+      "runtimeArgs": [
+        "DATABASE_URL=postgresql://localhost:5432/jeffi_test",
+        "CONTROL_PLANE_DATABASE_URL=postgresql://localhost:5432/jeffi_test",
+        "OUTREACH_TEST_MODE=1",
+        "npm",
+        "run",
+        "dev:app:controller"
+      ],
+      "port": 3013
     }
   ]
 }

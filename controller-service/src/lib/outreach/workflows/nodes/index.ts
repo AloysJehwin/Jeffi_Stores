@@ -31,6 +31,7 @@ import { delay, waitEvent, waitReply } from './wait'
 import { waitWebhook, webhookRespond } from './webhook'
 
 // One executor per NODE_MANIFEST key; tests/lib/outreach/workflows/node-executors.test.ts keeps the key sets equal.
+// Import executors via library/registry (executorOf / NODE_LIBRARY), not from here.
 export const NODE_EXECUTORS: Record<string, NodeExecutor> = {
   ...TRIGGER_NODES,
   ...CALLABLE_EXECUTORS,

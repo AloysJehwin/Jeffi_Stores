@@ -7,7 +7,7 @@ import { NumberInput, TextInput } from '@/components/admin/kit/form'
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
 import type { WorkflowRow, WorkflowSettings } from '@controller/lib/outreach/workflows/types'
-import { SearchPicker } from './Inspector'
+import SearchPicker from './params/SearchPicker'
 import { WF_API, type Options } from './types'
 
 const NAME_RE = /^[A-Za-z0-9_]+$/
@@ -95,13 +95,13 @@ export default function WorkflowSettingsPanel({ workflowId, settings, workflows,
       <div className="space-y-2 text-xs text-foreground-muted">
         <div className="flex items-center justify-between">
           <span>Variables</span>
-          {!disabled && <IconButton icon={Plus} label="Add variable" size="sm" onClick={() => setVars(v => [...v, { k: '', v: '' }])} />}
+          {!disabled && <IconButton icon={Plus} label="Add variable" onClick={() => setVars(v => [...v, { k: '', v: '' }])} />}
         </div>
         {vars.map((r, i) => (
           <div key={i} className="flex items-center gap-1.5">
             <TextInput className="min-w-0" aria-label={`Variable name ${i + 1}`} disabled={disabled} placeholder="NAME" value={r.k} onChange={e => setVars(v => v.map((x, j) => (j === i ? { ...x, k: e.target.value } : x)))} />
             <TextInput className="min-w-0" aria-label={`Variable value ${i + 1}`} disabled={disabled} placeholder="value" value={r.v} onChange={e => setVars(v => v.map((x, j) => (j === i ? { ...x, v: e.target.value } : x)))} />
-            {!disabled && <IconButton icon={Trash2} label={`Remove variable ${i + 1}`} size="sm" variant="danger" onClick={() => setVars(v => v.filter((_, j) => j !== i))} />}
+            {!disabled && <IconButton icon={Trash2} label={`Remove variable ${i + 1}`} variant="danger" onClick={() => setVars(v => v.filter((_, j) => j !== i))} />}
           </div>
         ))}
         <p className="text-[11px]">Use as {'{{env.NAME}}'} in any node. Not for secrets.</p>

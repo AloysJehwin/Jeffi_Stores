@@ -29,7 +29,7 @@ describe('error workflow', () => {
     await onFailure(run())
     expect(h.startRun).toHaveBeenCalledTimes(1)
     const call = h.startRun.mock.calls[0][0]
-    expect(call).toMatchObject({ workflowId: 'e1', subject: { type: 'none', id: null }, sourceRef: 'error:r1', source: 'event' })
+    expect(call).toMatchObject({ workflowId: 'e1', subject: { type: 'none' }, sourceRef: 'error:r1', source: 'event' })
     expect(call.triggerData).toMatchObject({
       failedRun: { id: 'r1', url: '/workflows/runs/r1' },
       workflow: { id: 'w1', name: 'Main' },
@@ -52,6 +52,13 @@ describe('error workflow', () => {
     expect(h.startRun.mock.calls[1][0].workflowId).toBe('e1')
   })
 
+  it('a skip that is not about the contact is not retried for no subject', async () => {
+    h.global.mockResolvedValue({ alertOnFailure: false, errorWorkflowId: 'g1' })
+    h.startRun.mockResolvedValueOnce({ skipped: 'not_published' })
+    await onFailure(run({ subject_type: 'contact', subject_id: 'c1' }))
+    expect(h.startRun).toHaveBeenCalledTimes(1)
+  })
+
   it('does nothing when there is neither', async () => {
     await onFailure(run())
     expect(h.startRun).not.toHaveBeenCalled()
@@ -66,12 +73,12 @@ describe('error workflow', () => {
     expect(h.startRun).not.toHaveBeenCalled()
   })
 
-  it('a contact run whose contact the error workflow refuses (audience, opt-out) starts it for no subject', async () => {
+  it('a contact run whose contact the error workflow refuses (opt-out) starts it for no subject', async () => {
     h.global.mockResolvedValue({ alertOnFailure: false, errorWorkflowId: 'g1' })
-    h.startRun.mockResolvedValueOnce({ skipped: 'wrong_audience' })
+    h.startRun.mockResolvedValueOnce({ skipped: 'opted_out' })
     await onFailure(run({ subject_type: 'contact', subject_id: 'c1' }))
     expect(h.startRun).toHaveBeenCalledTimes(2)
     expect(h.startRun.mock.calls[0][0].subject).toEqual({ type: 'contact', id: 'c1' })
-    expect(h.startRun.mock.calls[1][0].subject).toEqual({ type: 'none', id: null })
+    expect(h.startRun.mock.calls[1][0].subject).toEqual({ type: 'none' })
   })
 })

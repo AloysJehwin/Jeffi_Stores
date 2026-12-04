@@ -17,7 +17,6 @@
   "workflow": {
     "name": "WhatsApp not linked → help",
     "description": "When a store has no WhatsApp number linked after a few days, the link helper guides the owner through it; no answer, one more try three days later, then your team hears.",
-    "audience": "owner",
     "settings": {},
     "graph": {
       "nodes": [
@@ -81,7 +80,7 @@
           "label": "Tell the team",
           "config": {
             "title": "WhatsApp not linked: owner needs a person",
-            "message": "{{contact.owner_name}} of {{contact.business_name}} needs a person. Open the run for the conversation.",
+            "message": "{{input.owner_name}} of {{input.store_name}} needs a person. Open the run for the conversation.",
             "severity": "warning"
           },
           "position": {
@@ -95,7 +94,7 @@
           "label": "Tell the team",
           "config": {
             "title": "WhatsApp not linked: no answer from the owner",
-            "message": "{{contact.owner_name}} of {{contact.business_name}} has not answered two messages. Open the run for what was said.",
+            "message": "{{input.owner_name}} of {{input.store_name}} has not answered two messages. Open the run for what was said.",
             "severity": "info"
           },
           "position": {

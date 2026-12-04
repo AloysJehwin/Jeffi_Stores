@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { outreachGuard, firstIssue } from '@controller/lib/outreach/guard'
 import { archiveWorkflow, getWorkflow, updateDraft } from '@controller/lib/outreach/workflows/store'
-import { AudienceSchema, failure, GraphSchema, SettingsSchema, UUID, type IdCtx } from '../_shared'
+import { failure, GraphSchema, SettingsSchema, UUID, type IdCtx } from '../_shared'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,7 +24,6 @@ const Patch = z
   .object({
     name: z.string().trim().min(1).max(120).optional(),
     description: z.string().trim().max(500).optional(),
-    audience: AudienceSchema.optional(),
     graph: GraphSchema.optional(),
     settings: SettingsSchema.optional(),
     /** The draft revision the caller edited; another current revision answers 409 { conflict }. */
@@ -34,7 +33,7 @@ const Patch = z
   })
   .refine(v => Object.keys(v).some(k => k !== 'rev' && k !== 'force'), 'Nothing to update')
 
-// PATCH { name?, description?, audience?, graph?, settings?, rev?, force? } (settings merge into the current ones, null clears a key) → the updated draft with its new draft_rev; a draft may be invalid, only publishing checks it. A stale rev is 409 { error, conflict: { rev, saved_by, saved_at } }.
+// PATCH { name?, description?, graph?, settings?, rev?, force? } (settings merge into the current ones, null clears a key) → the updated draft with its new draft_rev; a draft may be invalid, only publishing checks it. A stale rev is 409 { error, conflict: { rev, saved_by, saved_at } }.
 export async function PATCH(req: NextRequest, { params }: IdCtx) {
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin

@@ -1,6 +1,6 @@
-import type { NodeSpec } from './types'
+import type { FieldSpec, NodeSpec } from './types'
 
-/** Store events for a shopper workflow. */
+/** Store events. */
 export const STORE_TRIGGER_EVENTS = [
   { value: 'order.delivered', label: 'Order delivered' },
   { value: 'order.placed_cod', label: 'COD order placed' },
@@ -9,7 +9,7 @@ export const STORE_TRIGGER_EVENTS = [
   { value: 'review.missing', label: 'No review after delivery' },
 ] as const
 
-/** Platform events for a store-owner workflow (lib/outreach/owners/triggers.ts). `days` is the lead time or the wait each uses. */
+/** Platform events (lib/outreach/owners/triggers.ts). `days` is the lead time or the wait each uses. */
 export const OWNER_TRIGGER_EVENTS = [
   { value: 'trial.ending', label: 'Trial ending soon', days: 3, daysHelp: 'Starts when the trial ends within this many days' },
   { value: 'wallet.low', label: 'Wallet balance low', days: null, daysHelp: null },
@@ -22,7 +22,7 @@ export const OWNER_TRIGGER_EVENTS = [
 export type OwnerTriggerEvent = (typeof OWNER_TRIGGER_EVENTS)[number]['value']
 export const isOwnerEvent = (v: unknown): v is OwnerTriggerEvent => OWNER_TRIGGER_EVENTS.some(e => e.value === v)
 
-// One select for both audiences; the editor shows the subset that fits the workflow's audience (ownerEventOptions).
+// One select for store and platform events.
 const TRIGGER_EVENTS = [...STORE_TRIGGER_EVENTS, ...OWNER_TRIGGER_EVENTS.map(({ value, label }) => ({ value, label }))] as const
 
 const WEBHOOK_RESPONSE_MODES = [
@@ -51,14 +51,23 @@ const MESSAGE_MATCH_OPTIONS = [
   { value: 'regex', label: 'Matches a pattern' },
 ] as const
 
+const MESSAGE_FROM_OPTIONS = [
+  { value: 'any', label: 'Anyone' },
+  { value: 'lead', label: 'A lead' },
+  { value: 'shopper', label: 'A shopper' },
+  { value: 'owner', label: 'A store owner' },
+] as const
+
+const INPUTS_FIELD: FieldSpec = { key: 'inputs', label: 'Workflow inputs', kind: 'inputs' }
+
 export const TRIGGER_NODES: Record<string, NodeSpec> = {
   // Triggers
   'trigger.manual': {
     label: 'Start manually',
     category: 'trigger',
-    description: 'Runs for the contacts you add from the workflow page (pick contacts, a list or a CSV).',
+    description: 'Runs for the rows you start it with (typed in a test, or rows, a CSV or a list in an execution). Declare the inputs it takes; they arrive as {{input.<name>}}.',
     ports: ['out'],
-    fields: [],
+    fields: [INPUTS_FIELD],
     trigger: true,
   },
   'trigger.list': {
@@ -66,13 +75,13 @@ export const TRIGGER_NODES: Record<string, NodeSpec> = {
     category: 'trigger',
     description: 'Runs once for every contact on the list, and for each new one as the list syncs.',
     ports: ['out'],
-    fields: [{ key: 'listId', label: 'List', kind: 'list', required: true }],
+    fields: [{ key: 'listId', label: 'List', kind: 'list', required: true }, INPUTS_FIELD, { key: 'mapping', label: 'Columns', kind: 'mapping', help: 'Input name and list column pairs; empty uses the same names.' }],
     trigger: true,
   },
   'trigger.event': {
     label: 'Store event',
     category: 'trigger',
-    description: 'Runs when an event happens: for a shopper a store event, for a store owner a platform event such as a trial ending or a low wallet (checked every 10 minutes).',
+    description: 'Runs when an event happens: a store event such as a delivered order, or a platform event such as a trial ending or a low wallet (checked every 10 minutes). Each gives the run fixed input fields.',
     ports: ['out'],
     fields: [
       { key: 'event', label: 'Event', kind: 'select', required: true, options: TRIGGER_EVENTS },
@@ -83,10 +92,11 @@ export const TRIGGER_NODES: Record<string, NodeSpec> = {
   'trigger.webhook': {
     label: 'Webhook',
     category: 'trigger',
-    description: 'Runs when your system (n8n, Zapier, a form) POSTs JSON to the workflow URL with its secret. The whole body is {{trigger.data}}; a phone number in it (the path below) makes the run about that contact, else the run has no contact.',
+    description: 'Runs when your system (n8n, Zapier, a form) POSTs JSON to the workflow URL with its secret. The body is checked against the inputs below and arrives as {{input.<name>}}; a phone in it makes the run about that number, else the run has no subject.',
     ports: ['out'],
     fields: [
-      { key: 'phonePath', label: 'Phone in the body', kind: 'text', help: 'Where the phone is in the body, e.g. customer.phone. Empty: the older shape { phone, name?, businessName?, data? } (data is {{trigger.data}}), or no contact when the body has no phone.' },
+      INPUTS_FIELD,
+      { key: 'phonePath', label: 'Phone in the body', kind: 'text', help: 'Overrides the subject: where the phone is in the body, e.g. customer.phone. Empty: the subject input, else a phone key in the body.' },
       { key: 'responseMode', label: 'Answer the caller', kind: 'select', options: WEBHOOK_RESPONSE_MODES, default: 'immediately', help: '"When finished" waits up to 25 s for the run to end or reach a Respond to webhook step, then answers 202 with the run id.' },
       { key: 'secretName', label: 'Signature secret', kind: 'text', help: 'Optional: the name of a platform secret (WORKFLOW_SECRET_<NAME>). The caller signs the raw body with HMAC-SHA256 and sends the hex in the signature header.' },
       { key: 'signatureHeader', label: 'Signature header', kind: 'text', help: 'Default x-signature; a sha256= prefix is accepted.' },
@@ -122,6 +132,7 @@ export const TRIGGER_NODES: Record<string, NodeSpec> = {
     ports: ['out'],
     fields: [
       { key: 'match', label: 'Message', kind: 'select', options: MESSAGE_MATCH_OPTIONS, default: 'any' },
+      { key: 'from', label: 'Who sent it', kind: 'select', options: MESSAGE_FROM_OPTIONS, default: 'any' },
       { key: 'pattern', label: 'Keyword or pattern', kind: 'text', help: 'Contains / starts with: words separated by commas, any one matches, case ignored. Regex: a regular expression.' },
     ],
     trigger: true,

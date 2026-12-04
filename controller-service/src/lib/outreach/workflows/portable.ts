@@ -3,7 +3,7 @@ import { outreachPool } from '../db'
 import { nodeSpec } from './node-manifest'
 import { cleanGraph, cleanSettings, getWorkflowRow, insertDraft, WorkflowError, type DraftRev } from './store'
 import { validateGraph } from './validate'
-import type { GraphValidation, WorkflowActor, WorkflowAudience, WorkflowEdge, WorkflowGraph, WorkflowNode, WorkflowRowFull, WorkflowSettings } from './types'
+import type { GraphValidation, WorkflowActor, WorkflowEdge, WorkflowGraph, WorkflowNode, WorkflowRowFull, WorkflowSettings } from './types'
 
 // Export, import and duplicate (WP1.5). The file carries names and slugs, never this install's ids or secret values.
 
@@ -43,7 +43,7 @@ export interface ExportRequires {
 export interface WorkflowExport {
   format: typeof EXPORT_FORMAT
   v: typeof EXPORT_VERSION
-  workflow: { name: string; description: string | null; audience: WorkflowAudience; settings: ExportSettings; graph: GraphFragment }
+  workflow: { name: string; description: string | null; settings: ExportSettings; graph: GraphFragment }
   requires: ExportRequires
 }
 
@@ -226,7 +226,7 @@ export async function exportWorkflow(id: string, opts: { includePinned?: boolean
   return {
     format: EXPORT_FORMAT,
     v: EXPORT_VERSION,
-    workflow: { name: w.name, description: w.description, audience: w.audience ?? 'lead', settings, graph: { nodes: graph.nodes, edges: graph.edges } },
+    workflow: { name: w.name, description: w.description, settings, graph: { nodes: graph.nodes, edges: graph.edges } },
     requires,
   }
 }
@@ -236,7 +236,7 @@ export async function exportWorkflow(id: string, opts: { includePinned?: boolean
 export interface ImportInput {
   format: string
   v: number
-  workflow: { name: string; description?: string | null; audience?: WorkflowAudience; settings?: unknown; graph: unknown }
+  workflow: { name: string; description?: string | null; /** Ignored: files from before 2026-12 carry it. */ audience?: unknown; settings?: unknown; graph: unknown }
 }
 
 export interface ImportResult {
@@ -270,7 +270,7 @@ export async function importWorkflow(file: ImportInput, actor: WorkflowActor): P
     else unresolved.push({ kind: 'workflow', name: errorWorkflow, nodeId: null, field: 'errorWorkflow' })
   }
   const workflow = await insertDraft(
-    { name: src.name, description: src.description ? String(src.description).trim().slice(0, 500) : null, audience: src.audience ?? 'lead', graph, settings },
+    { name: src.name, description: src.description ? String(src.description).trim().slice(0, 500) : null, graph, settings },
     actor,
     { imported: true }
   )
@@ -284,7 +284,7 @@ export async function duplicateWorkflow(id: string, actor: WorkflowActor): Promi
   const w = await getWorkflowRow(id)
   if (!w) throw new WorkflowError('Workflow not found', 404)
   return insertDraft(
-    { name: `${w.name.slice(0, 92)} (copy)`, description: w.description, audience: w.audience ?? 'lead', graph: w.draft_graph, settings: w.settings ?? {} },
+    { name: `${w.name.slice(0, 92)} (copy)`, description: w.description, graph: w.draft_graph, settings: w.settings ?? {} },
     actor,
     { duplicateOf: id }
   )

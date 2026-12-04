@@ -33,7 +33,7 @@ afterEach(() => {
 
 const API = '/api/admin/ecom/outreach/workflows'
 const wf = (o: object = {}) => ({
-  id: 'w1', tenant_id: null, slug: 'one', name: 'Intro to leads', description: null, audience: 'lead', scope: 'outreach', status: 'paused', published: true, created_by: null,
+  id: 'w1', tenant_id: null, slug: 'one', name: 'Intro to leads', description: null, scope: 'outreach', status: 'paused', published: true, created_by: null,
   created_at: '', updated_at: '', archived_at: null, trigger: 'trigger.list', runs: { running: 2, waiting: 5, completed: 11, failed: 1 }, ...o,
 })
 
@@ -42,14 +42,14 @@ describe('Workflows tab', () => {
     expect(TABS[0]).toEqual({ id: 'workflows', label: 'Workflows' })
   })
 
-  it('shows a card per workflow with trigger, audience, status and run counts, hiding archived and other scopes', async () => {
+  it('shows a card per workflow with trigger, status and run counts, hiding archived and other scopes', async () => {
     routes = {
       [`GET ${API}`]: () => ({ workflows: [wf(), wf({ id: 'w2', name: 'Archived one', archived_at: '2026-01-01' }), wf({ id: 'w3', name: 'Store flow', scope: 'store' })] }),
     }
     render(<WorkflowsClient />)
     const card = await screen.findByTestId('workflow-w1')
     expect(within(card).getByText('Intro to leads').closest('a')!.getAttribute('href')).toBe('/workflows/w1')
-    expect(within(card).getByText(/List · Lead/)).toBeTruthy()
+    expect(within(card).getByText('List')).toBeTruthy()
     expect(within(card).getAllByText('Paused').length).toBeGreaterThan(0)
     for (const [label, n] of [['Open', '2'], ['Waiting', '5'], ['Done', '11'], ['Failed', '1']]) expect(within(card).getByText(label).previousElementSibling!.textContent).toBe(n)
     expect(screen.queryByText('Archived one')).toBeNull()
@@ -71,9 +71,21 @@ describe('Workflows tab', () => {
     expect(within(draft).getByText('Publish it to activate')).toBeTruthy()
   })
 
+  it('offers no audience choice when creating, and creates a blank workflow with just its name', async () => {
+    routes = { [`GET ${API}/templates`]: () => ({ templates: [] }), [`GET ${API}`]: () => ({ workflows: [] }), [`POST ${API}`]: () => ({ workflow: { id: 'blank1' } }) }
+    render(<WorkflowsClient />)
+    fireEvent.click(await screen.findByRole('button', { name: 'New workflow' }))
+    expect(screen.queryByLabelText('Audience')).toBeNull()
+    fireEvent.change(await screen.findByLabelText('Workflow name'), { target: { value: 'Mine' } })
+    fireEvent.click(screen.getByRole('radio', { name: /Blank/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create workflow' }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/workflows/blank1'))
+    expect(JSON.parse(calls.find(c => c.init?.method === 'POST')!.init!.body as string)).toEqual({ name: 'Mine' })
+  })
+
   it('creates from an inline template picker and opens the editor', async () => {
     routes = {
-      [`GET ${API}/templates`]: () => ({ templates: [{ key: 'owner-wallet-low', name: 'Wallet low top up', description: 'Tell owners to top up', audience: 'owner', graph: { nodes: [], edges: [] } }] }),
+      [`GET ${API}/templates`]: () => ({ templates: [{ key: 'owner-wallet-low', name: 'Wallet low top up', description: 'Tell owners to top up', graph: { nodes: [], edges: [] } }] }),
       [`GET ${API}`]: () => ({ workflows: [] }),
       [`POST ${API}`]: () => ({ workflow: { id: 'new1' } }),
     }
@@ -86,7 +98,7 @@ describe('Workflows tab', () => {
     fireEvent.change(screen.getByLabelText('Workflow name'), { target: { value: 'Wallet flow' } })
     fireEvent.click(create)
     await waitFor(() => expect(push).toHaveBeenCalledWith('/workflows/new1'))
-    expect(JSON.parse(calls.find(c => c.init?.method === 'POST')!.init!.body as string)).toEqual({ name: 'Wallet flow', templateKey: 'owner-wallet-low', audience: 'owner' })
+    expect(JSON.parse(calls.find(c => c.init?.method === 'POST')!.init!.body as string)).toEqual({ name: 'Wallet flow', templateKey: 'owner-wallet-low' })
   })
 
   it('archives after a confirm click', async () => {
@@ -127,6 +139,7 @@ describe('Workflows tab', () => {
     fireEvent.change(input, { target: { files: [withText(fileOf(body), body)] } })
     await waitFor(() => expect(push).toHaveBeenCalledWith('/workflows/imp1'))
     expect(JSON.parse(calls.find(c => c.url === `${API}/import`)!.init!.body as string).format).toBe('jeffi-workflow')
+    expect(screen.getByRole('button', { name: 'Import workflow' })).toBeTruthy()
 
     push.mockClear()
     routes[`POST ${API}/import`] = () => ({ workflow: { id: 'imp2', name: 'Showcase' }, unresolved: [{ kind: 'agent', name: 'showcase-offer', nodeId: 'a', field: 'skillId' }] })

@@ -148,7 +148,7 @@ export default function CallTranscript({ callId, lines, live }: { callId: string
         <Badge tone={state.tone}>{state.label}</Badge>
         {outcome && <Badge tone="muted">{outcome.replace(/_/g, ' ')}</Badge>}
         <span className="ml-auto">
-          <IconButton icon={ExternalLink} label="Open call" size="sm" href={`/workflows/calls/${callId}`} />
+          <IconButton icon={ExternalLink} label="Open call" href={`/workflows/calls/${callId}`} />
         </span>
       </div>
       {meta.length > 0 && <p className="break-words text-xs text-foreground-muted">{mask(meta.join(' · '))}</p>}

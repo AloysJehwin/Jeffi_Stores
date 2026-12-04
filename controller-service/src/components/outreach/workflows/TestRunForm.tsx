@@ -2,27 +2,33 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { api, btnPrimary } from '@/components/admin/kit/core'
+import { Plus, Trash2 } from 'lucide-react'
+import { api, btnGhost, btnPrimary } from '@/components/admin/kit/core'
+import { FormGrid } from '@/components/admin/kit/form'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
+import IconButton from '@/components/ui/IconButton'
+import Toggle from '@/components/ui/Toggle'
+import { exampleRow, type WorkflowInput } from '@controller/lib/outreach/workflows/inputs'
 import ExecutionDetail, { skipReason } from '../executions/ExecutionDetail'
-import InputsGrid from '../executions/InputsGrid'
-import { useInputFields } from '../executions/useInputFields'
+import TypedInput from '../executions/TypedInput'
 import { executionPath, runPath } from './types'
-import { blankRow, EXEC_API, filledRows, missingIn, startedToast, TEST_MAX_ROWS, type ExecutionDetailData, type ExecutionRow, type InputRow, type RowIssue } from '../executions/types'
+import { blankRow, cleanRow, EXEC_API, missingIn, startedToast, TEST_MAX_ROWS, type ExecutionDetailData, type ExecutionRow, type InputRow, type RowIssue } from '../executions/types'
+
+const issueText = (i: unknown) => (typeof i === 'string' ? i : ((i as { message?: string })?.message ?? JSON.stringify(i)))
 
 /**
- * A test is an execution of 1 to 5 subjects: the same inputs, nodes, channels and guards as production. A test to a
- * real number really calls and messages it.
+ * A test runs the current draft for 1 to 5 rows of the trigger's inputs: the same nodes, channels and guards as
+ * production. Dry (the default) sends nothing; a real test only reaches the program's test numbers.
  */
-export default function TestRunForm({ workflowId, disabled, onStarted, changed, publishedVersion }: { workflowId: string; disabled?: boolean; onStarted?: (executionId: string) => void; changed?: boolean; publishedVersion?: number }) {
+export default function TestRunForm({ workflowId, inputs, subject, sample, onSaveSample, disabled, onStarted }: { workflowId: string; inputs: WorkflowInput[]; subject: string | null; sample?: Record<string, unknown>[]; onSaveSample?: (rows: Record<string, unknown>[]) => void; disabled?: boolean; onStarted?: (executionId: string) => void }) {
   const toast = useActionToast()
-  const { fields, error } = useInputFields(workflowId)
-  const [rows, setRows] = useState<InputRow[]>([blankRow()])
+  const [rows, setRows] = useState<InputRow[]>(() => (sample?.length ? sample.slice(0, TEST_MAX_ROWS).map(r => ({ ...r })) : [exampleRow(inputs)]))
   const [issues, setIssues] = useState<RowIssue[]>([])
+  const [draftIssues, setDraftIssues] = useState<string[]>([])
   const [refusal, setRefusal] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [dry, setDry] = useState(false)
+  const [dry, setDry] = useState(true)
   const [started, setStarted] = useState<string | null>(null)
 
   const [outcome, setOutcome] = useState<ExecutionDetailData | null>(null)
@@ -47,25 +53,20 @@ export default function TestRunForm({ workflowId, disabled, onStarted, changed, 
     }
   }, [started])
 
-  if (error) return <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
-  if (!fields) return <div className="h-24 animate-pulse rounded-xl border border-border-default bg-surface-elevated" />
-
-  const sent = (() => {
-    const keep = [...rows]
-    while (keep.length > 1 && !filledRows([keep[keep.length - 1]]).length) keep.pop()
-    return keep
-  })()
-  const incomplete = sent.flatMap((r, i) => (missingIn(fields, r).length ? [i + 1] : []))
-  const problem = !filledRows(sent).length ? 'Add at least one row' : incomplete.length ? `Fill in every field in every row (row ${incomplete.join(', ')})` : null
+  const incomplete = rows.flatMap((r, i) => (missingIn(inputs, r).length ? [i + 1] : []))
+  const problem = incomplete.length ? `Fill in every required field (row ${incomplete.join(', ')})` : null
+  const setCell = (i: number, name: string, v: unknown) => setRows(rs => rs.map((r, n) => (n === i ? { ...r, [name]: v } : r)))
 
   async function submit() {
     setBusy(true)
     setRefusal(null)
     setIssues([])
-    const { ok, data } = await api<{ execution: ExecutionRow; rows?: RowIssue[] }>(EXEC_API, { method: 'POST', json: { workflowId, mode: 'test', source: { kind: 'rows', rows: sent }, ...(dry ? { dry: true } : {}) } })
+    setDraftIssues([])
+    const { ok, data } = await api<{ execution: ExecutionRow; rows?: RowIssue[]; issues?: unknown[] }>(EXEC_API, { method: 'POST', json: { workflowId, mode: 'test', dry, draft: true, source: { kind: 'rows', rows: rows.map(cleanRow) } } })
     setBusy(false)
     if (!ok) {
       setIssues(data.rows ?? [])
+      setDraftIssues((data.issues ?? []).map(issueText))
       setRefusal(data.error || 'Could not start the test execution')
       return toast.error(data.error || 'Could not start the test execution')
     }
@@ -75,21 +76,65 @@ export default function TestRunForm({ workflowId, disabled, onStarted, changed, 
     onStarted?.(data.execution.id)
   }
 
+  const locked = disabled || busy
   return (
     <div className="space-y-4">
-      <Card title="Test execution" hint="Runs the published version for 1 to 5 subjects, exactly like production: the same inputs, channels and guards. A test to a real number really calls and messages it.">
-        {changed && <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">{`Runs published v${publishedVersion}, not your unpublished edits. Publish to test them.`}</p>}
-        {!fields.length && <p className="mb-3 text-sm text-foreground-muted">This workflow needs no extra fields; each row is one subject.</p>}
-        <label className="mb-3 flex items-center gap-2 text-sm text-foreground">
-          <input type="checkbox" checked={dry} onChange={e => setDry(e.target.checked)} disabled={disabled || busy} aria-label="Dry run (sends nothing)" />
-          Dry run (sends nothing)
-          <span className="text-xs text-foreground-muted">Any contact will do; channel steps show what they would send, and a waiting step can be simulated on the run page.</span>
-        </label>
-        <InputsGrid fields={fields} rows={rows} onChange={setRows} maxRows={TEST_MAX_ROWS} issues={issues} disabled={disabled || busy} />
+      <Card title="Test execution" hint="Runs your current draft, no publish needed, for 1 to 5 rows of the trigger's inputs.">
+        {!inputs.length && <p className="mb-3 text-sm text-foreground-muted">The trigger declares no inputs; each row is one empty run.</p>}
+        <div className="space-y-3">
+          {rows.map((r, i) => {
+            const bad = issues.find(x => x.row === i)
+            return (
+              <div key={i} className="rounded-lg border border-border-default p-3" data-testid="test-row">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-foreground-muted">{`Row ${i + 1}`}</span>
+                  {rows.length > 1 && <IconButton icon={Trash2} label={`Remove row ${i + 1}`} variant="danger" disabled={locked} onClick={() => setRows(rs => rs.filter((_, n) => n !== i))} />}
+                </div>
+                <FormGrid>
+                  {inputs.map(f => (
+                    <TypedInput
+                      key={f.name}
+                      input={f.name === subject ? { ...f, description: [f.description, 'Run is about this number'].filter(Boolean).join(' · ') } : f}
+                      value={r[f.name]}
+                      onChange={v => setCell(i, f.name, v)}
+                      error={bad?.problems?.find(p => p.field === f.name)?.message ?? (bad?.missing.includes(f.name) ? 'is required' : undefined)}
+                      disabled={locked}
+                    />
+                  ))}
+                </FormGrid>
+                {bad?.error && <p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-400">{bad.error}</p>}
+              </div>
+            )
+          })}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <button type="button" className={btnGhost} disabled={locked || rows.length >= TEST_MAX_ROWS} onClick={() => setRows(rs => [...rs, blankRow()])}>
+            <Plus size={14} aria-hidden /> Add row
+          </button>
+          {onSaveSample && (
+            <button type="button" className={btnGhost} disabled={locked} onClick={() => onSaveSample(rows.map(cleanRow))}>
+              Save as test data
+            </button>
+          )}
+          <span className="text-xs text-foreground-muted">{`${rows.length} of ${TEST_MAX_ROWS} rows`}</span>
+        </div>
+        <div className="mt-4">
+          <div className="flex h-control items-center">
+            <Toggle label="Dry run" checked={dry} onChange={setDry} disabled={locked} />
+          </div>
+          <p className="mt-1 text-xs text-foreground-muted">Sends nothing; any number works. Turn off to really call or message — only Settings › Test numbers are reached.</p>
+        </div>
         {refusal && <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">{refusal}</p>}
+        {draftIssues.length > 0 && (
+          <ul className="mt-2 list-disc space-y-0.5 pl-5 text-xs text-red-600 dark:text-red-400" data-testid="draft-issues">
+            {draftIssues.map((t, i) => (
+              <li key={i}>{t}</li>
+            ))}
+          </ul>
+        )}
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button type="button" className={btnPrimary} disabled={disabled || busy || !!problem} onClick={submit}>
-            {busy ? 'Starting…' : dry ? 'Start dry run' : 'Start test execution'}
+          <button type="button" className={btnPrimary} disabled={locked || !!problem} onClick={submit}>
+            {busy ? 'Starting…' : 'Start'}
           </button>
           {problem && <p className="text-xs text-foreground-muted">{problem}</p>}
         </div>

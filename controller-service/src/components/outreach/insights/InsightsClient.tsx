@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { api, inputCls, Kpi, KpiGrid } from '@/components/admin/kit/core'
+import { api, Kpi, KpiGrid } from '@/components/admin/kit/core'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { Card } from '@/components/admin/kit/layout'
 import { MiniStat } from '@/components/admin/kit/stats'
 import { ErrorState } from '@/components/admin/kit/states'
@@ -40,17 +41,8 @@ export default function InsightsClient() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label="Workflow" className={`${inputCls} max-w-xs`} value={workflowId} onChange={e => setWorkflowId(e.target.value)}>
-          <option value="">All workflows</option>
-          {workflows.map(w => (
-            <option key={w.id} value={w.id}>{w.name}</option>
-          ))}
-        </select>
-        <select aria-label="Range" className={`${inputCls} w-auto`} value={days} onChange={e => setDays(Number(e.target.value))}>
-          {RANGES.map(d => (
-            <option key={d} value={d}>Last {d} days</option>
-          ))}
-        </select>
+        <AdminSelect ariaLabel="Workflow" className="w-64 max-w-full" value={workflowId} onChange={setWorkflowId} options={[{ value: '', label: 'All workflows' }, ...workflows.map(w => ({ value: w.id, label: w.name }))]} />
+        <AdminSelect ariaLabel="Range" className="w-40" value={String(days)} onChange={v => setDays(Number(v))} options={RANGES.map(d => ({ value: String(d), label: `Last ${d} days` }))} />
       </div>
 
       {!data || !t || !h ? (

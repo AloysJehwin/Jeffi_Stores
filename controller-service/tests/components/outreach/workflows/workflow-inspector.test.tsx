@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ value, onChange, options, ...rest }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
@@ -13,7 +13,8 @@ vi.mock('@/components/admin/AdminSelect', () => ({
   ),
 }))
 
-import Inspector, { FieldInput } from '@controller/components/outreach/workflows/Inspector'
+import Inspector from '@controller/components/outreach/workflows/Inspector'
+import ParamField from '@controller/components/outreach/workflows/params/ParamField'
 import Palette from '@controller/components/outreach/workflows/Palette'
 import { connectEdge, nodeSummary, pruneEdges, makeNode } from '@controller/components/outreach/workflows/graph-utils'
 import { NODE_MANIFEST, nodeSpec, type FieldSpec } from '@controller/lib/outreach/workflows/node-manifest'
@@ -30,33 +31,33 @@ const options: Options = {
 }
 const field = (key: string, type: string) => nodeSpec(type)!.fields.find(f => f.key === key) as FieldSpec
 
-describe('FieldInput by kind', () => {
-  it('text and textarea show the template paths, and a chip appends its path', () => {
+describe('ParamField by kind', () => {
+  it('text offers the input paths in the { } picker, and a pick inserts its path', () => {
     const onChange = vi.fn()
-    render(<FieldInput spec={field('text', 'whatsapp.text')} value="Hi " onChange={onChange} options={options} nodeIds={['reply']} />)
-    const hint = screen.getByTestId('template-hint')
-    for (const p of ['{{contact.business_name}}', '{{trigger.data.}}', '{{vars.}}', '{{nodes.reply.}}']) expect(within(hint).getByText(p)).toBeTruthy()
-    fireEvent.click(within(hint).getByText('{{contact.city}}'))
-    expect(onChange).toHaveBeenCalledWith('Hi {{contact.city}}')
+    const paths = [{ label: 'Business name', path: '{{input.business_name}}' }, { label: 'reply: text', path: '{{nodes.reply.text}}' }]
+    render(<ParamField spec={field('text', 'whatsapp.text')} value="" onChange={onChange} options={options} paths={paths} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Insert a value' }))
+    fireEvent.click(screen.getByText('Business name'))
+    expect(onChange).toHaveBeenCalledWith('{{input.business_name}}')
   })
 
   it('minutes and number emit numbers', () => {
     const onChange = vi.fn()
-    render(<FieldInput spec={field('minutes', 'delay')} value={60} onChange={onChange} options={options} />)
+    render(<ParamField spec={field('minutes', 'delay')} value={60} onChange={onChange} options={options} />)
     fireEvent.change(screen.getByLabelText('Minutes'), { target: { value: '90' } })
     expect(onChange).toHaveBeenCalledWith(90)
   })
 
   it('boolean is a switch', () => {
     const onChange = vi.fn()
-    render(<FieldInput spec={field('callingHoursOnly', 'delay')} value={false} onChange={onChange} options={options} />)
+    render(<ParamField spec={field('callingHoursOnly', 'delay')} value={false} onChange={onChange} options={options} />)
     fireEvent.click(screen.getByRole('switch'))
     expect(onChange).toHaveBeenCalledWith(true)
   })
 
   it('select lists the manifest options', () => {
     const onChange = vi.fn()
-    render(<FieldInput spec={field('op', 'logic.if')} value="equals" onChange={onChange} options={options} />)
+    render(<ParamField spec={field('op', 'logic.if')} value="equals" onChange={onChange} options={options} />)
     const sel = screen.getByLabelText('Is') as HTMLSelectElement
     expect([...sel.options].map(o => o.value)).toEqual(['', 'equals', 'not_equals', 'contains', 'empty', 'not_empty', 'gt', 'lt'])
     fireEvent.change(sel, { target: { value: 'contains' } })
@@ -65,7 +66,7 @@ describe('FieldInput by kind', () => {
 
   it('labels is a chip list you add to and remove from', () => {
     const onChange = vi.fn()
-    render(<FieldInput spec={field('labels', 'ai.classify')} value={['interested', 'later']} onChange={onChange} options={options} />)
+    render(<ParamField spec={field('labels', 'ai.classify')} value={['interested', 'later']} onChange={onChange} options={options} />)
     fireEvent.click(screen.getByRole('button', { name: 'Remove later' }))
     expect(onChange).toHaveBeenLastCalledWith(['interested'])
     fireEvent.change(screen.getByLabelText('Add to Labels'), { target: { value: 'angry' } })
@@ -75,7 +76,7 @@ describe('FieldInput by kind', () => {
 
   it('args is key/value rows', () => {
     const onChange = vi.fn()
-    render(<FieldInput spec={field('variables', 'whatsapp.template')} value={{ name: '{{contact.business_name}}' }} onChange={onChange} options={options} />)
+    render(<ParamField spec={field('variables', 'whatsapp.template')} value={{ name: '{{contact.business_name}}' }} onChange={onChange} options={options} />)
     expect((screen.getByLabelText('Variables value 1') as HTMLInputElement).value).toBe('{{contact.business_name}}')
     fireEvent.click(screen.getByRole('button', { name: 'Add row' }))
     fireEvent.change(screen.getByLabelText('Variables name 2'), { target: { value: 'city' } })
@@ -84,23 +85,23 @@ describe('FieldInput by kind', () => {
 
   it('skill, list, template, sms_template and tool are pickers fed by /options', () => {
     const onChange = vi.fn()
-    const { rerender } = render(<FieldInput spec={field('skillId', 'ai.agent')} value="" onChange={onChange} options={options} audience="lead" />)
+    const { rerender } = render(<ParamField spec={field('skillId', 'ai.agent')} value="" onChange={onChange} options={options} />)
     fireEvent.focus(screen.getByLabelText('Agent'))
     expect(screen.getByText('Offer agent')).toBeTruthy()
-    expect(screen.queryByText('Shopper agent')).toBeNull()
+    expect(screen.getByText('Shopper agent')).toBeTruthy()
     fireEvent.mouseDown(screen.getByText('Offer agent'))
     fireEvent.click(screen.getByText('Offer agent'))
     expect(onChange).toHaveBeenCalledWith('a1')
 
-    rerender(<FieldInput spec={field('listId', 'trigger.list')} value="l1" onChange={onChange} options={options} />)
+    rerender(<ParamField spec={field('listId', 'trigger.list')} value="l1" onChange={onChange} options={options} />)
     expect((screen.getByLabelText('List') as HTMLInputElement).value).toBe('Pune leads')
-    rerender(<FieldInput spec={field('template', 'whatsapp.template')} value="" onChange={onChange} options={options} />)
+    rerender(<ParamField spec={field('template', 'whatsapp.template')} value="" onChange={onChange} options={options} />)
     fireEvent.focus(screen.getByLabelText('Template'))
     expect(screen.getByText('Callback')).toBeTruthy()
-    rerender(<FieldInput spec={field('template', 'sms.template')} value="" onChange={onChange} options={options} />)
+    rerender(<ParamField spec={field('template', 'sms.template')} value="" onChange={onChange} options={options} />)
     fireEvent.focus(screen.getByLabelText('SMS template'))
     expect(screen.getByText('Order SMS')).toBeTruthy()
-    rerender(<FieldInput spec={field('tool', 'tool')} value="" onChange={onChange} options={options} />)
+    rerender(<ParamField spec={field('tool', 'tool')} value="" onChange={onChange} options={options} />)
     const tool = screen.getByLabelText('Tool')
     fireEvent.focus(tool)
     fireEvent.change(tool, { target: { value: 'review' } })

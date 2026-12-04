@@ -93,7 +93,7 @@ const ctx = (config: Record<string, unknown>, o: { contact?: Record<string, unkn
     config,
     now: NOW,
     contact: { id: 'c1', phone: '+919876543210', owner_name: 'Ravi', language: 'hi', ...o.contact },
-    workflow: { id: 'w1', slug: 'w1', audience: 'lead' },
+    workflow: { id: 'w1', slug: 'w1' },
     run: { id: 'r1', steps: o.steps ?? 3, source: o.source ?? 'manual', context: { trigger: { data: o.trigger ?? {} }, vars: {}, nodes: o.nodes ?? {}, ...(o.sends ? { _sends: o.sends } : {}) } },
     node: { id: 'n' },
     allowedTools: [],
@@ -510,7 +510,7 @@ describe('http.request refuses to be pointed inside', () => {
     expect(h.https.requests[0].opts.method).toBe('GET')
     await call({ url: 'https://hooks.example.com/a', body: { source: 'jeffi', city: 'पुणे' } })
     const body = h.https.requests[1].written[0] as string
-    expect(JSON.parse(body)).toMatchObject({ source: 'jeffi', city: 'पुणे', contact: { id: 'c1' }, workflow: { id: 'w1' }, run: { id: 'r1' } })
+    expect(JSON.parse(body)).toMatchObject({ source: 'jeffi', city: 'पुणे', recipient: { phone: '••••3210' }, workflow: { id: 'w1' }, run: { id: 'r1' } })
     expect(body).not.toContain('9876543210')
   })
 })
@@ -555,6 +555,20 @@ describe('call.place: retries, timeouts and what it leaves behind', () => {
     expect(long.output.transcriptTruncated).toBe(true)
     expect(JSON.stringify(long.output).length).toBeLessThan(8000)
     expect(long.output.transcript.at(-1).text).toContain('line 199')
+  })
+
+  it('creates the job for the recipient with the call context, needing no role: contact input', async () => {
+    await place({ context: { store: 'Sri Ganesh' }, instruction: 'Pitch the site', language: 'ta' })
+    expect(h.createJob.mock.calls[0][0]).toMatchObject({
+      phone: '+919876543210',
+      contactId: 'c1',
+      context: { facts: { store: 'Sri Ganesh' }, instruction: 'Pitch the site', language: 'ta' },
+    })
+  })
+
+  it('a recipient without a phone takes the failed exit and makes no job', async () => {
+    expect(await callPlace.execute(ctx({ skillId: AGENT_ID }, { contact: { phone: '' } }))).toEqual({ kind: 'next', port: 'failed', output: { error: 'no_recipient' } })
+    expect(h.createJob).not.toHaveBeenCalled()
   })
 
   it('a replayed step asks for the same job: the job key is the run, the node and the step', async () => {

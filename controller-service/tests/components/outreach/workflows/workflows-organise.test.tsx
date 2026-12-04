@@ -48,7 +48,7 @@ afterEach(() => {
 })
 
 const wf = (o: object = {}) => ({
-  id: 'w1', tenant_id: null, slug: 'one', name: 'Intro to leads', description: null, audience: 'lead', scope: 'outreach', status: 'paused', published: true, created_by: null,
+  id: 'w1', tenant_id: null, slug: 'one', name: 'Intro to leads', description: null, scope: 'outreach', status: 'paused', published: true, created_by: null,
   created_at: '', updated_at: '', archived_at: null, trigger: 'trigger.list', runs: {}, tags: [], folder: null, ...o,
 })
 const facets = { tags: ['sales', 'whatsapp'], folders: ['Q1'] }
@@ -151,7 +151,6 @@ describe('creating from a template', () => {
     key: 'hot-lead-routing',
     name: 'Hot lead routing',
     description: 'Scores a lead',
-    audience: 'lead',
     category: 'Sales',
     trigger: 'trigger.manual',
     requirements: [{ kind: 'agent', name: 'lead-qualifier' }],

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 // React Flow needs a real layout engine; the mock draws each node through its registered component.
 vi.mock('@xyflow/react', () => ({
@@ -32,6 +32,10 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => ({ success: vi.fn(), error: vi.fn() }) }))
 
+vi.mock('@controller/components/outreach/workflows/TestRunForm', () => ({
+  default: (p: { workflowId: string; inputs: { name: string }[]; subject: string | null }) => <div data-testid="test-run-form">{JSON.stringify({ workflowId: p.workflowId, inputs: p.inputs.map(i => i.name), subject: p.subject })}</div>,
+}))
+
 import WfNode from '@controller/components/outreach/workflows/WfNode'
 import WorkflowEditorClient from '@controller/components/outreach/workflows/WorkflowEditorClient'
 
@@ -57,7 +61,7 @@ describe('WfNode', () => {
 describe('WorkflowEditorClient', () => {
   const detail = {
     workflow: {
-      id: 'w1', name: 'Intro to leads', status: 'draft', audience: 'lead', scope: 'outreach', current_version_id: null, archived_at: null,
+      id: 'w1', name: 'Intro to leads', status: 'draft', scope: 'outreach', current_version_id: null, archived_at: null,
       draft_graph: { nodes: [node('t', 'trigger.manual'), node('w', 'whatsapp.template')], edges: [{ id: 'e1', from: 't', fromPort: 'out', to: 'w' }] },
     },
     versions: [],
@@ -96,5 +100,17 @@ describe('WorkflowEditorClient', () => {
     await waitFor(() => expect(screen.getByTestId('wf-errors-w')).toBeTruthy())
     expect(screen.getByRole('toolbar', { name: 'Canvas tools' })).toBeTruthy()
     expect((screen.getByLabelText('Undo') as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('has no audience control, and Test run works on an unpublished draft with the trigger inputs', async () => {
+    render(<WorkflowEditorClient workflowId="w1" />)
+    await screen.findByDisplayValue('Intro to leads')
+    expect(screen.queryByLabelText('Audience')).toBeNull()
+    const test = screen.getByLabelText('Test run') as HTMLButtonElement
+    expect(test.disabled).toBe(false)
+    fireEvent.click(test)
+    const form = await screen.findByTestId('test-run-form')
+    expect(JSON.parse(form.textContent!).workflowId).toBe('w1')
+    expect(JSON.parse(form.textContent!).inputs).toContain('phone')
   })
 })

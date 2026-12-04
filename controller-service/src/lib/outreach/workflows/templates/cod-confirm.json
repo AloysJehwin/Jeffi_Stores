@@ -17,7 +17,6 @@
   "workflow": {
     "name": "Confirm cash-on-delivery orders",
     "description": "Ask the customer to confirm a COD order on WhatsApp, record the answer and hand questions to your team.",
-    "audience": "shopper",
     "settings": {},
     "graph": {
       "nodes": [

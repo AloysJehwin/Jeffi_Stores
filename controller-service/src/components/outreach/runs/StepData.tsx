@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import AdminSelect from '@/components/admin/AdminSelect'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import type { WorkflowStepRow } from '@controller/lib/outreach/workflows/types'
 import JsonView from '../workflows/ndv/JsonView'
@@ -14,11 +15,7 @@ export default function StepData({ steps, labelOf }: { steps: WorkflowStepRow[];
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label="Step" className="h-control rounded-lg border border-border-default bg-surface px-2 text-sm text-foreground" value={step.id} onChange={e => setId(e.target.value)}>
-          {steps.map((s, i) => (
-            <option key={s.id} value={s.id}>{`${i + 1}. ${labelOf?.(s.node_id) ?? s.node_id}${s.attempt > 1 ? ` (attempt ${s.attempt})` : ''}`}</option>
-          ))}
-        </select>
+        <AdminSelect ariaLabel="Step" className="w-72 max-w-full" value={step.id} onChange={setId} options={steps.map((s, i) => ({ value: s.id, label: `${i + 1}. ${labelOf?.(s.node_id) ?? s.node_id}${s.attempt > 1 ? ` (attempt ${s.attempt})` : ''}` }))} />
         <SegmentedControl ariaLabel="Data side" value={side} onChange={setSide} options={[{ value: 'input', label: 'Input' }, { value: 'output', label: 'Output' }]} />
       </div>
       {step.error && <p className="text-xs text-red-600 dark:text-red-400">{step.error}</p>}

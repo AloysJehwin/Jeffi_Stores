@@ -35,6 +35,7 @@ export interface E2eCheck {
 export interface NodeE2e {
   /** Why this node has no DB end-to-end run (it must still be listed). */
   skip?: string
+  /** @deprecated no workflow has an audience; kept so the DB e2e still compiles until it drops the field. */
   audience?: 'lead' | 'shopper'
   /** The node runs real agents: the test creates them and swaps IDS.agent / IDS.agent2 for their ids. */
   agents?: boolean
@@ -78,13 +79,13 @@ const out = (port: string): Happy => ({ kind: 'next', port })
 const portOut = (...ports: string[]) => ports.map(p => `port:${p}`)
 
 export const NODE_FIXTURES: Record<string, NodeFixture> = {
-  'trigger.manual': { config: {}, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'trigger.manual': { config: { inputs: [{ name: 'phone', type: 'phone', required: true }] }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
   'trigger.list': { config: { listId: IDS.list }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
   'trigger.event': {
     config: { event: 'order.delivered' },
     happy: out('out'),
     trigger: { order: 'JS-1' },
-    e2e: { audience: 'shopper', row: { order: 'JS-E2E-1' }, outcomes: portOut('out'), status: ['completed'] },
+    e2e: { row: { order: 'JS-E2E-1' }, outcomes: portOut('out'), status: ['completed'] },
   },
   'trigger.webhook': { config: {}, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
   'trigger.workflow': { config: { inputs: [{ name: 'order', type: 'text' }] }, happy: out('out'), trigger: { order: 'JS-1' }, e2e: { outcomes: portOut('out'), status: ['completed'] } },
@@ -141,7 +142,7 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
   },
 
   'call.place': {
-    config: { skillId: IDS.agent },
+    config: { to: '{{input.phone}}', skillId: IDS.agent },
     happy: { kind: 'wait' },
     prior: { callId: 'call1', jobId: 'job1' },
     resume: { event: ev('call.ended', { callId: 'call1', answered: true }), port: 'answered' },

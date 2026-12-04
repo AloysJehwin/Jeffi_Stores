@@ -29,8 +29,8 @@ export default function ExecutionsSidebar({ workflowId, selectedRunId, onSelect,
       <div className="flex items-center gap-1 border-b border-border-default px-3 py-2">
         <h3 className="text-xs font-semibold text-foreground">Executions</h3>
         <span className="ml-auto flex items-center gap-1">
-          <IconButton icon={RefreshCw} label="Refresh executions" size="sm" onClick={load} />
-          <IconButton icon={X} label="Close executions" size="sm" onClick={onClose} />
+          <IconButton icon={RefreshCw} label="Refresh executions" onClick={load} />
+          <IconButton icon={X} label="Close executions" onClick={onClose} />
         </span>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">

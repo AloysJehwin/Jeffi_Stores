@@ -49,6 +49,12 @@ export function messageMatches(config: Record<string, unknown> | undefined, text
   return false
 }
 
+/** Whether the sender's kind passes a trigger.message `from` filter: any (or unset), else the kind must equal it. */
+export function messageFromMatches(config: Record<string, unknown> | undefined, kind: string | null | undefined): boolean {
+  const from = config?.from
+  return !from || from === 'any' || from === (kind ?? 'lead')
+}
+
 const MAX_MESSAGE_WORKFLOWS = 50
 
 /**
@@ -60,15 +66,14 @@ export async function startMessageTriggeredRuns(contact: OutreachContact, m: Inb
   try {
     const r = await outreachPool().query(
       `SELECT w.id, v.graph FROM workflows w JOIN workflow_versions v ON v.id = w.current_version_id
-        WHERE w.scope = 'outreach' AND w.status = 'active' AND w.archived_at IS NULL AND (w.audience IS NULL OR w.audience = $1)
-          AND v.graph->'nodes' @> '[{"type": "trigger.message"}]'::jsonb LIMIT ${MAX_MESSAGE_WORKFLOWS}`,
-      [contact.kind ?? 'lead']
+        WHERE w.scope = 'outreach' AND w.status = 'active' AND w.archived_at IS NULL
+          AND v.graph->'nodes' @> '[{"type": "trigger.message"}]'::jsonb LIMIT ${MAX_MESSAGE_WORKFLOWS}`
     )
     const { startRun } = await import('../runs')
     let started = 0
     for (const row of r.rows ?? []) {
       const trigger = (row.graph?.nodes ?? []).find((n: { type: string }) => n.type === 'trigger.message')
-      if (!trigger || !messageMatches(trigger.config, m.text)) continue
+      if (!trigger || !messageMatches(trigger.config, m.text) || !messageFromMatches(trigger.config, contact.kind)) continue
       const res = await startRun({
         workflowId: row.id,
         subject: { type: 'contact', id: contact.id },

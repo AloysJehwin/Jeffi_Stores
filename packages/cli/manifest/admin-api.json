@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "fea874aaf74c55a00b180c9e858d0936c069fc8a7326ccf3f9232b475d70742a",
+ "manifestHash": "9eb0e536d9dbfc70fadece4a69828932b6319e435357d1aaef88dba8b4a996d1",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -58192,6 +58192,13 @@
          "listId": {
           "type": "string",
           "format": "uuid"
+         },
+         "mapping": {
+          "type": "object",
+          "additionalProperties": {
+           "type": "string",
+           "maxLength": 120
+          }
          }
         },
         "required": [
@@ -58233,6 +58240,9 @@
      },
      "dry": {
       "type": "boolean"
+     },
+     "draft": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -58243,7 +58253,7 @@
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "POST { workflowId, mode: 'test' | 'production', source: { kind: 'rows', rows } | { kind: 'list', listId }, schedule?: { at?, repeat? } } → 201 { execution }. A test takes 1 to 5 rows; a list is production only.",
+   "summary": "POST { workflowId, mode: 'test' | 'production', dry?, draft?, source: { kind: 'rows', rows } | { kind: 'list', listId, mapping? }, schedule?: { at?, repeat? } } → 201 ExecutionRow (also under `execution`).",
    "command": "platform outreach-executions create"
   },
   {
@@ -58332,9 +58342,20 @@
    "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/executions/inputs/route.ts",
    "pathParams": [],
    "query": [
+    "draft",
     "workflowId"
    ],
    "queryParams": [
+    {
+     "name": "draft",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "1",
+       "true"
+      ]
+     }
+    },
     {
      "name": "workflowId",
      "schema": {
@@ -58348,54 +58369,8 @@
    "guard": "delegated",
    "platform": "admin",
    "body": null,
-   "summary": "GET ?workflowId= → { fields: { path, label, required, source }[], listColumns }: what every subject of an execution must carry, and the column names a list must cover for it.",
+   "summary": "GET ?workflowId=&draft=1 → { inputs, subject, sample }: the fields a test or an execution of the workflow takes (its trigger's inputs), the phone input the run is about, and the pinned test rows.",
    "command": "platform outreach-executions inputs"
-  },
-  {
-   "id": "platform GET /api/admin/ecom/outreach/executions/lookup",
-   "host": "platform",
-   "method": "GET",
-   "path": "/api/admin/ecom/outreach/executions/lookup",
-   "gatewayPath": "/v1/platform/ecom/outreach/executions/lookup",
-   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/executions/lookup/route.ts",
-   "pathParams": [],
-   "query": [
-    "kind",
-    "q",
-    "tenant"
-   ],
-   "queryParams": [
-    {
-     "name": "kind",
-     "schema": {
-      "type": "string",
-      "enum": [
-       "store",
-       "owner"
-      ]
-     }
-    },
-    {
-     "name": "q",
-     "schema": {
-      "type": "string"
-     }
-    },
-    {
-     "name": "tenant",
-     "schema": {
-      "type": "string"
-     }
-    }
-   ],
-   "scope": "ecom_outreach:read",
-   "scopeSource": "path",
-   "scopes": [],
-   "guard": "delegated",
-   "platform": "admin",
-   "body": null,
-   "summary": "GET ?kind=store&q= → { stores: { id, slug, name, status, ownerEmail }[] } (newest when q is empty); GET ?kind=owner&tenant=<id, slug or name> → { store: { id, slug, name }, owners: { id, name, email, phoneLast4, phoneVerified }[] }, first…",
-   "command": "platform outreach-executions lookup"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/jobs/{jobId}",
@@ -59487,14 +59462,6 @@
       "type": "string",
       "maxLength": 500
      },
-     "audience": {
-      "type": "string",
-      "enum": [
-       "lead",
-       "shopper",
-       "owner"
-      ]
-     },
      "templateKey": {
       "type": "string",
       "minLength": 1,
@@ -59507,7 +59474,7 @@
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "POST { name, description?, audience?, templateKey? } → { workflow }",
+   "summary": "POST { name, description?, templateKey? } → { workflow } (an `audience` in the body is ignored)",
    "command": "platform outreach-workflows create"
   },
   {
@@ -59617,14 +59584,6 @@
      "description": {
       "type": "string",
       "maxLength": 500
-     },
-     "audience": {
-      "type": "string",
-      "enum": [
-       "lead",
-       "shopper",
-       "owner"
-      ]
      },
      "graph": {
       "type": "object",
@@ -59815,7 +59774,7 @@
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "PATCH { name?, description?, audience?, graph?, settings?, rev?, force? } (settings merge into the current ones, null clears a key) → the updated draft with its new draft_rev; a draft may be invalid, only publishing checks it.",
+   "summary": "PATCH { name?, description?, graph?, settings?, rev?, force? } (settings merge into the current ones, null clears a key) → the updated draft with its new draft_rev; a draft may be invalid, only publishing checks it.",
    "command": "platform outreach-workflows update"
   },
   {
@@ -60017,6 +59976,10 @@
       "type": "string",
       "format": "uuid"
      },
+     "input": {
+      "type": "object",
+      "additionalProperties": {}
+     },
      "scope": {
       "type": "object",
       "properties": {
@@ -60038,7 +60001,7 @@
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "POST { runId?, scope?: { trigger, vars, nodes } } → { port, output, logs } (+ `error`, `wait` or `unavailable` when the node failed, would wait, or can't be tested alone).",
+   "summary": "POST { runId?, input?, scope?: { trigger, vars, nodes } } → { port, output, logs } (+ `error`, `wait` or `unavailable` when the node failed, would wait, or can't be tested alone).",
    "command": "platform outreach-workflows-nodes test"
   },
   {
@@ -60181,50 +60144,24 @@
    "body": {
     "type": "object",
     "properties": {
-     "contactIds": {
+     "rows": {
       "type": "array",
       "items": {
-       "type": "string",
-       "format": "uuid"
+       "type": "object",
+       "additionalProperties": {}
       },
       "minItems": 1,
-      "maxItems": 500
-     },
-     "listId": {
-      "type": "string",
-      "format": "uuid"
+      "maxItems": 5000
      }
-    }
+    },
+    "required": [
+     "rows"
+    ]
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "POST { contactIds? | listId? } → starts runs for existing contacts. Tests and inputs-carrying starts are executions.",
+   "summary": "POST { rows } → 201 ExecutionRow: an alias of a production execution of typed rows (see /executions).",
    "command": "platform outreach-workflows runs-create"
-  },
-  {
-   "id": "platform GET /api/admin/ecom/outreach/workflows/{id}/runs/inputs",
-   "host": "platform",
-   "method": "GET",
-   "path": "/api/admin/ecom/outreach/workflows/{id}/runs/inputs",
-   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/runs/inputs",
-   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/runs/inputs/route.ts",
-   "pathParams": [
-    {
-     "name": "id",
-     "catchAll": false,
-     "optional": false
-    }
-   ],
-   "query": [],
-   "queryParams": [],
-   "scope": "ecom_outreach:read",
-   "scopeSource": "path",
-   "scopes": [],
-   "guard": "delegated",
-   "platform": "admin",
-   "body": null,
-   "summary": "GET → { fields: { path, label, required, source }[] }: everything a real run carries, which a test must carry too.",
-   "command": "platform outreach-workflows-runs inputs"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/workflows/{id}/sample",
@@ -60716,14 +60653,7 @@
          }
         ]
        },
-       "audience": {
-        "type": "string",
-        "enum": [
-         "lead",
-         "shopper",
-         "owner"
-        ]
-       },
+       "audience": {},
        "settings": {
         "type": "object",
         "properties": {

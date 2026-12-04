@@ -1,0 +1,80 @@
+'use client'
+
+import { useId, useMemo, useState } from 'react'
+import { X } from 'lucide-react'
+import { TextInput } from '@/components/admin/kit/form'
+
+export interface PickOption {
+  value: string
+  label: string
+  hint?: string
+}
+
+/** A field with its dropdown attached: type to filter, pick to set. The chosen label shows while it is not focused. */
+export function SearchPicker({ value, options, onChange, placeholder, label, disabled, clearable }: {
+  value: string
+  options: PickOption[]
+  onChange: (v: string) => void
+  placeholder?: string
+  label: string
+  disabled?: boolean
+  clearable?: boolean
+}) {
+  const [q, setQ] = useState('')
+  const [open, setOpen] = useState(false)
+  const listId = useId()
+  const chosen = options.find(o => o.value === value)
+  const shown = open ? q : chosen?.label ?? (value ? `${value} (not available)` : '')
+  const list = useMemo(() => {
+    const t = q.trim().toLowerCase()
+    return t ? options.filter(o => o.label.toLowerCase().includes(t) || o.value.toLowerCase().includes(t)) : options
+  }, [options, q])
+  return (
+    <div className="relative">
+      <TextInput
+        aria-label={label}
+        role="combobox"
+        aria-expanded={open}
+        aria-controls={listId}
+        className={clearable && value ? 'pr-8' : ''}
+        placeholder={placeholder ?? 'Search…'}
+        disabled={disabled}
+        value={shown}
+        onFocus={() => {
+          setQ('')
+          setOpen(true)
+        }}
+        onChange={e => setQ(e.target.value)}
+        onBlur={() => setOpen(false)}
+      />
+      {clearable && value && !disabled && (
+        <button type="button" aria-label={`Clear ${label}`} className="absolute right-2 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground" onMouseDown={e => e.preventDefault()} onClick={() => onChange('')}>
+          <X size={14} />
+        </button>
+      )}
+      {open && (
+        <ul id={listId} role="listbox" className="absolute left-0 right-0 z-20 mt-1 max-h-52 overflow-auto rounded-lg border border-border-default bg-surface-elevated py-1 shadow-lg">
+          {list.length === 0 && <li className="px-3 py-2 text-xs text-foreground-muted">Nothing matches</li>}
+          {list.map(o => (
+            <li key={o.value} role="option" aria-selected={o.value === value}>
+              <button
+                type="button"
+                className={`block w-full px-3 py-2 text-left text-sm hover:bg-surface-secondary ${o.value === value ? 'font-medium text-foreground' : 'text-foreground-secondary'}`}
+                onMouseDown={e => e.preventDefault()}
+                onClick={() => {
+                  onChange(o.value)
+                  setOpen(false)
+                }}
+              >
+                {o.label}
+                {o.hint && <span className="ml-2 text-xs text-foreground-muted">{o.hint}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+export default SearchPicker

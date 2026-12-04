@@ -1,17 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { triggerNode } from '@controller/lib/outreach/workflows/graph'
-import { startRun, upsertWorkflowContact } from '@controller/lib/outreach/workflows/runs'
+import { coerceRow, humanize, parseInputs, subjectInput, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
+import { startRun, type RunSubjectInput } from '@controller/lib/outreach/workflows/runs'
 import { getVersion, getWorkflowRow, verifyWebhookToken, WorkflowError } from '@controller/lib/outreach/workflows/store'
-import { templatePaths } from '@controller/lib/outreach/workflows/template'
 import { bodyHash, findIdempotentRun, isPlainObject, MAX_BODY_BYTES, readCappedBody, readPath, verifySignature, waitForAnswer } from '@controller/lib/outreach/workflows/webhooks'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-// A workflow's trigger.webhook URL (n8n, Zapier, a form): POST JSON with the workflow's secret in x-workflow-token. The whole
-// body is {{trigger.data}}; a phone at the trigger's `phonePath` makes the run about that contact, else the run has none.
-// The older shape { phone, name?, businessName?, data? } still works when no path is set (data is {{trigger.data}}).
+// A workflow's trigger.webhook URL (n8n, Zapier, a form): POST JSON with the workflow's secret in x-workflow-token. The body
+// is checked against the trigger's inputs ({{input.<name>}}, unknown keys kept). The run is about the phone at `phonePath`, else
+// the subject input, else a `phone` key; none means no subject. A trigger with no declared inputs still takes the older shape
+// { phone, name?, businessName?, data? } (data is the input).
 // Body capped at 256 KB (413); an Idempotency-Key header makes a retry answer the first run (422 for another body); an
 // optional HMAC-SHA256 signature (secret named in the trigger); `when finished` answers with the run or its webhook.respond.
 
@@ -21,7 +22,7 @@ const phoneSchema = z.string().trim().min(5).max(24)
 const nameSchema = z.string().trim().max(120)
 const businessSchema = z.string().trim().max(160)
 
-const SKIPPED: Record<string, number> = { not_found: 404, not_active: 404, not_published: 404, no_trigger: 404, opted_out: 422, wrong_audience: 422 }
+const SKIPPED: Record<string, number> = { not_found: 404, not_active: 404, not_published: 404, no_trigger: 404, opted_out: 422, bad_phone: 400 }
 
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status })
 
@@ -67,36 +68,38 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const repeat = await answerFor()
   if (repeat) return repeat
 
-  // Contact and data: a phone path makes it a contact run and the whole body the data; none set reads the older shape.
+  // Data and subject: the typed body, or the older shape when the trigger declares no inputs.
   const phonePath = typeof cfg.phonePath === 'string' ? cfg.phonePath.trim() : ''
-  const legacy = !phonePath && typeof body.phone === 'string'
+  const legacy = !phonePath && !parseInputs(cfg.inputs).length && typeof body.phone === 'string'
   let data: Record<string, unknown>
-  let phone: string | undefined
-  let name: string | undefined
-  let businessName: string | undefined
+  let phone: unknown
+  let display: Record<string, string> = {}
   if (legacy) {
     const parsed = z.object({ phone: phoneSchema, name: nameSchema.optional(), businessName: businessSchema.optional(), data: z.record(z.string(), z.unknown()).optional() }).safeParse(body)
     if (!parsed.success) return json({ error: parsed.error.issues[0]?.message ?? 'Invalid body', field: parsed.error.issues[0]?.path.join('.') }, 400)
-    ;({ phone, name, businessName } = parsed.data)
-    data = parsed.data.data ?? {}
+    phone = parsed.data.phone
+    data = { phone: parsed.data.phone, ...(parsed.data.data ?? {}) }
+    display = { ...(parsed.data.name ? { name: parsed.data.name } : {}), ...(parsed.data.businessName ? { business_name: parsed.data.businessName } : {}) }
   } else {
-    data = body
-    const at = phonePath ? readPath(body, phonePath) : undefined
-    if (at != null && at !== '') {
-      const p = phoneSchema.safeParse(typeof at === 'number' ? String(at) : at)
-      if (!p.success) return json({ error: 'The phone in the body is not a valid number', field: phonePath }, 400)
-      phone = p.data
-      name = nameSchema.safeParse(body.name).data
-      businessName = businessSchema.safeParse(body.businessName).data
+    const inputs = workflowInputs(graph)
+    const coerced = coerceRow(inputs, body)
+    if (coerced.problems.length) {
+      const p = coerced.problems[0]
+      const label = inputs.find(i => i.name === p.field)?.label ?? humanize(p.field)
+      return json({ error: `${label} ${p.message}`, field: p.field, problems: coerced.problems }, 400)
     }
+    data = coerced.data
+    const subjectName = subjectInput(graph)
+    phone = phonePath ? readPath(body, phonePath) : subjectName ? data[subjectName] : body.phone
+    if (phone != null && phone !== '' && typeof phone === 'number') phone = String(phone)
+    for (const k of ['business_name', 'category', 'city', 'language'] as const) if (typeof data[k] === 'string' && data[k]) display[k] = data[k] as string
+    const nm = data.owner_name || data.name
+    if (typeof nm === 'string' && nm) display.name = nm
+    if (phonePath && phone != null && phone !== '' && !phoneSchema.safeParse(phone).success) return json({ error: 'The phone in the body is not a valid number', field: phonePath }, 400)
   }
-  // The same data a test run must carry: every {{trigger.data.<key>}} the graph reads (else it renders empty).
-  const reads = new Set([...templatePaths(graph.nodes.map(n => n.config))].filter(p => p.startsWith('trigger.data.')).map(p => p.split('.')[2]).filter(Boolean))
-  const missing = [...reads].filter(k => data[k] == null || data[k] === '')
-  if (missing.length) return json({ error: `data is missing what the workflow reads: ${missing.join(', ')}`, missing }, 400)
 
   try {
-    const subject = phone ? { type: 'contact' as const, id: (await upsertWorkflowContact(wf.audience ?? 'lead', { phone, name, businessName })).id } : { type: 'none' as const, id: null }
+    const subject: RunSubjectInput = typeof phone === 'string' && phone.trim() ? { type: 'phone', phone, display } : { type: 'none' }
     const r = await startRun({
       workflowId: wf.id,
       subject,

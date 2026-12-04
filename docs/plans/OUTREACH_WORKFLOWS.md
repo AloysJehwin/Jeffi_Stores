@@ -17,7 +17,7 @@ Status: building, 2026-12-02. Contracts live in `controller-service/src/lib/outr
   - The draft graph is editable. Publishing freezes it as an immutable version.
   - Activating needs a published version that validates.
   - Any number of workflows can be active at once.
-  - An `audience` of `lead` or `shopper` decides the contact program: `showcase-offer` or `store`.
+  - A workflow has no audience since 2026-12. The recipient is the number the run is about; see below.
 - **Run:** one contact going through one workflow version.
   - At most one open run per (workflow, contact).
   - Different workflows may run on the same contact at the same time. Their channel steps are serialised by the
@@ -27,9 +27,17 @@ Status: building, 2026-12-02. Contracts live in `controller-service/src/lib/outr
   (`delay`).
   - Events resume the run at once, in process.
   - Timeouts and delays are picked up by the outreach cron (every 2 minutes).
-- **Templates:** `{{contact.*}}`, `{{trigger.data.*}}`, `{{vars.*}}` and `{{nodes.<nodeId>.<key>}}`, from
+- **Templates:** `{{input.*}}` (`{{contact.*}}` is a deprecated alias), `{{trigger.data.*}}`, `{{vars.*}}` and `{{nodes.<nodeId>.<key>}}`, from
   `RunContext` plus the fresh contact row.
   - Rendering is plain path lookup. There is no expression evaluation.
+
+## Inputs and parameters (2026-12)
+
+The trigger declares the workflow's inputs (`config.inputs`, `config.subject`, optional `config.sample`). A test or an
+execution asks for exactly those fields, typed in freely. Nodes take their values as parameters: a fixed value, or
+`{{input.x}}` / `{{= $input.x }}` over the input and earlier outputs. Channel nodes have a `to` parameter; empty means
+the run's subject. Nothing in the engine reads tenants, owners or `workflows.audience` (the column stays one release,
+unused). The design, contracts and test plan are in [WORKFLOW_GENERIC_INPUTS.md](WORKFLOW_GENERIC_INPUTS.md).
 
 ## Data model (general from day one; no migration, they are new tables)
 The founder decided on 2026-12-02 to generalise the schema before it ships
@@ -194,20 +202,10 @@ The founder decided on 2026-12-02 to generalise the schema before it ships
 ## Test runs match production (founder, 2026-12-02)
 A test must carry exactly the data a real run gets from its source. Every required field is required in the test too,
 so a test shows how production will behave.
-- **Workflows.** `runs.ts requiredRunInputs(workflowId) -> { fields: { path, label, required, source }[] }` lists what a
-  real run carries:
-  - The contact fields the source provides:
-    - lead: `phone`, `business_name`, `source`, plus every `{{contact.X}}` the graph uses;
-    - shopper: `phone`, `name`.
-  - The trigger's data:
-    - `trigger.event`: the fields `findTriggerCandidates` yields for that event;
-    - `trigger.list`: the list's mapped columns;
-    - `trigger.webhook` and `trigger.manual`: every `{{trigger.data.X}}` the graph uses.
-  - The required inputs of every agent an `ai.agent` or `call.place` node runs, unless the node fills them.
-
-  `POST /[id]/runs` with `test` takes `{ phone, contact: {...}, triggerData: {...} }`. It is refused, naming each
-  missing field, unless all are given. The test then runs the same `startRun` path with `source 'test'`, only to the
-  program's test numbers.
+- **Workflows.** The test form is built from the trigger's declared inputs (`GET /executions/inputs`; a store or
+  platform event has a fixed schema, `eventInputs`). Every required input is required in the test, checked by
+  `coerceRow` per row. A non-dry test may reach only the program's test numbers; a dry test sends nothing and may use any
+  number. A test runs the current draft through a negative-version snapshot, so no publish is needed.
 - **Showcase test call** (Program tab).
   - It needs an agent and the fields a list row gives: `business_name`, `source`, and the category, city, owner name and
     language the list mapping carries, plus the agent's required inputs.

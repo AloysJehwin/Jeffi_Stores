@@ -95,6 +95,12 @@ describe('exportWorkflow', () => {
     expect(f.workflow.settings).toEqual({ retentionDays: 7, errorWorkflow: 'error-handler' })
     expect(f.requires.workflows).toEqual(['error-handler'])
   })
+  it('omits the audience, even for a row that still has the column', async () => {
+    h.getRow.mockResolvedValue({ id: 'w1', name: 'Showcase', description: null, audience: 'owner', draft_graph: graph, settings: {} })
+    const f = await exportWorkflow('w1')
+    expect(f.workflow).not.toHaveProperty('audience')
+    expect(Object.keys(f.workflow).sort()).toEqual(['description', 'graph', 'name', 'settings'])
+  })
   it('404s a missing workflow', async () => {
     h.getRow.mockResolvedValue(null)
     await expect(exportWorkflow('x')).rejects.toMatchObject({ status: 404 })
@@ -102,7 +108,7 @@ describe('exportWorkflow', () => {
 })
 
 describe('importWorkflow', () => {
-  const file = (over: Record<string, unknown> = {}) => ({ format: 'jeffi-workflow', v: 1, workflow: { name: 'Showcase', audience: 'lead' as const, settings: {}, graph: { nodes: [...graph.nodes.slice(0, 2).map(n => ({ ...n, pinned: undefined })), graph.nodes[3]], edges: graph.edges }, ...over } })
+  const file = (over: Record<string, unknown> = {}) => ({ format: 'jeffi-workflow', v: 1, workflow: { name: 'Showcase', audience: 'lead' as unknown, settings: {}, graph: { nodes: [...graph.nodes.slice(0, 2).map(n => ({ ...n, pinned: undefined })), graph.nodes[3]], edges: graph.edges }, ...over } })
 
   it('resolves names, creates a draft and lists what did not resolve', async () => {
     const f = file()
@@ -111,6 +117,16 @@ describe('importWorkflow', () => {
     expect(r.unresolved).toEqual([{ kind: 'agent', name: 'gone-agent', nodeId: 'a', field: 'skillId' }])
     expect(h.insert.mock.calls[0][0].graph.nodes[1].config.skillId).toBe('')
     expect(r.validation.ok).toBe(false)
+  })
+
+  it('ignores the audience of an older file, and reads one without it', async () => {
+    await importWorkflow(file({ audience: 'shopper' }) as any, actor)
+    expect(h.insert.mock.calls[0][0]).not.toHaveProperty('audience')
+    const bare = file()
+    delete (bare.workflow as Record<string, unknown>).audience
+    await importWorkflow(bare as any, actor)
+    expect(h.insert.mock.calls[1][0]).toMatchObject({ name: 'Showcase' })
+    expect(h.insert.mock.calls[1][0]).not.toHaveProperty('audience')
   })
 
   it('resolves the error workflow slug and refuses a foreign or duplicate-id file', async () => {
@@ -128,7 +144,7 @@ describe('duplicateWorkflow', () => {
   it('makes a copy of the draft with the same graph and settings', async () => {
     h.getRow.mockResolvedValue({ id: 'w1', name: 'Showcase', description: 'd', audience: 'owner', draft_graph: graph, settings: { retentionDays: 7 } })
     await duplicateWorkflow('w1', actor)
-    expect(h.insert).toHaveBeenCalledWith({ name: 'Showcase (copy)', description: 'd', audience: 'owner', graph, settings: { retentionDays: 7 } }, actor, { duplicateOf: 'w1' })
+    expect(h.insert).toHaveBeenCalledWith({ name: 'Showcase (copy)', description: 'd', graph, settings: { retentionDays: 7 } }, actor, { duplicateOf: 'w1' })
   })
   it('404s a missing workflow', async () => {
     h.getRow.mockResolvedValue(null)

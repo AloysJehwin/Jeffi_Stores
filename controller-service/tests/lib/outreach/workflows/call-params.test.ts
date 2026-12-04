@@ -1,0 +1,109 @@
+// @vitest-environment node
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+const h = vi.hoisted(() => ({
+  createJob: vi.fn(), cancelJob: vi.fn(), completeJob: vi.fn(), failJob: vi.fn(), setJobStatus: vi.fn(),
+  getAgent: vi.fn(), loadJobSkill: vi.fn(), createRun: vi.fn(), dialJobCall: vi.fn(), query: vi.fn(),
+}))
+vi.mock('@controller/lib/outreach/agent/jobs', () => ({
+  createJob: (...a: unknown[]) => h.createJob(...a), cancelJob: (...a: unknown[]) => h.cancelJob(...a), completeJob: (...a: unknown[]) => h.completeJob(...a),
+  failJob: (...a: unknown[]) => h.failJob(...a), setJobStatus: (...a: unknown[]) => h.setJobStatus(...a),
+}))
+vi.mock('@controller/lib/outreach/agent/runs', () => ({ createRun: (...a: unknown[]) => h.createRun(...a) }))
+vi.mock('@controller/lib/outreach/agent/runtime', () => ({ dialJobCall: (...a: unknown[]) => h.dialJobCall(...a) }))
+vi.mock('@controller/lib/outreach/agent/skill/store', () => ({ getAgent: (...a: unknown[]) => h.getAgent(...a), loadJobSkill: (...a: unknown[]) => h.loadJobSkill(...a) }))
+vi.mock('@controller/lib/outreach/agent/invoke', () => ({ invokeTool: vi.fn() }))
+vi.mock('@controller/lib/outreach/agent/catalog', () => ({ MANDATORY_TOOLS: [] }))
+vi.mock('@controller/lib/outreach/agent/limits', () => ({ effectiveLimits: () => ({}) }))
+vi.mock('@controller/lib/outreach/agent/store/refs', () => ({ resolveRefs: async () => ({ refs: {}, errors: [] }) }))
+vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: (...a: unknown[]) => h.query(...a) }) }))
+
+import { agentInputs, callContext } from '@controller/lib/outreach/workflows/nodes/shared'
+import { callPlace } from '@controller/lib/outreach/workflows/nodes/voice'
+
+const NOW = new Date('2026-12-04T06:00:00.000Z')
+const AGENT_ID = '11111111-1111-4111-8111-111111111111'
+const INPUT = { business_name: 'Sri Ganesh Sweets', phone: '+919000000012', category: 'Sweet shop', source: 'google_maps', google_rating: 4.6, review_count: 312, years_running: 12, city: 'Madurai' }
+
+const ctx = (config: Record<string, unknown>, o: { phone?: string; trigger?: Record<string, unknown> } = {}) =>
+  ({
+    config,
+    now: NOW,
+    contact: { id: 'c1', phone: o.phone ?? '+919000000012', language: 'en' },
+    workflow: { id: 'w1', slug: 'w1' },
+    run: { id: 'r1', steps: 1, source: 'manual', context: { trigger: { data: o.trigger ?? INPUT }, vars: {}, nodes: {} } },
+    node: { id: 'n' },
+    allowedTools: [],
+  }) as any
+
+describe('callContext', () => {
+  it('with an empty context gives the whole input as facts', () => {
+    expect(callContext(ctx({ context: {} })).facts).toEqual({ ...INPUT })
+    expect(callContext(ctx({})).facts).toMatchObject({ google_rating: 4.6, review_count: 312, years_running: 12, source: 'google_maps' })
+  })
+
+  it('uses the rendered context when it has keys, trimming names and dropping empties', () => {
+    const jc = callContext(ctx({ context: { ' store ': 'Sri Ganesh', rating: 4.6, open: true, empty: '', blank: '  ', none: null, '': 'x' }, instruction: '  Pitch  ', language: 'ta' }))
+    expect(jc).toEqual({ facts: { store: 'Sri Ganesh', rating: 4.6, open: true }, instruction: 'Pitch', language: 'ta' })
+  })
+
+  it('ignores a language it does not support', () => {
+    expect(callContext(ctx({ language: 'xx' })).language).toBeUndefined()
+  })
+
+  it('caps values and keys and stringifies objects', () => {
+    const jc = callContext(ctx({ context: { long: 'x'.repeat(500), obj: { a: 'y'.repeat(500) } } }))
+    expect(String(jc.facts.long)).toHaveLength(300)
+    expect(String(jc.facts.obj).length).toBeLessThanOrEqual(300)
+    const many = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`k${i}`, i]))
+    expect(Object.keys(callContext(ctx({ context: many })).facts)).toHaveLength(40)
+    expect(callContext(ctx({ instruction: 'z'.repeat(2000) })).instruction).toHaveLength(1000)
+  })
+
+  it('masks other phone numbers but keeps the recipient\'s own', () => {
+    const jc = callContext(ctx({ context: { own: '+919000000012', other: '+919876543210', text: 'call 98765 43210 now' } }))
+    expect(jc.facts.own).toBe('+919000000012')
+    expect(jc.facts.other).toBe('••••3210')
+    expect(String(jc.facts.text)).not.toContain('98765')
+  })
+})
+
+describe('agentInputs', () => {
+  const spec = { phone: { role: 'contact' }, who: { role: 'name' }, lang: { role: 'language' }, plan: { role: null } } as any
+
+  it('fills roles from the recipient, the node and the trigger data, not contact columns', () => {
+    const c = ctx({ language: 'ta', inputs: { plan: 'gold' } }, { trigger: { owner_name: 'Murugan' } })
+    c.contact.owner_name = 'Column Name'
+    expect(agentInputs(spec, c)).toEqual({ phone: '+919000000012', who: 'Murugan', lang: 'ta', plan: 'gold' })
+    expect(agentInputs(spec, ctx({}, { trigger: { name: 'Asha', plan: 'basic' } }))).toMatchObject({ who: 'Asha', plan: 'basic' })
+  })
+})
+
+describe('call.place with the recipient', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    h.getAgent.mockResolvedValue({ status: 'active', archived: false, resolved: { skill: { meta: { inputs: {} } } } })
+    h.createJob.mockResolvedValue({ job: { id: 'job1' }, created: true, errors: [] })
+    h.loadJobSkill.mockResolvedValue({ versionId: 'v1', ref: 'a@v1' })
+    h.createRun.mockResolvedValue({ job_id: 'job1' })
+    h.dialJobCall.mockResolvedValue({ callId: 'call1' })
+    h.query.mockResolvedValue({ rows: [] })
+  })
+
+  it('creates the job with the phone, the contact and the context, with no role: contact input needed', async () => {
+    const r: any = await callPlace.execute(ctx({ skillId: AGENT_ID, context: {}, instruction: 'Pitch' }))
+    expect(r.kind).toBe('wait')
+    expect(h.createJob.mock.calls[0][0]).toMatchObject({
+      skillId: AGENT_ID,
+      phone: '+919000000012',
+      contactId: 'c1',
+      inputs: {},
+      context: { facts: { business_name: 'Sri Ganesh Sweets', google_rating: 4.6, review_count: 312 }, instruction: 'Pitch' },
+    })
+  })
+
+  it('an empty recipient phone takes the failed exit', async () => {
+    expect(await callPlace.execute(ctx({ skillId: AGENT_ID }, { phone: '' }))).toEqual({ kind: 'next', port: 'failed', output: { error: 'no_recipient' } })
+    expect(h.createJob).not.toHaveBeenCalled()
+  })
+})

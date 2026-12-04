@@ -83,11 +83,11 @@ export async function setVoiceProvider(admin: APIRequestContext, value: string |
   return r.status()
 }
 
-/** The outreach cron's handler (GET /api/cron/outreach-calls, Bearer CRON_SECRET): the cron itself is k8sOnly. */
+/** The workflow worker's handler (GET /api/internal/workflows/worker, Bearer CRON_SECRET): the cron itself is k8sOnly. */
 export async function runWorker(): Promise<{ status: number; body: any }> {
   const secret = process.env.CRON_SECRET
   needs(secret, 'CRON_SECRET is not set (.env.local)')
-  const r = await fetch(`${CONTROLLER}/api/cron/outreach-calls`, { headers: { authorization: `Bearer ${secret}` } })
+  const r = await fetch(`${CONTROLLER}/api/internal/workflows/worker`, { headers: { authorization: `Bearer ${secret}` } })
   return { status: r.status, body: await r.json().catch(() => ({})) }
 }
 

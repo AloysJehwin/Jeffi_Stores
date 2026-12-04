@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api, Badge } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
+import Toggle from '@/components/ui/Toggle'
 import type { SkillMeta } from '@controller/lib/outreach/agent/types'
 import {
   API, AUDIENCE_LABEL, CHANNEL_LABEL, EFFECT_TONE, fmtMinutes, GROUP_LABEL, PURPOSE_LABEL, readToolsForm, TRIGGER_LABEL, writeToolsList,
@@ -170,18 +171,19 @@ export function ToolsPanel({ meta, content, setContent, canEdit }: { meta: Skill
                 const on = t.mandatory || selected.has(t.name)
                 return (
                   <li key={t.name} className="py-1.5">
-                    <label className="flex items-start gap-2">
-                      <input type="checkbox" className="mt-1" aria-label={t.name} checked={on} disabled={t.mandatory || !editable} onChange={e => toggle(t, e.target.checked)} />
+                    <div className="flex items-start gap-2">
+                      <div className="flex h-control shrink-0 items-center">
+                        <Toggle size="sm" label={t.name} checked={on} disabled={t.mandatory || !editable} onChange={v => toggle(t, v)} />
+                      </div>
                       <span className="min-w-0">
                         <span className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-mono text-xs">{t.name}</span>
                           <Badge tone={EFFECT_TONE[t.effect] ?? 'muted'}>{t.effect}</Badge>
                           {t.mandatory && <Badge tone="blue">Always on</Badge>}
                           <span className="text-[11px] text-foreground-muted">{t.channels.map(c => CHANNEL_LABEL[c] ?? c).join(', ')}</span>
                         </span>
                         <span className="block text-xs text-foreground-muted">{t.description}</span>
                       </span>
-                    </label>
+                    </div>
                   </li>
                 )
               })}

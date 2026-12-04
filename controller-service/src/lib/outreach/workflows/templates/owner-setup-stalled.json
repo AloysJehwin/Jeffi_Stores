@@ -17,7 +17,6 @@
   "workflow": {
     "name": "Setup stalled → coach",
     "description": "When a live store has not finished setup after a few days, the onboarding coach helps with the next step; no answer, one more try three days later, then your team hears.",
-    "audience": "owner",
     "settings": {},
     "graph": {
       "nodes": [
@@ -81,7 +80,7 @@
           "label": "Tell the team",
           "config": {
             "title": "Setup stalled: owner needs a person",
-            "message": "{{contact.owner_name}} of {{contact.business_name}} needs a person. Open the run for the conversation.",
+            "message": "{{input.owner_name}} of {{input.store_name}} needs a person. Open the run for the conversation.",
             "severity": "warning"
           },
           "position": {
@@ -95,7 +94,7 @@
           "label": "Tell the team",
           "config": {
             "title": "Setup stalled: no answer from the owner",
-            "message": "{{contact.owner_name}} of {{contact.business_name}} has not answered two messages. Open the run for what was said.",
+            "message": "{{input.owner_name}} of {{input.store_name}} has not answered two messages. Open the run for what was said.",
             "severity": "info"
           },
           "position": {

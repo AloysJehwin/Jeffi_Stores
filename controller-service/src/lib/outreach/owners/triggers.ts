@@ -4,10 +4,10 @@ import { triggerNode } from '../workflows/graph'
 import { isOwnerEvent, OWNER_TRIGGER_EVENTS, type OwnerTriggerEvent } from '../workflows/node-manifest'
 import { startRun } from '../workflows/runs'
 import type { WorkflowGraph } from '../workflows/types'
-import { upsertOwnerContact } from './contacts'
+import { findTenant, upsertOwnerContact } from './contacts'
 
 // Platform events for store-owner workflows (docs/plans/PLATFORM_AGENTS.md). The cron (outreach-triggers) calls
-// startOwnerEventRuns: for every active workflow with audience 'owner' whose trigger.event is one of these, it finds the
+// startOwnerEventRuns: for every active workflow whose trigger.event is one of these, it finds the
 // stores the event is true for and starts a run for each store's owner. The event is a condition that stays true, so
 // a run is only started when the workflow has not already run for that store and event within the event's cooldown;
 // the source_ref (workflow, store, event, IST day) is the hard guard against two runs in one day.
@@ -176,6 +176,27 @@ const FINDERS: Record<OwnerTriggerEvent, Finder> = {
 /** The stores one event is true for, at most `limit`. Exported for the tests. */
 export const findOwnerEventCandidates = (event: OwnerTriggerEvent, days: number, now: Date, limit = PER_WORKFLOW * 4): Promise<OwnerCandidate[]> => FINDERS[event](days, now, limit)
 
+/** The run's input: plain fields (see eventInputs), what the event measured beside them, and the older tenant/owner/store keys. */
+export function ownerEventData(event: string, c: OwnerCandidate, contact: { phone: string; owner_name: string | null }, storeSlug: string | null): Record<string, unknown> {
+  const d = c.data
+  const daysLeft = d.days_left ?? (typeof d.days === 'number' ? d.days : null)
+  const amount = d.balance ?? null
+  return {
+    ...d,
+    event,
+    phone: contact.phone,
+    owner_name: contact.owner_name,
+    store_name: c.storeName,
+    store_slug: storeSlug,
+    tenant_id: c.tenantId,
+    ...(daysLeft != null ? { days_left: daysLeft } : {}),
+    ...(amount != null ? { amount } : {}),
+    tenant: c.tenantId,
+    owner: c.ownerId,
+    store: c.storeName,
+  }
+}
+
 interface OwnerWorkflow {
   id: string
   slug: string
@@ -185,7 +206,7 @@ interface OwnerWorkflow {
 async function activeOwnerWorkflows(): Promise<{ wf: OwnerWorkflow; event: OwnerTriggerEvent; config: Record<string, unknown> }[]> {
   const r = await outreachPool().query(
     `SELECT w.id, w.slug, v.graph AS version_graph FROM workflows w JOIN workflow_versions v ON v.id = w.current_version_id
-      WHERE w.scope = 'outreach' AND w.status = 'active' AND w.archived_at IS NULL AND w.audience = 'owner'`
+      WHERE w.scope = 'outreach' AND w.status = 'active' AND w.archived_at IS NULL`
   )
   const out: { wf: OwnerWorkflow; event: OwnerTriggerEvent; config: Record<string, unknown> }[] = []
   for (const row of r.rows ?? []) {
@@ -229,12 +250,13 @@ export async function startOwnerEventRuns(now: Date = new Date()): Promise<Owner
           sum.skipped++
           continue
         }
+        const slug = (await findTenant(c.tenantId).catch(() => null))?.slug ?? null
         const r = await startRun({
           workflowId: wf.id,
           subject: { type: 'contact', id: made.contact.id },
           source: 'event',
           sourceRef: sourceRefFor(event, c.tenantId, now),
-          triggerData: { event, tenant: c.tenantId, owner: c.ownerId, store: c.storeName, ...c.data },
+          triggerData: ownerEventData(event, c, made.contact, slug),
           advance: sum.started < INLINE_START,
         })
         if ('run' in r) {

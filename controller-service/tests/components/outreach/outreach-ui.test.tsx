@@ -110,7 +110,7 @@ describe('OutreachSuppressionsClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Suppress' }))
     await waitFor(() => expect(calls.some(c => c.init?.method === 'POST')).toBe(true))
     fireEvent.click(screen.getByRole('button', { name: 'Remove suppression' }))
-    expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(true)
+    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true')
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     await waitFor(() => expect(calls.some(c => c.init?.method === 'DELETE')).toBe(true))
     const del = calls.find(c => c.init?.method === 'DELETE')!

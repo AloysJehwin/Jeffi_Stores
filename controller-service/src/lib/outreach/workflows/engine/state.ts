@@ -4,6 +4,8 @@ import { recordEvent } from '../../events'
 import type { OutreachContact } from '../../types'
 import { graphTools, nodeById, withDefaults } from '../graph'
 import type { NodeContext } from '../nodes/types'
+import { keepsSecrets } from '../library/hooks'
+import { NO_CONTACT, recipientScope } from '../recipient'
 import { currentRunLog, logRunEvent, type LogLine } from '../run-log'
 import { toRun } from '../runs'
 import { getVersion, getWorkflowRow } from '../store'
@@ -37,8 +39,7 @@ export async function load(run: Pick<WorkflowRunRow, 'workflow_id' | 'version_id
   return { wf, graph: version.graph, nodes: nodeById(version.graph), tools: graphTools(version.graph) }
 }
 
-/** What a run without a contact (subject 'none') hands to nodes that do not read one. */
-export const NO_CONTACT: OutreachContact = Object.freeze({ id: '', phone: '', business_name: null, owner_name: null, extra: {}, status: 'new', kind: 'lead' }) as unknown as OutreachContact
+export { NO_CONTACT }
 
 export async function freshContact(id: string | null): Promise<OutreachContact | null> {
   if (!id) return NO_CONTACT
@@ -46,30 +47,22 @@ export async function freshContact(id: string | null): Promise<OutreachContact |
   return r.rows[0] ?? null
 }
 
-/** What {{contact.*}} sees: the columns, over whatever the lead's extra holds. */
-const contactScope = (c: OutreachContact): Record<string, unknown> => ({
-  ...(c.extra && typeof c.extra === 'object' ? c.extra : {}),
-  id: c.id,
-  phone: c.phone,
-  business_name: c.business_name,
-  owner_name: c.owner_name,
-  name: c.owner_name ?? c.business_name,
-  category: c.category,
-  city: c.city,
-  address: c.address,
-  language: c.language,
-  status: c.status,
-  kind: c.kind ?? 'lead',
-})
-
-const scopeOf = (run: WorkflowRunRow, c: OutreachContact, l?: Loaded) => ({
-  contact: c === NO_CONTACT ? {} : contactScope(c),
-  trigger: run.context.trigger,
-  vars: run.context.vars,
-  nodes: run.context.nodes,
-  env: l?.wf.settings?.variables ?? {},
-  run: { id: run.id, workflowId: run.workflow_id, source: run.source, test: !!run.is_test, startedAt: run.started_at },
-})
+/** What templates see: the input item, the previous node's output, the recipient; `contact` is the deprecated alias of the input plus the recipient's row ids. */
+const scopeOf = (run: WorkflowRunRow, c: OutreachContact, l?: Loaded) => {
+  const input = run.context.trigger?.data ?? {}
+  const prev = run.context.prev
+  return {
+    input,
+    json: prev ? (run.context.nodes[prev] as Record<string, unknown> | undefined) ?? {} : {},
+    recipient: recipientScope(c),
+    contact: c === NO_CONTACT ? { ...input } : { ...input, phone: c.phone, id: c.id, language: c.language },
+    trigger: run.context.trigger,
+    vars: run.context.vars,
+    nodes: run.context.nodes,
+    env: l?.wf.settings?.variables ?? {},
+    run: { id: run.id, workflowId: run.workflow_id, source: run.source, test: !!run.is_test, startedAt: run.started_at },
+  }
+}
 
 // {{secrets.*}} stays unrendered for the HTTP request node, which resolves it in its headers only.
 const keepSecrets = { keep: (p: string) => p.startsWith('secrets.') }
@@ -77,11 +70,11 @@ const keepSecrets = { keep: (p: string) => p.startsWith('secrets.') }
 export async function nodeContext(run: WorkflowRunRow, l: Loaded, node: WorkflowNode, contact: OutreachContact, now: Date, signal: AbortSignal = new AbortController().signal): Promise<NodeContext> {
   const scope = scopeOf(run, contact, l)
   const failed: ExpressionFailure[] = []
-  const config = await renderTemplateAsync(withDefaults(node.type, node.config), scope, { ...(node.type === 'http.request' ? keepSecrets : {}), onError: f => failed.push(f) })
+  const config = await renderTemplateAsync(withDefaults(node.type, node.config), scope, { ...(keepsSecrets(node.type) ? keepSecrets : {}), onError: f => failed.push(f) })
   for (const f of failed) await runLog(run, { level: 'warn', kind: 'node', message: `${f.field}: the expression failed and rendered empty (${f.message})`, data: { field: f.field, expression: f.expression, error: f.message } })
   return {
     run,
-    workflow: { id: l.wf.id, slug: l.wf.slug, audience: l.wf.audience ?? 'lead' },
+    workflow: { id: l.wf.id, slug: l.wf.slug },
     graph: l.graph,
     node,
     config,

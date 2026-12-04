@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { PhoneCall, Trash2 } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { api, Badge, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/kit/core'
+import { api, Badge, btnGhost, btnPrimary, when } from '@/components/admin/kit/core'
+import { fieldInputCls } from '@/components/admin/kit/form'
 import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { Card, Field, Fields } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -328,7 +329,7 @@ function AgentCard({ contact: c, agent, canWrite, busy, reason, setReason, act }
               </button>
             ) : (
               <>
-                <input aria-label="Hand-off reason" className={`${inputCls} sm:max-w-sm`} placeholder="Reason (optional)" value={reason} maxLength={200} onChange={e => setReason(e.target.value)} />
+                <input aria-label="Hand-off reason" className={`${fieldInputCls} sm:max-w-sm`} placeholder="Reason (optional)" value={reason} maxLength={200} onChange={e => setReason(e.target.value)} />
                 <button type="button" className={btnGhost} disabled={!!busy} onClick={() => act('handoff', reason.trim() || undefined)}>
                   Hand off to team
                 </button>

@@ -5,12 +5,15 @@ export const VOICE_NODES: Record<string, NodeSpec> = needContact({
   'call.place': {
     label: 'Phone call',
     category: 'voice',
-    description: 'Calls the contact with an AI agent (inside the calling window, DND and attempt limits apply), then waits for the call to end.',
+    description: 'Calls a phone number with an AI agent and passes it what you know (inside the calling window; DND and attempt limits apply), then waits for the call to end.',
     ports: ['answered', 'no_answer', 'failed'],
     fields: [
+      { key: 'to', label: 'To (phone)', kind: 'phone', help: 'Empty: the number the run is about.' },
       { key: 'skillId', label: 'Agent', kind: 'skill', required: true },
-      { key: 'instruction', label: 'Extra instruction', kind: 'textarea', help: 'Added to the agent for this call only.' },
-      { key: 'inputs', label: 'Agent inputs', kind: 'args', help: "The agent's declared inputs by name; the phone, name and language fill themselves, other inputs fall back to {{trigger.data.<name>}}." },
+      { key: 'context', label: 'What the agent knows', kind: 'args', fillFromInputs: true, help: 'Name → value or expression. Empty: every workflow input.' },
+      { key: 'language', label: 'Language', kind: 'text', help: 'e.g. {{input.language}}; empty: the agent decides.' },
+      { key: 'instruction', label: 'Instruction', kind: 'textarea', help: "Added to the agent's prompt for this call." },
+      { key: 'inputs', label: 'Agent inputs', kind: 'args', help: 'Values for the agent\'s declared inputs.' },
       { key: 'timeoutMinutes', label: 'Give up after (minutes)', kind: 'minutes', default: 60 },
     ],
     waits: true,

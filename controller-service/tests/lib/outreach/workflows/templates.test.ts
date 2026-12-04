@@ -2,8 +2,10 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { getWorkflowTemplate, listWorkflowTemplates, WORKFLOW_TEMPLATES } from '@controller/lib/outreach/workflows/templates'
+import { LANGUAGES } from '@controller/lib/outreach/types'
 import { validateGraph } from '@controller/lib/outreach/workflows/validate'
 import { graphAgentIds, triggerNode } from '@controller/lib/outreach/workflows/graph'
+import { subjectInput, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 
 const TOOLS = ['sendReviewLink', 'confirmCodOrder', 'sendWhatsAppTemplate']
 const AGENTS = {
@@ -40,10 +42,9 @@ describe('builtin workflow templates', () => {
     expect(v.errors.map(x => x.field)).toContain('skillId')
   })
 
-  it('store-event templates need no agent and are for shoppers', () => {
+  it('store-event templates need no agent', () => {
     for (const key of ['review-after-delivery', 'cod-confirm']) {
       const t = getWorkflowTemplate(key)!
-      expect(t.audience).toBe('shopper')
       expect(graphAgentIds(t.build({ showcaseAgentId: '' }))).toEqual([])
     }
   })
@@ -135,7 +136,7 @@ describe('the starter templates for the second wave of nodes', () => {
 
   it('Order help desk: reply or closed, moderate, answer, and a ticket plus a task when unsure', () => {
     const t = getWorkflowTemplate('order-help-desk')!
-    expect(t).toMatchObject({ audience: 'shopper', trigger: 'trigger.manual' })
+    expect(t).toMatchObject({ trigger: 'trigger.manual' })
     const g = build('order-help-desk')
     for (const x of ['wait.any', 'ai.moderate', 'ai.answer', 'whatsapp.text', 'support.ticket', 'human.task', 'notify.staff']) expect(types(g).has(x), x).toBe(true)
     expect(g.nodes.find(n => n.type === 'wait.any')!.config).toMatchObject({ events: ['whatsapp.reply', 'custom'], name: 'helpdesk.closed' })
@@ -149,7 +150,7 @@ describe('the starter templates for the second wave of nodes', () => {
 
   it('Hot lead routing: score, then a call, a WhatsApp template or a tag by band', () => {
     const t = getWorkflowTemplate('hot-lead-routing')!
-    expect(t).toMatchObject({ audience: 'lead', trigger: 'trigger.manual' })
+    expect(t).toMatchObject({ trigger: 'trigger.manual' })
     const g = build('hot-lead-routing', AGENTS)
     for (const x of ['ai.score', 'call.place', 'whatsapp.template', 'contact.tag']) expect(types(g).has(x), x).toBe(true)
     expect(exits(g, 'score')).toEqual(['cold>tag', 'error>unscored', 'hot>call', 'warm>intro'])
@@ -165,5 +166,83 @@ describe('the starter templates for the second wave of nodes', () => {
 
   it('Order help desk validates with no setup at all', () => {
     expect(validateGraph(build('order-help-desk'), { toolNames: TOOLS }).errors).toEqual([])
+  })
+})
+
+describe('templates on the generic input model', () => {
+  const ids = { showcaseAgentId: 'agent-1', agents: AGENTS }
+  const MANUAL = WORKFLOW_TEMPLATES.filter(t => t.trigger === 'trigger.manual')
+  const CHANNEL = ['whatsapp.text', 'whatsapp.template', 'whatsapp.buttons', 'whatsapp.media', 'sms.template', 'link.send', 'call.place']
+
+  it('has no audience, in the listing or in any file', () => {
+    for (const t of WORKFLOW_TEMPLATES) {
+      expect(t, t.key).not.toHaveProperty('audience')
+      expect(t.file.workflow, t.key).not.toHaveProperty('audience')
+    }
+    for (const item of listWorkflowTemplates()) expect(item).not.toHaveProperty('audience')
+  })
+
+  it('reads no contact.* anywhere', () => {
+    for (const t of WORKFLOW_TEMPLATES) {
+      const text = JSON.stringify(t.file.workflow.graph)
+      expect(text, t.key).not.toMatch(/\{\{=?\s*\$?contact\./)
+      expect(text, t.key).not.toMatch(/\$contact\b/)
+    }
+  })
+
+  it.each(MANUAL.map(t => [t.key, t] as const))('%s declares its inputs and names who the run is about', (_key, t) => {
+    const g = t.build(ids)
+    const trigger = triggerNode(g)!
+    const inputs = workflowInputs(g)
+    expect(Array.isArray(trigger.config.inputs) && trigger.config.inputs.length, 'declared on the trigger').toBeGreaterThan(0)
+    expect(trigger.config.subject).toBe('phone')
+    expect(subjectInput(g)).toBe('phone')
+    expect(inputs.find(i => i.name === 'phone')).toMatchObject({ type: 'phone', required: true })
+    for (const n of g.nodes) if (CHANNEL.includes(n.type)) expect(n.config.to, `${t.key}/${n.id}`).toBe('{{input.phone}}')
+  })
+
+  it.each(WORKFLOW_TEMPLATES.map(t => [t.key, t] as const))('%s validates with no input or contact warnings', (_key, t) => {
+    const v = validateGraph(t.build(ids), { toolNames: TOOLS })
+    expect(v.errors).toEqual([])
+    expect(v.warnings.filter(w => /deprecated|not an input/.test(w.message))).toEqual([])
+  })
+
+  it('event templates keep an event trigger with no declared inputs and send nothing to a typed number', () => {
+    for (const t of WORKFLOW_TEMPLATES.filter(x => x.trigger === 'trigger.event')) {
+      const g = t.build(ids)
+      expect(triggerNode(g)!.config.inputs, t.key).toBeUndefined()
+      expect(workflowInputs(g).some(i => i.name === 'phone'), t.key).toBe(true)
+      for (const n of g.nodes) if (CHANNEL.includes(n.type)) expect(n.config.to ?? '', `${t.key}/${n.id}`).toBe('')
+    }
+  })
+
+  it('Showcase reach on call: the 11-field schema, both calls carry the context, the build is seeded', () => {
+    const t = getWorkflowTemplate('showcase-call')!
+    expect(t.name).toBe('Showcase reach on call')
+    const g = t.build(ids)
+    const inputs = workflowInputs(g)
+    expect(inputs.map(i => i.name)).toEqual(['business_name', 'phone', 'category', 'source', 'google_rating', 'review_count', 'years_running', 'city', 'owner_name', 'language', 'notes'])
+    expect(inputs.find(i => i.name === 'language')!.options).toEqual([...LANGUAGES])
+    expect(inputs.find(i => i.name === 'source')).toMatchObject({ type: 'select', required: true })
+    expect(inputs.find(i => i.name === 'notes')!.type).toBe('long_text')
+    expect(inputs.filter(i => i.required).map(i => i.name)).toEqual(['business_name', 'phone', 'category', 'source'])
+    const calls = g.nodes.filter(n => n.type === 'call.place')
+    expect(calls).toHaveLength(2)
+    for (const c of calls) {
+      expect(c.config).toMatchObject({ to: '{{input.phone}}', context: {}, language: '{{input.language}}' })
+      expect(c.config.instruction).toContain('{{input.google_rating}}')
+    }
+    expect(g.nodes.find(n => n.type === 'showcase.build')!.config).toMatchObject({ businessName: '{{input.business_name}}', whatTheyDo: '{{input.category}}', city: '{{input.city}}' })
+  })
+
+  it('Showcase on WhatsApp: the same schema without the call-only fields', () => {
+    const names = workflowInputs(getWorkflowTemplate('showcase-whatsapp')!.build(ids)).map(i => i.name)
+    expect(names).toEqual(['business_name', 'phone', 'category', 'source', 'city', 'owner_name', 'language'])
+  })
+
+  it('owner templates send as the platform', () => {
+    for (const t of WORKFLOW_TEMPLATES.filter(x => x.key.startsWith('owner-'))) {
+      for (const n of t.build(ids).nodes) if (n.type.startsWith('whatsapp.')) expect(n.config.from, `${t.key}/${n.id}`).toBe('platform')
+    }
   })
 })

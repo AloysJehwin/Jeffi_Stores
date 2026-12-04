@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { Search, StickyNote } from 'lucide-react'
-import { inputCls } from '@/components/admin/kit/core'
+import { TextInput } from '@/components/admin/kit/form'
 import { NODE_CATEGORIES } from '@controller/lib/outreach/workflows/node-manifest'
 import { SHORTCUT_HELP } from './canvas/shortcuts'
 import { CATEGORY_ICON, CATEGORY_LABEL, CATEGORY_STYLE, paletteEntries } from './graph-utils'
@@ -19,10 +19,10 @@ export default function Palette({ onAdd, onAddNote, disabled }: { onAdd: (type: 
     <div className="space-y-3" data-testid="palette">
       <div className="relative">
         <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" aria-hidden />
-        <input aria-label="Search nodes" className={`${inputCls} pl-8`} placeholder="Search nodes…" value={q} onChange={e => setQ(e.target.value)} />
+        <TextInput aria-label="Search nodes" className="pl-8" placeholder="Search nodes…" value={q} onChange={e => setQ(e.target.value)} />
       </div>
       {onAddNote && !t && (
-        <button type="button" disabled={disabled} onClick={onAddNote} className="flex w-full items-center gap-2 rounded-md border border-dashed border-border-default bg-surface px-2 py-1.5 text-left text-xs text-foreground hover:bg-surface-secondary disabled:opacity-50">
+        <button type="button" disabled={disabled} onClick={onAddNote} className="flex h-control w-full items-center gap-2 rounded-lg border border-dashed border-border-default bg-surface px-3 text-left text-sm text-foreground hover:bg-surface-secondary disabled:opacity-50">
           <StickyNote size={14} aria-hidden /> Sticky note
         </button>
       )}
@@ -46,7 +46,7 @@ export default function Palette({ onAdd, onAddNote, disabled }: { onAdd: (type: 
                       ev.dataTransfer.effectAllowed = 'move'
                     }}
                     onClick={() => onAdd(e.type)}
-                    className="flex w-full items-center gap-2 rounded-md border border-border-default bg-surface px-2 py-1.5 text-left text-xs text-foreground hover:bg-surface-secondary disabled:opacity-50"
+                    className="flex h-control w-full items-center gap-2 rounded-lg border border-border-default bg-surface px-3 text-left text-sm text-foreground hover:bg-surface-secondary disabled:opacity-50"
                   >
                     <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded ${CATEGORY_STYLE[cat].tile}`}>
                       <Icon size={12} aria-hidden />

@@ -233,8 +233,8 @@ controller's real routes:
    protocol with dummy credentials, so no number is ever dialled.
 4. **Dial.** Lists are no longer dialled on their own. The spec creates a workflow from the `showcase-call` template,
    publishes it and starts a test execution (`POST /api/admin/ecom/outreach/executions`, one row with the lead's
-   fields). The run's call node dials; the cron route (`GET /api/cron/outreach-calls`, Bearer `CRON_SECRET`; the cron
-   itself is k8sOnly) advances it. The calling window (09:30-20:30 IST) still applies.
+   fields, named as the template's trigger declares them). The run's call node dials; the worker route
+   (`GET /api/internal/workflows/worker`, Bearer `CRON_SECRET`; the cron itself is k8sOnly) advances it. The calling window (09:30-20:30 IST) still applies.
 5. **The call.** The owner goes through the happy path. `GET /api/admin/ecom/outreach/calls/{id}` must show
    `completed`, the recording notice in the transcript, consent evidence and audit events.
 6. **Build and publish.** The contact reaches `published` with a Showcase site attached.

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Search } from 'lucide-react'
-import { inputCls } from '@/components/admin/kit/core'
+import { TextInput } from '@/components/admin/kit/form'
 import { CATEGORY_ICON, CATEGORY_LABEL, CATEGORY_STYLE, paletteEntries } from '../graph-utils'
 
 const MAX_RESULTS = 40
@@ -40,13 +40,13 @@ export default function NodeSearch({ where = 'Add a node', onPick, onClose, skip
     <div ref={box} data-testid="node-search" className="nodrag absolute left-1/2 top-14 z-20 w-80 -translate-x-1/2 rounded-lg border border-border-default bg-surface-elevated p-2 shadow-lg">
       <div className="relative">
         <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" aria-hidden />
-        <input
+        <TextInput
           autoFocus
           aria-label={where}
           role="combobox"
           aria-expanded
           aria-controls="node-search-list"
-          className={`${inputCls} pl-8`}
+          className="pl-8"
           placeholder={`${where}… type to search`}
           value={q}
           onChange={e => setQ(e.target.value)}

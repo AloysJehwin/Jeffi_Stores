@@ -114,8 +114,8 @@ export default function ExecutionsClient() {
       label: '',
       render: r => (
         <span className="flex items-center justify-end gap-1">
-          <IconButton icon={Eye} label="Open execution" size="sm" onClick={() => setOpenId(r.id)} />
-          <IconButton icon={ExternalLink} label="Open execution page" size="sm" href={executionPath(r.id)} />
+          <IconButton icon={Eye} label="Open execution" onClick={() => setOpenId(r.id)} />
+          <IconButton icon={ExternalLink} label="Open execution page" href={executionPath(r.id)} />
         </span>
       ),
     },

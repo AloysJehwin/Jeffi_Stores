@@ -28,6 +28,8 @@ export function makePool(d: FakeDb, fallback: (sql: string, p: any[]) => { rows:
     if (s.startsWith('SELECT pg_advisory_xact_lock')) return { rows: [] }
     if (s.startsWith('SELECT 1 FROM outreach_calls')) return { rows: d.liveCall ? [{}] : [] }
     if (s.startsWith('SELECT * FROM outreach_contacts WHERE id')) return { rows: d.contacts[p[0]] ? [d.contacts[p[0]]] : [] }
+    // recipientRefusal: every row with the number, any program.
+    if (s.startsWith('SELECT status, opted_out_at FROM outreach_contacts WHERE phone')) return { rows: Object.values(d.contacts).filter((c: any) => c.phone === p[0]).map((c: any) => ({ status: c.status, opted_out_at: c.opted_out_at ?? null })) }
     if (s.startsWith('UPDATE workflow_runs SET lease_until = $2, lease_token = $5::uuid, updated_at = now() WHERE id = $1')) {
       const r = d.runs[p[0]]
       const open = r && (r.status === 'running' || r.status === 'waiting')
@@ -92,6 +94,15 @@ export function makePool(d: FakeDb, fallback: (sql: string, p: any[]) => { rows:
     if (s.startsWith("SELECT * FROM workflow_runs WHERE subject_type = 'contact'")) {
       const rows = Object.values(d.runs).filter((r: any) => r.subject_id === p[0] && r.status === 'waiting' && r.wait?.event === p[1])
       return { rows: rows.sort((a: any, b: any) => (a.updated_at < b.updated_at ? 1 : -1)).map((r: any) => ({ ...r })) }
+    }
+    // A no-subject event: waits whose match names the child run, and runs with no subject (params: kind, runId, parentRunId).
+    if (s.startsWith("SELECT * FROM workflow_runs WHERE ((subject_type = 'none'")) {
+      const rows = Object.values(d.runs).filter(
+        (r: any) =>
+          r.status === 'waiting' && (r.wait?.event === p[0] || r.wait?.events?.includes(p[0])) &&
+          ((r.subject_type === 'none' && r.subject_id == null) || r.wait?.match?.runId === p[1] || r.wait?.match?.parentRunId === p[2])
+      )
+      return { rows: rows.map((r: any) => ({ ...r })) }
     }
     if (s.startsWith("SELECT * FROM workflow_runs WHERE status IN ('running', 'waiting')")) {
       const rows = Object.values(d.runs).filter((r: any) => {

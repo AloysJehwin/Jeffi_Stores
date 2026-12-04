@@ -43,8 +43,8 @@ function Row({ t, canWrite, onUse, onDownload }: { t: Template; canWrite: boolea
         )}
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        <IconButton icon={FilePlus2} size="sm" label={`Use ${t.title} as a starting point`} disabled={!canWrite} onClick={() => onUse(t)} />
-        <IconButton icon={Download} size="sm" label={`Download ${t.title}`} onClick={() => onDownload(t)} />
+        <IconButton icon={FilePlus2} label={`Use ${t.title} as a starting point`} disabled={!canWrite} onClick={() => onUse(t)} />
+        <IconButton icon={Download} label={`Download ${t.title}`} onClick={() => onDownload(t)} />
       </div>
     </li>
   )

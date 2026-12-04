@@ -21,7 +21,6 @@
   "workflow": {
     "name": "Showcase on WhatsApp",
     "description": "Message a lead, classify the reply, let the Showcase agent take over, build a preview, send it and publish on a yes.",
-    "audience": "lead",
     "settings": {},
     "graph": {
       "nodes": [
@@ -29,7 +28,74 @@
           "id": "start",
           "type": "trigger.manual",
           "label": "Start",
-          "config": {},
+          "config": {
+            "subject": "phone",
+            "inputs": [
+              {
+                "name": "business_name",
+                "label": "Business name",
+                "type": "text",
+                "required": true,
+                "example": "Sri Ganesh Sweets"
+              },
+              {
+                "name": "phone",
+                "label": "Phone",
+                "type": "phone",
+                "required": true,
+                "example": "+91 90000 00012"
+              },
+              {
+                "name": "category",
+                "label": "What the business does",
+                "type": "text",
+                "required": true,
+                "example": "Sweet shop"
+              },
+              {
+                "name": "source",
+                "label": "Where the lead came from",
+                "type": "select",
+                "required": true,
+                "options": [
+                  "google_maps",
+                  "justdial",
+                  "indiamart",
+                  "instagram",
+                  "referral",
+                  "walk_in",
+                  "other"
+                ]
+              },
+              {
+                "name": "city",
+                "label": "City",
+                "type": "text",
+                "example": "Madurai"
+              },
+              {
+                "name": "owner_name",
+                "label": "Owner name",
+                "type": "text"
+              },
+              {
+                "name": "language",
+                "label": "Language",
+                "type": "select",
+                "options": [
+                  "en",
+                  "hi",
+                  "ta",
+                  "te",
+                  "kn",
+                  "ml",
+                  "mr",
+                  "bn",
+                  "gu"
+                ]
+              }
+            ]
+          },
           "position": {
             "x": 0,
             "y": 150
@@ -40,6 +106,7 @@
           "type": "whatsapp.template",
           "label": "Intro message",
           "config": {
+            "to": "{{input.phone}}",
             "template": "details_needed",
             "variables": {}
           },
@@ -109,6 +176,7 @@
           "type": "link.send",
           "label": "Send preview",
           "config": {
+            "to": "{{input.phone}}",
             "link": "preview"
           },
           "position": {

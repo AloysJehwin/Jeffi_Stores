@@ -5,6 +5,7 @@ import { Eye } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { api, btnGhost, when } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
+import { SegmentedControl } from '@/components/admin/kit/segmented'
 import AdminSelect from '@/components/admin/AdminSelect'
 import type { InputSpec, JobStatus } from '@controller/lib/outreach/agent/types'
 import { JOB_STATUSES } from '@controller/lib/outreach/agent/types'
@@ -85,17 +86,7 @@ export default function AgentJobsClient({
       >
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by status">
-            {JOB_STATUSES.map(s => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={status === s}
-                onClick={() => pick(s)}
-                className={`rounded-full border px-3 py-1 text-xs transition-colors ${status === s ? 'border-accent-200 dark:border-accent-700 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 font-medium' : 'border-border-default text-foreground-muted hover:bg-surface-secondary hover:text-foreground'}`}
-              >
-                {JOB_STATUS_LABEL[s]}
-              </button>
-            ))}
+            <SegmentedControl ariaLabel="Job status" value={status || null} onChange={pick} options={JOB_STATUSES.map(s => ({ value: s, label: JOB_STATUS_LABEL[s] }))} />
             {!!status && (
               <button type="button" className="px-2 text-xs text-foreground-muted underline" onClick={() => pick('')}>
                 Clear
@@ -135,7 +126,7 @@ export default function AgentJobsClient({
                         <td className="px-3 py-2 text-xs">{SOURCE_LABEL[j.source] ?? j.source}</td>
                         <td className="px-3 py-2 whitespace-nowrap text-xs">{when(j.ended_at ?? j.due_at)}</td>
                         <td className="px-3 py-2 text-right">
-                          <IconButton icon={Eye} size="sm" label={`Open job for ${j.contact.name || j.contact.phone_last4}`} onClick={() => setOpenJob(j.id)} />
+                          <IconButton icon={Eye} label={`Open job for ${j.contact.name || j.contact.phone_last4}`} onClick={() => setOpenJob(j.id)} />
                         </td>
                       </tr>
                     ))}

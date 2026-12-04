@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS public.workflows (
     slug text NOT NULL,
     name text NOT NULL,
     description text,
-    audience text DEFAULT 'lead',                      -- scope 'outreach' only: lead | shopper
+    audience text DEFAULT 'lead',                      -- deprecated: unused since 2026-12; dropped by a later migration
     status text NOT NULL DEFAULT 'draft',
     draft_graph jsonb NOT NULL DEFAULT '{"nodes": [], "edges": []}',
     current_version_id uuid,

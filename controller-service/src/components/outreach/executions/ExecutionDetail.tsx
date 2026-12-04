@@ -15,12 +15,10 @@ const SKIP_REASON: Record<string, string> = {
   duplicate_or_open: 'Already has an open run of this workflow',
   already_running: 'Already has an open run of this workflow',
   opted_out: 'Opted out or suppressed',
-  wrong_audience: "Not this workflow's audience",
   not_test_number: "Not one of the program's test numbers",
-  no_contact: 'Contact not found',
+  bad_phone: 'Not a valid phone number',
   invalid: 'Invalid row',
   not_published: 'Workflow not published',
-  unsupported_subject: 'Not a contact this workflow can run for',
   not_active: 'The workflow is paused',
   not_found: 'The workflow was not found',
   no_trigger: 'The published version has no trigger',
@@ -87,11 +85,11 @@ export default function ExecutionDetail({ executionId, onClose, onChanged, onOpe
   const onlyRun = e.mode === 'test' && d.runs.length === 1 ? d.runs[0] : null
   const c = e.counts
   const runCols: Col<RunListRow>[] = [
-    { key: 'subject', label: 'Subject', render: r => <Link href={runPath(r.id)} className="text-sm font-medium text-foreground hover:underline">{[r.contact?.name ?? r.subject?.label, r.contact?.phone].filter(Boolean).join(' · ') || r.id.slice(0, 8)}</Link> },
+    { key: 'subject', label: 'Subject', render: r => <Link href={runPath(r.id)} className="text-sm font-medium text-foreground hover:underline">{[r.subject?.label ?? r.contact?.name, r.contact?.phone].filter(Boolean).join(' · ') || r.id.slice(0, 8)}</Link> },
     { key: 'status', label: 'Status', render: r => <Badge tone={RUN_STATUS_TONE[r.status] ?? 'muted'}>{r.status}</Badge> },
     { key: 'started', label: 'Started', render: r => when(r.started_at), sort: r => r.started_at },
     { key: 'outcome', label: 'Outcome', render: r => r.outcome ?? (r.error ? <span className="text-red-600 dark:text-red-400">{r.error}</span> : '-') },
-    { key: 'open', label: '', render: r => <IconButton icon={Eye} label="Open run" size="sm" href={runPath(r.id)} /> },
+    { key: 'open', label: '', render: r => <IconButton icon={Eye} label="Open run" href={runPath(r.id)} /> },
   ]
   const skipped = e.skipped ?? []
 

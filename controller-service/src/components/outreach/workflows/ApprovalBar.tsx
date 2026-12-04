@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { Check, X } from 'lucide-react'
-import { api, btnGhost, inputCls } from '@/components/admin/kit/core'
+import { api, btnGhost } from '@/components/admin/kit/core'
+import { TextArea, TextInput } from '@/components/admin/kit/form'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { WorkflowRunRow } from '@controller/lib/outreach/workflows/types'
 import { WF_API } from './types'
@@ -88,7 +89,7 @@ function SimulateBar({ runId, onDone }: { runId: string; onDone: () => void }) {
     <div className="rounded-lg border border-sky-500/40 bg-sky-500/10 p-3" role="group" aria-label="Simulate the event" data-testid="simulate-bar">
       <p className="text-sm font-medium text-foreground">Dry run: {info.label} is waiting for {info.event}</p>
       <p className="mt-0.5 text-xs text-foreground-muted">Nothing was sent. Pick the exit the answer would take.</p>
-      <textarea aria-label="Event payload (JSON, optional)" className={`${inputCls} mt-2 min-h-16 font-mono text-xs`} placeholder='Payload, optional: {"text": "yes please"}' disabled={busy} value={payload} onChange={e => setPayload(e.target.value)} />
+      <TextArea aria-label="Event payload (JSON, optional)" className="mt-2 min-h-16 font-mono text-xs" placeholder='Payload, optional: {"text": "yes please"}' disabled={busy} value={payload} onChange={e => setPayload(e.target.value)} />
       <div className="mt-2 flex flex-wrap items-center gap-2">
         {info.ports.map(p => (
           <button key={p} type="button" className={btnGhost} disabled={busy} onClick={() => simulate(p)}>
@@ -125,7 +126,7 @@ function ApprovalPanel({ run, onDecided }: { run: BarRun; onDecided: () => void 
       {p.details && <p className="mt-1 whitespace-pre-wrap text-xs text-foreground-secondary">{p.details}</p>}
       {!p.task && p.needed > 1 && <p className="mt-1 text-xs text-foreground-muted">{p.given} of {p.needed} approvals so far</p>}
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <input aria-label="Note for the decision" className={`${inputCls} min-w-40 flex-1`} placeholder="Add a note (optional)" disabled={busy} value={note} onChange={e => setNote(e.target.value)} />
+        <TextInput aria-label="Note for the decision" className="min-w-40 flex-1" placeholder="Add a note (optional)" disabled={busy} value={note} onChange={e => setNote(e.target.value)} />
         {p.task ? (
           <button type="button" className={btnGhost} disabled={busy} onClick={() => decide('done')}>
             <Check size={14} /> Mark done

@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { api, btnGhost, inputCls } from '@/components/admin/kit/core'
+import { api, btnGhost } from '@/components/admin/kit/core'
+import { fieldInputCls } from '@/components/admin/kit/form'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { LlmToolSchema } from '@controller/lib/outreach/agent/types'
@@ -50,7 +51,7 @@ export default function SkillPreview({ content, versionId, languages }: { conten
         </label>
         <label className="text-xs text-foreground-muted space-y-1">
           Contact id (optional)
-          <input aria-label="Preview contact id" className={inputCls} placeholder="Sample business" value={contactId} onChange={e => setContactId(e.target.value)} />
+          <input aria-label="Preview contact id" className={fieldInputCls} placeholder="Sample business" value={contactId} onChange={e => setContactId(e.target.value)} />
         </label>
         <button type="button" className={btnGhost} disabled={busy} onClick={run}>
           {busy ? 'Rendering…' : 'Preview prompt'}

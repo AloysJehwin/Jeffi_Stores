@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { api, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
-import { FileButton } from '@/components/admin/kit/form'
+import { api, btnGhost, btnPrimary } from '@/components/admin/kit/core'
+import { FileButton, fieldInputCls } from '@/components/admin/kit/form'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { API, MAX_SKILL_BYTES, skillBytes, type SkillValidation } from './shared'
@@ -118,7 +118,7 @@ export default function SkillEditor({
               {(bytes / 1024).toFixed(1)} / 24 KB
             </span>
           </div>
-          <textarea aria-label="Agent content" rows={24} spellCheck={false} placeholder="---&#10;name: my-agent&#10;title: My agent&#10;---" className={`${inputCls} font-mono text-xs leading-relaxed`} value={content} disabled={!canWrite} onChange={e => setContent(e.target.value)} />
+          <textarea aria-label="Agent content" rows={24} spellCheck={false} placeholder="---&#10;name: my-agent&#10;title: My agent&#10;---" className={`${fieldInputCls} font-mono text-xs leading-relaxed`} value={content} disabled={!canWrite} onChange={e => setContent(e.target.value)} />
           {tooBig && <p className="text-xs text-red-600 dark:text-red-400">The file is over 24 KB. Shorten it to save.</p>}
           {taken && <p className="text-xs text-amber-700 dark:text-amber-400">An agent named {name} already exists. Change the name in the file first.</p>}
           {saveError && (

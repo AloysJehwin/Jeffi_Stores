@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Bug, X } from 'lucide-react'
 import { api, Badge, btnGhost, btnPrimary, when } from '@/components/admin/kit/core'
+import IconButton from '@/components/ui/IconButton'
+import Toggle from '@/components/ui/Toggle'
 import type { PinnedOutput, WorkflowGraph, WorkflowStepRow } from '@controller/lib/outreach/workflows/types'
 import { runHighlights } from '../RunsPanel'
 import { RUN_STATUS_TONE, WF_API, type RunDetail, type RunListRow } from '../types'
@@ -156,17 +158,16 @@ export default function RunOverlay({
           </span>
         </>
       )}
-      <label className="flex items-center gap-1 text-foreground-muted">
-        <input type="checkbox" checked={showCounts} onChange={e => onToggleCounts(e.target.checked)} />
-        Runs per connection{showCounts && !countsReady ? '…' : ''}
-      </label>
+      <div className="flex h-control items-center">
+        <Toggle label={`Runs per connection${showCounts && !countsReady ? '…' : ''}`} checked={showCounts} onChange={onToggleCounts} />
+      </div>
       {canWrite && detail && steps > 0 &&
         (confirm ? (
           <>
             <span className="text-foreground-muted">Pin this run&apos;s outputs on the draft?</span>
             <button
               type="button"
-              className={`${btnPrimary} !h-7 text-xs`}
+              className={btnPrimary}
               onClick={() => {
                 const r = onDebug()
                 setConfirm(false)
@@ -175,19 +176,17 @@ export default function RunOverlay({
             >
               Pin
             </button>
-            <button type="button" className={`${btnGhost} !h-7 text-xs`} onClick={() => setConfirm(false)}>
+            <button type="button" className={btnGhost} onClick={() => setConfirm(false)}>
               Cancel
             </button>
           </>
         ) : (
-          <button type="button" className={`${btnGhost} !h-7 text-xs`} onClick={() => { setDone(null); setConfirm(true) }}>
-            <Bug size={12} aria-hidden /> Debug in editor
+          <button type="button" className={btnGhost} onClick={() => { setDone(null); setConfirm(true) }}>
+            <Bug size={14} aria-hidden /> Debug in editor
           </button>
         ))}
       {done && <span className="text-foreground-muted" role="status">{done}</span>}
-      <button type="button" aria-label="Close run overlay" onClick={onClose} className="rounded p-1 text-foreground-muted hover:bg-surface-secondary">
-        <X size={14} aria-hidden />
-      </button>
+      <IconButton icon={X} label="Close run overlay" onClick={onClose} />
     </div>
   )
 }

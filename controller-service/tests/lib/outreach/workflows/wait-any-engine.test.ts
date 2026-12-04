@@ -11,9 +11,10 @@ vi.mock('@controller/lib/outreach/agent/jobs', () => ({ phoneBusy: vi.fn() }))
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ settingsProgram: () => 'showcase-offer' }))
 vi.mock('@controller/lib/outreach/agent/store/triggers', () => ({ findTriggerCandidates: vi.fn() }))
 vi.mock('@controller/lib/outreach/workflows/nodes', () => ({ NODE_EXECUTORS: h.executors }))
+vi.mock('@controller/lib/outreach/workflows/library/registry', () => ({ executorOf: (t: string) => h.executors[t] ?? null }))
 vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({ NIL_UUID: '00000000-0000-0000-0000-000000000000' }))
 vi.mock('@controller/lib/outreach/workflows/store', () => ({ getWorkflowRow: vi.fn(), getVersion: vi.fn(), toWorkflow: (r: unknown) => r }))
-vi.mock('@controller/lib/outreach/workflows/runs', () => ({ toRun: (r: unknown) => ({ ...(r as object) }), startRun: vi.fn(), upsertWorkflowContact: vi.fn() }))
+vi.mock('@controller/lib/outreach/workflows/runs', () => ({ toRun: (r: unknown) => ({ ...(r as object) }), startRun: vi.fn() }))
 
 import { emitWorkflowEvent, findWaitingContactByPhone, followRingBack } from '@controller/lib/outreach/workflows/engine'
 
@@ -31,6 +32,16 @@ describe('a run parked on several events is found by any of them', () => {
     expect(s).toContain("wait->'events' @> to_jsonb($2::text)")
     expect(s).toContain("status = 'waiting'")
     expect(params).toEqual(['c1', 'custom'])
+  })
+
+  it('a no-subject event is matched by the run ids it carries, plus the no-subject runs', async () => {
+    await emitWorkflowEvent({ kind: 'workflow.finished', subjectType: 'none', subjectId: null, data: { runId: 'child', parentRunId: 'parent', status: 'cancelled' } })
+    const [sql, params] = h.query.mock.calls.find(c => String(c[0]).includes('FROM workflow_runs'))!
+    const s = String(sql).replace(/\s+/g, ' ')
+    expect(s).toContain("wait->'match'->>'runId' = $2::text")
+    expect(s).toContain("wait->'match'->>'parentRunId' = $3::text")
+    expect(s).toContain("subject_type = 'none' AND subject_id IS NULL")
+    expect(params).toEqual(['workflow.finished', 'child', 'parent'])
   })
 
   it('stores the event first and does nothing more for a repeated dedupe key', async () => {

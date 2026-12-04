@@ -12,7 +12,7 @@ import { isPlatformAdmin } from '@/lib/auth/scopes'
 
 const WF = '11111111-1111-4111-8111-111111111111'
 const req = (url = `http://localhost/x?workflowId=${WF}`) => new NextRequest(url)
-const OUT = { fields: [{ path: 'phone', label: 'Phone', required: true, source: 'contact' }], listColumns: ['phone'] }
+const OUT = { inputs: [{ name: 'phone', type: 'phone', required: true }], subject: 'phone', sample: [{ phone: '9876543210' }] }
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -22,12 +22,17 @@ beforeEach(() => {
 })
 
 describe('GET /executions/inputs', () => {
-  it('returns what every subject must carry, under :read', async () => {
+  it('returns the trigger inputs, the subject and the sample, under :read', async () => {
     const r = await GET(req())
     expect(r.status).toBe(200)
     expect(await r.json()).toEqual(OUT)
-    expect(m.inputs).toHaveBeenCalledWith(WF)
+    expect(m.inputs).toHaveBeenCalledWith(WF, false)
     expect(requireAdminScope).toHaveBeenLastCalledWith(expect.anything(), 'ecom_outreach:read')
+  })
+
+  it('draft=1 reads the draft', async () => {
+    await GET(req(`http://localhost/x?workflowId=${WF}&draft=1`))
+    expect(m.inputs).toHaveBeenLastCalledWith(WF, true)
   })
 
   it('401/403 for the wrong caller, 400 without a workflow id', async () => {

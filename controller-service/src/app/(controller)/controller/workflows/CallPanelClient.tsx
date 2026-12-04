@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { api, Badge, btnGhost, when } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
+import { SegmentedControl } from '@/components/admin/kit/segmented'
 import type { OutreachCall, OutreachEvent } from '@controller/lib/outreach/types'
 import { API } from './shared'
 
@@ -78,8 +79,6 @@ export default function CallPanelClient({ callId, defaultOpen = false }: { callI
   const lang = call.language || null
   const langName = lang ? LANGUAGE_NAMES[lang] ?? lang : null
   const canTranslate = !!lang && lang !== 'en' && turns.length > 0
-  const segBtn = (active: boolean) =>
-    `px-2.5 py-1 text-xs font-medium transition-colors ${active ? 'bg-surface-secondary text-foreground' : 'text-foreground-muted hover:text-foreground'}`
   return (
     <Card
       title={`Call ${call.status}${call.outcome ? ` · ${call.outcome.replace(/_/g, ' ')}` : ''}`}
@@ -97,14 +96,12 @@ export default function CallPanelClient({ callId, defaultOpen = false }: { callI
           <div className="mb-2 flex items-center justify-between gap-2">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Transcript</h3>
             {canTranslate && (
-              <div className="inline-flex overflow-hidden rounded-lg border border-border-default" role="group" aria-label="Transcript language">
-                <button type="button" className={segBtn(!english)} aria-pressed={!english} onClick={() => setEnglish(false)}>
-                  Original ({langName})
-                </button>
-                <button type="button" className={`${segBtn(english)} border-l border-border-default`} aria-pressed={english} disabled={translating} onClick={showEnglish}>
-                  {translating ? 'Translating…' : 'English'}
-                </button>
-              </div>
+              <SegmentedControl
+                ariaLabel="Transcript language"
+                value={english ? 'en' : 'orig'}
+                onChange={v => (v === 'en' ? !translating && showEnglish() : setEnglish(false))}
+                options={[{ value: 'orig', label: `Original (${langName})` }, { value: 'en', label: translating ? 'Translating…' : 'English' }]}
+              />
             )}
           </div>
           {translateError && <p className="mb-2 text-sm text-red-600 dark:text-red-400">{translateError}</p>}

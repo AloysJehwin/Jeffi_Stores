@@ -131,25 +131,15 @@ function send(target: { url: URL; address: string; family: number }, method: str
   })
 }
 
-/** The run as JSON for the receiving system: the context and the contact without its phone number or credentials. */
+/** The run as JSON for the receiving system: the input item, the run and the recipient's masked number; no contact row, no credentials. */
 export function requestBody(ctx: Pick<NodeContext, 'run' | 'contact' | 'workflow' | 'node'>, extra: Record<string, unknown>): Record<string, unknown> {
-  const c = ctx.contact
+  const digits = String(ctx.contact?.phone ?? '').replace(/\D/g, '')
   return {
     ...extra,
     workflow: { id: ctx.workflow.id, slug: ctx.workflow.slug },
-    run: { id: ctx.run.id, node: ctx.node.id, trigger: ctx.run.context.trigger, vars: ctx.run.context.vars, nodes: ctx.run.context.nodes },
-    contact: {
-      id: c.id,
-      kind: c.kind ?? 'lead',
-      business_name: c.business_name,
-      owner_name: c.owner_name,
-      category: c.category,
-      city: c.city,
-      address: c.address,
-      language: c.language,
-      status: c.status,
-      extra: c.extra ?? {},
-    },
+    input: ctx.run.context.trigger.data ?? {},
+    run: { id: ctx.run.id, workflowId: ctx.workflow.id, node: ctx.node.id, trigger: ctx.run.context.trigger, vars: ctx.run.context.vars, nodes: ctx.run.context.nodes },
+    recipient: { phone: digits ? `••••${digits.slice(-4)}` : '' },
   }
 }
 

@@ -1,15 +1,15 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import type { OutreachContact } from '../../types'
-import type { NodeResult, WaitSpec, WorkflowAudience, WorkflowEvent, WorkflowGraph, WorkflowNode, WorkflowRunRow } from '../types'
+import type { NodeResult, WaitSpec, WorkflowEvent, WorkflowGraph, WorkflowNode, WorkflowRunRow } from '../types'
 
 export interface NodeContext {
   run: WorkflowRunRow
-  workflow: { id: string; slug: string; audience: WorkflowAudience }
+  workflow: { id: string; slug: string }
   graph: WorkflowGraph
   node: WorkflowNode
   /** The node's config with defaults filled in and {{templates}} rendered. */
   config: Record<string, any>
-  /** Fresh contact row. */
+  /** The recipient row for this node: NO_CONTACT when none. */
   contact: OutreachContact
   /** What templates see: contact, trigger, vars, nodes. */
   scope: Record<string, unknown>
@@ -30,6 +30,8 @@ export const currentNodeSignal = (): AbortSignal | undefined => signals.getStore
 export interface ResumeResult {
   port: string
   output?: Record<string, unknown>
+  /** Set by the engine: the event that resumed the wait. */
+  heard?: string
 }
 
 /** A resume that parks the run on the same node again with a new wait (C10): no edge is followed. */
@@ -37,6 +39,7 @@ export interface ReWait {
   kind: 'wait'
   wait: Omit<WaitSpec, 'nodeId'>
   output?: Record<string, unknown>
+  heard?: string
 }
 
 export const isReWait = (r: ResumeResult | KeepWaiting | ReWait | null | undefined): r is ReWait => (r as ReWait | null)?.kind === 'wait'

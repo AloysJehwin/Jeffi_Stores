@@ -22,17 +22,18 @@ vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => h.pool }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: vi.fn(async () => {}) }))
 vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: (...a: unknown[]) => h.suppressed(...a) }))
 vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: (...a: unknown[]) => h.state(...a) }))
-vi.mock('@controller/lib/outreach/agent/jobs', () => ({ phoneBusy: (...a: unknown[]) => h.phoneBusy(...a) }))
+vi.mock('@controller/lib/outreach/agent/jobs', () => ({ phoneBusy: (...a: unknown[]) => h.phoneBusy(...a), SHOWCASE_PROGRAM: 'showcase-offer', contactProgram: () => 'store' }))
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ settingsProgram: () => 'showcase-offer' }))
 vi.mock('@controller/lib/outreach/agent/store/triggers', () => ({ findTriggerCandidates: vi.fn() }))
 vi.mock('@controller/lib/outreach/workflows/nodes', () => ({ NODE_EXECUTORS: h.executors }))
+vi.mock('@controller/lib/outreach/workflows/library/registry', () => ({ executorOf: (t: string) => h.executors[t] ?? null }))
 vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({ NIL_UUID: '00000000-0000-0000-0000-000000000000' }))
 vi.mock('@controller/lib/outreach/workflows/store', () => ({
   getWorkflowRow: async (id: string) => h.workflows.get(id) ?? null,
   getVersion: async (id: string) => h.versions.get(id) ?? null,
   toWorkflow: (r: unknown) => r,
 }))
-vi.mock('@controller/lib/outreach/workflows/runs', () => ({ toRun: (r: unknown) => ({ ...(r as object) }), startRun: vi.fn(), upsertWorkflowContact: vi.fn() }))
+vi.mock('@controller/lib/outreach/workflows/runs', () => ({ toRun: (r: unknown) => ({ ...(r as object) }), startRun: vi.fn() }))
 
 import { advanceRun, emitWorkflowEvent, runDueWorkflows } from '@controller/lib/outreach/workflows/engine'
 import { NODE_MANIFEST } from '@controller/lib/outreach/workflows/node-manifest'
@@ -52,7 +53,7 @@ const TEST_SPECS = {
 const reply = (data: Record<string, unknown> = {}) => ({ kind: 'whatsapp.reply' as const, subjectType: 'contact' as const, subjectId: 'c1', data })
 
 function publish(graph: WorkflowGraph, wfId = 'w1', versionId = 'v1') {
-  h.workflows.set(wfId, { id: wfId, slug: wfId, scope: 'outreach', audience: 'lead', status: 'active', current_version_id: versionId, draft_graph: graph })
+  h.workflows.set(wfId, { id: wfId, slug: wfId, scope: 'outreach', status: 'active', current_version_id: versionId, draft_graph: graph })
   h.versions.set(versionId, { id: versionId, workflow_id: wfId, version: 1, graph })
 }
 const start = (graph: WorkflowGraph, over: Record<string, unknown> = {}) => {
@@ -531,9 +532,9 @@ describe('runs without a contact (subject none)', () => {
     trigger.needsContact = false
     try {
       const withWa = validateGraph(line([node('t', 'trigger.manual'), node('m', 'whatsapp.template', { template: 'x' }), node('e', 'end', { outcome: 'x' })], [edge('t', 'out', 'm'), edge('m', 'ok', 'e')]))
-      expect(withWa.errors.some(e => e.nodeId === 'm' && /needs a contact/.test(e.message))).toBe(true)
+      expect(withWa.errors.some(e => e.nodeId === 'm' && /set To/.test(e.message))).toBe(true)
       const without = validateGraph(line([node('t', 'trigger.manual'), node('s', 'set', { values: { a: '1' } }), node('e', 'end', { outcome: 'x' })], [edge('t', 'out', 's'), edge('s', 'out', 'e')]))
-      expect(without.errors.some(e => /needs a contact/.test(e.message))).toBe(false)
+      expect(without.errors.some(e => /set To/.test(e.message))).toBe(false)
     } finally {
       delete trigger.needsContact
     }
@@ -542,11 +543,11 @@ describe('runs without a contact (subject none)', () => {
   it('the error workflow starts for a failed run of any subject: none when the run has no contact', async () => {
     vi.mocked(startRun).mockResolvedValue({ skipped: 'not_found' })
     const g = line([node('t', 'trigger.manual'), node('m', 'whatsapp.template', { template: 'x' })], [edge('t', 'out', 'm')])
-    h.workflows.set('w1', { id: 'w1', slug: 'w1', name: 'Main', scope: 'outreach', audience: 'lead', status: 'active', current_version_id: 'v1', draft_graph: g, settings: { errorWorkflowId: 'w2' } })
+    h.workflows.set('w1', { id: 'w1', slug: 'w1', name: 'Main', scope: 'outreach', status: 'active', current_version_id: 'v1', draft_graph: g, settings: { errorWorkflowId: 'w2' } })
     h.versions.set('v1', { id: 'v1', workflow_id: 'w1', version: 1, graph: g })
     addRunTo(db, g, 'r1', 'w1', 'v1', none, NOW)
     await advanceRun('r1')
-    expect(startRun).toHaveBeenCalledWith(expect.objectContaining({ workflowId: 'w2', subject: { type: 'none', id: null }, sourceRef: 'error:r1', triggerData: expect.objectContaining({ failedRunId: 'r1', workflowId: 'w1', nodeId: 'm', error: 'no_contact' }) }))
+    expect(startRun).toHaveBeenCalledWith(expect.objectContaining({ workflowId: 'w2', subject: { type: 'none' }, sourceRef: 'error:r1', triggerData: expect.objectContaining({ failedRunId: 'r1', workflowId: 'w1', nodeId: 'm', error: 'no_contact' }) }))
     vi.mocked(startRun).mockClear()
     addRunTo(db, g, 'r2', 'w1', 'v1', {}, NOW)
     h.executors['whatsapp.template'].execute.mockRejectedValue(new Error('provider down'))

@@ -11,14 +11,16 @@ import { Activity, Copy, FlaskConical, History, KeyRound, LayoutGrid, Maximize, 
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import DesktopOnlyNotice from '@/components/admin/DesktopOnlyNotice'
-import { api, Badge, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
+import { api, Badge, btnGhost, btnPrimary } from '@/components/admin/kit/core'
+import { TextInput } from '@/components/admin/kit/form'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
-import AdminSelect from '@/components/admin/AdminSelect'
 import Toggle from '@/components/ui/Toggle'
 import { nodePorts, nodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
+import { isWebhookTrigger } from '@controller/lib/outreach/workflows/library/hooks'
 import { validateGraph } from '@controller/lib/outreach/workflows/validate'
+import { subjectInput, workflowInputs } from '@controller/lib/outreach/workflows/inputs'
 import type { GraphFragment, StickyNote } from '@controller/lib/outreach/workflows/portable'
 import type { WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
 import { changedNodeIds, connectEdge, EMPTY_GRAPH, fragmentOf, fragmentText, freePort, GRID, insertOnEdge, isTrigger, makeNode, nodeSummary, parseFragment, pasteFragment, pruneEdges, removeNode, snap, triggerOf } from './graph-utils'
@@ -30,6 +32,7 @@ import { isTextTarget, matchShortcut } from './canvas/shortcuts'
 import StickyNoteNode, { DEFAULT_NOTE_SIZE, newNote, type StickyNoteData } from './canvas/StickyNote'
 import { useHistory } from './canvas/useHistory'
 import Inspector, { type NodePatch } from './Inspector'
+import { fallbackInput } from './ndv/data'
 import TestStep from './ndv/TestStep'
 import Palette, { DRAG_TYPE } from './Palette'
 import { RunsTable, RunView, runHighlights } from './RunsPanel'
@@ -37,8 +40,7 @@ import TestRunForm from './TestRunForm'
 import VersionsPanel from './VersionsPanel'
 import WfNode, { type WfNodeData } from './WfNode'
 import WorkflowSettingsPanel from './WorkflowSettingsPanel'
-import { NEW_AUDIENCES } from '@controller/app/(controller)/controller/workflows/shared'
-import { EMPTY_OPTIONS, WF_API, stableJson, workflowState, type Audience, type Options, type WorkflowDetail } from './types'
+import { EMPTY_OPTIONS, WF_API, stableJson, workflowState, type Options, type WorkflowDetail } from './types'
 
 const nodeTypes = { wf: WfNode, note: StickyNoteNode }
 /** React Flow ids of sticky notes: kept apart from node ids. */
@@ -113,7 +115,6 @@ function Editor({ workflowId }: { workflowId: string }) {
   useEffect(() => {
     if (wf) draftRev.current = revOf(wf)
   }, [wf])
-  const audience: Audience = wf?.audience === 'shopper' ? 'shopper' : wf?.audience === 'owner' ? 'owner' : 'lead'
 
   const load = useCallback(async () => {
     const { ok, data } = await api<WorkflowDetail>(`${WF_API}/${workflowId}`)
@@ -530,6 +531,11 @@ function Editor({ workflowId }: { workflowId: string }) {
     const t = setTimeout(() => void saveNow(), AUTOSAVE_MS)
     return () => clearTimeout(t)
   }, [save, graph, canWrite, saveNow])
+  // A test runs the saved draft, so opening the test panel saves pending edits first.
+  useEffect(() => {
+    if (panel === 'test' && canWrite && save === 'dirty') void saveNow()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [panel])
   // Leaving with edits that have not reached the server asks first.
   useEffect(() => {
     if (save === 'saved' || !canWrite) return
@@ -600,6 +606,16 @@ function Editor({ workflowId }: { workflowId: string }) {
     toast.success('Restored to the draft')
   }
 
+  // The test form's pinned data lives on the trigger's config.sample and goes out through the draft's own save.
+  const triggerNode = triggerOf(graph)
+  const testSample = Array.isArray(triggerNode?.config?.sample) ? (triggerNode!.config!.sample as Record<string, unknown>[]) : undefined
+  function saveSample(rows: Record<string, unknown>[]) {
+    const t = triggerOf(graphRef.current)
+    if (!t || !canWrite) return
+    patchNode(t.id, { config: { ...t.config, sample: rows } })
+    void saveNow()
+  }
+
   const copy = (text: string) => navigator.clipboard?.writeText(text).then(() => toast.success('Copied'), () => toast.error('Could not copy'))
 
   const closeRun = () => {
@@ -616,7 +632,7 @@ function Editor({ workflowId }: { workflowId: string }) {
   // The saved draft against the published version (both as the server stores them); an unsaved edit is a change too.
   const changed = published && (save !== 'saved' || stableJson(wf.draft_graph) !== stableJson(current!.graph))
   const state = workflowState(wf.status, published)
-  const hasWebhook = graph.nodes.some(n => n.type === 'trigger.webhook')
+  const hasWebhook = graph.nodes.some(n => isWebhookTrigger(n.type))
   const issues = [...validation.errors.map(i => ({ ...i, level: 'error' as const })), ...validation.warnings.map(i => ({ ...i, level: 'warning' as const }))]
   const saveText = !canWrite ? 'Read only' : save === 'saving' ? 'Saving…' : save === 'dirty' ? 'Unsaved changes' : save === 'error' ? 'Save failed' : 'Saved'
   const dis = !canWrite
@@ -656,8 +672,7 @@ function Editor({ workflowId }: { workflowId: string }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <input aria-label="Workflow name" className={`${inputCls} !w-64`} disabled={dis} value={name} onChange={e => setName(e.target.value)} onBlur={() => name.trim() && name.trim() !== wf.name && patchMeta({ name: name.trim() })} />
-        <AdminSelect ariaLabel="Audience" className="w-36" disabled={dis} value={audience} onChange={v => patchMeta({ audience: v })} options={[...NEW_AUDIENCES.map(a => ({ value: a.value, label: a.label })), ...(audience === 'shopper' ? [{ value: 'shopper', label: 'Shoppers' }] : [])]} />
+        <TextInput aria-label="Workflow name" className="w-64" disabled={dis} value={name} onChange={e => setName(e.target.value)} onBlur={() => name.trim() && name.trim() !== wf.name && patchMeta({ name: name.trim() })} />
         <Badge tone={state.tone}>{state.label}</Badge>
         {publishedBadge}
         <span className={`text-xs ${save === 'error' ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`} aria-live="polite">
@@ -671,13 +686,13 @@ function Editor({ workflowId }: { workflowId: string }) {
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {activeToggle}
           <IconButton icon={Save} label="Save draft" disabled={dis || save === 'saved' || save === 'saving'} onClick={() => void saveNow()} />
-          <input aria-label="Version note" className={`${inputCls} !w-40`} disabled={dis} maxLength={200} value={note} onChange={e => setNote(e.target.value)} placeholder="Version note (optional)" />
+          <TextInput aria-label="Version note" className="w-40" disabled={dis} maxLength={200} value={note} onChange={e => setNote(e.target.value)} placeholder="Version note (optional)" />
           <button type="button" className={btnPrimary} disabled={dis || !!busy || !validation.ok} onClick={publish}>
             <Upload size={14} aria-hidden /> Publish
           </button>
           <IconButton icon={Settings} label="Workflow settings" onClick={() => setSide(p => (p === 'settings' ? null : 'settings'))} />
           <IconButton icon={History} label="Versions" onClick={() => setSide(p => (p === 'versions' ? null : 'versions'))} />
-          <span title={published ? undefined : 'Publish the workflow to test it'}><IconButton icon={FlaskConical} label="Test run" disabled={!published} onClick={() => setPanel(p => (p === 'test' ? null : 'test'))} /></span>
+          <IconButton icon={FlaskConical} label="Test run" onClick={() => setPanel(p => (p === 'test' ? null : 'test'))} />
           {hasWebhook && <IconButton icon={Webhook} label="Webhook" onClick={() => setPanel(p => (p === 'webhook' ? null : 'webhook'))} />}
         </div>
       </div>
@@ -698,7 +713,9 @@ function Editor({ workflowId }: { workflowId: string }) {
         </div>
       )}
 
-      {panel === 'test' && <TestRunForm workflowId={workflowId} disabled={dis} changed={changed} publishedVersion={current?.version} onStarted={() => setRunsKey(k => k + 1)} />}
+      {panel === 'test' && (
+        <TestRunForm workflowId={workflowId} disabled={dis} inputs={workflowInputs(graph)} subject={subjectInput(graph)} sample={testSample} onSaveSample={saveSample} onStarted={() => setRunsKey(k => k + 1)} />
+      )}
       {panel === 'webhook' && hasWebhook && (
         <Card
           title="Webhook"
@@ -712,7 +729,7 @@ function Editor({ workflowId }: { workflowId: string }) {
                 <div key={k} className="flex items-center gap-2">
                   <span className="w-14 text-xs text-foreground-muted">{k}</span>
                   <code className="min-w-0 flex-1 truncate rounded bg-surface-secondary px-2 py-1 text-xs" title={v}>{v}</code>
-                  <IconButton icon={Copy} label={`Copy ${k.toLowerCase()}`} size="sm" onClick={() => copy(v)} />
+                  <IconButton icon={Copy} label={`Copy ${k.toLowerCase()}`} onClick={() => copy(v)} />
                 </div>
               ))}
             </div>
@@ -768,15 +785,15 @@ function Editor({ workflowId }: { workflowId: string }) {
             <MiniMap pannable zoomable nodeColor={n => (n.type === 'note' ? '#fde047' : '#94a3b8')} />
           </ReactFlow>
           <div className="nodrag absolute left-3 top-3 z-10 flex items-center gap-1 rounded-lg border border-border-default bg-surface-elevated p-1 shadow-sm" role="toolbar" aria-label="Canvas tools">
-            <IconButton icon={Plus} label="Add a node (/)" size="sm" disabled={dis} onClick={() => setSearch({})} />
-            <IconButton icon={StickyNoteIcon} label="Add a sticky note" size="sm" disabled={dis} onClick={addNote} />
-            <IconButton icon={Undo2} label="Undo" size="sm" disabled={dis || !history.canUndo} onClick={undo} />
-            <IconButton icon={Redo2} label="Redo" size="sm" disabled={dis || !history.canRedo} onClick={redo} />
-            <IconButton icon={LayoutGrid} label="Tidy up" size="sm" disabled={dis || !graph.nodes.length} onClick={tidy} />
-            <IconButton icon={Maximize} label="Fit to view" size="sm" onClick={fit} />
-            <IconButton icon={Activity} label="Executions" size="sm" onClick={() => setExecOpen(o => !o)} />
+            <IconButton icon={Plus} label="Add a node (/)" disabled={dis} onClick={() => setSearch({})} />
+            <IconButton icon={StickyNoteIcon} label="Add a sticky note" disabled={dis} onClick={addNote} />
+            <IconButton icon={Undo2} label="Undo" disabled={dis || !history.canUndo} onClick={undo} />
+            <IconButton icon={Redo2} label="Redo" disabled={dis || !history.canRedo} onClick={redo} />
+            <IconButton icon={LayoutGrid} label="Tidy up" disabled={dis || !graph.nodes.length} onClick={tidy} />
+            <IconButton icon={Maximize} label="Fit to view" onClick={fit} />
+            <IconButton icon={Activity} label="Executions" onClick={() => setExecOpen(o => !o)} />
             {selectedEdgeId && !dis && (
-              <button type="button" className={`${btnGhost} !h-7 text-xs`} onClick={() => setSearch({ edgeId: selectedEdgeId })}>
+              <button type="button" className={btnGhost} onClick={() => setSearch({ edgeId: selectedEdgeId })}>
                 Insert node here
               </button>
             )}
@@ -804,7 +821,7 @@ function Editor({ workflowId }: { workflowId: string }) {
           ) : side === 'versions' ? (
             <VersionsPanel workflowId={workflowId} versions={detail.versions} currentVersionId={wf.current_version_id} draft={graph} disabled={dis} onRestored={reloadAfterRestore} onClose={() => setSide(null)} />
           ) : selected ? (
-            <Inspector key={selected.id} workflowId={workflowId} node={selected} nodeIds={graph.nodes.map(n => n.id)} options={options} audience={audience} disabled={dis} onChange={p => patchNode(selected.id, p)} onDelete={() => edit(g => removeNode(g, selected.id))} runId={selectedRunId} onRunChange={setSelectedRunId} nodeTypes={typeById} ndvActions={(n, runId) => <TestStep workflowId={workflowId} node={n} runId={runId} disabled={dis} onPin={(output, port) => pinOutput(n.id, output, port, runId)} />} />
+            <Inspector key={selected.id} workflowId={workflowId} node={selected} nodeIds={graph.nodes.map(n => n.id)} options={options} graph={graph} disabled={dis} onChange={p => patchNode(selected.id, p)} onDelete={() => edit(g => removeNode(g, selected.id))} runId={selectedRunId} onRunChange={setSelectedRunId} nodeTypes={typeById} ndvActions={(n, runId) => <TestStep workflowId={workflowId} node={n} runId={runId} input={fallbackInput(graph)} disabled={dis} onPin={(output, port) => pinOutput(n.id, output, port, runId)} />} />
           ) : (
             <p className="text-sm text-foreground-muted">Select a node to edit it. Click or drag a node from the left to add one, press / to search for one, drag from a port to connect, Delete removes the selection.</p>
           )}

@@ -3,7 +3,7 @@
   "v": 1,
   "template": {
     "id": "showcase-call",
-    "name": "Showcase by call",
+    "name": "Showcase reach on call",
     "description": "Call a lead; when they pick up, build the preview and send the link. No answer: try once more later.",
     "category": "Sales",
     "trigger": "trigger.manual",
@@ -15,9 +15,8 @@
     ]
   },
   "workflow": {
-    "name": "Showcase by call",
+    "name": "Showcase reach on call",
     "description": "Call a lead; when they pick up, build the preview and send the link. No answer: try once more later.",
-    "audience": "lead",
     "settings": {},
     "graph": {
       "nodes": [
@@ -25,7 +24,98 @@
           "id": "start",
           "type": "trigger.manual",
           "label": "Start",
-          "config": {},
+          "config": {
+            "subject": "phone",
+            "inputs": [
+              {
+                "name": "business_name",
+                "label": "Business name",
+                "type": "text",
+                "required": true,
+                "example": "Sri Ganesh Sweets"
+              },
+              {
+                "name": "phone",
+                "label": "Phone",
+                "type": "phone",
+                "required": true,
+                "example": "+91 90000 00012"
+              },
+              {
+                "name": "category",
+                "label": "What the business does",
+                "type": "text",
+                "required": true,
+                "example": "Sweet shop"
+              },
+              {
+                "name": "source",
+                "label": "Where the lead came from",
+                "type": "select",
+                "required": true,
+                "options": [
+                  "google_maps",
+                  "justdial",
+                  "indiamart",
+                  "instagram",
+                  "referral",
+                  "walk_in",
+                  "other"
+                ]
+              },
+              {
+                "name": "google_rating",
+                "label": "Google rating",
+                "type": "number",
+                "description": "0 to 5",
+                "example": "4.6"
+              },
+              {
+                "name": "review_count",
+                "label": "Google reviews",
+                "type": "number",
+                "example": "312"
+              },
+              {
+                "name": "years_running",
+                "label": "Years running",
+                "type": "number",
+                "example": "12"
+              },
+              {
+                "name": "city",
+                "label": "City",
+                "type": "text",
+                "example": "Madurai"
+              },
+              {
+                "name": "owner_name",
+                "label": "Owner name",
+                "type": "text"
+              },
+              {
+                "name": "language",
+                "label": "Language",
+                "type": "select",
+                "options": [
+                  "en",
+                  "hi",
+                  "ta",
+                  "te",
+                  "kn",
+                  "ml",
+                  "mr",
+                  "bn",
+                  "gu"
+                ]
+              },
+              {
+                "name": "notes",
+                "label": "Notes for the caller",
+                "type": "long_text"
+              }
+            ]
+          },
           "position": {
             "x": 0,
             "y": 150
@@ -36,7 +126,11 @@
           "type": "call.place",
           "label": "First call",
           "config": {
+            "to": "{{input.phone}}",
             "skillId": "showcase-offer",
+            "context": {},
+            "language": "{{input.language}}",
+            "instruction": "Mention their {{input.google_rating}}★ rating from {{input.review_count}} Google reviews and {{input.years_running}} years in business when it helps.",
             "timeoutMinutes": 90
           },
           "position": {
@@ -49,6 +143,9 @@
           "type": "showcase.build",
           "label": "Build the site",
           "config": {
+            "businessName": "{{input.business_name}}",
+            "whatTheyDo": "{{input.category}}",
+            "city": "{{input.city}}",
             "timeoutMinutes": 30
           },
           "position": {
@@ -61,6 +158,7 @@
           "type": "link.send",
           "label": "Send preview",
           "config": {
+            "to": "{{input.phone}}",
             "link": "preview"
           },
           "position": {
@@ -98,7 +196,11 @@
           "type": "call.place",
           "label": "Second call",
           "config": {
+            "to": "{{input.phone}}",
             "skillId": "showcase-offer",
+            "context": {},
+            "language": "{{input.language}}",
+            "instruction": "Mention their {{input.google_rating}}★ rating from {{input.review_count}} Google reviews and {{input.years_running}} years in business when it helps.",
             "timeoutMinutes": 90
           },
           "position": {

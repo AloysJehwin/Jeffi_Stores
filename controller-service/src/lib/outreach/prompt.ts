@@ -390,6 +390,24 @@ export interface PromptContext {
   previewStarted: boolean
   published: boolean
   known: KnownBrief
+  /** What the workflow told the agent about this call, and its extra instruction. */
+  facts?: Record<string, string | number | boolean>
+  instruction?: string
+}
+
+/** "google_rating" -> "Google rating". */
+export const humanizeKey = (k: string): string => {
+  const t = k.replace(/[_\-\s]+/g, ' ').trim().toLowerCase()
+  return t ? t[0].toUpperCase() + t.slice(1) : k
+}
+
+/** The "What we know about them" and "For this call" blocks of a prompt; '' when there is nothing to say. */
+export function factsBlock(facts?: Record<string, string | number | boolean>, instruction?: string): string {
+  const rows = Object.entries(facts ?? {}).map(([k, v]) => `- ${humanizeKey(k)}: ${v}`)
+  const parts: string[] = []
+  if (rows.length) parts.push(`## What we know about them\n${rows.join('\n')}`)
+  if (instruction?.trim()) parts.push(`## For this call\n${instruction.trim()}`)
+  return parts.join('\n\n')
 }
 
 export const knownLines = (k: KnownBrief): string[] => {

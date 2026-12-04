@@ -4,7 +4,7 @@ import { recordEvent } from '../events'
 import { getProgramState } from '../program-state'
 import { mayReach } from '../reach'
 import { getProgram } from '../programs/_registry'
-import { asLanguage, greeting, LINES, shopperGreeting } from '../prompt'
+import { asLanguage, greeting, isLanguage, LINES, shopperGreeting } from '../prompt'
 import { hadAnsweredCall, knownBrief, loadCallContext, MAX_DURATION_S, previewLinkSent, readVoiceSettings, SILENCE_S, type CallSession } from '../session'
 import { InvalidTransitionError, transition } from '../state'
 import { isSuppressed } from '../suppress'
@@ -24,7 +24,7 @@ import * as runs from './runs'
 import { personaNameFor, renderSystemPrompt, skillLanguage, STORE_NAME } from './skill/render'
 import { loadJobSkill, loadRunSkill, resolveSkillForContact } from './skill/store'
 import { shopperConsent } from './store/consent'
-import type { AgentLimits, AgentModelRequest, AgentRunRow, AgentTaskRow, AgentTrigger, JobRow, RenderContext, ResolvedSkill } from './types'
+import type { AgentLimits, AgentModelRequest, AgentRunRow, AgentTaskRow, AgentTrigger, JobContext, JobRow, RenderContext, ResolvedSkill } from './types'
 import { fallbackLine, OPT_OUT_CONFIRMATION, transcript } from './wa-lines'
 
 // The outreach agent's runtime (docs/plans/OUTREACH_AGENT_SKILLS.md §3): which skill a contact runs, the voice session
@@ -115,6 +115,27 @@ export async function voiceAgentContext(callId: string, now: Date = new Date()):
 const taskContext = (skill: ResolvedSkill, job: JobRow | null): Pick<RenderContext, 'audience' | 'inputs' | 'refs'> =>
   job ? { audience: skill.skill.meta.audience, inputs: job.inputs, refs: job.refs } : {}
 
+/** The prompt slots a workflow call's facts fill (else the contact's columns), and the facts left for the facts block. */
+function callSlots(job: JobRow | null, contact: OutreachContact) {
+  const jc = (job?.context ?? {}) as Partial<JobContext>
+  const f = jc.facts ?? {}
+  const left = { ...f }
+  const pick = (keys: string[]): string | null => {
+    for (const k of keys) {
+      if (f[k] !== undefined && f[k] !== null && String(f[k]) !== '') {
+        delete left[k]
+        return String(f[k])
+      }
+    }
+    return null
+  }
+  const business = pick(['business_name', 'store_name', 'business']) ?? contact.business_name ?? ''
+  const owner = pick(['owner_name', 'name']) ?? contact.owner_name
+  const category = pick(['category', 'business_type']) ?? contact.category
+  const city = pick(['city']) ?? contact.city
+  return { business, owner, category, city, facts: left, instruction: jc.instruction, language: isLanguage(jc.language) ? jc.language : null }
+}
+
 const LINK_STATES: ReadonlySet<string> = new Set(['preview_sent', 'published', 'claimed'])
 /** A draft whose link never reached them (the send failed) is not "started": the agent may send it again. */
 const previewSent = async (c: OutreachContact): Promise<boolean> => !!c.showcase_site_id && (LINK_STATES.has(c.status) || (await previewLinkSent(c.id)))
@@ -123,7 +144,9 @@ const previewSent = async (c: OutreachContact): Promise<boolean> => !!c.showcase
 export async function buildVoiceSession(callId: string, now: Date = new Date()): Promise<CallSession | null> {
   const ctx = await voiceAgentContext(callId, now)
   if (!ctx) return null
-  const { call, contact, skill, language, job } = ctx
+  const { call, contact, skill, job } = ctx
+  const slots = callSlots(job, contact)
+  const language = slots.language ?? ctx.language
   const shopper = (skill.skill.meta.audience === 'shopper' || skill.skill.meta.audience === 'owner') && !!job
   const [{ settings }, testNumbers, known, continuing, sent] = await Promise.all([
     readVoiceSettings(),
@@ -141,10 +164,10 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
       channel: 'voice',
       language,
       personaName,
-      business: contact.business_name ?? '',
-      owner: contact.owner_name,
-      category: contact.category,
-      city: contact.city,
+      business: slots.business,
+      owner: slots.owner,
+      category: slots.category,
+      city: slots.city,
       status: contact.status,
       now,
       continuing,
@@ -155,10 +178,12 @@ export async function buildVoiceSession(callId: string, now: Date = new Date()):
       known,
       scriptVersion: skill.ref,
       ...taskContext(skill, job),
+      facts: slots.facts,
+      instruction: slots.instruction,
     }),
     greeting: shopper
-      ? shopperGreeting({ language, personaName, store: STORE_NAME, name: contact.owner_name?.trim().split(/\s+/)[0] ?? null, continuing })
-      : greeting({ language, personaName, business: contact.business_name, owner: contact.owner_name, continuing }),
+      ? shopperGreeting({ language, personaName, store: STORE_NAME, name: slots.owner?.trim().split(/\s+/)[0] ?? null, continuing })
+      : greeting({ language, personaName, business: slots.business, owner: slots.owner, continuing }),
     tools: withConsentArgs(llmSchemas(allowedTools('voice', skill.skill.meta.tools.voice))),
     maxDurationS: MAX_DURATION_S,
     silenceS: SILENCE_S,

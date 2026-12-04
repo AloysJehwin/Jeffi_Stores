@@ -150,7 +150,7 @@ export async function createFromTemplate(input: { key: string; name?: string; ch
 
   const name = (input.name ?? '').trim() || file.workflow.name
   const workflow = await insertDraft(
-    { name, description: file.workflow.description ? file.workflow.description.slice(0, 500) : null, audience: file.workflow.audience, graph, settings: cleanSettings(file.workflow.settings) },
+    { name, description: file.workflow.description ? file.workflow.description.slice(0, 500) : null, graph, settings: cleanSettings(file.workflow.settings) },
     actor,
     { template: template.key }
   )

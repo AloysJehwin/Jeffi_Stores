@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { api, Badge, btnGhost, btnPrimary, inputCls, Tabs, when } from '@/components/admin/kit/core'
-import { FileButton } from '@/components/admin/kit/form'
+import { api, Badge, btnGhost, btnPrimary, Tabs, when } from '@/components/admin/kit/core'
+import { FileButton, fieldInputCls } from '@/components/admin/kit/form'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -337,7 +337,7 @@ export default function OutreachListsClient() {
             </label>
             <label className="text-xs text-foreground-muted space-y-1 block">
               List name
-              <input aria-label="List name" className={inputCls} placeholder="List name" value={name} disabled={!canWrite} onChange={e => setName(e.target.value)} />
+              <input aria-label="List name" className={fieldInputCls} placeholder="List name" value={name} disabled={!canWrite} onChange={e => setName(e.target.value)} />
             </label>
           </div>
           {spec && (
@@ -397,8 +397,8 @@ export default function OutreachListsClient() {
               {sheetMode === 'create' && conn?.canCreate && <p className="text-sm text-foreground-muted">A new spreadsheet with this agent&apos;s headers and the status columns is created in the connected Google account.</p>}
               {sheetMode === 'mine' && (
                 <>
-                  <input aria-label="Sheet link" className={inputCls} placeholder="https://docs.google.com/spreadsheets/d/…" value={sheet.sheetUrl} disabled={!canWrite} onChange={e => { setSheet({ ...sheet, sheetUrl: e.target.value }); setCheck(null); setPreview(null) }} />
-                  <input aria-label="Tab name" className={inputCls} placeholder="Tab name (optional, first tab by default)" value={sheet.sheetTitle} disabled={!canWrite} onChange={e => { setSheet({ ...sheet, sheetTitle: e.target.value }); setCheck(null); setPreview(null) }} />
+                  <input aria-label="Sheet link" className={fieldInputCls} placeholder="https://docs.google.com/spreadsheets/d/…" value={sheet.sheetUrl} disabled={!canWrite} onChange={e => { setSheet({ ...sheet, sheetUrl: e.target.value }); setCheck(null); setPreview(null) }} />
+                  <input aria-label="Tab name" className={fieldInputCls} placeholder="Tab name (optional, first tab by default)" value={sheet.sheetTitle} disabled={!canWrite} onChange={e => { setSheet({ ...sheet, sheetTitle: e.target.value }); setCheck(null); setPreview(null) }} />
                   <div className="flex flex-wrap items-center gap-2">
                     <button type="button" className={btnGhost} disabled={!canWrite || busy === 'check' || !sheet.sheetUrl.trim() || !conn?.connected} onClick={checkAccess}>
                       {busy === 'check' ? 'Checking…' : 'Check access'}
@@ -444,7 +444,7 @@ export default function OutreachListsClient() {
                     {l.mode && <Badge tone={l.mode === 'jobs' ? 'blue' : 'muted'}>{l.mode === 'jobs' ? 'Jobs' : 'Contacts'}</Badge>}
                     <Badge tone={l.source === 'google_sheet' ? 'blue' : 'muted'}>{l.source === 'google_sheet' ? 'Google Sheet' : 'File'}</Badge>
                     {l.source === 'google_sheet' && (
-                      <IconButton icon={RefreshCw} size="sm" label="Sync now" disabled={!canWrite} busy={busy === l.id} onClick={() => sync(l)} />
+                      <IconButton icon={RefreshCw} label="Sync now" disabled={!canWrite} busy={busy === l.id} onClick={() => sync(l)} />
                     )}
                   </div>
                   <div className="basis-full flex flex-wrap items-center gap-2">

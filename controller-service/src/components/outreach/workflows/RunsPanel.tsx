@@ -58,15 +58,15 @@ export function RunsRows({ rows, workflowId, graph, canWrite, onChanged, onView 
       label: '',
       render: r => (
         <span className="flex items-center justify-end gap-1">
-          <IconButton icon={ExternalLink} label="Open run page" size="sm" href={runPath(r.id)} />
-          {onView ? <IconButton icon={Eye} label="View run" size="sm" onClick={() => onView(r.id)} /> : <IconButton icon={Eye} label="View run" size="sm" href={`${BASE}/${workflowId}?run=${r.id}`} />}
+          <IconButton icon={ExternalLink} label="Open run page" href={runPath(r.id)} />
+          {onView ? <IconButton icon={Eye} label="View run" onClick={() => onView(r.id)} /> : <IconButton icon={Eye} label="View run" href={`${BASE}/${workflowId}?run=${r.id}`} />}
           {canWrite && OPEN_RUN_STATUSES.includes(r.status) &&
             (confirming === r.id ? (
-              <button type="button" className={`${btnGhost} !h-7 text-xs`} onClick={() => cancel(r.id)}>
+              <button type="button" className={btnGhost} onClick={() => cancel(r.id)}>
                 Confirm cancel
               </button>
             ) : (
-              <IconButton icon={X} label="Cancel run" size="sm" variant="danger" onClick={() => setConfirming(r.id)} />
+              <IconButton icon={X} label="Cancel run" variant="danger" onClick={() => setConfirming(r.id)} />
             ))}
         </span>
       ),

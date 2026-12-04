@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { api, btnGhost, inputCls } from '@/components/admin/kit/core'
+import { api, btnGhost } from '@/components/admin/kit/core'
+import { TextArea } from '@/components/admin/kit/form'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { LogLine } from '@controller/lib/outreach/workflows/run-log'
 import type { WorkflowNode } from '@controller/lib/outreach/workflows/types'
@@ -20,7 +21,7 @@ interface TestAnswer {
  * "Test step": runs this one node of the draft in dry mode against the picked run's context (or edited JSON) and shows
  * { port, output, logs }. Sends nothing; AI nodes run for real. The output can be pinned. Mounted by the node panel's actions slot.
  */
-export default function TestStep({ workflowId, node, runId, disabled, onPin }: { workflowId: string; node: WorkflowNode; runId: string | null; disabled?: boolean; onPin?: (output: Record<string, unknown>, port?: string) => void }) {
+export default function TestStep({ workflowId, node, runId, input, disabled, onPin }: { workflowId: string; node: WorkflowNode; runId: string | null; /** The input item sent when no run is picked: the pinned test data or an example row. */ input?: Record<string, unknown>; disabled?: boolean; onPin?: (output: Record<string, unknown>, port?: string) => void }) {
   const canWrite = useCanWrite('ecom_outreach:write')
   const [scopeOpen, setScopeOpen] = useState(false)
   const [scopeText, setScopeText] = useState('')
@@ -36,11 +37,11 @@ export default function TestStep({ workflowId, node, runId, disabled, onPin }: {
         scope = JSON.parse(scopeText)
         if (!scope || typeof scope !== 'object' || Array.isArray(scope)) throw new Error('not an object')
       } catch {
-        return setError('The scope must be a JSON object: { "trigger": {}, "vars": {}, "nodes": {} }')
+        return setError('The scope must be a JSON object: { "input": {}, "vars": {}, "nodes": {} }')
       }
     }
     setBusy(true)
-    const { ok, data } = await api<TestAnswer>(`${WF_API}/${workflowId}/nodes/${encodeURIComponent(node.id)}/test`, { method: 'POST', json: { ...(runId ? { runId } : {}), ...(scope ? { scope } : {}) } })
+    const { ok, data } = await api<TestAnswer>(`${WF_API}/${workflowId}/nodes/${encodeURIComponent(node.id)}/test`, { method: 'POST', json: { ...(runId ? { runId } : input ? { input } : {}), ...(scope ? { scope } : {}) } })
     setBusy(false)
     if (!ok) {
       setAnswer(null)
@@ -57,13 +58,13 @@ export default function TestStep({ workflowId, node, runId, disabled, onPin }: {
         <button type="button" className={btnGhost} disabled={disabled || !canWrite || busy} onClick={run}>
           {busy ? 'Testing…' : 'Test step'}
         </button>
-        <button type="button" className="text-xs text-accent-500 hover:underline" onClick={() => setScopeOpen(o => !o)}>
+        <button type="button" className={btnGhost} onClick={() => setScopeOpen(o => !o)}>
           {scopeOpen ? 'Use the picked run' : 'Edit the input'}
         </button>
-        <span className="text-xs text-foreground-muted">{runId ? 'Against the picked run. Sends nothing.' : 'No run picked: pick one in the executions list, or edit the input. Sends nothing.'}</span>
+        <span className="text-xs text-foreground-muted">{runId ? 'Against the picked run. Sends nothing.' : 'No run picked: uses the saved test data or an example. Sends nothing.'}</span>
       </div>
       {scopeOpen && (
-        <textarea aria-label="Input scope (JSON)" className={`${inputCls} min-h-24 font-mono text-xs`} placeholder='{ "trigger": { "text": "hi" }, "vars": {}, "nodes": {} }' value={scopeText} onChange={e => setScopeText(e.target.value)} />
+        <TextArea aria-label="Input scope (JSON)" className="min-h-24 font-mono text-xs" placeholder='{ "input": { "text": "hi" }, "vars": {}, "nodes": {} }' value={scopeText} onChange={e => setScopeText(e.target.value)} />
       )}
       {error && (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">

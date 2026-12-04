@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { api, btnPrimary, inputCls } from '@/components/admin/kit/core'
+import { api, btnPrimary } from '@/components/admin/kit/core'
+import { fieldInputCls } from '@/components/admin/kit/form'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
@@ -64,22 +65,22 @@ export default function ExecutionSettings({ onClose }: { onClose: () => void }) 
         </div>
 
         <div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className={field}>
               Daily call cap
-              <input type="number" min={0} max={5000} className={inputCls} value={form.daily_cap} disabled={!canWrite} onChange={e => setForm({ ...form, daily_cap: Number(e.target.value) })} />
+              <input type="number" min={0} max={5000} className={fieldInputCls} value={form.daily_cap} disabled={!canWrite} onChange={e => setForm({ ...form, daily_cap: Number(e.target.value) })} />
             </label>
             <label className={field}>
               Concurrency
-              <input type="number" min={1} max={20} className={inputCls} value={form.concurrency} disabled={!canWrite} onChange={e => setForm({ ...form, concurrency: Number(e.target.value) })} />
+              <input type="number" min={1} max={20} className={fieldInputCls} value={form.concurrency} disabled={!canWrite} onChange={e => setForm({ ...form, concurrency: Number(e.target.value) })} />
             </label>
             <label className={field}>
               Calling window start (IST)
-              <input type="time" className={inputCls} value={form.window_start} disabled={!canWrite} onChange={e => setForm({ ...form, window_start: e.target.value })} />
+              <input type="time" className={fieldInputCls} value={form.window_start} disabled={!canWrite} onChange={e => setForm({ ...form, window_start: e.target.value })} />
             </label>
             <label className={field}>
               Calling window end (IST)
-              <input type="time" className={inputCls} value={form.window_end} disabled={!canWrite} onChange={e => setForm({ ...form, window_end: e.target.value })} />
+              <input type="time" className={fieldInputCls} value={form.window_end} disabled={!canWrite} onChange={e => setForm({ ...form, window_end: e.target.value })} />
             </label>
           </div>
           {windowError && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{windowError}</p>}
@@ -98,7 +99,7 @@ export default function ExecutionSettings({ onClose }: { onClose: () => void }) 
         <div>
           <label className={`${field} block`}>
             Numbers that may be reached while live outreach is off (one per line, E.164)
-            <textarea aria-label="Allowed numbers" rows={3} className={inputCls} value={form.numbers} disabled={!canWrite} onChange={e => setForm({ ...form, numbers: e.target.value })} />
+            <textarea aria-label="Allowed numbers" rows={3} className={fieldInputCls} value={form.numbers} disabled={!canWrite} onChange={e => setForm({ ...form, numbers: e.target.value })} />
           </label>
           {numbersError && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{numbersError}</p>}
           <div className="mt-3 flex justify-end">

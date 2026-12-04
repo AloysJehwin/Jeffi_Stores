@@ -114,19 +114,23 @@ describe('data.date', () => {
 })
 
 describe('list.add', () => {
-  it('moves the contact to a list of its own program and records it', async () => {
+  it('moves the recipient onto the list and records it', async () => {
     h.getList.mockResolvedValue({ id: 'l1', program: 'showcase-offer' })
     expect(await listAdd.execute(ctx({ listId: 'l1' }))).toEqual({ kind: 'next', port: 'ok', output: { ok: true, listId: 'l1', from: 'l0' } })
     expect(h.query).toHaveBeenCalledWith(expect.stringContaining('SET list_id = $2'), ['c1', 'l1'])
     expect(h.record).toHaveBeenCalledWith('c1', 'lead_updated', expect.objectContaining({ actor: 'workflow:w1', data: expect.objectContaining({ listId: 'l1' }) }))
   })
 
-  it('refuses a missing list, another program, or a database error', async () => {
+  it('moves the recipient onto a list of another program as-is', async () => {
+    h.getList.mockResolvedValueOnce({ id: 'l2', program: 'store' })
+    expect(await listAdd.execute(ctx({ listId: 'l2' }))).toEqual({ kind: 'next', port: 'ok', output: { ok: true, listId: 'l2', from: 'l0' } })
+    expect(h.query).toHaveBeenCalledWith(expect.stringContaining('SET list_id = $2'), ['c1', 'l2'])
+  })
+
+  it('refuses a missing list or a database error', async () => {
     h.getList.mockResolvedValueOnce(null)
     expect(await listAdd.execute(ctx({ listId: 'nope' }))).toMatchObject({ port: 'error', output: { error: 'list_not_found' } })
     expect(await listAdd.execute(ctx({ listId: '' }))).toMatchObject({ port: 'error', output: { error: 'list_not_found' } })
-    h.getList.mockResolvedValueOnce({ id: 'l2', program: 'store' })
-    expect(await listAdd.execute(ctx({ listId: 'l2' }))).toMatchObject({ port: 'error', output: { error: 'wrong_program' } })
     expect(h.query).not.toHaveBeenCalled()
     h.getList.mockResolvedValueOnce({ id: 'l1', program: 'showcase-offer' })
     h.query.mockRejectedValueOnce(new Error('db down'))

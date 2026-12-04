@@ -8,6 +8,7 @@ vi.mock('@controller/lib/outreach/agent/jobs', () => ({ createJob: (...a: unknow
 vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({
   actorOf: () => 'workflow:w1',
   agentInputs: () => ({ phone: '+919876543210' }),
+  callContext: () => ({ facts: { a: 1 } }),
   at: (n: Date, m: number) => new Date(n.getTime() + m * 60_000),
   errText: (e: any) => String(e?.message || 'error'),
   minutesOf: (v: unknown, f: number) => (Number.isFinite(Number(v)) && v !== '' && v != null ? Number(v) : f),
@@ -17,7 +18,7 @@ import { agentRouter, agentTeam, teamPort } from '@controller/lib/outreach/workf
 
 const NOW = new Date('2026-12-02T06:00:00.000Z')
 const ctx = (config: Record<string, unknown>, nodes: Record<string, unknown> = {}, source = 'manual') =>
-  ({ config, now: NOW, run: { id: 'r1', steps: 2, source, context: { trigger: { data: {} }, vars: {}, nodes } }, node: { id: 'n' }, workflow: { id: 'w1' }, contact: { id: 'c1' } }) as any
+  ({ config, now: NOW, run: { id: 'r1', steps: 2, source, context: { trigger: { data: {} }, vars: {}, nodes } }, node: { id: 'n' }, workflow: { id: 'w1' }, contact: { id: 'c1', phone: '+919876543210' } }) as any
 
 const agent = (title: string, description = '', status = 'active') => ({ archived: false, status, resolved: { skill: { meta: { title, description, inputs: {} } } } })
 
@@ -89,6 +90,7 @@ describe('agent.team', () => {
     const r = await agentTeam.execute(ctx({ agents: ['support', 'sales'], timeoutMinutes: 60 }))
     expect(h.createJob).toHaveBeenCalledTimes(2)
     expect(h.createJob.mock.calls[0][0]).toMatchObject({ skillId: 'id-support', source: 'api', sourceRef: 'workflow:r1:n:2:id-support', actor: { id: null, label: 'workflow:w1' } })
+    expect(h.createJob.mock.calls[0][0]).toMatchObject({ phone: '+919876543210', contactId: 'c1', context: { facts: { a: 1 } } })
     expect(r).toEqual({
       kind: 'wait',
       wait: { event: 'agent.finished', match: { jobId: ['job-1', 'job-2'] }, timeoutAt: '2026-12-02T07:00:00.000Z' },

@@ -211,9 +211,9 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
                     <td className="py-2 pr-3 font-mono text-xs">{v.sha256.slice(0, 8)}</td>
                     <td className="py-2 pr-4 sm:pr-5">
                       <div className="flex justify-end gap-1">
-                        <IconButton icon={viewId === v.id ? EyeOff : Eye} size="sm" label={`${viewId === v.id ? 'Hide' : 'View'} ${versionRef(v)}`} onClick={() => setViewId(viewId === v.id ? null : v.id)} />
+                        <IconButton icon={viewId === v.id ? EyeOff : Eye} label={`${viewId === v.id ? 'Hide' : 'View'} ${versionRef(v)}`} onClick={() => setViewId(viewId === v.id ? null : v.id)} />
                         {canWrite && !current && !archived && (
-                          <IconButton icon={CheckCircle2} size="sm" label={`Make ${versionRef(v)} current`} disabled={busy === v.id} onClick={() => makeCurrent(v)} />
+                          <IconButton icon={CheckCircle2} label={`Make ${versionRef(v)} current`} disabled={busy === v.id} onClick={() => makeCurrent(v)} />
                         )}
                       </div>
                     </td>
