@@ -113,7 +113,10 @@ and load per target. The registry is on `globalThis`, so registering once at sta
 ## For related work
 
 - **Queueing:** a send refused with `ECIRCUITOPEN` or `EBULKHEAD` never left the process, so it is safe to
-  queue again. Today it is marked failed, only sooner.
+  queue again. Both messages contain "circuit" or "breaker", and no timeout does. Without a retry queue it is
+  marked failed, only sooner.
+- **Keep-alive:** a shared keep-alive agent for cross-cloud calls would belong in `service-client.ts`; it needs
+  `undici`, so it is not part of this.
 - **Metrics:** plug into `setDependencyRecorder`; breaker state is `resilienceSnapshot()`.
 - Breakers are not shared between pods, and one is shared by every store a process serves.
 

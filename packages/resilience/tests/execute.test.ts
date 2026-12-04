@@ -149,6 +149,21 @@ describe('breaker and bulkhead through resilientFetch', () => {
   })
 })
 
+describe('what a send queue can tell apart', () => {
+  const retryable = (e: Error & { code?: string }) => /circuit|breaker/i.test(`${e.name} ${e.code ?? ''} ${e.message}`)
+
+  it('names a refusal as the breaker, and a timeout as neither', async () => {
+    fetchMock.mockImplementation((_u, init) => hang(init.signal))
+    const held = resilientFetch('svc', 'http://x', undefined, { maxConcurrent: 1, maxQueue: 0, timeoutMs: 10, retries: 0 }).catch(e => e)
+    const full = await resilientFetch('svc', 'http://x', undefined, { maxConcurrent: 1, maxQueue: 0 }).catch(e => e)
+    expect(retryable(full)).toBe(true)
+    expect(retryable(await held)).toBe(false)
+    fetchMock.mockImplementation(async () => reply(500))
+    for (let i = 0; i < 2; i++) await resilientFetch('open', 'http://x', { method: 'POST' }, { breaker: TRIP })
+    expect(retryable(await resilientFetch('open', 'http://x', undefined, { breaker: TRIP }).catch(e => e))).toBe(true)
+  })
+})
+
 describe('kill switch and observers', () => {
   it('is a plain fetch when disabled', async () => {
     vi.stubEnv('RESILIENCE_DISABLED', '1')
