@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { Fragment, ReactNode } from 'react'
 import { CheckCircle2, Paperclip } from 'lucide-react'
+import { useTrustedMedia } from '@/contexts/TrustedMediaContext'
 import { splitAttachmentNotes } from '@/lib/admin-agent/file-types'
 import { ap } from '@/lib/shared/admin-path'
 import { ENTITY_ROUTES, fmtQty } from './agent/format'
@@ -13,6 +14,21 @@ const ENTITY_RE = new RegExp(`\\[\\[(${Object.keys(ENTITY_ROUTES).join('|')}):([
 const EMPH_RE = /`([^`\n]+)`|\*\*([^*]+)\*\*|(?<![\w*])\*([^*\s][^*\n]*?)\*(?![\w*])|(?<![\w_])_([^_\s][^_\n]*?)_(?![\w_])/g
 const IMAGE_MD_RE = /!\[([^\]]*)\]\(([^)\s]+)\)/g
 const LINK_MD_RE = /(?<!\!)\[([^\]]+)\]\(([^)\s]+)\)/g
+
+// An image is fetched without a click, so only our own are; any other shows its alt text.
+function MessageImage({ src, alt }: { src: string; alt: string }) {
+  const url = useTrustedMedia()(src)
+  if (!url) return <span className="text-foreground-muted">{alt || 'Image not shown'}</span>
+  return (
+    <img
+      src={url}
+      alt={alt}
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      className="inline-block w-12 h-12 rounded border border-border-default object-cover align-middle mr-1"
+    />
+  )
+}
 
 function renderInline(text: string, keyPrefix: string): ReactNode[] {
   type Token =
@@ -59,15 +75,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
   let idx = 0
   for (const t of afterLink) {
     if (t.kind === 'img') {
-      out.push(
-        <img
-          key={`${keyPrefix}-img${idx++}`}
-          src={t.src}
-          alt={t.alt}
-          loading="lazy"
-          className="inline-block w-12 h-12 rounded border border-border-default object-cover align-middle mr-1"
-        />
-      )
+      out.push(<MessageImage key={`${keyPrefix}-img${idx++}`} src={t.src} alt={t.alt} />)
       continue
     }
     if (t.kind === 'link') {
