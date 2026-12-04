@@ -55,7 +55,7 @@ function Tile({ name, s, provider }: { name: string; s: CentralStatus; provider:
           {h.label}
         </span>
       </div>
-      <p className="mt-1.5 truncate font-mono text-sm text-foreground">{s.hint ?? 'No key'}</p>
+      <p className="mt-1.5 truncate font-mono text-sm text-foreground" title={s.hint ?? undefined}>{s.hint ?? 'No key'}</p>
       <p className="mt-0.5 text-xs text-foreground-muted">Used by {s.configured ? usedBy(provider, s) : 'nothing yet'}</p>
     </a>
   )
@@ -83,11 +83,11 @@ function CopyUrl({ url }: { url: string }) {
   const [copied, setCopied] = useState(false)
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <code className="min-w-0 truncate font-mono text-xs">{url}</code>
+      <code className="min-w-0 truncate font-mono text-xs" title={url}>{url}</code>
       <button
         type="button"
         aria-label="Copy webhook URL"
-        className="inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-border-default px-2 text-xs text-foreground hover:bg-surface-secondary"
+        className="inline-flex h-control shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-border-default px-2 text-xs text-foreground hover:bg-surface-secondary"
         onClick={() => {
           void navigator.clipboard?.writeText(url).then(() => {
             setCopied(true)
