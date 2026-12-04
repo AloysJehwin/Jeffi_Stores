@@ -4,6 +4,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 // TemplateVariablesPanel: loads built-in + custom template variables on mount (GET
 // /api/admin/template-variables), lists them, and adds/edits/deletes custom ones. fetch mocked.
 
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }))
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn() }), useToastOptional: () => null }))
 
 let canWrite = true

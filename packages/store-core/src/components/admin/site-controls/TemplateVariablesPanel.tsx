@@ -5,6 +5,7 @@ import { Pencil, Trash2 } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { SectionCard } from '@/components/admin/site-controls/controls'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import { BUILTIN_VARIABLE_KEYS, VARIABLE_KEY_RE, type TemplateVariableDef } from '@/lib/templates/variables-shared'
 
 interface CustomVar {
@@ -118,6 +119,12 @@ export default function TemplateVariablesPanel() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const canWrite = useCanWrite('settings:write')
+  const confirm = useConfirm()
+
+  async function remove(v: CustomVar) {
+    if (!(await confirm({ title: 'Delete this variable?', message: `"${v.label}" is removed, and templates that use it no longer get its value.`, confirmLabel: 'Delete', variant: 'danger' }))) return
+    await call(`/api/admin/template-variables/${v.id}`, 'DELETE')
+  }
 
   async function load() {
     const res = await fetch('/api/admin/template-variables', { credentials: 'include' })
@@ -244,7 +251,7 @@ export default function TemplateVariablesPanel() {
                             label="Delete"
                             size="sm"
                             variant="danger"
-                            onClick={() => call(`/api/admin/template-variables/${v.id}`, 'DELETE')}
+                            onClick={() => remove(v)}
                             disabled={busy}
                           />
                         </>

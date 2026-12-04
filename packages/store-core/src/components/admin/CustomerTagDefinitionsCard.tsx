@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { SectionCard } from '@/components/admin/site-controls/controls'
 import { useActionToast } from '@/components/admin/kit/toast'
+import { useConfirm } from '@/contexts/ConfirmContext'
 
 interface TagDef {
   id: string
@@ -44,6 +45,7 @@ export default function CustomerTagDefinitionsCard({ isSuperAdmin }: { isSuperAd
   const [color, setColor] = useState<Color>('accent')
   const [busy, setBusy] = useState(false)
   const toast = useActionToast()
+  const confirm = useConfirm()
   const setError = (text: string) => void (text && toast.error(text))
 
   async function load() {
@@ -84,7 +86,8 @@ export default function CustomerTagDefinitionsCard({ isSuperAdmin }: { isSuperAd
     }
   }
 
-  async function remove(id: string) {
+  async function remove({ id, tag }: TagDef) {
+    if (!(await confirm({ title: 'Delete this tag?', message: `"${tag}" is removed from the predefined tags.`, confirmLabel: 'Delete', variant: 'danger' }))) return
     setBusy(true)
     try {
       await fetch(`/api/admin/customer-tag-definitions?id=${id}`, { method: 'DELETE', credentials: 'include' })
@@ -111,7 +114,7 @@ export default function CustomerTagDefinitionsCard({ isSuperAdmin }: { isSuperAd
                 {isSuperAdmin && (
                   <button
                     type="button"
-                    onClick={() => remove(d.id)}
+                    onClick={() => remove(d)}
                     disabled={busy}
                     aria-label={`Remove ${d.tag}`}
                     className="opacity-60 hover:opacity-100 disabled:opacity-30 transition-opacity"

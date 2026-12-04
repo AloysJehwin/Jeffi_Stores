@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useToast } from '@/contexts/ToastContext'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useCanWrite, RequireWrite } from '@/contexts/AdminScopesContext'
 
@@ -227,6 +228,7 @@ function ShortcutRow({
 
 export default function CustomShortcutsCard({ initial, isMac }: { initial: CustomShortcut[]; isMac: boolean }) {
   const { showToast } = useToast()
+  const confirm = useConfirm()
   const canWrite = useCanWrite('settings:write')
   const [shortcuts, setShortcuts] = useState<CustomShortcut[]>(initial)
   const [saving, setSaving] = useState(false)
@@ -250,7 +252,8 @@ export default function CustomShortcutsCard({ initial, isMac }: { initial: Custo
     persist(next)
   }
 
-  function handleDelete(id: string) {
+  async function handleDelete({ id, label, path }: CustomShortcut) {
+    if (!(await confirm({ title: 'Delete this shortcut?', message: `The shortcut "${label || path}" is removed.`, confirmLabel: 'Delete', variant: 'danger' }))) return
     const next = shortcuts.filter(s => s.id !== id)
     setShortcuts(next)
     persist(next)
@@ -286,7 +289,7 @@ export default function CustomShortcutsCard({ initial, isMac }: { initial: Custo
           isMac={isMac}
           allShortcuts={shortcuts}
           canWrite={canWrite}
-          onDelete={() => handleDelete(s.id)}
+          onDelete={() => handleDelete(s)}
           onChange={handleChange}
         />
       ))}

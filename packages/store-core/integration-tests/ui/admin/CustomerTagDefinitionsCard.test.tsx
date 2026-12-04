@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const showToast = vi.fn<(...a: any[]) => any>()
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }))
 vi.mock('@/contexts/ToastContext', () => ({
   useToast: () => ({ showToast }),
   useToastOptional: () => ({ showToast }),
