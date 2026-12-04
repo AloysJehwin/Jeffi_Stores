@@ -15,10 +15,21 @@ export const FLOW_NODES: Record<string, NodeSpec> = {
   'flow.subworkflow': {
     label: 'Run workflow',
     category: 'flow',
-    description: 'Starts another active workflow for this contact and, if you choose, waits until that run finishes.',
+    description: 'Starts another active workflow, for this contact or with no subject, and, if you choose, waits until that run finishes. A workflow that returns a value gives it as {{nodes.<id>.output.result}}.',
     ports: ['completed', 'failed'],
     fields: [
       { key: 'workflowId', label: 'Workflow', kind: 'workflow', required: true, help: 'It must be published and active, and for the same kind of contact.' },
+      { key: 'inputs', label: 'Inputs', kind: 'workflow_inputs', help: 'What the chosen workflow asks for, if it starts with "Called by another workflow"; the required ones must be filled in.' },
+      {
+        key: 'subject',
+        label: 'Run it for',
+        kind: 'select',
+        default: 'same',
+        options: [
+          { value: 'same', label: 'this contact' },
+          { value: 'none', label: 'no subject' },
+        ],
+      },
       { key: 'wait', label: 'Wait until it finishes', kind: 'boolean', default: true },
       { key: 'timeoutMinutes', label: 'Give up after (minutes)', kind: 'minutes', default: 1440 },
     ],

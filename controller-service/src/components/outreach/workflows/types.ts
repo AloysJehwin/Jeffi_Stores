@@ -1,4 +1,5 @@
 import type { GraphValidation, WorkflowGraph, WorkflowRow, WorkflowRunRow, WorkflowStatus, WorkflowStepRow, WorkflowVersionRow } from '@controller/lib/outreach/workflows/types'
+import type { CallableInput } from '@controller/lib/outreach/workflows/node-manifest/callable'
 
 export const WF_API = '/api/admin/ecom/outreach/workflows'
 
@@ -31,7 +32,7 @@ export interface WorkflowTemplate {
 
 export interface Options {
   agents: { id: string; slug?: string; title: string; description?: string | null; status: string; audience: string }[]
-  workflows?: { id: string; name: string; status: string; audience?: string | null; published?: boolean }[]
+  workflows?: { id: string; name: string; status: string; audience?: string | null; published?: boolean; /** Declared by its published trigger.workflow node. */ inputs?: CallableInput[] }[]
   lists: { id: string; name: string; program?: string }[]
   whatsappTemplates: { slug: string; name: string }[]
   smsTemplates: { slug: string; name: string }[]

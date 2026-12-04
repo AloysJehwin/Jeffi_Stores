@@ -6,7 +6,7 @@ import { failure } from '../_shared'
 
 export const dynamic = 'force-dynamic'
 
-// GET → { settings }: the platform's workflow settings (retention, failure alerts, last cleanup).
+// GET → { settings }: the platform's workflow settings (retention, failure alerts, default error workflow, last cleanup).
 export async function GET(req: NextRequest) {
   const admin = await outreachGuard(req, 'read')
   if (admin instanceof NextResponse) return admin
@@ -18,10 +18,10 @@ export async function GET(req: NextRequest) {
 }
 
 const Put = z
-  .object({ retentionDays: z.number().int().min(1).max(3650).optional(), alertOnFailure: z.boolean().optional() })
+  .object({ retentionDays: z.number().int().min(1).max(3650).optional(), alertOnFailure: z.boolean().optional(), errorWorkflowId: z.string().uuid().nullable().optional() })
   .refine(v => Object.keys(v).length > 0, 'Nothing to update')
 
-// PUT { retentionDays?, alertOnFailure? } → { settings }.
+// PUT { retentionDays?, alertOnFailure?, errorWorkflowId? (null clears it) } → { settings }.
 export async function PUT(req: NextRequest) {
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin

@@ -7,6 +7,7 @@ import IconButton from '@/components/ui/IconButton'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { NumberInput } from '@/components/admin/kit/form'
 import Toggle from '@/components/ui/Toggle'
+import { CALLABLE_INPUT_TYPES, type CallableInput } from '@controller/lib/outreach/workflows/node-manifest/callable'
 import { nodeSpec, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type FieldSpec } from '@controller/lib/outreach/workflows/node-manifest'
 import type { NodeRetry, NodeSettings, WorkflowNode } from '@controller/lib/outreach/workflows/types'
 import { CATEGORY_LABEL, isTrigger, TEMPLATE_PATHS } from './graph-utils'
@@ -152,6 +153,60 @@ function ArgsField({ value, onChange, disabled, label, valueHint = 'value or {{t
   )
 }
 
+const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+
+/** A callable workflow's inputs: a name, a type, whether it is required and a hint for whoever calls it. */
+function InputsField({ value, onChange, disabled, label }: { value: unknown; onChange: (v: CallableInput[]) => void; disabled?: boolean; label: string }) {
+  const rows = (Array.isArray(value) ? value : []).filter(isRecord).map(x => ({ name: String(x.name ?? ''), type: (CALLABLE_INPUT_TYPES as readonly string[]).includes(String(x.type)) ? (x.type as CallableInput['type']) : 'text', required: x.required === true, description: String(x.description ?? '') }))
+  const push = (next: typeof rows) => onChange(next.map(r => ({ name: r.name, type: r.type, ...(r.required ? { required: true } : {}), ...(r.description ? { description: r.description } : {}) })))
+  const patch = (i: number, p: Partial<(typeof rows)[number]>) => push(rows.map((x, j) => (j === i ? { ...x, ...p } : x)))
+  return (
+    <div className="space-y-2">
+      {rows.map((r, i) => (
+        <div key={i} className="space-y-1.5 rounded-lg border border-border-default p-2">
+          <div className="flex items-center gap-2">
+            <input aria-label={`${label} name ${i + 1}`} className={`${inputCls} min-w-0 flex-1`} placeholder="name" disabled={disabled} value={r.name} onChange={e => patch(i, { name: e.target.value })} />
+            <AdminSelect ariaLabel={`${label} type ${i + 1}`} className="w-28" disabled={disabled} value={r.type} onChange={v => patch(i, { type: v as CallableInput['type'] })} options={CALLABLE_INPUT_TYPES.map(t => ({ value: t, label: t }))} />
+            {!disabled && <IconButton icon={X} label="Remove input" size="sm" onClick={() => push(rows.filter((_, j) => j !== i))} />}
+          </div>
+          <input aria-label={`${label} hint ${i + 1}`} className={inputCls} placeholder="what the caller should give" disabled={disabled} value={r.description} onChange={e => patch(i, { description: e.target.value })} />
+          <Toggle checked={r.required} onChange={v => patch(i, { required: v })} disabled={disabled} label={`${label} ${i + 1} required`} />
+        </div>
+      ))}
+      {!disabled && (
+        <button type="button" className={`${btnGhost} !h-7 text-xs`} onClick={() => push([...rows, { name: '', type: 'text', required: false, description: '' }])}>
+          <Plus size={12} /> Add input
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** One field for each input the chosen workflow declares; the required ones are marked. Filled with a {{template}} or an expression. */
+function WorkflowInputsField({ value, onChange, options, workflowId, disabled, label }: { value: unknown; onChange: (v: Record<string, string>) => void; options: Options; workflowId: string; disabled?: boolean; label: string }) {
+  const chosen = (options.workflows ?? []).find(w => w.id === workflowId)
+  const mapped = isRecord(value) ? value : {}
+  if (!workflowId) return <p className="text-[11px]">Pick a workflow first.</p>
+  const inputs = chosen?.inputs ?? []
+  if (!inputs.length) return <p className="text-[11px]">This workflow does not declare inputs, so it gets this run's trigger data.</p>
+  const set = (name: string, v: string) => onChange(Object.fromEntries(Object.entries({ ...mapped, [name]: v }).filter(([, x]) => x !== '' && x != null).map(([k, x]) => [k, String(x)])))
+  return (
+    <div className="space-y-2">
+      {inputs.map(i => (
+        <label key={i.name} className="block space-y-1 text-xs text-foreground-muted">
+          <span className="flex flex-wrap items-center gap-1.5">
+            <span className="font-mono">{i.name}</span>
+            <span className="text-[11px]">{i.type}</span>
+            {i.required && <Badge tone="blue">Required</Badge>}
+          </span>
+          <input aria-label={`${label} ${i.name}`} className={inputCls} disabled={disabled} placeholder="{{contact.name}} or {{= expression}}" value={mapped[i.name] == null ? '' : String(mapped[i.name])} onChange={e => set(i.name, e.target.value)} />
+          {i.description && <span className="block text-[11px]">{i.description}</span>}
+        </label>
+      ))}
+    </div>
+  )
+}
+
 /** Several agents for a router or a team: chips for the chosen ones and a dropdown to add more. Stores slugs (ids when an agent has none). */
 export function AgentsField({ value, onChange, options, audience, disabled, label }: { value: unknown; onChange: (v: string[]) => void; options: Options; audience?: string; disabled?: boolean; label: string }) {
   const selected = Array.isArray(value) ? (value as unknown[]).filter((x): x is string => typeof x === 'string') : []
@@ -231,7 +286,7 @@ export function TemplateHint({ nodeIds, onInsert, disabled }: { nodeIds: string[
 }
 
 /** One manifest field as the control its kind calls for. */
-export function FieldInput({ spec, value, onChange, options, audience, nodeIds = [], disabled }: {
+export function FieldInput({ spec, value, onChange, options, audience, nodeIds = [], disabled, config }: {
   spec: FieldSpec
   value: unknown
   onChange: (v: unknown) => void
@@ -239,6 +294,8 @@ export function FieldInput({ spec, value, onChange, options, audience, nodeIds =
   audience?: string
   nodeIds?: string[]
   disabled?: boolean
+  /** The node's whole config, for a field that depends on another (workflow_inputs reads workflowId). */
+  config?: Record<string, unknown>
 }) {
   const str = typeof value === 'string' ? value : value == null ? '' : String(value)
   const label = spec.label
@@ -282,6 +339,10 @@ export function FieldInput({ spec, value, onChange, options, audience, nodeIds =
       return <AgentsField label={label} value={value} onChange={onChange} options={options} audience={audience} disabled={disabled} />
     case 'workflow':
       return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} options={(options.workflows ?? []).map(w => ({ value: w.id, label: w.name, hint: w.status === 'active' ? undefined : w.status }))} placeholder="Search workflows…" />
+    case 'inputs':
+      return <InputsField label={label} value={value} onChange={onChange} disabled={disabled} />
+    case 'workflow_inputs':
+      return <WorkflowInputsField label={label} value={value} onChange={onChange} options={options} workflowId={typeof config?.workflowId === 'string' ? config.workflowId : ''} disabled={disabled} />
     case 'mapping':
       return <ArgsField label={label} value={value} onChange={onChange} disabled={disabled} valueHint="{{template}} or $.json.path" />
     case 'datetime':
@@ -448,7 +509,7 @@ export default function Inspector({ node, nodeIds, options, audience, disabled, 
             <span>{f.label}</span>
             {f.required && <Badge tone="blue">Required</Badge>}
           </div>
-          <FieldInput spec={f} value={node.config?.[f.key]} onChange={v => setField(f.key, v)} options={options} audience={audience} nodeIds={nodeIds.filter(id => id !== node.id)} disabled={disabled} />
+          <FieldInput spec={f} value={node.config?.[f.key]} onChange={v => setField(f.key, v)} options={options} audience={audience} nodeIds={nodeIds.filter(id => id !== node.id)} disabled={disabled} config={node.config} />
           {f.help && <p className="text-[11px]">{f.help}</p>}
         </div>
       ))}

@@ -21,6 +21,7 @@ beforeEach(() => {
         settings = { ...settings, lastCleanup: { runs: 4, executions: 2, at: '2026-12-02T10:00:00Z' } }
         body = { result: settings.lastCleanup }
       } else if (url.endsWith('/secrets') && m === 'GET') body = { secrets }
+      else if (url.endsWith('/workflows') && m === 'GET') body = { workflows: [{ id: 'e1', name: 'Alert handler', status: 'active' }] }
       return { ok: true, json: async () => body } as Response
     }),
   )
@@ -41,6 +42,17 @@ describe('WorkflowSettingsClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(calls.some(c => c.init?.method === 'PUT')).toBe(true))
     expect(JSON.parse(calls.find(c => c.init?.method === 'PUT')!.init!.body as string)).toEqual({ retentionDays: 90, alertOnFailure: true })
+  })
+
+  it('picks the default error workflow and saves it with the other settings', async () => {
+    render(<WorkflowSettingsClient />)
+    const picker = await screen.findByRole('combobox', { name: 'Default error workflow' })
+    await waitFor(() => expect(calls.some(c => c.url.endsWith('/workflows') && !c.init?.method)).toBe(true))
+    fireEvent.focus(picker)
+    fireEvent.click(await screen.findByText('Alert handler'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(calls.some(c => c.init?.method === 'PUT')).toBe(true))
+    expect(JSON.parse(calls.find(c => c.init?.method === 'PUT')!.init!.body as string)).toEqual({ retentionDays: 30, alertOnFailure: false, errorWorkflowId: 'e1' })
   })
 
   it('cleans up now and shows the result', async () => {

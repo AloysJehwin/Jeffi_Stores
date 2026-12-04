@@ -136,6 +136,7 @@ CREATE TABLE IF NOT EXISTS public.workflow_settings (
     id text NOT NULL DEFAULT 'global',
     retention_days integer NOT NULL DEFAULT 30,
     alert_on_failure boolean NOT NULL DEFAULT false,
+    error_workflow_id uuid,                            -- WP2.4: runs this workflow when any workflow's run fails (a workflow's own setting wins)
     last_cleanup_at timestamp with time zone,
     last_cleanup jsonb,
     updated_by text,

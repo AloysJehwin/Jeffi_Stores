@@ -18,6 +18,7 @@ import { httpRequest } from './http'
 import { endNode, logicIf, logicSwitch, setValues } from './logic'
 import { aiRespond, linkSend, smsTemplate, whatsappTemplate, whatsappText } from './messages'
 import { showcaseBuild, showcasePublish } from './showcase'
+import { CALLABLE_EXECUTORS } from './callable'
 import { TRIGGER_NODES } from './triggers'
 import type { NodeExecutor } from './types'
 import { aiAgent, callPlace } from './voice'
@@ -26,6 +27,7 @@ import { delay, waitEvent, waitReply } from './wait'
 // One executor per NODE_MANIFEST key; tests/lib/outreach/workflows/node-executors.test.ts keeps the key sets equal.
 export const NODE_EXECUTORS: Record<string, NodeExecutor> = {
   ...TRIGGER_NODES,
+  ...CALLABLE_EXECUTORS,
   'whatsapp.template': whatsappTemplate,
   'whatsapp.text': whatsappText,
   'sms.template': smsTemplate,

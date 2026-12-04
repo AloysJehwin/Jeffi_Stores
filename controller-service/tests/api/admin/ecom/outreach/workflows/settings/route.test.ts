@@ -39,10 +39,19 @@ describe('GET/PUT /workflows/settings', () => {
     expect(m.update).toHaveBeenCalledWith({ retentionDays: 14 }, { id: 'a1', label: 'admin:a1' })
   })
 
+  it('PUT sets or clears the default error workflow', async () => {
+    const id = '11111111-1111-4111-8111-111111111111'
+    expect((await put({ errorWorkflowId: id })).status).toBe(200)
+    expect(m.update).toHaveBeenLastCalledWith({ errorWorkflowId: id }, { id: 'a1', label: 'admin:a1' })
+    expect((await put({ errorWorkflowId: null })).status).toBe(200)
+    expect(m.update).toHaveBeenLastCalledWith({ errorWorkflowId: null }, { id: 'a1', label: 'admin:a1' })
+  })
+
   it('PUT refuses an empty or out-of-range body', async () => {
     expect((await put({})).status).toBe(400)
     expect((await put({ retentionDays: 0 })).status).toBe(400)
     expect((await put({ alertOnFailure: 'yes' })).status).toBe(400)
+    expect((await put({ errorWorkflowId: 'not-a-uuid' })).status).toBe(400)
     expect(m.update).not.toHaveBeenCalled()
   })
 })
