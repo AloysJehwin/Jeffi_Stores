@@ -77,11 +77,11 @@ export default function CashSaleDetailClient({ id }: { id: string }) {
                 <thead>
                   <tr className="border-y border-border-default bg-surface-secondary/50 text-foreground-muted">
                     <th className={`${th} text-left`}>Item</th>
-                    <th className={`${th} hidden text-right sm:table-cell`}>GST%</th>
+                    <th className={`${th} hidden text-right xl:table-cell`}>GST%</th>
                     <th className={`${th} text-right`}>Qty</th>
                     <th className={`${th} text-right`}>Unit Price</th>
                     <th className={`${th} hidden text-right sm:table-cell`}>Taxable</th>
-                    <th className={`${th} hidden text-right sm:table-cell`}>Tax</th>
+                    <th className={`${th} hidden text-right xl:table-cell`}>Tax</th>
                     <th className={`${th} text-right`}>Total</th>
                   </tr>
                 </thead>
@@ -92,11 +92,11 @@ export default function CashSaleDetailClient({ id }: { id: string }) {
                         <div className="font-medium text-foreground">{item.product_name}</div>
                         {variantLabel(item) && <div className="text-xs text-foreground-secondary">{variantLabel(item)}</div>}
                       </td>
-                      <td className="hidden px-4 py-3 text-right text-xs tabular-nums text-foreground-secondary sm:table-cell">{Number(item.gst_rate)}%</td>
+                      <td className="hidden px-4 py-3 text-right text-xs tabular-nums text-foreground-secondary xl:table-cell">{Number(item.gst_rate)}%</td>
                       <td className="px-4 py-3 text-right tabular-nums text-foreground">{fmtQty(item.quantity)}</td>
                       <td className="px-4 py-3 text-right tabular-nums text-foreground">{formatINR(parseFloat(item.unit_price))}</td>
                       <td className="hidden px-4 py-3 text-right tabular-nums text-foreground-secondary sm:table-cell">{money(item.taxable_amount)}</td>
-                      <td className="hidden px-4 py-3 text-right tabular-nums text-foreground-secondary sm:table-cell">
+                      <td className="hidden px-4 py-3 text-right tabular-nums text-foreground-secondary xl:table-cell">
                         {formatINR(parseFloat(item.cgst_amount || '0') + parseFloat(item.sgst_amount || '0') + parseFloat(item.igst_amount || '0'))}
                       </td>
                       <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">{formatINR(parseFloat(item.total_price))}</td>

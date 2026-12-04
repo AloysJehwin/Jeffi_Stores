@@ -255,7 +255,6 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
                           icon={ACTION_ICONS.delete.icon}
                           label="Remove"
                           variant="danger"
-                          size="sm"
                           onClick={() => handleDiscountChange(d.category_id, 0)}
                         />
                       </RequireWrite>

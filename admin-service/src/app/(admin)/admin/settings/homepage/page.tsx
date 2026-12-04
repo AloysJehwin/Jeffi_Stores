@@ -241,8 +241,10 @@ export default async function HomepagePage({
           selected={showDrafts ? 'drafts' : page}
           actions={
             <>
-              {!showDrafts && deviceTabs}
-              {audienceTabs}
+              <div className="hidden sm:contents">
+                {!showDrafts && deviceTabs}
+                {audienceTabs}
+              </div>
               {previewToken && !showDrafts && page === 'home' && <HomepagePreviewButton token={previewToken} audience={audience} surface={surface} hasApp={hasApp} />}
             </>
           }
@@ -265,6 +267,11 @@ export default async function HomepagePage({
             )
           })}
         </TabStrip>
+        {/* Phones: the switches take their own row so the page tabs keep the tab line. */}
+        <div className="flex flex-wrap items-center gap-2 sm:hidden">
+          {!showDrafts && deviceTabs}
+          {audienceTabs}
+        </div>
 
         {showDrafts ? (
           <PageDrafts type="homepage">

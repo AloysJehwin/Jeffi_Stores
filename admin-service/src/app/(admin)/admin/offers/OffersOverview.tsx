@@ -67,6 +67,7 @@ export default function OffersOverview() {
               {
                 key: 'title',
                 label: 'Offer',
+                wrap: true,
                 render: r => (
                   <Link href={ap(`/admin/offers/${r.id}`)} className="text-foreground hover:text-accent-500">
                     {r.title}
@@ -75,7 +76,7 @@ export default function OffersOverview() {
               },
               { key: 'status', label: 'Status', render: r => <Badge tone={TONE[r.status]}>{LABEL[r.status]}</Badge> },
               { key: 'ends', label: 'Ends', render: r => day(r.endsAt) },
-              { key: 'products', label: 'Products', num: true, render: r => count(r.products) },
+              { key: 'products', label: 'Products', num: true, hideUnder: 'lg', render: r => count(r.products) },
               { key: 'sales', label: 'Sales', num: true, render: r => money(r.sales), sort: r => r.sales },
               { key: 'chg', label: 'vs prev', num: true, render: r => pct(delta(r.sales, r.prevSales), 0) },
             ]}
