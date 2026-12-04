@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { DataTable, useActionToast, type DataCol } from '@/components/admin/kit'
+import { Badge, DataTable, useActionToast, type DataCol } from '@/components/admin/kit'
 import RowActions, { type RowAction } from '@/components/admin/RowActions'
 import type { AdminCertRow } from '@/lib/tenancy/tenant-ca'
 
@@ -20,9 +20,16 @@ function Expiry({ at }: { at: string }) {
 }
 
 function State({ c }: { c: AdminCertRow }) {
-  if (c.revoked_at) return <span className="text-xs text-red-600 dark:text-red-400 break-words">revoked{c.revoked_by ? ` by ${c.revoked_by}` : ''}</span>
-  if (new Date(c.expires_at) <= new Date()) return <span className="text-xs text-foreground-muted">expired</span>
-  return <span className="text-xs text-green-600 dark:text-green-400">active</span>
+  if (c.revoked_at) {
+    return (
+      <span className="break-words">
+        <Badge tone="red">revoked</Badge>
+        {c.revoked_by && <span className="ml-1.5 text-xs text-foreground-muted">by {c.revoked_by}</span>}
+      </span>
+    )
+  }
+  if (new Date(c.expires_at) <= new Date()) return <Badge>expired</Badge>
+  return <Badge tone="green">active</Badge>
 }
 
 const Holder = ({ c }: { c: AdminCertRow }) => (

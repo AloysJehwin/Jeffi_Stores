@@ -1,4 +1,5 @@
 import type { TenantSocialAccount, IntegrationCredential } from '@/lib/tenant-registry'
+import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
 import { Section } from '../EcomUI'
 
 type Integration = Omit<IntegrationCredential, 'config_enc'>
@@ -21,6 +22,14 @@ function Expiry({ at }: { at: string | Date | null }) {
       <span className="text-xs ml-1.5">{d < 0 ? `expired ${-d}d ago` : `${d}d left`}</span>
     </span>
   )
+}
+
+const LINK_STATUS: StatusMap = {
+  active: { label: 'Active', tone: 'green' },
+  connected: { label: 'Connected', tone: 'green' },
+  expired: { label: 'Expired', tone: 'red' },
+  revoked: { label: 'Revoked', tone: 'red' },
+  error: { label: 'Error', tone: 'red' },
 }
 
 function Empty({ children }: { children: React.ReactNode }) {
@@ -46,7 +55,7 @@ export default function AccessTab({ social, integrations }: { social: TenantSoci
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <div className="text-xs capitalize text-foreground-muted">{s.status}</div>
+                    <StatusBadge status={s.status} map={LINK_STATUS} />
                     <div className="text-xs">
                       <Expiry at={s.token_expiry} />
                     </div>
@@ -69,7 +78,7 @@ export default function AccessTab({ social, integrations }: { social: TenantSoci
                     <div className="text-xs text-foreground-muted break-all">{i.provider}</div>
                   </div>
                   <div className="text-right shrink-0">
-                    <div className="text-xs capitalize text-foreground-muted">{i.status}</div>
+                    <StatusBadge status={i.status} map={LINK_STATUS} />
                     <div className="text-xs">
                       <Expiry at={i.expires_at} />
                     </div>

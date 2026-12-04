@@ -29,7 +29,7 @@ describe('AccessTab (empty vs populated)', () => {
     render(<AccessTab social={[social()]} integrations={[]} />)
     expect(screen.getByText('facebook')).toBeInTheDocument()
     expect(screen.getByText('Acme Page')).toBeInTheDocument()
-    expect(screen.getByText('active')).toBeInTheDocument()
+    expect(screen.getByText('Active')).toBeInTheDocument()
   })
 
   it('falls back through page_id / ig_user_id for the social handle', () => {
@@ -40,7 +40,7 @@ describe('AccessTab (empty vs populated)', () => {
   it('prefers the integration label over the provider name', () => {
     render(<AccessTab social={[]} integrations={[integration()]} />)
     expect(screen.getByText('Payments')).toBeInTheDocument()
-    expect(screen.getByText('connected')).toBeInTheDocument()
+    expect(screen.getByText('Connected')).toBeInTheDocument()
   })
 
   it('shows an expiry with days-left styling when a token expires soon', () => {
