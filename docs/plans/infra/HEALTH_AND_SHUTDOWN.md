@@ -10,7 +10,7 @@ SIGTERM or SIGINT it stops taking new work, finishes what it has within a deadli
 |---|---|---|---|---|---|---|
 | controller, storefront, admin, business | 3000 | `/api/health` | `/api/ready` | `db`, `storeDb` (pinned store pods), `redis`* | Next drain (below); in-process cron stops | 20 s |
 | showcase | 3000 | `/api/health` | `/api/ready` | `db` (control plane), `redis`* | Next drain | 20 s |
-| messaging | 3101 | `/healthz` | `/readyz` | `db` | HTTP drain; bulk queue stops claiming, running items finish | 20 s |
+| messaging | 3101 | `/healthz` | `/readyz` | `db` | HTTP drain; bulk queue and sync loops stop, running work finishes | 20 s |
 | documents | 3102 | `/healthz` | `/readyz` | `db` | HTTP drain; bulk queue as above | 20 s |
 | public-api | 3100 | `/healthz` | `/readyz` | `db` (control plane), `redis`* if configured | HTTP drain | 20 s |
 | mobile | 3103 | `/healthz` (also `/api/health`) | `/readyz` | `db`, `redis`* if configured | HTTP drain | 20 s |
@@ -38,9 +38,12 @@ health bodies pass through `redacted()` (no backend URLs, IPs or host names).
 ### Redis does not gate readiness by default
 
 Redis holds rate limits, locks and short-lived keys, and every replica shares it: failing readiness on it would
-take all pods out together. The store-core client also stops retrying after three attempts
-(`lib/shared/redis.ts`), so with `READY_REQUIRE_REDIS=1` a pod that lost Redis once would stay unready until
-restarted. Fix the retry strategy before turning the flag on.
+take all pods out together.
+
+The store-core client (`lib/shared/redis.ts`) still gives up after three quick retries, so commands fail at once
+during an outage. ioredis never reconnects by itself after that (a pod used to stay without Redis until
+restarted), so the client now tries again every 5 s, failing commands rather than queueing them meanwhile. The
+pub/sub subscriber connection never gives up and re-subscribes when it is back.
 
 ## Shutdown
 
@@ -53,8 +56,11 @@ Shared state is `packages/tenancy/src/lifecycle.ts`, on `globalThis[Symbol.for('
 wait for running queue items (`trackWork`), close pools and Redis, exit 0. The signal reaches them through
 `deploy/load-secrets.mjs`, which forwards it.
 
-The messaging approval and delivery sync loops have no stop handle. They are unref'd, idempotent polls and end
-with the process.
+Background work stops with the drain, and the drain waits for what is running, inside the same deadline:
+
+- the `@jeffi/bulk` worker: its stop resolves once the running items have finished (`onStopAndWait`);
+- messaging's approval, Meta template and delivery sync loops: each starter returns a stop; a running pass ends
+  after its current store or send (`trackWork`).
 
 ### Next standalone servers
 
@@ -72,7 +78,15 @@ runs first:
 4. wraps `process.exit` so pools and Redis (registered in `instrumentation.ts`) close first.
 
 Before this, a request had until the kubelet's SIGKILL (grace period minus preStop). It now has
-`SHUTDOWN_GRACE_MS`. `next start` outside the images gets none of this.
+`SHUTDOWN_GRACE_MS`.
+
+### `next start`
+
+There is no `cluster-server.js` around it, so `instrumentation.ts` calls `drainNextStart`
+(`packages/tenancy/src/node-shutdown.ts`) in production when `installDrain` has not run: draining, stop hooks,
+the deadline and the pool closes, with Next's own handler still closing the server. It has no sweep of idle
+keep-alive sockets (it holds no server handle), so Next may take its keep-alive timeout longer to finish.
+`next dev` is left alone.
 
 ### AI gateway
 
