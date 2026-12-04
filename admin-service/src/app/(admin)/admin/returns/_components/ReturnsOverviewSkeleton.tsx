@@ -16,7 +16,7 @@ export default function ReturnsOverviewSkeleton() {
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <LoadingSection title="Most returned products">
-          <LoadingTable bare rows={4} columns={['Product', 'Requests', 'Units', 'Value']} />
+          <LoadingTable bare rows={4} columns={['Product', 'Requests', 'Units', 'Value']} numeric={['Requests', 'Units', 'Value']} />
         </LoadingSection>
         <LoadingSection title="Oldest open requests">
           <LoadingTable bare rows={4} columns={['Order', 'Customer', 'Reason', 'Status', 'Raised']} />

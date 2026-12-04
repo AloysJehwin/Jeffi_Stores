@@ -28,7 +28,7 @@ export default function Loading() {
       </LoadingSection>
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-5">
         <LoadingSection title="Top customers by revenue" className="xl:col-span-3">
-          <LoadingTable columns={['Customer', 'Orders', 'Revenue', 'Lifetime', 'Last order', 'Health']} rows={6} bare />
+          <LoadingTable columns={['Customer', 'Orders', 'Revenue', 'Lifetime', 'Last order', 'Health']} numeric={['Orders', 'Revenue', 'Lifetime']} rows={6} bare />
         </LoadingSection>
         <LoadingSection title="Retention by first-order month" lines={6} className="xl:col-span-2" />
       </div>

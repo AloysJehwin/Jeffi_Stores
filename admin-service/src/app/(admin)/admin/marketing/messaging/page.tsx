@@ -82,7 +82,7 @@ export default async function MailerPage({ searchParams }: { searchParams: Promi
       ) : (
         <>
           <ListFilters entity="messaging" fields={MESSAGING_FIELDS} search={MESSAGING_SEARCH} noun="Messages" tab="list" exportable />
-          <Suspense key={listKey(sp)} fallback={<LoadingTable columns={['Title', 'Template', 'Audience', 'Recipients', 'Status', 'Date', '']} />}>
+          <Suspense key={listKey(sp)} fallback={<LoadingTable columns={['Title', 'Template', 'Audience', 'Recipients', 'Status', 'Date', '']} numeric={['Recipients']} />}>
             <MailerListContent resolvedSearchParams={sp} />
           </Suspense>
         </>

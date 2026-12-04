@@ -8,7 +8,7 @@ export default function Loading() {
       <LoadingSplit
         main={
           <LoadingSection title="Payment History">
-            <LoadingTable bare rows={4} columns={['Date', 'Method', 'Amount', 'Reference / UTR', 'Payout ID', 'Status']} />
+            <LoadingTable bare rows={4} columns={['Date', 'Method', 'Amount', 'Reference / UTR', 'Payout ID', 'Status']} numeric={['Amount']} />
           </LoadingSection>
         }
         aside={

@@ -19,10 +19,10 @@ export default function CouponsOverviewLoading() {
           </LoadingSection>
         }
       />
-      <LoadingTableCard title="Top coupons" columns={['Code', 'Source', 'Uses', 'Customers', 'Discount', 'Revenue']} />
+      <LoadingTableCard title="Top coupons" columns={['Code', 'Source', 'Uses', 'Customers', 'Discount', 'Revenue']} numeric={['Uses', 'Customers', 'Discount', 'Revenue']} section />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <LoadingTableCard title="Expiring within 7 days" columns={['Code', 'Expires', 'Used']} rows={4} />
-        <LoadingTableCard title="Never used (14+ days)" columns={['Code', 'Created']} rows={4} />
+        <LoadingTableCard title="Expiring within 7 days" columns={['Code', 'Expires', 'Used']} numeric={['Used']} section rows={4} />
+        <LoadingTableCard title="Never used (14+ days)" columns={['Code', 'Created']} section rows={4} />
       </div>
     </div>
   )

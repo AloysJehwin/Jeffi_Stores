@@ -7,7 +7,7 @@ export default function Loading() {
       <LoadingSplit
         main={
           <LoadingSection title="Line Items">
-            <LoadingTable bare rows={4} columns={['Item', 'GST%', 'Qty', 'Unit Price', 'Taxable', 'Tax', 'Total']} />
+            <LoadingTable bare rows={4} columns={['Item', 'GST%', 'Qty', 'Unit Price', 'Taxable', 'Tax', 'Total']} numeric={['GST%', 'Qty', 'Unit Price', 'Taxable', 'Tax', 'Total']} />
           </LoadingSection>
         }
         aside={

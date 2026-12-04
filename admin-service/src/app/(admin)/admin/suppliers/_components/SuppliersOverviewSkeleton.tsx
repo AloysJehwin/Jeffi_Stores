@@ -10,7 +10,7 @@ export default function SuppliersOverviewSkeleton() {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="md:col-span-2">
           <LoadingSection title="Top suppliers">
-            <LoadingTable bare rows={5} columns={['Supplier', 'Received', 'On time', 'Lead', 'Open POs', 'Payable']} />
+            <LoadingTable bare rows={5} columns={['Supplier', 'Received', 'On time', 'Lead', 'Open POs', 'Payable']} numeric={['Received', 'On time', 'Lead', 'Open POs', 'Payable']} />
           </LoadingSection>
         </div>
         <LoadingSection title="Late purchase orders" lines={4} />

@@ -39,7 +39,7 @@ export default function AgentOverview() {
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             <LoadingAttention />
             <LoadingSection title="Tools used">
-              <LoadingTable columns={['Tool', 'Calls', 'Errors']} rows={5} bare />
+              <LoadingTable columns={['Tool', 'Calls', 'Errors']} numeric={['Calls', 'Errors']} rows={5} bare />
             </LoadingSection>
           </div>
         </>

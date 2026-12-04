@@ -270,7 +270,7 @@ async function AddCategoryButton() {
 function CategoriesListSection({ resolvedSearchParams }: { resolvedSearchParams: SP }) {
   const key = listKey(resolvedSearchParams)
   return (
-    <Suspense key={key} fallback={<LoadingTable columns={['Category', 'Slug', 'Order', 'Status', 'Actions']} />}>
+    <Suspense key={key} fallback={<LoadingTable columns={['Category', 'Slug', 'Order', 'Status', 'Actions']} numeric={['Order']} />}>
       <CategoriesListContent resolvedSearchParams={resolvedSearchParams} />
     </Suspense>
   )

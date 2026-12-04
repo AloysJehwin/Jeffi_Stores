@@ -14,10 +14,10 @@ export default function CampaignsOverviewLoading() {
           <LoadingChart title="Sends and engagement" />
         }
         narrow={
-          <LoadingTableCard title="By channel" columns={['Channel', 'Sends', 'Conv.', 'Revenue']} rows={4} />
+          <LoadingTableCard title="By channel" columns={['Channel', 'Sends', 'Conv.', 'Revenue']} numeric={['Sends', 'Conv.', 'Revenue']} section rows={4} />
         }
       />
-      <LoadingTableCard title="By campaign" columns={['Campaign', 'Sends', 'Push', 'Open', 'Click', 'Conv.', 'Revenue', 'Unsub.', 'Failed']} />
+      <LoadingTableCard title="By campaign" columns={['Campaign', 'Sends', 'Push', 'Open', 'Click', 'Conv.', 'Revenue', 'Unsub.', 'Failed']} numeric={['Sends', 'Push', 'Open', 'Click', 'Conv.', 'Revenue', 'Unsub.', 'Failed']} section />
     </div>
   )
 }

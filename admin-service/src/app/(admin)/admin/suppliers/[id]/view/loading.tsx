@@ -16,7 +16,7 @@ export default function Loading() {
       </div>
       <div className="space-y-4">
         <LoadingTabs tabs={['Purchase Orders', 'Bills / Expenses', 'Products', 'Change log']} />
-        <LoadingTable columns={['PO #', 'Date', 'Expected', 'Status', 'Amount']} rows={6} />
+        <LoadingTable columns={['PO #', 'Date', 'Expected', 'Status', 'Amount']} numeric={['Amount']} rows={6} />
       </div>
     </PageLoading>
   )

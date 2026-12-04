@@ -14,15 +14,15 @@ export default function InvoicesOverviewSkeleton() {
         <LoadingSection title="Paid vs unpaid" lines={3} />
         <LoadingSection title="By channel" lines={3} />
         <LoadingSection title="By GST rate">
-          <LoadingTable bare rows={4} columns={['Rate', 'Taxable', 'GST']} />
+          <LoadingTable bare rows={4} columns={['Rate', 'Taxable', 'GST']} numeric={['Taxable', 'GST']} />
         </LoadingSection>
       </div>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <LoadingSection title="Oldest unpaid invoices">
-          <LoadingTable bare rows={5} columns={['Invoice', 'Customer', 'Age', 'Amount']} />
+          <LoadingTable bare rows={5} columns={['Invoice', 'Customer', 'Age', 'Amount']} numeric={['Age', 'Amount']} />
         </LoadingSection>
         <LoadingSection title="Top customers">
-          <LoadingTable bare rows={5} columns={['Customer', 'Invoices', 'Value', 'Unpaid']} />
+          <LoadingTable bare rows={5} columns={['Customer', 'Invoices', 'Value', 'Unpaid']} numeric={['Invoices', 'Value', 'Unpaid']} />
         </LoadingSection>
       </div>
     </>

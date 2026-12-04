@@ -39,10 +39,10 @@ export function InsightsLoading() {
     <>
       <LoadingKpis labels={['Posts', 'Impressions', 'Reach', 'Engagement', 'Clicks', 'Revenue']} />
       <LoadingSection title="By network">
-        <LoadingTable columns={['Network', 'Posts', 'Impressions', 'Reach', 'Engagement', 'Clicks']} rows={4} bare />
+        <LoadingTable columns={['Network', 'Posts', 'Impressions', 'Reach', 'Engagement', 'Clicks']} numeric={['Posts', 'Impressions', 'Reach', 'Engagement', 'Clicks']} rows={4} bare />
       </LoadingSection>
       <LoadingSection title="Top posts">
-        <LoadingTable columns={['Post', 'Impressions', 'Engagement', 'Clicks', 'Orders', 'Revenue']} rows={5} bare />
+        <LoadingTable columns={['Post', 'Impressions', 'Engagement', 'Clicks', 'Orders', 'Revenue']} numeric={['Impressions', 'Engagement', 'Clicks', 'Orders', 'Revenue']} rows={5} bare />
       </LoadingSection>
     </>
   )

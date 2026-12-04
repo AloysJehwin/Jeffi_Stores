@@ -27,15 +27,16 @@ export function MetaAdsTabLoading({ tab }: { tab: string }) {
         <TableSectionLoading
           title={META_ADS_TABS.find(t => t.id === tab)!.label}
           columns={['Name', 'Status', ...(tab === 'ads' ? [] : ['Daily budget']), ...KPI_COLS]}
+          numeric={['Daily budget', ...KPI_COLS]}
         />
       )
     case 'brands':
-      return <TableSectionLoading title="Brand approvals" columns={['Brand', 'Products', 'Status', 'Set', '']} />
+      return <TableSectionLoading title="Brand approvals" columns={['Brand', 'Products', 'Status', 'Set', '']} numeric={['Products']} />
     case 'breakdowns':
       return (
         <div className="space-y-5">
           {BREAKDOWNS.map(b => (
-            <TableSectionLoading key={b} title={`${b} (last 30 days)`} columns={[b, ...KPI_COLS]} rows={4} />
+            <TableSectionLoading key={b} title={`${b} (last 30 days)`} columns={[b, ...KPI_COLS]} numeric={KPI_COLS} rows={4} />
           ))}
         </div>
       )
@@ -44,7 +45,7 @@ export function MetaAdsTabLoading({ tab }: { tab: string }) {
         <div className="space-y-5">
           <LoadingKpis labels={['Sent, 30 days', 'Failed', 'Not sent', 'With email or phone', 'With a Meta click id', 'Last sent']} />
           <LoadingSection title="Setup" lines={3} />
-          <TableSectionLoading title="Recent events" columns={['When', 'Order', 'Value', 'Matched on', 'Status']} />
+          <TableSectionLoading title="Recent events" columns={['When', 'Order', 'Value', 'Matched on', 'Status']} numeric={['Value']} />
         </div>
       )
     case 'alerts':

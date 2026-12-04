@@ -111,7 +111,7 @@ export default function ReorderIntervalsPanel() {
       {error ? (
         <p className="p-6 text-sm text-red-600">{error}</p>
       ) : !rows ? (
-        <LoadingTable bare rows={5} columns={['Category', 'Products', 'Reorder every (days)']} />
+        <LoadingTable bare rows={5} columns={['Category', 'Products', 'Reorder every (days)']} numeric={['Products']} />
       ) : rows.length === 0 ? (
         <p className="p-6 text-sm text-foreground-muted">No categories yet.</p>
       ) : (

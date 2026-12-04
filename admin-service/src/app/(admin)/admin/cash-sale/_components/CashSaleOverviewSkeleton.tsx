@@ -13,7 +13,7 @@ export default function CashSaleOverviewSkeleton() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <LoadingChart title="By hour of day (IST)" height="h-32" />
         <LoadingSection title="Top items">
-          <LoadingTable bare rows={5} columns={['Item', 'Units', 'Bills', 'Sales']} />
+          <LoadingTable bare rows={5} columns={['Item', 'Units', 'Bills', 'Sales']} numeric={['Units', 'Bills', 'Sales']} />
         </LoadingSection>
       </div>
     </>

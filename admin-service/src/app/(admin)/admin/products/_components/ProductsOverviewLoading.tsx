@@ -26,14 +26,14 @@ export default function ProductsOverviewLoading() {
         </div>
       </LoadingSection>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <LoadingTableCard title="Top sellers" columns={['Product', 'Units', 'Sales', 'vs prev', 'Margin']} />
-        <LoadingTableCard title="Most viewed" columns={['Product', 'Views', 'Orders', 'View to order']} />
+        <LoadingTableCard title="Top sellers" columns={['Product', 'Units', 'Sales', 'vs prev', 'Margin']} numeric={['Units', 'Sales', 'vs prev', 'Margin']} section />
+        <LoadingTableCard title="Most viewed" columns={['Product', 'Views', 'Orders', 'View to order']} numeric={['Views', 'Orders', 'View to order']} section />
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <LoadingTableCard title="Never sold" columns={['Product', 'Views', 'Listed']} />
-        <LoadingTableCard title="Recently added" columns={['Product', 'Status', 'Added']} />
+        <LoadingTableCard title="Never sold" columns={['Product', 'Views', 'Listed']} numeric={['Views']} section />
+        <LoadingTableCard title="Recently added" columns={['Product', 'Status', 'Added']} section />
       </div>
-      <LoadingTableCard title="Price changes" columns={['Product', 'From', 'To', 'Change', 'Source', 'When']} />
+      <LoadingTableCard title="Price changes" columns={['Product', 'From', 'To', 'Change', 'Source', 'When']} numeric={['From', 'To', 'Change']} section />
     </div>
   )
 }

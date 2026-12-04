@@ -5,7 +5,7 @@ export default function InflationOverviewSkeleton() {
   return (
     <LoadingOverviewBody
       kpis={['Price runs', 'Products affected', 'Average change', 'Rolled back', 'Last run', 'Not repriced']}
-      panel={<LoadingTableCard title="Recent runs" columns={['Category', 'Change', 'Products', 'State', 'When']} />}
+      panel={<LoadingTableCard title="Recent runs" columns={['Category', 'Change', 'Products', 'State', 'When']} numeric={['Change', 'Products']} section />}
     />
   )
 }

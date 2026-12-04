@@ -1472,7 +1472,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       />
 
       {loading ? (
-        <LoadingTable columns={[...PO_SORT_COLS.map(c => c.label), 'Actions']} />
+        <LoadingTable columns={[...PO_SORT_COLS.map(c => c.label), 'Actions']} numeric={PO_SORT_COLS.filter(c => c.type === 'number').map(c => c.label)} />
       ) : (
         <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
           <div className="md:hidden p-4 space-y-3">

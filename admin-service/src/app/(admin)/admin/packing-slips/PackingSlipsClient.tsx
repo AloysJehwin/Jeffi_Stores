@@ -194,7 +194,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
         </div>
 
         {orders.length === 0 && list.loading ? (
-          <LoadingTable bare columns={['Order #', 'Customer', 'Date', 'Status', 'Total', 'Documents']} />
+          <LoadingTable bare columns={['Order #', 'Customer', 'Date', 'Status', 'Total', 'Documents']} numeric={['Total']} />
         ) : orders.length === 0 ? (
           <div className="px-4 py-12 text-center text-foreground-muted text-sm sm:px-5">
             {filters ? 'No orders match the current filters.' : 'No orders found for the selected date range.'}

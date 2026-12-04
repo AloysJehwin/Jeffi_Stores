@@ -8,13 +8,13 @@ export default function SubscriptionsOverviewSkeleton() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <LoadingSection title="Needs attention" lines={3} />
         <LoadingSection title="Failed renewals">
-          <LoadingTable bare rows={4} columns={['Customer', 'Product', 'Status', 'Per cycle']} />
+          <LoadingTable bare rows={4} columns={['Customer', 'Product', 'Status', 'Per cycle']} numeric={['Per cycle']} />
         </LoadingSection>
       </div>
       <LoadingChart title="Subscriptions over time" />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <LoadingSection title="Renewals due in 7 days">
-          <LoadingTable bare rows={4} columns={['Customer', 'Due', 'Amount']} />
+          <LoadingTable bare rows={4} columns={['Customer', 'Due', 'Amount']} numeric={['Amount']} />
         </LoadingSection>
         <LoadingSection title="MRR by product" lines={5} />
         <LoadingSection title="By plan" lines={4} />

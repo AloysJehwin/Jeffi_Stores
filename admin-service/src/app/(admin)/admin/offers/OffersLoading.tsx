@@ -8,7 +8,7 @@ export function OffersOverviewLoading() {
   return (
     <LoadingOverviewBody
       kpis={['Live offers', 'Ending in 7 days', 'Products on offer', 'Sales with offer', 'Orders with offer', 'Share of product sales']}
-      panel={<LoadingTableCard title="Product offers" columns={['Offer', 'Status', 'Ends', 'Products', 'Sales', 'vs prev']} />}
+      panel={<LoadingTableCard title="Product offers" columns={['Offer', 'Status', 'Ends', 'Products', 'Sales', 'vs prev']} numeric={['Products', 'Sales', 'vs prev']} section />}
     />
   )
 }
@@ -32,7 +32,7 @@ export function BankOffersLoading({ count = 3 }: { count?: number }) {
 
 /** The "Offers" tab table before its first rows arrive. */
 export function OffersListLoading() {
-  return <LoadingTable columns={['Offer', 'Link', 'Products', 'Status']} toolbar={0} />
+  return <LoadingTable columns={['Offer', 'Link', 'Products', 'Status']} numeric={['Products']} toolbar={0} />
 }
 
 /** Offer view / edit: details and change log beside the products in the offer. */

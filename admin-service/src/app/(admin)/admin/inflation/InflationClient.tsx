@@ -561,7 +561,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
               <ExportButton exportKey="inflation.history" />
             </div>
             {logsLoading ? (
-              <LoadingTable columns={[...LOG_COLS.map(c => c.label), '']} rows={4} bare />
+              <LoadingTable columns={[...LOG_COLS.map(c => c.label), '']} numeric={LOG_COLS.filter(c => c.type === 'number').map(c => c.label)} rows={4} bare />
             ) : logs.length === 0 && logList.error ? (
               <ErrorState
                 bare

@@ -97,7 +97,7 @@ function KpiRowSkeleton() {
 function CustomersListSection({ resolvedSearchParams }: { resolvedSearchParams: SP }) {
   const key = listKey(resolvedSearchParams)
   return (
-    <Suspense key={key} fallback={<LoadingTable columns={['Name', 'Email', 'Phone', 'Joined', 'Orders', 'Health', 'Status']} />}>
+    <Suspense key={key} fallback={<LoadingTable columns={['Name', 'Email', 'Phone', 'Joined', 'Orders', 'Health', 'Status']} numeric={['Orders']} />}>
       <CustomersListContent resolvedSearchParams={resolvedSearchParams} />
     </Suspense>
   )

@@ -10,7 +10,7 @@ export default function Loading() {
               <LoadingFacts labels={['Plan', 'Per cycle', 'Shipping / cycle', 'Type', 'Cycles paid', 'Commitment', 'Current period', 'Access until', 'Collected by', 'Razorpay ID', 'Consent', 'Started']} />
             </LoadingSection>
             <LoadingSection title="Cycles">
-              <LoadingTable bare rows={4} columns={['Cycle', 'Charged', 'Amount', 'Payment', 'Order']} />
+              <LoadingTable bare rows={4} columns={['Cycle', 'Charged', 'Amount', 'Payment', 'Order']} numeric={['Amount']} />
             </LoadingSection>
           </>
         }

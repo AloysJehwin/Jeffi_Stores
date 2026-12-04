@@ -18,10 +18,10 @@ export default function RfqsOverviewSkeleton() {
       />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <LoadingSection title="Top B2B customers">
-          <LoadingTable bare rows={5} columns={['Customer', 'RFQs', 'Converted', 'Quoted', 'Won']} />
+          <LoadingTable bare rows={5} columns={['Customer', 'RFQs', 'Converted', 'Quoted', 'Won']} numeric={['RFQs', 'Converted', 'Quoted', 'Won']} />
         </LoadingSection>
         <LoadingSection title="Waiting for a reply">
-          <LoadingTable bare rows={5} columns={['RFQ', 'Company', 'Status', 'Waiting']} />
+          <LoadingTable bare rows={5} columns={['RFQ', 'Company', 'Status', 'Waiting']} numeric={['Waiting']} />
         </LoadingSection>
       </div>
     </>

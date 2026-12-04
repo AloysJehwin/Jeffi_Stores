@@ -9,7 +9,7 @@ export default function Loading() {
         main={
           <div className="min-w-0 rounded-xl border border-border-default bg-surface-elevated">
             <h2 className="px-4 pb-3 pt-4 text-sm font-semibold uppercase tracking-wide text-foreground sm:px-5">Products</h2>
-            <LoadingTable columns={['Product', 'SKU', 'Price', 'Status']} bare />
+            <LoadingTable columns={['Product', 'SKU', 'Price', 'Status']} numeric={['Price']} bare />
           </div>
         }
         aside={

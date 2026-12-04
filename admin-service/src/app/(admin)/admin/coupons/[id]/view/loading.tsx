@@ -8,7 +8,7 @@ export default function Loading() {
       <LoadingEntitySplit
         main={
           <>
-            <LoadingTableCard title="Usage history" columns={['User', 'Order', 'Discount', 'Date']} />
+            <LoadingTableCard title="Usage history" columns={['User', 'Order', 'Discount', 'Date']} numeric={['Discount']} />
             <LoadingTableCard title="Eligible Users" columns={['User', 'Added At', 'Used']} rows={4} />
           </>
         }

@@ -9,7 +9,7 @@ export default function Loading() {
     >
       <LoadingSection title="Payments">
         <Sk className="mb-4 h-control w-48 rounded-lg" />
-        <LoadingTable bare rows={10} columns={['Order', 'Customer', 'Amount', 'UTR', 'When', 'Status', '']} />
+        <LoadingTable bare rows={10} columns={['Order', 'Customer', 'Amount', 'UTR', 'When', 'Status', '']} numeric={['Amount']} />
       </LoadingSection>
     </PageLoading>
   )
