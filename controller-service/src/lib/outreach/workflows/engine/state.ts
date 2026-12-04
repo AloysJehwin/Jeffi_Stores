@@ -9,6 +9,7 @@ import { toRun } from '../runs'
 import { getVersion, getWorkflowRow } from '../store'
 import { renderTemplateAsync, type ExpressionFailure } from '../template'
 import type { WorkflowGraph, WorkflowNode, WorkflowRowFull, WorkflowRunRow, WorkflowStepStatus } from '../types'
+import { cancelRunBranches, type Q } from './branches'
 import { emitWorkflowEvent } from './events'
 import { onFailure } from './failure'
 
@@ -110,13 +111,13 @@ const cap = (v: unknown): unknown => {
   return s.length <= MAX_STEP_BYTES ? v : { truncated: true, preview: s.slice(0, 2000) }
 }
 
-export async function recordStep(run: WorkflowRunRow, node: WorkflowNode, status: WorkflowStepStatus, port: string | null, input: unknown, output: unknown, error: string | null, startedAt: Date, attempt = 1): Promise<void> {
+export async function recordStep(run: WorkflowRunRow, node: WorkflowNode, status: WorkflowStepStatus, port: string | null, input: unknown, output: unknown, error: string | null, startedAt: Date, attempt = 1, branchId: string | null = null): Promise<void> {
   // Written only while this advancer still holds the lease.
   const r = await outreachPool().query(
-    `INSERT INTO workflow_steps (run_id, node_id, node_type, status, port, input, output, error, started_at, finished_at, seq, attempt)
-     SELECT $1::uuid, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8, $9::timestamptz, now(), $10::int, $11::int
+    `INSERT INTO workflow_steps (run_id, node_id, node_type, status, port, input, output, error, started_at, finished_at, seq, attempt, branch_id)
+     SELECT $1::uuid, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8, $9::timestamptz, now(), $10::int, $11::int, $13::uuid
       WHERE EXISTS (SELECT 1 FROM workflow_runs WHERE id = $1::uuid AND lease_token = $12::uuid)`,
-    [run.id, node.id, node.type, status, port, input == null ? null : JSON.stringify(cap(input)), output == null ? null : JSON.stringify(cap(output)), error, startedAt, run.steps, attempt, run.lease_token ?? null]
+    [run.id, node.id, node.type, status, port, input == null ? null : JSON.stringify(cap(input)), output == null ? null : JSON.stringify(cap(output)), error, startedAt, run.steps, attempt, run.lease_token ?? null, branchId]
   )
   if (r.rowCount === 0) log(`lease lost: step of run ${run.id} not written`)
 }
@@ -125,29 +126,44 @@ export async function recordStep(run: WorkflowRunRow, node: WorkflowNode, status
  * Writes the run's state. `lease` keeps it claimed a little longer; terminal and parked states release it. False when
  * the run was cancelled meanwhile: the write is refused so a cancel is never undone, and the caller stops.
  */
-export async function save(run: WorkflowRunRow, lease: boolean): Promise<boolean> {
-  const r = await outreachPool().query(
-    `UPDATE workflow_runs SET status = $2, current_node_id = $3, context = $4, wait = $5, wake_at = $6, steps = $7, outcome = $8, error = $9, finished_at = $10,
+export async function save(run: WorkflowRunRow, lease: boolean, extra?: (q: Q) => Promise<void>): Promise<boolean> {
+  const sql = `UPDATE workflow_runs SET status = $2, current_node_id = $3, context = $4, wait = $5, wake_at = $6, steps = $7, outcome = $8, error = $9, finished_at = $10,
             lease_until = $11, updated_at = now(), admitted_at = COALESCE(admitted_at, $12), advance_errors = 0, last_advance_error = NULL
-      WHERE id = $1 AND status IN ('running', 'waiting') AND lease_token = $13::uuid`,
-    [
-      run.id,
-      run.status,
-      run.current_node_id,
-      JSON.stringify(run.context),
-      run.wait ? JSON.stringify(run.wait) : null,
-      run.wake_at,
-      run.steps,
-      run.outcome,
-      run.error,
-      run.finished_at,
-      lease ? new Date(Date.now() + LEASE_MS) : null,
-      run.admitted_at ?? null,
-      run.lease_token ?? null,
-    ]
-  )
-  if (r.rowCount === 0) await noteRefused(run)
-  return r.rowCount !== 0
+      WHERE id = $1 AND status IN ('running', 'waiting') AND lease_token = $13::uuid`
+  const params = [
+    run.id,
+    run.status,
+    run.current_node_id,
+    JSON.stringify(run.context),
+    run.wait ? JSON.stringify(run.wait) : null,
+    run.wake_at,
+    run.steps,
+    run.outcome,
+    run.error,
+    run.finished_at,
+    lease ? new Date(Date.now() + LEASE_MS) : null,
+    run.admitted_at ?? null,
+    run.lease_token ?? null,
+  ]
+  let ok: boolean
+  if (!extra) ok = (await outreachPool().query(sql, params)).rowCount !== 0
+  else {
+    // The run's state and its branch rows change together or not at all.
+    const client = await outreachPool().connect()
+    try {
+      await client.query('BEGIN')
+      ok = (await client.query(sql, params)).rowCount !== 0
+      if (ok) await extra(client)
+      await client.query(ok ? 'COMMIT' : 'ROLLBACK')
+    } catch (e) {
+      await client.query('ROLLBACK').catch(() => {})
+      throw e
+    } finally {
+      client.release()
+    }
+  }
+  if (!ok) await noteRefused(run)
+  return ok
 }
 
 /** A refused write is either a cancel (status closed) or a lost lease (another advancer owns the run); the second is logged. */
@@ -178,6 +194,8 @@ export async function finish(run: WorkflowRunRow, status: 'completed' | 'failed'
   run.error = patch.error ?? null
   run.finished_at = new Date().toISOString()
   if (!(await save(run, false))) return
+  // Branches still open (a failure, an End, a time limit) are cancelled with the run.
+  if ((run.context as unknown as { _branched?: boolean })._branched) await cancelRunBranches(run.id).catch(() => {})
   const ms = Date.parse(run.finished_at) - Date.parse(run.started_at)
   await runLog(run, {
     level: status === 'failed' ? 'error' : 'info',
@@ -188,10 +206,27 @@ export async function finish(run: WorkflowRunRow, status: 'completed' | 'failed'
     nodeId: null,
   })
   if (run.subject_id) await recordEvent(run.subject_id, 'workflow_run_finished', { actor: 'workflow', data: { runId: run.id, workflowId: run.workflow_id, status, outcome: run.outcome, error: run.error } }).catch(() => {})
-  // A run started by a Sub-workflow node (source_ref 'sub:...') tells its parent, which waits for it.
-  if (run.source_ref?.startsWith('sub:')) {
+  // A child run (a Sub-workflow, a fan-out item, a re-run) tells its parent, which may wait for it (C9). The event goes to the
+  // parent run's subject, so a child about another contact still reaches it.
+  if (run.parent_run_id || /^(sub|each|call):/.test(run.source_ref ?? '')) {
     await runLog(run, { kind: 'event', message: 'Event out: workflow.finished (to the parent run)', data: { status, outcome: run.outcome }, nodeId: null })
-    await emitWorkflowEvent({ kind: 'workflow.finished', subjectType: run.subject_type, subjectId: run.subject_id, data: { runId: run.id, status, outcome: run.outcome } })
+    let subjectType = run.subject_type
+    let subjectId = run.subject_id
+    if (run.parent_run_id) {
+      const p = await outreachPool().query(`SELECT subject_type, subject_id FROM workflow_runs WHERE id = $1`, [run.parent_run_id]).catch(() => null)
+      const row = p?.rows?.[0]
+      if (row) {
+        subjectType = row.subject_type
+        subjectId = row.subject_id ?? null
+      }
+    }
+    await emitWorkflowEvent({
+      kind: 'workflow.finished',
+      subjectType,
+      subjectId,
+      data: { runId: run.id, parentRunId: run.parent_run_id ?? null, status, outcome: run.outcome, result: run.context.result ?? null },
+      dedupeKey: `finished:${run.id}`,
+    })
   }
   if (status === 'failed') await onFailure(run)
 }

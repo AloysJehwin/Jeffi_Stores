@@ -61,3 +61,7 @@ CREATE INDEX IF NOT EXISTS idx_workflow_events_due ON public.workflow_events (st
 -- WP2.3: triggers and webhooks
 CREATE INDEX IF NOT EXISTS idx_workflow_schedules_due ON public.workflow_schedules (next_at) WHERE active;
 CREATE INDEX IF NOT EXISTS idx_workflow_runs_resume_token ON public.workflow_runs ((wait->'match'->>'token')) WHERE status = 'waiting';
+
+-- WP2.1: parallel branches and Merge
+CREATE INDEX IF NOT EXISTS idx_workflow_run_branches_run ON public.workflow_run_branches (run_id, status);
+CREATE INDEX IF NOT EXISTS idx_workflow_run_branches_wait ON public.workflow_run_branches (status) WHERE status = 'waiting';

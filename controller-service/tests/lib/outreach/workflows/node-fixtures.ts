@@ -238,6 +238,9 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
     happy: out('found'),
     e2e: { outcomes: portOut('found'), status: ['completed'] },
   },
+  // The engine forks and joins these itself (engine/drive.ts); alone they are only the fallback the executors give.
+  'flow.parallel': { config: { branches: ['a', 'b'] }, happy: out('a'), e2e: { skip: 'a fork needs a merge to publish; engine-resilience and api-db/workflow-branches run it', outcomes: [], status: [] } },
+  'flow.merge': { config: { mode: 'all' }, happy: out('out'), e2e: { skip: 'a merge needs a fork before it; engine-resilience and api-db/workflow-branches run it', outcomes: [], status: [] } },
 
   'data.lookup': {
     config: { kind: 'contact' },

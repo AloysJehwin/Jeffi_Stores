@@ -45,3 +45,7 @@ ALTER TABLE ONLY public.workflow_settings ADD CONSTRAINT workflow_settings_error
 
 -- WP2.3: triggers and webhooks
 ALTER TABLE ONLY public.workflow_schedules ADD CONSTRAINT workflow_schedules_workflow_id_fkey FOREIGN KEY (workflow_id) REFERENCES public.workflows(id) ON DELETE CASCADE;
+
+-- WP2.1: parallel branches and Merge
+ALTER TABLE ONLY public.workflow_run_branches ADD CONSTRAINT workflow_run_branches_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.workflow_runs(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.workflow_run_branches ADD CONSTRAINT workflow_run_branches_parent_fkey FOREIGN KEY (parent_branch_id) REFERENCES public.workflow_run_branches(id) ON DELETE CASCADE;

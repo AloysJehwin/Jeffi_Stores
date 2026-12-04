@@ -13,9 +13,11 @@ export interface FakeDb {
   statements: string[]
   /** Lease renewals the heartbeat made. */
   heartbeats?: number
+  /** workflow_run_branches rows (WP2.1). */
+  branches: any[]
 }
 
-export const newDb = (contacts: Record<string, any> = {}): FakeDb => ({ runs: {}, steps: [], contacts, liveCall: false, tick: 1_800_000_000_000, statements: [] })
+export const newDb = (contacts: Record<string, any> = {}): FakeDb => ({ runs: {}, steps: [], contacts, liveCall: false, tick: 1_800_000_000_000, statements: [], branches: [] })
 
 /** `fallback` answers any SQL the engine does not issue (a node's own statements); by default they return no rows. */
 export function makePool(d: FakeDb, fallback: (sql: string, p: any[]) => { rows: any[] } | Promise<{ rows: any[] }> = () => ({ rows: [] })) {
@@ -84,7 +86,7 @@ export function makePool(d: FakeDb, fallback: (sql: string, p: any[]) => { rows:
     }
     if (s.startsWith('INSERT INTO workflow_steps')) {
       if (d.runs[p[0]]?.lease_token !== p[11]) return { rows: [], rowCount: 0 }
-      d.steps.push({ run_id: p[0], node_id: p[1], node_type: p[2], status: p[3], port: p[4], input: p[5] && JSON.parse(p[5]), output: p[6] && JSON.parse(p[6]), error: p[7] })
+      d.steps.push({ run_id: p[0], node_id: p[1], node_type: p[2], status: p[3], port: p[4], input: p[5] && JSON.parse(p[5]), output: p[6] && JSON.parse(p[6]), error: p[7], branch_id: p[12] ?? null })
       return { rows: [] }
     }
     if (s.startsWith("SELECT * FROM workflow_runs WHERE subject_type = 'contact'")) {
@@ -101,6 +103,28 @@ export function makePool(d: FakeDb, fallback: (sql: string, p: any[]) => { rows:
       return { rows: rows.map((r: any) => ({ ...r })) }
     }
     if (s.startsWith('SELECT w.*, v.graph AS version_graph')) return { rows: [] }
+    // Parallel branches (WP2.1): columns as in database/tables/workflow-branches.sql, params as in engine/branches.ts.
+    if (s.startsWith('INSERT INTO workflow_run_branches')) {
+      const j = (v: string | null) => (v ? JSON.parse(v) : null)
+      d.branches.push({ id: p[0], run_id: p[1], parent_branch_id: p[2], fork_node_id: p[3], fork_seq: p[4], exit: p[5], node_id: p[6], status: p[7], wait: j(p[8]), wake_at: p[9], output: j(p[10]), deadline_at: p[11], created_at: p[12], finished_at: p[13] })
+      return { rows: [], rowCount: 1 }
+    }
+    if (s.startsWith('UPDATE workflow_run_branches SET node_id = $2')) {
+      const b = d.branches.find(x => x.id === p[0])
+      if (b) Object.assign(b, { node_id: p[1], status: p[2], wait: p[3] ? JSON.parse(p[3]) : null, wake_at: p[4], output: p[5] ? JSON.parse(p[5]) : null, finished_at: p[6] })
+      return { rows: [], rowCount: b ? 1 : 0 }
+    }
+    if (s.startsWith("UPDATE workflow_run_branches SET status = 'cancelled'")) {
+      for (const b of d.branches) if (b.run_id === p[0] && ['running', 'waiting', 'arrived', 'joining', 'ended'].includes(b.status)) Object.assign(b, { status: 'cancelled', wait: null, wake_at: null })
+      return { rows: [] }
+    }
+    if (s.startsWith('SELECT * FROM workflow_run_branches WHERE run_id')) return { rows: d.branches.filter(b => b.run_id === p[0] && ['running', 'waiting', 'arrived', 'joining', 'ended'].includes(b.status)).map(b => ({ ...b })) }
+    if (s.startsWith('SELECT r.*, b.id AS branch_id')) {
+      const rows = d.branches
+        .filter(b => b.status === 'waiting' && b.wait && d.runs[b.run_id] && ['running', 'waiting'].includes(d.runs[b.run_id].status) && d.runs[b.run_id].subject_id === p[0] && (b.wait.event === p[1] || b.wait.events?.includes(p[1])))
+        .map(b => ({ ...d.runs[b.run_id], branch_id: b.id, branch_wait: b.wait }))
+      return { rows }
+    }
     return fallback(s, p)
   })
   return { query: q, connect: async () => ({ query: q, release: vi.fn() }) }

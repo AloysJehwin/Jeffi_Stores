@@ -9,6 +9,7 @@ import { INTEGRATION_NODES } from './node-manifest/integration'
 import { LIST_NODES } from './node-manifest/lists'
 import { LOGIC_NODES } from './node-manifest/logic'
 import { MESSAGE_NODES } from './node-manifest/messages'
+import { PARALLEL_NODES } from './node-manifest/parallel'
 import { PEOPLE_NODES } from './node-manifest/people'
 import { SHOWCASE_NODES } from './node-manifest/showcase'
 import { STORE_NODES } from './node-manifest/store'
@@ -31,6 +32,7 @@ export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
   ...WAIT_NODES,
   ...LOGIC_NODES,
   ...FLOW_NODES,
+  ...PARALLEL_NODES,
   ...DATA_NODES,
   ...LIST_NODES,
   ...AI_NODES,

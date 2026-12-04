@@ -50,3 +50,7 @@ ALTER TABLE ONLY public.workflow_events ADD CONSTRAINT workflow_events_status_ch
 
 -- WP2.3: triggers and webhooks
 ALTER TABLE ONLY public.workflow_schedules ADD CONSTRAINT workflow_schedules_pkey PRIMARY KEY (workflow_id, node_id);
+
+-- WP2.1: parallel branches and Merge
+ALTER TABLE ONLY public.workflow_run_branches ADD CONSTRAINT workflow_run_branches_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.workflow_run_branches ADD CONSTRAINT workflow_run_branches_status_check CHECK ((status = ANY (ARRAY['running'::text, 'waiting'::text, 'arrived'::text, 'joining'::text, 'ended'::text, 'done'::text, 'cancelled'::text])));

@@ -86,7 +86,8 @@ CREATE TABLE IF NOT EXISTS public.workflow_steps (
     started_at timestamp with time zone NOT NULL DEFAULT now(),
     finished_at timestamp with time zone,
     seq integer,                                       -- the run's step count when this node ran; ties log lines to the step
-    attempt integer NOT NULL DEFAULT 1                 -- 2.. for a node's retries
+    attempt integer NOT NULL DEFAULT 1,                -- 2.. for a node's retries
+    branch_id uuid                                     -- the parallel branch that ran it; NULL outside a fork
 );
 
 -- An execution starts one published version for a set of subjects with the inputs the workflow needs: rows typed or
