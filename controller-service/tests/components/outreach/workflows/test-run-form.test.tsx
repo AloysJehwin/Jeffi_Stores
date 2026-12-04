@@ -58,6 +58,12 @@ describe('TestRunForm (a test execution)', () => {
     expect(screen.getByText('1 of 5 rows')).toBeTruthy()
   })
 
+  it('notes that unpublished edits are not tested', async () => {
+    routes = { [`GET ${API}/executions/inputs`]: () => ({ fields: FIELDS }) }
+    render(<TestRunForm workflowId="w1" changed publishedVersion={3} />)
+    expect(await screen.findByText('Runs published v3, not your unpublished edits. Publish to test them.')).toBeTruthy()
+  })
+
   it('caps the grid at 5 rows', async () => {
     routes = { [`GET ${API}/executions/inputs`]: () => ({ fields: FIELDS }) }
     render(<TestRunForm workflowId="w1" />)
@@ -68,7 +74,7 @@ describe('TestRunForm (a test execution)', () => {
   })
 
   it('stays disabled until every field is filled, then posts a test execution and shows its runs', async () => {
-    const exec = { id: 'x1', workflowId: 'w1', workflowName: 'Intro', version: 1, mode: 'test', status: 'running', source: { kind: 'rows' }, total: 1, started: 1, counts: { running: 1, waiting: 0, completed: 0, failed: 0, cancelled: 0 }, scheduledAt: null, repeat: null, createdBy: null, createdAt: '2026-12-02T10:00:00Z', startedAt: null, finishedAt: null, error: null }
+    const exec = { id: 'x1', workflowId: 'w1', workflowName: 'Intro', version: 1, dry: false, mode: 'test', status: 'running', source: { kind: 'rows' }, total: 1, started: 1, counts: { running: 1, waiting: 0, completed: 0, failed: 0, cancelled: 0 }, scheduledAt: null, repeat: null, createdBy: null, createdAt: '2026-12-02T10:00:00Z', startedAt: null, finishedAt: null, error: null }
     routes = {
       [`GET ${API}/executions/inputs`]: () => ({ fields: FIELDS }),
       [`POST ${API}/executions`]: () => ({ execution: exec }),
@@ -106,7 +112,7 @@ describe('TestRunForm (a test execution)', () => {
   })
 
   it('links to the started run once the execution has one', async () => {
-    const exec = { id: 'x1', workflowId: 'w1', workflowName: 'Intro', version: 1, mode: 'test', status: 'running', source: { kind: 'rows' }, total: 1, started: 1, counts: { running: 1, waiting: 0, completed: 0, failed: 0, cancelled: 0 }, scheduledAt: null, repeat: null, createdBy: null, createdAt: '2026-12-02T10:00:00Z', startedAt: null, finishedAt: null, error: null }
+    const exec = { id: 'x1', workflowId: 'w1', workflowName: 'Intro', version: 1, dry: false, mode: 'test', status: 'running', source: { kind: 'rows' }, total: 1, started: 1, counts: { running: 1, waiting: 0, completed: 0, failed: 0, cancelled: 0 }, scheduledAt: null, repeat: null, createdBy: null, createdAt: '2026-12-02T10:00:00Z', startedAt: null, finishedAt: null, error: null }
     routes = {
       [`GET ${API}/executions/inputs`]: () => ({ fields: FIELDS }),
       [`POST ${API}/executions`]: () => ({ execution: exec }),

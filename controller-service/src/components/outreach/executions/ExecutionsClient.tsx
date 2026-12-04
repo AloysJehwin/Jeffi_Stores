@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Eye, ExternalLink, Plus, RefreshCw, Settings } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { api, Badge, Table, when, type Col } from '@/components/admin/kit/core'
+import { api, Badge, btnGhost, Table, when, type Col } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
 import IconButton from '@/components/ui/IconButton'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -11,8 +11,9 @@ import { executionPath, WF_API, type WorkflowItem } from '../workflows/types'
 import ExecutionDetail from './ExecutionDetail'
 import ExecutionSettings from './ExecutionSettings'
 import NewExecution from './NewExecution'
-import { EXEC_API, EXEC_STATUS_LABEL, EXEC_STATUS_TONE, REPEAT_LABEL, type ExecutionRow, type ExecStatus } from './types'
+import { EXEC_API, EXEC_STATUS_LABEL, EXEC_STATUS_TONE, isActiveExec, REPEAT_LABEL, type ExecutionRow, type ExecStatus } from './types'
 
+const PAGE = 100
 const STATUS_FILTERS = [{ value: '', label: 'All statuses' }, ...(Object.keys(EXEC_STATUS_LABEL) as ExecStatus[]).map(s => ({ value: s, label: EXEC_STATUS_LABEL[s] }))]
 
 /** The Executions tab: every execution with its progress, a new-execution form, the settings panel, and one execution opened below. */
@@ -25,21 +26,48 @@ export default function ExecutionsClient() {
   const [error, setError] = useState<string | null>(null)
   const [panel, setPanel] = useState<'new' | 'settings' | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
+  const [more, setMore] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
 
-  const load = useCallback(async () => {
-    const qs = new URLSearchParams({ limit: '100' })
+  const query = useCallback((before?: string) => {
+    const qs = new URLSearchParams({ limit: String(PAGE) })
     if (workflowId) qs.set('workflowId', workflowId)
     if (status) qs.set('status', status)
-    const { ok, data } = await api<{ executions: ExecutionRow[] }>(`${EXEC_API}?${qs}`)
+    if (before) qs.set('before', before)
+    return `${EXEC_API}?${qs}`
+  }, [workflowId, status])
+  // A refresh reloads the first page and keeps the pages loaded below it.
+  const load = useCallback(async () => {
+    const { ok, data } = await api<{ executions: ExecutionRow[] }>(query())
     if (!ok) return setError(data.error || 'Could not load the executions')
     setError(null)
-    setRows(data.executions)
-  }, [workflowId, status])
+    setRows(prev => {
+      const fresh = new Set(data.executions.map(x => x.id))
+      const tail = prev && prev.length > PAGE ? prev.slice(PAGE).filter(x => !fresh.has(x.id)) : []
+      return [...data.executions, ...tail]
+    })
+    setMore(m => (m || data.executions.length >= PAGE))
+  }, [query])
+  useEffect(() => {
+    setRows(null)
+    setMore(false)
+  }, [query])
+  const anyActive = !!rows?.some(r => isActiveExec(r.status))
   useEffect(() => {
     load()
-    const t = setInterval(load, 15000)
+    const t = setInterval(load, anyActive ? 5000 : 30000)
     return () => clearInterval(t)
-  }, [load])
+  }, [load, anyActive])
+  async function loadMore() {
+    const last = rows?.[rows.length - 1]
+    if (!last) return
+    setLoadingMore(true)
+    const { ok, data } = await api<{ executions: ExecutionRow[] }>(query(last.createdAt))
+    setLoadingMore(false)
+    if (!ok) return setError(data.error || 'Could not load more executions')
+    setRows(prev => [...(prev ?? []), ...data.executions])
+    setMore(data.executions.length >= PAGE)
+  }
   useEffect(() => {
     api<{ workflows: WorkflowItem[] }>(WF_API).then(({ ok, data }) => ok && setWorkflows(data.workflows.filter(w => !w.archived_at && (!w.scope || w.scope === 'outreach'))))
   }, [])
@@ -51,11 +79,11 @@ export default function ExecutionsClient() {
       sort: r => r.workflowName,
       render: r => (
         <button type="button" className="text-left text-sm font-medium text-foreground hover:underline" onClick={() => setOpenId(r.id)}>
-          {r.workflowName} <span className="text-xs font-normal text-foreground-muted">{`v${r.version}`}</span>
+          {r.workflowName} {r.version != null && <span className="text-xs font-normal text-foreground-muted">{`v${r.version}`}</span>}
         </button>
       ),
     },
-    { key: 'mode', label: 'Mode', sort: r => r.mode, render: r => <Badge tone={r.mode === 'test' ? 'amber' : 'blue'}>{r.mode === 'test' ? 'Test' : 'Production'}</Badge> },
+    { key: 'mode', label: 'Mode', sort: r => r.mode, render: r => <span className="inline-flex flex-wrap gap-1"><Badge tone={r.mode === 'test' ? 'amber' : 'blue'}>{r.mode === 'test' ? 'Test' : 'Production'}</Badge>{r.dry && <Badge tone="muted">Dry run</Badge>}</span> },
     { key: 'status', label: 'Status', sort: r => r.status, render: r => <Badge tone={EXEC_STATUS_TONE[r.status]}>{EXEC_STATUS_LABEL[r.status]}</Badge> },
     { key: 'source', label: 'Source', render: r => (r.source.kind === 'list' ? r.source.listName ?? 'List' : `${r.total} row${r.total === 1 ? '' : 's'}`) },
     {
@@ -72,7 +100,12 @@ export default function ExecutionsClient() {
       key: 'scheduled',
       label: 'Scheduled',
       sort: r => r.scheduledAt ?? '',
-      render: r => (r.scheduledAt || (r.repeat && r.repeat !== 'none') ? [r.scheduledAt ? when(r.scheduledAt) : null, r.repeat && r.repeat !== 'none' ? REPEAT_LABEL[r.repeat] : null].filter(Boolean).join(' · ') : 'Now'),
+      render: r => {
+        const rep = r.repeat && r.repeat !== 'none' ? REPEAT_LABEL[r.repeat] : null
+        // Due when it was made (within a minute) and not repeating: it started right away.
+        const now = !r.scheduledAt || Math.abs(Date.parse(r.scheduledAt) - Date.parse(r.createdAt)) <= 60_000
+        return now && !rep ? 'Now' : [r.scheduledAt ? when(r.scheduledAt) : null, rep].filter(Boolean).join(' · ')
+      },
     },
     { key: 'by', label: 'Started by', render: r => r.createdBy ?? '-' },
     { key: 'when', label: 'When', sort: r => r.createdAt, render: r => when(r.createdAt) },
@@ -101,7 +134,7 @@ export default function ExecutionsClient() {
           }}
         />
       )}
-      {openId && <ExecutionDetail key={openId} executionId={openId} onClose={() => setOpenId(null)} onChanged={load} />}
+      {openId && <ExecutionDetail key={openId} executionId={openId} onClose={() => setOpenId(null)} onChanged={load} onOpen={id => { setOpenId(id); load() }} />}
 
       <Card
         title="Executions"
@@ -121,7 +154,14 @@ export default function ExecutionsClient() {
         ) : !rows ? (
           <div className="h-24 animate-pulse rounded-lg bg-surface-secondary" />
         ) : (
-          <Table rows={rows} cols={cols} rowKey={r => r.id} empty="No executions yet. Start one with New execution." noun="executions" />
+          <>
+            <Table rows={rows} cols={cols} rowKey={r => r.id} empty="No executions yet. Start one with New execution." noun="executions" />
+            {more && (
+              <div className="mt-3 flex justify-center">
+                <button type="button" className={btnGhost} disabled={loadingMore} onClick={loadMore}>{loadingMore ? 'Loading…' : 'Load more'}</button>
+              </div>
+            )}
+          </>
         )}
       </Card>
     </div>

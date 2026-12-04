@@ -82,7 +82,7 @@ export function toStep(r: any): WorkflowStepRow {
   }
 }
 
-const stopped = async (c: Pick<OutreachContact, 'status' | 'opted_out_at' | 'phone'>) => !!c.opted_out_at || c.status === 'opted_out' || c.status === 'suppressed' || (await isSuppressed(c.phone))
+export const stopped = async (c: Pick<OutreachContact, 'status' | 'opted_out_at' | 'phone'>) => !!c.opted_out_at || c.status === 'opted_out' || c.status === 'suppressed' || (await isSuppressed(c.phone))
 
 // ---- contacts ----
 

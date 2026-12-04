@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "e6bfd73af079652e508e04ef6be9eceb8f174b98131305f4159564ad62a230e5",
+ "manifestHash": "fea874aaf74c55a00b180c9e858d0936c069fc8a7326ccf3f9232b475d70742a",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -58272,6 +58272,32 @@
    "command": "platform outreach-executions get"
   },
   {
+   "id": "platform POST /api/admin/ecom/outreach/executions/{id}/again",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/executions/{id}/again",
+   "gatewayPath": "/v1/platform/ecom/outreach/executions/{id}/again",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/executions/[id]/again/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "noBody": true,
+   "summary": "POST → 201 { execution }: a new execution with the same workflow, mode, dry and subjects (stored rows or list), due now, no repeat. 400 { error, missing?, rows? } when the subjects no longer pass; 404 when the execution is not found.",
+   "command": "platform outreach-executions again"
+  },
+  {
    "id": "platform POST /api/admin/ecom/outreach/executions/{id}/cancel",
    "host": "platform",
    "method": "POST",
@@ -58324,6 +58350,52 @@
    "body": null,
    "summary": "GET ?workflowId= → { fields: { path, label, required, source }[], listColumns }: what every subject of an execution must carry, and the column names a list must cover for it.",
    "command": "platform outreach-executions inputs"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/executions/lookup",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/executions/lookup",
+   "gatewayPath": "/v1/platform/ecom/outreach/executions/lookup",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/executions/lookup/route.ts",
+   "pathParams": [],
+   "query": [
+    "kind",
+    "q",
+    "tenant"
+   ],
+   "queryParams": [
+    {
+     "name": "kind",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "store",
+       "owner"
+      ]
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "tenant",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET ?kind=store&q= → { stores: { id, slug, name, status, ownerEmail }[] } (newest when q is empty); GET ?kind=owner&tenant=<id, slug or name> → { store: { id, slug, name }, owners: { id, name, email, phoneLast4, phoneVerified }[] }, first…",
+   "command": "platform outreach-executions lookup"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/jobs/{jobId}",

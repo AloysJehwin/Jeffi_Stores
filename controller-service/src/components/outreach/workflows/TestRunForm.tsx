@@ -9,13 +9,13 @@ import ExecutionDetail, { skipReason } from '../executions/ExecutionDetail'
 import InputsGrid from '../executions/InputsGrid'
 import { useInputFields } from '../executions/useInputFields'
 import { executionPath, runPath } from './types'
-import { blankRow, EXEC_API, filledRows, missingIn, TEST_MAX_ROWS, type ExecutionDetailData, type ExecutionRow, type InputRow, type RowIssue } from '../executions/types'
+import { blankRow, EXEC_API, filledRows, missingIn, startedToast, TEST_MAX_ROWS, type ExecutionDetailData, type ExecutionRow, type InputRow, type RowIssue } from '../executions/types'
 
 /**
  * A test is an execution of 1 to 5 subjects: the same inputs, nodes, channels and guards as production. A test to a
  * real number really calls and messages it.
  */
-export default function TestRunForm({ workflowId, disabled, onStarted }: { workflowId: string; disabled?: boolean; onStarted?: (executionId: string) => void }) {
+export default function TestRunForm({ workflowId, disabled, onStarted, changed, publishedVersion }: { workflowId: string; disabled?: boolean; onStarted?: (executionId: string) => void; changed?: boolean; publishedVersion?: number }) {
   const toast = useActionToast()
   const { fields, error } = useInputFields(workflowId)
   const [rows, setRows] = useState<InputRow[]>([blankRow()])
@@ -69,7 +69,8 @@ export default function TestRunForm({ workflowId, disabled, onStarted }: { workf
       setRefusal(data.error || 'Could not start the test execution')
       return toast.error(data.error || 'Could not start the test execution')
     }
-    toast.success(dry ? 'Dry run started' : 'Test execution started')
+    const t = startedToast(data.execution, dry ? 'Dry run started' : 'Test execution started')
+    toast[t.kind](t.text)
     setStarted(data.execution.id)
     onStarted?.(data.execution.id)
   }
@@ -77,6 +78,7 @@ export default function TestRunForm({ workflowId, disabled, onStarted }: { workf
   return (
     <div className="space-y-4">
       <Card title="Test execution" hint="Runs the published version for 1 to 5 subjects, exactly like production: the same inputs, channels and guards. A test to a real number really calls and messages it.">
+        {changed && <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">{`Runs published v${publishedVersion}, not your unpublished edits. Publish to test them.`}</p>}
         {!fields.length && <p className="mb-3 text-sm text-foreground-muted">This workflow needs no extra fields; each row is one subject.</p>}
         <label className="mb-3 flex items-center gap-2 text-sm text-foreground">
           <input type="checkbox" checked={dry} onChange={e => setDry(e.target.checked)} disabled={disabled || busy} aria-label="Dry run (sends nothing)" />

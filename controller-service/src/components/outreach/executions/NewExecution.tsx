@@ -11,7 +11,7 @@ import { WF_API, type WorkflowItem } from '../workflows/types'
 import InputsGrid from './InputsGrid'
 import { useInputFields } from './useInputFields'
 import {
-  blankRow, csvToRows, EXEC_API, filledRows, mapHeaders, missingIn, parseCsv, REPEAT_LABEL, TEST_MAX_ROWS,
+  blankRow, csvToRows, EXEC_API, filledRows, mapHeaders, missingIn, parseCsv, REPEAT_LABEL, startedToast, TEST_MAX_ROWS,
   type ExecMode, type ExecutionRow, type InputRow, type Repeat, type RowIssue,
 } from './types'
 
@@ -55,7 +55,7 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
 
   useEffect(() => {
     api<{ workflows: WorkflowItem[] }>(WF_API).then(({ ok, data }) => {
-      if (ok) setWorkflows(data.workflows.filter(w => !w.archived_at && !!w.current_version_id && (!w.scope || w.scope === 'outreach')))
+      if (ok) setWorkflows(data.workflows.filter(w => !w.archived_at && (w.published ?? !!w.current_version_id) && (!w.scope || w.scope === 'outreach')))
       else setError(data.error || 'Could not load the workflows')
     })
   }, [])
@@ -90,6 +90,7 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
     setMode(m)
     setConfirm(false)
     if (m === 'test') {
+      setRepeat('none')
       setSource('rows')
       setRows(r => r.slice(0, TEST_MAX_ROWS))
     }
@@ -128,7 +129,8 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
       setError(data.error || 'Could not start the execution')
       return
     }
-    toast.success(test ? (dry ? 'Dry run started' : 'Test execution started') : 'Execution started')
+    const t = startedToast(data.execution, test ? (dry ? 'Dry run started' : 'Test execution started') : 'Execution started')
+    toast[t.kind](t.text)
     onCreated(data.execution)
   }
 
@@ -272,10 +274,12 @@ export default function NewExecution({ onCreated, onClose }: { onCreated: (e: Ex
                   <input type="datetime-local" aria-label="Start at" className={inputCls} value={at} onChange={e => setAt(e.target.value)} />
                 </label>
               )}
-              <label className="block space-y-1 text-xs text-foreground-muted">
-                Repeat
-                <AdminSelect ariaLabel="Repeat" className="w-full" value={repeat} onChange={v => setRepeat(v as Repeat)} options={(Object.keys(REPEAT_LABEL) as Repeat[]).map(r => ({ value: r, label: REPEAT_LABEL[r] }))} />
-              </label>
+              {!test && (
+                <label className="block space-y-1 text-xs text-foreground-muted">
+                  Repeat
+                  <AdminSelect ariaLabel="Repeat" className="w-full" value={repeat} onChange={v => setRepeat(v as Repeat)} options={(Object.keys(REPEAT_LABEL) as Repeat[]).map(r => ({ value: r, label: REPEAT_LABEL[r] }))} />
+                </label>
+              )}
             </div>
           </>
         )}

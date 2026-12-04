@@ -50,7 +50,7 @@ import ExecutionsClient from '@controller/components/outreach/executions/Executi
 import ExecutionDetail from '@controller/components/outreach/executions/ExecutionDetail'
 
 const row = (o: object = {}) => ({
-  id: 'x1', workflowId: 'w1', workflowName: 'Intro', version: 2, mode: 'production', status: 'running', source: { kind: 'list', listId: 'l1', listName: 'Pune leads' }, total: 40, started: 25,
+  id: 'x1', workflowId: 'w1', workflowName: 'Intro', version: 2, dry: false, mode: 'production', status: 'running', source: { kind: 'list', listId: 'l1', listName: 'Pune leads' }, total: 40, started: 25,
   counts: { running: 3, waiting: 4, completed: 15, failed: 3, cancelled: 0 }, scheduledAt: '2026-12-05T04:30:00Z', repeat: 'daily', createdBy: 'asha@jeffi.in', createdAt: '2026-12-02T10:00:00Z',
   startedAt: '2026-12-02T10:01:00Z', finishedAt: null, error: null, ...o,
 })
@@ -122,3 +122,33 @@ describe('ExecutionDetail', () => {
     expect(await screen.findByText('Not found')).toBeTruthy()
   })
 })
+
+describe('ExecutionDetail extras', () => {
+  it('shows the dry badge, a runs-cap note, no version when null, and runs again', async () => {
+    routes = {
+      [`GET ${API}/executions/x1`]: () => ({ execution: row({ dry: true, version: null }), runs: [run], runsTotal: 350 }),
+      [`POST ${API}/executions/x1/again`]: () => ({ execution: row({ id: 'x9' }) }),
+    }
+    const onOpen = vi.fn()
+    render(<ExecutionDetail executionId="x1" onClose={vi.fn()} onOpen={onOpen} />)
+    expect(await screen.findByText('Dry run')).toBeTruthy()
+    expect(screen.getByText(/Showing the newest 1 of 350 runs/)).toBeTruthy()
+    expect(screen.queryByText(/ · v2/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Run again' }))
+    await waitFor(() => expect(onOpen).toHaveBeenCalledWith('x9'))
+  })
+
+  it('links a test with one run to it', async () => {
+    routes = { [`GET ${API}/executions/x1`]: () => ({ execution: row({ mode: 'test', status: 'completed' }), runs: [run], runsTotal: 1 }) }
+    render(<ExecutionDetail executionId="x1" onClose={vi.fn()} />)
+    const links = await screen.findAllByRole('link', { name: 'Open run' })
+    expect(links.some(l => l.getAttribute('href') === '/workflows/runs/r1')).toBe(true)
+  })
+
+  it('names the new skip reasons', async () => {
+    routes = { [`GET ${API}/executions/x1`]: () => ({ execution: row({ status: 'completed', skippedCount: 1, skipped: [{ row: 0, reason: 'not_active' }] }), runs: [], runsTotal: 0 }) }
+    render(<ExecutionDetail executionId="x1" onClose={vi.fn()} />)
+    expect(await screen.findByText(/The workflow is paused/)).toBeTruthy()
+  })
+})
+

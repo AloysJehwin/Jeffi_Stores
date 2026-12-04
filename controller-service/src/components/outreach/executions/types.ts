@@ -18,7 +18,8 @@ export interface ExecutionRow {
   id: string
   workflowId: string
   workflowName: string
-  version: number
+  version: number | null
+  dry: boolean
   mode: ExecMode
   status: ExecStatus
   source: { kind: 'rows' | 'list'; listId?: string; listName?: string }
@@ -40,6 +41,7 @@ export interface ExecutionRow {
 export interface ExecutionDetailData {
   execution: ExecutionRow
   runs: RunListRow[]
+  runsTotal: number
 }
 
 /** A subject's values, keyed by input field path. */
@@ -49,6 +51,7 @@ export type InputRow = Record<string, string>
 export interface RowIssue {
   row: number
   missing: string[]
+  error?: string
 }
 
 export const EXEC_STATUS_LABEL: Record<ExecStatus, string> = {
@@ -60,6 +63,15 @@ export const EXEC_STATUS_TONE: Record<ExecStatus, 'blue' | 'amber' | 'green' | '
 export const REPEAT_LABEL: Record<Repeat, string> = { none: 'Does not repeat', daily: 'Daily', weekly: 'Weekly' }
 
 export const TEST_MAX_ROWS = 5
+
+export const isActiveExec = (s: ExecStatus) => s === 'scheduled' || s === 'starting' || s === 'running'
+
+/** The toast for a created execution: failed, partly skipped, or started. */
+export function startedToast(e: ExecutionRow, ok: string): { kind: 'error' | 'warning' | 'success'; text: string } {
+  if (e.status === 'failed') return { kind: 'error', text: e.error ?? 'No run started' }
+  if ((e.skippedCount ?? 0) > 0) return { kind: 'warning', text: `Started ${e.started} of ${e.total}; ${e.skippedCount} skipped` }
+  return { kind: 'success', text: ok }
+}
 
 export const blankRow = (): InputRow => ({})
 export const isBlank = (v: string | undefined) => !v || !v.trim()

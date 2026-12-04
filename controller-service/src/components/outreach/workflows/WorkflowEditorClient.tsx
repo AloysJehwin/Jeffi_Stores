@@ -677,7 +677,7 @@ function Editor({ workflowId }: { workflowId: string }) {
           </button>
           <IconButton icon={Settings} label="Workflow settings" onClick={() => setSide(p => (p === 'settings' ? null : 'settings'))} />
           <IconButton icon={History} label="Versions" onClick={() => setSide(p => (p === 'versions' ? null : 'versions'))} />
-          <IconButton icon={FlaskConical} label="Test run" disabled={!published} onClick={() => setPanel(p => (p === 'test' ? null : 'test'))} />
+          <span title={published ? undefined : 'Publish the workflow to test it'}><IconButton icon={FlaskConical} label="Test run" disabled={!published} onClick={() => setPanel(p => (p === 'test' ? null : 'test'))} /></span>
           {hasWebhook && <IconButton icon={Webhook} label="Webhook" onClick={() => setPanel(p => (p === 'webhook' ? null : 'webhook'))} />}
         </div>
       </div>
@@ -698,7 +698,7 @@ function Editor({ workflowId }: { workflowId: string }) {
         </div>
       )}
 
-      {panel === 'test' && <TestRunForm workflowId={workflowId} disabled={dis} onStarted={() => setRunsKey(k => k + 1)} />}
+      {panel === 'test' && <TestRunForm workflowId={workflowId} disabled={dis} changed={changed} publishedVersion={current?.version} onStarted={() => setRunsKey(k => k + 1)} />}
       {panel === 'webhook' && hasWebhook && (
         <Card
           title="Webhook"

@@ -21,6 +21,7 @@ vi.mock('@controller/lib/outreach/workflows/runs', () => ({
   upsertWorkflowContact: (...a: unknown[]) => h.upsert(...a),
   listRuns: vi.fn(async () => []),
   cancelRun: vi.fn(),
+  stopped: async () => false,
 }))
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({ advanceRun: (...a: unknown[]) => h.advanceRun(...a) }))
 vi.mock('@controller/lib/outreach/workflows/store', () => {

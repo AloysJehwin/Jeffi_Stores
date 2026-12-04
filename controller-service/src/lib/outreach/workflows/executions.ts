@@ -2,10 +2,12 @@ import { maskPhone } from '../agent/guards'
 import { outreachPool } from '../db'
 import { recordEvent } from '../events'
 import { getList } from '../lists'
-import { normalizePhone } from '../phone'
+import { checkRows, checkTestRows, ExecutionInputError, rowContact, text } from './execution-rows'
 import { cancelRun, listRuns, requiredRunInputs, startRun, upsertWorkflowContact, type RunInputField, type WorkflowRunListRow } from './runs'
 import { getWorkflowRow, WorkflowError } from './store'
 import type { WorkflowActor } from './types'
+
+export { ExecutionInputError }
 
 // Executions: one start of a workflow's published version for a set of subjects (workflow_executions). Test and
 // production run the same way; a test only takes 1 to 5 subjects. Runs are created in batches by the cron (50 a tick),
@@ -67,18 +69,8 @@ export interface CreateExecutionInput {
   dry?: boolean
 }
 
-/** A refusal the route answers with 400 { error, missing?, rows? }. `row` is the index into the submitted rows. */
-export class ExecutionInputError extends WorkflowError {
-  constructor(message: string, public missing?: string[], public rows?: { row: number; missing: string[] }[]) {
-    super(message, 400)
-    this.name = 'ExecutionInputError'
-  }
-}
-
 const iso = (v: unknown): string => (v instanceof Date ? v.toISOString() : String(v))
 const isoOrNull = (v: unknown): string | null => (v == null ? null : iso(v))
-const present = (v: unknown) => v !== undefined && v !== null && !(typeof v === 'string' && v.trim() === '')
-const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '')
 
 const CONTACT_FIELDS = new Set(['phone', 'name', 'owner_name', 'business_name', 'source', 'category', 'city', 'address', 'language'])
 
@@ -171,16 +163,8 @@ export async function createExecution(input: CreateExecutionInput, actor: Workfl
     const max = input.mode === 'test' ? TEST_MAX : ROWS_MAX
     if (rows.length > max) throw new ExecutionInputError(input.mode === 'test' ? `A test takes 1 to ${TEST_MAX} subjects` : `At most ${ROWS_MAX} rows; use a list for more`)
     inputs = rows.map(r => flatten(r && typeof r === 'object' ? r : {}))
-    const bad: { row: number; missing: string[] }[] = []
-    inputs.forEach((row, i) => {
-      const missing = required.filter(f => !present(row[f.path])).map(f => f.path)
-      if (present(row.phone) && !normalizePhone(row.phone) && !missing.includes('phone')) missing.push('phone')
-      if (missing.length) bad.push({ row: i, missing })
-    })
-    if (bad.length) {
-      const names = [...new Set(bad.flatMap(b => b.missing))]
-      throw new ExecutionInputError(`Every subject needs everything a real run carries. Missing: ${names.map(n => fields.find(f => f.path === n)?.label ?? n).join(', ')}`, names, bad)
-    }
+    checkRows(inputs, fields)
+    if (input.mode === 'test') await checkTestRows(inputs, wf.audience ?? 'lead', !!input.dry, fields)
     source = { kind: 'rows' }
     total = inputs.length
   }
@@ -192,6 +176,7 @@ export async function createExecution(input: CreateExecutionInput, actor: Workfl
     if (Number.isNaN(at.getTime())) throw new ExecutionInputError('schedule.at is not a date')
   }
   const repeat = input.schedule?.repeat ?? null
+  if (repeat && input.mode === 'test') throw new ExecutionInputError('A test runs once; repeat is for production')
   if (repeat && repeat !== 'daily' && repeat !== 'weekly') throw new ExecutionInputError('schedule.repeat must be daily or weekly')
 
   const ins = await outreachPool().query(
@@ -303,8 +288,8 @@ async function startBatch(id: string, now: Date): Promise<{ sum: BatchSummary; r
         const n = startedSoFar + tried
         const label = text(row.phone) ? maskPhone(text(row.phone)) : undefined
         await (async () => {
-          const { phone, name, owner_name, business_name, ...rest } = row
-          const made = await upsertWorkflowContact(audience, { phone: text(phone), name: text(name) || text(owner_name) || null, businessName: text(business_name) || null, extra: { ...rest, ...(owner_name ? { owner_name } : {}) } })
+          const { input, rest } = rowContact(row)
+          const made = await upsertWorkflowContact(audience, input)
           const trigger: Record<string, unknown> = {}
           for (const [k, v] of Object.entries(rest)) if (!CONTACT_FIELDS.has(k)) trigger[k] = v
           await start(n, made.id, trigger, label)
@@ -348,6 +333,11 @@ const SKIP_WORDS: Record<string, string> = {
   not_test_number: "not one of the program's test numbers",
   no_contact: 'contact not found',
   not_published: 'the workflow is not published',
+  not_active: 'the workflow is paused',
+  not_found: 'the workflow was not found',
+  no_trigger: 'the published version has no trigger',
+  node_missing: 'the start step is not in the published version',
+  unsupported_subject: 'not a contact this workflow can run for',
 }
 
 /** "2 already have an open run of this workflow; 1 invalid: ..." */
@@ -372,9 +362,9 @@ async function insertNextOccurrence(client: { query: (sql: string, params?: unkn
   const dup = await client.query(`SELECT 1 FROM workflow_executions WHERE parent_id = $1 AND scheduled_at = $2 LIMIT 1`, [parentId, next])
   if (dup.rows.length) return
   const r = await client.query(
-    `INSERT INTO workflow_executions (workflow_id, version_id, mode, source, inputs, total, scheduled_at, repeat, parent_id, created_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
-    [e.workflow_id, e.version_id, e.mode, JSON.stringify(e.source), JSON.stringify(e.inputs ?? []), total, next, e.repeat, parentId, e.created_by]
+    `INSERT INTO workflow_executions (workflow_id, version_id, mode, source, inputs, total, scheduled_at, repeat, parent_id, created_by, dry)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
+    [e.workflow_id, e.version_id, e.mode, JSON.stringify(e.source), JSON.stringify(e.inputs ?? []), total, next, e.repeat, parentId, e.created_by, !!e.dry]
   )
   await recordEvent(null, 'execution_repeat_scheduled', { actor: 'executions', data: { executionId: r.rows[0].id, parentId, workflowId: e.workflow_id, scheduledAt: next.toISOString() } }, client as never).catch(() => {})
 }
@@ -453,12 +443,23 @@ export async function listExecutions(f: { workflowId?: string; status?: Executio
   return r.rows.map(toExecution)
 }
 
-/** The execution and its newest 200 runs (the shape listRuns returns). */
-export async function getExecution(id: string): Promise<{ execution: ExecutionRow; runs: WorkflowRunListRow[] } | null> {
+/** The execution, its newest 200 runs (the shape listRuns returns) and how many runs it has in all. */
+export async function getExecution(id: string): Promise<{ execution: ExecutionRow; runs: WorkflowRunListRow[]; runsTotal: number } | null> {
   await refreshExecution(id).catch(() => {})
   const execution = await fetchExecution(id)
   if (!execution) return null
-  return { execution, runs: await listRuns(execution.workflowId, { executionId: id, limit: 200 }) }
+  const [runs, n] = await Promise.all([listRuns(execution.workflowId, { executionId: id, limit: 200 }), outreachPool().query(`SELECT count(*)::int AS n FROM workflow_runs WHERE execution_id = $1`, [id])])
+  return { execution, runs, runsTotal: Number(n.rows[0]?.n ?? 0) }
+}
+
+/** Starts the same execution again: same workflow, mode, dry and subjects, due now, no repeat. */
+export async function againExecution(id: string, actor: WorkflowActor): Promise<ExecutionRow> {
+  const r = await outreachPool().query(`SELECT workflow_id, mode, dry, source, inputs FROM workflow_executions WHERE id = $1`, [id])
+  const e = r.rows[0]
+  if (!e) throw new WorkflowError('Execution not found', 404)
+  const src = (e.source ?? {}) as { kind?: string; listId?: string }
+  const source: ExecutionSourceInput = src.kind === 'list' && src.listId ? { kind: 'list', listId: src.listId } : { kind: 'rows', rows: (e.inputs ?? []) as Record<string, unknown>[] }
+  return createExecution({ workflowId: e.workflow_id, mode: e.mode, dry: !!e.dry, source }, actor)
 }
 
 /** Stops an execution that has not finished: its open runs are cancelled, its repeat (and the next occurrences waiting) stop. Null when it was already over. */

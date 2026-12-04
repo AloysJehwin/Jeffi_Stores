@@ -34,7 +34,7 @@ const startOfDay = (d: string) => new Date(`${d}T00:00:00`).toISOString()
 const endOfDay = (d: string) => new Date(`${d}T23:59:59.999`).toISOString()
 
 /** The Runs tab: every run of every workflow, filterable, newest first, loaded by cursor. */
-export default function RunsSearchClient() {
+export default function RunsSearchClient({ executionId: execFromUrl }: { executionId?: string } = {}) {
   const [workflows, setWorkflows] = useState<WorkflowItem[]>([])
   const [workflowId, setWorkflowId] = useState('')
   const [wfText, setWfText] = useState('')
@@ -49,6 +49,7 @@ export default function RunsSearchClient() {
   const [node, setNode] = useState('')
   const [metaText, setMetaText] = useState('')
   const [fail, setFail] = useState<{ node: string; code: string } | null>(null)
+  const [executionId, setExecutionId] = useState(execFromUrl ?? '')
   const [showFailures, setShowFailures] = useState(false)
   const [qText, setQText] = useState('')
   const [q, setQ] = useState('')
@@ -75,6 +76,7 @@ export default function RunsSearchClient() {
   const filters = useMemo(() => {
     const f: Record<string, string> = {}
     if (workflowId) f.workflowId = workflowId
+    if (executionId) f.executionId = executionId
     if (status) f.status = status
     if (source) f.source = source
     if (test) f.test = test
@@ -89,7 +91,7 @@ export default function RunsSearchClient() {
       f.errorCode = fail.code
     }
     return f
-  }, [workflowId, status, source, test, dry, from, to, q, tag, node, fail])
+  }, [workflowId, executionId, status, source, test, dry, from, to, q, tag, node, fail])
 
   const query = useCallback(
     (before?: string) => {
@@ -201,6 +203,12 @@ export default function RunsSearchClient() {
         </div>
       </div>
 
+      {executionId && (
+        <p className="mb-2 text-sm text-foreground-muted">
+          Runs of execution <span className="font-mono">{executionId.slice(0, 8)}</span>{' '}
+          <button type="button" className="underline" onClick={() => setExecutionId('')}>clear</button>
+        </p>
+      )}
       {fail && (
         <p className="mb-2 text-sm text-foreground-muted">
           Failed at <span className="font-mono">{fail.node}</span> with {fail.code}{' '}
