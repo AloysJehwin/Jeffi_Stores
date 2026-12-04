@@ -186,7 +186,7 @@ export function buildOpenApi() {
         '',
         '**Auth** — every call carries `Authorization: Bearer <api key>`. Create keys in your dashboard at ecom.jeffistores.in → API keys.',
         '**Billing** — prepaid wallet. Each message/document debits the price from `/v1/pricing`; SMS/WhatsApp are trued-up to the exact carrier price after delivery. A `402` means top up.',
-        '**Idempotency** — send `Idempotency-Key: <uuid>` on POSTs to make retries safe for 24 h.',
+        '**Idempotency** — send `Idempotency-Key: <uuid>` on POSTs to make retries safe for 24 h. A repeat gets the first response back; the same key with a different request is `422`, and `409` while the first is still running.',
         '**Rate limits** — per key, default 120 req/min; see `X-RateLimit-*` headers.',
       ].join('\n'),
     },
