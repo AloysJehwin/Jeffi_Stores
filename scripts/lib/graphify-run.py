@@ -1,5 +1,6 @@
 # `graphify update`, corrected in three places. scripts/graphify.mjs runs it with graphify's own Python.
-# - source in folders or files merely named like build output or secrets is graphed; gitignored files never are
+# - all source is graphed: also under names like build output or secrets, and where .gitignore re-includes it
+#   with `!`. Gitignored files never are.
 # - ids and paths are repo-relative, so every checkout gives the same graph
 # - the AST cache is stored the same way
 # Worker processes import this file too, so the patches apply at import.
@@ -20,8 +21,8 @@ SOURCE = detect.CODE_EXTENSIONS - {'.json', '.tfvars'}
 KEY_DIRS = {'.ssh', '.gnupg', '.aws', '.gcloud'}
 
 
-def git(*args):
-    return subprocess.run(['git', *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+def git(*args, cwd=ROOT):
+    return subprocess.run(['git', *args], cwd=cwd, capture_output=True, text=True, check=True).stdout
 
 
 def relative(path):
@@ -33,9 +34,19 @@ def relative(path):
 
 # ── What is read ─────────────────────────────────────────────────────────────
 
+# A Jeffi-ERP workspace has one repository per folder, hidden from the outer one (oss/assemble.mjs).
+def checkouts():
+    folders = ['ai-platform', 'packages', 'packages/store-core', *(p.name for p in ROOT.glob('*-service'))]
+    return ['', *(f'{f}/' for f in folders if (ROOT / f / '.git').exists())]
+
+
 @functools.cache
 def listed():
-    return frozenset(filter(None, git('ls-files', '-co', '--exclude-standard', '-z').split('\0')))
+    return frozenset(
+        prefix + name
+        for prefix in checkouts()
+        for name in git('ls-files', '-co', '--exclude-standard', '-z', cwd=ROOT / prefix).split('\0') if name
+    )
 
 
 @functools.cache
@@ -43,7 +54,16 @@ def source_dirs():
     return {d.as_posix() for f in listed() if Path(f).suffix.lower() in SOURCE for d in Path(f).parents} - {'.'}
 
 
-is_sensitive, is_noise_dir = detect._is_sensitive, detect._is_noise_dir
+is_sensitive, is_noise_dir, is_ignored = detect._is_sensitive, detect._is_noise_dir, detect._is_ignored
+OWN_RULES = (ROOT / '.graphifyignore').exists()
+
+
+# graphify reads .gitignore its own way and drops files git re-includes. A .graphifyignore still counts.
+def ignored(path, root, patterns, **kwargs):
+    name = None if OWN_RULES else relative(path)
+    if name is not None and (name in source_dirs() or (path.suffix.lower() in SOURCE and name in listed())):
+        return False
+    return is_ignored(path, root, patterns, **kwargs)
 
 
 def sensitive(path):
@@ -133,7 +153,7 @@ def load_portable(path, root=Path('.'), kind='ast'):
     return result
 
 
-detect._is_sensitive, detect._is_noise_dir = sensitive, noise_dir
+detect._is_sensitive, detect._is_noise_dir, detect._is_ignored = sensitive, noise_dir, ignored
 extract.extract, extract.load_cached, extract.save_cached = portable_extract, load_portable, save_portable
 watch._report_root_label = lambda _: 'jeffi-stores'
 
