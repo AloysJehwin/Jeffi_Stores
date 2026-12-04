@@ -3,7 +3,7 @@ import { resolvePath } from '../template'
 import type { NodeResult } from '../types'
 import { toList } from './lists'
 import { at, errText, minutesOf } from './shared'
-import type { KeepWaiting, NodeContext, NodeExecutor, ResumeResult } from './types'
+import type { KeepWaiting, NodeContext, NodeExecutor, ResumeResult, ReWait } from './types'
 
 const MAX_DEPTH = 3
 const DEFAULT_PER_MINUTE = 20
@@ -137,8 +137,8 @@ async function tally(ctx: NodeContext, st: EachState) {
 
 const base = (st: EachState) => ({ ok: true, total: st.total, started: st.started, skipped: st.skipped, skippedBy: st.skippedBy })
 
-// While a run is parked the engine moves it along only through the node's exits, so a pause between batches is a wait the
-// node keeps re-arming itself: the worker wakes the run at `nextAt`, resume() starts the next batch and persists its progress.
+// A pause between batches is a wait the node re-arms from resume() (C10): the worker wakes the run at `nextAt`, resume()
+// starts the next batch and parks again with its progress as the node's output.
 const waitSpec = (ctx: NodeContext, timeoutAt: string) => ({ event: 'workflow.finished' as const, match: { parentRunId: ctx.run.id }, timeoutAt })
 
 /** What the node does once a batch is out: pause for the next one, go on at once, or wait for the children. */
@@ -148,15 +148,6 @@ async function settle(ctx: NodeContext, st: EachState): Promise<NodeResult> {
   const t = await tally(ctx, st)
   if (t.pending <= 0) return { kind: 'next', port: 'out', output: { ...base(st), completed: t.completed, failed: t.failed, results: t.results } }
   return { kind: 'wait', wait: waitSpec(ctx, st.deadline), output: { ...st, completed: t.completed, failed: t.failed } }
-}
-
-/** Persists the node's progress and the next wake time from inside resume(); only while no advancer holds the run. */
-async function park(ctx: NodeContext, st: EachState, wakeAt: string): Promise<void> {
-  await outreachPool().query(
-    `UPDATE workflow_runs SET context = jsonb_set(context, ARRAY['nodes', $2::text], $3::jsonb), wake_at = $4, updated_at = now()
-      WHERE id = $1 AND status = 'waiting' AND wait->>'nodeId' = $2 AND (lease_until IS NULL OR lease_until < now())`,
-    [ctx.run.id, ctx.node.id, JSON.stringify(st), wakeAt]
-  )
 }
 
 export const flowForEachRun: NodeExecutor = {
@@ -178,14 +169,14 @@ export const flowForEachRun: NodeExecutor = {
     }
   },
 
-  async resume(ctx, event): Promise<ResumeResult | KeepWaiting> {
+  async resume(ctx, event): Promise<ResumeResult | KeepWaiting | ReWait> {
     const st = stateOf(ctx)
     if (!st) return { port: 'error', output: { ok: false, error: 'no_state' } }
     const waitAll = truthy(ctx.config.wait)
     const batching = st.nextIndex < st.total
+    const again = (next: EachState, timeoutAt: string, extra: Record<string, unknown> = {}): ReWait => ({ kind: 'wait', wait: waitSpec(ctx, timeoutAt), output: { ...next, ...extra } })
     try {
       if (event !== 'timeout') {
-        if (batching || !waitAll) return { keepWaiting: true }
         // Another fan-out of the same run may have children too: only this node's count.
         const kids = await children(ctx)
         const mine = kids.find(k => k.id === String(event.data.runId ?? ''))
@@ -194,6 +185,8 @@ export const flowForEachRun: NodeExecutor = {
           const res = { ...(st.res ?? {}), [mine.id]: event.data.result }
           if (JSON.stringify(res).length <= MAX_RESULT_BYTES) next = { ...st, res }
         }
+        // Mid-batches the wait keeps its tick; the result is kept for the end.
+        if (batching || !waitAll) return { keepWaiting: true, ...(next.res ? { progress: { res: next.res } } : {}) }
         const t = await tally(ctx, next)
         if (t.pending <= 0) return { port: 'out', output: { ...base(next), completed: t.completed, failed: t.failed, results: t.results } }
         return { keepWaiting: true, progress: { ...(next.res ? { res: next.res } : {}), completed: t.completed, failed: t.failed } }
@@ -203,23 +196,16 @@ export const flowForEachRun: NodeExecutor = {
         const t = await tally(ctx, st)
         return { port: t.pending <= 0 ? 'out' : 'timeout', output: { ...base(st), completed: t.completed, failed: t.failed, results: t.results, ...(t.pending > 0 ? { timedOut: true, pending: t.pending } : {}) } }
       }
-      if (st.nextAt && Date.parse(st.nextAt) > ctx.now.getTime()) {
-        await park(ctx, st, st.nextAt)
-        return { keepWaiting: true }
-      }
+      if (st.nextAt && Date.parse(st.nextAt) > ctx.now.getTime()) return again(st, st.nextAt)
       const l = toList(ctx.config.items)
       if ('error' in l) return { port: 'error', output: { ok: false, error: l.error, started: st.started } }
       const b = await startBatch(ctx, l.items, st)
       if (b.fatal) return { port: 'error', output: { ok: false, error: b.fatal, started: b.state.started } }
-      if (b.state.nextIndex < b.state.total) {
-        await park(ctx, b.state, b.state.nextAt ?? at(ctx.now, 1).toISOString())
-        return { keepWaiting: true }
-      }
+      if (b.state.nextIndex < b.state.total) return again(b.state, b.state.nextAt ?? at(ctx.now, 1).toISOString())
       if (!waitAll) return { port: 'out', output: base(b.state) }
       const t = await tally(ctx, b.state)
       if (t.pending <= 0) return { port: 'out', output: { ...base(b.state), completed: t.completed, failed: t.failed, results: t.results } }
-      await park(ctx, b.state, b.state.deadline)
-      return { keepWaiting: true }
+      return again(b.state, b.state.deadline, { completed: t.completed, failed: t.failed })
     } catch (e) {
       return { port: 'error', output: { ok: false, error: errText(e) } }
     }

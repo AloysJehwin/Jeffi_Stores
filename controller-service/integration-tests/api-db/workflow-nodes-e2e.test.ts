@@ -390,6 +390,30 @@ describe.skipIf(!API_DB_ENABLED)('workflow nodes end to end (real DB, real engin
       expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'port:out' })
       expect((await stepsOf(runId)).find(s => s.node_id === 'n')!.output).toMatchObject({ total: 2, started: 2, skipped: 0 })
     }, 60_000)
+
+    it('starts one batch per tick, re-parking on the node between batches (C10)', async () => {
+      const child = await publish('each child 3', { nodes: [{ id: 't', type: 'trigger.manual', config: {}, position }, endNode('e', 'child-done')], edges: [{ id: 'a', from: 't', fromPort: 'out', to: 'e' }] })
+      await store.setWorkflowStatus(child.id, 'active', actor)
+      const phone = nextPhone()
+      await leadContact(phone)
+      const wf = await publish('each parent 3', graphOf('flow.for_each_run', { items: '["a","b","c"]', workflowId: child.id, wait: false, perMinute: 1 }))
+      const { runId } = await startTest(wf.id, phone)
+      const kids = async () => (await q(`SELECT id FROM workflow_runs WHERE workflow_id = $1`, [child.id])).rows.length
+      const tick = async () => {
+        await q(`UPDATE workflow_runs SET context = jsonb_set(context, '{nodes,n,nextAt}', to_jsonb(now() - interval '1 minute')) WHERE id = $1`, [runId])
+        await dueNow(runId)
+      }
+      expect(await runOf(runId)).toMatchObject({ status: 'waiting' })
+      expect(await kids()).toBe(1)
+      await tick()
+      expect(await runOf(runId)).toMatchObject({ status: 'waiting', current_node_id: 'n' })
+      expect(await kids()).toBe(2)
+      expect((await runOf(runId)).context.nodes.n).toMatchObject({ total: 3, nextIndex: 2, started: 2 })
+      await tick()
+      expect(await kids()).toBe(3)
+      expect(await runOf(runId)).toMatchObject({ status: 'completed', outcome: 'port:out' })
+      expect((await stepsOf(runId)).filter(s => s.node_id === 'n' && s.status === 'waiting').length).toBeGreaterThanOrEqual(2)
+    }, 60_000)
   })
 
   describe('flow.dedupe and event.emit', () => {

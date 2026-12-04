@@ -32,7 +32,8 @@ const errText = (e: unknown) => ((e as Error)?.message || 'error').slice(0, 300)
 const labelOf = (node: WorkflowNode) => node.label || nodeSpec(node.type)?.label || node.type
 
 // Engine-private keys on the run's context (not visible to templates). `_branched`: the run has forked and has branch rows.
-type Private = { _attempts?: Record<string, number>; _held?: string | null; _branched?: boolean }
+// `_rewaits`: re-parks (C10), left out of the step limit.
+type Private = { _attempts?: Record<string, number>; _held?: string | null; _branched?: boolean; _rewaits?: number }
 const priv = (run: WorkflowRunRow) => run.context as unknown as Private
 
 // ---- advancing ----
@@ -235,6 +236,8 @@ async function resumeFrame(env: Env, frame: Frame, resume: ResumeResult | ReWait
     A({ kind: 'wait', message: `Waiting again for ${[wait.event, ...(wait.events ?? [])].filter((e, i, a) => a.indexOf(e) === i).join(' or ')}${wait.timeoutAt ? ` until ${wait.timeoutAt}` : ''}`, data: { wait, output: resume.output ?? null } })
     if (resume.output) applyOutput(run, waiting, resume.output)
     run.steps++
+    // A re-park is a pause, not a node run: it does not count toward MAX_STEPS_PER_RUN (a fan-out ticks once per batch).
+    priv(run)._rewaits = (priv(run)._rewaits ?? 0) + 1
     if (await failIfContextTooLarge(run)) return { status: 'failed' }
     if (!row) {
       run.status = 'waiting'
@@ -342,7 +345,7 @@ async function runFrame(env: Env, frame: Frame): Promise<FrameEnd> {
   for (;;) {
     if (env.budget.left <= 0) return 'budget'
     env.budget.left--
-    if (run.steps >= MAX_STEPS_PER_RUN) return finishRun('failed', { error: 'step_limit' })
+    if (run.steps - (priv(run)._rewaits ?? 0) >= MAX_STEPS_PER_RUN) return finishRun('failed', { error: 'step_limit' })
     const node = nodes.get(cursor() ?? '')
     const spec = node ? nodeSpec(node.type) : null
     if (!node || !spec || !NODE_EXECUTORS[node.type]) return finishRun('failed', { error: node ? `unknown_node:${node.type}` : 'node_missing' })
