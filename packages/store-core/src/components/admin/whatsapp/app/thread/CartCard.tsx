@@ -80,7 +80,7 @@ export default function CartCard({ chatId, cart, onQuote }: { chatId: string; ca
       {step.s === 'done' && <p role="status" className="text-xs font-semibold text-green-700 dark:text-green-400">Order #{step.orderNumber} created.</p>}
       {(step.s === 'preview' || step.s === 'creating') && (
         <div className="rounded-lg bg-surface p-2 space-y-1 text-xs">
-          <p className="font-semibold text-foreground">Priced at today's catalog prices</p>
+          <p className="font-semibold text-foreground">Priced at today&apos;s catalog prices</p>
           {step.p.lines.map((l, n) => (
             <p key={n} className="flex justify-between gap-2 text-foreground-secondary tabular-nums">
               <span className="truncate">{l.name} × {l.qty}</span>

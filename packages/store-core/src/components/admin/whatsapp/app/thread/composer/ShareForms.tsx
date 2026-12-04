@@ -68,7 +68,7 @@ export function LocationForm({ chatId, windowOpen, onSent, onClose }: { chatId: 
           <LocateFixed className="w-3.5 h-3.5" /> Use my location
         </button>
       </div>
-      {bad && <p role="alert" className="text-[11px] text-red-500">Could not read a location from that. Paste a full Google Maps link or "lat, lng". Short links (maps.app.goo.gl) cannot be read.</p>}
+      {bad && <p role="alert" className="text-[11px] text-red-500">Could not read a location from that. Paste a full Google Maps link or &quot;lat, lng&quot;. Short links (maps.app.goo.gl) cannot be read.</p>}
       <input value={name} onChange={e => setName(e.target.value)} maxLength={100} aria-label="Place name" placeholder="Place name (optional)" className={field} />
       <input value={address} onChange={e => setAddress(e.target.value)} maxLength={300} aria-label="Address" placeholder="Address (optional)" className={field} />
       <button type="button" onClick={go} disabled={!point || busy || !windowOpen || !canWrite} className={send}>

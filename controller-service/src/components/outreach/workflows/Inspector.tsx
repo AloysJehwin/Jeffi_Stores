@@ -194,7 +194,7 @@ function WorkflowInputsField({ value, onChange, options, workflowId, disabled, l
   const mapped = isRecord(value) ? value : {}
   if (!workflowId) return <p className="text-[11px]">Pick a workflow first.</p>
   const inputs = chosen?.inputs ?? []
-  if (!inputs.length) return <p className="text-[11px]">This workflow does not declare inputs, so it gets this run's trigger data.</p>
+  if (!inputs.length) return <p className="text-[11px]">This workflow does not declare inputs, so it gets this run&apos;s trigger data.</p>
   const set = (name: string, v: string) => onChange(Object.fromEntries(Object.entries({ ...mapped, [name]: v }).filter(([, x]) => x !== '' && x != null).map(([k, x]) => [k, String(x)])))
   return (
     <div className="space-y-2">
