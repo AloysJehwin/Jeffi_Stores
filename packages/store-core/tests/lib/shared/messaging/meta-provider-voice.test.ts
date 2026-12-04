@@ -22,6 +22,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   g.sendCloudMessage.mockResolvedValue('wamid.out')
   g.uploadMedia.mockResolvedValue('media1')
+  g.markMessageRead.mockResolvedValue(undefined)
   vi.stubGlobal('fetch', vi.fn(async () => new Response(WEBM, { status: 200 })))
 })
 

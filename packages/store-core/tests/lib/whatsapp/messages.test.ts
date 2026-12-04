@@ -25,6 +25,8 @@ const listed = (id: string) => ({ message: { id, text: 'hi', lang: 'en' }, trans
 
 beforeEach(() => {
   Object.values(m).forEach(f => f.mockReset())
+  m.clearWaAlerts.mockResolvedValue(undefined)
+  m.markWhatsAppRead.mockResolvedValue(undefined)
 })
 
 describe('listChatMessages', () => {

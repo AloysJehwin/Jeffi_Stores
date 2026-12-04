@@ -28,6 +28,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   m.postMessage.mockResolvedValue({ id: 'msg' })
   m.queryOne.mockResolvedValue(null)
+  m.updateWaChat.mockResolvedValue(null)
 })
 
 const order = { id: 'w', from: '1', timestamp: '1', type: 'order', order: { catalog_id: 'cat1', text: 'Please pack well', product_items: [
