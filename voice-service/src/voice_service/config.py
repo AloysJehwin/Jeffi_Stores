@@ -106,6 +106,8 @@ class Settings:
     # Process.
     state_dir: str = "/tmp/voice-service"
     ws_key: str = ""
+    # SIGTERM: how long live calls may run on before the rest are ended (0 = stop at once, as plain uvicorn).
+    drain_s: float = 20.0
     log_level: str = "INFO"
 
     @property
@@ -185,6 +187,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         aws_region=e.get("AWS_REGION") or e.get("AWS_DEFAULT_REGION", "") or "ap-south-1",
         state_dir=e.get("VOICE_STATE_DIR", "") or "/tmp/voice-service",
         ws_key=e.get("VOICE_WS_KEY", ""),
+        drain_s=max(0.0, _num(e, "VOICE_DRAIN_S", _num(e, "SHUTDOWN_GRACE_MS", 20_000) / 1000)),
         log_level=(e.get("LOG_LEVEL", "") or "INFO").upper(),
     )
 

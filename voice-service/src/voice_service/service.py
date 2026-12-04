@@ -51,6 +51,10 @@ class BadRequest(ServiceError):
     status = 400
 
 
+class Draining(ServiceError):
+    status = 503
+
+
 @dataclass
 class Runtime:
     """Per-call objects the registry's plain Call doesn't hold."""
@@ -86,6 +90,7 @@ class CallService:
         self.clock = clock
         self.registry = CallRegistry(settings.max_concurrent_calls, settings.state_dir)
         self.runtimes: dict[str, Runtime] = {}
+        self.draining = False
         self._watchdog: asyncio.Task[None] | None = None
         self._bg: set[asyncio.Task[Any]] = set()
 
@@ -97,6 +102,10 @@ class CallService:
             await self.controller.post_event(row["callId"], "error", {"reason": "restart", "terminal": True})
             log.warning("orphaned call reported", callId=row["callId"])
         self._watchdog = asyncio.ensure_future(self._watch())
+
+    async def begin_drain(self) -> None:
+        """No new calls from here; the live ones carry on."""
+        self.draining = True
 
     async def stop(self) -> None:
         if self._watchdog:
@@ -127,6 +136,8 @@ class CallService:
         existing = self.registry.get(call_id)
         if existing is not None:
             return await self._existing(existing)
+        if self.draining:
+            raise Draining("voice-service is shutting down: no new calls")
         missing = self.settings.missing_base()
         if missing:
             raise NotConfigured("voice-service is not configured", missing=missing)
