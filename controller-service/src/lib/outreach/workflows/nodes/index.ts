@@ -22,6 +22,7 @@ import { TRIGGER_NODES } from './triggers'
 import type { NodeExecutor } from './types'
 import { aiAgent, callPlace } from './voice'
 import { delay, waitEvent, waitReply } from './wait'
+import { waitWebhook, webhookRespond } from './webhook'
 
 // One executor per NODE_MANIFEST key; tests/lib/outreach/workflows/node-executors.test.ts keeps the key sets equal.
 export const NODE_EXECUTORS: Record<string, NodeExecutor> = {
@@ -75,6 +76,8 @@ export const NODE_EXECUTORS: Record<string, NodeExecutor> = {
   'flow.dedupe': flowDedupe,
   'flow.business_hours': flowBusinessHours,
   'wait.any': waitAny,
+  'wait.webhook': waitWebhook,
+  'webhook.respond': webhookRespond,
   'event.emit': eventEmit,
   'data.math': dataMath,
   'data.random': dataRandom,

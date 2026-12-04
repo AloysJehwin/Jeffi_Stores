@@ -13,6 +13,7 @@ import { STORE_NODES } from './node-manifest/store'
 import { TRIGGER_NODES } from './node-manifest/triggers'
 import { VOICE_NODES } from './node-manifest/voice'
 import { WAIT_NODES } from './node-manifest/wait'
+import { WEBHOOK_NODES } from './node-manifest/webhook'
 
 // Every node type a workflow can use: palette, inspector form, ports and validation read this; the engine maps each
 // type to an executor (nodes/index.ts) and a test keeps the two key sets equal. Entries are one file per category in
@@ -35,6 +36,7 @@ export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
   ...SHOWCASE_NODES,
   ...CONTACT_NODES,
   ...INTEGRATION_NODES,
+  ...WEBHOOK_NODES,
 }
 
 export const nodeSpec = (type: string): NodeSpec | null => (Object.prototype.hasOwnProperty.call(NODE_MANIFEST, type) ? NODE_MANIFEST[type] : null)

@@ -272,7 +272,7 @@ export const MAX_STEPS_PER_RUN = 200
 export const WORKFLOW_AUDIENCES = ['lead', 'shopper', 'owner'] as const
 export type WorkflowAudience = (typeof WORKFLOW_AUDIENCES)[number]
 
-export const RUN_SOURCES = ['manual', 'list', 'event', 'webhook', 'test'] as const
+export const RUN_SOURCES = ['manual', 'list', 'event', 'webhook', 'test', 'schedule', 'message'] as const
 export type WorkflowRunSource = (typeof RUN_SOURCES)[number]
 
 /** Who did it, for audit events: the admin's id (or null) and a label. */

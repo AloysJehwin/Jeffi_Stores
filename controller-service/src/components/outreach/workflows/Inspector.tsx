@@ -10,6 +10,7 @@ import Toggle from '@/components/ui/Toggle'
 import { nodeSpec, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type FieldSpec } from '@controller/lib/outreach/workflows/node-manifest'
 import type { NodeRetry, NodeSettings, WorkflowNode } from '@controller/lib/outreach/workflows/types'
 import { CATEGORY_LABEL, isTrigger, TEMPLATE_PATHS } from './graph-utils'
+import TriggerListen from './TriggerListen'
 import type { Options } from './types'
 
 interface PickOption {
@@ -403,7 +404,8 @@ function NodeSettingsSection({ node, disabled, onChange }: { node: WorkflowNode;
 }
 
 /** The right-hand form for the selected node: its label, a control per manifest field, and Delete. */
-export default function Inspector({ node, nodeIds, options, audience, disabled, onChange, onDelete }: {
+export default function Inspector({ node, nodeIds, options, audience, disabled, onChange, onDelete, workflowId }: {
+  workflowId?: string
   node: WorkflowNode
   nodeIds: string[]
   options: Options
@@ -452,6 +454,7 @@ export default function Inspector({ node, nodeIds, options, audience, disabled, 
           {f.help && <p className="text-[11px]">{f.help}</p>}
         </div>
       ))}
+      {isTrigger(node) && <TriggerListen workflowId={workflowId} nodeType={node.type} disabled={disabled} />}
       {!isTrigger(node) && <NodeSettingsSection node={node} disabled={disabled} onChange={onChange} />}
     </div>
   )

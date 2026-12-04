@@ -39,3 +39,6 @@ ALTER TABLE ONLY public.workflow_run_logs ADD CONSTRAINT workflow_run_logs_run_i
 
 -- WP1.3: event inbox
 ALTER TABLE ONLY public.workflow_events ADD CONSTRAINT workflow_events_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.workflow_runs(id) ON DELETE SET NULL;
+
+-- WP2.3: triggers and webhooks
+ALTER TABLE ONLY public.workflow_schedules ADD CONSTRAINT workflow_schedules_workflow_id_fkey FOREIGN KEY (workflow_id) REFERENCES public.workflows(id) ON DELETE CASCADE;
