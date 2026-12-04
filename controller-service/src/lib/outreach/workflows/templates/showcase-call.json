@@ -1,0 +1,243 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "showcase-call",
+    "name": "Showcase by call",
+    "description": "Call a lead; when they pick up, build the preview and send the link. No answer: try once more later.",
+    "category": "Sales",
+    "trigger": "trigger.manual",
+    "requirements": [
+      {
+        "kind": "agent",
+        "name": "showcase-offer"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Showcase by call",
+    "description": "Call a lead; when they pick up, build the preview and send the link. No answer: try once more later.",
+    "audience": "lead",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.manual",
+          "label": "Start",
+          "config": {},
+          "position": {
+            "x": 0,
+            "y": 150
+          }
+        },
+        {
+          "id": "call",
+          "type": "call.place",
+          "label": "First call",
+          "config": {
+            "skillId": "showcase-offer",
+            "timeoutMinutes": 90
+          },
+          "position": {
+            "x": 280,
+            "y": 150
+          }
+        },
+        {
+          "id": "build",
+          "type": "showcase.build",
+          "label": "Build the site",
+          "config": {
+            "timeoutMinutes": 30
+          },
+          "position": {
+            "x": 560,
+            "y": 0
+          }
+        },
+        {
+          "id": "preview",
+          "type": "link.send",
+          "label": "Send preview",
+          "config": {
+            "link": "preview"
+          },
+          "position": {
+            "x": 840,
+            "y": 0
+          }
+        },
+        {
+          "id": "sent",
+          "type": "end",
+          "label": "Preview sent",
+          "config": {
+            "outcome": "preview_sent"
+          },
+          "position": {
+            "x": 1120,
+            "y": 0
+          }
+        },
+        {
+          "id": "wait",
+          "type": "delay",
+          "label": "Try again later",
+          "config": {
+            "minutes": 240,
+            "callingHoursOnly": true
+          },
+          "position": {
+            "x": 560,
+            "y": 300
+          }
+        },
+        {
+          "id": "again",
+          "type": "call.place",
+          "label": "Second call",
+          "config": {
+            "skillId": "showcase-offer",
+            "timeoutMinutes": 90
+          },
+          "position": {
+            "x": 840,
+            "y": 300
+          }
+        },
+        {
+          "id": "unreachable",
+          "type": "end",
+          "label": "Unreachable",
+          "config": {
+            "outcome": "unreachable"
+          },
+          "position": {
+            "x": 1120,
+            "y": 300
+          }
+        },
+        {
+          "id": "broken",
+          "type": "end",
+          "label": "Build failed",
+          "config": {
+            "outcome": "build_failed"
+          },
+          "position": {
+            "x": 840,
+            "y": 150
+          }
+        },
+        {
+          "id": "failed",
+          "type": "end",
+          "label": "Call failed",
+          "config": {
+            "outcome": "call_failed"
+          },
+          "position": {
+            "x": 560,
+            "y": 450
+          }
+        },
+        {
+          "id": "unsent",
+          "type": "flow.stop",
+          "label": "Preview not sent",
+          "config": {
+            "reason": "The preview link was not sent: {{nodes.preview.error}}"
+          },
+          "position": {
+            "x": 1120,
+            "y": 150
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>call",
+          "from": "start",
+          "fromPort": "out",
+          "to": "call"
+        },
+        {
+          "id": "call.answered>build",
+          "from": "call",
+          "fromPort": "answered",
+          "to": "build"
+        },
+        {
+          "id": "call.no_answer>wait",
+          "from": "call",
+          "fromPort": "no_answer",
+          "to": "wait"
+        },
+        {
+          "id": "call.failed>failed",
+          "from": "call",
+          "fromPort": "failed",
+          "to": "failed"
+        },
+        {
+          "id": "wait.out>again",
+          "from": "wait",
+          "fromPort": "out",
+          "to": "again"
+        },
+        {
+          "id": "again.answered>build",
+          "from": "again",
+          "fromPort": "answered",
+          "to": "build"
+        },
+        {
+          "id": "again.no_answer>unreachable",
+          "from": "again",
+          "fromPort": "no_answer",
+          "to": "unreachable"
+        },
+        {
+          "id": "again.failed>failed",
+          "from": "again",
+          "fromPort": "failed",
+          "to": "failed"
+        },
+        {
+          "id": "build.ready>preview",
+          "from": "build",
+          "fromPort": "ready",
+          "to": "preview"
+        },
+        {
+          "id": "build.failed>broken",
+          "from": "build",
+          "fromPort": "failed",
+          "to": "broken"
+        },
+        {
+          "id": "preview.ok>sent",
+          "from": "preview",
+          "fromPort": "ok",
+          "to": "sent"
+        },
+        {
+          "id": "preview.error>unsent",
+          "from": "preview",
+          "fromPort": "error",
+          "to": "unsent"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [
+      "showcase-offer"
+    ],
+    "lists": [],
+    "templates": [],
+    "workflows": [],
+    "secrets": []
+  }
+}

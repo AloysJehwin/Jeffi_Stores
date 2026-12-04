@@ -1,0 +1,227 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "owner-wallet-low",
+    "name": "Wallet low → top up",
+    "description": "When a store’s wallet drops under its minimum, the wallet agent tells the owner and sends the wallet page; no answer, one more try the next day, then your team hears.",
+    "category": "Store owners",
+    "trigger": "trigger.event",
+    "requirements": [
+      {
+        "kind": "agent",
+        "name": "owner-wallet-topup"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Wallet low → top up",
+    "description": "When a store’s wallet drops under its minimum, the wallet agent tells the owner and sends the wallet page; no answer, one more try the next day, then your team hears.",
+    "audience": "owner",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.event",
+          "label": "Wallet balance low",
+          "config": {
+            "event": "wallet.low"
+          },
+          "position": {
+            "x": 0,
+            "y": 150
+          }
+        },
+        {
+          "id": "first",
+          "type": "ai.agent",
+          "label": "Owner agent",
+          "config": {
+            "skillId": "owner-wallet-topup",
+            "instruction": "The wallet balance is under the minimum. Tell them the balance and send the wallet page; payment happens on the page.",
+            "timeoutMinutes": 2880
+          },
+          "position": {
+            "x": 280,
+            "y": 150
+          }
+        },
+        {
+          "id": "wait",
+          "type": "delay",
+          "label": "Wait before trying again",
+          "config": {
+            "minutes": 1440,
+            "callingHoursOnly": true
+          },
+          "position": {
+            "x": 560,
+            "y": 300
+          }
+        },
+        {
+          "id": "second",
+          "type": "ai.agent",
+          "label": "Second try",
+          "config": {
+            "skillId": "owner-wallet-topup",
+            "instruction": "A gentle second reminder that the wallet is still under the minimum. Send the wallet page once.",
+            "timeoutMinutes": 2880
+          },
+          "position": {
+            "x": 840,
+            "y": 300
+          }
+        },
+        {
+          "id": "handoff",
+          "type": "notify.staff",
+          "label": "Tell the team",
+          "config": {
+            "title": "Wallet low: owner needs a person",
+            "message": "{{contact.owner_name}} of {{contact.business_name}} needs a person. Open the run for the conversation.",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 840,
+            "y": 0
+          }
+        },
+        {
+          "id": "quiet",
+          "type": "notify.staff",
+          "label": "Tell the team",
+          "config": {
+            "title": "Wallet low: no answer from the owner",
+            "message": "{{contact.owner_name}} of {{contact.business_name}} has not answered two messages. Open the run for what was said.",
+            "severity": "info"
+          },
+          "position": {
+            "x": 1120,
+            "y": 450
+          }
+        },
+        {
+          "id": "finished",
+          "type": "end",
+          "label": "Handled",
+          "config": {
+            "outcome": "wallet_handled"
+          },
+          "position": {
+            "x": 1120,
+            "y": 150
+          }
+        },
+        {
+          "id": "handed",
+          "type": "end",
+          "label": "Handed off",
+          "config": {
+            "outcome": "handed_off"
+          },
+          "position": {
+            "x": 1120,
+            "y": 0
+          }
+        },
+        {
+          "id": "silent",
+          "type": "end",
+          "label": "No answer",
+          "config": {
+            "outcome": "no_answer"
+          },
+          "position": {
+            "x": 1400,
+            "y": 450
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>first",
+          "from": "start",
+          "fromPort": "out",
+          "to": "first"
+        },
+        {
+          "id": "first.done>finished",
+          "from": "first",
+          "fromPort": "done",
+          "to": "finished"
+        },
+        {
+          "id": "first.handed_off>handoff",
+          "from": "first",
+          "fromPort": "handed_off",
+          "to": "handoff"
+        },
+        {
+          "id": "first.failed>wait",
+          "from": "first",
+          "fromPort": "failed",
+          "to": "wait"
+        },
+        {
+          "id": "wait.out>second",
+          "from": "wait",
+          "fromPort": "out",
+          "to": "second"
+        },
+        {
+          "id": "second.done>finished",
+          "from": "second",
+          "fromPort": "done",
+          "to": "finished"
+        },
+        {
+          "id": "second.handed_off>handoff",
+          "from": "second",
+          "fromPort": "handed_off",
+          "to": "handoff"
+        },
+        {
+          "id": "second.failed>quiet",
+          "from": "second",
+          "fromPort": "failed",
+          "to": "quiet"
+        },
+        {
+          "id": "handoff.ok>handed",
+          "from": "handoff",
+          "fromPort": "ok",
+          "to": "handed"
+        },
+        {
+          "id": "handoff.error>handed",
+          "from": "handoff",
+          "fromPort": "error",
+          "to": "handed"
+        },
+        {
+          "id": "quiet.ok>silent",
+          "from": "quiet",
+          "fromPort": "ok",
+          "to": "silent"
+        },
+        {
+          "id": "quiet.error>silent",
+          "from": "quiet",
+          "fromPort": "error",
+          "to": "silent"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [
+      "owner-wallet-topup"
+    ],
+    "lists": [],
+    "templates": [],
+    "workflows": [],
+    "secrets": []
+  }
+}

@@ -68,3 +68,6 @@ CREATE INDEX IF NOT EXISTS idx_workflow_run_branches_wait ON public.workflow_run
 
 -- WP4.2: workflow insights
 CREATE INDEX IF NOT EXISTS idx_workflow_stats_daily_day ON public.workflow_stats_daily (day);
+
+-- WP4.3: tags on the workflow list
+CREATE INDEX IF NOT EXISTS idx_workflows_tags ON public.workflows USING gin (tags);

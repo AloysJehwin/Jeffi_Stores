@@ -1,0 +1,117 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "review-after-delivery",
+    "name": "Review after delivery",
+    "description": "Two days after an order is delivered, send the customer a link to review it.",
+    "category": "Orders",
+    "trigger": "trigger.event",
+    "requirements": []
+  },
+  "workflow": {
+    "name": "Review after delivery",
+    "description": "Two days after an order is delivered, send the customer a link to review it.",
+    "audience": "shopper",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.event",
+          "label": "Order delivered",
+          "config": {
+            "event": "order.delivered"
+          },
+          "position": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "id": "wait",
+          "type": "delay",
+          "label": "Wait 2 days",
+          "config": {
+            "minutes": 2880,
+            "callingHoursOnly": false
+          },
+          "position": {
+            "x": 280,
+            "y": 0
+          }
+        },
+        {
+          "id": "review",
+          "type": "tool",
+          "label": "Send review link",
+          "config": {
+            "tool": "sendReviewLink",
+            "args": {}
+          },
+          "position": {
+            "x": 560,
+            "y": 0
+          }
+        },
+        {
+          "id": "asked",
+          "type": "end",
+          "label": "Review requested",
+          "config": {
+            "outcome": "review_requested"
+          },
+          "position": {
+            "x": 840,
+            "y": 0
+          }
+        },
+        {
+          "id": "skipped",
+          "type": "end",
+          "label": "Not sent",
+          "config": {
+            "outcome": "review_not_sent"
+          },
+          "position": {
+            "x": 840,
+            "y": 150
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>wait",
+          "from": "start",
+          "fromPort": "out",
+          "to": "wait"
+        },
+        {
+          "id": "wait.out>review",
+          "from": "wait",
+          "fromPort": "out",
+          "to": "review"
+        },
+        {
+          "id": "review.ok>asked",
+          "from": "review",
+          "fromPort": "ok",
+          "to": "asked"
+        },
+        {
+          "id": "review.error>skipped",
+          "from": "review",
+          "fromPort": "error",
+          "to": "skipped"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [],
+    "lists": [],
+    "templates": [],
+    "workflows": [],
+    "secrets": []
+  }
+}
