@@ -85,10 +85,14 @@ export default function OrderDetailModal({ order, onClose }: Props) {
                 <Truck className="h-3.5 w-3.5" /> Shipping Label
               </a>
             )}
-            {o?.invoice_number && (
-              <a href={`/api/orders/${order.id}/invoice`} target="_blank" rel="noopener noreferrer" className={linkBtn}>
-                <FileText className="h-3.5 w-3.5" /> Invoice PDF
-              </a>
+            {order.ajio_invoice ? (
+              <span className="self-center text-sm text-foreground-muted [overflow-wrap:anywhere]">AJIO invoice {order.invoice_number}</span>
+            ) : (
+              o?.invoice_number && (
+                <a href={`/api/orders/${order.id}/invoice`} target="_blank" rel="noopener noreferrer" className={linkBtn}>
+                  <FileText className="h-3.5 w-3.5" /> Invoice PDF
+                </a>
+              )
             )}
             <Link href={ap(`/admin/orders/${order.id}/view`)} className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600">
               Full Details

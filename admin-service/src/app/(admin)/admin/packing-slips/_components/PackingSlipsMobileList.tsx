@@ -5,7 +5,7 @@ import { ap } from '@/lib/shared/admin-path'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
-import { DOC_META, docAvailable, type DocKey, type DocOrder } from './order-documents'
+import { DOC_META, docAvailable, docMissing, type DocKey, type DocOrder } from './order-documents'
 import { TONE_CLS } from '@/components/admin/kit/tones'
 
 interface Order extends DocOrder {
@@ -60,7 +60,9 @@ export default function PackingSlipsMobileList({
         key: doc,
         label: docAvailable(order, doc)
           ? `Download ${DOC_META[doc].label.toLowerCase()}`
-          : `${DOC_META[doc].label}: ${DOC_META[doc].unavailable.toLowerCase()}`,
+          : doc === 'invoice' && order.ajio_invoice
+            ? docMissing(order, doc)
+            : `${DOC_META[doc].label}: ${docMissing(order, doc).toLowerCase()}`,
         disabled: !docAvailable(order, doc),
         onSelect: () => onDownload(order, [doc]),
       })),

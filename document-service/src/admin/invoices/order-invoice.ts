@@ -13,6 +13,9 @@ import { generateReceiptPDF, ReceiptBusinessSettings, ReceiptOrder, ReceiptItem 
 import { uploadInvoicePDF, presignStoredUrl } from '@jeffi/tenancy'
 import { getFinancialYear } from '../../lib/gst'
 import { generateOrderInvoice } from '../../lib/invoice'
+import { ajioInvoiceSql } from '../../lib/marketplace-guard'
+
+const ajioHeld = (number: string) => `Invoice ${number} is AJIO's, so there is no PDF of it here. Download it from AJIO Seller Central.`
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -61,7 +64,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const invoiceRecord = await queryOne('SELECT pdf_url FROM invoices WHERE order_id = $1', [orderId])
     // AJIO's number sits on the order alone (ours also get an invoices row): that document isn't ours to render.
     if (order.source === 'ajio' && !invoiceRecord) {
-      return NextResponse.json({ error: `Invoice ${order.invoice_number} is AJIO's, so there is no PDF of it here. Download it from AJIO Seller Central.` }, { status: 404 })
+      return NextResponse.json({ error: ajioHeld(order.invoice_number) }, { status: 404 })
     }
 
     const isVoided = order.status === 'cancelled' || order.status === 'returned'
@@ -279,11 +282,16 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const orderId = id
 
-    const order = await queryOne('SELECT id, invoice_number, payment_status, status FROM orders WHERE id = $1', [
+    const order = await queryOne(`SELECT id, invoice_number, payment_status, status, ${ajioInvoiceSql('orders')} AS ajio_invoice FROM orders WHERE id = $1`, [
       orderId,
     ])
     if (!order) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+    }
+
+    // "Already exists" would make the button link to a PDF we don't have.
+    if (order.ajio_invoice) {
+      return NextResponse.json({ error: ajioHeld(order.invoice_number) }, { status: 409 })
     }
 
     if (order.invoice_number) {

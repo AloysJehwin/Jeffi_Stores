@@ -12,3 +12,8 @@ export function marketplaceRefusal(source: unknown): string | null {
   const name = typeof source === 'string' ? NAMES[source] : undefined
   return name ? `This is a ${name} order: use the ${name} page. Its invoices, e-invoices and customer mail aren't handled here.` : null
 }
+
+/** SQL: AJIO's invoice number sits on the order alone (every invoice of ours also has an invoices row), so we
+ * hold no PDF of it. Mirrors store-core lib/marketplace/ajio-invoice.ts. */
+export const ajioInvoiceSql = (o: string) =>
+  `(${o}.source IS NOT DISTINCT FROM 'ajio' AND ${o}.invoice_number IS NOT NULL AND NOT EXISTS (SELECT 1 FROM invoices ai WHERE ai.order_id = ${o}.id))`

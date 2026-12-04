@@ -67,13 +67,15 @@ export default function InvoicesMobileList({
         icon: <Eye className="w-4 h-4" />,
         onSelect: () => window.open(viewHref(inv), '_self'),
       },
-      {
+    ]
+    if (!inv.ajio_invoice) {
+      actions.push({
         key: 'pdf',
         label: inv.source === 'cash_sale' ? 'Download receipt PDF' : 'Download invoice PDF',
         icon: <Download className="w-4 h-4" />,
         onSelect: () => window.open(pdfHref(inv), '_blank', 'noopener,noreferrer'),
-      },
-    ]
+      })
+    }
     if (inv.source !== 'cash_sale') {
       if (inv.customer_email) {
         actions.push({
@@ -109,6 +111,7 @@ export default function InvoicesMobileList({
                 {inv.order_number && (
                   <div className="text-xs text-foreground-muted mt-0.5 font-mono truncate">{inv.order_number}</div>
                 )}
+                {inv.ajio_invoice && <div className="text-xs text-foreground-muted mt-0.5">AJIO invoice</div>}
               </div>
               <span className="font-semibold text-foreground text-sm shrink-0 tabular-nums">
                 ₹{fmt(parseFloat(inv.total_amount))}
@@ -196,6 +199,7 @@ export default function InvoicesMobileList({
               <Field label="Phone" value={selected.customer_phone ? `+91 ${selected.customer_phone}` : '—'} />
               <Field label="Order" value={selected.order_number || '—'} />
               <Field label="GSTIN" value={selected.buyer_gstin || '—'} />
+              {selected.ajio_invoice && <Field label="AJIO invoice" value={selected.invoice_number} />}
             </div>
           </div>
         )}

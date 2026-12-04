@@ -133,8 +133,8 @@ export default async function OrderDetailsPage({
   const marketplace: OrderChannel | null = isOrderChannel(order.source) ? order.source : null
   const mpSummary = marketplace ? await marketplaceOrderSummary(order.id).catch(() => null) : null
   const canFulfilMarketplace = !!marketplace && hasScope(role, scopes, `${marketplace}_orders:write`)
-  // AJIO's invoice number is on the order alone; ours also get an invoices row. We never show a PDF as theirs.
-  const ajioInvoice = order.source === 'ajio' && !!order.invoice_number && !(await queryMany(`SELECT 1 FROM invoices WHERE order_id = $1`, [order.id])).length
+  // AJIO's own invoice number: we hold no PDF of it, so none is offered.
+  const ajioInvoice = order.ajio_invoice === true
   const canOverrideStatus = isPlatformOwner(role)
   // Session scopes are already narrowed to the tenant's plan, so these hide modules the plan
   // does not include instead of showing controls whose API would refuse them.
