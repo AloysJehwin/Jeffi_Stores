@@ -13,9 +13,17 @@ import {
   handoverCandidates,
   handoverDraftLock,
   releaseDraftLock,
-  requestDraftAccess,
   takeoverDraftLock,
 } from '@/lib/admin/draft-locks'
+import {
+  cancelDraftRequest,
+  closeDraftRequests,
+  decideDraftRequest,
+  draftRequestsFor,
+  getDraftRequest,
+  isDraftRequestError,
+  requestDraft,
+} from '@/lib/admin/draft-requests'
 import { discardDraft } from '@/lib/admin/draft-discard'
 
 export const dynamic = 'force-dynamic'
@@ -47,6 +55,19 @@ const WRITE_SCOPE: Record<DraftResourceType, string> = {
 
 const db = { query: (t: string, p?: unknown[]) => query(t, p as any[]) }
 
+type Admin = NonNullable<Awaited<ReturnType<typeof authenticateAdmin>>>
+type Target = { type: DraftResourceType; id: string }
+
+/** Lock state, viewers and the viewer's pending requests: every answer carries them. */
+async function stateFor(admin: Admin, t: Target) {
+  const [state, viewers, requests] = await Promise.all([
+    getDraftLockState(admin, t.type, t.id),
+    listViewers(db, t.type, t.id),
+    draftRequestsFor(admin.adminId, t.type, t.id),
+  ])
+  return { ...state, me: admin.adminId, viewers, requests }
+}
+
 async function target(params: Params['params']) {
   const { resourceType, resourceId } = await params
   if (!isDraftResourceType(resourceType)) return null
@@ -66,16 +87,19 @@ export async function GET(req: NextRequest, { params }: Params) {
     if (!hasScope(admin.role, admin.scopes, WRITE_SCOPE[t.type])) return NextResponse.json({ candidates: [] })
     return NextResponse.json({ candidates: await handoverCandidates(t.type, admin.adminId) })
   }
-  const state = await getDraftLockState(admin, t.type, t.id)
-  return NextResponse.json({ ...state, me: admin.adminId, viewers: await listViewers(db, t.type, t.id) })
+  return NextResponse.json(await stateFor(admin, t))
 }
 
+const note = z.string().trim().max(500).optional()
 const bodySchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('claim') }),
   z.object({ action: z.literal('release') }),
   z.object({ action: z.literal('handover'), toAdminId: zUuid }),
   z.object({ action: z.literal('takeover'), reason: z.string().trim().min(3).max(500) }),
-  z.object({ action: z.literal('request_access'), message: z.string().max(500).optional() }),
+  z.object({ action: z.literal('request_access'), message: note }),
+  z.object({ action: z.literal('approve'), requestId: zUuid, response: note }),
+  z.object({ action: z.literal('decline'), requestId: zUuid, response: note }),
+  z.object({ action: z.literal('cancel_request'), requestId: zUuid.optional() }),
 ])
 
 export async function POST(req: NextRequest, { params }: Params) {
@@ -89,7 +113,8 @@ export async function POST(req: NextRequest, { params }: Params) {
   const parsed = bodySchema.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'Invalid action' }, { status: 400 })
   const body = parsed.data
-  const actor = { adminId: admin.adminId, role: admin.role, scopes: admin.scopes }
+  const displayName = [admin.first_name, admin.last_name].filter(Boolean).join(' ') || admin.email
+  const actor = { adminId: admin.adminId, role: admin.role, scopes: admin.scopes, displayName }
 
   try {
     switch (body.action) {
@@ -101,36 +126,50 @@ export async function POST(req: NextRequest, { params }: Params) {
       }
       case 'release':
         await releaseDraftLock(actor, t.type, t.id, req)
+        await closeDraftRequests(actor, t.type, t.id, 'released')
         break
       case 'handover':
         if (body.toAdminId === admin.adminId) return NextResponse.json({ error: 'You already hold this draft' }, { status: 400 })
         if (!(await canReceiveHandover(t.type, body.toAdminId)))
           return NextResponse.json({ error: 'That admin cannot edit this draft' }, { status: 400 })
-        await handoverDraftLock(actor, t.type, t.id, body.toAdminId, req)
+        {
+          const res = await handoverDraftLock(actor, t.type, t.id, body.toAdminId, req)
+          await closeDraftRequests(actor, t.type, t.id, 'handover', { id: body.toAdminId, name: res.lock?.ownerName ?? null })
+        }
         break
       case 'takeover':
         if (!isPlatformOwner(admin.role)) return NextResponse.json({ error: 'Only owners can take over a draft' }, { status: 403 })
-        await takeoverDraftLock(actor, t.type, t.id, body.reason, req)
+        if ((await takeoverDraftLock(actor, t.type, t.id, body.reason, req)).change) await closeDraftRequests(actor, t.type, t.id, 'takeover')
         break
       case 'request_access': {
-        const name = [admin.first_name, admin.last_name].filter(Boolean).join(' ') || admin.email
-        const r = await requestDraftAccess({ ...actor, displayName: name }, t.type, t.id, body.message, req)
-        const state = await getDraftLockState(admin, t.type, t.id)
-        if (!r.sent) {
-          const error = r.reason === 'rate_limited' ? 'You already asked in the last 5 minutes' : 'Nobody holds this draft — claim it instead'
-          return NextResponse.json({ ...state, me: admin.adminId, request: r, error }, { status: r.reason === 'rate_limited' ? 429 : 409 })
-        }
-        return NextResponse.json({ ...state, me: admin.adminId, request: r })
+        const request = await requestDraft(actor, t.type, t.id, body.message, req)
+        return NextResponse.json({ ...(await stateFor(admin, t)), request })
+      }
+      case 'approve':
+      case 'decline': {
+        const r = await getDraftRequest(body.requestId)
+        if (!r || r.resourceType !== t.type || r.resourceId !== t.id) return NextResponse.json({ error: 'Request not found' }, { status: 404 })
+        const { request } = await decideDraftRequest(actor, body.requestId, body.action, body.response, req)
+        return NextResponse.json({ ...(await stateFor(admin, t)), request })
+      }
+      case 'cancel_request': {
+        const id = body.requestId ?? (await draftRequestsFor(admin.adminId, t.type, t.id)).mine?.id
+        const r = id ? await getDraftRequest(id) : null
+        if (!r || r.resourceType !== t.type || r.resourceId !== t.id) return NextResponse.json({ error: 'Request not found' }, { status: 404 })
+        const request = await cancelDraftRequest(actor, r.id, req)
+        return NextResponse.json({ ...(await stateFor(admin, t)), request })
       }
     }
   } catch (err) {
     const locked = draftLockResponse(err)
     if (locked) return locked
+    if (isDraftRequestError(err)) {
+      return NextResponse.json({ ...(await stateFor(admin, t)), error: err.message, code: err.code, request: err.request }, { status: err.status })
+    }
     console.error('[draft-locks]', body.action, t.type, t.id, err)
     return NextResponse.json({ error: 'Failed' }, { status: 500 })
   }
-  const state = await getDraftLockState(admin, t.type, t.id)
-  return NextResponse.json({ ...state, me: admin.adminId, viewers: await listViewers(db, t.type, t.id) })
+  return NextResponse.json(await stateFor(admin, t))
 }
 
 /** Delete the draft through its type's own discard (holder, an unclaimed draft, or an owner role). */

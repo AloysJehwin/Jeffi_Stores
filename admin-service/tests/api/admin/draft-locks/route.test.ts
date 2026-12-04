@@ -15,12 +15,14 @@ vi.mock('@jeffi/draft-locks', () => ({
 vi.mock('@jeffi/list-filters', () => ({ normalizeDir: vi.fn((d: string | null) => d ?? 'desc') }))
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn(), isPlatformOwner: vi.fn() }))
+vi.mock('@/lib/admin/draft-requests', () => ({ draftRequestsByKey: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn() }))
 
 import { GET } from '@admin/app/api/(admin)/admin/draft-locks/route'
 import { isDraftListSort, listDrafts, viewerCounts } from '@jeffi/draft-locks'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
+import { draftRequestsByKey } from '@/lib/admin/draft-requests'
 
 const req = (qs = '') => new NextRequest(`http://localhost/api/admin/draft-locks${qs}`)
 const row = (over: any = {}) => ({ resourceType: 'product', resourceId: 'p1', lock: null, ...over })
@@ -33,6 +35,7 @@ describe('GET /api/admin/draft-locks', () => {
     vi.mocked(isPlatformOwner).mockReturnValue(false)
     vi.mocked(listDrafts).mockResolvedValue({ rows: [row()], total: 1 } as any)
     vi.mocked(viewerCounts).mockResolvedValue({ 'product:p1': 2 } as any)
+    vi.mocked(draftRequestsByKey).mockResolvedValue({} as any)
   })
 
   it('401s without a session (passive)', async () => {
@@ -79,6 +82,16 @@ describe('GET /api/admin/draft-locks', () => {
   it('lets the holder edit and discard their own draft', async () => {
     vi.mocked(listDrafts).mockResolvedValue({ rows: [row({ lock: { ownerId: 'a1', ownerCanEdit: true } })], total: 1 } as any)
     expect((await (await GET(req())).json()).items[0]).toMatchObject({ isMine: true, canEdit: true, canClaim: false, canDiscard: true })
+  })
+
+  it('carries each drafts requests, defaulting to none', async () => {
+    vi.mocked(listDrafts).mockResolvedValue({ rows: [row(), row({ resourceId: 'p2' })], total: 2 } as any)
+    const requests = { incoming: [{ id: 'r1' }], mine: null }
+    vi.mocked(draftRequestsByKey).mockResolvedValue({ 'product:p1': requests } as any)
+    const j = await (await GET(req())).json()
+    expect(j.items[0].requests).toEqual(requests)
+    expect(j.items[1].requests).toEqual({ incoming: [], mine: null })
+    expect(draftRequestsByKey).toHaveBeenCalledWith('a1', [{ type: 'product', id: 'p1' }, { type: 'product', id: 'p2' }])
   })
 
   it('propagates a store failure', async () => {

@@ -2,7 +2,8 @@ import type { DraftLock, DraftResourceType, DraftViewer } from '@jeffi/draft-loc
 import { publish, subscribe } from '@/lib/shared/pubsub'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 
-export type LockEventType = 'acquired' | 'released' | 'handover' | 'takeover' | 'closed' | 'presence' | 'request'
+/** `request`: someone asked for the draft; `request_update`: a request was answered, withdrawn or closed. */
+export type LockEventType = 'acquired' | 'released' | 'handover' | 'takeover' | 'closed' | 'presence' | 'request' | 'request_update'
 
 export interface LockFrame {
   kind: 'lock'

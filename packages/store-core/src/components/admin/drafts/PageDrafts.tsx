@@ -8,10 +8,10 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import { useDraftCounts, useDraftsList, type DraftListItem, type DraftsScope } from '@/hooks/useDraftsList'
-import { timeAgo } from '@/lib/client/draft-lock-client'
-import { DataTable, DraftLockBadge, HandoverDialog, TakeoverDialog, Tabs, useActionToast, useListSort, type DataCol } from '@/components/admin/kit'
+import { NO_REQUESTS, timeAgo } from '@/lib/client/draft-lock-client'
+import { DataTable, DraftLockBadge, HandoverDialog, IncomingRequests, RequestControls, TakeoverDialog, Tabs, useActionToast, useListSort, type DataCol } from '@/components/admin/kit'
 
-// A list page's Drafts tab (one draft type, or a comma list with a Type column), with claim / hand over / take over / request / delete.
+// A list page's Drafts tab (one draft type, or a comma list with a Type column), with claim / hand over / take over / request / approve / delete.
 
 const SORT_NS = 'drafts'
 
@@ -56,7 +56,7 @@ function Owner({ r }: { r: DraftListItem }) {
   return <DraftLockBadge lock={l} mine={r.isMine} />
 }
 
-/** Claim / release / hand over / take over / delete for one row. Its own lock state; no presence. */
+/** Claim / release / hand over / take over / request / approve / delete for one row. Its own lock state; no presence. */
 function RowLockActions({ r, onChanged }: { r: DraftListItem; onChanged: () => void }) {
   const canWrite = useCanWrite(r.writeScope)
   const toast = useActionToast()
@@ -67,6 +67,7 @@ function RowLockActions({ r, onChanged }: { r: DraftListItem; onChanged: () => v
     resourceId: r.resourceId,
     presence: false,
     initial: { lock: r.lock, draftExists: true, isMine: r.isMine, canEdit: r.canEdit, canTakeOver: r.canTakeOver, canDiscard: r.canDiscard },
+    initialRequests: r.requests,
   })
   if (!canWrite) return null
   const done = (ok: boolean) => {
@@ -80,6 +81,8 @@ function RowLockActions({ r, onChanged }: { r: DraftListItem; onChanged: () => v
     takeover: async (reason: string) => done(await lock.takeover(reason)),
   }
   const buttons: ReactNode[] = []
+  const requests = lock.requests ?? NO_REQUESTS
+  const incoming = lock.isMine ? requests.incoming : []
   if (lock.isMine) {
     buttons.push(
       <button key="handover" type="button" className={ghost} disabled={lock.busy} onClick={() => setDialog('handover')}>
@@ -104,16 +107,21 @@ function RowLockActions({ r, onChanged }: { r: DraftListItem; onChanged: () => v
       </button>
     )
   } else if (lock.lock?.ownerId && !lock.closed) {
+    buttons.push(
+      <RequestControls
+        key="request"
+        size="sm"
+        mine={requests.mine}
+        holderName={lock.lock.ownerName}
+        busy={lock.busy}
+        onRequest={message => lock.requestAccess(message)}
+        onCancel={() => lock.cancelRequest()}
+      />
+    )
     if (lock.canTakeOver)
       buttons.push(
         <button key="takeover" type="button" className={accent} disabled={lock.busy} onClick={() => setDialog('takeover')}>
           Take over
-        </button>
-      )
-    else
-      buttons.push(
-        <button key="request" type="button" className={ghost} disabled={lock.busy} onClick={() => void lock.requestAccess()}>
-          Request access
         </button>
       )
   }
@@ -145,8 +153,19 @@ function RowLockActions({ r, onChanged }: { r: DraftListItem; onChanged: () => v
   }
   if (!buttons.length) return null
   return (
-    <div className="flex flex-wrap items-center justify-end gap-1.5">
-      {buttons}
+    <div className="flex flex-col items-end gap-1.5">
+      <div className="flex flex-wrap items-center justify-end gap-1.5">{buttons}</div>
+      {incoming.length > 0 && (
+        <div className="w-full max-w-md text-xs">
+          <IncomingRequests
+            requests={incoming}
+            size="sm"
+            busy={lock.busy}
+            onApprove={async id => done(await lock.approve(id))}
+            onDecline={(id, response) => lock.decline(id, response)}
+          />
+        </div>
+      )}
       <HandoverDialog lock={dialogLock} open={dialog === 'handover'} onClose={() => setDialog(null)} />
       <TakeoverDialog lock={dialogLock} open={dialog === 'takeover'} onClose={() => setDialog(null)} />
     </div>
@@ -189,7 +208,8 @@ export default function PageDrafts({ type, children }: { type: string; children?
   )
 }
 
-function DraftsTable({ type, scope, onChanged }: { type: string; scope: DraftsScope; onChanged: () => void }) {
+/** Lock table of one scope. `type` '' = every type the admin can read; `showType` adds the Type column. */
+export function DraftsTable({ type, scope, onChanged, showType }: { type: string; scope: DraftsScope; onChanged: () => void; showType?: boolean }) {
   const { sort, dir } = useListSort(SORT_NS)
   const list = useDraftsList(scope, type, sort, dir)
   const refresh = () => {
@@ -203,7 +223,7 @@ function DraftsTable({ type, scope, onChanged }: { type: string; scope: DraftsSc
   )
   const cols: DataCol<DraftListItem>[] = [
     { key: 'entity', label: 'Draft', sortParam: 'label', render: entity },
-    ...(type.includes(',')
+    ...((showType ?? type.includes(','))
       ? [{ key: 'type', label: 'Type', hideBelow: 'md' as const, render: (r: DraftListItem) => <span className="text-foreground-secondary">{r.typeLabel}</span> }]
       : []),
     { key: 'owner', label: 'Owner', sortParam: 'owner', render: r => <Owner r={r} /> },

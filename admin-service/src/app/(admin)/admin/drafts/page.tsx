@@ -1,8 +1,14 @@
-import { redirect } from 'next/navigation'
-import { ap } from '@/lib/shared/admin-path'
-import { getHost } from '@/lib/tenancy/get-host'
+import MyDrafts from '@/components/admin/drafts/MyDrafts'
+import { PageBody, PageHeader } from '@/components/admin/kit/layout'
 
-// Drafts show on each list page (PageDrafts); old links land on the dashboard.
-export default async function DraftsPage() {
-  redirect(ap('/admin/dashboard', await getHost()))
+export const dynamic = 'force-dynamic'
+
+// Every draft the admin holds and the draft requests they sent or were asked; list pages keep their own Drafts tabs.
+export default function MyDraftsPage() {
+  return (
+    <PageBody>
+      <PageHeader title="My drafts" description="Drafts you hold, and requests to hand one over" />
+      <MyDrafts />
+    </PageBody>
+  )
 }

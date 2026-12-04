@@ -54,6 +54,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
 export const PAGE_KEYWORDS: Record<string, string[]> = {
   '/admin/setup': ['onboarding', 'getting started'],
   '/admin/dashboard': ['home', 'overview'],
+  '/admin/drafts': ['draft requests', 'handover', 'approve', 'who is editing', 'locks'],
   '/admin/products': ['catalogue', 'catalog', 'items', 'sku'],
   '/admin/catalog-enrichment': ['ai', 'descriptions'],
   '/admin/data-source': ['import', 'feed', 'csv'],
@@ -104,7 +105,6 @@ export const NOT_SEARCHABLE: string[] = [
   '/admin',
   '/admin/login',
   '/admin/cli/authorize',
-  '/admin/drafts',
   '/admin/loyalty',
   '/admin/referrals',
   '/admin/mailer',

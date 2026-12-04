@@ -25,6 +25,10 @@ export type AuditAction =
   | 'handover'
   | 'takeover'
   | 'request_access'
+  | 'request_approve'
+  | 'request_decline'
+  | 'request_cancel'
+  | 'request_expire'
   | 'discard_override'
 
 export type AuditEntity =

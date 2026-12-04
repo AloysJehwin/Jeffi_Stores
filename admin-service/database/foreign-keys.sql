@@ -989,6 +989,12 @@ ALTER TABLE ONLY public.draft_locks
     ADD CONSTRAINT draft_locks_previous_owner_admin_id_fkey FOREIGN KEY (previous_owner_admin_id) REFERENCES public.admins(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.draft_locks
     ADD CONSTRAINT draft_locks_closed_by_admin_id_fkey FOREIGN KEY (closed_by_admin_id) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.draft_access_requests
+    ADD CONSTRAINT draft_access_requests_requester_admin_id_fkey FOREIGN KEY (requester_admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.draft_access_requests
+    ADD CONSTRAINT draft_access_requests_holder_admin_id_fkey FOREIGN KEY (holder_admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.draft_access_requests
+    ADD CONSTRAINT draft_access_requests_decided_by_admin_id_fkey FOREIGN KEY (decided_by_admin_id) REFERENCES public.admins(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.admin_notifications
     ADD CONSTRAINT admin_notifications_recipient_admin_id_fkey FOREIGN KEY (recipient_admin_id) REFERENCES public.admins(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.campaign_drafts

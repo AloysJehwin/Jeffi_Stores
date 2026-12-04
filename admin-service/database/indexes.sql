@@ -1806,6 +1806,11 @@ CREATE INDEX idx_editor_sessions_resource
 CREATE INDEX idx_draft_locks_owner ON public.draft_locks (owner_admin_id) WHERE closed_at IS NULL;
 CREATE INDEX idx_draft_locks_updated ON public.draft_locks (updated_at);
 CREATE INDEX idx_draft_presence_seen ON public.draft_presence (seen_at);
+-- One pending request per requester and draft; inbox / outbox reads; the sweep's pending scan.
+CREATE UNIQUE INDEX idx_draft_access_requests_pending
+  ON public.draft_access_requests (resource_type, resource_id, requester_admin_id) WHERE status = 'pending';
+CREATE INDEX idx_draft_access_requests_holder ON public.draft_access_requests (holder_admin_id, created_at DESC);
+CREATE INDEX idx_draft_access_requests_requester ON public.draft_access_requests (requester_admin_id, created_at DESC);
 CREATE INDEX idx_offer_drafts_updated ON public.offer_drafts (updated_at DESC);
 
 CREATE UNIQUE INDEX idx_campaign_drafts_kind ON public.campaign_drafts (kind);

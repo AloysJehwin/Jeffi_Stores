@@ -14,7 +14,7 @@ export const ADMIN_SCOPES: ScopeDefinition[] = [
     key: 'dashboard:read',
     label: 'Dashboard (Read)',
     description: 'View dashboard analytics and traffic reports',
-    // /admin/drafts redirects to the dashboard; each list page shows its own drafts.
+    // /admin/drafts: the admin's own drafts of every type and their draft requests.
     routes: ['/admin/dashboard', '/admin/drafts'],
     group: 'Dashboard',
   },
