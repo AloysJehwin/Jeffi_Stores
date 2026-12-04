@@ -41,6 +41,7 @@ export const MARKETPLACE_FIELDS: Record<MarketplaceChannel, MarketplaceField[]> 
       ],
     },
     { key: 'processing_days', label: 'Days to dispatch', optional: true, placeholder: 'Sent with stock; 1 if blank' },
+    { key: 'partner_email', label: 'Partner email', optional: true, placeholder: 'Your Myntra partner login email; needed to upload listing sheets' },
   ],
   // AJIO has no seller API: only the dropship account's ID, nothing secret.
   ajio: [{ key: 'pob_id', label: 'POB ID', placeholder: 'DV… (the ID AJIO gave your dropship account)' }],

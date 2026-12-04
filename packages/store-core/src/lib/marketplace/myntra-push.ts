@@ -1,5 +1,6 @@
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { AdapterUnavailableError, eventKey, type PushEvent } from './adapter'
+import { rollupStatus } from './mapping'
 import type { MarketStatus, NormalizedLine, NormalizedOrder, ReturnStatus } from './types'
 
 // The calls Myntra makes on a seller's system ("Outbound" in the V4 collection), turned into order
@@ -93,7 +94,10 @@ const unmapped = (what: string) => new AdapterUnavailableError('myntra', `Myntra
 interface ContextLine {
   lineId: string
   sku: string
+  /** Every unit on the line, cancelled ones included: line events cover units by index. */
   quantity: number
+  /** Units not cancelled or rejected. */
+  liveQuantity?: number
   unitPrice: number
   unitTax: number | null
   status: MarketStatus | null
@@ -111,14 +115,14 @@ export interface MyntraContext {
   returnKnown: boolean
 }
 
-interface Payload extends MyntraCall {
+export interface MyntraPayload extends MyntraCall {
   body: any
   context?: MyntraContext
 }
 
 /** One event per call, from the envelope the webhook route builds: { myntra: { kind, …, body } }. */
 export function parseMyntraPush(input: unknown): PushEvent[] {
-  const env = obj(obj(input).myntra) as unknown as Payload
+  const env = obj(obj(input).myntra) as unknown as MyntraPayload
   if (!env.kind) throw unmapped('sent a request we do not recognise')
   const body = stripBuyer(env.body ?? {})
   const b = obj(body)
@@ -136,18 +140,25 @@ export function parseMyntraPush(input: unknown): PushEvent[] {
   ]
 }
 
-async function loadContext(externalOrderId: string, packetId: string | null, returnId: string | null): Promise<MyntraContext | null> {
+/** A line stands where its least advanced live unit does; it is gone only when every unit is. */
+export function contextLine({ statuses, ...line }: Omit<ContextLine, 'status' | 'liveQuantity'> & { statuses: (MarketStatus | null)[] }): ContextLine {
+  const cancelled = statuses.filter(s => s === 'cancelled' || s === 'rejected').length
+  return { ...line, liveQuantity: line.quantity - cancelled, status: rollupStatus(statuses) }
+}
+
+export async function loadContext(externalOrderId: string, packetId: string | null, returnId: string | null): Promise<MyntraContext | null> {
   const o = await queryOne<{ id: string; status: MarketStatus; total: number | null; raw: Obj | null }>(
     `SELECT id, status, order_total::float8 AS total, raw FROM marketplace_orders WHERE channel = 'myntra' AND external_order_id = $1`,
     [externalOrderId]
   )
   if (!o) return null
-  const lines = await queryMany<ContextLine>(
+  const rows = await queryMany<Omit<ContextLine, 'status' | 'liveQuantity'> & { statuses: (MarketStatus | null)[] }>(
     `SELECT external_line_id AS "lineId", min(sku) AS sku, count(*)::int AS quantity, max(unit_price)::float8 AS "unitPrice",
-            max(unit_tax)::float8 AS "unitTax", min(status) AS status
+            max(unit_tax)::float8 AS "unitTax", array_agg(status ORDER BY unit_index) AS statuses
        FROM marketplace_order_items WHERE marketplace_order_id = $1 GROUP BY external_line_id ORDER BY external_line_id`,
     [o.id]
   )
+  const lines = rows.map(contextLine)
   const packet = packetId
     ? await queryOne<{ line_ids: string[] }>(`SELECT line_ids FROM marketplace_shipments WHERE marketplace_order_id = $1 AND packet_id = $2 LIMIT 1`, [o.id, packetId])
     : null
@@ -168,7 +179,7 @@ async function flagFailedStock(body: unknown): Promise<void> {
 }
 
 export async function enrichMyntraEvent(event: PushEvent, lookups: { packetOrderId: (packetId: string) => Promise<string | null> }): Promise<PushEvent> {
-  const p = event.payload as Payload
+  const p = event.payload as MyntraPayload
   if (!p?.kind || p.kind === 'order.create') return event
   if (p.kind === 'inventory.failure') {
     await flagFailedStock(p.body)
@@ -191,11 +202,11 @@ export async function enrichMyntraEvent(event: PushEvent, lookups: { packetOrder
   return { ...event, externalOrderId: context.externalOrderId, payload: { ...p, context } }
 }
 
-const gone = (s?: string | null) => s === 'cancelled' || s === 'rejected' || s === 'returned'
+export const gone = (s?: string | null) => s === 'cancelled' || s === 'rejected' || s === 'returned'
 
 const earliest = (values: unknown[]) => values.map(myntraTime).filter((t): t is string => !!t).sort()[0] ?? null
 
-function createdOrder(body: Obj, model: MyntraModel): NormalizedOrder {
+export function createdOrder(body: Obj, model: MyntraModel): NormalizedOrder {
   const orderId = str(body.sellerOrderId)
   if (!orderId) throw unmapped('sent an order without sellerOrderId')
   const entries = list(body.orderLineEntries)
@@ -239,7 +250,7 @@ function createdOrder(body: Obj, model: MyntraModel): NormalizedOrder {
 
 const LINE_CANCELS = ['itemcancellation', 'itemblock', 'itemnsts', 'itemxpacked', 'vfs']
 
-function orderEvent(p: Payload & { context: MyntraContext }): NormalizedOrder {
+function orderEvent(p: MyntraPayload & { context: MyntraContext }): NormalizedOrder {
   const ctx = p.context
   const body = obj(p.body)
   const entries = list(body.orderLineEntries)
@@ -285,7 +296,7 @@ function orderEvent(p: Payload & { context: MyntraContext }): NormalizedOrder {
   throw unmapped(`sent an order event ("${p.event}") we do not know`)
 }
 
-function packetEvent(p: Payload & { context: MyntraContext }): NormalizedOrder {
+function packetEvent(p: MyntraPayload & { context: MyntraContext }): NormalizedOrder {
   const ctx = p.context
   const event = (p.event ?? '').toLowerCase()
   // A lost parcel is not final: Myntra can still send shipped, delivered or a courier return.
@@ -308,7 +319,7 @@ function packetEvent(p: Payload & { context: MyntraContext }): NormalizedOrder {
   }
 }
 
-const RETURN_STATES: Record<string, ReturnStatus> = {
+export const RETURN_STATES: Record<string, ReturnStatus> = {
   CREATED: 'initiated',
   CONFIRMED: 'initiated',
   READY_FOR_PICKUP: 'in_transit',
@@ -321,8 +332,9 @@ const RETURN_STATES: Record<string, ReturnStatus> = {
 function returnedLines(ctx: MyntraContext, body: Obj): string[] {
   // Lines not already returned come first, so a second return of the same SKU names the other unit.
   const live = ctx.lines.filter(l => l.status !== 'cancelled' && l.status !== 'rejected').sort((a, b) => Number(a.status === 'returned') - Number(b.status === 'returned'))
-  const named = str(body.orderLineId)
-  if (named && live.some(l => l.lineId === named)) return [named]
+  const ids = [body.orderLineId, ...(Array.isArray(body.orderLineIds) ? body.orderLineIds : [])].map(str).filter(Boolean)
+  const named = live.map(l => l.lineId).filter(id => ids.includes(id))
+  if (named.length) return named
   const items = list(body.items)
   const taken: string[] = []
   const inPacket = (l: ContextLine) => !ctx.packetLines.length || ctx.packetLines.includes(l.lineId)
@@ -332,15 +344,15 @@ function returnedLines(ctx: MyntraContext, body: Obj): string[] {
       if (wanted <= 0) break
       if (l.sku !== str(item.sku) || !inPacket(l) || taken.includes(l.lineId)) continue
       taken.push(l.lineId)
-      wanted -= l.quantity
+      wanted -= l.liveQuantity ?? l.quantity
     }
   }
   // Items we can't match must not read as "the whole order": that would restock everything.
-  if (items.length && !taken.length) throw unmapped(`returned items we can't match on order ${ctx.externalOrderId}`)
+  if ((items.length || ids.length) && !taken.length) throw unmapped(`returned items we can't match on order ${ctx.externalOrderId}`)
   return items.length ? taken : live.filter(inPacket).map(l => l.lineId)
 }
 
-function returnEvent(p: Payload & { context: MyntraContext }): NormalizedOrder {
+function returnEvent(p: MyntraPayload & { context: MyntraContext }): NormalizedOrder {
   const ctx = p.context
   const body = obj(p.body)
   const returnId = p.returnId ?? str(body.id)
@@ -370,11 +382,11 @@ function returnEvent(p: Payload & { context: MyntraContext }): NormalizedOrder {
 }
 
 export function normalizeMyntraEvent(event: PushEvent, model: MyntraModel): NormalizedOrder | null {
-  const p = event.payload as Payload
+  const p = event.payload as MyntraPayload
   if (p?.kind === 'inventory.failure') return null
   if (p?.kind === 'order.create') return createdOrder(obj(p.body), model)
   if (!p?.kind || !p.context) throw unmapped('sent a request we do not recognise')
-  const known = p as Payload & { context: MyntraContext }
+  const known = p as MyntraPayload & { context: MyntraContext }
   if (p.kind === 'order.event') return orderEvent(known)
   if (p.kind === 'packet.event') return packetEvent(known)
   return returnEvent(known)

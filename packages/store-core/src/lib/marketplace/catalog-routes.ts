@@ -74,15 +74,18 @@ export interface ListingsPayload {
   units: ListingUnitView[]
   tasks: ListingTaskRow[]
   submitSupported: boolean
+  /** The marketplace takes the filled template back through its API. */
+  sheetUpload: boolean
   categories: string[]
   /** Attribute names across the catalogue, offered as template column sources. */
   attributeKeys: string[]
   imageSpec: { maxImages: number; publicUrls: boolean; maxPerPack: number }
 }
 
-async function submitSupported(channel: MarketplaceChannel): Promise<boolean> {
+async function submitSupport(channel: MarketplaceChannel): Promise<{ submitSupported: boolean; sheetUpload: boolean }> {
   const creds = await resolveMarketplaceCreds(channel).catch(() => null)
-  return !!creds && typeof getAdapter(channel, creds).submitListings === 'function'
+  const adapter = creds ? getAdapter(channel, creds) : null
+  return { submitSupported: typeof adapter?.submitListings === 'function', sheetUpload: typeof adapter?.submitSheet === 'function' }
 }
 
 /** The row the listings table shows for a sellable unit (also what the listings export holds). */
@@ -106,11 +109,11 @@ export const toListingUnitView = (u: SellableUnit): ListingUnitView => ({
 
 export async function listingsGet(channel: MarketplaceChannel): Promise<NextResponse> {
   try {
-    const [units, tasks, supported, saved] = await Promise.all([loadSellableUnits(channel), recentListingTasks(channel), submitSupported(channel), savedTemplateMappings(channel)])
+    const [units, tasks, support, saved] = await Promise.all([loadSellableUnits(channel), recentListingTasks(channel), submitSupport(channel), savedTemplateMappings(channel)])
     const payload: ListingsPayload = {
       units: units.map(toListingUnitView),
       tasks,
-      submitSupported: supported,
+      ...support,
       categories: Object.keys(saved).sort(),
       attributeKeys: [...new Set(units.flatMap(u => Object.keys(u.attributes)))].sort().slice(0, 200),
       imageSpec: { maxImages: IMAGE_SPECS[channel].maxImages, publicUrls: IMAGE_SPECS[channel].publicUrls, maxPerPack: MAX_PACK_IMAGES },

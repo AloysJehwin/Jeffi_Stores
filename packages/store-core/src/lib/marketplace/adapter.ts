@@ -145,6 +145,8 @@ export interface MarketplaceAdapter {
   createManifest?(packetIds: string[]): Promise<{ manifestId: string; document?: MarketplaceDocument }>
   submitListings?(rows: ListingRow[]): Promise<{ taskId: string }>
   listingTask?(taskId: string): Promise<ListingTaskResult>
+  /** Marketplaces that take the filled category sheet itself rather than rows. */
+  submitSheet?(file: { name: string; data: Buffer }): Promise<{ taskId: string }>
   returnAction?(input: ReturnActionInput): Promise<{ ok: boolean; message?: string; raw?: unknown }>
   settlements?(range: { from: string; to: string }): Promise<SettlementRow[]>
   /** Verifies a push by the marketplace's own signature (Flipkart) instead of the push token we issue. */

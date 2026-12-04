@@ -296,7 +296,7 @@ export const HOW_TO: Record<string, HowTo> = {
       'Myntra’s category team reviews the brand and catalogue, then you sign the seller agreement.',
       'Ask your account manager to put you on a model that allows the API (PPMP or Omni, not MDirect).',
       'Get your API credentials and connect here: see "Use your own credentials".',
-      'List products from the Listings tab (fill Myntra’s template, build the image pack and upload them on the Partner Portal), then pack orders from the Orders tab.',
+      'List products from the Listings tab: build the image pack, fill Myntra’s category template and send the filled sheet (or upload it on the Partner Portal). Then pack orders from the Orders tab.',
     ],
     links: [{ label: 'Myntra Partner Portal', url: 'https://partners.myntrainfo.com/' }],
     wait: 'brand and catalogue review: usually a few weeks',

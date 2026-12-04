@@ -6,11 +6,12 @@ import { marketplaceRules } from './alerts'
 import { processEvents, recordEvents, retryPendingEvents } from './ingest'
 import { pollListingTasks } from './listings'
 import { getAdapter } from './registry'
+import { pullDueSettlements } from './settlements'
 import { pushMarketplaceStock } from './stock'
 import type { MarketplaceChannel } from './types'
 
-// The {myntra,ajio,flipkart}-sync cron (every 10 min): poll orders where the adapter polls (Flipkart),
-// retry order events the push didn't finish, poll listing submissions, push stock, then run the alert rules.
+// The {myntra,ajio,flipkart}-sync cron (every 10 min): poll orders where the adapter polls, retry order
+// events the push didn't finish, poll listing submissions, pull payouts daily, push stock, then run the alert rules.
 
 const POLL_LOOKBACK_MS = 3 * 86_400_000
 const MAX_LOOKBACK_MS = 30 * 86_400_000
@@ -54,6 +55,7 @@ export async function runMarketplaceSync(channel: MarketplaceChannel) {
       return t.done
     })
     await step('listing_tasks', async () => (await pollListingTasks(channel, adapter)).completed)
+    if (adapter.settlements) await step('settlements', async () => (await pullDueSettlements(channel, adapter))?.lines ?? 0)
   })
   let stock: { status: string; counts: Record<string, number>; errors: number } | { error: string } | null = null
   try {

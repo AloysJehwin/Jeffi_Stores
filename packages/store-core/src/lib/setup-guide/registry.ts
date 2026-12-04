@@ -449,7 +449,7 @@ export const STEPS: SetupStep[] = [
       steps: [
         'Check you ship your own Myntra orders (PPMP or Omni, not MDirect). Purchase-order models such as SJIT or outright are not covered.',
         'Ask your Myntra account manager, or register on mmip.myntrainfo.com/registration, for API integration. Myntra issues a Merchant ID, a Secret Key and store codes.',
-        'In the admin, open Myntra → connect panel. Paste the Merchant ID, the Secret Key and the store codes (comma-separated), choose PPMP or Omni, and set Mode to Live.',
+        'In the admin, open Myntra → connect panel. Paste the Merchant ID, the Secret Key and the store codes (comma-separated), choose PPMP or Omni, and set Mode to Live. Add your Partner Portal login email as Partner email to send listing sheets from here.',
         'Press Save and connect. It checks the keys and keeps the token: Myntra issues the first one only once.',
         'Copy the base URL and push token from the connect panel and ask Myntra to register them. Myntra sends the token as its access_token header.',
         'Wait for the next order (or a test order from Myntra) and check it appears under Orders.',

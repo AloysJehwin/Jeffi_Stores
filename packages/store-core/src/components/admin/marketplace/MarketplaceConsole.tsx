@@ -46,7 +46,7 @@ const TABS: { id: Tab; label: string }[] = [
 const tabsFor = (channel: Channel) => (channel === 'ajio' ? [TABS[0], { id: 'import' as Tab, label: 'Import reports' }, ...TABS.slice(1)] : TABS)
 
 const INFO: Record<Channel, { title: string; description: string }> = {
-  myntra: { title: 'Myntra', description: 'Orders and returns Myntra sends, packing and stock; listings and settlements by file' },
+  myntra: { title: 'Myntra', description: 'Orders, returns, packing, stock, payouts and listing sheets through the Seller API' },
   ajio: { title: 'AJIO', description: 'Orders and returns from AJIO reports, the stock file, listings and settlements' },
   flipkart: { title: 'Flipkart', description: 'Flipkart shipments, labels and dispatch, listings, stock, returns and settlements' },
 }
