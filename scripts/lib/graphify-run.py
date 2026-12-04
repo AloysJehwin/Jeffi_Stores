@@ -21,8 +21,8 @@ SOURCE = detect.CODE_EXTENSIONS - {'.json', '.tfvars'}
 KEY_DIRS = {'.ssh', '.gnupg', '.aws', '.gcloud'}
 
 
-def git(*args):
-    return subprocess.run(['git', *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+def git(*args, cwd=ROOT):
+    return subprocess.run(['git', *args], cwd=cwd, capture_output=True, text=True, check=True).stdout
 
 
 def relative(path):
@@ -34,9 +34,19 @@ def relative(path):
 
 # ── What is read ─────────────────────────────────────────────────────────────
 
+# A Jeffi-ERP workspace has one repository per folder, hidden from the outer one (oss/assemble.mjs).
+def checkouts():
+    folders = ['ai-platform', 'packages', 'packages/store-core', *(p.name for p in ROOT.glob('*-service'))]
+    return ['', *(f'{f}/' for f in folders if (ROOT / f / '.git').exists())]
+
+
 @functools.cache
 def listed():
-    return frozenset(filter(None, git('ls-files', '-co', '--exclude-standard', '-z').split('\0')))
+    return frozenset(
+        prefix + name
+        for prefix in checkouts()
+        for name in git('ls-files', '-co', '--exclude-standard', '-z', cwd=ROOT / prefix).split('\0') if name
+    )
 
 
 @functools.cache
