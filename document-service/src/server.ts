@@ -26,7 +26,8 @@ const db = mainPool(url, 10)
 const PUBLIC_BASE = (process.env.PUBLIC_BASE_URL || 'http://localhost:3100').replace(/\/$/, '')
 const PREFIX: Record<string, string> = { invoice: 'INV', quotation: 'QT', receipt: 'RCT', packing_slip: 'PS', label: 'LBL', purchase_order: 'PO' }
 
-const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' } })
+// keepAliveTimeout above Traefik's 90 s backend idleConnTimeout, so Traefik drops an idle socket before we do.
+const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' }, keepAliveTimeout: 95_000 })
 // Proxied POST/DELETE calls may carry content-type without a body.
 app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
   if (!body || !String(body).trim()) return done(null, undefined)

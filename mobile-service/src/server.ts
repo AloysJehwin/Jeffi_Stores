@@ -26,7 +26,8 @@ function db(): pg.Pool {
   return pool
 }
 
-const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' }, genReqId: () => randomUUID(), trustProxy: true })
+// keepAliveTimeout above Traefik's 90 s backend idleConnTimeout, so Traefik drops an idle socket before we do.
+const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' }, genReqId: () => randomUUID(), trustProxy: true, keepAliveTimeout: 95_000 })
 
 // Anything that isn't JSON (multipart uploads, form posts) is forwarded untouched as a stream.
 app.addContentTypeParser('*', (_req, payload, done) => done(null, payload))

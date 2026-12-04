@@ -680,8 +680,8 @@
     "semantic_hash": ""
   },
   "document-service/src/server.ts": {
-    "mtime": 1795502404.294629,
-    "ast_hash": "c58570a66b3ff07b917af89b200feb83",
+    "mtime": 1796407794.5729563,
+    "ast_hash": "00e033712ef7c3136e60bd94e64342d5",
     "semantic_hash": ""
   },
   "document-service/src/storage.ts": {
@@ -740,8 +740,8 @@
     "semantic_hash": ""
   },
   "messaging-service/src/server.ts": {
-    "mtime": 1796330045.0792232,
-    "ast_hash": "88f60258ae06c35673c14610e17db1c4",
+    "mtime": 1796407794.573838,
+    "ast_hash": "0722698ac2b2a65e88cda7bc8aa5f698",
     "semantic_hash": ""
   },
   "messaging-service/src/templates.ts": {
@@ -835,8 +835,8 @@
     "semantic_hash": ""
   },
   "public-api-service/src/server.ts": {
-    "mtime": 1794518176.23052,
-    "ast_hash": "961ffdf3fbb87c78d58bc1edf6582cf5",
+    "mtime": 1796407794.576088,
+    "ast_hash": "ef50397f5804c6e50a63657a6a6e495c",
     "semantic_hash": ""
   },
   "public-api-service/tsconfig.json": {
@@ -3830,8 +3830,8 @@
     "semantic_hash": ""
   },
   "mobile-service/src/server.ts": {
-    "mtime": 1794518175.060357,
-    "ast_hash": "3252f6a4ee43577f4bb3a14244fb9b0a",
+    "mtime": 1796407794.5746427,
+    "ast_hash": "c23a31c14ddb13d103fe203cd45d0243",
     "semantic_hash": ""
   },
   "mobile-service/tsconfig.json": {
@@ -51002,6 +51002,11 @@
   "controller-service/tests/lib/outreach/workflows/consent-node.test.ts": {
     "mtime": 1796401848.9473832,
     "ast_hash": "fdc95434070215f6a586610583b11325",
+    "semantic_hash": ""
+  },
+  "docs/plans/GRPC_EDGE_RESEARCH.md": {
+    "mtime": 1796405912.794783,
+    "ast_hash": "72e3620c286a8d6a014c615c517c3831",
     "semantic_hash": ""
   }
 }
