@@ -5,14 +5,16 @@ import { useRouter } from 'next/navigation'
 import { RotateCcw } from 'lucide-react'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
+import { useConfirm } from '@/contexts/ConfirmContext'
 
 export default function RetryRefundButton({ orderId, refundId, amount }: { orderId: string; refundId: string; amount: number }) {
   const toast = useActionToast()
   const router = useRouter()
+  const confirm = useConfirm()
   const [busy, setBusy] = useState(false)
 
   async function retry() {
-    if (!confirm(`Refund Rs. ${amount.toFixed(2)} to the customer again?`)) return
+    if (!(await confirm({ title: 'Retry refund?', message: `Refund Rs. ${amount.toFixed(2)} to the customer again?`, confirmLabel: 'Retry refund' }))) return
     setBusy(true)
     try {
       const res = await fetch(`/api/admin/orders/${orderId}/refunds/${refundId}/retry`, { method: 'POST' })
