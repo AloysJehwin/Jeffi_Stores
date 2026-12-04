@@ -709,6 +709,7 @@ function UploadLogSection({
         <>
           <DataTable<UploadRow>
             bare
+            autoCards
             sortNs="uploads"
             rows={list.rows}
             pager={list.pager}

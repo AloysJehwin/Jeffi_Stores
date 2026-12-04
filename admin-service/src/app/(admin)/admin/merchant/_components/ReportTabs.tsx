@@ -6,7 +6,8 @@ import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import PreviewApply from '@/components/admin/channels/PreviewApply'
 import Select from '@/components/ui/Select'
-import { Badge, Empty, Kpi, KpiGrid, Section, Table, api, change, count, money, pct, when } from '@/components/admin/channels/ui'
+import { Badge, Empty, Kpi, KpiGrid, Section, api, change, count, money, pct, when } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 
@@ -285,6 +286,7 @@ export function BestSellersView({ d }: { d: any }) {
         <Table
           rows={rows}
           rowKey={(r: any) => r.key}
+          titleKey="title"
           cols={[
             { key: 'rank', label: '#', num: true, render: (r: any) => r.rank, sort: (r: any) => r.rank },
             { key: 'move', label: 'Prev', num: true, render: (r: any) => r.previousRank ?? 'new' },

@@ -11,7 +11,8 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { EmptyState, ErrorState, TableSkeleton, type EmptyStateProps } from './states'
 import { InfiniteFooter, useReveal, useServerPages, type InfiniteControl, type LoadPage } from './infinite'
 import { Pager, usePagedRows, EMBEDDED_PAGE_SIZE, type PagerControl } from './pager'
-import { SortArrow, useListSort, type SortType } from './list-sort'
+import { SortArrow, SortBar, useListSort, type SortType } from './list-sort'
+import { StackedCard } from './stacked-card'
 import { useExportRows } from '@/components/admin/export/export-rows'
 
 // List tables. A page's main list scrolls infinitely; a list inside a page (paged / pager) shows ‹ ›
@@ -20,7 +21,8 @@ import { useExportRows } from '@/components/admin/export/export-rows'
 // Server mode reads and writes the page's existing query params (?sort&dir, filters, search); the
 // server renders the first page and `loadPage` (a server action) appends the next ones without
 // touching the URL (see useServerPages). Both modes keep the
-// sort in ?sort&dir (see list-sort); column titles are the only sort control. A server page cannot pass `cols` (functions) across the
+// sort in ?sort&dir (see list-sort); column titles are the sort control, and card lists below md get a
+// SortBar on the same params. A server page cannot pass `cols` (functions) across the
 // client boundary: define the columns in a small client component next to the page.
 
 export interface DataCol<T> {
@@ -91,6 +93,8 @@ export interface DataTableProps<T> {
   onRowClick?: (r: T) => void
   /** Card per row below md. */
   mobileCard?: (r: T) => ReactNode
+  /** Without a `mobileCard`: build the card from the columns (first column heads it). */
+  autoCards?: boolean
   /** Replace the mobile rendering entirely (an existing MobileList). A function gets the loaded rows. */
   mobile?: ReactNode | ((rows: T[]) => ReactNode)
   loading?: boolean
@@ -283,7 +287,12 @@ const MobileCardRow = memo(function MobileCardRow<T>({ r, render }: { r: T; rend
 }) as <T>(p: { r: T; render: (r: T) => ReactNode }) => ReactNode
 
 export function DataTable<T>(props: DataTableProps<T>) {
-  const { rows, cols, rowKey, mode = 'client', pageSize = props.paged ? EMBEDDED_PAGE_SIZE : 25, search, filters, toolbar, selectable, bulkActions, rowActions, onRowClick, mobileCard, mobile, empty, bare, infinite, pager, noun, hide, sortNs } = props
+  const { rows, cols, rowKey, mode = 'client', pageSize = props.paged ? EMBEDDED_PAGE_SIZE : 25, search, filters, toolbar, selectable, bulkActions, rowActions, onRowClick, mobile, empty, bare, infinite, pager, noun, hide, sortNs, autoCards } = props
+  const autoCard = useCallback(
+    (r: T) => <StackedCard r={r} cols={cols} onClick={onRowClick ? () => onRowClick(r) : undefined} footer={rowActions && <RowActions actions={rowActions(r)} size="sm" />} />,
+    [cols, onRowClick, rowActions]
+  )
+  const mobileCard = props.mobileCard ?? (autoCards ? autoCard : undefined)
   const server = mode === 'server'
   const wide = useWide()
   const listSort = useListSort(server ? undefined : sortNs)
@@ -333,6 +342,10 @@ export function DataTable<T>(props: DataTableProps<T>) {
     const key = sortParamOf(c)
     return key ? listSort.stateOf(key) : null
   }
+  const sortCols = cols.flatMap(c => {
+    const key = sortParamOf(c)
+    return key ? [{ key, label: typeof c.label === 'string' && c.label ? c.label : c.key, type: sortTypeOf(c) }] : []
+  })
 
   const toggleRow = useCallback(
     (k: string) =>
@@ -395,7 +408,12 @@ export function DataTable<T>(props: DataTableProps<T>) {
   else
     body = (
       <>
-        {(mobile || mobileCard) && wide !== true && <div className="space-y-2 md:hidden">{typeof mobile === 'function' ? mobile(visible) : (mobile ?? visible.map(r => <MobileCardRow key={rowKey(r)} r={r} render={mobileCard!} />))}</div>}
+        {(mobile || mobileCard) && wide !== true && (
+          <div className={`space-y-2 md:hidden ${bare && mobileCard === autoCard ? 'px-3' : ''}`}>
+            <SortBar cols={sortCols} sort={sortKey} dir={listSort.dir} onChange={listSort.set} />
+            {typeof mobile === 'function' ? mobile(visible) : (mobile ?? visible.map(r => <MobileCardRow key={rowKey(r)} r={r} render={mobileCard!} />))}
+          </div>
+        )}
         {(!(mobile || mobileCard) || wide !== false) && (
         <div className={`${mobile || mobileCard ? 'hidden md:block' : ''} ${bare ? '' : 'rounded-xl border border-border-default bg-surface-elevated'} overflow-hidden`}>
           <div className="overflow-x-auto">

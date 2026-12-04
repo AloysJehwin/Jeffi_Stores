@@ -1,6 +1,7 @@
 'use client'
 
-import { Empty, Kpi, KpiGrid, Section, Table, count, money, pct, when, type Col } from '@/components/admin/channels/ui'
+import { Empty, Kpi, KpiGrid, Section, count, money, pct, when, type Col } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { FunnelBreakdownRow, FunnelData } from '@/lib/traffic/types'
 import { ap } from '@/lib/shared/admin-path'
 import { Note, PointChange, rateText, ratio } from './shared'

@@ -14,7 +14,8 @@ import {
   AttentionList,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Kpi, KpiGrid, Section, Table, Badge, money, count, btnGhost } from '@/components/admin/channels/ui'
+import { Kpi, KpiGrid, Section, Badge, money, count, btnGhost } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { TrendChart, DonutSplit, RankedBars, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'

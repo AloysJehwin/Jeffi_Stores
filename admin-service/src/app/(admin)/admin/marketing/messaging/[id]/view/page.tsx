@@ -243,7 +243,7 @@ export default async function CampaignDetailPage({
             }
           >
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="table-stack w-full text-sm">
                 <thead>
                   <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
                     {['Recipient', 'Status', 'Sent At', 'Detail'].map(h => (
@@ -265,11 +265,11 @@ export default async function CampaignDetailPage({
                           <span className="ml-1.5 text-[10px] uppercase text-foreground-muted">{l.channel}</span>
                         )}
                       </td>
-                      <td className="px-4 sm:px-5 py-2.5">
+                      <td data-label="Status" className="px-4 sm:px-5 py-2.5">
                         <span className={badgeCls(STATUS_TONE[l.status] ?? 'red')}>{l.status}</span>
                       </td>
-                      <td className="px-4 sm:px-5 py-2.5 text-xs text-foreground-secondary">{when(l.sent_at)}</td>
-                      <td className={`px-4 sm:px-5 py-2.5 text-xs ${l.status === 'failed' ? 'text-red-500' : 'text-foreground-muted'}`}>
+                      <td data-label="Sent At" className="px-4 sm:px-5 py-2.5 text-xs text-foreground-secondary">{when(l.sent_at)}</td>
+                      <td data-label="Detail" className={`px-4 sm:px-5 py-2.5 text-xs ${l.status === 'failed' ? 'text-red-500' : 'text-foreground-muted'}`}>
                         {l.status === 'deferred' && l.send_after ? (
                           `Quiet hours — sends ${when(l.send_after)}`
                         ) : l.error ? (

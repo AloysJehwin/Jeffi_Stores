@@ -399,13 +399,13 @@ export default function GSTPage() {
           ) : (
             <>
               <Card title={`B2B Invoices (${gstr1B2B.length})`} flush>
-                <DataTable bare paged sortNs="b2b" rows={keyed(gstr1B2B)} cols={invoiceCols(true)} rowKey={kk} empty="No B2B invoices in this period." />
+                <DataTable bare paged autoCards sortNs="b2b" rows={keyed(gstr1B2B)} cols={invoiceCols(true)} rowKey={kk} empty="No B2B invoices in this period." />
               </Card>
               <Card title={`B2C Invoices (${gstr1B2C.length})`} flush>
-                <DataTable bare paged sortNs="b2c" rows={keyed(gstr1B2C)} cols={invoiceCols(false)} rowKey={kk} empty="No B2C invoices in this period." />
+                <DataTable bare paged autoCards sortNs="b2c" rows={keyed(gstr1B2C)} cols={invoiceCols(false)} rowKey={kk} empty="No B2C invoices in this period." />
               </Card>
               <Card title="HSN Summary" flush>
-                <DataTable bare paged sortNs="hsn" rows={keyed(hsnSummary)} cols={hsnCols} rowKey={kk} empty="No HSN lines in this period." />
+                <DataTable bare paged autoCards sortNs="hsn" rows={keyed(hsnSummary)} cols={hsnCols} rowKey={kk} empty="No HSN lines in this period." />
               </Card>
             </>
           )}
@@ -431,7 +431,7 @@ export default function GSTPage() {
                 </KpiGrid>
               </Card>
               <Card title="Tax Breakup by GST Rate" flush>
-                <DataTable bare paged sortNs="rate" rows={keyed(gstr3b.summary.byGstRate)} cols={rateCols} rowKey={kk} empty="No tax lines in this period." />
+                <DataTable bare paged autoCards sortNs="rate" rows={keyed(gstr3b.summary.byGstRate)} cols={rateCols} rowKey={kk} empty="No tax lines in this period." />
               </Card>
               <Card title="6. Payment of Tax">
                 <KpiGrid>
@@ -493,7 +493,7 @@ export default function GSTPage() {
                 </KpiGrid>
               </Card>
               <Card title="By Supplier" flush>
-                <DataTable bare paged sortNs="itcsup" rows={keyed(itcData.supplierSummary)} cols={supplierCols} rowKey={kk} empty="No suppliers in this period." />
+                <DataTable bare paged autoCards sortNs="itcsup" rows={keyed(itcData.supplierSummary)} cols={supplierCols} rowKey={kk} empty="No suppliers in this period." />
               </Card>
               <Card title="Line-level Detail" flush>
                 <DataTable

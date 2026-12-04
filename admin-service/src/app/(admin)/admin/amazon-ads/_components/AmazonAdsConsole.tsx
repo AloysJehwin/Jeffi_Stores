@@ -23,7 +23,6 @@ import {
   KpiGrid,
   RangePresets,
   Section,
-  Table,
   Tabs,
   api,
   btnGhost,
@@ -35,6 +34,7 @@ import {
   money,
   pct,
 } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { AadsTab } from '@/lib/amazon-ads/console'
 import { AmazonAdsBodyLoading, AmazonAdsTabLoading } from './skeletons'
 

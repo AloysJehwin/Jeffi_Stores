@@ -1,6 +1,7 @@
 'use client'
 
-import { Badge, Kpi, Section, Table, count, pct, when } from '@/components/admin/channels/ui'
+import { Badge, Kpi, Section, count, pct, when } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { delta } from '@/lib/overview/period'
 import type { AttentionItem } from '@/components/admin/overview/kit'
 import { OverviewTab } from '../../products/_components/catalog-overview'

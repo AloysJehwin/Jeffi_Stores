@@ -7,7 +7,8 @@ import { useHasScope } from '@/contexts/AdminScopesContext'
 import PreviewApply from '@/components/admin/channels/PreviewApply'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import Select from '@/components/ui/Select'
-import { Badge, Empty, Section, Table, btnGhost, btnPrimary, inputCls, money, when } from '@/components/admin/channels/ui'
+import { Badge, Empty, Section, btnGhost, btnPrimary, inputCls, money, when } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 
 const ACTIONS = '/api/admin/merchant/console/actions'
 const useCanEditSettings = () => useHasScope('merchant_sync:settings_write')

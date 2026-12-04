@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { Badge, Kpi, KpiGrid, Section, Table, count, money, when, type Col } from '@/components/admin/channels/ui'
+import { Badge, Kpi, KpiGrid, Section, count, money, when, type Col } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { RealtimeData } from '@/lib/traffic/types'
 import { ap } from '@/lib/shared/admin-path'
 import { BarSeries, HBars } from '@/components/admin/traffic/charts'

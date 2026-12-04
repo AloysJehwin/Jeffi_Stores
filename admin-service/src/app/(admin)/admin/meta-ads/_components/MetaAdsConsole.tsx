@@ -24,7 +24,6 @@ import {
   RangePresets,
   Section,
   TabAction,
-  Table,
   Tabs,
   api,
   btnGhost,
@@ -37,6 +36,7 @@ import {
   pct,
   when,
 } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { MadsTab } from '@/lib/meta-ads/console'
 import BrandApprovalsPanel from '@/components/admin/channels/BrandApprovalsPanel'
 import { ChangeImageDialog, NewAdDialog } from './AdCreativeDialogs'

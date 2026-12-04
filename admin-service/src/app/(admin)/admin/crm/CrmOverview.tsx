@@ -7,7 +7,6 @@ import {
   Section,
   Badge,
   Banner,
-  Table,
   Empty,
   api,
   money,
@@ -17,6 +16,7 @@ import {
   when,
   type Col,
 } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { PageHeader } from '@/components/admin/kit'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { TrendChart, type SeriesDef, type ChartPoint } from '@/components/admin/dashboard/Charts'

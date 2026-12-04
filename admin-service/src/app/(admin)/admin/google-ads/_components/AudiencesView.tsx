@@ -118,7 +118,7 @@ export default function AudiencesView({ d: initial }: { d: AudiencesData }) {
 
 
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="table-stack w-full text-sm">
             <thead>
               <tr className="border-b border-border-default text-xs text-foreground-muted text-left">
                 <th className="py-2 px-2 font-medium">List</th>
@@ -191,7 +191,7 @@ function AudienceRow({
         {small && <p className="text-xs text-amber-600 mt-1">Below Google&apos;s {min}-member minimum: not serving yet.</p>}
         {a.lastError && <p className="text-xs text-red-500 mt-1">{a.lastError}</p>}
       </td>
-      <td className="py-2 px-2">
+      <td data-label="On" className="py-2 px-2">
         <input
           type="checkbox"
           aria-label={`Turn ${a.label} on`}
@@ -205,14 +205,14 @@ function AudienceRow({
           </button>
         )}
       </td>
-      <td className="py-2 px-2 text-right tabular-nums">{count(a.inSegment)}</td>
-      <td className="py-2 px-2 text-right tabular-nums">{count(a.members)}</td>
-      <td className="py-2 px-2 text-right tabular-nums">
+      <td data-label="In segment" className="py-2 px-2 text-right tabular-nums">{count(a.inSegment)}</td>
+      <td data-label="Uploaded" className="py-2 px-2 text-right tabular-nums">{count(a.members)}</td>
+      <td data-label="Google size (Search / Display)" className="py-2 px-2 text-right tabular-nums">
         {a.userList ? `${count(a.sizeForSearch)} / ${count(a.sizeForDisplay)}` : '-'}
         {a.eligibleForSearch === false && <p className="text-[11px] text-foreground-muted">not eligible on Search</p>}
       </td>
-      <td className="py-2 px-2 text-right">{matchText(a)}</td>
-      <td className="py-2 px-2 text-xs text-foreground-muted whitespace-nowrap">
+      <td data-label="Match rate" className="py-2 px-2 text-right">{matchText(a)}</td>
+      <td data-label="Last refresh" className="py-2 px-2 text-xs text-foreground-muted whitespace-nowrap">
         {a.lastRefreshAt ? new Date(a.lastRefreshAt).toLocaleString('en-IN') : 'Never'}
         {a.lastRefreshStatus && <p>{humanize(a.lastRefreshStatus)}{a.lastRefreshStatus === 'success' ? ` (+${a.added} / -${a.removed})` : ''}</p>}
       </td>

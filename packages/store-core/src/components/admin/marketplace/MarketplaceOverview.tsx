@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Badge, Kpi, KpiGrid, Section, Table, api, count, money, when, type Col } from '@/components/admin/kit/core'
+import { Badge, Kpi, KpiGrid, Section, api, count, money, when, type Col } from '@/components/admin/kit/core'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { ErrorState } from '@/components/admin/kit/states'
 import type { MarketplaceEventRow, MarketplaceOverview as Overview } from '@/lib/marketplace/console'
 import { CHANNEL_NAME, type Channel } from './queue-shared'
