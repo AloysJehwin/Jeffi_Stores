@@ -4,12 +4,18 @@ import type { DocumentKind, InventoryResult, MarketplaceAdapter, OrderActionInpu
 import { endpointUrl, resolveEndpoints, type ResolvedEndpoints } from './endpoints'
 import { MarketplaceApiError, cachedToken, marketplaceRequest, type MarketplaceRequest } from './http'
 import { chunk, readDocument } from './mapping'
+import { myntraListingTask, uploadMyntraSheet } from './myntra-listings'
+import { hydrateMyntraPoll, isMyntraPoll, normalizeMyntraPoll, pollMyntraOrders } from './myntra-poll'
+import { reconcileMyntraReturns } from './myntra-returns'
+import { myntraSettlements } from './myntra-settlements'
 import { enrichMyntraEvent, findKey, normalizeMyntraEvent, parseMyntraPush, str, type MyntraModel } from './myntra-push'
 
 // Myntra Seller API V4 (PPMP and Omni): https://documenter.getpostman.com/view/34879541/2sA3JNbLQG,
 // developer portal https://mmip.myntrainfo.com. Myntra issues the Merchant ID, Secret Key and store
 // codes after onboarding. We call Myntra for accept/reject, ready to dispatch, ready to ship, cancel,
-// stock and documents; Myntra calls us for orders and returns (myntra-push.ts).
+// stock and documents; Myntra calls us for orders and returns (myntra-push.ts), and the sync cron
+// reads the order search as a fallback (myntra-poll.ts), reconciles returns (myntra-returns.ts), pulls
+// payouts (myntra-settlements.ts) and uploads catalogue sheets (myntra-listings.ts).
 // Unconfirmed: the live host (api.pretr.com is from the published collection) and there is no
 // published sandbox host. Both are overridable with MARKETPLACE_ENDPOINTS_JSON.
 
@@ -180,6 +186,13 @@ export function myntraAdapter(
     }
   }
   const call = async (req: MarketplaceRequest): Promise<any> => parseJson(await (await send(req)).text())
+  /** For reads: an ERROR body is a failure even with HTTP 200. */
+  const read = async (req: MarketplaceRequest): Promise<any> => {
+    const body = await call(req)
+    const err = failure(body)
+    if (err) throw new MarketplaceApiError(`Myntra: ${err}`, 200, '')
+    return body
+  }
 
   async function cancelItems(input: OrderActionInput, lines: string[]) {
     const comment = (input.reason || 'Cancelled by seller').slice(0, 250)
@@ -231,13 +244,33 @@ export function myntraAdapter(
     parsePush(body) {
       return parseMyntraPush(body)
     },
+    async pollOrders(since) {
+      if (!ep.base) return []
+      const orders = await pollMyntraOrders(read, ep, since)
+      // A failed reconciliation must not lose the orders just found.
+      const returns = await reconcileMyntraReturns(read, ep, stores).catch(e => {
+        console.error('[myntra] return reconciliation failed:', e instanceof Error ? e.message : e)
+        return []
+      })
+      return [...orders, ...returns]
+    },
+    settlements(range) {
+      return ep.base ? myntraSettlements(read, ep, range) : Promise.resolve([])
+    },
+    submitSheet(file) {
+      return uploadMyntraSheet(call, ep, (f.partner_email ?? '').trim(), file)
+    },
+    listingTask(taskId) {
+      return myntraListingTask(read, send, ep, taskId)
+    },
     hydrate(event) {
+      if (isMyntraPoll(event)) return hydrateMyntraPoll(event)
       return enrichMyntraEvent(event, {
         packetOrderId: async packetId => str(findKey(await call({ url: endpointUrl(ep, 'packet', { packetId }) }), 'sellerOrderId')),
       })
     },
     normalize(event) {
-      return normalizeMyntraEvent(event, model)
+      return isMyntraPoll(event) ? normalizeMyntraPoll(event, model) : normalizeMyntraEvent(event, model)
     },
     // Myntra takes the reply to its push as the acknowledgement.
     async ack() {},

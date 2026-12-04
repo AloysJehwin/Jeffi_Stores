@@ -66,6 +66,9 @@ export interface MetaConfig extends OwnMetaApp {
 /** A store's own Meta app, in tenant_integration_credentials like the other own-app providers. */
 export const META_APP_PROVIDER = 'meta_app'
 
+// The platform's tenant id (lib/import/jobs PLATFORM_TENANT_ID). Its Meta app comes from env only.
+const FLAGSHIP_TENANT_ID = '00000000-0000-0000-0000-000000000000'
+
 /** A Meta app or login-configuration id: digits only. Trims whitespace and stray quotes from a pasted secret. */
 export function cleanMetaId(v?: string | null): string | null {
   const s = String(v ?? '').trim().replace(/^["']+|["']+$/g, '').trim()
@@ -98,6 +101,7 @@ export function platformMetaConfig(): MetaConfig | null {
 }
 
 export async function readOwnMetaApp(tenantId: string): Promise<OwnMetaApp | null> {
+  if (tenantId === FLAGSHIP_TENANT_ID) return null
   const row = await getIntegrationCredential(tenantId, META_APP_PROVIDER).catch(() => null)
   if (!row || row.status !== 'connected') return null
   try {
@@ -111,6 +115,7 @@ export async function readOwnMetaApp(tenantId: string): Promise<OwnMetaApp | nul
 }
 
 export async function saveOwnMetaApp(tenantId: string, app: OwnMetaApp): Promise<void> {
+  if (tenantId === FLAGSHIP_TENANT_ID) throw new Error('The platform Meta app comes from the secret stores only')
   await saveIntegrationCredential({
     tenantId,
     provider: META_APP_PROVIDER,
@@ -132,8 +137,8 @@ export async function deleteOwnMetaApp(tenantId: string): Promise<void> {
 export async function ownMetaAppsById(appId?: string | null): Promise<Array<OwnMetaApp & { tenantId: string }>> {
   const r = await controlPlanePool().query(
     `SELECT tenant_id, config_enc FROM tenant_integration_credentials
-      WHERE provider = $1 AND status = 'connected' AND ($2::text IS NULL OR meta->>'app_id' = $2) LIMIT 500`,
-    [META_APP_PROVIDER, appId ?? null]
+      WHERE provider = $1 AND status = 'connected' AND ($2::text IS NULL OR meta->>'app_id' = $2) AND tenant_id <> $3 LIMIT 500`,
+    [META_APP_PROVIDER, appId ?? null, FLAGSHIP_TENANT_ID]
   )
   const out: Array<OwnMetaApp & { tenantId: string }> = []
   for (const row of r.rows) {
@@ -146,21 +151,16 @@ export async function ownMetaAppsById(appId?: string | null): Promise<Array<OwnM
 }
 
 /**
- * The Meta app a store signs in with: its own when it has one, else the platform's. `source` pins
- * one of them (a callback exchanges the code with the app the dialog was opened for). Null when none.
+ * The Meta app a store signs in with: its own when it has one, else the platform's from env. `source`
+ * pins one of them (a callback exchanges the code with the app the dialog was opened for). Null when none.
  */
-// The flagship's credentials sit under this sentinel tenant (lib/import/jobs PLATFORM_TENANT_ID).
-const FLAGSHIP_TENANT_ID = '00000000-0000-0000-0000-000000000000'
-
 export async function findMetaConfig(tenantId?: string | null, source?: MetaAppSource): Promise<MetaConfig | null> {
   if (source !== 'platform' && tenantId) {
     const own = await readOwnMetaApp(tenantId)
     if (own) return { ...own, source: 'own' }
   }
   if (source === 'own') return null
-  // Every store's default: the Meta app the flagship saved in its portal, else env keys.
-  const flagship = await readOwnMetaApp(FLAGSHIP_TENANT_ID)
-  return flagship ? { ...flagship, source: 'platform' } : platformMetaConfig()
+  return platformMetaConfig()
 }
 
 /** As findMetaConfig, but throws when there is no app. */

@@ -136,14 +136,16 @@ export function toMessageDto(r: any, brand?: string): SupportMessage {
       sender === 'admin'
         ? r.admin_display ?? r.admin_name ?? (r.origin === 'phone' ? 'WhatsApp app' : 'Support')
         : sender === 'ai' || sender === 'bot' ? (brand ? `${brand} Assistant` : 'Assistant') : null,
-    text: r.message ?? '',
+    text: r.deleted_at ? '' : r.message ?? '',
     original: null,
     lang: r.lang ?? null,
     at: new Date(r.created_at).toISOString(),
     status: (r.status ?? 'sent') as MessageStatus,
     channel: (r.channel ?? 'web') as SupportChannel,
     payloads,
-    attachments: (Array.isArray(r.attachments) ? r.attachments : []).map(toAttachment),
+    attachments: r.deleted_at ? [] : (Array.isArray(r.attachments) ? r.attachments : []).map(toAttachment),
+    editedAt: r.edited_at ? new Date(r.edited_at).toISOString() : null,
+    deletedAt: r.deleted_at ? new Date(r.deleted_at).toISOString() : null,
     clientId: r.client_id ?? null,
     error: r.error ?? null,
     origin: r.origin ?? null,
@@ -165,19 +167,22 @@ export interface ListedMessage {
 }
 
 /** `after`: newer than that message; `before`: older than it (the newest `limit` of those). Oldest first either way. */
-export async function listMessages(sessionId: string, opts: { after?: string | null; before?: string | null; limit?: number; brand?: string } = {}): Promise<ListedMessage[]> {
-  const params: unknown[] = [sessionId]
+/** `sessionIds`: page across several sessions at once (a WhatsApp contact's thread); `sessionId` is then ignored. */
+export async function listMessages(sessionId: string, opts: { after?: string | null; before?: string | null; limit?: number; brand?: string; sessionIds?: string[] } = {}): Promise<ListedMessage[]> {
+  const many = !!opts.sessionIds?.length
+  const params: unknown[] = [many ? opts.sessionIds : sessionId]
+  const inSession = many ? 'session_id = ANY($1::uuid[])' : 'session_id = $1'
   let cursor = ''
   if (opts.after) {
     params.push(opts.after)
     cursor = `AND (m.created_at, m.id) > (SELECT created_at, id FROM support_messages WHERE id = $2)`
   } else if (opts.before) {
     params.push(opts.before)
-    cursor = `AND (m.created_at, m.id) < (SELECT created_at, id FROM support_messages WHERE id = $2 AND session_id = $1)`
+    cursor = `AND (m.created_at, m.id) < (SELECT created_at, id FROM support_messages WHERE id = $2 AND ${inSession})`
   }
   const limit = Math.min(Math.max(opts.limit ?? 500, 1), 1000)
   const rows = await queryMany(
-    `SELECT * FROM (${MESSAGE_SELECT} WHERE m.session_id = $1 ${cursor} ${GROUP} ORDER BY m.created_at DESC, m.id DESC LIMIT ${limit}) x
+    `SELECT * FROM (${MESSAGE_SELECT} WHERE m.${inSession} ${cursor} ${GROUP} ORDER BY m.created_at DESC, m.id DESC LIMIT ${limit}) x
       ORDER BY x.created_at, x.id`,
     params
   )
@@ -294,12 +299,85 @@ export async function setMessageStatus(id: string, status: MessageStatus, error?
   }
 }
 
-/** Status callbacks from WhatsApp providers, matched on the provider message id. */
+const PART_RANK = `(CASE status WHEN 'read' THEN 3 WHEN 'delivered' THEN 2 WHEN 'sent' THEN 1 ELSE 0 END)`
+const PART_RANK_NEW = `(CASE $2 WHEN 'read' THEN 3 WHEN 'delivered' THEN 2 WHEN 'sent' THEN 1 ELSE 0 END)`
+
+/** Status callbacks from WhatsApp providers, matched on the provider message id: a part of a multi-message reply
+ *  moves that part, and the message shows the least advanced part ('failed' wins); else the message's own sid. */
 export async function setStatusByProviderSid(sid: string, status: MessageStatus, error?: string | null): Promise<boolean> {
+  const part = await queryOne<{ message_id: string }>(
+    `UPDATE support_message_parts
+        SET status = CASE WHEN $2 = 'failed' OR ${PART_RANK} < ${PART_RANK_NEW} THEN $2 ELSE status END,
+            error = CASE WHEN $2 = 'failed' THEN $3 ELSE error END
+      WHERE provider_sid = $1
+      RETURNING message_id`,
+    [sid, status, error ?? null]
+  )
+  if (part) {
+    // A part that never went out left the message failed; a later part's ticks must not hide that.
+    const own = await queryOne<{ status: string }>(`SELECT status FROM support_messages WHERE id = $1`, [part.message_id])
+    if (own?.status === 'failed' && status !== 'failed') return true
+    const parts = await queryMany<{ status: string; error: string | null }>(`SELECT status, error FROM support_message_parts WHERE message_id = $1`, [part.message_id])
+    const failed = parts.find(p => p.status === 'failed')
+    if (failed) {
+      await setMessageStatus(part.message_id, 'failed', failed.error)
+      return true
+    }
+    const least = parts.reduce((a, p) => ((RANK[p.status] ?? 0) < (RANK[a] ?? 0) ? p.status : a), 'read')
+    await setMessageStatus(part.message_id, least as MessageStatus)
+    return true
+  }
   const r = await queryOne<{ id: string }>(`SELECT id FROM support_messages WHERE provider_sid = $1`, [sid])
   if (!r) return false
   await setMessageStatus(r.id, status, error)
   return true
+}
+
+/** The message a provider id belongs to: its own sid first, then a later part of a multi-message reply. */
+export async function messageIdByProviderSid(sid: string): Promise<{ id: string; sessionId: string } | null> {
+  const r =
+    (await queryOne<{ id: string; session_id: string }>(`SELECT id, session_id FROM support_messages WHERE provider_sid = $1`, [sid])) ??
+    (await queryOne<{ id: string; session_id: string }>(
+      `SELECT m.id, m.session_id FROM support_message_parts p JOIN support_messages m ON m.id = p.message_id WHERE p.provider_sid = $1`,
+      [sid]
+    ))
+  return r ? { id: r.id, sessionId: r.session_id } : null
+}
+
+/** The customer edited a WhatsApp message: new text, the first text kept as original_text, translations dropped. */
+export async function editMessageByProviderSid(sid: string, text: string, at?: string | null): Promise<SupportMessage | null> {
+  const hit = await messageIdByProviderSid(sid)
+  if (!hit) return null
+  const r = await queryOne<{ id: string }>(
+    `UPDATE support_messages
+        SET original_text = COALESCE(original_text, message), message = $2, edited_at = COALESCE($3::timestamptz, now()), translations = '{}'::jsonb
+      WHERE id = $1 AND deleted_at IS NULL
+      RETURNING id`,
+    [hit.id, text, at ?? null]
+  )
+  if (!r) return null
+  const listed = await getMessage(r.id)
+  if (!listed) return null
+  await publishSupportEvent({ kind: 'message_update', sessionId: hit.sessionId, id: r.id, text: listed.message.text, editedAt: listed.message.editedAt ?? null })
+  return listed.message
+}
+
+/** The customer deleted a WhatsApp message for everyone: the text is blanked (original_text stays server-side). */
+export async function revokeMessageByProviderSid(sid: string, at?: string | null): Promise<SupportMessage | null> {
+  const hit = await messageIdByProviderSid(sid)
+  if (!hit) return null
+  const r = await queryOne<{ id: string }>(
+    `UPDATE support_messages
+        SET original_text = COALESCE(original_text, message), message = '', deleted_at = COALESCE(deleted_at, COALESCE($2::timestamptz, now())), translations = '{}'::jsonb
+      WHERE id = $1
+      RETURNING id`,
+    [hit.id, at ?? null]
+  )
+  if (!r) return null
+  const listed = await getMessage(r.id)
+  if (!listed) return null
+  await publishSupportEvent({ kind: 'message_update', sessionId: hit.sessionId, id: r.id, text: '', deletedAt: listed.message.deletedAt ?? null })
+  return listed.message
 }
 
 /**

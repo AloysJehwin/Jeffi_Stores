@@ -49,13 +49,15 @@ const MAX_NODES = 200
 const MAX_EDGES = 400
 const iso = (v: unknown): string => (v instanceof Date ? v.toISOString() : String(v))
 const isoOrNull = (v: unknown): string | null => (v == null ? null : iso(v))
-const COLS = `id, tenant_id, scope, slug, name, description, audience, status, draft_graph, current_version_id, webhook_token_hash, settings, created_by, created_at, updated_at, archived_at, draft_rev, draft_saved_by`
+const COLS = `id, tenant_id, scope, slug, name, description, audience, status, draft_graph, current_version_id, webhook_token_hash, settings, created_by, created_at, updated_at, archived_at, draft_rev, draft_saved_by, tags, folder`
 
 /** The draft's revision and last writer ride along with the row (types.ts is shared, so they are typed here). */
 export type DraftRev = { draft_rev: number; draft_saved_by: string | null }
 export type VersionNote = { note: string | null }
+/** WP4.3: the list's labels, kept off types.ts. */
+export type WorkflowOrg = { tags: string[]; folder: string | null }
 
-export function toWorkflow(r: any): WorkflowRowFull & DraftRev {
+export function toWorkflow(r: any): WorkflowRowFull & DraftRev & WorkflowOrg {
   return {
     id: r.id,
     tenant_id: r.tenant_id ?? null,
@@ -75,6 +77,8 @@ export function toWorkflow(r: any): WorkflowRowFull & DraftRev {
     archived_at: isoOrNull(r.archived_at),
     draft_rev: Number(r.draft_rev ?? 0),
     draft_saved_by: r.draft_saved_by ?? null,
+    tags: Array.isArray(r.tags) ? r.tags.map(String) : [],
+    folder: typeof r.folder === 'string' && r.folder ? r.folder : null,
   }
 }
 
@@ -101,7 +105,30 @@ export function cleanGraph(raw: unknown): WorkflowGraph {
       ...nodeExtras(n),
     })),
     edges: edges.map(e => ({ id: String(e?.id ?? ''), from: String(e?.from ?? ''), fromPort: String(e?.fromPort ?? ''), to: String(e?.to ?? '') })),
+    ...cleanNotes(g.notes),
   }
+}
+
+const MAX_NOTES = 100
+const MAX_NOTE_TEXT = 4000
+
+/** Sticky notes (WP3.3): bounded, only the fields the canvas draws; omitted when there are none. */
+function cleanNotes(raw: unknown): Pick<WorkflowGraph, 'notes'> {
+  if (!Array.isArray(raw) || !raw.length) return {}
+  const notes = raw.slice(0, MAX_NOTES).filter(isObj).map(n => {
+    const w = Number((n.size as { width?: number } | undefined)?.width)
+    const h = Number((n.size as { height?: number } | undefined)?.height)
+    const px = Number((n.position as { x?: number } | undefined)?.x)
+    const py = Number((n.position as { y?: number } | undefined)?.y)
+    return {
+      id: String(n.id ?? '').slice(0, 60),
+      text: typeof n.text === 'string' ? n.text.slice(0, MAX_NOTE_TEXT) : '',
+      ...(typeof n.color === 'string' && n.color ? { color: n.color.slice(0, 20) } : {}),
+      position: { x: Number.isFinite(px) ? px : 0, y: Number.isFinite(py) ? py : 0 },
+      ...(w > 0 && h > 0 ? { size: { width: Math.min(w, 2000), height: Math.min(h, 2000) } } : {}),
+    }
+  }).filter(n => n.id)
+  return notes.length ? { notes } : {}
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -193,21 +220,52 @@ export interface WorkflowSummary {
   /** The draft's trigger node type, null for an empty draft. */
   trigger: string | null
   updated_at: string
+  tags: string[]
+  folder: string | null
+  /** Set only in the archive view. */
+  archived_at: string | null
   /** Runs by status, all time. */
   runs: Record<'running' | 'waiting' | 'completed' | 'failed' | 'cancelled', number>
   /** Finished since IST midnight. */
   today: { completed: number; failed: number }
 }
 
-export async function listWorkflows(now: Date = new Date()): Promise<WorkflowSummary[]> {
+export interface ListFilters {
+  /** A workflow must carry every tag listed. */
+  tags?: string[]
+  /** A folder name; '' means workflows with no folder. */
+  folder?: string
+  /** Matches the name, slug, description or a tag. */
+  q?: string
+  /** The archive view. */
+  archived?: boolean
+}
+
+const likeOf = (q: string) => `%${q.replace(/[\\%_]/g, m => `\\${m}`)}%`
+
+export async function listWorkflows(filters: ListFilters = {}, now: Date = new Date()): Promise<WorkflowSummary[]> {
   const pool = outreachPool()
+  const where = [`w.scope = 'outreach'`, filters.archived ? 'w.archived_at IS NOT NULL' : 'w.archived_at IS NULL']
+  const params: unknown[] = []
+  const add = (v: unknown) => (params.push(v), `$${params.length}`)
+  const tags = cleanTags(filters.tags)
+  if (tags.length) where.push(`w.tags @> ${add(tags)}::text[]`)
+  if (filters.folder !== undefined) where.push(filters.folder === '' ? 'w.folder IS NULL' : `w.folder = ${add(cleanFolder(filters.folder))}`)
+  const q = String(filters.q ?? '').trim().slice(0, 80)
+  if (q) {
+    const like = add(likeOf(q))
+    where.push(`(w.name ILIKE ${like} OR w.slug ILIKE ${like} OR w.description ILIKE ${like} OR EXISTS (SELECT 1 FROM unnest(w.tags) t WHERE t ILIKE ${like}))`)
+  }
+  const cond = where.join(' AND ')
+  const base = [...params]
+  const dayAt = add(istDayStart(now))
   const [ws, counts, today] = await Promise.all([
-    pool.query(`SELECT ${COLS} FROM workflows WHERE scope = 'outreach' AND archived_at IS NULL ORDER BY updated_at DESC`),
-    pool.query(`SELECT r.workflow_id, r.status, count(*)::int AS n FROM workflow_runs r JOIN workflows w ON w.id = r.workflow_id WHERE w.scope = 'outreach' AND w.archived_at IS NULL GROUP BY r.workflow_id, r.status`),
+    pool.query(`SELECT ${COLS.split(', ').map(c => `w.${c}`).join(', ')} FROM workflows w WHERE ${cond} ORDER BY w.updated_at DESC`, base),
+    pool.query(`SELECT r.workflow_id, r.status, count(*)::int AS n FROM workflow_runs r JOIN workflows w ON w.id = r.workflow_id WHERE ${cond} GROUP BY r.workflow_id, r.status`, base),
     pool.query(
       `SELECT r.workflow_id, r.status, count(*)::int AS n FROM workflow_runs r JOIN workflows w ON w.id = r.workflow_id
-        WHERE w.scope = 'outreach' AND w.archived_at IS NULL AND r.status IN ('completed', 'failed') AND r.finished_at >= $1 GROUP BY r.workflow_id, r.status`,
-      [istDayStart(now)]
+        WHERE ${cond} AND r.status IN ('completed', 'failed') AND r.finished_at >= ${dayAt} GROUP BY r.workflow_id, r.status`,
+      params
     ),
   ])
   const by = new Map<string, WorkflowSummary['runs']>()
@@ -234,6 +292,9 @@ export async function listWorkflows(now: Date = new Date()): Promise<WorkflowSum
       published: !!w.current_version_id,
       trigger: triggerNode(w.draft_graph)?.type ?? null,
       updated_at: w.updated_at,
+      tags: w.tags,
+      folder: w.folder,
+      archived_at: w.archived_at,
       runs: by.get(w.id) ?? { running: 0, waiting: 0, completed: 0, failed: 0, cancelled: 0 },
       today: day.get(w.id) ?? { completed: 0, failed: 0 },
     }
@@ -396,7 +457,12 @@ export async function updateDraft(id: string, patch: DraftPatch, actor: Workflow
   }
   if (patch.settings !== undefined) {
     const merged = cleanSettings({ ...(cur.settings ?? {}), ...(isObj(patch.settings) ? patch.settings : {}) }, cur.id)
-    if (merged.errorWorkflowId && merged.errorWorkflowId !== cur.settings?.errorWorkflowId && !(await getWorkflowRow(merged.errorWorkflowId))) throw new WorkflowError('That error workflow does not exist')
+    if (merged.errorWorkflowId && merged.errorWorkflowId !== cur.settings?.errorWorkflowId) {
+      const target = await getWorkflowRow(merged.errorWorkflowId)
+      if (!target) throw new WorkflowError('That error workflow does not exist')
+      // WP2.4: it must start with the error trigger.
+      if (target.draft_graph?.nodes?.some(n => n.type.startsWith('trigger.') && n.type !== 'trigger.error')) throw new WorkflowError('The error workflow must start with "On workflow error"')
+    }
     set('settings', JSON.stringify(merged))
   }
   if (!sets.length) return { workflow: cur, validation: validate(graph) }
@@ -496,6 +562,7 @@ export async function publishWorkflow(id: string, actor: WorkflowActor, opts: { 
     client.release()
   }
   await recordEvent(null, 'workflow_published', { actor: actor.label, data: { workflowId: id, version: out.version.version, note } })
+  await syncSchedulesSafe(id)
   return out
 }
 
@@ -514,6 +581,7 @@ export async function setWorkflowStatus(id: string, status: WorkflowStatus, acto
   }
   const r = await outreachPool().query(`UPDATE workflows SET status = $2, updated_at = now() WHERE id = $1 AND archived_at IS NULL RETURNING ${COLS}`, [id, status])
   await recordEvent(null, 'workflow_status', { actor: actor.label, data: { workflowId: id, from: cur.status, to: status } })
+  await syncSchedulesSafe(id)
   return toWorkflow(r.rows[0])
 }
 
@@ -527,6 +595,85 @@ export async function archiveWorkflow(id: string, actor: WorkflowActor): Promise
     [id]
   )
   await recordEvent(null, 'workflow_archived', { actor: actor.label, data: { workflowId: id } })
+  await syncSchedulesSafe(id)
+}
+
+/** Brings an archived workflow back, paused (its runs stay cancelled). Its slug may be taken by now: a free one is found. */
+export async function restoreWorkflow(id: string, actor: WorkflowActor): Promise<WorkflowRowFull & DraftRev & WorkflowOrg> {
+  const pool = outreachPool()
+  const cur = await pool.query(`SELECT slug FROM workflows WHERE id = $1 AND scope = 'outreach' AND archived_at IS NOT NULL`, [id])
+  if (!cur.rows[0]) throw new WorkflowError('Archived workflow not found', 404)
+  const base = String(cur.rows[0].slug)
+  for (let i = 0; i < 20; i++) {
+    const slug = i === 0 ? base : `${base.slice(0, 44)}-${i + 1}`
+    try {
+      const r = await pool.query(`UPDATE workflows SET archived_at = NULL, status = 'paused', slug = $2, updated_at = now() WHERE id = $1 AND archived_at IS NOT NULL RETURNING ${COLS}`, [id, slug])
+      if (!r.rows[0]) throw new WorkflowError('Archived workflow not found', 404)
+      await recordEvent(null, 'workflow_restored', { actor: actor.label, data: { workflowId: id, slug } })
+      return toWorkflow(r.rows[0])
+    } catch (e) {
+      if ((e as { code?: string }).code !== '23505') throw e
+    }
+  }
+  throw new WorkflowError('Could not find a free name for this workflow', 409)
+}
+
+const MAX_TAGS = 20
+const TAG_RE = /[^a-z0-9 _.-]+/g
+
+/** Tags as stored: lowercase, letters digits space _ . - only, at most 32 characters, no repeats, at most 20. */
+export function cleanTags(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return []
+  const out: string[] = []
+  for (const t of raw) {
+    const tag = String(t ?? '').toLowerCase().replace(TAG_RE, '').replace(/\s+/g, ' ').trim().slice(0, 32).trim()
+    if (tag && !out.includes(tag)) out.push(tag)
+    if (out.length >= MAX_TAGS) break
+  }
+  return out
+}
+
+/** A folder name: trimmed, at most 60 characters; empty means none. */
+export function cleanFolder(raw: unknown): string | null {
+  const f = String(raw ?? '').replace(/\s+/g, ' ').trim().slice(0, 60)
+  return f || null
+}
+
+/** Sets the labels from the list. Not a draft write: the draft revision and the graph stay as they are. */
+export async function setWorkflowMeta(id: string, patch: { tags?: unknown; folder?: unknown }, actor: WorkflowActor): Promise<WorkflowRowFull & DraftRev & WorkflowOrg> {
+  const sets: string[] = []
+  const params: unknown[] = [id]
+  const set = (col: string, v: unknown) => {
+    params.push(v)
+    sets.push(`${col} = $${params.length}`)
+  }
+  if (patch.tags !== undefined) set('tags', cleanTags(patch.tags))
+  if (patch.folder !== undefined) set('folder', cleanFolder(patch.folder))
+  if (!sets.length) throw new WorkflowError('Nothing to update')
+  const r = await outreachPool().query(`UPDATE workflows SET ${sets.join(', ')}, updated_at = now() WHERE id = $1 AND scope = 'outreach' AND archived_at IS NULL RETURNING ${COLS}`, params)
+  if (!r.rows[0]) throw new WorkflowError('Workflow not found', 404)
+  await recordEvent(null, 'workflow_organised', { actor: actor.label, data: { workflowId: id } }).catch(() => {})
+  return toWorkflow(r.rows[0])
+}
+
+/** The tags and folders in use, for the filter bar. */
+export async function listFacets(opts: { archived?: boolean } = {}): Promise<{ tags: string[]; folders: string[] }> {
+  const arch = opts.archived ? 'archived_at IS NOT NULL' : 'archived_at IS NULL'
+  const pool = outreachPool()
+  const [t, f] = await Promise.all([
+    pool.query(`SELECT DISTINCT unnest(tags) AS tag FROM workflows WHERE scope = 'outreach' AND ${arch} ORDER BY tag`),
+    pool.query(`SELECT DISTINCT folder FROM workflows WHERE scope = 'outreach' AND ${arch} AND folder IS NOT NULL ORDER BY folder`),
+  ])
+  return { tags: (t.rows ?? []).map((r: any) => String(r.tag)), folders: (f.rows ?? []).map((r: any) => String(r.folder)) }
+}
+
+/** Keeps workflow_schedules in step with the workflow (schedules.ts); a failure never fails the publish or status change. */
+async function syncSchedulesSafe(id: string): Promise<void> {
+  try {
+    await (await import('./schedules')).syncSchedules(id)
+  } catch (e) {
+    console.error('[workflow] schedule sync failed:', (e as Error)?.message)
+  }
 }
 
 // ---- webhook token ----

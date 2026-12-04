@@ -5,6 +5,8 @@ import { listSkills } from '@controller/lib/outreach/agent/skill/store'
 import { TOOL_MANIFEST } from '@controller/lib/outreach/agent/tool-manifest'
 import { listLists } from '@controller/lib/outreach/lists'
 import { WORKFLOW_TOOL_EXCLUDE } from '@controller/lib/outreach/workflows/node-manifest'
+import { callableInputsByWorkflow } from '@controller/lib/outreach/workflows/nodes/callable'
+import { listConnections } from '@controller/lib/outreach/workflows/connections'
 import { listWorkflows } from '@controller/lib/outreach/workflows/store'
 import { activeWhatsAppProvider, approvedOnProvider } from '@/lib/messaging/wa-provider'
 import { messagingTenant, serviceToken } from '@/lib/messaging/library'
@@ -38,13 +40,15 @@ export async function GET(req: NextRequest) {
   if (admin instanceof NextResponse) return admin
   try {
     const provider = await activeWhatsAppProvider()
-    const [skills, workflows, leadLists, shopperLists, whatsapp, sms] = await Promise.all([
+    const [skills, workflows, callable, leadLists, shopperLists, whatsapp, sms, connections] = await Promise.all([
       listSkills({ tenantId: null }),
       listWorkflows(),
+      callableInputsByWorkflow().catch(() => new Map()),
       listLists(SHOWCASE_PROGRAM),
       listLists(contactProgram('shopper')),
       libraryTemplates('whatsapp', t => approvedOnProvider(t, provider)),
       libraryTemplates('sms', () => true),
+      listConnections().catch(() => []),
     ])
     const exclude = new Set(WORKFLOW_TOOL_EXCLUDE)
     const tools = Object.entries(TOOL_MANIFEST)
@@ -52,10 +56,11 @@ export async function GET(req: NextRequest) {
       .map(([name, t]) => ({ name, effect: t.effect, group: t.group }))
     return NextResponse.json({
       agents: skills.filter(s => !s.archived_at).map(s => ({ id: s.id, slug: s.slug, title: s.title, description: s.description, status: s.status, audience: s.audience })),
-      workflows: workflows.map(w => ({ id: w.id, name: w.name, status: w.status, audience: w.audience, published: w.published })),
+      workflows: workflows.map(w => ({ id: w.id, name: w.name, status: w.status, audience: w.audience, published: w.published, ...(callable.has(w.id) ? { inputs: callable.get(w.id) } : {}) })),
       lists: [...leadLists, ...shopperLists].map(l => ({ id: l.id, name: l.name, program: l.program })),
       whatsappTemplates: whatsapp,
       smsTemplates: sms,
+      connections: connections.map(c => ({ id: c.id, name: c.name, kind: c.kind })),
       tools,
     })
   } catch (e) {

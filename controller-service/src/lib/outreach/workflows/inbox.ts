@@ -40,8 +40,10 @@ export async function drainInbox(now: Date = new Date(), budgetMs = 20_000): Pro
       // Only unmatched events with a run waiting for their kind, parked at or before them.
       const late = await db.query(
         `SELECT e.* FROM workflow_events e WHERE e.status = 'unmatched' AND e.next_attempt_at > $1
-           AND EXISTS (SELECT 1 FROM workflow_runs r WHERE r.status = 'waiting' AND r.subject_type = e.subject_type AND r.subject_id IS NOT DISTINCT FROM e.subject_id
+           AND (EXISTS (SELECT 1 FROM workflow_runs r WHERE r.status = 'waiting' AND r.subject_type = e.subject_type AND r.subject_id IS NOT DISTINCT FROM e.subject_id
              AND (r.wait->>'event' = e.kind OR r.wait->'events' @> to_jsonb(e.kind)) AND (r.wait->>'since')::timestamptz <= e.created_at)
+             OR EXISTS (SELECT 1 FROM workflow_run_branches b JOIN workflow_runs r2 ON r2.id = b.run_id WHERE r2.status IN ('running', 'waiting') AND b.status = 'waiting' AND r2.subject_type = e.subject_type AND r2.subject_id IS NOT DISTINCT FROM e.subject_id
+             AND (b.wait->>'event' = e.kind OR b.wait->'events' @> to_jsonb(e.kind)) AND (b.wait->>'since')::timestamptz <= e.created_at))
           ORDER BY e.created_at LIMIT ${PER_PASS}`,
         [at]
       )

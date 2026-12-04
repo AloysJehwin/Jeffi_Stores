@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
   const back = `${base}/amazon-ads`
   const tenantId = await amazonAdsTenantKey()
   const r = await resolveOAuthApp(tenantId, 'amazon_ads')
-  if (!r || !process.env.CRON_SECRET) return NextResponse.redirect(`${back}?connected=0&error=not_configured`)
+  if (!r || !process.env.CRON_SECRET) return NextResponse.redirect(`${back}?connected=0&provider=amazon_ads&error=not_configured`)
   const state = signAdminState({
     tenantId,
     provider: 'amazon_ads',

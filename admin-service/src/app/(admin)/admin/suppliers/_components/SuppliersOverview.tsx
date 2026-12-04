@@ -97,6 +97,7 @@ export default function SuppliersOverview() {
                     {
                       key: 'name',
                       label: 'Supplier',
+                      wrap: true,
                       render: r => (
                         <Link
                           href={ap(`/admin/suppliers/${r.id}/view`)}
@@ -123,6 +124,7 @@ export default function SuppliersOverview() {
                     {
                       key: 'lead',
                       label: 'Lead',
+                      hideUnder: 'md',
                       num: true,
                       render: r => (r.lead_days == null ? '-' : `${r.lead_days.toFixed(1)} d`),
                       sort: r => r.lead_days ?? -1,
@@ -130,6 +132,7 @@ export default function SuppliersOverview() {
                     {
                       key: 'open',
                       label: 'Open POs',
+                      hideUnder: 'md',
                       num: true,
                       render: r => count(r.open_pos),
                       sort: r => r.open_pos,

@@ -18,13 +18,13 @@ const KPI_COLS = ['Spend', 'Sales', 'ACoS', 'Clicks', 'CPC', 'Orders']
 export function AmazonAdsTabLoading({ tab }: { tab: string }) {
   switch (tab) {
     case 'campaigns':
-      return <TableSectionLoading title="Campaigns" columns={['Campaign', 'State', 'Targeting', 'Daily budget', ...KPI_COLS]} />
+      return <TableSectionLoading title="Campaigns" columns={['Campaign', 'State', 'Targeting', 'Daily budget', ...KPI_COLS]} numeric={['Daily budget', ...KPI_COLS]} />
     case 'keywords':
-      return <TableSectionLoading title="Keywords" columns={['Keyword', 'Match', 'Campaign / ad group', 'State', 'Bid', ...KPI_COLS]} />
+      return <TableSectionLoading title="Keywords" columns={['Keyword', 'Match', 'Campaign / ad group', 'State', 'Bid', ...KPI_COLS]} numeric={['Bid', ...KPI_COLS]} />
     case 'searchterms':
-      return <TableSectionLoading title="Search terms" columns={['Search term', 'Campaign / ad group', ...KPI_COLS]} />
+      return <TableSectionLoading title="Search terms" columns={['Search term', 'Campaign / ad group', ...KPI_COLS]} numeric={KPI_COLS} />
     case 'products':
-      return <TableSectionLoading title="Advertised products" columns={['Product', 'Stock', ...KPI_COLS, 'Units', 'Profit after ads']} />
+      return <TableSectionLoading title="Advertised products" columns={['Product', 'Stock', ...KPI_COLS, 'Units', 'Profit after ads']} numeric={[...KPI_COLS, 'Units', 'Profit after ads']} />
     case 'alerts':
     case 'changes':
     case 'runs':

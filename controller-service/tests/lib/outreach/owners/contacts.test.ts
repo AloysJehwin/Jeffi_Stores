@@ -10,7 +10,7 @@ vi.mock('@/lib/tenant-registry', () => ({
 }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.op }) }))
 
-import { OWNER_PROGRAM, OWNER_REFUSAL_TEXT, ownerRefOf, resolveOwnerContact, upsertOwnerContact } from '@controller/lib/outreach/owners/contacts'
+import { OWNER_PROGRAM, OWNER_REFUSAL_TEXT, listStoreOwners, ownerRefOf, resolveOwnerContact, resolveTenantRef, upsertOwnerContact } from '@controller/lib/outreach/owners/contacts'
 
 const TENANT = '11111111-1111-4111-8111-111111111111'
 const OWNER = '22222222-2222-4222-8222-222222222222'
@@ -117,5 +117,58 @@ describe('resolveOwnerContact', () => {
     h.byPhone.mockResolvedValue(null)
     expect(await resolveOwnerContact({ tenant: 'asha-saris', owner: '9000000000' })).toEqual({ ok: false, reason: 'owner_not_found' })
     for (const text of Object.values(OWNER_REFUSAL_TEXT)) expect(text.length).toBeGreaterThan(10)
+  })
+})
+
+describe('resolveTenantRef', () => {
+  const row = (id: string, name: string) => ({ id, slug: name.toLowerCase().replace(/\s+/g, '-'), display_name: name })
+
+  it('matches a display name ignoring case and extra whitespace when no slug matches', async () => {
+    h.cp.mockImplementation(async (sql: string) => (sql.includes('regexp_replace') ? { rows: [row(TENANT, 'Nova Store')] } : { rows: [] }))
+    const r = await resolveTenantRef('  nova   STORE ')
+    expect(r).toEqual({ ok: true, tenant: { id: TENANT, slug: 'nova-store', name: 'Nova Store' } })
+    const call = h.cp.mock.calls.find(c => String(c[0]).includes('regexp_replace'))!
+    expect(call[1]).toEqual(['nova STORE'])
+  })
+
+  it('is ambiguous when several stores share the name, not found when none does', async () => {
+    h.cp.mockImplementation(async (sql: string) => (sql.includes('regexp_replace') ? { rows: [row(TENANT, 'Nova'), row(OWNER, 'Nova')] } : { rows: [] }))
+    expect(await resolveTenantRef('Nova')).toEqual({ ok: false, reason: 'tenant_ambiguous' })
+    h.cp.mockImplementation(async () => ({ rows: [] }))
+    expect(await resolveTenantRef('Nova')).toEqual({ ok: false, reason: 'tenant_not_found' })
+    expect(await resolveTenantRef('   ')).toEqual({ ok: false, reason: 'tenant_not_found' })
+  })
+
+  it('lets a slug win over a name, and reports an ambiguous name from resolveOwnerContact', async () => {
+    expect((await resolveTenantRef('asha-saris')).ok).toBe(true)
+    expect(h.cp.mock.calls.some(c => String(c[0]).includes('regexp_replace'))).toBe(false)
+    h.cp.mockImplementation(async (sql: string) => (sql.includes('regexp_replace') ? { rows: [row(TENANT, 'Nova'), row(OWNER, 'Nova')] } : { rows: [] }))
+    expect(await resolveOwnerContact({ tenant: 'Nova' })).toEqual({ ok: false, reason: 'tenant_ambiguous' })
+  })
+
+  it('has readable refusal texts for the name-based reasons', () => {
+    expect(OWNER_REFUSAL_TEXT.tenant_not_found).toBe('No store matches that name, slug or id')
+    expect(OWNER_REFUSAL_TEXT.tenant_ambiguous).toBe('More than one store has that name; pick it from the list or give its id')
+  })
+})
+
+describe('listStoreOwners', () => {
+  it('returns owners in SQL order with only the last 4 digits of the phone', async () => {
+    h.cp.mockImplementation(async () => ({
+      rows: [
+        { id: 'o1', name: 'Asha', email: 'a@x.in', phone: '+919876543210', phone_verified_at: VERIFIED },
+        { id: 'o2', name: null, email: 'b@x.in', phone: '98765 43211', phone_verified_at: null },
+        { id: 'o3', name: 'C', email: 'c@x.in', phone: null, phone_verified_at: VERIFIED },
+      ],
+    }))
+    const r = await listStoreOwners(TENANT)
+    expect(String(h.cp.mock.calls[0][0])).toContain('ORDER BY ot.created_at')
+    expect(h.cp.mock.calls[0][1]).toEqual([TENANT])
+    expect(r).toEqual([
+      { id: 'o1', name: 'Asha', email: 'a@x.in', phoneLast4: '3210', phoneVerified: true },
+      { id: 'o2', name: null, email: 'b@x.in', phoneLast4: '3211', phoneVerified: false },
+      { id: 'o3', name: 'C', email: 'c@x.in', phoneLast4: null, phoneVerified: false },
+    ])
+    expect(JSON.stringify(r)).not.toContain('9876543')
   })
 })

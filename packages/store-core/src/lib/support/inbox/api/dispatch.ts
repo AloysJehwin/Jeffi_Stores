@@ -5,14 +5,13 @@ import { parseBody } from '@/lib/shared/validate'
 import { agentRef } from '../../http'
 import { findOrCreateWhatsAppChat, sendTemplateToChat } from '../chat'
 import { inboxErrorResponse, needScope } from '../errors'
+import { reopenOrRefuse } from './ops'
 import { convertChatQuotation, sendDocumentToRecord } from '../record'
 import { recordScopes, sendToChat } from '../send'
 import { listInboxTemplates } from '../templates'
 import type { AdminCtx, ChatCtx } from './ctx'
 
 // Post-gate bodies of the routes that send something to a customer (templates, products, documents, payment asks).
-
-const CLOSED = () => NextResponse.json({ error: 'This chat is closed' }, { status: 409 })
 
 // WhatsApp templates this store can send from the inbox, with their approval state.
 export async function templateList() {
@@ -31,7 +30,8 @@ const templateSchema = z.object({ slug: z.string().min(1).max(120), variables: z
 // Send an approved WhatsApp template into the chat (works outside the 24 h window).
 export async function sendChatTemplate(request: NextRequest, ctx: ChatCtx) {
   try {
-    if (ctx.session.status !== 'open') return CLOSED()
+    const closed = await reopenOrRefuse(ctx)
+    if (closed) return closed
     const parsed = parseBody(templateSchema, await request.json().catch(() => ({})))
     if (!parsed.ok) return parsed.response
     const message = await sendTemplateToChat(ctx.session, { adminId: ctx.admin.adminId }, parsed.data)
@@ -79,7 +79,8 @@ const sendSchema = z.discriminatedUnion('kind', [
 // Put a product, document, payment request or order update into the chat. 409 window_closed when only the 24 h window allows it.
 export async function sendInChat(request: NextRequest, ctx: ChatCtx) {
   try {
-    if (ctx.session.status !== 'open') return CLOSED()
+    const closed = await reopenOrRefuse(ctx)
+    if (closed) return closed
     const parsed = parseBody(sendSchema, await request.json().catch(() => ({})))
     if (!parsed.ok) return parsed.response
     for (const scope of recordScopes(parsed.data)) {

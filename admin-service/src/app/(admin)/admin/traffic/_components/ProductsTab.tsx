@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
-import { Empty, Kpi, KpiGrid, Section, Table, count, inputCls, money, type Col } from '@/components/admin/channels/ui'
+import { Empty, Kpi, KpiGrid, Section, count, inputCls, money, type Col } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { ProductRow, ProductsData } from '@/lib/traffic/types'
 import { HBars } from '@/components/admin/traffic/charts'
 import { Note, rateText, ratio } from './shared'

@@ -17,10 +17,10 @@ export function MessagingOverviewLoading() {
           <LoadingSection title="Failure reasons" />
         }
       />
-      <LoadingTableCard title="By channel and status" columns={['Channel', 'Total', 'Sent', 'Delivered', 'Failed', 'Spend']} rows={4} />
+      <LoadingTableCard title="By channel and status" columns={['Channel', 'Total', 'Sent', 'Delivered', 'Failed', 'Spend']} numeric={['Total', 'Sent', 'Delivered', 'Failed', 'Spend']} section rows={4} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <LoadingTableCard title="Broadcasts sent" columns={['Title', 'Template', 'Sent', 'Messages', 'Failed']} />
-        <LoadingTableCard title="Templates used (WhatsApp and SMS)" columns={['Template', 'Channel', 'Sent', 'Failed', 'Spend']} />
+        <LoadingTableCard title="Broadcasts sent" columns={['Title', 'Template', 'Sent', 'Messages', 'Failed']} numeric={['Messages', 'Failed']} section />
+        <LoadingTableCard title="Templates used (WhatsApp and SMS)" columns={['Template', 'Channel', 'Sent', 'Failed', 'Spend']} numeric={['Sent', 'Failed', 'Spend']} section />
       </div>
     </div>
   )

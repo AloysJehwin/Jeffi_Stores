@@ -611,7 +611,7 @@ export function StockRow({
           {isPerishableWithBatches ? (
             /* Batch picker for perishable products */
             <div className="rounded-lg border border-border-default overflow-x-auto">
-              <table className="w-full text-xs">
+              <table className="table-stack w-full text-xs">
                 <thead className="bg-surface border-b border-border-default">
                   <tr>
                     <th className="px-3 py-1.5 w-7"></th>
@@ -665,7 +665,7 @@ export function StockRow({
                             className="accent-accent-500"
                           />
                         </td>
-                        <td className="px-3 py-2 font-mono text-foreground">
+                        <td data-label="Lot" className="px-3 py-2 font-mono text-foreground">
                           {b.lot_number || <span className="text-foreground-muted">—</span>}
                           {idx === 0 && (
                             <span className="ml-1.5 text-[10px] bg-accent-500/10 text-accent-500 px-1 py-0.5 rounded font-medium">
@@ -673,7 +673,7 @@ export function StockRow({
                             </span>
                           )}
                         </td>
-                        <td className={`px-3 py-2 ${expiryColor(b.expiry_date)}`}>
+                        <td data-label="Expiry" className={`px-3 py-2 ${expiryColor(b.expiry_date)}`}>
                           {b.expiry_date ? (
                             new Date(b.expiry_date).toLocaleDateString('en-IN', {
                               day: 'numeric',
@@ -684,8 +684,8 @@ export function StockRow({
                             <span className="text-foreground-muted">—</span>
                           )}
                         </td>
-                        <td className="px-3 py-2 text-right tabular-nums text-foreground">{toSell(b.quantity_remaining)}</td>
-                        <td className="px-3 py-2" onClick={e => e.stopPropagation()}>
+                        <td data-label="Avail" className="px-3 py-2 text-right tabular-nums text-foreground">{toSell(b.quantity_remaining)}</td>
+                        <td data-label="Move qty" className="px-3 py-2" onClick={e => e.stopPropagation()}>
                           {checked ? (
                             <div className="flex items-center gap-1">
                               <button

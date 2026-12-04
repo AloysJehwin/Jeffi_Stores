@@ -3,14 +3,14 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), result: vi.fn() }) }))
 
-const ai = vi.hoisted(() => ({ agent: null as any, allowed: true }))
+const ai = vi.hoisted(() => ({ agent: null as any, allowed: true, canWrite: true }))
 vi.mock('@/contexts/AdminAgentContext', () => ({
   useAdminAgent: () => {
     if (!ai.agent) throw new Error('useAdminAgent must be used within an AdminAgentProvider')
     return ai.agent
   },
 }))
-vi.mock('@/contexts/AdminScopesContext', async orig => ({ ...(await orig<typeof import('@/contexts/AdminScopesContext')>()), useHasScope: (s: string) => s === 'agent:write' && ai.allowed }))
+vi.mock('@/contexts/AdminScopesContext', async orig => ({ ...(await orig<typeof import('@/contexts/AdminScopesContext')>()), useHasScope: (s: string) => s === 'agent:write' && ai.allowed, useCanWrite: () => ai.canWrite }))
 
 import WaComposer, { fillName } from '@/components/admin/whatsapp/app/thread/WaComposer'
 import { resetTemplateCache } from '@/components/admin/support/templates'
@@ -24,10 +24,11 @@ const json = (b: unknown, status = 200) => Promise.resolve(new Response(JSON.str
 beforeEach(() => {
   ai.agent = null
   ai.allowed = true
+  ai.canWrite = true
   vi.spyOn(console, 'error').mockImplementation(() => {})
   resetTemplateCache()
   localStorage.clear()
-  fetchMock.mockImplementation((url: string) => (url.endsWith('/templates') ? json({ provider: 'meta', templates: [{ slug: 'hello', name: 'Hello', body: 'Hi {{1}}', variables: ['name'], category: 'UTILITY', header: null, approved: true }] }) : json({ note: { id: 'n1' } })))
+  fetchMock.mockImplementation((url: string) => (url.endsWith('/quick-replies') ? json({ replies: [{ id: 'q1', shortcut: 'thanks', body: 'Thank you {name}, let me check.', createdBy: null, updatedAt: '' }] }) : url.endsWith('/templates') ? json({ provider: 'meta', templates: [{ slug: 'hello', name: 'Hello', body: 'Hi {{1}}', variables: ['name'], category: 'UTILITY', header: null, approved: true }] }) : json({ note: { id: 'n1' } })))
   vi.stubGlobal('fetch', fetchMock)
 })
 afterEach(() => {
@@ -71,7 +72,7 @@ describe('WaComposer', () => {
     fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'Call back at 5' } })
     fireEvent.click(screen.getByLabelText('Save note'))
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
-    const [url, init] = fetchMock.mock.calls[0]
+    const [url, init] = fetchMock.mock.calls.find(c => String(c[0]).endsWith('/notes'))!
     expect(url).toBe('/api/admin/whatsapp/chats/s1/notes')
     expect(JSON.parse(init.body)).toEqual({ body: 'Call back at 5' })
     expect(onSend).not.toHaveBeenCalled()
@@ -84,16 +85,12 @@ describe('WaComposer', () => {
     expect(screen.getByText(/24-hour window is closed/)).toBeTruthy()
   })
 
-  it('quick replies fill {name} from the chat and can be edited', () => {
+  it('the quick panel lists the team replies and fills {name} from the chat', async () => {
     render(<WaComposer {...base} />)
     fireEvent.click(screen.getByLabelText('Quick replies'))
-    fireEvent.click(screen.getByText(/Thanks for reaching out/))
-    expect((screen.getByLabelText('Message') as HTMLTextAreaElement).value).toBe('Hello Asha! Thanks for reaching out. How can I help you today?')
-    fireEvent.click(screen.getByLabelText('Quick replies'))
-    fireEvent.click(screen.getByText('Edit'))
-    fireEvent.change(screen.getByLabelText('New quick reply'), { target: { value: 'Bye {name}' } })
-    fireEvent.click(screen.getByLabelText('Add quick reply'))
-    expect(JSON.parse(localStorage.getItem(`jeffi:wa:quick-replies:${window.location.hostname}`)!)).toContain('Bye {name}')
+    fireEvent.click(await screen.findByText(/let me check/))
+    expect((screen.getByLabelText('Message') as HTMLTextAreaElement).value).toBe('Thank you Asha, let me check.')
+    expect(fetchMock.mock.calls.some(c => String(c[0]) === '/api/admin/whatsapp/quick-replies')).toBe(true)
   })
 
   it('fillName falls back when there is no name', () => {

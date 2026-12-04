@@ -4,7 +4,8 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import Link from 'next/link'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Banner, Kpi, KpiGrid, Section, Table, count, money, type Col, type Tone } from '@/components/admin/channels/ui'
+import { Banner, Kpi, KpiGrid, Section, count, money, type Col, type Tone } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { CodRemittanceTabSkeleton } from './FinanceSkeletons'
 import { KeyedTrendCard, MixDonutCard, type TrendPoint } from '@/components/admin/kit/charts'
@@ -255,6 +256,7 @@ function Body({
           rows={d.top}
           cols={cols}
           rowKey={r => r.id}
+          titleKey="order"
           empty="No COD orders in this period."
         />
       </Section>

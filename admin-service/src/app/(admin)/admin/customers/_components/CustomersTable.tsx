@@ -127,7 +127,7 @@ export default function CustomersTable({
                 {c.email && (
                   <>
                     <span className="text-foreground-muted">Email</span>
-                    <span className="truncate text-foreground">{c.email}</span>
+                    <span className="truncate text-foreground" title={c.email}>{c.email}</span>
                   </>
                 )}
                 {c.phone && (

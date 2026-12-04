@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import AccessGrantsClient from '@controller/app/(controller)/controller/team/AccessGrantsClient'
 
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }))
+
 const grant = (o: any) => ({
   user_id: 'u1', user_email: 'dev@x.test', user_name: 'Dev Dana', connector: 'aws', target: 'ReadOnly', reason: null, expires_at: null,
   requested_by_email: 'req@x.test', approved_by_email: null, approved_at: null, activated_at: null, revoked_at: null, error: null, created_at: '2026-11-01T00:00:00Z', ...o,

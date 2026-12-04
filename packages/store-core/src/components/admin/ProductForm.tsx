@@ -4,7 +4,10 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { Badge, Dialog, DraftLockBanner, FormFooter, LockedFieldset, Tabs, stickyAboveFooter } from '@/components/admin/kit'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ap } from '@/lib/shared/admin-path'
-import { ChevronUp, Pencil, Star, Trash2 } from 'lucide-react'
+import { ChevronUp, Pencil, ScanBarcode, Star, Trash2 } from 'lucide-react'
+import { CameraScanDialog } from '@/components/admin/scan/CameraScanner'
+import { useIsMobile } from '@/hooks/useIsMobile'
+import { parseLabelUrl } from '@/lib/admin/scan-code'
 import IconButton from '@/components/ui/IconButton'
 import ImageUpload from './ImageUpload'
 import ImageGalleryEditor from './ImageGalleryEditor'
@@ -703,6 +706,9 @@ export default function ProductForm({
   // Serial entry: refs to every bootstrap serial input, keyed "grainKey#slotIdx",
   // so an Enter (from the scanner or manual) can advance focus to the next field.
   const bsSerialRefs = useRef<Record<string, HTMLInputElement | null>>({})
+  const isMobile = useIsMobile()
+  // The grain whose serials the camera is filling.
+  const [serialCamera, setSerialCamera] = useState<string | null>(null)
   // Certifications & Standards
   const [certifications, setCertifications] = useState(
     Array.isArray(product?.certifications) ? product.certifications.join(', ') : ''
@@ -2198,6 +2204,8 @@ export default function ProductForm({
   async function deleteSubVariant(variantId: string, subId: string) {
     if (!productId) return
     if (variantId.startsWith('temp-')) return
+    const name = subVariantsMap[variantId]?.find(s => s.id === subId)?.sub_variant_name
+    if (!(await confirm({ title: 'Delete this sub-variant?', message: `${name ? `"${name}"` : 'This sub-variant'} is removed from the variant.`, confirmLabel: 'Delete', variant: 'danger' }))) return
     const svUrl = isDraft
       ? withDraft(`/api/admin/products/${productId}/draft/sub-variants?variant_id=${variantId}`)
       : `/api/admin/products/${productId}/variants/${variantId}/sub-variants`
@@ -3113,7 +3121,7 @@ export default function ProductForm({
                 updated[popupIndex] = row
                 setVariants(updated)
               }}
-              className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${popupVariant.sub_variant_type_on ? 'bg-accent-500' : 'bg-border-secondary'}`}
+              className={`relative max-md:hit-44 inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${popupVariant.sub_variant_type_on ? 'bg-accent-500' : 'bg-border-secondary'}`}
               role="switch"
               aria-checked={popupVariant.sub_variant_type_on}
             >
@@ -3255,7 +3263,7 @@ export default function ProductForm({
               <button
                 type="button"
                 onClick={() => updateVariant(popupIndex, 'use_own_images', !popupVariant.use_own_images)}
-                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${popupVariant.use_own_images ? 'bg-accent-500' : 'bg-border-secondary'}`}
+                className={`relative max-md:hit-44 inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${popupVariant.use_own_images ? 'bg-accent-500' : 'bg-border-secondary'}`}
                 role="switch"
                 aria-checked={popupVariant.use_own_images}
               >
@@ -4729,6 +4737,22 @@ export default function ProductForm({
                               const generateAll = (g: BsGrain) => {
                                 patchEntry(g, { serials: generateSerialRun(sku, bsSerialCount(g, entryOf(g).assignQty)) })
                               }
+                              // A camera read takes the grain's next empty field.
+                              const addCameraSerial = async (raw: string): Promise<string | null> => {
+                                const code = raw.trim()
+                                const g = bsGrains.find(x => keyOf(x) === serialCamera)
+                                if (!g) return null
+                                if (parseLabelUrl(code)) return 'That is a product code. Scan the serial number barcode.'
+                                const taken = bsGrains.flatMap(x => entryOf(x).serials || [])
+                                if (taken.some(s => s?.trim().toLowerCase() === code.toLowerCase())) return `${code} is already entered`
+                                const entry = entryOf(g)
+                                const slot = Array.from({ length: bsSerialCount(g, entry.assignQty) }, (_, n) => entry.serials?.[n]).findIndex(
+                                  s => !s?.trim()
+                                )
+                                if (slot < 0) return 'Every serial is entered. Clear one first.'
+                                updateSerial(g, slot, code)
+                                return null
+                              }
                               // Clamp an assignQty edit to [1, g.qty]; also trim serials to fit.
                               const setAssignQty = (g: BsGrain, raw: number) => {
                                 const key = keyOf(g)
@@ -4904,6 +4928,17 @@ export default function ProductForm({
                                                 >
                                                   Generate All
                                                 </button>
+                                                {isMobile && (
+                                                  <button
+                                                    type="button"
+                                                    aria-label="Scan a serial with the camera"
+                                                    title="Scan a serial with the camera"
+                                                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-accent-500 text-accent-500"
+                                                    onClick={() => setSerialCamera(keyOf(g))}
+                                                  >
+                                                    <ScanBarcode className="h-5 w-5" aria-hidden />
+                                                  </button>
+                                                )}
                                               </div>
                                             </div>
                                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-64 overflow-y-auto pr-1">
@@ -4949,6 +4984,13 @@ export default function ProductForm({
                                       {bootstrapError}
                                     </div>
                                   )}
+                                  <CameraScanDialog
+                                    open={serialCamera !== null}
+                                    onClose={() => setSerialCamera(null)}
+                                    onCode={addCameraSerial}
+                                    title="Scan a serial number"
+                                  />
+
                                 </div>
                               )
                             })()}
@@ -6114,7 +6156,7 @@ export default function ProductForm({
                                         updated[index] = row
                                         setVariants(updated)
                                       }}
-                                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${variant.sub_variant_type_on ? 'bg-accent-500' : 'bg-border-secondary'}`}
+                                      className={`relative max-md:hit-44 inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${variant.sub_variant_type_on ? 'bg-accent-500' : 'bg-border-secondary'}`}
                                       role="switch"
                                       aria-checked={variant.sub_variant_type_on}
                                     >

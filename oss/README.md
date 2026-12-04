@@ -35,7 +35,8 @@ Written into the org repos on every export (managed, like `.github/` and `LICENS
   exported commit, naming only files some repo publishes. A graph that lags the code upstream lags there too, and a
   graph change alone is enough for an export commit.
 
-A service folder's `CLAUDE.md` is exported with its code.
+A service folder's `CLAUDE.md` is exported with its code. Taking a file off an `include` list leaves it in the org
+repo; name it in that repo's `retired` list and the next export removes it.
 
 Never exported: `deploy/` (except `deploy/load-secrets.mjs`, which `npm run dev` needs), this repo's `.github/`,
 `docs/` (but `CODE_STYLE.md`), `graphify-out/` (but the cuts above), `.claude/`, the root `CLAUDE.md`, `oss/` itself, the docker-compose files, root scripts other than the

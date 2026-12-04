@@ -134,4 +134,26 @@ describe('NewExecution', () => {
     expect(await screen.findByText('Row 1 is missing Phone')).toBeTruthy()
     expect(screen.getByRole('alert').textContent).toBe('Rows are missing fields')
   })
+
+  it('hides Repeat in test mode and resets it when switching to test', async () => {
+    routes = baseRoutes()
+    render(<NewExecution onCreated={vi.fn()} onClose={vi.fn()} />)
+    await pick()
+    fireEvent.click(screen.getByRole('radio', { name: /Production/ }))
+    fireEvent.change(screen.getByLabelText('Repeat'), { target: { value: 'weekly' } })
+    fireEvent.click(screen.getByRole('radio', { name: /Test/ }))
+    expect(screen.queryByLabelText('Repeat')).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: /Production/ }))
+    expect((screen.getByLabelText('Repeat') as HTMLSelectElement).value).toBe('none')
+  })
+
+  it('shows a per-row error from the server next to the row', async () => {
+    routes = { ...baseRoutes(), [`POST ${API}/executions`]: () => ({ error: 'Some rows are refused', rows: [{ row: 0, missing: [], error: 'Not a customer number' }] }) }
+    render(<NewExecution onCreated={vi.fn()} onClose={vi.fn()} />)
+    await pick()
+    fireEvent.change(screen.getByLabelText('Phone row 1'), { target: { value: 'x' } })
+    fireEvent.change(screen.getByLabelText('Business name row 1'), { target: { value: 'y' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start test execution' }))
+    expect(await screen.findByText('Row 1: Not a customer number')).toBeTruthy()
+  })
 })

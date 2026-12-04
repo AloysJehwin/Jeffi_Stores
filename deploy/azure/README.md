@@ -133,7 +133,7 @@ Run from the repo root on the founder's Mac with `az` logged in (subscription "A
    JEFFI_CLOUD=azure bash deploy/k8s/bootstrap/ai-gateway-secret.sh
    JEFFI_CLOUD=azure FLAGSHIP_CLOUD=aws bash deploy/k8s/bootstrap/apply-platform.sh "$(bash deploy/k8s/bootstrap/image-tag.sh)"
    ```
-   `ai-gateway-secret.sh` builds the gateway's `ai-gateway` Secret, which `secrets.sh` does not make. Without `ANTHROPIC_ORGANIZATION_ID` from it, the gateway skips Claude. Its `AI_CACHE_PG_URL` is the semantic cache's RDS URL; the cache is optional, so the gateway works without it, but point it at a database the core can reach to keep caching.
+   `ai-gateway-secret.sh` builds the gateway's `ai-gateway` Secret, which `secrets.sh` does not make, from `jeffi-ai-gateway-production` and `jeffi-production` in Key Vault. Re-running it merges: no key is removed, and it asks before replacing a value. Without `ANTHROPIC_ORGANIZATION_ID` from it, the gateway skips Claude. Its `AI_CACHE_PG_URL` is the semantic cache's RDS URL; the cache is optional, so the gateway works without it, but point it at a database the core can reach to keep caching.
    `FLAGSHIP_CLOUD=aws` renders the standby overlay; without it the Azure render is refused. Leave `AZURE_TARGET` unset until the cutover (see the GitHub settings above).
 10. **Tenant edge.**
     ```bash

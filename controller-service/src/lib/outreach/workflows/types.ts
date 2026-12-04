@@ -1,6 +1,8 @@
 // Outreach workflows: n8n-style graphs of typed nodes. Shared by the engine, the API and the canvas, so this file and
 // node-manifest.ts import nothing at runtime. Design: docs/plans/OUTREACH_WORKFLOWS.md.
 
+import type { StickyNote } from './portable'
+
 /** Where a workflow runs: the outreach engine handles 'outreach'; 'store' and 'platform' are for later phases. */
 export const WORKFLOW_SCOPES = ['outreach', 'store', 'platform'] as const
 export type WorkflowScope = (typeof WORKFLOW_SCOPES)[number]
@@ -98,6 +100,8 @@ export interface WorkflowEdge {
 export interface WorkflowGraph {
   nodes: WorkflowNode[]
   edges: WorkflowEdge[]
+  /** Sticky notes on the canvas (WP3.3); never run, never part of `nodes`. */
+  notes?: StickyNote[]
 }
 
 export interface GraphIssue {
@@ -145,6 +149,8 @@ export interface RunContext {
   trigger: { kind: string; data: Record<string, unknown> }
   vars: Record<string, unknown>
   nodes: Record<string, unknown>
+  /** What an End node handed back (`NodeResult` end `result`); the workflow.finished event carries it to a waiting parent. */
+  result?: Record<string, unknown>
 }
 
 export interface WaitSpec {
@@ -158,6 +164,13 @@ export interface WaitSpec {
   timeoutAt: string | null
   /** ISO start of the advance that parked: an event created at or after it satisfies this wait (the inbox reads it). */
   since?: string
+}
+
+export interface RunAnnotation {
+  note?: string
+  tags?: string[]
+  by: string
+  at: string
 }
 
 export interface WorkflowRunRow {
@@ -184,8 +197,14 @@ export interface WorkflowRunRow {
   execution_id: string | null
   /** Started by a test execution: pinned outputs apply. */
   is_test: boolean
+  /** A dry run sends nothing: channel nodes render what they would send (WP3.2). */
+  is_dry?: boolean
   /** The run this one re-runs. */
   parent_run_id: string | null
+  /** WP3.4: a note and tags on the run; an annotated run is kept past retention. */
+  annotation?: RunAnnotation | null
+  /** WP3.4: searchable key-values saved by run.meta nodes. */
+  meta?: Record<string, string> | null
   /** When it took its first step, past the workflow's concurrency and rate limits. */
   admitted_at: string | null
   /** Fencing token of the advancer that claimed the run; set by claim(), carried by every write of that advance. */
@@ -210,6 +229,8 @@ export interface WorkflowStepRow {
   seq: number | null
   /** 1, then 2.. for retries. */
   attempt: number
+  /** The parallel branch that ran it (workflow_run_branches.id); null outside a fork. */
+  branch_id?: string | null
 }
 
 export const LOG_LEVELS = ['debug', 'info', 'warn', 'error'] as const
@@ -235,6 +256,8 @@ export interface WorkflowRunLogRow {
 export interface WorkflowGlobalSettings {
   retentionDays: number
   alertOnFailure: boolean
+  /** Runs when any workflow's run fails and that workflow names none of its own. */
+  errorWorkflowId: string | null
   lastCleanupAt: string | null
   lastCleanup: { runs: number; executions: number; at: string } | null
   updatedBy: string | null
@@ -260,7 +283,7 @@ export type NodeResult =
   | { kind: 'next'; port: string; output?: Record<string, unknown>; /** Merged into the run's {{vars.*}} (the Set node). */ vars?: Record<string, unknown> }
   | { kind: 'wait'; wait: Omit<WaitSpec, 'nodeId'>; output?: Record<string, unknown> }
   | { kind: 'delay'; until: string; blocked?: boolean; reason?: string }
-  | { kind: 'end'; outcome: string; output?: Record<string, unknown> }
+  | { kind: 'end'; outcome: string; output?: Record<string, unknown>; /** Stored as the run's context.result. */ result?: Record<string, unknown> }
   | { kind: 'fail'; error: string }
 
 /** Per advance and per run, so a cycle in a graph can't spin forever. */
@@ -272,7 +295,7 @@ export const MAX_STEPS_PER_RUN = 200
 export const WORKFLOW_AUDIENCES = ['lead', 'shopper', 'owner'] as const
 export type WorkflowAudience = (typeof WORKFLOW_AUDIENCES)[number]
 
-export const RUN_SOURCES = ['manual', 'list', 'event', 'webhook', 'test'] as const
+export const RUN_SOURCES = ['manual', 'list', 'event', 'webhook', 'test', 'schedule', 'message'] as const
 export type WorkflowRunSource = (typeof RUN_SOURCES)[number]
 
 /** Who did it, for audit events: the admin's id (or null) and a label. */

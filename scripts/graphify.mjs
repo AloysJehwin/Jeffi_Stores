@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { MERGED_DIR, UNITS, cutGraph, ownsUnit, resolveUnit, scrubText, serializeGraph, unitsOf } from './lib/graph-cut.mjs'
+import { MERGED_DIR, UNITS, compactGraph, cutGraph, ownsUnit, resolveUnit, restoreSources, serializeGraph, unitsOf } from './lib/graph-cut.mjs'
 import { changedFiles, defaultBase, tryGit } from './lib/changes.mjs'
 
 process.chdir(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'))
@@ -28,6 +28,19 @@ function graphify(args) {
   const run = spawnSync('graphify', args, { stdio: 'inherit' })
   if (run.error) fail('the graphify CLI is not on PATH')
   return run.status === 0
+}
+
+// The runner needs the Python graphify is installed in, which its launcher names.
+function extract() {
+  let python = process.env.GRAPHIFY_PYTHON ? [process.env.GRAPHIFY_PYTHON] : null
+  if (!python) {
+    const launcher = spawnSync('which', ['graphify'], { encoding: 'utf8' }).stdout?.trim()
+    python = launcher ? fs.readFileSync(launcher, 'utf8').match(/^#!\s*(.+)/)?.[1].trim().split(/\s+/) : null
+  }
+  if (!python) fail("cannot find graphify's Python: is the graphify CLI on PATH? (or set GRAPHIFY_PYTHON)")
+  const [command, ...args] = python
+  const run = spawnSync(command, [...args, 'scripts/lib/graphify-run.py', 'update', '.', '--force'], { stdio: 'inherit' })
+  return !run.error && run.status === 0
 }
 
 const unitNamed = name => resolveUnit(name) ?? fail(`unknown service "${name}" (one of: ${UNITS.join(', ')})`)
@@ -62,23 +75,22 @@ function update(force) {
   let before = 0
   if (fs.existsSync(merged)) {
     fs.copyFileSync(merged, backup)
-    const graph = JSON.parse(fs.readFileSync(merged, 'utf8'))
+    const graph = restoreSources(JSON.parse(fs.readFileSync(merged, 'utf8')))
     before = graph.nodes.length
     // graphify keeps every old relation whose two ends survive, so moved code leaves stale ones behind.
     // Everything read from a file is extracted again below.
-    graph.links = (graph.links ?? graph.edges ?? []).filter(l => !l.source_file)
+    graph.links = (graph.links ?? []).filter(l => !l.source_file)
     fs.writeFileSync(merged, JSON.stringify(graph))
   }
   const restore = message => {
     if (before) fs.copyFileSync(backup, merged)
     fail(message)
   }
-  if (!graphify(['update', '.', '--force'])) restore('update failed; graph restored')
-  const text = fs.readFileSync(merged, 'utf8')
-  const after = JSON.parse(text).nodes.length
+  if (!extract()) restore('update failed; graph restored')
+  const graph = JSON.parse(fs.readFileSync(merged, 'utf8'))
+  const after = graph.nodes.length
   if (!force && after < before * 0.9) restore(`${after} nodes, was ${before}; graph restored (--force if that is right)`)
-  const clean = scrubText(text)
-  if (clean !== text) fs.writeFileSync(merged, clean)
+  fs.writeFileSync(merged, compactGraph(graph))
   fs.rmSync(path.dirname(backup), { recursive: true, force: true })
 }
 

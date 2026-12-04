@@ -14,6 +14,8 @@ export interface DocOrder {
   order_number: string
   awb_number?: string | null
   invoice_number?: string | null
+  /** The number is AJIO's: we hold no PDF of it. */
+  ajio_invoice?: boolean
   digital_only?: boolean
 }
 
@@ -41,9 +43,14 @@ export const DOC_META: Record<DocKey, { label: string; icon: string; unavailable
 export const DOWNLOAD_ICON = 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4'
 
 export function docAvailable(order: DocOrder, doc: DocKey): boolean {
-  if (doc === 'invoice') return !!order.invoice_number
+  if (doc === 'invoice') return !!order.invoice_number && !order.ajio_invoice
   if (doc === 'label') return !!order.awb_number
   return !order.digital_only
+}
+
+/** Why a document can't be downloaded. */
+export function docMissing(order: DocOrder, doc: DocKey): string {
+  return doc === 'invoice' && order.ajio_invoice ? `AJIO invoice ${order.invoice_number}` : DOC_META[doc].unavailable
 }
 
 const STORAGE_KEY = 'admin.packingSlips.documentSet'

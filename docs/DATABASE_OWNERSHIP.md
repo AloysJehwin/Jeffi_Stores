@@ -79,9 +79,13 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `ai_cache` | `platform-only/tables/ai.sql` | no writes found; follows ai.sql |
 | `ai_prompt_presets` | `platform-only/tables/catalog.sql` | writes: admin 2 |
 | `ai_usage` | `tables/ai.sql` | writes: admin 9 |
+| `amazon_fba_inventory` | `tables/amazon.sql` | writes: admin 1 |
 | `amazon_fee_estimates` | `tables/amazon.sql` | writes: admin 1 |
+| `amazon_finance_event_groups` | `tables/amazon.sql` | writes: admin 1 |
+| `amazon_finance_transactions` | `tables/amazon.sql` | writes: admin 1 |
 | `amazon_inventory_state` | `tables/amazon.sql` | writes: admin 4 |
 | `amazon_listing_status` | `tables/amazon.sql` | writes: admin 2 |
+| `amazon_notification_subscriptions` | `platform-only/tables/amazon.sql` | writes: admin 1 |
 | `amazon_offers` | `tables/amazon.sql` | writes: admin 2 |
 | `amazon_order_items` | `tables/amazon.sql` | writes: admin 1 |
 | `amazon_orders` | `tables/amazon.sql` | writes: admin 2 |
@@ -228,6 +232,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `suppliers` | `tables/settings.sql` | writes: admin 3 |
 | `support_ai_actions` | `tables/support.sql` | writes: controller 8, admin 4 |
 | `support_message_attachments` | `tables/support.sql` | writes: admin 1 |
+| `support_message_parts` | `tables/support.sql` | WhatsApp inbox: one row per WhatsApp message of a reply |
 | `support_messages` | `tables/support.sql` | writes: admin 7, controller 2 |
 | `support_sessions` | `tables/support.sql` | writes: admin 6 |
 | `template_variables` | `tables/marketing.sql` | writes: admin 3 |
@@ -236,6 +241,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `upload_sessions` | `tables/logs.sql` | writes: admin 3 |
 | `variant_change_requests` | `tables/orders.sql` | writes: admin 8, storefront 4 |
 | `variant_images` | `tables/catalog.sql` | writes: admin 13 |
+| `wa_quick_replies` | `tables/whatsapp-inbox.sql` | WhatsApp inbox: team quick replies |
 | `websocket_connections` | `tables/logs.sql` | no writes found; follows logs.sql |
 
 ## business-service

@@ -446,7 +446,7 @@ function ApiChoice({
 
 function RequestsTable({ requests, error }: { requests: DataManagerRequest[] | null; error: string | null }) {
   if (error) return <p className="text-sm text-red-500">{error}</p>
-  if (!requests) return <LoadingTable bare columns={['Sent', 'Kind', 'Events', 'Google', 'Detail', 'Request id']} rows={3} />
+  if (!requests) return <LoadingTable bare columns={['Sent', 'Kind', 'Events', 'Google', 'Detail', 'Request id']} numeric={['Events']} rows={3} />
   return (
     <div className="space-y-2">
       <p className="text-xs text-foreground-muted">
@@ -704,11 +704,12 @@ function UploadLogSection({
       {list.error ? (
         <p className="text-sm text-red-500">{list.error}</p>
       ) : list.loading ? (
-        <LoadingTable bare columns={UPLOAD_LOG_COLUMNS} rows={5} />
+        <LoadingTable bare columns={UPLOAD_LOG_COLUMNS} numeric={['Value']} rows={5} />
       ) : (
         <>
           <DataTable<UploadRow>
             bare
+            autoCards
             sortNs="uploads"
             rows={list.rows}
             pager={list.pager}

@@ -29,6 +29,12 @@ export const WAIT_NODES: Record<string, NodeSpec> = {
     category: 'wait',
     description: 'Parks the run until the contact replies on WhatsApp, or the time runs out.',
     ports: ['reply', 'timeout'],
+    outputs: [
+      { key: 'text', type: 'string', help: 'The reply text.' },
+      { key: 'messageId', type: 'string', help: 'The provider message id.' },
+      { key: 'hasMedia', type: 'boolean', help: 'True when it carried media.' },
+      { key: 'timedOut', type: 'boolean', help: 'True on the timeout exit.' },
+    ],
     fields: [{ key: 'timeoutMinutes', label: 'Time out after (minutes)', kind: 'minutes', required: true, default: 1440 }],
     waits: true,
 
@@ -39,6 +45,10 @@ export const WAIT_NODES: Record<string, NodeSpec> = {
     category: 'wait',
     description: 'Parks the run until an event for this contact arrives, or the time runs out.',
     ports: ['event', 'timeout'],
+    outputs: [
+      { key: '<field>', type: 'any', help: 'The event data, key by key.' },
+      { key: 'timedOut', type: 'boolean', help: 'True on the timeout exit.' },
+    ],
     fields: [
       { key: 'event', label: 'Event', kind: 'event', required: true, options: WAIT_EVENTS },
       { key: 'name', label: 'Custom event name', kind: 'text', help: 'Only for a custom event: it must match the name an Emit event node uses.' },

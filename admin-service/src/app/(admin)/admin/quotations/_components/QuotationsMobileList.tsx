@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ExternalLink, Download, Mail, Trash2, FileText } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
@@ -52,6 +53,12 @@ export default function QuotationsMobileList({
 }: Props) {
   const [selected, setSelected] = useState<Quotation | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
+  const confirm = useConfirm()
+
+  async function deleteQuote(q: Quotation) {
+    if (!(await confirm({ title: 'Delete this quotation?', message: `Quotation ${q.quote_number} is deleted.`, confirmLabel: 'Delete', variant: 'danger' }))) return
+    onDelete(q.id)
+  }
 
   function buildActions(q: Quotation): MobileAction[] {
     const actions: MobileAction[] = [
@@ -99,7 +106,7 @@ export default function QuotationsMobileList({
         label: 'Delete quotation',
         icon: <Trash2 className="w-4 h-4" />,
         danger: true,
-        onSelect: () => onDelete(q.id),
+        onSelect: () => deleteQuote(q),
       })
     }
     return actions

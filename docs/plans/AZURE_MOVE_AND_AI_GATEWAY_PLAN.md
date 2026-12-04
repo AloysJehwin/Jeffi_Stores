@@ -87,7 +87,7 @@ Status: plan, 2026-11-25. Phase B/C infrastructure written 2026-11-26, nothing c
         - `razer-release.sh` reaches the Razer box through the AWS core, so after the cutover Release · razer is skipped. It needs a path through the Azure core: the deploy key on the Azure VM and a hostNetwork Job, or `az vm run-command`, which the deploy identity, a Reader, can't call today.
         - The Azure deploy identity reads Key Vault but cannot write it, so `jeffi-store` drift only warns. A Secrets Officer assignment scoped to that one secret would match the AWS deploy role, which may write only `jeffi/store`.
         - Nothing here has run against a live cluster; the stubbed checks and `actionlint` passed.
-- **Still to do:** a reliable dump path for Phase E (the in-cluster copy from the AWS edge; the SSM tunnel stalls), the store round trip (`rehearse.sh` without `--skip-store`, needs an admin cookie), the `shelf_stock_unique` duplicate in `admin-service/database/` (index and constraint share the name), the open audit items above, and the Anthropic clean-up after #646's production release.
+- **Still to do:** a reliable dump path for Phase E (the in-cluster copy from the AWS edge; the SSM tunnel stalls), the store round trip (`rehearse.sh` without `--skip-store`, needs an admin cookie), the open audit items above, and the Anthropic clean-up after #646's production release.
 
 **Ready to apply.** Everything below is written and checked, and none of it is applied. The runbook, in order, is in [`deploy/azure/README.md`](../../deploy/azure/README.md).
 - **Landing zone** (`deploy/azure/*.bicep`, `apply.sh`):

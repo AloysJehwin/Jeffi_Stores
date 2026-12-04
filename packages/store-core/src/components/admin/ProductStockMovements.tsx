@@ -63,7 +63,7 @@ export default function ProductStockMovements({ productId }: { productId: string
       {open && (
         <div className="overflow-x-auto">
           {loading ? (
-            <LoadingTable bare rows={5} columns={['Date', 'Type', 'Variant', 'Qty Change', 'Stock After', 'Reference', 'Batch / Serial', 'Notes']} />
+            <LoadingTable bare rows={5} columns={['Date', 'Type', 'Variant', 'Qty Change', 'Stock After', 'Reference', 'Batch / Serial', 'Notes']} numeric={['Qty Change', 'Stock After']} />
           ) : rows.length === 0 && list.error ? (
             <div className="flex items-center justify-center gap-2 px-4 py-6 text-sm text-red-600 dark:text-red-400" role="alert">
               {list.error}
@@ -75,7 +75,7 @@ export default function ProductStockMovements({ productId }: { productId: string
             <div className="px-4 py-6 text-center text-sm text-foreground-muted">No stock movements recorded.</div>
           ) : (
             <>
-              <table className="min-w-full text-sm">
+              <table className="table-stack min-w-full text-sm">
                 <thead className="bg-surface-secondary border-b border-border-default">
                   <tr>
                     <th className="px-4 py-2 text-left text-xs font-medium text-foreground-secondary">Date</th>
@@ -105,24 +105,25 @@ export default function ProductStockMovements({ productId }: { productId: string
                           {new Date(tx.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
                         </div>
                       </td>
-                      <td className="px-4 py-2 whitespace-nowrap">
+                      <td data-label="Type" className="px-4 py-2 whitespace-nowrap">
                         <span
                           className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${TYPE_COLORS[tx.transaction_type] || 'bg-surface-secondary text-foreground-secondary'}`}
                         >
                           {TYPE_LABELS[tx.transaction_type] || tx.transaction_type}
                         </span>
                       </td>
-                      <td className="px-4 py-2 text-foreground-secondary">{tx.variant_name || '—'}</td>
+                      <td data-label="Variant" className="px-4 py-2 text-foreground-secondary">{tx.variant_name || '—'}</td>
                       <td
+                        data-label="Qty Change"
                         className={`px-4 py-2 text-right font-mono font-medium ${tx.quantity_change > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}
                       >
                         {tx.quantity_change > 0 ? '+' : ''}
                         {tx.quantity_change}
                       </td>
-                      <td className="px-4 py-2 text-right font-mono text-foreground-secondary">
+                      <td data-label="Stock After" className="px-4 py-2 text-right font-mono text-foreground-secondary">
                         {tx.quantity_after ?? '—'}
                       </td>
-                      <td className="px-4 py-2 whitespace-nowrap">
+                      <td data-label="Reference" className="px-4 py-2 whitespace-nowrap">
                         {(tx.reference_type === 'order' || tx.reference_type === 'order_line') && tx.reference_id ? (
                           <Link
                             href={ap(`/admin/orders/${tx.reference_id}/view`)}
@@ -144,7 +145,7 @@ export default function ProductStockMovements({ productId }: { productId: string
                           '—'
                         )}
                       </td>
-                      <td className="px-4 py-2 text-foreground-secondary">
+                      <td data-label="Batch / Serial" className="px-4 py-2 text-foreground-secondary">
                         {tx.serial_number ? (
                           <span className="font-mono text-xs">{tx.serial_number}</span>
                         ) : tx.lot_number ? (
@@ -165,7 +166,7 @@ export default function ProductStockMovements({ productId }: { productId: string
                           '—'
                         )}
                       </td>
-                      <td className="px-4 py-2 text-foreground-secondary max-w-[200px] truncate" title={tx.notes || undefined}>{tx.notes || '—'}</td>
+                      <td data-label="Notes" className="px-4 py-2 text-foreground-secondary max-w-[200px] truncate" title={tx.notes || undefined}>{tx.notes || '—'}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -14,6 +14,12 @@ export const MESSAGE_NODES: Record<string, NodeSpec> = needContact({
     category: 'message',
     description: 'Sends an approved template. Works outside the 24-hour window; promotional ones need consent.',
     ports: ['ok', 'error'],
+    outputs: [
+      { key: 'ok', type: 'boolean', help: 'Whether the send worked.' },
+      { key: 'sent', type: 'boolean', help: 'True when it was sent (false when held back).' },
+      { key: 'mode', type: 'string', help: 'sent, or why it was held.' },
+      { key: 'messageId', type: 'string', help: 'The provider message id.' },
+    ],
     fields: [
       { key: 'template', label: 'Template', kind: 'template', required: true },
       { key: 'variables', label: 'Variables', kind: 'args', help: 'Template variables by name; {{contact.business_name}} and the like work.' },
@@ -25,6 +31,12 @@ export const MESSAGE_NODES: Record<string, NodeSpec> = needContact({
     category: 'message',
     description: 'Sends free text. Only inside the 24-hour window after the contact last wrote.',
     ports: ['ok', 'error'],
+    outputs: [
+      { key: 'ok', type: 'boolean', help: 'Whether the send worked.' },
+      { key: 'sent', type: 'boolean', help: 'True when it was sent.' },
+      { key: 'mode', type: 'string', help: 'sent, or why it was held.' },
+      { key: 'messageId', type: 'string', help: 'The provider message id.' },
+    ],
     fields: [{ key: 'text', label: 'Message', kind: 'textarea', required: true }],
     channel: true,
   },
@@ -33,6 +45,11 @@ export const MESSAGE_NODES: Record<string, NodeSpec> = needContact({
     category: 'message',
     description: 'Sends a DLT-registered SMS template.',
     ports: ['ok', 'error'],
+    outputs: [
+      { key: 'ok', type: 'boolean', help: 'Whether the send worked.' },
+      { key: 'sent', type: 'boolean', help: 'True when it was sent.' },
+      { key: 'messageId', type: 'string', help: 'The provider message id.' },
+    ],
     fields: [
       { key: 'template', label: 'SMS template', kind: 'sms_template', required: true },
       { key: 'variables', label: 'Variables', kind: 'args' },
@@ -90,6 +107,11 @@ export const MESSAGE_NODES: Record<string, NodeSpec> = needContact({
     category: 'message',
     description: 'Sends a plain email through the platform’s mail sender. Nothing is sent while mail is switched off.',
     ports: ['ok', 'error'],
+    outputs: [
+      { key: 'ok', type: 'boolean', help: 'Whether the send worked.' },
+      { key: 'sent', type: 'boolean', help: 'True when a mail went out.' },
+      { key: 'messageId', type: 'string', help: 'The mail id.' },
+    ],
     fields: [
       { key: 'to', label: 'To', kind: 'text', required: true, default: '{{contact.email}}' },
       { key: 'subject', label: 'Subject', kind: 'text', required: true },

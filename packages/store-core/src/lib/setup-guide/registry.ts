@@ -413,7 +413,7 @@ export const STEPS: SetupStep[] = [
       steps: [
         'Seller Central (India) → Apps and Services → Develop Apps → Proceed to Developer Profile.',
         'Fill in the profile as a private developer ("I build applications to integrate my company with Amazon Selling Partner APIs"): organisation, contact, the data you need and the data-protection questions.',
-        'Pick the roles: Product Listing, Inventory and Order Tracking, Pricing, Finance and Accounting, Selling Partner Insights. Add the restricted Direct-to-Consumer Shipping role only if you book Easy Ship or confirm shipments from here.',
+        'Pick the roles: Product Listing, Inventory and Order Tracking, Pricing, Amazon Fulfilment, Finance and Accounting, Selling Partner Insights, Brand Analytics. Add the restricted Direct-to-Consumer Shipping role only if you book Easy Ship or confirm shipments from here.',
         'Wait for the profile to be approved (you get an email), then back in Develop Apps → Add new app client: name it, type SP-API, the same roles. It stays a draft; private apps are never published.',
         'On the app’s row, Edit → Authorize → Authorize app, choose the Amazon.in marketplace, and copy the refresh token shown.',
         'On the same row, View under LWA credentials: copy the client ID and client secret.',
@@ -421,11 +421,13 @@ export const STEPS: SetupStep[] = [
         'In the Amazon gear, paste them all and set the host to Production (EU: sellingpartnerapi-eu.amazon.com); India is served from the EU region.',
       ],
       permissions: [
-        { name: 'Product Listing', why: 'Create and update listings.' },
-        { name: 'Inventory and Order Tracking', why: 'Read orders and push stock.' },
+        { name: 'Product Listing', why: 'Create and update listings, and read what each product type requires.' },
+        { name: 'Inventory and Order Tracking', why: 'Read orders, order notifications and returns, and push stock.' },
         { name: 'Pricing', why: 'Buy Box and repricer.' },
+        { name: 'Amazon Fulfilment', why: 'FBA stock and returns.' },
         { name: 'Finance and Accounting', why: 'Fees and settlements.' },
         { name: 'Selling Partner Insights', why: 'The connection test reads your marketplaces.' },
+        { name: 'Brand Analytics', why: 'The sales and traffic report.' },
       ],
       approval: [{ step: 'Developer profile review', wait: 'a few days to 2 weeks' }],
       paste: { fields: ['Seller ID (Merchant Token)', 'LWA client ID', 'LWA client secret', 'Refresh token', 'SP-API host'], href: '/admin/amazon?connect=1', label: 'Open the Amazon gear' },
@@ -449,7 +451,7 @@ export const STEPS: SetupStep[] = [
       steps: [
         'Check you ship your own Myntra orders (PPMP or Omni, not MDirect). Purchase-order models such as SJIT or outright are not covered.',
         'Ask your Myntra account manager, or register on mmip.myntrainfo.com/registration, for API integration. Myntra issues a Merchant ID, a Secret Key and store codes.',
-        'In the admin, open Myntra → connect panel. Paste the Merchant ID, the Secret Key and the store codes (comma-separated), choose PPMP or Omni, and set Mode to Live.',
+        'In the admin, open Myntra → connect panel. Paste the Merchant ID, the Secret Key and the store codes (comma-separated), choose PPMP or Omni, and set Mode to Live. Add your Partner Portal login email as Partner email to send listing sheets from here.',
         'Press Save and connect. It checks the keys and keeps the token: Myntra issues the first one only once.',
         'Copy the base URL and push token from the connect panel and ask Myntra to register them. Myntra sends the token as its access_token header.',
         'Wait for the next order (or a test order from Myntra) and check it appears under Orders.',

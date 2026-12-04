@@ -110,6 +110,11 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
             {o.external_order_id}
           </div>
         )}
+        {o.ajio_invoice && (
+          <div className="mt-0.5 max-w-[200px] truncate font-mono text-xs text-foreground-muted" title={`AJIO invoice ${o.invoice_number}`}>
+            AJIO invoice {o.invoice_number}
+          </div>
+        )}
         </div>
       ),
     },
@@ -176,7 +181,7 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
         rowActions={o => [
           { key: 'packing-slip', kind: 'print', label: 'Packing Slip', href: `/api/admin/packing-slips/${o.id}`, target: '_blank', hidden: !canPackingSlips },
           { key: 'shipping-label', kind: 'print', label: 'Shipping Label', href: `/api/admin/orders/${o.id}/shipping-label?size=4R&print=1`, target: '_blank', hidden: !o.awb_number },
-          { key: 'invoice', kind: 'document', label: 'Invoice PDF', href: `/api/orders/${o.id}/invoice`, target: '_blank', hidden: !o.invoice_number },
+          { key: 'invoice', kind: 'document', label: 'Invoice PDF', href: `/api/orders/${o.id}/invoice`, target: '_blank', hidden: !o.invoice_number || !!o.ajio_invoice },
           { key: 'view', kind: 'view', label: 'View Details', href: viewHref(o) },
         ]}
       />

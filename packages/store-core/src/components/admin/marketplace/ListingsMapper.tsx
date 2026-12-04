@@ -1,12 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { FileSpreadsheet, Images, Save, Search, Send, Upload } from 'lucide-react'
+import { FileSpreadsheet, FileUp, Images, Save, Search, Send, Upload } from 'lucide-react'
 import AdminImage from '@/components/admin/AdminImage'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import IconButton from '@/components/ui/IconButton'
-import { Badge, Banner, Section, Table, api, btnGhost, btnPrimary, inputCls, when, type Col, type Tone } from '@/components/admin/channels/ui'
+import { Badge, Banner, Section, api, btnGhost, btnPrimary, inputCls, when, type Col, type Tone } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -52,6 +53,9 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
   const [dialog, setDialog] = useState<'template' | 'images' | 'submit' | null>(null)
   const [report, setReport] = useState<{ file: File; preview: ReportPreview } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const sheetRef = useRef<HTMLInputElement>(null)
+  const [sheet, setSheet] = useState<File | null>(null)
+  const [sheetError, setSheetError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     const r = await api<ListingsPayload>(base)
@@ -107,6 +111,19 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
     setReport({ file, preview: r.data })
   }
 
+  async function uploadSheet(file: File) {
+    const form = new FormData()
+    form.set('file', file)
+    setBusy('sheet')
+    const r = await postForm(`${base}/submit`, form)
+    setBusy(null)
+    // Myntra's validation problems are long: they stay in the dialog.
+    if (!r.ok) return setSheetError(r.data.error || 'Could not upload the sheet')
+    toast.success(`Sheet sent to ${name}; ${r.data.submitted ?? 0} unit(s) are waiting for review.`)
+    setSheet(null)
+    load()
+  }
+
   const toggle = (key: string) =>
     setSelected(s => {
       const next = new Set(s)
@@ -135,6 +152,7 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
                 <IconButton icon={FileSpreadsheet} label="Fill a listing template" disabled={!keys.length} onClick={() => setDialog('template')} />
                 <IconButton icon={Images} label="Build image pack" disabled={!keys.length} onClick={() => setDialog('images')} />
                 {data.submitSupported && <IconButton icon={Send} label={`Submit to ${name}`} disabled={!keys.length} onClick={() => setDialog('submit')} />}
+                {data.sheetUpload && <IconButton icon={FileUp} label={`Send filled sheet to ${name}`} busy={busy === 'sheet'} onClick={() => sheetRef.current?.click()} />}
                 <IconButton icon={Save} label="Save changes" variant="accent" disabled={!dirty.length} busy={busy === 'save'} onClick={save} />
               </>
             )}
@@ -150,6 +168,19 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
             const f = e.target.files?.[0]
             e.target.value = ''
             if (f) uploadReport(f)
+          }}
+        />
+        <input
+          ref={sheetRef}
+          type="file"
+          accept=".xlsx"
+          className="hidden"
+          onChange={e => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (!f) return
+            setSheetError(null)
+            setSheet(f)
           }}
         />
         <p className="mb-3 text-xs text-foreground-muted">
@@ -205,6 +236,15 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
           </>
         )}
       </Section>
+
+      {sheet && (
+        <ConfirmDialog title={`Send sheet to ${name}`} confirm="Send sheet" busy={busy === 'sheet'} onClose={() => setSheet(null)} onConfirm={() => uploadSheet(sheet)}>
+          <p className="break-words text-sm text-foreground-secondary">
+            {sheet.name} goes to {name} as it is, for review. Send a filled category template: one category per file, up to 5,000 rows and 5 MB.
+          </p>
+          {sheetError && <p className="mt-3 max-h-48 overflow-y-auto break-words text-sm text-red-500">{sheetError}</p>}
+        </ConfirmDialog>
+      )}
 
       {data.tasks.length > 0 && (
         <Section title="Submissions">

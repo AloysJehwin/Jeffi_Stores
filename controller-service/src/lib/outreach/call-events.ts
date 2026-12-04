@@ -118,10 +118,15 @@ export async function handleCallEvent(callId: string, input: CallEventInput, now
   if (type === 'transcript') {
     const turns = normalizeTurns(data.turns, 200)
     if (turns.length) {
-      await pool.query(`UPDATE outreach_calls SET transcript = COALESCE(transcript, '[]'::jsonb) || $2::jsonb WHERE id = $1 AND ended_at IS NULL`, [
-        callId,
-        JSON.stringify(turns),
-      ])
+      // A resent batch adds nothing: a turn is known by who, when and what.
+      await pool.query(
+        `UPDATE outreach_calls SET transcript = COALESCE(transcript, '[]'::jsonb) || COALESCE((
+           SELECT jsonb_agg(t ORDER BY n) FROM jsonb_array_elements($2::jsonb) WITH ORDINALITY AS new_turns(t, n)
+            WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(transcript, '[]'::jsonb)) AS kept(k)
+                               WHERE k->>'role' = t->>'role' AND k->>'at' = t->>'at' AND k->>'text' = t->>'text')), '[]'::jsonb)
+          WHERE id = $1 AND ended_at IS NULL`,
+        [callId, JSON.stringify(turns)]
+      )
       await appendCallLog(callId, turnLines(callId, turns))
     }
     return { status: 200, body: { ok: true, turns: turns.length } }
@@ -254,7 +259,9 @@ async function tryRedial(contact: OutreachContact, call: OutreachCall, language:
       test: testMode,
       fromCallId: call.id,
     })
-    await appendCallLog(call.id, [{ stage: 'redial', key: `redial:${call.id}`, message: `Ringing back in ${language} as a new call`, data: { language, newCallId: next?.callId } }])
+    // A workflow step waiting on this call waits on the ring-back instead.
+    await import('./workflows/engine').then(m => m.followRingBack(contact.id, call.id, next.callId)).catch(() => {})
+    await appendCallLog(call.id, [{ stage: 'redial', key: `redial:${call.id}`, message: `Ringing back in ${language} as a new call`, data: { language, newCallId: next.callId } }])
     return true
   } catch {
     return false

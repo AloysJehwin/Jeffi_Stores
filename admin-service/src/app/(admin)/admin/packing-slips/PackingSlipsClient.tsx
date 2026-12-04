@@ -13,6 +13,7 @@ import {
   useListSort,
   type SortCol,
 } from '@/components/admin/kit'
+import { MobileSort } from '@/components/admin/kit/list-sort'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { PACKING_DEFAULT_DAYS, PACKING_FIELDS, PACKING_SEARCH } from '@/lib/filters/fields/packing-slips'
@@ -26,6 +27,7 @@ import {
   DocumentSetPicker,
   Icon,
   docAvailable,
+  docMissing,
   downloadDocuments,
   useDocumentSet,
   type DocKey,
@@ -194,7 +196,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
         </div>
 
         {orders.length === 0 && list.loading ? (
-          <LoadingTable bare columns={['Order #', 'Customer', 'Date', 'Status', 'Total', 'Documents']} />
+          <LoadingTable bare columns={['Order #', 'Customer', 'Date', 'Status', 'Total', 'Documents']} numeric={['Total']} />
         ) : orders.length === 0 ? (
           <div className="px-4 py-12 text-center text-foreground-muted text-sm sm:px-5">
             {filters ? 'No orders match the current filters.' : 'No orders found for the selected date range.'}
@@ -202,6 +204,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
         ) : (
           <>
             <div className="lg:hidden p-4 space-y-3">
+              <MobileSort cols={SORT_COLS} />
               <PackingSlipsMobileList
                 orders={orders}
                 statusColors={STATUS_COLORS}
@@ -287,7 +290,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
                                 type="button"
                                 onClick={() => downloadRow(order, [doc])}
                                 disabled={!ok || busy === `${order.id}:${doc}`}
-                                title={ok ? `Download ${DOC_META[doc].label.toLowerCase()}` : DOC_META[doc].unavailable}
+                                title={ok ? `Download ${DOC_META[doc].label.toLowerCase()}` : docMissing(order, doc)}
                                 aria-label={`${DOC_META[doc].label} for #${order.order_number}`}
                                 className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary hover:text-foreground transition-colors disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed"
                               >

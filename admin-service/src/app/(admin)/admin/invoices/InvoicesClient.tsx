@@ -33,6 +33,7 @@ import DatePicker from '@/components/ui/DatePicker'
 import Toggle from '@/components/ui/Toggle'
 import QrPaymentDialog, { createQrIntent, type QrIntent, type QrResult } from '@/components/admin/payments/QrPaymentDialog'
 import InvoicesMobileList from './_components/InvoicesMobileList'
+import { MobileSort } from '@/components/admin/kit/list-sort'
 import { LoadingForm, LoadingTable } from '@/components/admin/kit/skeleton'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 
@@ -86,6 +87,8 @@ export interface Invoice {
   irn_status: string | null
   eway_bill_no: string | null
   pdf_url: string | null
+  /** The number is AJIO's: we hold no PDF of it. */
+  ajio_invoice?: boolean
 }
 
 type LineItem = LILineItem
@@ -1666,6 +1669,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
 
             <LockedFieldset readOnly={lock.readOnly} className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
               <LineItemsSection
+                writeScope="invoices:write"
                 items={items}
                 onChange={setItems}
                 onStockBadgeClick={handleStockBadgeClick}
@@ -1859,7 +1863,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
             </div>
 
             {draftsLoading ? (
-              <LoadingTable bare rows={4} columns={[...DRAFT_SORT_COLS.map(c => c.label), 'Actions']} />
+              <LoadingTable bare rows={4} columns={[...DRAFT_SORT_COLS.map(c => c.label), 'Actions']} numeric={DRAFT_SORT_COLS.filter(c => c.key === 'amount').map(c => c.label)} />
             ) : (
               <>
                 <div className="hidden overflow-x-auto md:block">
@@ -1911,6 +1915,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                   </table>
                 </div>
 
+                <MobileSort cols={DRAFT_SORT_COLS} ns="drafts" className="px-4 pt-3" />
                 <div className="divide-y divide-amber-500/20 md:hidden">
                   {pagedDrafts.shown.map(draft => (
                     <div key={draft.id} className="space-y-2 p-4">
@@ -1958,7 +1963,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
         )}
 
         {section === 'list' && (loading ? (
-          <LoadingTable columns={[...INVOICE_SORT_COLS.map(c => c.label), '']} />
+          <LoadingTable columns={[...INVOICE_SORT_COLS.map(c => c.label), '']} numeric={INVOICE_SORT_COLS.filter(c => c.type === 'number').map(c => c.label)} />
         ) : invoices.length === 0 ? (
           <EmptyState title="No invoices found." body="Try a different search or clear the filters." />
         ) : (
@@ -2018,6 +2023,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                             </div>
                           </HoverCard>
                           {inv.order_number && <div className="mt-0.5 font-mono text-xs text-foreground-muted">{inv.order_number}</div>}
+                          {inv.ajio_invoice && <div className="mt-0.5 text-xs text-foreground-muted">AJIO invoice</div>}
                         </td>
                         <td className="px-3 py-2.5">
                           <div className="font-medium text-foreground">{inv.customer_name}</div>
@@ -2063,7 +2069,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                                     { key: 'view-sale', kind: 'open', label: 'View Sale', href: ap(`/admin/cash-sale/${inv.id}/view`) },
                                   ]
                                 : [
-                                    { key: 'download-invoice', kind: 'download', label: 'Download Invoice PDF', href: `/api/orders/${inv.id}/invoice`, target: '_blank' },
+                                    { key: 'download-invoice', kind: 'download', label: 'Download Invoice PDF', href: `/api/orders/${inv.id}/invoice`, target: '_blank', hidden: !!inv.ajio_invoice },
                                     { key: 'view-invoice', kind: 'open', label: 'View Invoice', href: ap(`/admin/invoices/${inv.id}/view`) },
                                     {
                                       key: 'send-email',
@@ -2109,6 +2115,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
               </div>
             </div>
 
+            <MobileSort cols={INVOICE_SORT_COLS} className="mb-2" />
             <InvoicesMobileList invoices={invoices} canWrite={canWrite} sendingEmailId={sendingEmailId} cancellingId={cancellingId} onSendEmail={sendInvoiceEmail} onCancel={cancelInvoice} />
           </>
         ))}
@@ -2131,12 +2138,15 @@ function InvoiceDetailModal({ inv, onClose }: { inv: Invoice | null; onClose: ()
       title={<span className="font-mono">{inv?.invoice_number}</span>}
       description={inv && new Date(inv.invoice_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
       footer={
-        inv && (
+        inv &&
+        (inv.ajio_invoice ? (
+          <span className="text-sm text-foreground-muted [overflow-wrap:anywhere]">AJIO invoice {inv.invoice_number}</span>
+        ) : (
           <a href={isCash ? `/api/admin/cash-sale/${inv.id}/receipt` : `/api/orders/${inv.id}/invoice`} target="_blank" rel="noopener noreferrer" className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600">
             <Download className="h-4 w-4" />
             {isCash ? 'Receipt PDF' : 'Invoice PDF'}
           </a>
-        )
+        ))
       }
     >
       {inv && (

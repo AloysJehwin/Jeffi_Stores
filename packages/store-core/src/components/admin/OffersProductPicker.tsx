@@ -222,7 +222,7 @@ export default function OfferProductPicker({
                         type="button"
                         onClick={() => add(item)}
                         disabled={already}
-                        className="w-full text-left px-3 py-2 text-sm hover:bg-surface-secondary disabled:opacity-40 flex items-center justify-between gap-2"
+                        className="w-full text-left px-3 py-2 max-md:min-h-11 text-sm hover:bg-surface-secondary disabled:opacity-40 flex items-center justify-between gap-2"
                       >
                         <span className="min-w-0">
                           <span className="block truncate text-foreground" title={item.label}>{item.label}</span>

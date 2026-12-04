@@ -49,33 +49,33 @@ export function AdsAlertsLoading() {
 export function GoogleAdsTabLoading({ tab }: { tab: string }) {
   switch (tab) {
     case 'campaigns':
-      return <TableSectionLoading title="Campaigns" columns={['Campaign', 'Status', 'Type', 'Budget', 'Bid strategy', ...METRICS]} />
+      return <TableSectionLoading title="Campaigns" columns={['Campaign', 'Status', 'Type', 'Budget', 'Bid strategy', ...METRICS]} numeric={['Budget', ...METRICS]} />
     case 'adgroups':
       return (
         <div className="space-y-5">
-          <TableSectionLoading title="Ad groups" columns={['Ad group', 'Campaign', 'Status', 'Max CPC', ...METRICS]} />
-          <TableSectionLoading title="Ads" columns={['Ad', 'Status', 'Policy', ...METRICS.slice(0, 6)]} />
+          <TableSectionLoading title="Ad groups" columns={['Ad group', 'Campaign', 'Status', 'Max CPC', ...METRICS]} numeric={['Max CPC', ...METRICS]} />
+          <TableSectionLoading title="Ads" columns={['Ad', 'Status', 'Policy', ...METRICS.slice(0, 6)]} numeric={METRICS} />
         </div>
       )
     case 'keywords':
       return (
         <div className="space-y-5">
-          <TableSectionLoading title="Search terms" columns={['Search term', 'Matched keyword', ...METRICS]} />
-          <TableSectionLoading title="Keywords" columns={['Keyword', 'Match', 'Ad group', 'QS', ...METRICS]} />
+          <TableSectionLoading title="Search terms" columns={['Search term', 'Matched keyword', ...METRICS]} numeric={METRICS} />
+          <TableSectionLoading title="Keywords" columns={['Keyword', 'Match', 'Ad group', 'QS', ...METRICS]} numeric={['QS', ...METRICS]} />
         </div>
       )
     case 'products':
       return (
         <div className="space-y-5">
           <LoadingKpis labels={['Spend on out-of-stock items', 'Spend on loss-making items', 'Flagged items']} />
-          <TableSectionLoading title="Shopping items" columns={['Item', 'Stock', 'Price', 'Unit margin', ...METRICS]} />
+          <TableSectionLoading title="Shopping items" columns={['Item', 'Stock', 'Price', 'Unit margin', ...METRICS]} numeric={['Stock', 'Price', 'Unit margin', ...METRICS]} />
           <LoadingSection title="Best sellers Google isn't showing" lines={4} />
         </div>
       )
     case 'locations':
-      return <TableSectionLoading title="Locations" columns={['Location', ...METRICS]} />
+      return <TableSectionLoading title="Locations" columns={['Location', ...METRICS]} numeric={METRICS} />
     case 'recommendations':
-      return <TableSectionLoading title="Recommendations" columns={['Recommendation', 'Campaign', 'Extra clicks', 'Extra conv.', 'Extra cost', 'Profit effect (ours)', 'Stock']} />
+      return <TableSectionLoading title="Recommendations" columns={['Recommendation', 'Campaign', 'Extra clicks', 'Extra conv.', 'Extra cost', 'Profit effect (ours)', 'Stock']} numeric={['Extra clicks', 'Extra conv.', 'Extra cost', 'Profit effect (ours)']} />
     case 'changes':
       return (
         <div className="space-y-5">
@@ -90,7 +90,7 @@ export function GoogleAdsTabLoading({ tab }: { tab: string }) {
           <LoadingKpis labels={['Uploaded', 'Pending', 'Failed', 'Skipped']} />
           <TableSectionLoading title="Conversion actions in Google Ads" columns={CONVERSION_ACTION_COLUMNS} rows={3} />
           <LoadingSection title="Google Ads import summary" lines={3} />
-          <TableSectionLoading title="Upload log" columns={UPLOAD_LOG_COLUMNS} />
+          <TableSectionLoading title="Upload log" columns={UPLOAD_LOG_COLUMNS} numeric={['Value']} />
         </div>
       )
     case 'experiments':
@@ -101,7 +101,7 @@ export function GoogleAdsTabLoading({ tab }: { tab: string }) {
         </div>
       )
     case 'audiences':
-      return <TableSectionLoading title="Customer Match audiences" columns={['List', 'On', 'In segment', 'Uploaded', 'Google size (Search / Display)', 'Match rate', 'Last refresh']} />
+      return <TableSectionLoading title="Customer Match audiences" columns={['List', 'On', 'In segment', 'Uploaded', 'Google size (Search / Display)', 'Match rate', 'Last refresh']} numeric={['In segment', 'Uploaded', 'Google size (Search / Display)', 'Match rate']} />
     case 'sync':
       return <TableSectionLoading title="Sync history" columns={['Started', 'Mode', 'Status', 'Dates', 'Rows', 'Errors']} />
     default:

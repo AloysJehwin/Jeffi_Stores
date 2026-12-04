@@ -23,7 +23,7 @@ function CohortGrid({ rows }: { rows: CohortRow[] }) {
             <th className="text-left font-medium text-foreground-muted px-1 py-1">Cohort</th>
             <th className="text-right font-medium text-foreground-muted px-1 py-1">Size</th>
             {[0, 1, 2, 3, 4, 5].map(m => (
-              <th key={m} className="text-center font-medium text-foreground-muted px-1 py-1 tabular-nums">
+              <th key={m} className="text-right font-medium text-foreground-muted px-1.5 py-1 tabular-nums">
                 M{m}
               </th>
             ))}
@@ -35,7 +35,7 @@ function CohortGrid({ rows }: { rows: CohortRow[] }) {
               <td className="text-foreground-secondary px-1 py-1 whitespace-nowrap">{cohortLabel(r.cohort)}</td>
               <td className="text-right text-foreground px-1 py-1 tabular-nums">{numStr(r.size)}</td>
               {r.retention.map((pct, m) => (
-                <td key={m} className="text-center px-1 py-1 tabular-nums rounded" style={cellStyle(pct)}>
+                <td key={m} className="text-right px-1.5 py-1 tabular-nums rounded" style={cellStyle(pct)}>
                   {pct == null ? '' : `${Math.round(pct)}%`}
                 </td>
               ))}

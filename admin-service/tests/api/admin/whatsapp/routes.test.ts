@@ -251,6 +251,26 @@ describe('owner-only writes', () => {
     expect(saveInboxSettings).not.toHaveBeenCalled()
   })
 
+  it('PUT settings accepts greeting and away, and refuses them enabled without text or out of range', async () => {
+    const ok = { aiEnabled: true, autoReply: false, autoReplyAfterMinutes: 10, threshold: 0.85, hours: null, followUpHours: 48 }
+    const withTexts = { ...ok, greeting: { enabled: true, text: 'Welcome back', idleDays: 14 }, away: { enabled: false, text: '', cooldownHours: 12 } }
+    vi.mocked(saveInboxSettings).mockResolvedValue(withTexts as any)
+    expect((await settings.PUT(req('PUT', '/settings', withTexts))).status).toBe(200)
+    expect(saveInboxSettings).toHaveBeenCalledWith(withTexts)
+    vi.mocked(saveInboxSettings).mockClear()
+    for (const bad of [
+      { greeting: { enabled: true, text: '  ', idleDays: 14 } },
+      { away: { enabled: true, text: '', cooldownHours: 12 } },
+      { greeting: { enabled: false, text: '', idleDays: 0 } },
+      { greeting: { enabled: false, text: '', idleDays: 366 } },
+      { away: { enabled: false, text: '', cooldownHours: 169 } },
+      { away: { enabled: false, text: 'x'.repeat(1001), cooldownHours: 12 } },
+    ]) {
+      expect((await settings.PUT(req('PUT', '/settings', { ...ok, ...bad }))).status).toBe(400)
+    }
+    expect(saveInboxSettings).not.toHaveBeenCalled()
+  })
+
   it('POST templates needs a connected number, then resubmits', async () => {
     vi.mocked(whatsappConnection).mockResolvedValueOnce({ connected: null } as any)
     expect((await templates.POST(req('POST', '/templates', {}))).status).toBe(409)
@@ -288,6 +308,14 @@ describe('chats', () => {
     const res = await chat.PATCH(req('PATCH', `/chats/${SID}`, { pinned: true }), PARAMS)
     expect(await res.json()).toEqual({ chat: { id: SID, pinnedAt: 'now' } })
     expect(updateWaChat).toHaveBeenCalledWith(SID, { pinned: true })
+  })
+
+  it('PATCH marks the chat unread or clears the mark', async () => {
+    vi.mocked(updateWaChat).mockResolvedValue({ id: SID, markedUnread: true } as any)
+    await chat.PATCH(req('PATCH', `/chats/${SID}`, { unread: true }), PARAMS)
+    expect(updateWaChat).toHaveBeenCalledWith(SID, { unread: true })
+    await chat.PATCH(req('PATCH', `/chats/${SID}`, { unread: false }), PARAMS)
+    expect(updateWaChat).toHaveBeenLastCalledWith(SID, { unread: false })
   })
 
   it('PATCH refuses an empty change, a long label and an unknown status', async () => {
@@ -344,11 +372,19 @@ describe('messages', () => {
     expect(agentAttachments).toHaveBeenLastCalledWith({ adminId: 'admin-1', role: 'admin', scopes: ALL }, [F])
   })
 
-  it('POST needs text or a file, and an open chat', async () => {
+  it('POST needs text or a file', async () => {
     expect((await messages.POST(req('POST', `/chats/${SID}/messages`, { text: '  ' }), PARAMS)).status).toBe(400)
-    vi.mocked(getSessionRow).mockResolvedValue(metaChat({ status: 'closed' }) as any)
-    expect((await messages.POST(req('POST', `/chats/${SID}/messages`, { text: 'hi' }), PARAMS)).status).toBe(409)
     expect(agentReply).not.toHaveBeenCalled()
+  })
+
+  it('POST to a closed chat reopens it, then sends on the reloaded chat', async () => {
+    vi.mocked(getSessionRow).mockResolvedValueOnce(metaChat({ status: 'closed' }) as any).mockResolvedValue(metaChat() as any)
+    vi.mocked(agentAttachments).mockResolvedValue([])
+    vi.mocked(agentReply).mockResolvedValue({ id: 'm9' } as any)
+    const res = await messages.POST(req('POST', `/chats/${SID}/messages`, { text: 'hi' }), PARAMS)
+    expect(res.status).toBe(200)
+    expect(updateWaChat).toHaveBeenCalledWith(SID, { status: 'open' })
+    expect(vi.mocked(agentReply).mock.calls[0][0]).toMatchObject({ status: 'open' })
   })
 })
 

@@ -84,7 +84,7 @@ export function ItemMenu({ items, className = '' }: { items: Array<MenuItem | fa
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(o => !o)}
-        className="flex h-7 w-7 items-center justify-center rounded-md bg-surface-elevated/80 text-foreground-muted hover:bg-surface-secondary hover:text-foreground"
+        className="flex h-7 w-7 max-md:relative max-md:hit-44 items-center justify-center rounded-md bg-surface-elevated/80 text-foreground-muted hover:bg-surface-secondary hover:text-foreground"
       >
         <MoreVertical className="h-4 w-4" />
       </button>
@@ -99,7 +99,7 @@ export function ItemMenu({ items, className = '' }: { items: Array<MenuItem | fa
                 setOpen(false)
                 it.onClick()
               }}
-              className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-surface-secondary ${it.danger ? 'text-red-600' : 'text-foreground'}`}
+              className={`flex w-full items-center gap-2 px-3 py-1.5 max-md:min-h-11 text-left text-sm hover:bg-surface-secondary ${it.danger ? 'text-red-600' : 'text-foreground'}`}
             >
               <it.icon className="h-4 w-4 shrink-0" />
               {it.label}
@@ -110,6 +110,9 @@ export function ItemMenu({ items, className = '' }: { items: Array<MenuItem | fa
     </div>
   )
 }
+
+const folderMeta = (f: DriveFolder) =>
+  `${f.systemKey ? 'System folder' : f.ownerName ? `Owner: ${f.ownerName}` : f.visibility === 'team' ? 'Team' : 'Private'}${f.fileCount != null ? ` · ${f.fileCount} item${f.fileCount === 1 ? '' : 's'}` : ''}`
 
 interface GridProps {
   folders: DriveFolder[]
@@ -149,10 +152,9 @@ export function DriveGrid({ folders, files, view = 'grid', selected, onFolder, o
               >
                 <FolderGlyph f={f} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-foreground">{f.name}</p>
-                  <p className="truncate text-[11px] text-foreground-muted">
-                    {f.systemKey ? 'System folder' : f.ownerName ? `Owner: ${f.ownerName}` : f.visibility === 'team' ? 'Team' : 'Private'}
-                    {f.fileCount != null && ` · ${f.fileCount} item${f.fileCount === 1 ? '' : 's'}`}
+                  <p title={f.name} className="truncate text-sm font-medium text-foreground">{f.name}</p>
+                  <p title={folderMeta(f)} className="truncate text-[11px] text-foreground-muted">
+                    {folderMeta(f)}
                   </p>
                 </div>
                 {folderMenu?.(f)}
@@ -205,7 +207,7 @@ export function DriveGrid({ folders, files, view = 'grid', selected, onFolder, o
                     )}
                     {fileMenu && <div className="absolute right-1 top-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">{fileMenu(f)}</div>}
                     <div className="px-2 py-1.5">
-                      <p className="truncate text-xs font-medium text-foreground">{f.name}</p>
+                      <p title={f.name} className="truncate text-xs font-medium text-foreground">{f.name}</p>
                       <p className="truncate text-[11px] text-foreground-muted">
                         {f.meta || formatBytes(f.size)} · {when(f.deletedAt ?? f.createdAt)}
                       </p>
@@ -241,7 +243,7 @@ export function DriveGrid({ folders, files, view = 'grid', selected, onFolder, o
                         <td className="px-3 py-1.5">
                           <div className="flex min-w-0 items-center gap-2.5">
                             <FileThumb f={f} className="h-8 w-8 shrink-0 overflow-hidden rounded [&_svg]:h-4 [&_svg]:w-4 [&_span]:hidden" />
-                            <span className="truncate font-medium text-foreground">{f.name}</span>
+                            <span title={f.name} className="truncate font-medium text-foreground">{f.name}</span>
                           </div>
                         </td>
                         {showOwner && <td className="hidden px-3 py-1.5 text-foreground-secondary md:table-cell">{f.uploadedBy ?? '—'}</td>}

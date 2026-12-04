@@ -7,7 +7,7 @@ export default function ReviewFormsOverviewLoading() {
     <div className="space-y-4">
       <LoadingKpis labels={['Active forms', 'Submissions', 'Requests sent', 'Conversion', 'Approved', 'Coupons issued']} />
       <LoadingAttention />
-      <LoadingTableCard title="Forms" columns={['Form', 'Reward', 'Submissions', 'Pending', 'Approved', 'All time']} />
+      <LoadingTableCard title="Forms" columns={['Form', 'Reward', 'Submissions', 'Pending', 'Approved', 'All time']} numeric={['Submissions', 'Pending', 'Approved', 'All time']} section />
     </div>
   )
 }

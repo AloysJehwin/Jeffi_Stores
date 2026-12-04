@@ -1,4 +1,5 @@
 import { queryMany, queryOne } from '@jeffi/tenancy'
+import { ajioInvoiceSql } from '../lib/marketplace-guard'
 import { generateInvoicePDF, type InvoiceBusinessSettings, type InvoiceOrder, type InvoiceOrderItem, type InvoiceBuyerAddress } from '../lib/invoice-pdf'
 import { generateReceiptPDF, type ReceiptBusinessSettings, type ReceiptOrder, type ReceiptItem } from '../lib/receipt-pdf'
 import { generateQuotationPDF, type QuotationBusiness } from '../lib/quotation-pdf'
@@ -22,11 +23,13 @@ export const invoiceBusiness = (s: Record<string, string>): InvoiceBusinessSetti
 const num = (v: any) => parseFloat(v || '0')
 
 // ── invoice (orders.view_token) ──
+// No page or PDF for AJIO's own invoice number.
 export async function loadInvoice(token: string) {
   const order = await queryOne<any>(
     `SELECT o.*, a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.phone AS address_phone
      FROM orders o LEFT JOIN addresses a ON o.shipping_address_id = a.id
-     WHERE o.view_token = $1 AND o.invoice_number IS NOT NULL`,
+     WHERE o.view_token = $1 AND o.invoice_number IS NOT NULL
+       AND NOT ${ajioInvoiceSql('o')}`,
     [token]
   )
   if (!order) return null

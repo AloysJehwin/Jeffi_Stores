@@ -26,16 +26,16 @@ export async function GET(request: NextRequest) {
   const backTo = `${await tenantAdminBase(state)}/data-source`
 
   const err = params.get('error')
-  if (err) return returnToAdmin(`${backTo}?tab=google_sheet&connected=0&error=${encodeURIComponent(err)}`)
+  if (err) return returnToAdmin(`${backTo}?tab=google_sheet&connected=0&provider=google_sheets&error=${encodeURIComponent(err)}`)
 
   const code = params.get('code')
-  if (!code || !rawState) return returnToAdmin(`${backTo}?tab=google_sheet&connected=0&error=missing_params`)
-  if (!state) return returnToAdmin(`${backTo}?tab=google_sheet&connected=0&error=bad_state`)
+  if (!code || !rawState) return returnToAdmin(`${backTo}?tab=google_sheet&connected=0&provider=google_sheets&error=missing_params`)
+  if (!state) return returnToAdmin(`${backTo}?tab=google_sheet&connected=0&provider=google_sheets&error=bad_state`)
 
   try {
     const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID
     const clientSecret = process.env.GOOGLE_OAUTH_CLIENT_SECRET
-    if (!clientId || !clientSecret) return returnToAdmin(`${backTo}?tab=google_sheet&connected=0&error=not_configured`)
+    if (!clientId || !clientSecret) return returnToAdmin(`${backTo}?tab=google_sheet&connected=0&provider=google_sheets&error=not_configured`)
 
     const redirectUri = `${platformOAuthBaseUrl()}/api/admin/data-source/google/callback`
     const body = new URLSearchParams({
@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
         has_refresh_token: Boolean(data?.refresh_token),
       })
       // Google's reason is logged above; the page gets a fixed code it knows how to explain.
-      return returnToAdmin(`${backTo}?tab=google_sheet&connected=0&error=exchange_failed`)
+      return returnToAdmin(`${backTo}?tab=google_sheet&connected=0&provider=google_sheets&error=exchange_failed`)
     }
 
     // Keep a previously-stored spreadsheet id if this connect didn't carry one.
@@ -80,7 +80,7 @@ export async function GET(request: NextRequest) {
     // create the template sheet) is optional and reported to the page.
     const granted = typeof data.scope === 'string' ? data.scope.split(/\s+/) : null
     if (granted && !granted.some((g: string) => g.endsWith('/auth/spreadsheets.readonly') || g.endsWith('/auth/spreadsheets'))) {
-      return returnToAdmin(`${backTo}?tab=google_sheet&connected=0&error=sheets_scope_denied`)
+      return returnToAdmin(`${backTo}?tab=google_sheet&connected=0&provider=google_sheets&error=sheets_scope_denied`)
     }
     const canCreate = granted ? granted.some((g: string) => g.endsWith('/auth/drive.file') || g.endsWith('/auth/drive')) : true
     const accountEmail = await driveAccountEmail(String(data.access_token || ''))
@@ -104,7 +104,7 @@ export async function GET(request: NextRequest) {
     return returnToAdmin(`${backTo}?tab=google_sheet&connected=google_sheets`)
   } catch (e: any) {
     console.error('[data-source/google/callback] failed', { message: e?.message })
-    return returnToAdmin(`${backTo}?tab=google_sheet&connected=0&error=save_failed`)
+    return returnToAdmin(`${backTo}?tab=google_sheet&connected=0&provider=google_sheets&error=save_failed`)
   }
 }
 

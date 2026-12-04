@@ -1,5 +1,5 @@
 import { LoadingTable, Sk } from '@/components/admin/kit/skeleton'
-import { GADS_COLUMNS } from './columns'
+import { GADS_COLUMNS, GADS_NUMERIC } from './columns'
 
 export default function Loading() {
   return (
@@ -11,7 +11,7 @@ export default function Loading() {
         </div>
         <Sk className="h-control w-10 rounded-lg" />
       </div>
-      <LoadingTable columns={GADS_COLUMNS} rows={5} />
+      <LoadingTable columns={GADS_COLUMNS} numeric={GADS_NUMERIC} rows={5} />
     </div>
   )
 }

@@ -16,11 +16,11 @@ export function RangeLoading({ presets = [7, 14, 30, 90], active = 30 }: { prese
 }
 
 /** A titled section holding a table: real heading and column names, rows shimmer. */
-export function TableSectionLoading({ title, columns, rows = 5, note }: { title: string; columns: string[]; rows?: number; note?: string }) {
+export function TableSectionLoading({ title, columns, rows = 5, note, numeric }: { title: string; columns: string[]; rows?: number; note?: string; numeric?: string[] }) {
   return (
     <LoadingSection title={title}>
       {note && <p className="mb-3 text-xs text-foreground-muted">{note}</p>}
-      <LoadingTable bare columns={columns} rows={rows} />
+      <LoadingTable bare columns={columns} rows={rows} numeric={numeric} />
     </LoadingSection>
   )
 }

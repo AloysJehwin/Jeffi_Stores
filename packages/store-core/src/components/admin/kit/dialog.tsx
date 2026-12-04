@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { useIsMobile } from '@/hooks/useIsMobile'
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
 
@@ -148,7 +149,21 @@ export interface ConfirmDialogProps {
   onClose: (confirmed: boolean) => void
 }
 
-/** The renderer behind useConfirm/usePrompt (contexts/ConfirmContext): Enter confirms, Esc cancels. */
+/** For actions that are a lone icon on phones, where a mis-tap is easy: ask first there, run at once on desktop. */
+export function usePhoneConfirm({ title, message, confirmLabel, run }: { title: string; message: string; confirmLabel: string; run: () => void }) {
+  const phone = useIsMobile()
+  const [asking, setAsking] = useState(false)
+  const answer = (ok: boolean) => {
+    setAsking(false)
+    if (ok) run()
+  }
+  return {
+    trigger: () => (phone ? setAsking(true) : run()),
+    dialog: asking ? <ConfirmDialog open title={title} message={message} confirmLabel={confirmLabel} onClose={answer} /> : null,
+  }
+}
+
+/** The renderer behind useConfirm/usePrompt (contexts/ConfirmContext). Enter confirms, except on a button, which keeps its own action; Esc cancels. Destructive dialogs start on Cancel. */
 export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel, variant = 'default', input, onClose }: ConfirmDialogProps) {
   const danger = variant === 'danger'
   return (
@@ -158,16 +173,17 @@ export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel,
       hideClose
       title={title || (danger ? 'Are you sure?' : 'Confirm')}
       onKeyDown={e => {
-        if (e.key === 'Enter') onClose(true)
+        if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) onClose(true)
       }}
       footer={
         <>
-          <button type="button" onClick={() => onClose(false)} autoFocus={!input} className="control-md font-medium text-foreground-secondary hover:text-foreground">
+          <button type="button" onClick={() => onClose(false)} autoFocus={danger && !input} className="control-md font-medium text-foreground-secondary hover:text-foreground">
             {cancelLabel || 'Cancel'}
           </button>
           <button
             type="button"
             onClick={() => onClose(true)}
+            autoFocus={!danger && !input}
             className={`control-md font-semibold text-white active:scale-95 ${danger ? 'bg-red-600 hover:bg-red-700' : 'bg-accent-500 hover:bg-accent-600'}`}
           >
             {confirmLabel || (danger ? 'Delete' : input ? 'OK' : 'Confirm')}

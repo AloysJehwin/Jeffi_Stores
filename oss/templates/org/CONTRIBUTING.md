@@ -43,8 +43,6 @@ You need:
    done
    ```
 
-   One error is expected for now: `relation "shelf_stock_unique" already exists`. Everything else loads.
-
 3. Write `.env.local` with fresh secrets, and link it into each app's folder (Next.js reads env files from the app's own folder):
 
    ```bash
@@ -80,13 +78,19 @@ You need:
 
    `.env.example` lists every other setting. Leave integration keys empty unless you have your own sandbox account (for example Razorpay test mode). Never commit `.env.local`.
 
-4. Create a local admin:
+4. Create the platform's own store row and a local admin. Store admin roles are `super_admin` (the owner, whose access follows the store's plan), `admin` and `moderator`. An admin with no scopes can open nothing, so the SQL grants the plans' scopes:
 
    ```bash
    docker exec -i jeffi-pg psql -U jeffi -d jeffi_dev <<'SQL'
+   INSERT INTO tenants (id, slug, display_name, plan_id, status, subscription_status, kind, cloud, payment_required, service_types, messaging_addon)
+   VALUES ('00000000-0000-0000-0000-000000000000', 'platform', 'Jeffi Stores', (SELECT id FROM plans WHERE slug = 'enterprise'),
+           'active', 'active', 'flagship', 'azure', false, '{store,messaging,documents}', 'both')
+   ON CONFLICT DO NOTHING;
+   INSERT INTO tenant_wallets (tenant_id, unlimited) VALUES ('00000000-0000-0000-0000-000000000000', true) ON CONFLICT DO NOTHING;
    WITH u AS (INSERT INTO users (email, first_name, last_name)
               VALUES ('admin@example.test', 'Local', 'Admin') RETURNING id)
-   INSERT INTO admins (user_id, role) SELECT id, 'administrator' FROM u;
+   INSERT INTO admins (user_id, role, scopes)
+   SELECT id, 'super_admin', (SELECT jsonb_agg(DISTINCT scope_key) FROM plan_features) FROM u;
    SQL
    ```
 

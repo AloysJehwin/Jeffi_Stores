@@ -5,8 +5,8 @@ import type { MarketplaceAdapter, SettlementRow } from './adapter'
 import { cellText, parseAmount, parseDate, suggestColumns, type SheetData } from './sheet'
 import { CHANNEL_LABEL, type MarketplaceChannel, type OrderChannel } from './types'
 
-// Settlement reports (uploaded until the marketplaces offer an API): a saved column mapping turns
-// each report row into a settlement line, lines are grouped into payouts by settlement reference
+// Settlement reports (uploaded, or pulled where the marketplace has an API): a saved column mapping
+// turns each report row into a settlement line, lines are grouped into payouts by settlement reference
 // (or by settlement date when the report has none) and matched to our marketplace orders.
 // Re-importing a payout replaces its lines. Receivable = delivered orders with nothing settled.
 
@@ -56,7 +56,15 @@ const COMMON: Record<SettlementField, string[]> = {
 export const SETTLEMENT_SYNONYMS: Record<MarketplaceChannel, Record<SettlementField, string[]>> = {
   myntra: { ...COMMON, order_id: ['order release id', 'store order id', ...COMMON.order_id], line_id: ['order line id', 'packet id', ...COMMON.line_id] },
   ajio: { ...COMMON, order_id: ['cust order no', 'customer order number', 'customer order no', ...COMMON.order_id], line_id: ['shipment id', ...COMMON.line_id] },
-  flipkart: { ...COMMON, order_id: ['order id', 'order_id', ...COMMON.order_id], line_id: ['order item id', 'order_item_id', ...COMMON.line_id] },
+  // The "(Rs.)" names come first so "Commission Rate (%)" is not taken for the commission.
+  flipkart: {
+    ...COMMON,
+    settlement_ref: ['neft id', ...COMMON.settlement_ref],
+    order_id: ['order id', 'order_id', ...COMMON.order_id],
+    line_id: ['order item id', 'order_item_id', ...COMMON.line_id],
+    commission: ['commission (rs.)', ...COMMON.commission],
+    tax_withheld: ['tcs (rs.)', ...COMMON.tax_withheld],
+  },
 }
 
 export function suggestSettlementColumns(channel: MarketplaceChannel, headers: string[]): SettlementMapping {
@@ -301,11 +309,42 @@ export async function importSettlementLines(
   return { settlements: payouts.length, lines: lines.length, matched }
 }
 
-/** For when a marketplace ships a settlements API: pull a range through the adapter and import it. */
+/** The API must not undo a report the owner uploaded, nor swap a payout's order rows for a bare total. */
+async function notAlreadyRicher(channel: MarketplaceChannel, rows: SettlementRow[]): Promise<SettlementRow[]> {
+  if (!rows.length) return rows
+  const held = await queryMany<{ ref: string; source: string; has_orders: boolean }>(
+    `SELECT s.settlement_ref AS ref, s.source,
+            EXISTS (SELECT 1 FROM marketplace_settlement_lines l WHERE l.settlement_id = s.id AND l.external_order_id IS NOT NULL) AS has_orders
+       FROM marketplace_settlements s WHERE s.channel = $1 AND s.settlement_ref = ANY($2::text[])`,
+    [channel, [...new Set(rows.map(r => r.settlementRef))]]
+  )
+  const withOrders = new Set(rows.filter(r => r.externalOrderId).map(r => r.settlementRef))
+  const keep = new Set(held.filter(h => h.source === 'upload' || (h.has_orders && !withOrders.has(h.ref))).map(h => h.ref))
+  return rows.filter(r => !keep.has(r.settlementRef))
+}
+
+/** Pulls a range through the adapter's payments API and imports it. */
 export async function pullSettlements(channel: MarketplaceChannel, adapter: MarketplaceAdapter, range: { from: string; to: string }): Promise<ImportOutcome | null> {
   if (!adapter.settlements) return null
-  const rows = await adapter.settlements(range)
+  const rows = await notAlreadyRicher(channel, await adapter.settlements(range))
   return rows.length ? importSettlementLines(channel, rows, { source: 'api' }) : { settlements: 0, lines: 0, matched: 0 }
+}
+
+const PULL_EVERY_MS = 24 * 3600_000
+const PULL_RETRY_MS = 6 * 3600_000
+const PULL_DAYS = 45
+
+/** The sync cron's daily pull for marketplaces with a payments API; null when there is none or it is not due. */
+export async function pullDueSettlements(channel: MarketplaceChannel, adapter: MarketplaceAdapter, now = Date.now()): Promise<ImportOutcome | null> {
+  if (!adapter.settlements) return null
+  const key = `${channel}_settlements_pulled_at`
+  if (now - (Date.parse((await readSetting(key)) ?? '') || 0) < PULL_EVERY_MS) return null
+  // Marked before the call, so a failing one is retried in hours rather than on every run.
+  await writeSettings({ [key]: new Date(now - PULL_EVERY_MS + PULL_RETRY_MS).toISOString() })
+  const day = (t: number) => new Date(t).toISOString().slice(0, 10)
+  const outcome = await pullSettlements(channel, adapter, { from: day(now - PULL_DAYS * 86_400_000), to: day(now) })
+  await writeSettings({ [key]: new Date(now).toISOString() })
+  return outcome
 }
 
 // ── Views ───────────────────────────────────────────────────────────────────

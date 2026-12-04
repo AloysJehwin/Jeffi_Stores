@@ -76,9 +76,16 @@ describe('POST /api/webhooks/outreach-workflows/[id]', () => {
 
   it('400s a body that is not JSON or does not match', async () => {
     expect((await call(null, { raw: 'nope' })).status).toBe(400)
-    expect((await call({ name: 'no phone' })).status).toBe(400)
     expect((await call({ phone: '9876543210', data: 'x' })).status).toBe(400)
+    h.getVersion.mockResolvedValueOnce({ graph: { nodes: [{ id: 't', type: 'trigger.webhook', config: { phonePath: 'customer.phone' }, position: { x: 0, y: 0 } }], edges: [] } })
+    expect((await call({ customer: { phone: 'x' } })).status).toBe(400)
     expect(h.startRun).not.toHaveBeenCalled()
+  })
+
+  it('a body without a phone starts a run with no contact, the body as its data (WP2.3)', async () => {
+    expect((await call({ name: 'no phone' })).status).toBe(200)
+    expect(h.upsert).not.toHaveBeenCalled()
+    expect(h.startRun).toHaveBeenCalledWith(expect.objectContaining({ subject: { type: 'none', id: null }, source: 'webhook', triggerData: { name: 'no phone' } }))
   })
 
   it('400s data missing a trigger field the graph reads, as a test run would', async () => {

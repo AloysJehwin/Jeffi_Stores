@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server'
-import { verifyAdminState, returnToAdmin } from '@/lib/shared/oauth-state'
+import { verifyAdminState, returnToAdmin, stateProvider } from '@/lib/shared/oauth-state'
 import { tenantAdminBase, errorParam } from '@/lib/integrations/oauth'
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { NETWORK_APP_FAMILY, appFieldsForTokens, appForSource } from '@/lib/integrations/own-apps'
@@ -18,11 +18,13 @@ export async function GET(request: NextRequest) {
   const rawState = params.get('state')
   const state = rawState ? verifyAdminState(rawState) : null
   const backTo = `${await tenantAdminBase(state)}/social-posts?tab=accounts`
-  const fail = (reason: string) => returnToAdmin(`${backTo}&connected=0&error=${reason}`)
+  // Name the network on every failure; an expired state still says which one it was.
+  const named = (state ? state.provider : stateProvider(rawState))?.match(/^social:(.+)$/)?.[1]
+  const network = named && (NETWORKS as readonly string[]).includes(named) ? (named as Network) : null
+  const fail = (reason: string) => returnToAdmin(`${backTo}&connected=0${network ? `&network=${network}` : ''}&error=${reason}`)
   const err = params.get('error_description') || params.get('error')
   if (err) return fail(errorParam(err))
-  const network = state?.provider?.startsWith('social:') ? (state.provider.slice(7) as Network) : null
-  if (!state || !network || !(NETWORKS as readonly string[]).includes(network)) return fail('bad_state')
+  if (!state || !network) return fail('bad_state')
   const oauth = providerFor(network).oauth
   const code = params.get('code')
   if (!oauth || !code) return fail('missing_params')
@@ -30,7 +32,7 @@ export async function GET(request: NextRequest) {
   if (!app) return fail('not_configured')
   try {
     const exchanged = await oauth.exchange(code, socialRedirectUri(), pkceVerifier(state.nonce), app)
-    // Store a portal-saved app (the store's or the flagship's) with the tokens so refresh uses it.
+    // A store's own app is kept with the tokens so refresh uses it.
     const tokens = appFieldsForTokens(app).client_id ? { ...exchanged, extra: { via: 'signin', clientId: app.clientId, clientSecret: app.clientSecret } } : exchanged
     const tenantId = state.tenantId === PLATFORM_TENANT_ID ? null : state.tenantId
     const targets = await oauth.listTargets(tokens.accessToken).catch(() => [])

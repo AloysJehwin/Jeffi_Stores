@@ -171,7 +171,7 @@ function OrdersList({ resolved }: { resolved: SP }) {
 function OrdersListSection({ resolvedSearchParams }: { resolvedSearchParams: SP }) {
   const key = listKey(resolvedSearchParams)
   return (
-    <Suspense key={key} fallback={<LoadingTable columns={['Order ID', 'Source', 'Customer', 'Date', 'EDD', 'Total', 'Payment', 'Status']} />}>
+    <Suspense key={key} fallback={<LoadingTable columns={['Order ID', 'Source', 'Customer', 'Date', 'EDD', 'Total', 'Payment', 'Status']} numeric={['Total']} />}>
       <OrdersListContent resolvedSearchParams={resolvedSearchParams} />
     </Suspense>
   )

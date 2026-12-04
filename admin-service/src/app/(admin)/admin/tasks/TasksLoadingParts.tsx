@@ -11,7 +11,7 @@ export function TasksOverviewSkeleton() {
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <LoadingAttention />
         <LoadingSection title="By assignee">
-          <LoadingTable columns={['Assignee', 'Open', 'Overdue', 'Done', 'Avg time']} rows={5} bare />
+          <LoadingTable columns={['Assignee', 'Open', 'Overdue', 'Done', 'Avg time']} numeric={['Open', 'Overdue', 'Done', 'Avg time']} rows={5} bare />
         </LoadingSection>
       </div>
     </>

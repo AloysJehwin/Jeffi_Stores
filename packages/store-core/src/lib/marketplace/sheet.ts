@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx'
 
-// Uploaded marketplace reports (SKU reports, settlement reports): the first sheet as header +
-// rows, column matching by synonyms, and Indian-format numbers and dates.
+// Marketplace reports (SKU reports, settlement reports): sheets as header + rows, column
+// matching by synonyms, and Indian-format numbers and dates.
 
 export interface SheetData {
   headers: string[]
@@ -10,16 +10,30 @@ export interface SheetData {
 
 const MAX_ROWS = 20_000
 
-/** First sheet of a .xlsx/.xls/.csv. The header row is the first of the top 10 with the most text cells. */
-export function readSheet(buf: Buffer): SheetData {
-  let wb: XLSX.WorkBook
+function readWorkbook(buf: Buffer): XLSX.WorkBook {
   try {
-    wb = XLSX.read(buf, { type: 'buffer', cellDates: true })
+    return XLSX.read(buf, { type: 'buffer', cellDates: true })
   } catch {
     throw new Error('Could not read the file. Upload a .xlsx or .csv file.')
   }
+}
+
+/** First sheet of a .xlsx/.xls/.csv. */
+export function readSheet(buf: Buffer): SheetData {
+  const wb = readWorkbook(buf)
   const ws = wb.Sheets[wb.SheetNames[0]]
   if (!ws) throw new Error('The file has no sheets.')
+  return sheetData(ws, MAX_ROWS)
+}
+
+/** Every sheet of a report, by name. */
+export function readSheets(buf: Buffer, maxRows = MAX_ROWS): (SheetData & { name: string })[] {
+  const wb = readWorkbook(buf)
+  return wb.SheetNames.filter(name => wb.Sheets[name]).map(name => ({ name, ...sheetData(wb.Sheets[name], maxRows) }))
+}
+
+/** The header row is the first of the top 10 with the most text cells. */
+function sheetData(ws: XLSX.WorkSheet, maxRows: number): SheetData {
   const aoa = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, blankrows: false, defval: null, raw: true })
   let headerIdx = 0
   let best = -1
@@ -39,7 +53,7 @@ export function readSheet(buf: Buffer): SheetData {
     return n ? `${base} (${n + 1})` : base
   })
   const body = aoa.slice(headerIdx + 1)
-  if (body.length > MAX_ROWS) throw new Error(`The file has more than ${MAX_ROWS.toLocaleString('en-IN')} rows. Split it and upload each part.`)
+  if (body.length > maxRows) throw new Error(`The file has more than ${maxRows.toLocaleString('en-IN')} rows. Split it and upload each part.`)
   const rows = body
     .map(r => Object.fromEntries(headers.map((h, i) => [h, (r ?? [])[i] ?? null])))
     .filter(r => Object.values(r).some(v => v != null && String(v).trim() !== ''))

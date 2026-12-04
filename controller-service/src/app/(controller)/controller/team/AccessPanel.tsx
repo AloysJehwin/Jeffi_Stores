@@ -311,7 +311,7 @@ export default function AccessPanel() {
                       </td>
                     </tr>
                     {isOpen && (
-                      <tr className="border-t border-border-default bg-surface-secondary/40">
+                      <tr className="border-t border-border-default bg-surface-secondary">
                         <td />
                         <td colSpan={6} className="px-3 py-3">
                           <div className="grid gap-4 md:grid-cols-3">

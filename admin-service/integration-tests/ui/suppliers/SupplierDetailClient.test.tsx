@@ -62,8 +62,9 @@ describe('SupplierDetailClient', () => {
     expect(screen.getByRole('link', { name: 'ravi@acme.test' })).toHaveAttribute('href', 'mailto:ravi@acme.test')
     expect(screen.getByText('30 days')).toBeInTheDocument()
     expect(screen.getByText('₹40,000')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'PO-1' })).toHaveAttribute('href', expect.stringContaining('po=PO-1'))
-    expect(screen.getByText('Received')).toBeInTheDocument()
+    // Until the table knows the width, the table and the phone card both render a row.
+    for (const a of screen.getAllByRole('link', { name: 'PO-1' })) expect(a).toHaveAttribute('href', expect.stringContaining('po=PO-1'))
+    expect(screen.getAllByText('Received').length).toBeGreaterThan(0)
     expect(screen.getByText('Pays late')).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Purchase Orders (1)' })).toBeInTheDocument()
   })
@@ -73,14 +74,14 @@ describe('SupplierDetailClient', () => {
     await screen.findByText('Acme Supplies')
     fireEvent.click(screen.getByRole('tab', { name: 'Bills / Expenses (1)' }))
     expect(replace).toHaveBeenCalledWith(expect.stringContaining('/admin/suppliers/s1/view?tab=expenses'), { scroll: false })
-    expect(screen.getByRole('link', { name: 'EXP-1' })).toHaveAttribute('href', expect.stringContaining('/admin/financial/payables/e1/view'))
-    expect(screen.getByText('Unpaid')).toBeInTheDocument()
+    for (const a of screen.getAllByRole('link', { name: 'EXP-1' })) expect(a).toHaveAttribute('href', expect.stringContaining('/admin/financial/payables/e1/view'))
+    expect(screen.getAllByText('Unpaid').length).toBeGreaterThan(0)
   })
 
   it('does not link bills without the financial scope', async () => {
     sp = new URLSearchParams('tab=expenses')
     render(asMember(<SupplierDetailClient id="s1" />, ['inventory:read']))
-    expect(await screen.findByText('EXP-1')).toBeInTheDocument()
+    expect((await screen.findAllByText('EXP-1')).length).toBeGreaterThan(0)
     expect(screen.queryByRole('link', { name: 'EXP-1' })).not.toBeInTheDocument()
   })
 
@@ -89,9 +90,9 @@ describe('SupplierDetailClient', () => {
     render(asAdmin(<SupplierDetailClient id="s1" />))
     expect(await screen.findByText('Linked (buy-price list)')).toBeInTheDocument()
     expect(screen.getByText('Purchased (from POs)')).toBeInTheDocument()
-    expect(screen.getAllByRole('link', { name: 'Drill' })).toHaveLength(2)
-    expect(screen.getByText('18V')).toBeInTheDocument()
-    expect(screen.getByText('★')).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Drill' }).length).toBeGreaterThanOrEqual(2)
+    expect(screen.getAllByText('18V').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('★').length).toBeGreaterThan(0)
   })
 
   it('shows the change log tab', async () => {

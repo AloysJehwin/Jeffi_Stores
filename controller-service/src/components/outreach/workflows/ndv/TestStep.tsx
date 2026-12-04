@@ -1,0 +1,107 @@
+'use client'
+
+import { useState } from 'react'
+import { api, btnGhost, inputCls } from '@/components/admin/kit/core'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
+import type { LogLine } from '@controller/lib/outreach/workflows/run-log'
+import type { WorkflowNode } from '@controller/lib/outreach/workflows/types'
+import { WF_API } from '../types'
+
+interface TestAnswer {
+  port: string | null
+  output: Record<string, unknown>
+  logs: LogLine[]
+  error?: string
+  unavailable?: string
+  wait?: unknown
+}
+
+/**
+ * "Test step": runs this one node of the draft in dry mode against the picked run's context (or edited JSON) and shows
+ * { port, output, logs }. Sends nothing; AI nodes run for real. The output can be pinned. Mounted by the node panel's actions slot.
+ */
+export default function TestStep({ workflowId, node, runId, disabled, onPin }: { workflowId: string; node: WorkflowNode; runId: string | null; disabled?: boolean; onPin?: (output: Record<string, unknown>, port?: string) => void }) {
+  const canWrite = useCanWrite('ecom_outreach:write')
+  const [scopeOpen, setScopeOpen] = useState(false)
+  const [scopeText, setScopeText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [answer, setAnswer] = useState<TestAnswer | null>(null)
+
+  async function run() {
+    setError(null)
+    let scope: unknown
+    if (scopeOpen && scopeText.trim()) {
+      try {
+        scope = JSON.parse(scopeText)
+        if (!scope || typeof scope !== 'object' || Array.isArray(scope)) throw new Error('not an object')
+      } catch {
+        return setError('The scope must be a JSON object: { "trigger": {}, "vars": {}, "nodes": {} }')
+      }
+    }
+    setBusy(true)
+    const { ok, data } = await api<TestAnswer>(`${WF_API}/${workflowId}/nodes/${encodeURIComponent(node.id)}/test`, { method: 'POST', json: { ...(runId ? { runId } : {}), ...(scope ? { scope } : {}) } })
+    setBusy(false)
+    if (!ok) {
+      setAnswer(null)
+      return setError(data.error ?? 'Could not test the step')
+    }
+    setAnswer(data)
+  }
+
+  const pinnable = !!answer && !answer.unavailable && !answer.error && answer.port !== null && !!onPin
+
+  return (
+    <div className="space-y-2" data-testid="test-step">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={btnGhost} disabled={disabled || !canWrite || busy} onClick={run}>
+          {busy ? 'Testing…' : 'Test step'}
+        </button>
+        <button type="button" className="text-xs text-accent-500 hover:underline" onClick={() => setScopeOpen(o => !o)}>
+          {scopeOpen ? 'Use the picked run' : 'Edit the input'}
+        </button>
+        <span className="text-xs text-foreground-muted">{runId ? 'Against the picked run. Sends nothing.' : 'No run picked: pick one in the executions list, or edit the input. Sends nothing.'}</span>
+      </div>
+      {scopeOpen && (
+        <textarea aria-label="Input scope (JSON)" className={`${inputCls} min-h-24 font-mono text-xs`} placeholder='{ "trigger": { "text": "hi" }, "vars": {}, "nodes": {} }' value={scopeText} onChange={e => setScopeText(e.target.value)} />
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {error}
+        </p>
+      )}
+      {answer && (
+        <div className="space-y-2 rounded-lg border border-border-default bg-surface-secondary p-2 text-xs" aria-label="Test result">
+          {answer.unavailable ? (
+            <p className="text-foreground-secondary">{answer.unavailable}</p>
+          ) : (
+            <>
+              <p className="text-foreground">
+                Exit: <strong>{answer.port ?? (answer.wait ? 'waits' : 'none')}</strong>
+                {answer.error ? <span className="ml-2 text-red-600 dark:text-red-400">{answer.error}</span> : null}
+              </p>
+              <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words font-mono text-foreground">{JSON.stringify(answer.wait ? { ...answer.output, wait: answer.wait } : answer.output, null, 2)}</pre>
+              {answer.logs.length > 0 && (
+                <details>
+                  <summary className="cursor-pointer text-foreground-muted">{answer.logs.length} log line{answer.logs.length === 1 ? '' : 's'}</summary>
+                  <ul className="mt-1 space-y-0.5 font-mono">
+                    {answer.logs.map((l, i) => (
+                      <li key={i} className={l.level === 'error' ? 'text-red-600 dark:text-red-400' : l.level === 'warn' ? 'text-amber-700 dark:text-amber-300' : 'text-foreground-secondary'}>
+                        {l.message}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              {pinnable && (
+                <button type="button" className={btnGhost} disabled={disabled || !canWrite} onClick={() => onPin!(answer.output, answer.port ?? undefined)}>
+                  Pin this output
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

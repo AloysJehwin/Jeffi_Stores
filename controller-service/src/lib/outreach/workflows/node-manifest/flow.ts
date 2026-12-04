@@ -15,10 +15,26 @@ export const FLOW_NODES: Record<string, NodeSpec> = {
   'flow.subworkflow': {
     label: 'Run workflow',
     category: 'flow',
-    description: 'Starts another active workflow for this contact and, if you choose, waits until that run finishes.',
+    description: 'Starts another active workflow, for this contact or with no subject, and, if you choose, waits until that run finishes. A workflow that returns a value gives it as {{nodes.<id>.output.result}}.',
     ports: ['completed', 'failed'],
+    outputs: [
+      { key: 'runId', type: 'string', help: 'The child run.' },
+      { key: 'status', type: 'string', help: 'The child run status.' },
+      { key: 'result', type: 'object', help: 'What the child returned.' },
+    ],
     fields: [
       { key: 'workflowId', label: 'Workflow', kind: 'workflow', required: true, help: 'It must be published and active, and for the same kind of contact.' },
+      { key: 'inputs', label: 'Inputs', kind: 'workflow_inputs', help: 'What the chosen workflow asks for, if it starts with "Called by another workflow"; the required ones must be filled in.' },
+      {
+        key: 'subject',
+        label: 'Run it for',
+        kind: 'select',
+        default: 'same',
+        options: [
+          { value: 'same', label: 'this contact' },
+          { value: 'none', label: 'no subject' },
+        ],
+      },
       { key: 'wait', label: 'Wait until it finishes', kind: 'boolean', default: true },
       { key: 'timeoutMinutes', label: 'Give up after (minutes)', kind: 'minutes', default: 1440 },
     ],
@@ -29,6 +45,10 @@ export const FLOW_NODES: Record<string, NodeSpec> = {
     category: 'flow',
     description: 'Sends a share of contacts out of "a" and the rest out of "b". The same contact always takes the same side.',
     ports: ['a', 'b'],
+    outputs: [
+      { key: 'side', type: 'string', help: 'The side it took.' },
+      { key: 'percent', type: 'number', help: 'The share sent to the first exit.' },
+    ],
     fields: [
       { key: 'percent', label: 'Percent to "a"', kind: 'number', required: true, default: 50, help: '0 to 100.' },
       { key: 'salt', label: 'Test name', kind: 'text', help: 'Contacts split differently under another name. Leave empty to use this node.' },
@@ -68,6 +88,12 @@ export const FLOW_NODES: Record<string, NodeSpec> = {
     category: 'flow',
     description: 'Runs the steps after "item" once for each entry of a list, then goes on from "done". Connect the last step back into this node.',
     ports: ['item', 'done'],
+    outputs: [
+      { key: 'item', type: 'object', help: 'The current item.' },
+      { key: 'index', type: 'number', help: 'Its position, from 0.' },
+      { key: 'count', type: 'number', help: 'How many items there are.' },
+      { key: 'done', type: 'boolean', help: 'True after the last item.' },
+    ],
     fields: [
       { key: 'items', label: 'List', kind: 'text', required: true, help: 'A JSON array like {{trigger.data.items}}, or values separated by commas. Each turn sees {{vars.item}} and {{vars.index}}.' },
       { key: 'max', label: 'At most', kind: 'number', default: 20, help: '1 to 50 entries. A run takes at most 200 steps in all.' },
@@ -80,6 +106,10 @@ export const FLOW_NODES: Record<string, NodeSpec> = {
     category: 'flow',
     description: 'Lets a contact through the first time inside a window and sends repeats out of "repeat". It reads this workflow’s earlier runs, so nothing else is stored.',
     ports: ['first', 'repeat'],
+    outputs: [
+      { key: 'first', type: 'boolean', help: 'True the first time the key is seen.' },
+      { key: 'key', type: 'string', help: 'The key.' },
+    ],
     fields: [
       { key: 'window', label: 'Window (days)', kind: 'number', required: true, default: 30, help: '0 means ever: a contact is only ever "first" once.' },
       { key: 'key', label: 'Key', kind: 'text', help: 'Empty counts the whole workflow. Use {{trigger.data.order}} to allow once per order.' },

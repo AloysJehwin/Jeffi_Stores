@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Check, Plus, RefreshCw, Undo2, X } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import Select from '@/components/ui/Select'
 import DatePicker from '@/components/ui/DatePicker'
 import { Dialog } from '@/components/admin/kit/dialog'
@@ -67,6 +68,7 @@ export default function AccessGrantsClient({ initial, canWrite = true }: { initi
   const [filter, setFilter] = useState<'open' | 'all'>('open')
   const [requesting, setRequesting] = useState(false)
   const toast = useActionToast()
+  const confirm = useConfirm()
 
   const load = useCallback(async () => {
     setError(null)
@@ -81,6 +83,9 @@ export default function AccessGrantsClient({ initial, canWrite = true }: { initi
   }, [initial, load])
 
   async function act(g: Grant, action: 'approve' | 'reject' | 'revoke') {
+    // Approve asks for a passkey or authenticator on its own.
+    if (action === 'revoke' && !(await confirm({ title: 'Revoke access?', message: `${g.user_name || g.user_email} loses ${g.connector} access to ${g.target}.`, confirmLabel: 'Revoke', variant: 'danger' }))) return
+    if (action === 'reject' && !(await confirm({ title: 'Reject request?', message: `${g.user_name || g.user_email} does not get ${g.connector} access to ${g.target}.`, confirmLabel: 'Reject', variant: 'danger' }))) return
     setBusy(g.id)
     const r = await fetch(`/api/controller/team/grants/${g.id}`, { method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) })
     const d = await r.json().catch(() => ({}))

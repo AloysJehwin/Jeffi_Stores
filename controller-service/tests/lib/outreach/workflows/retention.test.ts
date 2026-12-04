@@ -16,7 +16,7 @@ beforeEach(() => {
 describe('workflow retention', () => {
   it('returns the defaults when there is no settings row, without inserting', async () => {
     m.query.mockResolvedValueOnce({ rows: [] })
-    expect(await getGlobalSettings()).toEqual({ retentionDays: 30, alertOnFailure: false, lastCleanupAt: null, lastCleanup: null, updatedBy: null, updatedAt: null })
+    expect(await getGlobalSettings()).toEqual({ retentionDays: 30, alertOnFailure: false, errorWorkflowId: null, lastCleanupAt: null, lastCleanup: null, updatedBy: null, updatedAt: null })
     expect(m.query).toHaveBeenCalledTimes(1)
   })
 
@@ -30,6 +30,22 @@ describe('workflow retention', () => {
     expect(m.query.mock.calls[0][0]).toContain('retention_days')
     expect(m.query.mock.calls[0][0]).not.toContain('alert_on_failure')
     expect(m.record).toHaveBeenCalledWith(null, 'workflow_settings_updated', { actor: 'admin:a1', data: { retentionDays: 7 } })
+  })
+
+  it('clears the default error workflow without looking it up, and reads it back', async () => {
+    m.query.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [{ retention_days: 30, alert_on_failure: false, error_workflow_id: null }] })
+    const s = await updateGlobalSettings({ errorWorkflowId: null }, actor)
+    expect(s.errorWorkflowId).toBeNull()
+    expect(m.query.mock.calls[0][0]).toContain('error_workflow_id')
+    expect(m.query.mock.calls[0][1]).toContain(null)
+  })
+
+  it('refuses a default error workflow that is missing or starts with another trigger', async () => {
+    const id = '11111111-1111-4111-8111-111111111111'
+    m.query.mockResolvedValueOnce({ rows: [] })
+    await expect(updateGlobalSettings({ errorWorkflowId: id }, actor)).rejects.toMatchObject({ status: 400 })
+    m.query.mockResolvedValueOnce({ rows: [{ id, scope: 'outreach', draft_graph: { nodes: [{ id: 't', type: 'trigger.manual', config: {} }], edges: [] }, settings: {} }] })
+    await expect(updateGlobalSettings({ errorWorkflowId: id }, actor)).rejects.toThrow(/On workflow error/)
   })
 
   it('is throttled: no claimed row means nothing is purged', async () => {
@@ -49,5 +65,12 @@ describe('workflow retention', () => {
     expect(await cleanupWorkflowData({ force: true, now })).toEqual({ runs: 5, executions: 2, at: now.toISOString() })
     expect(m.query.mock.calls[2][1]).toEqual([14])
     expect(JSON.parse(m.query.mock.calls[4][1][0])).toEqual({ runs: 5, executions: 2, at: now.toISOString() })
+  })
+
+  it('keeps annotated runs past retention', async () => {
+    m.query.mockResolvedValue({ rows: [{ retention_days: 14 }], rowCount: 0 })
+    await cleanupWorkflowData({ force: true })
+    const del = m.query.mock.calls.map(c => String(c[0])).find(s => s.startsWith('DELETE FROM workflow_runs'))!
+    expect(del).toContain('r.annotation IS NULL')
   })
 })

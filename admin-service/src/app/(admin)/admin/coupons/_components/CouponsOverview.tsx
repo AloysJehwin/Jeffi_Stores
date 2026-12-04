@@ -171,7 +171,7 @@ export default function CouponsOverview() {
                   render: r => <Badge tone={r.source === 'manual' ? 'muted' : 'blue'}>{r.source}</Badge>,
                 },
                 { key: 'uses', label: 'Uses', num: true, render: r => count(r.redemptions), sort: r => r.redemptions },
-                { key: 'cust', label: 'Customers', num: true, render: r => count(r.customers), sort: r => r.customers },
+                { key: 'cust', label: 'Customers', num: true, hideUnder: 'lg', render: r => count(r.customers), sort: r => r.customers },
                 { key: 'disc', label: 'Discount', num: true, render: r => money(r.discount), sort: r => r.discount },
                 { key: 'rev', label: 'Revenue', num: true, render: r => money(r.revenue), sort: r => r.revenue },
               ]}

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { buildInputs, childContract } from './callable'
 import { at, errText, minutesOf } from './shared'
 import { nextTimeOfDay, parseWhen } from './time'
 import type { NodeExecutor } from './types'
@@ -22,14 +23,23 @@ export const flowSubworkflow: NodeExecutor = {
     const depth = Number(trigger._depth ?? 0) || 0
     if (depth >= MAX_DEPTH) return failed('too_deep')
     try {
+      // A child that declares inputs (trigger.workflow) gets exactly those, checked before it starts; any other child keeps this run's trigger data.
+      const contract = await childContract(workflowId)
+      let childData: Record<string, unknown> = trigger
+      if (contract) {
+        const built = buildInputs(contract.inputs, ctx.config.inputs && typeof ctx.config.inputs === 'object' ? (ctx.config.inputs as Record<string, unknown>) : {})
+        if ('error' in built) return failed(built.error)
+        childData = built.data
+      }
       const { startRun } = await import('../runs')
       const sourceRef = `sub:${ctx.run.id}:${ctx.node.id}:${ctx.run.steps}`
       const r = await startRun({
         workflowId,
-        subject: { type: 'contact', id: ctx.contact.id },
+        subject: ctx.config.subject === 'none' || !ctx.contact.id ? { type: 'none', id: null } : { type: 'contact', id: ctx.contact.id },
         source: ctx.run.source === 'test' ? 'test' : 'manual',
+        dry: !!ctx.run.is_dry,
         sourceRef,
-        triggerData: { ...trigger, parentRunId: ctx.run.id, _depth: depth + 1 },
+        triggerData: { ...childData, parentRunId: ctx.run.id, _depth: depth + 1 },
         advance: false,
       })
       let runId: string
@@ -37,10 +47,10 @@ export const flowSubworkflow: NodeExecutor = {
         // A replay after a crash finds the child this very step started: wait for it (or take its result), never start twice.
         if (r.skipped !== 'duplicate_or_open') return failed(r.skipped)
         const { outreachPool } = await import('../../db')
-        const prior = await outreachPool().query(`SELECT id, status FROM workflow_runs WHERE workflow_id = $1 AND source_ref = $2 LIMIT 1`, [workflowId, sourceRef])
-        const row = prior.rows?.[0] as { id: string; status: string } | undefined
+        const prior = await outreachPool().query(`SELECT id, status, context->'result' AS result FROM workflow_runs WHERE workflow_id = $1 AND source_ref = $2 LIMIT 1`, [workflowId, sourceRef])
+        const row = prior.rows?.[0] as { id: string; status: string; result?: unknown } | undefined
         if (!row) return failed(r.skipped)
-        if (row.status === 'completed') return { kind: 'next', port: 'completed', output: { runId: row.id, status: 'completed' } }
+        if (row.status === 'completed') return { kind: 'next', port: 'completed', output: { runId: row.id, status: 'completed', result: row.result ?? null } }
         if (row.status === 'failed' || row.status === 'cancelled') return failed(`child_${row.status}`)
         runId = row.id
       } else runId = r.run.id
@@ -54,7 +64,7 @@ export const flowSubworkflow: NodeExecutor = {
     const runId = nodeOut(ctx.run.context.nodes[ctx.node.id]).runId ?? null
     if (event === 'timeout') return { port: 'failed', output: { runId, timedOut: true } }
     const status = String(event.data.status ?? '')
-    return { port: status === 'completed' ? 'completed' : 'failed', output: { runId: event.data.runId ?? runId, status, outcome: event.data.outcome ?? null } }
+    return { port: status === 'completed' ? 'completed' : 'failed', output: { runId: event.data.runId ?? runId, status, outcome: event.data.outcome ?? null, result: event.data.result ?? null } }
   },
 }
 

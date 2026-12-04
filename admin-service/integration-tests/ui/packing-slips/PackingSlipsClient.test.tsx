@@ -23,6 +23,7 @@ vi.mock('@admin/app/(admin)/admin/packing-slips/_components/order-documents', ()
   Icon: () => <i />,
   DocumentSetPicker: () => <div>doc-picker</div>,
   docAvailable: (o: any, d: string) => (d === 'packing_slip' ? true : !!o.has_invoice),
+  docMissing: (_o: any, d: string) => (d === 'invoice' ? 'No invoice yet' : 'No slip'),
   downloadDocuments: (...a: any[]) => downloadDocuments(...a),
   useDocumentSet: () => [{ docs: ['packing_slip'] }, vi.fn()],
 }))

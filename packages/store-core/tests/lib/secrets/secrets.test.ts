@@ -571,11 +571,12 @@ describe('loadSecretEnv (boot loader entry)', () => {
     await expect(m.loadSecretEnv('jeffi/production', kv.opts())).resolves.toEqual({ id: 'jeffi/production', backend: 'keyvault', values: { JWT_SECRET: 'kv' }, size: 1 })
   })
 
-  it('kv-sync.sh names Key Vault copies the same way', async () => {
+  // deploy/ isn't in the store-core mirror.
+  const kvSync = path.resolve(__dirname, '../../../../../deploy/azure/kv-sync.sh')
+  it.skipIf(!fs.existsSync(kvSync))('kv-sync.sh names Key Vault copies the same way', async () => {
     const { execFileSync } = await import('node:child_process')
     const m = await load()
-    const script = path.resolve(__dirname, '../../../../../deploy/azure/kv-sync.sh')
-    const fn = fs.readFileSync(script, 'utf8').split('\n').find((l) => l.startsWith('kv_name()'))!
+    const fn = fs.readFileSync(kvSync, 'utf8').split('\n').find((l) => l.startsWith('kv_name()'))!
     for (const id of ['jeffi/production', 'jeffi/production/k3s', 'jeffi/tenant-db/acme-shop', 'jeffi/store', 'jeffi/a_b.c']) {
       expect(execFileSync('bash', ['-c', `${fn}\nkv_name "$1"`, '_', id], { encoding: 'utf8' })).toBe(m.keyVaultName(id))
     }

@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Trash2 } from 'lucide-react'
 import CouponUserPicker from './CouponUserPicker'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import { EMBEDDED_PAGE_SIZE, Pager } from '@/components/admin/kit/pager'
 import { badgeCls } from '@/components/admin/kit/tones'
 import IconButton from '@/components/ui/IconButton'
@@ -30,6 +31,7 @@ interface Props {
 
 export default function CouponEligibleUsersClient({ couponId, initialUsers, canRemove, canAdd, allUsersMode, page, total }: Props) {
   const canWrite = useCanWrite('coupons:write')
+  const confirm = useConfirm()
   const router = useRouter()
   const pathname = usePathname()
   const sp = useSearchParams()
@@ -51,7 +53,8 @@ export default function CouponEligibleUsersClient({ couponId, initialUsers, canR
   const showAdd = canAdd && canWrite
   const showRemove = canRemove && canWrite
 
-  async function handleRemove(userId: string) {
+  async function handleRemove({ id: userId, email }: EligibleUser) {
+    if (!(await confirm({ title: 'Remove this customer?', message: `${email} is removed from this coupon's eligible customers.`, confirmLabel: 'Remove', variant: 'danger' }))) return
     setRemoving(userId)
     try {
       const res = await fetch(`/api/admin/coupons/${couponId}/eligible-users`, {
@@ -147,7 +150,7 @@ export default function CouponEligibleUsersClient({ couponId, initialUsers, canR
                     {u.times_used > 0 ? `${u.times_used}x used` : 'Not used'}
                   </span>
                   {showRemove && (
-                    <IconButton icon={Trash2} label="Remove" variant="danger" size="sm" busy={removing === u.id} onClick={() => handleRemove(u.id)} />
+                    <IconButton icon={Trash2} label="Remove" variant="danger" size="sm" busy={removing === u.id} onClick={() => handleRemove(u)} />
                   )}
                 </div>
               </div>
@@ -186,7 +189,7 @@ export default function CouponEligibleUsersClient({ couponId, initialUsers, canR
                 </td>
                 {showRemove && (
                   <td className="px-4 py-2 text-right sm:pr-5">
-                    <IconButton icon={Trash2} label="Remove" variant="danger" size="sm" busy={removing === u.id} onClick={() => handleRemove(u.id)} />
+                    <IconButton icon={Trash2} label="Remove" variant="danger" size="sm" busy={removing === u.id} onClick={() => handleRemove(u)} />
                   </td>
                 )}
               </tr>

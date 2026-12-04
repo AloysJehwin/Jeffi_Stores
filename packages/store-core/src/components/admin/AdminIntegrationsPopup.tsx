@@ -9,6 +9,7 @@ import OwnAppPanel from './integrations/OwnAppPanel'
 import AdminSelect from './AdminSelect'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { SP_API_HOSTS } from '@/lib/amazon/sp-api-hosts'
+import { OAUTH_NETWORK_NAMES } from '@/lib/integrations/oauth-networks'
 
 type IntegrationRow = { provider: string; label: string | null; status: string; meta: Record<string, any> }
 type SocialRow = {
@@ -17,7 +18,7 @@ type SocialRow = {
   page_id?: string | null
   status: string
 }
-type OAuthInfo = { enabled: boolean; redirectUri: string; ownApp?: boolean }
+type OAuthInfo = { enabled: boolean; redirectUri: string; ownApp?: boolean; platformOwner?: boolean }
 type MetaStatus = { pickPending?: boolean; missingPermissions?: string[] }
 type OAuthMap = Partial<Record<'google_merchant' | 'amazon_seller' | 'meta', OAuthInfo>>
 type Toast = { ok: boolean; text: string } | null
@@ -27,12 +28,6 @@ type SetToast = (t: Toast) => void
 // and /admin/social-posts (meta). Each provider can connect by OAuth (when the platform app is
 // configured) or by entering credentials directly. All fetches target the admin-scoped routes; the
 // tenant is resolved from the admin host server-side, never sent from the client.
-
-const PROVIDER_NAMES: Record<string, string> = {
-  google: 'Google Merchant Center',
-  amazon: 'Amazon Seller',
-  meta: 'Facebook / Instagram',
-}
 
 const ERROR_TEXT: Record<string, string> = {
   not_configured: 'sign-in is not set up on this platform yet. Enter the credentials manually instead.',
@@ -55,7 +50,7 @@ function resultToast(scope: 'merchant' | 'social'): Toast {
   const provider = p.get('provider') || connected
   if (!connected || !provider || !SCOPE_PROVIDERS[scope].includes(provider)) return null
   const err = p.get('error')
-  const name = PROVIDER_NAMES[provider]
+  const name = OAUTH_NETWORK_NAMES[provider]
   if (connected === '0' || err) return { ok: false, text: `Could not connect ${name}: ${ERROR_TEXT[err || ''] || err}` }
   const reg = p.get('register_error')
   if (reg) return { ok: false, text: `${name} connected, but Merchant API sync could not be enabled: ${reg}` }
@@ -826,7 +821,7 @@ function MetaCard({
               </button>
             </div>
           )}
-          <MetaAppCard own={oauth?.ownApp} canWrite={canWrite} onChanged={onDone} />
+          {!oauth?.platformOwner && <MetaAppCard own={oauth?.ownApp} canWrite={canWrite} onChanged={onDone} />}
         </>
       )}
     </CardShell>

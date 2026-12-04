@@ -6,6 +6,7 @@ import { Badge, Section, when } from '@/components/admin/kit/core'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import JobDetail from './JobDetail'
 import { JobBadge, duration, sheetUrl, sourceLabel, type ImportJob } from './shared'
 
@@ -33,6 +34,7 @@ export default function HistoryTab({ refreshKey }: { refreshKey: number }) {
   const [status, setStatus] = useState<StatusFilter>('all')
   const [source, setSource] = useState<SourceFilter>('all')
   const [open, setOpen] = useState<string | null>(null)
+  const phone = useIsMobile()
 
   const list = useInfiniteList<ImportJob>({
     key: `${status}|${source}|${refreshKey}`,
@@ -64,6 +66,12 @@ export default function HistoryTab({ refreshKey }: { refreshKey: number }) {
         <LoadingTable bare rows={6} columns={['When', 'Source', 'Status', 'Rows', 'New', 'Upd', 'Skip', 'Duration']} />
       ) : jobs.length === 0 ? (
         <p className="text-sm text-foreground-muted py-6 text-center">No imports match these filters.</p>
+      ) : phone ? (
+        <div className="space-y-2">
+          {jobs.map(j => (
+            <JobCard key={j.id} j={j} expanded={open === j.id} onToggle={() => setOpen(open === j.id ? null : j.id)} />
+          ))}
+        </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -146,6 +154,40 @@ export default function HistoryTab({ refreshKey }: { refreshKey: number }) {
 
       {!loading && !error && <InfiniteFooter shown={jobs.length} control={list} noun="imports" />}
     </Section>
+  )
+}
+
+function JobCard({ j, expanded, onToggle }: { j: ImportJob; expanded: boolean; onToggle: () => void }) {
+  const d = duration(j.created_at, j.finished_at)
+  const Chevron = expanded ? ChevronDown : ChevronRight
+  return (
+    <div className="rounded-xl border border-border-default text-sm">
+      <button type="button" aria-expanded={expanded} onClick={onToggle} className="block w-full space-y-1.5 p-3 text-left">
+        <span className="flex items-center justify-between gap-2">
+          <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
+            <Chevron className="h-4 w-4 shrink-0 text-foreground-muted" />
+            {when(j.created_at)}
+          </span>
+          <JobBadge status={j.status} errors={j.error_count} />
+        </span>
+        <span className="block text-xs text-foreground-muted">
+          {sourceLabel(j.source)} · {d ?? (j.status === 'running' ? 'running' : '-')}
+        </span>
+        <span className="block text-xs tabular-nums text-foreground-secondary">
+          Rows {j.processed_rows}/{j.total_rows} · New {j.created_count} · Updated {j.updated_count} · <span className={j.error_count > 0 ? 'text-red-500' : ''}>Skipped {j.error_count}</span>
+        </span>
+      </button>
+      {j.source === 'google_sheet' && j.spreadsheet_id && (
+        <a href={sheetUrl(j.spreadsheet_id)} target="_blank" rel="noreferrer" className="flex items-center gap-1 px-3 pb-3 text-xs text-accent-500 hover:underline">
+          Open sheet <ExternalLink className="w-3 h-3" />
+        </a>
+      )}
+      {expanded && (
+        <div className="border-t border-border-default bg-surface-secondary/40 p-3">
+          <JobDetail id={j.id} />
+        </div>
+      )}
+    </div>
   )
 }
 

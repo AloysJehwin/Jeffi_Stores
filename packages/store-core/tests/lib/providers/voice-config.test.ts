@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 vi.mock('server-only', () => ({}))
@@ -168,10 +168,11 @@ describe('getVoiceConfigView', () => {
 
 // The wire contract with voice-service: voice-service/tests/fixtures/voice-config.sample.json is what
 // voice-service's provider_config.merge is tested against. If getVoiceConfigView's shape changes, this fails until
-// the fixture (and merge) follow.
-describe('voice-service contract fixture', () => {
+// the fixture (and merge) follow. The store-core mirror has no voice-service, so it skips there.
+const VOICE_FIXTURE = resolve(process.cwd(), 'voice-service/tests/fixtures/voice-config.sample.json')
+describe.skipIf(!existsSync(VOICE_FIXTURE))('voice-service contract fixture', () => {
   it('equals a fully configured getVoiceConfigView() result', async () => {
-    const fixture = JSON.parse(readFileSync(resolve(process.cwd(), 'voice-service/tests/fixtures/voice-config.sample.json'), 'utf8'))
+    const fixture = JSON.parse(readFileSync(VOICE_FIXTURE, 'utf8'))
     settings([
       { key: 'voice_provider', value: 'exotel' },
       {

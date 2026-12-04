@@ -8,6 +8,7 @@ vi.mock('@/lib/integrations/resolve', () => ({ IntegrationNotConnectedError: cla
 vi.mock('@/lib/channels/alerts-engine', () => ({ runChannelAlerts: vi.fn() }))
 vi.mock('@/lib/marketplace-ads/alerts', () => ({ adsRuleSet: vi.fn() }))
 vi.mock('@/lib/marketplace/sync', () => ({ marketplaceSyncSkip: vi.fn(), runMarketplaceSync: vi.fn() }))
+vi.mock('@/lib/marketplace/flipkart-reports', () => ({ pullFlipkartSettlements: vi.fn() }))
 
 import { GET } from '@admin/app/api/(internal)/cron/flipkart-sync/route'
 import { IntegrationNotConnectedError } from '@/lib/integrations/resolve'
@@ -15,7 +16,7 @@ import { ChannelJobBusyError } from '@/lib/channels/sync-run'
 import { runChannelAlerts } from '@/lib/channels/alerts-engine'
 import { adsRuleSet } from '@/lib/marketplace-ads/alerts'
 import { marketplaceSyncSkip, runMarketplaceSync } from '@/lib/marketplace/sync'
-
+import { pullFlipkartSettlements } from '@/lib/marketplace/flipkart-reports'
 
 const run = (auth?: string) => GET(new NextRequest('http://localhost/api/cron/flipkart-sync', { headers: auth ? { authorization: auth } : {} }))
 const OK = 'Bearer test-cron-secret'
@@ -27,6 +28,7 @@ beforeEach(() => {
   vi.mocked(adsRuleSet).mockReturnValue(['flipkart-rule'] as any)
   vi.mocked(marketplaceSyncSkip).mockResolvedValue(null as any)
   vi.mocked(runChannelAlerts).mockResolvedValue({ raised: 1 } as any)
+  vi.mocked(pullFlipkartSettlements).mockResolvedValue({ status: 'skipped', message: 'Pull once first.' })
 })
 
 describe('GET /api/cron/flipkart-sync', () => {
@@ -42,7 +44,8 @@ describe('GET /api/cron/flipkart-sync', () => {
     vi.mocked(runMarketplaceSync).mockResolvedValue({ status: 'success', counts: { orders: 5 } } as any)
     const res = await run(OK)
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ status: 'success', counts: { orders: 5 }, adsAlerts: { raised: 1 } })
+    expect(await res.json()).toEqual({ status: 'success', counts: { orders: 5 }, adsAlerts: { raised: 1 }, settlements: { status: 'skipped', message: 'Pull once first.' } })
+    expect(pullFlipkartSettlements).toHaveBeenCalledWith({ manual: false })
     expect(runMarketplaceSync).toHaveBeenCalledWith('flipkart')
     expect(adsRuleSet).toHaveBeenCalledWith('flipkart_ads')
     expect(runChannelAlerts).toHaveBeenCalledWith(['flipkart-rule'])

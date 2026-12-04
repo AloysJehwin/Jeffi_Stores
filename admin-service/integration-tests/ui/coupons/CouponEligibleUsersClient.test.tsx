@@ -4,6 +4,7 @@ import { asAdmin, asMember } from '../_support'
 
 const replace = vi.fn()
 let sp = new URLSearchParams()
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }), usePathname: () => '/admin/coupons/c1/edit', useSearchParams: () => sp }))
 vi.mock('@admin/app/(admin)/admin/coupons/[id]/edit/CouponUserPicker', () => ({
   default: ({ onAdd }: any) => (

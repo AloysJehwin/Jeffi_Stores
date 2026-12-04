@@ -155,10 +155,24 @@ function SummaryStrip({ summary }: { summary: ConversationSummary }) {
 
 function ItemBody({ body }: { body: string }) {
   const [expanded, setExpanded] = useState(false)
-  const long = body.split('\n').length > 3 || body.length > 240
+  const [clamped, setClamped] = useState(false)
+  const ref = useRef<HTMLParagraphElement>(null)
+  // A short message can still pass three lines on a narrow screen, so measure the clamp too.
+  useEffect(() => {
+    const el = ref.current
+    if (!el || expanded || typeof ResizeObserver === 'undefined') return
+    const check = () => setClamped(el.scrollHeight > el.clientHeight + 1)
+    check()
+    const ro = new ResizeObserver(check)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [body, expanded])
+  const long = clamped || body.split('\n').length > 3 || body.length > 240
   return (
     <div className="mt-1">
       <p
+        ref={ref}
+        title={long && !expanded ? body : undefined}
         className={`text-sm text-foreground-secondary whitespace-pre-line break-words ${expanded ? '' : 'line-clamp-3'}`}
       >
         {body}

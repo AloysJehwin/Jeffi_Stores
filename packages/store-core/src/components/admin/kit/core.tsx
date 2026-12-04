@@ -299,7 +299,19 @@ export interface Col<T> {
   sort?: (r: T) => number | string
   sortType?: SortType
   num?: boolean
+  /** Hide the column while the table itself is narrower than this (a half-width card on a laptop), not the viewport. */
+  hideUnder?: 'sm' | 'md' | 'lg'
+  /** Let long text wrap instead of widening the table. */
+  wrap?: boolean
 }
+
+// Container widths, so a column drops out of a half-width card but stays in a full-width one at the same viewport.
+const HIDE_UNDER = {
+  sm: 'hidden [@container_(min-width:28rem)]:table-cell',
+  md: 'hidden [@container_(min-width:36rem)]:table-cell',
+  lg: 'hidden [@container_(min-width:48rem)]:table-cell',
+}
+const colCls = <T,>(c: Col<T>) => `${c.hideUnder ? HIDE_UNDER[c.hideUnder] : ''} ${c.wrap ? 'min-w-[8rem] whitespace-normal break-words' : 'whitespace-nowrap'}`
 
 // A table inside a section: a fixed page of rows with ‹ › arrows, never an endless list.
 export function Table<T>({ rows, cols, rowKey, empty, pageSize = EMBEDDED_PAGE_SIZE, noun }: { rows: T[]; cols: Col<T>[]; rowKey: (r: T) => string; empty?: string; pageSize?: number; noun?: string }) {
@@ -317,8 +329,10 @@ export function Table<T>({ rows, cols, rowKey, empty, pageSize = EMBEDDED_PAGE_S
   }, [rows, cols, sortKey, desc])
   const { shown, pager } = usePagedRows(sorted, pageSize, `${sortKey}|${desc}`)
   if (!rows.length) return <Empty msg={empty} />
+  // Only a table that hides columns measures itself: inline-size containment would collapse one inside a shrink-to-fit box.
+  const measured = cols.some(c => c.hideUnder)
   return (
-    <div className="min-w-0">
+    <div className={`min-w-0 ${measured ? '[container-type:inline-size]' : ''}`}>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
@@ -326,7 +340,7 @@ export function Table<T>({ rows, cols, rowKey, empty, pageSize = EMBEDDED_PAGE_S
               {cols.map(c => (
                 <th
                   key={c.key}
-                  className={`py-2 px-2 font-medium whitespace-nowrap ${c.num ? 'text-right' : 'text-left'} ${c.sort ? 'cursor-pointer select-none hover:text-foreground' : ''}`}
+                  className={`py-2 px-2 font-medium whitespace-nowrap ${c.hideUnder ? HIDE_UNDER[c.hideUnder] : ''} ${c.num ? 'text-right' : 'text-left'} ${c.sort ? 'cursor-pointer select-none hover:text-foreground' : ''}`}
                   onClick={() => {
                     if (!c.sort) return
                     // Same cycle as list headers: natural direction → flipped → cleared.
@@ -350,7 +364,7 @@ export function Table<T>({ rows, cols, rowKey, empty, pageSize = EMBEDDED_PAGE_S
             {shown.map(r => (
               <tr key={rowKey(r)} className="border-b border-border-default/60 last:border-0">
                 {cols.map(c => (
-                  <td key={c.key} className={`whitespace-nowrap py-2 px-2 align-top ${c.num ? 'text-right tabular-nums' : ''}`}>
+                  <td key={c.key} className={`py-2 px-2 align-top ${colCls(c)} ${c.num ? 'text-right tabular-nums' : ''}`}>
                     {c.render(r)}
                   </td>
                 ))}

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { ServerPagedItems, type PagedNode } from '@/components/admin/kit/infinite'
 import { requireListAccess } from '@/lib/admin/list-access'
-import { SortTh, type SortCol } from '@/components/admin/kit/list-sort'
+import { MobileSort, SortTh, type SortCol } from '@/components/admin/kit/list-sort'
 import { getLoyaltySettings } from '@/lib/loyalty/settings'
 import { getReferralStats, listReferralSignups, type AdminReferralRow, type ReferralStats, type ReferralStatus } from '@/lib/referrals/queries'
 import { getReferralSettings } from '@/lib/referrals/settings'
@@ -250,6 +250,7 @@ export default async function ReferralProgram({ host, query }: { host: string; q
           <>
             {/* Mobile card list */}
             <div className="md:hidden px-4 pb-4">
+              <MobileSort cols={COLS} className="mb-3" />
               <ServerPagedItems
                 wrap="div"
                 wrapClassName="space-y-3"

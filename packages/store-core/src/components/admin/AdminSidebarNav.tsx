@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
-import { Activity, ClipboardCheck, Cloud, Globe, Landmark, LayoutDashboard, Lock, Megaphone, Phone, PhoneOutgoing, Plug, ScrollText, ShieldCheck, SlidersHorizontal, Store, Tags, UserCog } from 'lucide-react'
+import { Activity, ClipboardCheck, Cloud, Globe, KeyRound, Landmark, LayoutDashboard, Lock, Megaphone, Phone, PhoneOutgoing, Plug, ScanBarcode, ScrollText, ShieldCheck, SlidersHorizontal, Store, Tags, UserCog, Workflow } from 'lucide-react'
 import { groupShortLabel } from '@/lib/admin/nav'
 import { ap } from '@/lib/shared/admin-path'
 import { useAdminHost } from '@/contexts/AdminHostContext'
@@ -36,6 +36,8 @@ export const NAV_ICONS: Record<string, JSX.Element> = {
   'Team & access': <UserCog className="w-4 h-4" strokeWidth={1.8} />,
   'Clouds & nodes': <Cloud className="w-4 h-4" strokeWidth={1.8} />,
   Audit: <ScrollText className="w-4 h-4" strokeWidth={1.8} />,
+  Workflows: <Workflow className="w-4 h-4" strokeWidth={1.8} />,
+  'Dev credentials': <KeyRound className="w-4 h-4" strokeWidth={1.8} />,
   'Setup guide': (
     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
       <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
@@ -528,6 +530,7 @@ export const NAV_ICONS: Record<string, JSX.Element> = {
       />
     </svg>
   ),
+  QuickScan: <ScanBarcode className="w-4 h-4" strokeWidth={1.8} />,
   Domains: <Globe className="w-4 h-4" strokeWidth={1.8} />,
   Configuration: <SlidersHorizontal className="w-4 h-4" strokeWidth={1.8} />,
   Outreach: <PhoneOutgoing className="w-4 h-4" strokeWidth={1.8} />,

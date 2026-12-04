@@ -9,14 +9,14 @@ export const ordersV0 = () => process.env.AMAZON_ORDERS_API === 'v0'
 
 const BASE = '/orders/2026-01-01/orders'
 // BUYER is left out: we never contact an Amazon buyer.
-const INCLUDED = 'PROCEEDS,RECIPIENT,CANCELLATION,FULFILLMENT,PACKAGES'
+export const FULL_ORDER = 'PROCEEDS,RECIPIENT,CANCELLATION,FULFILLMENT,PACKAGES'
 // searchOrders bursts 20 requests, then allows about one every three minutes.
 const MAX_PAGES = 20
 
 /** Orders updated since `since`; each carries its items. `truncated` when the page limit cut the list. */
 export async function searchOrders(since: string, pageSize = 100, maxPages = MAX_PAGES): Promise<{ orders: any[]; truncated: boolean }> {
   const creds = await resolveAmazonCreds()
-  const query = { lastUpdatedAfter: since, marketplaceIds: creds.marketplaceId, maxResultsPerPage: String(pageSize), includedData: INCLUDED }
+  const query = { lastUpdatedAfter: since, marketplaceIds: creds.marketplaceId, maxResultsPerPage: String(pageSize), includedData: FULL_ORDER }
   const orders: any[] = []
   let token: string | undefined
   for (let page = 0; page < maxPages; page++) {
@@ -28,8 +28,9 @@ export async function searchOrders(since: string, pageSize = 100, maxPages = MAX
   return { orders, truncated: !!token }
 }
 
-export async function getOrder(orderId: string): Promise<any> {
-  const res = await spApiRequest('GET', `${BASE}/${encodeURIComponent(orderId)}`, { query: { includedData: 'FULFILLMENT' } })
+/** One order; pass FULL_ORDER for everything searchOrders returns. */
+export async function getOrder(orderId: string, includedData = 'FULFILLMENT'): Promise<any> {
+  const res = await spApiRequest('GET', `${BASE}/${encodeURIComponent(orderId)}`, { query: { includedData } })
   return res?.order ?? res
 }
 

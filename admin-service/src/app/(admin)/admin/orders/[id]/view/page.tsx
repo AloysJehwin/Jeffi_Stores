@@ -133,6 +133,8 @@ export default async function OrderDetailsPage({
   const marketplace: OrderChannel | null = isOrderChannel(order.source) ? order.source : null
   const mpSummary = marketplace ? await marketplaceOrderSummary(order.id).catch(() => null) : null
   const canFulfilMarketplace = !!marketplace && hasScope(role, scopes, `${marketplace}_orders:write`)
+  // AJIO's own invoice number: we hold no PDF of it, so none is offered.
+  const ajioInvoice = order.ajio_invoice === true
   const canOverrideStatus = isPlatformOwner(role)
   // Session scopes are already narrowed to the tenant's plan, so these hide modules the plan
   // does not include instead of showing controls whose API would refuse them.
@@ -310,7 +312,7 @@ export default async function OrderDetailsPage({
           </>
         ) : undefined
       }
-      identifiers={[{ label: 'Placed', value: placedAt }, ...(order.external_order_id ? [{ label: `${sourceLabel(order.source)} order`, value: String(order.external_order_id), copy: true }] : []), ...(mpSummary?.settlement ? [{ label: 'Settled', value: `${inr(mpSummary.settlement.net)}${mpSummary.settlement.settledOn ? ` on ${mpSummary.settlement.settledOn}` : ''}` }] : []), ...(order.invoice_number ? [{ label: 'Invoice', value: String(order.invoice_number), copy: true }] : [])]}
+      identifiers={[{ label: 'Placed', value: placedAt }, ...(order.external_order_id ? [{ label: `${sourceLabel(order.source)} order`, value: String(order.external_order_id), copy: true }] : []), ...(mpSummary?.settlement ? [{ label: 'Settled', value: `${inr(mpSummary.settlement.net)}${mpSummary.settlement.settledOn ? ` on ${mpSummary.settlement.settledOn}` : ''}` }] : []), ...(order.invoice_number ? [{ label: ajioInvoice ? 'AJIO invoice' : 'Invoice', value: String(order.invoice_number), copy: true }] : [])]}
       actions={
         <>
           {canPackingSlips && !isAllDigital && (
@@ -334,7 +336,7 @@ export default async function OrderDetailsPage({
               </a>
             </span>
           )}
-          {!order.original_order_id &&
+          {!order.original_order_id && !ajioInvoice &&
             (order.invoice_number ? (
               <span className={phonePair}>
                 <a

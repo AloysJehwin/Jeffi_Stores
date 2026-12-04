@@ -289,11 +289,11 @@ function SettingRowLoading({ title }: { title: string }) {
   )
 }
 
-function TableSection({ title, columns, children }: { title: string; columns: string[]; children?: ReactNode }) {
+function TableSection({ title, columns, children, numeric }: { title: string; columns: string[]; children?: ReactNode; numeric?: string[] }) {
   return (
     <LoadingSection title={title}>
       {children}
-      <LoadingTable columns={columns} rows={6} bare />
+      <LoadingTable columns={columns} rows={6} numeric={numeric} bare />
     </LoadingSection>
   )
 }
@@ -328,8 +328,8 @@ export function BillingDetailLoading() {
         labels={['Status', 'Billing', 'Monthly total', 'Next charge', 'Payment method', 'Grace until', 'Razorpay subscription']}
         wide={['Razorpay subscription']}
       />
-      <TableSection title="Subscription charges" columns={['Charged', 'For', 'Period', 'Amount', 'Refunded', 'Payment']} />
-      <TableSection title="Shipping wallet" columns={['Type', 'Order / AWB', 'Note', 'Amount', 'Date']}>
+      <TableSection title="Subscription charges" columns={['Charged', 'For', 'Period', 'Amount', 'Refunded', 'Payment']} numeric={['Amount', 'Refunded']} />
+      <TableSection title="Shipping wallet" columns={['Type', 'Order / AWB', 'Note', 'Amount', 'Date']} numeric={['Amount']}>
         <div className="space-y-4 mb-4">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
             {['Balance', 'Minimum', 'Spent, 30 days', 'Spent, all time', 'Ships on'].map(l => (
@@ -339,8 +339,8 @@ export function BillingDetailLoading() {
           <p className="text-xs text-foreground-muted">Prepaid. Shipments on the platform Delhivery account are debited here; so are messaging and AI usage.</p>
         </div>
       </TableSection>
-      <TableSection title="Transactions & splits" columns={['Order', 'Gross', 'Tenant share', 'Commission', 'Gateway fee', 'Mode', 'Status', 'Date']} />
-      <TableSection title="Settlement ledger" columns={['Entry', 'Note', 'Amount', 'Date']} />
+      <TableSection title="Transactions & splits" columns={['Order', 'Gross', 'Tenant share', 'Commission', 'Gateway fee', 'Mode', 'Status', 'Date']} numeric={['Gross', 'Tenant share', 'Commission', 'Gateway fee']} />
+      <TableSection title="Settlement ledger" columns={['Entry', 'Note', 'Amount', 'Date']} numeric={['Amount']} />
     </>
   )
 }

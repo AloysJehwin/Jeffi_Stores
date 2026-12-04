@@ -197,6 +197,7 @@ function Body({ d }: { d: ReturnsData }) {
               {
                 key: 'name',
                 label: 'Product',
+                wrap: true,
                 render: r =>
                   r.productId && canViewProducts ? (
                     <Link href={ap(`/admin/products/${r.productId}${canEditProducts ? '/edit' : ''}`)} className="hover:text-accent-500">
@@ -207,7 +208,7 @@ function Body({ d }: { d: ReturnsData }) {
                   ),
               },
               { key: 'requests', label: 'Requests', num: true, render: r => count(r.requests), sort: r => r.requests },
-              { key: 'units', label: 'Units', num: true, render: r => count(r.units), sort: r => r.units },
+              { key: 'units', label: 'Units', num: true, hideUnder: 'md', render: r => count(r.units), sort: r => r.units },
               { key: 'value', label: 'Value', num: true, render: r => money(r.value), sort: r => r.value },
             ]}
           />
@@ -241,10 +242,10 @@ export function OldestOpen({
               </Link>
             ),
           },
-          { key: 'customer', label: 'Customer', render: r => r.customer || '-' },
-          { key: 'reason', label: 'Reason', render: r => r.reason },
+          { key: 'customer', label: 'Customer', hideUnder: 'lg', render: r => r.customer || '-' },
+          { key: 'reason', label: 'Reason', hideUnder: 'md', wrap: true, render: r => r.reason },
           { key: 'status', label: 'Status', render: r => <Badge tone="amber">{statusLabel(r.status)}</Badge> },
-          { key: 'created', label: 'Raised', render: r => when(r.createdAt) },
+          { key: 'created', label: 'Raised', hideUnder: 'sm', render: r => when(r.createdAt) },
         ]}
       />
     </Section>

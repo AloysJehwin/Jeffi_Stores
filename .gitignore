@@ -148,6 +148,9 @@ graphify-out/.rebuild.lock
 graphify-out/.pending_changes
 graphify-out/needs_update
 graphify-out/.graph.tmp.json
+# Machine-local: absolute paths and file timestamps.
+graphify-out/cache/stat-index.json
+graphify-out/.graphify_python
 # Per-service graphs are cut from graphify-out/ (npm run graphify:split), so they never conflict.
 /*-service/graphify-out/
 /ai-platform/graphify-out/

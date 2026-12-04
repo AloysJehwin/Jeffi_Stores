@@ -40,7 +40,7 @@ describe('GET integrations/amazon-ads/connect', () => {
   it('bounces back with not_configured when no app or CRON_SECRET', async () => {
     vi.mocked(resolveOAuthApp).mockResolvedValue(null as any)
     let res = await GET(req())
-    expect(res.headers.get('location')).toBe('https://admin.shop.in/amazon-ads?connected=0&error=not_configured')
+    expect(res.headers.get('location')).toBe('https://admin.shop.in/amazon-ads?connected=0&provider=amazon_ads&error=not_configured')
     vi.mocked(resolveOAuthApp).mockResolvedValue({ source: 'own', app: { clientId: 'cid' } } as any)
     vi.stubEnv('CRON_SECRET', '')
     res = await GET(req())

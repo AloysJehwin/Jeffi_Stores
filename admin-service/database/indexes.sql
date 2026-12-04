@@ -1581,15 +1581,6 @@ CREATE INDEX shelf_stock_product_idx ON public.shelf_stock USING btree (product_
 
 
 --
--- Name: shelf_stock_unique; Type: INDEX; Schema: public; Owner: -
--- One shelf_stock row per (location, product, variant, sub_variant).
---
-
-CREATE UNIQUE INDEX IF NOT EXISTS shelf_stock_unique ON public.shelf_stock USING btree (location_id, product_id, variant_id, sub_variant_id);
-
-
-
---
 -- Name: shelf_stock_uniq_var_no_subvar; Type: INDEX; Schema: public; Owner: -
 -- PG14 treats NULLs as DISTINCT, so shelf_stock_unique does NOT prevent
 -- duplicates when sub_variant_id IS NULL. These partial unique indexes cover
@@ -1844,6 +1835,12 @@ CREATE INDEX IF NOT EXISTS idx_amazon_order_items_order ON public.amazon_order_i
 
 CREATE INDEX IF NOT EXISTS idx_amazon_order_items_sku ON public.amazon_order_items (sku);
 
+CREATE INDEX IF NOT EXISTS idx_amazon_finance_transactions_order ON public.amazon_finance_transactions (amazon_order_id) WHERE (amazon_order_id IS NOT NULL);
+
+CREATE INDEX IF NOT EXISTS idx_amazon_finance_transactions_posted ON public.amazon_finance_transactions (posted_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_amazon_finance_transactions_deferred_ref ON public.amazon_finance_transactions (deferred_transaction_id) WHERE (deferred_transaction_id IS NOT NULL);
+
 CREATE INDEX IF NOT EXISTS idx_aads_search_terms_term ON public.aads_search_terms (search_term, date);
 
 CREATE INDEX IF NOT EXISTS idx_aads_keywords_ad_group ON public.aads_keywords (ad_group_id);
@@ -1945,3 +1942,7 @@ CREATE INDEX idx_support_sessions_labels ON public.support_sessions USING gin (l
 CREATE INDEX idx_support_messages_reply_to ON public.support_messages USING btree (reply_to_id) WHERE (reply_to_id IS NOT NULL);
 CREATE INDEX idx_support_sessions_ai_reply_due ON public.support_sessions USING btree (ai_reply_due_at) WHERE (ai_reply_due_at IS NOT NULL);
 CREATE INDEX idx_support_sessions_remind_at ON public.support_sessions USING btree (remind_at) WHERE (remind_at IS NOT NULL AND reminded_at IS NULL);
+CREATE INDEX idx_support_message_parts_message ON public.support_message_parts USING btree (message_id);
+CREATE INDEX idx_support_messages_text_trgm ON public.support_messages USING gin (message public.gin_trgm_ops);
+CREATE UNIQUE INDEX idx_wa_quick_replies_shortcut ON public.wa_quick_replies USING btree (lower((shortcut)::text));
+CREATE INDEX idx_support_sessions_wa_phone10 ON public.support_sessions USING btree (right(regexp_replace((contact_phone)::text, '\D'::text, ''::text, 'g'::text), 10)) WHERE (((wa_provider)::text = 'meta'::text) AND (contact_phone IS NOT NULL));

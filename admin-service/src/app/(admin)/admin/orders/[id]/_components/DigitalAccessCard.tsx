@@ -92,8 +92,7 @@ export default function DigitalAccessCard({ orderId, initial }: { orderId: strin
                     {
                       key: 'revoke',
                       kind: 'revoke',
-                      danger: false,
-                      variant: 'danger',
+                      confirm: { title: 'Revoke access?', message: `The customer loses access to ${l.product_name}. You can grant it again.`, confirmLabel: 'Revoke', variant: 'danger' },
                       disabled: busy !== null,
                       busy: busy === 'revoke' + l.order_item_id,
                       onSelect: () => act('revoke', [l.order_item_id]),

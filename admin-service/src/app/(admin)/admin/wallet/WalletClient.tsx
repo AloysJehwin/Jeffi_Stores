@@ -255,7 +255,35 @@ export default function WalletClient({
         <div className="px-4 pb-4 sm:px-5">
           <ListFilters entity="wallet" fields={WALLET_FIELDS} search={WALLET_SEARCH} noun="Entries" exportable />
         </div>
-        <DataTable<LedgerEntry> bare mode="server" loadPage={loadPage} rows={ledger.rows} total={ledger.total} page={1} pageSize={ledger.pageSize} noun="entries" cols={cols} rowKey={e => e.id} exportKey="wallet" empty="No matching entries." />
+        <DataTable<LedgerEntry>
+          bare
+          mode="server"
+          loadPage={loadPage}
+          rows={ledger.rows}
+          total={ledger.total}
+          page={1}
+          pageSize={ledger.pageSize}
+          noun="entries"
+          cols={cols}
+          rowKey={e => e.id}
+          exportKey="wallet"
+          empty="No matching entries."
+          mobileCard={e => {
+            const cell = (key: string) => cols.find(c => c.key === key)!.render(e)
+            return (
+              <div className="mx-3 space-y-1.5 rounded-xl border border-border-default bg-surface-elevated px-3 py-3 text-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 [overflow-wrap:anywhere]">{cell('what')}</div>
+                  <span className="shrink-0 whitespace-nowrap tabular-nums">{cell('amount')}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                  {cell('date')}
+                  {cell('cat')}
+                </div>
+              </div>
+            )
+          }}
+        />
       </Card>
     </PageBody>
   )

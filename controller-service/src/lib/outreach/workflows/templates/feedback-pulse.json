@@ -1,0 +1,323 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "feedback-pulse",
+    "name": "Feedback pulse",
+    "description": "At 10:00 India time ask how an order went, with buttons for half the customers and an open question for the rest; unhappy answers alert your team.",
+    "category": "Feedback",
+    "trigger": "trigger.manual",
+    "requirements": []
+  },
+  "workflow": {
+    "name": "Feedback pulse",
+    "description": "At 10:00 India time ask how an order went, with buttons for half the customers and an open question for the rest; unhappy answers alert your team.",
+    "audience": "shopper",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.manual",
+          "label": "Start",
+          "config": {},
+          "position": {
+            "x": 0,
+            "y": 150
+          }
+        },
+        {
+          "id": "morning",
+          "type": "flow.wait_until",
+          "label": "Wait until 10:00",
+          "config": {
+            "mode": "time_of_day",
+            "time": "10:00"
+          },
+          "position": {
+            "x": 280,
+            "y": 150
+          }
+        },
+        {
+          "id": "split",
+          "type": "flow.split",
+          "label": "A/B",
+          "config": {
+            "percent": 50
+          },
+          "position": {
+            "x": 560,
+            "y": 150
+          }
+        },
+        {
+          "id": "buttons",
+          "type": "whatsapp.buttons",
+          "label": "Ask with buttons",
+          "config": {
+            "body": "How was your recent order?",
+            "buttons": [
+              "Great",
+              "Okay",
+              "Not good"
+            ],
+            "timeoutMinutes": 2880
+          },
+          "position": {
+            "x": 840,
+            "y": 0
+          }
+        },
+        {
+          "id": "great",
+          "type": "contact.tag",
+          "label": "Tag: happy",
+          "config": {
+            "tags": [
+              "happy"
+            ],
+            "mode": "add"
+          },
+          "position": {
+            "x": 1120,
+            "y": 0
+          }
+        },
+        {
+          "id": "open",
+          "type": "whatsapp.text",
+          "label": "Ask openly",
+          "config": {
+            "text": "Hi {{contact.name}}, how was your recent order? Tell us in your own words."
+          },
+          "position": {
+            "x": 840,
+            "y": 300
+          }
+        },
+        {
+          "id": "reply",
+          "type": "wait.reply",
+          "label": "Wait for reply",
+          "config": {
+            "timeoutMinutes": 2880
+          },
+          "position": {
+            "x": 1120,
+            "y": 300
+          }
+        },
+        {
+          "id": "mood",
+          "type": "ai.sentiment",
+          "label": "Mood",
+          "config": {
+            "text": "{{nodes.last_reply.text}}"
+          },
+          "position": {
+            "x": 1400,
+            "y": 300
+          }
+        },
+        {
+          "id": "alert",
+          "type": "notify.staff",
+          "label": "Alert the team",
+          "config": {
+            "title": "Unhappy customer: {{contact.name}}",
+            "message": "Said: {{nodes.last_reply.text}}",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 1680,
+            "y": 150
+          }
+        },
+        {
+          "id": "good",
+          "type": "end",
+          "label": "Positive",
+          "config": {
+            "outcome": "positive"
+          },
+          "position": {
+            "x": 1680,
+            "y": 0
+          }
+        },
+        {
+          "id": "okay",
+          "type": "end",
+          "label": "Neutral",
+          "config": {
+            "outcome": "neutral"
+          },
+          "position": {
+            "x": 1680,
+            "y": 300
+          }
+        },
+        {
+          "id": "unhappy",
+          "type": "end",
+          "label": "Unhappy",
+          "config": {
+            "outcome": "unhappy"
+          },
+          "position": {
+            "x": 1960,
+            "y": 150
+          }
+        },
+        {
+          "id": "silent",
+          "type": "end",
+          "label": "No answer",
+          "config": {
+            "outcome": "no_answer"
+          },
+          "position": {
+            "x": 1120,
+            "y": 450
+          }
+        },
+        {
+          "id": "unsent",
+          "type": "flow.stop",
+          "label": "Message not sent",
+          "config": {
+            "reason": "The question was not sent: {{nodes.open.error}}"
+          },
+          "position": {
+            "x": 840,
+            "y": 450
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>morning",
+          "from": "start",
+          "fromPort": "out",
+          "to": "morning"
+        },
+        {
+          "id": "morning.out>split",
+          "from": "morning",
+          "fromPort": "out",
+          "to": "split"
+        },
+        {
+          "id": "split.a>buttons",
+          "from": "split",
+          "fromPort": "a",
+          "to": "buttons"
+        },
+        {
+          "id": "split.b>open",
+          "from": "split",
+          "fromPort": "b",
+          "to": "open"
+        },
+        {
+          "id": "buttons.Great>great",
+          "from": "buttons",
+          "fromPort": "Great",
+          "to": "great"
+        },
+        {
+          "id": "buttons.Okay>okay",
+          "from": "buttons",
+          "fromPort": "Okay",
+          "to": "okay"
+        },
+        {
+          "id": "buttons.Not good>alert",
+          "from": "buttons",
+          "fromPort": "Not good",
+          "to": "alert"
+        },
+        {
+          "id": "buttons.timeout>silent",
+          "from": "buttons",
+          "fromPort": "timeout",
+          "to": "silent"
+        },
+        {
+          "id": "great.ok>good",
+          "from": "great",
+          "fromPort": "ok",
+          "to": "good"
+        },
+        {
+          "id": "great.error>good",
+          "from": "great",
+          "fromPort": "error",
+          "to": "good"
+        },
+        {
+          "id": "open.ok>reply",
+          "from": "open",
+          "fromPort": "ok",
+          "to": "reply"
+        },
+        {
+          "id": "open.error>unsent",
+          "from": "open",
+          "fromPort": "error",
+          "to": "unsent"
+        },
+        {
+          "id": "reply.reply>mood",
+          "from": "reply",
+          "fromPort": "reply",
+          "to": "mood"
+        },
+        {
+          "id": "reply.timeout>silent",
+          "from": "reply",
+          "fromPort": "timeout",
+          "to": "silent"
+        },
+        {
+          "id": "mood.positive>good",
+          "from": "mood",
+          "fromPort": "positive",
+          "to": "good"
+        },
+        {
+          "id": "mood.neutral>okay",
+          "from": "mood",
+          "fromPort": "neutral",
+          "to": "okay"
+        },
+        {
+          "id": "mood.negative>alert",
+          "from": "mood",
+          "fromPort": "negative",
+          "to": "alert"
+        },
+        {
+          "id": "alert.ok>unhappy",
+          "from": "alert",
+          "fromPort": "ok",
+          "to": "unhappy"
+        },
+        {
+          "id": "alert.error>unhappy",
+          "from": "alert",
+          "fromPort": "error",
+          "to": "unhappy"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [],
+    "lists": [],
+    "templates": [],
+    "workflows": [],
+    "secrets": []
+  }
+}

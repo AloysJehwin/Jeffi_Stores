@@ -1,6 +1,7 @@
 import { cloudMedia, cloudTemplate, cloudText, isMetaTemplateRef, parseMetaTemplateRef } from '@jeffi/api-contracts'
 import { withReplyContext, cloudReaction } from './reply-context'
 import { downloadMedia, markMessageRead, MetaGraphError, sendCloudMessage, uploadMedia } from '@/lib/messaging/meta-graph'
+import { oggOpusChannels, webmOpusToOgg } from '@/lib/messaging/ogg-opus'
 import type { TenantSender } from '@/lib/messaging/tenant-senders'
 import type { WhatsAppProvider } from './types'
 
@@ -66,6 +67,17 @@ async function watch<T>(p: Promise<T>, own: boolean): Promise<T> {
   }
 }
 
+/** A recorded voice note as mono OGG/Opus (what WhatsApp shows as a voice note), or null: webm is remuxed, ogg checked; stereo or anything else stays a plain file. */
+function voiceOgg(rawMime: string, bytes: Buffer): Buffer | null {
+  const mime = (rawMime || '').split(';')[0].trim().toLowerCase()
+  if (mime === 'audio/webm') {
+    const out = webmOpusToOgg(bytes)
+    return out && out.channels === 1 ? out.bytes : null
+  }
+  if (mime === 'audio/ogg') return oggOpusChannels(bytes) === 1 ? bytes : null
+  return null
+}
+
 function build(get: () => { token: string; phoneId: string; from: string }, own = false): WhatsAppProvider {
   const need = () => {
     const c = get()
@@ -98,18 +110,33 @@ function build(get: () => { token: string; phoneId: string; from: string }, own 
     async sendMedia(toE164, media, opts) {
       const c = need()
       let bytes = await mediaBytes(media)
-      const plan = metaMediaPlan(media.mime, bytes.length, { sticker: media.sticker })
+      let plan = metaMediaPlan(media.mime, bytes.length, { sticker: media.sticker })
+      let voiceNote = false
+      let voiceName: string | undefined
+      if (media.voice) {
+        const voiced = voiceOgg(media.mime, bytes)
+        if (voiced) {
+          bytes = voiced
+          plan = metaMediaPlan('audio/ogg', bytes.length)
+          voiceNote = plan.kind === 'audio'
+          voiceName = (media.filename || 'voice').replace(/\.[a-z0-9]+$/i, '') + '.ogg'
+        }
+      }
       if (plan.convertToJpeg) bytes = await toJpeg(bytes)
-      const filename = media.filename || media.s3?.key.split('/').pop() || (plan.kind === 'document' ? 'document' : 'file')
+      const filename = voiceName || media.filename || media.s3?.key.split('/').pop() || (plan.kind === 'document' ? 'document' : 'file')
       const id = await watch(uploadMedia(c.phoneId, c.token, bytes, plan.mime, filename), own)
       if (plan.kind === 'sticker') return sendCloudMessage(c.phoneId, c.token, withReplyContext({ messaging_product: 'whatsapp', recipient_type: 'individual', to: toE164.replace(/^\+/, ''), type: 'sticker', sticker: { id } }, opts?.replyTo))
       const kind = plan.kind as 'image' | 'video' | 'audio' | 'document'
-      return sendCloudMessage(c.phoneId, c.token, withReplyContext(cloudMedia(toE164, kind, { id }, { caption: CAPTIONED.has(plan.kind) ? media.caption : undefined, filename: kind === 'document' ? filename : undefined }), opts?.replyTo))
+      return sendCloudMessage(c.phoneId, c.token, withReplyContext(cloudMedia(toE164, kind, { id }, { caption: CAPTIONED.has(plan.kind) ? media.caption : undefined, filename: kind === 'document' ? filename : undefined, voice: voiceNote }), opts?.replyTo))
     },
-    async markRead(providerMessageId) {
+    async sendRaw(toE164, message, opts) {
+      const c = need()
+      return watch(sendCloudMessage(c.phoneId, c.token, withReplyContext({ messaging_product: 'whatsapp', recipient_type: 'individual', to: toE164.replace(/^\+/, ''), ...message }, opts?.replyTo)), own)
+    },
+    async markRead(providerMessageId, opts) {
       const c = get()
       if (!c.token || !c.phoneId || !providerMessageId.startsWith('wamid.')) return
-      await markMessageRead(c.phoneId, c.token, providerMessageId).catch(() => {})
+      await markMessageRead(c.phoneId, c.token, providerMessageId, { typing: opts?.typing }).catch(() => {})
     },
     async downloadMedia(mediaId) {
       const c = need()

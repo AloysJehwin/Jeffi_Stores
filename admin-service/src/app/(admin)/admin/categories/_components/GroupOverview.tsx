@@ -109,6 +109,7 @@ export default function GroupOverview({ dim }: { dim: 'category' | 'brand' }) {
             cols={[
               {
                 key: 'name',
+                wrap: true,
                 label: dim === 'category' ? 'Category' : 'Brand',
                 render: r => (
                   <Link href={ap(`${base}/${r.id}/view`)} className="text-foreground hover:text-accent-500">
@@ -121,13 +122,14 @@ export default function GroupOverview({ dim }: { dim: 'category' | 'brand' }) {
                 key: 'products',
                 label: 'Products',
                 num: true,
+                hideUnder: 'md',
                 render: r => count(r.activeProducts),
                 sort: r => r.activeProducts,
               },
-              { key: 'stock', label: 'Stock', num: true, render: r => money(r.stockValue), sort: r => r.stockValue },
+              { key: 'stock', label: 'Stock', num: true, hideUnder: 'sm', render: r => money(r.stockValue), sort: r => r.stockValue },
               { key: 'sales', label: 'Sales', num: true, render: r => money(r.sales), sort: r => r.sales },
-              { key: 'chg', label: 'vs prev', num: true, render: r => pct(delta(r.sales, r.prevSales), 0) },
-              { key: 'margin', label: 'Margin', num: true, render: r => pct(r.margin, 0) },
+              { key: 'chg', label: 'vs prev', num: true, hideUnder: 'sm', render: r => pct(delta(r.sales, r.prevSales), 0) },
+              { key: 'margin', label: 'Margin', num: true, hideUnder: 'sm', render: r => pct(r.margin, 0) },
             ]}
           />
         </Section>

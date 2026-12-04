@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { ShieldOff, Trash2 } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import { useActionToast } from '@/components/admin/kit'
 import { Badge, Section, Table, api, btnPrimary, inputCls, when } from '@/components/admin/channels/ui'
 
@@ -75,6 +76,7 @@ function Add({ placeholder, cta, busy, onSubmit }: { placeholder: string; cta: s
 export default function Creators() {
   const canWrite = useCanWrite('social')
   const toast = useActionToast()
+  const confirm = useConfirm()
   const [d, setD] = useState<Overview | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -91,6 +93,17 @@ export default function Creators() {
     toast.result(r, { success: (r.data as any).message })
     if (r.ok) setTick(t => t + 1)
     return r.ok
+  }
+
+  async function revoke(network: 'instagram' | 'facebook', p: Perm) {
+    const who = p.creator ? (network === 'instagram' ? `@${p.creator}` : p.creator) : p.creatorId!
+    if (!(await confirm({ title: 'Revoke permission?', message: `The partnership-ad permission for ${who} is revoked.`, confirmLabel: 'Revoke', variant: 'danger' }))) return
+    await act(network === 'instagram' ? { network, action: 'revoke_ad_permission', creatorId: p.creatorId! } : { network, action: 'revoke_ad_permission', partnerPageId: p.creatorId! })
+  }
+
+  async function removeCreator({ id, username }: Creator) {
+    if (!(await confirm({ title: 'Remove this creator?', message: `${username ? `@${username}` : id} is removed from your approved creators.`, confirmLabel: 'Remove', variant: 'danger' }))) return
+    await act({ network: 'instagram', action: 'remove', creatorId: id })
   }
 
   if (error) return <p className="text-sm text-red-500">{error}</p>
@@ -132,7 +145,7 @@ export default function Creators() {
               variant="danger"
               label="Revoke"
               disabled={busy}
-              onClick={() => act(network === 'instagram' ? { network, action: 'revoke_ad_permission', creatorId: p.creatorId! } : { network, action: 'revoke_ad_permission', partnerPageId: p.creatorId! })}
+              onClick={() => revoke(network, p)}
             />
           </div>
         ) : null,
@@ -164,7 +177,7 @@ export default function Creators() {
                 render: c =>
                   canWrite ? (
                     <div className="flex justify-end">
-                      <IconButton icon={Trash2} size="sm" variant="danger" label="Remove" disabled={busy} onClick={() => act({ network: 'instagram', action: 'remove', creatorId: c.id })} />
+                      <IconButton icon={Trash2} size="sm" variant="danger" label="Remove" disabled={busy} onClick={() => removeCreator(c)} />
                     </div>
                   ) : null,
               },

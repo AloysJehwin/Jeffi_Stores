@@ -14,6 +14,7 @@ import { EmptyState, ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
+import { oauthFailureText, oauthNetworkName } from '@/lib/integrations/oauth-networks'
 import type { MarketplaceConnectionStatus } from '@/lib/marketplace/connection-route'
 import AjioReportImport from './AjioReportImport'
 import ConnectPanel, { modeBadge } from './ConnectPanel'
@@ -45,7 +46,7 @@ const TABS: { id: Tab; label: string }[] = [
 const tabsFor = (channel: Channel) => (channel === 'ajio' ? [TABS[0], { id: 'import' as Tab, label: 'Import reports' }, ...TABS.slice(1)] : TABS)
 
 const INFO: Record<Channel, { title: string; description: string }> = {
-  myntra: { title: 'Myntra', description: 'Orders and returns Myntra sends, packing and stock; listings and settlements by file' },
+  myntra: { title: 'Myntra', description: 'Orders, returns, packing, stock, payouts and listing sheets through the Seller API' },
   ajio: { title: 'AJIO', description: 'Orders and returns from AJIO reports, the stock file, listings and settlements' },
   flipkart: { title: 'Flipkart', description: 'Flipkart shipments, labels and dispatch, listings, stock, returns and settlements' },
 }
@@ -99,8 +100,7 @@ export default function MarketplaceConsole({ channel }: { channel: Channel }) {
     signInReported.current = true
     if (connected === '1') toast.result({ ok: true, text: `${info.title} connected.` })
     else {
-      const error = sp.get('error') ?? ''
-      toast.error(SIGN_IN_ERRORS[error] || error || 'Sign-in failed.')
+      toast.error(oauthFailureText(oauthNetworkName(sp.get('provider'), info.title), sp.get('error'), SIGN_IN_ERRORS))
       setGearOpen(true)
     }
   }, [sp, info.title, toast])

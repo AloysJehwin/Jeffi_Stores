@@ -64,6 +64,16 @@ export function verifyAdminState(state: string): AdminOAuthState | null {
   }
 }
 
+// The provider an unverified (e.g. expired) state names. Only to label a failure, never to trust.
+export function stateProvider(state: string | null): string | null {
+  try {
+    const p = JSON.parse(Buffer.from((state ?? '').split('.')[0], 'base64url').toString('utf8'))
+    return typeof p?.provider === 'string' ? p.provider : null
+  } catch {
+    return null
+  }
+}
+
 // The signed state carries a tenant-stamped returnBase, but the callback is cross-site and
 // unauthenticated, so the host is trusted only when it exactly matches an admin host the verified
 // tenantId resolves to on the server. Returns the approved origin, or null to fall back to default.

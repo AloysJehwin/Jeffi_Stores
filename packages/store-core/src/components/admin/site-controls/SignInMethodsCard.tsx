@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import Toggle from '@/components/ui/Toggle'
 import { Badge, CopyValue, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit'
@@ -77,6 +78,7 @@ function ProviderCard({
   const p = initial.provider
   const copy = COPY[p]
   const { showToast } = useToast()
+  const confirm = useConfirm()
   const canWrite = useCanWrite('settings:write')
   const [m, setM] = useState(initial)
   const [values, setValues] = useState<Record<Field, string>>({ ...EMPTY, clientId: initial.clientId, teamId: initial.teamId, keyId: initial.keyId })
@@ -119,6 +121,7 @@ function ProviderCard({
   }
 
   async function remove() {
+    if (!(await confirm({ title: `Remove ${SOCIAL_LABEL[p]} keys?`, message: `Your saved ${SOCIAL_LABEL[p]} sign-in keys are deleted.`, confirmLabel: 'Remove', variant: 'danger' }))) return
     if (await call('DELETE')) showToast('Removed', 'success')
   }
 

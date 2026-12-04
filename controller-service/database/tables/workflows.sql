@@ -25,7 +25,13 @@ CREATE TABLE IF NOT EXISTS public.workflows (
     archived_at timestamp with time zone,
     -- WP1.5: versions
     draft_rev integer NOT NULL DEFAULT 0,              -- raised on every draft write; PATCH sends the one it edited
-    draft_saved_by text                                -- who made the last draft write (shown on a conflict)
+    draft_saved_by text,                               -- who made the last draft write (shown on a conflict)
+    -- WP2.3: webhook test URL
+    test_listen_until timestamp with time zone,        -- a POST to the trigger's /test URL is captured as the sample until then
+    test_sample jsonb,                                 -- the last captured call { body, headers, at }
+    -- WP4.3: organise
+    tags text[] NOT NULL DEFAULT '{}',                 -- free labels for the list filter
+    folder text                                        -- one folder name, NULL = none
 );
 
 CREATE TABLE IF NOT EXISTS public.workflow_versions (
@@ -61,11 +67,14 @@ CREATE TABLE IF NOT EXISTS public.workflow_runs (
     finished_at timestamp with time zone,
     execution_id uuid,                                 -- the execution that started it (NULL for event, webhook and list-trigger runs)
     is_test boolean NOT NULL DEFAULT false,            -- started by a test execution (pinned outputs apply only here)
+    is_dry boolean NOT NULL DEFAULT false,             -- WP3.2: a dry run sends nothing (channel nodes render what they would send)
     parent_run_id uuid,                                -- the run this one re-runs
     admitted_at timestamp with time zone,              -- when it passed the workflow's concurrency and rate limits (its first step)
     lease_token uuid,                                  -- fencing token set by claim(); every write of an advancer carries it
     advance_errors integer NOT NULL DEFAULT 0,         -- consecutive advances that threw; 5 fails the run
-    last_advance_error text
+    last_advance_error text,
+    annotation jsonb,                                  -- WP3.4: { note?, tags?, by, at }; an annotated run is kept past retention
+    meta jsonb                                         -- WP3.4: searchable key-values saved by run.meta nodes
 );
 
 CREATE SEQUENCE IF NOT EXISTS public.workflow_steps_id_seq START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1;
@@ -83,7 +92,8 @@ CREATE TABLE IF NOT EXISTS public.workflow_steps (
     started_at timestamp with time zone NOT NULL DEFAULT now(),
     finished_at timestamp with time zone,
     seq integer,                                       -- the run's step count when this node ran; ties log lines to the step
-    attempt integer NOT NULL DEFAULT 1                 -- 2.. for a node's retries
+    attempt integer NOT NULL DEFAULT 1,                -- 2.. for a node's retries
+    branch_id uuid                                     -- the parallel branch that ran it; NULL outside a fork
 );
 
 -- An execution starts one published version for a set of subjects with the inputs the workflow needs: rows typed or
@@ -101,6 +111,7 @@ CREATE TABLE IF NOT EXISTS public.workflow_executions (
     started integer NOT NULL DEFAULT 0,
     cursor text,                                       -- kind 'list': the last contact id started
     scheduled_at timestamp with time zone NOT NULL DEFAULT now(),
+    dry boolean NOT NULL DEFAULT false,                -- WP3.2: a dry test execution, nothing is sent
     repeat text,                                       -- NULL | daily | weekly
     parent_id uuid,                                    -- the execution a repeat came from
     error text,
@@ -136,6 +147,7 @@ CREATE TABLE IF NOT EXISTS public.workflow_settings (
     id text NOT NULL DEFAULT 'global',
     retention_days integer NOT NULL DEFAULT 30,
     alert_on_failure boolean NOT NULL DEFAULT false,
+    error_workflow_id uuid,                            -- WP2.4: runs this workflow when any workflow's run fails (a workflow's own setting wins)
     last_cleanup_at timestamp with time zone,
     last_cleanup jsonb,
     updated_by text,

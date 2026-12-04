@@ -8,14 +8,18 @@ import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
+import { SearchPicker } from '../workflows/Inspector'
 import { WF_API, type WorkflowGlobalSettings } from '../workflows/types'
+import ConnectionsPanel from './ConnectionsPanel'
 
-/** The Settings tab: run-history retention, failure alerts, cleanup and the names of the secrets HTTP headers can use. */
+/** The Settings tab: run-history retention, failure alerts, the default error workflow, cleanup and the names of the secrets HTTP headers can use. */
 export default function WorkflowSettingsClient() {
   const toast = useActionToast()
   const [settings, setSettings] = useState<WorkflowGlobalSettings | null>(null)
   const [days, setDays] = useState('')
   const [alertAll, setAlertAll] = useState(false)
+  const [errorWf, setErrorWf] = useState('')
+  const [workflows, setWorkflows] = useState<{ id: string; name: string; status: string }[]>([])
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [cleaning, setCleaning] = useState(false)
@@ -29,27 +33,34 @@ export default function WorkflowSettingsClient() {
     setSettings(data.settings)
     setDays(String(data.settings.retentionDays))
     setAlertAll(data.settings.alertOnFailure)
+    setErrorWf(data.settings.errorWorkflowId ?? '')
   }, [])
   const loadSecrets = useCallback(async () => {
     const { ok, data } = await api<{ secrets: string[] }>(`${WF_API}/secrets`)
     if (ok) setSecrets(data.secrets)
     else toast.error(data.error || 'Could not load the secrets')
   }, [toast])
+  const loadWorkflows = useCallback(async () => {
+    const { ok, data } = await api<{ workflows?: { id: string; name: string; status: string }[] }>(WF_API)
+    if (ok) setWorkflows(data.workflows ?? [])
+  }, [])
   useEffect(() => {
     loadSettings()
     loadSecrets()
-  }, [loadSettings, loadSecrets])
+    loadWorkflows()
+  }, [loadSettings, loadSecrets, loadWorkflows])
 
   const n = Number(days)
   const daysOk = Number.isInteger(n) && n >= 1 && n <= 3650
 
   async function save() {
     setSaving(true)
-    const { ok, data } = await api<{ settings: WorkflowGlobalSettings }>(`${WF_API}/settings`, { method: 'PUT', json: { retentionDays: n, alertOnFailure: alertAll } })
+    const { ok, data } = await api<{ settings: WorkflowGlobalSettings }>(`${WF_API}/settings`, { method: 'PUT', json: { retentionDays: n, alertOnFailure: alertAll, ...(errorWf !== (settings?.errorWorkflowId ?? '') ? { errorWorkflowId: errorWf || null } : {}) } })
     setSaving(false)
     if (!ok) return toast.error(data.error || 'Could not save the settings')
     toast.success('Settings saved')
     setSettings(data.settings)
+    setErrorWf(data.settings.errorWorkflowId ?? '')
   }
   async function cleanup() {
     setCleaning(true)
@@ -94,6 +105,9 @@ export default function WorkflowSettingsClient() {
               <Toggle checked={alertAll} onChange={setAlertAll} label="Alert on every failed run" />
               <span className="text-xs text-foreground-muted">A bell notification for all workflows</span>
             </div>
+            <FormField label="Default error workflow" htmlFor="wf-error-workflow" hint='Runs when any workflow fails and has no error workflow of its own. It must start with "On workflow error".'>
+              <SearchPicker label="Default error workflow" value={errorWf} onChange={setErrorWf} clearable options={workflows.map(w => ({ value: w.id, label: w.name, hint: w.status === 'active' ? undefined : w.status }))} placeholder="Search workflows…" />
+            </FormField>
             <p className="text-xs text-foreground-muted">{last ? `Last cleanup: ${when(last.at)}, removed ${last.runs} runs and ${last.executions} executions` : 'No cleanup yet'}</p>
             <FormButton type="button" pending={saving} pendingLabel="Saving…" disabled={!daysOk} onClick={save}>Save</FormButton>
           </div>
@@ -114,6 +128,8 @@ export default function WorkflowSettingsClient() {
           </ul>
         )}
       </Card>
+
+      <ConnectionsPanel />
     </div>
   )
 }

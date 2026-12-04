@@ -294,7 +294,7 @@ function AgentCard({ contact: c, agent, canWrite, busy, reason, setReason, act }
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-xs text-foreground-muted border-b border-border-default">
+                  <tr className="text-left text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
                     <th className="py-1.5 pr-3">Kind</th>
                     <th className="py-1.5 pr-3">Due</th>
                     <th className="py-1.5 pr-3">Status</th>

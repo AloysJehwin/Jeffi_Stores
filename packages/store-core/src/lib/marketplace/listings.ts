@@ -220,6 +220,39 @@ export interface SubmitOutcome {
   skipped: { key: string; reason: string }[]
 }
 
+/** Listing row ids by unit key. Units without a mapping are mapped to their own SKU first. */
+async function listingIdsFor(channel: MarketplaceChannel, units: SellableUnit[]): Promise<Map<string, string>> {
+  const unmapped = units.filter(u => !u.listing?.marketplaceSku)
+  if (unmapped.length) await saveListingMappings(channel, unmapped.map(u => ({ key: u.key, marketplaceSku: u.ourSku, styleId: null })))
+  const rows = await queryMany<{ id: string; key: string }>(
+    `SELECT id, product_id::text || ':' || COALESCE(variant_id::text, '') || ':' || COALESCE(sub_variant_id::text, '') AS key
+       FROM marketplace_listings WHERE channel = $1 AND product_id = ANY($2::uuid[])`,
+    [channel, [...new Set(units.map(u => u.productId))]]
+  )
+  return new Map(rows.map(r => [r.key, r.id]))
+}
+
+/** Opens the task the sync cron polls and marks its units submitted. */
+async function recordTask(channel: MarketplaceChannel, taskId: string, units: SellableUnit[], ids: Map<string, string>): Promise<void> {
+  const listingIds = units.map(u => ids.get(u.key)).filter((x): x is string => !!x)
+  await query(
+    `INSERT INTO marketplace_listing_tasks (channel, task_id, kind, status, row_count, listing_ids) VALUES ($1, $2, 'submit', 'pending', $3, $4::uuid[])
+     ON CONFLICT (channel, task_id) DO UPDATE SET status = 'pending', row_count = EXCLUDED.row_count, listing_ids = EXCLUDED.listing_ids, submitted_at = now(), completed_at = NULL`,
+    [channel, taskId, units.length, listingIds]
+  )
+  await query(
+    `UPDATE marketplace_listings l SET status = 'submitted', last_task_id = $2, issues = '[]'::jsonb, listed_price = u.price, listed_mrp = u.mrp, updated_at = now()
+       FROM jsonb_to_recordset($3::jsonb) AS u(id uuid, price numeric, mrp numeric)
+      WHERE l.id = u.id AND l.channel = $1`,
+    [channel, taskId, JSON.stringify(units.map(u => ({ id: ids.get(u.key), price: u.price, mrp: u.mrp })).filter(x => x.id))]
+  )
+}
+
+/** For a submission made outside submitUnits, such as an uploaded catalogue sheet. */
+export async function recordSubmittedUnits(channel: MarketplaceChannel, taskId: string, units: SellableUnit[]): Promise<void> {
+  await recordTask(channel, taskId, units, await listingIdsFor(channel, units))
+}
+
 /** Submits units in the marketplace's batch size; each batch becomes a task the sync cron polls. */
 export async function submitUnits(
   channel: MarketplaceChannel,
@@ -241,36 +274,14 @@ export async function submitUnits(
     return false
   })
   if (!ready.length) return { tasks: [], submitted: 0, skipped }
-  // Units submitted without a mapping are mapped to their own SKU first.
-  const unmapped = ready.filter(u => !u.listing?.marketplaceSku)
-  if (unmapped.length) await saveListingMappings(channel, unmapped.map(u => ({ key: u.key, marketplaceSku: u.ourSku, styleId: null })))
-  const ids = new Map(
-    (
-      await queryMany<{ id: string; key: string }>(
-        `SELECT id, product_id::text || ':' || COALESCE(variant_id::text, '') || ':' || COALESCE(sub_variant_id::text, '') AS key
-           FROM marketplace_listings WHERE channel = $1 AND product_id = ANY($2::uuid[])`,
-        [channel, [...new Set(ready.map(u => u.productId))]]
-      )
-    ).map(r => [r.key, r.id])
-  )
+  const ids = await listingIdsFor(channel, ready)
   const size = resolveEndpoints(channel, creds).batch.listings
   const tasks: string[] = []
   let submitted = 0
   for (const batch of chunk(ready, size)) {
     const rows = batch.map(u => listingRowFor({ ...u, listing: u.listing ?? null }))
     const { taskId } = await adapter.submitListings(rows)
-    const listingIds = batch.map(u => ids.get(u.key)).filter((x): x is string => !!x)
-    await query(
-      `INSERT INTO marketplace_listing_tasks (channel, task_id, kind, status, row_count, listing_ids) VALUES ($1, $2, 'submit', 'pending', $3, $4::uuid[])
-       ON CONFLICT (channel, task_id) DO UPDATE SET status = 'pending', row_count = EXCLUDED.row_count, listing_ids = EXCLUDED.listing_ids, submitted_at = now(), completed_at = NULL`,
-      [channel, taskId, batch.length, listingIds]
-    )
-    await query(
-      `UPDATE marketplace_listings l SET status = 'submitted', last_task_id = $2, issues = '[]'::jsonb, listed_price = u.price, listed_mrp = u.mrp, updated_at = now()
-         FROM jsonb_to_recordset($3::jsonb) AS u(id uuid, price numeric, mrp numeric)
-        WHERE l.id = u.id AND l.channel = $1`,
-      [channel, taskId, JSON.stringify(batch.map(u => ({ id: ids.get(u.key), price: u.price, mrp: u.mrp })).filter(x => x.id))]
-    )
+    await recordTask(channel, taskId, batch, ids)
     tasks.push(taskId)
     submitted += batch.length
   }

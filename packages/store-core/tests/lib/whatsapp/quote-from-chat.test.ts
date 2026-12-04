@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const m = vi.hoisted(() => ({ queryMany: vi.fn(), aiChat: vi.fn(), aiAllowed: vi.fn(), docFetch: vi.fn(), getMessage: vi.fn(), matchItems: vi.fn(), draftQuotation: vi.fn(), sendDoc: vi.fn(), getFileRow: vi.fn(), readBytes: vi.fn(), readAttachment: vi.fn(), followUp: vi.fn() }))
+const m = vi.hoisted(() => ({ queryMany: vi.fn(), aiChat: vi.fn(), aiAllowed: vi.fn(), docFetch: vi.fn(), getMessage: vi.fn(), matchItems: vi.fn(), draftQuotation: vi.fn(), sendDoc: vi.fn(), getFileRow: vi.fn(), readBytes: vi.fn(), readAttachment: vi.fn(), followUp: vi.fn(), byRetailer: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ queryMany: m.queryMany, queryOne: vi.fn(), query: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/support/events', () => ({ publishSupportEvent: vi.fn() }))
@@ -20,6 +20,8 @@ vi.mock('@/lib/support/wa-ai/quote-draft', () => ({
 vi.mock('@/lib/support/inbox/send', () => ({ sendDocumentToChat: m.sendDoc }))
 vi.mock('@/lib/drive/files', () => ({ getFileRow: m.getFileRow, readFileBytes: m.readBytes }))
 vi.mock('@/lib/admin-agent/files', () => ({ readAttachment: m.readAttachment }))
+vi.mock('@/lib/whatsapp/cart', () => ({ catalogByRetailerId: m.byRetailer }))
+vi.mock('@/lib/whatsapp/thread', () => ({ threadSessionIds: async (id: string) => [id, 'older'] }))
 vi.mock('@/lib/whatsapp/quote-followups', () => ({ followUpQuote: m.followUp }))
 
 import { draftQuoteFromMessages, createQuotationFromChat, lineStatus, normaliseQuoteRead } from '@/lib/whatsapp/quote-from-chat'
@@ -204,5 +206,34 @@ describe('createQuotationFromChat', () => {
     m.sendDoc.mockRejectedValue(new InboxError('The 24-hour window is closed.', 409, 'window_closed'))
     await expect(createQuotationFromChat(session, admin, { items, send: true }, agent)).rejects.toMatchObject({ status: 409, code: 'window_closed', message: expect.stringContaining('QT-1 was created') })
     expect(m.followUp).not.toHaveBeenCalled()
+  })
+})
+
+describe('draftQuoteFromMessages with a cart', () => {
+  const cart = { type: 'cart', catalogId: 'c', note: null, total: 30, currency: 'INR', items: [
+    { retailerId: 'SKU-1', quantity: 3, price: 10, currency: 'INR', productId: 'p1', variantId: null, name: 'Nail', sku: 'SKU-1', imageUrl: null },
+    { retailerId: 'GONE', quantity: 1, price: null, currency: null, productId: null, variantId: null, name: null, sku: null, imageUrl: null },
+  ] }
+  const known = { ...cm(1, 'p1'), variantId: 'v1', unit: 'kg', name: 'Nail 1 kg' }
+
+  it('builds lines from the cart without the AI', async () => {
+    m.getMessage.mockResolvedValue(msg('c1', { text: 'Cart: 2 item(s)', payloads: [cart] }))
+    m.byRetailer.mockResolvedValue(new Map([['SKU-1', known]]))
+    const out = await draftQuoteFromMessages(session, ['c1'])
+    expect(m.aiChat).not.toHaveBeenCalled()
+    expect(m.aiAllowed).not.toHaveBeenCalled()
+    expect(out.lines).toHaveLength(2)
+    expect(out.lines[0]).toMatchObject({ key: 'c0', status: 'matched', qty: 3, unit: 'kg', pick: { productId: 'p1', variantId: 'v1' }, matches: [known] })
+    expect(out.lines[1]).toMatchObject({ status: 'unmatched', pick: null, matches: [], name: 'GONE' })
+  })
+
+  it('runs the AI on the other text and appends the cart lines', async () => {
+    m.getMessage.mockImplementation(async (id: string) => (id === 'c1' ? msg('c1', { text: 'Cart: 2 item(s)', payloads: [cart] }) : msg('m2')))
+    m.byRetailer.mockResolvedValue(new Map([['SKU-1', known]]))
+    m.aiChat.mockResolvedValue({ content: JSON.stringify({ summary: 'Nails', lines: [{ text: 'hammer', name: 'hammer', qty: 1 }] }) })
+    m.matchItems.mockImplementation(async (items: any[]) => items.map(i => ({ ...i, matches: [cm(0.95, 'h1')] })))
+    const out = await draftQuoteFromMessages(session, ['c1', 'm2'])
+    expect(m.aiChat.mock.calls[0][0].messages[1].content).not.toContain('Cart:')
+    expect(out.lines.map(l => l.key)).toEqual(['l0', 'c0', 'c1'])
   })
 })

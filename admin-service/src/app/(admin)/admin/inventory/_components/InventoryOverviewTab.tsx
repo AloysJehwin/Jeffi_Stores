@@ -560,12 +560,13 @@ export default function InventoryOverviewTab() {
   ]
 
   const deadCols: Col<Overview['dead'][number]>[] = [
-    { key: 'sku', label: 'SKU', render: r => <span className="text-foreground">{label(r)}</span>, sort: r => r.name },
+    { key: 'sku', label: 'SKU', wrap: true, render: r => <span className="text-foreground">{label(r)}</span>, sort: r => r.name },
     { key: 'qty', label: 'On hand', num: true, render: r => qtyFmt(r.qty), sort: r => r.qty },
     { key: 'value', label: 'Value at cost', num: true, render: r => money(r.value), sort: r => r.value },
     {
       key: 'last',
       label: 'Last sale',
+      hideUnder: 'sm',
       render: r => (r.last_sale ? dateFmt(r.last_sale) : <span className="text-foreground-muted">Over 90 days</span>),
     },
   ]

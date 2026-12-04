@@ -1,6 +1,7 @@
 'use client'
 
-import { Empty, Section, Table, count, money, type Col } from '@/components/admin/channels/ui'
+import { Empty, Section, count, money, type Col } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { BehaviourData, PageRow } from '@/lib/traffic/types'
 import { Donut, HBars, Heatmap, PALETTE } from '@/components/admin/traffic/charts'
 import { Note, rateText, ratio } from './shared'

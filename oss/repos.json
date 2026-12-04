@@ -32,14 +32,15 @@
       "include": [
         "package.json", "package-lock.json", "tsconfig.json", "tsconfig.services.json",
         "vitest.config.ts", "vitest.integration.config.ts", "playwright.config.ts",
-        ".eslintrc.services.cjs", ".editorconfig", ".gitignore", ".prettierrc.json", ".prettierignore", ".env.example",
+        ".eslintrc.services.cjs", ".editorconfig", ".gitignore", ".env.example",
         "scripts/db-files.mjs", "scripts/check-api-test-mirror.mjs", "scripts/gen-admin-manifest.ts",
         "scripts/admin-manifest/", "scripts/dev-router.ts", "scripts/site-themes/",
         "scripts/onboarding.mjs", "scripts/dev-profile.mjs", "scripts/dev/",
         "database/", "tests/", "vendor/", "certs/", "deploy/load-secrets.mjs",
-        "scripts/check-conventions.mjs", "scripts/graphify.mjs", "scripts/install-hooks.mjs", "scripts/lib/changes.mjs", "scripts/lib/graph-cut.mjs"
+        "scripts/check-conventions.mjs", "scripts/graphify.mjs", "scripts/install-hooks.mjs", "scripts/lib/changes.mjs", "scripts/lib/graph-cut.mjs", "scripts/lib/graphify-run.py"
       ],
       "managed": ["oss/", "CLAUDE.md"],
+      "retired": [".prettierrc.json", ".prettierignore"],
       "description": "Start here: shared root config (package.json, tsconfig, Vitest, ESLint), the DB schema loader, and oss/assemble.mjs, which clones every Jeffi ERP repo into place.",
       "topics": ["jeffi-erp", "monorepo", "workspace", "nextjs", "typescript", "ecommerce"],
       "discussions": true,
@@ -291,7 +292,8 @@
       "exclude": [
         "tests/lib/razorpay-route-payload.test.ts",
         "tests/lib/shipping/courier-consignee.test.ts",
-        "tests/lib/showcase-complete.test.ts"
+        "tests/lib/showcase-complete.test.ts",
+        "tests/scripts/affected.test.ts"
       ],
       "checks": {
         "pr": [

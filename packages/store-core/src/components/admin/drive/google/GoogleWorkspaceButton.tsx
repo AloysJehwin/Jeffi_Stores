@@ -32,7 +32,7 @@ export default function GoogleWorkspaceButton() {
     if (!ticket && !error) return
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
     if (error) {
-      toast.error(CONNECT_ERRORS[error] ?? 'Google sign-in did not complete')
+      toast.error(`Could not connect Google Workspace. ${CONNECT_ERRORS[error] ?? 'Google sign-in did not complete'}`)
       return
     }
     googleApi.finish(ticket!).then(

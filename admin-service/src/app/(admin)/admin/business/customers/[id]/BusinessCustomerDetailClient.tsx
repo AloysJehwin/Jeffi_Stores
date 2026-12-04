@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, RequireWrite } from '@/contexts/AdminScopesContext'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import IconButton from '@/components/ui/IconButton'
 import { ACTION_ICONS } from '@/components/admin/action-icons'
@@ -42,6 +43,7 @@ interface Category {
 
 export default function BusinessCustomerDetailClient({ id }: { id: string }) {
   const canWrite = useCanWrite('business_customers:write')
+  const confirm = useConfirm()
   const [customer, setCustomer] = useState<Customer | null>(null)
   const [discounts, setDiscounts] = useState<Discount[]>([])
   const [categories, setCategories] = useState<Category[]>([])
@@ -104,7 +106,10 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
     setActionLoading(false)
   }
 
+  // 0 deletes the discount, from Remove or typed into the field. False when the admin backs out.
   const handleDiscountChange = async (categoryId: string, pct: number) => {
+    const old = pct === 0 ? discounts.find(d => d.category_id === categoryId) : undefined
+    if (old && !(await confirm({ title: 'Remove this discount?', message: `The ${old.discount_pct}% discount on ${old.category_name} is removed.`, confirmLabel: 'Remove', variant: 'danger' }))) return false
     setSavingDiscount(categoryId)
     const res = await fetch('/api/admin/business/discounts', {
       method: 'POST',
@@ -131,6 +136,7 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
       showToast('Failed to save discount', 'error')
     }
     setSavingDiscount(null)
+    return true
   }
 
   const handleAddDiscount = async () => {
@@ -242,9 +248,11 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
                         max={100}
                         step={0.5}
                         disabled={!canWrite}
-                        onBlur={e => {
-                          const val = parseFloat(e.target.value)
-                          if (!isNaN(val) && val !== d.discount_pct) handleDiscountChange(d.category_id, val)
+                        onBlur={async e => {
+                          const field = e.target
+                          const val = parseFloat(field.value)
+                          if (isNaN(val) || val === d.discount_pct) return
+                          if (!(await handleDiscountChange(d.category_id, val))) field.value = String(d.discount_pct)
                         }}
                         className={`${fieldInputCls} w-20 text-right tabular-nums`}
                       />
@@ -255,7 +263,6 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
                           icon={ACTION_ICONS.delete.icon}
                           label="Remove"
                           variant="danger"
-                          size="sm"
                           onClick={() => handleDiscountChange(d.category_id, 0)}
                         />
                       </RequireWrite>

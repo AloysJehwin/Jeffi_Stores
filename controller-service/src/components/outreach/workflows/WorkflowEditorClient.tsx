@@ -7,7 +7,7 @@ import {
   type Connection, type Edge, type EdgeChange, type Node, type NodeChange,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { Copy, FlaskConical, History, KeyRound, Save, Settings, TriangleAlert, Upload, Webhook } from 'lucide-react'
+import { Activity, Copy, FlaskConical, History, KeyRound, LayoutGrid, Maximize, Plus, Redo2, Save, Settings, StickyNote as StickyNoteIcon, TriangleAlert, Undo2, Upload, Webhook } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import DesktopOnlyNotice from '@/components/admin/DesktopOnlyNotice'
@@ -17,13 +17,22 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
 import AdminSelect from '@/components/admin/AdminSelect'
 import Toggle from '@/components/ui/Toggle'
-import { nodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
+import { nodePorts, nodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
 import { validateGraph } from '@controller/lib/outreach/workflows/validate'
+import type { GraphFragment, StickyNote } from '@controller/lib/outreach/workflows/portable'
 import type { WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
-import { connectEdge, EMPTY_GRAPH, GRID, isTrigger, makeNode, nodeSummary, pruneEdges, removeNode, triggerOf } from './graph-utils'
+import { changedNodeIds, connectEdge, EMPTY_GRAPH, fragmentOf, fragmentText, freePort, GRID, insertOnEdge, isTrigger, makeNode, nodeSummary, parseFragment, pasteFragment, pruneEdges, removeNode, snap, triggerOf } from './graph-utils'
+import ExecutionsSidebar from './canvas/ExecutionsSidebar'
+import { NODE_WIDTH, COL_GAP, nodeHeight, tidyLayout } from './canvas/layout'
+import NodeSearch from './canvas/NodeSearch'
+import RunOverlay, { nodeRunsFrom, pinsFromSteps, useRunOverlay } from './canvas/RunOverlay'
+import { isTextTarget, matchShortcut } from './canvas/shortcuts'
+import StickyNoteNode, { DEFAULT_NOTE_SIZE, newNote, type StickyNoteData } from './canvas/StickyNote'
+import { useHistory } from './canvas/useHistory'
 import Inspector, { type NodePatch } from './Inspector'
+import TestStep from './ndv/TestStep'
 import Palette, { DRAG_TYPE } from './Palette'
-import { RunsTable, RunView } from './RunsPanel'
+import { RunsTable, RunView, runHighlights } from './RunsPanel'
 import TestRunForm from './TestRunForm'
 import VersionsPanel from './VersionsPanel'
 import WfNode, { type WfNodeData } from './WfNode'
@@ -31,7 +40,10 @@ import WorkflowSettingsPanel from './WorkflowSettingsPanel'
 import { NEW_AUDIENCES } from '@controller/app/(controller)/controller/workflows/shared'
 import { EMPTY_OPTIONS, WF_API, stableJson, workflowState, type Audience, type Options, type WorkflowDetail } from './types'
 
-const nodeTypes = { wf: WfNode }
+const nodeTypes = { wf: WfNode, note: StickyNoteNode }
+/** React Flow ids of sticky notes: kept apart from node ids. */
+const NOTE_PREFIX = 'note:'
+const MAX_NOTES = 100
 const AUTOSAVE_MS = 1200
 const RETRY_MS = 5000
 
@@ -57,6 +69,7 @@ function Editor({ workflowId }: { workflowId: string }) {
   const router = useRouter()
   const pathname = usePathname()
   const runId = useSearchParams().get('run')
+  const history = useHistory<WorkflowGraph>()
   const flow = useReactFlow()
   const wrapRef = useRef<HTMLDivElement>(null)
 
@@ -76,6 +89,15 @@ function Editor({ workflowId }: { workflowId: string }) {
   const [rfEdges, setRfEdges] = useState<Edge[]>([])
   const [conflict, setConflict] = useState<DraftConflict | null>(null)
   const [note, setNote] = useState('')
+  // WP3.3 canvas state. selectedRunId is contract C7: the Inspector's data view and the run overlay follow it.
+  const [selectedRunId, setSelectedRunId] = useState<string | null>(runId)
+  useEffect(() => {
+    if (runId) setSelectedRunId(runId)
+  }, [runId])
+  const [execOpen, setExecOpen] = useState(false)
+  const [showCounts, setShowCounts] = useState(true)
+  const [search, setSearch] = useState<{ edgeId?: string } | null>(null)
+  const [stale, setStale] = useState<Set<string>>(new Set())
 
   const graphRef = useRef(graph)
   graphRef.current = graph
@@ -83,7 +105,8 @@ function Editor({ workflowId }: { workflowId: string }) {
   // The draft revision this tab last saw; PATCH sends it so a newer one elsewhere is a conflict, not an overwrite.
   const draftRev = useRef(0)
   const forceSave = useRef(false)
-  const pendingSelect = useRef<string | null>(null)
+  const pendingSelect = useRef<Set<string> | null>(null)
+  const staleBase = useRef<WorkflowGraph | null>(null)
   const added = useRef(0)
 
   const wf = detail?.workflow
@@ -99,7 +122,14 @@ function Editor({ workflowId }: { workflowId: string }) {
     setDetail(data)
     draftRev.current = revOf(data.workflow)
     setName(data.workflow.name)
+    if (rev.current === 0) {
+      // A graph taken from the server is a fresh start: no undo into the old one, nothing stale.
+      history.clear()
+      staleBase.current = null
+      setStale(new Set())
+    }
     setGraph(cur => (rev.current === 0 ? data.workflow.draft_graph ?? EMPTY_GRAPH : cur))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workflowId])
   useEffect(() => {
     load()
@@ -125,32 +155,89 @@ function Editor({ workflowId }: { workflowId: string }) {
     [options]
   )
 
-  // ---- graph <-> canvas ----
+  // ---- issues per node, run overlay, stale ----
+  const issueMap = useMemo(() => {
+    const m = new Map<string, { errors: string[]; warnings: string[] }>()
+    const put = (id: string | null, k: 'errors' | 'warnings', msg: string) => {
+      if (!id) return
+      const e = m.get(id) ?? { errors: [], warnings: [] }
+      e[k].push(msg)
+      m.set(id, e)
+    }
+    for (const i of validation.errors) put(i.nodeId, 'errors', i.message)
+    for (const i of validation.warnings) put(i.nodeId, 'warnings', i.message)
+    return m
+  }, [validation])
+  const overlay = useRunOverlay(workflowId, selectedRunId, graph, showCounts)
+  const nodeRuns = useMemo(() => (overlay.detail ? nodeRunsFrom(overlay.detail.steps) : null), [overlay.detail])
+  const takenEdges = useMemo(() => (overlay.detail ? runHighlights(graph, overlay.detail.steps, null).taken : null), [overlay.detail, graph])
+  // A newly picked run is the new baseline: nothing on screen predates an edit yet.
   useEffect(() => {
-    setRfNodes(cur =>
-      graph.nodes.map(n => {
-        const prev = cur.find(c => c.id === n.id)
-        const select = pendingSelect.current === n.id
-        return { ...prev, id: n.id, type: 'wf', position: n.position, selected: select ? true : pendingSelect.current ? false : prev?.selected, data: { node: n, invalid: invalidIds.has(n.id), summary: nodeSummary(n, names) } satisfies WfNodeData }
+    setStale(new Set())
+  }, [selectedRunId])
+  useEffect(() => {
+    const prev = staleBase.current
+    staleBase.current = graph
+    if (!prev) return
+    const ids = changedNodeIds(prev, graph)
+    if (ids.size) setStale(cur => new Set([...cur, ...ids]))
+  }, [graph])
+
+  // ---- graph <-> canvas ----
+  const typeById = useMemo(() => Object.fromEntries(graph.nodes.map(n => [n.id, n.type])), [graph.nodes])
+  const edit = useCallback((fn: (g: WorkflowGraph) => WorkflowGraph, key?: string) => {
+    const prev = graphRef.current
+    const next = fn(prev)
+    if (next === prev) return
+    history.record(prev, key)
+    graphRef.current = next
+    rev.current += 1
+    setGraph(next)
+    setSave('dirty')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const noteChange = useCallback(
+    (id: string, patch: Partial<Pick<StickyNote, 'text' | 'color' | 'size'>>) => edit(g => ({ ...g, notes: (g.notes ?? []).map(n => (n.id === id ? { ...n, ...patch } : n)) }), `${NOTE_PREFIX}${id}`),
+    [edit]
+  )
+  const noteRemove = useCallback((id: string) => edit(g => ({ ...g, notes: (g.notes ?? []).filter(n => n.id !== id) })), [edit])
+
+  useEffect(() => {
+    const pending = pendingSelect.current
+    setRfNodes(cur => {
+      const notes: Node[] = (graph.notes ?? []).map(n => {
+        const id = `${NOTE_PREFIX}${n.id}`
+        const prev = cur.find(c => c.id === id)
+        const size = n.size ?? DEFAULT_NOTE_SIZE
+        return { ...prev, id, type: 'note', position: n.position, zIndex: -1, selected: pending?.has(id) ? true : pending ? false : prev?.selected, style: { width: size.width, height: size.height }, data: { note: n, readOnly: !canWrite, onChange: noteChange, onRemove: noteRemove } satisfies StickyNoteData }
       })
-    )
+      const nodes: Node[] = graph.nodes.map(n => {
+        const prev = cur.find(c => c.id === n.id)
+        const issues = issueMap.get(n.id)
+        const run = nodeRuns?.[n.id]
+        return {
+          ...prev, id: n.id, type: 'wf', position: n.position, selected: pending?.has(n.id) ? true : pending ? false : prev?.selected,
+          data: { node: n, invalid: invalidIds.has(n.id), summary: nodeSummary(n, names), errors: issues?.errors, warnings: issues?.warnings, run, stale: stale.has(n.id) && !!(n.pinned || run) } satisfies WfNodeData,
+        }
+      })
+      return [...notes, ...nodes]
+    })
     pendingSelect.current = null
-  }, [graph, invalidIds, names])
+  }, [graph, invalidIds, names, issueMap, nodeRuns, stale, canWrite, noteChange, noteRemove])
   useEffect(() => {
     setRfEdges(cur =>
-      graph.edges.map(e => ({
-        id: e.id, source: e.from, sourceHandle: e.fromPort, target: e.to, targetHandle: 'in',
-        label: e.fromPort === 'out' ? undefined : e.fromPort, markerEnd: { type: MarkerType.ArrowClosed },
-        selected: cur.find(c => c.id === e.id)?.selected,
-      }))
+      graph.edges.map(e => {
+        const taken = takenEdges?.has(e.id)
+        const label = [e.fromPort === 'out' ? '' : e.fromPort, showCounts && overlay.counts ? `${overlay.counts[e.id] ?? 0}×` : ''].filter(Boolean).join(' · ')
+        return {
+          id: e.id, source: e.from, sourceHandle: e.fromPort, target: e.to, targetHandle: 'in',
+          label: label || undefined, markerEnd: { type: MarkerType.ArrowClosed },
+          selected: cur.find(c => c.id === e.id)?.selected,
+          ...(takenEdges ? { style: taken ? { stroke: '#22c55e', strokeWidth: 2.5 } : { opacity: 0.4 }, animated: !!taken } : {}),
+        }
+      })
     )
-  }, [graph.edges])
-
-  const edit = useCallback((fn: (g: WorkflowGraph) => WorkflowGraph) => {
-    rev.current += 1
-    setGraph(fn)
-    setSave('dirty')
-  }, [])
+  }, [graph.edges, overlay.counts, takenEdges, showCounts])
 
   const onNodesChange = useCallback(
     (changes: NodeChange[]) => {
@@ -163,10 +250,17 @@ function Editor({ workflowId }: { workflowId: string }) {
       }
       if (!moved.size && !gone.size) return
       edit(g => {
-        let next: WorkflowGraph = { ...g, nodes: g.nodes.map(n => (moved.has(n.id) ? { ...n, position: moved.get(n.id)! } : n)) }
-        for (const id of gone) next = removeNode(next, id)
+        let next: WorkflowGraph = {
+          ...g,
+          nodes: g.nodes.map(n => (moved.has(n.id) ? { ...n, position: moved.get(n.id)! } : n)),
+          ...(g.notes ? { notes: g.notes.map(n => (moved.has(`${NOTE_PREFIX}${n.id}`) ? { ...n, position: moved.get(`${NOTE_PREFIX}${n.id}`)! } : n)) } : {}),
+        }
+        for (const id of gone) {
+          const noteId = id.startsWith(NOTE_PREFIX) ? id.slice(NOTE_PREFIX.length) : null
+          next = noteId ? { ...next, notes: (next.notes ?? []).filter(n => n.id !== noteId) } : removeNode(next, id)
+        }
         return next
-      })
+      }, moved.size && !gone.size ? 'move' : undefined)
     },
     [edit]
   )
@@ -186,22 +280,42 @@ function Editor({ workflowId }: { workflowId: string }) {
     [edit]
   )
 
-  function addNode(type: string, at?: { x: number; y: number }) {
+  const viewCentre = () => {
+    const r = wrapRef.current?.getBoundingClientRect()
+    return r ? flow.screenToFlowPosition({ x: r.left + r.width / 2, y: r.top + r.height / 2 }) : { x: 80, y: 80 }
+  }
+
+  function addNode(type: string, at?: { x: number; y: number }, via?: { edgeId?: string; after?: string }) {
     if (!canWrite) return
     if (isTrigger({ type }) && triggerOf(graph)) return toast.error('A workflow has exactly one trigger')
     let pos = at
+    const after = via?.after ? graph.nodes.find(n => n.id === via.after) : null
+    if (!pos && after) pos = { x: after.position.x + NODE_WIDTH + COL_GAP, y: after.position.y }
     if (!pos) {
-      const r = wrapRef.current?.getBoundingClientRect()
-      const centre = r ? flow.screenToFlowPosition({ x: r.left + r.width / 2, y: r.top + r.height / 2 }) : { x: 80, y: 80 }
+      const centre = viewCentre()
       const k = added.current++ % 6
       pos = { x: centre.x - 112 + k * GRID, y: centre.y - 40 + k * GRID }
     }
     const node = makeNode(type, graph.nodes.map(n => n.id), pos)
-    pendingSelect.current = node.id
-    edit(g => ({ ...g, nodes: [...g.nodes, node] }))
+    pendingSelect.current = new Set([node.id])
+    if (via?.edgeId) {
+      if (isTrigger(node)) return toast.error('A trigger cannot go in the middle of a workflow')
+      return edit(g => insertOnEdge(g, via.edgeId!, node))
+    }
+    const port = after && !isTrigger(node) ? freePort(graph, after.id) : null
+    edit(g => ({ ...g, nodes: [...g.nodes, node], edges: after && port ? connectEdge(g.edges, after.id, port, node.id) : g.edges }))
   }
 
-  const selectedId = rfNodes.find(n => n.selected)?.id ?? null
+  function addNote() {
+    if (!canWrite) return
+    if ((graph.notes?.length ?? 0) >= MAX_NOTES) return toast.error(`At most ${MAX_NOTES} notes`)
+    const c = viewCentre()
+    const n = newNote((graph.notes ?? []).map(x => x.id), { x: snap(c.x - DEFAULT_NOTE_SIZE.width / 2), y: snap(c.y - DEFAULT_NOTE_SIZE.height / 2) })
+    pendingSelect.current = new Set([`${NOTE_PREFIX}${n.id}`])
+    edit(g => ({ ...g, notes: [...(g.notes ?? []), n] }))
+  }
+
+  const selectedId = rfNodes.find(n => n.selected && n.type === 'wf')?.id ?? null
   const selected: WorkflowNode | null = graph.nodes.find(n => n.id === selectedId) ?? null
 
   function patchNode(id: string, patch: NodePatch) {
@@ -229,6 +343,147 @@ function Editor({ workflowId }: { workflowId: string }) {
     setRfNodes(cur => cur.map(n => ({ ...n, selected: n.id === id })))
     flow.fitView({ nodes: [{ id }], duration: 300, maxZoom: 1.2 })
   }
+
+  // ---- undo, clipboard, layout, shortcuts ----
+  const selectedNodeIds = () => rfNodes.filter(n => n.selected && n.type === 'wf').map(n => n.id)
+  const selectedNoteIds = () => rfNodes.filter(n => n.selected && n.type === 'note').map(n => n.id.slice(NOTE_PREFIX.length))
+  const selectedEdgeId = rfEdges.find(e => e.selected)?.id ?? null
+
+  // History steps are applied whole: the graph comes back as it was, selection stays by id.
+  function applyGraph(g: WorkflowGraph) {
+    graphRef.current = g
+    rev.current += 1
+    setGraph(g)
+    setSave('dirty')
+  }
+  function undo() {
+    if (!canWrite) return
+    const g = history.undo(graphRef.current)
+    if (g) applyGraph(g)
+  }
+  function redo() {
+    if (!canWrite) return
+    const g = history.redo(graphRef.current)
+    if (g) applyGraph(g)
+  }
+
+  function pasteFrag(frag: GraphFragment, offset?: { x: number; y: number }) {
+    if (!canWrite) return
+    let off = offset
+    if (!off) {
+      // From the clipboard: the pasted block's top-left lands at the middle of the view.
+      const xs = [...frag.nodes.map(n => n.position?.x ?? 0), ...(frag.notes ?? []).map(n => n.position?.x ?? 0)]
+      const ys = [...frag.nodes.map(n => n.position?.y ?? 0), ...(frag.notes ?? []).map(n => n.position?.y ?? 0)]
+      const c = viewCentre()
+      off = { x: c.x - Math.min(...xs) - NODE_WIDTH / 2, y: c.y - Math.min(...ys) - 40 }
+    }
+    const r = pasteFragment(graphRef.current, frag, off)
+    if (!r.nodeIds.length && !r.noteIds.length) return toast.error('Nothing to paste: a workflow has exactly one trigger')
+    if ((r.graph.notes?.length ?? 0) > MAX_NOTES) return toast.error(`At most ${MAX_NOTES} notes`)
+    pendingSelect.current = new Set([...r.nodeIds, ...r.noteIds.map(i => `${NOTE_PREFIX}${i}`)])
+    edit(() => r.graph)
+  }
+  function selectionFragment(): GraphFragment | null {
+    const ids = selectedNodeIds()
+    const noteIds = selectedNoteIds()
+    if (!ids.length && !noteIds.length) return null
+    return fragmentOf(graphRef.current, ids, noteIds)
+  }
+  function duplicate() {
+    const f = selectionFragment()
+    if (f) pasteFrag(f, { x: GRID * 2, y: GRID * 2 })
+  }
+  function toggleDisabled() {
+    if (!canWrite) return
+    const ids = new Set(selectedNodeIds().filter(id => !isTrigger({ type: graphRef.current.nodes.find(n => n.id === id)?.type ?? '' })))
+    if (!ids.size) return
+    const allOff = graphRef.current.nodes.filter(n => ids.has(n.id)).every(n => n.disabled)
+    edit(g => ({
+      ...g,
+      nodes: g.nodes.map(n => {
+        if (!ids.has(n.id)) return n
+        const { disabled: _d, ...rest } = n
+        return allOff ? rest : { ...rest, disabled: true }
+      }),
+    }))
+  }
+  function tidy() {
+    if (!canWrite || !graph.nodes.length) return
+    const origin = { x: Math.min(...graph.nodes.map(n => n.position.x)), y: Math.min(...graph.nodes.map(n => n.position.y)) }
+    const pos = tidyLayout(graph.nodes.map(n => ({ id: n.id, height: nodeHeight(nodePorts(n).length) })), graph.edges.map(e => ({ from: e.from, to: e.to })), origin)
+    edit(g => ({ ...g, nodes: g.nodes.map(n => (pos[n.id] ? { ...n, position: { x: snap(pos[n.id].x), y: snap(pos[n.id].y) } } : n)) }))
+    setTimeout(() => flow.fitView({ duration: 300, maxZoom: 1 }), 60)
+  }
+  const fit = () => flow.fitView({ duration: 300, maxZoom: 1 })
+  function selectAll() {
+    setRfNodes(cur => cur.map(n => ({ ...n, selected: true })))
+  }
+  // C7: the node data panel's Test step pins its output on the draft through the same save path.
+  function pinOutput(nodeId: string, output: Record<string, unknown>, port: string | undefined, runId: string | null) {
+    edit(g => ({ ...g, nodes: g.nodes.map(n => (n.id === nodeId ? { ...n, pinned: { port: port ?? nodePorts(n)[0] ?? 'out', output, ...(runId ? { runId } : {}) } } : n)) }))
+  }
+  function pinFromRun(): { pinned: number; skipped: number } {
+    if (!overlay.detail) return { pinned: 0, skipped: 0 }
+    const r = pinsFromSteps(graphRef.current, overlay.detail.steps, overlay.detail.run.id)
+    if (r.pinned.length) {
+      edit(() => r.graph)
+      setStale(cur => {
+        const next = new Set(cur)
+        r.pinned.forEach(id => next.delete(id))
+        return next
+      })
+    }
+    return { pinned: r.pinned.length, skipped: r.skipped }
+  }
+
+  // The handlers are read through a ref so the listeners below are added once and always see the current graph.
+  const act = useRef({ undo, redo, duplicate, toggleDisabled, tidy, fit, selectAll, paste: pasteFrag, fragment: selectionFragment, openSearch: () => setSearch({ edgeId: selectedEdgeId ?? undefined }) })
+  act.current = { undo, redo, duplicate, toggleDisabled, tidy, fit, selectAll, paste: pasteFrag, fragment: selectionFragment, openSearch: () => setSearch({ edgeId: selectedEdgeId ?? undefined }) }
+  useEffect(() => {
+    if (isMobile) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || isTextTarget(e.target)) return
+      const a = matchShortcut(e)
+      if (!a || a === 'delete') return // Delete is React Flow's own
+      // Single keys act only on the canvas or the page itself; with a modifier they work anywhere, the inspector included.
+      const t = e.target as HTMLElement | null
+      const onCanvas = t === document.body || !!(t && wrapRef.current?.contains(t))
+      if (!e.ctrlKey && !e.metaKey && !onCanvas) return
+      e.preventDefault()
+      const x = act.current
+      if (a === 'undo') x.undo()
+      else if (a === 'redo') x.redo()
+      else if (a === 'duplicate') x.duplicate()
+      else if (a === 'disable') x.toggleDisabled()
+      else if (a === 'fit') x.fit()
+      else if (a === 'tidy') x.tidy()
+      else if (a === 'selectAll') x.selectAll()
+      else if (a === 'search') x.openSearch()
+    }
+    const selecting = () => !!window.getSelection()?.toString()
+    const onCopy = (e: ClipboardEvent) => {
+      if (isTextTarget(e.target) || selecting()) return
+      const f = act.current.fragment()
+      if (!f) return
+      e.clipboardData?.setData('text/plain', fragmentText(f))
+      e.preventDefault()
+    }
+    const onPaste = (e: ClipboardEvent) => {
+      if (isTextTarget(e.target)) return
+      const f = parseFragment(e.clipboardData?.getData('text/plain') ?? '')
+      if (!f) return
+      e.preventDefault()
+      act.current.paste(f)
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('copy', onCopy)
+    document.addEventListener('paste', onPaste)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('copy', onCopy)
+      document.removeEventListener('paste', onPaste)
+    }
+  }, [isMobile])
 
   // ---- saving ----
   const failures = useRef(0)
@@ -347,7 +602,10 @@ function Editor({ workflowId }: { workflowId: string }) {
 
   const copy = (text: string) => navigator.clipboard?.writeText(text).then(() => toast.success('Copied'), () => toast.error('Could not copy'))
 
-  const closeRun = () => router.replace(pathname)
+  const closeRun = () => {
+    setSelectedRunId(null)
+    router.replace(pathname)
+  }
   const graphFor = useCallback((versionId: string) => detail?.versions.find(v => v.id === versionId)?.graph ?? graphRef.current, [detail])
 
   if (error) return <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
@@ -419,7 +677,7 @@ function Editor({ workflowId }: { workflowId: string }) {
           </button>
           <IconButton icon={Settings} label="Workflow settings" onClick={() => setSide(p => (p === 'settings' ? null : 'settings'))} />
           <IconButton icon={History} label="Versions" onClick={() => setSide(p => (p === 'versions' ? null : 'versions'))} />
-          <IconButton icon={FlaskConical} label="Test run" disabled={!published} onClick={() => setPanel(p => (p === 'test' ? null : 'test'))} />
+          <span title={published ? undefined : 'Publish the workflow to test it'}><IconButton icon={FlaskConical} label="Test run" disabled={!published} onClick={() => setPanel(p => (p === 'test' ? null : 'test'))} /></span>
           {hasWebhook && <IconButton icon={Webhook} label="Webhook" onClick={() => setPanel(p => (p === 'webhook' ? null : 'webhook'))} />}
         </div>
       </div>
@@ -440,7 +698,7 @@ function Editor({ workflowId }: { workflowId: string }) {
         </div>
       )}
 
-      {panel === 'test' && <TestRunForm workflowId={workflowId} disabled={dis} onStarted={() => setRunsKey(k => k + 1)} />}
+      {panel === 'test' && <TestRunForm workflowId={workflowId} disabled={dis} changed={changed} publishedVersion={current?.version} onStarted={() => setRunsKey(k => k + 1)} />}
       {panel === 'webhook' && hasWebhook && (
         <Card
           title="Webhook"
@@ -466,11 +724,11 @@ function Editor({ workflowId }: { workflowId: string }) {
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-[208px_minmax(0,1fr)_288px]">
         <aside className="max-h-[calc(100vh-16rem)] min-h-[520px] overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-3 lg:order-1">
-          <Palette onAdd={t => addNode(t)} disabled={dis} />
+          <Palette onAdd={t => addNode(t)} onAddNote={addNote} disabled={dis} />
         </aside>
         <div
           ref={wrapRef}
-          className="h-[calc(100vh-16rem)] min-h-[520px] min-w-0 overflow-hidden rounded-xl border border-border-default bg-surface lg:order-2"
+          className="relative h-[calc(100vh-16rem)] min-h-[520px] min-w-0 overflow-hidden rounded-xl border border-border-default bg-surface lg:order-2"
           data-testid="wf-canvas"
           onDragOver={e => {
             if (canWrite && e.dataTransfer.types.includes(DRAG_TYPE)) {
@@ -493,6 +751,7 @@ function Editor({ workflowId }: { workflowId: string }) {
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
+            onEdgeDoubleClick={(_, edge) => canWrite && setSearch({ edgeId: edge.id })}
             isValidConnection={c => !!c.source && !!c.target && c.source !== c.target}
             snapToGrid
             snapGrid={[GRID, GRID]}
@@ -506,8 +765,38 @@ function Editor({ workflowId }: { workflowId: string }) {
           >
             <Background gap={GRID} />
             <Controls showInteractive={false} />
-            <MiniMap pannable zoomable />
+            <MiniMap pannable zoomable nodeColor={n => (n.type === 'note' ? '#fde047' : '#94a3b8')} />
           </ReactFlow>
+          <div className="nodrag absolute left-3 top-3 z-10 flex items-center gap-1 rounded-lg border border-border-default bg-surface-elevated p-1 shadow-sm" role="toolbar" aria-label="Canvas tools">
+            <IconButton icon={Plus} label="Add a node (/)" size="sm" disabled={dis} onClick={() => setSearch({})} />
+            <IconButton icon={StickyNoteIcon} label="Add a sticky note" size="sm" disabled={dis} onClick={addNote} />
+            <IconButton icon={Undo2} label="Undo" size="sm" disabled={dis || !history.canUndo} onClick={undo} />
+            <IconButton icon={Redo2} label="Redo" size="sm" disabled={dis || !history.canRedo} onClick={redo} />
+            <IconButton icon={LayoutGrid} label="Tidy up" size="sm" disabled={dis || !graph.nodes.length} onClick={tidy} />
+            <IconButton icon={Maximize} label="Fit to view" size="sm" onClick={fit} />
+            <IconButton icon={Activity} label="Executions" size="sm" onClick={() => setExecOpen(o => !o)} />
+            {selectedEdgeId && !dis && (
+              <button type="button" className={`${btnGhost} !h-7 text-xs`} onClick={() => setSearch({ edgeId: selectedEdgeId })}>
+                Insert node here
+              </button>
+            )}
+          </div>
+          {search && (
+            <NodeSearch
+              where={search.edgeId ? 'Insert on this connection' : 'Add a node'}
+              skip={search.edgeId ? type => isTrigger({ type }) : triggerOf(graph) ? type => isTrigger({ type }) : undefined}
+              onClose={() => setSearch(null)}
+              onPick={type => {
+                const via = search.edgeId ? { edgeId: search.edgeId } : selectedId && !isTrigger({ type }) ? { after: selectedId } : undefined
+                setSearch(null)
+                addNode(type, undefined, via)
+              }}
+            />
+          )}
+          {execOpen && <ExecutionsSidebar workflowId={workflowId} selectedRunId={selectedRunId} onSelect={setSelectedRunId} onClose={() => setExecOpen(false)} refreshKey={runsKey} />}
+          {selectedRunId && (
+            <RunOverlay detail={overlay.detail} error={overlay.error} showCounts={showCounts} countsReady={!!overlay.counts} onToggleCounts={setShowCounts} onDebug={pinFromRun} onClose={() => setSelectedRunId(null)} canWrite={canWrite} />
+          )}
         </div>
         <aside className="max-h-[calc(100vh-16rem)] min-h-[520px] overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-4 lg:order-3" aria-label="Inspector">
           {side === 'settings' ? (
@@ -515,9 +804,9 @@ function Editor({ workflowId }: { workflowId: string }) {
           ) : side === 'versions' ? (
             <VersionsPanel workflowId={workflowId} versions={detail.versions} currentVersionId={wf.current_version_id} draft={graph} disabled={dis} onRestored={reloadAfterRestore} onClose={() => setSide(null)} />
           ) : selected ? (
-            <Inspector key={selected.id} node={selected} nodeIds={graph.nodes.map(n => n.id)} options={options} audience={audience} disabled={dis} onChange={p => patchNode(selected.id, p)} onDelete={() => edit(g => removeNode(g, selected.id))} />
+            <Inspector key={selected.id} workflowId={workflowId} node={selected} nodeIds={graph.nodes.map(n => n.id)} options={options} audience={audience} disabled={dis} onChange={p => patchNode(selected.id, p)} onDelete={() => edit(g => removeNode(g, selected.id))} runId={selectedRunId} onRunChange={setSelectedRunId} nodeTypes={typeById} ndvActions={(n, runId) => <TestStep workflowId={workflowId} node={n} runId={runId} disabled={dis} onPin={(output, port) => pinOutput(n.id, output, port, runId)} />} />
           ) : (
-            <p className="text-sm text-foreground-muted">Select a node to edit it. Click or drag a node from the left to add one, drag from a port to connect, Delete removes the selection.</p>
+            <p className="text-sm text-foreground-muted">Select a node to edit it. Click or drag a node from the left to add one, press / to search for one, drag from a port to connect, Delete removes the selection.</p>
           )}
         </aside>
       </div>

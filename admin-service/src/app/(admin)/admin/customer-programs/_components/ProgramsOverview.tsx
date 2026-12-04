@@ -10,7 +10,8 @@ import {
   usePeriod,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Badge, Banner, Kpi, KpiGrid, Section, Table, count, money, pct } from '@/components/admin/channels/ui'
+import { Badge, Banner, Kpi, KpiGrid, Section, count, money, pct } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { DonutSplit, TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { delta, type Bucket } from '@/lib/overview/period'
 import type { LoyaltyTotals, ReferralTotals } from '@/lib/overviews/customer-programs'

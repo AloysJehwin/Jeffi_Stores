@@ -1,14 +1,14 @@
 'use client'
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import { FileText, Image as ImageIcon, ListChecks, Loader2, MessageSquareText, Mic, Package, Paperclip, Pencil, Plus, Receipt, SendHorizontal, Smile, Sparkles, Trash2, X } from 'lucide-react'
+import { FileText, Image as ImageIcon, ListChecks, Loader2, MapPin, MessageSquareText, Mic, Package, Paperclip, Receipt, SendHorizontal, Smile, Sparkles, UserRound, X } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import TemplatePicker from '@/components/admin/support/TemplatePicker'
-import { firstNameOf } from '@/components/admin/support/templates'
 import AutoGrowTextarea from '@/components/ui/AutoGrowTextarea'
 import { kindOf, type ReadyAttachment } from '@/components/chat/Composer'
 import { fileSize } from '@/components/chat/format'
 import VoiceRecorder, { voiceSupported } from '@/components/chat/VoiceRecorder'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { CatalogMatch } from '@/lib/support/inbox-types'
 import type { SupportMessage, SupportSession } from '@/lib/support/types'
 import { chatPath, uploadChatFile, wa } from './api'
@@ -17,7 +17,14 @@ import EmojiPicker from './EmojiPicker'
 import OpsApiScope from './OpsApiScope'
 import ProductPicker from './ProductPicker'
 import AskAiBridge, { aiContext, AI_PREFIX, type AskAi } from './composer/AskAiBridge'
+import BlockedBar from './composer/BlockedBar'
 import InteractivePanel from './composer/InteractivePanel'
+import QuickRepliesPanel from './composer/QuickRepliesPanel'
+import { fillName, matchReplies, slashQuery } from './composer/quick-replies'
+import { ContactForm, LocationForm } from './composer/ShareForms'
+import SlashMenu from './composer/SlashMenu'
+import { useQuickReplies } from './composer/useQuickReplies'
+import { useTypingPing } from './composer/useTypingPing'
 import type { SendInput } from './useWaMessages'
 
 export interface WaComposerHandle {
@@ -36,6 +43,8 @@ interface Props {
   onSent?: (messages: SupportMessage[]) => void
   /** A template went out: reload the thread. */
   onTemplateSent?: () => void
+  /** The chat changed (unblocked from the composer). */
+  onChatChange?: (c: SupportSession) => void
   suggested?: CatalogMatch[]
 }
 
@@ -50,93 +59,31 @@ interface Pending {
   error?: string
 }
 
-export const DEFAULT_QUICK_REPLIES = ['Hello {name}! Thanks for reaching out. How can I help you today?', 'Thank you {name}, let me check and get back to you shortly.', 'Could you share your order number so I can look into it?', 'Is there anything else I can help you with?']
-const qrKey = () => `jeffi:wa:quick-replies:${typeof window !== 'undefined' ? window.location.hostname : ''}`
+export { fillName }
 
-export const fillName = (text: string, name: string | null | undefined) => text.replace(/\{name\}/g, firstNameOf(name) || 'there')
-
-function loadReplies(): string[] {
-  try {
-    const raw = JSON.parse(localStorage.getItem(qrKey()) ?? 'null')
-    if (Array.isArray(raw) && raw.every(x => typeof x === 'string')) return raw
-  } catch {
-    /* unavailable or corrupt */
-  }
-  return DEFAULT_QUICK_REPLIES
-}
-
-function QuickReplies({ name, onPick }: { name: string; onPick: (t: string) => void }) {
-  const [list, setList] = useState<string[]>(DEFAULT_QUICK_REPLIES)
-  const [edit, setEdit] = useState(false)
-  const [draft, setDraft] = useState('')
-  useEffect(() => setList(loadReplies()), [])
-  const save = (next: string[]) => {
-    setList(next)
-    try {
-      localStorage.setItem(qrKey(), JSON.stringify(next))
-    } catch {
-      /* private mode */
-    }
-  }
-  return (
-    <div role="dialog" aria-label="Quick replies" className="absolute bottom-full mb-2 left-0 z-20 w-[min(22rem,88vw)] rounded-xl border border-border-default bg-surface-elevated shadow-xl overflow-hidden">
-      <div className="flex items-center px-3 py-2 border-b border-border-default">
-        <p className="flex-1 text-xs font-semibold text-foreground-secondary">Quick replies</p>
-        <button type="button" onClick={() => setEdit(v => !v)} aria-pressed={edit} className="inline-flex items-center gap-1 text-[11px] font-medium text-primary-600 dark:text-primary-400">
-          <Pencil className="w-3 h-3" /> {edit ? 'Done' : 'Edit'}
-        </button>
-      </div>
-      <ul className="max-h-56 overflow-y-auto p-1.5 space-y-0.5">
-        {list.map((r, i) => (
-          <li key={`${i}:${r}`} className="flex items-start gap-1">
-            <button type="button" onClick={() => !edit && onPick(fillName(r, name))} className="flex-1 text-left text-xs text-foreground-secondary hover:text-foreground hover:bg-surface-secondary rounded-lg px-2.5 py-2">
-              {r}
-            </button>
-            {edit && (
-              <button type="button" aria-label="Delete quick reply" onClick={() => save(list.filter((_, j) => j !== i))} className="h-8 w-8 shrink-0 rounded-lg flex items-center justify-center text-red-500 hover:bg-surface-secondary">
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </li>
-        ))}
-        {!list.length && <li className="px-2.5 py-2 text-xs text-foreground-muted">No quick replies yet.</li>}
-      </ul>
-      {edit && (
-        <form
-          className="flex gap-1.5 p-2 border-t border-border-default"
-          onSubmit={e => {
-            e.preventDefault()
-            if (draft.trim()) {
-              save([...list, draft.trim()])
-              setDraft('')
-            }
-          }}
-        >
-          <input value={draft} onChange={e => setDraft(e.target.value)} placeholder="New reply, {name} fills the customer’s first name" aria-label="New quick reply" className="flex-1 min-w-0 h-8 px-2 rounded-lg border border-border-default bg-surface text-xs text-foreground" />
-          <button type="submit" aria-label="Add quick reply" className="h-8 w-8 rounded-lg bg-primary-500 text-white flex items-center justify-center">
-            <Plus className="w-4 h-4" />
-          </button>
-        </form>
-      )}
-    </div>
-  )
-}
-
-const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ chat, windowOpen, replyTo, onCancelReply, onSend, onSent, onTemplateSent, suggested }, ref) {
+const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ chat, windowOpen, replyTo, onCancelReply, onSend, onSent, onTemplateSent, onChatChange, suggested }, ref) {
   const toast = useActionToast()
   const [text, setText] = useState('')
   const [mode, setMode] = useState<'reply' | 'note'>('reply')
-  const [panel, setPanel] = useState<'emoji' | 'attach' | 'quick' | 'products' | 'documents' | 'buttons' | null>(null)
+  const [panel, setPanel] = useState<'emoji' | 'attach' | 'quick' | 'products' | 'documents' | 'buttons' | 'location' | 'contact' | null>(null)
   const [pending, setPending] = useState<Pending[]>([])
   const [recording, setRecording] = useState(false)
   const [voiceBusy, setVoiceBusy] = useState(false)
   const [canVoice, setCanVoice] = useState(false)
   const [ai, setAi] = useState<AskAi | null>(null)
+  const canWrite = useCanWrite('whatsapp')
+  const quick = useQuickReplies()
+  const [caret, setCaret] = useState(0)
+  const [slashOff, setSlashOff] = useState(false)
+  const [slashIdx, setSlashIdx] = useState(0)
+  const [unblocked, setUnblocked] = useState(false)
   const input = useRef<HTMLTextAreaElement>(null)
   const media = useRef<HTMLInputElement>(null)
   const docs = useRef<HTMLInputElement>(null)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => setCanVoice(voiceSupported()), [])
+  // Blocked again after an unblock here: show the bar again.
+  useEffect(() => { if (!chat.blocked) setUnblocked(false) }, [chat.blocked])
   useImperativeHandle(ref, () => ({
     fill: t => {
       setMode('reply')
@@ -154,6 +101,7 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
   useEffect(() => {
     if (replyTo) input.current?.focus()
   }, [replyTo])
+  useEffect(() => setUnblocked(false), [chat.id, chat.blocked])
 
   const templateMode = !windowOpen && mode === 'reply'
   const note = mode === 'note'
@@ -161,6 +109,22 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
   const ready = pending.filter(p => p.ready).map(p => p.ready!)
   // "@AI <question>" goes to the admin assistant, never to the customer.
   const askText = !note && ai && AI_PREFIX.test(text) ? text.replace(AI_PREFIX, '').trim() : null
+  const ping = useTypingPing(chat.id, !note && windowOpen && canWrite)
+  const slash = !note && !slashOff ? slashQuery(text, caret) : null
+  const slashItems = slash ? matchReplies(quick.replies, slash.query) : []
+  const slashOpen = slashItems.length > 0
+  const pickSlash = (body: string) => {
+    if (!slash) return
+    const ins = fillName(body, chat.customer.name)
+    const next = text.slice(0, slash.start) + ins + text.slice(caret)
+    const at = slash.start + ins.length
+    setText(next)
+    setCaret(at)
+    setTimeout(() => {
+      input.current?.focus()
+      input.current?.setSelectionRange(at, at)
+    }, 0)
+  }
   const canSend = !uploading && !voiceBusy && (askText !== null ? !!askText : note ? !!text.trim() : !!text.trim() || ready.length > 0)
 
   const addFiles = (files: File[]) => {
@@ -240,12 +204,18 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
     </div>
   )
 
+  if (chat.blocked && !unblocked) {
+    return <BlockedBar chatId={chat.id} onUnblocked={c => { setUnblocked(true); if (c) onChatChange?.(c) }} />
+  }
+
   return (
     <div className="shrink-0 bg-surface">
       <AskAiBridge onAi={setAi} />
       {panel === 'products' && !templateMode && <ProductPicker chatId={chat.id} windowOpen={windowOpen} suggested={suggested} onClose={() => setPanel(null)} onSent={m => onSent?.(m)} onUseTemplate={() => setPanel(null)} />}
       {panel === 'documents' && !templateMode && <DocumentsMenu chatId={chat.id} windowOpen={windowOpen} onClose={() => setPanel(null)} onSent={m => m && onSent?.([m])} />}
       {panel === 'buttons' && !templateMode && <InteractivePanel chatId={chat.id} windowOpen={windowOpen} onClose={() => setPanel(null)} onSent={m => onSent?.([m])} />}
+      {panel === 'location' && !templateMode && <LocationForm chatId={chat.id} windowOpen={windowOpen} onClose={() => setPanel(null)} onSent={m => onSent?.([m])} />}
+      {panel === 'contact' && !templateMode && <ContactForm chatId={chat.id} windowOpen={windowOpen} onClose={() => setPanel(null)} onSent={m => onSent?.([m])} />}
       <div className="flex items-center gap-2 border-t border-border-default px-3 pt-2">
         {modeSwitch}
         {note && <span className="text-[11px] text-amber-700 dark:text-amber-400">Only your team sees notes</span>}
@@ -255,7 +225,7 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
           <TemplatePicker customerName={chat.customer.name} intro="The 24-hour window is closed. Send an approved template to start the conversation again." onSend={sendTemplate} className="!border-t-0" />
         </OpsApiScope>
       ) : (
-        <div ref={box} className="px-2.5 sm:px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        <div ref={box} className="relative px-2.5 sm:px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           {replyTo && !note && (
             <div className="mb-1.5 flex items-center gap-2 rounded-lg border-l-4 border-primary-500 bg-surface-secondary pl-2.5 pr-1 py-1">
               <span className="min-w-0 flex-1">
@@ -313,17 +283,27 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
                     </button>
                     {panel === 'attach' && (
                       <div role="menu" aria-label="Attach" className="absolute bottom-full mb-2 left-0 z-20 w-44 rounded-xl border border-border-default bg-surface-elevated shadow-xl overflow-hidden">
-                        <button type="button" role="menuitem" onClick={() => media.current?.click()} className="w-full flex items-center gap-2 px-3 py-2 text-xs text-foreground hover:bg-surface-secondary">
+                        <button type="button" role="menuitem" onClick={() => media.current?.click()} className="w-full flex items-center gap-2 px-3 py-2 max-md:min-h-11 text-xs text-foreground hover:bg-surface-secondary">
                           <ImageIcon className="w-4 h-4 text-sky-500" /> Photo & video
                         </button>
-                        <button type="button" role="menuitem" onClick={() => docs.current?.click()} className="w-full flex items-center gap-2 px-3 py-2 text-xs text-foreground hover:bg-surface-secondary">
+                        <button type="button" role="menuitem" onClick={() => docs.current?.click()} className="w-full flex items-center gap-2 px-3 py-2 max-md:min-h-11 text-xs text-foreground hover:bg-surface-secondary">
                           <FileText className="w-4 h-4 text-violet-500" /> Document
                         </button>
-                        <button type="button" role="menuitem" onClick={() => { setPanel('buttons') }} className="w-full flex items-center gap-2 px-3 py-2 text-xs text-foreground hover:bg-surface-secondary">
+                        <button type="button" role="menuitem" onClick={() => { setPanel('buttons') }} className="w-full flex items-center gap-2 px-3 py-2 max-md:min-h-11 text-xs text-foreground hover:bg-surface-secondary">
                           <ListChecks className="w-4 h-4 text-emerald-500" /> Buttons
                         </button>
+                        {canWrite && windowOpen && (
+                          <>
+                            <button type="button" role="menuitem" onClick={() => setPanel('location')} className="w-full flex items-center gap-2 px-3 py-2 text-xs text-foreground hover:bg-surface-secondary">
+                              <MapPin className="w-4 h-4 text-rose-500" /> Location
+                            </button>
+                            <button type="button" role="menuitem" onClick={() => setPanel('contact')} className="w-full flex items-center gap-2 px-3 py-2 text-xs text-foreground hover:bg-surface-secondary">
+                              <UserRound className="w-4 h-4 text-teal-500" /> Contact
+                            </button>
+                          </>
+                        )}
                         {ai && (
-                          <button type="button" role="menuitem" onClick={() => { setPanel(null); setText('@AI '); setTimeout(() => input.current?.focus(), 0) }} className="w-full flex items-center gap-2 px-3 py-2 text-xs text-foreground hover:bg-surface-secondary">
+                          <button type="button" role="menuitem" onClick={() => { setPanel(null); setText('@AI '); setTimeout(() => input.current?.focus(), 0) }} className="w-full flex items-center gap-2 px-3 py-2 max-md:min-h-11 text-xs text-foreground hover:bg-surface-secondary">
                             <Sparkles className="w-4 h-4 text-amber-500" /> Ask AI
                           </button>
                         )}
@@ -333,10 +313,10 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
                     <input ref={docs} type="file" multiple aria-label="Choose documents" hidden onChange={e => { addFiles(Array.from(e.target.files ?? [])); e.target.value = '' }} />
                   </div>
                   <div className="relative shrink-0">
-                    <button type="button" onClick={() => toggle('quick')} aria-label="Quick replies" aria-expanded={panel === 'quick'} className={tool}>
+                    <button type="button" onClick={() => { quick.ensure(); toggle('quick') }} aria-label="Quick replies" aria-expanded={panel === 'quick'} className={tool}>
                       <MessageSquareText className="w-5 h-5" />
                     </button>
-                    {panel === 'quick' && <QuickReplies name={chat.customer.name} onPick={t => { setText(t); setPanel(null); input.current?.focus() }} />}
+                    {panel === 'quick' && <QuickRepliesPanel name={chat.customer.name} replies={quick.replies} loaded={quick.loaded} onImport={quick.importLocal} onPick={t => { setText(t); setPanel(null); input.current?.focus() }} />}
                   </div>
                   <button type="button" onClick={() => toggle('products')} aria-label="Products" aria-pressed={panel === 'products'} className={`${tool} ${panel === 'products' ? 'bg-surface-secondary' : ''}`}>
                     <Package className="w-5 h-5" />
@@ -346,12 +326,23 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
                   </button>
                 </>
               )}
+              {slashOpen && <SlashMenu items={slashItems} active={Math.min(slashIdx, slashItems.length - 1)} onHover={setSlashIdx} onPick={r => pickSlash(r.body)} />}
               <AutoGrowTextarea
                 ref={input}
                 value={text}
                 maxRows={6}
                 rows={1}
-                onChange={e => setText(e.target.value)}
+                onChange={e => {
+                  const v = e.target.value
+                  setText(v)
+                  setCaret(e.target.selectionStart ?? v.length)
+                  setSlashOff(false)
+                  setSlashIdx(0)
+                  if (slashQuery(v, e.target.selectionStart ?? v.length)) quick.ensure()
+                  if (v.trim() && !(ai && AI_PREFIX.test(v))) ping()
+                }}
+                onClick={e => setCaret(e.currentTarget.selectionStart ?? 0)}
+                onKeyUp={e => setCaret(e.currentTarget.selectionStart ?? 0)}
                 onPaste={e => {
                   const files = Array.from(e.clipboardData?.files ?? [])
                   if (files.length && !note) {
@@ -360,6 +351,23 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
                   }
                 }}
                 onKeyDown={e => {
+                  if (slashOpen) {
+                    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                      e.preventDefault()
+                      setSlashIdx(i => (i + (e.key === 'ArrowDown' ? 1 : -1) + slashItems.length) % slashItems.length)
+                      return
+                    }
+                    if (e.key === 'Enter' || e.key === 'Tab') {
+                      e.preventDefault()
+                      pickSlash(slashItems[Math.min(slashIdx, slashItems.length - 1)].body)
+                      return
+                    }
+                    if (e.key === 'Escape') {
+                      e.preventDefault()
+                      setSlashOff(true)
+                      return
+                    }
+                  }
                   const touch = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)')?.matches
                   if (e.key === 'Enter' && !e.shiftKey && !touch && !e.nativeEvent.isComposing) {
                     e.preventDefault()

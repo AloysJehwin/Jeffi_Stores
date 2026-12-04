@@ -24,13 +24,13 @@ export function MerchantTabLoading({ tab }: { tab: string }) {
     case 'issues':
       return <LoadingSection title="Product issues by type" lines={5} />
     case 'performance':
-      return <TableSectionLoading title="Products on Google" columns={['Product', 'Free clicks', 'Ad clicks', 'Impr.', 'CTR', 'Conv.', 'Value']} />
+      return <TableSectionLoading title="Products on Google" columns={['Product', 'Free clicks', 'Ad clicks', 'Impr.', 'CTR', 'Conv.', 'Value']} numeric={['Free clicks', 'Ad clicks', 'Impr.', 'CTR', 'Conv.', 'Value']} />
     case 'competitiveness':
-      return <TableSectionLoading title="Your price vs the market (benchmark)" columns={['Product', 'Your price', 'Benchmark', 'Gap', 'Clicks 30d']} />
+      return <TableSectionLoading title="Your price vs the market (benchmark)" columns={['Product', 'Your price', 'Benchmark', 'Gap', 'Clicks 30d']} numeric={['Your price', 'Benchmark', 'Gap', 'Clicks 30d']} />
     case 'insights':
-      return <TableSectionLoading title="Price insights" columns={['Product', 'Price', 'Suggested', 'Clicks', 'Conversions', 'Margin / unit', 'Confidence']} />
+      return <TableSectionLoading title="Price insights" columns={['Product', 'Price', 'Suggested', 'Clicks', 'Conversions', 'Margin / unit', 'Confidence']} numeric={['Price', 'Suggested', 'Clicks', 'Conversions', 'Margin / unit']} />
     case 'bestsellers':
-      return <TableSectionLoading title="Best sellers in India" columns={['#', 'Prev', 'Product', 'Brand', 'Category', 'Demand', 'You']} />
+      return <TableSectionLoading title="Best sellers in India" columns={['#', 'Prev', 'Product', 'Brand', 'Category', 'Demand', 'You']} numeric={['#', 'Prev']} />
     case 'promotions':
       return <TableSectionLoading title="Promotions" columns={['Promotion', 'Offer', 'Code', 'Starts', 'Ends', 'Status']} />
     case 'shipping':

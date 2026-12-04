@@ -47,7 +47,7 @@ function Modal({
           <button
             type="button"
             onClick={onClose}
-            className="text-foreground-muted hover:text-foreground transition-colors p-1.5 rounded-lg hover:bg-surface-secondary"
+            className="max-md:relative max-md:hit-44 text-foreground-muted hover:text-foreground transition-colors p-1.5 rounded-lg hover:bg-surface-secondary"
             aria-label="Close"
           >
             {/* X */}

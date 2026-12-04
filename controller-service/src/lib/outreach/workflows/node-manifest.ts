@@ -1,18 +1,24 @@
 import type { WorkflowNode } from './types'
 import type { NodeSpec } from './node-manifest/types'
 import { AI_NODES } from './node-manifest/ai'
+import { CALLABLE_NODES } from './node-manifest/callable'
 import { CONTACT_NODES } from './node-manifest/contact'
 import { DATA_NODES } from './node-manifest/data'
 import { FLOW_NODES } from './node-manifest/flow'
 import { INTEGRATION_NODES } from './node-manifest/integration'
+import { LIST_NODES } from './node-manifest/lists'
 import { LOGIC_NODES } from './node-manifest/logic'
+import { MEMORY_NODES } from './node-manifest/memory'
 import { MESSAGE_NODES } from './node-manifest/messages'
+import { PARALLEL_NODES } from './node-manifest/parallel'
 import { PEOPLE_NODES } from './node-manifest/people'
+import { RUN_META_NODES } from './node-manifest/run-meta'
 import { SHOWCASE_NODES } from './node-manifest/showcase'
 import { STORE_NODES } from './node-manifest/store'
 import { TRIGGER_NODES } from './node-manifest/triggers'
 import { VOICE_NODES } from './node-manifest/voice'
 import { WAIT_NODES } from './node-manifest/wait'
+import { WEBHOOK_NODES } from './node-manifest/webhook'
 
 // Every node type a workflow can use: palette, inspector form, ports and validation read this; the engine maps each
 // type to an executor (nodes/index.ts) and a test keeps the two key sets equal. Entries are one file per category in
@@ -28,13 +34,19 @@ export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
   ...WAIT_NODES,
   ...LOGIC_NODES,
   ...FLOW_NODES,
+  ...PARALLEL_NODES,
   ...DATA_NODES,
+  ...LIST_NODES,
   ...AI_NODES,
+  ...MEMORY_NODES,
   ...PEOPLE_NODES,
   ...STORE_NODES,
   ...SHOWCASE_NODES,
   ...CONTACT_NODES,
   ...INTEGRATION_NODES,
+  ...CALLABLE_NODES,
+  ...WEBHOOK_NODES,
+  ...RUN_META_NODES,
 }
 
 export const nodeSpec = (type: string): NodeSpec | null => (Object.prototype.hasOwnProperty.call(NODE_MANIFEST, type) ? NODE_MANIFEST[type] : null)

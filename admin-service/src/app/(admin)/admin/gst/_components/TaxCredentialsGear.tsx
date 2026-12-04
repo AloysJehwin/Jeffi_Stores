@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Loader2, PlugZap, Trash2 } from 'lucide-react'
 import ConnectionsGear, { type ConnectionState } from '@/components/admin/ConnectionsGear'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import { btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
 import { LoadingLines, Sk } from '@/components/admin/kit/skeleton'
 
@@ -90,6 +91,7 @@ function ProviderCard({
   onChanged: () => Promise<void>
 }) {
   const canWrite = useCanWrite('gst')
+  const confirm = useConfirm()
   const [f, setF] = useState(EMPTY)
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState<'save' | 'test' | 'remove' | null>(null)
@@ -97,6 +99,7 @@ function ProviderCard({
   const ready = !!(f.username.trim() && f.password && f.clientId.trim() && f.clientSecret.trim())
 
   async function run(kind: 'save' | 'test' | 'remove') {
+    if (kind === 'remove' && !(await confirm({ title: 'Remove these credentials?', message: `The saved ${TITLE[s.provider]} sign-in is deleted.`, confirmLabel: 'Remove', variant: 'danger' }))) return
     setBusy(kind)
     setNote(null)
     const r =
@@ -172,7 +175,7 @@ function ProviderCard({
           </button>
         )}
         {canWrite && s.connected && (
-          <button type="button" className={`${btnGhost} text-red-600`} disabled={!!busy} onClick={() => run('remove')}>
+          <button type="button" className={`${btnGhost} !text-red-600 dark:!text-red-400`} disabled={!!busy} onClick={() => run('remove')}>
             <Trash2 className="w-4 h-4" /> Remove
           </button>
         )}

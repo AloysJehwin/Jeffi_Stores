@@ -91,8 +91,8 @@ export async function loadRefMaps(): Promise<RefMaps> {
 
 // ---- pure conversion ----
 
-type RefKind = 'skill' | 'agents' | 'list' | 'workflow' | 'template' | 'sms_template'
-const REF_KINDS = new Set<string>(['skill', 'agents', 'list', 'workflow', 'template', 'sms_template'])
+type RefKind = 'skill' | 'agents' | 'list' | 'workflow' | 'workflows' | 'template' | 'sms_template'
+const REF_KINDS = new Set<string>(['skill', 'agents', 'list', 'workflow', 'workflows', 'template', 'sms_template'])
 
 /** The config fields of a node that point at something outside the graph, by the manifest's field kind. */
 function refFields(n: WorkflowNode): { key: string; kind: RefKind }[] {
@@ -136,6 +136,13 @@ export function toPortable(graph: WorkflowGraph, maps: RefMaps, opts: { includeP
           config[key] = slug
           req.workflows.add(slug)
         }
+      } else if (kind === 'workflows') {
+        // An agent's tools: workflow ids → slugs.
+        config[key] = (Array.isArray(v) ? v : []).map(w => {
+          const slug = maps.workflowSlugById.get(str(w)) ?? str(w)
+          if (slug) req.workflows.add(slug)
+          return slug
+        }).filter(Boolean)
       } else if (str(v)) req.templates.add(str(v))
     }
     const { pinned, ...rest } = n
@@ -183,6 +190,16 @@ export function fromPortable(graph: WorkflowGraph, maps: RefMaps): { graph: Work
         const id = maps.workflowIdBySlug.get(name) ?? (maps.workflowSlugById.has(name) ? name : '')
         config[key] = id
         if (!id) miss('workflow', name)
+      } else if (kind === 'workflows' && Array.isArray(v)) {
+        const keep: string[] = []
+        for (const w of v) {
+          const name = str(w)
+          if (!name) continue
+          const id = maps.workflowIdBySlug.get(name) ?? (maps.workflowSlugById.has(name) ? name : '')
+          if (id) keep.push(id)
+          else miss('workflow', name)
+        }
+        config[key] = keep
       }
     }
     return { ...n, config }

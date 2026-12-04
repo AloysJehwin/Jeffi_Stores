@@ -101,6 +101,7 @@ class CallRuntime:
     end: EndRequest | None = None
     last_bot_stop: float = 0.0
     bot_text: list[str] = field(default_factory=list)
+    bot_since: float | None = None  # wall clock when the line now playing started
     audio_window: bytearray = field(default_factory=bytearray)
     audio_rate: int = 16000
     worker: Any = None
@@ -221,6 +222,7 @@ class CallObserver:
                 elif isinstance(f, BotStartedSpeakingFrame):
                     if not rt.turn.bot_speaking:
                         rt.turn.on_bot_started(now)
+                        rt.bot_since = time.time()
                         rt.gate.on_bot_started()
                         if rt.end is not None:
                             rt.end.spoke = True
@@ -290,9 +292,9 @@ def flush_bot_text(rt: CallRuntime) -> None:
     if rt.bot_text:
         text = " ".join(t.strip() for t in rt.bot_text if t.strip())
         rt.bot_text.clear()
-        rt.transcript.add("agent", text, interrupted=rt.cut_in)
+        rt.transcript.add("agent", text, now=rt.bot_since, interrupted=rt.cut_in)
         log.debug("agent said", callId=rt.call.call_id, text=text)
-    rt.cut_in = False
+    rt.cut_in, rt.bot_since = False, None
 
 
 def on_audio(rt: CallRuntime, pcm: bytes, sample_rate: int, now: float) -> None:

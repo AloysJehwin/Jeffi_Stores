@@ -10,7 +10,7 @@ export async function admit(run: WorkflowRunRow, wf: WorkflowRowFull): Promise<{
   if (run.admitted_at) return null
   const maxC = wf.settings?.maxConcurrentRuns ?? null
   const maxH = wf.settings?.maxRunsPerHour ?? null
-  if (run.steps > 0 || (!maxC && !maxH)) {
+  if (run.steps > 0 || run.is_dry || (!maxC && !maxH)) {
     run.admitted_at = new Date().toISOString()
     return null
   }
@@ -19,14 +19,14 @@ export async function admit(run: WorkflowRunRow, wf: WorkflowRowFull): Promise<{
     await client.query('BEGIN')
     await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`workflow-admit:${wf.id}`])
     if (maxC) {
-      const c = await client.query(`SELECT count(*)::int AS n FROM workflow_runs WHERE workflow_id = $1 AND status IN ('running', 'waiting') AND admitted_at IS NOT NULL AND id <> $2`, [wf.id, run.id])
+      const c = await client.query(`SELECT count(*)::int AS n FROM workflow_runs WHERE workflow_id = $1 AND status IN ('running', 'waiting') AND admitted_at IS NOT NULL AND NOT is_dry AND id <> $2`, [wf.id, run.id])
       if (Number(c.rows[0]?.n ?? 0) >= maxC) {
         await client.query('ROLLBACK')
         return { until: new Date(Date.now() + HELD_RETRY_MS).toISOString(), reason: 'concurrency_limit' }
       }
     }
     if (maxH) {
-      const h = await client.query(`SELECT count(*)::int AS n, min(admitted_at) AS first FROM workflow_runs WHERE workflow_id = $1 AND admitted_at > now() - interval '1 hour'`, [wf.id])
+      const h = await client.query(`SELECT count(*)::int AS n, min(admitted_at) AS first FROM workflow_runs WHERE workflow_id = $1 AND NOT is_dry AND admitted_at > now() - interval '1 hour'`, [wf.id])
       if (Number(h.rows[0]?.n ?? 0) >= maxH) {
         await client.query('ROLLBACK')
         const first = h.rows[0]?.first ? new Date(h.rows[0].first).getTime() : Date.now()

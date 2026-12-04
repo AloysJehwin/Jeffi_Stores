@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Trash2 } from 'lucide-react'
 
-const MIMES = ['audio/ogg;codecs=opus', 'audio/mp4', 'audio/webm;codecs=opus']
+// The server remuxes webm/opus into an OGG voice note; mp4 is the Safari fallback.
+const MIMES = ['audio/ogg;codecs=opus', 'audio/webm;codecs=opus', 'audio/mp4']
 const EXT: Record<string, string> = { 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/webm': 'webm' }
 const MAX_SECONDS = 900
 
-/** The best recording format the browser supports (WhatsApp plays ogg/opus and mp4 natively), or null. */
+/** The best recording format the browser supports (ogg/opus, else webm/opus, else mp4), or null. */
 export function pickVoiceMime(isSupported: (m: string) => boolean = m => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m)): string | null {
   return MIMES.find(isSupported) ?? null
 }
@@ -36,7 +37,7 @@ export default function VoiceRecorder({ onDone, onCancel }: { onDone: (file: Fil
       return
     }
     navigator.mediaDevices
-      .getUserMedia({ audio: true })
+      .getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } })
       .then(s => {
         if (dead) return s.getTracks().forEach(t => t.stop())
         stream.current = s

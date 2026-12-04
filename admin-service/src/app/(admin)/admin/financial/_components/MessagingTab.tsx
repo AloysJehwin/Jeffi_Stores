@@ -2,7 +2,8 @@
 
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import Link from 'next/link'
-import { Banner, Kpi, KpiGrid, Section, Table, count, money, pct, type Col } from '@/components/admin/channels/ui'
+import { Banner, Kpi, KpiGrid, Section, count, money, pct, type Col } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { MessagingTabSkeleton } from './FinanceSkeletons'
 import { ap } from '@/lib/shared/admin-path'

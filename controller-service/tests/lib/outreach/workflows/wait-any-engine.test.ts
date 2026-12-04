@@ -15,7 +15,7 @@ vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({ NIL_UUID: '0
 vi.mock('@controller/lib/outreach/workflows/store', () => ({ getWorkflowRow: vi.fn(), getVersion: vi.fn(), toWorkflow: (r: unknown) => r }))
 vi.mock('@controller/lib/outreach/workflows/runs', () => ({ toRun: (r: unknown) => ({ ...(r as object) }), startRun: vi.fn(), upsertWorkflowContact: vi.fn() }))
 
-import { emitWorkflowEvent, findWaitingContactByPhone } from '@controller/lib/outreach/workflows/engine'
+import { emitWorkflowEvent, findWaitingContactByPhone, followRingBack } from '@controller/lib/outreach/workflows/engine'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -46,5 +46,28 @@ describe('a run parked on several events is found by any of them', () => {
     expect(s).toContain("w.wait->>'event' = 'whatsapp.reply'")
     expect(s).toContain(`w.wait->'events' @> '"whatsapp.reply"'::jsonb`)
     expect(s).toMatch(/\(w\.wait->>'event' = 'whatsapp\.reply' OR w\.wait->'events' @> '"whatsapp\.reply"'::jsonb\)/)
+  })
+})
+
+describe('a ring-back replaces the call a step waits on', () => {
+  const parked = { id: 'r1', status: 'waiting', wait: { event: 'call.ended', nodeId: 'n', match: { callId: 'c1' } }, context: { nodes: { n: { callId: 'c1', jobId: 'j' } } } }
+
+  it('keeps the run parked, now matching the new call', async () => {
+    h.query.mockImplementation(async (sql: string) => {
+      if (sql.startsWith('SELECT * FROM workflow_runs')) return { rows: [structuredClone(parked)] }
+      if (sql.startsWith('UPDATE workflow_runs SET lease_until = $2')) return { rows: [structuredClone(parked)] }
+      return { rows: [], rowCount: 1 }
+    })
+    await followRingBack('k1', 'c1', 'c2')
+    expect(h.query.mock.calls[0][1]).toEqual(['k1', 'c1'])
+    const saved = h.query.mock.calls.find(c => String(c[0]).startsWith('UPDATE workflow_runs SET status = $2'))![1] as string[]
+    expect(saved[1]).toBe('waiting')
+    expect(JSON.parse(saved[3]).nodes.n).toEqual({ callId: 'c2', jobId: 'j' })
+    expect(JSON.parse(saved[4]).match).toEqual({ callId: 'c2' })
+  })
+
+  it('does nothing when no run waits on the call', async () => {
+    await followRingBack('k1', 'c1', 'c2')
+    expect(h.query).toHaveBeenCalledTimes(1)
   })
 })

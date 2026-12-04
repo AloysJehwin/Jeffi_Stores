@@ -66,22 +66,21 @@ const PROVIDER_FAMILY: Partial<Record<OAuthProvider, OwnAppFamily>> = {
  * app or the platform keys are set (Meta has metaOAuthInfo). */
 export async function storeOAuthInfo(provider: OAuthProvider, tenantId: string | null | undefined, ownKeys: string[] = []): Promise<OAuthProviderInfo & { ownApp: boolean }> {
   const family = PROVIDER_FAMILY[provider]
-  // The store's own app, or the flagship's portal-saved default, satisfies the app keys.
+  // The store's own app satisfies the app keys.
   const ownApp = family && tenantId ? !!(await readOwnApp(tenantId, family)) : false
-  const portalDefault = family && !ownApp ? !!(await readOwnApp(PLATFORM_TENANT_ID, family)) : false
-  const appKeys = family && (ownApp || portalDefault) ? [PLATFORM_APP_ENV[family].clientId, PLATFORM_APP_ENV[family].clientSecret, PLATFORM_APP_ENV[family].applicationId ?? ''] : []
+  const appKeys = family && ownApp ? [PLATFORM_APP_ENV[family].clientId, PLATFORM_APP_ENV[family].clientSecret, PLATFORM_APP_ENV[family].applicationId ?? ''] : []
   return { ...oauthProviderInfo(provider, [...ownKeys, ...appKeys]), ownApp }
 }
 
-/** Meta sign-in for a store: enabled when it has its own Meta app or the platform keys are set. */
+/** Meta sign-in for a store: enabled when it has its own Meta app or the platform keys are set.
+ * `platformOwner`: there is no own app to offer, the platform's comes from the secret stores. */
 export async function metaOAuthInfo(
   provider: 'meta' | 'meta_ads',
   tenantId: string | null | undefined
-): Promise<OAuthProviderInfo & { ownApp: boolean }> {
+): Promise<OAuthProviderInfo & { ownApp: boolean; platformOwner?: boolean }> {
   const ownApp = tenantId ? !!(await readOwnMetaApp(tenantId)) : false
-  // The flagship's portal-saved Meta app is every store's default.
-  const portalDefault = ownApp || !!(await readOwnMetaApp(PLATFORM_TENANT_ID))
-  return { ...oauthProviderInfo(provider, portalDefault ? ['META_APP_ID', 'META_APP_SECRET'] : []), ownApp }
+  const info = { ...oauthProviderInfo(provider, ownApp ? ['META_APP_ID', 'META_APP_SECRET'] : []), ownApp }
+  return tenantId === PLATFORM_TENANT_ID ? { ...info, platformOwner: true } : info
 }
 
 /** admin-{slug} on the same root and scheme as the platform callback host: https://admin-acme.jeffistores.in

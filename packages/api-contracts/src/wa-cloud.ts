@@ -62,16 +62,35 @@ export function cloudText(to: string, body: string) {
 
 export type CloudMediaKind = 'image' | 'video' | 'audio' | 'document'
 
-/** Media by uploaded id (preferred) or by link. Audio takes no caption; documents carry a filename. */
-export function cloudMedia(to: string, kind: CloudMediaKind, ref: { id?: string; link?: string }, opts: { caption?: string; filename?: string } = {}) {
-  const obj: Record<string, string> = ref.id ? { id: ref.id } : { link: ref.link! }
+/** Media by uploaded id (preferred) or by link. Audio takes no caption; documents carry a filename. `voice` sends
+ *  audio as a voice note (mono OGG/Opus only). */
+export function cloudMedia(to: string, kind: CloudMediaKind, ref: { id?: string; link?: string }, opts: { caption?: string; filename?: string; voice?: boolean } = {}) {
+  const obj: Record<string, string | boolean> = ref.id ? { id: ref.id } : { link: ref.link! }
   if (opts.caption && kind !== 'audio') obj.caption = opts.caption.slice(0, 1024)
   if (opts.filename && kind === 'document') obj.filename = opts.filename.slice(0, 240)
+  if (opts.voice && kind === 'audio') obj.voice = true
   return { ...base(to), type: kind, [kind]: obj }
 }
 
-export function cloudRead(messageId: string) {
-  return { messaging_product: 'whatsapp', status: 'read', message_id: messageId }
+/** Blue ticks on a customer's message; `typing` also shows "typing…" to them (until we reply, at most ~25 s). */
+export function cloudRead(messageId: string, opts: { typing?: boolean } = {}) {
+  return { messaging_product: 'whatsapp', status: 'read', message_id: messageId, ...(opts.typing ? { typing_indicator: { type: 'text' } } : {}) }
+}
+
+export function cloudLocation(to: string, loc: { lat: number; lng: number; name?: string | null; address?: string | null }) {
+  return { ...base(to), type: 'location', location: { latitude: loc.lat, longitude: loc.lng, ...(loc.name ? { name: loc.name.slice(0, 1000) } : {}), ...(loc.address ? { address: loc.address.slice(0, 1000) } : {}) } }
+}
+
+/** Contact cards: a formatted name and phone numbers each. */
+export function cloudContacts(to: string, contacts: Array<{ name: string; phones: string[] }>) {
+  return {
+    ...base(to),
+    type: 'contacts',
+    contacts: contacts.map(c => {
+      const parts = c.name.trim().split(/\s+/)
+      return { name: { formatted_name: c.name.trim(), first_name: parts[0] || c.name.trim(), ...(parts.length > 1 ? { last_name: parts.slice(1).join(' ') } : {}) }, phones: c.phones.map(p => ({ phone: p, type: 'CELL' })) }
+    }),
+  }
 }
 
 /** Header media uploaded to the Cloud API (`id`, plus a document's filename) instead of a link in the variable map. */
@@ -134,8 +153,15 @@ export interface CloudInboundMessage {
   location?: { latitude: number; longitude: number; name?: string; address?: string }
   reaction?: { message_id?: string; emoji?: string }
   contacts?: Array<{ name?: { formatted_name?: string }; phones?: Array<{ phone?: string; wa_id?: string }> }>
-  /** Set when the customer used "reply" on one of our messages: that message's id. */
-  context?: { from?: string; id?: string }
+  /** A cart sent from the catalog (type 'order'); product_retailer_id is the catalog item id (our SKU). */
+  order?: { catalog_id?: string; text?: string; product_items?: Array<{ product_retailer_id?: string; quantity?: number | string; item_price?: number | string; currency?: string }> }
+  /** type 'edit': the customer edited an earlier message. The new content sits in `message` (same shape as a message). */
+  edit?: { original_message_id?: string; message_id?: string; message?: Partial<CloudInboundMessage> }
+  /** type 'revoke': the customer deleted an earlier message for everyone (coexistence numbers). */
+  revoke?: { original_message_id?: string; message_id?: string }
+  /** Set when the customer used "reply" on one of our messages: that message's id. `referred_product`: they asked
+   *  about a catalog product ("Message business" on a product). */
+  context?: { from?: string; id?: string; referred_product?: { catalog_id?: string; product_retailer_id?: string } }
 }
 
 export interface CloudStatus {

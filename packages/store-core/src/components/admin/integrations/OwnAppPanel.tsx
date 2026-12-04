@@ -17,7 +17,7 @@ type AppState = {
   clientId: string | null
   applicationId: string | null
   platformReady: boolean
-  /** The flagship: its saved app is every store's default sign-in app. */
+  /** The platform owner: its apps come from the secret stores, so there is nothing to enter. */
   isPlatform?: boolean
   redirectUris: string[]
   loginUri?: string | null
@@ -50,7 +50,7 @@ const HELP: Record<OwnAppFamily, string[]> = {
   ],
   amazon_seller: [
     'In Seller Central, open Develop apps and create an SP-API app. Copy its LWA client ID and secret, and the app ID (amzn1.sp.solution…).',
-    'Give the app these roles: Product Listing, Pricing, Inventory and Order Tracking, Amazon Fulfilment, Selling Partner Insights, Finance and Accounting. Easy Ship and shipment confirmation also need Direct-to-Consumer Shipping.',
+    'Give the app these roles: Product Listing, Pricing, Inventory and Order Tracking, Amazon Fulfilment, Selling Partner Insights, Finance and Accounting, Brand Analytics (for the sales and traffic report). Easy Ship and shipment confirmation also need Direct-to-Consumer Shipping.',
   ],
   amazon_ads: [
     'In the Amazon developer console, create a Login with Amazon security profile that is approved for the Amazon Ads API.',
@@ -116,7 +116,7 @@ export default function OwnAppPanel({
     load()
   }, [load])
 
-  if (hidden) return null
+  if (hidden || app?.isPlatform) return null
 
   const label = app?.label ?? LABEL[family]
   const heading = title ?? `Your own ${label}`
@@ -158,10 +158,8 @@ export default function OwnAppPanel({
   const status = !app
     ? 'Loading...'
     : isOwn
-      ? `Sign-in uses your app${app.clientId ? ` (${app.clientId})` : ''}${app.isPlatform ? ', and every store without its own app signs in with it too' : ''}.`
-      : app.isPlatform
-        ? 'Save the app here; every store without its own app signs in with it.'
-        : app.platformReady
+      ? `Sign-in uses your app${app.clientId ? ` (${app.clientId})` : ''}.`
+      : app.platformReady
         ? "Sign-in uses the platform's app. Use your own to keep the connection under your account."
         : "The platform app isn't set up here, so add your own app to connect."
 

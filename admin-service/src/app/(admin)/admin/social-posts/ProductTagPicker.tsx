@@ -120,7 +120,7 @@ export default function ProductTagPicker({
                 type="button"
                 disabled={on || tags.length >= MAX}
                 onClick={() => add(p)}
-                className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-sm hover:bg-surface-secondary disabled:opacity-50"
+                className="flex w-full items-center gap-2 px-2.5 py-1.5 max-md:min-h-11 text-left text-sm hover:bg-surface-secondary disabled:opacity-50"
               >
                 {p.imageUrl && (
                   // eslint-disable-next-line @next/next/no-img-element

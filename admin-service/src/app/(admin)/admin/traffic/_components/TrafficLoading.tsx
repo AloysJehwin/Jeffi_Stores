@@ -19,9 +19,9 @@ export function PeriodBarLoading() {
   )
 }
 
-const Table = ({ title, columns, rows = 5 }: { title: string; columns: string[]; rows?: number }) => (
+const Table = ({ title, columns, rows = 5, numeric }: { title: string; columns: string[]; rows?: number; numeric?: string[] }) => (
   <LoadingSection title={title}>
-    <LoadingTable columns={columns} rows={rows} bare />
+    <LoadingTable columns={columns} rows={rows} numeric={numeric} bare />
   </LoadingSection>
 )
 
@@ -45,16 +45,16 @@ export default function TrafficTabLoading({ tab }: { tab: TrafficTab }) {
       return (
         <div className="space-y-5">
           <LoadingKpis labels={['Sessions', 'Online orders', 'Attributed orders', 'Paid sessions', 'Paid revenue', 'Channels']} />
-          <Table title="By channel" columns={['Channel', 'Sessions', 'New visitors', 'Conversion', 'Orders', 'Revenue', 'Rev / session']} />
+          <Table title="By channel" columns={['Channel', 'Sessions', 'New visitors', 'Conversion', 'Orders', 'Revenue', 'Rev / session']} numeric={['Sessions', 'New visitors', 'Conversion', 'Orders', 'Revenue', 'Rev / session']} />
           <LoadingChart title="Paid vs organic sessions by day" />
-          <Table title="Drill down" columns={['Source / medium', 'Sessions', 'Conversion', 'Orders', 'Revenue']} />
+          <Table title="Drill down" columns={['Source / medium', 'Sessions', 'Conversion', 'Orders', 'Revenue']} numeric={['Sessions', 'Conversion', 'Orders', 'Revenue']} />
         </div>
       )
     case 'behaviour':
       return (
         <div className="space-y-5">
-          <Table title="Top pages" columns={['Page', 'Views', 'Sessions', 'Entries', 'Exits', 'Exit rate']} />
-          <Table title="Landing pages" columns={['Landing page', 'Sessions', 'Bounce', 'Conversion', 'Revenue (tracked)']} />
+          <Table title="Top pages" columns={['Page', 'Views', 'Sessions', 'Entries', 'Exits', 'Exit rate']} numeric={['Views', 'Sessions', 'Entries', 'Exits', 'Exit rate']} />
+          <Table title="Landing pages" columns={['Landing page', 'Sessions', 'Bounce', 'Conversion', 'Revenue (tracked)']} numeric={['Sessions', 'Bounce', 'Conversion', 'Revenue (tracked)']} />
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <Share title="Views by page type" />
             <Bars title="Session depth (pages per session)" />
@@ -74,10 +74,10 @@ export default function TrafficTabLoading({ tab }: { tab: TrafficTab }) {
             </div>
           </LoadingSection>
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-            <Table title="By device" columns={BREAKDOWN('Device')} rows={3} />
-            <Table title="By channel" columns={BREAKDOWN('Channel')} rows={3} />
+            <Table title="By device" columns={BREAKDOWN('Device')} numeric={BREAKDOWN('Device').slice(1)} rows={3} />
+            <Table title="By channel" columns={BREAKDOWN('Channel')} numeric={BREAKDOWN('Channel').slice(1)} rows={3} />
           </div>
-          <Table title="Abandoned carts" columns={['Customer', 'Items', 'Value', 'Last added']} />
+          <Table title="Abandoned carts" columns={['Customer', 'Items', 'Value', 'Last added']} numeric={['Items', 'Value']} />
         </div>
       )
     case 'products':
@@ -90,17 +90,17 @@ export default function TrafficTabLoading({ tab }: { tab: TrafficTab }) {
             <Bars title="Most wishlisted" />
             <Bars title="Back-in-stock requests waiting" />
           </div>
-          <Table title="All products" columns={['Product', 'Views', 'Viewers', 'Cart adds', 'Orders', 'Units', 'Revenue', 'View to cart', 'Cart to order', 'View to order']} />
+          <Table title="All products" columns={['Product', 'Views', 'Viewers', 'Cart adds', 'Orders', 'Units', 'Revenue', 'View to cart', 'Cart to order', 'View to order']} numeric={['Views', 'Viewers', 'Cart adds', 'Orders', 'Units', 'Revenue', 'View to cart', 'Cart to order', 'View to order']} />
         </div>
       )
     case 'search':
       return (
         <div className="space-y-5">
           <LoadingKpis labels={['Searches', 'Unique searchers', 'Zero-result rate', 'Search to purchase']} />
-          <Table title="Top search terms" columns={['Term', 'Searches', 'Searchers', 'Avg results', 'Zero-result', 'Clicked', 'Ordered']} />
+          <Table title="Top search terms" columns={['Term', 'Searches', 'Searchers', 'Avg results', 'Zero-result', 'Clicked', 'Ordered']} numeric={['Searches', 'Searchers', 'Avg results', 'Zero-result', 'Clicked', 'Ordered']} />
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-            <Table title="Zero-result terms: catalogue gaps" columns={['Term', 'Searches', 'Last searched']} />
-            <Table title="Results shown, nothing clicked or bought" columns={['Term', 'Searches', 'Avg results', 'Clicked']} />
+            <Table title="Zero-result terms: catalogue gaps" columns={['Term', 'Searches', 'Last searched']} numeric={['Searches']} />
+            <Table title="Results shown, nothing clicked or bought" columns={['Term', 'Searches', 'Avg results', 'Clicked']} numeric={['Searches', 'Avg results', 'Clicked']} />
           </div>
         </div>
       )
@@ -127,8 +127,8 @@ export default function TrafficTabLoading({ tab }: { tab: TrafficTab }) {
             <Bars title="Pages being viewed" />
             <Bars title="Where they came from" />
           </div>
-          <Table title="Active sessions" columns={['Current page', 'Source', 'Device', 'Pages', 'Last seen']} />
-          <Table title="Orders in the last hour" columns={['Order', 'Total', 'Status', 'Source', 'Placed']} />
+          <Table title="Active sessions" columns={['Current page', 'Source', 'Device', 'Pages', 'Last seen']} numeric={['Pages', 'Last seen']} />
+          <Table title="Orders in the last hour" columns={['Order', 'Total', 'Status', 'Source', 'Placed']} numeric={['Total']} />
         </div>
       )
     default:

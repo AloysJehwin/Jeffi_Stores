@@ -28,7 +28,9 @@ beforeEach(() => {
       calls.push(url)
       const body = url.includes('/runs?')
         ? { runs: url.includes('before=') ? [mk(60)] : Array.from({ length: 50 }, (_, i) => mk(i)) }
-        : { workflows: [{ id: 'w1', name: 'Intro', scope: 'outreach', archived_at: null }] }
+        : url.includes('/runs/top-failures')
+          ? { since: '2026-12-01T10:00:00Z', groups: [] }
+          : { workflows: [{ id: 'w1', name: 'Intro', scope: 'outreach', archived_at: null }] }
       return { ok: true, json: async () => body } as Response
     }),
   )
@@ -47,6 +49,31 @@ describe('RunsSearchClient', () => {
     expect(screen.getAllByRole('link', { name: 'Open run' })[0].getAttribute('href')).toBe('/workflows/runs/r0')
     fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'failed' } })
     await waitFor(() => expect(calls.some(c => c.includes('/runs?') && c.includes('status=failed'))).toBe(true))
+  })
+
+  it('filters by tag, node, meta key=value and dry, and shows the top failures panel', async () => {
+    render(<RunsSearchClient />)
+    await screen.findByText('Acme 0 · ••••3210')
+    fireEvent.change(screen.getByLabelText('Tag'), { target: { value: 'refund' } })
+    fireEvent.change(screen.getByLabelText('Node reached'), { target: { value: 'wa' } })
+    fireEvent.change(screen.getByLabelText('Run data'), { target: { value: 'order=A-1' } })
+    fireEvent.change(screen.getByLabelText('Dry'), { target: { value: '1' } })
+    await waitFor(() => expect(calls.some(c => c.includes('/runs?') && c.includes('tag=refund') && c.includes('node=wa') && c.includes('meta.order=A-1') && c.includes('dry=1'))).toBe(true))
+    fireEvent.click(screen.getByRole('button', { name: 'Top failures' }))
+    await waitFor(() => expect(calls.some(c => c.includes('/runs/top-failures?period=24h'))).toBe(true))
+  })
+
+  it('shows Dry and tag badges and a column per saved meta key', async () => {
+    vi.mocked(fetch).mockImplementation(async (url: any) => {
+      calls.push(String(url))
+      const body = String(url).includes('/runs?') ? { runs: [mk(0, { is_dry: true, annotation: { tags: ['vip'], by: 'a', at: 'x' }, meta: { order: 'A-9' } })] } : { workflows: [] }
+      return { ok: true, json: async () => body } as Response
+    })
+    render(<RunsSearchClient />)
+    expect(await screen.findByText('Dry')).toBeTruthy()
+    expect(screen.getByText('vip')).toBeTruthy()
+    expect(screen.getByRole('columnheader', { name: 'order' })).toBeTruthy()
+    expect(screen.getByText('A-9')).toBeTruthy()
   })
 
   it('loads more from the started_at of the last row', async () => {

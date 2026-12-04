@@ -182,7 +182,7 @@ function ExperimentCard({
       )}
       {e.results.length ? (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="table-stack w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-foreground-muted">
                 <th className="py-1 pr-3">Metric</th>
@@ -196,12 +196,12 @@ function ExperimentCard({
               {e.results.map(m => (
                 <tr key={m.key} className="border-t border-border-default/60">
                   <td className="py-1 pr-3">{m.label}</td>
-                  <td className="py-1 pr-3 text-right tabular-nums">{fmt(m.control, m, currency)}</td>
-                  <td className="py-1 pr-3 text-right tabular-nums">{fmt(m.treatment, m, currency)}</td>
-                  <td className="py-1 pr-3 text-right tabular-nums">
+                  <td data-label="Base" className="py-1 pr-3 text-right tabular-nums">{fmt(m.control, m, currency)}</td>
+                  <td data-label="Trial" className="py-1 pr-3 text-right tabular-nums">{fmt(m.treatment, m, currency)}</td>
+                  <td data-label="Difference (Google estimate)" className="py-1 pr-3 text-right tabular-nums">
                     {m.estimate == null ? '-' : `${m.estimate > 0 ? '+' : ''}${fmt(m.estimate, m, currency)}${m.margin != null ? ` ± ${fmt(m.margin, m, currency)}` : ''}`}
                   </td>
-                  <td className="py-1 text-right text-xs">
+                  <td data-label="Significance" className="py-1 text-right text-xs">
                     {m.pValue == null ? '-' : isSignificant(m) ? <span className="text-green-700 dark:text-green-400 font-medium">Significant (p {m.pValue.toFixed(3)})</span> : `Not yet (p ${m.pValue.toFixed(3)})`}
                   </td>
                 </tr>

@@ -5,6 +5,7 @@ import type { AnalyticsRange } from '@/lib/queries'
 import type { CrmInsights as CrmInsightsData, CrmSegment, CrmSegmentKey } from '@/lib/shared/crm-insights-shared'
 import { CRM_SEGMENT_KEYS } from '@/lib/shared/crm-insights-shared'
 import Select from '@/components/ui/Select'
+import { SegmentedControl } from '@/components/admin/kit/segmented'
 import GrowthRetentionCard from './GrowthRetentionCard'
 import EconomicsCard from './EconomicsCard'
 import HealthFactorsCard from './HealthFactorsCard'
@@ -89,20 +90,13 @@ export default function CrmInsights({
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center bg-surface-secondary border border-border-default rounded-xl p-1 gap-0.5 self-start">
-          {RANGES.map(r => (
-            <button
-              key={r.key}
-              onClick={() => changeRange(r.key)}
-              disabled={loading}
-              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all active:scale-95 disabled:opacity-50 ${
-                range === r.key ? 'bg-accent-500 text-white' : 'text-foreground-secondary hover:text-foreground'
-              }`}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          ariaLabel="Date range"
+          options={RANGES.map(r => ({ value: r.key, label: r.label }))}
+          value={range}
+          onChange={changeRange}
+          className={`self-start ${loading ? 'pointer-events-none opacity-50' : ''}`}
+        />
         <Select<CrmSegment>
           value={segment}
           onChange={changeSegment}

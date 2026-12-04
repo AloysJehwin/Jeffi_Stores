@@ -38,6 +38,14 @@ describe('GET /workflows/runs', () => {
     expect(m.search).toHaveBeenCalledWith({ workflowId: WF, status: 'failed', source: 'webhook', test: false, q: 'asha', limit: 20, before: '2026-12-01T00:00:00Z' })
   })
 
+  it('parses the node, failure, tag, dry and meta.<key> filters', async () => {
+    await get('?node=wa&failedNode=wa&errorCode=wa_send_failed&error=timeout&tag=refund&dry=1&meta.order=A-1')
+    expect(m.search).toHaveBeenCalledWith({ node: 'wa', failedNode: 'wa', errorCode: 'wa_send_failed', error: 'timeout', tag: 'refund', dry: true, metaKey: 'order', metaValue: 'A-1' })
+    await get('?dry=0')
+    expect(m.search).toHaveBeenLastCalledWith({ dry: false })
+    expect((await get('?dry=maybe')).status).toBe(400)
+  })
+
   it('refuses bad filters', async () => {
     for (const qs of ['?status=nope', '?source=x', '?test=yes', '?workflowId=abc', '?limit=0', '?limit=500', `?q=${'x'.repeat(101)}`]) expect((await get(qs)).status).toBe(400)
     expect(m.search).not.toHaveBeenCalled()

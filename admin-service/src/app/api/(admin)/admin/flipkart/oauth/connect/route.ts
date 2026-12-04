@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   const admin = await withPlan(await requireAdminScope(request, 'flipkart:write'), 'flipkart:write', 'Flipkart')
   if (admin instanceof NextResponse) return admin
   const base = await adminReturnBase(request)
-  const fail = (reason: string) => NextResponse.redirect(`${base}/flipkart?connected=0&error=${reason}`)
+  const fail = (reason: string) => NextResponse.redirect(`${base}/flipkart?connected=0&provider=flipkart&error=${reason}`)
   const locationId = (request.nextUrl.searchParams.get('location') ?? '').trim().slice(0, 100)
   if (!locationId) return fail('location_required')
   const mode = request.nextUrl.searchParams.get('mode') === 'sandbox' ? 'sandbox' : 'live'

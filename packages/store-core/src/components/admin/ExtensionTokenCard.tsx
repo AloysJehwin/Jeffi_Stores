@@ -60,7 +60,7 @@ export default function ExtensionTokenCard() {
               className="flex-1 min-w-0 bg-transparent outline-none"
             />
           ) : (
-            <span className="flex-1 min-w-0 truncate">jfc_••••••••••••••••••••••••••••••</span>
+            <span className="flex-1 min-w-0 overflow-hidden whitespace-nowrap">jfc_••••••••••••••••••••••••••••••</span>
           )}
         </div>
         {error && <p className="text-sm text-red-500">{error}</p>}

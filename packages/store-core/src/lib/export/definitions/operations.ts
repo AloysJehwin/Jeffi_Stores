@@ -14,7 +14,7 @@ import { toListingUnitView } from '@/lib/marketplace/catalog-routes'
 import { loadSellableUnits } from '@/lib/marketplace/catalog-load'
 import { loadChannelSettlements } from '@/lib/marketplace/settlements'
 import { loadInventory } from '@/lib/marketplace/stock'
-import { CHANNEL_LABEL, MARKETPLACE_CHANNELS, type MarketplaceChannel } from '@/lib/marketplace/types'
+import { CHANNEL_LABEL, MARKETPLACE_CHANNELS, type MarketplaceChannel, type OrderChannel } from '@/lib/marketplace/types'
 import { pageProposedTools } from '@/lib/admin-agent/proposed-tools-list'
 import { loadPickupLists } from '@/lib/shipping/delhivery-pickups'
 import { queryMany } from '@/lib/shared/db'
@@ -668,6 +668,46 @@ const settlementRange = (ctx: ExportRunContext) => {
   return { from: new Date(Date.now() - 89 * 86400_000).toISOString().slice(0, 10), to: new Date().toISOString().slice(0, 10) }
 }
 
+/** Also Amazon's, which has none of the other marketplace exports here. */
+function returnsExport(channel: OrderChannel): ExportDefinition {
+  const name = CHANNEL_LABEL[channel]
+  const scope = `${channel}:read`
+  const RETURN_STATUS_FILTER = multi('status', 'Return status', RETURN_LABEL)
+  const RETURN_TYPE_FILTER = multi('types', 'Type', { customer: 'Customer return', rto: 'RTO (returned to origin)' })
+  return defineExport({
+    key: `${channel}.returns`,
+    title: `${name} returns`,
+    noun: 'Returns',
+    scope,
+    columns: [
+      { key: 'external_return_id', label: 'Return', id: true, width: 1.5 },
+      { key: 'external_order_id', label: `${name} order`, id: true, width: 1.5 },
+      { key: 'order_number', label: 'Our order' },
+      { key: 'type', label: 'Type' },
+      { key: 'status', label: 'Status' },
+      { key: 'reason', label: 'Reason', width: 2 },
+      money('refund_amount', 'Refund'),
+      { key: 'tracking_number', label: 'Tracking' },
+      { key: 'restocked', label: 'Restocked', type: 'bool' },
+      { key: 'created_at', label: 'Raised', type: 'datetime' },
+      { key: 'updated_at', label: 'Updated', type: 'datetime', optional: true },
+      { key: 'restocked_at', label: 'Restocked at', type: 'datetime', optional: true },
+      { key: 'stock_state', label: 'Order stock', optional: true },
+    ],
+    filters: [RETURN_STATUS_FILTER, RETURN_TYPE_FILTER],
+    scopes: [...ALL_SCOPES],
+    describe: ctx => [ctx.query.get('scope') === 'all' ? 'All returns' : 'Open returns'],
+    sections: async ctx => {
+      await planGate(scope, name)
+      // The page's Open / All toggle comes in the query; the include choices cut the list further.
+      let rows = await listReturns(channel, ctx.query.get('scope') === 'all' ? 'all' : 'open')
+      rows = keep(keep(rows, narrowed(RETURN_STATUS_FILTER, ctx.filters), r => r.status), narrowed(RETURN_TYPE_FILTER, ctx.filters), r => r.return_type)
+      rows = onlyIds(rows, ctx, r => r.id)
+      return [{ key: 'returns', rows: rows.map(r => ({ ...r, type: r.return_type === 'rto' ? 'RTO' : 'Customer return', status: RETURN_LABEL[r.status] ?? r.status, refund_amount: num(r.refund_amount), reason: r.reason ?? '' })) }]
+    },
+  })
+}
+
 function marketplaceExports(channel: MarketplaceChannel): ExportDefinition[] {
   const name = CHANNEL_LABEL[channel]
   const scope = `${channel}:read`
@@ -776,40 +816,7 @@ function marketplaceExports(channel: MarketplaceChannel): ExportDefinition[] {
     },
   })
 
-  const RETURN_STATUS_FILTER = multi('status', 'Return status', RETURN_LABEL)
-  const RETURN_TYPE_FILTER = multi('types', 'Type', { customer: 'Customer return', rto: 'RTO (returned to origin)' })
-  const returns = defineExport({
-    key: `${channel}.returns`,
-    title: `${name} returns`,
-    noun: 'Returns',
-    scope,
-    columns: [
-      { key: 'external_return_id', label: 'Return', id: true, width: 1.5 },
-      { key: 'external_order_id', label: `${name} order`, id: true, width: 1.5 },
-      { key: 'order_number', label: 'Our order' },
-      { key: 'type', label: 'Type' },
-      { key: 'status', label: 'Status' },
-      { key: 'reason', label: 'Reason', width: 2 },
-      money('refund_amount', 'Refund'),
-      { key: 'tracking_number', label: 'Tracking' },
-      { key: 'restocked', label: 'Restocked', type: 'bool' },
-      { key: 'created_at', label: 'Raised', type: 'datetime' },
-      { key: 'updated_at', label: 'Updated', type: 'datetime', optional: true },
-      { key: 'restocked_at', label: 'Restocked at', type: 'datetime', optional: true },
-      { key: 'stock_state', label: 'Order stock', optional: true },
-    ],
-    filters: [RETURN_STATUS_FILTER, RETURN_TYPE_FILTER],
-    scopes: [...ALL_SCOPES],
-    describe: ctx => [ctx.query.get('scope') === 'all' ? 'All returns' : 'Open returns'],
-    sections: async ctx => {
-      await planGate(scope, name)
-      // The page's Open / All toggle comes in the query; the include choices cut the list further.
-      let rows = await listReturns(channel, ctx.query.get('scope') === 'all' ? 'all' : 'open')
-      rows = keep(keep(rows, narrowed(RETURN_STATUS_FILTER, ctx.filters), r => r.status), narrowed(RETURN_TYPE_FILTER, ctx.filters), r => r.return_type)
-      rows = onlyIds(rows, ctx, r => r.id)
-      return [{ key: 'returns', rows: rows.map(r => ({ ...r, type: r.return_type === 'rto' ? 'RTO' : 'Customer return', status: RETURN_LABEL[r.status] ?? r.status, refund_amount: num(r.refund_amount), reason: r.reason ?? '' })) }]
-    },
-  })
+  const returns = returnsExport(channel)
 
   const STOCK_FILTER = multi('states', 'Rows to include', STOCK_STATE, 'A row with more than one state is kept if any ticked state fits it.')
   const stock = defineExport({
@@ -1001,6 +1008,7 @@ export const OPERATIONS_EXPORTS: ExportDefinition[] = [
   INFLATION_HISTORY_EXPORT,
   SHELVING_LOCATIONS_EXPORT,
   ...MARKETPLACE_CHANNELS.flatMap(marketplaceExports),
+  returnsExport('amazon'),
   AMAZON_ORDERS_EXPORT,
   AMAZON_STOCK_EXPORT,
 ]

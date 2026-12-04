@@ -1,23 +1,47 @@
 import { query, queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
-import type { MarketplaceAdapter } from './adapter'
+import { RETURN_DECISIONS, type MarketplaceAdapter, type ReturnDecision } from './adapter'
 import { redactBuyerPii } from './pii'
 import type { UpsertOutcome } from './upsert'
-import { CHANNEL_LABEL, STATUS_RANK, type OrderChannel, type NormalizedOrder, type ReturnInfo, type ReturnStatus } from './types'
+import { CHANNEL_LABEL, STATUS_RANK, type Logistics, type NormalizedOrder, type OrderChannel, type ReturnInfo, type ReturnStatus } from './types'
 
 // Marketplace returns and RTOs. Events create and refresh the row; the store then marks it
 // received / QC passed (stock comes back, once) or QC failed (recorded, no restock). A return the
-// store has already received or checked keeps its status when later events arrive.
+// store has already received or checked keeps its status when later events arrive, and so does one
+// the store rejected or marked picked up. Approve, reject, pickup and complete exist for Flipkart
+// self-ship returns only.
 
-export const RETURN_ACTIONS = ['receive', 'qc_pass', 'qc_fail'] as const
+export const RETURN_ACTIONS = [...RETURN_DECISIONS, 'receive', 'qc_pass', 'qc_fail'] as const
 export type ReturnActionKind = (typeof RETURN_ACTIONS)[number]
 
 const LOCAL_STATUSES: ReturnStatus[] = ['received', 'qc_passed', 'qc_failed', 'closed']
-const NEXT: Record<ReturnActionKind, ReturnStatus> = { receive: 'received', qc_pass: 'qc_passed', qc_fail: 'qc_failed' }
+const NEXT: Record<ReturnActionKind, ReturnStatus> = { approve: 'initiated', reject: 'cancelled', pickup: 'in_transit', receive: 'received', qc_pass: 'qc_passed', qc_fail: 'qc_failed' }
 const FROM: Record<ReturnActionKind, ReturnStatus[]> = {
+  approve: ['initiated'],
+  reject: ['initiated'],
+  pickup: ['initiated'],
   receive: ['initiated', 'in_transit'],
   qc_pass: ['initiated', 'in_transit', 'received'],
   qc_fail: ['initiated', 'in_transit', 'received'],
+}
+
+const isDecision = (a: ReturnActionKind): a is ReturnDecision => (RETURN_DECISIONS as readonly string[]).includes(a)
+const DECIDED: Record<ReturnDecision, string> = { approve: 'approved', reject: 'rejected', pickup: 'picked up' }
+
+interface SellerRunFields {
+  channel: OrderChannel
+  external_return_id: string
+  return_type: string
+  logistics?: Logistics | null
+}
+
+/** A return the seller runs on Flipkart. RTO- and RET- ids are our own placeholders. */
+const sellerRun = (r: SellerRunFields) => r.channel === 'flipkart' && r.logistics === 'self' && r.return_type === 'customer' && !/^(RTO|RET)-/.test(r.external_return_id)
+
+/** The pre-pickup steps a return can take now. */
+export function returnDecisions(r: SellerRunFields & { status: ReturnStatus; decision?: string | null }): ReturnDecision[] {
+  if (!sellerRun(r) || r.status !== 'initiated') return []
+  return r.decision === 'approve' ? ['pickup'] : [...RETURN_DECISIONS]
 }
 
 const liveLineIds = async (marketplaceOrderId: string): Promise<string[]> =>
@@ -55,19 +79,22 @@ export async function recordMarketplaceReturn(
     const rto = whole ? /rto/i.test(order.rawStatus ?? '') || !order.rawStatus : /rto|cancel/i.test(order.rawStatus ?? '') || outcome.status === 'shipped'
     info = { externalReturnId: [rto ? 'RTO' : 'RET', order.externalOrderId, ...lines].join('-').slice(0, 200), type: rto ? 'rto' : 'customer', status: 'initiated', lineIds: lines }
   }
-  const row = await queryOne<{ id: string; line_ids: string[] | null }>(
+  const row = await queryOne<{ id: string; line_ids: string[] | null; status: ReturnStatus }>(
     `INSERT INTO marketplace_returns (channel, external_return_id, marketplace_order_id, order_id, return_type, status, reason, line_ids, refund_amount, tracking_number, raw)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8::text[], $9, $10, $11::jsonb)
      ON CONFLICT (channel, external_return_id) DO UPDATE SET
        marketplace_order_id = COALESCE(marketplace_returns.marketplace_order_id, EXCLUDED.marketplace_order_id),
        order_id = COALESCE(marketplace_returns.order_id, EXCLUDED.order_id),
-       status = CASE WHEN marketplace_returns.status = ANY($12::text[]) THEN marketplace_returns.status ELSE EXCLUDED.status END,
+       status = CASE WHEN marketplace_returns.status = ANY($12::text[])
+           OR (marketplace_returns.raw->'decision'->>'action' IN ('reject', 'pickup') AND EXCLUDED.status = 'initiated')
+         THEN marketplace_returns.status ELSE EXCLUDED.status END,
        reason = COALESCE(EXCLUDED.reason, marketplace_returns.reason),
        line_ids = CASE WHEN cardinality(EXCLUDED.line_ids) > 0 THEN EXCLUDED.line_ids ELSE marketplace_returns.line_ids END,
        refund_amount = COALESCE(EXCLUDED.refund_amount, marketplace_returns.refund_amount),
        tracking_number = COALESCE(EXCLUDED.tracking_number, marketplace_returns.tracking_number),
-       raw = EXCLUDED.raw, updated_at = now()
-     RETURNING id, line_ids`,
+       raw = EXCLUDED.raw || jsonb_strip_nulls(jsonb_build_object('decision', marketplace_returns.raw->'decision', 'qc', marketplace_returns.raw->'qc')),
+       updated_at = now()
+     RETURNING id, line_ids, status`,
     [
       order.channel,
       info.externalReturnId,
@@ -83,7 +110,8 @@ export async function recordMarketplaceReturn(
       LOCAL_STATUSES,
     ]
   )
-  if (reported) await settleReported(order, outcome, info, row?.line_ids ?? info.lineIds ?? [])
+  // A rejection recorded here still stands, so the order is put back again.
+  if (reported) await settleReported(order, outcome, row?.status === 'cancelled' ? { ...info, status: 'cancelled' } : info, row?.line_ids ?? info.lineIds ?? [])
   return row?.id ?? null
 }
 
@@ -105,27 +133,29 @@ async function settleReported(
           OR ((starts_with(external_return_id, $5) OR starts_with(external_return_id, $6)) AND ($8::boolean OR (cardinality($7::text[]) > 0 AND line_ids <@ $7::text[]))))`,
     [order.channel, outcome.marketplaceOrderId, whole, info.externalReturnId, `${whole[0]}-`, `${whole[1]}-`, lineIds, !cancelled && !lineIds.length]
   )
-  if (!cancelled) return
-  const customer = (info.type ?? 'customer') === 'customer'
-  // Events never move a returned unit back, so a cancelled return does it here.
+  if (cancelled) await reopenReturned(outcome.marketplaceOrderId, outcome.orderId, (info.type ?? 'customer') === 'customer', lineIds)
+}
+
+/** Events never move a returned unit back, so a cancelled or rejected return does it here. */
+async function reopenReturned(marketplaceOrderId: string, orderId: string | null, customer: boolean, lineIds: string[]): Promise<void> {
   await query(
     `UPDATE marketplace_order_items i SET status = $2, updated_at = now()
       WHERE i.marketplace_order_id = $1 AND i.status = 'returned' AND (cardinality($3::text[]) = 0 OR i.external_line_id = ANY($3::text[]))
         AND NOT EXISTS (SELECT 1 FROM marketplace_returns r WHERE r.marketplace_order_id = $1 AND r.status NOT IN ('cancelled', 'closed')
           AND (cardinality(r.line_ids) = 0 OR i.external_line_id = ANY(r.line_ids)))`,
-    [outcome.marketplaceOrderId, customer ? 'delivered' : 'shipped', lineIds]
+    [marketplaceOrderId, customer ? 'delivered' : 'shipped', lineIds]
   )
-  if (!customer || !outcome.orderId) return
+  if (!customer || !orderId) return
   const back = await queryOne(
     `UPDATE orders SET status = 'delivered', updated_at = now()
       WHERE id = $1 AND status = 'return_requested' AND delivered_at IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM marketplace_returns WHERE order_id = $1 AND status NOT IN ('cancelled', 'closed'))
       RETURNING id`,
-    [outcome.orderId]
+    [orderId]
   )
   if (back) {
     await query(`UPDATE marketplace_orders SET status = 'delivered', status_rank = $2, updated_at = now() WHERE id = $1 AND status = 'returned'`, [
-      outcome.marketplaceOrderId,
+      marketplaceOrderId,
       STATUS_RANK.delivered,
     ])
   }
@@ -140,19 +170,26 @@ export interface ReturnTarget {
   line_ids: string[]
   marketplace_order_id: string | null
   order_id: string | null
+  return_type: 'customer' | 'rto'
+  logistics: Logistics | null
+  /** The pre-pickup step already taken. */
+  decision: ReturnDecision | null
 }
 
 export async function loadReturn(channel: OrderChannel, id: string): Promise<ReturnTarget | null> {
   return queryOne<ReturnTarget>(
-    `SELECT id, channel, external_return_id, status, restocked, line_ids, marketplace_order_id, order_id
-       FROM marketplace_returns WHERE channel = $1 AND id = $2`,
+    `SELECT r.id, r.channel, r.external_return_id, r.status, r.restocked, r.line_ids, r.marketplace_order_id, r.order_id, r.return_type,
+            mo.logistics, r.raw->'decision'->>'action' AS decision
+       FROM marketplace_returns r LEFT JOIN marketplace_orders mo ON mo.id = r.marketplace_order_id
+      WHERE r.channel = $1 AND r.id = $2`,
     [channel, id]
   )
 }
 
 export function returnActionProblem(r: Pick<ReturnTarget, 'status'>, action: ReturnActionKind): string | null {
   if (FROM[action].includes(r.status)) return null
-  return `This return is ${r.status.replace(/_/g, ' ')}; it can't be marked ${NEXT[action].replace(/_/g, ' ')}.`
+  const step = isDecision(action) ? DECIDED[action] : `marked ${NEXT[action].replace(/_/g, ' ')}`
+  return `This return is ${r.status.replace(/_/g, ' ')}; it can't be ${step}.`
 }
 
 export interface ReturnActionOutcome {
@@ -165,10 +202,19 @@ export interface ReturnActionOutcome {
  * Stock comes back for a whole-order return of an order whose stock was deducted; a partial return
  * is recorded without restocking (the order's deduction can't be split by line). */
 export async function applyReturnAction(r: ReturnTarget, action: ReturnActionKind, note: string | null, adapter: MarketplaceAdapter | null): Promise<ReturnActionOutcome> {
+  // A decision means nothing unless the marketplace hears it.
+  if (isDecision(action) && !adapter?.returnAction) throw new Error(`Connect ${CHANNEL_LABEL[r.channel]} first.`)
+  let warning = ''
   if (adapter?.returnAction) {
+    // Flipkart closes a self-ship return once the seller says the goods arrived; QC is recorded either way.
+    if (sellerRun(r) && (action === 'qc_pass' || action === 'qc_fail') && (r.status === 'initiated' || r.status === 'in_transit')) {
+      const done = await adapter.returnAction({ externalReturnId: r.external_return_id, action: 'receive' }).catch(e => ({ ok: false, message: String((e as Error).message ?? e) }))
+      if (!done.ok) warning = ` ${CHANNEL_LABEL[r.channel]} did not take the completion (${done.message || 'no reason given'}); complete it in Seller Hub.`
+    }
     const res = await adapter.returnAction({ externalReturnId: r.external_return_id, action, note: note ?? undefined })
     if (!res.ok) throw new Error(res.message || `${CHANNEL_LABEL[r.channel]} did not accept this.`)
   }
+  if (isDecision(action)) return recordDecision(r, action, note)
   return withTransaction(async db => {
     const cur = (await db.query<ReturnTarget>(`SELECT id, status, restocked, line_ids, marketplace_order_id, order_id FROM marketplace_returns WHERE id = $1 FOR UPDATE`, [r.id])).rows[0]
     if (!cur) throw new Error('Return not found')
@@ -225,6 +271,20 @@ export async function applyReturnAction(r: ReturnTarget, action: ReturnActionKin
     if (done && cur.order_id && action !== 'receive') {
       await db.query(`UPDATE orders SET status = 'returned', updated_at = now() WHERE id = $1 AND status = 'return_requested'`, [cur.order_id])
     }
-    return { status, restocked, message }
+    return { status, restocked, message: message + warning }
   })
+}
+
+async function recordDecision(r: ReturnTarget, action: ReturnDecision, note: string | null): Promise<ReturnActionOutcome> {
+  const status = NEXT[action]
+  const row = await queryOne(
+    `UPDATE marketplace_returns SET status = $2,
+       raw = raw || jsonb_build_object('decision', jsonb_build_object('action', $3::text, 'note', $4::text, 'at', now())), updated_at = now()
+     WHERE id = $1 AND status = 'initiated' RETURNING id`,
+    [r.id, status, action, note]
+  )
+  if (!row) throw new Error('The marketplace took this, but the return changed here meanwhile. Reload it.')
+  // A rejected return leaves the buyer with the goods: the order goes back to delivered.
+  if (action === 'reject' && r.marketplace_order_id) await reopenReturned(r.marketplace_order_id, r.order_id, true, r.line_ids ?? [])
+  return { status, restocked: r.restocked, message: `Return ${DECIDED[action]}.` }
 }

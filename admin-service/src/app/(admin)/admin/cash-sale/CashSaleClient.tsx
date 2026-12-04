@@ -19,6 +19,7 @@ import { assertDraftResponse, lockHeaders } from '@/lib/client/draft-lock-client
 import AutosaveStatusPill from '@/components/admin/AutosaveStatusPill'
 import HoverCard from '@/components/ui/HoverCard'
 import RowActions from '@/components/admin/RowActions'
+import { MobileSort } from '@/components/admin/kit/list-sort'
 import { ap } from '@/lib/shared/admin-path'
 import BatchPickerModal, { type BatchPickerItem } from '@/components/admin/BatchPickerModal'
 import SerialEntryModal, {
@@ -899,6 +900,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
             <div className="md:col-span-2 space-y-4">
               <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
                 <LineItemsSection
+                  writeScope="invoices:write"
                   items={items}
                   onChange={setItems}
                   onStockBadgeClick={handleStockBadgeClick}
@@ -1082,7 +1084,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                 <thead>
                   <tr className="border-b border-border-default bg-surface-secondary/50">
                     {SORT_COLS.map(c => (
-                      <SortTh key={c.key} col={c} align={c.type === 'number' ? 'right' : 'left'} className="px-4 py-3 text-xs font-semibold text-foreground-secondary" />
+                      <SortTh key={c.key} col={c} align={c.type === 'number' ? 'right' : 'left'} className={`px-4 py-3 text-xs font-semibold text-foreground-secondary ${c.key === 'customer_name' ? 'hidden xl:table-cell' : ''}`} />
                     ))}
                     <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary">Actions</th>
                   </tr>
@@ -1141,7 +1143,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                       <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap text-sm">
                         {fmtDate(sale.invoice_date)}
                       </td>
-                      <td className="px-4 py-3 text-sm text-foreground">Walk-in Customer</td>
+                      <td className="hidden xl:table-cell px-4 py-3 text-sm text-foreground">Walk-in Customer</td>
                       <td className="px-4 py-3 whitespace-nowrap text-right tabular-nums">
                         <div className="font-semibold text-foreground text-sm">
                           ₹
@@ -1202,6 +1204,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
             </div>
 
             <div className="md:hidden p-3 space-y-3">
+              <MobileSort cols={SORT_COLS} />
               <CashSaleMobileList
                 sales={sortedSales}
                 canWrite={canWrite}

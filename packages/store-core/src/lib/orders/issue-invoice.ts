@@ -9,7 +9,7 @@ export interface IssuedInvoice {
 }
 
 /** Numbers an order's invoice ({prefix}/{FY}/{seq}, prefix from site settings) and records it, inside
- * the caller's transaction. Used by admin-created orders and the AJIO B2B invoice. */
+ * the caller's transaction. Used by admin-created orders. */
 export async function issueOrderInvoice(client: PoolClient, orderId: string, at: Date = new Date()): Promise<IssuedInvoice> {
   const settingsResult = await client.query("SELECT value FROM site_settings WHERE key = 'invoice_prefix'")
   const prefix = settingsResult.rows[0]?.value || 'JS'

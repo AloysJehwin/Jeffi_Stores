@@ -138,7 +138,7 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
                 const nFields = r.fields ? r.fields.split(', ').length : 0
                 return (
                   <Fragment key={r.id}>
-                    <tr onClick={() => toggle(r.id)} className={`cursor-pointer align-top transition-colors hover:bg-surface-secondary/40 ${isOpen ? 'bg-surface-secondary/30' : ''}`}>
+                    <tr onClick={() => toggle(r.id)} className={`cursor-pointer align-top transition-colors hover:bg-surface-secondary ${isOpen ? 'bg-surface-secondary' : ''}`}>
                       <td className="px-2 py-2.5">
                         <button
                           type="button"
@@ -185,7 +185,7 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
                       <td className="hidden whitespace-nowrap px-3 py-2.5 font-mono text-xs text-foreground-muted xl:table-cell">{r.ip_masked ?? '—'}</td>
                     </tr>
                     {isOpen && (
-                      <tr id={`audit-${r.id}`} className="bg-surface-secondary/20">
+                      <tr id={`audit-${r.id}`} className="bg-surface-secondary">
                         <td colSpan={8} className="px-4 py-4 sm:px-6">
                           <EventDetail row={r} detail={details[r.id] ?? { status: 'loading' }} onRetry={() => fetchDetail(r.id)} />
                         </td>

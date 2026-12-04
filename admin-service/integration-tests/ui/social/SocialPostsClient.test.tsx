@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const push = vi.fn()
 let sp = new URLSearchParams()
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), useSearchParams: () => sp }))
 
 const toastResult = vi.fn()
@@ -140,10 +141,12 @@ describe('SocialPostsClient', () => {
     expect(toastResult).not.toHaveBeenCalled()
   })
 
-  it('an OAuth callback failure toasts the mapped error', async () => {
-    sp = new URLSearchParams('connected=0&error=bad_state')
+  it('an OAuth callback failure names the network and the mapped error', async () => {
+    sp = new URLSearchParams('connected=0&network=gbp&error=bad_state')
     render(<SocialPostsClient canWrite canApprove />)
-    await waitFor(() => expect(toastResult).toHaveBeenCalledWith({ ok: false, text: 'The sign-in link expired. Try again.' }))
+    await waitFor(() =>
+      expect(toastResult).toHaveBeenCalledWith({ ok: false, text: 'Could not connect Business Profile. The sign-in link expired. Try again.' })
+    )
     expect(screen.getByText(/accounts-tab/)).toBeInTheDocument()
   })
 })

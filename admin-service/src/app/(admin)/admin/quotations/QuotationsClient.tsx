@@ -41,6 +41,7 @@ import HoverCard from '@/components/ui/HoverCard'
 import Toggle from '@/components/ui/Toggle'
 import { lineItemExGst } from '@/lib/catalog/pricing'
 import QuotationsMobileList from './_components/QuotationsMobileList'
+import { MobileSort } from '@/components/admin/kit/list-sort'
 import { round2 } from '@/lib/catalog/gst'
 
 const QUOTE_SORT_COLS: SortCol[] = [
@@ -913,7 +914,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
         )}
 
         {loading ? (
-          <LoadingTable columns={[...QUOTE_SORT_COLS.map(c => c.label), '']} />
+          <LoadingTable columns={[...QUOTE_SORT_COLS.map(c => c.label), '']} numeric={QUOTE_SORT_COLS.filter(c => c.type === 'number').map(c => c.label)} />
         ) : quotations.length === 0 ? (
           section === 'drafts' ? (
             <EmptyState title="No draft quotations." />
@@ -1038,6 +1039,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
               </div>
             </div>
             <div className="md:hidden">
+              <MobileSort cols={QUOTE_SORT_COLS} className="mb-2" />
               <QuotationsMobileList quotations={sortedQuotations} canWrite={canWrite} sendingEmailId={sendingEmailId} onSendEmail={sendQuoteEmail} onDelete={deleteQuote} onConvert={startConvert} />
             </div>
           </>
@@ -1901,7 +1903,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
       </LockedFieldset>
 
       <LockedFieldset readOnly={lock.readOnly} className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
-        <LineItemsSection items={isFinal ? items : items} onChange={isFinal ? () => {} : setItems} />
+        <LineItemsSection writeScope="quotations:write" items={isFinal ? items : items} onChange={isFinal ? () => {} : setItems} />
       </LockedFieldset>
 
       <FormFooter

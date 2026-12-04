@@ -10,7 +10,8 @@ import { PageHeader } from '@/components/admin/kit/layout'
 import { EmptyState, ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { ChannelAlerts } from '@/components/admin/channels/ChannelPanels'
-import { Badge, Banner, Empty, Kpi, KpiGrid, RangePresets, Section, Table, Tabs, api, btnGhost, btnPrimary, change, count, lastDays, money, pct, when } from '@/components/admin/channels/ui'
+import { Badge, Banner, Empty, Kpi, KpiGrid, RangePresets, Section, Tabs, api, btnGhost, btnPrimary, change, count, lastDays, money, pct, when } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import ColumnMapper from './ColumnMapper'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
@@ -425,6 +426,7 @@ function ImportTab({ channel, canWrite, onDone }: { channel: AdsChannel; canWrit
                         rows={pv.rows}
                         rowKey={(r: any) => String(r.line)}
                         empty="No rows to import."
+                        titleKey="what"
                         cols={[
                           { key: 'line', label: 'Row', num: true, render: (r: any) => r.line },
                           { key: 'date', label: 'Date', render: (r: any) => r.date },

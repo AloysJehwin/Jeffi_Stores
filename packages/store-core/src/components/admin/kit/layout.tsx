@@ -52,8 +52,9 @@ export function PageHeader({ title, description, back, badges, actions, meta, me
 }
 
 /** Standard page padding and block spacing. */
+// Bottom room for the assistant's floating button (--dock-offset), so the last row (a pager) scrolls clear of it.
 export function PageBody({ children }: { children: ReactNode }) {
-  return <div className="p-4 sm:p-6 space-y-5">{children}</div>
+  return <div className="p-4 sm:p-6 md:pb-[calc(1.5rem+var(--dock-offset,0px))] space-y-5">{children}</div>
 }
 
 export interface EntityPageProps {

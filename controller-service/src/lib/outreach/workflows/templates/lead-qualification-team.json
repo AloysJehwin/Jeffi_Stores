@@ -1,0 +1,245 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "lead-qualification-team",
+    "name": "Lead qualification team",
+    "description": "A qualifier and a callback booker work a lead together; the results are summarised, kept on the contact and sent to your team.",
+    "category": "Sales",
+    "trigger": "trigger.manual",
+    "requirements": [
+      {
+        "kind": "agent",
+        "name": "callback-booking"
+      },
+      {
+        "kind": "agent",
+        "name": "lead-qualifier"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Lead qualification team",
+    "description": "A qualifier and a callback booker work a lead together; the results are summarised, kept on the contact and sent to your team.",
+    "audience": "lead",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.manual",
+          "label": "Start",
+          "config": {},
+          "position": {
+            "x": 0,
+            "y": 150
+          }
+        },
+        {
+          "id": "team",
+          "type": "agent.team",
+          "label": "Qualifier and callback booker",
+          "config": {
+            "agents": [
+              "lead-qualifier",
+              "callback-booking"
+            ],
+            "timeoutMinutes": 2880
+          },
+          "position": {
+            "x": 280,
+            "y": 150
+          }
+        },
+        {
+          "id": "summary",
+          "type": "ai.summarize",
+          "label": "Summarise",
+          "config": {
+            "text": "{{nodes.team.results}}",
+            "style": "bullets"
+          },
+          "position": {
+            "x": 560,
+            "y": 0
+          }
+        },
+        {
+          "id": "note",
+          "type": "contact.note",
+          "label": "Keep the summary",
+          "config": {
+            "text": "{{nodes.summary.summary}}"
+          },
+          "position": {
+            "x": 840,
+            "y": 0
+          }
+        },
+        {
+          "id": "tag",
+          "type": "contact.tag",
+          "label": "Tag: qualified",
+          "config": {
+            "tags": [
+              "qualified"
+            ],
+            "mode": "add"
+          },
+          "position": {
+            "x": 1120,
+            "y": 0
+          }
+        },
+        {
+          "id": "notify",
+          "type": "notify.staff",
+          "label": "Tell the team",
+          "config": {
+            "title": "Lead qualified: {{contact.business_name}}",
+            "message": "{{nodes.summary.summary}}",
+            "severity": "info"
+          },
+          "position": {
+            "x": 1400,
+            "y": 0
+          }
+        },
+        {
+          "id": "done",
+          "type": "end",
+          "label": "Qualified",
+          "config": {
+            "outcome": "qualified"
+          },
+          "position": {
+            "x": 1680,
+            "y": 0
+          }
+        },
+        {
+          "id": "trouble",
+          "type": "notify.staff",
+          "label": "Tell the team",
+          "config": {
+            "title": "Lead qualification failed: {{contact.business_name}}",
+            "message": "The agents could not finish. Look at the run.",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 560,
+            "y": 300
+          }
+        },
+        {
+          "id": "failed",
+          "type": "end",
+          "label": "Not qualified",
+          "config": {
+            "outcome": "qualification_failed"
+          },
+          "position": {
+            "x": 840,
+            "y": 300
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>team",
+          "from": "start",
+          "fromPort": "out",
+          "to": "team"
+        },
+        {
+          "id": "team.done>summary",
+          "from": "team",
+          "fromPort": "done",
+          "to": "summary"
+        },
+        {
+          "id": "team.partial>summary",
+          "from": "team",
+          "fromPort": "partial",
+          "to": "summary"
+        },
+        {
+          "id": "team.failed>trouble",
+          "from": "team",
+          "fromPort": "failed",
+          "to": "trouble"
+        },
+        {
+          "id": "summary.ok>note",
+          "from": "summary",
+          "fromPort": "ok",
+          "to": "note"
+        },
+        {
+          "id": "summary.error>notify",
+          "from": "summary",
+          "fromPort": "error",
+          "to": "notify"
+        },
+        {
+          "id": "note.ok>tag",
+          "from": "note",
+          "fromPort": "ok",
+          "to": "tag"
+        },
+        {
+          "id": "note.error>tag",
+          "from": "note",
+          "fromPort": "error",
+          "to": "tag"
+        },
+        {
+          "id": "tag.ok>notify",
+          "from": "tag",
+          "fromPort": "ok",
+          "to": "notify"
+        },
+        {
+          "id": "tag.error>notify",
+          "from": "tag",
+          "fromPort": "error",
+          "to": "notify"
+        },
+        {
+          "id": "notify.ok>done",
+          "from": "notify",
+          "fromPort": "ok",
+          "to": "done"
+        },
+        {
+          "id": "notify.error>done",
+          "from": "notify",
+          "fromPort": "error",
+          "to": "done"
+        },
+        {
+          "id": "trouble.ok>failed",
+          "from": "trouble",
+          "fromPort": "ok",
+          "to": "failed"
+        },
+        {
+          "id": "trouble.error>failed",
+          "from": "trouble",
+          "fromPort": "error",
+          "to": "failed"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [
+      "callback-booking",
+      "lead-qualifier"
+    ],
+    "lists": [],
+    "templates": [],
+    "workflows": [],
+    "secrets": []
+  }
+}

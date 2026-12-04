@@ -116,10 +116,11 @@ vi.mock('node:https', async () => {
   return { default: { request } }
 })
 
+import { DRY_SIDE_EFFECTS, dryChannelTypes } from '@controller/lib/outreach/workflows/dry-run'
 import { advanceRun } from '@controller/lib/outreach/workflows/engine'
 import { withDefaults } from '@controller/lib/outreach/workflows/graph'
 import { NODE_EXECUTORS } from '@controller/lib/outreach/workflows/nodes'
-import { isKeepWaiting, type NodeContext } from '@controller/lib/outreach/workflows/nodes/types'
+import { isKeepWaiting, isReWait, type NodeContext } from '@controller/lib/outreach/workflows/nodes/types'
 import { NODE_CATEGORIES, NODE_MANIFEST, nodePorts, type FieldKind } from '@controller/lib/outreach/workflows/node-manifest'
 import { renderTemplate } from '@controller/lib/outreach/workflows/template'
 import { WORKFLOW_EVENT_KINDS, type NodeResult } from '@controller/lib/outreach/workflows/types'
@@ -127,7 +128,7 @@ import { validateGraph } from '@controller/lib/outreach/workflows/validate'
 
 const NOW = new Date('2026-12-02T06:00:00.000Z')
 const TYPES = Object.keys(NODE_MANIFEST)
-const KINDS: FieldKind[] = ['text', 'textarea', 'number', 'minutes', 'boolean', 'select', 'labels', 'skill', 'list', 'template', 'sms_template', 'tool', 'args', 'event', 'agents', 'workflow', 'mapping', 'datetime', 'multiselect']
+const KINDS: FieldKind[] = ['text', 'textarea', 'number', 'minutes', 'boolean', 'select', 'labels', 'skill', 'list', 'template', 'sms_template', 'tool', 'args', 'event', 'agents', 'workflow', 'mapping', 'datetime', 'multiselect', 'inputs', 'workflow_inputs', 'conditions', 'connection', 'workflows']
 const FIX = 'tests/lib/outreach/workflows/node-fixtures.ts'
 
 const fixtureOf = (type: string): NodeFixture => {
@@ -267,6 +268,8 @@ describe('manifest entries', () => {
     const graph = (config: Record<string, unknown>) => {
       const n = node('n1', type, config)
       if (spec.trigger) return line([n, node('e0', 'end', { outcome: 'done' })], [edge('n1', 'out', 'e0')])
+      // A Merge is valid only where it closes a "Do at once" step.
+      if (type === 'flow.merge') return line([node('t', 'trigger.manual'), node('p', 'flow.parallel', { branches: ['a', 'b'] }), n, node('e_out', 'end', { outcome: 'port:out' })], [edge('t', 'out', 'p'), edge('p', 'a', 'n1'), edge('p', 'b', 'n1'), edge('n1', 'out', 'e_out')])
       const ports = nodePorts(n)
       return line([node('t', 'trigger.manual'), n, ...ports.map(p => node(`e_${p}`, 'end', { outcome: `port:${p}` }))], [edge('t', 'out', 'n1'), ...ports.map(p => edge('n1', p, `e_${p}`))])
     }
@@ -351,7 +354,7 @@ describe('waiting nodes', () => {
 
     const timed = await resume(ctx, 'timeout')
     expect(isKeepWaiting(timed), `${type} must not keep waiting after its timeout`).toBe(false)
-    if (!isKeepWaiting(timed)) {
+    if (!isKeepWaiting(timed) && !isReWait(timed)) {
       expect(ports, `${type} timed out to an undeclared exit`).toContain(timed.port)
       expect(() => JSON.stringify(timed)).not.toThrow()
     }
@@ -359,12 +362,12 @@ describe('waiting nodes', () => {
     if (f.resume) {
       const got = await resume(mkCtx(type, f.config, { prior }), f.resume.event)
       expect(isKeepWaiting(got), `${type} did not take its event`).toBe(false)
-      if (!isKeepWaiting(got)) expect(got.port).toBe(f.resume.port)
+      if (!isKeepWaiting(got) && !isReWait(got)) expect(got.port).toBe(f.resume.port)
     }
 
     if (f.stray) {
       const got = await resume(mkCtx(type, f.config, { prior }), f.stray)
-      if (!isKeepWaiting(got)) expect(ports, `${type} routed a stray event to an undeclared exit`).toContain(got.port)
+      if (!isKeepWaiting(got) && !isReWait(got)) expect(ports, `${type} routed a stray event to an undeclared exit`).toContain(got.port)
     }
   })
 })
@@ -424,5 +427,104 @@ describe('templates with missing variables', () => {
     const result = expectWellFormed(type, await exec(type, config), declared(type, config))
     const seen = JSON.stringify([result, ...SENDERS.map(s => s.mock.calls), h.b.createAdminNotification.mock.calls, h.b.startRun.mock.calls])
     expect(seen, `${type} let a missing variable leak into what it sends or returns`).not.toMatch(/undefined|\[object Object\]/)
+  })
+})
+
+// WP3.2, contract C8: a dry run sends nothing. The list is dry-run.ts's own, so a new channel node is covered the day it is flagged.
+describe('dry runs send nothing', () => {
+  const DRY = dryChannelTypes()
+  const WAITS = ['whatsapp.buttons', 'call.place', 'ai.agent', 'agent.team']
+  const nodesOf = (db: FakeDb) => {
+    const c = db.runs.r1.context
+    return (typeof c === 'string' ? JSON.parse(c) : c).nodes as Record<string, any>
+  }
+  const dryRun = (type: string, config: Record<string, unknown>, o: { contact?: Record<string, unknown> } = {}) => {
+    const db: FakeDb = newDb({ c1: { ...CONTACT_ROW, ...(o.contact ?? {}) } })
+    h.pool = makePool(db)
+    const n = node('n', type, config)
+    const ports = nodePorts(n)
+    const graph = line([node('t', 'trigger.manual'), n, ...ports.map(p => node(`e_${p}`, 'end', { outcome: `port:${p}` }))], [edge('t', 'out', 'n'), ...ports.map(p => edge('n', p, `e_${p}`))])
+    h.workflows.set('w1', { id: 'w1', slug: 'w1', scope: 'outreach', audience: 'lead', status: 'active', current_version_id: 'v1', draft_graph: graph })
+    h.versions.set('v1', { id: 'v1', workflow_id: 'w1', version: 1, graph })
+    addRunTo(db, graph, 'r1', 'w1', 'v1', { is_dry: true })
+    return db
+  }
+
+  it('the list is the manifest channel nodes plus email', () => {
+    expect(DRY).toEqual(expect.arrayContaining(['whatsapp.template', 'call.place', 'email.send', 'ai.agent']))
+    expect(new Set(DRY).size).toBe(DRY.length)
+  })
+
+  it.each(DRY)('%s renders what it would send and calls no sender, even for an opted-out contact', async type => {
+    const f = fixtureOf(type)
+    useEnv(f.env)
+    const db = dryRun(type, f.config, { contact: { opted_out_at: '2026-12-01T00:00:00.000Z' } })
+    const res = await advanceRun('r1')
+    expect(res, `${type}: the engine must answer`).not.toBeNull()
+    for (const s of SENDERS) expect(s, `${type} reached a sender in a dry run`).not.toHaveBeenCalled()
+    expect(h.b.createAdminNotification).not.toHaveBeenCalled()
+    expect(nodesOf(db).n, `${type} left no dry output`).toMatchObject({ dry: true, sent: false })
+    expect(nodesOf(db).n.wouldSend, `${type} did not say what it would send`).toBeTruthy()
+    expect(db.runs.r1.status).toBe(WAITS.includes(type) ? 'waiting' : 'completed')
+  })
+
+  it.each(DRY_SIDE_EFFECTS)('%s records what it would do and changes nothing in a dry run', async type => {
+    const f = fixtureOf(type)
+    useEnv(f.env)
+    const db = dryRun(type, f.config)
+    await advanceRun('r1')
+    for (const s of SENDERS) expect(s, `${type} reached a sender in a dry run`).not.toHaveBeenCalled()
+    expect(h.b.createAdminNotification).not.toHaveBeenCalled()
+    // A node with no exits ends the run: its output is on its step, not in context.nodes.
+    const out = nodePorts({ type, config: f.config }).length ? nodesOf(db).n : db.steps.find(s => s.node_id === 'n')?.output
+    expect(out, `${type} ran for real in a dry run`).toMatchObject({ dry: true, applied: false, wouldDo: { type } })
+    expect(db.runs.r1.status).toBe('completed')
+  })
+
+  it('a button question parks, and Simulate takes the exit through the resume path', async () => {
+    const db = dryRun('whatsapp.buttons', { body: 'Want a preview?', buttons: ['Yes', 'No'], timeoutMinutes: 60 })
+    await advanceRun('r1')
+    expect(db.runs.r1.status).toBe('waiting')
+    expect(nodesOf(db).n.buttons).toEqual(['Yes', 'No'])
+    const r = await advanceRun('r1', { port: 'Yes', output: { simulated: true, button: 'Yes', text: 'yes please' } }, 'n')
+    expect(r).toMatchObject({ status: 'completed' })
+    expect(db.runs.r1).toMatchObject({ status: 'completed', outcome: 'port:Yes' })
+    expect(h.b.sendWaButtons).not.toHaveBeenCalled()
+  })
+
+  it('http.request POST returns the request and does not send it; GET goes out', async () => {
+    const post = dryRun('http.request', { url: 'https://example.com/hook', method: 'POST', headers: { Authorization: 'Bearer {{secrets.TOKEN}}' }, body: { a: 1 } })
+    await advanceRun('r1')
+    expect(h.b.httpCalls).toHaveLength(0)
+    expect(nodesOf(post).n).toMatchObject({ dry: true, sent: false, wouldSend: { method: 'POST', url: 'https://example.com/hook', body: { a: 1 } } })
+    const get = dryRun('http.request', { url: 'https://example.com/read', method: 'GET' })
+    await advanceRun('r1')
+    expect(h.b.httpCalls).toHaveLength(1)
+    expect(nodesOf(get).n.dry).toBeUndefined()
+  })
+
+  it('http.request POST goes out in a dry run only when the node says sendInDryRun', async () => {
+    dryRun('http.request', { url: 'https://example.com/hook', method: 'POST', sendInDryRun: true })
+    await advanceRun('r1')
+    expect(h.b.httpCalls).toHaveLength(1)
+  })
+
+  it('an AI node runs through the gateway in a dry run, and is skipped (stub) with skipAiInDryRun', async () => {
+    const f = fixtureOf('ai.classify')
+    useEnv(f.env)
+    dryRun('ai.classify', f.config)
+    await advanceRun('r1')
+    expect(h.b.aiChat).toHaveBeenCalled()
+    h.b.aiChat.mockClear()
+    const db = dryRun('ai.classify', { ...f.config, skipAiInDryRun: true })
+    await advanceRun('r1')
+    expect(h.b.aiChat).not.toHaveBeenCalled()
+    expect(nodesOf(db).n).toMatchObject({ dry: true, skippedAi: true, stub: true })
+  })
+
+  it('flow.dedupe never counts a dry run: always the first exit', async () => {
+    const ctx = mkCtx('flow.dedupe', { window: 30, key: 'k' })
+    ;(ctx.run as { is_dry?: boolean }).is_dry = true
+    expect(await NODE_EXECUTORS['flow.dedupe'].execute(ctx)).toMatchObject({ kind: 'next', port: 'first' })
   })
 })

@@ -10,8 +10,8 @@ export function AmazonOrdersLoading() {
     <div className="space-y-5">
       <LoadingKpis labels={['Amazon orders, 30 days', 'Amazon sales, 30 days', 'Need attention']} />
       <LoadingSection title="Settings" lines={4} />
-      <TableSectionLoading title="Amazon orders" columns={['Placed', 'Amazon order', 'Our order', 'Amazon status', 'Fulfilled by', 'Total', 'Items', 'Stock']} />
-      <TableSectionLoading title="Stock on Amazon" columns={['Product', 'Your stock', 'Held for Amazon', 'Sent to Amazon', 'Amazon shows', 'Sent']} />
+      <TableSectionLoading title="Amazon orders" columns={['Placed', 'Amazon order', 'Our order', 'Amazon status', 'Fulfilled by', 'Total', 'Items', 'Stock']} numeric={['Total']} />
+      <TableSectionLoading title="Stock on Amazon" columns={['Product', 'Your stock', 'Held for Amazon', 'Sent to Amazon', 'Amazon shows', 'Sent']} numeric={['Your stock', 'Held for Amazon', 'Sent to Amazon', 'Amazon shows']} />
     </div>
   )
 }
@@ -23,8 +23,8 @@ export function AmazonTabLoading({ tab }: { tab: string }) {
         <div className="space-y-5">
           <LoadingKpis labels={['Ordered sales', 'Units', 'Sessions', 'Conversion', 'Est. profit, 30 days', 'Lines without cost']} />
           <LoadingChart title="Sales and traffic by day" />
-          <TableSectionLoading title="By product (child ASIN)" columns={['Product', 'Sales', 'Units', 'Sessions', 'Unit session %', 'Buy Box %']} />
-          <TableSectionLoading title="Settlements (payouts)" columns={['Period', 'Paid', 'Sales', 'Fees', 'Refunds', 'TCS / TDS', 'Payout']} />
+          <TableSectionLoading title="By product (child ASIN)" columns={['Product', 'Sales', 'Units', 'Sessions', 'Unit session %', 'Buy Box %']} numeric={['Sales', 'Units', 'Sessions', 'Unit session %', 'Buy Box %']} />
+          <TableSectionLoading title="Settlements (payouts)" columns={['Period', 'Paid', 'Sales', 'Fees', 'Refunds', 'TCS / TDS', 'Payout']} numeric={['Sales', 'Fees', 'Refunds', 'TCS / TDS', 'Payout']} />
         </div>
       )
     case 'orders':
@@ -38,14 +38,14 @@ export function AmazonTabLoading({ tab }: { tab: string }) {
         />
       )
     case 'buybox':
-      return <TableSectionLoading title="Buy Box and competing offers" columns={['Product', 'Buy Box', 'Your price', 'Buy Box price', 'Lowest', 'Offers', 'Margin now / at Buy Box']} />
+      return <TableSectionLoading title="Buy Box and competing offers" columns={['Product', 'Buy Box', 'Your price', 'Buy Box price', 'Lowest', 'Offers', 'Margin now / at Buy Box']} numeric={['Your price', 'Buy Box price', 'Lowest', 'Offers', 'Margin now / at Buy Box']} />
     case 'fees':
-      return <TableSectionLoading title="Fees and margin per unit" columns={['Product', 'Price', 'Referral', 'Closing', 'Shipping / FBA', 'Fees', 'GST on fees', 'Cost', 'Margin']} />
+      return <TableSectionLoading title="Fees and margin per unit" columns={['Product', 'Price', 'Referral', 'Closing', 'Shipping / FBA', 'Fees', 'GST on fees', 'Cost', 'Margin']} numeric={['Price', 'Referral', 'Closing', 'Shipping / FBA', 'Fees', 'GST on fees', 'Cost', 'Margin']} />
     case 'repricer':
       return (
         <div className="space-y-5">
-          <TableSectionLoading title="Suggested price changes" columns={['Product', 'Now', 'Suggested', 'Floor', 'Why', 'Auto']} />
-          <TableSectionLoading title="Rules" columns={['SKU', 'Strategy', 'Min', 'Max', 'Min margin', 'Applies']} />
+          <TableSectionLoading title="Suggested price changes" columns={['Product', 'Now', 'Suggested', 'Floor', 'Why', 'Auto']} numeric={['Now', 'Suggested', 'Floor']} />
+          <TableSectionLoading title="Rules" columns={['SKU', 'Strategy', 'Min', 'Max', 'Min margin', 'Applies']} numeric={['Min', 'Max', 'Min margin']} />
         </div>
       )
     case 'alerts':

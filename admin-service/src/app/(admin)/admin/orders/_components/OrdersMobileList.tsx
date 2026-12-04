@@ -65,7 +65,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
           window.open(`/api/admin/orders/${order.id}/shipping-label?size=4R&print=1`, '_blank', 'noopener,noreferrer'),
       })
     }
-    if (order.invoice_number) {
+    if (order.invoice_number && !order.ajio_invoice) {
       actions.push({
         key: 'invoice',
         label: 'Invoice PDF',
@@ -98,6 +98,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
                 </span>
               </div>
               {order.external_order_id && <div className="-mt-1 mb-2 truncate font-mono text-xs text-foreground-muted" title={order.external_order_id}>{order.external_order_id}</div>}
+              {order.ajio_invoice && <div className="-mt-1 mb-2 truncate font-mono text-xs text-foreground-muted">AJIO invoice {order.invoice_number}</div>}
               <div className="flex items-center justify-between gap-2 mb-1">
                 <span className="text-sm text-foreground truncate" title={customerName(order)}>{customerName(order)}</span>
                 <span className="text-sm font-semibold tabular-nums text-foreground shrink-0">{inr(order.total_amount)}</span>
@@ -154,7 +155,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
                     }
                   />
                   <Field label="AWB" value={selected.awb_number || '—'} />
-                  <Field label="Invoice" value={selected.invoice_number || '—'} />
+                  <Field label={selected.ajio_invoice ? 'AJIO invoice' : 'Invoice'} value={selected.invoice_number || '—'} />
                 </div>
               </div>
             )}

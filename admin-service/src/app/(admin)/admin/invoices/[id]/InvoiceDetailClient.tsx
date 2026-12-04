@@ -236,7 +236,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
         header={
           <DetailHeader
             back={{ href: ap('/admin/invoices'), label: 'Invoices' }}
-            title={<span className="font-mono [overflow-wrap:anywhere]">Invoice #{o.invoice_number}</span>}
+            title={<span className="font-mono [overflow-wrap:anywhere]">{o.ajio_invoice ? 'AJIO invoice' : 'Invoice'} #{o.invoice_number}</span>}
             status={
               <>
                 {isVoided && <Badge tone="red">{o.status}</Badge>}
@@ -252,10 +252,12 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
               <>
                 {o.status === 'draft' && canWrite && <ActionButton action={{ label: finalizing ? 'Finalizing…' : 'Finalize Invoice', busy: finalizing, onClick: finalizeInvoice }} variant="primary" />}
                 {o.status !== 'draft' && <SendOnWhatsAppButton doc="invoice" id={o.id} scope="invoices" />}
-                <a href={`/api/orders/${o.id}/invoice`} target="_blank" rel="noopener noreferrer" aria-label="Download PDF" title="Download PDF" className={`control-md bg-accent-500 font-medium text-white hover:bg-accent-600 ${phoneIcon}`}>
-                  <Download className="h-4 w-4 max-md:h-5 max-md:w-5" />
-                  Download PDF
-                </a>
+                {!o.ajio_invoice && (
+                  <a href={`/api/orders/${o.id}/invoice`} target="_blank" rel="noopener noreferrer" aria-label="Download PDF" title="Download PDF" className={`control-md bg-accent-500 font-medium text-white hover:bg-accent-600 ${phoneIcon}`}>
+                    <Download className="h-4 w-4 max-md:h-5 max-md:w-5" />
+                    Download PDF
+                  </a>
+                )}
               </>
             }
           />
@@ -377,7 +379,7 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
           <>
             <Card title="Invoice details">
               <Fields cols={1}>
-                <Field label="Invoice #" value={o.invoice_number} mono copy={o.invoice_number || undefined} />
+                <Field label={o.ajio_invoice ? 'AJIO invoice #' : 'Invoice #'} value={o.invoice_number} mono copy={o.invoice_number || undefined} />
                 <Field label="Order #" value={o.order_number} mono />
                 <Field label="Date" value={formatDate(o.invoice_date || o.created_at)} />
                 <Field label="Source" value={<span className="capitalize">{o.source}</span>} />

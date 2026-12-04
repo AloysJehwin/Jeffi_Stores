@@ -1240,7 +1240,7 @@ export default function NewPOPage() {
                                       items.map(r => (r.id !== it.id ? r : { ...r, gst_inclusive: !r.gst_inclusive }))
                                     )
                                   }
-                                  className={`relative inline-flex h-4 w-7 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${it.gst_inclusive ? 'bg-accent-500' : 'bg-border-default'}`}
+                                  className={`relative max-md:hit-44 inline-flex h-4 w-7 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${it.gst_inclusive ? 'bg-accent-500' : 'bg-border-default'}`}
                                   role="switch"
                                   aria-checked={it.gst_inclusive}
                                 >

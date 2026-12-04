@@ -59,20 +59,40 @@ async function findVariantBy(where: string, val: string) {
   )
 }
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+
 // POST /api/admin/scan/resolve  { code: string }
 // Resolves a scanned string to a product, variant, or a single serialized unit.
-// Match priority: product SKU → variant SKU → product barcode → product/variant GTIN → serial number.
+// Match priority: variant/product id → product SKU → variant SKU → product barcode → product/variant GTIN → serial number → lot.
 export async function POST(request: NextRequest) {
   try {
     const admin = await authenticateAdmin(request)
     if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    if (!hasScope(admin.role, admin.scopes, 'quick_scan:write')) {
+    // The lookup changes nothing, so besides QuickScan anyone who can edit what is being scanned into may use it.
+    // Literal calls: the CLI manifest and the scope audits read them.
+    const { role, scopes } = admin
+    const allowed =
+      hasScope(role, scopes, 'quick_scan:write') ||
+      hasScope(role, scopes, 'invoices:write') ||
+      hasScope(role, scopes, 'quotations:write') ||
+      hasScope(role, scopes, 'inventory:write') ||
+      hasScope(role, scopes, 'orders:write') ||
+      hasScope(role, scopes, 'labels:write')
+    if (!allowed) {
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
     }
 
     const body = await request.json().catch(() => ({}))
     const code = typeof body?.code === 'string' ? body.code.trim() : ''
     if (!code) return NextResponse.json({ error: 'code required' }, { status: 400 })
+
+    // An editor opened for a chosen product sends its id. Only a UUID can be compared with the id columns.
+    if (UUID.test(code)) {
+      const byVariantId = await findVariantBy('pv.id = $1', code)
+      if (byVariantId) return NextResponse.json({ kind: 'variant', code, item: byVariantId })
+      const byProductId = await findProductBy('p.id = $1', code)
+      if (byProductId) return NextResponse.json({ kind: 'product', code, item: byProductId })
+    }
 
     // 1. Exact SKU (case-insensitive) — most common intent
     let item = await findProductBy('LOWER(p.sku) = LOWER($1)', code)

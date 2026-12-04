@@ -8,6 +8,8 @@ import { isSticker } from '@/components/chat/AttachmentView'
 import { timeLabel, fullTimeLabel } from '@/components/chat/format'
 import { languageLabel, type AttachmentKind, type SupportMessage } from '@/lib/support/types'
 import EmojiPicker, { QUICK_EMOJIS } from './EmojiPicker'
+import CartCard from './CartCard'
+import ProductRefCard from './ProductRefCard'
 import MessageMedia, { ContactCards, LocationCard, type MediaView } from './MessageMedia'
 import { linkify } from './api'
 
@@ -25,6 +27,8 @@ export interface BubbleProps {
   onRetry: (m: SupportMessage) => void
   onJump: (id: string) => void
   onView: (v: MediaView | null) => void
+  /** The chat this thread shows (the message may belong to an older session of the contact). */
+  chatId?: string
   /** The language the agent reads in, and how to get a message in it (null = failed). */
   targetLang?: string
   onTranslate?: (m: SupportMessage, to: string) => Promise<string | null>
@@ -64,7 +68,7 @@ function BubbleMenu({ m, canWrite, onClose, ...cb }: Pick<BubbleProps, 'onReply'
     document.addEventListener('mousedown', off)
     return () => document.removeEventListener('mousedown', off)
   }, [onClose])
-  const item = 'w-full flex items-center gap-2 px-3 py-1.5 text-xs text-foreground hover:bg-surface-secondary text-left'
+  const item = 'w-full flex items-center gap-2 px-3 py-1.5 max-md:min-h-11 text-xs text-foreground hover:bg-surface-secondary text-left'
   const run = (fn: () => void) => () => {
     fn()
     onClose()
@@ -144,10 +148,22 @@ export default function WaBubble(p: BubbleProps) {
     )
   }
   const mine = isMine(m)
+  if (m.deletedAt) {
+    return (
+      <div data-mid={m.id} className={`flex items-end gap-2 ${mine ? 'justify-end' : 'justify-start'} ${highlighted ? 'rounded-lg bg-amber-100 dark:bg-amber-900/20 transition-colors' : ''}`}>
+        <div className={`max-w-[82%] sm:max-w-[70%] rounded-2xl px-2.5 py-1.5 ${mine ? 'bg-primary-100/60 dark:bg-primary-900/20 rounded-br-md' : 'bg-surface-elevated border border-border-default rounded-bl-md'}`}>
+          <p className="text-sm italic text-foreground-muted">This message was deleted</p>
+          <p className="text-right text-[10px] text-foreground-muted tabular-nums" title={fullTimeLabel(m.at)}>{timeLabel(m.at)}</p>
+        </div>
+      </div>
+    )
+  }
   const label = senderLabel(m)
   const stickerOnly = !m.text && m.attachments.length > 0 && m.attachments.every(isSticker)
   const loc = m.payloads.find(x => x.type === 'location')
   const contacts = m.payloads.find(x => x.type === 'contacts')
+  const cart = m.payloads.find(x => x.type === 'cart')
+  const productRef = m.payloads.find(x => x.type === 'product_ref')
   const reactions = [m.reactions?.customer && { who: 'customer' as const, e: m.reactions.customer }, m.reactions?.business && { who: 'business' as const, e: m.reactions.business }].filter(Boolean) as Array<{ who: 'customer' | 'business'; e: string }>
   const QIcon = m.replyTo?.kind ? KIND_ICON[m.replyTo.kind] : undefined
   const startPress = () => {
@@ -183,7 +199,9 @@ export default function WaBubble(p: BubbleProps) {
           <MessageMedia items={m.attachments} mine={mine} onView={p.onView} />
           {loc?.type === 'location' && <LocationCard p={loc} />}
           {contacts?.type === 'contacts' && <ContactCards p={contacts} canWrite={canWrite} />}
-          <PayloadView payloads={m.payloads.filter(x => x.type !== 'location' && x.type !== 'contacts')} />
+          {cart?.type === 'cart' && <CartCard chatId={p.chatId ?? m.sessionId} cart={cart} onQuote={() => p.onQuote(m)} />}
+          {productRef?.type === 'product_ref' && <ProductRefCard p={productRef} />}
+          <PayloadView payloads={m.payloads.filter(x => x.type !== 'location' && x.type !== 'contacts' && x.type !== 'cart' && x.type !== 'product_ref')} />
           {m.text && <Text text={showTr && tr ? tr : m.text} />}
           {canTranslate && (
             <div className="flex items-center gap-1.5 text-[11px] text-foreground-muted">
@@ -207,6 +225,7 @@ export default function WaBubble(p: BubbleProps) {
             </div>
           )}
           <div className="flex items-center justify-end gap-1 -mb-0.5">
+            {m.editedAt && <span className="text-[10px] text-foreground-muted">Edited</span>}
             <span title={fullTimeLabel(m.at)} className="text-[10px] text-foreground-muted tabular-nums">{timeLabel(m.at)}</span>
             {mine && <Ticks status={m.status} className="text-foreground-muted" />}
           </div>

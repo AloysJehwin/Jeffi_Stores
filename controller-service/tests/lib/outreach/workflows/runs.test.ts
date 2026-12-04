@@ -148,7 +148,7 @@ describe('startRun', () => {
     expect(r.run.id).toBe('r1')
     const [sql, params] = h.query.mock.calls[0]
     expect(sql).toContain('ON CONFLICT DO NOTHING')
-    expect(params).toEqual(['w1', 'v-w1', 'c1', 't', JSON.stringify({ trigger: { kind: 'trigger.manual', data: {} }, vars: {}, nodes: {} }), 'manual', null, null, false, null])
+    expect(params).toEqual(['w1', 'v-w1', 'c1', 't', JSON.stringify({ trigger: { kind: 'trigger.manual', data: {} }, vars: {}, nodes: {} }), 'manual', null, null, false, null, false])
     expect(h.advance).toHaveBeenCalledWith('r1')
   })
 

@@ -1,0 +1,438 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "support-triage",
+    "name": "Support triage",
+    "description": "A customer writes in: check the mood, let a supervisor pick the right support agent, and have a person approve refunds first.",
+    "category": "Support",
+    "trigger": "trigger.manual",
+    "requirements": [
+      {
+        "kind": "agent",
+        "name": "callback-booking"
+      },
+      {
+        "kind": "agent",
+        "name": "customer-support"
+      },
+      {
+        "kind": "agent",
+        "name": "shopping-assistant"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Support triage",
+    "description": "A customer writes in: check the mood, let a supervisor pick the right support agent, and have a person approve refunds first.",
+    "audience": "shopper",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.manual",
+          "label": "Start",
+          "config": {},
+          "position": {
+            "x": 0,
+            "y": 300
+          }
+        },
+        {
+          "id": "ask",
+          "type": "whatsapp.text",
+          "label": "Ask",
+          "config": {
+            "text": "Hi {{contact.name}}, how can we help you today?"
+          },
+          "position": {
+            "x": 280,
+            "y": 300
+          }
+        },
+        {
+          "id": "reply",
+          "type": "wait.reply",
+          "label": "Wait for reply",
+          "config": {
+            "timeoutMinutes": 1440
+          },
+          "position": {
+            "x": 560,
+            "y": 300
+          }
+        },
+        {
+          "id": "mood",
+          "type": "ai.sentiment",
+          "label": "Mood",
+          "config": {
+            "text": "{{nodes.last_reply.text}}"
+          },
+          "position": {
+            "x": 840,
+            "y": 300
+          }
+        },
+        {
+          "id": "alert",
+          "type": "notify.staff",
+          "label": "Alert the team",
+          "config": {
+            "title": "Unhappy customer: {{contact.name}}",
+            "message": "{{nodes.last_reply.text}}",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 1120,
+            "y": 0
+          }
+        },
+        {
+          "id": "route",
+          "type": "agent.router",
+          "label": "Pick the agent",
+          "config": {
+            "agents": [
+              "customer-support",
+              "shopping-assistant",
+              "callback-booking"
+            ],
+            "text": "{{nodes.last_reply.text}}",
+            "instruction": "Refund or money-back requests go to customer-support."
+          },
+          "position": {
+            "x": 1400,
+            "y": 300
+          }
+        },
+        {
+          "id": "person",
+          "type": "contact.handoff",
+          "label": "Hand to a person",
+          "config": {
+            "reason": "Support triage: needs a person"
+          },
+          "position": {
+            "x": 2240,
+            "y": 750
+          }
+        },
+        {
+          "id": "handled",
+          "type": "end",
+          "label": "Handled",
+          "config": {
+            "outcome": "handled"
+          },
+          "position": {
+            "x": 2800,
+            "y": 150
+          }
+        },
+        {
+          "id": "handed",
+          "type": "end",
+          "label": "Handed off",
+          "config": {
+            "outcome": "handed_off"
+          },
+          "position": {
+            "x": 2800,
+            "y": 750
+          }
+        },
+        {
+          "id": "silent",
+          "type": "end",
+          "label": "No reply",
+          "config": {
+            "outcome": "no_reply"
+          },
+          "position": {
+            "x": 840,
+            "y": 600
+          }
+        },
+        {
+          "id": "unsent",
+          "type": "flow.stop",
+          "label": "Message not sent",
+          "config": {
+            "reason": "The first message was not sent: {{nodes.ask.error}}"
+          },
+          "position": {
+            "x": 280,
+            "y": 600
+          }
+        },
+        {
+          "id": "agent_customer_support",
+          "type": "ai.agent",
+          "label": "customer-support",
+          "config": {
+            "skillId": "customer-support",
+            "timeoutMinutes": 4320
+          },
+          "position": {
+            "x": 2240,
+            "y": 0
+          }
+        },
+        {
+          "id": "refund",
+          "type": "human.approval",
+          "label": "Approve the refund?",
+          "config": {
+            "title": "Refund for {{contact.name}}",
+            "details": "{{nodes.last_reply.text}}",
+            "approvals": 1,
+            "timeoutMinutes": 1440
+          },
+          "position": {
+            "x": 1680,
+            "y": 0
+          }
+        },
+        {
+          "id": "declined",
+          "type": "whatsapp.text",
+          "label": "Tell them no",
+          "config": {
+            "text": "We have looked at your request and cannot refund this one. Our team will write to you shortly."
+          },
+          "position": {
+            "x": 1960,
+            "y": 150
+          }
+        },
+        {
+          "id": "refused",
+          "type": "end",
+          "label": "Refund declined",
+          "config": {
+            "outcome": "refund_declined"
+          },
+          "position": {
+            "x": 2240,
+            "y": 150
+          }
+        },
+        {
+          "id": "agent_shopping_assistant",
+          "type": "ai.agent",
+          "label": "shopping-assistant",
+          "config": {
+            "skillId": "shopping-assistant",
+            "timeoutMinutes": 4320
+          },
+          "position": {
+            "x": 2240,
+            "y": 300
+          }
+        },
+        {
+          "id": "agent_callback_booking",
+          "type": "ai.agent",
+          "label": "callback-booking",
+          "config": {
+            "skillId": "callback-booking",
+            "timeoutMinutes": 4320
+          },
+          "position": {
+            "x": 2240,
+            "y": 600
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>ask",
+          "from": "start",
+          "fromPort": "out",
+          "to": "ask"
+        },
+        {
+          "id": "ask.ok>reply",
+          "from": "ask",
+          "fromPort": "ok",
+          "to": "reply"
+        },
+        {
+          "id": "ask.error>unsent",
+          "from": "ask",
+          "fromPort": "error",
+          "to": "unsent"
+        },
+        {
+          "id": "reply.reply>mood",
+          "from": "reply",
+          "fromPort": "reply",
+          "to": "mood"
+        },
+        {
+          "id": "reply.timeout>silent",
+          "from": "reply",
+          "fromPort": "timeout",
+          "to": "silent"
+        },
+        {
+          "id": "mood.negative>alert",
+          "from": "mood",
+          "fromPort": "negative",
+          "to": "alert"
+        },
+        {
+          "id": "mood.neutral>route",
+          "from": "mood",
+          "fromPort": "neutral",
+          "to": "route"
+        },
+        {
+          "id": "mood.positive>route",
+          "from": "mood",
+          "fromPort": "positive",
+          "to": "route"
+        },
+        {
+          "id": "alert.ok>route",
+          "from": "alert",
+          "fromPort": "ok",
+          "to": "route"
+        },
+        {
+          "id": "alert.error>route",
+          "from": "alert",
+          "fromPort": "error",
+          "to": "route"
+        },
+        {
+          "id": "route.none>person",
+          "from": "route",
+          "fromPort": "none",
+          "to": "person"
+        },
+        {
+          "id": "person.out>handed",
+          "from": "person",
+          "fromPort": "out",
+          "to": "handed"
+        },
+        {
+          "id": "agent_customer_support.done>handled",
+          "from": "agent_customer_support",
+          "fromPort": "done",
+          "to": "handled"
+        },
+        {
+          "id": "agent_customer_support.handed_off>handed",
+          "from": "agent_customer_support",
+          "fromPort": "handed_off",
+          "to": "handed"
+        },
+        {
+          "id": "agent_customer_support.failed>person",
+          "from": "agent_customer_support",
+          "fromPort": "failed",
+          "to": "person"
+        },
+        {
+          "id": "route.customer-support>refund",
+          "from": "route",
+          "fromPort": "customer-support",
+          "to": "refund"
+        },
+        {
+          "id": "refund.approved>agent_customer_support",
+          "from": "refund",
+          "fromPort": "approved",
+          "to": "agent_customer_support"
+        },
+        {
+          "id": "refund.rejected>declined",
+          "from": "refund",
+          "fromPort": "rejected",
+          "to": "declined"
+        },
+        {
+          "id": "refund.timeout>person",
+          "from": "refund",
+          "fromPort": "timeout",
+          "to": "person"
+        },
+        {
+          "id": "declined.ok>refused",
+          "from": "declined",
+          "fromPort": "ok",
+          "to": "refused"
+        },
+        {
+          "id": "declined.error>refused",
+          "from": "declined",
+          "fromPort": "error",
+          "to": "refused"
+        },
+        {
+          "id": "agent_shopping_assistant.done>handled",
+          "from": "agent_shopping_assistant",
+          "fromPort": "done",
+          "to": "handled"
+        },
+        {
+          "id": "agent_shopping_assistant.handed_off>handed",
+          "from": "agent_shopping_assistant",
+          "fromPort": "handed_off",
+          "to": "handed"
+        },
+        {
+          "id": "agent_shopping_assistant.failed>person",
+          "from": "agent_shopping_assistant",
+          "fromPort": "failed",
+          "to": "person"
+        },
+        {
+          "id": "route.shopping-assistant>agent_shopping_assistant",
+          "from": "route",
+          "fromPort": "shopping-assistant",
+          "to": "agent_shopping_assistant"
+        },
+        {
+          "id": "agent_callback_booking.done>handled",
+          "from": "agent_callback_booking",
+          "fromPort": "done",
+          "to": "handled"
+        },
+        {
+          "id": "agent_callback_booking.handed_off>handed",
+          "from": "agent_callback_booking",
+          "fromPort": "handed_off",
+          "to": "handed"
+        },
+        {
+          "id": "agent_callback_booking.failed>person",
+          "from": "agent_callback_booking",
+          "fromPort": "failed",
+          "to": "person"
+        },
+        {
+          "id": "route.callback-booking>agent_callback_booking",
+          "from": "route",
+          "fromPort": "callback-booking",
+          "to": "agent_callback_booking"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [
+      "callback-booking",
+      "customer-support",
+      "shopping-assistant"
+    ],
+    "lists": [],
+    "templates": [],
+    "workflows": [],
+    "secrets": []
+  }
+}

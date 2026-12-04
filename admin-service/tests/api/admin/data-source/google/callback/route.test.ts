@@ -50,31 +50,31 @@ afterEach(() => {
 
 describe('GET /api/admin/data-source/google/callback', () => {
   it('redirects with the provider error', async () => {
-    expect(location(await GET(req('?error=access_denied')))).toBe(`${BACK}&connected=0&error=access_denied`)
+    expect(location(await GET(req('?error=access_denied')))).toBe(`${BACK}&connected=0&provider=google_sheets&error=access_denied`)
   })
 
   it('fails on missing params and on a bad state', async () => {
-    expect(location(await GET(req('?code=c')))).toBe(`${BACK}&connected=0&error=missing_params`)
+    expect(location(await GET(req('?code=c')))).toBe(`${BACK}&connected=0&provider=google_sheets&error=missing_params`)
     vi.mocked(verifyAdminState).mockReturnValue({ ...state, provider: 'other' } as any)
-    expect(location(await GET(req('?code=c&state=s')))).toBe(`${BACK}&connected=0&error=bad_state`)
+    expect(location(await GET(req('?code=c&state=s')))).toBe(`${BACK}&connected=0&provider=google_sheets&error=bad_state`)
     expect(tenantAdminBase).toHaveBeenLastCalledWith(null)
   })
 
   it('fails when the Google client is not configured', async () => {
     delete process.env.GOOGLE_OAUTH_CLIENT_ID
-    expect(location(await GET(req('?code=c&state=s')))).toBe(`${BACK}&connected=0&error=not_configured`)
+    expect(location(await GET(req('?code=c&state=s')))).toBe(`${BACK}&connected=0&provider=google_sheets&error=not_configured`)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('fails when the token exchange returns no refresh token', async () => {
     fetchMock.mockResolvedValueOnce(json({ error: 'invalid_grant' }, 400))
-    expect(location(await GET(req('?code=c&state=s')))).toBe(`${BACK}&connected=0&error=exchange_failed`)
+    expect(location(await GET(req('?code=c&state=s')))).toBe(`${BACK}&connected=0&provider=google_sheets&error=exchange_failed`)
     expect(saveIntegrationCredential).not.toHaveBeenCalled()
   })
 
   it('fails when the sheets permission was unticked', async () => {
     fetchMock.mockResolvedValueOnce(json({ refresh_token: 'rt', access_token: 'at', scope: 'https://www.googleapis.com/auth/drive.file' }))
-    expect(location(await GET(req('?code=c&state=s')))).toBe(`${BACK}&connected=0&error=sheets_scope_denied`)
+    expect(location(await GET(req('?code=c&state=s')))).toBe(`${BACK}&connected=0&provider=google_sheets&error=sheets_scope_denied`)
   })
 
   it('stores the refresh token and sheet id and redirects connected', async () => {
@@ -102,11 +102,11 @@ describe('GET /api/admin/data-source/google/callback', () => {
     vi.mocked(tenantAdminBase).mockImplementation(async s => (s ? 'https://admin-shop.test' : 'https://admin.test'))
     expect(location(await GET(req('?code=c&state=s')))).toBe('https://admin-shop.test/data-source?tab=google_sheet&connected=google_sheets')
     expect(tenantAdminBase).toHaveBeenLastCalledWith(state)
-    expect(location(await GET(req('?error=access_denied&state=s')))).toBe('https://admin-shop.test/data-source?tab=google_sheet&connected=0&error=access_denied')
+    expect(location(await GET(req('?error=access_denied&state=s')))).toBe('https://admin-shop.test/data-source?tab=google_sheet&connected=0&provider=google_sheets&error=access_denied')
   })
 
   it('redirects with save_failed when storing the credential throws', async () => {
     vi.mocked(saveIntegrationCredential).mockRejectedValue(new Error('db'))
-    expect(location(await GET(req('?code=c&state=s')))).toBe(`${BACK}&connected=0&error=save_failed`)
+    expect(location(await GET(req('?code=c&state=s')))).toBe(`${BACK}&connected=0&provider=google_sheets&error=save_failed`)
   })
 })

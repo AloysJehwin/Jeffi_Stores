@@ -788,10 +788,10 @@ function CopyDialog({
     })
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="Copy media">
-      <div className="w-full max-w-md rounded-xl bg-surface-elevated p-4 shadow-xl">
+      <div className="w-full max-w-md max-md:max-h-full max-md:overflow-y-auto rounded-xl bg-surface-elevated p-4 shadow-xl">
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-sm font-semibold text-foreground">Copy {count} item{count === 1 ? '' : 's'} to…</h3>
-          <button type="button" onClick={onClose} aria-label="Close">
+          <button type="button" onClick={onClose} aria-label="Close" className="max-md:relative max-md:hit-44">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -810,7 +810,7 @@ function CopyDialog({
             ) : null
           })}
           {all.map(x => (
-            <label key={x.key} className={`flex items-center gap-2 py-0.5 text-sm ${x.nested ? 'pl-5' : ''}`}>
+            <label key={x.key} className={`flex items-center gap-2 py-0.5 max-md:min-h-11 text-sm ${x.nested ? 'pl-5' : ''}`}>
               <input type="checkbox" checked={picked.has(x.key)} onChange={e => toggle(x.key, e.target.checked)} />
               {x.label}
             </label>

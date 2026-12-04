@@ -73,7 +73,7 @@ export function InsertVariable({ onInsert, compact }: { onInsert: (token: string
               <p className="px-2 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-foreground-muted">{g}</p>
               {VARS.filter(v => v.group === g).map(v => (
                 <button key={v.token} type="button" onClick={() => { onInsert(v.token); setOpen(false) }}
-                  className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-surface-secondary">
+                  className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 max-md:min-h-11 text-left text-sm hover:bg-surface-secondary">
                   <span>{v.label}</span><code className="text-[10px] text-foreground-muted">{v.token}</code>
                 </button>
               ))}

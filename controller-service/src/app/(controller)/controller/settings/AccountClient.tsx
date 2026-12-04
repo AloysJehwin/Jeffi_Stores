@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { LogOut, Pencil, Trash2 } from 'lucide-react'
+import { LogOut, Pencil, Trash2, X } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { PasskeyCancelled, createPasskey, defaultPasskeyName, passkeysSupported, postJson } from '@/lib/client/webauthn'
 import { Card } from '@/components/admin/kit/layout'
@@ -231,13 +231,13 @@ export default function AccountClient({ section }: { section?: AccountSection })
               {editName === null ? (
                 <span className="flex items-center gap-2">
                   <span className="font-medium text-foreground break-words">{user.name || '-'}</span>
-                  <button type="button" onClick={() => setEditName(user.name)} className={LINKBTN}>Edit</button>
+                  <IconButton size="sm" icon={Pencil} label="Edit" onClick={() => setEditName(user.name)} />
                 </span>
               ) : (
                 <form onSubmit={e => { e.preventDefault(); saveName() }} className="flex flex-wrap items-center gap-2">
                   <input aria-label="Name" value={editName} onChange={e => setEditName(e.target.value)} maxLength={80} autoFocus className={`${inputCls} min-w-0 flex-1 basis-40`} />
                   <button type="submit" disabled={busy || !editName.trim()} className={btnPrimary}>Save</button>
-                  <button type="button" onClick={() => setEditName(null)} className={LINKBTN}>Cancel</button>
+                  <IconButton size="sm" icon={X} label="Cancel" onClick={() => setEditName(null)} />
                 </form>
               )}
             </dd>
@@ -248,13 +248,13 @@ export default function AccountClient({ section }: { section?: AccountSection })
               {editGithub === null ? (
                 <span className="flex items-center gap-2">
                   <span className="font-medium text-foreground break-all">{user.github_login || '-'}</span>
-                  <button type="button" onClick={() => setEditGithub(user.github_login ?? '')} className={LINKBTN}>Edit</button>
+                  <IconButton size="sm" icon={Pencil} label="Edit" onClick={() => setEditGithub(user.github_login ?? '')} />
                 </span>
               ) : (
                 <form onSubmit={e => { e.preventDefault(); saveGithub() }} className="flex flex-wrap items-center gap-2">
                   <input aria-label="GitHub username" value={editGithub} onChange={e => setEditGithub(e.target.value)} maxLength={39} autoFocus className={`${inputCls} min-w-0 flex-1 basis-40`} />
                   <button type="submit" disabled={busy} className={btnPrimary}>Save</button>
-                  <button type="button" onClick={() => setEditGithub(null)} className={LINKBTN}>Cancel</button>
+                  <IconButton size="sm" icon={X} label="Cancel" onClick={() => setEditGithub(null)} />
                 </form>
               )}
               <p className="mt-1 text-xs text-foreground-muted">Needed for GitHub access grants.</p>
@@ -302,7 +302,7 @@ export default function AccountClient({ section }: { section?: AccountSection })
                     <form onSubmit={e => { e.preventDefault(); renamePasskey() }} className="flex flex-wrap items-center gap-2">
                       <input aria-label="Passkey name" value={renaming.name} onChange={e => setRenaming({ id: p.id, name: e.target.value })} maxLength={60} autoFocus className={`${inputCls} min-w-0 flex-1 basis-40`} />
                       <button type="submit" disabled={busy || !renaming.name.trim()} className={btnPrimary}>Save</button>
-                      <button type="button" onClick={() => setRenaming(null)} className={LINKBTN}>Cancel</button>
+                      <IconButton size="sm" icon={X} label="Cancel" onClick={() => setRenaming(null)} />
                     </form>
                   ) : (
                     <>

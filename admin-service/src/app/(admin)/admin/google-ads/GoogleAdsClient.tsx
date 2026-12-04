@@ -10,6 +10,7 @@ import IconButton from '@/components/ui/IconButton'
 import ConnectionsGear, { NotConnectedState, type ConnectionState } from '@/components/admin/ConnectionsGear'
 import DatePicker from '@/components/ui/DatePicker'
 import { ap } from '@/lib/shared/admin-path'
+import { oauthFailureText, oauthNetworkName } from '@/lib/integrations/oauth-networks'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { formatCid } from '@/lib/google-ads/format'
 import type { AdsConnectionStatus } from '@/lib/google-ads/connection'
@@ -117,8 +118,8 @@ export default function GoogleAdsClient({
     const connected = searchParams.get('connected')
     if (!connected) return
     if (connected === '0') {
-      const err = searchParams.get('error') || 'exchange_failed'
-      setBanner({ ok: false, text: ERRORS[err] || decodeURIComponent(err) })
+      const name = oauthNetworkName(searchParams.get('provider'), 'Google Ads')
+      setBanner({ ok: false, text: oauthFailureText(name, searchParams.get('error') || 'exchange_failed', ERRORS) })
     } else if (searchParams.get('pick')) {
       setBanner({ ok: true, text: 'Signed in with Google. Now choose the account in the gear (top right).' })
     }
@@ -244,7 +245,7 @@ export default function GoogleAdsClient({
                   {canWrite && status.connectedVia !== 'platform' && (
                     <button
                       type="button"
-                      className={`${btnGhost} text-red-600`}
+                      className={`${btnGhost} !text-red-600 dark:!text-red-400`}
                       disabled={busy === 'disconnect'}
                       onClick={() => setConfirmDisconnect(true)}
                     >

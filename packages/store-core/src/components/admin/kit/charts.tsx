@@ -796,7 +796,7 @@ export function DonutSplit({
             return (
               <li key={i} className="flex items-center gap-2 text-xs">
                 <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ background: seg.color }} />
-                <span className="text-foreground-secondary flex-1 min-w-0 truncate">{seg.label}</span>
+                <span title={seg.label} className="text-foreground-secondary flex-1 min-w-0 truncate">{seg.label}</span>
                 <span className="text-foreground font-semibold tabular-nums">{pct}%</span>
               </li>
             )
@@ -828,7 +828,7 @@ export function RankedBars({
         <div key={i} className="flex items-center gap-3">
           <span className="text-xs font-bold text-foreground-muted w-4 shrink-0">{i + 1}</span>
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-medium text-foreground truncate">{it.name}</p>
+            <p title={it.name} className="text-xs font-medium text-foreground truncate">{it.name}</p>
             <div className="mt-1 h-1.5 bg-surface-secondary rounded-full overflow-hidden">
               <div
                 className={`h-full rounded-full ${barClass}`}
@@ -915,7 +915,7 @@ export function FunnelBar({ counts, hrefFor }: { counts: Record<string, number>;
           <Link key={st.key} href={hrefFor(st.key)} className="group min-w-0 rounded-lg px-2 py-1.5 hover:bg-surface-secondary transition-colors">
             <div className="flex items-center gap-1.5">
               <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${st.dot}`} />
-              <span className="text-xs text-foreground-muted truncate group-hover:text-foreground transition-colors">{st.label}</span>
+              <span title={st.label} className="text-xs text-foreground-muted truncate group-hover:text-foreground transition-colors">{st.label}</span>
             </div>
             <p className="text-base font-bold tabular-nums mt-0.5 text-foreground">{counts[st.key] || 0}</p>
           </Link>
@@ -933,7 +933,7 @@ export function LinkedLegend({ items }: { items: { label: string; value: string;
         <li key={i}>
           <Link href={it.href} className="flex items-center gap-2 text-xs rounded-md px-1 -mx-1 h-control-sm whitespace-nowrap hover:bg-surface-secondary transition-colors">
             <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ background: it.color }} />
-            <span className="text-foreground-secondary flex-1 min-w-0 truncate">{it.label}</span>
+            <span title={it.label} className="text-foreground-secondary flex-1 min-w-0 truncate">{it.label}</span>
             <span className="text-foreground font-semibold tabular-nums">{it.value}</span>
           </Link>
         </li>

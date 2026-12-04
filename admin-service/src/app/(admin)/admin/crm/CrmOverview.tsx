@@ -7,7 +7,6 @@ import {
   Section,
   Badge,
   Banner,
-  Table,
   Empty,
   api,
   money,
@@ -17,6 +16,7 @@ import {
   when,
   type Col,
 } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { PageHeader } from '@/components/admin/kit'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { TrendChart, type SeriesDef, type ChartPoint } from '@/components/admin/dashboard/Charts'
@@ -150,7 +150,7 @@ function CohortTable({ rows }: { rows: CohortRow[] }) {
             <th className="text-left font-medium text-foreground-muted px-1 py-1">First order</th>
             <th className="text-right font-medium text-foreground-muted px-1 py-1">Customers</th>
             {[1, 2, 3, 4, 5, 6].map(m => (
-              <th key={m} className="text-center font-medium text-foreground-muted px-1 py-1 tabular-nums">
+              <th key={m} className="text-right font-medium text-foreground-muted px-1.5 py-1 tabular-nums">
                 M{m}
               </th>
             ))}
@@ -162,7 +162,7 @@ function CohortTable({ rows }: { rows: CohortRow[] }) {
               <td className="text-foreground-secondary px-1 py-1 whitespace-nowrap">{cohortLabel(r.cohort)}</td>
               <td className="text-right text-foreground px-1 py-1 tabular-nums">{count(r.size)}</td>
               {r.retention.map((v, i) => (
-                <td key={i} className="text-center px-1 py-1 tabular-nums rounded text-foreground" style={cellStyle(v)}>
+                <td key={i} className="text-right px-1.5 py-1 tabular-nums rounded text-foreground" style={cellStyle(v)}>
                   {v == null ? '' : `${Math.round(v * 100)}%`}
                 </td>
               ))}

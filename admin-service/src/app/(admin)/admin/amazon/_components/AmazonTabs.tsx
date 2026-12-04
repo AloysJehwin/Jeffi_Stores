@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Trash2 } from 'lucide-react'
+import { Check, Trash2 } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import IconButton from '@/components/ui/IconButton'
 import { ap } from '@/lib/shared/admin-path'
 import PreviewApply from '@/components/admin/channels/PreviewApply'
@@ -11,7 +12,8 @@ import { ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import ChannelOrders from '@/components/admin/marketplace/ChannelOrders'
-import { Badge, Empty, Kpi, KpiGrid, Section, Table, api, btnPrimary, count, inputCls, money, pct, when } from '@/components/admin/channels/ui'
+import { Badge, Empty, Kpi, KpiGrid, Section, api, btnPrimary, count, inputCls, money, pct, when } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import Select from '@/components/ui/Select'
 import { AmazonOrdersLoading } from './skeletons'
 
@@ -174,6 +176,12 @@ export function RepricerView({ d, onChanged }: { d: any; onChanged: () => void }
   const [pending, setPending] = useState<Record<string, unknown> | null>(null)
   const [form, setForm] = useState({ sku: '', strategy: 'match_buybox', beatBy: '1', minPrice: '', maxPrice: '', minMarginPct: '5', autoApply: false })
   const toast = useActionToast()
+  const confirm = useConfirm()
+  const removeRule = async ({ id, sku }: { id: string; sku: string | null }) => {
+    if (!(await confirm({ title: 'Remove this rule?', message: sku ? `The pricing rule for ${sku} is removed.` : 'The default rule for all SKUs is removed.', confirmLabel: 'Remove', variant: 'danger' }))) return
+    await api(`/api/admin/amazon/console/rules?id=${id}`, { method: 'DELETE' })
+    onChanged()
+  }
   const saveRule = async () => {
     const r = await api('/api/admin/amazon/console/rules', {
       method: 'PUT',
@@ -213,9 +221,7 @@ export function RepricerView({ d, onChanged }: { d: any; onChanged: () => void }
                     key: 'act',
                     label: '',
                     render: (r: any) => (
-                      <button type="button" className="text-xs text-accent-500 underline" onClick={() => setPending({ sku: r.sku, price: r.target })}>
-                        Apply
-                      </button>
+                      <IconButton size="sm" variant="accent" icon={Check} label="Apply" onClick={() => setPending({ sku: r.sku, price: r.target })} />
                     ),
                   },
                 ]
@@ -247,10 +253,7 @@ export function RepricerView({ d, onChanged }: { d: any; onChanged: () => void }
                           label="Remove rule"
                           variant="danger"
                           size="sm"
-                          onClick={async () => {
-                            await api(`/api/admin/amazon/console/rules?id=${r.id}`, { method: 'DELETE' })
-                            onChanged()
-                          }}
+                          onClick={() => removeRule(r)}
                         />
                       </span>
                     ),

@@ -16,6 +16,7 @@ import { getVersion, getWorkflowRow, WorkflowError } from './store'
 import { templatePaths } from './template'
 import { eventFieldList, ownerSubjectFields } from './trigger-inputs'
 import {
+  type RunAnnotation,
   type WorkflowActor,
   type WorkflowAudience,
   type WorkflowGraph,
@@ -55,8 +56,11 @@ export function toRun(r: any): WorkflowRunRow {
     finished_at: isoOrNull(r.finished_at),
     execution_id: r.execution_id ?? null,
     is_test: !!r.is_test,
+    is_dry: !!r.is_dry,
     parent_run_id: r.parent_run_id ?? null,
     admitted_at: isoOrNull(r.admitted_at),
+    ...(r.annotation ? { annotation: r.annotation } : {}),
+    ...(r.meta ? { meta: r.meta } : {}),
   }
 }
 
@@ -78,7 +82,7 @@ export function toStep(r: any): WorkflowStepRow {
   }
 }
 
-const stopped = async (c: Pick<OutreachContact, 'status' | 'opted_out_at' | 'phone'>) => !!c.opted_out_at || c.status === 'opted_out' || c.status === 'suppressed' || (await isSuppressed(c.phone))
+export const stopped = async (c: Pick<OutreachContact, 'status' | 'opted_out_at' | 'phone'>) => !!c.opted_out_at || c.status === 'opted_out' || c.status === 'suppressed' || (await isSuppressed(c.phone))
 
 // ---- contacts ----
 
@@ -162,6 +166,8 @@ export interface StartRunInput {
   executionId?: string
   /** Started by a test execution: pinned outputs replace their nodes. */
   isTest?: boolean
+  /** A dry run: sends nothing, may use any contact, never counts for limits or flow.dedupe. */
+  dry?: boolean
   /** A re-run: the run it repeats, the version to use (else the published one), where to start and what it already knows. */
   parentRunId?: string
   versionId?: string
@@ -189,8 +195,8 @@ export async function startRun(input: StartRunInput): Promise<StartRunResult> {
   const contact = none ? null : await getContact(input.subject.id!)
   if (!none && !contact) return { skipped: 'no_contact' }
   if (contact && wf.audience && (contact.kind ?? 'lead') !== wf.audience) return { skipped: 'wrong_audience' }
-  if (contact && (await stopped(contact))) return { skipped: 'opted_out' }
-  if (contact && test) {
+  if (contact && !input.dry && (await stopped(contact))) return { skipped: 'opted_out' }
+  if (contact && test && !input.dry) {
     const state = await getProgramState(settingsProgram(contact)).catch(() => null)
     if (!(state?.test_numbers ?? []).includes(contact.phone)) return { skipped: 'not_test_number' }
   }
@@ -200,9 +206,9 @@ export async function startRun(input: StartRunInput): Promise<StartRunResult> {
   if (!version.graph.nodes.some(n => n.id === start)) return { skipped: 'node_missing' }
   const context = { trigger: { kind: trigger.type, data: input.triggerData ?? {} }, vars: input.context?.vars ?? {}, nodes: input.context?.nodes ?? {} }
   const r = await outreachPool().query(
-    `INSERT INTO workflow_runs (workflow_id, version_id, subject_type, subject_id, current_node_id, context, source, source_ref, execution_id, is_test, parent_run_id)
-     VALUES ($1, $2, CASE WHEN $3::text IS NULL THEN 'none' ELSE 'contact' END, $3::text, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT DO NOTHING RETURNING *`,
-    [wf.id, version.id, contact?.id ?? null, start, JSON.stringify(context), input.source, input.sourceRef ?? null, input.executionId ?? null, !!input.isTest, input.parentRunId ?? null]
+    `INSERT INTO workflow_runs (workflow_id, version_id, subject_type, subject_id, current_node_id, context, source, source_ref, execution_id, is_test, parent_run_id, is_dry)
+     VALUES ($1, $2, CASE WHEN $3::text IS NULL THEN 'none' ELSE 'contact' END, $3::text, $4, $5, $6, $7, $8, $9, $10, $11) ON CONFLICT DO NOTHING RETURNING *`,
+    [wf.id, version.id, contact?.id ?? null, start, JSON.stringify(context), input.source, input.sourceRef ?? null, input.executionId ?? null, !!input.isTest, input.parentRunId ?? null, !!input.dry]
   )
   if (!r.rows[0]) return { skipped: input.sourceRef ? 'duplicate_or_open' : 'already_running' }
   const run = toRun(r.rows[0])
@@ -211,7 +217,7 @@ export async function startRun(input: StartRunInput): Promise<StartRunResult> {
   await logRunEvent(run.id, wf.id, {
     kind: 'run',
     message: input.parentRunId ? `Re-run of ${input.parentRunId}${input.startNodeId ? ` from ${input.startNodeId}` : ''}` : 'Run started',
-    data: { source: input.source, version: version.version, test: !!input.isTest, executionId: input.executionId ?? null, trigger: input.triggerData ?? {} },
+    data: { source: input.source, version: version.version, test: !!input.isTest, dry: !!input.dry, executionId: input.executionId ?? null, trigger: input.triggerData ?? {} },
   })
   if (input.advance !== false) {
     const { advanceRun } = await import('./engine')
@@ -367,6 +373,18 @@ export interface RunSearchFilters {
   /** started_at of the last row of the previous page. */
   before?: string
   limit?: number
+  /** WP3.4: a run that has a step at this node; one that failed at this node (and, with errorCode, with that error); error text. */
+  node?: string
+  failedNode?: string
+  errorCode?: string
+  error?: string
+  /** An annotation tag. */
+  tag?: string
+  /** meta.<key>=<value>; an empty value matches any run that has the key. */
+  metaKey?: string
+  metaValue?: string
+  /** true: dry runs only; false: no dry runs. */
+  dry?: boolean
 }
 
 export type RunSearchRow = WorkflowRunListRow & { workflow_name: string }
@@ -374,8 +392,8 @@ export type RunSearchRow = WorkflowRunListRow & { workflow_name: string }
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const escapeLike = (v: string) => v.replace(/[%_\\]/g, m => '\\' + m)
 
-export async function searchRuns(f: RunSearchFilters = {}): Promise<RunSearchRow[]> {
-  const params: unknown[] = []
+/** The WHERE clauses of a run filter (workflows w and runs r joined, contacts c left-joined); pushes its values to `params`. */
+function runWhere(f: RunSearchFilters, params: unknown[]): string[] {
   const where: string[] = [`w.scope = 'outreach'`]
   const add = (sql: string, v: unknown) => {
     params.push(v)
@@ -389,6 +407,16 @@ export async function searchRuns(f: RunSearchFilters = {}): Promise<RunSearchRow
   if (f.from && !Number.isNaN(Date.parse(f.from))) add('r.started_at >= ?', new Date(f.from))
   if (f.to && !Number.isNaN(Date.parse(f.to))) add('r.started_at <= ?', new Date(f.to))
   if (f.before && !Number.isNaN(Date.parse(f.before))) add('r.started_at < ?', new Date(f.before))
+  if (f.dry !== undefined) add('r.is_dry = ?', f.dry)
+  if (f.node) add('EXISTS (SELECT 1 FROM workflow_steps s WHERE s.run_id = r.id AND s.node_id = ?)', f.node)
+  if (f.failedNode) add(`EXISTS (SELECT 1 FROM workflow_steps s WHERE s.run_id = r.id AND s.node_id = ? AND s.status IN ('error', 'failed'))`, f.failedNode)
+  if (f.errorCode) add(`split_part(r.error, ':', 1) = ?`, f.errorCode)
+  if (f.error?.trim()) add('r.error ILIKE ?', `%${escapeLike(f.error.trim().slice(0, 100))}%`)
+  if (f.tag?.trim()) add(`r.annotation->'tags' @> ?::jsonb`, JSON.stringify([f.tag.trim().toLowerCase().slice(0, TAG_MAX)]))
+  if (f.metaKey?.trim()) {
+    if (f.metaValue) add('r.meta @> ?::jsonb', JSON.stringify({ [f.metaKey.trim()]: f.metaValue }))
+    else add('jsonb_exists(r.meta, ?)', f.metaKey.trim())
+  }
   const q = f.q?.trim().slice(0, 100)
   if (q) {
     if (UUID_RE.test(q)) add('r.id = ?', q)
@@ -404,6 +432,12 @@ export async function searchRuns(f: RunSearchFilters = {}): Promise<RunSearchRow
       where.push(`(${parts.join(' OR ')})`)
     }
   }
+  return where
+}
+
+export async function searchRuns(f: RunSearchFilters = {}): Promise<RunSearchRow[]> {
+  const params: unknown[] = []
+  const where = runWhere(f, params)
   const limit = Math.min(Math.max(f.limit ?? 50, 1), 200)
   const r = await outreachPool().query(
     `SELECT r.*, w.name AS workflow_name, c.owner_name, c.business_name, c.phone FROM workflow_runs r
@@ -457,6 +491,8 @@ export async function rerunRun(runId: string, actor: WorkflowActor, o: RerunOpti
     sourceRef: `rerun:${orig.id}:${Date.now()}`,
     triggerData: orig.context?.trigger?.data ?? {},
     isTest: orig.is_test,
+    // A re-run of a dry run stays dry: it must never send.
+    dry: !!orig.is_dry,
     parentRunId: orig.id,
     versionId,
     startNodeId: o.fromNodeId,
@@ -588,4 +624,175 @@ export async function requiredRunInputs(workflowId: string): Promise<{ fields: R
     }
   }
   return { fields: [...fields.values()] }
+}
+
+// ---- WP3.4: annotations ----
+
+export const NOTE_MAX = 500
+export const TAG_MAX = 30
+export const TAGS_MAX = 10
+const TAG_RE = /^[\p{L}\p{N}][\p{L}\p{N} ._:-]*$/u
+
+/** Notes and tags on a run; both empty clears it. An annotated run is kept past retention. */
+export async function setRunAnnotation(runId: string, input: { note?: string | null; tags?: string[] }, actor: WorkflowActor): Promise<RunAnnotation | null> {
+  const note = typeof input.note === 'string' ? input.note.trim().slice(0, NOTE_MAX) : ''
+  const tags: string[] = []
+  for (const raw of input.tags ?? []) {
+    const t = String(raw).trim().toLowerCase()
+    if (!t) continue
+    if (t.length > TAG_MAX || !TAG_RE.test(t)) throw new WorkflowError(`A tag is 1 to ${TAG_MAX} letters, digits, spaces or . _ : -`, 400)
+    if (!tags.includes(t)) tags.push(t)
+  }
+  if (tags.length > TAGS_MAX) throw new WorkflowError(`At most ${TAGS_MAX} tags`, 400)
+  const annotation: RunAnnotation | null = note || tags.length ? { ...(note ? { note } : {}), ...(tags.length ? { tags } : {}), by: actor.label, at: new Date().toISOString() } : null
+  const r = await outreachPool().query(`UPDATE workflow_runs SET annotation = $2::jsonb WHERE id = $1 RETURNING id`, [runId, annotation ? JSON.stringify(annotation) : null])
+  if (!r.rows[0]) throw new WorkflowError('Run not found', 404)
+  return annotation
+}
+
+// ---- WP3.4: what the run page shows beside the steps ----
+
+export interface RunExtras {
+  annotation: RunAnnotation | null
+  meta: Record<string, string>
+  events: { id: string; kind: string; status: string; attempts: number; created_at: string; delivered_at: string | null; data: unknown }[]
+  branches: { id: string; parent_branch_id: string | null; fork_node_id: string; exit: string; node_id: string | null; status: string; created_at: string; finished_at: string | null; steps: { node_id: string; status: string }[] }[]
+}
+
+const PHONE_LIKE = /(?<![\w-])\+?\d{10,14}(?![\w-])/g
+const maskData = (data: unknown): unknown => {
+  const text = JSON.stringify(data ?? {}).replace(PHONE_LIKE, m => maskPhone(m))
+  return text.length > 2000 ? text.slice(0, 2000) : JSON.parse(text)
+}
+
+/** The run's annotation and meta, its inbox events (phones masked) and its parallel branches with the steps each took. */
+export async function getRunExtras(runId: string): Promise<RunExtras | null> {
+  const pool = outreachPool()
+  const run = await pool.query(`SELECT annotation, meta FROM workflow_runs WHERE id = $1`, [runId])
+  if (!run.rows[0]) return null
+  const [ev, br, st] = await Promise.all([
+    pool.query(`SELECT id, kind, status, attempts, created_at, delivered_at, data FROM workflow_events WHERE run_id = $1 ORDER BY id LIMIT 100`, [runId]),
+    pool.query(`SELECT id, parent_branch_id, fork_node_id, exit, node_id, status, created_at, finished_at FROM workflow_run_branches WHERE run_id = $1 ORDER BY created_at, id LIMIT 200`, [runId]),
+    pool.query(`SELECT branch_id, node_id, status FROM workflow_steps WHERE run_id = $1 AND branch_id IS NOT NULL ORDER BY id LIMIT 1000`, [runId]),
+  ])
+  const stepsOf = new Map<string, { node_id: string; status: string }[]>()
+  for (const s of st.rows as any[]) stepsOf.set(String(s.branch_id), [...(stepsOf.get(String(s.branch_id)) ?? []), { node_id: s.node_id, status: s.status }])
+  return {
+    annotation: run.rows[0].annotation ?? null,
+    meta: run.rows[0].meta ?? {},
+    events: ev.rows.map((e: any) => ({ id: String(e.id), kind: e.kind, status: e.status, attempts: Number(e.attempts ?? 0), created_at: iso(e.created_at), delivered_at: isoOrNull(e.delivered_at), data: maskData(e.data) })),
+    branches: br.rows.map((b: any) => ({
+      id: b.id,
+      parent_branch_id: b.parent_branch_id ?? null,
+      fork_node_id: b.fork_node_id,
+      exit: b.exit,
+      node_id: b.node_id ?? null,
+      status: b.status,
+      created_at: iso(b.created_at),
+      finished_at: isoOrNull(b.finished_at),
+      steps: stepsOf.get(b.id) ?? [],
+    })),
+  }
+}
+
+// ---- WP3.4: bulk actions ----
+
+export const MAX_BULK_RUNS = 500
+const BULK_PARALLEL = 5
+
+export type BulkRunAction = { kind: 'rerun'; version?: 'original' | 'latest' } | { kind: 'cancel' }
+
+export interface BulkRunPreview {
+  /** Runs the action would touch, at most MAX_BULK_RUNS. */
+  count: number
+  /** More runs match than the cap: run it again for the rest. */
+  capped: boolean
+}
+
+export interface BulkRunResult extends BulkRunPreview {
+  done: number
+  failed: { runId: string; reason: string }[]
+}
+
+async function bulkTargets(f: RunSearchFilters, action: BulkRunAction): Promise<{ id: string; failedNode: string | null }[]> {
+  const params: unknown[] = []
+  const where = runWhere({ ...f, before: undefined, limit: undefined }, params)
+  // A re-run takes a failed run that has not been re-run yet (never a completed one: it would send again); a cancel takes an open one.
+  where.push(action.kind === 'cancel' ? `r.status IN ('running', 'waiting')` : `r.status = 'failed' AND r.subject_type = 'contact' AND NOT EXISTS (SELECT 1 FROM workflow_runs x WHERE x.parent_run_id = r.id)`)
+  const r = await outreachPool().query(
+    `SELECT r.id, (SELECT s.node_id FROM workflow_steps s WHERE s.run_id = r.id AND s.status IN ('error', 'failed') ORDER BY s.id DESC LIMIT 1) AS failed_node
+       FROM workflow_runs r JOIN workflows w ON w.id = r.workflow_id
+       LEFT JOIN outreach_contacts c ON r.subject_type = 'contact' AND c.id::text = r.subject_id
+      WHERE ${where.join(' AND ')} ORDER BY r.started_at DESC, r.id LIMIT ${MAX_BULK_RUNS + 1}`,
+    params
+  )
+  return r.rows.map((x: any) => ({ id: x.id, failedNode: x.failed_node ?? null }))
+}
+
+/** How many runs a bulk action on this filter would touch, for the inline confirm. */
+export async function previewBulkRuns(f: RunSearchFilters, action: BulkRunAction): Promise<BulkRunPreview> {
+  const t = await bulkTargets(f, action)
+  return { count: Math.min(t.length, MAX_BULK_RUNS), capped: t.length > MAX_BULK_RUNS }
+}
+
+/**
+ * Re-runs the matching failed runs from the node each failed at (from the start when none did), on their original or the
+ * latest published version, or cancels the matching open ones. At most 500 runs, a few at a time through the single-run helpers.
+ */
+export async function bulkRunAction(f: RunSearchFilters, action: BulkRunAction, actor: WorkflowActor): Promise<BulkRunResult> {
+  const found = await bulkTargets(f, action)
+  const targets = found.slice(0, MAX_BULK_RUNS)
+  const out: BulkRunResult = { count: targets.length, capped: found.length > MAX_BULK_RUNS, done: 0, failed: [] }
+  for (let i = 0; i < targets.length; i += BULK_PARALLEL) {
+    const batch = targets.slice(i, i + BULK_PARALLEL)
+    const settled = await Promise.allSettled(
+      batch.map(async t => {
+        if (action.kind === 'cancel') return (await cancelRun(t.id, actor)) ? null : 'not_open'
+        const res = await rerunRun(t.id, actor, { fromNodeId: t.failedNode ?? undefined, version: action.version ?? 'original' })
+        return 'run' in res ? null : res.skipped
+      })
+    )
+    settled.forEach((s, j) => {
+      const reason = s.status === 'rejected' ? (s.reason as Error)?.message ?? 'error' : s.value
+      if (reason) out.failed.push({ runId: batch[j].id, reason })
+      else out.done++
+    })
+  }
+  return out
+}
+
+// ---- WP3.4: top failures ----
+
+export const FAILURE_PERIODS = { '24h': 1, '7d': 7, '30d': 30 } as const
+export type FailurePeriod = keyof typeof FAILURE_PERIODS
+
+export interface TopFailure {
+  workflowId: string
+  workflowName: string
+  nodeId: string | null
+  nodeType: string | null
+  /** The error up to its first colon. */
+  code: string
+  count: number
+  lastAt: string
+}
+
+/** Failed non-dry runs of the period grouped by workflow, the node they failed at and the error code; `since` is the period's start. */
+export async function topFailures(period: FailurePeriod, o: { workflowId?: string; now?: Date } = {}): Promise<{ since: string; groups: TopFailure[] }> {
+  const since = new Date((o.now ?? new Date()).getTime() - FAILURE_PERIODS[period] * 86_400_000)
+  const params: unknown[] = [since]
+  if (o.workflowId) params.push(o.workflowId)
+  const r = await outreachPool().query(
+    `SELECT r.workflow_id, w.name AS workflow_name, fs.node_id, fs.node_type,
+            split_part(COALESCE(r.error, fs.error, 'unknown'), ':', 1) AS code, count(*)::int AS n, max(r.started_at) AS last_at
+       FROM workflow_runs r JOIN workflows w ON w.id = r.workflow_id
+       LEFT JOIN LATERAL (SELECT s.node_id, s.node_type, s.error FROM workflow_steps s WHERE s.run_id = r.id AND s.status IN ('error', 'failed') ORDER BY s.id DESC LIMIT 1) fs ON true
+      WHERE w.scope = 'outreach' AND r.status = 'failed' AND NOT r.is_dry AND r.started_at >= $1${o.workflowId ? ' AND r.workflow_id = $2' : ''}
+      GROUP BY r.workflow_id, w.name, fs.node_id, fs.node_type, code ORDER BY n DESC, last_at DESC LIMIT 20`,
+    params
+  )
+  return {
+    since: since.toISOString(),
+    groups: r.rows.map((x: any) => ({ workflowId: x.workflow_id, workflowName: x.workflow_name, nodeId: x.node_id ?? null, nodeType: x.node_type ?? null, code: x.code, count: Number(x.n), lastAt: iso(x.last_at) })),
+  }
 }

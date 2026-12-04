@@ -7,6 +7,11 @@ export const DATA_NODES: Record<string, NodeSpec> = {
     category: 'data',
     description: 'Reads the contact, a store customer, an order or a product. Orders must belong to the contact.',
     ports: ['found', 'not_found'],
+    outputs: [
+      { key: 'found', type: 'boolean', help: 'Whether a record was found.' },
+      { key: 'kind', type: 'string', help: 'What was looked up.' },
+      { key: 'record', type: 'object', help: 'The record (its fields depend on the kind).' },
+    ],
     fields: [
       {
         key: 'kind',
@@ -29,6 +34,9 @@ export const DATA_NODES: Record<string, NodeSpec> = {
     category: 'data',
     description: 'Sets several run values from templates, or from a JSON answer with paths like $.items.0.name.',
     ports: ['out'],
+    outputs: [
+      { key: '<name>', type: 'any', help: 'One key per value you set; also {{vars.<name>}}.' },
+    ],
     fields: [
       { key: 'source', label: 'JSON source', kind: 'text', help: 'For example {{nodes.call_api.body}}. Needed only for $.paths.' },
       { key: 'values', label: 'Values', kind: 'mapping', required: true, help: 'Name on the left; on the right a {{template}} or a $.path into the source. They become {{vars.<name>}}.' },
@@ -39,6 +47,11 @@ export const DATA_NODES: Record<string, NodeSpec> = {
     category: 'data',
     description: 'Adds or subtracts a time from a date, or formats it.',
     ports: ['out', 'error'],
+    outputs: [
+      { key: 'iso', type: 'string', help: 'The result as an ISO time.' },
+      { key: 'formatted', type: 'string', help: 'The result in the chosen format.' },
+      { key: 'epoch', type: 'number', help: 'The result in seconds since 1970.' },
+    ],
     fields: [
       { key: 'base', label: 'Date', kind: 'datetime', help: 'Empty means now.' },
       {
@@ -93,6 +106,10 @@ export const DATA_NODES: Record<string, NodeSpec> = {
     category: 'data',
     description: 'Works out a sum with + - * / % and brackets. Numbers and {{vars}} only; anything else is an error.',
     ports: ['ok', 'error'],
+    outputs: [
+      { key: 'ok', type: 'boolean', help: 'False when the sum could not be worked out.' },
+      { key: 'result', type: 'number', help: 'The result.' },
+    ],
     fields: [
       { key: 'expression', label: 'Expression', kind: 'text', required: true, help: 'For example ({{vars.total}} - {{vars.discount}}) * 1.18.' },
       { key: 'name', label: 'Save as', kind: 'text', required: true, help: 'The result becomes {{vars.<name>}}.' },
@@ -104,6 +121,9 @@ export const DATA_NODES: Record<string, NodeSpec> = {
     category: 'data',
     description: 'Picks one of your values, or a whole number in a range, at random.',
     ports: ['out'],
+    outputs: [
+      { key: 'value', type: 'any', help: 'The picked value.' },
+    ],
     fields: [
       {
         key: 'mode',
@@ -127,6 +147,11 @@ export const DATA_NODES: Record<string, NodeSpec> = {
     category: 'data',
     description: 'Turns a JSON text into run values, or turns a run value into JSON text.',
     ports: ['ok', 'error'],
+    outputs: [
+      { key: 'ok', type: 'boolean', help: 'False when the text was not JSON.' },
+      { key: 'json', type: 'object', help: 'The parsed or built JSON.' },
+      { key: 'value', type: 'any', help: 'The parsed value.' },
+    ],
     fields: [
       {
         key: 'mode',

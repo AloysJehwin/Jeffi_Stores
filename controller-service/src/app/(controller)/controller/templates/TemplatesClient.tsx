@@ -251,7 +251,7 @@ export default function TemplatesClient() {
                             className={`w-full border-b border-l-2 border-b-border-default px-4 py-3 text-left transition-colors ${
                               active
                                 ? 'border-l-accent-500 bg-surface-secondary'
-                                : 'border-l-transparent hover:bg-surface-secondary/60'
+                                : 'border-l-transparent hover:bg-surface-secondary'
                             }`}
                           >
                             <div className="truncate text-sm font-medium text-foreground" title={it.name || it.slug}>{it.name || it.slug}</div>

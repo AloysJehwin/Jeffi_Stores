@@ -122,7 +122,7 @@ export default function CampaignsOverview() {
                   cols={[
                     { key: 'ch', label: 'Channel', render: r => CHANNEL[r.channel] ?? r.channel },
                     { key: 'sends', label: 'Sends', num: true, render: r => count(r.sends) },
-                    { key: 'conv', label: 'Conv.', num: true, render: r => count(r.converted) },
+                    { key: 'conv', label: 'Conv.', num: true, hideUnder: 'sm', render: r => count(r.converted) },
                     { key: 'rev', label: 'Revenue', num: true, render: r => money(r.revenue) },
                   ]}
                 />
@@ -166,6 +166,7 @@ export default function CampaignsOverview() {
                 {
                   key: 'name',
                   label: 'Campaign',
+                  wrap: true,
                   render: r => (
                     <span className="inline-flex items-center gap-2">
                       <Link href={ap(`/admin/campaigns/${r.kind}`)} className="text-accent-500 hover:underline">
@@ -179,6 +180,7 @@ export default function CampaignsOverview() {
                 {
                   key: 'push',
                   label: 'Push',
+                  hideUnder: 'lg',
                   num: true,
                   render: r => (r.pushes ? `${count(r.pushes)}${r.push_opened ? ` · ${count(r.push_opened)} opened` : ''}` : '-'),
                   sort: r => r.pushes,
@@ -196,6 +198,7 @@ export default function CampaignsOverview() {
                 {
                   key: 'unsub',
                   label: 'Unsub.',
+                  hideUnder: 'lg',
                   num: true,
                   render: r => count(r.unsubscribed),
                   sort: r => r.unsubscribed,

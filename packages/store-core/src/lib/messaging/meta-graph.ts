@@ -1,9 +1,10 @@
 import 'server-only'
 import { createHmac, timingSafeEqual } from 'crypto'
+import { cloudRead } from '@jeffi/api-contracts'
 
 // Meta WhatsApp Cloud API (Graph) for a store's own number, connected through Embedded Signup (the WhatsApp page,
-// lib/messaging/meta-connect.ts). The platform's Meta app (the Tech Provider app the flagship saved in its portal, else
-// META_APP_ID / META_APP_SECRET: findMetaConfig in lib/catalog/meta.ts) owns the webhook; every call for a store uses
+// lib/messaging/meta-connect.ts). The platform's Meta app (the Tech Provider app, META_APP_ID / META_APP_SECRET:
+// findMetaConfig in lib/catalog/meta.ts) owns the webhook; every call for a store uses
 // that store's business token from its tenant_messaging_senders row. Nothing here reads a tenant: callers pass the
 // token and ids.
 
@@ -26,7 +27,7 @@ export interface MetaWhatsAppEnv {
 }
 
 /** The platform Meta app's settings for WhatsApp; `missing` names what is still to set. The app id and secret are the
- *  app the rest of the platform uses (the flagship's saved Meta app, else valid env keys), never a raw META_APP_ID. */
+ *  app the rest of the platform uses (env keys, only with a valid app id), never a raw META_APP_ID. */
 export async function metaWhatsAppEnv(): Promise<MetaWhatsAppEnv> {
   const { findMetaConfig } = await import('@/lib/catalog/meta')
   const app = await findMetaConfig(null, 'platform').catch(() => null)
@@ -310,8 +311,14 @@ export async function sendCloudMessage(phoneNumberId: string, token: string, mes
   return id
 }
 
-export async function markMessageRead(phoneNumberId: string, token: string, messageId: string): Promise<void> {
-  await graph(`${phoneNumberId}/messages`, { method: 'POST', token, body: { messaging_product: 'whatsapp', status: 'read', message_id: messageId } })
+/** `typing` also shows "typing…" to the customer until the reply or ~25 s. */
+export async function markMessageRead(phoneNumberId: string, token: string, messageId: string, opts: { typing?: boolean } = {}): Promise<void> {
+  await graph(`${phoneNumberId}/messages`, { method: 'POST', token, body: cloudRead(messageId, opts) })
+}
+
+/** Block (or unblock) WhatsApp users on the number: they can't message it and we can't message them. */
+export async function blockUsers(phoneNumberId: string, token: string, phones: string[], block: boolean): Promise<void> {
+  await graph(`${phoneNumberId}/block_users`, { method: block ? 'POST' : 'DELETE', token, body: { messaging_product: 'whatsapp', block_users: phones.map(p => ({ user: p.replace(/^\+/, '') })) } })
 }
 
 /** Uploads bytes for a send; returns the media id (valid 30 days). */

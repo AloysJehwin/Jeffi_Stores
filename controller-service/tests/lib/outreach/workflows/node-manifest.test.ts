@@ -17,8 +17,9 @@ describe('NODE_MANIFEST', () => {
     }
   })
 
-  it('has exactly the four triggers, and nothing else marked as one', () => {
-    expect(Object.keys(NODE_MANIFEST).filter(t => NODE_MANIFEST[t].trigger).sort()).toEqual(['trigger.event', 'trigger.list', 'trigger.manual', 'trigger.webhook'])
+  it('has exactly the eight triggers, and nothing else marked as one', () => {
+    // schedule and message (WP2.3), workflow and error (WP2.4).
+    expect(Object.keys(NODE_MANIFEST).filter(t => NODE_MANIFEST[t].trigger).sort()).toEqual(['trigger.error', 'trigger.event', 'trigger.list', 'trigger.manual', 'trigger.message', 'trigger.schedule', 'trigger.webhook', 'trigger.workflow'])
   })
 
   it('channel nodes are the ones that touch the phone', () => {

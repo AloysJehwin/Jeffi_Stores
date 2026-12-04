@@ -91,9 +91,13 @@ export interface ListingTaskResult {
   raw?: unknown
 }
 
+/** Steps taken before the goods move (Flipkart self-ship returns). */
+export const RETURN_DECISIONS = ['approve', 'reject', 'pickup'] as const
+export type ReturnDecision = (typeof RETURN_DECISIONS)[number]
+
 export interface ReturnActionInput {
   externalReturnId: string
-  action: 'receive' | 'qc_pass' | 'qc_fail'
+  action: ReturnDecision | 'receive' | 'qc_pass' | 'qc_fail'
   note?: string
 }
 
@@ -141,6 +145,8 @@ export interface MarketplaceAdapter {
   createManifest?(packetIds: string[]): Promise<{ manifestId: string; document?: MarketplaceDocument }>
   submitListings?(rows: ListingRow[]): Promise<{ taskId: string }>
   listingTask?(taskId: string): Promise<ListingTaskResult>
+  /** Marketplaces that take the filled category sheet itself rather than rows. */
+  submitSheet?(file: { name: string; data: Buffer }): Promise<{ taskId: string }>
   returnAction?(input: ReturnActionInput): Promise<{ ok: boolean; message?: string; raw?: unknown }>
   settlements?(range: { from: string; to: string }): Promise<SettlementRow[]>
   /** Verifies a push by the marketplace's own signature (Flipkart) instead of the push token we issue. */

@@ -80,6 +80,7 @@ export default function OverviewTab({ data }: { data: OverviewData }) {
             color="rgba(168,85,247,0.6)"
             rows={data.topProducts.map(t => ({
               key: t.productId,
+              title: t.name,
               label: (
                 <ProductLink productId={t.productId} name={t.name} className="hover:text-accent-600">
                   {t.name}

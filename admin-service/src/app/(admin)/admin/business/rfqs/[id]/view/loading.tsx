@@ -1,4 +1,5 @@
-import { LoadingFacts, LoadingKpis, LoadingLines, LoadingSection, LoadingSplit, PageLoading, Sk } from '@/components/admin/kit/skeleton'
+import { LoadingKpis, LoadingLines, LoadingSection, LoadingSplit, PageLoading, Sk } from '@/components/admin/kit/skeleton'
+import { LoadingFields } from '../../../../products/_components/loading-parts'
 
 export default function Loading() {
   return (
@@ -21,7 +22,7 @@ export default function Loading() {
         aside={
           <>
             <LoadingSection title="From">
-              <LoadingFacts labels={['Company', 'Contact', 'Email', 'Phone', 'GST']} />
+              <LoadingFields cols={1} labels={['Company', 'Contact', 'Email', 'Phone', 'GST']} />
             </LoadingSection>
             <LoadingSection title="Negotiation thread" lines={4} />
             <LoadingSection title="Recent changes" lines={3} />

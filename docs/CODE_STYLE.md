@@ -14,7 +14,6 @@ CI runs it on every pull request. An **error** fails the run; a **warning** is f
 
 - There is no formatter. The code is deliberately unformatted: a formatter rewrites hundreds of lines and buries the change.
 - Don't run Prettier, Biome or format-on-save, and don't reformat lines you aren't changing. Match the file you are in.
-- The `format` scripts and `.prettierrc.json` left in the repository are not part of the workflow.
 
 Enforced by `[formatter]` (error: new formatter config, dependency or script) and `[reformat]` (warning).
 
@@ -107,8 +106,9 @@ npm run graphify:update -- <service>                               # after chang
 
 - Ask the graph before grepping: the service's first, the root graph for anything that crosses services or asks who uses something.
 - After changing code, run `graphify:update` (no service named: those your branch touched). It needs no API key.
+- Don't commit the output of a bare `graphify update .`: it skips some source, writes paths from your machine and an oversized graph. `graphify:update` covers every source file git tracks or would add, never a gitignored one, with repo-relative ids.
 - A work branch may leave `graphify-out/` for the merge; a pull request into `main` carries it up to date.
 - Merge conflicts in `graphify-out/`: keep either side and rebuild. `npm run hooks:install` makes git do the first half.
 - In a single-service Jeffi-ERP repository, `graphify-out/graph.json` is written by the export. Read it with `graphify query`; don't edit it.
 
-Enforced by `[graphify]` (error on a pull request into `main`, otherwise a warning).
+Enforced by `[graphify]`: committing a per-service graph or a bare run's graph is an error; a stale graph is an error on a pull request into `main`, otherwise a warning.

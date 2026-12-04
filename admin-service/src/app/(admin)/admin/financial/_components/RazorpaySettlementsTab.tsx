@@ -5,7 +5,9 @@ import { Fragment, useState } from 'react'
 import Link from 'next/link'
 import { ChevronDown, ChevronRight, RefreshCw } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Banner, Kpi, KpiGrid, Section, Table, count, money, type Col } from '@/components/admin/channels/ui'
+import { Banner, Kpi, KpiGrid, Section, count, money, type Col } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { RazorpaySettlementsTabSkeleton, SettlementLinesSkeleton } from './FinanceSkeletons'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
@@ -127,6 +129,39 @@ function Body({ d, awaiting }: { d: SettlementOverview; awaiting: AwaitingSettle
 function SettlementsTable({ rows }: { rows: SettlementRow[] }) {
   const [open, setOpen] = useState<string | null>(null)
   const paged = usePagedRows(rows)
+  const phone = useIsMobile()
+  if (phone) {
+    return (
+      <>
+        <div className="space-y-2">
+          {paged.shown.map(r => (
+            <div key={r.id} className={`${tableWrapCls} text-sm`}>
+              <button type="button" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)} className="block w-full space-y-1 p-3 text-left">
+                <span className="flex items-center justify-between gap-3">
+                  <span className="flex items-center gap-1.5">
+                    {open === r.id ? <ChevronDown className="h-4 w-4 text-foreground-muted" /> : <ChevronRight className="h-4 w-4 text-foreground-muted" />}
+                    {fmtDate(r.settled_at)}
+                  </span>
+                  <span className="font-semibold tabular-nums">{money(r.amount)}</span>
+                </span>
+                <span className="block font-mono text-xs [overflow-wrap:anywhere]">{r.id}</span>
+                <span className="block text-xs text-foreground-muted [overflow-wrap:anywhere]">
+                  UTR {r.utr || '-'} · fees + GST {money(r.fees)} · lines {count(r.item_count)}
+                </span>
+                {r.mismatch && <span className={badgeCls('amber')}>doesn&apos;t add up</span>}
+              </button>
+              {open === r.id && (
+                <div className="border-t border-border-default p-3">
+                  <SettlementLines id={r.id} />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+        <Pager control={paged.pager} noun="settlements" />
+      </>
+    )
+  }
   return (
     <>
     <div className={`${tableWrapCls} overflow-x-auto`}>

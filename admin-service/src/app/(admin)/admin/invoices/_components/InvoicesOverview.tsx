@@ -198,7 +198,7 @@ function Body({ d }: { d: InvoiceOverview }) {
                   </Link>
                 ),
               },
-              { key: 'customer', label: 'Customer', render: r => r.customer },
+              { key: 'customer', label: 'Customer', hideUnder: 'sm', wrap: true, render: r => r.customer },
               {
                 key: 'days',
                 label: 'Age',
@@ -215,8 +215,8 @@ function Body({ d }: { d: InvoiceOverview }) {
             rowKey={r => r.name}
             empty="No invoices in this period"
             cols={[
-              { key: 'name', label: 'Customer', render: r => r.name },
-              { key: 'count', label: 'Invoices', num: true, render: r => count(r.count) },
+              { key: 'name', label: 'Customer', wrap: true, render: r => r.name },
+              { key: 'count', label: 'Invoices', num: true, hideUnder: 'sm', render: r => count(r.count) },
               { key: 'amount', label: 'Value', num: true, render: r => money(r.amount) },
               {
                 key: 'unpaid',

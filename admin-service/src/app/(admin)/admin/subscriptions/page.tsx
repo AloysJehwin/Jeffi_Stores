@@ -77,7 +77,7 @@ async function SubscriptionStats({ q }: { q: FilterQuery }) {
 
 function SubscriptionsListSection({ sp }: { sp: SP }) {
   return (
-    <Suspense key={listKey(sp)} fallback={<LoadingTable columns={['Customer', 'Product', 'Plan', 'Per cycle', 'Cycle', 'Next charge', 'Status']} />}>
+    <Suspense key={listKey(sp)} fallback={<LoadingTable columns={['Customer', 'Product', 'Plan', 'Per cycle', 'Cycle', 'Next charge', 'Status']} numeric={['Per cycle']} />}>
       <SubscriptionsListContent sp={sp} />
     </Suspense>
   )

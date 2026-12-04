@@ -597,3 +597,17 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   .admin-split > .admin-pane, .admin-pane { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   .admin-sticky-pane { position: sticky; top: var(--admin-sticky-top, 1rem); max-height: calc(100dvh - var(--admin-sticky-offset, 6rem)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 }
+
+/* A hand-rolled admin table on a phone: instead of scrolling sideways each row stacks, and a cell with
+   data-label names itself. A cell without one (the row's heading, its actions) stays left-aligned. */
+@media (max-width: 767.98px) {
+  table.table-stack, .table-stack tbody, .table-stack tfoot, .table-stack tr { display: block; width: 100%; min-width: 0; }
+  .table-stack thead { display: none; }
+  .table-stack tr { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+  /* flow-root keeps the floated label inside its cell. */
+  .table-stack td { display: flow-root; width: auto; max-width: none; padding: 0.125rem 0.5rem; white-space: normal; overflow-wrap: anywhere; }
+  .table-stack td[data-label] { text-align: right; }
+  .table-stack td[data-label]::before { content: attr(data-label); @apply float-left mr-3 text-left text-xs font-normal text-foreground-muted; }
+  .table-stack td:not([data-label]) { text-align: left; }
+  .table-stack td:empty { display: none; }
+}

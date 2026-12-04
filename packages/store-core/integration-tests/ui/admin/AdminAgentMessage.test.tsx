@@ -57,16 +57,19 @@ describe('AdminAgentMessage markdown', () => {
     expect(screen.getByText(/\[\[unknown:x\|Thing\]\]/)).toBeInTheDocument()
   })
 
-  it('renders markdown links: internal, external and images', () => {
+  it('renders markdown links: internal, external and images from our own hosts only', () => {
+    const ours = 'https://dm9rri2wgl1e.cloudfront.net/p.png'
     const { container } = render(
-      <AdminAgentMessage text={'[Orders](/admin/orders) [Docs](https://docs.test/a) [Rel](/shop) ![pic](https://cdn.test/p.png)'} />
+      <AdminAgentMessage text={`[Orders](/admin/orders) [Docs](https://docs.test/a) [Rel](/shop) ![pic](${ours}) ![elsewhere](https://cdn.test/p.png?d=1)`} />
     )
     expect(screen.getByRole('link', { name: 'Orders' })).toHaveAttribute('href', '/admin/orders')
     const ext = screen.getByRole('link', { name: 'Docs' })
     expect(ext).toHaveAttribute('target', '_blank')
     expect(ext).toHaveAttribute('rel', 'noreferrer noopener')
     expect(screen.getByRole('link', { name: 'Rel' })).toHaveAttribute('href', '/shop')
-    expect(container.querySelector('img')).toHaveAttribute('src', 'https://cdn.test/p.png')
+    expect(container.querySelectorAll('img')).toHaveLength(1)
+    expect(container.querySelector('img')).toHaveAttribute('src', ours)
+    expect(screen.getByText('elsewhere')).toBeInTheDocument()
   })
 
   it('shows a streaming cursor only when asked', () => {

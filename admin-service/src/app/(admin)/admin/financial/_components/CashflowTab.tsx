@@ -2,7 +2,8 @@
 
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import Link from 'next/link'
-import { Banner, Kpi, KpiGrid, Section, Table, money, type Col } from '@/components/admin/channels/ui'
+import { Banner, Kpi, KpiGrid, Section, money, type Col } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { CashflowTabSkeleton } from './FinanceSkeletons'
 import { delta } from '@/lib/overview/period'

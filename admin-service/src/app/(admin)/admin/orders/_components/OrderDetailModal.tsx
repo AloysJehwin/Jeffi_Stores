@@ -85,10 +85,14 @@ export default function OrderDetailModal({ order, onClose }: Props) {
                 <Truck className="h-3.5 w-3.5" /> Shipping Label
               </a>
             )}
-            {o?.invoice_number && (
-              <a href={`/api/orders/${order.id}/invoice`} target="_blank" rel="noopener noreferrer" className={linkBtn}>
-                <FileText className="h-3.5 w-3.5" /> Invoice PDF
-              </a>
+            {order.ajio_invoice ? (
+              <span className="self-center text-sm text-foreground-muted [overflow-wrap:anywhere]">AJIO invoice {order.invoice_number}</span>
+            ) : (
+              o?.invoice_number && (
+                <a href={`/api/orders/${order.id}/invoice`} target="_blank" rel="noopener noreferrer" className={linkBtn}>
+                  <FileText className="h-3.5 w-3.5" /> Invoice PDF
+                </a>
+              )
             )}
             <Link href={ap(`/admin/orders/${order.id}/view`)} className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600">
               Full Details
@@ -167,7 +171,7 @@ export default function OrderDetailModal({ order, onClose }: Props) {
             <div>
               <p className="mb-2 text-xs uppercase tracking-wide text-foreground-muted">Items ({items.length})</p>
               <div className="overflow-x-auto rounded-lg border border-border-default">
-                <table className="w-full min-w-[540px] table-fixed text-sm sm:min-w-0">
+                <table className="table-stack w-full min-w-[540px] table-fixed text-sm sm:min-w-0">
                   <thead>
                     <tr className="border-b border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
                       <th className="w-[45%] px-3 py-2 text-left font-medium">Product</th>
@@ -192,15 +196,15 @@ export default function OrderDetailModal({ order, onClose }: Props) {
                             </span>
                           )}
                         </td>
-                        <td className="truncate px-3 py-2 text-xs text-foreground-muted" title={item.product_sku || undefined}>
+                        <td data-label="SKU" className="truncate px-3 py-2 text-xs text-foreground-muted" title={item.product_sku || undefined}>
                           <span className="inline-flex items-center gap-1">
                             {item.product_sku || '-'}
                             {item.product_sku && <CopySku sku={item.product_sku} />}
                           </span>
                         </td>
-                        <td className="px-3 py-2 text-right tabular-nums text-foreground">{fmtQty(item.quantity)}</td>
-                        <td className="px-3 py-2 text-right tabular-nums text-foreground">₹{Number(item.unit_price).toLocaleString('en-IN')}</td>
-                        <td className="px-3 py-2 text-right font-semibold tabular-nums text-foreground">₹{Number(item.total_price).toLocaleString('en-IN')}</td>
+                        <td data-label="Qty" className="px-3 py-2 text-right tabular-nums text-foreground">{fmtQty(item.quantity)}</td>
+                        <td data-label="Unit" className="px-3 py-2 text-right tabular-nums text-foreground">₹{Number(item.unit_price).toLocaleString('en-IN')}</td>
+                        <td data-label="Total" className="px-3 py-2 text-right font-semibold tabular-nums text-foreground">₹{Number(item.total_price).toLocaleString('en-IN')}</td>
                       </tr>
                     ))}
                   </tbody>

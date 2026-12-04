@@ -83,7 +83,7 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
                 <span className="text-sm font-medium w-36 shrink-0">{label(p.platform)}</span>
                 <Badge tone={STATUS_TONE[p.status]}>{p.status}</Badge>
                 {p.approval_status !== 'none' && <Badge tone={APPROVAL_TONE[p.approval_status]}>approval {p.approval_status}</Badge>}
-                <div className="ml-auto flex items-center gap-0.5">
+                <div className="ml-auto flex items-center gap-0.5 max-md:gap-4">
                   {p.permalink && (
                     <IconButton icon={ExternalLink} size="sm" label="View post" href={p.permalink} target="_blank" />
                   )}

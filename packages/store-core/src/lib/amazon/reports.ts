@@ -7,6 +7,9 @@ import type { SettlementRow } from '@/lib/marketplace/adapter'
 import { importSettlementLines } from '@/lib/marketplace/settlements'
 import { parseDate } from '@/lib/marketplace/sheet'
 import { spApiRequest } from './client'
+import { syncFbaInventory } from './fba-inventory'
+import { syncAmazonFinances } from './finances'
+import { syncAmazonReturns } from './returns-report'
 
 // Reports API 2021-06-30: Sales and Traffic (daily and by child ASIN, last 30 days) and the V2
 // settlement reports Amazon creates for each payout. Reports take minutes, so a run collects what
@@ -196,7 +199,9 @@ async function collect(db: { query: (s: string, p?: any[]) => Promise<any> }, re
 export async function runAmazonReports(now = new Date()): Promise<RunResult> {
   return withChannelLock('amazon', 'amazon_reports', 'reports', async ({ db, step }) => {
     const pending = await queryMany<any>(
-      `SELECT report_id, report_type, data_start::text, data_end::text FROM amazon_report_requests WHERE status = 'requested' ORDER BY requested_at`
+      // Returns reports share the table and are collected by their own step.
+      `SELECT report_id, report_type, data_start::text, data_end::text FROM amazon_report_requests WHERE status = 'requested' AND report_type = $1 ORDER BY requested_at`,
+      [SALES_TRAFFIC]
     )
     for (const p of pending) await step('sales_traffic_days', () => collect(db, p))
     await step('requested', async () => {
@@ -241,6 +246,10 @@ export async function runAmazonReports(now = new Date()): Promise<RunResult> {
       }
       return n
     })
+    // Each needs its own SP-API role; a refused one fails only its step.
+    await step('returns', () => syncAmazonReturns(db, now))
+    await step('finances', () => syncAmazonFinances(db, now))
+    await step('fba_inventory', () => syncFbaInventory(db))
   })
 }
 

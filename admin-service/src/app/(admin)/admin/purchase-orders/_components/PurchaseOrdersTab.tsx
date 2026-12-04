@@ -5,7 +5,7 @@ import { productLabel as grainLabel } from '@/lib/catalog/product-label'
 import Link from 'next/link'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { PO_ALIASES, PO_FIELDS, PO_SEARCH } from '@jeffi/list-filters/fields'
-import { SortTh, useListSort, type SortCol } from '@/components/admin/kit/list-sort'
+import { MobileSort, SortTh, useListSort, type SortCol } from '@/components/admin/kit/list-sort'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import DatePicker from '@/components/ui/DatePicker'
@@ -351,6 +351,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   }
 
   async function sendPOEmail(po: PO) {
+    if (!(await confirm({ title: 'Email the supplier?', message: `${po.po_number} is emailed to ${po.supplier_email}.`, confirmLabel: 'Send email' }))) return
     setSendingEmailId(po.id)
     try {
       const res = await fetch(`/api/admin/inventory/po/${po.id}/resend-email`, {
@@ -697,6 +698,12 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   }
 
   async function sendPO(id: string) {
+    // Marking it sent emails the supplier, and it cannot go back to draft.
+    const po = viewPO?.po.id === id ? viewPO.po : pos.find(p => p.id === id)
+    const message = po?.supplier_email
+      ? `${po.po_number} is marked as sent and emailed to ${po.supplier_email}.`
+      : `${po?.po_number ?? 'This purchase order'} is marked as sent.`
+    if (!(await confirm({ title: 'Send purchase order?', message, confirmLabel: 'Send' }))) return
     await fetch(`/api/admin/inventory/po/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -1235,7 +1242,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
         </Card>
         <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="table-stack w-full text-sm">
               <thead className="bg-surface-secondary border-b border-border-default">
                 <tr>
                   <th className="px-2 sm:px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
@@ -1289,24 +1296,24 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                           </p>
                         )}
                       </td>
-                      <td className="px-2 sm:px-4 py-3 font-mono text-xs text-foreground-secondary hidden sm:table-cell">
+                      <td data-label="SKU" className="px-2 sm:px-4 py-3 font-mono text-xs text-foreground-secondary hidden sm:table-cell">
                         <span className="inline-flex items-center gap-1">
                           {it.sku || '—'}
                           {it.sku && <CopySku sku={it.sku} />}
                         </span>
                       </td>
-                      <td className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground-secondary">
+                      <td data-label="Qty" className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground-secondary">
                         {qtyInPu}
                         {puLabel && <span className="text-xs text-foreground-muted ml-1">{puLabel}</span>}
                       </td>
-                      <td className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground">{formatINR(parseFloat(it.unit_cost))}</td>
-                      <td className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground-secondary hidden sm:table-cell">
+                      <td data-label="Unit Cost" className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground">{formatINR(parseFloat(it.unit_cost))}</td>
+                      <td data-label="Tax %" className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground-secondary hidden sm:table-cell">
                         {it.tax_rate}%
                       </td>
-                      <td className="px-2 sm:px-4 py-3 text-right tabular-nums font-semibold text-foreground">
+                      <td data-label="Total" className="px-2 sm:px-4 py-3 text-right tabular-nums font-semibold text-foreground">
                         {formatINR(parseFloat(it.total_cost))}
                       </td>
-                      <td className="px-2 sm:px-4 py-3 text-right tabular-nums">
+                      <td data-label="Received" className="px-2 sm:px-4 py-3 text-right tabular-nums">
                         <span
                           className={`text-xs font-medium ${recvFull ? 'text-green-600 dark:text-green-400' : recvPartial ? 'text-amber-600 dark:text-amber-400' : 'text-foreground-secondary'}`}
                         >
@@ -1465,10 +1472,11 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       />
 
       {loading ? (
-        <LoadingTable columns={[...PO_SORT_COLS.map(c => c.label), 'Actions']} />
+        <LoadingTable columns={[...PO_SORT_COLS.map(c => c.label), 'Actions']} numeric={PO_SORT_COLS.filter(c => c.type === 'number').map(c => c.label)} />
       ) : (
         <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
           <div className="md:hidden p-4 space-y-3">
+            <MobileSort cols={PO_SORT_COLS} />
             {pos.length === 0 ? (
               <p className="py-8 text-center text-foreground-secondary text-sm">
                 {filters ? 'No purchase orders match your filters' : 'No purchase orders yet'}

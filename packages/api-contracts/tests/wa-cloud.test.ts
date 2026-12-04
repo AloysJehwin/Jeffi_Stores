@@ -6,6 +6,8 @@ import {
   cloudText,
   cloudMedia,
   cloudRead,
+  cloudLocation,
+  cloudContacts,
   cloudTemplate,
   cloudMediaKind,
   cloudWebhookValues,
@@ -225,5 +227,26 @@ describe('cloudInboundMedia', () => {
   })
   it('carries the document filename', () => {
     expect(cloudInboundMedia({ document: { id: 'd1', mime_type: 'application/pdf', filename: 'f.pdf' } } as CloudInboundMessage)).toEqual({ id: 'd1', mime: 'application/pdf', filename: 'f.pdf' })
+  })
+})
+
+describe('voice, typing, location and contacts builders', () => {
+  it('cloudMedia sets voice only for audio', () => {
+    expect(cloudMedia('+919800000000', 'audio', { id: 'm1' }, { voice: true }).audio).toEqual({ id: 'm1', voice: true })
+    expect(cloudMedia('+919800000000', 'audio', { id: 'm1' }).audio).toEqual({ id: 'm1' })
+    expect(cloudMedia('+919800000000', 'image', { id: 'm1' }, { voice: true }).image).toEqual({ id: 'm1' })
+  })
+  it('cloudRead adds typing_indicator on request', () => {
+    expect(cloudRead('wamid.x')).toEqual({ messaging_product: 'whatsapp', status: 'read', message_id: 'wamid.x' })
+    expect(cloudRead('wamid.x', { typing: true })).toMatchObject({ typing_indicator: { type: 'text' } })
+  })
+  it('cloudLocation carries coordinates and optional name/address', () => {
+    expect(cloudLocation('+919800000000', { lat: 1.5, lng: 2.5, name: 'Shop' })).toMatchObject({ to: '919800000000', type: 'location', location: { latitude: 1.5, longitude: 2.5, name: 'Shop' } })
+    expect((cloudLocation('+91980', { lat: 1, lng: 2 }) as any).location).not.toHaveProperty('address')
+  })
+  it('cloudContacts splits names and types the phones', () => {
+    const c = cloudContacts('+919800000000', [{ name: 'Asha K Rao', phones: ['+919811111111'] }]) as any
+    expect(c.type).toBe('contacts')
+    expect(c.contacts[0]).toEqual({ name: { formatted_name: 'Asha K Rao', first_name: 'Asha', last_name: 'K Rao' }, phones: [{ phone: '+919811111111', type: 'CELL' }] })
   })
 })

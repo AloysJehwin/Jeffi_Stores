@@ -5,6 +5,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 // API on mount, shows chosen (checked, in saved order) first; toggling a checkbox / reordering persists
 // through saveConfig. Contexts, AdminImage and the nested display editor are mocked; fetch is stubbed.
 const showToast = vi.fn<(...a: any[]) => any>()
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }))
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
 const readOnlyRef = { value: false }

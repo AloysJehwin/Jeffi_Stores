@@ -193,7 +193,8 @@ npm run setup -- --db-url "postgresql://<user>:<password>@localhost:5432/jeffi_p
 install `postgresql-<version>-pgvector`. Docker works too (`pgvector/pgvector:pg16` bound to 127.0.0.1), with a
 `psql` client installed on the host.
 
-**Setup reports a failed statement.** One is known: `relation "shelf_stock_unique" already exists`.
+**Setup reports failed statements.** After `--reload-schema` they are expected for things that already exist. On a
+first load the schema files should apply cleanly, so report any failure.
 
 **No Redis.** The apps keep sessions and codes in memory, which is lost on restart, and shopper codes cannot be
 read. `brew services start redis` or `sudo apt install redis-server`.

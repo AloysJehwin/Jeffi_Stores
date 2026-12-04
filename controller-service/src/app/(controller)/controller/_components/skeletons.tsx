@@ -59,10 +59,10 @@ function Bars({ title }: { title: string }) {
   )
 }
 
-function TableSection({ title, columns, rows = 5 }: { title: string; columns: string[]; rows?: number }) {
+function TableSection({ title, columns, rows = 5, numeric }: { title: string; columns: string[]; rows?: number; numeric?: string[] }) {
   return (
     <LoadingSection title={title}>
-      <LoadingTable columns={columns} rows={rows} bare />
+      <LoadingTable columns={columns} rows={rows} numeric={numeric} bare />
     </LoadingSection>
   )
 }
@@ -83,7 +83,7 @@ export function CustomersOverviewLoading() {
         </LoadingSection>
         <Bars title="Stores by plan" />
       </Grid2>
-      <TableSection title="Top stores by GMV" columns={['Store', 'Plan', 'Payments', 'GMV', 'vs previous']} />
+      <TableSection title="Top stores by GMV" columns={['Store', 'Plan', 'Payments', 'GMV', 'vs previous']} numeric={['Payments', 'GMV', 'vs previous']} />
     </>
   )
 }
@@ -103,9 +103,9 @@ export function BillingOverviewLoading() {
         </LoadingSection>
         <Bars title="MRR by plan" />
       </Grid2>
-      <TableSection title="Subscription lines" columns={['Line', 'Active', 'Trial', 'Not paid yet', 'Wallet (legacy)', 'MRR', 'Collected', 'vs before']} rows={4} />
-      <TableSection title="Plans" columns={['Plan', 'Price / month', 'Paying', 'MRR', 'ARR']} rows={4} />
-      <TableSection title="Renewals in the next 7 days" columns={['Store', 'For', 'Billing', 'Due', 'Amount']} rows={4} />
+      <TableSection title="Subscription lines" columns={['Line', 'Active', 'Trial', 'Not paid yet', 'Wallet (legacy)', 'MRR', 'Collected', 'vs before']} numeric={['Active', 'Trial', 'Not paid yet', 'Wallet (legacy)', 'MRR', 'Collected', 'vs before']} rows={4} />
+      <TableSection title="Plans" columns={['Plan', 'Price / month', 'Paying', 'MRR', 'ARR']} numeric={['Price / month', 'Paying', 'MRR', 'ARR']} rows={4} />
+      <TableSection title="Renewals in the next 7 days" columns={['Store', 'For', 'Billing', 'Due', 'Amount']} numeric={['Amount']} rows={4} />
     </>
   )
 }
@@ -116,12 +116,12 @@ export function InstancesOverviewLoading() {
       <LoadingKpis
         labels={['Provisioned', 'Running', 'Pooled / dedicated', 'Provisioning runs', 'Failed runs', 'Time to provision', 'Open jobs', 'Release drift', 'Release failures', 'Storage used', 'Near quota', 'Live without DB']}
       />
-      <TableSection title="Unfinished provisioning jobs" columns={['Store', 'Step', 'Job', 'Attempts', 'Last error', 'Updated']} rows={3} />
+      <TableSection title="Unfinished provisioning jobs" columns={['Store', 'Step', 'Job', 'Attempts', 'Last error', 'Updated']} numeric={['Attempts']} rows={3} />
       <Grid2>
         <Bars title="Failing steps this period" />
         <Bars title="Stores by region" />
       </Grid2>
-      <TableSection title="Storage against plan quota" columns={['Store', 'Plan', 'Files', 'Used', 'Quota', 'Used %']} />
+      <TableSection title="Storage against plan quota" columns={['Store', 'Plan', 'Files', 'Used', 'Quota', 'Used %']} numeric={['Files', 'Used', 'Quota', 'Used %']} />
     </>
   )
 }

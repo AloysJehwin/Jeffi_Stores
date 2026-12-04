@@ -163,6 +163,7 @@ The chat draws replies with [A2UI v1.0](https://a2ui.org/specification/v1.0-a2ui
 - Basic catalog only; allow-lists for components, functions and Button events; size limits; no password fields.
 - Links are `/admin` paths or https; media is https or a static path. A model surface may only use https URLs found in tool results or the user's message (server check).
 - The official processor then checks schema and component graph in strict mode.
+- The browser fetches images, video and audio only from this origin and the store's media hosts (`lib/shared/trusted-media.ts`), in surfaces and in Markdown prose. Anything else is shown as text or a placeholder, so a reply cannot send data out through a URL.
 - A Button only does what `a2ui/actions.ts` maps: send a message, pick an offered option, or (server surfaces only) decide the one change that surface shows. Nothing on a surface writes by itself.
 
 **Not expressed in A2UI**

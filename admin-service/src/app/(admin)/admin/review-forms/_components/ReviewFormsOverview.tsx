@@ -10,7 +10,8 @@ import {
   usePeriod,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Badge, Banner, Kpi, KpiGrid, Section, Table, count, pct } from '@/components/admin/channels/ui'
+import { Badge, Banner, Kpi, KpiGrid, Section, count, pct } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { delta } from '@/lib/overview/period'
 import type { ReviewFormState, ReviewFormTotals } from '@/lib/overviews/review-forms'
 import { ap } from '@/lib/shared/admin-path'

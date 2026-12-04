@@ -1,8 +1,10 @@
 import { createHash, timingSafeEqual } from 'crypto'
 import type { MarketplaceCreds } from '@/lib/integrations/resolve'
-import { eventKey, type DocumentKind, type InventoryResult, type ListingRow, type ListingTaskResult, type MarketplaceAdapter, type MarketplaceDocument, type OrderActionInput, type OrderActionResult, type PushEvent, type ReturnActionInput } from './adapter'
+import { RETURN_DECISIONS, eventKey, type DocumentKind, type InventoryResult, type ListingRow, type ListingTaskResult, type MarketplaceAdapter, type MarketplaceDocument, type OrderActionInput, type OrderActionResult, type PushEvent, type ReturnActionInput } from './adapter'
 import { endpointUrl, resolveEndpoints, type ResolvedEndpoints } from './endpoints'
 import { flipkartAccessToken, flipkartAppKeys, flipkartTokenKey } from './flipkart-auth'
+import { decideReturn, returnResult } from './flipkart-returns'
+import { handoverGroups, istDate, istDateTime, logMultiUnitPrice, logShapeOnce, selfShipVendors } from './flipkart-shapes'
 import type { PacketDimensions } from './fulfilment-contract'
 import { MarketplaceApiError, marketplaceJson, marketplaceRequest } from './http'
 import { ACTION_STATUS, chunk, eventsFrom, normalizeRecord, pick, pickArr, pickNum, pickStr, readDocument, type PushMap } from './mapping'
@@ -149,7 +151,7 @@ export function flipkartRecord(r: Obj): Obj {
   // A return record's own status and tracking are not the shipment's.
   const source = r.source ?? a.source ?? first.source
   out.returnId = returnId
-  out.returnStatus = r.returnStatus ?? r.status ?? first.status ?? null
+  out.returnStatus = r.returnStatus ?? r.status ?? a.status ?? first.status ?? null
   out.returnType = source ? (/courier/i.test(String(source)) ? 'rto' : 'customer') : r.returnType ?? null
   out.returnLineIds = returnItems.length ? returnItems.map(i => i.orderItemId).filter(Boolean) : pickArr(r, ['returnLineIds'])
   out.returnTrackingId = r.returnTrackingId ?? a.trackingId ?? first.trackingId ?? null
@@ -228,8 +230,6 @@ const shipmentResult = (res: unknown, shipmentId: string) => {
 }
 
 const liveItems = (shipment: Obj) => arr(shipment.orderItems).filter(i => !/^cancel/i.test(String(i.status ?? '')))
-
-const istDate = (d: Date | string = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d))
 
 function cancelReason(text = ''): string {
   const exact = FLIPKART_MAP.cancelReasons.find(r => r === text)
@@ -397,6 +397,7 @@ export function flipkartAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields' 
     // A polled shipment is current already; a notification only names it.
     const current = p.eventType || !arr(p.orderItems).length ? await mustSnapshot(id) : p
     const d = await detail(id).catch(() => null)
+    logMultiUnitPrice(current.orderItems)
     const record = flipkartRecord({ ...current, shipmentType: current.shipmentType ?? p.shipmentType, subShipments: arr(d?.subShipments).length ? d!.subShipments : current.subShipments })
     return { ...event, payload: { ...record, ...shipTo(d) } }
   }
@@ -436,6 +437,8 @@ export function flipkartAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields' 
       returnType: p.returnType ?? found?.returnType ?? null,
       reason: p.reason ?? found?.reason ?? null,
       returnTrackingId: p.returnTrackingId ?? found?.returnTrackingId ?? null,
+      // Self-ship returns take extra steps, so the order needs to know how it shipped.
+      shipmentType: p.shipmentType ?? forward.shipmentType ?? d?.shipmentType,
       shipmentId: forward.shipmentId,
       orderDate: p.orderDate ?? arr(forward.orderItems)[0]?.orderDate ?? null,
       returnLineIds: lineIds,
@@ -455,7 +458,8 @@ export function flipkartAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields' 
   /** Flipkart manifests everything waiting at the location, one PDF per courier group. */
   const manifestPdf = async (filename: string): Promise<MarketplaceDocument> => {
     const res: any = await get(`${ep.base}${FLIPKART_MAP.paths.handoverCounts}?${query({ locationId })}`)
-    const groups = (Array.isArray(res) ? arr(res) : arr(res?.counts ?? res?.handoverCounts)).filter(g => g.vendorGroupCode && (pickNum(g, ['count']) ?? 1) > 0)
+    logShapeOnce('handover counts', res)
+    const groups = handoverGroups(res)
     if (!groups.length) throw new Error('Flipkart has no shipments waiting for handover at this location.')
     const docs: MarketplaceDocument[] = []
     for (const g of groups) {
@@ -499,11 +503,12 @@ export function flipkartAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields' 
 
   const selfShipVendor = async (courier: string) => {
     const res: any = await get(`${ep.base}${FLIPKART_MAP.paths.selfShipVendors}`).catch(() => null)
-    const list = Array.isArray(res) ? arr(res) : arr(res?.vendors)
+    if (res) logShapeOnce('self-ship vendors', res)
+    const list = selfShipVendors(res)
     if (!list.length) return { name: courier, code: courier }
     const norm = (s: unknown) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
-    const hit = list.find(v => [v.vendor_name, v.display_name, v.name, v.vendor_code, v.vendorcode].some(x => x && norm(x) === norm(courier)))
-    return hit ? { name: hit.vendor_name ?? hit.name ?? courier, code: hit.vendor_code ?? hit.vendorcode } : null
+    const hit = list.find(v => v.aliases.some(x => x && norm(x) === norm(courier)))
+    return hit ? { name: hit.name ?? courier, code: hit.code ?? courier } : null
   }
 
   const outcome = (res: unknown, id: string, status: OrderActionResult['status'], message?: string): OrderActionResult => {
@@ -533,6 +538,7 @@ export function flipkartAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields' 
       if (!next) break
       res = await get(next)
     }
+    if (items.length) logShapeOnce('return list', items[0])
     const byReturn = new Map<string, Obj[]>()
     for (const r of items) if (r.returnId) byReturn.set(String(r.returnId), [...(byReturn.get(String(r.returnId)) ?? []), r])
     return flipkartEvents([...byReturn.values()].map(group => ({ ...group[0], returnItems: group })), 'poll')
@@ -659,17 +665,17 @@ export function flipkartAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields' 
       const from = d?.sellerAddress ?? {}
       const location = shipment.locationId ?? locationId
       const dispatched = new Date(t.shipDate ?? Date.now())
+      const dates = { dispatchDate: istDateTime(dispatched), tentativeDeliveryDate: istDateTime(new Date(dispatched.getTime() + 5 * 86_400_000)) }
       const res = await post(endpointUrl(ep, 'selfShipDispatch'), {
         shipments: [
           {
             shipmentId: id,
             locationId: location,
-            dispatchDate: istDate(dispatched),
-            tentativeDeliveryDate: istDate(new Date(dispatched.getTime() + 5 * 86_400_000)),
+            ...dates,
             deliveryPartner: vendor.name,
             deliveryPartnerCode: vendor.code,
             trackingId: t.trackingNumber,
-            invoice: { invoiceDate: istDate(), items: liveItems(shipment).map(i => ({ orderItemId: i.orderItemId, quantity: i.quantity ?? 1 })) },
+            invoice: { invoiceDate: istDateTime(), items: liveItems(shipment).map(i => ({ orderItemId: i.orderItemId, quantity: i.quantity ?? 1 })) },
             dispatchLocation: {
               locationId: location,
               address: { address1: from.addressLine1, address2: from.addressLine2, landmark: from.landmark, city: from.city, state: from.stateName || from.state, pincode: from.pincode },
@@ -677,12 +683,15 @@ export function flipkartAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields' 
           },
         ],
       })
+      logShapeOnce('self-ship dispatch', { sent: dates, got: res })
       return outcome(res, id, 'shipped')
     },
     async markDelivered(input) {
       const id = input.externalOrderId
       const current = await snapshot(id).catch(() => null)
-      const res = await post(endpointUrl(ep, 'selfShipDeliver'), { shipments: [{ shipmentId: id, locationId: current?.locationId ?? locationId, deliveryDate: istDate(input.deliveredAt) }] })
+      const deliveryDate = istDate(input.deliveredAt)
+      const res = await post(endpointUrl(ep, 'selfShipDeliver'), { shipments: [{ shipmentId: id, locationId: current?.locationId ?? locationId, deliveryDate }] })
+      logShapeOnce('self-ship delivery', { sent: { deliveryDate }, got: res })
       return outcome(res, id, 'delivered')
     },
     document,
@@ -736,12 +745,22 @@ export function flipkartAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields' 
       return { taskId, status: okCount === rows.length ? 'done' : okCount ? 'partial' : 'failed', rows, raw: res }
     },
     async returnAction(input: ReturnActionInput) {
-      // Flipkart has no QC call, and a return we named ourselves has no Flipkart id: both are recorded here only.
+      const returnId = input.externalReturnId
+      // A return we named ourselves has no Flipkart id.
+      const ours = /^(RTO|RET)-/.test(returnId)
+      const decision = RETURN_DECISIONS.find(d => d === input.action)
+      if (decision) {
+        if (ours) return { ok: false, message: 'Flipkart has no return with this id yet.' }
+        const api = { get, post, listUrl: endpointUrl(ep, 'returnsList'), actionUrl: endpointUrl(ep, 'returns', { action: decision }), locationId }
+        return decideReturn(api, decision, returnId, input.note)
+      }
+      // Flipkart has no QC call, so that is recorded here only.
       if (input.action !== 'receive') return { ok: true, message: 'Recorded here. Raise any QC claim in Seller Hub.' }
-      if (/^(RTO|RET)-/.test(input.externalReturnId)) return { ok: true }
-      const res = await post(endpointUrl(ep, 'returns', { action: 'complete' }), { returnIds: [input.externalReturnId], locationId })
-      const row = pickArr(res, ['returns', 'returnItems'])[0]
-      return { ok: !failedRow(row), message: pickStr(row, ['errorMessage', 'message']) ?? undefined, raw: res }
+      if (ours) return { ok: true }
+      // Self-ship only. The docs list locationId and returnIds as headers; the body repeats them in case.
+      const res = await marketplaceJson({ ...base, url: endpointUrl(ep, 'returns', { action: 'complete' }), method: 'POST', body: { returnIds: [returnId], locationId }, headers: { locationId, returnIds: returnId } })
+      logShapeOnce('return complete', res)
+      return returnResult(res, returnId)
     },
   }
 }

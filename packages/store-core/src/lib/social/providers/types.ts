@@ -1,6 +1,8 @@
 // One interface per social network. Publishing, metrics and the inbox go through it, so the
 // publisher, insights and inbox jobs do not know which network they talk to.
 
+import { clientSecretFor } from '@/lib/integrations/platform-clients'
+
 export const NETWORKS = ['facebook', 'instagram', 'gbp', 'youtube', 'pinterest', 'linkedin', 'x'] as const
 export type Network = (typeof NETWORKS)[number]
 
@@ -104,10 +106,11 @@ export interface SocialProvider {
   reply?(auth: SocialAuth, item: { externalId: string; kind: 'comment' | 'review' }, text: string): Promise<void>
 }
 
-/** The store's own app saved with its tokens (manual connection or own-app sign-in), used only for those tokens. */
+/** The app saved with a connection's tokens (manual connection or own-app sign-in), used only for those tokens.
+ * A platform client takes env's secret. */
 export function ownApp(auth: Pick<SocialAuth, 'extra'>): { clientId: string; clientSecret: string } | null {
   const clientId = auth.extra?.clientId
-  const clientSecret = auth.extra?.clientSecret
+  const clientSecret = clientId ? clientSecretFor(clientId, auth.extra?.clientSecret) : ''
   return clientId && clientSecret ? { clientId, clientSecret } : null
 }
 

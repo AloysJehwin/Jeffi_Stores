@@ -87,6 +87,18 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
     e2e: { audience: 'shopper', row: { order: 'JS-E2E-1' }, outcomes: portOut('out'), status: ['completed'] },
   },
   'trigger.webhook': { config: {}, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'trigger.workflow': { config: { inputs: [{ name: 'order', type: 'text' }] }, happy: out('out'), trigger: { order: 'JS-1' }, e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'trigger.error': { config: {}, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'trigger.schedule': { config: { mode: 'daily', time: '09:00' }, happy: out('out'), trigger: { scheduledFor: '2026-12-05T03:30:00.000Z', firedAt: '2026-12-05T03:30:05.000Z', timezone: 'Asia/Kolkata' }, e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'trigger.message': { config: { match: 'contains', pattern: 'hello' }, happy: out('out'), trigger: { text: 'hello there', messageId: 'wamid.1', hasMedia: false, buttonId: null }, e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'wait.webhook': {
+    config: { timeoutMinutes: 30 },
+    happy: { kind: 'wait' },
+    resume: { event: ev('webhook', { token: 't', body: { ok: true }, headers: {} }), port: 'out' },
+    stray: ev('call.ended', { callId: 'x' }),
+    e2e: { outcomes: [], status: ['waiting'], after: { event: ev('webhook', { token: '$node.token', body: { ok: true }, headers: {} }), outcomes: portOut('out'), status: ['completed'] } },
+  },
+  'webhook.respond': { config: { status: 200, body: '{"ok":true}' }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
 
   'whatsapp.template': {
     config: { template: 'details_needed' },
@@ -158,6 +170,7 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
   'logic.if': { config: { value: 'a', op: 'equals', compare: 'a' }, happy: out('true'), e2e: { outcomes: portOut('true'), status: ['completed'] } },
   'logic.switch': { config: { value: 'b', cases: ['a', 'b'] }, happy: out('b'), e2e: { outcomes: portOut('b'), status: ['completed'] } },
   set: { config: { values: { x: '1' } }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'workflow.return': { config: { fields: { channel: 'whatsapp' } }, happy: { kind: 'end' }, terminal: true, e2e: { outcomes: ['returned'], status: ['completed'] } },
   end: { config: { outcome: 'done' }, happy: { kind: 'end' }, terminal: true, e2e: { outcomes: ['done'], status: ['completed'] } },
 
   'ai.agent': {
@@ -203,6 +216,31 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
   },
   'flow.stop': { config: { reason: 'Stopped on purpose' }, happy: { kind: 'fail' }, terminal: true, e2e: { outcomes: [], status: ['failed'] } },
   'flow.loop': { config: { items: '["a","b"]' }, happy: out('item'), e2e: { outcomes: portOut('item'), status: ['completed'] } },
+  'flow.for_each_run': {
+    config: { items: '["a","b"]', workflowId: IDS.workflow, wait: true },
+    happy: { kind: 'wait' },
+    e2e: { skip: 'needs a second published workflow; the dedicated flow.for_each_run tests in workflow-nodes-e2e build one', outcomes: [], status: [] },
+  },
+  'list.filter': {
+    config: { items: '[{"total":900},{"total":200}]', conditions: [{ field: 'total', op: 'gt', value: '500' }] },
+    happy: out('out'),
+    e2e: { outcomes: portOut('out'), status: ['completed'] },
+  },
+  'list.sort': { config: { items: '[{"n":2},{"n":1}]', field: 'n' }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'list.limit': { config: { items: '[1,2,3]', count: 2 }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'list.dedupe': { config: { items: '[{"a":1},{"a":1},{"a":2}]', fields: ['a'] }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'list.aggregate': { config: { items: '[{"k":"x","v":2},{"k":"x","v":3}]', field: 'v', groupBy: 'k' }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'list.split_out': { config: { source: '{"lines":[{"sku":"a"},{"sku":"b"}]}', field: 'lines' }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'list.merge': { config: { a: '[{"id":1,"x":"a"}]', b: '[{"id":1,"y":"b"}]', mode: 'inner', keyA: 'id' }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'list.compare': { config: { before: '[{"id":1,"v":1}]', after: '[{"id":1,"v":2},{"id":2,"v":1}]', key: 'id' }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'list.find': {
+    config: { items: '[{"name":"a"},{"name":"b"}]', conditions: [{ field: 'name', op: 'equals', value: 'b' }] },
+    happy: out('found'),
+    e2e: { outcomes: portOut('found'), status: ['completed'] },
+  },
+  // The engine forks and joins these itself (engine/drive.ts); alone they are only the fallback the executors give.
+  'flow.parallel': { config: { branches: ['a', 'b'] }, happy: out('a'), e2e: { skip: 'a fork needs a merge to publish; engine-resilience and api-db/workflow-branches run it', outcomes: [], status: [] } },
+  'flow.merge': { config: { mode: 'all' }, happy: out('out'), e2e: { skip: 'a merge needs a fork before it; engine-resilience and api-db/workflow-branches run it', outcomes: [], status: [] } },
 
   'data.lookup': {
     config: { kind: 'contact' },
@@ -267,6 +305,15 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
   'ai.translate': { config: { text: 'Hello', language: 'Hindi' }, happy: out('ok'), env: { ai: 'नमस्ते' }, e2e: { ai: 'नमस्ते', outcomes: portOut('ok'), status: ['completed'] } },
   'ai.sentiment': { config: { text: 'Great service' }, happy: out('positive'), env: { ai: 'positive' }, e2e: { ai: 'positive', outcomes: portOut('positive'), status: ['completed'] } },
   'ai.generate': { config: { prompt: 'Thank them for ordering' }, happy: out('ok'), env: { ai: 'Thank you for ordering!' }, e2e: { ai: 'Thank you for ordering!', outcomes: portOut('ok'), status: ['completed'] } },
+  // WP4.4: AI depth. With no tools the agent answers straight from the gateway; the tool loop has its own unit tests.
+  'ai.tool_agent': {
+    config: { instruction: 'You are the support agent of a store.', message: 'Where is my order?' },
+    happy: out('done'),
+    env: { ai: 'It ships tomorrow.' },
+    e2e: { ai: 'It ships tomorrow.', outcomes: portOut('done'), status: ['completed'] },
+  },
+  'memory.read': { config: { key: 'support' }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'memory.write': { config: { text: 'Where is my order JS-1?', key: 'support' }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
 
   'whatsapp.media': {
     config: { mediaKind: 'image', url: 'https://cdn.example.com/menu.jpg', caption: 'Our menu' },
@@ -422,6 +469,18 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
         if (r.rows[0].output.result !== 20) throw new Error(`the sum is ${JSON.stringify(r.rows[0].output)}`)
         const v = await q(`SELECT context->'vars'->'total' AS total FROM workflow_runs WHERE id = $1`, [runId])
         if (Number(v.rows[0].total) !== 20) throw new Error(`vars.total is ${JSON.stringify(v.rows[0].total)}`)
+      },
+    },
+  },
+  'run.meta': {
+    config: { values: { order: 'A-1', stage: 'paid' } },
+    happy: out('out'),
+    e2e: {
+      outcomes: portOut('out'),
+      status: ['completed'],
+      check: async ({ q, runId }) => {
+        const r = await q(`SELECT meta FROM workflow_runs WHERE id = $1`, [runId])
+        if (r.rows[0].meta?.order !== 'A-1' || r.rows[0].meta?.stage !== 'paid') throw new Error(`meta is ${JSON.stringify(r.rows[0].meta)}`)
       },
     },
   },

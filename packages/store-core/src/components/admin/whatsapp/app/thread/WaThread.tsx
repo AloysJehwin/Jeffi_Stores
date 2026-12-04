@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDown, ArrowLeft, Bot, Copy, Loader2, PanelRight, Sparkles, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, Bot, Copy, Loader2, PanelRight, Search, Sparkles, X } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { WaActiveDot, WaActivity, WaWindowChip } from '@/components/admin/support/WaStatus'
@@ -9,12 +9,14 @@ import { windowInfo } from '@/components/admin/support/window'
 import { dayLabel, sameDay } from '@/components/chat/format'
 import { useWaApp } from '@/components/admin/whatsapp/app/context'
 import { useWaEvents } from '@/components/admin/whatsapp/app/events'
+import { clearFocus, useFocusMessage } from '@/components/admin/whatsapp/app/focus-store'
 import { openQuoteDraft } from '@/components/admin/whatsapp/app/quote-draft-store'
 import { registerComposer } from '@/components/admin/whatsapp/app/composer-bridge'
 import type { SupportEvent, SupportMessage, SupportSession } from '@/lib/support/types'
 import { chatPath, wa } from './api'
 import AiStrip from './AiStrip'
 import { MediaViewer, type MediaView } from './MessageMedia'
+import ThreadSearch from './ThreadSearch'
 import TimerMenu from './TimerMenu'
 import LanguagePicker from '@/components/chat/LanguagePicker'
 import WaBubble from './WaBubble'
@@ -53,6 +55,7 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
   const [now, setNow] = useState(() => Date.now())
   const [unseen, setUnseen] = useState(0)
   const [busyAi, setBusyAi] = useState(false)
+  const [searching, setSearching] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
   const composer = useRef<WaComposerHandle>(null)
   const stick = useRef(true)
@@ -73,6 +76,7 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
     setSelected(new Set())
     setView(null)
     setUnseen(0)
+    setSearching(false)
     stick.current = true
     lastCount.current = 0
     lastKey.current = null
@@ -150,11 +154,12 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
     return () => document.removeEventListener('visibilitychange', go)
   }, [canWrite, newestCustomer, chat.id])
 
+  // Scroll to a message, paging older history in until it is loaded (cap 30 pages), then flash it.
   const jump = useCallback(
     async (id: string) => {
       const find = () => scroller.current?.querySelector<HTMLElement>(`[data-mid="${id.replace(/"/g, '')}"]`)
       let el = find()
-      for (let i = 0; !el && i < 5 && (await m.loadOlder()); i++) {
+      for (let i = 0; !el && i < 30 && (await m.loadOlder()); i++) {
         await new Promise(r => requestAnimationFrame(() => r(null)))
         el = find()
       }
@@ -165,6 +170,19 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
     },
     [m, toast]
   )
+  // A hit picked in the chat list: jump once the thread has loaded, then release the focus.
+  const focus = useFocusMessage()
+  const jumpRef = useRef(jump)
+  jumpRef.current = jump
+  const focusing = useRef<string | null>(null)
+  useEffect(() => {
+    if (!focus || focus.chatId !== chat.id || m.loading || focusing.current === focus.messageId) return
+    focusing.current = focus.messageId
+    void jumpRef.current(focus.messageId).finally(() => {
+      focusing.current = null
+      clearFocus()
+    })
+  }, [focus, chat.id, m.loading])
 
   const react = async (msg: SupportMessage, emoji: string) => {
     const err = await m.react(msg, emoji)
@@ -247,17 +265,21 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
               disabled={!canWrite || busyAi}
               onClick={() => setAi(!chatAi)}
               title={chatAi ? 'The AI reads this chat and suggests replies' : 'The AI is off for this chat'}
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium disabled:opacity-60 ${chatAi ? 'bg-violet-50 text-violet-700 dark:bg-violet-900/20 dark:text-violet-300' : 'bg-surface-secondary text-foreground-muted'}`}
+              className={`relative max-md:hit-44 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium disabled:opacity-60 ${chatAi ? 'bg-violet-50 text-violet-700 dark:bg-violet-900/20 dark:text-violet-300' : 'bg-surface-secondary text-foreground-muted'}`}
             >
               {busyAi ? <Loader2 className="w-3 h-3 animate-spin" /> : <Bot className="w-3 h-3" />} AI {chatAi ? 'on' : 'off'}
             </button>
           )}
           {storeAi && <TimerMenu chat={chat} canWrite={canWrite} aiOn={aiOn} onChange={onChatChange} />}
+          <button type="button" onClick={() => setSearching(v => !v)} aria-pressed={searching} aria-label="Search in chat" className="h-8 w-8 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
+            <Search className="w-4 h-4" />
+          </button>
           <button type="button" onClick={onToggleInfo} aria-pressed={infoOpen} aria-label={infoOpen ? 'Hide contact info' : 'Show contact info'} className="hidden sm:flex h-8 w-8 rounded-full items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
             <PanelRight className="w-4 h-4" />
           </button>
         </div>
       </header>
+      {searching && <ThreadSearch chatId={chat.id} onPick={id => void jump(id)} onClose={() => setSearching(false)} />}
 
       <div className="relative flex-1 min-h-0">
         <div ref={scroller} onScroll={onScroll} className="h-full overflow-y-auto px-2 sm:px-4 py-3 space-y-1.5" aria-label="Messages">
@@ -284,6 +306,7 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
               <WaBubble
                 key={r.msg!.id}
                 m={r.msg!}
+                chatId={chat.id}
                 targetLang={m.lang ?? 'en'}
                 onTranslate={m.translate}
                 canWrite={canWrite}
@@ -328,15 +351,16 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
         </div>
       ) : !canWrite ? (
         <p className="shrink-0 border-t border-border-default bg-surface px-4 py-3 text-center text-xs text-foreground-muted">You have read-only access to WhatsApp.</p>
-      ) : closed ? (
-        <div className="shrink-0 border-t border-border-default bg-surface px-4 py-3 text-center text-xs text-foreground-muted flex items-center justify-center gap-3">
-          This chat is closed.
-          <button type="button" onClick={reopen} className="font-semibold text-primary-600 dark:text-primary-400 hover:underline">Reopen</button>
-        </div>
       ) : (
         <>
+          {closed && (
+            <p className="shrink-0 border-t border-border-default bg-surface px-4 py-1.5 text-center text-xs text-foreground-muted">
+              This chat is closed. Sending a message reopens it.{' '}
+              <button type="button" onClick={reopen} className="font-semibold text-primary-600 dark:text-primary-400 hover:underline">Reopen</button>
+            </p>
+          )}
           {aiOn && <AiStrip chatId={chat.id} insights={ins.insights} summary={ins.summary} canWrite={canWrite} canFinancial={canFinancial} onUse={t => composer.current?.fill(t)} onQuote={id => askQuote([id])} onInsight={ins.upsert} onSummary={ins.setSummary} />}
-          <WaComposer ref={composer} chat={chat} windowOpen={windowOpen} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} onSend={i => { stick.current = true; m.send(i) }} onSent={ms => m.upsert(ms)} onTemplateSent={() => void m.load()} suggested={suggested} />
+          <WaComposer ref={composer} chat={chat} windowOpen={windowOpen} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} onSend={i => { stick.current = true; m.send(i) }} onSent={ms => m.upsert(ms)} onTemplateSent={() => void m.load()} onChatChange={onChatChange} suggested={suggested} />
         </>
       )}
     </div>

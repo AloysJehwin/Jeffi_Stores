@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Archive, ArchiveRestore, Bell, CheckCheck, MoreHorizontal, Paperclip, Pin, PinOff, Plus, Search, Tag, X } from 'lucide-react'
+import { Archive, ArchiveRestore, Bell, CheckCheck, MailOpen, MoreHorizontal, Paperclip, Pin, PinOff, Plus, Search, Tag, X } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import AssignMenu from '@/components/admin/support/AssignMenu'
@@ -11,11 +11,15 @@ import { OpsApiProvider, WHATSAPP_API } from '@/components/admin/support/ops-api
 import { dayLabel, sameDay, timeLabel } from '@/components/chat/format'
 import type { WaChatFilter, WaChatList } from '@/lib/support/inbox-types'
 import { withLiveWindow, type SupportEvent, type SupportSession } from '@/lib/support/types'
+import { useUnreadTitle, useWaAlerts } from './alerts/useWaAlerts'
+import MuteToggle from './alerts/MuteToggle'
 import { chatTitle, waApi } from './api'
 import WaAvatar, { initialsOf } from './avatar'
 import { useWaApp } from './context'
+import { focusMessage } from './focus-store'
 import { useWaEvents, useWaReconnect } from './events'
 import LabelEditor from './LabelEditor'
+import Highlight from './Highlight'
 
 const FILTERS: Array<{ key: WaChatFilter; label: string }> = [
   { key: 'all', label: 'All' },
@@ -35,7 +39,7 @@ function fits(c: SupportSession, filter: WaChatFilter, label: string | null, me:
   if (label && !(c.labels ?? []).includes(label)) return false
   if (filter === 'archived') return !!c.archivedAt
   if (c.archivedAt) return false
-  if (filter === 'unread') return c.unread > 0
+  if (filter === 'unread') return c.unread > 0 || !!c.markedUnread
   if (filter === 'mine') return c.assignedAdminId === me
   if (filter === 'unassigned') return !c.assignedAdminId
   return true
@@ -43,7 +47,8 @@ function fits(c: SupportSession, filter: WaChatFilter, label: string | null, me:
 
 const rowTime = (iso: string | null) => (!iso ? '' : sameDay(iso, new Date().toISOString()) ? timeLabel(iso) : dayLabel(iso))
 
-function Preview({ c }: { c: SupportSession }) {
+function Preview({ c, q }: { c: SupportSession; q: string }) {
+  if (q && c.searchHit) return <Highlight text={c.searchHit.snippet} q={q} />
   const m = c.lastMessage
   if (!m) return <span className="italic">No messages yet</span>
   const ai = m.sender === 'ai' || m.sender === 'bot'
@@ -62,6 +67,7 @@ function Preview({ c }: { c: SupportSession }) {
 
 interface RowProps {
   c: SupportSession
+  q: string
   selected: boolean
   canWrite: boolean
   me: string
@@ -72,7 +78,7 @@ interface RowProps {
   onSession: (s: SupportSession) => void
 }
 
-function ChatRow({ c, selected, canWrite, me, labels, onSelect, onPatch, onRead, onSession }: RowProps) {
+function ChatRow({ c, q, selected, canWrite, me, labels, onSelect, onPatch, onRead, onSession }: RowProps) {
   const [menu, setMenu] = useState<null | 'main' | 'labels'>(null)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -83,17 +89,20 @@ function ChatRow({ c, selected, canWrite, me, labels, onSelect, onPatch, onRead,
   }, [menu])
 
   const title = chatTitle(c)
-  const unread = c.unread > 0
+  const unread = c.unread > 0 || !!c.markedUnread
   const due = c.reminder && new Date(c.reminder.at).getTime() <= Date.now()
   const act = async (fn: () => Promise<void>) => {
     setMenu(null)
     await fn()
   }
-  const item = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground hover:bg-surface-secondary'
+  const item = 'flex w-full items-center gap-2 px-3 py-2 max-md:min-h-11 text-left text-sm text-foreground hover:bg-surface-secondary'
 
   return (
     <li className={`group relative border-b border-border-default/40 ${selected ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}>
-      <button type="button" onClick={onSelect} aria-current={selected ? 'true' : undefined} className="flex w-full items-center gap-3 px-3 py-2.5 text-left">
+      <button type="button" onClick={() => {
+          onSelect()
+          if (q && c.searchHit) focusMessage({ chatId: c.id, messageId: c.searchHit.messageId })
+        }} aria-current={selected ? 'true' : undefined} className="flex w-full items-center gap-3 px-3 py-2.5 text-left">
         <span className="relative shrink-0">
           <WaAvatar name={title} colorKey={c.customer.phone ?? c.id} />
           <span className="absolute -bottom-0.5 -right-0.5">
@@ -107,7 +116,7 @@ function ChatRow({ c, selected, canWrite, me, labels, onSelect, onPatch, onRead,
           </span>
           <span className="mt-0.5 flex items-center gap-1.5">
             <span className={`min-w-0 flex-1 truncate text-[13px] ${unread ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>
-              <Preview c={c} />
+              <Preview c={c} q={q} />
             </span>
             {c.assignedAdminId && (
               <span title={`Assigned to ${c.assignedAdminId === me ? 'you' : c.adminName ?? 'an agent'}`} className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-surface-secondary px-1 text-[10px] font-semibold text-foreground-secondary ring-1 ring-border-default whitespace-nowrap">
@@ -117,8 +126,8 @@ function ChatRow({ c, selected, canWrite, me, labels, onSelect, onPatch, onRead,
             {c.reminder && <Bell aria-label={due ? 'Reminder due' : 'Reminder set'} className={`h-3.5 w-3.5 shrink-0 ${due ? 'fill-amber-400 text-amber-500' : 'text-foreground-muted'}`} />}
             {c.pinnedAt && <Pin aria-label="Pinned" className="h-3.5 w-3.5 shrink-0 -rotate-45 text-foreground-muted" />}
             {unread && (
-              <span aria-label={`${c.unread} unread`} className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary-500 px-1.5 text-[11px] font-semibold text-white whitespace-nowrap">
-                {c.unread > 99 ? '99+' : c.unread}
+              <span aria-label={c.unread > 0 ? `${c.unread} unread` : 'Marked unread'} className={`flex shrink-0 items-center justify-center rounded-full bg-primary-500 text-[11px] font-semibold text-white whitespace-nowrap ${c.unread > 0 ? 'h-5 min-w-5 px-1.5' : 'h-2.5 w-2.5'}`}>
+                {c.unread === 0 ? '' : c.unread > 99 ? '99+' : c.unread}
               </span>
             )}
           </span>
@@ -126,6 +135,7 @@ function ChatRow({ c, selected, canWrite, me, labels, onSelect, onPatch, onRead,
           <span className={`mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 ${canWrite ? 'pr-7' : ''}`}>
             <WaActivity expiresAt={c.waWindowExpiresAt} />
             <WaWindowChip short expiresAt={c.waWindowExpiresAt} />
+            {c.blocked && <span className="rounded bg-red-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-red-600 dark:text-red-400">Blocked</span>}
           </span>
         </span>
       </button>
@@ -137,12 +147,13 @@ function ChatRow({ c, selected, canWrite, me, labels, onSelect, onPatch, onRead,
             aria-haspopup="menu"
             aria-expanded={!!menu}
             onClick={() => setMenu(m => (m ? null : 'main'))}
-            className={`flex h-6 w-6 items-center justify-center rounded-full bg-surface-elevated text-foreground-secondary shadow ring-1 ring-border-default hover:bg-surface-secondary focus:opacity-100 [@media(hover:none)]:opacity-100 ${menu ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
+            className={`flex h-6 w-6 max-md:relative max-md:hit-44 items-center justify-center rounded-full bg-surface-elevated text-foreground-secondary shadow ring-1 ring-border-default hover:bg-surface-secondary focus:opacity-100 [@media(hover:none)]:opacity-100 ${menu ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
           >
             <MoreHorizontal className="h-4 w-4" />
           </button>
           {menu && (
-            <div role="menu" aria-label="Chat actions" className="absolute bottom-7 right-0 z-30 w-60 rounded-xl border border-border-default bg-surface-elevated py-1 shadow-xl">
+            // Phones open it downward: the list can scroll to what hangs below it, not to what is above its first row.
+            <div role="menu" aria-label="Chat actions" className="absolute bottom-7 max-md:bottom-auto max-md:top-7 right-0 z-30 w-60 rounded-xl border border-border-default bg-surface-elevated py-1 shadow-xl">
               {menu === 'main' ? (
                 <>
                   <button type="button" role="menuitem" className={item} onClick={() => act(() => onPatch(c.id, { pinned: !c.pinnedAt }))}>
@@ -151,9 +162,13 @@ function ChatRow({ c, selected, canWrite, me, labels, onSelect, onPatch, onRead,
                   <button type="button" role="menuitem" className={item} onClick={() => act(() => onPatch(c.id, { archived: !c.archivedAt }))}>
                     {c.archivedAt ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />} {c.archivedAt ? 'Unarchive' : 'Archive'}
                   </button>
-                  {unread && (
+                  {unread ? (
                     <button type="button" role="menuitem" className={item} onClick={() => act(() => onRead(c.id))}>
                       <CheckCheck className="h-4 w-4" /> Mark read
+                    </button>
+                  ) : (
+                    <button type="button" role="menuitem" className={item} onClick={() => act(() => onPatch(c.id, { unread: true }))}>
+                      <MailOpen className="h-4 w-4" /> Mark as unread
                     </button>
                   )}
                   <button type="button" role="menuitem" className={item} onClick={() => setMenu('labels')}>
@@ -307,6 +322,18 @@ export default function ChatList({ selectedId, onSelect, externalChat }: { selec
     [upsert]
   )
 
+  const openById = useCallback(
+    async (id: string) => {
+      const row = rowsRef.current.find(r => r.id === id)
+      if (row) return onSelect(row)
+      const r = await waApi<{ chat: SupportSession }>(`chats/${id}`)
+      if (r.ok && r.data.chat) onSelect(r.data.chat)
+    },
+    [onSelect]
+  )
+  useWaAlerts({ selectedId, getChat: id => rowsRef.current.find(r => r.id === id), openChat: id => void openById(id) })
+  useUnreadTitle(counts.unread)
+
   useWaEvents((e: SupportEvent) => {
     if (e.kind === 'message') {
       const m = e.message
@@ -326,7 +353,9 @@ export default function ChatList({ selectedId, onSelect, externalChat }: { selec
       })
       refreshCounts()
     } else if (e.kind === 'session') {
-      upsert(e.session)
+      // Unarchived (the server does it on inbound): pull it into the list if it is not there.
+      if (e.session.archivedAt === null && !rowsRef.current.some(r => r.id === e.sessionId)) void fetchUnknown(e.sessionId)
+      else upsert(e.session)
       refreshCounts()
     } else if (e.kind === 'message_update' && e.error) {
       refreshCounts()
@@ -347,7 +376,7 @@ export default function ChatList({ selectedId, onSelect, externalChat }: { selec
     async (id: string) => {
       const r = await waApi(`chats/${id}/read`, 'POST')
       if (r.ok) {
-        upsert({ id, unread: 0 })
+        upsert({ id, unread: 0, markedUnread: false })
         refreshCounts()
       } else toast.error(r.error ?? 'Could not mark the chat read')
     },
@@ -385,6 +414,7 @@ export default function ChatList({ selectedId, onSelect, externalChat }: { selec
               </button>
             )}
           </div>
+          <MuteToggle />
           {canWrite && (
             <button
               type="button"
@@ -402,7 +432,7 @@ export default function ChatList({ selectedId, onSelect, externalChat }: { selec
           {FILTERS.map(f => (
             <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)} className={chip(filter === f.key)}>
               {f.label}
-              {counts[f.key] > 0 && f.key !== 'archived' ? <span className={`ml-1.5 tabular-nums ${f.key === 'unread' ? 'font-semibold' : 'opacity-70'}`}>{counts[f.key]}</span> : null}
+              {counts[f.key] > 0 ? <span className={`ml-1.5 tabular-nums ${f.key === 'unread' ? 'font-semibold' : 'opacity-70'}`}>{counts[f.key]}</span> : null}
             </button>
           ))}
         </div>
@@ -448,7 +478,7 @@ export default function ChatList({ selectedId, onSelect, externalChat }: { selec
         ) : (
           <ul>
             {rows.map(c => (
-              <ChatRow key={c.id} c={c} selected={c.id === selectedId} canWrite={canWrite} me={me.adminId} labels={allLabels} onSelect={() => onSelect(c)} onPatch={patch} onRead={markRead} onSession={s => upsert(s)} />
+              <ChatRow key={c.id} c={c} q={q} selected={c.id === selectedId} canWrite={canWrite} me={me.adminId} labels={allLabels} onSelect={() => onSelect(c)} onPatch={patch} onRead={markRead} onSession={s => upsert(s)} />
             ))}
           </ul>
         )}

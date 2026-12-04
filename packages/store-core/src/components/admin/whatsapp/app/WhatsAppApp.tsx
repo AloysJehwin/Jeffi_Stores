@@ -50,8 +50,8 @@ function Shell() {
     setChat(c)
     setUrlChat(c.id)
     setInfoOpen(isWide())
-    if (c.unread > 0) {
-      setExternal({ ...c, unread: 0 })
+    if (c.unread > 0 || c.markedUnread) {
+      setExternal({ ...c, unread: 0, markedUnread: false })
       void waApi(`chats/${c.id}/read`, 'POST')
     }
   }, [])

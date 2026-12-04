@@ -20,12 +20,15 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
 
   return (
     <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
-      {/* Header — always visible, click to collapse */}
-      <button
-        type="button"
-        onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between px-4 sm:px-5 py-3 hover:bg-surface-secondary transition-colors focus:outline-none"
-      >
+      {/* Header — always visible, click to collapse. The toggle lies under the content so the link is not nested in it. */}
+      <div className="relative flex items-center justify-between px-4 sm:px-5 py-3 hover:bg-surface-secondary transition-colors">
+        <button
+          type="button"
+          onClick={() => setOpen(o => !o)}
+          aria-expanded={open}
+          aria-label="My Pending Tasks"
+          className="absolute inset-0 w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500"
+        />
         <div className="flex items-center gap-2">
           <p className="text-xs uppercase tracking-wide text-foreground-muted font-medium">My Pending Tasks</p>
           {tasks.length > 0 && (
@@ -44,8 +47,7 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
         <div className="flex items-center gap-3">
           <Link
             href={viewAllHref}
-            onClick={e => e.stopPropagation()}
-            className="text-xs font-medium text-accent-600 hover:text-accent-500 transition-colors"
+            className="relative text-xs font-medium text-accent-600 hover:text-accent-500 transition-colors"
           >
             View all
           </Link>
@@ -59,7 +61,7 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
             <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
           </svg>
         </div>
-      </button>
+      </div>
 
       {/* Collapsed summary — shows when closed and has tasks */}
       {!open && tasks.length > 0 && (

@@ -414,6 +414,8 @@ interface LineItemsSectionProps {
   renderLineAssignment?: (item: LineItem) => React.ReactNode
   /** Short status for the collapsed row, e.g. "10 of 10 serials". */
   lineAssignmentSummary?: (item: LineItem) => { label: string; complete: boolean } | null
+  /** The editor's own write scope: its holders get the camera without the QuickScan permission. */
+  writeScope?: string
 }
 
 export default function LineItemsSection({
@@ -425,12 +427,15 @@ export default function LineItemsSection({
   onQuantityReduced,
   renderLineAssignment,
   lineAssignmentSummary,
+  writeScope = 'quick_scan:write',
 }: LineItemsSectionProps) {
   const { showToast } = useToast()
   const [scanEnabled, setScanEnabled] = useState(true)
   const isMobile = useIsMobile()
-  // The resolve API needs this scope, so without it there is no camera button.
-  const canScan = useCanWrite('quick_scan:write')
+  // The resolve API takes either scope, so without both there is no camera button.
+  const canQuickScan = useCanWrite('quick_scan:write')
+  const canEdit = useCanWrite(writeScope)
+  const canScan = canQuickScan || canEdit
   // Open camera scanner: the line it fills, or null to add / increment like the hardware scanner.
   const [camera, setCamera] = useState<{ itemId: string | null } | null>(null)
   // Per-line Scanner mode input text, keyed by line id. Predictive-search fields
@@ -658,7 +663,7 @@ export default function LineItemsSection({
     })
     const data = await res.json().catch(() => ({}))
     if (res.status === 403) {
-      fail('Scanning needs the QuickScan permission. Ask an admin to grant it.')
+      fail('You do not have permission to scan here. Ask an admin to grant it.')
       return null
     }
     if (!res.ok || data.kind === 'not_found' || (!data.item && !data.serial)) {
@@ -1806,6 +1811,7 @@ export default function LineItemsSection({
                 <button
                   type="button"
                   onClick={() => setPickerOpen(false)}
+                  aria-label="Close"
                   className="p-1.5 text-foreground-secondary hover:text-foreground transition-colors"
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

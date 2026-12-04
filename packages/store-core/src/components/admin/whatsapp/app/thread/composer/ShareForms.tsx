@@ -1,0 +1,121 @@
+'use client'
+
+import { useState } from 'react'
+import { Loader2, LocateFixed, Plus, X } from 'lucide-react'
+import { useActionToast } from '@/components/admin/kit/toast'
+import { useCanWrite } from '@/contexts/AdminScopesContext'
+import type { SupportMessage } from '@/lib/support/types'
+import { chatPath, wa } from '../api'
+import { cleanPhone, parseLocation } from './share-parse'
+
+const field = 'h-9 w-full rounded-lg border border-border-default bg-surface px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400'
+const send = 'h-9 rounded-lg bg-primary-500 px-3 text-xs font-medium text-white hover:bg-primary-600 disabled:opacity-50 inline-flex items-center gap-1.5'
+
+function Shell({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  return (
+    <div role="region" aria-label={title} className="border-t border-border-default bg-surface-secondary px-3 py-2.5 space-y-2">
+      <div className="flex items-center">
+        <p className="flex-1 text-xs font-semibold text-foreground-secondary">{title}</p>
+        <button type="button" onClick={onClose} aria-label={`Close ${title.toLowerCase()}`} className="h-7 w-7 rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface">
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+      {children}
+    </div>
+  )
+}
+
+async function share(chatId: string, body: Record<string, unknown>, toast: ReturnType<typeof useActionToast>, onSent: (m: SupportMessage) => void, onClose: () => void, ok: string) {
+  const r = await wa.api<{ message?: SupportMessage }>(chatPath(chatId, 'share'), 'POST', body)
+  if (!r.ok) {
+    toast.error(r.status === 409 ? 'The 24-hour window is closed. Send a template first.' : (r.error ?? 'Could not send'))
+    return false
+  }
+  if (r.data.message) onSent(r.data.message)
+  toast.success(ok)
+  onClose()
+  return true
+}
+
+export function LocationForm({ chatId, windowOpen, onSent, onClose }: { chatId: string; windowOpen: boolean; onSent: (m: SupportMessage) => void; onClose: () => void }) {
+  const toast = useActionToast()
+  const canWrite = useCanWrite('whatsapp')
+  const [where, setWhere] = useState('')
+  const [name, setName] = useState('')
+  const [address, setAddress] = useState('')
+  const [busy, setBusy] = useState(false)
+  const point = parseLocation(where)
+  const bad = !!where.trim() && !point
+
+  const locate = () => {
+    if (!navigator.geolocation) return void toast.error('Your browser cannot share its location')
+    navigator.geolocation.getCurrentPosition(
+      p => setWhere(`${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`),
+      () => toast.error('Allow location access to use your location')
+    )
+  }
+  const go = async () => {
+    if (!point) return
+    setBusy(true)
+    await share(chatId, { type: 'location', lat: point.lat, lng: point.lng, ...(name.trim() ? { name: name.trim() } : {}), ...(address.trim() ? { address: address.trim() } : {}) }, toast, onSent, onClose, 'Location sent')
+    setBusy(false)
+  }
+  return (
+    <Shell title="Send location" onClose={onClose}>
+      <div className="flex gap-1.5">
+        <input value={where} onChange={e => setWhere(e.target.value)} aria-label="Google Maps link or coordinates" aria-invalid={bad} placeholder="Google Maps link or lat, lng" className={field} />
+        <button type="button" onClick={locate} className="h-9 shrink-0 rounded-lg border border-border-default px-2.5 text-xs font-medium text-foreground-secondary hover:bg-surface inline-flex items-center gap-1.5">
+          <LocateFixed className="w-3.5 h-3.5" /> Use my location
+        </button>
+      </div>
+      {bad && <p role="alert" className="text-[11px] text-red-500">Could not read a location from that. Paste a full Google Maps link or &quot;lat, lng&quot;. Short links (maps.app.goo.gl) cannot be read.</p>}
+      <input value={name} onChange={e => setName(e.target.value)} maxLength={100} aria-label="Place name" placeholder="Place name (optional)" className={field} />
+      <input value={address} onChange={e => setAddress(e.target.value)} maxLength={300} aria-label="Address" placeholder="Address (optional)" className={field} />
+      <button type="button" onClick={go} disabled={!point || busy || !windowOpen || !canWrite} className={send}>
+        {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Send location
+      </button>
+    </Shell>
+  )
+}
+
+export function ContactForm({ chatId, windowOpen, onSent, onClose }: { chatId: string; windowOpen: boolean; onSent: (m: SupportMessage) => void; onClose: () => void }) {
+  const toast = useActionToast()
+  const canWrite = useCanWrite('whatsapp')
+  const [name, setName] = useState('')
+  const [phones, setPhones] = useState([''])
+  const [busy, setBusy] = useState(false)
+  const cleaned = phones.map(cleanPhone)
+  const filled = phones.filter(p => p.trim())
+  const valid = !!name.trim() && filled.length > 0 && phones.every((p, i) => !p.trim() || cleaned[i])
+
+  const go = async () => {
+    setBusy(true)
+    await share(chatId, { type: 'contacts', contacts: [{ name: name.trim(), phones: cleaned.filter((p): p is string => !!p) }] }, toast, onSent, onClose, 'Contact sent')
+    setBusy(false)
+  }
+  return (
+    <Shell title="Send contact" onClose={onClose}>
+      <input value={name} onChange={e => setName(e.target.value)} maxLength={100} aria-label="Contact name" placeholder="Name" className={field} />
+      {phones.map((p, i) => (
+        <div key={i} className="flex gap-1.5">
+          <input value={p} onChange={e => setPhones(l => l.map((x, j) => (j === i ? e.target.value : x)))} inputMode="tel" aria-label={`Phone number ${i + 1}`} aria-invalid={!!p.trim() && !cleaned[i]} placeholder="+91 98765 43210" className={field} />
+          {phones.length > 1 && (
+            <button type="button" aria-label={`Remove phone number ${i + 1}`} onClick={() => setPhones(l => l.filter((_, j) => j !== i))} className="h-9 w-9 shrink-0 rounded-lg flex items-center justify-center text-foreground-muted hover:bg-surface">
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      ))}
+      <div className="flex items-center gap-2">
+        {phones.length < 5 && (
+          <button type="button" onClick={() => setPhones(l => [...l, ''])} className="inline-flex items-center gap-1 text-[11px] font-medium text-primary-600 dark:text-primary-400">
+            <Plus className="w-3 h-3" /> Add another number
+          </button>
+        )}
+        <button type="button" onClick={go} disabled={!valid || busy || !windowOpen || !canWrite} className={`${send} ml-auto`}>
+          {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Send contact
+        </button>
+      </div>
+    </Shell>
+  )
+}

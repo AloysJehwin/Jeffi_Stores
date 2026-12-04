@@ -13,23 +13,28 @@ export function CardsLoading({ count = 4 }: { count?: number }) {
   )
 }
 
-/** The month grid with its weekday headings while the month's posts load. */
+/** The month grid with its weekday headings while the month's posts load; stacked rows on phones. */
 export function CalendarGridLoading() {
   return (
-    <div className="overflow-x-auto">
-      <div className="grid grid-cols-7 border-l border-t border-border-default sm:min-w-[700px]">
-        {WEEKDAYS.map(w => (
-          <div key={w} className="min-w-0 border-b border-r border-border-default bg-surface-secondary px-1 py-1 text-center text-xs text-foreground-muted sm:px-2 sm:text-left">
-            {w}
-          </div>
-        ))}
-        {Array.from({ length: 35 }).map((_, i) => (
-          <div key={i} className="min-h-[52px] border-b border-r border-border-default p-1 sm:min-h-[92px]">
-            <Sk className="h-3 w-4" />
-          </div>
-        ))}
+    <>
+      <div className="md:hidden">
+        <CardsLoading />
       </div>
-    </div>
+      <div className="overflow-x-auto max-md:hidden">
+        <div className="grid grid-cols-7 border-l border-t border-border-default sm:min-w-[700px]">
+          {WEEKDAYS.map(w => (
+            <div key={w} className="min-w-0 border-b border-r border-border-default bg-surface-secondary px-1 py-1 text-center text-xs text-foreground-muted sm:px-2 sm:text-left">
+              {w}
+            </div>
+          ))}
+          {Array.from({ length: 35 }).map((_, i) => (
+            <div key={i} className="min-h-[52px] border-b border-r border-border-default p-1 sm:min-h-[92px]">
+              <Sk className="h-3 w-4" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
   )
 }
 
@@ -39,10 +44,10 @@ export function InsightsLoading() {
     <>
       <LoadingKpis labels={['Posts', 'Impressions', 'Reach', 'Engagement', 'Clicks', 'Revenue']} />
       <LoadingSection title="By network">
-        <LoadingTable columns={['Network', 'Posts', 'Impressions', 'Reach', 'Engagement', 'Clicks']} rows={4} bare />
+        <LoadingTable columns={['Network', 'Posts', 'Impressions', 'Reach', 'Engagement', 'Clicks']} numeric={['Posts', 'Impressions', 'Reach', 'Engagement', 'Clicks']} rows={4} bare />
       </LoadingSection>
       <LoadingSection title="Top posts">
-        <LoadingTable columns={['Post', 'Impressions', 'Engagement', 'Clicks', 'Orders', 'Revenue']} rows={5} bare />
+        <LoadingTable columns={['Post', 'Impressions', 'Engagement', 'Clicks', 'Orders', 'Revenue']} numeric={['Impressions', 'Engagement', 'Clicks', 'Orders', 'Revenue']} rows={5} bare />
       </LoadingSection>
     </>
   )

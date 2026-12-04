@@ -59,7 +59,7 @@ export const SESSION_SELECT = `
          (SELECT count(*) FROM support_messages um WHERE um.session_id = s.id AND um.sender = 'customer' AND um.read_at IS NULL)::int AS unread,
          (SELECT count(*) FROM support_ai_actions a WHERE a.session_id = s.id AND a.status = 'pending' AND a.awaiting = 'admin')::int AS approvals,
          lm.sender AS lm_sender, lm.message AS lm_text, lm.created_at AS lm_at,
-         wc.name AS wa_name, wc.profile_name AS wa_profile_name
+         wc.name AS wa_name, wc.profile_name AS wa_profile_name, (wc.blocked_at IS NOT NULL) AS blocked
     FROM support_sessions s
     LEFT JOIN users u ON u.id = s.user_id
     LEFT JOIN wa_contacts wc ON s.channel = 'whatsapp' AND s.contact_phone IS NOT NULL AND wc.phone = '+' || ltrim(s.contact_phone, '+')
@@ -103,6 +103,8 @@ export function toSessionDto(r: any): SupportSession {
     reminder: r.remind_at && !r.reminded_at ? { at: iso(r.remind_at)!, note: r.remind_note ?? null, adminId: r.remind_admin_id ?? null } : null,
     unread: Number(r.unread ?? 0),
     approvals: Number(r.approvals ?? 0),
+    markedUnread: !!r.marked_unread_at,
+    blocked: !!r.blocked,
     lastMessage: r.lm_at ? { sender: r.lm_sender as SupportSender, text: r.lm_text ?? '', at: iso(r.lm_at)! } : null,
   }
 }

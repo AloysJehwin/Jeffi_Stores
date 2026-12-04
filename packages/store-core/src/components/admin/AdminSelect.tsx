@@ -66,6 +66,7 @@ export default function AdminSelect({
   const dropdownRef = useRef<HTMLDivElement>(null)
   const [dropUp, setDropUp] = useState(false)
   const [dropRect, setDropRect] = useState<{ top: number; bottom: number; left: number; width: number } | null>(null)
+  const [maxH, setMaxH] = useState<number>()
 
   const isControlled = controlledValue !== undefined
   const currentValue = isControlled ? controlledValue : internalValue
@@ -86,7 +87,9 @@ export default function AdminSelect({
     if (disabled || !buttonRef.current) return
     const rect = buttonRef.current.getBoundingClientRect()
     setDropUp(false)
-    setDropRect({ top: rect.bottom, bottom: rect.top, left: rect.left, width: rect.width })
+    setMaxH(undefined)
+    const left = window.innerWidth < 768 ? Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8)) : rect.left
+    setDropRect({ top: rect.bottom, bottom: rect.top, left, width: rect.width })
     setIsOpen(true)
     const idx = options.findIndex(o => o.value === currentValue)
     setHighlightedIndex(fromKeyboard ? Math.max(idx, 0) : -1)
@@ -97,7 +100,11 @@ export default function AdminSelect({
     if (!isOpen || !dropRect || !dropdownRef.current) return
     const h = dropdownRef.current.offsetHeight
     const spaceBelow = window.innerHeight - dropRect.top
-    setDropUp(spaceBelow < h + 8 && dropRect.bottom > spaceBelow)
+    const up = spaceBelow < h + 8 && dropRect.bottom > spaceBelow
+    setDropUp(up)
+    // Phones: a list taller than the side it opens to scrolls inside that room instead of leaving the screen.
+    const room = (up ? dropRect.bottom : spaceBelow) - 12
+    if (window.innerWidth < 768 && room < h) setMaxH(Math.max(room, 120))
     const sel = listRef.current?.querySelector('[aria-selected="true"]')
     if (sel instanceof HTMLElement && typeof sel.scrollIntoView === 'function') sel.scrollIntoView({ block: 'nearest' })
   }, [isOpen, dropRect])
@@ -202,7 +209,7 @@ export default function AdminSelect({
             ${disabled ? 'opacity-50 cursor-not-allowed bg-surface-secondary' : ''}
           `}
         >
-          <span className={`truncate min-w-0 ${selectedOption ? 'text-foreground' : 'text-foreground-muted'}`}>
+          <span title={displayLabel} className={`truncate min-w-0 ${selectedOption ? 'text-foreground' : 'text-foreground-muted'}`}>
             {displayLabel}
           </span>
           <svg
@@ -232,7 +239,7 @@ export default function AdminSelect({
                 animation: 'adminSelectFadeIn 0.12s ease-out',
               }}
             >
-              <ul ref={listRef} role="listbox" className="max-h-[280px] overflow-y-auto py-1">
+              <ul ref={listRef} role="listbox" className="max-h-[280px] overflow-y-auto py-1" style={maxH ? { maxHeight: maxH } : undefined}>
                 {options.map((option, index) => {
                   const showGroupHeader = option.group && option.group !== lastGroup
                   if (option.group) lastGroup = option.group
@@ -255,7 +262,7 @@ export default function AdminSelect({
                         onClick={() => !option.disabled && handleSelect(option.value)}
                         onMouseEnter={() => setHighlightedIndex(index)}
                         onMouseLeave={() => setHighlightedIndex(-1)}
-                        className={`w-full text-left transition-colors flex items-center justify-between
+                        className={`w-full text-left transition-colors flex items-center justify-between max-md:min-h-11
                         ${compact || xs ? 'px-2.5 py-1 text-xs' : sm ? 'px-3 py-1.5 max-md:py-2.5 text-sm' : 'px-4 py-2 max-md:py-2.5 text-sm'}
                         ${option.indent ? (compact || xs ? 'pl-5' : sm ? 'pl-6' : 'pl-8') : ''}
                         ${highlightedIndex === index ? 'bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300' : 'text-foreground-secondary'}

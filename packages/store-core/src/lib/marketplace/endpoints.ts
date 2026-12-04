@@ -29,10 +29,13 @@ export const ENDPOINT_PATHS = [
   'readyToDispatch',
   'readyToShip',
   'packet',
+  'orderList',
+  'paymentReports',
+  'listingStatus',
 ] as const
 export type EndpointPath = (typeof ENDPOINT_PATHS)[number]
 /** Calls only some channels have; absent = no such call. */
-type OptionalPath = 'tokenRefresh' | 'readyToDispatch' | 'readyToShip' | 'packet'
+type OptionalPath = 'tokenRefresh' | 'readyToDispatch' | 'readyToShip' | 'packet' | 'orderList' | 'paymentReports' | 'listingStatus'
 
 export interface ChannelEndpoints {
   baseUrl: string
@@ -48,7 +51,8 @@ export interface ChannelEndpoints {
 const DEFAULTS: Record<MarketplaceChannel, ChannelEndpoints> = {
   // Myntra Seller API V4 (https://documenter.getpostman.com/view/34879541/2sA3JNbLQG). The host is the
   // one in the published collection (unconfirmed); there is no published sandbox host. Myntra has no
-  // manifest, listing-JSON, return-QC or dispatch/deliver calls, so those paths are empty.
+  // manifest, return-QC or dispatch/deliver calls, so those paths are empty. `listings` takes the
+  // filled catalogue sheet, not JSON rows.
   myntra: {
     baseUrl: 'https://api.pretr.com',
     sandboxBaseUrl: '',
@@ -64,14 +68,20 @@ const DEFAULTS: Record<MarketplaceChannel, ChannelEndpoints> = {
       label: '/partner/v4/packet/{packetId}/shippingLabel/',
       invoice: '/partner/v4/packet/{packetId}/getDocument/?type=invoice',
       shipmentDetails: '/partner/v4/order/{orderId}',
+      orderList: '/partner/v4/order/getOrderList?page={page}&statusCode={statusCode}&startDate={startDate}&endDate={endDate}',
+      // Search and details share the path.
+      returns: '/partner/v4/returns/returnRecon',
+      // {paymentType}: POSTPAID or PREPAID.
+      settlements: '/partner/v4/payments/history/{paymentType}?fromDate={fromDate}&toDate={toDate}&pageNo={page}&pageSize={pageSize}',
+      // {reportType}: MONTHLY_REPORTS or ONE_TIME_REPORTS.
+      paymentReports: '/partner/v4/payments/reports/{reportType}',
+      listings: '/partner/catalog/diy/import/sheetValidator?source=seller&styleCreationSource=diy&studio=other_studios&partnerEmailId={email}',
+      listingTask: '/partner/catalog/diy/task/{taskId}',
+      listingStatus: '/partner/catalog/diy/status/export/{taskId}?filterStatus={filter}',
       ack: '',
       manifest: '',
       manifestDocument: '',
       invoiceUpload: '',
-      listings: '',
-      listingTask: '',
-      returns: '',
-      settlements: '',
       selfShipDispatch: '',
       selfShipDeliver: '',
       postDispatchFilter: '',
@@ -114,8 +124,8 @@ const DEFAULTS: Record<MarketplaceChannel, ChannelEndpoints> = {
     tokenTtlSecs: 3600,
   },
   // Flipkart Marketplace Seller API v3 (seller.flipkart.com/api-docs). The token is a GET with Basic app
-  // id:secret; orders are shipments, and listingTask is the listing-details call. Ack and settlements have no
-  // Flipkart call (settlements come from the Seller Hub report).
+  // id:secret; orders are shipments, and listingTask is the listing-details call. Ack has no Flipkart call.
+  // settlements is the Reports API (no /sellers prefix): {taskId} is the report type, then the report id.
   flipkart: {
     baseUrl: 'https://api.flipkart.net',
     sandboxBaseUrl: 'https://sandbox-api.flipkart.net',
@@ -132,7 +142,7 @@ const DEFAULTS: Record<MarketplaceChannel, ChannelEndpoints> = {
       listings: '/sellers/listings/v3',
       listingTask: '/sellers/listings/v3/details',
       returns: '/sellers/v2/returns/{action}',
-      settlements: '/sellers/v2/returns',
+      settlements: '/reports/{taskId}',
       selfShipDispatch: '/sellers/v3/shipments/selfShip/dispatch',
       selfShipDeliver: '/sellers/v3/shipments/selfShip/delivery',
       shipmentDetails: '/sellers/v3/shipments',

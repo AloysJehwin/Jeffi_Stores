@@ -26,17 +26,39 @@ export function unitOf(file) {
 
 export const unitsOf = files => UNITS.filter(u => files.some(f => unitOf(f) === u))
 
-// graphify builds a few ids (shell entry points) from the absolute checkout path; those carry a user name.
+// A graph built by a bare graphify run has ids made from the checkout path; the export never publishes one.
 const LOCAL_ID = /^(users|home|private_tmp|tmp)_[a-z0-9_]*?(jeffi_?stor|claude_worktrees)/
 export const scrubId = id => (LOCAL_ID.test(id) ? `ref_${createHash('sha1').update(id).digest('hex').slice(0, 16)}` : id)
 
 // Cached extractions can carry the absolute path of another checkout of this repo.
 export const repoPath = file => (file?.startsWith('/') ? file.replace(/^.*?\/(?=([a-z-]+-service|ai-platform|packages|tests|scripts)\/)/, '') : file)
 
-// Both, on the file text, so graphify's own formatting (and its float weights) is left as written.
-export const scrubText = text => text
-  .replace(/"((?:users|home|private_tmp|tmp)_[^"\\]+)"/g, (m, id) => `"${scrubId(id)}"`)
-  .replace(/("source_file":\s*)"(\/[^"\\]*)"/g, (m, key, file) => `${key}"${repoPath(file)}"`)
+// The committed graph leaves out what graphify fills in by itself, to stay well under GitHub's file limit:
+// norm_label, the default weight and confidence_score, and a link's source_file when its source node has the same.
+const CONFIDENCE_DEFAULT = { EXTRACTED: 1, INFERRED: 0.5, AMBIGUOUS: 0.2 }
+const filesOf = graph => new Map(graph.nodes.map(n => [n.id, n.source_file]))
+
+/** Puts back the source_file the compact form leaves to the source node. */
+export function restoreSources(graph) {
+  const files = filesOf(graph)
+  for (const l of graph.links ?? []) {
+    if (l.source_file === undefined && files.get(l.source)) l.source_file = files.get(l.source)
+  }
+  return graph
+}
+
+export function compactGraph(graph) {
+  const files = filesOf(graph)
+  const nodes = graph.nodes.map(({ norm_label, ...n }) => n)
+  const links = graph.links.map(link => {
+    const l = { ...link }
+    if (l.weight === 1) delete l.weight
+    if (l.confidence_score === CONFIDENCE_DEFAULT[l.confidence]) delete l.confidence_score
+    if (l.source_file && l.source_file === files.get(l.source)) delete l.source_file
+    return l
+  })
+  return serializeGraph({ ...graph, nodes, links })
+}
 
 const byKey = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
 const linkKey = l => `${l.source}\0${l.target}\0${l.relation}\0${l.source_file}\0${l.source_location}`
@@ -53,7 +75,8 @@ export function cutGraph(graph, { owns, allowed = () => true }) {
   const stubs = new Set()
   const links = []
   for (const raw of graph.links ?? graph.edges ?? []) {
-    const l = relative(raw)
+    const file = raw.source_file ?? byId.get(raw.source)?.source_file
+    const l = relative(file ? { ...raw, source_file: file } : raw)
     const inFile = !!l.source_file && owns(l.source_file)
     if (!inFile && !(own.has(l.source) && own.has(l.target))) continue
     if (l.source_file && !inFile && !allowed(l.source_file)) continue
@@ -84,7 +107,9 @@ export function cutGraph(graph, { owns, allowed = () => true }) {
 export const ownsUnit = unit => file => unitOf(file) === unit
 
 // One node or link per line: small enough to read, stable to diff.
-export function serializeGraph(g) {
+export function serializeGraph(graph) {
   const list = items => (items.length ? `\n${items.map(i => JSON.stringify(i)).join(',\n')}\n` : '')
-  return `{"directed":${g.directed},"multigraph":${g.multigraph},"graph":{},"nodes":[${list(g.nodes)}],"links":[${list(g.links)}],"hyperedges":[]}\n`
+  const entries = Object.entries(graph).map(([key, value]) =>
+    `${JSON.stringify(key)}:${key === 'nodes' || key === 'links' ? `[${list(value)}]` : JSON.stringify(value)}`)
+  return `{${entries.join(',')}}\n`
 }

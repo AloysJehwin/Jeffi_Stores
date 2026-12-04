@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 import { LoadingTable, Sk } from '@/components/admin/kit/skeleton'
-import { SortTh, useListSort, type SortCol } from '@/components/admin/kit/list-sort'
+import { MobileSort, SortTh, useListSort, type SortCol } from '@/components/admin/kit/list-sort'
 import { TONE_CLS } from '@/components/admin/kit/tones'
 import Link from 'next/link'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -14,6 +14,7 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import { ap } from '@/lib/shared/admin-path'
 import DatePicker from '@/components/ui/DatePicker'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import { TextControl, TextAreaControl } from '@/components/admin/site-controls/controls'
 import EligibleOrdersMobileList from './_components/EligibleOrdersMobileList'
 import PickupHistoryMobileList from './_components/PickupHistoryMobileList'
@@ -136,6 +137,7 @@ function WarehousesCard({ defaultWarehouse }: { defaultWarehouse: DefaultWarehou
   const [busy, setBusy] = useState(false)
   const [rowBusy, setRowBusy] = useState<string | null>(null)
   const actionToast = useActionToast()
+  const confirm = useConfirm()
   // Action responses are toasts; null clears nothing now.
   const setToast = useCallback((b: { ok: boolean; text: string } | null) => b && actionToast.result(b), [actionToast])
   const [form, setForm] = useState({
@@ -214,6 +216,7 @@ function WarehousesCard({ defaultWarehouse }: { defaultWarehouse: DefaultWarehou
   }
 
   const remove = async (name: string) => {
+    if (!(await confirm({ title: 'Remove this warehouse?', message: `"${name}" will be deactivated at Delhivery.`, confirmLabel: 'Remove', variant: 'danger' }))) return
     setRowBusy(name)
     setToast(null)
     try {
@@ -697,6 +700,7 @@ export default function DelhiveryPageClient({
         ) : (
           <>
             <div className="md:hidden p-4 space-y-3">
+              <MobileSort cols={ORDER_COLS} ns="eligible" />
               <EligibleOrdersMobileList orders={pagedOrders} selected={selected} onToggle={toggle} />
             </div>
             <div className="hidden md:block overflow-x-auto">
@@ -819,6 +823,7 @@ export default function DelhiveryPageClient({
             <ExportButton exportKey="delhivery.pickups" />
           </div>
           <div className="md:hidden px-4 py-4 space-y-3">
+            <MobileSort cols={PICKUP_COLS} ns="pickups" />
             <PickupHistoryMobileList
               requests={pagedHistory}
               canWrite={canWrite}

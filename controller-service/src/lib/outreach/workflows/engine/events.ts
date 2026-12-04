@@ -3,17 +3,18 @@ import { normalizePhone } from '../../phone'
 import type { OutreachContact } from '../../types'
 import { nodePorts } from '../node-manifest'
 import { NODE_EXECUTORS } from '../nodes'
-import { isKeepWaiting, type KeepWaiting, type ResumeResult } from '../nodes/types'
+import { isKeepWaiting, type KeepWaiting, type ReWait, type ResumeResult } from '../nodes/types'
 import { logRunEvent } from '../run-log'
 import { toRun } from '../runs'
 import { drainInbox } from '../inbox'
 import { SUBJECT_TYPES, type WaitSpec, type WorkflowEvent, type WorkflowRunRow } from '../types'
 import { advanceRun } from './drive'
+import { loadLiveBranches, writeBranch } from './branches'
 import { claim, freshContact, load, log, nodeContext, save } from './state'
 
 // ---- events and timeouts ----
 
-export async function resumeFor(run: WorkflowRunRow, what: WorkflowEvent | 'timeout'): Promise<ResumeResult | KeepWaiting | null> {
+export async function resumeFor(run: WorkflowRunRow, what: WorkflowEvent | 'timeout'): Promise<ResumeResult | KeepWaiting | ReWait | null> {
   const l = await load(run)
   const node = l?.nodes.get(run.wait?.nodeId ?? '')
   if (!l || !node) return null
@@ -38,9 +39,21 @@ const matches = (wait: WaitSpec | null, data: Record<string, unknown>): boolean 
   !!wait && Object.entries(wait.match ?? {}).every(([k, v]) => (Array.isArray(v) ? v.some(x => String(x) === String(data?.[k])) : String(data?.[k]) === String(v)))
 
 /** A resume that is not done: saves the node's progress (and a narrowed match) on the run, which stays parked. False when the run could not be claimed. */
-async function keepWaiting(runId: string, k: KeepWaiting, waitNodeId: string | null = null): Promise<boolean> {
-  const run = await claim(runId, new Date(), waitNodeId)
+async function keepWaiting(runId: string, k: KeepWaiting, waitNodeId: string | null = null, branchId: string | null = null): Promise<boolean> {
+  const run = await claim(runId, new Date(), branchId ? null : waitNodeId)
   if (!run) return false
+  if (branchId) {
+    // A parallel branch keeps its own wait on its row.
+    const b = (await loadLiveBranches(run.id)).find(x => x.id === branchId)
+    const id = b?.wait?.nodeId
+    if (b && b.status === 'waiting' && b.wait && id && (!waitNodeId || id === waitNodeId)) {
+      const prev = run.context.nodes[id]
+      run.context.nodes[id] = { ...(prev && typeof prev === 'object' ? (prev as Record<string, unknown>) : {}), ...(k.progress ?? {}) }
+      if (k.match) b.wait = { ...b.wait, match: k.match }
+      await save(run, false, q => writeBranch(q, b))
+    } else await outreachPool().query(`UPDATE workflow_runs SET lease_until = NULL WHERE id = $1`, [run.id])
+    return true
+  }
   const id = run.wait?.nodeId
   if (run.wait && id) {
     const prev = run.context.nodes[id]
@@ -102,14 +115,28 @@ export async function deliverEvent(event: WorkflowEvent, o: { createdAt: Date; g
     [event.subjectId ?? null, event.kind]
   )
   const t = o.createdAt.getTime()
-  const found = (r.rows ?? [])
-    .map((row: any) => ({ run: toRun(row) as WorkflowRunRow, leased: !!row.lease_until && new Date(row.lease_until).getTime() > o.now.getTime() }))
-    .find(({ run }: { run: WorkflowRunRow }) => {
-      if (!matches(run.wait, event.data ?? {})) return false
-      if (o.gate === 'none') return true
-      const since = run.wait?.since ? new Date(run.wait.since).getTime() : NaN
-      return Number.isNaN(since) ? o.gate === 'lenient' : since <= t
-    }) as { run: WorkflowRunRow; leased: boolean } | undefined
+  type Hit = { run: WorkflowRunRow; leased: boolean; branchId: string | null }
+  const eligible = ({ run }: { run: WorkflowRunRow }) => {
+    if (!matches(run.wait, event.data ?? {})) return false
+    if (o.gate === 'none') return true
+    const since = run.wait?.since ? new Date(run.wait.since).getTime() : NaN
+    return Number.isNaN(since) ? o.gate === 'lenient' : since <= t
+  }
+  let found = (r.rows ?? [])
+    .map((row: any) => ({ run: toRun(row) as WorkflowRunRow, leased: !!row.lease_until && new Date(row.lease_until).getTime() > o.now.getTime(), branchId: null }))
+    .find(eligible) as Hit | undefined
+  if (!found) {
+    // A run that forked waits per branch: the wait lives on the branch row.
+    const b = await outreachPool().query(
+      `SELECT r.*, b.id AS branch_id, b.wait AS branch_wait FROM workflow_run_branches b JOIN workflow_runs r ON r.id = b.run_id
+        WHERE r.subject_type = '${event.subjectType}' AND r.subject_id IS NOT DISTINCT FROM $1::text AND r.status IN ('running', 'waiting') AND b.status = 'waiting' AND b.wait IS NOT NULL
+          AND (b.wait->>'event' = $2 OR b.wait->'events' @> to_jsonb($2::text)) ORDER BY r.updated_at DESC, b.created_at`,
+      [event.subjectId ?? null, event.kind]
+    )
+    found = (b?.rows ?? [])
+      .map((row: any) => ({ run: toRun({ ...row, wait: row.branch_wait }) as WorkflowRunRow, leased: !!row.lease_until && new Date(row.lease_until).getTime() > o.now.getTime(), branchId: String(row.branch_id) }))
+      .find(eligible) as Hit | undefined
+  }
   if (!found) return { fate: 'none', runId: null }
   const hit = found.run
   const nodeId = hit.wait?.nodeId ?? null
@@ -121,7 +148,7 @@ export async function deliverEvent(event: WorkflowEvent, o: { createdAt: Date; g
   if (!res) return { fate: 'none', runId: null }
   const keep = isKeepWaiting(res)
   await logRunEvent(hit.id, hit.workflow_id, { kind: 'event', message: `Event in: ${event.kind}${keep ? ' (still waiting)' : ''}`, data: event.data ?? null, nodeId }).catch(() => {})
-  const done = keep ? await keepWaiting(hit.id, res, nodeId) : !!(await advanceRun(hit.id, res, nodeId))
+  const done = keep ? await keepWaiting(hit.id, res, nodeId, found.branchId) : !!(await advanceRun(hit.id, res, nodeId, found.branchId))
   return { fate: done ? 'delivered' : 'busy', runId: hit.id }
 }
 
@@ -165,6 +192,23 @@ export async function emitWorkflowEvent(event: WorkflowEvent): Promise<{ resumed
   }
 }
 
+/** A ring-back replaces the call a step waits on: the run stays parked, now for the new call. Never throws. */
+export async function followRingBack(contactId: string, fromCallId: string, toCallId: string): Promise<void> {
+  try {
+    const r = await outreachPool().query(
+      `SELECT * FROM workflow_runs WHERE subject_type = 'contact' AND subject_id = $1 AND status = 'waiting' AND wait->>'event' = 'call.ended' AND wait->'match'->>'callId' = $2`,
+      [contactId, fromCallId]
+    )
+    for (const row of r.rows ?? []) {
+      const run = toRun(row)
+      const moved = await keepWaiting(run.id, { keepWaiting: true, match: { ...run.wait?.match, callId: toCallId }, progress: { callId: toCallId } }, run.wait?.nodeId ?? null)
+      if (!moved) log(`run ${run.id} busy: it still waits on call ${fromCallId}, not the ring-back`)
+    }
+  } catch (e) {
+    log('ring-back not followed', e)
+  }
+}
+
 /** site.ready / site.published for the contact's Showcase site (build and publish know the contact, not the site). */
 export async function emitSiteEvent(contactId: string, kind: 'site.ready' | 'site.published', extra: Record<string, unknown> = {}, dedupeKey?: string): Promise<{ resumed: number }> {
   try {
@@ -186,7 +230,9 @@ export async function findWaitingContactByPhone(phone: string): Promise<Outreach
     if (!e164) return null
     const r = await outreachPool().query(
       `SELECT c.* FROM outreach_contacts c JOIN workflow_runs w ON w.subject_type = 'contact' AND w.subject_id = c.id::text
-        WHERE c.phone = $1 AND w.status = 'waiting' AND (w.wait->>'event' = 'whatsapp.reply' OR w.wait->'events' @> '"whatsapp.reply"'::jsonb) ORDER BY w.updated_at DESC LIMIT 1`,
+        WHERE c.phone = $1 AND ((w.status = 'waiting' AND (w.wait->>'event' = 'whatsapp.reply' OR w.wait->'events' @> '"whatsapp.reply"'::jsonb))
+          OR (w.status IN ('running', 'waiting') AND EXISTS (SELECT 1 FROM workflow_run_branches b WHERE b.run_id = w.id AND b.status = 'waiting' AND (b.wait->>'event' = 'whatsapp.reply' OR b.wait->'events' @> '"whatsapp.reply"'::jsonb))))
+        ORDER BY w.updated_at DESC LIMIT 1`,
       [e164]
     )
     return r.rows[0] ?? null

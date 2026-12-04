@@ -21,6 +21,11 @@ export type FieldKind =
   | 'mapping' // name -> {{template}} or $.json.path pairs
   | 'datetime' // a date and time, or a {{template}} that renders to one
   | 'multiselect' // several of `options`, stored as a list of their values
+  | 'conditions' // rows of { field, op, value } on a list item's fields
+  | 'inputs' // a callable workflow's declared inputs: [{ name, type, required?, description? }]
+  | 'workflow_inputs' // name -> {{template}} for each input the chosen workflow (config.workflowId) declares
+  | 'connection' // a workflow connection (workflow_connections.id)
+  | 'workflows' // several outreach workflows (workflows.id[]), e.g. an agent's tools
 
 export interface FieldSpec {
   key: string
@@ -51,7 +56,7 @@ export interface NodeSpec {
    */
   needsContact?: boolean
   /** What the step puts out, readable later as {{nodes.<id>.<key>}}. */
-  outputs?: readonly { key: string; help: string }[]
+  outputs?: readonly { key: string; help: string; /** string, number, boolean, object, array or any: the schema view before a run. */ type?: string }[]
 }
 
 /** Marks every node of a category as needing the contact. */

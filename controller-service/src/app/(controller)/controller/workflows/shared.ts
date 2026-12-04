@@ -31,6 +31,7 @@ export const TABS = [
   { id: 'workflows', label: 'Workflows' },
   { id: 'executions', label: 'Executions' },
   { id: 'runs', label: 'Runs' },
+  { id: 'insights', label: 'Insights' },
   { id: 'lists', label: 'Lists' },
   { id: 'skills', label: 'Agents' },
   { id: 'contacts', label: 'Contacts' },

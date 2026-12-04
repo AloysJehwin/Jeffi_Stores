@@ -128,7 +128,7 @@ export function Donut({ segments, size = 120 }: { segments: { label: string; val
 }
 
 /** Horizontal bar list: label, value and a bar scaled to the largest value. */
-export function HBars({ rows, color = 'var(--chart-bar, rgba(132,204,22,0.6))', empty }: { rows: { key: string; label: React.ReactNode; value: number; right?: React.ReactNode }[]; color?: string; empty?: string }) {
+export function HBars({ rows, color = 'var(--chart-bar, rgba(132,204,22,0.6))', empty }: { rows: { key: string; label: React.ReactNode; title?: string; value: number; right?: React.ReactNode }[]; color?: string; empty?: string }) {
   if (!rows.length) return <Empty msg={empty} />
   const max = Math.max(1, ...rows.map(r => r.value))
   return (
@@ -136,7 +136,7 @@ export function HBars({ rows, color = 'var(--chart-bar, rgba(132,204,22,0.6))', 
       {rows.map(r => (
         <div key={r.key}>
           <div className="flex items-center justify-between gap-2 text-xs mb-0.5">
-            <span className="font-medium text-foreground truncate min-w-0" title={typeof r.label === 'string' ? r.label : undefined}>{r.label}</span>
+            <span className="font-medium text-foreground truncate min-w-0" title={r.title ?? (typeof r.label === 'string' ? r.label : undefined)}>{r.label}</span>
             <span className="text-foreground-muted tabular-nums whitespace-nowrap">{r.right ?? r.value.toLocaleString('en-IN')}</span>
           </div>
           <div className="h-1.5 bg-surface-secondary rounded-full">

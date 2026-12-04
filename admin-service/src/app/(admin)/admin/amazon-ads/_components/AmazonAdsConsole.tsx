@@ -7,6 +7,7 @@ import { Pause, Play, RefreshCw, Unplug } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import ConnectionsGear, { NotConnectedState, type ConnectionState } from '@/components/admin/ConnectionsGear'
 import { ap } from '@/lib/shared/admin-path'
+import { oauthFailureText, oauthNetworkName } from '@/lib/integrations/oauth-networks'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { TrendChart, type SeriesDef } from '@/components/admin/kit/charts'
 import { PageHeader } from '@/components/admin/kit/layout'
@@ -23,7 +24,6 @@ import {
   KpiGrid,
   RangePresets,
   Section,
-  Table,
   Tabs,
   api,
   btnGhost,
@@ -35,6 +35,7 @@ import {
   money,
   pct,
 } from '@/components/admin/channels/ui'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { AadsTab } from '@/lib/amazon-ads/console'
 import { AmazonAdsBodyLoading, AmazonAdsTabLoading } from './skeletons'
 
@@ -65,7 +66,7 @@ const SERIES: SeriesDef[] = [
 ]
 
 const ERRORS: Record<string, string> = {
-  not_configured: 'Amazon Ads sign-in is not configured on this platform (AMAZON_ADS_CLIENT_ID / SECRET).',
+  not_configured: 'Amazon Ads sign-in is not set up. Add your own app, or contact support.',
   bad_state: 'The sign-in link expired. Try again.',
   missing_params: 'Amazon returned without a code. Try again.',
 }
@@ -104,15 +105,11 @@ export default function AmazonAdsConsole() {
   useEffect(() => {
     const c = sp.get('connected')
     if (!c) return
-    if (c === '0')
-      setBanner({
-        ok: false,
-        text: ERRORS[sp.get('error') ?? ''] || decodeURIComponent(sp.get('error') ?? 'Sign-in failed'),
-      })
+    if (c === '0') setBanner({ ok: false, text: oauthFailureText(oauthNetworkName(sp.get('provider'), 'Amazon Ads'), sp.get('error'), ERRORS) })
     else setBanner({ ok: true, text: 'Signed in with Amazon. Choose the advertising profile in the gear (top right).' })
     if (c === '0' || sp.get('pick')) setGearOpen(true)
     const url = new URL(window.location.href)
-    ;['connected', 'error', 'pick'].forEach(k => url.searchParams.delete(k))
+    ;['connected', 'provider', 'error', 'pick'].forEach(k => url.searchParams.delete(k))
     window.history.replaceState(null, '', url.toString())
   }, [sp])
 

@@ -20,6 +20,7 @@ vi.mock('@/lib/merchant/product-fetch', () => {
   return { fetchAllActiveProducts, fetchProductsForPush: vi.fn(() => fetchAllActiveProducts()), fetchProduct: vi.fn() }
 })
 vi.mock('@/lib/channels/brand-approvals', () => ({ loadBrandGate: vi.fn(async () => ({ allows: () => true })) }))
+vi.mock('@/lib/amazon/product-types', () => ({ requirementsAdvisor: () => async () => undefined }))
 vi.mock('@/lib/amazon/mapper', () => ({
   productToAmazonListings: vi.fn(),
   productToAmazonOfferListing: vi.fn(),

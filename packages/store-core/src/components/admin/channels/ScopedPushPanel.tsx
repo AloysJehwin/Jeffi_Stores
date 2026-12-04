@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { MultiSelect, type Option } from '@/components/ui/Select'
-import { Table, api, btnGhost, btnPrimary, type Col } from '@/components/admin/kit/core'
+import { api, btnGhost, btnPrimary, type Col } from '@/components/admin/kit/core'
+import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { StatusBadge } from '@/components/admin/kit/status'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
