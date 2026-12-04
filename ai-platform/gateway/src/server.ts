@@ -16,7 +16,8 @@ import {
 import { defaultEmbedProvider, handleEmbed, type EmbedDeps } from './embed'
 import { InstalledModels, modelSource, parseModels, razerModels } from './models'
 import { providersReport } from './providers-report'
-import { runJob, startWorker, queueHealth, pendingWaiters, type JobData } from './queue'
+import { runJob, startWorker, queueHealth, pendingWaiters, closeQueue, type JobData } from './queue'
+import { redacted, shutdownOnSignals, state as lifecycle } from './lifecycle'
 import { policyFor } from './cache/policy'
 import { cacheKey, kvGet, kvSet } from './cache/kv'
 import { semanticKey, semanticGet, semanticSet } from './cache/semantic'
@@ -136,7 +137,7 @@ async function processJob(data: JobData): Promise<unknown> {
   throw new Error(`unknown job kind: ${(data as any).kind}`)
 }
 
-startWorker(processJob)
+const worker = startWorker(processJob)
 ollamaPool.start()
 void ollamaModels.refresh()
 startOcrProbe()
@@ -419,13 +420,14 @@ const server = createServer(async (req, res) => {
       return void res.end(JSON.stringify({ error: 'unauthorized' }))
     }
     if (req.method === 'GET' && (path === '/readyz' || (path === '/healthz' && url.searchParams.has('deep')))) {
+      if (lifecycle.draining) return json(res, 503, { ok: false, reason: 'draining' })
       const r = await readiness()
-      return json(res, r.ok ? 200 : 503, r)
+      return json(res, r.ok ? 200 : 503, redacted(r))
     }
     // Liveness: the process answers. Dependency state is reported, never fails the probe.
     if (req.method === 'GET' && path === '/healthz') {
       const o = ollamaPool.status()
-      return json(res, 200, { ok: true, ollama: { ok: o.ok, active: o.active, checkedAt: o.checkedAt }, razer: razer.report(), waiters: pendingWaiters() })
+      return json(res, 200, redacted({ ok: true, ollama: { ok: o.ok, checkedAt: o.checkedAt }, razer: razer.report(), waiters: pendingWaiters() }))
     }
     if (req.method === 'GET' && path === '/v1/providers') {
       return json(res, 200, report())
@@ -494,4 +496,17 @@ const server = createServer(async (req, res) => {
 server.listen(CONFIG.port, () => {
   // eslint-disable-next-line no-console
   console.log(`[ai-gateway] listening on :${CONFIG.port} -> ollama [${CONFIG.ollamaBaseUrls.join(', ')}], text order [${TEXT_PROVIDER_ORDER.join(', ')}], stt [${sttDeps.order.join(', ')}], tts [${ttsDeps.order.join(', ')}], embed ${embedDeps.defaultProvider}, auth ${CONFIG.gatewayTokens.length ? 'on' : 'OFF (AI_GATEWAY_TOKEN unset)'}`)
+})
+
+shutdownOnSignals({
+  server,
+  stop: () => {
+    clearInterval(poller)
+    ollamaPool.stop()
+    ocrProbe.stop()
+    sdProbe.stop()
+  },
+  waiting: pendingWaiters,
+  closeWorker: () => worker.close(),
+  closeClients: () => Promise.allSettled([closeQueue(), redis.quit(), pgPool?.end()]),
 })
