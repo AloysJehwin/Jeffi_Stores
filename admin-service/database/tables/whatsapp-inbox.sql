@@ -52,7 +52,8 @@ CREATE TABLE public.support_ai_insights (
 --
 -- Name: wa_contacts; Type: TABLE; Schema: public; Owner: -
 -- A WhatsApp contact's name: from the WhatsApp Business app's address book (coexistence contact sync) or the
--- profile name on their messages. phone is E.164 with the +.
+-- profile name on their messages. phone is E.164 with the +. blocked_at / blocked_by: staff blocked the contact on
+-- the store's number (Meta block_users).
 --
 
 CREATE TABLE public.wa_contacts (
@@ -60,5 +61,22 @@ CREATE TABLE public.wa_contacts (
     name character varying(160),
     profile_name character varying(160),
     source character varying(16) DEFAULT 'webhook'::character varying NOT NULL,
-    synced_at timestamp with time zone DEFAULT now() NOT NULL
+    synced_at timestamp with time zone DEFAULT now() NOT NULL,
+    blocked_at timestamp with time zone,
+    blocked_by uuid
+);
+
+
+--
+-- Name: wa_quick_replies; Type: TABLE; Schema: public; Owner: -
+-- The team's saved replies on the WhatsApp page: typed as /shortcut in the composer.
+--
+
+CREATE TABLE public.wa_quick_replies (
+    id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
+    shortcut character varying(32) NOT NULL,
+    body text NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
 );

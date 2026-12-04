@@ -39,8 +39,10 @@ export interface WhatsAppProvider {
   sendMedia(toE164: string, media: OutboundMedia, opts?: WhatsAppSendOpts): Promise<string>
   /** React to a message with an emoji ('' removes it); not every provider can. */
   sendReaction?(toE164: string, providerMessageId: string, emoji: string): Promise<void>
-  /** Blue ticks on the customer's message, where the provider supports it. */
-  markRead(providerMessageId: string): Promise<void>
+  /** Blue ticks on the customer's message, where the provider supports it; `typing` also shows "typing…" (Meta only). */
+  markRead(providerMessageId: string, opts?: { typing?: boolean }): Promise<void>
+  /** Meta only: any other Cloud API message (location, contacts), given without messaging_product/to. */
+  sendRaw?(toE164: string, message: Record<string, unknown>, opts?: WhatsAppSendOpts): Promise<string>
   /** Bytes of an inbound media item: a Twilio MediaUrl or an AWS/Meta media id. */
   downloadMedia(ref: string): Promise<{ bytes: Buffer; mime: string }>
 }
@@ -61,6 +63,8 @@ export interface OutboundMedia {
   s3?: { bucket: string; key: string }
   /** Meta only: send a small webp as a sticker (otherwise it goes as a JPEG image). */
   sticker?: boolean
+  /** Meta only: an Opus recording (ogg or webm) goes as a voice note (remuxed to OGG, `voice: true`). */
+  voice?: boolean
 }
 
 export type ProviderName = 'twilio' | 'aws' | 'meta'

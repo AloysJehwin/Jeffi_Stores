@@ -1950,3 +1950,5 @@ ALTER TABLE ONLY public.wa_contacts ADD CONSTRAINT wa_contacts_pkey PRIMARY KEY 
 ALTER TABLE public.support_sessions ADD CONSTRAINT support_sessions_wa_provider_check CHECK (wa_provider IN ('twilio','aws','meta'));
 ALTER TABLE public.support_messages ADD CONSTRAINT support_messages_origin_check CHECK (origin IN ('phone','history','auto'));
 ALTER TABLE public.support_sessions ADD CONSTRAINT support_sessions_ai_timer_minutes_check CHECK (ai_timer_minutes IS NULL OR (ai_timer_minutes >= 1 AND ai_timer_minutes <= 1440));
+ALTER TABLE ONLY public.support_message_parts ADD CONSTRAINT support_message_parts_pkey PRIMARY KEY (provider_sid);
+ALTER TABLE ONLY public.wa_quick_replies ADD CONSTRAINT wa_quick_replies_pkey PRIMARY KEY (id);

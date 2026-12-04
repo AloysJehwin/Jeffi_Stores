@@ -1,5 +1,6 @@
 import 'server-only'
 import { createHmac, timingSafeEqual } from 'crypto'
+import { cloudRead } from '@jeffi/api-contracts'
 
 // Meta WhatsApp Cloud API (Graph) for a store's own number, connected through Embedded Signup (the WhatsApp page,
 // lib/messaging/meta-connect.ts). The platform's Meta app (the Tech Provider app the flagship saved in its portal, else
@@ -310,8 +311,14 @@ export async function sendCloudMessage(phoneNumberId: string, token: string, mes
   return id
 }
 
-export async function markMessageRead(phoneNumberId: string, token: string, messageId: string): Promise<void> {
-  await graph(`${phoneNumberId}/messages`, { method: 'POST', token, body: { messaging_product: 'whatsapp', status: 'read', message_id: messageId } })
+/** `typing` also shows "typing…" to the customer until the reply or ~25 s. */
+export async function markMessageRead(phoneNumberId: string, token: string, messageId: string, opts: { typing?: boolean } = {}): Promise<void> {
+  await graph(`${phoneNumberId}/messages`, { method: 'POST', token, body: cloudRead(messageId, opts) })
+}
+
+/** Block (or unblock) WhatsApp users on the number: they can't message it and we can't message them. */
+export async function blockUsers(phoneNumberId: string, token: string, phones: string[], block: boolean): Promise<void> {
+  await graph(`${phoneNumberId}/block_users`, { method: block ? 'POST' : 'DELETE', token, body: { messaging_product: 'whatsapp', block_users: phones.map(p => ({ user: p.replace(/^\+/, '') })) } })
 }
 
 /** Uploads bytes for a send; returns the media id (valid 30 days). */

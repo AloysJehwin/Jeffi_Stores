@@ -10,6 +10,8 @@
 -- origin (WhatsApp inbox): phone = sent from the WhatsApp Business app (coexistence echo), history = imported
 -- chat history, auto = the inbox AI's auto-reply; null = written here.
 -- reply_to_id: the message this one quotes (WhatsApp reply). reactions: { customer?: emoji, business?: emoji }.
+-- edited_at / original_text: the customer edited it on WhatsApp (message holds the new wording, original_text the
+-- first). deleted_at: they deleted it for everyone (message emptied).
 --
 
 CREATE TABLE public.support_messages (
@@ -36,7 +38,10 @@ CREATE TABLE public.support_messages (
     email_message_id character varying(255),
     origin character varying(12),
     reply_to_id uuid,
-    reactions jsonb DEFAULT '{}'::jsonb NOT NULL
+    reactions jsonb DEFAULT '{}'::jsonb NOT NULL,
+    edited_at timestamp with time zone,
+    original_text text,
+    deleted_at timestamp with time zone
 );
 
 
@@ -48,6 +53,7 @@ CREATE TABLE public.support_messages (
 -- ai_timer_minutes / ai_timer_until: staff let the AI answer when nobody replies within N minutes (until a time, or
 -- until cancelled); ai_reply_due_at: the pending AI answer to the latest customer message (a human reply clears it).
 -- remind_at / remind_note / remind_admin_id / reminded_at: a staff reminder on the chat (bell notification when due).
+-- marked_unread_at: staff marked the chat unread (cleared when opened). wa_away_sent_at: the away message last went out.
 --
 
 CREATE TABLE public.support_sessions (
@@ -89,7 +95,26 @@ CREATE TABLE public.support_sessions (
     remind_at timestamp with time zone,
     remind_note text,
     remind_admin_id uuid,
-    reminded_at timestamp with time zone
+    reminded_at timestamp with time zone,
+    marked_unread_at timestamp with time zone,
+    wa_away_sent_at timestamp with time zone
+);
+
+
+--
+-- Name: support_message_parts; Type: TABLE; Schema: public; Owner: -
+-- One WhatsApp message per part of a reply: its text and each attachment go out as separate WhatsApp messages,
+-- each with its own id and ticks. The reply's status is the least advanced part's (failed if any failed).
+-- support_messages.provider_sid keeps the first part's id.
+--
+
+CREATE TABLE public.support_message_parts (
+    provider_sid character varying(128) NOT NULL,
+    message_id uuid NOT NULL,
+    part smallint NOT NULL,
+    status character varying(12) DEFAULT 'sent'::character varying NOT NULL,
+    error text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 

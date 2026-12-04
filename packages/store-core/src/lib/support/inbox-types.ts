@@ -174,6 +174,10 @@ export interface InboxSettings {
   hours: { days: number[]; start: string; end: string } | null
   /** Suggest a follow-up on a quotation unanswered this many hours (0 = off). */
   followUpHours: number
+  /** Sent to a new contact's first message, or after `greeting.idleDays` without messages (WhatsApp Business greeting). */
+  greeting?: { enabled: boolean; text: string; idleDays: number }
+  /** Sent outside `hours` (needs hours set), at most once per chat every `away.cooldownHours`. */
+  away?: { enabled: boolean; text: string; cooldownHours: number }
 }
 
 export const DEFAULT_INBOX_SETTINGS: InboxSettings = {
@@ -183,6 +187,17 @@ export const DEFAULT_INBOX_SETTINGS: InboxSettings = {
   threshold: 0.85,
   hours: { days: [1, 2, 3, 4, 5, 6], start: '09:00', end: '20:00' },
   followUpHours: 48,
+  greeting: { enabled: false, text: '', idleDays: 14 },
+  away: { enabled: false, text: '', cooldownHours: 12 },
+}
+
+/** A team quick reply: typed as /shortcut in the composer. */
+export interface WaQuickReply {
+  id: string
+  shortcut: string
+  body: string
+  createdBy: string | null
+  updatedAt: string
 }
 
 /** Settings > WhatsApp. */

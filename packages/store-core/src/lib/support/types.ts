@@ -80,7 +80,45 @@ export interface ContactsPayload {
   contacts: Array<{ name: string; phones: string[] }>
 }
 
-export type SupportPayload = ConfirmPayload | OrderCardPayload | ChipsPayload | LinkPayload | LocationPayload | ContactsPayload
+/** One line of a WhatsApp cart; productId/variantId/name/imageUrl are filled when the retailer id matches our SKU. */
+export interface CartItem {
+  retailerId: string
+  quantity: number
+  /** Per unit, as the customer's catalog showed it. */
+  price: number | null
+  currency: string | null
+  productId: string | null
+  variantId: string | null
+  name: string | null
+  sku: string | null
+  imageUrl: string | null
+}
+
+/** A cart the customer sent from the store's WhatsApp catalog (order message). */
+export interface CartPayload {
+  type: 'cart'
+  catalogId: string | null
+  /** What they wrote with the cart. */
+  note: string | null
+  items: CartItem[]
+  total: number | null
+  currency: string | null
+}
+
+/** A catalog product the customer asked about ("Message business" on a product). */
+export interface ProductRefPayload {
+  type: 'product_ref'
+  catalogId: string | null
+  retailerId: string
+  productId: string | null
+  variantId: string | null
+  name: string | null
+  imageUrl: string | null
+  price: number | null
+  url: string | null
+}
+
+export type SupportPayload = ConfirmPayload | OrderCardPayload | ChipsPayload | LinkPayload | LocationPayload | ContactsPayload | CartPayload | ProductRefPayload
 
 /** The message a reply quotes, short enough for the quote bar. */
 export interface QuotedMessage {
@@ -117,6 +155,30 @@ export interface SupportMessage {
   replyTo?: QuotedMessage | null
   /** WhatsApp reactions: the customer's and the business's emoji. */
   reactions?: { customer?: string; business?: string }
+  /** WhatsApp: the customer edited it (`text` is the new wording) / deleted it for everyone (`text` is empty). */
+  editedAt?: string | null
+  deletedAt?: string | null
+}
+
+/** A message that matched a search: in one chat, or across chats on the list. */
+export interface MessageHit {
+  messageId: string
+  sessionId: string
+  sender: SupportSender
+  /** A short stretch of the text around the match. */
+  snippet: string
+  at: string
+}
+
+/** The info pane's Media / Docs / Links tabs: one attachment, or one link found in a message. */
+export interface WaMediaItem {
+  messageId: string
+  at: string
+  sender: SupportSender
+  attachment: SupportAttachment | null
+  link: string | null
+  /** The message's text (a link's surrounding words, a file's caption). */
+  text: string
 }
 
 export interface SupportSession {
@@ -155,12 +217,18 @@ export interface SupportSession {
   /** Customer replies waiting for an admin's approval. */
   approvals?: number
   lastMessage?: { sender: SupportSender; text: string; at: string } | null
+  /** WhatsApp page: staff marked the chat unread (cleared when it is opened). */
+  markedUnread?: boolean
+  /** WhatsApp page: the contact is blocked on the store's number. */
+  blocked?: boolean
+  /** WhatsApp page list search: the newest message that matched `q`, when the match was in the messages. */
+  searchHit?: MessageHit | null
 }
 
 export type SupportEvent =
   | { kind: 'message'; sessionId: string; message: SupportMessage; translations?: Record<string, string> }
   | { kind: 'translation'; sessionId: string; id: string; translations: Record<string, string> }
-  | { kind: 'message_update'; sessionId: string; id: string; status?: MessageStatus; deliveredAt?: string | null; readAt?: string | null; payloads?: SupportPayload[]; error?: string | null; reactions?: { customer?: string; business?: string } }
+  | { kind: 'message_update'; sessionId: string; id: string; status?: MessageStatus; deliveredAt?: string | null; readAt?: string | null; payloads?: SupportPayload[]; error?: string | null; reactions?: { customer?: string; business?: string }; text?: string; editedAt?: string | null; deletedAt?: string | null }
   | { kind: 'receipts'; sessionId: string; side: 'customer' | 'admin'; state: 'delivered' | 'read'; upTo: string; at: string }
   | { kind: 'typing'; sessionId: string; who: 'customer' | 'admin' | 'ai'; name?: string | null; on: boolean }
   | { kind: 'presence'; sessionId: string; side: 'customer' | 'admin'; lastSeenAt: string; active: boolean }
