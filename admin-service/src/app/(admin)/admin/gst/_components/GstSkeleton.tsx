@@ -1,4 +1,5 @@
-import { LoadingFacts, LoadingKpis, LoadingSection, LoadingTable } from '@/components/admin/kit/skeleton'
+import { LoadingKpis, LoadingSection, LoadingTable } from '@/components/admin/kit/skeleton'
+import { LoadingFields } from '../../products/_components/loading-parts'
 
 const TAX = ['Taxable', 'CGST', 'SGST', 'IGST']
 
@@ -12,7 +13,7 @@ export function GstTabSkeleton({ tab }: { tab: 'gstr1' | 'gstr3b' | 'irn' | 'itc
     return (
       <div className="space-y-4">
         <LoadingSection title="GSTR-3B Summary">
-          <LoadingFacts labels={['Entity', 'GSTIN']} />
+          <LoadingFields labels={['Entity', 'GSTIN']} />
         </LoadingSection>
         <LoadingSection title="3.1 Details of Outward Supplies">
           <LoadingKpis labels={['Taxable Value', 'Integrated Tax (IGST)', 'Central Tax (CGST)', 'State/UT Tax (SGST)']} />

@@ -1,4 +1,5 @@
-import { LoadingFacts, LoadingSection, LoadingSplit, LoadingTable, PageLoading } from '@/components/admin/kit/skeleton'
+import { LoadingSection, LoadingSplit, LoadingTable, PageLoading } from '@/components/admin/kit/skeleton'
+import { LoadingFields } from '../../../products/_components/loading-parts'
 
 export default function Loading() {
   return (
@@ -12,10 +13,10 @@ export default function Loading() {
         aside={
           <>
             <LoadingSection title="Sale Details">
-              <LoadingFacts labels={['Invoice #', 'Sale #', 'Date', 'Payment']} />
+              <LoadingFields cols={1} labels={['Invoice #', 'Sale #', 'Date', 'Payment']} />
             </LoadingSection>
             <LoadingSection title="Customer">
-              <LoadingFacts labels={['Name']} />
+              <LoadingFields cols={1} labels={['Name']} />
             </LoadingSection>
           </>
         }

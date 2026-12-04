@@ -1,4 +1,5 @@
-import { LoadingFacts, LoadingKpis, LoadingSection, LoadingSplit, PageLoading } from '@/components/admin/kit/skeleton'
+import { LoadingKpis, LoadingSection, LoadingSplit, PageLoading } from '@/components/admin/kit/skeleton'
+import { LoadingFields } from '../../../../products/_components/loading-parts'
 
 export default function Loading() {
   return (
@@ -8,7 +9,7 @@ export default function Loading() {
         main={
           <>
             <LoadingSection title="Business profile">
-              <LoadingFacts labels={['Company name', 'GST number', 'Industry', 'Phone', 'Email', 'Contact person', 'Business address']} />
+              <LoadingFields labels={['Company name', 'GST number', 'Industry', 'Phone', 'Email', 'Contact person', 'Business address']} />
             </LoadingSection>
             <LoadingSection title="Category discounts" lines={3} />
           </>
