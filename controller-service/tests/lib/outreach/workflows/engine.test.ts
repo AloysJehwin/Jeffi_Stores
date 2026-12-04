@@ -131,7 +131,7 @@ function makePool(d: Db) {
       return { rows: rows.sort((a: any, b: any) => (a.updated_at < b.updated_at ? 1 : -1)).map((r: any) => ({ ...r })) }
     }
     // A forked run's waits live on its branch rows (WP2.1); no run here forks.
-    if (s.startsWith('SELECT r.*, b.id AS branch_id FROM workflow_run_branches b')) return { rows: [] }
+    if (s.startsWith('SELECT r.*, b.id AS branch_id') && s.includes('FROM workflow_run_branches b')) return { rows: [] }
     if (s.startsWith("SELECT * FROM workflow_runs WHERE status IN ('running', 'waiting')")) {
       const rows = Object.values(d.runs).filter((r: any) => {
         const open = r.status === 'running' || r.status === 'waiting'
