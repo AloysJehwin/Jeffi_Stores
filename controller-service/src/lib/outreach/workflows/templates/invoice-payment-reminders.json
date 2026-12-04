@@ -4,19 +4,23 @@
   "template": {
     "id": "invoice-payment-reminders",
     "name": "Invoice payment reminders",
-    "description": "Remind a customer about an invoice three days before it is due, on the due date and two days after, on the best channel each time; if it is still open after the last reminder your team is alerted and gets a task. The pay link is in the email; WhatsApp uses the approved payment/request template. Enter the due date as YYYY-MM-DD.",
+    "description": "Remind a customer about an invoice three days before it is due, on the due date and two days after, on the best channel each time; if it is still open after the last reminder your team is alerted and gets a task. The pay link is in the email and the WhatsApp message; WhatsApp uses the approved invoice/due_reminder and invoice/overdue templates. Enter the due date as YYYY-MM-DD.",
     "category": "Billing",
     "trigger": "trigger.manual",
     "requirements": [
       {
         "kind": "whatsapp_template",
-        "name": "payment/request"
+        "name": "invoice/due_reminder"
+      },
+      {
+        "kind": "whatsapp_template",
+        "name": "invoice/overdue"
       }
     ]
   },
   "workflow": {
     "name": "Invoice payment reminders",
-    "description": "Remind a customer about an invoice three days before it is due, on the due date and two days after, on the best channel each time; if it is still open after the last reminder your team is alerted and gets a task. The pay link is in the email; WhatsApp uses the approved payment/request template. Enter the due date as YYYY-MM-DD.",
+    "description": "Remind a customer about an invoice three days before it is due, on the due date and two days after, on the best channel each time; if it is still open after the last reminder your team is alerted and gets a task. The pay link is in the email and the WhatsApp message; WhatsApp uses the approved invoice/due_reminder and invoice/overdue templates. Enter the due date as YYYY-MM-DD.",
     "settings": {},
     "graph": {
       "nodes": [
@@ -95,11 +99,13 @@
             "order": "whatsapp,email",
             "to": "{{input.phone}}",
             "email": "{{input.email}}",
-            "waTemplate": "payment/request",
+            "waTemplate": "invoice/due_reminder",
             "variables": {
               "1": "{{input.name}}",
-              "2": "invoice {{input.invoice_number}}",
-              "3": "Rs. {{input.amount}}"
+              "2": "{{input.invoice_number}}",
+              "3": "Rs. {{input.amount}}",
+              "4": "{{= $date($input.due_date, 'DD MMM YYYY') }}",
+              "5": "{{input.pay_link}}"
             },
             "subject": "Invoice {{input.invoice_number}} is due soon",
             "text": "Hi {{input.name}}, invoice {{input.invoice_number}} for Rs. {{input.amount}} is due on {{= $date($input.due_date, 'DD MMM YYYY') }}. Pay here: {{input.pay_link}}"
@@ -130,11 +136,13 @@
             "order": "whatsapp,email",
             "to": "{{input.phone}}",
             "email": "{{input.email}}",
-            "waTemplate": "payment/request",
+            "waTemplate": "invoice/due_reminder",
             "variables": {
               "1": "{{input.name}}",
-              "2": "invoice {{input.invoice_number}}",
-              "3": "Rs. {{input.amount}}"
+              "2": "{{input.invoice_number}}",
+              "3": "Rs. {{input.amount}}",
+              "4": "{{= $date($input.due_date, 'DD MMM YYYY') }}",
+              "5": "{{input.pay_link}}"
             },
             "subject": "Invoice {{input.invoice_number}} is due today",
             "text": "Hi {{input.name}}, invoice {{input.invoice_number}} for Rs. {{input.amount}} is due today. Pay here: {{input.pay_link}}"
@@ -165,11 +173,13 @@
             "order": "whatsapp,email",
             "to": "{{input.phone}}",
             "email": "{{input.email}}",
-            "waTemplate": "payment/request",
+            "waTemplate": "invoice/overdue",
             "variables": {
               "1": "{{input.name}}",
-              "2": "invoice {{input.invoice_number}}",
-              "3": "Rs. {{input.amount}}"
+              "2": "{{input.invoice_number}}",
+              "3": "Rs. {{input.amount}}",
+              "4": "{{= $date($input.due_date, 'DD MMM YYYY') }}",
+              "5": "{{input.pay_link}}"
             },
             "subject": "Invoice {{input.invoice_number}} is overdue",
             "text": "Hi {{input.name}}, invoice {{input.invoice_number}} for Rs. {{input.amount}} was due on {{= $date($input.due_date, 'DD MMM YYYY') }} and is still open. Pay here: {{input.pay_link}}"
@@ -325,7 +335,8 @@
     "agents": [],
     "lists": [],
     "templates": [
-      "payment/request"
+      "invoice/due_reminder",
+      "invoice/overdue"
     ],
     "workflows": [],
     "secrets": []

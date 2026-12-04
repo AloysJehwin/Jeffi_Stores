@@ -4,23 +4,27 @@
   "template": {
     "id": "demo-booking-reminders",
     "name": "Demo booking reminders",
-    "description": "Confirm a booked demo at once, remind the attendee a day and an hour before it starts, then ask how it went and alert your team if the answer is unhappy. Enter the demo time as an ISO date and time with an offset (2026-12-10T15:30:00+05:30). Needs approved chat/start and chat/followup WhatsApp templates.",
+    "description": "Confirm a booked demo at once, remind the attendee a day and an hour before it starts, then ask how it went and alert your team if the answer is unhappy. Enter the demo time as an ISO date and time with an offset (2026-12-10T15:30:00+05:30). Needs the approved demo/booked, demo/reminder and demo/feedback WhatsApp templates.",
     "category": "Sales",
     "trigger": "trigger.manual",
     "requirements": [
       {
         "kind": "whatsapp_template",
-        "name": "chat/followup"
+        "name": "demo/booked"
       },
       {
         "kind": "whatsapp_template",
-        "name": "chat/start"
+        "name": "demo/feedback"
+      },
+      {
+        "kind": "whatsapp_template",
+        "name": "demo/reminder"
       }
     ]
   },
   "workflow": {
     "name": "Demo booking reminders",
-    "description": "Confirm a booked demo at once, remind the attendee a day and an hour before it starts, then ask how it went and alert your team if the answer is unhappy. Enter the demo time as an ISO date and time with an offset (2026-12-10T15:30:00+05:30). Needs approved chat/start and chat/followup WhatsApp templates.",
+    "description": "Confirm a booked demo at once, remind the attendee a day and an hour before it starts, then ask how it went and alert your team if the answer is unhappy. Enter the demo time as an ISO date and time with an offset (2026-12-10T15:30:00+05:30). Needs the approved demo/booked, demo/reminder and demo/feedback WhatsApp templates.",
     "settings": {},
     "graph": {
       "nodes": [
@@ -77,10 +81,11 @@
             "order": "whatsapp,sms,email",
             "to": "{{input.phone}}",
             "email": "{{input.email}}",
-            "waTemplate": "chat/start",
+            "waTemplate": "demo/booked",
             "variables": {
               "1": "{{input.name}}",
-              "2": "your demo booking"
+              "2": "{{= $date($input.demo_time, 'DD MMM YYYY, hh:mm A') }}",
+              "3": "{{input.meeting_link}}"
             },
             "subject": "Your demo is booked",
             "text": "Hi {{input.name}}, your demo is booked for {{= $date($input.demo_time, 'DD MMM YYYY, hh:mm A') }}. Join here: {{input.meeting_link}}"
@@ -111,10 +116,11 @@
             "order": "whatsapp,email",
             "to": "{{input.phone}}",
             "email": "{{input.email}}",
-            "waTemplate": "chat/followup",
+            "waTemplate": "demo/reminder",
             "variables": {
               "1": "{{input.name}}",
-              "2": "your demo tomorrow"
+              "2": "tomorrow, {{= $date($input.demo_time, 'DD MMM YYYY, hh:mm A') }}",
+              "3": "{{input.meeting_link}}"
             },
             "subject": "Your demo is tomorrow",
             "text": "Hi {{input.name}}, a reminder that your demo is tomorrow, {{= $date($input.demo_time, 'DD MMM YYYY, hh:mm A') }}. Join here: {{input.meeting_link}}"
@@ -145,10 +151,11 @@
             "order": "whatsapp,sms,email",
             "to": "{{input.phone}}",
             "email": "{{input.email}}",
-            "waTemplate": "chat/followup",
+            "waTemplate": "demo/reminder",
             "variables": {
               "1": "{{input.name}}",
-              "2": "your demo in an hour"
+              "2": "in one hour",
+              "3": "{{input.meeting_link}}"
             },
             "subject": "Your demo starts in an hour",
             "text": "Hi {{input.name}}, your demo starts in an hour. Join here: {{input.meeting_link}}"
@@ -179,10 +186,9 @@
             "order": "whatsapp,email",
             "to": "{{input.phone}}",
             "email": "{{input.email}}",
-            "waTemplate": "chat/followup",
+            "waTemplate": "demo/feedback",
             "variables": {
-              "1": "{{input.name}}",
-              "2": "your demo today"
+              "1": "{{input.name}}"
             },
             "subject": "How was the demo?",
             "text": "Hi {{input.name}}, thanks for joining the demo. How did it go? Reply here with your thoughts or questions."
@@ -428,8 +434,9 @@
     "agents": [],
     "lists": [],
     "templates": [
-      "chat/followup",
-      "chat/start"
+      "demo/booked",
+      "demo/feedback",
+      "demo/reminder"
     ],
     "workflows": [],
     "secrets": []

@@ -4,13 +4,17 @@
   "template": {
     "id": "incident-escalation",
     "name": "Incident escalation",
-    "description": "An alerting tool POSTs an incident (service, severity, summary, link, on-call and backup phones) to the workflow URL. It posts to Slack and Teams; a critical one pages on-call on WhatsApp and, if nobody replies within 15 minutes, pages the backup and tells staff. Set the secrets SLACK_WEBHOOK_URL and TEAMS_WEBHOOK_URL; the page uses the WhatsApp template chat/start.",
+    "description": "An alerting tool POSTs an incident (service, severity, summary, link, on-call and backup phones) to the workflow URL. It posts to Slack and Teams; a critical one pages on-call on WhatsApp and, if nobody replies within 15 minutes, pages the backup and tells staff. Set the secrets SLACK_WEBHOOK_URL and TEAMS_WEBHOOK_URL; the pages use the WhatsApp templates ops/incident_alert and ops/incident_escalated.",
     "category": "Operations",
     "trigger": "trigger.webhook",
     "requirements": [
       {
         "kind": "whatsapp_template",
-        "name": "chat/start"
+        "name": "ops/incident_alert"
+      },
+      {
+        "kind": "whatsapp_template",
+        "name": "ops/incident_escalated"
       },
       {
         "kind": "secret",
@@ -24,7 +28,7 @@
   },
   "workflow": {
     "name": "Incident escalation",
-    "description": "An alerting tool POSTs an incident (service, severity, summary, link, on-call and backup phones) to the workflow URL. It posts to Slack and Teams; a critical one pages on-call on WhatsApp and, if nobody replies within 15 minutes, pages the backup and tells staff. Set the secrets SLACK_WEBHOOK_URL and TEAMS_WEBHOOK_URL; the page uses the WhatsApp template chat/start.",
+    "description": "An alerting tool POSTs an incident (service, severity, summary, link, on-call and backup phones) to the workflow URL. It posts to Slack and Teams; a critical one pages on-call on WhatsApp and, if nobody replies within 15 minutes, pages the backup and tells staff. Set the secrets SLACK_WEBHOOK_URL and TEAMS_WEBHOOK_URL; the pages use the WhatsApp templates ops/incident_alert and ops/incident_escalated.",
     "settings": {},
     "graph": {
       "nodes": [
@@ -145,10 +149,11 @@
           "label": "Page on-call",
           "config": {
             "order": "whatsapp",
-            "waTemplate": "chat/start",
+            "waTemplate": "ops/incident_alert",
             "variables": {
-              "1": "on-call",
-              "2": "a critical incident on {{input.service}}"
+              "1": "{{input.service}}",
+              "2": "{{input.severity}}",
+              "3": "{{input.summary}}"
             },
             "text": "Critical incident on {{input.service}}: {{input.summary}} {{input.link}} Reply to this message to acknowledge."
           },
@@ -201,10 +206,11 @@
           "config": {
             "order": "whatsapp",
             "to": "{{input.backup_phone}}",
-            "waTemplate": "chat/start",
+            "waTemplate": "ops/incident_escalated",
             "variables": {
-              "1": "backup on-call",
-              "2": "a critical incident on {{input.service}} that on-call did not acknowledge"
+              "1": "{{input.service}}",
+              "2": "{{input.severity}}",
+              "3": "{{input.summary}}"
             },
             "text": "Critical incident on {{input.service}}, not acknowledged by on-call: {{input.summary}} {{input.link}}"
           },
@@ -375,7 +381,8 @@
     "agents": [],
     "lists": [],
     "templates": [
-      "chat/start"
+      "ops/incident_alert",
+      "ops/incident_escalated"
     ],
     "workflows": [],
     "secrets": [

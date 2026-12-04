@@ -39,6 +39,7 @@ export const MESSAGE_NODES: Record<string, NodeSpec> = needContact({
       FROM,
       { key: 'template', label: 'Template', kind: 'template', required: true },
       { key: 'variables', label: 'Variables', kind: 'args', help: 'The template’s {{1}}, {{2}}… values, keyed 1, 2…; {{input.business_name}} and the like work. The few templates the system fills itself (details_needed, order and cart messages) ignore them.' },
+      { key: 'buttonUrl', label: 'Button link', kind: 'text', help: 'Only for a template with a link button: the page it opens, e.g. {{input.payment_url}}. The template needs it, or the send fails.' },
     ],
     channel: true,
   },

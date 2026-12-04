@@ -14,7 +14,7 @@
       },
       {
         "kind": "whatsapp_template",
-        "name": "details_needed"
+        "name": "lead/intro"
       }
     ]
   },
@@ -107,8 +107,10 @@
           "label": "Intro message",
           "config": {
             "to": "{{input.phone}}",
-            "template": "details_needed",
-            "variables": {}
+            "template": "lead/intro",
+            "variables": {
+              "1": "{{input.business_name}}"
+            }
           },
           "position": {
             "x": 280,
@@ -476,7 +478,7 @@
     ],
     "lists": [],
     "templates": [
-      "details_needed"
+      "lead/intro"
     ],
     "workflows": [],
     "secrets": []

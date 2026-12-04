@@ -4,13 +4,13 @@
   "template": {
     "id": "website-lead-capture",
     "name": "Website lead capture",
-    "description": "Your website form POSTs a lead to the workflow URL. It checks the fields, ignores a repeat from the same phone within 30 days, adds the lead to a Google Sheet, welcomes them on WhatsApp (or SMS or email) and alerts Slack, then answers the form. Set up: secrets SLACK_WEBHOOK_URL and GOOGLE_SERVICE_ACCOUNT_JSON (share the sheet with that service account), and LEADS_SHEET_ID (the id from the sheet’s URL). Needs the approved chat/start WhatsApp template. Send whatsapp_opt_in (the form’s WhatsApp tick box) and put the box’s exact wording in the opt-in step: only a ticked box lets WhatsApp reach them.",
+    "description": "Your website form POSTs a lead to the workflow URL. It checks the fields, ignores a repeat from the same phone within 30 days, adds the lead to a Google Sheet, welcomes them on WhatsApp (or SMS or email) and alerts Slack, then answers the form. Set up: secrets SLACK_WEBHOOK_URL and GOOGLE_SERVICE_ACCOUNT_JSON (share the sheet with that service account), and LEADS_SHEET_ID (the id from the sheet’s URL). Needs the approved lead/welcome WhatsApp template. Send whatsapp_opt_in (the form’s WhatsApp tick box) and put the box’s exact wording in the opt-in step: only a ticked box lets WhatsApp reach them.",
     "category": "Sales",
     "trigger": "trigger.webhook",
     "requirements": [
       {
         "kind": "whatsapp_template",
-        "name": "chat/start"
+        "name": "lead/welcome"
       },
       {
         "kind": "secret",
@@ -28,7 +28,7 @@
   },
   "workflow": {
     "name": "Website lead capture",
-    "description": "Your website form POSTs a lead to the workflow URL. It checks the fields, ignores a repeat from the same phone within 30 days, adds the lead to a Google Sheet, welcomes them on WhatsApp (or SMS or email) and alerts Slack, then answers the form. Set up: secrets SLACK_WEBHOOK_URL and GOOGLE_SERVICE_ACCOUNT_JSON (share the sheet with that service account), and LEADS_SHEET_ID (the id from the sheet’s URL). Needs the approved chat/start WhatsApp template. Send whatsapp_opt_in (the form’s WhatsApp tick box) and put the box’s exact wording in the opt-in step: only a ticked box lets WhatsApp reach them.",
+    "description": "Your website form POSTs a lead to the workflow URL. It checks the fields, ignores a repeat from the same phone within 30 days, adds the lead to a Google Sheet, welcomes them on WhatsApp (or SMS or email) and alerts Slack, then answers the form. Set up: secrets SLACK_WEBHOOK_URL and GOOGLE_SERVICE_ACCOUNT_JSON (share the sheet with that service account), and LEADS_SHEET_ID (the id from the sheet’s URL). Needs the approved lead/welcome WhatsApp template. Send whatsapp_opt_in (the form’s WhatsApp tick box) and put the box’s exact wording in the opt-in step: only a ticked box lets WhatsApp reach them.",
     "settings": {},
     "graph": {
       "nodes": [
@@ -155,10 +155,9 @@
             "order": "whatsapp,sms,email",
             "to": "{{input.phone}}",
             "email": "{{input.email}}",
-            "waTemplate": "chat/start",
+            "waTemplate": "lead/welcome",
             "variables": {
-              "1": "{{input.name}}",
-              "2": "your enquiry"
+              "1": "{{input.name}}"
             },
             "subject": "Thanks for getting in touch",
             "text": "Hi {{input.name}}, thanks for getting in touch. We have your message and will reply shortly."
@@ -367,7 +366,7 @@
     "agents": [],
     "lists": [],
     "templates": [
-      "chat/start"
+      "lead/welcome"
     ],
     "workflows": [],
     "secrets": [

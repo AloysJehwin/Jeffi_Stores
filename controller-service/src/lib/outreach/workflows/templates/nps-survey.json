@@ -4,19 +4,19 @@
   "template": {
     "id": "nps-survey",
     "name": "NPS survey",
-    "description": "Ask a customer one question: would they recommend you? Promoters are tagged and asked to pass your name on, passives are tagged, and detractors get a support ticket and an alert to your team. Opens with the approved chat/start WhatsApp template; the buttons follow once the customer replies.",
+    "description": "Ask a customer one question: would they recommend you? Promoters are tagged and asked to pass your name on, passives are tagged, and detractors get a support ticket and an alert to your team. Opens with the approved feedback/nps_request WhatsApp template; the buttons follow once the customer replies.",
     "category": "Feedback",
     "trigger": "trigger.manual",
     "requirements": [
       {
         "kind": "whatsapp_template",
-        "name": "chat/start"
+        "name": "feedback/nps_request"
       }
     ]
   },
   "workflow": {
     "name": "NPS survey",
-    "description": "Ask a customer one question: would they recommend you? Promoters are tagged and asked to pass your name on, passives are tagged, and detractors get a support ticket and an alert to your team. Opens with the approved chat/start WhatsApp template; the buttons follow once the customer replies.",
+    "description": "Ask a customer one question: would they recommend you? Promoters are tagged and asked to pass your name on, passives are tagged, and detractors get a support ticket and an alert to your team. Opens with the approved feedback/nps_request WhatsApp template; the buttons follow once the customer replies.",
     "settings": {},
     "graph": {
       "nodes": [
@@ -52,10 +52,9 @@
           "config": {
             "order": "whatsapp",
             "to": "{{input.phone}}",
-            "waTemplate": "chat/start",
+            "waTemplate": "feedback/nps_request",
             "variables": {
-              "1": "{{input.name}}",
-              "2": "a one-question survey"
+              "1": "{{input.name}}"
             },
             "text": "Hi {{input.name}}, we have one quick question for you. Reply here and we will send it."
           },
@@ -348,7 +347,7 @@
     "agents": [],
     "lists": [],
     "templates": [
-      "chat/start"
+      "feedback/nps_request"
     ],
     "workflows": [],
     "secrets": []

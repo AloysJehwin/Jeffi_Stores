@@ -4,7 +4,7 @@
   "template": {
     "id": "kyb-pending-chaser",
     "name": "Verification pending → chase",
-    "description": "When verification has been pending for a couple of days, the owner gets a WhatsApp reminder, a day later the KYB agent helps them finish, and if that fails your team gets a task. Needs the WhatsApp template chat/followup and the stock KYB follow-up agent.",
+    "description": "When verification has been pending for a couple of days, the owner gets a WhatsApp reminder, a day later the KYB agent helps them finish, and if that fails your team gets a task. Needs the WhatsApp template owner/kyb_pending and the stock KYB follow-up agent.",
     "category": "Store owners",
     "trigger": "trigger.event",
     "requirements": [
@@ -14,13 +14,13 @@
       },
       {
         "kind": "whatsapp_template",
-        "name": "chat/followup"
+        "name": "owner/kyb_pending"
       }
     ]
   },
   "workflow": {
     "name": "Verification pending → chase",
-    "description": "When verification has been pending for a couple of days, the owner gets a WhatsApp reminder, a day later the KYB agent helps them finish, and if that fails your team gets a task. Needs the WhatsApp template chat/followup and the stock KYB follow-up agent.",
+    "description": "When verification has been pending for a couple of days, the owner gets a WhatsApp reminder, a day later the KYB agent helps them finish, and if that fails your team gets a task. Needs the WhatsApp template owner/kyb_pending and the stock KYB follow-up agent.",
     "settings": {},
     "graph": {
       "nodes": [
@@ -43,10 +43,10 @@
           "label": "Remind the owner",
           "config": {
             "order": "whatsapp",
-            "waTemplate": "chat/followup",
+            "waTemplate": "owner/kyb_pending",
             "variables": {
               "1": "{{input.owner_name}}",
-              "2": "the business verification for {{input.store_name}}"
+              "2": "{{input.store_name}}"
             },
             "text": "Hi {{input.owner_name}}, the business verification for {{input.store_name}} is still pending. Reply here and we will help you finish it."
           },
@@ -236,7 +236,7 @@
     ],
     "lists": [],
     "templates": [
-      "chat/followup"
+      "owner/kyb_pending"
     ],
     "workflows": [],
     "secrets": []

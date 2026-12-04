@@ -4,7 +4,7 @@
   "template": {
     "id": "new-store-welcome-series",
     "name": "Welcome series for new store owners",
-    "description": "A new store owner gets a welcome on WhatsApp and email, a setup checklist on day 2 and the onboarding coach on day 5; your team hears if the owner needs a person. Needs the WhatsApp templates chat/start and chat/followup and the stock onboarding coach agent.",
+    "description": "A new store owner gets a welcome on WhatsApp and email, a setup checklist on day 2 and the onboarding coach on day 5; your team hears if the owner needs a person. Needs the WhatsApp templates owner/welcome and owner/setup_tip and the stock onboarding coach agent.",
     "category": "Store owners",
     "trigger": "trigger.manual",
     "requirements": [
@@ -14,17 +14,17 @@
       },
       {
         "kind": "whatsapp_template",
-        "name": "chat/followup"
+        "name": "owner/setup_tip"
       },
       {
         "kind": "whatsapp_template",
-        "name": "chat/start"
+        "name": "owner/welcome"
       }
     ]
   },
   "workflow": {
     "name": "Welcome series for new store owners",
-    "description": "A new store owner gets a welcome on WhatsApp and email, a setup checklist on day 2 and the onboarding coach on day 5; your team hears if the owner needs a person. Needs the WhatsApp templates chat/start and chat/followup and the stock onboarding coach agent.",
+    "description": "A new store owner gets a welcome on WhatsApp and email, a setup checklist on day 2 and the onboarding coach on day 5; your team hears if the owner needs a person. Needs the WhatsApp templates owner/welcome and owner/setup_tip and the stock onboarding coach agent.",
     "settings": {},
     "graph": {
       "nodes": [
@@ -76,10 +76,10 @@
           "config": {
             "order": "whatsapp,email",
             "email": "{{input.email}}",
-            "waTemplate": "chat/start",
+            "waTemplate": "owner/welcome",
             "variables": {
               "1": "{{input.owner_name}}",
-              "2": "your new store {{input.store_name}}"
+              "2": "{{input.store_name}}"
             },
             "subject": "Welcome to Jeffi Stores, {{input.store_name}}",
             "text": "Hi {{input.owner_name}}, welcome to Jeffi Stores. {{input.store_name}} is set up and ready for its first products. Reply here any time and our team will help you."
@@ -109,10 +109,10 @@
           "config": {
             "order": "whatsapp,email",
             "email": "{{input.email}}",
-            "waTemplate": "chat/followup",
+            "waTemplate": "owner/setup_tip",
             "variables": {
               "1": "{{input.owner_name}}",
-              "2": "setting up {{input.store_name}}"
+              "2": "{{input.store_name}}"
             },
             "subject": "Your setup checklist for {{input.store_name}}",
             "text": "Hi {{input.owner_name}}, a quick checklist for {{input.store_name}}: 1. Add your products. 2. Link your WhatsApp number. 3. Add payment details and finish business verification. 4. Share your store link. Reply here if you get stuck on any step."
@@ -308,8 +308,8 @@
     ],
     "lists": [],
     "templates": [
-      "chat/followup",
-      "chat/start"
+      "owner/setup_tip",
+      "owner/welcome"
     ],
     "workflows": [],
     "secrets": []

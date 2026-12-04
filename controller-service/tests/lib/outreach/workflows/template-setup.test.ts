@@ -75,8 +75,8 @@ describe('applyChoices', () => {
 
   it('a template needs a pick or a leave; an agent can be created only when the library has it', () => {
     const cod = getWorkflowTemplate('cod-confirm')!.file
-    expect(applyChoices(cod, {}, maps([]), []).unresolved).toEqual([{ kind: 'whatsapp_template', name: 'order/confirmed' }])
-    expect(applyChoices(cod, { 'whatsapp_template:order/confirmed': { use: 'order_confirmed' } }, maps([]), []).graph.nodes.find(n => n.id === 'ask')!.config.template).toBe('order_confirmed')
+    expect(applyChoices(cod, {}, maps([]), []).unresolved).toEqual([{ kind: 'whatsapp_template', name: 'order/cod_confirm' }])
+    expect(applyChoices(cod, { 'whatsapp_template:order/cod_confirm': { use: 'order_confirmed' } }, maps([]), []).graph.nodes.find(n => n.id === 'ask')!.config.template).toBe('order_confirmed')
     const call = getWorkflowTemplate('showcase-call')!.file
     expect(applyChoices(call, { 'agent:showcase-offer': { create: true } }, maps([]), [], new Set(['showcase-offer'])).unresolved).toEqual([])
     expect(applyChoices(call, { 'agent:showcase-offer': { create: true } }, maps([]), [], new Set()).unresolved).toHaveLength(1)

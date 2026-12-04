@@ -180,6 +180,8 @@ export interface LibrarySendInput {
   variables?: Record<string, unknown>
   actor?: string
   sender?: WaSender
+  /** WhatsApp: where the template's URL button goes. */
+  buttonUrl?: string
 }
 
 const SLUG_RE = /^[a-z0-9][a-z0-9_/.-]{0,99}$/i
@@ -211,7 +213,7 @@ export async function sendLibraryTemplate(contactId: string, input: LibrarySendI
     return { ok: true, mode: 'captured', messageId, providerMessageId: null }
   }
   const res = await sendByTemplate({
-    channel: input.channel, slug, to: contact.phone, variables,
+    channel: input.channel, slug, to: contact.phone, variables, ...(!sms && input.buttonUrl ? { buttonUrl: input.buttonUrl } : {}),
     asPlatform: true, audience: senderFor(contact, input.sender), reference: `outreach:${contact.id}`,
   })
   const ok = res.status !== 'failed' && res.status !== 'skipped'

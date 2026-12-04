@@ -28,7 +28,7 @@ const once = (ctx: Parameters<NodeExecutor['execute']>[0], channel: 'whatsapp' |
 export const whatsappTemplate: NodeExecutor = {
   execute: ctx => once(ctx, 'whatsapp', async () => {
     const t0 = new Date(ctx.now.getTime() - 1000)
-    const out = await withSender(ctx.config.from, () => sendTemplate(ctx, 'whatsapp', String(ctx.config.template ?? '').trim(), ctx.config.variables))
+    const out = await withSender(ctx.config.from, () => sendTemplate(ctx, 'whatsapp', String(ctx.config.template ?? '').trim(), ctx.config.variables, ctx.config.buttonUrl))
     if (out.ok) await sent(ctx, t0)
     return fromTool(out)
   }),

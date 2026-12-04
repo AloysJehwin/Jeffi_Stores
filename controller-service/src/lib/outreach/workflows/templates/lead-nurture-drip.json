@@ -4,23 +4,23 @@
   "template": {
     "id": "lead-nurture-drip",
     "name": "Lead nurture drip",
-    "description": "Open with an approved WhatsApp template, wait for a reply and sort it. Interested leads are tagged hot and handed to sales; silent or later leads get a follow-up on WhatsApp or email three days later; everyone else is tagged cold. Needs approved chat/start and chat/followup WhatsApp templates; send the lead's email to include email follow-ups.",
+    "description": "Open with an approved WhatsApp template, wait for a reply and sort it. Interested leads are tagged hot and handed to sales; silent or later leads get a follow-up on WhatsApp or email three days later; everyone else is tagged cold. Needs the approved lead/intro and lead/nurture_followup WhatsApp templates; send the lead's email to include email follow-ups.",
     "category": "Sales",
     "trigger": "trigger.manual",
     "requirements": [
       {
         "kind": "whatsapp_template",
-        "name": "chat/followup"
+        "name": "lead/intro"
       },
       {
         "kind": "whatsapp_template",
-        "name": "chat/start"
+        "name": "lead/nurture_followup"
       }
     ]
   },
   "workflow": {
     "name": "Lead nurture drip",
-    "description": "Open with an approved WhatsApp template, wait for a reply and sort it. Interested leads are tagged hot and handed to sales; silent or later leads get a follow-up on WhatsApp or email three days later; everyone else is tagged cold. Needs approved chat/start and chat/followup WhatsApp templates; send the lead's email to include email follow-ups.",
+    "description": "Open with an approved WhatsApp template, wait for a reply and sort it. Interested leads are tagged hot and handed to sales; silent or later leads get a follow-up on WhatsApp or email three days later; everyone else is tagged cold. Needs the approved lead/intro and lead/nurture_followup WhatsApp templates; send the lead's email to include email follow-ups.",
     "settings": {},
     "graph": {
       "nodes": [
@@ -71,8 +71,10 @@
           "label": "WhatsApp intro",
           "config": {
             "to": "{{input.phone}}",
-            "template": "chat/start",
-            "variables": {}
+            "template": "lead/intro",
+            "variables": {
+              "1": "{{input.business}}"
+            }
           },
           "position": {
             "x": 280,
@@ -184,10 +186,9 @@
             "order": "whatsapp,email",
             "to": "{{input.phone}}",
             "email": "{{input.email}}",
-            "waTemplate": "chat/followup",
+            "waTemplate": "lead/nurture_followup",
             "variables": {
-              "1": "{{input.business}}",
-              "2": "your enquiry"
+              "1": "{{input.business}}"
             },
             "subject": "Following up",
             "text": "Hi {{input.business}}, just following up. Reply here if you would like to go ahead or have any questions."
@@ -454,8 +455,8 @@
     "agents": [],
     "lists": [],
     "templates": [
-      "chat/followup",
-      "chat/start"
+      "lead/intro",
+      "lead/nurture_followup"
     ],
     "workflows": [],
     "secrets": []

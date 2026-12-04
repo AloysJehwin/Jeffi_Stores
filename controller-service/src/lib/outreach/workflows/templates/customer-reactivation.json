@@ -4,7 +4,7 @@
   "template": {
     "id": "customer-reactivation",
     "name": "Customer reactivation",
-    "description": "For every past customer on a list, send an approved follow-up template, sort the reply and let the stock win-back agent talk to anyone interested; others are tagged, questions go to a person. Pick your own list of past customers during setup. Needs the win-back agent and the approved chat/followup WhatsApp template.",
+    "description": "For every past customer on a list, send an approved follow-up template, sort the reply and let the stock win-back agent talk to anyone interested; others are tagged, questions go to a person. Pick your own list of past customers during setup. Needs the win-back agent and the approved customer/winback WhatsApp template.",
     "category": "Sales",
     "trigger": "trigger.list",
     "requirements": [
@@ -18,13 +18,13 @@
       },
       {
         "kind": "whatsapp_template",
-        "name": "chat/followup"
+        "name": "customer/winback"
       }
     ]
   },
   "workflow": {
     "name": "Customer reactivation",
-    "description": "For every past customer on a list, send an approved follow-up template, sort the reply and let the stock win-back agent talk to anyone interested; others are tagged, questions go to a person. Pick your own list of past customers during setup. Needs the win-back agent and the approved chat/followup WhatsApp template.",
+    "description": "For every past customer on a list, send an approved follow-up template, sort the reply and let the stock win-back agent talk to anyone interested; others are tagged, questions go to a person. Pick your own list of past customers during setup. Needs the win-back agent and the approved customer/winback WhatsApp template.",
     "settings": {},
     "graph": {
       "nodes": [
@@ -60,8 +60,10 @@
           "label": "Follow-up message",
           "config": {
             "to": "{{input.phone}}",
-            "template": "chat/followup",
-            "variables": {}
+            "template": "customer/winback",
+            "variables": {
+              "1": "{{input.name}}"
+            }
           },
           "position": {
             "x": 280,
@@ -356,7 +358,7 @@
       "Past customers"
     ],
     "templates": [
-      "chat/followup"
+      "customer/winback"
     ],
     "workflows": [],
     "secrets": []

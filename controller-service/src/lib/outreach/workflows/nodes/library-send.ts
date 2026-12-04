@@ -20,7 +20,7 @@ export function toolFills(channel: 'whatsapp' | 'sms', slug: string, c: Pick<Out
 const plain = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
 
 /** Sends one template on WhatsApp or SMS; the answer has the tools' shape so callers keep fromTool. */
-export async function sendTemplate(ctx: NodeContext, channel: 'whatsapp' | 'sms', slug: string, variables: unknown): Promise<InvokeOutcome> {
+export async function sendTemplate(ctx: NodeContext, channel: 'whatsapp' | 'sms', slug: string, variables: unknown, buttonUrl?: unknown): Promise<InvokeOutcome> {
   const vars = plain(variables)
   if (toolFills(channel, slug, ctx.contact)) {
     if (channel === 'sms') return callTool(ctx, 'sendSms', { template: slug })
@@ -37,7 +37,8 @@ export async function sendTemplate(ctx: NodeContext, channel: 'whatsapp' | 'sms'
     const quota = await sendQuota(ctx.contact.id, 'template', effectiveLimits(), ctx.now)
     if (quota) return { ok: false, status: 403, error: quota }
     const { sendLibraryTemplate } = await import('../../whatsapp')
-    out = await sendLibraryTemplate(ctx.contact.id, { channel, slug, variables: vars, actor: actorOf(ctx) }, ctx.now)
+    const button = typeof buttonUrl === 'string' && buttonUrl.trim() ? buttonUrl.trim() : undefined
+    out = await sendLibraryTemplate(ctx.contact.id, { channel, slug, variables: vars, actor: actorOf(ctx), ...(button ? { buttonUrl: button } : {}) }, ctx.now)
   } catch (e) {
     return { ok: false, status: 400, error: errText(e) }
   }
