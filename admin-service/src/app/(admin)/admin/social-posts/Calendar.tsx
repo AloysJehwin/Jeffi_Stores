@@ -5,14 +5,13 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { Badge, Empty, Section, api, btnGhost } from '@/components/admin/channels/ui'
 import PostGroup from './PostGroup'
+import Agenda from './Agenda'
 import { CalendarGridLoading } from './loading-parts'
 import { ExportButton } from '@/components/admin/export/ExportButton'
-import { STATUS_TONE, groupPosts, label, type Post } from './shared'
+import { useIsMobile } from '@/hooks/useIsMobile'
+import { STATUS_TONE, dayKey, groupPosts, label, type Post } from './shared'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-// Phone cells are too narrow for text: a post shows as a dot, tapping the day lists it below.
-const DOT = { red: 'bg-red-500', amber: 'bg-amber-500', green: 'bg-green-500', blue: 'bg-blue-500', muted: 'bg-foreground-muted' }
-const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
 
 /** Monday-start grid covering the month. */
 function monthGrid(month: Date): Date[] {
@@ -22,7 +21,8 @@ function monthGrid(month: Date): Date[] {
   return Array.from({ length: cells }, (_, i) => new Date(month.getFullYear(), month.getMonth(), 1 - offset + i))
 }
 
-export default function Calendar({ reloadKey }: { reloadKey: number }) {
+export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAdd?: (at: string) => void }) {
+  const phone = useIsMobile()
   const [view, setView] = useState<'month' | 'list'>('month')
   const [month, setMonth] = useState(() => {
     const d = new Date()
@@ -69,11 +69,11 @@ export default function Calendar({ reloadKey }: { reloadKey: number }) {
       action={
         <div className="flex flex-wrap items-center gap-2">
           <IconButton icon={ChevronLeft} label="Previous month" onClick={() => shift(-1)} />
-          <button type="button" className={btnGhost} onClick={() => setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1))}>
+          <button type="button" className={`${btnGhost} max-md:relative max-md:hit-44`} onClick={() => setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1))}>
             Today
           </button>
           <IconButton icon={ChevronRight} label="Next month" onClick={() => shift(1)} />
-          <div className="flex h-control w-fit gap-0.5 p-0.5 bg-surface border border-border-default rounded-lg">
+          <div className="flex max-md:hidden h-control w-fit gap-0.5 p-0.5 bg-surface border border-border-default rounded-lg">
             {(['month', 'list'] as const).map(v => (
               <button
                 key={v}
@@ -96,6 +96,8 @@ export default function Calendar({ reloadKey }: { reloadKey: number }) {
         <p className="text-sm text-red-500">{error}</p>
       ) : !posts ? (
         <CalendarGridLoading />
+      ) : phone ? (
+        <Agenda key={month.getTime()} month={month} byDay={byDay} onChange={reload} onAdd={onAdd} />
       ) : view === 'list' ? (
         groups.length ? (
           <div className="space-y-3">
@@ -133,7 +135,6 @@ export default function Calendar({ reloadKey }: { reloadKey: number }) {
                         const platforms = g.map(p => label(p.platform)).join(', ')
                         return (
                           <span key={g[0].group_id ?? g[0].id} className="block min-w-0 text-[11px] leading-tight sm:truncate" title={`${time} ${platforms}`}>
-                            <span className={`block h-1.5 w-1.5 rounded-full sm:hidden ${DOT[STATUS_TONE[g[0].status] ?? 'muted']}`} />
                             <span className="hidden sm:inline">
                               <Badge tone={STATUS_TONE[g[0].status]}>{time}</Badge> {platforms}
                             </span>

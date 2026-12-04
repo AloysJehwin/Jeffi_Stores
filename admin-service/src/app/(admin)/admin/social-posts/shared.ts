@@ -115,6 +115,9 @@ export const APPROVAL_TONE: Record<string, Tone> = { pending: 'amber', approved:
 
 export const EDITABLE = new Set(['draft', 'pending', 'failed', 'cancelled'])
 
+/** Local calendar day of a date, for grouping posts. */
+export const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+
 /** Posts that share a group (one compose to several networks) together, in input order. */
 export function groupPosts(posts: Post[]): Post[][] {
   const out = new Map<string, Post[]>()
