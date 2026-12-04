@@ -29,7 +29,8 @@ function SheetsActions({ exportKey, options, context, disabled, ready }: Props &
   useEffect(() => {
     let live = true
     gcall<{ sheet: SheetLink | null }>(url).then(
-      d => live && setSheet(d.sheet ?? null),
+      // A sheet a write already set wins over a load that answers after it.
+      d => live && setSheet(s => s ?? d.sheet ?? null),
       () => {}
     )
     return () => {

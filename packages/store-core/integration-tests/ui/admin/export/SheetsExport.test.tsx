@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
 const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() }
@@ -12,11 +12,12 @@ const options: ExportOptions = { format: 'csv', scope: 'all', columns: ['a'], fi
 const sheet = { spreadsheetId: 's1', title: 'Orders', url: 'https://docs.google.com/spreadsheets/d/s1/edit', rowCount: 3, refreshedAt: '2026-12-04T10:00:00Z' }
 const fetchMock = vi.fn()
 const reply = (body: unknown) => new Response(JSON.stringify(body), { status: 200 })
+const drive = { configured: true, connected: true, email: null, features: { sheets: true, drive: false, docs: false }, canManage: true }
 
 beforeEach(() => {
   vi.clearAllMocks()
   fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
-    if (url === '/api/admin/drive/google') return reply({ configured: true, connected: true, email: null, features: { sheets: true, drive: false, docs: false }, canManage: true })
+    if (url === '/api/admin/drive/google') return reply(drive)
     return reply(init?.method ? { sheet } : { sheet: null })
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -32,5 +33,20 @@ describe('SheetsExport', () => {
     expect(sent).toMatchObject({ mode: 'new', options: { columns: ['a'] } })
     expect(await screen.findByRole('button', { name: /Refresh sheet/ })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Open sheet/ })).toHaveAttribute('href', sheet.url)
+  })
+
+  it('keeps the created sheet when the first load answers after the export', async () => {
+    let answer = () => {}
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url === '/api/admin/drive/google') return reply(drive)
+      if (init?.method) return reply({ sheet })
+      await new Promise<void>(r => (answer = r))
+      return reply({ sheet: null })
+    })
+    render(<SheetsExport exportKey="orders" options={options} context={{}} />)
+    fireEvent.click(await screen.findByRole('button', { name: /Export to Google Sheets/ }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalled())
+    await act(async () => answer())
+    expect(screen.getByRole('button', { name: /Refresh sheet/ })).toBeInTheDocument()
   })
 })

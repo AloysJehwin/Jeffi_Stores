@@ -48055,8 +48055,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/admin/export/SheetsExport.test.tsx": {
-    "mtime": 1796353943.8402216,
-    "ast_hash": "49907d5ada4521563d21705b06ae9b53",
+    "mtime": 1796378652.1266541,
+    "ast_hash": "12db4f54a86ef6924a52413331ebed31",
     "semantic_hash": ""
   },
   "packages/store-core/integration-tests/ui/admin/google-docs/GoogleDocsActions.test.tsx": {
@@ -48125,8 +48125,8 @@
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/export/SheetsExport.tsx": {
-    "mtime": 1796332000.2071097,
-    "ast_hash": "bb92d7b890a48f2fb55fe6b13d37c0bc",
+    "mtime": 1796378656.2332191,
+    "ast_hash": "ca047ea80bf544257fd5eba627a1d9fe",
     "semantic_hash": ""
   },
   "packages/store-core/src/components/admin/google-docs/GoogleDocsActions.tsx": {
