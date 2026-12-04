@@ -83,7 +83,9 @@ export default function AccessGrantsClient({ initial, canWrite = true }: { initi
   }, [initial, load])
 
   async function act(g: Grant, action: 'approve' | 'reject' | 'revoke') {
+    // Approve asks for a passkey or authenticator on its own.
     if (action === 'revoke' && !(await confirm({ title: 'Revoke access?', message: `${g.user_name || g.user_email} loses ${g.connector} access to ${g.target}.`, confirmLabel: 'Revoke', variant: 'danger' }))) return
+    if (action === 'reject' && !(await confirm({ title: 'Reject request?', message: `${g.user_name || g.user_email} does not get ${g.connector} access to ${g.target}.`, confirmLabel: 'Reject', variant: 'danger' }))) return
     setBusy(g.id)
     const r = await fetch(`/api/controller/team/grants/${g.id}`, { method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) })
     const d = await r.json().catch(() => ({}))

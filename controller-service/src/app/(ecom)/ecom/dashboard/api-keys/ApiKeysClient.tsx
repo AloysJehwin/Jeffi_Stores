@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ExternalLink, KeyRound } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import { REVIEW_TIME } from '@controller/lib/ecom/console-copy'
 import { SandTableLoading } from '../_components/Skeleton'
 import { Card } from '../_components/Card'
@@ -25,6 +26,7 @@ const LABEL = { messaging: 'Messaging', documents: 'Documents' } as const
 // the Services page only, where the business verification is checked first.
 export default function ApiKeysClient({ services, approved, docsUrl }: { services: { messaging: boolean; documents: boolean }; approved: boolean; docsUrl: string }) {
   const { showToast } = useToast()
+  const confirm = useConfirm()
   const [keys, setKeys] = useState<Key[] | null>(null)
   const [name, setName] = useState('')
   const [scopes, setScopes] = useState<string[]>(SCOPES.filter(([, , s]) => !s || services[s]).map(([k]) => k))
@@ -41,8 +43,9 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
     setBusy(false)
     if (r.ok) { setCreated(d.key); setName(''); load() } else showToast(d.error || 'Could not create the key. Try again.', 'error')
   }
-  async function revoke(id: string) {
-    await fetch(`/api/ecom/api-keys/${id}`, { method: 'DELETE' }); load()
+  async function revoke(k: Key) {
+    if (!(await confirm({ title: 'Revoke key?', message: `Apps using ${k.name} (${k.key_prefix}…) stop working at once.`, confirmLabel: 'Revoke', variant: 'danger' }))) return
+    await fetch(`/api/ecom/api-keys/${k.id}`, { method: 'DELETE' }); load()
   }
   const other: 'messaging' | 'documents' = services.messaging ? 'documents' : 'messaging'
   const noService = !services.messaging && !services.documents
@@ -98,7 +101,7 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
           </EmptyState>
         ) : (
           <div className="-mx-6 -mb-6 overflow-x-auto"><table className="w-full text-sm min-w-[640px]"><thead className="org-sand text-foreground-secondary"><tr>{KEY_COLUMNS.map(h => <th key={h} className="px-6 py-2 text-left text-xs font-semibold">{h}</th>)}</tr></thead>
-            <tbody className="divide-y divide-border-default">{keys.map(k => <tr key={k.id} className={k.status === 'revoked' ? 'opacity-50' : ''}><td className="px-6 py-2.5 font-medium">{k.name}</td><td className="px-6 py-2.5 font-mono text-xs">{k.key_prefix}…</td><td className="px-6 py-2.5 text-xs text-foreground-secondary">{k.scopes.length} scopes</td><td className="px-6 py-2.5 text-xs">{k.requests_30d} req · ₹{(Number(k.spend_paise_30d) / 100).toFixed(2)}</td><td className="px-6 py-2.5 text-xs text-foreground-secondary">{k.last_used_at ? new Date(k.last_used_at).toLocaleString('en-IN') : '—'}</td><td className="px-6 py-2.5 text-right">{k.status === 'active' ? <button onClick={() => revoke(k.id)} className="text-xs text-[#8a2e1f] hover:underline">Revoke</button> : <span className="text-xs">Revoked</span>}</td></tr>)}</tbody></table></div>
+            <tbody className="divide-y divide-border-default">{keys.map(k => <tr key={k.id} className={k.status === 'revoked' ? 'opacity-50' : ''}><td className="px-6 py-2.5 font-medium">{k.name}</td><td className="px-6 py-2.5 font-mono text-xs">{k.key_prefix}…</td><td className="px-6 py-2.5 text-xs text-foreground-secondary">{k.scopes.length} scopes</td><td className="px-6 py-2.5 text-xs">{k.requests_30d} req · ₹{(Number(k.spend_paise_30d) / 100).toFixed(2)}</td><td className="px-6 py-2.5 text-xs text-foreground-secondary">{k.last_used_at ? new Date(k.last_used_at).toLocaleString('en-IN') : '—'}</td><td className="px-6 py-2.5 text-right">{k.status === 'active' ? <button onClick={() => revoke(k)} className="text-xs text-[#8a2e1f] hover:underline">Revoke</button> : <span className="text-xs">Revoked</span>}</td></tr>)}</tbody></table></div>
         )}
       </Card>
       <p className="text-sm text-foreground-secondary">
