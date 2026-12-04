@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Check, Download, Eye, Mail, X } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
@@ -50,6 +51,12 @@ export default function InvoicesMobileList({
 }: Props) {
   const [selected, setSelected] = useState<Invoice | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
+  const confirm = useConfirm()
+
+  async function cancelInvoice(inv: Invoice) {
+    if (!(await confirm({ title: 'Cancel Invoice', message: `Cancel invoice ${inv.invoice_number}? This action cannot be undone.`, confirmLabel: 'Cancel Invoice', cancelLabel: 'Keep', variant: 'danger' }))) return
+    onCancel(inv)
+  }
 
   function viewHref(inv: Invoice) {
     return ap(inv.source === 'cash_sale' ? `/admin/cash-sale/${inv.id}/view` : `/admin/invoices/${inv.id}/view`)
@@ -91,7 +98,7 @@ export default function InvoicesMobileList({
           icon: <X className="w-4 h-4" />,
           danger: true,
           disabled: cancellingId === inv.id,
-          onSelect: () => onCancel(inv),
+          onSelect: () => cancelInvoice(inv),
         })
       }
     }
