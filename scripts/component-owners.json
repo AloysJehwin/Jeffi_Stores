@@ -1361,6 +1361,7 @@
   "packages/store-core/src/lib/integrations/resolve.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/integrations/stock-keys.ts": ["admin"],
   "packages/store-core/src/lib/integrations/test-connection.ts": ["controller","admin"],
+  "packages/store-core/src/lib/k8s/baseline.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/k8s/client.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/k8s/node-user-data.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/k8s/tenant-compute.ts": ["controller","storefront","admin","business","showcase"],

@@ -2,8 +2,12 @@ import { dedicatedNodeName, tenantNamespace } from '@/lib/provisioning/tiers'
 import { legacySpecFor } from '@/lib/compute/legacy'
 import { NODE_DB_MAX_CONNECTIONS, POD_RESOURCES, REDIS_RESOURCES, redisSize } from '@/lib/compute/presets'
 import { activeServices, type ComputeSpec, type ServiceName, type ServiceSpec, type StoreLayout } from '@/lib/compute/spec'
-import { nodeTier, surges } from '@/lib/compute/validate'
+import { nodeTier } from '@/lib/compute/validate'
 import { STORE_ROLES, type ServiceRole } from '@/lib/service-routing'
+import {
+  CONTAINER_SECURITY, DB_CONTAINER_SECURITY, DB_POD_SECURITY, podSecurity, REDIS_SECURITY, rollout, scaling,
+  TELEMETRY_ENV_FROM, TENANT_PRIORITY_CLASS,
+} from './baseline'
 import type { K8sObject } from './client'
 import { DB_READY_LABEL } from './node-user-data'
 import { EDGE_NS, hostMatch, PRIORITY_BAND, trafficRoutes, type HostGroup } from './traefik-routes'
@@ -50,6 +54,7 @@ export interface TenantWorkloadInput {
   storeSecret?: string // Secrets Manager id for the store's app pods (default: the platform's)
   dbPassword?: string // node-mode Postgres password (tenant-db-secret.ts); without it the Secret is rendered with none
   platform?: PlatformLink // how the pods reach the platform; default: today's (AWS)
+  nodeDbBaseline?: boolean // node-mode stores: priority classes and database hardening; restarts the database
 }
 
 /**
@@ -176,12 +181,15 @@ const spread = (slug: string, app: string, nodes: number) =>
     : {}
 
 
-const podBase = (place: ReturnType<typeof placement>, grace: number) => ({
+type Priority = { priorityClassName?: string }
+
+const podBase = (place: ReturnType<typeof placement>, grace: number, priority: Priority) => ({
   ...place,
+  ...priority,
   automountServiceAccountToken: false,
   imagePullSecrets: [{ name: 'regcred' }],
   terminationGracePeriodSeconds: grace,
-  securityContext: { runAsUser: 1001, runAsGroup: 1001, fsGroup: 1001 },
+  securityContext: podSecurity(1001),
 })
 const volumeMounts = [
   { name: 'certs', mountPath: '/app/certs', readOnly: true },
@@ -193,7 +201,7 @@ const volumes = [
   { name: 'tmp', emptyDir: { sizeLimit: '256Mi' } },
 ]
 
-function serviceDeployment(slug: string, ns: string, service: BackingService, spec: ServiceSpec, image: string, place: ReturnType<typeof placement>, nodes: number, poolEnv: { name: string; value: string }[], dbEnv: EnvVar[], link: PlatformLink): K8sObject {
+function serviceDeployment(slug: string, ns: string, service: BackingService, spec: ServiceSpec, image: string, place: ReturnType<typeof placement>, nodes: number, poolEnv: { name: string; value: string }[], dbEnv: EnvVar[], link: PlatformLink, priority: Priority): K8sObject {
   const s = SERVICES[service]
   const res = POD_RESOURCES[service][spec.size]
   const lbl = labels(slug, s.app, service)
@@ -210,7 +218,7 @@ function serviceDeployment(slug: string, ns: string, service: BackingService, sp
       ? [{ name: 'MESSAGING_URL', value: `http://${tenantServiceName(slug, 'messaging')}:${SERVICES.messaging.port}` }]
       : []),
   ]
-  const probe = { httpGet: { path: '/healthz', port: 'http' } }
+  const probe = (path: string) => ({ httpGet: { path, port: 'http' } })
   return {
     apiVersion: 'apps/v1',
     kind: 'Deployment',
@@ -223,7 +231,7 @@ function serviceDeployment(slug: string, ns: string, service: BackingService, sp
       template: {
         metadata: { labels: lbl },
         spec: {
-          ...podBase(place, 30),
+          ...podBase(place, 30, priority),
           ...spread(slug, s.app, nodes),
           containers: [
             {
@@ -231,12 +239,13 @@ function serviceDeployment(slug: string, ns: string, service: BackingService, sp
               image,
               ports: [{ name: 'http', containerPort: s.port }],
               env,
-              ...(sec.envFrom && { envFrom: sec.envFrom }),
+              envFrom: [TELEMETRY_ENV_FROM, ...(sec.envFrom ?? [])],
               resources: res,
-              startupProbe: { ...probe, periodSeconds: 5, failureThreshold: 24 },
-              readinessProbe: { ...probe, periodSeconds: 10, timeoutSeconds: 5 },
-              livenessProbe: { ...probe, periodSeconds: 20, timeoutSeconds: 5 },
+              startupProbe: { ...probe('/healthz'), periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 24 },
+              readinessProbe: { ...probe('/readyz'), periodSeconds: 10, timeoutSeconds: 5 },
+              livenessProbe: { ...probe('/healthz'), periodSeconds: 20, timeoutSeconds: 5 },
               lifecycle: { preStop: { exec: { command: ['sleep', '5'] } } },
+              securityContext: CONTAINER_SECURITY,
               volumeMounts,
             },
           ],
@@ -245,40 +254,6 @@ function serviceDeployment(slug: string, ns: string, service: BackingService, sp
       },
     },
   }
-}
-
-// The storefront, and services with spare copies, surge a pod on a rollout; a single-copy back-office
-// service restarts in place (validate.ts counts the same), so small servers need no room for it.
-const rollout = (k: ServiceName, s: ServiceSpec) =>
-  surges(k, s)
-    ? { type: 'RollingUpdate', rollingUpdate: { maxUnavailable: s.replicas > 1 ? 1 : 0, maxSurge: 1 } }
-    : { type: 'RollingUpdate', rollingUpdate: { maxUnavailable: 1, maxSurge: 0 } }
-
-// A PDB once a service runs two copies, and an HPA (on CPU) when it may grow past its copies.
-function scaling(ns: string, name: string, match: Record<string, string>, svc: ServiceSpec): K8sObject[] {
-  const out: K8sObject[] = []
-  if (svc.replicas > 1) {
-    out.push({
-      apiVersion: 'policy/v1',
-      kind: 'PodDisruptionBudget',
-      metadata: { name, namespace: ns },
-      spec: { minAvailable: 1, selector: { matchLabels: match } },
-    })
-  }
-  if (svc.maxReplicas > svc.replicas) {
-    out.push({
-      apiVersion: 'autoscaling/v2',
-      kind: 'HorizontalPodAutoscaler',
-      metadata: { name, namespace: ns },
-      spec: {
-        scaleTargetRef: { apiVersion: 'apps/v1', kind: 'Deployment', name },
-        minReplicas: svc.replicas,
-        maxReplicas: svc.maxReplicas,
-        metrics: [{ type: 'Resource', resource: { name: 'cpu', target: { type: 'Utilization', averageUtilization: 70 } } }],
-      },
-    })
-  }
-  return out
 }
 
 const ROOT_DOMAIN = process.env.PLATFORM_ROOT_DOMAIN || 'jeffistores.in'
@@ -298,6 +273,7 @@ function appDeployment(a: {
   dbEnv: EnvVar[]
   secret: string
   link: PlatformLink
+  priority: Priority
 }): K8sObject {
   const res = POD_RESOURCES[a.sizeOf][a.svc.size]
   const sec = secretEnv(a.link, a.secret, a.secret !== 'jeffi/production' ? 'jeffi/production' : undefined)
@@ -318,7 +294,7 @@ function appDeployment(a: {
       template: {
         metadata: { labels: lbl },
         spec: {
-          ...podBase(a.place, 60),
+          ...podBase(a.place, 60, a.priority),
           ...spread(a.slug, app, a.nodes),
           containers: [
             {
@@ -344,12 +320,13 @@ function appDeployment(a: {
                 { name: 'REDIS_PASSWORD', valueFrom: { secretKeyRef: { name: 'redis', key: 'password' } } },
                 { name: 'REDIS_URL', value: 'redis://:$(REDIS_PASSWORD)@redis:6379' },
               ],
-              ...(sec.envFrom && { envFrom: sec.envFrom }),
+              envFrom: [TELEMETRY_ENV_FROM, ...(sec.envFrom ?? [])],
               resources: res,
-              startupProbe: { ...probe('/api/health'), periodSeconds: 5, failureThreshold: 36 },
+              startupProbe: { ...probe('/api/health'), periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 36 },
               readinessProbe: { ...probe('/api/ready'), periodSeconds: 10, timeoutSeconds: 5 },
               livenessProbe: { ...probe('/api/health'), periodSeconds: 20, timeoutSeconds: 5 },
               lifecycle: { preStop: { exec: { command: ['sleep', '10'] } } },
+              securityContext: CONTAINER_SECURITY,
               volumeMounts,
             },
           ],
@@ -382,6 +359,8 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
   const poolEnv = input.dbPoolMax ? [{ name: 'DB_POOL_MAX', value: String(input.dbPoolMax) }] : []
   const nodeDb = spec.db.mode === 'node'
   const dbEnv = nodeDb ? nodeDbEnv(slug) : []
+  // Priority ranks who is evicted first: a node-mode store's apps take a class only when its database does too.
+  const priority: Priority = !nodeDb || input.nodeDbBaseline ? { priorityClassName: TENANT_PRIORITY_CLASS } : {}
   const image = (s: TenantService) => input.images?.[s] || DEFAULT_IMAGES[s]
   const link = input.platform ?? DEFAULT_PLATFORM_LINK
   // The store apps' narrower secret; the old all-in-one app keeps the platform's.
@@ -458,6 +437,9 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
           metadata: { labels: { app: 'redis', 'jeffi.io/tenant': slug } },
           spec: {
             ...place,
+            ...priority,
+            automountServiceAccountToken: false,
+            securityContext: REDIS_SECURITY,
             containers: [
               {
                 name: 'redis',
@@ -478,6 +460,7 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
                 resources: { requests: REDIS_RESOURCES.requests, limits: { memory: `${redis.limitMib}Mi` } },
                 readinessProbe: { ...redisPing, periodSeconds: 10 },
                 livenessProbe: { ...redisPing, periodSeconds: 20, failureThreshold: 3 },
+                securityContext: CONTAINER_SECURITY,
               },
             ],
           },
@@ -493,23 +476,23 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
   ]
 
   for (const a of apps) {
-    objs.push(appDeployment({ slug, ns, ...a, place, nodes, poolEnv, dbEnv, secret: a.role ? secret : 'jeffi/production', link }), appService(ns, slug, a.name, a.role))
-    objs.push(...scaling(ns, a.name, selector(slug, appLabel(a.role)), a.svc))
+    objs.push(appDeployment({ slug, ns, ...a, place, nodes, poolEnv, dbEnv, secret: a.role ? secret : 'jeffi/production', link, priority }), appService(ns, slug, a.name, a.role))
+    objs.push(...scaling(ns, a.name, selector(slug, appLabel(a.role)), a.svc, mem(POD_RESOURCES[a.sizeOf][a.svc.size].limits.memory)))
   }
 
   for (const { k: service, svc: s } of backing) {
     const b = SERVICES[service]
-    objs.push(serviceDeployment(slug, ns, service, s, image(service), place, nodes, poolEnv, dbEnv, link), {
+    objs.push(serviceDeployment(slug, ns, service, s, image(service), place, nodes, poolEnv, dbEnv, link, priority), {
       apiVersion: 'v1',
       kind: 'Service',
       metadata: { name: tenantServiceName(slug, service), namespace: ns },
       spec: { selector: selector(slug, b.app), ports: [{ name: 'http', port: b.port, targetPort: 'http' }] },
     })
-    objs.push(...scaling(ns, tenantServiceName(slug, service), selector(slug, b.app), s))
+    objs.push(...scaling(ns, tenantServiceName(slug, service), selector(slug, b.app), s, mem(POD_RESOURCES[service][s.size].limits.memory)))
   }
 
   // Node mode: the store's Postgres on its own server, on the database disk.
-  if (nodeDb) objs.push(...postgresWorkload(slug, ns, place, input.dbPassword))
+  if (nodeDb) objs.push(...postgresWorkload(slug, ns, place, input.dbPassword, input.nodeDbBaseline))
 
   objs.push({
     apiVersion: 'networking.k8s.io/v1',
@@ -607,7 +590,7 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
 // Postgres reads it once, when it initialises an empty data directory.
 const PG_UID = 999
 
-function postgresWorkload(slug: string, ns: string, place: ReturnType<typeof placement>, dbPassword?: string): K8sObject[] {
+function postgresWorkload(slug: string, ns: string, place: ReturnType<typeof placement>, dbPassword?: string, harden?: boolean): K8sObject[] {
   const name = postgresName(slug)
   const lbl = { app: name, 'jeffi.io/tenant': slug, 'jeffi.io/service': 'postgres' }
   const dataMount = { name: 'data', mountPath: '/var/lib/postgresql/data' }
@@ -646,6 +629,7 @@ function postgresWorkload(slug: string, ns: string, place: ReturnType<typeof pla
             tolerations: place.tolerations,
             automountServiceAccountToken: false,
             terminationGracePeriodSeconds: 60,
+            ...(harden && { priorityClassName: TENANT_PRIORITY_CLASS, securityContext: DB_POD_SECURITY }),
             initContainers: [
               {
                 name: 'tls-init',
@@ -660,6 +644,7 @@ function postgresWorkload(slug: string, ns: string, place: ReturnType<typeof pla
               {
                 name: 'postgres',
                 image: 'pgvector/pgvector:pg16',
+                ...(harden && { securityContext: DB_CONTAINER_SECURITY }),
                 args: [
                   '-c', 'ssl=on',
                   '-c', 'ssl_cert_file=/var/lib/postgresql/data/server.crt',
