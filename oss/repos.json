@@ -37,7 +37,7 @@
         "scripts/admin-manifest/", "scripts/dev-router.ts", "scripts/site-themes/",
         "scripts/onboarding.mjs", "scripts/dev-profile.mjs", "scripts/dev/",
         "database/", "tests/", "vendor/", "certs/", "deploy/load-secrets.mjs",
-        "scripts/check-conventions.mjs", "scripts/graphify.mjs", "scripts/install-hooks.mjs", "scripts/lib/changes.mjs", "scripts/lib/graph-cut.mjs"
+        "scripts/check-conventions.mjs", "scripts/graphify.mjs", "scripts/install-hooks.mjs", "scripts/lib/changes.mjs", "scripts/lib/graph-cut.mjs", "scripts/lib/graphify-run.py"
       ],
       "managed": ["oss/", "CLAUDE.md"],
       "retired": [".prettierrc.json", ".prettierignore"],
