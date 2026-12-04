@@ -61,7 +61,7 @@ export async function applyStatus(id: string, status: string, o: { code?: string
 /** Dev has no public status callback: poll Twilio for recent sends, backing off as they age. */
 export function startDeliverySync(log: (m: string) => void, scope: ServiceScope) {
   if (callbacksEnabled()) return
-  const sweep = async () => {
+  const sweep = onlyLeader(async () => {
     const w = scopeSql(scope, 'tenant_id', 1)
     const rows = await db.query<{ id: string; provider_ref: string }>(
       `SELECT id, provider_ref FROM messages
@@ -76,9 +76,7 @@ export function startDeliverySync(log: (m: string) => void, scope: ServiceScope)
         log(`delivery sync ${r.id}: ${e?.message}`)
       }
     }
-  }
-  const tick = onlyLeader(sweep)
-  const run = () => tick().catch(e => log(`delivery sync: ${e?.message}`))
-  setInterval(run, 60_000).unref()
-  run()
+  })
+  setInterval(() => sweep().catch(e => log(`delivery sync: ${e?.message}`)), 60_000).unref()
+  sweep().catch(e => log(`delivery sync: ${e?.message}`))
 }
