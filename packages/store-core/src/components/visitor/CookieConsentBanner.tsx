@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import Toggle from '@/components/ui/Toggle'
@@ -119,6 +120,7 @@ export default function CookieConsentBanner() {
 
 /** Reopens the consent banner. Renders nothing on stores without a Google tag. */
 export function CookieSettingsLink({ className }: { className?: string }) {
+  const t = useTranslations('storefront.chrome')
   const [enabled, setEnabled] = useState(false)
   useEffect(() => {
     setEnabled(!!(window as unknown as { jeffiConsent?: boolean }).jeffiConsent)
@@ -130,7 +132,7 @@ export function CookieSettingsLink({ className }: { className?: string }) {
       onClick={() => window.dispatchEvent(new Event(OPEN_COOKIE_SETTINGS_EVENT))}
       className={className}
     >
-      Cookie settings
+      {t('footer.cookieSettings')}
     </button>
   )
 }

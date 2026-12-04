@@ -1,0 +1,47 @@
+{
+  "nav": {
+    "home": "હોમ",
+    "products": "પ્રોડક્ટ",
+    "categories": "શ્રેણીઓ",
+    "about": "અમારા વિશે",
+    "support": "સહાય",
+    "contact": "સંપર્ક કરો",
+    "policies": "નીતિઓ",
+    "privacy": "ગોપનીયતા"
+  },
+  "columns": {
+    "shop": "ખરીદી",
+    "help": "મદદ",
+    "policies": "નીતિઓ"
+  },
+  "header": {
+    "wishlist": "વિશલિસ્ટ",
+    "wishlistCount": "વિશલિસ્ટ, {count} આઇટમ",
+    "openMenu": "મેનૂ ખોલો",
+    "openMenuInCart": "મેનૂ ખોલો, કાર્ટમાં {count}"
+  },
+  "cart": {
+    "label": "કાર્ટ",
+    "labelCount": "કાર્ટ, {count} આઇટમ"
+  },
+  "menu": {
+    "title": "મેનૂ",
+    "close": "મેનૂ બંધ કરો",
+    "main": "મુખ્ય",
+    "byCategory": "શ્રેણી પ્રમાણે ખરીદો",
+    "allCategories": "બધી શ્રેણીઓ"
+  },
+  "account": {
+    "login": "લૉગ ઇન",
+    "signUp": "સાઇન અપ",
+    "menu": "એકાઉન્ટ મેનૂ",
+    "account": "મારું એકાઉન્ટ",
+    "orders": "મારા ઑર્ડર",
+    "logout": "લૉગ આઉટ"
+  },
+  "footer": {
+    "links": "લિંક્સ",
+    "rights": "© {year} {name}. સર્વાધિકાર સુરક્ષિત.",
+    "cookieSettings": "કુકી સેટિંગ્સ"
+  }
+}

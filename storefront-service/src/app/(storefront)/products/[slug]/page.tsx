@@ -29,7 +29,7 @@ import CustomersAlsoViewed from '@/components/visitor/pdp/CustomersAlsoViewed'
 import { getApprovedReviewSummary } from '@/lib/shared/review-summary'
 import { PDP_REVIEWS_ID } from '@/components/visitor/pdp/pdp'
 import { round2 } from '@/lib/catalog/gst'
-import { siteOrigin } from '@/app-shell/site-origin'
+import { storeAlternates } from '@/lib/i18n/alternates'
 import { breadcrumbJsonLd, ldJson } from '@/lib/catalog/listing-seo'
 import { loadProductFaqs, loadProductMedia, mediaStructuredData, resolveImageUrls, resolveMedia } from '@/lib/catalog/product-media'
 import ProductInfoSections, { faqJsonLd } from '@/components/visitor/pdp/ProductInfoSections'
@@ -133,7 +133,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   return {
     title: `${product.name} | ${identity.name}`,
-    alternates: { canonical: `${await siteOrigin()}/products/${product.slug}` },
+    alternates: await storeAlternates(`/products/${product.slug}`),
     description: product.description?.slice(0, 160) || `Buy ${product.name} at ${identity.name}`,
     openGraph: {
       title: product.name,

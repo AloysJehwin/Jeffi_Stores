@@ -26,7 +26,8 @@ CREATE TABLE IF NOT EXISTS public.controller_users (
     suspended_at timestamp with time zone,
     removed_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    preferred_locale character varying(10)
 );
 
 -- A role's preset as an administrator edited it (a JSON array from the controller scope catalog). No row = the built-in

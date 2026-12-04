@@ -1,6 +1,8 @@
 'use client'
 
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import LocaleLink from '@/components/i18n/LocaleLink'
+import { useChromeLabels } from './chrome-labels'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { CookieSettingsLink } from './CookieConsentBanner'
 import { DEFAULT_FOOTER_COLUMNS } from '@/lib/site/chrome-types'
@@ -13,8 +15,11 @@ const link =
 /** Storefront footer: links, contact, policies and copyright. Pads itself for the home indicator and any fixed bottom bar. */
 export default function Footer({ cookieConsent = false, photoCredits }: { cookieConsent?: boolean; photoCredits?: StockCredit[] }) {
   const { identity, storefront, chrome } = useStoreConfig()
+  const t = useTranslations('storefront.chrome')
+  const labels = useChromeLabels()
   // Site Builder's footer columns when set; the cookie settings link rides in the last column.
-  const groups = chrome?.footer?.columns.length ? chrome.footer.columns : DEFAULT_FOOTER_COLUMNS
+  const columns = chrome?.footer?.columns.length ? chrome.footer.columns : DEFAULT_FOOTER_COLUMNS
+  const groups = columns.map(g => ({ title: labels.column(g.title), links: g.links.map(labels.link) }))
   const initials =
     identity.name
       .split(/\s+/)
@@ -52,14 +57,14 @@ export default function Footer({ cookieConsent = false, photoCredits }: { cookie
 
           <div className={`grid gap-3 sm:gap-12 ${groups.length >= 4 ? 'grid-cols-2 sm:grid-cols-4' : groups.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
             {groups.map((g, gi) => (
-              <nav key={`${g.title}:${gi}`} aria-label={g.title || 'Links'} className="min-w-0">
+              <nav key={`${g.title}:${gi}`} aria-label={g.title || t('footer.links')} className="min-w-0">
                 <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-gray-400 sm:mb-1">{g.title}</p>
                 <ul>
                   {g.links.map((l, li) => (
                     <li key={`${l.href}:${li}`}>
-                      <Link href={l.href} className={link}>
+                      <LocaleLink href={l.href} className={link}>
                         {l.label}
-                      </Link>
+                      </LocaleLink>
                     </li>
                   ))}
                   {gi === groups.length - 1 && cookieConsent && (
@@ -75,7 +80,7 @@ export default function Footer({ cookieConsent = false, photoCredits }: { cookie
 
         <div className="border-t border-gray-700 mt-2 pt-2 sm:mt-5 sm:pt-3">
           <p className="text-gray-400 text-[10px] sm:text-xs text-center lg:text-left">
-            {chrome?.footer?.note ?? `© ${new Date().getFullYear()} ${identity.name}. All rights reserved.`}
+            {chrome?.footer?.note ?? t('footer.rights', { year: new Date().getFullYear(), name: identity.name })}
           </p>
           <PhotoCredits credits={photoCredits} className="mt-1 text-gray-400 text-[10px] sm:text-xs text-center lg:text-left" linkClassName="underline underline-offset-2 hover:text-accent-400" />
         </div>

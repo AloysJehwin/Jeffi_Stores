@@ -1,0 +1,51 @@
+{
+  "language": "Language",
+  "theme": {
+    "label": "Theme",
+    "toLight": "Switch to light mode",
+    "toDark": "Switch to dark mode"
+  },
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "add": "Add",
+    "remove": "Remove",
+    "close": "Close",
+    "back": "Back",
+    "next": "Next",
+    "submit": "Submit",
+    "search": "Search",
+    "retry": "Try again",
+    "confirm": "Confirm",
+    "continue": "Continue",
+    "clear": "Clear",
+    "viewAll": "View all"
+  },
+  "status": {
+    "loading": "Loading...",
+    "saving": "Saving...",
+    "saved": "Saved",
+    "pending": "Pending",
+    "processing": "Processing",
+    "completed": "Completed",
+    "cancelled": "Cancelled",
+    "failed": "Failed",
+    "active": "Active",
+    "inactive": "Inactive"
+  },
+  "validation": {
+    "required": "This field is required",
+    "email": "Enter a valid email address",
+    "phone": "Enter a valid phone number",
+    "tooShort": "Enter at least {min} characters",
+    "tooLong": "Enter at most {max} characters",
+    "number": "Enter a number"
+  },
+  "empty": {
+    "title": "Nothing here yet",
+    "noResults": "No results found",
+    "error": "Something went wrong. Please try again."
+  }
+}

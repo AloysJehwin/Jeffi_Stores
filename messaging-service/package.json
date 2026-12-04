@@ -24,6 +24,7 @@
     "@fastify/rate-limit": "^10.3.0",
     "@jeffi/api-contracts": "*",
     "@jeffi/bulk": "*",
+    "@jeffi/i18n": "*",
     "@jeffi/mail-shell": "*",
     "@jeffi/pricing": "*",
     "@jeffi/push": "*",

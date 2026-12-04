@@ -1,0 +1,47 @@
+{
+  "nav": {
+    "home": "ഹോം",
+    "products": "ഉൽപ്പന്നങ്ങൾ",
+    "categories": "വിഭാഗങ്ങൾ",
+    "about": "ഞങ്ങളെക്കുറിച്ച്",
+    "support": "പിന്തുണ",
+    "contact": "ബന്ധപ്പെടുക",
+    "policies": "നയങ്ങൾ",
+    "privacy": "സ്വകാര്യത"
+  },
+  "columns": {
+    "shop": "ഷോപ്പിംഗ്",
+    "help": "സഹായം",
+    "policies": "നയങ്ങൾ"
+  },
+  "header": {
+    "wishlist": "വിഷ്‌ലിസ്റ്റ്",
+    "wishlistCount": "{count, plural, one {വിഷ്‌ലിസ്റ്റ്, {count} ഇനം} other {വിഷ്‌ലിസ്റ്റ്, {count} ഇനങ്ങൾ}}",
+    "openMenu": "മെനു തുറക്കുക",
+    "openMenuInCart": "മെനു തുറക്കുക, കാർട്ടിൽ {count}"
+  },
+  "cart": {
+    "label": "കാർട്ട്",
+    "labelCount": "{count, plural, one {കാർട്ട്, {count} ഇനം} other {കാർട്ട്, {count} ഇനങ്ങൾ}}"
+  },
+  "menu": {
+    "title": "മെനു",
+    "close": "മെനു അടയ്ക്കുക",
+    "main": "പ്രധാനം",
+    "byCategory": "വിഭാഗം അനുസരിച്ച് വാങ്ങുക",
+    "allCategories": "എല്ലാ വിഭാഗങ്ങളും"
+  },
+  "account": {
+    "login": "ലോഗിൻ",
+    "signUp": "സൈൻ അപ്പ്",
+    "menu": "അക്കൗണ്ട് മെനു",
+    "account": "എൻ്റെ അക്കൗണ്ട്",
+    "orders": "എൻ്റെ ഓർഡറുകൾ",
+    "logout": "ലോഗ് ഔട്ട്"
+  },
+  "footer": {
+    "links": "ലിങ്കുകൾ",
+    "rights": "© {year} {name}. എല്ലാ അവകാശങ്ങളും നിക്ഷിപ്തം.",
+    "cookieSettings": "കുക്കി ക്രമീകരണങ്ങൾ"
+  }
+}

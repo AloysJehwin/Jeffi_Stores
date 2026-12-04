@@ -99,6 +99,10 @@ next-env.d.ts
 !/scripts/graphify.mjs
 !/scripts/check-conventions.mjs
 !/scripts/install-hooks.mjs
+# Translation catalogs (docs/plans/I18N.md).
+!/scripts/i18n-check.mjs
+!/scripts/i18n-check.test.mjs
+!/scripts/i18n-translate.mjs
 # Local setup, light run profiles and the fast clone (docs/LOCAL_DEVELOPMENT.md).
 !/scripts/onboarding.mjs
 !/scripts/dev-profile.mjs

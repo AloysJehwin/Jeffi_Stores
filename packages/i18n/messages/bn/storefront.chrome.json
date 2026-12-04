@@ -1,0 +1,47 @@
+{
+  "nav": {
+    "home": "হোম",
+    "products": "পণ্য",
+    "categories": "বিভাগ",
+    "about": "আমাদের সম্পর্কে",
+    "support": "সহায়তা",
+    "contact": "যোগাযোগ করুন",
+    "policies": "নীতিমালা",
+    "privacy": "গোপনীয়তা"
+  },
+  "columns": {
+    "shop": "কেনাকাটা",
+    "help": "সাহায্য",
+    "policies": "নীতিমালা"
+  },
+  "header": {
+    "wishlist": "উইশলিস্ট",
+    "wishlistCount": "উইশলিস্ট, {count}টি পণ্য",
+    "openMenu": "মেনু খুলুন",
+    "openMenuInCart": "মেনু খুলুন, কার্টে {count}টি"
+  },
+  "cart": {
+    "label": "কার্ট",
+    "labelCount": "কার্ট, {count}টি পণ্য"
+  },
+  "menu": {
+    "title": "মেনু",
+    "close": "মেনু বন্ধ করুন",
+    "main": "প্রধান",
+    "byCategory": "বিভাগ অনুযায়ী কিনুন",
+    "allCategories": "সব বিভাগ"
+  },
+  "account": {
+    "login": "লগ ইন",
+    "signUp": "সাইন আপ",
+    "menu": "অ্যাকাউন্ট মেনু",
+    "account": "আমার অ্যাকাউন্ট",
+    "orders": "আমার অর্ডার",
+    "logout": "লগ আউট"
+  },
+  "footer": {
+    "links": "লিঙ্ক",
+    "rights": "© {year} {name}। সর্বস্বত্ব সংরক্ষিত।",
+    "cookieSettings": "কুকি সেটিংস"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "nav": {
+    "home": "होम",
+    "products": "उत्पादने",
+    "categories": "श्रेणी",
+    "about": "आमच्याबद्दल",
+    "support": "सहाय्य",
+    "contact": "संपर्क साधा",
+    "policies": "धोरणे",
+    "privacy": "गोपनीयता"
+  },
+  "columns": {
+    "shop": "खरेदी",
+    "help": "मदत",
+    "policies": "धोरणे"
+  },
+  "header": {
+    "wishlist": "विशलिस्ट",
+    "wishlistCount": "विशलिस्ट, {count} वस्तू",
+    "openMenu": "मेनू उघडा",
+    "openMenuInCart": "मेनू उघडा, कार्टमध्ये {count}"
+  },
+  "cart": {
+    "label": "कार्ट",
+    "labelCount": "कार्ट, {count} वस्तू"
+  },
+  "menu": {
+    "title": "मेनू",
+    "close": "मेनू बंद करा",
+    "main": "मुख्य",
+    "byCategory": "श्रेणीनुसार खरेदी करा",
+    "allCategories": "सर्व श्रेणी"
+  },
+  "account": {
+    "login": "लॉग इन",
+    "signUp": "साइन अप",
+    "menu": "खाते मेनू",
+    "account": "माझे खाते",
+    "orders": "माझ्या ऑर्डर",
+    "logout": "लॉग आउट"
+  },
+  "footer": {
+    "links": "दुवे",
+    "rights": "© {year} {name}. सर्व हक्क राखीव.",
+    "cookieSettings": "कुकी सेटिंग्ज"
+  }
+}

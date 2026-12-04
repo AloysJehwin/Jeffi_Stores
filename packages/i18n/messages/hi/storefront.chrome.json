@@ -1,0 +1,47 @@
+{
+  "nav": {
+    "home": "होम",
+    "products": "प्रोडक्ट",
+    "categories": "श्रेणियाँ",
+    "about": "हमारे बारे में",
+    "support": "सहायता",
+    "contact": "संपर्क करें",
+    "policies": "नीतियाँ",
+    "privacy": "गोपनीयता"
+  },
+  "columns": {
+    "shop": "खरीदारी",
+    "help": "मदद",
+    "policies": "नीतियाँ"
+  },
+  "header": {
+    "wishlist": "विशलिस्ट",
+    "wishlistCount": "विशलिस्ट, {count} आइटम",
+    "openMenu": "मेन्यू खोलें",
+    "openMenuInCart": "मेन्यू खोलें, कार्ट में {count}"
+  },
+  "cart": {
+    "label": "कार्ट",
+    "labelCount": "कार्ट, {count} आइटम"
+  },
+  "menu": {
+    "title": "मेन्यू",
+    "close": "मेन्यू बंद करें",
+    "main": "मुख्य",
+    "byCategory": "श्रेणी के अनुसार खरीदें",
+    "allCategories": "सभी श्रेणियाँ"
+  },
+  "account": {
+    "login": "लॉग इन",
+    "signUp": "साइन अप",
+    "menu": "खाता मेन्यू",
+    "account": "मेरा खाता",
+    "orders": "मेरे ऑर्डर",
+    "logout": "लॉग आउट"
+  },
+  "footer": {
+    "links": "लिंक",
+    "rights": "© {year} {name}. सर्वाधिकार सुरक्षित।",
+    "cookieSettings": "कुकी सेटिंग्स"
+  }
+}
