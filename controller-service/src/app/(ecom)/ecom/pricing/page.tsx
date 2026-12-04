@@ -37,7 +37,7 @@ function Dash() {
 
 export default async function PricingPage() {
   const [plans, matrix, prices, addons] = await Promise.all([
-    listPlans(),
+    listPlans('store', { cached: true }),
     planFeatureMatrix(),
     floorPrices(),
     addonPrices().catch((): AddonPrice[] => []),

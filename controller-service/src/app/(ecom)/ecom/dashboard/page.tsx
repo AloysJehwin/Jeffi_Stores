@@ -53,7 +53,7 @@ async function loadStore(tenant: TenantRow, ownerId: string, tenants: TenantRow[
     tenant.razorpay_subscription_id && tenant.subscription_status === 'active'
       ? getSubscription(tenant.razorpay_subscription_id).catch(() => null)
       : Promise.resolve(null),
-    listPlans('any').catch(() => []),
+    listPlans('any', { cached: true }).catch(() => []),
     controlPlanePool()
       .query<{ price: string | null }>(`SELECT price_inr_month AS price FROM tenant_compute WHERE tenant_id = $1`, [tenant.id])
       .catch(() => ({ rows: [] as { price: string | null }[] })),

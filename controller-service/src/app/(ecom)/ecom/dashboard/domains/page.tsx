@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Domains' }
 
 export default async function DomainsPage() {
-  const [{ tenant }, plans] = await Promise.all([loadOwnerContext(), listPlans().catch(() => [])])
+  const [{ tenant }, plans] = await Promise.all([loadOwnerContext(), listPlans('store', { cached: true }).catch(() => [])])
   requireStore(tenant)
   const from = ownDomainFrom(plans)
   return (

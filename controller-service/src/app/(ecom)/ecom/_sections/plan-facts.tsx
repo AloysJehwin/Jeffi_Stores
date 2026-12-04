@@ -13,7 +13,7 @@ export function plansLine(fromInr: number | null): string {
 
 /** Active store plans, their scope matrix and the lowest monthly price before GST, each empty/null if the control plane is down. */
 export async function loadPlanFacts() {
-  const plansP = listPlans().catch(() => [] as Awaited<ReturnType<typeof listPlans>>)
+  const plansP = listPlans('store', { cached: true }).catch(() => [] as Awaited<ReturnType<typeof listPlans>>)
   const [plans, matrix, fromInr] = await Promise.all([
     plansP,
     planFeatureMatrix().catch(() => ({}) as Record<string, Set<string>>),

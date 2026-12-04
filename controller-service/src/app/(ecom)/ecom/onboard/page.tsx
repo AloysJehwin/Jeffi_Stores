@@ -181,7 +181,7 @@ export default async function OnboardPage({
 
     // pending_approval — under review
     const [allPlans, priceRow, requested, prices] = await Promise.all([
-      listPlans('any'),
+      listPlans('any', { cached: true }),
       controlPlanePool()
         .query<{ price: string | null }>(`SELECT price_inr_month AS price FROM tenant_compute WHERE tenant_id = $1`, [t.id])
         .catch(() => ({ rows: [] as { price: string | null }[] })),
@@ -232,7 +232,7 @@ export default async function OnboardPage({
     )
   }
 
-  const [plans, draft, query, addons] = await Promise.all([listPlans(), getDraft(owner.id), searchParams, addonPrices().catch(() => [])])
+  const [plans, draft, query, addons] = await Promise.all([listPlans('store', { cached: true }), getDraft(owner.id), searchParams, addonPrices().catch(() => [])])
 
   // The store the last application made was stopped or closed: say so, and what comes next, until they start again.
   const last = all[0]
@@ -320,7 +320,7 @@ async function UpgradeWizard({
   const reopened = draft?.status === 'submitted'
   if (reopened) await reopenDraft(ownerId)
   const [allPlans, kyc, kybDocs, bank, addons] = await Promise.all([
-    listPlans(),
+    listPlans('store', { cached: true }),
     getKybRecord(tenant.id),
     listKybDocuments(tenant.id).catch(() => [] as KybDocRow[]),
     getOwnerBankAccount(ownerId).catch(() => null),

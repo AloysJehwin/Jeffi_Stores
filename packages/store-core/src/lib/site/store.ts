@@ -17,6 +17,7 @@ import {
 } from '@jeffi/site-blocks'
 import { queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { tenantCacheKey } from '@/lib/catalog/site-controls'
+import { listenForInvalidations, onInvalidate, tagDomain } from '@/lib/cache'
 import {
   AUDIENCE_COLUMN_SQL,
   PAGE_COLUMN_SQL,
@@ -57,6 +58,7 @@ const pageCache = new Map<string, Cached<PublishedRow[]>>()
 const themeCache = new Map<string, Cached<ThemeTokens | null>>()
 
 async function cached<T>(map: Map<string, Cached<T>>, key: string, load: () => Promise<T>): Promise<T> {
+  listenForInvalidations()
   const k = `${await tenantCacheKey()}:${key}`
   const hit = map.get(k)
   if (hit && Date.now() - hit.at < TTL_MS) return hit.value
@@ -70,6 +72,12 @@ export function invalidateSiteCache() {
   pageCache.clear()
   themeCache.clear()
 }
+
+// A publish or flag change on another replica clears these too, instead of waiting out the TTL.
+onInvalidate(tag => {
+  const domain = tagDomain(tag)
+  if (tag === '*' || domain === 'site' || domain === 'settings') invalidateSiteCache()
+})
 
 // ── Flag ──────────────────────────────────────────────────────────────────────────────────────────
 

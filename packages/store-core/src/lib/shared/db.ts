@@ -7,6 +7,7 @@ import { getCurrentAuditActor, getCurrentAuditAdminId, setAuditAdminId, runWithA
 import { getCurrentTenant, getCurrentTenantId, runWithTenantContext, setTenantContext } from '@/lib/tenancy/tenant-context'
 import type { TenantContext as TenantContextType } from '@/lib/tenancy/tenant-context'
 import { repoPath } from '@/lib/shared/paths'
+import { invalidateStoreWrites, trackWrites, writtenDomains } from '@/lib/cache/write-hook'
 
 // DEFAULT pool = the env-configured DB (the platform's own store, dev, jobs).
 // Per-tenant pools live in `tenantPools`, keyed by tenant id, built lazily from
@@ -360,7 +361,12 @@ const SET_AUDIT = `SELECT set_config('audit.admin_id', $1, $3), set_config('audi
 
 export async function query<T extends QueryResultRow = any>(text: string, params?: any[]): Promise<QueryResult<T>> {
   const tenant = await ensureTenantContext()
-  const p = getPool(tenant)
+  const result = await runStatement<T>(getPool(tenant), text, params)
+  await invalidateStoreWrites(tenant, writtenDomains(text, params))
+  return result
+}
+
+async function runStatement<T extends QueryResultRow>(p: Pool, text: string, params?: any[]): Promise<QueryResult<T>> {
   if (isMutation(text)) {
     const { adminId, actor } = await requestAudit()
     if (adminId || actor) {
@@ -413,6 +419,7 @@ export async function getClient(): Promise<PoolClient> {
         })
     }
   }
+  trackWrites(client, tenant)
   return client
 }
 

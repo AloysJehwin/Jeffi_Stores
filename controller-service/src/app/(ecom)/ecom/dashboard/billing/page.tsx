@@ -18,7 +18,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   // Ad-free and SMS & WhatsApp are store add-ons.
   const addons = isStore && tenant.status === 'active'
   const [plans, priceRow, overview, adFree, messaging] = await Promise.all([
-    listPlans('any'),
+    listPlans('any', { cached: true }),
     controlPlanePool()
       .query<{ price: string | null }>(`SELECT price_inr_month AS price FROM tenant_compute WHERE tenant_id = $1`, [tenant.id])
       .catch(() => ({ rows: [] as { price: string | null }[] })),
