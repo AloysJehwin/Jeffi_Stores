@@ -6,6 +6,7 @@ import { Download, RefreshCw, UploadCloud } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 import { Tabs, TabActionsHost } from '@/components/admin/kit/core'
+import { oauthNetworkName } from '@/lib/integrations/oauth-networks'
 import { ACTIVE, EMPTY_GSHEET, type GsheetStatus } from './shared'
 import OverviewTab from './OverviewTab'
 import ImportTab from './ImportTab'
@@ -60,10 +61,11 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
     if (shownReturn.current === key) return
     shownReturn.current = key
     const err = searchParams.get('error')
-    if (connected === '0') showToast(returnMessage(err), 'error')
+    if (connected === '0') showToast(returnMessage(err, oauthNetworkName(searchParams.get('provider'), 'Google Sheets')), 'error')
     else showToast('Google account connected.', 'success')
     const next = new URLSearchParams(key)
     next.delete('connected')
+    next.delete('provider')
     next.delete('error')
     router.replace(`${pathname}${next.toString() ? `?${next}` : ''}`, { scroll: false })
     bump()
@@ -172,13 +174,14 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
   )
 }
 
-function returnMessage(error: string | null): string {
-  if (!error) return 'Google connection failed.'
-  const low = error.toLowerCase()
-  if (low === 'access_denied') return 'Google sign-in was cancelled.'
-  if (low === 'bad_state' || low === 'missing_params') return 'Google sign-in return was invalid. Try again from this page.'
-  if (low === 'sheets_scope_denied') return 'Google sign-in needs the "View your Google Sheets" permission. Try again and allow it.'
-  if (low === 'not_configured') return 'Google sign-in is not configured on this server.'
-  if (low === 'exchange_failed' || low === 'save_failed') return 'Could not complete Google sign-in. Try again.'
-  return 'Google connection failed. Try again.'
+const RETURN_ERRORS: Record<string, string> = {
+  access_denied: 'Google sign-in was cancelled.',
+  bad_state: 'The Google sign-in return was invalid. Try again from this page.',
+  missing_params: 'The Google sign-in return was invalid. Try again from this page.',
+  sheets_scope_denied: 'Google sign-in needs the "View your Google Sheets" permission. Try again and allow it.',
+  not_configured: 'Google sign-in is not configured on this server.',
+}
+
+function returnMessage(error: string | null, network: string): string {
+  return `Could not connect ${network}. ${RETURN_ERRORS[(error ?? '').toLowerCase()] ?? 'Google sign-in did not complete. Try again.'}`
 }

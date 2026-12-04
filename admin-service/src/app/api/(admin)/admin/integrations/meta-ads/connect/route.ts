@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   const tenantId = await metaAdsTenantKey()
   const cfg = await findMetaConfig(tenantId)
   if (!cfg || !process.env.CRON_SECRET) {
-    return NextResponse.redirect(`${back}?connected=0&error=${!cfg && platformMetaAppIdInvalid() ? 'invalid_app_id' : 'not_configured'}`)
+    return NextResponse.redirect(`${back}?connected=0&provider=meta_ads&error=${!cfg && platformMetaAppIdInvalid() ? 'invalid_app_id' : 'not_configured'}`)
   }
   const state = signAdminState({
     tenantId,

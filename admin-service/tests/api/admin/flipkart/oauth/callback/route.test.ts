@@ -31,7 +31,7 @@ describe('GET flipkart/oauth/callback', () => {
   })
 
   it('fails on a provider error, a wrong-provider state, a missing code or an unconfigured app', async () => {
-    expect(loc(await GET(req('?error=access_denied&state=s')))).toBe(`${back}?connected=0&error=access_denied`)
+    expect(loc(await GET(req('?error=access_denied&state=s')))).toBe(`${back}?connected=0&provider=flipkart&error=access_denied`)
     expect(loc(await GET(req('?state=s')))).toContain('error=missing_params')
     vi.mocked(appForSource).mockResolvedValue(null as any)
     expect(loc(await GET(req('?code=c&state=s')))).toContain('error=not_configured')

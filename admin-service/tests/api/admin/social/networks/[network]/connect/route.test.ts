@@ -56,15 +56,15 @@ describe('GET /api/admin/social/networks/[network]/connect', () => {
 
   it('redirects back with unknown_network for an unsupported network', async () => {
     const res = await GET(req(), ctx('tiktok'))
-    expect(res.headers.get('location')).toBe(`${BACK}&connected=0&error=unknown_network`)
+    expect(res.headers.get('location')).toBe(`${BACK}&connected=0&network=tiktok&error=unknown_network`)
   })
 
   it('redirects back with not_configured when no app or secret is available', async () => {
     vi.mocked(resolveOAuthApp).mockResolvedValue(null as any)
-    expect((await GET(req(), ctx('x'))).headers.get('location')).toBe(`${BACK}&connected=0&error=not_configured`)
+    expect((await GET(req(), ctx('x'))).headers.get('location')).toBe(`${BACK}&connected=0&network=x&error=not_configured`)
     vi.mocked(resolveOAuthApp).mockResolvedValue({ source: 'own', app: {} } as any)
     delete process.env.CRON_SECRET
-    expect((await GET(req(), ctx('x'))).headers.get('location')).toBe(`${BACK}&connected=0&error=not_configured`)
+    expect((await GET(req(), ctx('x'))).headers.get('location')).toBe(`${BACK}&connected=0&network=x&error=not_configured`)
   })
 
   it('signs the state and redirects to the network consent screen', async () => {

@@ -6,6 +6,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { ChannelAlerts, JobRuns } from '@/components/admin/channels/ChannelPanels'
 import { Tabs, api } from '@/components/admin/channels/ui'
 import { useActionToast } from '@/components/admin/kit'
+import { oauthFailureText } from '@/lib/integrations/oauth-networks'
 import Calendar from './Calendar'
 import Composer from './Composer'
 import Approvals from './Approvals'
@@ -57,8 +58,7 @@ export default function SocialPostsClient({ canWrite, canApprove }: { canWrite: 
     if (meta) {
       // The dialog shows the result.
     } else if (c === '0') {
-      const e = sp.get('error') ?? ''
-      setBanner({ ok: false, text: ERRORS[e] || (e ? decodeURIComponent(e) : 'Sign-in failed') })
+      setBanner({ ok: false, text: oauthFailureText((network && NETWORK_LABEL[network]) || 'the account', sp.get('error'), ERRORS) })
     } else {
       const pick = sp.get('pick') === '1'
       const name = network ? (NETWORK_LABEL[network] ?? network) : 'Account'

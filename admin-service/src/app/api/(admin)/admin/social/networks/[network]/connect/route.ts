@@ -20,10 +20,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const back = `${base}/social-posts?tab=accounts`
   const network = (await params).network as Network
   const oauth = (NETWORKS as readonly string[]).includes(network) ? providerFor(network).oauth : undefined
-  if (!oauth) return NextResponse.redirect(`${back}&connected=0&error=unknown_network`)
+  if (!oauth) return NextResponse.redirect(`${back}&connected=0&network=${encodeURIComponent(network)}&error=unknown_network`)
   const tenantId = await credentialOwnerId()
   const resolved = await resolveOAuthApp(tenantId, NETWORK_APP_FAMILY[network as keyof typeof NETWORK_APP_FAMILY])
-  if (!resolved || !process.env.CRON_SECRET) return NextResponse.redirect(`${back}&connected=0&error=not_configured`)
+  if (!resolved || !process.env.CRON_SECRET) return NextResponse.redirect(`${back}&connected=0&network=${network}&error=not_configured`)
   const nonce = crypto.randomBytes(16).toString('hex')
   const state = signAdminState({ tenantId, provider: `social:${network}`, nonce, returnBase: base, app: resolved.source })
   return NextResponse.redirect(oauth.authorizeUrl(socialRedirectUri(), state, pkceChallenge(pkceVerifier(nonce)), resolved.app))

@@ -105,10 +105,10 @@ describe('DataSourceClient', () => {
     expect(replace).toHaveBeenCalledWith('/admin/data-source?tab=google_sheet', { scroll: false })
   })
 
-  it('a failed Google connect return maps the error code', async () => {
-    sp = new URLSearchParams('connected=0&error=access_denied')
+  it('a failed Google connect return names the network and maps the error code', async () => {
+    sp = new URLSearchParams('connected=0&provider=google_sheets&error=access_denied')
     render(asAdmin(<DataSourceClient />))
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Google sign-in was cancelled.', 'error'))
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Could not connect Google Sheets. Google sign-in was cancelled.', 'error'))
     expect(replace).toHaveBeenCalledWith('/admin/data-source', { scroll: false })
   })
 })

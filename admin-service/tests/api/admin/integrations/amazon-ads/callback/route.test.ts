@@ -31,7 +31,7 @@ describe('GET integrations/amazon-ads/callback', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('fails on a provider error from Amazon', async () => {
-    expect(loc(await GET(req('?error=access_denied&state=s')))).toBe(`${back}?connected=0&error=access_denied`)
+    expect(loc(await GET(req('?error=access_denied&state=s')))).toBe(`${back}?connected=0&provider=amazon_ads&error=access_denied`)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 

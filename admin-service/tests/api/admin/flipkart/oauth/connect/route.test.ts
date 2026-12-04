@@ -33,7 +33,7 @@ describe('GET flipkart/oauth/connect', () => {
   })
 
   it('bounces back without a location or a configured app', async () => {
-    expect(loc(await GET(req()))).toBe('https://admin.shop.in/flipkart?connected=0&error=location_required')
+    expect(loc(await GET(req()))).toBe('https://admin.shop.in/flipkart?connected=0&provider=flipkart&error=location_required')
     vi.mocked(resolveOAuthApp).mockResolvedValue(null as any)
     expect(loc(await GET(req('?location=LOC1')))).toContain('error=not_configured')
     expect(signAdminState).not.toHaveBeenCalled()
