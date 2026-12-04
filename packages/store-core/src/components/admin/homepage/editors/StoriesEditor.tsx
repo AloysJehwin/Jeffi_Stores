@@ -3,6 +3,7 @@
 import { ChevronDown, ChevronUp, Trash2 } from 'lucide-react'
 import AiCopyButton from '@/components/admin/ai/AiCopyButton'
 import IconButton from '@/components/ui/IconButton'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { safeHref, storyGroups } from '@/lib/catalog/homepage-sections'
 import { Grid, HeadingFields, Image, LABEL_CLASS, Note, Text, useSectionBinding, type EditorProps } from './fields'
@@ -64,6 +65,7 @@ function serialize(groups: GroupDraft[]) {
 export default function StoriesEditor(props: EditorProps) {
   const { section, canWrite } = props
   const b = useSectionBinding(props)
+  const confirm = useConfirm()
   const storeName = useStoreConfig().identity.name || 'an online store'
   const groups = readGroups(b.cfg.groups)
   const shown = storyGroups(section).length
@@ -74,6 +76,11 @@ export default function StoriesEditor(props: EditorProps) {
   const commit = (next: GroupDraft[]) => b.saveConfig({ groups: serialize(next) })
   const update = (index: number, patch: Partial<GroupDraft>) =>
     commit(groups.map((g, i) => (i === index ? { ...g, ...patch } : g)))
+
+  async function remove(index: number) {
+    if (!(await confirm({ title: `Remove story ${index + 1}?`, message: 'The story and all its slides are removed.', confirmLabel: 'Remove', variant: 'danger' }))) return
+    commit(groups.filter((_, j) => j !== index))
+  }
 
   function move(index: number, delta: number) {
     const target = index + delta
@@ -122,7 +129,7 @@ export default function StoriesEditor(props: EditorProps) {
                 <div className="flex items-center gap-1 flex-shrink-0">
                   <IconButton icon={ChevronUp} label="Up" size="sm" disabled={!canWrite || i === 0} onClick={() => move(i, -1)} />
                   <IconButton icon={ChevronDown} label="Down" size="sm" disabled={!canWrite || i === groups.length - 1} onClick={() => move(i, 1)} />
-                  <IconButton icon={Trash2} label="Remove" variant="danger" size="sm" disabled={!canWrite} onClick={() => commit(groups.filter((_, j) => j !== i))} />
+                  <IconButton icon={Trash2} label="Remove" variant="danger" size="sm" disabled={!canWrite} onClick={() => remove(i)} />
                 </div>
               </div>
 

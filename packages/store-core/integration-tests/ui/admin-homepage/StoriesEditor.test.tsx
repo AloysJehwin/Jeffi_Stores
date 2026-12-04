@@ -1,10 +1,11 @@
 import { describe, it, expect, vi } from 'vitest'
-import { screen, fireEvent } from '@testing-library/react'
+import { screen, fireEvent, waitFor } from '@testing-library/react'
 import StoriesEditor from '@/components/admin/homepage/editors/StoriesEditor'
 import { renderEditor, input, commit } from './editor-kit'
 
 // StoriesEditor: story rings, each with a cover and image slides. Heavy children are stubbed: the media
 // picker becomes a button that "uploads" /new.jpg, and the AI caption writer a button that fills captions.
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }))
 vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ identity: { name: 'Jeffi' } }) }))
 vi.mock('@/components/admin/media/MediaField', () => ({
   default: ({ label, allowVideo, onChange }: any) => (
@@ -91,7 +92,7 @@ describe('StoriesEditor', () => {
     expect(screen.queryByRole('button', { name: 'Write captions with AI' })).toBeNull()
   })
 
-  it('reorders and removes stories', () => {
+  it('reorders and removes stories', async () => {
     const { onSave } = renderEditor(StoriesEditor, 'stories', {
       config: { groups: [group(), group({ id: 'g2', title: 'Sale' })] },
     })
@@ -99,7 +100,7 @@ describe('StoriesEditor', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Down' })[0])
     expect(onSave.mock.calls.at(-1)![1].config.groups.map((g: any) => g.id)).toEqual(['g2', 'g1'])
     fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0])
-    expect(onSave.mock.calls.at(-1)![1].config.groups.map((g: any) => g.id)).toEqual(['g2'])
+    await waitFor(() => expect(onSave.mock.calls.at(-1)![1].config.groups.map((g: any) => g.id)).toEqual(['g2']))
   })
 
   it('notes stories that the storefront will not show yet', () => {

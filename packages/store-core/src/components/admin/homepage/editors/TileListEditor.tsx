@@ -5,6 +5,7 @@ import { ChevronDown, ChevronUp, Trash2 } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import type { SelectOption } from '@/components/admin/AdminSelect'
 import type { MediaSize } from '@/components/admin/media/MediaField'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import IconByName from '@/components/visitor/home/IconByName'
 import { ICON_OPTIONS } from './icon-options'
 import { LABEL_CLASS, Image, Select, Text, TextArea } from './fields'
@@ -68,11 +69,17 @@ export default function TileListEditor({
   onCommit,
 }: TileListEditorProps) {
   const [confirmingRestore, setConfirmingRestore] = useState(false)
+  const confirm = useConfirm()
   const usingDefaults = tiles.length === 0 && !!defaults?.length
   const shown = usingDefaults && defaults ? defaults : tiles
 
   function replace(index: number, patch: Tile) {
     onCommit(shown.map((t, i) => (i === index ? { ...t, ...patch } : t)))
+  }
+
+  async function remove(index: number) {
+    if (!(await confirm({ title: `Remove ${itemLabel.toLowerCase()} ${index + 1}?`, message: 'Its content is removed from this section.', confirmLabel: 'Remove', variant: 'danger' }))) return
+    onCommit(shown.filter((_, j) => j !== index))
   }
 
   function move(index: number, delta: number) {
@@ -168,7 +175,7 @@ export default function TileListEditor({
               <div className="flex items-center gap-1 flex-shrink-0">
                 <IconButton icon={ChevronUp} label="Up" size="sm" disabled={disabled || i === 0} onClick={() => move(i, -1)} />
                 <IconButton icon={ChevronDown} label="Down" size="sm" disabled={disabled || i === shown.length - 1} onClick={() => move(i, 1)} />
-                <IconButton icon={Trash2} label="Remove" variant="danger" size="sm" disabled={disabled} onClick={() => onCommit(shown.filter((_, j) => j !== i))} />
+                <IconButton icon={Trash2} label="Remove" variant="danger" size="sm" disabled={disabled} onClick={() => remove(i)} />
               </div>
             </div>
 

@@ -1,7 +1,9 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { useState } from 'react'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
 import TileListEditor, { type Tile } from '@/components/admin/homepage/editors/TileListEditor'
+
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }))
 
 afterEach(cleanup)
 
@@ -105,11 +107,11 @@ describe('TileListEditor reordering', () => {
     expect(titleInputs()[0].value).toBe('Wide Range of Too')
   })
 
-  it('drops the removed tile rather than shifting stale values up', () => {
+  it('drops the removed tile rather than shifting stale values up', async () => {
     render(<Harness initial={THREE} onTiles={() => {}} />)
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0])
 
-    expect(titleInputs().map(i => i.value)).toEqual(['Fast Delivery', '24/7 Support'])
+    await waitFor(() => expect(titleInputs().map(i => i.value)).toEqual(['Fast Delivery', '24/7 Support']))
   })
 })

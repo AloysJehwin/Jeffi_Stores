@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest'
-import { screen, fireEvent, within } from '@testing-library/react'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { screen, fireEvent, within, waitFor } from '@testing-library/react'
 import BackInStockEditor from '@/components/admin/homepage/editors/BackInStockEditor'
 import BundleSpotlightEditor from '@/components/admin/homepage/editors/BundleSpotlightEditor'
 import CategoryTabsEditor from '@/components/admin/homepage/editors/CategoryTabsEditor'
@@ -12,6 +12,8 @@ import RecentlyViewedEditor from '@/components/admin/homepage/editors/RecentlyVi
 import TestimonialsEditor from '@/components/admin/homepage/editors/TestimonialsEditor'
 import type { SectionOptions } from '@/lib/catalog/homepage-editor-options'
 import { renderEditor, input, commit, choose, combo, stubProductFetch, P1, P2 } from './editor-kit'
+
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }))
 
 // Homepage editors for product / catalogue driven sections. Edits persist through onChange + onSave.
 beforeEach(() => {
@@ -276,7 +278,7 @@ describe('ProductSpotlightEditor', () => {
     expect(onSave).toHaveBeenCalledWith('sec-1', { config: { headline: null } })
   })
 
-  it('adds, edits, reorders and removes callouts as plain strings', () => {
+  it('adds, edits, reorders and removes callouts as plain strings', async () => {
     const { onSave } = renderEditor(ProductSpotlightEditor, 'product_spotlight', {
       config: { callouts: ['Free delivery', '2-year warranty'] },
     })
@@ -287,7 +289,7 @@ describe('ProductSpotlightEditor', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Down' })[0])
     expect(onSave).toHaveBeenLastCalledWith('sec-1', { config: { callouts: ['2-year warranty', 'Free delivery'] } })
     fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0])
-    expect(onSave).toHaveBeenLastCalledWith('sec-1', { config: { callouts: ['2-year warranty'] } })
+    await waitFor(() => expect(onSave).toHaveBeenLastCalledWith('sec-1', { config: { callouts: ['2-year warranty'] } }))
     commit(input('Callout', 0), 'Ships today')
     expect(onSave).toHaveBeenLastCalledWith('sec-1', { config: { callouts: ['Ships today', '2-year warranty'] } })
   })
