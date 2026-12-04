@@ -1,8 +1,12 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { ScanBarcode } from 'lucide-react'
+import { CameraScanDialog } from '@/components/admin/scan/CameraScanner'
 import { useToast } from '@/contexts/ToastContext'
 import { useBarcodeScanner } from '@/hooks/useBarcodeScanner'
+import { useIsMobile } from '@/hooks/useIsMobile'
+import { parseLabelUrl } from '@/lib/admin/scan-code'
 import { LABEL_SIZES, MM, SHEET_STOCK, type LabelSize, type LabelSpec } from '@/lib/documents/label-sizes'
 import { BatchSerialPreview, CodesToggle, previewActionUrl } from '@/components/admin/label-preview'
 import type { LabelCodes } from '@/lib/documents/label-layout'
@@ -112,6 +116,9 @@ export default function BatchSerialLabelPicker({
   const [serialProductsLoading, setSerialProductsLoading] = useState(false)
   const [chosenProduct, setChosenProduct] = useState<SerialProductRow | null>(null)
 
+  const isMobile = useIsMobile()
+  const [cameraOpen, setCameraOpen] = useState(false)
+
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const activeSize = printableSizes.find(s => s.size === selectedSize) ?? printableSizes[0]
 
@@ -220,14 +227,12 @@ export default function BatchSerialLabelPicker({
     }, 250)
   }, [mode, lockProduct, chosenProduct, serialProductQuery])
 
-  // Admin picks a serialized product → load its in-stock serials.
-  const chooseSerialProduct = useCallback(async (p: SerialProductRow) => {
+  const openSerialProduct = useCallback(async (p: SerialProductRow) => {
     setChosenProduct(p)
     setResolvedProduct({
       id: p.product_id,
       name: p.variant_name ? `${p.product_name} — ${p.variant_name}` : p.product_name,
     })
-    setSelectedSerials([])
     const sres = await fetch(
       `/api/admin/inventory/serials/available?product_id=${p.product_id}${p.variant_id ? `&variant_id=${p.variant_id}` : ''}`,
       { credentials: 'include' }
@@ -235,6 +240,15 @@ export default function BatchSerialLabelPicker({
     const sdata = await sres.json().catch(() => ({}))
     setSerials(sdata.serials || [])
   }, [])
+
+  // Admin picks a serialized product → load its in-stock serials.
+  const chooseSerialProduct = useCallback(
+    async (p: SerialProductRow) => {
+      setSelectedSerials([])
+      await openSerialProduct(p)
+    },
+    [openSerialProduct]
+  )
 
   // Hardware scanner (serial mode, not locked): a scan loads serials or selects one.
   useBarcodeScanner({ onScan: loadSerialsForProduct, enabled: mode === 'serial' && !lockProduct })
@@ -249,6 +263,71 @@ export default function BatchSerialLabelPicker({
   function toggleSerial(sn: string) {
     setSelectedSerials(prev => (prev.includes(sn) ? prev.filter(x => x !== sn) : [...prev, sn]))
   }
+
+  // Camera reads answer null once something is selected, else why not (the camera stays open on that).
+  async function selectBatchFromCamera(raw: string): Promise<string | null> {
+    const code = raw.trim()
+    if (parseLabelUrl(code)) return 'That is the product code. Scan the lot barcode.'
+    const matches = (b: BatchRow) => (b.lot_number || '').toLowerCase() === code.toLowerCase() || code === `BATCH:${b.id}`
+    let batch = batches.find(matches)
+    if (!batch && !lockProduct) {
+      // The list holds only the first 50.
+      const res = await fetch(`/api/admin/labels/batch/list?q=${encodeURIComponent(code)}`, { credentials: 'include' })
+      const data = await res.json().catch(() => ({}))
+      batch = (data.batches as BatchRow[] | undefined)?.find(matches)
+      if (batch) setQuery(code)
+    }
+    if (!batch) return `No batch matches ${code}`
+    const { id, lot_number } = batch
+    ensureBatchCount(batch)
+    setSelectedBatchIds(prev => (prev.includes(id) ? prev : [...prev, id]))
+    showToast(`Selected lot ${lot_number || id.slice(0, 6)}`, 'success')
+    return null
+  }
+
+  async function selectSerialFromCamera(raw: string): Promise<string | null> {
+    const code = raw.trim()
+    if (parseLabelUrl(code)) return 'That is the product code. Scan the serial number barcode.'
+    let serial = serials.find(s => s.serial_number.toLowerCase() === code.toLowerCase())?.serial_number
+    if (!serial) {
+      if (lockProduct || chosenProduct) return `${code} is not an in-stock serial for this product`
+      const res = await fetch('/api/admin/scan/resolve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ code }),
+      })
+      if (res.status === 403) return 'You do not have permission to look up codes. Choose the product first.'
+      const data = await res.json().catch(() => ({}))
+      if (data.kind !== 'serial') return `No serial number ${code} found`
+      const s = data.serial
+      serial = s.serial_number as string
+      // Open the serial's product so what was selected is on screen.
+      await openSerialProduct({
+        product_id: s.product_id,
+        variant_id: s.variant_id ?? null,
+        product_name: s.product_name,
+        sku: s.product_sku ?? '',
+        variant_name: s.variant_name ?? null,
+        in_stock_count: 0,
+      })
+    }
+    const sn = serial
+    setSelectedSerials(prev => (prev.includes(sn) ? prev : [...prev, sn]))
+    showToast(`Added serial ${sn}`, 'success')
+    return null
+  }
+
+  const cameraButton = isMobile && (
+    <button
+      type="button"
+      onClick={() => setCameraOpen(true)}
+      className="mb-3 flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-orange-500 text-sm font-semibold text-orange-500"
+    >
+      <ScanBarcode className="h-5 w-5" aria-hidden />
+      Scan with camera
+    </button>
+  )
 
   // Total labels (batch: sum of per-batch counts × copies; serial: count × copies).
   const totalLabels =
@@ -431,6 +510,7 @@ export default function BatchSerialLabelPicker({
         {mode === 'batch' ? (
           <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">Select batches</h2>
+            {cameraButton}
             {!lockProduct && (
               <div className="mb-3">
                 <AdminTypeahead
@@ -528,6 +608,7 @@ export default function BatchSerialLabelPicker({
         ) : (
           <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-1">Select serials</h2>
+            {cameraButton}
             {/* Product picker: pick a serialized product, then its in-stock serials load.
                 Skipped when the popup locks a single product, or once a product is chosen. */}
             {!lockProduct && !chosenProduct ? (
@@ -751,6 +832,12 @@ export default function BatchSerialLabelPicker({
           </div>
         </div>
       </div>
+      <CameraScanDialog
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCode={mode === 'batch' ? selectBatchFromCamera : selectSerialFromCamera}
+        title={mode === 'batch' ? 'Scan a lot label' : 'Scan a serial number'}
+      />
     </div>
   )
 }

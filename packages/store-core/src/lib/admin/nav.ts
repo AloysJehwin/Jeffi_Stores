@@ -11,6 +11,8 @@ export interface AdminNavLink {
   exactMatch?: boolean
   ownerOnly?: boolean
   matchPaths?: string[]
+  /** Left out for holders of this scope, who reach the page from the screen it opens. */
+  unlessScope?: string
   /** The role would see it, but the store's plan doesn't include it: shown with a lock (AdminLayout sets it). */
   locked?: boolean
   /** A live count shown beside the link (components/admin/NavBadge). */
@@ -50,6 +52,8 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/dashboard', label: 'Dashboard', scope: 'dashboard:read', group: 'Overview' },
   { href: '/admin/traffic', label: 'Traffic', scope: 'traffic:read', group: 'Overview' },
   { href: '/admin/orders', label: 'Orders', scope: 'orders:read', group: 'Orders & fulfilment' },
+  // Scanners without Orders only: everyone else uses the scan button in the Orders header.
+  { href: '/admin/scan', label: 'QuickScan', scope: 'quick_scan:read', group: 'Orders & fulfilment', unlessScope: 'orders:read' },
   { href: '/admin/subscriptions', label: 'Subscriptions', scope: 'subscriptions:read', group: 'Orders & fulfilment' },
   { href: '/admin/returns', label: 'Returns', scope: 'returns:read', group: 'Orders & fulfilment' },
   { href: '/admin/replacements', label: 'Replacements', scope: 'replacements:read', group: 'Orders & fulfilment' },
@@ -113,6 +117,7 @@ export function navLinkVisible(link: AdminNavLink, role: string, scopes: string[
   // Shown when any hub tab is reachable; points at the first one.
   if (link.href === '/admin/settings') return visibleSettingsHubTabs(role, scopes).length > 0
   if (link.ownerOnly && !isPlatformOwner(role)) return false
+  if (link.unlessScope && hasScope(role, scopes, link.unlessScope)) return false
   return hasScope(role, scopes, link.scope)
 }
 
@@ -120,6 +125,8 @@ export function navLinkVisible(link: AdminNavLink, role: string, scopes: string[
 export function navLinkLocked(link: AdminNavLink, role: string, scopes: string[], lockedScopes: string[] | undefined): boolean {
   if (link.href === '/admin/settings') return false
   if (link.ownerOnly && !isPlatformOwner(role)) return false
+  // A conditional link is only a way in for people who can already use it; never advertised as locked.
+  if (link.unlessScope) return false
   if (navLinkVisible(link, role, scopes)) return false
   return isPlanLocked(lockedScopes, link.scope)
 }

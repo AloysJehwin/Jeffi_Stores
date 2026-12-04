@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "a548fcacf90a1fe3e75034867ba0924de4dc85663d3264a4c06be3116dbba7bb",
+ "manifestHash": "ce44d578e85a96dbdb448cd5ab3c6dfab42cf49310b90c722942577e91ebc5e6",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -41880,7 +41880,12 @@
    "scope": "quick_scan:write",
    "scopeSource": "literal",
    "scopes": [
-    "quick_scan:write"
+    "inventory:write",
+    "invoices:write",
+    "labels:write",
+    "orders:write",
+    "quick_scan:write",
+    "quotations:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -41894,7 +41899,7 @@
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "POST /api/admin/scan/resolve { code: string } Resolves a scanned string to a product, variant, or a single serialized unit. Match priority: product SKU → variant SKU → product barcode → product/variant GTIN → serial number.",
+   "summary": "POST /api/admin/scan/resolve { code: string } Resolves a scanned string to a product, variant, or a single serialized unit.",
    "command": "scan resolve"
   },
   {

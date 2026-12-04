@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
-import { Activity, ClipboardCheck, Cloud, Globe, Landmark, LayoutDashboard, Lock, Megaphone, Phone, PhoneOutgoing, Plug, ScrollText, ShieldCheck, SlidersHorizontal, Store, Tags, UserCog } from 'lucide-react'
+import { Activity, ClipboardCheck, Cloud, Globe, Landmark, LayoutDashboard, Lock, Megaphone, Phone, PhoneOutgoing, Plug, ScanBarcode, ScrollText, ShieldCheck, SlidersHorizontal, Store, Tags, UserCog } from 'lucide-react'
 import { groupShortLabel } from '@/lib/admin/nav'
 import { ap } from '@/lib/shared/admin-path'
 import { useAdminHost } from '@/contexts/AdminHostContext'
@@ -528,6 +528,7 @@ export const NAV_ICONS: Record<string, JSX.Element> = {
       />
     </svg>
   ),
+  QuickScan: <ScanBarcode className="w-4 h-4" strokeWidth={1.8} />,
   Domains: <Globe className="w-4 h-4" strokeWidth={1.8} />,
   Configuration: <SlidersHorizontal className="w-4 h-4" strokeWidth={1.8} />,
   Outreach: <PhoneOutgoing className="w-4 h-4" strokeWidth={1.8} />,

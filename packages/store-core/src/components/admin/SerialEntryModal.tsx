@@ -1,6 +1,10 @@
 'use client'
 
 import { useState, useEffect, useRef, useMemo } from 'react'
+import { ScanBarcode } from 'lucide-react'
+import { CameraScanDialog } from '@/components/admin/scan/CameraScanner'
+import { useIsMobile } from '@/hooks/useIsMobile'
+import { parseLabelUrl } from '@/lib/admin/scan-code'
 
 export interface SerialItem {
   order_item_id: string
@@ -68,6 +72,10 @@ export function SerialPicker({
   const [search, setSearch] = useState('')
   const [collapsedBatches, setCollapsedBatches] = useState<Set<string>>(new Set())
   const [scanMsg, setScanMsg] = useState<{ text: string; kind: 'ok' | 'err' | 'info' } | null>(null)
+  const isMobile = useIsMobile()
+  const [cameraOpen, setCameraOpen] = useState(false)
+  // Serials the picker filled in itself: a camera read may replace one, never an operator's pick.
+  const suggestedRef = useRef<Set<string>>(new Set())
 
   useEffect(() => {
     if (!item.product_id) return
@@ -87,7 +95,9 @@ export function SerialPicker({
         const keep = new Set(selected)
         for (const s of list) {
           if (keep.size >= serialsNeeded(item)) break
-          if (!keep.has(s.serial_number)) keep.add(s.serial_number)
+          if (keep.has(s.serial_number)) continue
+          keep.add(s.serial_number)
+          suggestedRef.current.add(s.serial_number)
         }
         onChange(keep)
       })
@@ -96,6 +106,7 @@ export function SerialPicker({
   }, [item.product_id, item.variant_id, item.sub_variant_id])
 
   function toggle(sn: string) {
+    suggestedRef.current.delete(sn)
     const next = new Set(selected)
     if (next.has(sn)) {
       next.delete(sn)
@@ -154,6 +165,7 @@ export function SerialPicker({
       const autoSelected = new Set(pre)
       for (const s of available) {
         if (autoSelected.size >= serialsNeeded(item)) break
+        if (!autoSelected.has(s.serial_number)) suggestedRef.current.add(s.serial_number)
         autoSelected.add(s.serial_number)
       }
       onChange(autoSelected)
@@ -260,6 +272,39 @@ export function SerialPicker({
   const isOk = selected.size === serialsNeeded(item)
   const isOver = selected.size > serialsNeeded(item)
 
+  // Fills an empty (or unknown) place first; with none left, displaces a serial the picker suggested.
+  async function addFromCamera(raw: string): Promise<string | null> {
+    const code = raw.trim()
+    if (parseLabelUrl(code)) return 'That is the product code. Scan the serial number barcode.'
+    const serial = availableWithPre.find(s => s.serial_number.toLowerCase() === code.toLowerCase())?.serial_number
+    if (!serial) return `${code} is not an in-stock serial for this product`
+
+    const needed = serialsNeeded(item)
+    const current = scanEnabled ? Array.from({ length: needed }, (_, i) => (entries[i] ?? '').trim()) : Array.from(selected)
+    if (current.some(v => v.toLowerCase() === serial.toLowerCase())) {
+      // Reading a suggested unit confirms it.
+      if (!suggestedRef.current.delete(serial)) return `${serial} is already added`
+    } else {
+      let at = scanEnabled
+        ? current.findIndex(v => !v || !availSet.has(v.toLowerCase()))
+        : current.length < needed ? current.length : -1
+      if (at < 0) at = current.findIndex(v => suggestedRef.current.has(v))
+      if (at < 0) return `All ${needed} serials are already added. Remove one first.`
+      suggestedRef.current.delete(current[at])
+      const next = [...current]
+      next[at] = serial
+      if (scanEnabled) {
+        dirtyRef.current = {}
+        setScanFieldsKey(k => k + 1) // the fields are uncontrolled
+        commitEntries(next)
+      } else {
+        onChange(new Set(next))
+      }
+    }
+    setScanMsg({ text: `Added ${serial}`, kind: 'ok' })
+    return null
+  }
+
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -292,8 +337,20 @@ export function SerialPicker({
           >
             {selected.size} / {serialsNeeded(item)} selected
           </span>
+          {isMobile && !loading && availableWithPre.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setCameraOpen(true)}
+              aria-label="Scan a serial with the camera"
+              title="Scan a serial with the camera"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-accent-500 text-accent-500"
+            >
+              <ScanBarcode className="h-5 w-5" aria-hidden />
+            </button>
+          )}
         </div>
       </div>
+      <CameraScanDialog open={cameraOpen} onClose={() => setCameraOpen(false)} onCode={addFromCamera} title="Scan a serial number" />
 
       {loading ? (
         <div className="text-xs text-foreground-muted py-4 text-center">Loading serials…</div>
