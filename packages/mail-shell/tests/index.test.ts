@@ -189,3 +189,21 @@ describe('applyMailTheme', () => {
     expect(out).toContain(REPLY_HINT)
   })
 })
+
+describe('a mail in another language', () => {
+  const hint = 'பதிலளிக்கலாம்'
+  const options: MailShellOptions = { ...base, lang: 'ta', replyHintText: hint }
+
+  it('names its language, and leaves an English mail as it was', () => {
+    expect(mailShell(options)).toContain('<html lang="ta">')
+    expect(mailShell({ ...base, lang: 'en', replyHintText: REPLY_HINT })).toBe(mailShell(base))
+  })
+
+  it('carries its own reply line, built in or added at send time', () => {
+    expect(mailShell({ ...options, replyHint: true })).toContain(`<p>${hint}</p>`)
+    const out = applyMailTheme(mailShell(options), { replyHint: true })
+    expect(out).toContain(`<p>${hint}</p><!--/mail-footer-->`)
+    expect(out).not.toContain(REPLY_HINT)
+    expect(applyMailTheme(out, { replyHint: true })).toBe(out)
+  })
+})

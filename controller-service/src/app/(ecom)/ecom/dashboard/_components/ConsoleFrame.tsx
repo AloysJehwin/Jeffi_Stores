@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Menu, X, LogOut } from 'lucide-react'
+import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 
 export function ConsoleBrand() {
   return (
@@ -26,19 +27,23 @@ export function ConsoleOwner({ owner }: { owner: { email: string; name: string |
   }
 
   return (
-    <div className="flex items-center justify-between gap-2 px-1 pt-1">
-      <div className="min-w-0">
-        <div className="text-sm font-medium text-foreground truncate">{owner.name || owner.email}</div>
-        {owner.name && <div className="text-xs text-foreground-muted truncate">{owner.email}</div>}
+    <>
+      {/* The owner's account language: their emails and messages follow it. */}
+      <LanguageSwitcher showLabel className="flex justify-between px-1" />
+      <div className="flex items-center justify-between gap-2 px-1 pt-1">
+        <div className="min-w-0">
+          <div className="text-sm font-medium text-foreground truncate">{owner.name || owner.email}</div>
+          {owner.name && <div className="text-xs text-foreground-muted truncate">{owner.email}</div>}
+        </div>
+        <button
+          onClick={signOut}
+          title="Sign out"
+          className="p-2 rounded-full text-foreground-muted hover:bg-surface-secondary hover:text-foreground"
+        >
+          <LogOut className="w-4 h-4" />
+        </button>
       </div>
-      <button
-        onClick={signOut}
-        title="Sign out"
-        className="p-2 rounded-full text-foreground-muted hover:bg-surface-secondary hover:text-foreground"
-      >
-        <LogOut className="w-4 h-4" />
-      </button>
-    </div>
+    </>
   )
 }
 

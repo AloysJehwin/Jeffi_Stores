@@ -41,6 +41,8 @@ export interface SendAuditedMailOptions {
   userId?: string | null
   templateName?: string | null
   metadata?: Record<string, unknown> | null
+  /** The language the mail was written in: recorded on its log row as metadata.locale. */
+  locale?: string
   // When true the body (html + text) is not written to email_logs. Use for
   // sensitive mails like OTP where storing the body would be a security risk.
   redactBody?: boolean
@@ -153,7 +155,8 @@ async function themed(html: string, replyHint: boolean): Promise<string> {
 }
 
 export async function sendAuditedMail(input: SendAuditedMailOptions): Promise<{ messageId?: string }> {
-  const guarded = await guardTokens(input)
+  const tagged = input.locale ? { ...input, metadata: { ...input.metadata, locale: input.locale } } : input
+  const guarded = await guardTokens(tagged)
   // Inside withReplyContext(): the customer's reply comes back to this question.
   const scope = currentReplyScope()
   const scoped = scope && !guarded.replyTo ? { ...guarded, replyTo: scope.replyTo, entityType: guarded.entityType ?? scope.entityType, entityId: guarded.entityId ?? scope.entityId } : guarded
@@ -214,7 +217,7 @@ export async function sendAuditedMail(input: SendAuditedMailOptions): Promise<{ 
     }
     if (!messagingInline() && !o.cc && !o.bcc && !o.amp && !o.attachments?.length && typeof o.to === 'string') {
       // The HTML is final here: messaging-service must not wrap it in its own layout again.
-      const r = await remoteSend({ channel: 'email', to: o.to, from, subject: o.subject, body: o.html ?? o.text ?? '', layout: 'none', reply_to: o.replyTo, in_reply_to: o.inReplyTo, metadata: { kind: o.kind } })
+      const r = await remoteSend({ channel: 'email', to: o.to, from, subject: o.subject, body: o.html ?? o.text ?? '', layout: 'none', reply_to: o.replyTo, in_reply_to: o.inReplyTo, metadata: { kind: o.kind, ...(o.locale && { locale: o.locale }) } })
       await logMail({ to, from, cc, bcc, subject: o.subject, html: o.redactBody ? null : (o.html ?? null), text: o.redactBody ? null : (o.text ?? null), kind: o.kind, entityType: o.entityType ?? null, entityId: o.entityId ?? null, userId: o.userId ?? null, templateName: o.templateName ?? null, metadata: { ...(o.metadata ?? {}), via: 'messaging-service' }, status: r.ok ? 'sent' : 'failed', error: r.error ?? null, messageId: r.providerRef ?? null })
       if (!r.ok) throw new Error(r.error ?? 'messaging-service send failed')
       await recordScopedSend({ channel: 'email', emailMessageIds: [r.providerRef && (r.providerRef.includes('@') ? r.providerRef : `${r.providerRef}@email.amazonses.com`)] })

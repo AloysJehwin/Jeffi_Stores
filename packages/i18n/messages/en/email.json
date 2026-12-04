@@ -1,0 +1,16 @@
+{
+  "referralReward": {
+    "kicker": "Referral reward",
+    "subject": "{count, plural, one {You earned {points} point for referring a friend} other {You earned {points} points for referring a friend}}",
+    "title": "{count, plural, one {You earned {points} point} other {You earned {points} points}}",
+    "preheader": "{count, plural, one {Your friend's first order arrived. {points} point is in your account.} other {Your friend's first order arrived. {points} points are in your account.}}",
+    "greeting": "Hello {name},",
+    "greetingNoName": "Hello there,",
+    "body": "{count, plural, one {A friend you invited to {store} just received their first order, so we have added <strong>{points} point</strong> to your rewards.} other {A friend you invited to {store} just received their first order, so we have added <strong>{points} points</strong> to your rewards.}}",
+    "keepSharing": "Keep sharing your link to earn more.",
+    "cta": "See your referrals"
+  },
+  "shell": {
+    "replyHint": "You can reply to this email if you need anything."
+  }
+}

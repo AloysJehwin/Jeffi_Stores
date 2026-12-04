@@ -19,8 +19,11 @@ async function sessionPrincipal(app: IntlApp): Promise<LocalePrincipal | null> {
   if (app === 'controller') {
     const h = await headers()
     if ((h.get('x-forwarded-host') ?? h.get('host') ?? '').startsWith('ecom.')) {
-      const { resolveOwnerSession, OWNER_COOKIE } = await import('@/lib/auth/owner-session')
-      const owner = await resolveOwnerSession(jar.get(OWNER_COOKIE)?.value)
+      const [{ resolveOwnerSession, OWNER_COOKIE }, { ambientSessionSignals }] = await Promise.all([
+        import('@/lib/auth/owner-session'),
+        import('@/lib/auth/session-signals-request'),
+      ])
+      const owner = await resolveOwnerSession(jar.get(OWNER_COOKIE)?.value, await ambientSessionSignals())
       return owner ? { type: 'owner', id: owner.id } : null
     }
   }

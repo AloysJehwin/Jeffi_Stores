@@ -75,6 +75,10 @@ export interface MailShellOptions {
   theme?: MailTheme
   /** Footer line inviting the customer to reply (the mail carries a reply address that is read). */
   replyHint?: boolean
+  /** Language of the mail's words; set on <html> when it is not English. */
+  lang?: string
+  /** The reply line in that language, also used when it is added at send time. */
+  replyHintText?: string
 }
 
 export const REPLY_HINT = 'You can reply to this email if you need anything.'
@@ -91,10 +95,11 @@ export function escapeHtml(value: unknown): string {
 export function mailShell(o: MailShellOptions): string {
   const brand = escapeHtml(o.brand)
   const t = { ...DEFAULT_THEME, ...(o.theme ?? {}) }
+  const ownHint = o.replyHintText && o.replyHintText !== REPLY_HINT ? o.replyHintText : null
   const footer = [
     `<p><strong>${brand}</strong></p>`,
     ...(o.footerLines ?? []).filter(Boolean).map(l => `<p>${l}</p>`),
-    ...(o.replyHint ? [`<p>${REPLY_HINT}</p>`] : []),
+    ...(o.replyHint ? [`<p>${ownHint ? escapeHtml(ownHint) : REPLY_HINT}</p>`] : []),
   ].join('\n              ')
   // Untouched by a caller theme: let applyMailTheme apply the store's accent and reply line.
   const mark = (name: string, html: string) => (o.theme ? html : `<!--mail-${name}-->${html}<!--/mail-${name}-->`)
@@ -110,7 +115,7 @@ export function mailShell(o: MailShellOptions): string {
   `
   const brandHeader = `<div class="brand" style="font-size:28px;font-weight:bold;color:${t.accent};letter-spacing:0.5px;">${brand}</div>`
   return `<!DOCTYPE html>
-<html>
+<html${o.lang && o.lang !== 'en' ? ` lang="${escapeHtml(o.lang)}"` : ''}>
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -128,7 +133,7 @@ export function mailShell(o: MailShellOptions): string {
       </div>
       ${o.title ? `<h2>${escapeHtml(o.title)}</h2>` : ''}
       ${o.content}
-      <div class="footer">
+      <div class="footer"${ownHint ? ` data-reply-hint="${encodeURIComponent(ownHint)}"` : ''}>
               ${mark('footer', footer)}
       </div>
     </div>
@@ -154,7 +159,10 @@ export function applyMailTheme(html: string, t: StoreMailTheme): string {
       .replace(/(<div class="brand" style="[^"]*?)color:#[0-9a-f]{6}/i, `$1color:${accent}`)
       .replace('</head>', `<style>.code-box,.button{background-color:${accent} !important}.info{border-left-color:${accent} !important}a{color:${accent}}.button{color:#ffffff !important}</style></head>`)
   }
-  if (t.replyHint && !out.includes(REPLY_HINT)) out = out.replace('<!--/mail-footer-->', `<p>${REPLY_HINT}</p><!--/mail-footer-->`)
+  // A mail in another language carries its own reply line on the footer.
+  const own = /<div class="footer" data-reply-hint="([^"]*)">/.exec(out)?.[1]
+  const hint = own ? escapeHtml(decodeURIComponent(own)) : REPLY_HINT
+  if (t.replyHint && !out.includes(hint)) out = out.replace('<!--/mail-footer-->', `<p>${hint}</p><!--/mail-footer-->`)
   return out
 }
 export * from './ses-pace'
