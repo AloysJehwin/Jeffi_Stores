@@ -75,6 +75,17 @@ async function target(params: Params['params']) {
   return { type: resourceType, id: resourceId }
 }
 
+// Session sign-ins carry no name: read it, so notifications never show the email.
+async function nameOf(admin: Admin): Promise<string | undefined> {
+  const own = [admin.first_name, admin.last_name].filter(Boolean).join(' ')
+  if (own || !admin.adminId) return own || admin.email
+  const res = await query<{ name: string }>(
+    `SELECT TRIM(CONCAT_WS(' ', u.first_name, u.last_name)) AS name FROM admins a JOIN users u ON u.id = a.user_id WHERE a.id = $1`,
+    [admin.adminId]
+  )
+  return res.rows[0]?.name || admin.email
+}
+
 export async function GET(req: NextRequest, { params }: Params) {
   const admin = await authenticateAdmin(req, { passive: true })
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -113,7 +124,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   const parsed = bodySchema.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'Invalid action' }, { status: 400 })
   const body = parsed.data
-  const displayName = [admin.first_name, admin.last_name].filter(Boolean).join(' ') || admin.email
+  const displayName = await nameOf(admin)
   const actor = { adminId: admin.adminId, role: admin.role, scopes: admin.scopes, displayName }
 
   try {

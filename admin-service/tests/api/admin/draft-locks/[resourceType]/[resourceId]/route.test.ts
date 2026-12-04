@@ -37,6 +37,7 @@ import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import * as locks from '@/lib/admin/draft-locks'
 import * as reqs from '@/lib/admin/draft-requests'
 import { discardDraft } from '@/lib/admin/draft-discard'
+import { query } from '@/lib/shared/db'
 
 const ID = '11111111-1111-4111-8111-111111111111'
 const OTHER = '22222222-2222-4222-8222-222222222222'
@@ -121,14 +122,16 @@ describe('draft-locks/[resourceType]/[resourceId]', () => {
     it('handover rejects self and ineligible targets, else hands over', async () => {
       expect((await POST(req('POST', { action: 'handover', toAdminId: 'a1' }), ctx())).status).toBe(400)
       const self = '33333333-3333-4333-8333-333333333333'
+      // A session sign-in carries no name: it is read from the admin's user row.
       vi.mocked(authenticateAdmin).mockResolvedValue({ adminId: self, role: 'm', scopes: [] } as any)
+      vi.mocked(query).mockResolvedValue({ rows: [{ name: 'Sam Roe' }] } as any)
       expect((await POST(req('POST', { action: 'handover', toAdminId: self }), ctx())).status).toBe(400)
       vi.mocked(locks.canReceiveHandover).mockResolvedValue(false as any)
       expect((await POST(req('POST', { action: 'handover', toAdminId: OTHER }), ctx())).status).toBe(400)
       expect(locks.handoverDraftLock).not.toHaveBeenCalled()
       vi.mocked(locks.canReceiveHandover).mockResolvedValue(true as any)
       expect((await POST(req('POST', { action: 'handover', toAdminId: OTHER }), ctx())).status).toBe(200)
-      expect(locks.handoverDraftLock).toHaveBeenCalledWith(expect.anything(), 'product', ID, OTHER, expect.anything())
+      expect(locks.handoverDraftLock).toHaveBeenCalledWith(expect.objectContaining({ displayName: 'Sam Roe' }), 'product', ID, OTHER, expect.anything())
     })
     it('takeover is owner only', async () => {
       const body = { action: 'takeover', reason: 'urgent fix' }
