@@ -141,7 +141,7 @@ export default function MessagingOverview() {
                             {f.channels.map(ch => CHANNEL[ch] ?? ch).join(', ')}
                           </span>
                         </span>
-                        <span className="tabular-nums text-foreground-muted">{count(f.count)}</span>
+                        <span className="shrink-0 tabular-nums text-foreground-muted">{count(f.count)}</span>
                       </li>
                     ))}
                   </ul>
@@ -197,6 +197,7 @@ export default function MessagingOverview() {
                     render: r => (
                       <Link
                         href={ap(`/admin/marketing/messaging/${r.id}/view`)}
+                        title={r.title}
                         className="text-accent-500 hover:underline line-clamp-1"
                       >
                         {r.title}

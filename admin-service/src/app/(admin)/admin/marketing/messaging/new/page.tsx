@@ -33,6 +33,7 @@ import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import type { AutosaveStatus } from '@/hooks/useAutosaveDraft'
 import { BackLink, DraftLockBanner, FormButton, FormFooter, LockedFieldset, fieldInputCls, stickyAboveFooter } from '@/components/admin/kit'
+import { badgeCls } from '@/components/admin/kit/tones'
 import { assertDraftResponse, isDraftLockedError, lockHeaders } from '@/lib/client/draft-lock-client'
 
 type Channel = 'email' | 'sms' | 'whatsapp'
@@ -810,10 +811,10 @@ export default function NewMessagePage() {
                       type="checkbox"
                       checked={on}
                       onChange={() => toggleChannel(c.key)}
-                      className="mt-1 text-accent-500"
+                      className="mt-1 shrink-0 text-accent-500"
                     />
-                    <Icon className="w-4 h-4 mt-0.5 text-foreground-muted" />
-                    <div>
+                    <Icon className="w-4 h-4 mt-0.5 shrink-0 text-foreground-muted" />
+                    <div className="min-w-0">
                       <p className="font-medium text-sm text-foreground">{c.label}</p>
                       <p className="text-xs text-foreground-muted mt-0.5">{c.note}</p>
                     </div>
@@ -973,7 +974,7 @@ export default function NewMessagePage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <label className={labelClass + ' !mb-0'}>Email</label>
                     <div className="flex items-center gap-2">
-                      <div className="inline-flex items-center gap-1 bg-surface-secondary rounded-lg p-0.5">
+                      <div className="inline-flex h-control items-center gap-1 bg-surface-secondary rounded-lg p-0.5">
                         {(['blocks', 'richtext'] as const).map(f => (
                           <button
                             key={f}
@@ -984,7 +985,7 @@ export default function NewMessagePage() {
                               if (f === 'blocks' && emailFormat === 'richtext' && !emailBlocks.length && emailBody) setEmailBlocks([{ type: 'text', html: emailBody }])
                               setEmailFormat(f)
                             }}
-                            className={`px-3 h-control-sm rounded-md text-xs font-semibold transition-colors ${emailFormat === f ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
+                            className={`px-3 h-full rounded-md text-xs font-semibold transition-colors ${emailFormat === f ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
                           >
                             {f === 'blocks' ? 'Blocks' : 'Rich text'}
                           </button>
@@ -1188,9 +1189,9 @@ export default function NewMessagePage() {
                       <ul className="mt-2 space-y-1">
                         {attachments.map((a, i) => (
                           <li key={a.url} className="flex items-center gap-2 text-xs text-foreground">
-                            <Paperclip className="w-3 h-3 text-foreground-muted" />
-                            <span className="flex-1 min-w-0 truncate">{a.name}</span>
-                            <span className="text-foreground-muted">{fmtBytes(a.size)}</span>
+                            <Paperclip className="w-3 h-3 shrink-0 text-foreground-muted" />
+                            <span className="flex-1 min-w-0 truncate" title={a.name}>{a.name}</span>
+                            <span className="shrink-0 text-foreground-muted">{fmtBytes(a.size)}</span>
                             <button type="button" aria-label={`Remove ${a.name}`} onClick={() => setAttachments(p => p.filter((_, x) => x !== i))} className="text-foreground-muted hover:text-red-500">
                               <X className="w-3.5 h-3.5" />
                             </button>
@@ -1260,7 +1261,7 @@ export default function NewMessagePage() {
 
             </LockedFieldset>
 
-            <div className="sticky top-6 admin-sticky-pane max-xl:!max-h-none max-xl:!overflow-visible" style={stickyAboveFooter}>
+            <div className="min-w-0 sticky top-6 admin-sticky-pane max-xl:!max-h-none max-xl:!overflow-visible" style={stickyAboveFooter}>
               <div className="flex gap-1 mb-2">
                 {active.map(k => (
                   <button
@@ -1375,8 +1376,8 @@ export default function NewMessagePage() {
                   <label className={labelClass}>Find a customer</label>
                   {specificUser ? (
                     <div className="flex items-center gap-2">
-                      <span className="px-3 h-control whitespace-nowrap inline-flex items-center rounded-lg border border-border-default bg-surface-secondary text-sm">
-                        {specificUser.label}
+                      <span className="px-3 h-control min-w-0 inline-flex items-center rounded-lg border border-border-default bg-surface-secondary text-sm">
+                        <span className="truncate" title={specificUser.label}>{specificUser.label}</span>
                       </span>
                       <button
                         type="button"
@@ -1384,7 +1385,7 @@ export default function NewMessagePage() {
                           setSpecificUser(null)
                           setCustomerQuery('')
                         }}
-                        className="text-xs text-accent-500 hover:underline"
+                        className="shrink-0 text-xs text-accent-500 hover:underline"
                       >
                         Change
                       </button>
@@ -1449,11 +1450,11 @@ export default function NewMessagePage() {
               )}
             </LockedFieldset>
 
-            <div className="sticky top-6 admin-sticky-pane max-xl:!max-h-none max-xl:!overflow-visible" style={stickyAboveFooter}>
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-xs font-medium text-foreground-muted uppercase tracking-wide">Recipients</p>
+            <div className="min-w-0 sticky top-6 admin-sticky-pane max-xl:!max-h-none max-xl:!overflow-visible" style={stickyAboveFooter}>
+              <div className="flex items-center justify-between gap-3 mb-2">
+                <p className="shrink-0 text-xs font-medium text-foreground-muted uppercase tracking-wide">Recipients</p>
                 {audienceCount !== null && !audienceLoading && (
-                  <span className="text-xs font-semibold text-accent-500">
+                  <span className="min-w-0 text-right text-xs font-semibold text-accent-500">
                     {[
                       channels.email && `${withEmail.toLocaleString()} email`,
                       (channels.sms || channels.whatsapp) && `${withPhone.toLocaleString()} with a phone`,
@@ -1500,21 +1501,21 @@ export default function NewMessagePage() {
                         </div>
                         <div className="min-w-0 flex-1">
                           {r.first_name && (
-                            <p className="text-sm font-medium text-foreground truncate">{r.first_name}</p>
+                            <p className="text-sm font-medium text-foreground truncate" title={r.first_name}>{r.first_name}</p>
                           )}
-                          <p className="text-xs text-foreground-muted truncate">{r.email || r.phone || 'No email or phone'}</p>
+                          <p className="text-xs text-foreground-muted truncate" title={r.email || r.phone || undefined}>{r.email || r.phone || 'No email or phone'}</p>
                         </div>
                         {r.status && (
                           <span
                             title={STATUS_BADGE[r.status].title}
-                            className="shrink-0 rounded-full border border-amber-500/40 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-400"
+                            className={`shrink-0 ${badgeCls('amber')}`}
                           >
                             {STATUS_BADGE[r.status].label}
                           </span>
                         )}
                         {(channels.sms || channels.whatsapp) && (
                           <span
-                            className={`text-[10px] ${r.phone ? 'text-foreground-muted' : 'text-amber-700 dark:text-amber-400'}`}
+                            className={`shrink-0 text-[10px] ${r.phone ? 'text-foreground-muted' : 'text-amber-700 dark:text-amber-400'}`}
                           >
                             {r.phone || 'no phone'}
                           </span>

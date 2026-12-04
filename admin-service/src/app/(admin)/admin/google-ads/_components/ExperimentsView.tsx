@@ -118,9 +118,9 @@ function ExperimentCard({
   return (
     <div className="rounded-xl border border-border-default p-4 space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p className="font-medium text-foreground flex items-center gap-2">
-            <FlaskConical className="w-4 h-4 text-accent-600" /> {e.name}
+        <div className="min-w-0">
+          <p className="font-medium text-foreground flex items-center gap-2 break-words">
+            <FlaskConical className="w-4 h-4 shrink-0 text-accent-600" /> {e.name}
           </p>
           <p className="text-xs text-foreground-muted mt-0.5">
             {humanize(e.status)}

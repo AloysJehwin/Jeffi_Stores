@@ -1,7 +1,9 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Badge, btnGhost } from '@/components/admin/kit/core'
+import { Download, FilePlus2 } from 'lucide-react'
+import IconButton from '@/components/ui/IconButton'
+import { Badge } from '@/components/admin/kit/core'
 import { TextInput } from '@/components/admin/kit/form'
 import { CHANNEL_LABEL, TRIGGER_LABEL } from './shared'
 import { delayText, GROUPS, templateUse, USE_LABEL } from './template-groups'
@@ -25,8 +27,8 @@ export function triggerPhrase(t: NonNullable<Template['trigger']>): string {
 
 function Row({ t, canWrite, onUse, onDownload }: { t: Template; canWrite: boolean; onUse: (t: Template) => void; onDownload: (t: Template) => void }) {
   return (
-    <li className="py-3 flex flex-wrap items-center justify-between gap-2">
-      <div className="min-w-0 space-y-0.5">
+    <li className="py-3 flex items-start justify-between gap-2">
+      <div className="min-w-0 flex-1 space-y-0.5">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium text-foreground">{t.title}</span>
           {(t.channels ?? []).map(c => (
@@ -40,13 +42,9 @@ function Row({ t, canWrite, onUse, onDownload }: { t: Template; canWrite: boolea
           </div>
         )}
       </div>
-      <div className="flex items-center gap-2">
-        <button type="button" className={btnGhost} aria-label={`Use ${t.title} as a starting point`} disabled={!canWrite} onClick={() => onUse(t)}>
-          Use template
-        </button>
-        <button type="button" className={btnGhost} aria-label={`Download ${t.title}`} onClick={() => onDownload(t)}>
-          Download .md
-        </button>
+      <div className="flex shrink-0 items-center gap-1">
+        <IconButton icon={FilePlus2} size="sm" label={`Use ${t.title} as a starting point`} disabled={!canWrite} onClick={() => onUse(t)} />
+        <IconButton icon={Download} size="sm" label={`Download ${t.title}`} onClick={() => onDownload(t)} />
       </div>
     </li>
   )

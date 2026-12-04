@@ -89,10 +89,21 @@ next-env.d.ts
 !/scripts/component-owners.json
 !/scripts/check-service-routes.mjs
 !/scripts/service-routes-allowlist.json
+# Local development credentials from the controller (docs/TEAM_DEV_CREDENTIALS.md).
+!/scripts/team-env.mjs
 # Every AI call goes through the gateway (CI ratchet).
 !/scripts/check-ai-routing.mjs
 !/scripts/check-ai-routing.test.mjs
 !/scripts/ai-routing-allowlist.txt
+# Code graphs and house rules (docs/CODE_STYLE.md).
+!/scripts/graphify.mjs
+!/scripts/check-conventions.mjs
+!/scripts/install-hooks.mjs
+# Local setup, light run profiles and the fast clone (docs/LOCAL_DEVELOPMENT.md).
+!/scripts/onboarding.mjs
+!/scripts/dev-profile.mjs
+!/scripts/fast-clone.mjs
+!/scripts/dev/
 *.csv
 RDS_SECURITY_GROUP_FIX.md
 ADD_IP_TO_SECURITY_GROUP.md
@@ -133,6 +144,15 @@ docs/MULTI_TENANT_PHASES.md
 
 # Graphify dated snapshot directories (regenerated on demand)
 graphify-out/20*/
+graphify-out/.rebuild.lock
+graphify-out/.pending_changes
+graphify-out/needs_update
+graphify-out/.graph.tmp.json
+# Per-service graphs are cut from graphify-out/ (npm run graphify:split), so they never conflict.
+/*-service/graphify-out/
+/ai-platform/graphify-out/
+/packages/graphify-out/
+/packages/*/graphify-out/
 
 # Playwright MCP artifacts
 .playwright-mcp/
@@ -144,6 +164,7 @@ graphify-out/20*/
 .idea/
 .vault-store/
 .env.local.overrides
+.jeffi-local.json
 
 **/node_modules
 **/.env.local

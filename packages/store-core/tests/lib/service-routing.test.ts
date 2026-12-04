@@ -8,6 +8,8 @@ describe('routeFor', () => {
     ['ecom.jeffistores.in', '/dashboard/store', 'controller'],
     ['ecom.jeffistores.in', '/legal/terms', 'storefront'],
     ['certificate.jeffistores.in', '/certs', 'controller'],
+    ['certificate.jeffistores.in', '/api/dev-cli/start', 'controller'],
+    ['certificate.localhost:3000', '/api/dev-cli/poll', 'controller'],
     ['admin.jeffistores.in', '/ecom/customers', 'controller'],
     ['admin.jeffistores.in', '/settings/compute-pricing', 'controller'],
     ['admin.jeffistores.in', '/api/admin/ecom/customers', 'controller'],

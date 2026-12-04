@@ -11,6 +11,8 @@ export interface FakeDb {
   liveCall: boolean
   tick: number
   statements: string[]
+  /** Lease renewals the heartbeat made. */
+  heartbeats?: number
 }
 
 export const newDb = (contacts: Record<string, any> = {}): FakeDb => ({ runs: {}, steps: [], contacts, liveCall: false, tick: 1_800_000_000_000, statements: [] })
@@ -24,24 +26,43 @@ export function makePool(d: FakeDb, fallback: (sql: string, p: any[]) => { rows:
     if (s.startsWith('SELECT pg_advisory_xact_lock')) return { rows: [] }
     if (s.startsWith('SELECT 1 FROM outreach_calls')) return { rows: d.liveCall ? [{}] : [] }
     if (s.startsWith('SELECT * FROM outreach_contacts WHERE id')) return { rows: d.contacts[p[0]] ? [d.contacts[p[0]]] : [] }
-    if (s.startsWith('UPDATE workflow_runs SET lease_until = $2, updated_at = now() WHERE id = $1')) {
+    if (s.startsWith('UPDATE workflow_runs SET lease_until = $2, lease_token = $5::uuid, updated_at = now() WHERE id = $1')) {
       const r = d.runs[p[0]]
       const open = r && (r.status === 'running' || r.status === 'waiting')
       if (!open || (r.lease_until && new Date(r.lease_until) >= p[2])) return { rows: [] }
       // A fourth parameter names the wait node the caller read the run at (engine fix in WORKFLOW_NODES_AUDIT.md); older engines pass none.
       if (p[3] != null && r.wait?.nodeId !== p[3]) return { rows: [] }
       r.lease_until = p[1]
+      r.lease_token = p[4]
       return { rows: [{ ...r }] }
     }
+    // A poison run's back-off, fenced by the token.
+    if (s.startsWith('UPDATE workflow_runs SET lease_until = $2, advance_errors = $3')) {
+      const r = d.runs[p[0]]
+      if (!r || !['running', 'waiting'].includes(r.status) || r.lease_token !== p[4]) return { rows: [], rowCount: 0 }
+      Object.assign(r, { lease_until: p[1], advance_errors: p[2], last_advance_error: p[3] })
+      return { rows: [], rowCount: 1 }
+    }
+    // The heartbeat: renews only while the run is open and the token is still the caller's.
     if (s.startsWith('UPDATE workflow_runs SET lease_until = $2 WHERE id = $1')) {
-      d.runs[p[0]].lease_until = p[1]
+      const r = d.runs[p[0]]
+      if (s.includes('lease_token')) {
+        if (!r || !['running', 'waiting'].includes(r.status) || r.lease_token !== p[2]) return { rows: [], rowCount: 0 }
+        d.heartbeats = (d.heartbeats ?? 0) + 1
+        r.lease_until = p[1]
+        return { rows: [{ id: r.id }], rowCount: 1 }
+      }
+      r.lease_until = p[1]
       return { rows: [] }
     }
+    if (s.startsWith('SELECT status, lease_token FROM workflow_runs WHERE id')) return { rows: d.runs[p[0]] ? [{ status: d.runs[p[0]].status, lease_token: d.runs[p[0]].lease_token }] : [] }
     if (s.startsWith('UPDATE workflow_runs SET lease_until = NULL WHERE id = $1')) {
       d.runs[p[0]].lease_until = null
       return { rows: [] }
     }
     if (s.startsWith('UPDATE workflow_runs SET status = $2, current_node_id = $3')) {
+      // The save is fenced by the token claim() handed out (WP1.1): a writer that lost the lease gets no row.
+      if (s.includes('lease_token = $13') && d.runs[p[0]].lease_token !== p[12]) return { rows: [], rowCount: 0 }
       // The save only writes an open run once the engine guards it (WORKFLOW_NODES_AUDIT.md); the SQL says so.
       if (s.includes("AND status IN ('running', 'waiting')") && !['running', 'waiting'].includes(d.runs[p[0]].status)) return { rows: [], rowCount: 0 }
       Object.assign(d.runs[p[0]], {
@@ -55,11 +76,14 @@ export function makePool(d: FakeDb, fallback: (sql: string, p: any[]) => { rows:
         error: p[8],
         finished_at: p[9],
         lease_until: p[10],
+        advance_errors: 0,
+        last_advance_error: null,
         updated_at: new Date(d.tick++).toISOString(),
       })
       return { rows: [] }
     }
     if (s.startsWith('INSERT INTO workflow_steps')) {
+      if (d.runs[p[0]]?.lease_token !== p[11]) return { rows: [], rowCount: 0 }
       d.steps.push({ run_id: p[0], node_id: p[1], node_type: p[2], status: p[3], port: p[4], input: p[5] && JSON.parse(p[5]), output: p[6] && JSON.parse(p[6]), error: p[7] })
       return { rows: [] }
     }

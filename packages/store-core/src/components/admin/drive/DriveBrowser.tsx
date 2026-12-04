@@ -6,7 +6,9 @@ import {
   CheckCircle2,
   ChevronRight,
   ClipboardList,
+  Cloud,
   Download,
+  ExternalLink,
   Eye,
   FileSearch,
   FileSignature,
@@ -45,6 +47,8 @@ import FilePreview from './FilePreview'
 import MoveDialog from './MoveDialog'
 import ShareDialog from './ShareDialog'
 import { DRIVE_SPLIT, DriveItemsLoading } from './DriveLoading'
+import GoogleDriveBrowser from './google/GoogleDriveBrowser'
+import { useDriveGoogle } from './google/useDriveGoogle'
 
 interface UploadJob {
   key: string
@@ -68,7 +72,7 @@ const DOC_PLACES: { id: DocFolder; icon: typeof FileText }[] = [
 ]
 
 /** The staff Drive: private folders and files with sharing, the public gallery, and the trash. */
-export default function DriveBrowser({ initialFolder, initialTrash }: { initialFolder: string; initialTrash: boolean }) {
+export default function DriveBrowser({ initialFolder, initialTrash, initialGoogle = false }: { initialFolder: string; initialTrash: boolean; initialGoogle?: boolean }) {
   const toast = useActionToast()
   const confirm = useConfirm()
   const prompt = usePrompt()
@@ -86,6 +90,7 @@ export default function DriveBrowser({ initialFolder, initialTrash }: { initialF
 
   const [folder, setFolder] = useState(initialFolder || 'root')
   const [trash, setTrash] = useState(initialTrash)
+  const [onGoogle, setOnGoogle] = useState(initialGoogle)
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
   const [kind, setKind] = useState<DriveKind | ''>('')
@@ -124,10 +129,12 @@ export default function DriveBrowser({ initialFolder, initialTrash }: { initialF
     const u = new URL(window.location.href)
     u.searchParams.delete('folder')
     u.searchParams.delete('trash')
-    if (trash) u.searchParams.set('trash', '1')
+    u.searchParams.delete('source')
+    if (onGoogle) u.searchParams.set('source', 'google')
+    else if (trash) u.searchParams.set('trash', '1')
     else if (folder !== 'root') u.searchParams.set('folder', folder)
     window.history.replaceState(window.history.state, '', u)
-  }, [folder, trash])
+  }, [folder, trash, onGoogle])
 
   useEffect(() => {
     const ac = new AbortController()
@@ -148,6 +155,7 @@ export default function DriveBrowser({ initialFolder, initialTrash }: { initialF
   const refresh = () => setReload(n => n + 1)
 
   const go = (id: string, toTrash = false) => {
+    setOnGoogle(false)
     setTrash(toTrash)
     setFolder(id)
     setSearch('')
@@ -169,6 +177,9 @@ export default function DriveBrowser({ initialFolder, initialTrash }: { initialF
   const inDocs = isDocFolder(folder)
   const canUploadHere = !trash && !inDocs && canWrite && (inGallery ? canGallery : folder === 'root' || (here?.access ?? 'view') !== 'view')
   const canFolderHere = !trash && !inGallery && !inDocs && canWrite && (folder === 'root' || (here?.access ?? 'view') !== 'view')
+  const google = useDriveGoogle({ here: !onGoogle && !trash && !inGallery && !inDocs && here?.id === folder ? here : null, canWrite, onChanged: refresh })
+  const showGoogle = onGoogle && google.enabled
+  const canSync = (f: DriveFolder) => google.enabled && f.access !== 'view' && !f.systemKey?.startsWith('support')
 
   const upload = async (list: File[]) => {
     if (!list.length) return
@@ -284,6 +295,8 @@ export default function DriveBrowser({ initialFolder, initialTrash }: { initialF
         items={[
           { label: 'Open', icon: Eye, onClick: () => setPreview(f) },
           { label: 'Download', icon: Download, onClick: () => download(f) },
+          !!f.google && { label: 'Open in Google', icon: ExternalLink, onClick: () => window.open(f.google!.url, '_blank', 'noopener') },
+          google.enabled && { label: 'Save to Google Drive', icon: Cloud, onClick: () => google.save([f.id], []) },
           edit && { label: 'Rename', icon: Pencil, onClick: () => renameFile(f) },
           edit && { label: 'Move', icon: FolderInput, onClick: () => setMove({ files: [f.id], folders: [] }) },
           canWrite && f.access === 'manage' && { label: 'Share', icon: Share2, onClick: () => setShare({ target: { kind: 'file', id: f.id }, name: f.name }) },
@@ -303,6 +316,8 @@ export default function DriveBrowser({ initialFolder, initialTrash }: { initialF
           !f.systemKey && { label: 'Rename', icon: Pencil, onClick: () => renameFolder(f) },
           !f.systemKey && { label: 'Move', icon: FolderInput, onClick: () => setMove({ files: [], folders: [f.id] }) },
           { label: 'Share & access', icon: Share2, onClick: () => setShare({ target: { kind: 'folder', id: f.id }, name: f.name, folder: f }) },
+          google.enabled && { label: 'Save to Google Drive', icon: Cloud, onClick: () => google.save([], [f.id]) },
+          canSync(f) && { label: 'Link to Google Drive', icon: Cloud, onClick: () => google.link(f) },
           !f.systemKey && { label: 'Delete', icon: Trash2, danger: true, onClick: () => trashFolder(f) },
         ]}
       />
@@ -318,18 +333,23 @@ export default function DriveBrowser({ initialFolder, initialTrash }: { initialF
   return (
     <div className="admin-split grid gap-4 lg:grid-cols-[13rem_minmax(0,1fr)]" style={DRIVE_SPLIT}>
       <nav aria-label="Drive" className="admin-pane flex gap-1 overflow-x-auto lg:flex-col">
-        <Place icon={<HardDrive className="h-4 w-4" />} active={!trash && !inGallery && !inDocs} onClick={() => go('root')}>
+        <Place icon={<HardDrive className="h-4 w-4" />} active={!showGoogle && !trash && !inGallery && !inDocs} onClick={() => go('root')}>
           My Drive
         </Place>
-        <Place icon={<Images className="h-4 w-4" />} active={!trash && inGallery} onClick={() => go(GALLERY_FOLDER_ID)}>
+        {google.enabled && (
+          <Place icon={<Cloud className="h-4 w-4" />} active={showGoogle} onClick={() => setOnGoogle(true)}>
+            Google Drive
+          </Place>
+        )}
+        <Place icon={<Images className="h-4 w-4" />} active={!showGoogle && !trash && inGallery} onClick={() => go(GALLERY_FOLDER_ID)}>
           Gallery
         </Place>
-        <Place icon={<Trash2 className="h-4 w-4" />} active={trash} onClick={() => go('root', true)}>
+        <Place icon={<Trash2 className="h-4 w-4" />} active={!showGoogle && trash} onClick={() => go('root', true)}>
           Trash
         </Place>
         {docPlaces.length > 0 && <p className="hidden px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wide text-foreground-muted lg:block">Documents</p>}
         {docPlaces.map(d => (
-          <Place key={d.id} icon={<d.icon className="h-4 w-4" />} active={!trash && folder === d.id} onClick={() => go(d.id)}>
+          <Place key={d.id} icon={<d.icon className="h-4 w-4" />} active={!showGoogle && !trash && folder === d.id} onClick={() => go(d.id)}>
             {DOC_FOLDERS[d.id].name}
           </Place>
         ))}
@@ -338,7 +358,19 @@ export default function DriveBrowser({ initialFolder, initialTrash }: { initialF
         </p>
       </nav>
 
-      {/* Desktop: the toolbars stay put and only the files below them scroll. */}
+      {showGoogle && google.status ? (
+        <section className="min-w-0 rounded-xl border border-border-default bg-surface-elevated lg:flex lg:min-h-0 lg:flex-col">
+          <GoogleDriveBrowser
+            status={google.status}
+            onImported={r => {
+              google.showTransfer('Imported from Google Drive', r, 'Imported')
+              go(r.folderId)
+              refresh()
+            }}
+          />
+        </section>
+      ) : (
+      /* Desktop: the toolbars stay put and only the files below them scroll. */
       <section className="relative min-w-0 rounded-xl border border-border-default bg-surface-elevated lg:flex lg:min-h-0 lg:flex-col" {...dragProps}>
         <div className="flex flex-wrap items-center gap-2 border-b border-border-default px-4 py-3">
           <div className="flex min-w-0 flex-1 items-center gap-1 text-sm">
@@ -373,6 +405,11 @@ export default function DriveBrowser({ initialFolder, initialTrash }: { initialF
               className="control-md inline-flex items-center gap-1.5 border border-border-default text-foreground-secondary hover:bg-surface-secondary"
             >
               <Share2 className="h-4 w-4" /> Share
+            </button>
+          )}
+          {here && !trash && !inGallery && !inDocs && !google.linked && canSync(here) && (
+            <button type="button" onClick={() => google.link(here)} className="control-md inline-flex items-center gap-1.5 border border-border-default text-foreground-secondary hover:bg-surface-secondary">
+              <Cloud className="h-4 w-4" /> Link Google folder
             </button>
           )}
           {canFolderHere && (
@@ -436,6 +473,8 @@ export default function DriveBrowser({ initialFolder, initialTrash }: { initialF
           </div>
         </div>
 
+        {google.banner}
+
         {selected.size > 0 && (
           <div className="flex flex-wrap items-center gap-2 border-b border-border-default bg-accent-500/10 px-4 py-2 text-sm">
             <button type="button" onClick={() => setSelected(new Set())} aria-label="Clear selection" className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-surface-secondary">
@@ -454,6 +493,11 @@ export default function DriveBrowser({ initialFolder, initialTrash }: { initialF
                   {picked.length > 0 && !inGallery && (
                     <button type="button" onClick={() => picked.forEach(download)} className="control-sm inline-flex items-center gap-1.5 border border-border-default bg-surface-elevated hover:bg-surface-secondary">
                       <Download className="h-4 w-4" /> Download
+                    </button>
+                  )}
+                  {google.enabled && picked.length > 0 && !inGallery && !inDocs && (
+                    <button type="button" onClick={() => google.save(picked.map(f => f.id), [])} className="control-sm inline-flex items-center gap-1.5 border border-border-default bg-surface-elevated hover:bg-surface-secondary">
+                      <Cloud className="h-4 w-4" /> Save to Google Drive
                     </button>
                   )}
                   {canWrite && editablePicked.length > 0 && !inGallery && (
@@ -558,7 +602,9 @@ export default function DriveBrowser({ initialFolder, initialTrash }: { initialF
           </div>
         )}
       </section>
+      )}
 
+      {google.dialogs}
       {preview && <FilePreview f={preview} onClose={() => setPreview(null)} />}
       {share && (
         <ShareDialog

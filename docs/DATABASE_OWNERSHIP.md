@@ -20,7 +20,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | admin-service | 206 | 0 |
 | business-service | 3 | 0 |
 | controller-service | 9 | 48 |
-| document-service | 23 | 0 |
+| document-service | 27 | 0 |
 | messaging-service | 27 | 0 |
 | showcase-service | 2 | 0 |
 | storefront-service | 33 | 0 |
@@ -331,7 +331,11 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `drive_access_log` | `tables/drive.sql` | drive.sql belongs to document-service (writes: admin 1) |
 | `drive_files` | `tables/drive.sql` | drive.sql belongs to document-service (writes: admin 7) |
 | `drive_folders` | `tables/drive.sql` | drive.sql belongs to document-service (writes: admin 6) |
+| `drive_google_folders` | `tables/google-workspace.sql` | Drive/Docs/Sheets links (writes: admin) |
+| `drive_google_links` | `tables/google-workspace.sql` | Drive/Docs/Sheets links (writes: admin) |
 | `drive_shares` | `tables/drive.sql` | drive.sql belongs to document-service (writes: admin 3) |
+| `google_doc_links` | `tables/google-workspace.sql` | Drive/Docs/Sheets links (writes: admin) |
+| `google_sheet_exports` | `tables/google-workspace.sql` | Drive/Docs/Sheets links (writes: admin) |
 | `grn_items` | `tables/inventory.sql` | close call (document 1, admin 1); inventory.sql is mostly document-service |
 | `grns` | `tables/inventory.sql` | writes: document 1 |
 | `inventory_transactions` | `tables/inventory.sql` | close call (admin 2, document 1); inventory.sql is mostly document-service |

@@ -5,6 +5,7 @@ import { RotateCcw } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
 import { useActionToast } from '@/components/admin/kit/toast'
+import { badgeCls } from '@/components/admin/kit/tones'
 import LiveUsdInr, { type FxRate } from './LiveUsdInr'
 
 type Rate = { costInr: number; feeInr: number; exact: boolean }
@@ -77,8 +78,8 @@ export default function MessagePricingClient() {
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide text-foreground-muted border-b border-border-default">
               <th className="py-2 pl-4 sm:pl-0 pr-3 font-medium">Provider · channel</th>
-              <th className="py-2 pr-3 font-medium">Cost (₹ / message)</th>
-              <th className="py-2 pr-3 font-medium">Processing fee (₹)</th>
+              <th className="py-2 pr-3 font-medium text-right">Cost (₹ / message)</th>
+              <th className="py-2 pr-3 font-medium text-right">Processing fee (₹)</th>
               <th className="py-2 pr-3 font-medium">Charge</th>
               <th className="py-2 pr-4 sm:pr-0 font-medium text-right">Store pays</th>
             </tr>
@@ -91,13 +92,13 @@ export default function MessagePricingClient() {
                 <tr key={r.key} className="border-b border-border-default last:border-0">
                   <td className="py-2.5 pl-4 sm:pl-0 pr-3 whitespace-nowrap">
                     <span className="font-medium text-foreground">{r.label}</span>
-                    {live && <span className="ml-2 rounded bg-green-100 dark:bg-green-900/40 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-green-700 dark:text-green-300">In use</span>}
+                    {live && <span className={`${badgeCls('green')} ml-2`}>In use</span>}
                   </td>
-                  <td className="py-2.5 pr-3">
-                    <input className={`${inputCls} max-w-[7rem]`} type="number" min={0} step="0.01" value={rate.costInr} disabled={!canWrite} onChange={e => setRate(r.key, { costInr: num(e.target.value) })} />
+                  <td className="py-2.5 pr-3 text-right">
+                    <input className={`${inputCls} max-w-[7rem] text-right tabular-nums`} type="number" min={0} step="0.01" value={rate.costInr} disabled={!canWrite} onChange={e => setRate(r.key, { costInr: num(e.target.value) })} />
                   </td>
-                  <td className="py-2.5 pr-3">
-                    <input className={`${inputCls} max-w-[7rem]`} type="number" min={0} step="0.01" value={rate.feeInr} disabled={!canWrite} onChange={e => setRate(r.key, { feeInr: num(e.target.value) })} />
+                  <td className="py-2.5 pr-3 text-right">
+                    <input className={`${inputCls} max-w-[7rem] text-right tabular-nums`} type="number" min={0} step="0.01" value={rate.feeInr} disabled={!canWrite} onChange={e => setRate(r.key, { feeInr: num(e.target.value) })} />
                   </td>
                   <td className="py-2.5 pr-3">
                     <label className={`inline-flex items-center gap-2 text-xs ${r.provider === 'twilio' ? '' : 'opacity-50'}`} title={r.provider === 'twilio' ? '' : 'Only Twilio reports a per-message price'}>
@@ -105,7 +106,7 @@ export default function MessagePricingClient() {
                       Provider&apos;s price
                     </label>
                   </td>
-                  <td className="py-2.5 pr-4 sm:pr-0 text-right font-medium text-foreground whitespace-nowrap">
+                  <td className="py-2.5 pr-4 sm:pr-0 text-right font-medium text-foreground tabular-nums whitespace-nowrap">
                     {inr(storePays(rate.costInr))}
                     {rate.exact && r.provider === 'twilio' && <span className="block text-[11px] font-normal text-foreground-muted">estimate; corrected on delivery</span>}
                   </td>
@@ -125,7 +126,7 @@ export default function MessagePricingClient() {
             Discard changes
           </button>
           <button type="button" className={btnGhost} disabled={saving} onClick={() => setSheet(JSON.parse(JSON.stringify(view.defaults)))}>
-            <RotateCcw className="inline w-3.5 h-3.5 mr-1" />
+            <RotateCcw className="w-3.5 h-3.5" />
             Defaults
           </button>
         </div>

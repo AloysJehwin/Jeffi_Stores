@@ -7,7 +7,7 @@
   "owner": "AloysJehwin",
   "homepage": "https://jeffistores.in",
   "apps": { "export": 5836021, "promote": 5836027 },
-  "managed": [".github/", "LICENSE"],
+  "managed": [".github/", "LICENSE", "graphify-out/", "docs/CODE_STYLE.md"],
   "env": {
     "test": {
       "JWT_SECRET": "test-jwt-secret-at-least-32-bytes!!",
@@ -35,14 +35,17 @@
         ".eslintrc.services.cjs", ".editorconfig", ".gitignore", ".prettierrc.json", ".prettierignore", ".env.example",
         "scripts/db-files.mjs", "scripts/check-api-test-mirror.mjs", "scripts/gen-admin-manifest.ts",
         "scripts/admin-manifest/", "scripts/dev-router.ts", "scripts/site-themes/",
-        "database/", "tests/", "vendor/", "certs/", "deploy/load-secrets.mjs"
+        "scripts/onboarding.mjs", "scripts/dev-profile.mjs", "scripts/dev/",
+        "database/", "tests/", "vendor/", "certs/", "deploy/load-secrets.mjs",
+        "scripts/check-conventions.mjs", "scripts/graphify.mjs", "scripts/install-hooks.mjs", "scripts/lib/changes.mjs", "scripts/lib/graph-cut.mjs"
       ],
-      "managed": ["oss/"],
+      "managed": ["oss/", "CLAUDE.md"],
       "description": "Start here: shared root config (package.json, tsconfig, Vitest, ESLint), the DB schema loader, and oss/assemble.mjs, which clones every Jeffi ERP repo into place.",
       "topics": ["jeffi-erp", "monorepo", "workspace", "nextjs", "typescript", "ecommerce"],
       "discussions": true,
       "checks": {
         "pr": [
+          { "name": "Conventions", "run": "node scripts/check-conventions.mjs --repo workspace" },
           { "name": "Type check (everything)", "run": "npx tsc --noEmit" },
           { "name": "Admin API manifest", "run": "npm run cli:check" },
           { "name": "API test mirror", "run": "node scripts/check-api-test-mirror.mjs" }
@@ -64,6 +67,7 @@
       "topics": ["jeffi-erp", "ecommerce", "storefront", "nextjs", "react", "typescript"],
       "checks": {
         "pr": [
+          { "name": "Conventions", "run": "node scripts/check-conventions.mjs --repo storefront-service" },
           { "name": "Lint", "run": "npx next lint storefront-service" },
           { "name": "Type check", "run": "npx tsc --noEmit -p storefront-service/tsconfig.typecheck.json" },
           { "name": "Unit tests", "run": "npx vitest run --project storefront --passWithNoTests", "env": "test" }
@@ -85,6 +89,7 @@
       "topics": ["jeffi-erp", "ecommerce", "admin-panel", "erp", "nextjs", "typescript"],
       "checks": {
         "pr": [
+          { "name": "Conventions", "run": "node scripts/check-conventions.mjs --repo admin-service" },
           { "name": "Lint", "run": "npx next lint admin-service" },
           { "name": "Type check", "run": "npx tsc --noEmit -p admin-service/tsconfig.typecheck.json" },
           { "name": "Unit tests", "run": "npx vitest run --project admin --passWithNoTests", "env": "test" }
@@ -106,6 +111,7 @@
       "topics": ["jeffi-erp", "ecommerce", "b2b", "nextjs", "typescript"],
       "checks": {
         "pr": [
+          { "name": "Conventions", "run": "node scripts/check-conventions.mjs --repo business-service" },
           { "name": "Lint", "run": "npx next lint business-service" },
           { "name": "Type check", "run": "npx tsc --noEmit -p business-service/tsconfig.typecheck.json" },
           { "name": "Unit tests", "run": "npx vitest run --project business --passWithNoTests", "env": "test" }
@@ -127,6 +133,7 @@
       "topics": ["jeffi-erp", "saas", "multi-tenant", "control-plane", "nextjs", "typescript"],
       "checks": {
         "pr": [
+          { "name": "Conventions", "run": "node scripts/check-conventions.mjs --repo controller-service" },
           { "name": "Lint", "run": "npx next lint controller-service --dir src" },
           { "name": "Type check", "run": "npx tsc --noEmit -p controller-service/tsconfig.typecheck.json" },
           { "name": "Unit tests", "run": "npx vitest run --project controller --passWithNoTests", "env": "test" }
@@ -148,6 +155,7 @@
       "topics": ["jeffi-erp", "website-builder", "nextjs", "typescript"],
       "checks": {
         "pr": [
+          { "name": "Conventions", "run": "node scripts/check-conventions.mjs --repo showcase-service" },
           { "name": "Lint", "run": "npx next lint showcase-service" },
           { "name": "Type check", "run": "npx tsc --noEmit -p showcase-service/tsconfig.typecheck.json" },
           { "name": "Unit tests", "run": "npx vitest run --project showcase --passWithNoTests", "env": "test" }
@@ -169,6 +177,7 @@
       "topics": ["jeffi-erp", "whatsapp", "sms", "email", "push-notifications", "typescript"],
       "checks": {
         "pr": [
+          { "name": "Conventions", "run": "node scripts/check-conventions.mjs --repo messaging-service" },
           { "name": "Lint", "run": "npx eslint --no-eslintrc -c .eslintrc.services.cjs --ext .ts messaging-service/src" },
           { "name": "Type check", "run": "npm --prefix messaging-service run typecheck" },
           { "name": "Unit tests", "run": "npm --prefix messaging-service test", "env": "test" }
@@ -189,6 +198,7 @@
       "topics": ["jeffi-erp", "pdf", "invoicing", "gst", "typescript"],
       "checks": {
         "pr": [
+          { "name": "Conventions", "run": "node scripts/check-conventions.mjs --repo document-service" },
           { "name": "Lint", "run": "npx eslint --no-eslintrc -c .eslintrc.services.cjs --ext .ts document-service/src" },
           { "name": "Type check", "run": "npm --prefix document-service run typecheck" },
           { "name": "Unit tests", "run": "npm --prefix document-service test", "env": "test" }
@@ -209,6 +219,7 @@
       "topics": ["jeffi-erp", "rest-api", "ecommerce-api", "typescript"],
       "checks": {
         "pr": [
+          { "name": "Conventions", "run": "node scripts/check-conventions.mjs --repo public-api-service" },
           { "name": "Lint", "run": "npx eslint --no-eslintrc -c .eslintrc.services.cjs --ext .ts public-api-service/src" },
           { "name": "Type check", "run": "npm --prefix public-api-service run typecheck" },
           { "name": "Unit tests", "run": "npm --prefix public-api-service test -- --passWithNoTests", "env": "test" }
@@ -230,6 +241,7 @@
       "exclude": ["client/google-services.json"],
       "checks": {
         "pr": [
+          { "name": "Conventions", "run": "node scripts/check-conventions.mjs --repo mobile-service" },
           { "name": "Lint", "run": "npx eslint --no-eslintrc -c .eslintrc.services.cjs --ext .ts mobile-service/src" },
           { "name": "Type check", "run": "npm --prefix mobile-service run typecheck" },
           { "name": "Unit tests", "run": "npm --prefix mobile-service test -- --passWithNoTests", "env": "test" },
@@ -253,6 +265,7 @@
       "exclude": ["deploy/"],
       "checks": {
         "pr": [
+          { "name": "Conventions", "run": "node scripts/check-conventions.mjs --repo ai-platform" },
           { "name": "Install", "run": "npm --prefix ai-platform ci" },
           { "name": "Lint", "run": "npx eslint --no-eslintrc -c .eslintrc.services.cjs --ext .ts ai-platform/gateway/src ai-platform/sdk" },
           { "name": "Type check", "run": "npm --prefix ai-platform run typecheck" },
@@ -282,6 +295,7 @@
       ],
       "checks": {
         "pr": [
+          { "name": "Conventions", "run": "node scripts/check-conventions.mjs --repo store-core" },
           { "name": "Lint", "run": "npx next lint controller-service --dir ../packages/store-core/src" },
           { "name": "Type check", "run": "npx tsc --noEmit -p packages/store-core/tsconfig.typecheck.json" },
           { "name": "Unit tests", "run": "npx vitest run --project store-core", "env": "test" }
@@ -306,6 +320,7 @@
       "exclude": ["store-core/"],
       "checks": {
         "pr": [
+          { "name": "Conventions", "run": "node scripts/check-conventions.mjs --repo packages" },
           { "name": "Type check · cli", "run": "npx tsc --noEmit -p packages/cli/tsconfig.json" },
           { "name": "Type check · services", "run": "npm run typecheck:services" },
           { "name": "Unit tests · cli", "run": "npx vitest run --project cli", "env": "test" },

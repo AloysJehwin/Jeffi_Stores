@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { RefreshCw } from 'lucide-react'
+import IconButton from '@/components/ui/IconButton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, Badge, btnGhost, btnPrimary, inputCls, Tabs, when } from '@/components/admin/kit/core'
 import { FileButton } from '@/components/admin/kit/form'
@@ -63,7 +65,7 @@ function MappingEditor({ fields, headers, mapping, disabled, onChange }: { field
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {fields.map(f => (
           <label key={f.name} className="text-xs text-foreground-muted space-y-1 block">
-            <span className="flex flex-wrap items-center gap-1.5">
+            <span className="flex min-h-5 flex-wrap items-center gap-1.5">
               <span className="font-mono">{f.name}</span>
               {f.required && <Badge tone="blue">Required</Badge>}
             </span>
@@ -397,7 +399,7 @@ export default function OutreachListsClient() {
                 <>
                   <input aria-label="Sheet link" className={inputCls} placeholder="https://docs.google.com/spreadsheets/d/…" value={sheet.sheetUrl} disabled={!canWrite} onChange={e => { setSheet({ ...sheet, sheetUrl: e.target.value }); setCheck(null); setPreview(null) }} />
                   <input aria-label="Tab name" className={inputCls} placeholder="Tab name (optional, first tab by default)" value={sheet.sheetTitle} disabled={!canWrite} onChange={e => { setSheet({ ...sheet, sheetTitle: e.target.value }); setCheck(null); setPreview(null) }} />
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button type="button" className={btnGhost} disabled={!canWrite || busy === 'check' || !sheet.sheetUrl.trim() || !conn?.connected} onClick={checkAccess}>
                       {busy === 'check' ? 'Checking…' : 'Check access'}
                     </button>
@@ -422,17 +424,17 @@ export default function OutreachListsClient() {
       {result && <Summary r={result} />}
 
       <Card title="Lists" flush>
-        {error && <p className="px-5 pb-4 text-sm text-red-600 dark:text-red-400">{error}</p>}
-        {!lists && !error && <div className="mx-5 mb-5 h-24 rounded-lg bg-surface-secondary animate-pulse" />}
-        {lists && !lists.length && <p className="px-5 pb-5 text-sm text-foreground-muted">No lists yet.</p>}
+        {error && <p className="px-4 pb-4 sm:px-5 text-sm text-red-600 dark:text-red-400">{error}</p>}
+        {!lists && !error && <div className="mx-4 mb-4 sm:mx-5 sm:mb-5 h-24 rounded-lg bg-surface-secondary animate-pulse" />}
+        {lists && !lists.length && <p className="px-4 pb-4 sm:px-5 sm:pb-5 text-sm text-foreground-muted">No lists yet.</p>}
         {lists && !!lists.length && (
           <ul className="divide-y divide-border-default/60">
             {lists.map(l => {
               const ls = l.last_sync as Partial<SyncSummary> | null | undefined
               return (
-                <li key={l.id} className="px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="font-medium text-foreground truncate">{l.name}</div>
+                <li key={l.id} className="px-4 sm:px-5 py-3 flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1 basis-64">
+                    <div className="font-medium text-foreground truncate" title={l.name}>{l.name}</div>
                     <div className="text-xs text-foreground-muted">
                       {l.row_count.toLocaleString('en-IN')} rows · {l.source === 'google_sheet' ? `Sheet, synced ${when(l.last_synced_at)}` : `Upload, ${when(l.created_at)}`}
                       {ls && typeof ls.new === 'number' && ` · last run: ${ls.new} new, ${ls.updated ?? 0} updated, ${ls.skipped ?? 0} skipped, ${ls.errors ?? 0} errors${ls.at ? ` (${when(ls.at)})` : ''}`}
@@ -442,9 +444,7 @@ export default function OutreachListsClient() {
                     {l.mode && <Badge tone={l.mode === 'jobs' ? 'blue' : 'muted'}>{l.mode === 'jobs' ? 'Jobs' : 'Contacts'}</Badge>}
                     <Badge tone={l.source === 'google_sheet' ? 'blue' : 'muted'}>{l.source === 'google_sheet' ? 'Google Sheet' : 'File'}</Badge>
                     {l.source === 'google_sheet' && (
-                      <button type="button" className={btnGhost} disabled={!canWrite || busy === l.id} onClick={() => sync(l)}>
-                        {busy === l.id ? 'Syncing…' : 'Sync now'}
-                      </button>
+                      <IconButton icon={RefreshCw} size="sm" label="Sync now" disabled={!canWrite} busy={busy === l.id} onClick={() => sync(l)} />
                     )}
                   </div>
                   <div className="basis-full flex flex-wrap items-center gap-2">

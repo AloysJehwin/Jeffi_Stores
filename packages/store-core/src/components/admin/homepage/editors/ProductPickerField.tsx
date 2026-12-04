@@ -116,7 +116,7 @@ export default function ProductPickerField({
                 disabled={disabled}
                 onClick={() => onCommit(ids.filter(id => id !== p.id))}
                 aria-label={`Remove ${p.name}`}
-                className="p-1 rounded text-foreground-muted hover:text-red-600 disabled:opacity-40"
+                className="p-1 max-md:p-2.5 rounded text-foreground-muted hover:text-red-600 disabled:opacity-40"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -148,7 +148,7 @@ export default function ProductPickerField({
                     className="w-full flex items-center gap-2 px-2 py-1.5 text-left hover:bg-surface-secondary disabled:opacity-50"
                   >
                     <Thumb product={p} />
-                    <span className="flex-1 min-w-0 text-sm text-foreground truncate">{p.name}</span>
+                    <span className="flex-1 min-w-0 text-sm text-foreground truncate" title={p.name}>{p.name}</span>
                     {p.is_bundle && <span className="text-[10px] uppercase tracking-wide text-accent-600">Bundle</span>}
                   </button>
                 </li>

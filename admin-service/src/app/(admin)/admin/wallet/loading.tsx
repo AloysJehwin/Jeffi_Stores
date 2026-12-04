@@ -17,7 +17,7 @@ export default function Loading() {
         </div>
       </LoadingSection>
       <LoadingSection title="Ledger">
-        <LoadingTable bare toolbar={2} columns={['Date', 'Category', 'Reference', 'Amount']} />
+        <LoadingTable bare toolbar={2} columns={['When', 'Category', 'What', 'Reference', 'Amount']} />
       </LoadingSection>
     </PageLoading>
   )

@@ -1,6 +1,6 @@
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { controllerAudit } from '@/lib/controller-auth/audit'
-import { sendControllerInvite } from '@/lib/controller-auth/emails'
+import { sendControllerInvite, sendGithubLoginNotice } from '@/lib/controller-auth/emails'
 import {
   assignableRoles,
   canManage,
@@ -19,6 +19,8 @@ import {
 } from '@/lib/controller-auth/roles'
 import { revokeAllControllerSessions } from '@/lib/controller-auth/sessions'
 import { cleanName, getControllerUser, getControllerUserByEmail, isOwnerEmail, newInviteToken, type ControllerUser } from '@/lib/controller-auth/users'
+import { revokeMemberDevices } from './dev-credentials/revoke'
+import { checkGithubLogin, saveGithubLogin } from './github-login'
 import { revokeAllGrantsFor } from './grants'
 import { hasLiveCertificate, issueMemberCertificate, revokeMemberCertificates } from './certificates'
 import { TeamError, type Actor } from './errors'
@@ -161,6 +163,29 @@ export async function updateMember(actor: Actor, id: string, input: { role?: unk
   return (await getControllerUser(u.id))!
 }
 
+/** Sets or corrects a member's GitHub username for them (empty removes it). They are told by email. */
+export async function setMemberGithubLogin(actor: Actor, id: string, raw: unknown, req?: Request | null): Promise<ControllerUser> {
+  const u = await target(actor, id)
+  if (u.status === 'removed') throw new TeamError(409, 'This member was removed.')
+  const login = await checkGithubLogin(u.id, raw)
+  if (login === (u.github_login || null)) return u
+  await saveGithubLogin(u.id, login)
+  const told = await sendGithubLoginNotice({ email: u.email, name: u.name, login, by: actor.email }).then(
+    () => true,
+    err => {
+      console.warn('[controller-team] GitHub username notice not sent to', u.email, (err as Error)?.message)
+      return false
+    }
+  )
+  void audit(actor, u, 'member_github_changed', login ? `Set ${u.email}'s GitHub username to ${login}` : `Removed ${u.email}'s GitHub username`, req, {
+    before: { github_login: u.github_login },
+    after: { github_login: login },
+    member_emailed: told,
+  })
+  reconcileSoon(u.id, 'github_login', actor, req)
+  return (await getControllerUser(u.id))!
+}
+
 /** Customise a member's scopes (an array from the catalog) or reset them to their role's preset (null). Administrators
  *  follow the Administrator role and can't be customised one by one. */
 export async function setMemberScopes(actor: Actor, id: string, raw: unknown, req?: Request | null): Promise<ControllerUser> {
@@ -196,7 +221,8 @@ export async function suspendMember(actor: Actor, id: string, req?: Request | nu
   const certificates = await revokeMemberCertificates(u.id, actor.userId, 'suspended')
   // Suspension takes every cloud grant back too; reactivation gives the role's access again.
   const grants = await revokeAllGrantsFor(u.id, actor, 'suspended', req)
-  void audit(actor, u, 'member_suspended', `Suspended ${u.email}`, req, { sessions_revoked: sessions, certificates_revoked: certificates, grants_revoked: grants })
+  const terminals = await revokeMemberDevices(u.id, 'suspended')
+  void audit(actor, u, 'member_suspended', `Suspended ${u.email}`, req, { sessions_revoked: sessions, certificates_revoked: certificates, grants_revoked: grants, terminals_revoked: terminals })
   return (await getControllerUser(u.id))!
 }
 
@@ -221,10 +247,12 @@ export async function removeMember(actor: Actor, id: string, req?: Request | nul
   const sessions = await revokeAllControllerSessions(u.id, 'removed')
   const grants = await revokeAllGrantsFor(u.id, actor, 'offboarded', req)
   const certificates = await revokeMemberCertificates(u.id, actor.userId, 'removed')
+  const terminals = await revokeMemberDevices(u.id, 'removed')
   void audit(actor, u, 'member_removed', u.status === 'active' || u.status === 'suspended' ? `Offboarded ${u.email}` : `Withdrew the invitation to ${u.email}`, req, {
     sessions_revoked: sessions,
     grants_revoked: grants,
     certificates_revoked: certificates,
+    terminals_revoked: terminals,
   })
   return { member: (await getControllerUser(u.id))!, sessions, grants }
 }
@@ -248,7 +276,9 @@ export async function reissueCertificate(actor: Actor, id: string, req?: Request
 export async function revokeCertificate(actor: Actor, id: string, req?: Request | null): Promise<{ ok: true }> {
   const u = await target(actor, id)
   const revoked = await revokeMemberCertificates(u.id, actor.userId, 'revoked_by_admin')
-  void audit(actor, u, 'member_certificate_revoked', `Revoked ${u.email}'s controller certificate`, req, { certificates_revoked: revoked })
+  // A revoked certificate often means a lost laptop: its terminals go too.
+  const terminals = await revokeMemberDevices(u.id, 'certificate_revoked')
+  void audit(actor, u, 'member_certificate_revoked', `Revoked ${u.email}'s controller certificate`, req, { certificates_revoked: revoked, terminals_revoked: terminals })
   return { ok: true }
 }
 
@@ -261,7 +291,8 @@ export async function expireDueMembers(): Promise<number> {
     const sessions = await revokeAllControllerSessions(u.id, 'access_expired')
     const grants = await revokeAllGrantsFor(u.id, null, 'access_expired')
     const certificates = await revokeMemberCertificates(u.id, null, 'access_expired')
-    void audit(null, u, 'member_expired', `${u.email}'s controller access ended`, null, { sessions_revoked: sessions, grants_revoked: grants, certificates_revoked: certificates })
+    const terminals = await revokeMemberDevices(u.id, 'access_expired')
+    void audit(null, u, 'member_expired', `${u.email}'s controller access ended`, null, { sessions_revoked: sessions, grants_revoked: grants, certificates_revoked: certificates, terminals_revoked: terminals })
   }
   return due.length
 }

@@ -73,8 +73,8 @@ function Templates({ templates, reload }: { templates: Template[] | null; reload
               <li key={t.id} className="py-2 flex items-start gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">{t.name}</p>
-                  <p className="text-xs text-foreground-muted line-clamp-2 whitespace-pre-line">{t.caption}</p>
-                  {t.hashtags && <p className="text-xs text-blue-600 dark:text-blue-400 truncate">{t.hashtags}</p>}
+                  <p className="text-xs text-foreground-muted line-clamp-2 whitespace-pre-line break-words" title={t.caption}>{t.caption}</p>
+                  {t.hashtags && <p className="text-xs text-blue-600 dark:text-blue-400 truncate" title={t.hashtags}>{t.hashtags}</p>}
                 </div>
                 {canWrite && (
                   <div className="flex gap-0.5">
@@ -222,7 +222,7 @@ function Rules({ templates }: { templates: Template[] }) {
           {rules.map(r => (
             <li key={r.id} className="py-2 flex items-center gap-3 flex-wrap">
               <span className="text-sm font-medium w-32">{TRIGGER_LABEL[r.trigger]}</span>
-              <span className="text-sm text-foreground-secondary flex-1 min-w-0">
+              <span className="text-sm text-foreground-secondary flex-1 min-w-[10rem] break-words">
                 {r.platforms.map(p => PLATFORM_LABEL[p] ?? p).join(', ')}
                 {r.trigger === 'price_drop' ? `, at least ${r.min_drop_pct}% off` : ''}
                 {r.template_id ? `, template ${templates.find(t => t.id === r.template_id)?.name ?? ''}` : ''}

@@ -27,7 +27,7 @@ function PrimarySupplier({ s }: { s: any }) {
   if (!s) return <Note>No primary supplier set — edit product to assign one.</Note>
   return (
     <div className="space-y-1.5 rounded-lg border border-border-default bg-surface p-3">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link href={supplierHref(s.id)} className="text-sm font-semibold text-accent-600 hover:underline">
           {s.name}
         </Link>
@@ -67,7 +67,7 @@ function LeafSuppliers({ label, rows, best, lowest, last }: { label: string; row
     <div className="space-y-2">
       <p className="mb-1 text-[11px] font-medium text-foreground-secondary">{label}</p>
       <div className="overflow-x-auto">
-        <table className="w-full text-xs">
+        <table className="w-full text-xs tabular-nums">
           <thead>
             <tr className="border-b border-border-default text-foreground-muted">
               <th className="pb-1.5 pr-3 text-left font-medium">Supplier</th>
@@ -125,7 +125,7 @@ function PurchaseHistory({ rows }: { rows: any[] }) {
   return (
     <div>
       <div className="overflow-x-auto">
-        <table className="w-full text-xs">
+        <table className="w-full text-xs tabular-nums">
           <thead>
             <tr className="border-b border-border-default text-foreground-muted">
               <th className="pb-1.5 pr-3 text-left font-medium">PO #</th>

@@ -23,13 +23,13 @@ function Row({ c, large }: { c: DropEntry; large?: boolean }) {
       className={`flex items-center justify-between text-sm ${large ? 'py-2.5' : 'py-1'} hover:bg-surface-secondary/50 px-2 -mx-2 rounded transition-colors`}
     >
       <div className="min-w-0 flex-1">
-        <p className="text-foreground truncate font-medium">{c.name}</p>
+        <p className="text-foreground truncate font-medium" title={c.name}>{c.name}</p>
         <p className="text-[10px] text-foreground-muted break-words">
           <span className="hover:underline">{c.email}</span>
           {' · '}Now at {c.score}/100
         </p>
       </div>
-      <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-red-500/10 text-red-700 dark:text-red-400 shrink-0 ml-2">
+      <span className="inline-block px-1.5 py-0.5 text-[11px] font-medium tabular-nums rounded bg-red-500/10 text-red-700 dark:text-red-400 shrink-0 ml-2">
         ▼ {Math.abs(c.delta)}
       </span>
     </Link>
@@ -44,7 +44,7 @@ export default function BiggestDropsCard({ items }: { items: DropEntry[] }) {
 
   return (
     <>
-      <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+      <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Biggest Drops (7d)</h2>
           {hasMore && (

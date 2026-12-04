@@ -7,12 +7,16 @@ export default function CampaignsListLoading() {
     <div className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row">
         <Sk className="h-control min-w-0 flex-1 rounded-lg" />
-        <div className="flex h-control w-fit items-center gap-1 rounded-lg border border-border-default bg-surface-elevated p-0.5">
-          {['all', 'active', 'paused'].map((s, i) => (
-            <span key={s} className={`flex h-full items-center rounded-md px-3 text-xs font-semibold capitalize ${i === 0 ? 'bg-accent-500 text-white' : 'text-foreground-muted'}`}>
-              {s}
-            </span>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex h-control w-fit items-center gap-1 rounded-lg border border-border-default bg-surface-elevated p-0.5">
+            {['all', 'active', 'paused'].map((s, i) => (
+              <span key={s} className={`flex h-full items-center rounded-md px-3 text-xs font-semibold capitalize ${i === 0 ? 'bg-accent-500 text-white' : 'text-foreground-muted'}`}>
+                {s}
+              </span>
+            ))}
+          </div>
+          {/* export */}
+          <Sk className="h-control w-[32px] shrink-0 rounded-lg" />
         </div>
       </div>
       <CampaignCardListSkeleton />

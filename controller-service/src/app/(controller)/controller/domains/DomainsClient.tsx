@@ -8,6 +8,7 @@ import type { Tone } from '@/components/admin/kit/tones'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { AdminDomainRow } from '@controller/lib/domains/admin'
 import type { DomainPricingSettings } from '@controller/lib/domains/pricing'
+import DomainsSkeleton from './DomainsSkeleton'
 
 type View = { domains: AdminDomainRow[]; settings: DomainPricingSettings; defaults: DomainPricingSettings; live: boolean; usdInr: number }
 
@@ -42,7 +43,7 @@ export default function DomainsClient() {
     return { live: live.length, yearInr, yearCostInr, atRisk, failed: rows.filter(r => r.status === 'failed').length }
   }, [view])
 
-  if (!view) return <div className="h-48 rounded-xl border border-border-default bg-surface-elevated animate-pulse" />
+  if (!view) return <DomainsSkeleton />
 
   async function save() {
     setSaving(true)
@@ -130,15 +131,15 @@ export default function DomainsClient() {
             from the renewal window; one still unpaid at the cut-off is not renewed and the domain expires. AWS auto-renew is always off.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <label className="text-sm">
+            <label className="flex flex-col justify-end text-sm">
               <span className="text-foreground-secondary">Margin (%)</span>
               <input type="number" min={0} max={500} value={form.marginPct} disabled={!canWrite} onChange={e => setForm(f => ({ ...f, marginPct: Number(e.target.value) }))} className={`${inputCls} mt-1`} />
             </label>
-            <label className="text-sm">
+            <label className="flex flex-col justify-end text-sm">
               <span className="text-foreground-secondary">Renewal window (days before expiry)</span>
               <input type="number" min={7} max={60} value={form.renewLeadDays} disabled={!canWrite} onChange={e => setForm(f => ({ ...f, renewLeadDays: Number(e.target.value) }))} className={`${inputCls} mt-1`} />
             </label>
-            <label className="text-sm">
+            <label className="flex flex-col justify-end text-sm">
               <span className="text-foreground-secondary">Give up (days before expiry)</span>
               <input type="number" min={1} max={30} value={form.renewCutoffDays} disabled={!canWrite} onChange={e => setForm(f => ({ ...f, renewCutoffDays: Number(e.target.value) }))} className={`${inputCls} mt-1`} />
             </label>

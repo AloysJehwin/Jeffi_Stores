@@ -46,7 +46,7 @@ describe('GET /api/cron/outreach-calls', () => {
     h.agent.mockResolvedValue(agent)
     const res = await call()
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ ...summary, jobs: { claimed: 0, started: 0, deferred: 0, cancelled: 0, failed: 0 }, agent, workflows: { listStarted: 0, resumed: 0, timedOut: 0, failed: 0 }, workflowTimeouts: { failed: 0 }, workflowCleanup: null })
+    expect(await res.json()).toEqual({ ...summary, jobs: { claimed: 0, started: 0, deferred: 0, cancelled: 0, failed: 0 }, agent })
   })
 
   it('500s when the dialler throws, but still runs the agent tasks', async () => {
@@ -65,23 +65,14 @@ describe('GET /api/cron/outreach-calls', () => {
     h.agent.mockRejectedValue(new Error('agent boom'))
     const res = await call()
     expect(res.status).toBe(500)
-    expect(await res.json()).toEqual({ ...summary, jobs: expect.anything(), agent: null, workflows: expect.anything(), workflowTimeouts: { failed: 0 }, workflowCleanup: null, error: 'agent boom' })
+    expect(await res.json()).toEqual({ ...summary, jobs: expect.anything(), agent: null, error: 'agent boom' })
   })
 
-  it('runs the workflows as step 4 and reports them', async () => {
+  it('no longer runs the workflows (the worker does)', async () => {
     run.mockResolvedValue({ swept: 0, programs: [] })
-    vi.mocked(runDueWorkflows).mockResolvedValueOnce({ listStarted: 2, resumed: 1, timedOut: 0, failed: 0 })
     const res = await call()
     expect(res.status).toBe(200)
-    expect((await res.json()).workflows).toEqual({ listStarted: 2, resumed: 1, timedOut: 0, failed: 0 })
-  })
-
-  it('500s when the workflow step throws, keeping the rest', async () => {
-    run.mockResolvedValue({ swept: 0, programs: [] })
-    vi.mocked(runDueWorkflows).mockRejectedValueOnce(new Error('wf boom'))
-    const res = await call()
-    expect(res.status).toBe(500)
-    expect(await res.json()).toMatchObject({ swept: 0, workflows: null, error: 'wf boom' })
-    expect(h.agent).toHaveBeenCalled()
+    expect(await res.json()).not.toHaveProperty('workflows')
+    expect(runDueWorkflows).not.toHaveBeenCalled()
   })
 })

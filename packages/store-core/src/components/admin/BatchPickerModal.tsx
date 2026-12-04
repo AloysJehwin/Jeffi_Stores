@@ -188,20 +188,20 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
     })
 
   return (
-    <div className="fixed inset-0 z-[500] flex items-center justify-center bg-black/50">
+    <div className="fixed inset-0 z-[500] flex items-center justify-center bg-black/50 p-4">
       <div className="bg-surface-elevated rounded-xl shadow-xl border border-border-default w-full max-w-4xl max-h-[90vh] flex flex-col">
-        <div className="px-6 py-4 border-b border-border-default flex items-center justify-between">
-          <div>
+        <div className="px-4 sm:px-6 py-4 border-b border-border-default flex items-center justify-between gap-3">
+          <div className="min-w-0">
             <h2 className="text-lg font-bold text-foreground">Assign Batches</h2>
             <p className="text-sm text-foreground-muted mt-0.5">
               Select batches per item — quantities auto-filled (FIFO). Scan a lot label or a unit&apos;s serial to
               select.
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className={`flex items-center gap-3 ${scanMsg ? 'min-w-0' : 'shrink-0'}`}>
             {scanMsg ? (
               <span
-                className={`text-xs font-medium px-2 py-1 rounded ${
+                className={`min-w-0 break-words text-xs font-medium px-2 py-1 rounded ${
                   scanMsg.kind === 'ok'
                     ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
                     : scanMsg.kind === 'err'
@@ -246,7 +246,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
           </div>
         </div>
 
-        <div className="overflow-y-auto flex-1 px-6 py-4 space-y-6">
+        <div className="overflow-y-auto flex-1 px-4 sm:px-6 py-4 space-y-6">
           {itemsWithNoBatches.length > 0 && (
             <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
               <p className="text-sm font-semibold text-red-700 dark:text-red-300 mb-1">No batches available for:</p>
@@ -268,16 +268,16 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
             const isOver = allocated > item.required_qty
             return (
               <div key={item.order_item_id}>
-                <div className="flex items-center justify-between mb-2">
-                  <div>
-                    <p className="font-semibold text-foreground text-sm">
+                <div className="flex items-center justify-between gap-3 mb-2">
+                  <div className="min-w-0">
+                    <p className="break-words font-semibold text-foreground text-sm">
                       {item.product_name}
                       {item.variant_name ? ` / ${item.variant_name}` : ''}
                     </p>
                     <p className="text-xs text-foreground-muted">Required: {item.required_qty} units</p>
                   </div>
                   <div
-                    className={`text-sm font-semibold px-2 py-0.5 rounded ${
+                    className={`shrink-0 whitespace-nowrap tabular-nums text-sm font-semibold px-2 py-0.5 rounded ${
                       isOver
                         ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400'
                         : isFullyAllocated
@@ -295,7 +295,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                         <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium w-8"></th>
                         <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">Lot</th>
                         <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">Expiry</th>
-                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">Available</th>
+                        <th className="px-3 py-2 text-right text-xs text-foreground-muted font-medium">Available</th>
                         <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">Take</th>
                         <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">Location</th>
                       </tr>
@@ -341,7 +341,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                                 <span className="text-foreground-muted">—</span>
                               )}
                             </td>
-                            <td className="px-3 py-2.5 text-xs text-foreground">
+                            <td className="px-3 py-2.5 text-right text-xs text-foreground tabular-nums">
                               {batch.quantity_remaining}
                               {batch.quantity_remaining < item.required_qty && (
                                 <span className="ml-1 text-orange-500 text-[10px]">⚠ low</span>
@@ -406,7 +406,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
           })}
         </div>
 
-        <div className="px-6 py-4 border-t border-border-default flex justify-end gap-3">
+        <div className="px-4 sm:px-6 py-4 border-t border-border-default flex flex-wrap justify-end gap-3">
           <button
             onClick={onCancel}
             className="px-4 h-control whitespace-nowrap text-sm font-medium text-foreground border border-border-default rounded-lg hover:bg-surface transition-colors"

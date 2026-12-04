@@ -99,8 +99,8 @@ export default function WorkflowSettingsPanel({ workflowId, settings, workflows,
         </div>
         {vars.map((r, i) => (
           <div key={i} className="flex items-center gap-1.5">
-            <TextInput aria-label={`Variable name ${i + 1}`} disabled={disabled} placeholder="NAME" value={r.k} onChange={e => setVars(v => v.map((x, j) => (j === i ? { ...x, k: e.target.value } : x)))} />
-            <TextInput aria-label={`Variable value ${i + 1}`} disabled={disabled} placeholder="value" value={r.v} onChange={e => setVars(v => v.map((x, j) => (j === i ? { ...x, v: e.target.value } : x)))} />
+            <TextInput className="min-w-0" aria-label={`Variable name ${i + 1}`} disabled={disabled} placeholder="NAME" value={r.k} onChange={e => setVars(v => v.map((x, j) => (j === i ? { ...x, k: e.target.value } : x)))} />
+            <TextInput className="min-w-0" aria-label={`Variable value ${i + 1}`} disabled={disabled} placeholder="value" value={r.v} onChange={e => setVars(v => v.map((x, j) => (j === i ? { ...x, v: e.target.value } : x)))} />
             {!disabled && <IconButton icon={Trash2} label={`Remove variable ${i + 1}`} size="sm" variant="danger" onClick={() => setVars(v => v.filter((_, j) => j !== i))} />}
           </div>
         ))}

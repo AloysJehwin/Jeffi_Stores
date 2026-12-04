@@ -238,6 +238,7 @@ export default function OwnerConversation({
       : conv.channel === 'email'
         ? 'Replies go out by email'
         : 'Replies go out in the Help chat'
+  const contactLine = [conv.tenantId ? conv.tenantName ?? conv.tenantSlug ?? conv.tenantId : null, conv.contactPhone, conv.contactEmail ?? conv.ownerEmail, CHANNEL_LABEL[conv.channel]].filter(Boolean).join(' · ')
   const shownCanned = (canned ?? []).filter(c => c.title.toLowerCase().includes(cannedQ.trim().toLowerCase()))
 
   return (
@@ -250,9 +251,9 @@ export default function OwnerConversation({
           <button type="button" onClick={onToggleInfo} aria-pressed={infoOpen} aria-label="Store info" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-1 py-0.5 text-left hover:bg-surface-secondary">
             <WaAvatar name={name} colorKey={conv.ownerId ?? conv.id} size="sm" className="!h-9 !w-9" />
             <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold text-foreground">{name}</span>
-              <span className="block truncate text-[11px] text-foreground-muted">
-                {[conv.tenantId ? conv.tenantName ?? conv.tenantSlug ?? conv.tenantId : null, conv.contactPhone, conv.contactEmail ?? conv.ownerEmail, CHANNEL_LABEL[conv.channel]].filter(Boolean).join(' · ')}
+              <span title={name} className="block truncate text-sm font-semibold text-foreground">{name}</span>
+              <span title={contactLine} className="block truncate text-[11px] text-foreground-muted">
+                {contactLine}
               </span>
             </span>
           </button>

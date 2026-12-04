@@ -17,14 +17,14 @@ export function CardsLoading({ count = 4 }: { count?: number }) {
 export function CalendarGridLoading() {
   return (
     <div className="overflow-x-auto">
-      <div className="grid min-w-[700px] grid-cols-7 border-l border-t border-border-default">
+      <div className="grid grid-cols-7 border-l border-t border-border-default sm:min-w-[700px]">
         {WEEKDAYS.map(w => (
-          <div key={w} className="border-b border-r border-border-default bg-surface-secondary px-2 py-1 text-xs text-foreground-muted">
+          <div key={w} className="min-w-0 border-b border-r border-border-default bg-surface-secondary px-1 py-1 text-center text-xs text-foreground-muted sm:px-2 sm:text-left">
             {w}
           </div>
         ))}
         {Array.from({ length: 35 }).map((_, i) => (
-          <div key={i} className="min-h-[92px] border-b border-r border-border-default p-1">
+          <div key={i} className="min-h-[52px] border-b border-r border-border-default p-1 sm:min-h-[92px]">
             <Sk className="h-3 w-4" />
           </div>
         ))}

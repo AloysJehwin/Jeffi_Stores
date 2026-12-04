@@ -77,8 +77,8 @@ export default function CashSaleDetailClient({ id }: { id: string }) {
                 <thead>
                   <tr className="border-y border-border-default bg-surface-secondary/50 text-foreground-muted">
                     <th className={`${th} text-left`}>Item</th>
-                    <th className={`${th} hidden text-center sm:table-cell`}>GST%</th>
-                    <th className={`${th} text-center`}>Qty</th>
+                    <th className={`${th} hidden text-right sm:table-cell`}>GST%</th>
+                    <th className={`${th} text-right`}>Qty</th>
                     <th className={`${th} text-right`}>Unit Price</th>
                     <th className={`${th} hidden text-right sm:table-cell`}>Taxable</th>
                     <th className={`${th} hidden text-right sm:table-cell`}>Tax</th>
@@ -92,8 +92,8 @@ export default function CashSaleDetailClient({ id }: { id: string }) {
                         <div className="font-medium text-foreground">{item.product_name}</div>
                         {variantLabel(item) && <div className="text-xs text-foreground-secondary">{variantLabel(item)}</div>}
                       </td>
-                      <td className="hidden px-4 py-3 text-center text-xs text-foreground-secondary sm:table-cell">{Number(item.gst_rate)}%</td>
-                      <td className="px-4 py-3 text-center tabular-nums text-foreground">{fmtQty(item.quantity)}</td>
+                      <td className="hidden px-4 py-3 text-right text-xs tabular-nums text-foreground-secondary sm:table-cell">{Number(item.gst_rate)}%</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-foreground">{fmtQty(item.quantity)}</td>
                       <td className="px-4 py-3 text-right tabular-nums text-foreground">{formatINR(parseFloat(item.unit_price))}</td>
                       <td className="hidden px-4 py-3 text-right tabular-nums text-foreground-secondary sm:table-cell">{money(item.taxable_amount)}</td>
                       <td className="hidden px-4 py-3 text-right tabular-nums text-foreground-secondary sm:table-cell">
@@ -105,7 +105,7 @@ export default function CashSaleDetailClient({ id }: { id: string }) {
                 </tbody>
               </table>
             </div>
-            <div className="border-t border-border-default px-5 py-3">
+            <div className="border-t border-border-default px-4 py-3">
               <div className="ml-auto max-w-xs space-y-1.5 text-sm tabular-nums">
                 <div className="flex justify-between gap-8">
                   <span className="text-foreground-secondary">Taxable Amount</span>

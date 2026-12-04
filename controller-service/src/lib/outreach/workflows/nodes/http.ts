@@ -90,7 +90,7 @@ interface RawResponse {
   truncated: boolean
 }
 
-function send(target: { url: URL; address: string; family: number }, method: string, body: string | null, extraHeaders: Record<string, string> = {}): Promise<RawResponse> {
+function send(target: { url: URL; address: string; family: number }, method: string, body: string | null, extraHeaders: Record<string, string> = {}, signal?: AbortSignal): Promise<RawResponse> {
   return new Promise((resolve, reject) => {
     const req = https.request(
       {
@@ -103,6 +103,7 @@ function send(target: { url: URL; address: string; family: number }, method: str
         // Pin the connection to the address that was vetted, so a second DNS answer cannot swap in a private one.
         lookup: (_h: string, o: { all?: boolean }, cb: any) => (o?.all ? cb(null, [{ address: target.address, family: target.family }]) : cb(null, target.address, target.family)),
         timeout: HTTP_TIMEOUT_MS,
+        ...(signal ? { signal } : {}),
       },
       res => {
         const chunks: Buffer[] = []
@@ -244,7 +245,7 @@ export const httpRequest: NodeExecutor = {
       log?.addSecrets(secrets)
       const extra = (ctx.config.body && typeof ctx.config.body === 'object' ? JSON.parse(stripSecretTokens(JSON.stringify(ctx.config.body))) : {}) as Record<string, unknown>
       reqBody = method === 'POST' ? JSON.stringify(requestBody(ctx, extra)) : null
-      const res = await send(target, method, reqBody, reqHeaders)
+      const res = await send(target, method, reqBody, reqHeaders, ctx.signal)
       status = res.status
       resBody = res.body
       if (res.truncated) {

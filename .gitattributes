@@ -1,0 +1,8 @@
+# graphify-out/ is generated: on a merge keep ours, then rebuild (npm run graphify:update -- all).
+# `npm run hooks:install` defines the graphify-keep driver; without it git merges these as text.
+graphify-out/graph.json merge=graphify-keep -diff linguist-generated=true
+graphify-out/manifest.json merge=graphify-keep linguist-generated=true
+graphify-out/GRAPH_REPORT.md merge=graphify-keep linguist-generated=true
+graphify-out/.graphify_labels.json merge=graphify-keep linguist-generated=true
+graphify-out/cost.json merge=graphify-keep linguist-generated=true
+graphify-out/cache/** -diff linguist-generated=true

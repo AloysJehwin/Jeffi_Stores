@@ -13,37 +13,29 @@ import AccessPanel from './AccessPanel'
 import TeamActivityClient from './TeamActivityClient'
 import ConnectorsPanel from './ConnectorsPanel'
 import RolesMatrix from './RolesMatrix'
+import { TEAM_TABS, type TeamTab } from './tabs'
+import { hasControllerScope } from '@/lib/controller-auth/roles'
+import { PageIcon } from '@/components/admin/kit/page-icon'
 
 export const dynamic = 'force-dynamic'
-
-const TABS = [
-  { id: 'members', label: 'Members', href: '/team' },
-  { id: 'access', label: 'Access', href: '/team?tab=access' },
-  { id: 'activity', label: 'Activity', href: '/team?tab=activity' },
-  { id: 'grants', label: 'Cloud access', href: '/team?tab=grants' },
-  { id: 'roles', label: 'Roles', href: '/team?tab=roles' },
-  { id: 'connectors', label: 'Connectors', href: '/team?tab=connectors' },
-  { id: 'sign-in', label: 'Sign-in policy', href: '/team?tab=sign-in' },
-] as const
-
-type Tab = (typeof TABS)[number]['id']
 
 export default async function TeamPage({ searchParams }: { searchParams: Promise<{ tab?: string; member?: string }> }) {
   const me = await controllerPageArea('team')
   const { tab: raw, member } = await searchParams
-  const tab: Tab = TABS.some(t => t.id === raw) ? (raw as Tab) : 'members'
+  const tabs = TEAM_TABS.filter(t => t.id !== 'dev-credentials' || hasControllerScope(me, 'devcreds:read'))
+  const tab: TeamTab = tabs.some(t => t.id === raw && t.id !== 'dev-credentials') ? (raw as TeamTab) : 'members'
   return (
     <PageBody>
       <PageHeader
         title="Team & access"
         description="Controller members, their roles and cloud access, and the sign-in policy every store's admins follow."
         media={
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-secondary text-foreground-muted">
+          <PageIcon>
             <UsersRound className="h-5 w-5" />
-          </span>
+          </PageIcon>
         }
       />
-      <TabLinks tabs={TABS} value={tab} replace />
+      <TabLinks tabs={tabs} value={tab} replace />
       {tab === 'members' && <TeamMembersClient />}
       {tab === 'access' && <AccessPanel />}
       {tab === 'activity' && <TeamActivityClient members={(await listControllerUsers()).map(u => ({ id: u.id, email: u.email, name: u.name }))} initialMember={typeof member === 'string' ? member : null} />}

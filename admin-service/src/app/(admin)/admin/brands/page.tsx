@@ -109,7 +109,7 @@ async function BrandPendingDrafts() {
           <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 px-4 h-11">
             <span className="flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-400">
               <svg
-                className="w-4 h-4 transition-transform group-open:rotate-90"
+                className="w-4 h-4 shrink-0 transition-transform group-open:rotate-90"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -201,29 +201,27 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
     <PageBody>
       <PageHeader title="Brands" description="Manage product brands" />
 
-      <div className="mb-6">
-        <TabLinks
-          tabs={[
-            { id: 'overview', label: 'Overview', href: href('overview') },
-            { id: 'list', label: 'Brands', href: href('list') },
-            { id: 'drafts', label: <DraftsTabLabel type="brand" />, href: href('drafts') },
-          ]}
-          value={tab}
-          scroll={false}
-          actions={
-            <>
-              <RequireWrite scope="products:write">
-                <BrochureButton mode="brand" />
-              </RequireWrite>
-              <RequireWrite scope="brands:write">
-                <Suspense fallback={null}>
-                  <AddBrandButton />
-                </Suspense>
-              </RequireWrite>
-            </>
-          }
-        />
-      </div>
+      <TabLinks
+        tabs={[
+          { id: 'overview', label: 'Overview', href: href('overview') },
+          { id: 'list', label: 'Brands', href: href('list') },
+          { id: 'drafts', label: <DraftsTabLabel type="brand" />, href: href('drafts') },
+        ]}
+        value={tab}
+        scroll={false}
+        actions={
+          <>
+            <RequireWrite scope="products:write">
+              <BrochureButton mode="brand" />
+            </RequireWrite>
+            <RequireWrite scope="brands:write">
+              <Suspense fallback={null}>
+                <AddBrandButton />
+              </Suspense>
+            </RequireWrite>
+          </>
+        }
+      />
       <Suspense fallback={null}>
         <TabMemory storageKey="brand" tab={tab} explicit={typeof sp.tab === 'string'} />
       </Suspense>

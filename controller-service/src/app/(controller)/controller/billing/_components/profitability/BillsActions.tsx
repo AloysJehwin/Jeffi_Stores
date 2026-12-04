@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Plus, RefreshCw, Trash2 } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import DatePicker from '@/components/ui/DatePicker'
+import IconButton from '@/components/ui/IconButton'
 import { btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { Period } from '@/lib/overview/period'
@@ -209,9 +210,11 @@ export function DeleteBillButton({ id, label }: { id: string; label: string }) {
   if (!canWrite) return null
   return (
     <span className="inline-flex items-center gap-1">
-      <button
-        type="button"
-        aria-label={`Delete ${label}`}
+      <IconButton
+        icon={Trash2}
+        label={`Delete ${label}`}
+        variant="danger"
+        size="sm"
         disabled={busy || pending}
         onClick={async () => {
           if (!window.confirm(`Delete the bill "${label}"?`)) return
@@ -221,10 +224,7 @@ export function DeleteBillButton({ id, label }: { id: string; label: string }) {
           if (error) return setErr(error)
           start(() => router.refresh())
         }}
-        className="rounded p-1 text-foreground-muted hover:text-red-600"
-      >
-        <Trash2 className="h-4 w-4" aria-hidden />
-      </button>
+      />
       {err && <span className="text-[11px] text-red-600">{err}</span>}
     </span>
   )

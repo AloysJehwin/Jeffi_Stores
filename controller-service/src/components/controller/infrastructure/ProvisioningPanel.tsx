@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { ChevronRight, CircleStop, ListChecks, RotateCcw } from 'lucide-react'
 import Select from '@/components/ui/Select'
 import { ActionButton } from '@/components/admin/kit/actions'
+import RowActions from '@/components/admin/RowActions'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { EmptyState } from '@/components/admin/kit/states'
 import { badgeCls, type Tone } from '@/components/admin/kit/tones'
@@ -35,6 +36,7 @@ function JobRow({ job, open, onToggle }: { job: QueueJob; open: boolean; onToggl
   const router = useRouter()
   const toast = useActionToast()
   const [from, setFrom] = useState(job.step)
+  const [running, setRunning] = useState({ retry: false, cancel: false })
   const badge = jobBadge(job)
 
   const retry = async (fromStep?: string) => {
@@ -48,6 +50,14 @@ function JobRow({ job, open, onToggle }: { job: QueueJob; open: boolean; onToggl
     if (r.ok) toast.success(`Cancelled the build for ${job.slug}`)
     else toast.error(r.data.error || 'Cancel failed')
     router.refresh()
+  }
+  const run = async (which: 'retry' | 'cancel', fn: () => Promise<void>) => {
+    setRunning(r => ({ ...r, [which]: true }))
+    try {
+      await fn()
+    } finally {
+      setRunning(r => ({ ...r, [which]: false }))
+    }
   }
 
   return (
@@ -77,35 +87,36 @@ function JobRow({ job, open, onToggle }: { job: QueueJob; open: boolean; onToggl
           </p>
           {job.lastError && <p className="mt-1 line-clamp-2 break-words text-xs text-red-600 dark:text-red-400" title={job.lastError}>{job.lastError}</p>}
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {job.canRetry && (
-            <ActionButton
-              action={{
-                label: 'Retry',
-                icon: RotateCcw,
-                onClick: () => retry(),
-                confirm: { title: `Retry ${job.slug}?`, message: `The job goes back in the queue at "${job.stepLabel}" and keeps everything it already built.`, confirmLabel: 'Retry' },
-              }}
-            />
-          )}
-          {job.canCancel && (
-            <ActionButton
-              action={{
-                label: 'Cancel',
-                icon: CircleStop,
-                danger: true,
-                onClick: cancel,
-                confirm: {
-                  title: `Cancel the build for ${job.slug}?`,
-                  message: `It stops at "${job.stepLabel}" (a step in flight gets up to a minute to finish). A cancelled build can't be resumed: deprovision the store from its page or let its owner set it up again. Nothing it built is removed.`,
-                  confirmLabel: 'Cancel build',
-                  cancelLabel: 'Keep it',
-                  variant: 'danger',
-                },
-              }}
-            />
-          )}
-        </div>
+        <RowActions
+          className="shrink-0"
+          actions={[
+            {
+              key: 'retry',
+              label: 'Retry',
+              icon: RotateCcw,
+              hidden: !job.canRetry,
+              busy: running.retry,
+              onSelect: () => run('retry', () => retry()),
+              confirm: { title: `Retry ${job.slug}?`, message: `The job goes back in the queue at "${job.stepLabel}" and keeps everything it already built.`, confirmLabel: 'Retry' },
+            },
+            {
+              key: 'cancel',
+              label: 'Cancel',
+              icon: CircleStop,
+              danger: true,
+              hidden: !job.canCancel,
+              busy: running.cancel,
+              onSelect: () => run('cancel', cancel),
+              confirm: {
+                title: `Cancel the build for ${job.slug}?`,
+                message: `It stops at "${job.stepLabel}" (a step in flight gets up to a minute to finish). A cancelled build can't be resumed: deprovision the store from its page or let its owner set it up again. Nothing it built is removed.`,
+                confirmLabel: 'Cancel build',
+                cancelLabel: 'Keep it',
+                variant: 'danger',
+              },
+            },
+          ]}
+        />
       </div>
       {open && (
         <div className="space-y-4 border-t border-border-default bg-surface px-4 py-4">

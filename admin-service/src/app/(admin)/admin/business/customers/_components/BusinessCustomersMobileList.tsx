@@ -6,6 +6,7 @@ import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
 import { StatusBadge } from '@/components/admin/kit/status'
+import { EmptyState } from '@/components/admin/kit/states'
 import { APPROVAL_STATUS, fmtDay } from '../../_status'
 
 interface BusinessCustomerItem {
@@ -36,9 +37,7 @@ export default function BusinessCustomersMobileList({ customers }: { customers: 
   const [actionsOpen, setActionsOpen] = useState(false)
 
   if (customers.length === 0) {
-    return (
-      <div className="rounded-xl border border-border-default bg-surface-elevated p-8 text-center text-sm text-foreground-muted">No business customers found.</div>
-    )
+    return <EmptyState title="No business customers found." />
   }
 
   const actions = (c: BusinessCustomerItem): MobileAction[] => [

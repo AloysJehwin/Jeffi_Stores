@@ -1,8 +1,8 @@
 // The tools' display blocks (also what old chats stored) turned into A2UI surfaces. Deterministic:
 // every value shown comes from the block, and every link is re-checked here.
 
-import { ENTITY_ROUTES, arr, fmtINR, fmtPct, fmtQty, humanizeKind, parseNumber } from '@/components/admin/agent/format'
-import type { QuotationResolverBlock } from '@/components/admin/agent/QuotationResolver'
+import { ENTITY_ROUTES, arr, fmtINR, fmtPct, fmtQty, humanizeKind, parseNumber } from '@/lib/admin-agent/format'
+import type { QuotationResolverBlock } from './quotation-resolver-types'
 import {
   audio, bind, button, card, col, divider, el, event, icon, image, list, modal, openUrl, requiredCheck, row, surface, tabs, text, video,
   type Node,

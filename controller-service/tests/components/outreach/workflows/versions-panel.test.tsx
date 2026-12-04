@@ -33,6 +33,13 @@ describe('VersionsPanel', () => {
     expect(within(diff).getByText('+ Nudge')).toBeTruthy()
   })
 
+  it('shows the note given when a version was published', () => {
+    const noted = [{ ...versions[0], note: 'Softer opening line' }, versions[1]]
+    render(<VersionsPanel workflowId="w1" versions={noted} currentVersionId="v2" draft={versions[1].graph} onRestored={() => {}} onClose={() => {}} />)
+    expect(screen.getByTestId('version-note-1').textContent).toBe('Softer opening line')
+    expect(screen.queryByTestId('version-note-2')).toBeNull()
+  })
+
   it('restores only after the second click, then reloads', async () => {
     const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({}) }))
     vi.stubGlobal('fetch', fetchMock)

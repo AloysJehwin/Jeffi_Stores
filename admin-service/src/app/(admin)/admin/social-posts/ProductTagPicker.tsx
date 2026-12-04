@@ -126,9 +126,9 @@ export default function ProductTagPicker({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={p.imageUrl} alt="" className="h-8 w-8 shrink-0 rounded object-cover" />
                 )}
-                <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                {p.reviewStatus && p.reviewStatus !== 'approved' && <span className="text-xs text-amber-500">{p.reviewStatus}</span>}
-                <span className="text-xs text-foreground-muted">{on ? 'Tagged' : 'Tag'}</span>
+                <span className="min-w-0 flex-1 truncate" title={p.name}>{p.name}</span>
+                {p.reviewStatus && p.reviewStatus !== 'approved' && <span className="shrink-0 text-xs text-amber-500">{p.reviewStatus}</span>}
+                <span className="shrink-0 text-xs text-foreground-muted">{on ? 'Tagged' : 'Tag'}</span>
               </button>
             )
           })
@@ -163,7 +163,7 @@ export default function ProductTagPicker({
               key={t.productId}
               className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${selected === t.productId ? 'border-accent-500' : 'border-border-default'}`}
             >
-              <button type="button" onClick={() => setSelected(t.productId)} className="max-w-[12rem] truncate">
+              <button type="button" onClick={() => setSelected(t.productId)} title={t.name || undefined} className="max-w-[12rem] truncate">
                 {reel ? '' : `${i + 1}. `}
                 {t.name || t.productId}
               </button>

@@ -25,17 +25,17 @@ export default function CustomerMailPanel({ orderId, orderNumber, customerName, 
           setOpened(true)
           setOpen(o => !o)
         }}
-        className="flex w-full items-center justify-between px-5 py-4 text-left"
+        className="flex w-full items-center justify-between px-4 py-4 text-left sm:px-5"
       >
         <div className="flex items-center gap-2">
           <Mail className="h-4 w-4 shrink-0 text-accent-500" />
           <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Customer Mail</h2>
         </div>
-        <ChevronDown className={`h-4 w-4 text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`h-4 w-4 shrink-0 text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {opened && (
-        <div className={open ? 'border-t border-border-default px-5 pb-5 pt-4' : 'hidden'}>
+        <div className={open ? 'border-t border-border-default px-4 pb-4 pt-4 sm:px-5 sm:pb-5' : 'hidden'}>
           <OrderMailForm
             target={{ kind: 'order', orderId, orderNumber, customerName, customerEmail }}
             active={open}

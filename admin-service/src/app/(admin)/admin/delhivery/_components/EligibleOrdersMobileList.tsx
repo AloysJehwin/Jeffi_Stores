@@ -79,16 +79,16 @@ export default function EligibleOrdersMobileList({ orders, selected, onToggle }:
             />
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono font-medium text-accent-500 text-sm truncate">
+                <span className="font-mono font-medium text-accent-500 text-sm truncate" title={`#${order.order_number || order.id.slice(0, 8)}`}>
                   #{order.order_number || order.id.slice(0, 8)}
                 </span>
-                <span className="shrink-0 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-500/10 text-blue-600 dark:text-blue-400 capitalize">
+                <span className="shrink-0 rounded bg-blue-500/10 px-1.5 py-0.5 text-[11px] font-medium capitalize text-blue-700 dark:text-blue-400">
                   {order.status}
                 </span>
               </div>
               <div className="font-mono text-xs text-foreground">{order.awb_number}</div>
-              <div className="text-sm text-foreground truncate">{order.customer_name}</div>
-              <div className="text-xs text-foreground-secondary truncate">{destination(order)}</div>
+              <div className="text-sm text-foreground truncate" title={order.customer_name}>{order.customer_name}</div>
+              <div className="text-xs text-foreground-secondary truncate" title={destination(order)}>{destination(order)}</div>
             </div>
           </div>
         </MobileListCard>

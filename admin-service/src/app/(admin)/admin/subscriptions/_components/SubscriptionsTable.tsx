@@ -103,8 +103,10 @@ export default function SubscriptionsTable({
       mobileCard={s => (
         <Link href={href(s)} className="block rounded-xl border border-border-default bg-surface-elevated p-4">
           <div className="flex justify-between gap-2">
-            <p className="font-medium text-foreground">{s.customerName}</p>
-            <Status s={s} />
+            <p className="min-w-0 break-words font-medium text-foreground">{s.customerName}</p>
+            <div className="shrink-0 text-right">
+              <Status s={s} />
+            </div>
           </div>
           <p className="text-sm text-foreground-secondary">{s.productName}</p>
           <p className="mt-1 text-xs text-foreground-muted">

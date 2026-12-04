@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
+import IconButton from '@/components/ui/IconButton'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { EmptyState, ErrorState } from '@/components/admin/kit/states'
 import { FormButton, FormField, TextArea, TextInput } from '@/components/admin/kit/form'
@@ -94,9 +95,9 @@ export default function CannedReplies() {
             <li key={r.id} className="px-4 py-3 flex gap-3 items-start">
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-foreground">{r.title}</p>
-                <p className="mt-0.5 text-xs text-foreground-muted line-clamp-2 whitespace-pre-wrap">{r.body}</p>
+                <p title={r.body} className="mt-0.5 text-xs text-foreground-muted line-clamp-2 whitespace-pre-wrap">{r.body}</p>
               </div>
-              <div className="shrink-0 flex items-center gap-2 text-xs">
+              <div className="shrink-0 flex flex-wrap items-center justify-end gap-2 text-xs">
                 {confirmId === r.id ? (
                   <>
                     <span className="text-foreground-muted">Delete this reply?</span>
@@ -109,12 +110,10 @@ export default function CannedReplies() {
                   </>
                 ) : (
                   <>
-                    <button type="button" onClick={() => open(r)} aria-label={`Edit ${r.title}`} className="text-accent-600 hover:underline">
-                      Edit
-                    </button>
-                    <button type="button" onClick={() => setConfirmId(r.id)} aria-label={`Delete ${r.title}`} className="text-foreground-muted hover:text-red-600">
-                      Delete
-                    </button>
+                    <div className="flex gap-1">
+                      <IconButton icon={Pencil} label={`Edit ${r.title}`} size="sm" variant="accent" onClick={() => open(r)} />
+                      <IconButton icon={Trash2} label={`Delete ${r.title}`} size="sm" variant="danger" onClick={() => setConfirmId(r.id)} />
+                    </div>
                   </>
                 )}
               </div>

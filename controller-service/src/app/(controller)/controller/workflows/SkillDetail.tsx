@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { CheckCircle2, Eye, EyeOff } from 'lucide-react'
+import IconButton from '@/components/ui/IconButton'
 import { api, Badge, btnGhost, btnPrimary, Tabs, when } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -183,12 +185,12 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-foreground-muted border-b border-border-default">
-                <th className="px-5 py-1.5">Version</th>
+                <th className="px-4 sm:px-5 py-1.5">Version</th>
                 <th className="py-1.5 pr-3">Source</th>
                 <th className="py-1.5 pr-3">Created</th>
                 <th className="py-1.5 pr-3">Check</th>
                 <th className="py-1.5 pr-3">SHA-256</th>
-                <th className="py-1.5 pr-5 text-right">Actions</th>
+                <th className="py-1.5 pr-4 sm:pr-5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -197,7 +199,7 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
                 const current = v.id === skill.current_version_id
                 return (
                   <tr key={v.id} className="border-t border-border-default/60">
-                    <td className="px-5 py-2 whitespace-nowrap">
+                    <td className="px-4 sm:px-5 py-2 whitespace-nowrap">
                       <span className="tabular-nums font-medium">{versionRef(v)}</span> {current && <Badge tone="green">Current</Badge>}
                     </td>
                     <td className="py-2 pr-3">{v.source}</td>
@@ -207,15 +209,11 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
                       {(c.errors > 0 || c.warnings > 0) && <span className="ml-1.5 text-xs text-foreground-muted">{`${c.errors} errors, ${c.warnings} warnings`}</span>}
                     </td>
                     <td className="py-2 pr-3 font-mono text-xs">{v.sha256.slice(0, 8)}</td>
-                    <td className="py-2 pr-5">
-                      <div className="flex justify-end gap-2">
-                        <button type="button" className={btnGhost} aria-label={`View ${versionRef(v)}`} onClick={() => setViewId(viewId === v.id ? null : v.id)}>
-                          {viewId === v.id ? 'Hide' : 'View'}
-                        </button>
+                    <td className="py-2 pr-4 sm:pr-5">
+                      <div className="flex justify-end gap-1">
+                        <IconButton icon={viewId === v.id ? EyeOff : Eye} size="sm" label={`${viewId === v.id ? 'Hide' : 'View'} ${versionRef(v)}`} onClick={() => setViewId(viewId === v.id ? null : v.id)} />
                         {canWrite && !current && !archived && (
-                          <button type="button" className={btnGhost} aria-label={`Make ${versionRef(v)} current`} disabled={busy === v.id} onClick={() => makeCurrent(v)}>
-                            Make current
-                          </button>
+                          <IconButton icon={CheckCircle2} size="sm" label={`Make ${versionRef(v)} current`} disabled={busy === v.id} onClick={() => makeCurrent(v)} />
                         )}
                       </div>
                     </td>
@@ -243,14 +241,14 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
 
       <Card title="Lists using this agent" flush>
         {!lists.length ? (
-          <p className="px-5 pb-5 text-sm text-foreground-muted">No list uses it yet. Lists feed the Showcase flow; task agents work through jobs.</p>
+          <p className="px-4 pb-4 sm:px-5 sm:pb-5 text-sm text-foreground-muted">No list uses it yet. Lists feed the Showcase flow; task agents work through jobs.</p>
         ) : (
           <ul className="divide-y divide-border-default/60">
             {lists.map(l => {
               const pinned = versions.find(v => v.id === l.pinned_version_id)
               return (
-                <li key={l.id} className="px-5 py-2.5 flex items-center justify-between gap-2 text-sm">
-                  <span className="truncate">{l.name}</span>
+                <li key={l.id} className="px-4 sm:px-5 py-2.5 flex items-center justify-between gap-2 text-sm">
+                  <span className="min-w-0 truncate" title={l.name}>{l.name}</span>
                   <Badge>{pinned ? `Pinned ${versionRef(pinned)}` : 'Follows current'}</Badge>
                 </li>
               )

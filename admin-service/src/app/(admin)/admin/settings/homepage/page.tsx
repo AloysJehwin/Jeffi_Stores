@@ -289,7 +289,7 @@ export default async function HomepagePage({
               <form action={startHomepageDraft} className="flex items-center gap-2">
                 {tabFields}
                 <input type="hidden" name="_new" value="1" />
-                <input name="_title" maxLength={120} placeholder="Draft name (optional)" className="control-sm w-44 rounded-md border border-border-secondary bg-surface px-2 text-xs" />
+                <input name="_title" maxLength={120} placeholder="Draft name (optional)" className="control-sm w-44 border border-border-secondary bg-surface px-2 text-xs" />
                 <button type="submit" className="control-sm inline-flex items-center border border-border-secondary bg-surface text-xs text-foreground-secondary hover:bg-surface-secondary">
                   New draft
                 </button>

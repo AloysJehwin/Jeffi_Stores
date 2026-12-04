@@ -194,6 +194,12 @@ CREATE INDEX idx_drive_shares_grantee ON public.drive_shares USING btree (grante
 
 CREATE INDEX idx_drive_access_log_file ON public.drive_access_log USING btree (file_id, created_at DESC);
 
+CREATE INDEX idx_drive_google_links_google ON public.drive_google_links USING btree (google_file_id);
+
+CREATE INDEX idx_drive_google_links_sync ON public.drive_google_links USING btree (sync_folder_id) WHERE (sync_folder_id IS NOT NULL);
+
+CREATE INDEX idx_drive_google_folders_under ON public.drive_google_folders USING btree (synced_under) WHERE (synced_under IS NOT NULL);
+
 
 
 --

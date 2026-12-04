@@ -100,8 +100,8 @@ export default function StorePicker({ stores, selected }: { stores: StoreOption[
                 className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm ${i === active ? 'bg-surface-secondary' : ''}`}
               >
                 <span className="min-w-0">
-                  <span className="block truncate font-medium text-foreground">{s.name}</span>
-                  <span className="block truncate text-[11px] text-foreground-muted">{s.slug}</span>
+                  <span className="block truncate font-medium text-foreground" title={s.name}>{s.name}</span>
+                  <span className="block truncate text-[11px] text-foreground-muted" title={s.slug}>{s.slug}</span>
                 </span>
                 {s.status && s.status !== 'active' && <span className="shrink-0 text-[11px] capitalize text-foreground-muted">{s.status}</span>}
               </li>

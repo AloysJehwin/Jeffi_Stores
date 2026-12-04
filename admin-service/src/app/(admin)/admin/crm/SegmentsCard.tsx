@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useHasScope } from '@/contexts/AdminScopesContext'
-import { Dialog, Pager, usePagedList, LoadingLines } from '@/components/admin/kit'
+import { Dialog, Pager, usePagedList, LoadingLines, badgeCls } from '@/components/admin/kit'
 import Link from 'next/link'
 import CrmMailerPanel from './CrmMailerPanel'
 import { ap } from '@/lib/shared/admin-path'
@@ -40,7 +40,7 @@ function CustomerRow({ c, large }: { c: Customer; large?: boolean }) {
       className={`flex items-center justify-between gap-3 ${large ? 'py-2.5' : 'py-2'} hover:bg-surface-secondary/50 -mx-2 px-2 rounded-lg transition-colors`}
     >
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-foreground truncate">{fmtName(c)}</p>
+        <p className="text-sm font-medium text-foreground truncate" title={fmtName(c)}>{fmtName(c)}</p>
         <p className="text-[11px] text-foreground-muted break-words">
           {c.email}
           {c.lifetime_value > 0 && ` · ₹${Math.round(c.lifetime_value).toLocaleString('en-IN')} LTV`}
@@ -49,15 +49,7 @@ function CustomerRow({ c, large }: { c: Customer; large?: boolean }) {
         </p>
       </div>
       {c.health_score != null && (
-        <span
-          className={`text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
-            c.health_score >= 60
-              ? 'bg-green-500/10 text-green-700 dark:text-green-400'
-              : c.health_score >= 40
-                ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                : 'bg-red-500/10 text-red-700 dark:text-red-400'
-          }`}
-        >
+        <span className={`${badgeCls(c.health_score >= 60 ? 'green' : c.health_score >= 40 ? 'amber' : 'red')} shrink-0 tabular-nums`}>
           {c.health_score}
         </span>
       )}
@@ -196,7 +188,7 @@ export default function SegmentsCard({ segments }: { segments: Record<string, nu
 
   return (
     <>
-      <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+      <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-4">Segments</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {SEGMENT_META.map(({ key, label, color }) => {

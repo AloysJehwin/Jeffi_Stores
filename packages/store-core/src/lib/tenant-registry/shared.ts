@@ -64,7 +64,8 @@ export function controlPlanePool(): Pool {
   if (!url && !iam) {
     throw new Error('Control-plane DB not configured: set CONTROL_PLANE_DATABASE_URL (or CONTROL_PLANE_IAM_AUTH=true).')
   }
-  const config: any = { max: 3, idleTimeoutMillis: 30000, connectionTimeoutMillis: 8000, keepAlive: true }
+  const poolMax = Math.min(Math.max(parseInt(process.env.CONTROL_PLANE_POOL_MAX || '', 10) || 3, 1), 50)
+  const config: any = { max: poolMax, idleTimeoutMillis: 30000, connectionTimeoutMillis: 8000, keepAlive: true }
   if (iam) {
     const host = process.env.CONTROL_PLANE_RDS_HOST!
     const port = parseInt(process.env.CONTROL_PLANE_RDS_PORT || '5432', 10)

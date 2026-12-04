@@ -149,7 +149,7 @@ export default function PurchaseOrdersOverview() {
                       >
                         <span className="min-w-0">
                           <span className="block font-mono text-xs">{p.po_number}</span>
-                          <span className="block text-xs text-foreground-muted truncate">
+                          <span className="block text-xs text-foreground-muted truncate" title={`${p.supplier_name || '-'} · ${money(p.total_amount)}`}>
                             {p.supplier_name || '-'} · {money(p.total_amount)}
                           </span>
                         </span>
@@ -174,7 +174,7 @@ export default function PurchaseOrdersOverview() {
                             <span className="font-mono text-xs">{p.po_number}</span>
                             <span className="text-xs text-foreground-muted">{pct}% received</span>
                           </span>
-                          <span className="block text-xs text-foreground-muted truncate">
+                          <span className="block text-xs text-foreground-muted truncate" title={`${p.supplier_name || '-'}${p.last_grn ? ` · last delivery ${p.last_grn}` : ''}`}>
                             {p.supplier_name || '-'}
                             {p.last_grn ? ` · last delivery ${p.last_grn}` : ''}
                           </span>

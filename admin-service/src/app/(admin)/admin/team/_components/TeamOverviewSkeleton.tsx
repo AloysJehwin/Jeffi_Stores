@@ -9,9 +9,9 @@ export default function TeamOverviewSkeleton() {
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
       <div className="grid grid-cols-2 gap-3">
         {KPIS.map(l => (
-          <div key={l} className="min-w-0 bg-surface-elevated border border-border-default rounded-xl p-3 sm:p-4 flex flex-col gap-1">
+          <div key={l} className="min-w-0 bg-surface-elevated border border-border-default rounded-xl px-3 py-2.5 sm:px-4 flex flex-col gap-0.5">
             <p className="text-xs text-foreground-muted uppercase tracking-wide font-medium leading-tight">{l}</p>
-            <Sk className="mt-1 h-6 w-20" />
+            <Sk className="my-1 h-5 w-20" />
           </div>
         ))}
       </div>

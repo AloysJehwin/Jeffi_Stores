@@ -97,7 +97,6 @@ describe('startDeliverySync', () => {
     vi.mocked(db.query).mockClear()
     vi.mocked(callbacksEnabled).mockReset()
     vi.mocked(fetchStatus).mockReset()
-    vi.mocked(tenantSender).mockReset()
   })
 
   it('does nothing when a public status callback is configured', () => {

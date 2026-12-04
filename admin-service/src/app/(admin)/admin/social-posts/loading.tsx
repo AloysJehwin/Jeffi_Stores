@@ -10,7 +10,7 @@ export default function Loading() {
       actions={1}
     >
       <div className="space-y-4">
-        <LoadingTabs tabs={['Calendar', 'Compose', 'Approvals', 'Inbox', 'Insights', 'Accounts', 'Library', 'Alerts and history']} active={0} />
+        <LoadingTabs tabs={['Calendar', 'Compose', 'Approvals', 'Inbox', 'Insights', 'Catalog', 'Creators', 'Accounts', 'Library', 'Alerts and history']} active={0} />
         <LoadingSection title={month}>
           <CalendarGridLoading />
         </LoadingSection>

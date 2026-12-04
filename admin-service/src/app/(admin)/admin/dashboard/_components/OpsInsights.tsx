@@ -14,7 +14,7 @@ export default function OpsInsights({ data, host }: { data: DashboardAnalytics; 
   const canCrm = useHasScope('crm:read')
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
       <Section title="Fulfilment Speed" action={<SectionLink href={ap('/admin/orders?status=processing', host)} label="Processing" />}>
         <div className="grid grid-cols-2 gap-2">
           <CompactStat

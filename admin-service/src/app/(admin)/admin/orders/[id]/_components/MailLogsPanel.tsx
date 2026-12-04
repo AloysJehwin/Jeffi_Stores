@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronDown, Loader2, Mail } from 'lucide-react'
+import { ChevronDown, Eye, EyeOff, Loader2, Mail } from 'lucide-react'
+import IconButton from '@/components/ui/IconButton'
 import { Badge } from '@/components/admin/kit/core'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
@@ -90,17 +91,17 @@ export default function MailLogsPanel({ orderId }: Props) {
 
   return (
     <section className="rounded-xl border border-border-default bg-surface-elevated">
-      <button type="button" onClick={handleToggle} className="flex w-full items-center justify-between px-5 py-4 text-left" aria-expanded={open}>
+      <button type="button" onClick={handleToggle} className="flex w-full items-center justify-between px-4 py-4 text-left sm:px-5" aria-expanded={open}>
         <div className="flex items-center gap-2">
           <Mail className="h-4 w-4 shrink-0 text-accent-500" />
           <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Mail Logs</h2>
           {logs !== null && <Badge>{logs.length}</Badge>}
         </div>
-        <ChevronDown className={`h-4 w-4 text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`h-4 w-4 shrink-0 text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
-        <div className="border-t border-border-default px-5 pb-5 pt-4">
+        <div className="border-t border-border-default px-4 pb-4 pt-4 sm:px-5 sm:pb-5">
           {loading && (
             <div className="space-y-3">
               {[0, 1, 2].map(i => (
@@ -126,26 +127,28 @@ export default function MailLogsPanel({ orderId }: Props) {
                       <div className="flex items-center gap-2 flex-wrap">
                         <StatusBadge status={log.status} />
                         {log.template_name && (
-                          <span className="text-[11px] px-2 py-0.5 rounded bg-surface-secondary text-foreground-muted font-mono [overflow-wrap:anywhere]">
+                          <span className="text-[11px] px-1.5 py-0.5 rounded bg-surface-secondary text-foreground-muted font-mono [overflow-wrap:anywhere]">
                             {log.template_name}
                           </span>
                         )}
                         <span className="text-[11px] text-foreground-muted">{formatDate(log.sent_at)}</span>
                       </div>
-                      <p className="text-sm font-medium text-foreground mt-1 truncate">{log.subject}</p>
+                      <p className="text-sm font-medium text-foreground mt-1 truncate" title={log.subject}>{log.subject}</p>
                       <p className="text-xs text-foreground-muted mt-0.5 break-words">To: {log.email}</p>
                       {log.status === 'failed' && log.error && (
-                        <p className="text-xs text-red-500 mt-1 line-clamp-2">{log.error}</p>
+                        <p className="text-xs text-red-500 mt-1 line-clamp-2" title={log.error}>{log.error}</p>
                       )}
                     </div>
                     {log.kind !== 'otp' && (
-                      <button
-                        type="button"
-                        onClick={() => toggleBody(log.id)}
-                        className="shrink-0 text-xs text-accent-500 hover:text-accent-600 font-medium mt-0.5"
-                      >
-                        {expandedId === log.id ? 'Hide' : 'Preview'}
-                      </button>
+                      <div className="shrink-0">
+                        <IconButton
+                          size="sm"
+                          variant="accent"
+                          icon={expandedId === log.id ? EyeOff : Eye}
+                          label={expandedId === log.id ? 'Hide' : 'Preview'}
+                          onClick={() => toggleBody(log.id)}
+                        />
+                      </div>
                     )}
                   </div>
 

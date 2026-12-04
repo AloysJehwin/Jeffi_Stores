@@ -5,9 +5,11 @@ import { ConnectorNotConfigured, liveCallsAllowed, listEnv, missingEnv, type Con
 // GitHub: a GitHub App with only the organisation Members permission adds a member to an allowlisted team (GitHub
 // invites them to the organisation when they are not in it yet). Revoke removes the team membership and, when this
 // grant brought them into the organisation and no allowlisted team is left, the organisation membership too. Org
-// admins are never touched. The app key signs a short JWT; the installation token it buys is never stored or logged.
+// owners already have everything: counted as access, never added or removed. The app key signs a short JWT; the
+// installation token it buys is never stored or logged.
 // Target `repo:<owner>/<name>` (TEAM_GITHUB_ROOT_REPO): a collaborator on the root repo, through a second app installed
-// on that repo only (Administration: write); only collaborators it added are ever removed, never the repo owner.
+// on that repo only (Administration: write); only collaborators it added are ever removed. The repo owner counts as
+// access without a call.
 
 const REQUIRED = ['TEAM_GITHUB_APP_ID', 'TEAM_GITHUB_PRIVATE_KEY', 'TEAM_GITHUB_ORG']
 const REPO_REQUIRED = ['TEAM_GITHUB_REPO_APP_ID', 'TEAM_GITHUB_REPO_PRIVATE_KEY', 'TEAM_GITHUB_ROOT_REPO']
@@ -100,8 +102,10 @@ async function grantRepo(m: GrantMember, target: string): Promise<Record<string,
   if (target !== repoTarget()) throw new Error(`${target} is not the configured root repo.`)
   const login = m.githubLogin?.trim() || ''
   if (!LOGIN.test(login)) throw needLogin(m)
+  const repo = githubRootRepo()!
+  // The owner already has the repo: nothing to add now or remove later.
+  if (login.toLowerCase() === repo.split('/')[0].toLowerCase()) return { login, repo, preexisting: true, owner: true }
   const { owner, name, token } = await repoToken()
-  if (login.toLowerCase() === owner.toLowerCase()) throw new Error('The repo owner is never changed here.')
   const auth = `Bearer ${token}`
   const already = await call('GET', `/repos/${owner}/${name}/collaborators/${login}`, auth, undefined, [404])
   if (already.status === 204) return { login, repo: `${owner}/${name}`, preexisting: true }
@@ -121,6 +125,32 @@ async function revokeRepo(m: GrantMember, target: string, ref: Record<string, un
   const auth = `Bearer ${token}`
   if (typeof ref.invitationId === 'number') await call('DELETE', `/repos/${owner}/${name}/invitations/${ref.invitationId}`, auth, undefined, [404])
   await call('DELETE', `/repos/${owner}/${name}/collaborators/${login}`, auth, undefined, [404])
+}
+
+/** A pending collaborator invitation: still open (same ref), accepted (state active), or gone (null). */
+async function checkRepo(target: string, ref: Record<string, unknown>): Promise<Record<string, unknown> | null> {
+  const login = typeof ref.login === 'string' ? ref.login : ''
+  if (!LOGIN.test(login) || typeof ref.invitationId !== 'number') return ref
+  const { owner, name, token } = await repoToken()
+  if (target.toLowerCase() !== `repo:${owner}/${name}`.toLowerCase()) return ref
+  const auth = `Bearer ${token}`
+  if ((await call('GET', `/repos/${owner}/${name}/collaborators/${login}`, auth, undefined, [404])).status === 204) return { ...ref, invitationId: null, state: 'active' }
+  const open = await call('GET', `/repos/${owner}/${name}/invitations?per_page=100`, auth)
+  const mine = Array.isArray(open.data) ? open.data.find((i: any) => i?.id === ref.invitationId || i?.invitee?.login?.toLowerCase() === login.toLowerCase()) : null
+  return mine && !mine.expired ? ref : null
+}
+
+/** Whether the username is a person on GitHub; null when it can't be checked from here. */
+export async function githubAccountKind(login: string): Promise<'user' | 'org' | 'missing' | null> {
+  if (!LOGIN.test(login) || missingEnv(...REQUIRED).length || !liveCallsAllowed()) return null
+  try {
+    const { gh } = await session()
+    const r = await gh('GET', `/users/${login}`, undefined, [404])
+    return r.status === 404 ? 'missing' : r.data?.type === 'Organization' ? 'org' : 'user'
+  } catch (err) {
+    console.warn('[team-access] GitHub username not checked:', (err as Error)?.message)
+    return null
+  }
 }
 
 async function session(): Promise<{ org: string; gh: (method: string, path: string, body?: unknown, ok?: number[]) => Promise<Res> }> {
@@ -146,7 +176,8 @@ export const githubConnector: Connector = {
       grants: 'Membership of the chosen team in the organisation, through a GitHub App that can only manage members.',
       notes: [
         'Acts as a GitHub App with only the organisation Members permission.',
-        'Members need their GitHub username on My profile before a grant.',
+        'Members need their GitHub username before a grant: they set it in Settings, or a team manager sets it on the Members tab.',
+        'TEAM_GITHUB_ROLE_TEAMS ("role:team,role:none") moves a role to another allowlisted team; the default is contributors for finance, support and viewer, developers for the rest.',
         repoTarget()
           ? `Root repo ${githubRootRepo()}: collaborators through a second app installed on that repo only.`
           : `Root repo collaborators are off until ${githubRepoMissing().join(', ') || 'TEAM_GITHUB_ROOT_REPO (owner/name)'} ${githubRepoMissing().length > 1 ? 'are' : 'is'} set.`,
@@ -170,13 +201,26 @@ export const githubConnector: Connector = {
     if (!LOGIN.test(login)) throw needLogin(m)
     const { org, gh } = await session()
     const inOrg = await gh('GET', `/orgs/${org}/memberships/${login}`, undefined, [404])
+    if (inOrg.status === 200 && inOrg.data?.role === 'admin') return { login, team, preexisting: true, orgAdmin: true, addedToOrg: false }
     const added = await gh('PUT', `/orgs/${org}/teams/${team}/memberships/${login}`, { role: 'member' })
-    return { login, team, addedToOrg: inOrg.status === 404, state: added.data?.state ?? null }
+    // Still pending in the organisation: an earlier grant invited them.
+    return { login, team, addedToOrg: inOrg.status === 404 || inOrg.data?.state === 'pending', state: added.data?.state ?? null }
+  },
+
+  async check(_m, team, ref) {
+    if (team.startsWith('repo:')) return checkRepo(team, ref)
+    const login = typeof ref.login === 'string' ? ref.login : ''
+    if (ref.state !== 'pending' || !LOGIN.test(login)) return ref
+    const { org, gh } = await session()
+    const now = await gh('GET', `/orgs/${org}/teams/${team}/memberships/${login}`, undefined, [404])
+    if (now.status === 404) return null
+    return now.data?.state === 'active' ? { ...ref, state: 'active' } : ref
   },
 
   // A grant whose team has since left the allowlist can still be revoked; the slug only has to be well-formed.
   async revoke(m, team, ref) {
     if (team.startsWith('repo:')) return revokeRepo(m, team, ref)
+    if (ref.preexisting) return
     if (missingEnv(...REQUIRED).length) throw new ConnectorNotConfigured('github')
     if (!liveCallsAllowed()) throw new Error('Live GitHub calls are off outside production (set TEAM_ACCESS_LIVE=1 to allow).')
     if (!/^[a-z0-9][a-z0-9-]{0,99}$/.test(team)) throw new Error(`${team} is not a GitHub team slug.`)

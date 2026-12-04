@@ -1,6 +1,6 @@
 import { query, queryMany } from '@/lib/shared/db'
 import { TeamError } from '../errors'
-import type { ActivityEvent, ActivitySystem } from './types'
+import type { ActivityEvent, ActivitySystem, ActivityView } from './types'
 
 const CHUNK = 100
 const COLS = 10
@@ -27,7 +27,7 @@ export async function saveEvents(events: ActivityEvent[]): Promise<number> {
 }
 
 export interface ActivityFilter {
-  system?: ActivitySystem
+  system?: ActivityView
   userId?: string
   from?: string
   to?: string
@@ -39,7 +39,7 @@ export interface ActivityRow {
   user_id: string
   user_email: string
   user_name: string | null
-  system: ActivitySystem
+  system: ActivityView
   occurred_at: string
   actor: string
   action: string
@@ -58,6 +58,14 @@ export function decodeCursor(c: string): [string, string] {
 }
 
 export const clampLimit = (n: unknown) => Math.min(100, Math.max(1, Number.isFinite(Number(n)) && Number(n) > 0 ? Math.floor(Number(n)) : 50))
+
+// Provider events (cached by the cron) and the controller's own record of dev credential use.
+const EVENTS = `(
+  SELECT id, user_id, system, occurred_at, actor, action, target, summary, source_ip FROM team_activity_events
+  UNION ALL
+  SELECT id, actor_id, 'devcreds', created_at, COALESCE(actor_email, ''), action, metadata->>'machine', summary, ip_address
+    FROM controller_audit_log WHERE entity_type IN ('dev_credential', 'dev_device') AND actor_id IS NOT NULL
+)`
 
 /** Newest first; keyset pagination on (occurred_at, id). */
 export async function listActivity(f: ActivityFilter = {}): Promise<{ events: ActivityRow[]; nextCursor: string | null }> {
@@ -80,7 +88,7 @@ export async function listActivity(f: ActivityFilter = {}): Promise<{ events: Ac
   p.push(limit + 1)
   const rows = await queryMany(
     `SELECT e.id, e.user_id, u.email AS user_email, u.name AS user_name, e.system, e.occurred_at, e.actor, e.action, e.target, e.summary, e.source_ip
-     FROM team_activity_events e JOIN controller_users u ON u.id = e.user_id
+     FROM ${EVENTS} e JOIN controller_users u ON u.id = e.user_id
      ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
      ORDER BY e.occurred_at DESC, e.id DESC LIMIT $${p.length}`,
     p

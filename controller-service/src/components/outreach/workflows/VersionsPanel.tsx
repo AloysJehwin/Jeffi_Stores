@@ -65,6 +65,7 @@ export default function VersionsPanel({ workflowId, versions, currentVersionId, 
                   {v.id === currentVersionId && <Badge tone="green">Published</Badge>}
                 </div>
                 <p className="mt-0.5 text-foreground-muted">{when(v.created_at)}{v.created_by ? ` · ${v.created_by}` : ''}</p>
+                {(v as { note?: string | null }).note && <p className="mt-0.5 break-words text-foreground" data-testid={`version-note-${v.version}`}>{(v as { note?: string | null }).note}</p>}
                 {!disabled && (
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
                     <FormButton type="button" variant="secondary" disabled={busy} onClick={() => (confirm === v.id ? void restore(v.id) : setConfirm(v.id))}>

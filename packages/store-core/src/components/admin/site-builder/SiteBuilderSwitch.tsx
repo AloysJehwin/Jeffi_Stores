@@ -40,7 +40,7 @@ export default function SiteBuilderSwitch({ target, live, setup = false }: { tar
 
   if (setup) {
     return (
-      <div className="rounded-xl border border-border-default bg-surface-elevated p-6 space-y-4 max-w-2xl">
+      <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 space-y-4 max-w-2xl">
         <div className="flex items-start gap-3">
           <span className="p-2 rounded-lg bg-accent-500/10 text-accent-600">
             <Blocks className="w-5 h-5" />
@@ -63,7 +63,7 @@ export default function SiteBuilderSwitch({ target, live, setup = false }: { tar
 
   if (live) return null
   return (
-    <button type="button" disabled={busy} onClick={makeLive} className="inline-flex items-center gap-1.5 px-3 h-9 whitespace-nowrap text-sm font-medium rounded-lg border border-accent-500 text-accent-600 hover:bg-accent-500/10 disabled:opacity-50">
+    <button type="button" disabled={busy} onClick={makeLive} className="inline-flex items-center gap-1.5 px-3 h-control whitespace-nowrap text-sm font-medium rounded-lg border border-accent-500 text-accent-600 hover:bg-accent-500/10 disabled:opacity-50">
       <Radio className="w-4 h-4" /> Make {target === 'site' ? 'site builder' : 'block builder'} live
     </button>
   )

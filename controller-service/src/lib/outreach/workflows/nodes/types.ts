@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import type { OutreachContact } from '../../types'
 import type { NodeResult, WorkflowAudience, WorkflowEvent, WorkflowGraph, WorkflowNode, WorkflowRunRow } from '../types'
 
@@ -15,7 +16,14 @@ export interface NodeContext {
   /** The tools the graph's nodes may run, for invokeTool's allow-list. */
   allowedTools: string[]
   now: Date
+  /** Fires when the node's time limit passes, the run is cancelled or its lease is lost: pass it to every request. */
+  signal: AbortSignal
 }
+
+const signals = new AsyncLocalStorage<AbortSignal>()
+/** Runs `fn` with the node's signal reachable from helpers that take no context (the AI gateway call). */
+export const withNodeSignal = <T>(signal: AbortSignal, fn: () => T): T => signals.run(signal, fn)
+export const currentNodeSignal = (): AbortSignal | undefined => signals.getStore()
 
 export interface ResumeResult {
   port: string

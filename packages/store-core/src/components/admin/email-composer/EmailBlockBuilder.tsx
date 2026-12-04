@@ -123,10 +123,10 @@ function ProductPicker({ items, onChange }: { items: EmailProduct[]; onChange: (
                 className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-surface-secondary disabled:opacity-50"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {r.image ? <img src={r.image} alt="" className="w-9 h-9 rounded object-cover bg-surface-secondary" /> : <span className="w-9 h-9 rounded bg-surface-secondary" />}
-                <span className="flex-1 min-w-0 text-sm text-foreground truncate">{r.name}</span>
-                {r.price && <span className="text-xs text-foreground-muted">₹{r.price}</span>}
-                <span className="text-xs text-accent-500">{picked ? 'Added' : 'Add'}</span>
+                {r.image ? <img src={r.image} alt="" className="w-9 h-9 shrink-0 rounded object-cover bg-surface-secondary" /> : <span className="w-9 h-9 shrink-0 rounded bg-surface-secondary" />}
+                <span className="flex-1 min-w-0 text-sm text-foreground truncate" title={r.name}>{r.name}</span>
+                {r.price && <span className="shrink-0 text-xs text-foreground-muted">₹{r.price}</span>}
+                <span className="shrink-0 text-xs text-accent-500">{picked ? 'Added' : 'Add'}</span>
               </button>
             )
           })}
@@ -137,10 +137,10 @@ function ProductPicker({ items, onChange }: { items: EmailProduct[]; onChange: (
           {items.map((it, i) => (
             <li key={it.url} className="flex items-center gap-3 rounded-lg border border-border-default px-3 py-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {it.image ? <img src={it.image} alt="" className="w-8 h-8 rounded object-cover bg-surface-secondary" /> : <span className="w-8 h-8 rounded bg-surface-secondary" />}
-              <span className="flex-1 min-w-0 text-sm text-foreground truncate">{it.name}</span>
-              {it.price && <span className="text-xs text-foreground-muted">₹{it.price}</span>}
-              <button type="button" aria-label="Remove product" onClick={() => onChange(items.filter((_, x) => x !== i))} className="text-foreground-muted hover:text-red-500">
+              {it.image ? <img src={it.image} alt="" className="w-8 h-8 shrink-0 rounded object-cover bg-surface-secondary" /> : <span className="w-8 h-8 shrink-0 rounded bg-surface-secondary" />}
+              <span className="flex-1 min-w-0 text-sm text-foreground truncate" title={it.name}>{it.name}</span>
+              {it.price && <span className="shrink-0 text-xs text-foreground-muted">₹{it.price}</span>}
+              <button type="button" aria-label="Remove product" onClick={() => onChange(items.filter((_, x) => x !== i))} className="shrink-0 text-foreground-muted hover:text-red-500">
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </li>
@@ -278,7 +278,7 @@ function BlockRow({
             <AIEnrichButton placement="in-field" anchorClassName="absolute right-2 top-1/2 -translate-y-1/2" fieldLabel="Button text" value={block.text} onChange={text => onPatch({ ...block, text })} scope="mailer:write" format="label" maxLength={30} write context="Call-to-action button in a marketing email." />
           </div>
           <input
-            className={inputCls}
+            className={`${inputCls} flex-1 min-w-0`}
             value={block.url}
             onChange={e => onPatch({ ...block, url: e.target.value })}
             placeholder="Button URL ({ctaUrl})"

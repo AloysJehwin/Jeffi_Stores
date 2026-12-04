@@ -38,7 +38,7 @@ export default function InputsGrid({ fields, rows, onChange, maxRows, issues = [
               const bad = issues.find(x => x.row === i)
               return (
                 <tr key={i} className="border-b border-border-default/60 align-top last:border-0">
-                  <td className="px-2 py-2 text-xs text-foreground-muted">{i + 1}</td>
+                  <td className="px-2 py-3.5 text-xs text-foreground-muted">{i + 1}</td>
                   {fields.map(f => (
                     <td key={f.path} className="min-w-40 px-2 py-1.5">
                       <input

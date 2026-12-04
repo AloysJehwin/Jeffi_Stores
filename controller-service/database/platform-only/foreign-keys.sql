@@ -34,3 +34,8 @@ ALTER TABLE ONLY public.team_activity_events ADD CONSTRAINT team_activity_events
 
 ALTER TABLE ONLY public.outreach_messages ADD CONSTRAINT outreach_messages_workflow_run_id_fkey FOREIGN KEY (workflow_run_id) REFERENCES public.workflow_runs(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.outreach_calls ADD CONSTRAINT outreach_calls_workflow_run_id_fkey FOREIGN KEY (workflow_run_id) REFERENCES public.workflow_runs(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.team_dev_logins ADD CONSTRAINT team_dev_logins_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES public.controller_users(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.team_dev_tokens ADD CONSTRAINT team_dev_tokens_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.controller_users(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.team_dev_credentials ADD CONSTRAINT team_dev_credentials_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.team_dev_credentials ADD CONSTRAINT team_dev_credentials_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.team_dev_credential_use ADD CONSTRAINT team_dev_credential_use_last_user_id_fkey FOREIGN KEY (last_user_id) REFERENCES public.controller_users(id) ON DELETE SET NULL;

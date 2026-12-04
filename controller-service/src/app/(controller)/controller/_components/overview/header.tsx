@@ -1,9 +1,10 @@
 import { LayoutDashboard } from 'lucide-react'
+import { PageIcon } from '@/components/admin/kit/page-icon'
 
 export const HEADER_ICON = (
-  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-500/10 text-accent-600">
+  <PageIcon>
     <LayoutDashboard className="h-5 w-5" aria-hidden />
-  </span>
+  </PageIcon>
 )
 
 export const DESCRIPTION = 'The platform and its stores at a glance.'

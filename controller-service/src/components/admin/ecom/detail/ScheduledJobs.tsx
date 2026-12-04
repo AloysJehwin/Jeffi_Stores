@@ -41,8 +41,8 @@ export default function ScheduledJobs({ jobs }: { jobs: StoreCronJobView[] }) {
             <li key={j.id} className="py-2 min-w-0">
               <div className="flex items-start justify-between gap-3 min-w-0">
                 <div className="min-w-0">
-                  <p className="text-sm text-foreground truncate">{j.name}</p>
-                  <p className="text-[11px] text-foreground-muted truncate">{j.interval}</p>
+                  <p className="text-sm text-foreground truncate" title={j.name}>{j.name}</p>
+                  <p className="text-[11px] text-foreground-muted truncate" title={j.interval}>{j.interval}</p>
                 </div>
                 <div className="flex flex-col items-end gap-0.5 shrink-0">
                   <StatusBadge status={j.last?.status ?? 'never'} map={RUN_STATUS} />

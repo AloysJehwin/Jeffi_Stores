@@ -47,7 +47,7 @@ describe('TileListEditor reordering', () => {
       />
     )
 
-    fireEvent.click(screen.getAllByText('Down')[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Down' })[0])
 
     expect(latest.map(t => t.title)).toEqual(['Fast Delivery', 'Wide Range', '24/7 Support'])
     expect(titleInputs().map(i => i.value)).toEqual(['Fast Delivery', 'Wide Range', '24/7 Support'])
@@ -56,7 +56,7 @@ describe('TileListEditor reordering', () => {
   it('shows the reordered titles after moving a tile up', () => {
     render(<Harness initial={THREE} onTiles={() => {}} />)
 
-    fireEvent.click(screen.getAllByText('Up')[2])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Up' })[2])
 
     expect(titleInputs().map(i => i.value)).toEqual(['Wide Range', '24/7 Support', 'Fast Delivery'])
   })
@@ -72,7 +72,7 @@ describe('TileListEditor reordering', () => {
       />
     )
 
-    fireEvent.click(screen.getAllByText('Down')[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Down' })[0])
     const first = titleInputs()[0]
     fireEvent.focus(first)
     fireEvent.blur(first)
@@ -89,7 +89,7 @@ describe('TileListEditor reordering', () => {
     fireEvent.blur(second)
     expect(titleInputs().map(i => i.value)).toEqual(['Wide Range', 'Same Day Delivery', '24/7 Support'])
 
-    fireEvent.click(screen.getAllByText('Up')[1])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Up' })[1])
     expect(titleInputs().map(i => i.value)).toEqual(['Same Day Delivery', 'Wide Range', '24/7 Support'])
   })
 
@@ -100,7 +100,7 @@ describe('TileListEditor reordering', () => {
     fireEvent.focus(first)
     fireEvent.change(first, { target: { value: 'Wide Range of Too' } })
 
-    fireEvent.click(screen.getAllByText('Down')[2])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Down' })[2])
 
     expect(titleInputs()[0].value).toBe('Wide Range of Too')
   })
@@ -108,7 +108,7 @@ describe('TileListEditor reordering', () => {
   it('drops the removed tile rather than shifting stale values up', () => {
     render(<Harness initial={THREE} onTiles={() => {}} />)
 
-    fireEvent.click(screen.getAllByText('Remove')[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0])
 
     expect(titleInputs().map(i => i.value)).toEqual(['Fast Delivery', '24/7 Support'])
   })

@@ -22,15 +22,15 @@ export interface UnavailableItem {
 export default function ItemUnavailableCard({ orderId, items }: { orderId: string; items: UnavailableItem[] }) {
   if (!items.length) return null
   return (
-    <div className="rounded-xl border border-border-default bg-surface-elevated p-4 space-y-3">
+    <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 space-y-3">
       <div>
-        <h3 className="text-sm font-semibold text-foreground">Item missing at packing?</h3>
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">Item missing at packing?</h3>
         <p className="text-xs text-foreground-muted">Ask the customer whether they want a refund, an alternative or to wait. Their reply shows under Customer replies.</p>
       </div>
       {items.map(it => (
         <div key={it.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-default p-3">
           <div className="min-w-0">
-            <p className="text-sm font-medium text-foreground truncate">
+            <p className="text-sm font-medium text-foreground truncate" title={it.name}>
               {it.productId ? (
                 <ProductLink productId={it.productId} name={it.name} className="hover:underline">
                   {it.name}

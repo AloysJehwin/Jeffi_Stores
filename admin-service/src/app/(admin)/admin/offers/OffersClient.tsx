@@ -254,7 +254,7 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
                             const v = Number(e.target.value)
                             if (v !== o.displayOrder) patch(o.id, { displayOrder: v })
                           }}
-                          className={`${fieldInputCls} w-20`}
+                          className={`${fieldInputCls} !w-20`}
                         />
                       </label>
                     </>

@@ -30,14 +30,14 @@ export default function ProductViewLoading() {
           <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
             {OPEN.map(s => (
               <div key={s.title} className={card}>
-                <p className="px-5 py-3 text-sm font-semibold uppercase tracking-wide text-foreground">{s.title}</p>
-                <div className="border-t border-border-default px-5 py-4">
+                <p className="px-4 py-3 text-sm font-semibold uppercase tracking-wide text-foreground sm:px-5">{s.title}</p>
+                <div className="border-t border-border-default px-4 py-4 sm:px-5">
                   <LoadingFacts labels={s.labels} />
                 </div>
               </div>
             ))}
             {COLLAPSED.map(t => (
-              <div key={t} className={`px-5 py-3 ${card}`}>
+              <div key={t} className={`px-4 py-3 sm:px-5 ${card}`}>
                 <p className="text-sm font-semibold uppercase tracking-wide text-foreground">{t}</p>
               </div>
             ))}

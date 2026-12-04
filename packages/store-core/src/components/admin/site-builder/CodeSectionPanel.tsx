@@ -99,7 +99,7 @@ export default function CodeSectionPanel({
       {canAi && (
         <div className="rounded-lg border border-border-default p-3 space-y-2">
           <p className="text-xs font-medium text-foreground">Ask the AI to change this section</p>
-          {pointed && <p className="text-xs text-foreground-muted truncate">Pointed at: “{pointed}”</p>}
+          {pointed && <p className="text-xs text-foreground-muted truncate" title={pointed}>Pointed at: “{pointed}”</p>}
           <textarea
             className={`${INPUT_CLASS} min-h-20`}
             placeholder="e.g. Put the picture on the left and make the heading shorter"
@@ -118,7 +118,7 @@ export default function CodeSectionPanel({
             type="button"
             disabled={asking || busy || ask.trim().length < 3}
             onClick={runAi}
-            className="inline-flex items-center gap-1.5 px-3 h-9 whitespace-nowrap text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 h-control whitespace-nowrap text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50"
           >
             <Wand2 className="w-4 h-4" /> {asking ? 'Changing…' : 'Change this section'}
           </button>

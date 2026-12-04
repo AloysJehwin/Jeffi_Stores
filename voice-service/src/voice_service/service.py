@@ -12,7 +12,7 @@ from urllib.parse import quote
 import httpx
 
 from .auth import callback_token
-from .calls import Call, CallRegistry, CallStatus, Outcome, StatusUpdate, terminal_event
+from .calls import Call, CallRegistry, CallStatus, Outcome, StatusUpdate, end_detail, terminal_event
 from .config import Settings, normalize_number
 from .controller import ControllerClient, Session
 from .log import get_logger, mask_phone
@@ -111,7 +111,8 @@ class CallService:
                 except Exception:  # noqa: BLE001
                     pass
             call.outcome, call.error_reason = Outcome.ERROR, "restart"
-            await self._emit(call, "error", {"reason": "restart", "transcript": call.transcript})
+            call.hangup_by, call.end_reason = call.hangup_by or "system", call.end_reason or "restart"
+            await self._emit(call, "error", {"reason": "restart", "transcript": call.transcript, **end_detail(call)})
 
     def _spawn(self, coro: Awaitable[Any]) -> None:
         t = asyncio.ensure_future(coro)
@@ -169,7 +170,8 @@ class CallService:
             self.runtimes.pop(call_id, None)
             rt.placed.set()
             log.warning("placing failed", callId=call_id, provider=cfg.provider, error=str(e))
-            raise PlacementFailed(str(e)) from e
+            why = {"providerStatus": e.status, "providerCode": e.code, "providerReason": e.reason}
+            raise PlacementFailed(str(e), **{k: v for k, v in why.items() if v}) from e
         self.registry.bind_provider_id(call, pid)
         rt.placed.set()
         # Fetch the session while it rings, so the greeting isn't held up when they answer.
@@ -214,6 +216,7 @@ class CallService:
         if rt and rt.pipeline_rt is not None:
             rt.pipeline_rt.request_end("hangup", grace_s=0.0)
         elif rt and call.provider_call_id:
+            call.hangup_by, call.end_reason = "operator", "operator_hangup"
             await rt.transport.hangup(call.provider_call_id)
         return {"ok": True}
 
@@ -241,6 +244,7 @@ class CallService:
         elif upd.status == CallStatus.ANSWERED:
             await self.mark_answered(call, now)
         elif upd.status is not None and upd.status != CallStatus.RINGING:
+            call.provider_raw, call.provider_code, call.provider_reason = upd.raw_status, upd.code, upd.reason
             call.provider_status = upd.status
             call.provider_terminal_at = now
             if upd.duration_s is not None:
@@ -308,6 +312,7 @@ class CallService:
                 log.error("session unavailable", callId=call.call_id, error=type(e).__name__)
             if session is None:
                 call.outcome, call.error_reason = Outcome.ERROR, "session_unavailable"
+                call.hangup_by, call.end_reason = "system", "session_unavailable"
                 await pl.run_apology_only(websocket, serializer, rt.cfg, s, call.language)
                 return
             deps = pl.CallDeps(
@@ -365,6 +370,7 @@ class CallService:
                 # The provider never reported back: treat as unanswered and make sure it stops ringing.
                 if rt:
                     await rt.transport.hangup(call.provider_call_id)
+                call.hangup_by, call.end_reason = "system", "no_provider_callback"
                 call.provider_status, call.provider_terminal_at = CallStatus.NO_ANSWER, now
                 await self.maybe_finish(call)
             elif call.answered_at and not call.stream_started_at and now - call.answered_at > 15:
@@ -372,6 +378,7 @@ class CallService:
                 if rt:
                     await rt.transport.hangup(call.provider_call_id)
                 call.outcome, call.error_reason = Outcome.ERROR, "stream_not_connected"
+                call.hangup_by, call.end_reason = "system", "stream_not_connected"
                 call.pipeline_done, call.stream_ended_at = True, now
                 await self.maybe_finish(call)
             elif call.stream_started_at and not call.pipeline_done and now - call.stream_started_at > s.max_call_ceiling_s + 60:

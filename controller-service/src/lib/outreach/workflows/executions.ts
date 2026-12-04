@@ -397,11 +397,12 @@ export interface DueExecutions {
  * (its row locked meanwhile), then every running execution with no open run is completed. Runs are left to the
  * engine's tick to advance.
  */
-export async function startDueExecutions(now: Date = new Date()): Promise<DueExecutions> {
+export async function startDueExecutions(now: Date = new Date(), o: { stop?: () => boolean } = {}): Promise<DueExecutions> {
   const sum: DueExecutions = { picked: 0, started: 0, skipped: 0, completed: 0, failed: 0 }
   const pool = outreachPool()
   const due = await pool.query(`SELECT id FROM workflow_executions WHERE status IN ('scheduled', 'starting') AND scheduled_at <= $1 ORDER BY scheduled_at LIMIT ${DUE_PER_TICK}`, [now])
   for (const { id } of (due.rows ?? []) as { id: string }[]) {
+    if (o.stop?.()) break
     try {
       const b = await processExecution(id, now, false)
       if (!b) continue

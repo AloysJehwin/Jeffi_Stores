@@ -53,8 +53,8 @@ export function StepRow({ step, index, certificatesHref }: { step: StepView; ind
         <Icon className={`w-4 h-4 shrink-0 ${cls}`} />
         <span className="text-[10px] tabular-nums text-foreground-muted w-4 shrink-0">{index + 1}</span>
         <span className="min-w-0 flex-1">
-          <span className={`block truncate text-sm ${muted ? 'text-foreground-muted' : 'text-foreground'}`}>{step.label}</span>
-          {step.detail && step.status !== 'failed' && <span className="block truncate text-[11px] text-foreground-muted">{step.detail}</span>}
+          <span className={`block truncate text-sm ${muted ? 'text-foreground-muted' : 'text-foreground'}`} title={step.label}>{step.label}</span>
+          {step.detail && step.status !== 'failed' && <span className="block truncate text-[11px] text-foreground-muted" title={step.detail}>{step.detail}</span>}
         </span>
         {errors > 0 && <span className={`${badgeCls('red')} shrink-0`}>{errors === 1 ? '1 retry' : `${errors} retries`}</span>}
         {step.durationMs != null && <span className="shrink-0 text-[11px] tabular-nums text-foreground-muted">{fmtDuration(step.durationMs)}</span>}

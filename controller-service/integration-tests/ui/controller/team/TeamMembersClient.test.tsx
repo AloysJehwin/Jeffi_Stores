@@ -120,3 +120,21 @@ describe('TeamMembersClient', () => {
     })
   })
 })
+
+describe('TeamMembersClient: GitHub username', () => {
+  it('shows who has none and saves one', async () => {
+    render(<TeamMembersClient initial={data} />)
+    fireEvent.click(screen.getByRole('button', { name: 'GitHub username' }))
+    const dlg = screen.getByRole('dialog')
+    fireEvent.change(within(dlg).getByLabelText(/Their GitHub username/), { target: { value: '@octo' } })
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/controller/team/members/u1', expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ githubLogin: 'octo' }) })))
+  })
+
+  it('opens the dialog from /team?github=<id>', () => {
+    window.history.pushState({}, '', '/team?tab=members&github=u1')
+    render(<TeamMembersClient initial={data} />)
+    expect(screen.getByRole('dialog')).toHaveTextContent('dev@x.test')
+    window.history.pushState({}, '', '/')
+  })
+})

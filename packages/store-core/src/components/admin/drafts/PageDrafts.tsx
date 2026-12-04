@@ -177,10 +177,10 @@ export default function PageDrafts({ type, children }: { type: string; children?
   return (
     <div className="space-y-4">
       {children}
-      <section className="space-y-3 rounded-xl border border-border-default bg-surface-elevated px-4 py-3">
+      <section className="space-y-3 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <div className="flex items-center gap-2">
-          <FileClock className="h-4 w-4 text-accent-500" />
-          <span className="text-sm font-semibold text-foreground">Who is editing</span>
+          <FileClock className="h-4 w-4 shrink-0 text-accent-500" />
+          <span className="text-sm font-semibold uppercase tracking-wide text-foreground">Who is editing</span>
         </div>
         <Tabs tabs={tabs} value={scope} onChange={setScope} />
         <DraftsTable type={type} scope={scope} onChanged={() => void refreshCounts()} />

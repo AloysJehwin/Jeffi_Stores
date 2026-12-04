@@ -54,7 +54,7 @@ export function LoadingAttention({ title = 'Needs attention' }: { title?: string
 export function LoadingTableCard({ title, columns, rows = 5 }: { title: string; columns: string[]; rows?: number }) {
   return (
     <div className={`min-w-0 ${card}`}>
-      <h2 className="px-5 pb-3 pt-4 text-sm font-semibold uppercase tracking-wide text-foreground">{title}</h2>
+      <h2 className="px-4 pb-3 pt-4 text-sm font-semibold uppercase tracking-wide text-foreground sm:px-5">{title}</h2>
       <LoadingTable columns={columns} rows={rows} bare />
     </div>
   )
@@ -115,11 +115,11 @@ export function LoadingFields({ labels, cols = 2 }: { labels: string[]; cols?: 1
 export function LoadingCard({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
     <section className={`min-w-0 ${card}`}>
-      <div className="px-5 pb-3 pt-5">
+      <div className="px-4 pb-3 pt-4 sm:px-5 sm:pt-5">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{title}</h2>
         {hint && <p className="mt-0.5 text-xs text-foreground-muted">{hint}</p>}
       </div>
-      <div className="px-5 pb-5">{children}</div>
+      <div className="px-4 pb-4 sm:px-5 sm:pb-5">{children}</div>
     </section>
   )
 }

@@ -325,7 +325,7 @@ export default function OrderMailForm({
           <Sk className="h-3 w-24" />
           <div className="flex flex-wrap gap-2">
             {[0, 1, 2, 3].map(i => (
-              <Sk key={i} className="h-7 w-28 rounded-full" />
+              <Sk key={i} className="h-control w-28 rounded-lg" />
             ))}
           </div>
         </div>

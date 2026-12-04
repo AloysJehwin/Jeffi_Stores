@@ -128,12 +128,11 @@ describe('pushMarketplaceStock', () => {
 
     const res = await pushMarketplaceStock('myntra', { adapter, wait })
 
-    expect(pushInventory).toHaveBeenCalledTimes(2)
-    expect(pushInventory.mock.calls[0][0]).toHaveLength(50)
-    expect(pushInventory.mock.calls[1][0]).toHaveLength(20)
+    expect(pushInventory).toHaveBeenCalledTimes(7)
+    expect(pushInventory.mock.calls.every(c => c[0].length === 10)).toBe(true)
     expect(pushInventory.mock.calls[0][0][0]).toEqual({ sku: 'MYN-0', quantity: 5, warehouseId: '36' })
-    expect(wait).toHaveBeenCalledTimes(1)
-    expect(wait).toHaveBeenCalledWith(200)
+    expect(wait).toHaveBeenCalledTimes(6)
+    expect(wait).toHaveBeenCalledWith(667)
     expect(res).toMatchObject({ counts: { changed: 70, pushed: 69, failed: 1 } })
     expect(res!.errors[0].message).toMatch(/MYN-3: SKU blocked/)
 
@@ -169,7 +168,7 @@ describe('pushMarketplaceStock', () => {
     expect(pushInventory).toHaveBeenCalledTimes(1)
     expect(res?.status).toBe('partial')
     const saved = state.query.filter(q => q.sql.startsWith('UPDATE marketplace_inventory_state')).flatMap(q => JSON.parse(q.params[2]))
-    expect(saved).toHaveLength(50)
+    expect(saved).toHaveLength(10)
     expect(saved.every((s: any) => s.error)).toBe(true)
   })
 })

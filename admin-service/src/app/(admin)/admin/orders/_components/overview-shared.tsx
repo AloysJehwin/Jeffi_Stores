@@ -146,7 +146,7 @@ export function BreakdownBars({
       {rows.map(r => (
         <li key={r.label}>
           <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="text-foreground truncate">{r.label}</span>
+            <span className="text-foreground truncate" title={r.label}>{r.label}</span>
             <span className="tabular-nums text-foreground shrink-0">
               {format(r.value)}
               {r.sub && <span className="ml-1.5 text-xs text-foreground-muted">{r.sub}</span>}

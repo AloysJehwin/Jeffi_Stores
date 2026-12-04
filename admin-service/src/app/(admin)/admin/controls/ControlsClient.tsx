@@ -930,7 +930,7 @@ export default function ControlsClient({
               </button>
 
               {imageJob && (
-                <div className="mt-2 rounded-lg border border-border-default bg-surface p-3">
+                <div className="col-span-full mt-2 rounded-lg border border-border-default bg-surface p-3">
                   <div className="flex items-center justify-between text-xs text-foreground-secondary mb-1.5">
                     <span>
                       Replacing image #{imageSlot}… {imageJob.done} of {imageJob.total}
@@ -951,7 +951,7 @@ export default function ControlsClient({
             {opKey === 'set_selling_unit' &&
               (() => {
                 const lockedCls =
-                  'flex items-center px-3 py-2 border border-border-secondary rounded-lg bg-surface-secondary text-sm'
+                  'flex h-control items-center px-3 border border-border-secondary rounded-lg bg-surface-secondary text-sm'
                 return (
                   <div className="bg-surface border border-border-default rounded-lg p-3 space-y-3">
                     {/* Row 1: Dimension / Unit / Factor / Label */}
@@ -983,7 +983,7 @@ export default function ControlsClient({
                                 setSuUnit('')
                                 setSuFactor('')
                               }}
-                              className="px-2 text-[10px] text-foreground-muted hover:text-foreground border border-border-secondary rounded shrink-0"
+                              className="px-2 text-[10px] text-foreground-muted hover:text-foreground border border-border-secondary rounded-lg shrink-0"
                               title="Pick from list"
                             >
                               &#x25C4;
@@ -1200,7 +1200,7 @@ export default function ControlsClient({
                   </div>
 
                   {/* Picker / preview */}
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex items-center justify-between mb-1.5">
                       <label className="block text-xs font-medium text-foreground-secondary">New image</label>
                       {/* Source toggle: Upload / Gallery */}
@@ -1258,7 +1258,10 @@ export default function ControlsClient({
                           />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm text-foreground truncate">
+                          <p
+                            title={imageSource === 'upload' && imageFile ? imageFile.name : selectedGallery!.file_name}
+                            className="text-sm text-foreground truncate"
+                          >
                             {imageSource === 'upload' && imageFile ? imageFile.name : selectedGallery!.file_name}
                           </p>
                           <p className="text-xs text-foreground-muted">

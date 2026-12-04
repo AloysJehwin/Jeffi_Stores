@@ -172,6 +172,15 @@ export function isActive(lastSeenAt: string | null | undefined, now = Date.now()
   return !!lastSeenAt && now - new Date(lastSeenAt).getTime() < PRESENCE_TTL_MS
 }
 
+/** `chat` after a live message: a customer's WhatsApp message keeps the reply window open 24h from
+ *  then. No session event says so. Same object when nothing changes. */
+export function withLiveWindow<T extends { waWindowExpiresAt: string | null }>(chat: T, m: { sender: SupportSender; channel: SupportChannel; at: string }): T {
+  if (m.sender !== 'customer' || m.channel !== 'whatsapp') return chat
+  const until = new Date(m.at).getTime() + WA_WINDOW_MS
+  if (chat.waWindowExpiresAt && new Date(chat.waWindowExpiresAt).getTime() >= until) return chat
+  return { ...chat, waWindowExpiresAt: new Date(until).toISOString() }
+}
+
 export const SUPPORT_LANGUAGES: Array<{ code: string; label: string; native: string }> = [
   { code: 'en', label: 'English', native: 'English' },
   { code: 'hi', label: 'Hindi', native: 'हिन्दी' },

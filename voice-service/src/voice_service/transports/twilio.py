@@ -17,7 +17,7 @@ import httpx
 
 from ..calls import CallStatus, StatusUpdate
 from ..config import normalize_number
-from .base import PlaceRequest, TransportError
+from .base import PlaceRequest, TransportError, provider_text
 
 API = "https://api.twilio.com/2010-04-01"
 
@@ -74,6 +74,17 @@ def _int(v: Any) -> int | None:
         return None
 
 
+def _error_body(r: httpx.Response) -> tuple[str | None, str | None]:
+    """(code, message) from Twilio's error JSON."""
+    try:
+        body = r.json()
+    except ValueError:
+        return None, None
+    if not isinstance(body, dict):
+        return None, None
+    return provider_text(body.get("code"), 20), provider_text(body.get("message"))
+
+
 class TwilioTransport:
     name = "twilio"
 
@@ -102,7 +113,8 @@ class TwilioTransport:
         except httpx.HTTPError as e:
             raise TransportError(f"twilio unreachable: {type(e).__name__}") from e
         if r.status_code >= 300:
-            raise TransportError(f"twilio calls {r.status_code}", r.status_code)
+            code, reason = _error_body(r)
+            raise TransportError(f"twilio calls {r.status_code}", r.status_code, code, reason)
         sid = r.json().get("sid")
         if not isinstance(sid, str) or not sid:
             raise TransportError("twilio calls: no sid")
@@ -121,7 +133,12 @@ class TwilioTransport:
             return None
         raw = str(payload.get("CallStatus") or "")
         return StatusUpdate(
-            provider_call_id=sid, status=map_status(raw), raw_status=raw, duration_s=_int(payload.get("CallDuration"))
+            provider_call_id=sid,
+            status=map_status(raw),
+            raw_status=raw,
+            duration_s=_int(payload.get("CallDuration")),
+            code=provider_text(payload.get("ErrorCode") or payload.get("SipResponseCode"), 20),
+            reason=provider_text(payload.get("ErrorMessage")),
         )
 
     def serializer(self, stream_id: str, provider_call_id: str) -> Any:

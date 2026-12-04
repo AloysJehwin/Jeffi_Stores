@@ -124,7 +124,7 @@ Then open a pull request from your fork against `main`.
 From the workspace root, run the same checks as PR checks for the repository you changed:
 
 ```bash
-node oss/checks.mjs admin-service pr       # lint, type check, unit tests
+node oss/checks.mjs admin-service pr       # house rules, lint, type check, unit tests
 node oss/checks.mjs admin-service --list   # print the commands instead
 ```
 
@@ -132,6 +132,7 @@ Or run single commands. The examples use admin-service and messaging-service; sw
 
 | Check | Command |
 | --- | --- |
+| House rules | `node scripts/check-conventions.mjs --repo admin-service` |
 | Lint a Next.js app | `npx next lint admin-service` |
 | Type check a Next.js app | `npx tsc --noEmit -p admin-service/tsconfig.typecheck.json` |
 | Unit tests (Vitest project) | `npx vitest run --project admin` |
@@ -155,6 +156,8 @@ Migrations (`database/migrations/`) are only for destructive or data changes. Na
 
 ## Code style
 
+The house rules are in `docs/CODE_STYLE.md` in every repository. PR checks run them against your change; run the same from the workspace root with `node scripts/check-conventions.mjs --repo <name>`. Each service also has a `CLAUDE.md` for coding agents and a code graph in `graphify-out/`.
+
 - Match the surrounding code.
 - Don't reformat files or lines you aren't changing, and don't run Prettier or another formatter over the code. The repositories are deliberately not auto-formatted, and reformatting buries the real change.
 - Keep comments short; prefer clear names.
@@ -168,7 +171,7 @@ Migrations (`database/migrations/`) are only for destructive or data changes. Na
 1. Open the pull request from your fork against `main`. The title must be a conventional commit, `type(scope): subject`, where type is one of `feat`, `fix`, `perf`, `refactor`, `revert`, `docs`, `test`, `ci`, `build` or `chore`. Pull requests are squash-merged.
 2. Nothing runs when you open it. A maintainer reviews the change and adds the `ok-to-test` label, which runs two checks: **Guard** (step 4) and **PR checks**, which assembles the workspace from all the org repositories and runs lint, type check and unit tests for your repository.
 3. Any new push removes `ok-to-test`. A maintainer adds it again after reading the new commits.
-4. Guard fails if the pull request changes managed files: anything under `.github/`, the `LICENSE` file, and in workspace the `oss/` folder. Those files are generated from the upstream repository; propose changes to them in an issue.
+4. Guard fails if the pull request changes managed files: anything under `.github/` or `graphify-out/`, the `LICENSE` file, `docs/CODE_STYLE.md`, and in workspace the `oss/` folder and `CLAUDE.md`. Those files are generated from the upstream repository; propose changes to them in an issue.
 5. Only the owner and the `maintainers` team can merge, and only once the checks pass.
 6. Merging starts a pipeline: **Pre-build** (lint, type check), then **Build** (tests, production build), then an approval stage. Once a maintainer approves, the change is opened as a pull request in [AloysJehwin/Jeffi_Stores](https://github.com/AloysJehwin/Jeffi_Stores) and ships with a later release. When that release lands, the export brings it back to the org repository with nothing lost.
 

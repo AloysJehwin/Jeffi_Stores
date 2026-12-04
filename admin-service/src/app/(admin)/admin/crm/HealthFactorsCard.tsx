@@ -20,7 +20,7 @@ export default function HealthFactorsCard({
   if (empty) return null
 
   return (
-    <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+    <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-4">Health Factors</h2>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
@@ -53,7 +53,7 @@ export default function HealthFactorsCard({
                 href={ap(`/admin/customers/${g.id}/view`)}
                 className="flex items-center gap-3 py-2 group hover:bg-surface-secondary/50 -mx-2 px-2 rounded-lg transition-colors"
               >
-                <span className="text-xs font-medium text-foreground flex-1 truncate group-hover:text-accent-600 transition-colors">
+                <span className="min-w-0 text-xs font-medium text-foreground flex-1 truncate group-hover:text-accent-600 transition-colors" title={g.name}>
                   {g.name}
                 </span>
                 <span className="text-xs text-foreground-secondary tabular-nums">Score {scoreStr(g.score)}</span>

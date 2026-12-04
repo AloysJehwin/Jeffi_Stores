@@ -7,6 +7,9 @@ import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 import { ScenarioDetailLoading } from '../_components/ScenarioLoading'
 import { useToast } from '@/contexts/ToastContext'
 import { ap } from '@/lib/shared/admin-path'
+import IconButton from '@/components/ui/IconButton'
+import { Pencil } from 'lucide-react'
+import { badgeCls } from '@/components/admin/kit/tones'
 import AdminSelect from '@/components/admin/AdminSelect'
 import DurationField from '@/components/admin/campaigns/DurationField'
 import type { DurationUnit } from '@/lib/campaigns/duration'
@@ -143,8 +146,8 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-3 flex-wrap">
               <CurrentPageIcon />
-              <h1 className="text-2xl font-bold text-foreground">{scenario.name}</h1>
-              <span className="px-2 py-0.5 text-xs font-mono rounded bg-surface-secondary text-foreground">
+              <h1 className="min-w-0 break-words text-2xl font-bold text-foreground">{scenario.name}</h1>
+              <span className="px-2 py-0.5 text-xs font-mono rounded bg-surface-secondary text-foreground [overflow-wrap:anywhere]">
                 {scenario.kind}
               </span>
             </div>
@@ -153,7 +156,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
           <RequireWrite scope="campaigns:write">
             <Link
               href={ap(`/admin/campaigns/new?scenario=${scenario.kind}`)}
-              className="hidden md:inline-flex items-center px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-all active:scale-95 shrink-0"
+              className="hidden md:inline-flex control-md shrink-0 bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-all active:scale-95"
             >
               + New campaign
             </Link>
@@ -193,7 +196,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
             <RequireWrite scope="campaigns:write">
               <Link
                 href={ap(`/admin/campaigns/new?scenario=${scenario.kind}`)}
-                className="hidden md:inline-block px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-all active:scale-95"
+                className="hidden md:inline-flex control-md bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-all active:scale-95"
               >
                 Create the first one
               </Link>
@@ -209,29 +212,18 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-3 flex-wrap">
                         <h3 className="font-semibold text-foreground">{c.name}</h3>
-                        <span
-                          className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${
-                            c.enabled
-                              ? 'bg-green-500/10 text-green-700 dark:text-green-400'
-                              : 'bg-surface-secondary text-foreground-muted'
-                          }`}
-                        >
+                        <span className={badgeCls(c.enabled ? 'green' : 'muted')}>
                           {c.enabled ? 'Active' : 'Paused'}
                         </span>
                         {c.discount_percent > 0 && (
-                          <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400">
+                          <span className={badgeCls('amber')}>
                             {c.discount_percent}% off
                           </span>
                         )}
                       </div>
                       {c.description && <p className="text-xs text-foreground-muted mt-1">{c.description}</p>}
                     </div>
-                    <Link
-                      href={ap(`/admin/campaigns/${c.kind}`)}
-                      className="px-3 py-1.5 bg-secondary-500 hover:bg-secondary-600 text-white rounded-lg text-xs font-semibold transition-all"
-                    >
-                      Edit template
-                    </Link>
+                    <IconButton icon={Pencil} label="Edit template" href={ap(`/admin/campaigns/${c.kind}`)} />
                   </div>
 
                   <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
@@ -356,7 +348,7 @@ export default function ScenarioDetailClient({ kind }: { kind: string }) {
                           onClick={() => {
                             setOverrides(o => ({ ...o, [c.kind]: {} }))
                           }}
-                          className="px-4 py-2 text-sm font-medium text-foreground-muted hover:text-foreground transition-colors"
+                          className="control-md font-medium text-foreground-muted hover:text-foreground transition-colors"
                         >
                           Reset to defaults
                         </button>

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Eye } from 'lucide-react'
 import type { TenantDetail, TenantKyc, ServiceApproval } from '@/lib/tenant-registry'
 import { paymentRequired } from '@/lib/billing/payment-required'
 import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
@@ -29,7 +30,8 @@ const STANDING: StatusMap = {
   ok: { label: 'All approved', tone: 'green' },
 }
 
-const link = 'text-accent-600 hover:underline text-xs whitespace-nowrap'
+// The IconButton look on a plain link: this file is server-rendered, so it can't pass an icon to IconButton.
+const viewLink = 'inline-flex items-center justify-center rounded-lg p-1.5 max-md:p-2 text-foreground-secondary hover:bg-surface-secondary hover:text-foreground'
 
 /** A stored PAN or GSTIN, flagged when not in its proper shape (older applications let dummies through). */
 function TaxId({ value, ok, shape }: { value: string | null; ok: boolean; shape: string }) {
@@ -55,8 +57,8 @@ function DocRow({ name, detail, status, href }: { name: string; detail: ReactNod
       <div className="flex shrink-0 items-center gap-3">
         {status && <StatusBadge status={status} map={DOC_STATUS} />}
         {href ? (
-          <a href={href} target="_blank" rel="noopener noreferrer" className={link}>
-            View ↗
+          <a href={href} target="_blank" rel="noopener noreferrer" aria-label="View" title="View" className={viewLink}>
+            <Eye className="w-4 h-4" />
           </a>
         ) : (
           <span className="text-xs text-foreground-muted">Not uploaded</span>
@@ -99,7 +101,7 @@ export default function KycTab({
     <KybSection tenantId={t.id} kyb={kyb} files={files} storeRequest={!!t.store_request} />
   ) : (
     <section className="rounded-xl border border-border-default p-4 sm:p-5 bg-surface-elevated min-w-0">
-      <h2 className="font-semibold text-foreground mb-1">Business verification (KYB)</h2>
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-1">Business verification (KYB)</h2>
       <p className="text-sm text-foreground-muted">Couldn’t load the business verification. Reload the page to try again.</p>
     </section>
   )
@@ -135,7 +137,7 @@ export default function KycTab({
     <section className={`rounded-xl border p-4 sm:p-5 bg-surface-elevated min-w-0 ${BORDER[kyc.status] || BORDER.rejected}`}>
       <div className={`flex items-center justify-between flex-wrap gap-3 ${showFields || showLicences ? 'mb-4' : ''}`}>
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="font-semibold text-foreground">KYC & licences</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">KYC & licences</h2>
           <StatusBadge status={kyc.status} map={KYC_STATUS} />
           {t.store_request && <span className={badgeCls('amber')}>Store upgrade</span>}
         </div>

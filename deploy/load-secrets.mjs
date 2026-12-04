@@ -1,29 +1,14 @@
 #!/usr/bin/env node
 /**
- * Bootstrap secrets loader.
+ * Bootstrap secrets loader, for production.
  *
- * TWO modes depending on context:
+ * PROD (container, NODE_ENV=production or SM_ENV=production): fetches the secret and writes its values into
+ * process.env, then (SPAWN_APP=1) starts the app in that environment.
  *
- * PROD (container, NODE_ENV=production):
- *   Runs in the same long-lived process as cluster-server.js. Fetches SM and
- *   writes values into process.env before the app starts.
- *   CMD: node deploy/load-secrets.mjs && node cluster-server.js
+ * DEV: nothing is fetched or written. scripts/team-env.mjs puts the development credentials into the command's
+ * environment (docs/TEAM_DEV_CREDENTIALS.md); no .env file is made.
  *
- * DEV (predev npm script, NODE_ENV=development):
- *   Runs in a short-lived child process — process.env changes die with it and
- *   are NOT inherited by the next dev server. Instead, writes a .env.local file
- *   that Next.js loads natively at startup (same mechanism as before, but
- *   sourced from SM rather than a hand-edited file).
- *
- * Auto-selects the right secret:
- *   - SM_SECRET_ID env var overrides everything
- *   - NODE_ENV=production → jeffi/production
- *   - everything else     → jeffi/local
- *
- * Existing process.env values (docker-compose environment: block) are never
- * overwritten in prod mode. In dev mode, existing .env.local entries win
- * because Next.js loads the file and process.env is already set by the time
- * the app reads it (so SM values written to .env.local act as defaults).
+ * SM_SECRET_ID names the secret (default jeffi/production). Values already in process.env are never overwritten.
  *
  * Reads through the one secrets library (packages/store-core/src/lib/secrets/index.mjs, which both
  * Dockerfiles copy to the same path): SECRETS_BACKEND=keyvault reads the same secret from Azure Key Vault
@@ -32,18 +17,15 @@
  */
 
 import { loadSecretEnv, secretsBackend, keyVaultName, isSecretError } from '../packages/store-core/src/lib/secrets/index.mjs'
-import { writeFileSync, existsSync, readFileSync, lstatSync, symlinkSync, unlinkSync } from 'fs'
+import { existsSync } from 'fs'
 import { resolve, dirname } from 'path'
 import { fileURLToPath } from 'url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(__dirname, '..')
-// Services (messaging-service etc.) reuse this loader and write their own .env.local.
-const OUT_DIR = process.env.ENV_OUT_DIR ? resolve(process.env.ENV_OUT_DIR) : REPO_ROOT
 
 const isProduction = process.env.NODE_ENV === 'production' || process.env.SM_ENV === 'production'
-const DEFAULT_SECRET = isProduction ? 'jeffi/production' : 'jeffi/local'
-let SECRET_ID = process.env.SM_SECRET_ID || DEFAULT_SECRET
+let SECRET_ID = process.env.SM_SECRET_ID || 'jeffi/production'
 // Read when SM_SECRET_ID doesn't exist or can't be read yet (a new secret rolled out before it was made).
 const SECRET_FALLBACK_ID = process.env.SM_SECRET_FALLBACK_ID
 const REGION = process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || 'us-east-1'
@@ -90,45 +72,6 @@ async function loadSecrets() {
   }
   const secrets = blob.values
 
-  if (!isProduction) {
-    // DEV: write to .env.local so Next.js picks it up natively.
-    // Serialize each value safely — escape newlines (e.g. GOOGLE_PRIVATE_KEY).
-    const lines = Object.entries(secrets)
-      .filter(([, v]) => typeof v === 'string')
-      .map(([k, v]) => `${k}=${v.includes('\n') ? JSON.stringify(v) : v}`)
-    // Local-only overrides that must survive this regeneration (e.g. TENANT_MTLS_ENFORCED=false
-    // for local tenant-admin access). .env.local.overrides is gitignored and NEVER read in prod.
-    // Appended last so its KEY=VALUE lines win over the Secrets Manager values above.
-    const overridePath = resolve(OUT_DIR, '.env.local.overrides')
-    let overrideCount = 0
-    if (existsSync(overridePath)) {
-      const extra = readFileSync(overridePath, 'utf8')
-        .split('\n')
-        .map(l => l.trim())
-        .filter(l => l && !l.startsWith('#') && l.includes('='))
-      overrideCount = extra.length
-      lines.push(...extra)
-    }
-    const envPath = resolve(OUT_DIR, '.env.local')
-    writeFileSync(envPath, lines.join('\n') + '\n', 'utf8')
-    // Next loads env files from each app's project dir; point every app at this one.
-    for (const app of ['controller-service', 'storefront-service', 'admin-service', 'business-service', 'showcase-service']) {
-      const appEnv = resolve(REPO_ROOT, app, '.env.local')
-      if (OUT_DIR !== REPO_ROOT || !existsSync(resolve(REPO_ROOT, app))) continue
-      let stat = null
-      try { stat = lstatSync(appEnv) } catch {}
-      if (!stat || stat.isSymbolicLink()) {
-        if (stat) unlinkSync(appEnv)
-        symlinkSync('../.env.local', appEnv)
-      }
-    }
-    process.stdout.write(
-      `[load-secrets] Wrote ${blob.size} secrets from "${SECRET_ID}"` +
-        `${overrideCount ? ` + ${overrideCount} local override(s)` : ''} → .env.local\n`
-    )
-    return
-  }
-
   // PROD: inject into process.env (same process as the app).
   let loaded = 0,
     skipped = 0
@@ -145,16 +88,30 @@ async function loadSecrets() {
   )
 }
 
+function devMode() {
+  if (process.env.JEFFI_TEAM_ENV) return process.stdout.write('[load-secrets] Development credentials come from team-env\n')
+  if (FALLBACK) return process.stderr.write('[load-secrets] No development credentials — continuing (ALLOW_ENV_FALLBACK=true)\n')
+  // A file the old loader wrote still works until its owner moves to team-env; it is never refreshed.
+  if (existsSync(resolve(process.env.ENV_OUT_DIR ? resolve(process.env.ENV_OUT_DIR) : REPO_ROOT, '.env.local'))) {
+    return process.stderr.write('[load-secrets] Using the existing .env.local, which is no longer refreshed. To move to team credentials: node scripts/team-env.mjs run -- <command>\n')
+  }
+  process.stderr.write(
+    '[load-secrets] Development credentials are no longer written to .env.local. Start with:\n' +
+      '  node scripts/team-env.mjs run -- <command>\n'
+  )
+  process.exit(1)
+}
+
 if (FROM_ENV) process.stdout.write(`[load-secrets] "${SECRET_ID}" is in the environment already (SECRETS_BACKEND=env)\n`)
-else await loadSecrets()
+else if (isProduction) await loadSecrets()
+else devMode()
 
 // In prod, chain into the app WITHIN the same environment. The old Docker CMD
 // (`node load-secrets.mjs && node cluster-server.js`) ran the server as a SEPARATE
 // process, so the secrets injected into THIS process's env never reached it —
 // the app booted with no JWT_SECRET/RDS_HOST/etc and failed its health check.
 // Spawning the server as a child here means it inherits the now-populated env
-// (and passes it to its forked workers). Only runs when told to via SPAWN_APP=1
-// so `predev` (which just writes .env.local) is unaffected.
+// (and passes it to its forked workers). Only runs when told to via SPAWN_APP=1.
 if (process.env.SPAWN_APP === '1') {
   const { spawn } = await import('child_process')
   // APP_ENTRY picks the process (a Next app's <app>/cluster-server.js, or a service's src/server.ts with
