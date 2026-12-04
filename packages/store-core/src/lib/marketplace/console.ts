@@ -1,4 +1,6 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
+import type { ReturnDecision } from './adapter'
+import { returnDecisions } from './returns'
 import type { Logistics, MarketplaceMode, MarketStatus, OrderChannel, ReturnStatus } from './types'
 import type { ChannelCounts, FulfilmentAction, MarketplaceOrderDetail } from './fulfilment-contract'
 import { actionSpecs } from './order-actions'
@@ -203,12 +205,17 @@ export interface ReturnRow {
   order_id: string | null
   order_number: string | null
   stock_state: string | null
+  logistics: Logistics | null
+  decision: ReturnDecision | null
+  /** Approve, reject or pickup, where the marketplace takes them. */
+  decisions: ReturnDecision[]
 }
 
 export async function listReturns(channel: OrderChannel, scope: 'open' | 'all' = 'open', limit = 300): Promise<ReturnRow[]> {
-  return queryMany<ReturnRow>(
+  const rows = await queryMany<Omit<ReturnRow, 'decisions'>>(
     `SELECT r.id, r.external_return_id, r.return_type, r.status, r.reason, r.line_ids, r.refund_amount, r.tracking_number, r.restocked, r.restocked_at,
-            r.created_at, r.updated_at, r.marketplace_order_id, mo.external_order_id, r.order_id, o.order_number, mo.stock_state
+            r.created_at, r.updated_at, r.marketplace_order_id, mo.external_order_id, r.order_id, o.order_number, mo.stock_state,
+            mo.logistics, r.raw->'decision'->>'action' AS decision
        FROM marketplace_returns r
        LEFT JOIN marketplace_orders mo ON mo.id = r.marketplace_order_id
        LEFT JOIN orders o ON o.id = r.order_id
@@ -217,6 +224,7 @@ export async function listReturns(channel: OrderChannel, scope: 'open' | 'all' =
       LIMIT $4`,
     [channel, scope === 'all', OPEN_RETURNS, Math.min(Math.max(limit, 1), 500)]
   )
+  return rows.map(r => ({ ...r, decisions: returnDecisions({ ...r, channel }) }))
 }
 
 const PORTAL_URL: Partial<Record<OrderChannel, (id: string) => string>> = {

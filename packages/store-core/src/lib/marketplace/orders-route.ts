@@ -6,14 +6,14 @@ import { actorOf, channelError, readJson, withPlan } from '@/lib/channels/route'
 import { runChange } from '@/lib/channels/change-log'
 import { resolveMarketplaceCreds } from '@/lib/integrations/resolve'
 import { queryOne, queryMany } from '@/lib/shared/db'
-import type { DocumentKind } from './adapter'
+import { RETURN_DECISIONS, type DocumentKind } from './adapter'
 import { QUEUE_BUCKETS, channelBucketCounts, listReturns, marketplaceOrderDetail, marketplaceOverview, queueOrders, bucketCounts, type QueueBucket } from './console'
 import { DOCUMENT_KINDS, DocumentUnavailableError, marketplaceDocument } from './documents'
 import { resolveEndpoints } from './endpoints'
 import { createMarketplaceManifest, loadManifestCandidates, manifestProblems } from './manifest'
 import { ACTION_VERB, QUEUE_ACTIONS, actionProblem, loadActionTargets, runOrderAction, type ActionTarget } from './order-actions'
 import { orderChannelMode, orderChannelModes, resolveOrderAdapter } from './order-adapter'
-import { RETURN_ACTIONS, applyReturnAction, loadReturn, returnActionProblem } from './returns'
+import { RETURN_ACTIONS, applyReturnAction, loadReturn, returnActionProblem, returnDecisions } from './returns'
 import { sendMockTestOrder } from './registry'
 import { pushStockAfterOrderEvent } from './stock'
 import { CHANNEL_LABEL, ORDER_CHANNELS, isMarketplaceChannel, isOrderChannel, type Logistics, type OrderChannel } from './types'
@@ -379,9 +379,9 @@ export async function testOrderPost(request: NextRequest, admin: AdminJWTPayload
 }
 
 const ReturnBody = z.object({ id: uuid, action: z.enum(RETURN_ACTIONS), note: z.string().trim().max(500).optional() })
-const RETURN_VERB = { receive: 'Received', qc_pass: 'QC passed', qc_fail: 'QC failed' } as const
+const RETURN_VERB = { approve: 'Approved', reject: 'Rejected', pickup: 'Picked up', receive: 'Received', qc_pass: 'QC passed', qc_fail: 'QC failed' } as const
 
-/** POST { id, action: receive | qc_pass | qc_fail, note? }. QC passed restocks once. */
+/** POST { id, action: approve | reject | pickup | receive | qc_pass | qc_fail, note? }. QC passed restocks once. */
 export async function returnsActionPost(request: NextRequest, channel: OrderChannel, admin: AdminJWTPayload): Promise<NextResponse> {
   const parsed = ReturnBody.safeParse(await readJson(request))
   if (!parsed.success) return bad(parsed.error.issues[0]?.message ?? 'Invalid request')
@@ -400,7 +400,11 @@ export async function returnsActionPost(request: NextRequest, channel: OrderChan
         before: { status: r.status, restocked: r.restocked },
         validate: () => {
           const p = returnActionProblem(r, action)
-          return p ? [p] : []
+          if (p) return [p]
+          const decision = RETURN_DECISIONS.find(d => d === action)
+          if (!decision) return []
+          if (!returnDecisions(r).includes(decision)) return ['Only a self-ship customer return takes this step.']
+          return decision !== 'pickup' && !note ? ['Add a comment; Flipkart requires one.'] : []
         },
         apply: () => applyReturnAction(r, action, note ?? null, conn?.adapter ?? null),
       },
