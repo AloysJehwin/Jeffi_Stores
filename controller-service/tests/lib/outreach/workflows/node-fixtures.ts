@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from 'node:crypto'
 import type { WorkflowEvent, WorkflowEventKind } from '@controller/lib/outreach/workflows/types'
 
 // One fixture per NODE_MANIFEST type: the minimal valid config, what the node does on healthy boundaries, and (for waiting
@@ -77,6 +78,11 @@ export interface NodeFixture {
 
 const out = (port: string): Happy => ({ kind: 'next', port })
 const portOut = (...ports: string[]) => ports.map(p => `port:${p}`)
+
+const SERVICE_ACCOUNT_JSON = JSON.stringify({
+  client_email: 'jeffi-test@example.iam.gserviceaccount.com',
+  private_key: generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }),
+})
 
 export const NODE_FIXTURES: Record<string, NodeFixture> = {
   'trigger.manual': { config: { inputs: [{ name: 'phone', type: 'phone', required: true }] }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
@@ -341,6 +347,16 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
     happy: out('ok'),
     e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] },
   },
+  'message.send': {
+    config: { order: 'email', email: 'Owner@Example.com', subject: 'Hello', text: 'A short note.' },
+    happy: out('ok'),
+    e2e: { outcomes: portOut('ok', 'error'), status: ['completed'] },
+  },
+  'data.validate': {
+    config: { phone: '98765 43210', email: 'Owner@Example.com', required: { name: 'Asha' } },
+    happy: out('valid'),
+    e2e: { outcomes: portOut('valid'), status: ['completed'] },
+  },
   'notify.staff': {
     config: { title: 'Look at this run', message: 'Details', severity: 'warning' },
     happy: out('ok'),
@@ -430,6 +446,32 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
     config: { url: 'https://hooks.example.com/run', method: 'POST', body: { source: 'jeffi' } },
     happy: out('ok'),
     e2e: { outcomes: portOut('ok'), status: ['completed'] },
+  },
+  'slack.message': {
+    config: { webhook: 'https://hooks.slack.com/services/T000/B000/XXXXXXXX', text: 'New lead' },
+    happy: out('ok'),
+    e2e: { outcomes: portOut('ok'), status: ['completed'] },
+  },
+  'discord.message': {
+    config: { webhook: 'https://discord.com/api/webhooks/123456/token-abc', text: 'New lead' },
+    happy: out('ok'),
+    e2e: { outcomes: portOut('ok'), status: ['completed'] },
+  },
+  'teams.message': {
+    config: { webhook: 'https://example.webhook.office.com/webhookb2/abc', title: 'Lead', text: 'New lead' },
+    happy: out('ok'),
+    e2e: { outcomes: portOut('ok'), status: ['completed'] },
+  },
+  'telegram.message': {
+    config: { botToken: '123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi', chatId: '-1001234567890', text: 'New lead' },
+    happy: out('ok'),
+    e2e: { outcomes: portOut('ok'), status: ['completed'] },
+  },
+  // The stubbed token endpoint answers without an access_token, so the node takes its error exit after signing the JWT.
+  'sheets.append': {
+    config: { credentials: SERVICE_ACCOUNT_JSON, spreadsheetId: '1AbCdEfGhIjKlMnOpQrStUv', sheet: 'Leads', values: { name: 'Asha', phone: '9876543210' } },
+    happy: out('error'),
+    e2e: { outcomes: portOut('error'), status: ['completed'] },
   },
 
   // ---- second wave ----

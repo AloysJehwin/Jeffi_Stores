@@ -5,6 +5,7 @@ import { transcript } from '../../agent/wa-lines'
 import { LINES } from '../../prompt'
 import { asLanguage } from '../../prompt'
 import type { NodeResult } from '../types'
+import { sendTemplate } from './library-send'
 import { sendOnce } from './send-once'
 import { attributeMessage, callTool, errText, fromTool } from './shared'
 import type { NodeExecutor } from './types'
@@ -27,10 +28,7 @@ const once = (ctx: Parameters<NodeExecutor['execute']>[0], channel: 'whatsapp' |
 export const whatsappTemplate: NodeExecutor = {
   execute: ctx => once(ctx, 'whatsapp', async () => {
     const t0 = new Date(ctx.now.getTime() - 1000)
-    const vars = (ctx.config.variables && typeof ctx.config.variables === 'object' ? ctx.config.variables : {}) as Record<string, unknown>
-    // The tool fills every template detail itself; only "missing" (details_needed) takes a value from the node.
-    const missing = typeof vars.missing === 'string' && vars.missing.trim() ? vars.missing.split(',').map(s => s.trim()).filter(Boolean).slice(0, 8) : undefined
-    const out = await withSender(ctx.config.from, () => callTool(ctx, 'sendWhatsAppTemplate', { template: ctx.config.template, ...(missing ? { missing } : {}) }))
+    const out = await withSender(ctx.config.from, () => sendTemplate(ctx, 'whatsapp', String(ctx.config.template ?? '').trim(), ctx.config.variables))
     if (out.ok) await sent(ctx, t0)
     return fromTool(out)
   }),
@@ -46,7 +44,7 @@ export const whatsappText: NodeExecutor = {
 }
 
 export const smsTemplate: NodeExecutor = {
-  execute: ctx => once(ctx, 'other', async () => fromTool(await callTool(ctx, 'sendSms', { template: ctx.config.template }))),
+  execute: ctx => once(ctx, 'other', async () => fromTool(await sendTemplate(ctx, 'sms', String(ctx.config.template ?? '').trim(), ctx.config.variables))),
 }
 
 export const linkSend: NodeExecutor = {

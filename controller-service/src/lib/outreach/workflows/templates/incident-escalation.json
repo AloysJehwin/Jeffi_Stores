@@ -1,0 +1,386 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "incident-escalation",
+    "name": "Incident escalation",
+    "description": "An alerting tool POSTs an incident (service, severity, summary, link, on-call and backup phones) to the workflow URL. It posts to Slack and Teams; a critical one pages on-call on WhatsApp and, if nobody replies within 15 minutes, pages the backup and tells staff. Set the secrets SLACK_WEBHOOK_URL and TEAMS_WEBHOOK_URL; the page uses the WhatsApp template chat/start.",
+    "category": "Operations",
+    "trigger": "trigger.webhook",
+    "requirements": [
+      {
+        "kind": "whatsapp_template",
+        "name": "chat/start"
+      },
+      {
+        "kind": "secret",
+        "name": "SLACK_WEBHOOK_URL"
+      },
+      {
+        "kind": "secret",
+        "name": "TEAMS_WEBHOOK_URL"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Incident escalation",
+    "description": "An alerting tool POSTs an incident (service, severity, summary, link, on-call and backup phones) to the workflow URL. It posts to Slack and Teams; a critical one pages on-call on WhatsApp and, if nobody replies within 15 minutes, pages the backup and tells staff. Set the secrets SLACK_WEBHOOK_URL and TEAMS_WEBHOOK_URL; the page uses the WhatsApp template chat/start.",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.webhook",
+          "label": "Incident reported",
+          "config": {
+            "subject": "oncall_phone",
+            "inputs": [
+              {
+                "name": "service",
+                "label": "Service",
+                "type": "text",
+                "required": true,
+                "example": "checkout-api"
+              },
+              {
+                "name": "severity",
+                "label": "Severity",
+                "type": "select",
+                "required": true,
+                "options": [
+                  "info",
+                  "warning",
+                  "critical"
+                ]
+              },
+              {
+                "name": "summary",
+                "label": "Summary",
+                "type": "long_text",
+                "required": true,
+                "example": "Payments failing for all orders"
+              },
+              {
+                "name": "link",
+                "label": "Link to the alert or dashboard",
+                "type": "url"
+              },
+              {
+                "name": "oncall_phone",
+                "label": "On-call phone",
+                "type": "phone",
+                "required": true,
+                "example": "+91 90000 00012"
+              },
+              {
+                "name": "backup_phone",
+                "label": "Backup phone",
+                "type": "phone",
+                "example": "+91 90000 00013"
+              }
+            ],
+            "responseMode": "immediately"
+          },
+          "position": {
+            "x": 0,
+            "y": 150
+          }
+        },
+        {
+          "id": "slack",
+          "type": "slack.message",
+          "label": "Post to Slack",
+          "config": {
+            "webhook": "{{secrets.SLACK_WEBHOOK_URL}}",
+            "text": "[{{input.severity}}] {{input.service}}: {{input.summary}} {{input.link}}"
+          },
+          "position": {
+            "x": 280,
+            "y": 150
+          }
+        },
+        {
+          "id": "teams",
+          "type": "teams.message",
+          "label": "Post to Teams",
+          "config": {
+            "webhook": "{{secrets.TEAMS_WEBHOOK_URL}}",
+            "title": "{{input.severity}}: {{input.service}}",
+            "text": "{{input.summary}} {{input.link}}"
+          },
+          "position": {
+            "x": 560,
+            "y": 150
+          }
+        },
+        {
+          "id": "critical",
+          "type": "logic.if",
+          "label": "Critical?",
+          "config": {
+            "value": "{{input.severity}}",
+            "op": "equals",
+            "compare": "critical"
+          },
+          "position": {
+            "x": 840,
+            "y": 150
+          }
+        },
+        {
+          "id": "posted",
+          "type": "end",
+          "label": "Posted",
+          "config": {
+            "outcome": "posted"
+          },
+          "position": {
+            "x": 1120,
+            "y": 0
+          }
+        },
+        {
+          "id": "page",
+          "type": "message.send",
+          "label": "Page on-call",
+          "config": {
+            "order": "whatsapp",
+            "waTemplate": "chat/start",
+            "variables": {
+              "1": "on-call",
+              "2": "a critical incident on {{input.service}}"
+            },
+            "text": "Critical incident on {{input.service}}: {{input.summary}} {{input.link}} Reply to this message to acknowledge."
+          },
+          "position": {
+            "x": 1120,
+            "y": 150
+          }
+        },
+        {
+          "id": "ack",
+          "type": "wait.reply",
+          "label": "Wait for acknowledgement",
+          "config": {
+            "timeoutMinutes": 15
+          },
+          "position": {
+            "x": 1400,
+            "y": 150
+          }
+        },
+        {
+          "id": "acked",
+          "type": "slack.message",
+          "label": "Tell Slack: acknowledged",
+          "config": {
+            "webhook": "{{secrets.SLACK_WEBHOOK_URL}}",
+            "text": "On-call acknowledged the incident on {{input.service}}."
+          },
+          "position": {
+            "x": 1680,
+            "y": 150
+          }
+        },
+        {
+          "id": "done",
+          "type": "end",
+          "label": "Acknowledged",
+          "config": {
+            "outcome": "acknowledged"
+          },
+          "position": {
+            "x": 1960,
+            "y": 150
+          }
+        },
+        {
+          "id": "backup",
+          "type": "message.send",
+          "label": "Page the backup",
+          "config": {
+            "order": "whatsapp",
+            "to": "{{input.backup_phone}}",
+            "waTemplate": "chat/start",
+            "variables": {
+              "1": "backup on-call",
+              "2": "a critical incident on {{input.service}} that on-call did not acknowledge"
+            },
+            "text": "Critical incident on {{input.service}}, not acknowledged by on-call: {{input.summary}} {{input.link}}"
+          },
+          "position": {
+            "x": 1680,
+            "y": 300
+          }
+        },
+        {
+          "id": "escalated",
+          "type": "slack.message",
+          "label": "Tell Slack: escalated",
+          "config": {
+            "webhook": "{{secrets.SLACK_WEBHOOK_URL}}",
+            "text": "Nobody acknowledged the incident on {{input.service}} in 15 minutes. The backup has been paged."
+          },
+          "position": {
+            "x": 1960,
+            "y": 300
+          }
+        },
+        {
+          "id": "staff",
+          "type": "notify.staff",
+          "label": "Tell the team",
+          "config": {
+            "title": "Incident not acknowledged: {{input.service}}",
+            "message": "{{input.summary}} {{input.link}}",
+            "severity": "critical"
+          },
+          "position": {
+            "x": 2240,
+            "y": 300
+          }
+        },
+        {
+          "id": "escalated_end",
+          "type": "end",
+          "label": "Escalated",
+          "config": {
+            "outcome": "escalated"
+          },
+          "position": {
+            "x": 2520,
+            "y": 300
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>slack",
+          "from": "start",
+          "fromPort": "out",
+          "to": "slack"
+        },
+        {
+          "id": "slack.ok>teams",
+          "from": "slack",
+          "fromPort": "ok",
+          "to": "teams"
+        },
+        {
+          "id": "slack.error>teams",
+          "from": "slack",
+          "fromPort": "error",
+          "to": "teams"
+        },
+        {
+          "id": "teams.ok>critical",
+          "from": "teams",
+          "fromPort": "ok",
+          "to": "critical"
+        },
+        {
+          "id": "teams.error>critical",
+          "from": "teams",
+          "fromPort": "error",
+          "to": "critical"
+        },
+        {
+          "id": "critical.false>posted",
+          "from": "critical",
+          "fromPort": "false",
+          "to": "posted"
+        },
+        {
+          "id": "critical.true>page",
+          "from": "critical",
+          "fromPort": "true",
+          "to": "page"
+        },
+        {
+          "id": "page.ok>ack",
+          "from": "page",
+          "fromPort": "ok",
+          "to": "ack"
+        },
+        {
+          "id": "page.error>backup",
+          "from": "page",
+          "fromPort": "error",
+          "to": "backup"
+        },
+        {
+          "id": "ack.reply>acked",
+          "from": "ack",
+          "fromPort": "reply",
+          "to": "acked"
+        },
+        {
+          "id": "ack.timeout>backup",
+          "from": "ack",
+          "fromPort": "timeout",
+          "to": "backup"
+        },
+        {
+          "id": "acked.ok>done",
+          "from": "acked",
+          "fromPort": "ok",
+          "to": "done"
+        },
+        {
+          "id": "acked.error>done",
+          "from": "acked",
+          "fromPort": "error",
+          "to": "done"
+        },
+        {
+          "id": "backup.ok>escalated",
+          "from": "backup",
+          "fromPort": "ok",
+          "to": "escalated"
+        },
+        {
+          "id": "backup.error>escalated",
+          "from": "backup",
+          "fromPort": "error",
+          "to": "escalated"
+        },
+        {
+          "id": "escalated.ok>staff",
+          "from": "escalated",
+          "fromPort": "ok",
+          "to": "staff"
+        },
+        {
+          "id": "escalated.error>staff",
+          "from": "escalated",
+          "fromPort": "error",
+          "to": "staff"
+        },
+        {
+          "id": "staff.ok>escalated_end",
+          "from": "staff",
+          "fromPort": "ok",
+          "to": "escalated_end"
+        },
+        {
+          "id": "staff.error>escalated_end",
+          "from": "staff",
+          "fromPort": "error",
+          "to": "escalated_end"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [],
+    "lists": [],
+    "templates": [
+      "chat/start"
+    ],
+    "workflows": [],
+    "secrets": [
+      "SLACK_WEBHOOK_URL",
+      "TEAMS_WEBHOOK_URL"
+    ]
+  }
+}

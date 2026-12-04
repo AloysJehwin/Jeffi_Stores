@@ -1,0 +1,283 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "new-signup-crm-sync",
+    "name": "New signup → CRM sheet and alerts",
+    "description": "Your signup form or backend POSTs name, email, phone, plan and source to the workflow URL. The workflow checks them, adds a row to a Google Sheet, tells Slack and Telegram and sends the new user a welcome email. Set the secrets GOOGLE_SERVICE_ACCOUNT_JSON, SIGNUPS_SHEET_ID (share the sheet with the service account), SLACK_WEBHOOK_URL, TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID.",
+    "category": "Operations",
+    "trigger": "trigger.webhook",
+    "requirements": [
+      {
+        "kind": "secret",
+        "name": "GOOGLE_SERVICE_ACCOUNT_JSON"
+      },
+      {
+        "kind": "secret",
+        "name": "SIGNUPS_SHEET_ID"
+      },
+      {
+        "kind": "secret",
+        "name": "SLACK_WEBHOOK_URL"
+      },
+      {
+        "kind": "secret",
+        "name": "TELEGRAM_BOT_TOKEN"
+      },
+      {
+        "kind": "secret",
+        "name": "TELEGRAM_CHAT_ID"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "New signup → CRM sheet and alerts",
+    "description": "Your signup form or backend POSTs name, email, phone, plan and source to the workflow URL. The workflow checks them, adds a row to a Google Sheet, tells Slack and Telegram and sends the new user a welcome email. Set the secrets GOOGLE_SERVICE_ACCOUNT_JSON, SIGNUPS_SHEET_ID (share the sheet with the service account), SLACK_WEBHOOK_URL, TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID.",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.webhook",
+          "label": "Signup received",
+          "config": {
+            "subject": "phone",
+            "inputs": [
+              {
+                "name": "name",
+                "label": "Name",
+                "type": "text",
+                "required": true,
+                "example": "Asha"
+              },
+              {
+                "name": "email",
+                "label": "Email",
+                "type": "email",
+                "required": true,
+                "example": "asha@example.com"
+              },
+              {
+                "name": "phone",
+                "label": "Phone",
+                "type": "phone",
+                "example": "+91 90000 00012"
+              },
+              {
+                "name": "plan",
+                "label": "Plan",
+                "type": "text",
+                "example": "Starter"
+              },
+              {
+                "name": "source",
+                "label": "Where they signed up",
+                "type": "text",
+                "example": "website"
+              }
+            ],
+            "responseMode": "immediately"
+          },
+          "position": {
+            "x": 0,
+            "y": 150
+          }
+        },
+        {
+          "id": "check",
+          "type": "data.validate",
+          "label": "Check the signup",
+          "config": {
+            "email": "{{input.email}}",
+            "required": {
+              "name": "{{input.name}}"
+            }
+          },
+          "position": {
+            "x": 280,
+            "y": 150
+          }
+        },
+        {
+          "id": "rejected",
+          "type": "flow.stop",
+          "label": "Signup not saved",
+          "config": {
+            "reason": "The signup was not saved: {{nodes.check.errors}}"
+          },
+          "position": {
+            "x": 560,
+            "y": 0
+          }
+        },
+        {
+          "id": "sheet",
+          "type": "sheets.append",
+          "label": "Add to the sheet",
+          "config": {
+            "credentials": "{{secrets.GOOGLE_SERVICE_ACCOUNT_JSON}}",
+            "spreadsheetId": "{{secrets.SIGNUPS_SHEET_ID}}",
+            "sheet": "Signups",
+            "values": {
+              "name": "{{input.name}}",
+              "email": "{{nodes.check.email}}",
+              "phone": "{{input.phone}}",
+              "plan": "{{input.plan}}",
+              "source": "{{input.source}}"
+            }
+          },
+          "position": {
+            "x": 560,
+            "y": 150
+          }
+        },
+        {
+          "id": "slack",
+          "type": "slack.message",
+          "label": "Tell Slack",
+          "config": {
+            "webhook": "{{secrets.SLACK_WEBHOOK_URL}}",
+            "text": "New signup: {{input.name}} ({{nodes.check.email}}), plan {{input.plan}}, from {{input.source}}"
+          },
+          "position": {
+            "x": 840,
+            "y": 150
+          }
+        },
+        {
+          "id": "telegram",
+          "type": "telegram.message",
+          "label": "Tell Telegram",
+          "config": {
+            "botToken": "{{secrets.TELEGRAM_BOT_TOKEN}}",
+            "chatId": "{{secrets.TELEGRAM_CHAT_ID}}",
+            "text": "New signup: {{input.name}} ({{nodes.check.email}}), plan {{input.plan}}, from {{input.source}}"
+          },
+          "position": {
+            "x": 1120,
+            "y": 150
+          }
+        },
+        {
+          "id": "welcome",
+          "type": "email.send",
+          "label": "Welcome email",
+          "config": {
+            "to": "{{nodes.check.email}}",
+            "subject": "Welcome to Jeffi Stores, {{input.name}}",
+            "body": "Hi {{input.name}}, welcome to Jeffi Stores. Your {{input.plan}} plan is ready. Reply to this email if you need anything."
+          },
+          "position": {
+            "x": 1400,
+            "y": 150
+          }
+        },
+        {
+          "id": "done",
+          "type": "end",
+          "label": "Synced",
+          "config": {
+            "outcome": "signup_synced"
+          },
+          "position": {
+            "x": 1680,
+            "y": 150
+          }
+        },
+        {
+          "id": "nomail",
+          "type": "end",
+          "label": "Welcome not sent",
+          "config": {
+            "outcome": "welcome_not_sent"
+          },
+          "position": {
+            "x": 1680,
+            "y": 300
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>check",
+          "from": "start",
+          "fromPort": "out",
+          "to": "check"
+        },
+        {
+          "id": "check.invalid>rejected",
+          "from": "check",
+          "fromPort": "invalid",
+          "to": "rejected"
+        },
+        {
+          "id": "check.valid>sheet",
+          "from": "check",
+          "fromPort": "valid",
+          "to": "sheet"
+        },
+        {
+          "id": "sheet.ok>slack",
+          "from": "sheet",
+          "fromPort": "ok",
+          "to": "slack"
+        },
+        {
+          "id": "sheet.error>slack",
+          "from": "sheet",
+          "fromPort": "error",
+          "to": "slack"
+        },
+        {
+          "id": "slack.ok>telegram",
+          "from": "slack",
+          "fromPort": "ok",
+          "to": "telegram"
+        },
+        {
+          "id": "slack.error>telegram",
+          "from": "slack",
+          "fromPort": "error",
+          "to": "telegram"
+        },
+        {
+          "id": "telegram.ok>welcome",
+          "from": "telegram",
+          "fromPort": "ok",
+          "to": "welcome"
+        },
+        {
+          "id": "telegram.error>welcome",
+          "from": "telegram",
+          "fromPort": "error",
+          "to": "welcome"
+        },
+        {
+          "id": "welcome.ok>done",
+          "from": "welcome",
+          "fromPort": "ok",
+          "to": "done"
+        },
+        {
+          "id": "welcome.error>nomail",
+          "from": "welcome",
+          "fromPort": "error",
+          "to": "nomail"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [],
+    "lists": [],
+    "templates": [],
+    "workflows": [],
+    "secrets": [
+      "GOOGLE_SERVICE_ACCOUNT_JSON",
+      "SIGNUPS_SHEET_ID",
+      "SLACK_WEBHOOK_URL",
+      "TELEGRAM_BOT_TOKEN",
+      "TELEGRAM_CHAT_ID"
+    ]
+  }
+}

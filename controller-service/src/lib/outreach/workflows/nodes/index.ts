@@ -5,6 +5,8 @@ import { emailSend, notifyStaff, whatsappButtons, whatsappMedia } from './channe
 import { aiAnswer, aiDecide, aiModerate, aiScore } from './ai-extra'
 import { aiClassify } from './classify'
 import { contactCheck } from './contact-check'
+import { CONNECTOR_EXECUTORS } from './connectors'
+import { sheetsAppend } from './google-sheets'
 import { dataJson, dataMath, dataRandom } from './data-extra'
 import { eventEmit, flowBusinessHours, flowDedupe } from './flow-extra'
 import { humanTask } from './human-task'
@@ -20,6 +22,8 @@ import { storeOrder } from './store-nodes'
 import { contactHandoff, contactOptout, contactUpdate, toolNode } from './contact'
 import { httpRequest } from './http'
 import { endNode, logicIf, logicSwitch, setValues } from './logic'
+import { messageSend } from './message-send'
+import { dataValidate } from './validate'
 import { aiRespond, linkSend, smsTemplate, whatsappTemplate, whatsappText } from './messages'
 import { runMeta } from './run-meta'
 import { showcaseBuild, showcasePublish } from './showcase'
@@ -36,6 +40,8 @@ export const NODE_EXECUTORS: Record<string, NodeExecutor> = {
   ...TRIGGER_NODES,
   ...CALLABLE_EXECUTORS,
   ...MEMORY_EXECUTORS,
+  ...CONNECTOR_EXECUTORS,
+  'sheets.append': sheetsAppend,
   'ai.tool_agent': aiToolAgent,
   'whatsapp.template': whatsappTemplate,
   'whatsapp.text': whatsappText,
@@ -82,6 +88,8 @@ export const NODE_EXECUTORS: Record<string, NodeExecutor> = {
   'whatsapp.media': whatsappMedia,
   'whatsapp.buttons': whatsappButtons,
   'email.send': emailSend,
+  'message.send': messageSend,
+  'data.validate': dataValidate,
   'notify.staff': notifyStaff,
   'human.approval': humanApproval,
   'store.order': storeOrder,

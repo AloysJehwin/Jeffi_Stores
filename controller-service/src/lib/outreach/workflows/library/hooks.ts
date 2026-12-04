@@ -4,6 +4,8 @@ import type { NodeHooks } from './contract'
 
 const SIDE_EFFECT: NodeHooks = { sideEffect: true }
 const NOT_ALONE: NodeHooks = { testAlone: false }
+// Connectors: secrets stay unrendered, a dry run describes the post instead of sending it, no phone to lock.
+const CHAT: NodeHooks = { keepSecrets: true, sendsWithoutPhone: true }
 
 export const NODE_HOOKS: Record<string, NodeHooks> = {
   'trigger.manual': { noSubject: true },
@@ -17,6 +19,7 @@ export const NODE_HOOKS: Record<string, NodeHooks> = {
   'sms.template': { tool: 'sendSms' },
   'link.send': { tool: 'sendLink' },
   'email.send': { sendsWithoutPhone: true },
+  'message.send': { tool: ['sendWhatsAppTemplate', 'sendWhatsAppText', 'sendSms'], sendsWithoutPhone: true },
   'contact.update': { tool: 'updateLead', ...SIDE_EFFECT },
   'contact.handoff': { tool: 'handOff', ...SIDE_EFFECT, ...NOT_ALONE },
   'contact.optout': { tool: 'optOut', ...SIDE_EFFECT, ...NOT_ALONE },
@@ -43,6 +46,11 @@ export const NODE_HOOKS: Record<string, NodeHooks> = {
   'call.place': { agentFields: ['skillId'], agent: true, dryWait: { event: 'call.ended', matchKey: 'callId', minutes: 60 } },
   tool: { toolField: 'tool' },
   'http.request': { keepSecrets: true, dryRequest: true },
+  'slack.message': { ...CHAT, secretFields: ['webhook'] },
+  'discord.message': { ...CHAT, secretFields: ['webhook'] },
+  'teams.message': { ...CHAT, secretFields: ['webhook'] },
+  'telegram.message': { ...CHAT, secretFields: ['botToken', 'chatId'] },
+  'sheets.append': { ...CHAT, secretFields: ['credentials', 'spreadsheetId'] },
   'flow.merge': { join: true },
   'flow.parallel': { join: true },
   'flow.loop': { bounded: true },
@@ -59,3 +67,4 @@ export const isAgentNode = (type: string): boolean => !!hooksOf(type).agent
 export const isEventTrigger = (type: string): boolean => !!hooksOf(type).eventTrigger
 export const isWebhookTrigger = (type: string): boolean => !!hooksOf(type).webhookTrigger
 export const keepsSecrets = (type: string): boolean => !!hooksOf(type).keepSecrets
+export const secretFieldsOf = (type: string): string[] => hooksOf(type).secretFields ?? []

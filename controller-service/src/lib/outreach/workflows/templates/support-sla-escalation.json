@@ -1,0 +1,314 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "support-sla-escalation",
+    "name": "Support SLA escalation",
+    "description": "A customer message is sorted by urgency. Urgent ones get an acknowledgement, a handoff, a Slack alert and a 30-minute task for the team, with a second Slack alert if it is missed; the rest go to the customer-support agent. Needs the stock customer-support agent and the secret SLACK_WEBHOOK_URL.",
+    "category": "Support",
+    "trigger": "trigger.message",
+    "requirements": [
+      {
+        "kind": "agent",
+        "name": "customer-support"
+      },
+      {
+        "kind": "secret",
+        "name": "SLACK_WEBHOOK_URL"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Support SLA escalation",
+    "description": "A customer message is sorted by urgency. Urgent ones get an acknowledgement, a handoff, a Slack alert and a 30-minute task for the team, with a second Slack alert if it is missed; the rest go to the customer-support agent. Needs the stock customer-support agent and the secret SLACK_WEBHOOK_URL.",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.message",
+          "label": "Message received",
+          "config": {
+            "match": "any",
+            "from": "any"
+          },
+          "position": {
+            "x": 0,
+            "y": 300
+          }
+        },
+        {
+          "id": "triage",
+          "type": "ai.classify",
+          "label": "How urgent?",
+          "config": {
+            "text": "{{trigger.data.text}}",
+            "labels": [
+              "urgent",
+              "normal"
+            ],
+            "instruction": "Urgent: money taken without an order, an order that is badly late or lost, an angry or threatening customer, a safety or legal issue, or the store being unusable. Everything else is normal."
+          },
+          "position": {
+            "x": 280,
+            "y": 300
+          }
+        },
+        {
+          "id": "ack",
+          "type": "whatsapp.text",
+          "label": "Acknowledge",
+          "config": {
+            "text": "Thanks for writing. We have marked your message urgent and a person will reply shortly."
+          },
+          "position": {
+            "x": 560,
+            "y": 0
+          }
+        },
+        {
+          "id": "handoff",
+          "type": "contact.handoff",
+          "label": "Hand to a person",
+          "config": {
+            "reason": "Urgent support message: a person must reply within 30 minutes"
+          },
+          "position": {
+            "x": 840,
+            "y": 0
+          }
+        },
+        {
+          "id": "alert",
+          "type": "slack.message",
+          "label": "Alert Slack",
+          "config": {
+            "webhook": "{{secrets.SLACK_WEBHOOK_URL}}",
+            "text": "Urgent support message from a number ending {{= $last4($recipient.phone) }}: {{trigger.data.text}} Reply within 30 minutes."
+          },
+          "position": {
+            "x": 1120,
+            "y": 0
+          }
+        },
+        {
+          "id": "task",
+          "type": "human.task",
+          "label": "Reply to the customer",
+          "config": {
+            "title": "Urgent: reply to the customer",
+            "details": "{{trigger.data.text}}",
+            "assignee": "Support team",
+            "timeoutMinutes": 30
+          },
+          "position": {
+            "x": 1400,
+            "y": 0
+          }
+        },
+        {
+          "id": "breach",
+          "type": "slack.message",
+          "label": "Alert Slack: missed",
+          "config": {
+            "webhook": "{{secrets.SLACK_WEBHOOK_URL}}",
+            "text": "Nobody replied to an urgent support message within 30 minutes: {{trigger.data.text}}"
+          },
+          "position": {
+            "x": 1680,
+            "y": 150
+          }
+        },
+        {
+          "id": "handled_urgent",
+          "type": "end",
+          "label": "Handled",
+          "config": {
+            "outcome": "urgent_handled"
+          },
+          "position": {
+            "x": 1680,
+            "y": 0
+          }
+        },
+        {
+          "id": "missed",
+          "type": "end",
+          "label": "SLA missed",
+          "config": {
+            "outcome": "sla_missed"
+          },
+          "position": {
+            "x": 1960,
+            "y": 150
+          }
+        },
+        {
+          "id": "agent",
+          "type": "ai.agent",
+          "label": "Support agent",
+          "config": {
+            "skillId": "customer-support",
+            "instruction": "Answer the customer's message. Hand off if you cannot resolve it.",
+            "timeoutMinutes": 4320
+          },
+          "position": {
+            "x": 560,
+            "y": 450
+          }
+        },
+        {
+          "id": "person",
+          "type": "contact.handoff",
+          "label": "Hand to a person",
+          "config": {
+            "reason": "The support agent could not answer"
+          },
+          "position": {
+            "x": 840,
+            "y": 750
+          }
+        },
+        {
+          "id": "answered",
+          "type": "end",
+          "label": "Answered",
+          "config": {
+            "outcome": "answered"
+          },
+          "position": {
+            "x": 840,
+            "y": 450
+          }
+        },
+        {
+          "id": "handed",
+          "type": "end",
+          "label": "Handed off",
+          "config": {
+            "outcome": "handed_off"
+          },
+          "position": {
+            "x": 1120,
+            "y": 600
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>triage",
+          "from": "start",
+          "fromPort": "out",
+          "to": "triage"
+        },
+        {
+          "id": "triage.urgent>ack",
+          "from": "triage",
+          "fromPort": "urgent",
+          "to": "ack"
+        },
+        {
+          "id": "triage.normal>agent",
+          "from": "triage",
+          "fromPort": "normal",
+          "to": "agent"
+        },
+        {
+          "id": "triage.other>agent",
+          "from": "triage",
+          "fromPort": "other",
+          "to": "agent"
+        },
+        {
+          "id": "ack.ok>handoff",
+          "from": "ack",
+          "fromPort": "ok",
+          "to": "handoff"
+        },
+        {
+          "id": "ack.error>handoff",
+          "from": "ack",
+          "fromPort": "error",
+          "to": "handoff"
+        },
+        {
+          "id": "handoff.out>alert",
+          "from": "handoff",
+          "fromPort": "out",
+          "to": "alert"
+        },
+        {
+          "id": "alert.ok>task",
+          "from": "alert",
+          "fromPort": "ok",
+          "to": "task"
+        },
+        {
+          "id": "alert.error>task",
+          "from": "alert",
+          "fromPort": "error",
+          "to": "task"
+        },
+        {
+          "id": "task.done>handled_urgent",
+          "from": "task",
+          "fromPort": "done",
+          "to": "handled_urgent"
+        },
+        {
+          "id": "task.timeout>breach",
+          "from": "task",
+          "fromPort": "timeout",
+          "to": "breach"
+        },
+        {
+          "id": "breach.ok>missed",
+          "from": "breach",
+          "fromPort": "ok",
+          "to": "missed"
+        },
+        {
+          "id": "breach.error>missed",
+          "from": "breach",
+          "fromPort": "error",
+          "to": "missed"
+        },
+        {
+          "id": "agent.done>answered",
+          "from": "agent",
+          "fromPort": "done",
+          "to": "answered"
+        },
+        {
+          "id": "agent.handed_off>handed",
+          "from": "agent",
+          "fromPort": "handed_off",
+          "to": "handed"
+        },
+        {
+          "id": "agent.failed>person",
+          "from": "agent",
+          "fromPort": "failed",
+          "to": "person"
+        },
+        {
+          "id": "person.out>handed",
+          "from": "person",
+          "fromPort": "out",
+          "to": "handed"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [
+      "customer-support"
+    ],
+    "lists": [],
+    "templates": [],
+    "workflows": [],
+    "secrets": [
+      "SLACK_WEBHOOK_URL"
+    ]
+  }
+}

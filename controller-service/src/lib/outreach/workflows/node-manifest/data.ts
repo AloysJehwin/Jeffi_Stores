@@ -170,3 +170,21 @@ export const DATA_NODES: Record<string, NodeSpec> = {
     ],
   },
 }
+
+DATA_NODES['data.validate'] = {
+  label: 'Check fields',
+  category: 'data',
+  description: 'Checks a phone, an email and required values. Valid takes the first exit, anything wrong the second.',
+  ports: ['valid', 'invalid'],
+  outputs: [
+    { key: 'valid', type: 'boolean', help: 'True when every check passed.' },
+    { key: 'errors', type: 'array', help: 'Each failed check: { field, error }.' },
+    { key: 'phone', type: 'string', help: 'The phone as +91XXXXXXXXXX, empty when not set or not valid.' },
+    { key: 'email', type: 'string', help: 'The email in lower case, empty when not set or not valid.' },
+  ],
+  fields: [
+    { key: 'phone', label: 'Phone', kind: 'text', help: 'For example {{input.phone}}. Checked and turned into +91XXXXXXXXXX when set.' },
+    { key: 'email', label: 'Email', kind: 'text', help: 'For example {{input.email}}. Checked and lower-cased when set.' },
+    { key: 'required', label: 'Required values', kind: 'args', help: 'A name on the left, a {{template}} on the right; each must come out non-empty.' },
+  ],
+}

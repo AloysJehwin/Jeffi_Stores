@@ -1,0 +1,364 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "customer-reactivation",
+    "name": "Customer reactivation",
+    "description": "For every past customer on a list, send an approved follow-up template, sort the reply and let the stock win-back agent talk to anyone interested; others are tagged, questions go to a person. Pick your own list of past customers during setup. Needs the win-back agent and the approved chat/followup WhatsApp template.",
+    "category": "Sales",
+    "trigger": "trigger.list",
+    "requirements": [
+      {
+        "kind": "agent",
+        "name": "win-back"
+      },
+      {
+        "kind": "list",
+        "name": "Past customers"
+      },
+      {
+        "kind": "whatsapp_template",
+        "name": "chat/followup"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Customer reactivation",
+    "description": "For every past customer on a list, send an approved follow-up template, sort the reply and let the stock win-back agent talk to anyone interested; others are tagged, questions go to a person. Pick your own list of past customers during setup. Needs the win-back agent and the approved chat/followup WhatsApp template.",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.list",
+          "label": "Contact on the list",
+          "config": {
+            "listId": "Past customers",
+            "subject": "phone",
+            "inputs": [
+              {
+                "name": "name",
+                "label": "Name",
+                "type": "text"
+              },
+              {
+                "name": "phone",
+                "label": "Phone",
+                "type": "phone",
+                "required": true
+              }
+            ]
+          },
+          "position": {
+            "x": 0,
+            "y": 150
+          }
+        },
+        {
+          "id": "hello",
+          "type": "whatsapp.template",
+          "label": "Follow-up message",
+          "config": {
+            "to": "{{input.phone}}",
+            "template": "chat/followup",
+            "variables": {}
+          },
+          "position": {
+            "x": 280,
+            "y": 150
+          }
+        },
+        {
+          "id": "reply",
+          "type": "wait.reply",
+          "label": "Wait for a reply",
+          "config": {
+            "timeoutMinutes": 4320
+          },
+          "position": {
+            "x": 560,
+            "y": 150
+          }
+        },
+        {
+          "id": "classify",
+          "type": "ai.classify",
+          "label": "What do they want?",
+          "config": {
+            "text": "{{nodes.last_reply.text}}",
+            "labels": [
+              "interested",
+              "not_interested",
+              "question"
+            ],
+            "instruction": "Is this past customer interested in buying again, not interested, or asking something?"
+          },
+          "position": {
+            "x": 840,
+            "y": 150
+          }
+        },
+        {
+          "id": "agent",
+          "type": "ai.agent",
+          "label": "Win-back agent",
+          "config": {
+            "skillId": "win-back",
+            "instruction": "This is a past customer who answered our follow-up. Find out what would bring them back and help them order.",
+            "timeoutMinutes": 4320
+          },
+          "position": {
+            "x": 1120,
+            "y": 0
+          }
+        },
+        {
+          "id": "tag_back",
+          "type": "contact.tag",
+          "label": "Tag won back",
+          "config": {
+            "tags": [
+              "reactivated"
+            ],
+            "mode": "add"
+          },
+          "position": {
+            "x": 1400,
+            "y": 0
+          }
+        },
+        {
+          "id": "won",
+          "type": "end",
+          "label": "Re-engaged",
+          "config": {
+            "outcome": "reengaged"
+          },
+          "position": {
+            "x": 1680,
+            "y": 0
+          }
+        },
+        {
+          "id": "tag_no",
+          "type": "contact.tag",
+          "label": "Tag not interested",
+          "config": {
+            "tags": [
+              "not_interested"
+            ],
+            "mode": "add"
+          },
+          "position": {
+            "x": 1120,
+            "y": 150
+          }
+        },
+        {
+          "id": "no",
+          "type": "end",
+          "label": "Not interested",
+          "config": {
+            "outcome": "not_interested"
+          },
+          "position": {
+            "x": 1400,
+            "y": 150
+          }
+        },
+        {
+          "id": "person",
+          "type": "contact.handoff",
+          "label": "Hand to a person",
+          "config": {
+            "reason": "Reactivation: the customer needs a person"
+          },
+          "position": {
+            "x": 1120,
+            "y": 300
+          }
+        },
+        {
+          "id": "handed",
+          "type": "end",
+          "label": "Handed off",
+          "config": {
+            "outcome": "handed_off"
+          },
+          "position": {
+            "x": 1400,
+            "y": 300
+          }
+        },
+        {
+          "id": "tag_quiet",
+          "type": "contact.tag",
+          "label": "Tag no reply",
+          "config": {
+            "tags": [
+              "no_reply"
+            ],
+            "mode": "add"
+          },
+          "position": {
+            "x": 840,
+            "y": 450
+          }
+        },
+        {
+          "id": "silent",
+          "type": "end",
+          "label": "No reply",
+          "config": {
+            "outcome": "no_reply"
+          },
+          "position": {
+            "x": 1120,
+            "y": 450
+          }
+        },
+        {
+          "id": "unsent",
+          "type": "flow.stop",
+          "label": "Message not sent",
+          "config": {
+            "reason": "The follow-up was not sent: {{nodes.hello.error}}"
+          },
+          "position": {
+            "x": 280,
+            "y": 450
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>hello",
+          "from": "start",
+          "fromPort": "out",
+          "to": "hello"
+        },
+        {
+          "id": "hello.ok>reply",
+          "from": "hello",
+          "fromPort": "ok",
+          "to": "reply"
+        },
+        {
+          "id": "hello.error>unsent",
+          "from": "hello",
+          "fromPort": "error",
+          "to": "unsent"
+        },
+        {
+          "id": "reply.reply>classify",
+          "from": "reply",
+          "fromPort": "reply",
+          "to": "classify"
+        },
+        {
+          "id": "reply.timeout>tag_quiet",
+          "from": "reply",
+          "fromPort": "timeout",
+          "to": "tag_quiet"
+        },
+        {
+          "id": "classify.interested>agent",
+          "from": "classify",
+          "fromPort": "interested",
+          "to": "agent"
+        },
+        {
+          "id": "classify.not_interested>tag_no",
+          "from": "classify",
+          "fromPort": "not_interested",
+          "to": "tag_no"
+        },
+        {
+          "id": "classify.question>person",
+          "from": "classify",
+          "fromPort": "question",
+          "to": "person"
+        },
+        {
+          "id": "classify.other>person",
+          "from": "classify",
+          "fromPort": "other",
+          "to": "person"
+        },
+        {
+          "id": "agent.done>tag_back",
+          "from": "agent",
+          "fromPort": "done",
+          "to": "tag_back"
+        },
+        {
+          "id": "agent.handed_off>handed",
+          "from": "agent",
+          "fromPort": "handed_off",
+          "to": "handed"
+        },
+        {
+          "id": "agent.failed>person",
+          "from": "agent",
+          "fromPort": "failed",
+          "to": "person"
+        },
+        {
+          "id": "tag_back.ok>won",
+          "from": "tag_back",
+          "fromPort": "ok",
+          "to": "won"
+        },
+        {
+          "id": "tag_back.error>won",
+          "from": "tag_back",
+          "fromPort": "error",
+          "to": "won"
+        },
+        {
+          "id": "tag_no.ok>no",
+          "from": "tag_no",
+          "fromPort": "ok",
+          "to": "no"
+        },
+        {
+          "id": "tag_no.error>no",
+          "from": "tag_no",
+          "fromPort": "error",
+          "to": "no"
+        },
+        {
+          "id": "person.out>handed",
+          "from": "person",
+          "fromPort": "out",
+          "to": "handed"
+        },
+        {
+          "id": "tag_quiet.ok>silent",
+          "from": "tag_quiet",
+          "fromPort": "ok",
+          "to": "silent"
+        },
+        {
+          "id": "tag_quiet.error>silent",
+          "from": "tag_quiet",
+          "fromPort": "error",
+          "to": "silent"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [
+      "win-back"
+    ],
+    "lists": [
+      "Past customers"
+    ],
+    "templates": [
+      "chat/followup"
+    ],
+    "workflows": [],
+    "secrets": []
+  }
+}

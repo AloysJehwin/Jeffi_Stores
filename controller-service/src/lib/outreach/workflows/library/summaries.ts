@@ -34,6 +34,8 @@ export function nodeSummary(n: WorkflowNode, names: { agents?: Record<string, st
     case 'contact.handoff': return short(f('reason'))
     case 'tool': return f('tool') || 'Pick a tool'
     case 'http.request': return short(f('url'))
+    case 'slack.message': case 'discord.message': case 'teams.message': case 'telegram.message': return short(f('text')) || 'Write a message'
+    case 'sheets.append': return c.values && typeof c.values === 'object' && !Array.isArray(c.values) ? short(Object.keys(c.values as object).join(', ')) || 'Add columns' : 'Add columns'
     case 'agent.router': case 'agent.team': return Array.isArray(c.agents) && c.agents.length ? short((c.agents as unknown[]).join(', ')) : 'Pick agents'
     case 'flow.subworkflow': return f('workflowId') ? (names.workflows?.[f('workflowId')] ?? 'Workflow selected') : 'Pick a workflow'
     case 'flow.split': return `${c.percent ?? 50}% to a`
@@ -51,6 +53,8 @@ export function nodeSummary(n: WorkflowNode, names: { agents?: Record<string, st
     case 'whatsapp.media': return `${f('mediaKind') || 'image'}: ${short(f('url'), 24)}`
     case 'whatsapp.buttons': return Array.isArray(c.buttons) ? short((c.buttons as unknown[]).join(' / ')) : ''
     case 'email.send': return short(f('subject'))
+    case 'message.send': return short(`${(f('order') || 'whatsapp,sms,email').split(',').join(' › ')}: ${f('text')}`, 40)
+    case 'data.validate': return short([f('phone') && 'phone', f('email') && 'email', c.required && typeof c.required === 'object' && Object.keys(c.required as object).length ? `${Object.keys(c.required as object).length} required` : ''].filter(Boolean).join(', ')) || 'Pick what to check'
     case 'notify.staff': case 'human.approval': return short(f('title'))
     case 'store.order': return short(f('order'))
     case 'flow.dedupe': return `Once per ${Number(c.window ?? 30) > 0 ? `${c.window ?? 30} days` : 'contact, ever'}${f('key') ? ` · ${short(f('key'), 18)}` : ''}`

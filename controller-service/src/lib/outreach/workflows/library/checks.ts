@@ -1,5 +1,7 @@
 import { evalMath } from '../nodes/math'
+import { allowedHostsHelp, secretNames, webhookAllowed, type ChatApp } from '../nodes/connector-hosts'
 import { CONDITION_OPS } from '../node-manifest/lists'
+import { MESSAGE_ORDERS } from '../node-manifest/messages'
 import type { WorkflowNode } from '../types'
 import type { CheckFn } from './contract'
 
@@ -105,6 +107,15 @@ const flowWaitUntil: Rule = (_n, c, { err }) => {
 const emailSend: Rule = (_n, c, { err }) => {
   const to = c.to
   if (typeof to === 'string' && to.trim() && !hasTemplate(to) && !EMAIL.test(to.trim())) err('to', 'That is not an email address')
+}
+
+const messageSend: Rule = (_n, c, { err, warn }) => {
+  const o = c.order
+  const order = o === undefined || o === '' ? ['whatsapp', 'sms', 'email'] : typeof o === 'string' && (MESSAGE_ORDERS as readonly string[]).includes(o.trim()) ? o.trim().split(',') : null
+  if (!order) return err('order', 'Pick one of the listed channel orders')
+  if (order.includes('sms') && empty(c.smsTemplate)) warn({ field: 'smsTemplate', message: 'SMS is in the order but has no SMS template, so it is skipped' })
+  if (order.includes('email') && empty(c.email)) warn({ field: 'email', message: 'Email is in the order but has no email address, so it is skipped' })
+  if (typeof c.email === 'string' && c.email.trim() && !hasTemplate(c.email) && !EMAIL.test(c.email.trim())) err('email', 'That is not an email address')
 }
 
 const humanApproval: Rule = (_n, c, { err }) => {
@@ -234,8 +245,37 @@ const storeProductSearch: Rule = (n, c, h) => {
   if (l !== undefined && l !== '' && (!Number.isInteger(Number(l)) || Number(l) < 1 || Number(l) > 8)) h.err('limit', 'Products is 1 to 8')
 }
 
+/** A chat webhook: a {{secrets.NAME}} reference is right; a literal URL must be on the app's host and should move to a secret. */
+const chatWebhook = (app: ChatApp, secret: string): Rule => (_n, c, { err, warn }) => {
+  const v = c.webhook
+  if (typeof v !== 'string' || !v.trim()) return
+  const url = v.trim()
+  if (secretNames(url).length) return
+  if (hasTemplate(url)) err('webhook', `Use {{secrets.${secret}}} or the app's own URL, not a run value`)
+  else if (!webhookAllowed(app, url)) err('webhook', `The webhook must be an https URL on ${allowedHostsHelp(app)}`)
+  else warn({ field: 'webhook', message: `A webhook URL pasted here is stored in the workflow; use a platform secret instead: {{secrets.${secret}}}` })
+}
+
+const telegramMessage: Rule = (_n, c, { warn }) => {
+  const t = c.botToken
+  if (typeof t === 'string' && t.trim() && !secretNames(t).length) warn({ field: 'botToken', message: 'A bot token pasted here is stored in the workflow; use a platform secret instead: {{secrets.TELEGRAM_BOT_TOKEN}}' })
+}
+
+const sheetsAppend: Rule = (_n, c, { err, warn }) => {
+  const k = c.credentials
+  if (typeof k === 'string' && k.trim() && !secretNames(k).length) warn({ field: 'credentials', message: 'A key pasted here is stored in the workflow; use a platform secret instead: {{secrets.GOOGLE_SERVICE_ACCOUNT_JSON}}' })
+  const id = c.spreadsheetId
+  if (typeof id === 'string' && id.trim() && !hasTemplate(id) && !/^[A-Za-z0-9_-]{8,100}$/.test(id.trim())) err('spreadsheetId', 'That is not a spreadsheet ID: use the part of its URL between /d/ and /edit')
+  if (empty(c.values)) err('values', 'Add at least one column to append')
+}
+
 export const CHECKS: Record<string, CheckFn> = {
   'http.request': run(httpRequest),
+  'slack.message': run(chatWebhook('slack', 'SLACK_WEBHOOK_URL')),
+  'discord.message': run(chatWebhook('discord', 'DISCORD_WEBHOOK_URL')),
+  'teams.message': run(chatWebhook('teams', 'TEAMS_WEBHOOK_URL')),
+  'telegram.message': run(telegramMessage),
+  'sheets.append': run(sheetsAppend),
   'logic.switch': run(uniqueList('cases')),
   'ai.classify': run(uniqueList('labels')),
   'agent.router': run(agentRouter),
@@ -245,6 +285,7 @@ export const CHECKS: Record<string, CheckFn> = {
   'flow.split': run(flowSplit),
   'flow.wait_until': run(flowWaitUntil),
   'email.send': run(emailSend),
+  'message.send': run(messageSend),
   'human.approval': run(humanApproval),
   'ai.extract': run(aiExtract),
   'data.transform': run(dataTransform),

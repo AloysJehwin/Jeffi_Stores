@@ -1,0 +1,339 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "website-lead-capture",
+    "name": "Website lead capture",
+    "description": "Your website form POSTs a lead to the workflow URL. It checks the fields, ignores a repeat from the same phone within 30 days, adds the lead to a Google Sheet, welcomes them on WhatsApp (or SMS or email) and alerts Slack, then answers the form. Set up: secrets SLACK_WEBHOOK_URL and GOOGLE_SERVICE_ACCOUNT_JSON (share the sheet with that service account), and LEADS_SHEET_ID (the id from the sheet’s URL). Needs the approved chat/start WhatsApp template.",
+    "category": "Sales",
+    "trigger": "trigger.webhook",
+    "requirements": [
+      {
+        "kind": "whatsapp_template",
+        "name": "chat/start"
+      },
+      {
+        "kind": "secret",
+        "name": "GOOGLE_SERVICE_ACCOUNT_JSON"
+      },
+      {
+        "kind": "secret",
+        "name": "LEADS_SHEET_ID"
+      },
+      {
+        "kind": "secret",
+        "name": "SLACK_WEBHOOK_URL"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Website lead capture",
+    "description": "Your website form POSTs a lead to the workflow URL. It checks the fields, ignores a repeat from the same phone within 30 days, adds the lead to a Google Sheet, welcomes them on WhatsApp (or SMS or email) and alerts Slack, then answers the form. Set up: secrets SLACK_WEBHOOK_URL and GOOGLE_SERVICE_ACCOUNT_JSON (share the sheet with that service account), and LEADS_SHEET_ID (the id from the sheet’s URL). Needs the approved chat/start WhatsApp template.",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.webhook",
+          "label": "Form submitted",
+          "config": {
+            "subject": "phone",
+            "responseMode": "when_finished",
+            "inputs": [
+              {
+                "name": "name",
+                "label": "Name",
+                "type": "text",
+                "required": true
+              },
+              {
+                "name": "phone",
+                "label": "Phone",
+                "type": "phone",
+                "required": true
+              },
+              {
+                "name": "email",
+                "label": "Email",
+                "type": "email"
+              },
+              {
+                "name": "message",
+                "label": "Message",
+                "type": "long_text"
+              },
+              {
+                "name": "source",
+                "label": "Source",
+                "type": "text",
+                "description": "Which form or page the lead came from."
+              }
+            ]
+          },
+          "position": {
+            "x": 0,
+            "y": 150
+          }
+        },
+        {
+          "id": "check",
+          "type": "data.validate",
+          "label": "Check the fields",
+          "config": {
+            "phone": "{{input.phone}}",
+            "email": "{{input.email}}",
+            "required": {
+              "name": "{{input.name}}"
+            }
+          },
+          "position": {
+            "x": 280,
+            "y": 150
+          }
+        },
+        {
+          "id": "once",
+          "type": "flow.dedupe",
+          "label": "Once per phone",
+          "config": {
+            "window": 30,
+            "key": "{{input.phone}}"
+          },
+          "position": {
+            "x": 560,
+            "y": 150
+          }
+        },
+        {
+          "id": "sheet",
+          "type": "sheets.append",
+          "label": "Add to sheet",
+          "config": {
+            "credentials": "{{secrets.GOOGLE_SERVICE_ACCOUNT_JSON}}",
+            "spreadsheetId": "{{secrets.LEADS_SHEET_ID}}",
+            "sheet": "Sheet1",
+            "values": {
+              "name": "{{input.name}}",
+              "phone": "{{input.phone}}",
+              "email": "{{input.email}}",
+              "message": "{{input.message}}",
+              "source": "{{input.source}}"
+            }
+          },
+          "position": {
+            "x": 840,
+            "y": 150
+          }
+        },
+        {
+          "id": "welcome",
+          "type": "message.send",
+          "label": "Welcome the lead",
+          "config": {
+            "order": "whatsapp,sms,email",
+            "to": "{{input.phone}}",
+            "email": "{{input.email}}",
+            "waTemplate": "chat/start",
+            "variables": {
+              "1": "{{input.name}}",
+              "2": "your enquiry"
+            },
+            "subject": "Thanks for getting in touch",
+            "text": "Hi {{input.name}}, thanks for getting in touch. We have your message and will reply shortly."
+          },
+          "position": {
+            "x": 1120,
+            "y": 150
+          }
+        },
+        {
+          "id": "slack",
+          "type": "slack.message",
+          "label": "Alert Slack",
+          "config": {
+            "webhook": "{{secrets.SLACK_WEBHOOK_URL}}",
+            "text": "New website lead: {{input.name}} from {{input.source}}. {{input.message}}"
+          },
+          "position": {
+            "x": 1400,
+            "y": 150
+          }
+        },
+        {
+          "id": "ok",
+          "type": "webhook.respond",
+          "label": "Answer: received",
+          "config": {
+            "status": 200,
+            "body": "{\"ok\":true}"
+          },
+          "position": {
+            "x": 1680,
+            "y": 150
+          }
+        },
+        {
+          "id": "captured",
+          "type": "end",
+          "label": "Lead captured",
+          "config": {
+            "outcome": "captured"
+          },
+          "position": {
+            "x": 1960,
+            "y": 150
+          }
+        },
+        {
+          "id": "dup",
+          "type": "webhook.respond",
+          "label": "Answer: repeat",
+          "config": {
+            "status": 200,
+            "body": "{\"ok\":true,\"duplicate\":true}"
+          },
+          "position": {
+            "x": 840,
+            "y": 300
+          }
+        },
+        {
+          "id": "repeat",
+          "type": "end",
+          "label": "Repeat lead",
+          "config": {
+            "outcome": "duplicate"
+          },
+          "position": {
+            "x": 1120,
+            "y": 300
+          }
+        },
+        {
+          "id": "bad",
+          "type": "webhook.respond",
+          "label": "Answer: rejected",
+          "config": {
+            "status": 422,
+            "body": "{\"ok\":false,\"error\":\"invalid_fields\"}"
+          },
+          "position": {
+            "x": 560,
+            "y": 450
+          }
+        },
+        {
+          "id": "invalid",
+          "type": "end",
+          "label": "Invalid lead",
+          "config": {
+            "outcome": "invalid"
+          },
+          "position": {
+            "x": 840,
+            "y": 450
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>check",
+          "from": "start",
+          "fromPort": "out",
+          "to": "check"
+        },
+        {
+          "id": "check.valid>once",
+          "from": "check",
+          "fromPort": "valid",
+          "to": "once"
+        },
+        {
+          "id": "check.invalid>bad",
+          "from": "check",
+          "fromPort": "invalid",
+          "to": "bad"
+        },
+        {
+          "id": "once.first>sheet",
+          "from": "once",
+          "fromPort": "first",
+          "to": "sheet"
+        },
+        {
+          "id": "once.repeat>dup",
+          "from": "once",
+          "fromPort": "repeat",
+          "to": "dup"
+        },
+        {
+          "id": "sheet.ok>welcome",
+          "from": "sheet",
+          "fromPort": "ok",
+          "to": "welcome"
+        },
+        {
+          "id": "sheet.error>welcome",
+          "from": "sheet",
+          "fromPort": "error",
+          "to": "welcome"
+        },
+        {
+          "id": "welcome.ok>slack",
+          "from": "welcome",
+          "fromPort": "ok",
+          "to": "slack"
+        },
+        {
+          "id": "welcome.error>slack",
+          "from": "welcome",
+          "fromPort": "error",
+          "to": "slack"
+        },
+        {
+          "id": "slack.ok>ok",
+          "from": "slack",
+          "fromPort": "ok",
+          "to": "ok"
+        },
+        {
+          "id": "slack.error>ok",
+          "from": "slack",
+          "fromPort": "error",
+          "to": "ok"
+        },
+        {
+          "id": "ok.out>captured",
+          "from": "ok",
+          "fromPort": "out",
+          "to": "captured"
+        },
+        {
+          "id": "dup.out>repeat",
+          "from": "dup",
+          "fromPort": "out",
+          "to": "repeat"
+        },
+        {
+          "id": "bad.out>invalid",
+          "from": "bad",
+          "fromPort": "out",
+          "to": "invalid"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [],
+    "lists": [],
+    "templates": [
+      "chat/start"
+    ],
+    "workflows": [],
+    "secrets": [
+      "GOOGLE_SERVICE_ACCOUNT_JSON",
+      "LEADS_SHEET_ID",
+      "SLACK_WEBHOOK_URL"
+    ]
+  }
+}

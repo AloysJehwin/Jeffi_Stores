@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
-const h = vi.hoisted(() => ({ media: vi.fn(), buttons: vi.fn(), attribute: vi.fn(), mail: vi.fn(), notify: vi.fn(), bell: vi.fn(), callTool: vi.fn(), sender: vi.fn(), aiChat: vi.fn(), query: vi.fn(), startRun: vi.fn() }))
+const h = vi.hoisted(() => ({ lib: vi.fn(), media: vi.fn(), buttons: vi.fn(), attribute: vi.fn(), mail: vi.fn(), notify: vi.fn(), bell: vi.fn(), callTool: vi.fn(), sender: vi.fn(), aiChat: vi.fn(), query: vi.fn(), startRun: vi.fn() }))
 vi.mock('@controller/lib/outreach/workflows/nodes/wa-send', () => ({ sendWaMedia: (...a: unknown[]) => h.media(...a), sendWaButtons: (...a: unknown[]) => h.buttons(...a) }))
 vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({
   actorOf: () => 'workflow:w1',
@@ -12,11 +12,11 @@ vi.mock('@controller/lib/outreach/workflows/nodes/shared', () => ({
   minutesOf: (v: unknown, f: number) => (Number.isFinite(Number(v)) && v !== '' && v != null ? Number(v) : f),
 }))
 vi.mock('@controller/lib/outreach/workflows/nodes/send-once', () => ({ sendOnce: (_ctx: unknown, _o: unknown, send: () => Promise<unknown>) => send() }))
-vi.mock('@controller/lib/outreach/whatsapp', () => ({ withWaSender: (s: unknown, fn: () => unknown) => (h.sender(s), fn()) }))
+vi.mock('@controller/lib/outreach/whatsapp', () => ({ withWaSender: (s: unknown, fn: () => unknown) => (h.sender(s), fn()), sendLibraryTemplate: (...a: unknown[]) => h.lib(...a) }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: (...a: unknown[]) => h.query(...a) }) }))
 vi.mock('@controller/lib/outreach/workflows/runs', () => ({ startRun: (...a: unknown[]) => h.startRun(...a) }))
 vi.mock('@/lib/shared/ai-client', () => ({ aiChat: (...a: unknown[]) => h.aiChat(...a) }))
-vi.mock('@controller/lib/outreach/agent/guards', () => ({ deniesBeingAi: () => false }))
+vi.mock('@controller/lib/outreach/agent/guards', () => ({ deniesBeingAi: () => false, sendQuota: async () => null }))
 vi.mock('@controller/lib/outreach/agent/skill/store', () => ({ getAgent: async () => null }))
 vi.mock('@controller/lib/outreach/agent/wa-lines', () => ({ transcript: async () => [] }))
 vi.mock('@controller/lib/outreach/prompt', () => ({ asLanguage: (l: string) => l || 'en', LINES: { en: { aiAnswer: 'AI' }, hi: { aiAnswer: 'AI' } } }))
@@ -24,7 +24,7 @@ vi.mock('@/lib/shared/mail-audit', () => ({ sendAuditedMail: (...a: unknown[]) =
 vi.mock('@/lib/shared/admin-notify', () => ({ createAdminNotification: (...a: unknown[]) => h.bell(...a) }))
 
 import { buttonLabels, emailSend, notifyStaff, pickButton, whatsappButtons, whatsappMedia } from '@controller/lib/outreach/workflows/nodes/channels'
-import { aiRespond, whatsappTemplate, whatsappText } from '@controller/lib/outreach/workflows/nodes/messages'
+import { aiRespond, smsTemplate, whatsappTemplate, whatsappText } from '@controller/lib/outreach/workflows/nodes/messages'
 import { messageFromMatches, startMessageTriggeredRuns } from '@controller/lib/outreach/workflows/nodes/triggers'
 import { humanApproval } from '@controller/lib/outreach/workflows/nodes/people'
 
@@ -37,6 +37,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   h.media.mockResolvedValue({ ok: true, mode: 'sent', messageId: 'm1' })
   h.buttons.mockResolvedValue({ ok: true, mode: 'sent', messageId: 'm2', via: 'meta' })
+  h.lib.mockResolvedValue({ ok: true, mode: 'sent', messageId: 'lib1', providerMessageId: null })
 })
 afterEach(() => vi.unstubAllEnvs())
 
@@ -48,6 +49,19 @@ describe('whatsapp.template and whatsapp.text: Send from', () => {
     await whatsappTemplate.execute(ctx({ template: 'site_live', from: 'store' }))
     expect(h.sender.mock.calls.map(c => c[0])).toEqual(['ecom', 'customer'])
     expect(h.callTool).toHaveBeenCalledWith(expect.anything(), 'sendWhatsAppText', { text: 'hi' })
+  })
+
+  it('sends any library template with its {{n}} values; the tool keeps the few it fills, by contact', async () => {
+    const vars = { '1': 'Asha', '2': 'order JS-1' }
+    expect(await whatsappTemplate.execute(ctx({ template: 'chat/start', variables: vars }))).toMatchObject({ port: 'ok', output: { ok: true, data: { messageId: 'lib1', sent: true } } })
+    expect(h.lib).toHaveBeenLastCalledWith(expect.any(String), { channel: 'whatsapp', slug: 'chat/start', variables: vars, actor: 'workflow:w1' }, expect.any(Date))
+    await smsTemplate.execute(ctx({ template: 'order/shipped', variables: vars }))
+    expect(h.lib).toHaveBeenLastCalledWith(expect.any(String), expect.objectContaining({ channel: 'sms', slug: 'order/shipped' }), expect.any(Date))
+    h.lib.mockResolvedValueOnce({ ok: false, reason: 'no_consent' })
+    expect(await whatsappTemplate.execute(ctx({ template: 'chat/start' }))).toMatchObject({ port: 'error', output: { ok: false, error: 'no_consent' } })
+    expect(h.callTool).not.toHaveBeenCalled()
+    await whatsappTemplate.execute(ctx({ template: 'details_needed', variables: { missing: 'hours, menu' } }))
+    expect(h.callTool).toHaveBeenCalledWith(expect.anything(), 'sendWhatsAppTemplate', { template: 'details_needed', missing: ['hours', 'menu'] })
   })
 
   it('auto, or no choice, leaves the default rule alone', async () => {

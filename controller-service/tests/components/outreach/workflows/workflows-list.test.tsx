@@ -7,7 +7,7 @@ const push = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: vi.fn(), refresh: vi.fn() }) }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
 
-import WorkflowsClient from '@controller/components/outreach/workflows/WorkflowsClient'
+import WorkflowsClient, { filterTemplates } from '@controller/components/outreach/workflows/WorkflowsClient'
 import { TABS } from '@controller/app/(controller)/controller/workflows/shared'
 
 const calls: { url: string; init?: RequestInit }[] = []
@@ -81,6 +81,20 @@ describe('Workflows tab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create workflow' }))
     await waitFor(() => expect(push).toHaveBeenCalledWith('/workflows/blank1'))
     expect(JSON.parse(calls.find(c => c.init?.method === 'POST')!.init!.body as string)).toEqual({ name: 'Mine' })
+  })
+
+  it('narrows the template picker by search and category, keeping Blank', async () => {
+    const t = (key: string, name: string, category: string) => ({ key, name, description: `${name} flow`, category, graph: { nodes: [], edges: [] } })
+    const all = [t('a', 'Invoice reminders', 'Billing'), t('b', 'Incident escalation', 'Operations'), t('c', 'Daily ops digest', 'Operations')]
+    routes = { [`GET ${API}/templates`]: () => ({ templates: all }), [`GET ${API}`]: () => ({ workflows: [] }) }
+    render(<WorkflowsClient />)
+    fireEvent.click(await screen.findByRole('button', { name: 'New workflow' }))
+    await screen.findByRole('radio', { name: /Invoice reminders/ })
+    fireEvent.change(screen.getByLabelText('Search templates'), { target: { value: 'incident' } })
+    expect(screen.getAllByRole('radio').map(r => r.textContent)).toEqual([expect.stringMatching(/^Blank/), expect.stringMatching(/^Incident escalation/)])
+    expect(filterTemplates(all, 'Operations', '').map(x => x.key)).toEqual(['b', 'c'])
+    expect(filterTemplates(all, 'Operations', 'digest').map(x => x.key)).toEqual(['c'])
+    expect(filterTemplates(all, '', 'billing').map(x => x.key)).toEqual(['a'])
   })
 
   it('creates from an inline template picker and opens the editor', async () => {

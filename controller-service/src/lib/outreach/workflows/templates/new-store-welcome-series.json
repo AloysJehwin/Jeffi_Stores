@@ -1,0 +1,317 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "new-store-welcome-series",
+    "name": "Welcome series for new store owners",
+    "description": "A new store owner gets a welcome on WhatsApp and email, a setup checklist on day 2 and the onboarding coach on day 5; your team hears if the owner needs a person. Needs the WhatsApp templates chat/start and chat/followup and the stock onboarding coach agent.",
+    "category": "Store owners",
+    "trigger": "trigger.manual",
+    "requirements": [
+      {
+        "kind": "agent",
+        "name": "owner-onboarding-coach"
+      },
+      {
+        "kind": "whatsapp_template",
+        "name": "chat/followup"
+      },
+      {
+        "kind": "whatsapp_template",
+        "name": "chat/start"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Welcome series for new store owners",
+    "description": "A new store owner gets a welcome on WhatsApp and email, a setup checklist on day 2 and the onboarding coach on day 5; your team hears if the owner needs a person. Needs the WhatsApp templates chat/start and chat/followup and the stock onboarding coach agent.",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.manual",
+          "label": "Start",
+          "config": {
+            "subject": "phone",
+            "inputs": [
+              {
+                "name": "owner_name",
+                "label": "Owner name",
+                "type": "text",
+                "required": true,
+                "example": "Asha"
+              },
+              {
+                "name": "phone",
+                "label": "Phone",
+                "type": "phone",
+                "required": true,
+                "example": "+91 90000 00012"
+              },
+              {
+                "name": "email",
+                "label": "Email",
+                "type": "email",
+                "example": "asha@example.com"
+              },
+              {
+                "name": "store_name",
+                "label": "Store name",
+                "type": "text",
+                "required": true,
+                "example": "Asha Handlooms"
+              }
+            ]
+          },
+          "position": {
+            "x": 0,
+            "y": 150
+          }
+        },
+        {
+          "id": "welcome",
+          "type": "message.send",
+          "label": "Welcome message",
+          "config": {
+            "order": "whatsapp,email",
+            "email": "{{input.email}}",
+            "waTemplate": "chat/start",
+            "variables": {
+              "1": "{{input.owner_name}}",
+              "2": "your new store {{input.store_name}}"
+            },
+            "subject": "Welcome to Jeffi Stores, {{input.store_name}}",
+            "text": "Hi {{input.owner_name}}, welcome to Jeffi Stores. {{input.store_name}} is set up and ready for its first products. Reply here any time and our team will help you."
+          },
+          "position": {
+            "x": 280,
+            "y": 150
+          }
+        },
+        {
+          "id": "wait2",
+          "type": "delay",
+          "label": "Wait until day 2",
+          "config": {
+            "minutes": 2880,
+            "callingHoursOnly": true
+          },
+          "position": {
+            "x": 560,
+            "y": 150
+          }
+        },
+        {
+          "id": "checklist",
+          "type": "message.send",
+          "label": "Setup checklist",
+          "config": {
+            "order": "whatsapp,email",
+            "email": "{{input.email}}",
+            "waTemplate": "chat/followup",
+            "variables": {
+              "1": "{{input.owner_name}}",
+              "2": "setting up {{input.store_name}}"
+            },
+            "subject": "Your setup checklist for {{input.store_name}}",
+            "text": "Hi {{input.owner_name}}, a quick checklist for {{input.store_name}}: 1. Add your products. 2. Link your WhatsApp number. 3. Add payment details and finish business verification. 4. Share your store link. Reply here if you get stuck on any step."
+          },
+          "position": {
+            "x": 840,
+            "y": 150
+          }
+        },
+        {
+          "id": "wait5",
+          "type": "delay",
+          "label": "Wait until day 5",
+          "config": {
+            "minutes": 4320,
+            "callingHoursOnly": true
+          },
+          "position": {
+            "x": 1120,
+            "y": 150
+          }
+        },
+        {
+          "id": "coach",
+          "type": "ai.agent",
+          "label": "Setup coach",
+          "config": {
+            "skillId": "owner-onboarding-coach",
+            "instruction": "It has been five days since {{input.store_name}} was created. Look at the setup checklist. If it is finished, congratulate them and stop. Otherwise help with the next unfinished step and offer to book a call.",
+            "timeoutMinutes": 2880
+          },
+          "position": {
+            "x": 1400,
+            "y": 150
+          }
+        },
+        {
+          "id": "handoff",
+          "type": "notify.staff",
+          "label": "Tell the team",
+          "config": {
+            "title": "New store owner needs a person",
+            "message": "{{input.owner_name}} of {{input.store_name}} needs a person. Open the run for the conversation.",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 1680,
+            "y": 0
+          }
+        },
+        {
+          "id": "quiet",
+          "type": "notify.staff",
+          "label": "Tell the team",
+          "config": {
+            "title": "New store owner: no answer",
+            "message": "{{input.owner_name}} of {{input.store_name}} has not answered the welcome, the checklist or the coach. Open the run for what was said.",
+            "severity": "info"
+          },
+          "position": {
+            "x": 1680,
+            "y": 300
+          }
+        },
+        {
+          "id": "finished",
+          "type": "end",
+          "label": "Handled",
+          "config": {
+            "outcome": "welcome_complete"
+          },
+          "position": {
+            "x": 1680,
+            "y": 150
+          }
+        },
+        {
+          "id": "handed",
+          "type": "end",
+          "label": "Handed off",
+          "config": {
+            "outcome": "handed_off"
+          },
+          "position": {
+            "x": 1960,
+            "y": 0
+          }
+        },
+        {
+          "id": "silent",
+          "type": "end",
+          "label": "No answer",
+          "config": {
+            "outcome": "no_answer"
+          },
+          "position": {
+            "x": 1960,
+            "y": 300
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>welcome",
+          "from": "start",
+          "fromPort": "out",
+          "to": "welcome"
+        },
+        {
+          "id": "welcome.ok>wait2",
+          "from": "welcome",
+          "fromPort": "ok",
+          "to": "wait2"
+        },
+        {
+          "id": "welcome.error>wait2",
+          "from": "welcome",
+          "fromPort": "error",
+          "to": "wait2"
+        },
+        {
+          "id": "wait2.out>checklist",
+          "from": "wait2",
+          "fromPort": "out",
+          "to": "checklist"
+        },
+        {
+          "id": "checklist.ok>wait5",
+          "from": "checklist",
+          "fromPort": "ok",
+          "to": "wait5"
+        },
+        {
+          "id": "checklist.error>wait5",
+          "from": "checklist",
+          "fromPort": "error",
+          "to": "wait5"
+        },
+        {
+          "id": "wait5.out>coach",
+          "from": "wait5",
+          "fromPort": "out",
+          "to": "coach"
+        },
+        {
+          "id": "coach.done>finished",
+          "from": "coach",
+          "fromPort": "done",
+          "to": "finished"
+        },
+        {
+          "id": "coach.handed_off>handoff",
+          "from": "coach",
+          "fromPort": "handed_off",
+          "to": "handoff"
+        },
+        {
+          "id": "coach.failed>quiet",
+          "from": "coach",
+          "fromPort": "failed",
+          "to": "quiet"
+        },
+        {
+          "id": "handoff.ok>handed",
+          "from": "handoff",
+          "fromPort": "ok",
+          "to": "handed"
+        },
+        {
+          "id": "handoff.error>handed",
+          "from": "handoff",
+          "fromPort": "error",
+          "to": "handed"
+        },
+        {
+          "id": "quiet.ok>silent",
+          "from": "quiet",
+          "fromPort": "ok",
+          "to": "silent"
+        },
+        {
+          "id": "quiet.error>silent",
+          "from": "quiet",
+          "fromPort": "error",
+          "to": "silent"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [
+      "owner-onboarding-coach"
+    ],
+    "lists": [],
+    "templates": [
+      "chat/followup",
+      "chat/start"
+    ],
+    "workflows": [],
+    "secrets": []
+  }
+}

@@ -37,6 +37,11 @@ interface Facets {
 }
 const NO_FOLDER = '__none'
 const countsOf = (w: WorkflowItem) => (w.runs ?? {}) as NonNullable<WorkflowItem['runs']>
+/** The templates in a category whose name, description or category has the search text. */
+export function filterTemplates<T extends { name: string; description: string; category?: string }>(all: T[], category: string, q: string): T[] {
+  const needle = q.trim().toLowerCase()
+  return all.filter(t => (!category || t.category === category) && (!needle || `${t.name} ${t.description} ${t.category ?? ''}`.toLowerCase().includes(needle)))
+}
 
 /** The Workflows tab: a card per workflow with its trigger, status, run counts and an Activate/Pause switch. */
 export default function WorkflowsClient() {
@@ -58,6 +63,8 @@ export default function WorkflowsClient() {
   const [creating, setCreating] = useState(false)
   const [templates, setTemplates] = useState<PickTemplate[]>([])
   const [pick, setPick] = useState<string>('')
+  const [tplCat, setTplCat] = useState('')
+  const [tplQ, setTplQ] = useState('')
   const [name, setName] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
@@ -232,8 +239,21 @@ export default function WorkflowsClient() {
               Name
               <TextInput aria-label="Workflow name" className="sm:w-96" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. WhatsApp intro for new leads" />
             </label>
+            {templates.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <AdminSelect
+                  ariaLabel="Template category"
+                  className="sm:w-44"
+                  sm
+                  value={tplCat}
+                  onChange={setTplCat}
+                  options={[{ value: '', label: 'All categories' }, ...[...new Set(templates.map(t => t.category).filter((c): c is string => !!c))].sort().map(c => ({ value: c, label: c }))]}
+                />
+                <TextInput aria-label="Search templates" type="search" className="sm:w-64" placeholder="Search templates…" value={tplQ} onChange={e => setTplQ(e.target.value)} />
+              </div>
+            )}
             <div role="radiogroup" aria-label="Starting point" className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {[{ key: '', name: 'Blank', description: 'Start with just a trigger.' }, ...templates].map(t => (
+              {[{ key: '', name: 'Blank', description: 'Start with just a trigger.' }, ...filterTemplates(templates, tplCat, tplQ)].map(t => (
                 <button
                   key={t.key}
                   type="button"

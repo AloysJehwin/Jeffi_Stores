@@ -38,7 +38,7 @@ export const MESSAGE_NODES: Record<string, NodeSpec> = needContact({
       TO,
       FROM,
       { key: 'template', label: 'Template', kind: 'template', required: true },
-      { key: 'variables', label: 'Variables', kind: 'args', help: 'Template variables by name; {{input.business_name}} and the like work.' },
+      { key: 'variables', label: 'Variables', kind: 'args', help: 'The template’s {{1}}, {{2}}… values, keyed 1, 2…; {{input.business_name}} and the like work. The few templates the system fills itself (details_needed, order and cart messages) ignore them.' },
     ],
     channel: true,
   },
@@ -69,7 +69,7 @@ export const MESSAGE_NODES: Record<string, NodeSpec> = needContact({
     fields: [
       TO,
       { key: 'template', label: 'SMS template', kind: 'sms_template', required: true },
-      { key: 'variables', label: 'Variables', kind: 'args' },
+      { key: 'variables', label: 'Variables', kind: 'args', help: 'The template’s {{1}}, {{2}}… values, keyed 1, 2…; {{input.business_name}} and the like work. The few templates the system fills itself (details_needed, order and cart messages) ignore them.' },
     ],
     channel: true,
   },
@@ -140,3 +140,30 @@ export const MESSAGE_NODES: Record<string, NodeSpec> = needContact({
     ],
   },
 })
+
+export const MESSAGE_ORDERS = ['whatsapp,sms,email', 'whatsapp,email', 'whatsapp,sms', 'sms,email', 'email,whatsapp', 'whatsapp', 'sms', 'email'] as const
+
+// Outside needContact: with only an email to reach it needs no phone (the executor says no_phone for a channel that lacks one).
+MESSAGE_NODES['message.send'] = {
+  label: 'Send message (best channel)',
+  category: 'message',
+  description: 'Tries the channels in order and stops at the first that goes out. A channel with nothing to send (no SMS template, no email, no phone) is skipped.',
+  ports: ['ok', 'error'],
+  outputs: [
+    { key: 'ok', type: 'boolean', help: 'Whether a channel sent.' },
+    { key: 'channel', type: 'string', help: 'The channel that went out: whatsapp, sms or email.' },
+    { key: 'messageId', type: 'string', help: 'The provider message id.' },
+    { key: 'tried', type: 'array', help: 'Each channel that did not go out: { channel, error }.' },
+  ],
+  fields: [
+    { key: 'order', label: 'Try in this order', kind: 'select', required: true, default: 'whatsapp,sms,email', options: MESSAGE_ORDERS.map(o => ({ value: o, label: o.split(',').join(' → ') })) },
+    TO,
+    { key: 'email', label: 'Email address', kind: 'text', help: 'An address or {{input.email}}. Empty skips email.' },
+    FROM,
+    { key: 'waTemplate', label: 'WhatsApp template', kind: 'template', help: 'Set: WhatsApp sends this approved template (works outside the 24-hour window). Empty: WhatsApp sends the text.' },
+    { key: 'variables', label: 'Variables', kind: 'args', help: 'The {{1}}, {{2}}… values of the WhatsApp and SMS templates, keyed 1, 2…' },
+    { key: 'smsTemplate', label: 'SMS template', kind: 'sms_template', help: 'SMS needs a DLT template. Empty skips SMS.' },
+    { key: 'subject', label: 'Email subject', kind: 'text' },
+    { key: 'text', label: 'Message', kind: 'textarea', required: true, help: 'The WhatsApp text and the email body.' },
+  ],
+}

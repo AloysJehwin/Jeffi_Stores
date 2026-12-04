@@ -11,15 +11,18 @@ const TOOLS = ['sendReviewLink', 'confirmCodOrder', 'sendWhatsAppTemplate']
 const AGENTS = {
   'customer-support': 'id-support', 'shopping-assistant': 'id-shop', 'callback-booking': 'id-callback', 'lead-qualifier': 'id-qualifier',
   'owner-trial-conversion': 'id-trial', 'owner-wallet-topup': 'id-wallet', 'owner-kyb-followup': 'id-kyb', 'owner-onboarding-coach': 'id-coach', 'owner-whatsapp-link-helper': 'id-wa',
+  'abandoned-checkout': 'id-cart', 'win-back': 'id-winback', 'owner-store-reactivation': 'id-reactivate',
 }
 
 describe('builtin workflow templates', () => {
-  it('ships the fourteen graphs', () => {
+  it('ships the thirty graphs', () => {
     expect(WORKFLOW_TEMPLATES.map(t => t.key)).toEqual([
       'showcase-whatsapp', 'showcase-call', 'review-after-delivery', 'cod-confirm', 'support-triage', 'lead-qualification-team', 'feedback-pulse', 'order-help-desk', 'hot-lead-routing',
       'owner-trial-ending', 'owner-wallet-low', 'owner-kyb-rejected', 'owner-setup-stalled', 'owner-whatsapp-unlinked',
+      'abandoned-checkout-recovery', 'payment-failed-recovery', 'lead-nurture-drip', 'demo-booking-reminders', 'nps-survey', 'website-lead-capture', 'customer-reactivation', 'invoice-payment-reminders',
+      'new-store-welcome-series', 'kyb-pending-chaser', 'store-inactive-winback', 'incident-escalation', 'workflow-failure-alerts', 'daily-ops-digest', 'new-signup-crm-sync', 'support-sla-escalation',
     ])
-    expect(listWorkflowTemplates()).toHaveLength(14)
+    expect(listWorkflowTemplates()).toHaveLength(30)
     expect(getWorkflowTemplate('nope')).toBeNull()
   })
 

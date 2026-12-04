@@ -1,4 +1,6 @@
 import { buttonLabels } from '../nodes/channels'
+import { safeTarget, secretNames } from '../nodes/connector-hosts'
+import { channelPlan } from '../nodes/message-send'
 import { callContext } from '../nodes/shared'
 import type { NodeContext } from '../nodes/types'
 import type { DryFn } from './contract'
@@ -15,6 +17,11 @@ const wa = (kind: string, extra: (ctx: NodeContext) => Record<string, unknown> =
 const templated = (channel: string): DryFn => ctx => ({ channel, kind: 'template', to: toOf(ctx), template: ctx.config.template ?? null, variables: obj(ctx.config.variables) })
 const agentSend: DryFn = ctx => ({ channel: 'agent', to: toOf(ctx), agent: ctx.config.skillId ?? ctx.config.agents ?? null, instruction: str(ctx.config.instruction), inputs: obj(ctx.config.inputs) })
 
+/** A secret by its name, never its value; anything typed straight into the node is only said to be there. */
+const secretRef = (v: unknown): string => (secretNames(v).length ? secretNames(v).map(n => `{{secrets.${n}}}`).join(' ') : str(v, 1) ? '(typed into the node)' : '')
+/** A chat webhook post: where (the secret's name, or the host of a pasted URL, never its path) and what. */
+const chat = (channel: string, extra: DryFn = () => ({})): DryFn => ctx => ({ channel, webhook: safeTarget(ctx.config.webhook), ...extra(ctx), text: str(ctx.config.text, 4000) })
+
 export const DRY: Record<string, DryFn> = {
   'whatsapp.template': templated('whatsapp'),
   'sms.template': templated('sms'),
@@ -23,6 +30,18 @@ export const DRY: Record<string, DryFn> = {
   'whatsapp.media': wa('', ctx => ({ kind: ctx.config.mediaKind === 'document' ? 'document' : 'image', url: str(ctx.config.url), caption: str(ctx.config.caption, 1000), filename: str(ctx.config.filename, 100) })),
   'whatsapp.buttons': wa('buttons', ctx => ({ body: str(ctx.config.body, 1024), buttons: buttonLabels(ctx.config.buttons) })),
   'email.send': ctx => ({ channel: 'email', to: str(ctx.config.to, 200), subject: str(ctx.config.subject, 200), body: str(ctx.config.body, 5000) }),
+  'message.send': ctx => {
+    const plan = channelPlan(ctx.config, ctx.contact.phone)
+    if (!plan) return { channel: 'auto', order: str(ctx.config.order, 60), error: 'invalid_order' }
+    const text = str(ctx.config.text, 4000)
+    const channels = plan.map(p => {
+      if (p.skip) return { channel: p.channel, skipped: p.skip }
+      if (p.channel === 'email') return { channel: 'email', to: p.to, subject: str(ctx.config.subject, 200), body: text }
+      if (p.channel === 'sms') return { channel: 'sms', to: maskedPhone(p.to), template: ctx.config.smsTemplate, variables: obj(ctx.config.variables) }
+      return ctx.config.waTemplate ? { channel: 'whatsapp', to: maskedPhone(p.to), kind: 'template', template: ctx.config.waTemplate, variables: obj(ctx.config.variables) } : { channel: 'whatsapp', to: maskedPhone(p.to), kind: 'text', text }
+    })
+    return { channel: 'auto', order: plan.map(p => p.channel), channels, note: 'Stops at the first channel that goes out.' }
+  },
   'ai.respond': wa('ai_text', ctx => ({ instruction: str(ctx.config.instruction), agent: ctx.config.skillId ?? null, note: 'The AI writes the text when it really runs.' })),
   'ai.agent': agentSend,
   'agent.team': agentSend,
@@ -39,4 +58,9 @@ export const DRY: Record<string, DryFn> = {
   'store.review_request': wa('review_request'),
   'store.product_link': wa('product_link'),
   'store.checkout_link': wa('checkout_link'),
+  'slack.message': chat('slack'),
+  'discord.message': chat('discord'),
+  'teams.message': chat('teams', ctx => ({ title: str(ctx.config.title, 200) })),
+  'telegram.message': ctx => ({ channel: 'telegram', bot: secretRef(ctx.config.botToken), chatId: str(ctx.config.chatId, 100), text: str(ctx.config.text, 4096) }),
+  'sheets.append': ctx => ({ channel: 'sheets', credentials: secretRef(ctx.config.credentials), spreadsheetId: str(ctx.config.spreadsheetId, 100), sheet: str(ctx.config.sheet, 100) || 'Sheet1', row: Object.values(obj(ctx.config.values)).map(v => str(v, 200)) }),
 }

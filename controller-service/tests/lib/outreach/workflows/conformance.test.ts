@@ -37,6 +37,7 @@ const h = vi.hoisted(() => {
     sendWaMedia: guarded(() => ({ ok: true, mode: 'sent', messageId: 'm1' })),
     sendWaButtons: guarded(() => ({ ok: true, mode: 'sent', messageId: 'm2', via: 'meta' })),
     sendAuditedMail: guarded(() => ({ messageId: 'mail1' })),
+    sendLibraryTemplate: guarded(() => ({ ok: true, mode: 'sent', messageId: 'lib1', providerMessageId: null })),
     createAdminNotification: guarded(),
     transcript: guarded(() => []),
     mergeBrief: guarded(() => ({ building: true, missing: [] })),
@@ -68,11 +69,12 @@ vi.mock('@controller/lib/outreach/agent/jobs', () => ({
 vi.mock('@controller/lib/outreach/agent/runs', () => ({ createRun: h.b.createRun }))
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ dialJobCall: h.b.dialJobCall, settingsProgram: () => 'showcase-offer' }))
 vi.mock('@controller/lib/outreach/agent/skill/store', () => ({ getAgent: h.b.getAgent, loadJobSkill: h.b.loadJobSkill }))
-vi.mock('@controller/lib/outreach/agent/guards', () => ({ deniesBeingAi: (t: string) => /not an ai|i am (a )?human/i.test(t), contactGate: h.b.contactGate }))
+vi.mock('@controller/lib/outreach/agent/guards', () => ({ deniesBeingAi: (t: string) => /not an ai|i am (a )?human/i.test(t), contactGate: h.b.contactGate, sendQuota: async () => null }))
 vi.mock('@controller/lib/outreach/agent/wa-lines', () => ({ transcript: h.b.transcript }))
 vi.mock('@controller/lib/outreach/prompt', () => ({ asLanguage: () => 'en', LINES: { en: { aiAnswer: 'I am an AI assistant.' } } }))
 vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => h.pool }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: h.b.recordEvent }))
+vi.mock('@controller/lib/outreach/whatsapp', async orig => ({ ...(await orig<object>()), sendLibraryTemplate: h.b.sendLibraryTemplate }))
 vi.mock('@controller/lib/outreach/lists', () => ({ getList: h.b.getList }))
 vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: h.b.isSuppressed }))
 vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: h.b.getProgramState }))
@@ -203,7 +205,7 @@ function expectWellFormed(type: string, r: unknown, ports: string[]): NodeResult
   return res
 }
 
-const SENDERS = [h.b.invokeTool, h.b.sendWaMedia, h.b.sendWaButtons, h.b.sendAuditedMail, h.b.createJob, h.b.dialJobCall, h.b.aiChat]
+const SENDERS = [h.b.invokeTool, h.b.sendWaMedia, h.b.sendWaButtons, h.b.sendAuditedMail, h.b.sendLibraryTemplate, h.b.createJob, h.b.dialJobCall, h.b.aiChat]
 
 beforeEach(() => {
   vi.clearAllMocks()

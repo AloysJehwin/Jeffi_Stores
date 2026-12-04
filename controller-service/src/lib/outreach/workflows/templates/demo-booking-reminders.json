@@ -1,0 +1,437 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "demo-booking-reminders",
+    "name": "Demo booking reminders",
+    "description": "Confirm a booked demo at once, remind the attendee a day and an hour before it starts, then ask how it went and alert your team if the answer is unhappy. Enter the demo time as an ISO date and time with an offset (2026-12-10T15:30:00+05:30). Needs approved chat/start and chat/followup WhatsApp templates.",
+    "category": "Sales",
+    "trigger": "trigger.manual",
+    "requirements": [
+      {
+        "kind": "whatsapp_template",
+        "name": "chat/followup"
+      },
+      {
+        "kind": "whatsapp_template",
+        "name": "chat/start"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Demo booking reminders",
+    "description": "Confirm a booked demo at once, remind the attendee a day and an hour before it starts, then ask how it went and alert your team if the answer is unhappy. Enter the demo time as an ISO date and time with an offset (2026-12-10T15:30:00+05:30). Needs approved chat/start and chat/followup WhatsApp templates.",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.manual",
+          "label": "Start",
+          "config": {
+            "subject": "phone",
+            "inputs": [
+              {
+                "name": "name",
+                "label": "Name",
+                "type": "text",
+                "required": true
+              },
+              {
+                "name": "phone",
+                "label": "Phone",
+                "type": "phone",
+                "required": true
+              },
+              {
+                "name": "email",
+                "label": "Email",
+                "type": "email"
+              },
+              {
+                "name": "demo_time",
+                "label": "Demo time",
+                "type": "text",
+                "required": true,
+                "description": "Date and time with its UTC offset (ISO 8601).",
+                "example": "2026-12-10T15:30:00+05:30"
+              },
+              {
+                "name": "meeting_link",
+                "label": "Meeting link",
+                "type": "url",
+                "required": true
+              }
+            ]
+          },
+          "position": {
+            "x": 0,
+            "y": 150
+          }
+        },
+        {
+          "id": "confirm",
+          "type": "message.send",
+          "label": "Confirm the booking",
+          "config": {
+            "order": "whatsapp,sms,email",
+            "to": "{{input.phone}}",
+            "email": "{{input.email}}",
+            "waTemplate": "chat/start",
+            "variables": {
+              "1": "{{input.name}}",
+              "2": "your demo booking"
+            },
+            "subject": "Your demo is booked",
+            "text": "Hi {{input.name}}, your demo is booked for {{= $date($input.demo_time, 'DD MMM YYYY, hh:mm A') }}. Join here: {{input.meeting_link}}"
+          },
+          "position": {
+            "x": 280,
+            "y": 150
+          }
+        },
+        {
+          "id": "day_before",
+          "type": "flow.wait_until",
+          "label": "A day before",
+          "config": {
+            "mode": "date",
+            "date": "{{= $addTime($input.demo_time, -1, 'days') }}"
+          },
+          "position": {
+            "x": 560,
+            "y": 150
+          }
+        },
+        {
+          "id": "remind_day",
+          "type": "message.send",
+          "label": "Remind: tomorrow",
+          "config": {
+            "order": "whatsapp,email",
+            "to": "{{input.phone}}",
+            "email": "{{input.email}}",
+            "waTemplate": "chat/followup",
+            "variables": {
+              "1": "{{input.name}}",
+              "2": "your demo tomorrow"
+            },
+            "subject": "Your demo is tomorrow",
+            "text": "Hi {{input.name}}, a reminder that your demo is tomorrow, {{= $date($input.demo_time, 'DD MMM YYYY, hh:mm A') }}. Join here: {{input.meeting_link}}"
+          },
+          "position": {
+            "x": 840,
+            "y": 150
+          }
+        },
+        {
+          "id": "hour_before",
+          "type": "flow.wait_until",
+          "label": "An hour before",
+          "config": {
+            "mode": "date",
+            "date": "{{= $addTime($input.demo_time, -1, 'hours') }}"
+          },
+          "position": {
+            "x": 1120,
+            "y": 150
+          }
+        },
+        {
+          "id": "remind_hour",
+          "type": "message.send",
+          "label": "Remind: in an hour",
+          "config": {
+            "order": "whatsapp,sms,email",
+            "to": "{{input.phone}}",
+            "email": "{{input.email}}",
+            "waTemplate": "chat/followup",
+            "variables": {
+              "1": "{{input.name}}",
+              "2": "your demo in an hour"
+            },
+            "subject": "Your demo starts in an hour",
+            "text": "Hi {{input.name}}, your demo starts in an hour. Join here: {{input.meeting_link}}"
+          },
+          "position": {
+            "x": 1400,
+            "y": 150
+          }
+        },
+        {
+          "id": "after",
+          "type": "flow.wait_until",
+          "label": "Two hours after it starts",
+          "config": {
+            "mode": "date",
+            "date": "{{= $addTime($input.demo_time, 2, 'hours') }}"
+          },
+          "position": {
+            "x": 1680,
+            "y": 150
+          }
+        },
+        {
+          "id": "ask",
+          "type": "message.send",
+          "label": "Ask how it went",
+          "config": {
+            "order": "whatsapp,email",
+            "to": "{{input.phone}}",
+            "email": "{{input.email}}",
+            "waTemplate": "chat/followup",
+            "variables": {
+              "1": "{{input.name}}",
+              "2": "your demo today"
+            },
+            "subject": "How was the demo?",
+            "text": "Hi {{input.name}}, thanks for joining the demo. How did it go? Reply here with your thoughts or questions."
+          },
+          "position": {
+            "x": 1960,
+            "y": 150
+          }
+        },
+        {
+          "id": "reply",
+          "type": "wait.reply",
+          "label": "Wait for an answer",
+          "config": {
+            "timeoutMinutes": 2880
+          },
+          "position": {
+            "x": 2240,
+            "y": 150
+          }
+        },
+        {
+          "id": "mood",
+          "type": "ai.sentiment",
+          "label": "How was it?",
+          "config": {
+            "text": "{{nodes.last_reply.text}}"
+          },
+          "position": {
+            "x": 2520,
+            "y": 150
+          }
+        },
+        {
+          "id": "alert",
+          "type": "notify.staff",
+          "label": "Unhappy demo",
+          "config": {
+            "title": "Unhappy after the demo: {{input.name}}",
+            "message": "Said: {{nodes.last_reply.text}}",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 2800,
+            "y": 300
+          }
+        },
+        {
+          "id": "task",
+          "type": "human.task",
+          "label": "Follow up",
+          "config": {
+            "title": "Follow up after the demo: {{input.name}}",
+            "details": "Said: {{nodes.last_reply.text}}",
+            "assignee": "Sales",
+            "timeoutMinutes": 2880
+          },
+          "position": {
+            "x": 2800,
+            "y": 0
+          }
+        },
+        {
+          "id": "good",
+          "type": "end",
+          "label": "Followed up",
+          "config": {
+            "outcome": "followed_up"
+          },
+          "position": {
+            "x": 3080,
+            "y": 0
+          }
+        },
+        {
+          "id": "bad",
+          "type": "end",
+          "label": "Alerted the team",
+          "config": {
+            "outcome": "team_alerted"
+          },
+          "position": {
+            "x": 3080,
+            "y": 300
+          }
+        },
+        {
+          "id": "quiet",
+          "type": "end",
+          "label": "No answer",
+          "config": {
+            "outcome": "no_answer"
+          },
+          "position": {
+            "x": 2520,
+            "y": 450
+          }
+        },
+        {
+          "id": "unsent",
+          "type": "flow.stop",
+          "label": "Confirmation not sent",
+          "config": {
+            "reason": "The booking confirmation was not sent: {{nodes.confirm.error}}"
+          },
+          "position": {
+            "x": 280,
+            "y": 450
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>confirm",
+          "from": "start",
+          "fromPort": "out",
+          "to": "confirm"
+        },
+        {
+          "id": "confirm.ok>day_before",
+          "from": "confirm",
+          "fromPort": "ok",
+          "to": "day_before"
+        },
+        {
+          "id": "confirm.error>unsent",
+          "from": "confirm",
+          "fromPort": "error",
+          "to": "unsent"
+        },
+        {
+          "id": "day_before.out>remind_day",
+          "from": "day_before",
+          "fromPort": "out",
+          "to": "remind_day"
+        },
+        {
+          "id": "remind_day.ok>hour_before",
+          "from": "remind_day",
+          "fromPort": "ok",
+          "to": "hour_before"
+        },
+        {
+          "id": "remind_day.error>hour_before",
+          "from": "remind_day",
+          "fromPort": "error",
+          "to": "hour_before"
+        },
+        {
+          "id": "hour_before.out>remind_hour",
+          "from": "hour_before",
+          "fromPort": "out",
+          "to": "remind_hour"
+        },
+        {
+          "id": "remind_hour.ok>after",
+          "from": "remind_hour",
+          "fromPort": "ok",
+          "to": "after"
+        },
+        {
+          "id": "remind_hour.error>after",
+          "from": "remind_hour",
+          "fromPort": "error",
+          "to": "after"
+        },
+        {
+          "id": "after.out>ask",
+          "from": "after",
+          "fromPort": "out",
+          "to": "ask"
+        },
+        {
+          "id": "ask.ok>reply",
+          "from": "ask",
+          "fromPort": "ok",
+          "to": "reply"
+        },
+        {
+          "id": "ask.error>quiet",
+          "from": "ask",
+          "fromPort": "error",
+          "to": "quiet"
+        },
+        {
+          "id": "reply.reply>mood",
+          "from": "reply",
+          "fromPort": "reply",
+          "to": "mood"
+        },
+        {
+          "id": "reply.timeout>quiet",
+          "from": "reply",
+          "fromPort": "timeout",
+          "to": "quiet"
+        },
+        {
+          "id": "mood.positive>task",
+          "from": "mood",
+          "fromPort": "positive",
+          "to": "task"
+        },
+        {
+          "id": "mood.neutral>task",
+          "from": "mood",
+          "fromPort": "neutral",
+          "to": "task"
+        },
+        {
+          "id": "mood.negative>alert",
+          "from": "mood",
+          "fromPort": "negative",
+          "to": "alert"
+        },
+        {
+          "id": "alert.ok>bad",
+          "from": "alert",
+          "fromPort": "ok",
+          "to": "bad"
+        },
+        {
+          "id": "alert.error>bad",
+          "from": "alert",
+          "fromPort": "error",
+          "to": "bad"
+        },
+        {
+          "id": "task.done>good",
+          "from": "task",
+          "fromPort": "done",
+          "to": "good"
+        },
+        {
+          "id": "task.timeout>good",
+          "from": "task",
+          "fromPort": "timeout",
+          "to": "good"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [],
+    "lists": [],
+    "templates": [
+      "chat/followup",
+      "chat/start"
+    ],
+    "workflows": [],
+    "secrets": []
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "format": "jeffi-workflow",
+  "v": 1,
+  "template": {
+    "id": "workflow-failure-alerts",
+    "name": "Workflow failure alerts",
+    "description": "Runs when any workflow fails: posts the workflow, the step, the error and a link to the run in Slack and Teams, and puts a notice in the staff bell. Set it as the error workflow in the workflow settings, and set the secrets SLACK_WEBHOOK_URL and TEAMS_WEBHOOK_URL.",
+    "category": "Operations",
+    "trigger": "trigger.error",
+    "requirements": [
+      {
+        "kind": "secret",
+        "name": "SLACK_WEBHOOK_URL"
+      },
+      {
+        "kind": "secret",
+        "name": "TEAMS_WEBHOOK_URL"
+      }
+    ]
+  },
+  "workflow": {
+    "name": "Workflow failure alerts",
+    "description": "Runs when any workflow fails: posts the workflow, the step, the error and a link to the run in Slack and Teams, and puts a notice in the staff bell. Set it as the error workflow in the workflow settings, and set the secrets SLACK_WEBHOOK_URL and TEAMS_WEBHOOK_URL.",
+    "settings": {},
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "trigger.error",
+          "label": "A workflow failed",
+          "config": {},
+          "position": {
+            "x": 0,
+            "y": 150
+          }
+        },
+        {
+          "id": "slack",
+          "type": "slack.message",
+          "label": "Post to Slack",
+          "config": {
+            "webhook": "{{secrets.SLACK_WEBHOOK_URL}}",
+            "text": "Workflow failed: {{trigger.data.workflow.name}}\nStopped at: {{trigger.data.node.label}} ({{trigger.data.node.type}})\nError: {{trigger.data.error}}\nRun: {{trigger.data.failedRun.url}}"
+          },
+          "position": {
+            "x": 280,
+            "y": 150
+          }
+        },
+        {
+          "id": "teams",
+          "type": "teams.message",
+          "label": "Post to Teams",
+          "config": {
+            "webhook": "{{secrets.TEAMS_WEBHOOK_URL}}",
+            "title": "Workflow failed: {{trigger.data.workflow.name}}",
+            "text": "Workflow failed: {{trigger.data.workflow.name}}\nStopped at: {{trigger.data.node.label}} ({{trigger.data.node.type}})\nError: {{trigger.data.error}}\nRun: {{trigger.data.failedRun.url}}"
+          },
+          "position": {
+            "x": 560,
+            "y": 150
+          }
+        },
+        {
+          "id": "staff",
+          "type": "notify.staff",
+          "label": "Tell the team",
+          "config": {
+            "title": "Workflow failed: {{trigger.data.workflow.name}}",
+            "message": "{{trigger.data.error}}",
+            "severity": "warning"
+          },
+          "position": {
+            "x": 840,
+            "y": 150
+          }
+        },
+        {
+          "id": "done",
+          "type": "end",
+          "label": "Alerted",
+          "config": {
+            "outcome": "alerted"
+          },
+          "position": {
+            "x": 1120,
+            "y": 150
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start.out>slack",
+          "from": "start",
+          "fromPort": "out",
+          "to": "slack"
+        },
+        {
+          "id": "slack.ok>teams",
+          "from": "slack",
+          "fromPort": "ok",
+          "to": "teams"
+        },
+        {
+          "id": "slack.error>teams",
+          "from": "slack",
+          "fromPort": "error",
+          "to": "teams"
+        },
+        {
+          "id": "teams.ok>staff",
+          "from": "teams",
+          "fromPort": "ok",
+          "to": "staff"
+        },
+        {
+          "id": "teams.error>staff",
+          "from": "teams",
+          "fromPort": "error",
+          "to": "staff"
+        },
+        {
+          "id": "staff.ok>done",
+          "from": "staff",
+          "fromPort": "ok",
+          "to": "done"
+        },
+        {
+          "id": "staff.error>done",
+          "from": "staff",
+          "fromPort": "error",
+          "to": "done"
+        }
+      ]
+    }
+  },
+  "requires": {
+    "agents": [],
+    "lists": [],
+    "templates": [],
+    "workflows": [],
+    "secrets": [
+      "SLACK_WEBHOOK_URL",
+      "TEAMS_WEBHOOK_URL"
+    ]
+  }
+}

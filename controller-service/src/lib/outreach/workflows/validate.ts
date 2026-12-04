@@ -1,6 +1,6 @@
 import { INPUT_FIELD_TYPES, INPUT_NAME, parseInputs, SCHEMA_TRIGGERS, subjectInput } from './inputs'
 import { CHECKS, empty, hasTemplate } from './library/checks'
-import { hooksOf, keepsSecrets } from './library/hooks'
+import { hooksOf, keepsSecrets, secretFieldsOf } from './library/hooks'
 import { nodePorts, nodeSpec, WORKFLOW_TOOL_EXCLUDE, type FieldSpec } from './node-manifest'
 import { specNeedsContact } from './node-manifest/types'
 import { parallelIssues, parallelWarnings } from './parallel'
@@ -254,11 +254,11 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
       for (const p of templatePaths(v)) {
         const [root, id] = p.split('.')
         if (root === 'nodes' && id && id !== 'last_reply' && !byId.has(id)) gone.add(id)
-        if (root === 'secrets' && !(keepsSecrets(n.type) && key === 'headers')) secretHere = true
+        if (root === 'secrets' && !(keepsSecrets(n.type) && (key === 'headers' || secretFieldsOf(n.type).includes(key)))) secretHere = true
       }
     }
     for (const id of gone) warnings.push({ nodeId: n.id, message: `{{nodes.${id}}} is not a node in this workflow, so it will be empty` })
-    if (secretHere) warnings.push({ nodeId: n.id, message: '{{secrets.*}} works only in HTTP request headers; here it will be empty' })
+    if (secretHere) warnings.push({ nodeId: n.id, message: '{{secrets.*}} works only in HTTP request headers and the secret fields of the Slack, Discord, Teams, Telegram and Sheets nodes; here it will be empty' })
   }
 
   // {{= }} expressions: a syntax error or an unknown $name stops publishing; reported with the field.

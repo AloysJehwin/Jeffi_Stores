@@ -172,6 +172,55 @@ export async function sendOutreachTemplate(contactId: string, input: TemplateSen
   return ok ? { ok: true, mode: 'sent', messageId, providerMessageId: res.providerSid ?? null } : { ok: false, reason: 'failed', error: res.error ?? res.status, messageId }
 }
 
+export interface LibrarySendInput {
+  channel: 'whatsapp' | 'sms'
+  /** An approved messaging-library template (messaging-service catalog), e.g. chat/followup. */
+  slug: string
+  /** The template's {{1}}, {{2}}… values; other keys are dropped ({{brand_name}} is messaging-service's). */
+  variables?: Record<string, unknown>
+  actor?: string
+  sender?: WaSender
+}
+
+const SLUG_RE = /^[a-z0-9][a-z0-9_/.-]{0,99}$/i
+const VAR_RE = /^\d{1,2}$/
+
+/** Any library template with the caller's values: the outreach gates (SMS skips the WhatsApp consent), capture mode, the audit row. */
+export async function sendLibraryTemplate(contactId: string, input: LibrarySendInput, now: Date = new Date()): Promise<SendOutcome> {
+  const actor = input.actor ?? 'system'
+  const slug = String(input.slug ?? '').trim()
+  const sms = input.channel === 'sms'
+  const contact = await getContact(contactId)
+  const what = { template: slug, channel: input.channel }
+  if (!contact) return refuse(null, contactId, 'not_found', what, actor)
+  if (!SLUG_RE.test(slug)) return refuse(contact, contactId, 'invalid_input', what, actor)
+  const reason = sms
+    ? contact.opted_out_at || contact.status === 'opted_out' ? 'opted_out' : contact.status === 'suppressed' || (await isSuppressed(contact.phone)) ? 'suppressed' : null
+    : await refusal(contact, {}, now)
+  if (reason) return refuse(contact, contactId, reason, what, actor)
+
+  const variables: Record<string, string> = {}
+  for (const [k, v] of Object.entries(input.variables ?? {})) if (VAR_RE.test(k) && v != null && String(v).trim()) variables[k] = String(v).trim().slice(0, 500)
+  const logSlug = sms ? `sms:${slug}` : slug
+  const kind = sms ? 'sms_out' : 'whatsapp_out'
+  const base = { ...what, slug, to: contact.phone, variables, library: true }
+  if (captureMode()) {
+    const body = `[${logSlug}] ${Object.entries(variables).map(([k, v]) => `{{${k}}}=${v}`).join(' · ')}`
+    const messageId = await saveOut(contact.id, logSlug, body, null, 'captured')
+    await recordEvent(contact.id, kind, { actor, data: { ...base, body, message_id: messageId, mode: 'captured' } })
+    return { ok: true, mode: 'captured', messageId, providerMessageId: null }
+  }
+  const res = await sendByTemplate({
+    channel: input.channel, slug, to: contact.phone, variables,
+    asPlatform: true, audience: senderFor(contact, input.sender), reference: `outreach:${contact.id}`,
+  })
+  const ok = res.status !== 'failed' && res.status !== 'skipped'
+  const body = res.body || `[${logSlug}]`
+  const messageId = await saveOut(contact.id, logSlug, body, res.providerSid ?? null, ok ? res.status || 'sent' : 'failed')
+  await recordEvent(contact.id, kind, { actor, data: { ...base, body, message_id: messageId, mode: 'sent', status: ok ? res.status : 'failed', error: ok ? null : res.error ?? res.status } })
+  return ok ? { ok: true, mode: 'sent', messageId, providerMessageId: res.providerSid ?? null } : { ok: false, reason: 'failed', error: res.error ?? res.status, messageId }
+}
+
 /** Free text, only inside the 24h window (replies to the owner's messages). */
 export async function sendOutreachText(
   contactId: string,

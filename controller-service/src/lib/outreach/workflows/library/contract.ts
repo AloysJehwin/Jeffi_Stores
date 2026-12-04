@@ -22,6 +22,8 @@ export interface NodeHooks {
   agent?: boolean
   /** `{{secrets.*}}` stay unrendered in the config. */
   keepSecrets?: boolean
+  /** With keepSecrets: the config fields that may hold {{secrets.*}} (the node resolves them); the editor warns about it anywhere else. */
+  secretFields?: string[]
   /** A dry run records what it would do and changes nothing. */
   sideEffect?: boolean
   /** Sends without a phone to lock (email). */
