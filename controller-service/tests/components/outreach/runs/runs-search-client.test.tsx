@@ -28,7 +28,9 @@ beforeEach(() => {
       calls.push(url)
       const body = url.includes('/runs?')
         ? { runs: url.includes('before=') ? [mk(60)] : Array.from({ length: 50 }, (_, i) => mk(i)) }
-        : { workflows: [{ id: 'w1', name: 'Intro', scope: 'outreach', archived_at: null }] }
+        : url.includes('/runs/top-failures')
+          ? { since: '2026-12-01T10:00:00Z', groups: [] }
+          : { workflows: [{ id: 'w1', name: 'Intro', scope: 'outreach', archived_at: null }] }
       return { ok: true, json: async () => body } as Response
     }),
   )
