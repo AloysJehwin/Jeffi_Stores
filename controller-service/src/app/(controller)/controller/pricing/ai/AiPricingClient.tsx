@@ -8,7 +8,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import { AI_CAPABILITY_LABEL } from '@/lib/ai/feature-labels'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
-import { AI_PRICE_COLUMNS } from './columns'
+import { AI_PRICE_COLUMNS, AI_PRICE_NUMERIC } from './columns'
 import MarginCard from '../MarginCard'
 
 const ctl = `${inputCls} h-control py-0`
@@ -126,7 +126,7 @@ export default function AiPricingClient() {
       )}
 
       {!rows ? (
-        <LoadingTable columns={AI_PRICE_COLUMNS} rows={6} />
+        <LoadingTable columns={AI_PRICE_COLUMNS} numeric={AI_PRICE_NUMERIC} rows={6} />
       ) : shown.length === 0 ? (
         <Empty msg="No prices for this capability." />
       ) : (
