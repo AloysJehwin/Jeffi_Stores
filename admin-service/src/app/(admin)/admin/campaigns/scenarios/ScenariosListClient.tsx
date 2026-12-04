@@ -105,6 +105,7 @@ export default function ScenariosListClient() {
       title: 'Delete scenario?',
       message: `"${s.name}" will be permanently deleted. This cannot be undone.`,
       confirmLabel: 'Delete',
+      variant: 'danger',
     })
     if (!ok) return
     setBusy(s.kind)
