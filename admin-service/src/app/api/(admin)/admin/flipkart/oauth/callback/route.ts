@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   const rawState = params.get('state')
   const state = rawState ? verifyAdminState(rawState) : null
   const backTo = `${await tenantAdminBase(state)}/flipkart`
-  const fail = (reason: string) => returnToAdmin(`${backTo}?connected=0&error=${reason}`)
+  const fail = (reason: string) => returnToAdmin(`${backTo}?connected=0&provider=flipkart&error=${reason}`)
   const err = params.get('error_description') || params.get('error')
   if (err) return fail(errorParam(err))
   if (!rawState || !state || state.provider !== 'flipkart_seller') return fail('bad_state')

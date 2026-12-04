@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   const rawState = params.get('state')
   const state = rawState ? verifyAdminState(rawState) : null
   const backTo = `${await tenantAdminBase(state)}/amazon-ads`
-  const fail = (reason: string) => returnToAdmin(`${backTo}?connected=0&error=${reason}`)
+  const fail = (reason: string) => returnToAdmin(`${backTo}?connected=0&provider=amazon_ads&error=${reason}`)
   const err = params.get('error_description') || params.get('error')
   if (err) return fail(errorParam(err))
   if (!state || state.provider !== 'amazon_ads') return fail('bad_state')

@@ -8,6 +8,7 @@ import IconButton from '@/components/ui/IconButton'
 import ConnectionsGear, { NotConnectedState, type ConnectionState } from '@/components/admin/ConnectionsGear'
 import MetaAppCard from '@/components/admin/MetaAppCard'
 import { ap } from '@/lib/shared/admin-path'
+import { oauthFailureText, oauthNetworkName } from '@/lib/integrations/oauth-networks'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { TrendChart, type SeriesDef } from '@/components/admin/kit/charts'
 import { PageHeader } from '@/components/admin/kit/layout'
@@ -107,15 +108,11 @@ export default function MetaAdsConsole() {
   useEffect(() => {
     const c = sp.get('connected')
     if (!c) return
-    if (c === '0')
-      setBanner({
-        ok: false,
-        text: ERRORS[sp.get('error') ?? ''] || decodeURIComponent(sp.get('error') ?? 'Sign-in failed'),
-      })
+    if (c === '0') setBanner({ ok: false, text: oauthFailureText(oauthNetworkName(sp.get('provider'), 'Meta Ads'), sp.get('error'), ERRORS) })
     else setBanner({ ok: true, text: 'Signed in with Facebook. Choose the ad account in the gear (top right).' })
     if (c === '0' || sp.get('pick')) setGearOpen(true)
     const url = new URL(window.location.href)
-    ;['connected', 'error', 'pick'].forEach(k => url.searchParams.delete(k))
+    ;['connected', 'provider', 'error', 'pick'].forEach(k => url.searchParams.delete(k))
     window.history.replaceState(null, '', url.toString())
   }, [sp])
 

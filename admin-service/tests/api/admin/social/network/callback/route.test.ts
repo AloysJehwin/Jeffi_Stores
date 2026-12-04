@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
-vi.mock('@/lib/shared/oauth-state', () => ({ verifyAdminState: vi.fn(), returnToAdmin: vi.fn() }))
+vi.mock('@/lib/shared/oauth-state', () => ({ verifyAdminState: vi.fn(), returnToAdmin: vi.fn(), stateProvider: vi.fn() }))
 vi.mock('@/lib/integrations/oauth', () => ({ tenantAdminBase: vi.fn(), errorParam: vi.fn() }))
 vi.mock('@/lib/import/jobs', () => ({ PLATFORM_TENANT_ID: 'platform' }))
 vi.mock('@/lib/integrations/own-apps', () => ({
@@ -14,7 +14,7 @@ vi.mock('@/lib/social/providers', () => ({ NETWORKS: ['x', 'gbp'], providerFor: 
 vi.mock('@/lib/social/oauth', () => ({ pkceVerifier: vi.fn(), socialRedirectUri: vi.fn() }))
 
 import { GET } from '@admin/app/api/(admin)/admin/social/network/callback/route'
-import { verifyAdminState, returnToAdmin } from '@/lib/shared/oauth-state'
+import { verifyAdminState, returnToAdmin, stateProvider } from '@/lib/shared/oauth-state'
 import { tenantAdminBase, errorParam } from '@/lib/integrations/oauth'
 import { appFieldsForTokens, appForSource } from '@/lib/integrations/own-apps'
 import { saveNetworkAccount } from '@/lib/social/accounts'
@@ -47,24 +47,27 @@ const location = (res: Response) => res.headers.get('location')
 describe('GET /api/admin/social/network/callback', () => {
   it('redirects with the provider error', async () => {
     const res = await GET(req('?state=s&error=access_denied'))
-    expect(location(res)).toBe(`${BACK}&connected=0&error=err_access_denied`)
+    expect(location(res)).toBe(`${BACK}&connected=0&network=x&error=err_access_denied`)
     expect(saveNetworkAccount).not.toHaveBeenCalled()
   })
 
   it('fails on a bad state or unknown network', async () => {
     vi.mocked(verifyAdminState).mockReturnValue(null as any)
     expect(location(await GET(req('?state=s&code=c')))).toBe(`${BACK}&connected=0&error=bad_state`)
+    // An expired state still names its network.
+    vi.mocked(stateProvider).mockReturnValue('social:gbp')
+    expect(location(await GET(req('?state=s&code=c')))).toBe(`${BACK}&connected=0&network=gbp&error=bad_state`)
     vi.mocked(verifyAdminState).mockReturnValue({ ...state, provider: 'social:tiktok' } as any)
     expect(location(await GET(req('?state=s&code=c')))).toBe(`${BACK}&connected=0&error=bad_state`)
   })
 
   it('fails when the code is missing', async () => {
-    expect(location(await GET(req('?state=s')))).toBe(`${BACK}&connected=0&error=missing_params`)
+    expect(location(await GET(req('?state=s')))).toBe(`${BACK}&connected=0&network=x&error=missing_params`)
   })
 
   it('fails when the app is not configured', async () => {
     vi.mocked(appForSource).mockResolvedValue(null as any)
-    expect(location(await GET(req('?state=s&code=c')))).toBe(`${BACK}&connected=0&error=not_configured`)
+    expect(location(await GET(req('?state=s&code=c')))).toBe(`${BACK}&connected=0&network=x&error=not_configured`)
   })
 
   it('saves the account with its single target chosen', async () => {
@@ -90,7 +93,7 @@ describe('GET /api/admin/social/network/callback', () => {
 
   it('redirects with the error when the code exchange fails', async () => {
     oauth.exchange.mockRejectedValue(new Error('badcode'))
-    expect(location(await GET(req('?state=s&code=c')))).toBe(`${BACK}&connected=0&error=err_badcode`)
+    expect(location(await GET(req('?state=s&code=c')))).toBe(`${BACK}&connected=0&network=x&error=err_badcode`)
     expect(saveNetworkAccount).not.toHaveBeenCalled()
   })
 })

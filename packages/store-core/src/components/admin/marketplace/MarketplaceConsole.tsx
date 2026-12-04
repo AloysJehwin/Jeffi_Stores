@@ -14,6 +14,7 @@ import { EmptyState, ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
+import { oauthFailureText, oauthNetworkName } from '@/lib/integrations/oauth-networks'
 import type { MarketplaceConnectionStatus } from '@/lib/marketplace/connection-route'
 import AjioReportImport from './AjioReportImport'
 import ConnectPanel, { modeBadge } from './ConnectPanel'
@@ -99,8 +100,7 @@ export default function MarketplaceConsole({ channel }: { channel: Channel }) {
     signInReported.current = true
     if (connected === '1') toast.result({ ok: true, text: `${info.title} connected.` })
     else {
-      const error = sp.get('error') ?? ''
-      toast.error(SIGN_IN_ERRORS[error] || error || 'Sign-in failed.')
+      toast.error(oauthFailureText(oauthNetworkName(sp.get('provider'), info.title), sp.get('error'), SIGN_IN_ERRORS))
       setGearOpen(true)
     }
   }, [sp, info.title, toast])
