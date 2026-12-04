@@ -305,6 +305,15 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
   'ai.translate': { config: { text: 'Hello', language: 'Hindi' }, happy: out('ok'), env: { ai: 'नमस्ते' }, e2e: { ai: 'नमस्ते', outcomes: portOut('ok'), status: ['completed'] } },
   'ai.sentiment': { config: { text: 'Great service' }, happy: out('positive'), env: { ai: 'positive' }, e2e: { ai: 'positive', outcomes: portOut('positive'), status: ['completed'] } },
   'ai.generate': { config: { prompt: 'Thank them for ordering' }, happy: out('ok'), env: { ai: 'Thank you for ordering!' }, e2e: { ai: 'Thank you for ordering!', outcomes: portOut('ok'), status: ['completed'] } },
+  // WP4.4: AI depth. With no tools the agent answers straight from the gateway; the tool loop has its own unit tests.
+  'ai.tool_agent': {
+    config: { instruction: 'You are the support agent of a store.', message: 'Where is my order?' },
+    happy: out('done'),
+    env: { ai: 'It ships tomorrow.' },
+    e2e: { ai: 'It ships tomorrow.', outcomes: portOut('done'), status: ['completed'] },
+  },
+  'memory.read': { config: { key: 'support' }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'memory.write': { config: { text: 'Where is my order JS-1?', key: 'support' }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
 
   'whatsapp.media': {
     config: { mediaKind: 'image', url: 'https://cdn.example.com/menu.jpg', caption: 'Our menu' },

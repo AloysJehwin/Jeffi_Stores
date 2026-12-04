@@ -1,4 +1,5 @@
-import { agentRouter, agentTeam } from './agents'
+import { agentRouter, agentTeam, aiToolAgent } from './agents'
+import { MEMORY_EXECUTORS } from './memory'
 import { aiExtract, aiGenerate, aiSentiment, aiSummarize, aiTranslate } from './ai'
 import { emailSend, notifyStaff, whatsappButtons, whatsappMedia } from './channels'
 import { aiAnswer, aiDecide, aiModerate, aiScore } from './ai-extra'
@@ -32,6 +33,8 @@ import { waitWebhook, webhookRespond } from './webhook'
 export const NODE_EXECUTORS: Record<string, NodeExecutor> = {
   ...TRIGGER_NODES,
   ...CALLABLE_EXECUTORS,
+  ...MEMORY_EXECUTORS,
+  'ai.tool_agent': aiToolAgent,
   'whatsapp.template': whatsappTemplate,
   'whatsapp.text': whatsappText,
   'sms.template': smsTemplate,

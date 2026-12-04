@@ -8,6 +8,7 @@ import { FLOW_NODES } from './node-manifest/flow'
 import { INTEGRATION_NODES } from './node-manifest/integration'
 import { LIST_NODES } from './node-manifest/lists'
 import { LOGIC_NODES } from './node-manifest/logic'
+import { MEMORY_NODES } from './node-manifest/memory'
 import { MESSAGE_NODES } from './node-manifest/messages'
 import { PARALLEL_NODES } from './node-manifest/parallel'
 import { PEOPLE_NODES } from './node-manifest/people'
@@ -36,6 +37,7 @@ export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
   ...DATA_NODES,
   ...LIST_NODES,
   ...AI_NODES,
+  ...MEMORY_NODES,
   ...PEOPLE_NODES,
   ...STORE_NODES,
   ...SHOWCASE_NODES,
