@@ -65,3 +65,6 @@ CREATE INDEX IF NOT EXISTS idx_workflow_runs_resume_token ON public.workflow_run
 -- WP2.1: parallel branches and Merge
 CREATE INDEX IF NOT EXISTS idx_workflow_run_branches_run ON public.workflow_run_branches (run_id, status);
 CREATE INDEX IF NOT EXISTS idx_workflow_run_branches_wait ON public.workflow_run_branches (status) WHERE status = 'waiting';
+
+-- WP4.2: workflow insights
+CREATE INDEX IF NOT EXISTS idx_workflow_stats_daily_day ON public.workflow_stats_daily (day);
