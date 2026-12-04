@@ -1,5 +1,6 @@
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { AdapterUnavailableError, eventKey, type PushEvent } from './adapter'
+import { rollupStatus } from './mapping'
 import type { MarketStatus, NormalizedLine, NormalizedOrder, ReturnStatus } from './types'
 
 // The calls Myntra makes on a seller's system ("Outbound" in the V4 collection), turned into order
@@ -93,7 +94,10 @@ const unmapped = (what: string) => new AdapterUnavailableError('myntra', `Myntra
 interface ContextLine {
   lineId: string
   sku: string
+  /** Every unit on the line, cancelled ones included: line events cover units by index. */
   quantity: number
+  /** Units not cancelled or rejected. */
+  liveQuantity?: number
   unitPrice: number
   unitTax: number | null
   status: MarketStatus | null
@@ -136,18 +140,25 @@ export function parseMyntraPush(input: unknown): PushEvent[] {
   ]
 }
 
+/** A line stands where its least advanced live unit does; it is gone only when every unit is. */
+export function contextLine({ statuses, ...line }: Omit<ContextLine, 'status' | 'liveQuantity'> & { statuses: (MarketStatus | null)[] }): ContextLine {
+  const cancelled = statuses.filter(s => s === 'cancelled' || s === 'rejected').length
+  return { ...line, liveQuantity: line.quantity - cancelled, status: rollupStatus(statuses) }
+}
+
 async function loadContext(externalOrderId: string, packetId: string | null, returnId: string | null): Promise<MyntraContext | null> {
   const o = await queryOne<{ id: string; status: MarketStatus; total: number | null; raw: Obj | null }>(
     `SELECT id, status, order_total::float8 AS total, raw FROM marketplace_orders WHERE channel = 'myntra' AND external_order_id = $1`,
     [externalOrderId]
   )
   if (!o) return null
-  const lines = await queryMany<ContextLine>(
+  const rows = await queryMany<Omit<ContextLine, 'status' | 'liveQuantity'> & { statuses: (MarketStatus | null)[] }>(
     `SELECT external_line_id AS "lineId", min(sku) AS sku, count(*)::int AS quantity, max(unit_price)::float8 AS "unitPrice",
-            max(unit_tax)::float8 AS "unitTax", min(status) AS status
+            max(unit_tax)::float8 AS "unitTax", array_agg(status ORDER BY unit_index) AS statuses
        FROM marketplace_order_items WHERE marketplace_order_id = $1 GROUP BY external_line_id ORDER BY external_line_id`,
     [o.id]
   )
+  const lines = rows.map(contextLine)
   const packet = packetId
     ? await queryOne<{ line_ids: string[] }>(`SELECT line_ids FROM marketplace_shipments WHERE marketplace_order_id = $1 AND packet_id = $2 LIMIT 1`, [o.id, packetId])
     : null
@@ -332,7 +343,7 @@ function returnedLines(ctx: MyntraContext, body: Obj): string[] {
       if (wanted <= 0) break
       if (l.sku !== str(item.sku) || !inPacket(l) || taken.includes(l.lineId)) continue
       taken.push(l.lineId)
-      wanted -= l.quantity
+      wanted -= l.liveQuantity ?? l.quantity
     }
   }
   // Items we can't match must not read as "the whole order": that would restock everything.
