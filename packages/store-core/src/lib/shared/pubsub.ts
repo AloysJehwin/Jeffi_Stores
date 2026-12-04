@@ -20,7 +20,12 @@ function realRedis(): any | null {
 
 function ensureSubscriber(r: any): any {
   if (subscriber) return subscriber
-  subscriber = r.duplicate()
+  // It holds the subscriptions, so it never gives up and queues them until it is connected.
+  subscriber = r.duplicate({
+    maxRetriesPerRequest: null,
+    enableOfflineQueue: true,
+    retryStrategy: (times: number) => Math.min(times * 200, 5000),
+  })
   subscriber.on('error', () => {})
   subscriber.on('message', (channel: string, raw: string) => {
     try {
