@@ -30,7 +30,7 @@ describe('SheetsExport', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalled())
     const sent = JSON.parse(String(fetchMock.mock.calls.find(c => c[1]?.method === 'POST')![1].body))
     expect(sent).toMatchObject({ mode: 'new', options: { columns: ['a'] } })
-    expect(screen.getByRole('button', { name: /Refresh sheet/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Refresh sheet/ })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Open sheet/ })).toHaveAttribute('href', sheet.url)
   })
 })
