@@ -65,7 +65,7 @@ export default function CustomersMobileList({ customers, backUrl }: Props) {
               >
                 <span className={`absolute left-0 top-0 bottom-0 w-1 ${healthBarColor(score)}`} aria-hidden="true" />
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="text-sm font-semibold text-foreground truncate">{fullName(customer)}</span>
+                  <span className="text-sm font-semibold text-foreground truncate" title={fullName(customer)}>{fullName(customer)}</span>
                   <div className="flex items-center gap-1.5 shrink-0">
                     {score != null && (
                       <span className={`${badgeCls(healthTone(score))} font-bold tabular-nums`}>{score}</span>
@@ -74,7 +74,7 @@ export default function CustomersMobileList({ customers, backUrl }: Props) {
                     <StatusChip c={customer} />
                   </div>
                 </div>
-                <p className="text-xs text-foreground-muted truncate">{customer.email}</p>
+                <p className="text-xs text-foreground-muted truncate" title={customer.email}>{customer.email}</p>
                 {customer.tags && customer.tags.length > 0 && (
                   <div className="flex flex-wrap gap-1 mt-2">
                     {customer.tags.slice(0, 4).map((tag: string) => (
