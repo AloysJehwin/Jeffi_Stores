@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "9669b7c9d12f898294bb56b378845f9090006dea3eafdc78ec217c51390c463c",
+ "manifestHash": "e6bfd73af079652e508e04ef6be9eceb8f174b98131305f4159564ad62a230e5",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -2461,12 +2461,7 @@
       "format": "uuid"
      },
      "action": {
-      "type": "string",
-      "enum": [
-       "receive",
-       "qc_pass",
-       "qc_fail"
-      ]
+      "type": "string"
      },
      "note": {
       "type": "string",
@@ -3041,9 +3036,41 @@
    "file": "admin-service/src/app/api/(admin)/admin/amazon/console/route.ts",
    "pathParams": [],
    "query": [
-    "tab"
+    "bucket",
+    "q",
+    "scope",
+    "tab",
+    "view"
    ],
    "queryParams": [
+    {
+     "name": "bucket",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "new",
+       "to_pack",
+       "rtd",
+       "shipped",
+       "closed"
+      ]
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "scope",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "all"
+      ]
+     }
+    },
     {
      "name": "tab",
      "schema": {
@@ -3060,6 +3087,17 @@
        "alerts",
        "changes",
        "runs"
+      ]
+     }
+    },
+    {
+     "name": "view",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "returns",
+       "orders",
+       "overview"
       ]
      }
     }
@@ -3376,6 +3414,48 @@
    "noBody": true,
    "summary": "Import (amazon orders)",
    "command": "amazon-orders import"
+  },
+  {
+   "id": "admin POST /api/admin/amazon/returns/action",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/amazon/returns/action",
+   "gatewayPath": "/v1/admin/amazon/returns/action",
+   "file": "admin-service/src/app/api/(admin)/admin/amazon/returns/action/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "amazon_orders:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "amazon_orders:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "action": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 500
+     }
+    },
+    "required": [
+     "id",
+     "action"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Submit action (amazon returns)",
+   "command": "amazon-returns action"
   },
   {
    "id": "admin POST /api/admin/amazon/stock/push",
@@ -15680,12 +15760,7 @@
       "format": "uuid"
      },
      "action": {
-      "type": "string",
-      "enum": [
-       "receive",
-       "qc_pass",
-       "qc_fail"
-      ]
+      "type": "string"
      },
      "note": {
       "type": "string",
@@ -15769,6 +15844,28 @@
    "bodyContentType": "multipart/form-data",
    "summary": "A settlement report: preview with the saved column mapping, or commit=1 to import.",
    "command": "flipkart-settlements import"
+  },
+  {
+   "id": "admin POST /api/admin/flipkart/settlements/pull",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/flipkart/settlements/pull",
+   "gatewayPath": "/v1/admin/flipkart/settlements/pull",
+   "file": "admin-service/src/app/api/(admin)/admin/flipkart/settlements/pull/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "flipkart:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "flipkart:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Collects the Flipkart settlement report asked for earlier, else asks for a new one.",
+   "command": "flipkart-settlements pull"
   },
   {
    "id": "admin GET /api/admin/flipkart/stock",
@@ -21658,7 +21755,7 @@
     "social:write"
    ],
    "guard": "auth",
-   "platform": null,
+   "platform": "owner",
    "body": null,
    "summary": "Get meta app (integrations)",
    "command": "integrations meta-app"
@@ -21682,7 +21779,7 @@
     "social:write"
    ],
    "guard": "auth",
-   "platform": null,
+   "platform": "owner",
    "body": {
     "type": "object",
     "properties": {
@@ -21756,7 +21853,7 @@
     "social:write"
    ],
    "guard": "auth",
-   "platform": null,
+   "platform": "owner",
    "body": null,
    "noBody": true,
    "summary": "Delete meta app (integrations)",
@@ -21807,7 +21904,7 @@
    "scopeSource": null,
    "scopes": [],
    "guard": "auth",
-   "platform": null,
+   "platform": "owner",
    "body": {
     "type": "object",
     "properties": {
@@ -21870,7 +21967,7 @@
    "scopeSource": null,
    "scopes": [],
    "guard": "auth",
-   "platform": null,
+   "platform": "owner",
    "body": null,
    "noBody": true,
    "summary": "Back to the platform app. Connections made with the own app keep working until they are reconnected.",
@@ -30454,12 +30551,7 @@
       "format": "uuid"
      },
      "action": {
-      "type": "string",
-      "enum": [
-       "receive",
-       "qc_pass",
-       "qc_fail"
-      ]
+      "type": "string"
      },
      "note": {
       "type": "string",
@@ -41894,7 +41986,12 @@
    "scope": "quick_scan:write",
    "scopeSource": "literal",
    "scopes": [
-    "quick_scan:write"
+    "inventory:write",
+    "invoices:write",
+    "labels:write",
+    "orders:write",
+    "quick_scan:write",
+    "quotations:write"
    ],
    "guard": "auth",
    "platform": null,
@@ -41908,7 +42005,7 @@
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "POST /api/admin/scan/resolve { code: string } Resolves a scanned string to a product, variant, or a single serialized unit. Match priority: product SKU → variant SKU → product barcode → product/variant GTIN → serial number.",
+   "summary": "POST /api/admin/scan/resolve { code: string } Resolves a scanned string to a product, variant, or a single serialized unit.",
    "command": "scan resolve"
   },
   {
@@ -51007,6 +51104,9 @@
        "open",
        "closed"
       ]
+     },
+     "unread": {
+      "type": "boolean"
      }
     }
    },
@@ -51458,6 +51558,45 @@
    "bodyContentType": "multipart/form-data",
    "summary": "An agent's upload for a reply, kept in the chat's Drive folder.",
    "command": "whatsapp-chats attachments"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/block",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/block",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/block",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/block/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "blocked": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "blocked"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Block or unblock the chat's contact on the store's WhatsApp number.",
+   "command": "whatsapp-chats block"
   },
   {
    "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/brochure",
@@ -51957,6 +52096,61 @@
    "bodyContentType": "application/json",
    "summary": "Send one as a short link with the inbox's UTM tags. Window open only (409 window_closed).",
    "command": "whatsapp-chats links-create"
+  },
+  {
+   "id": "admin GET /api/admin/whatsapp/chats/{sessionId}/media",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/media",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/media",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/media/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "before",
+    "kind",
+    "limit"
+   ],
+   "queryParams": [
+    {
+     "name": "before",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "kind",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "media",
+       "docs",
+       "links"
+      ]
+     }
+    },
+    {
+     "name": "limit",
+     "schema": {
+      "type": "number"
+     }
+    }
+   ],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "The info pane's Media / Docs / Links: ?kind=media|docs|links&before=<ISO>&limit=.",
+   "command": "whatsapp-chats media"
   },
   {
    "id": "admin GET /api/admin/whatsapp/chats/{sessionId}/messages",
@@ -52522,6 +52716,42 @@
    "command": "whatsapp-chats rewards"
   },
   {
+   "id": "admin GET /api/admin/whatsapp/chats/{sessionId}/search",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/search",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/search",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/search/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "q"
+   ],
+   "queryParams": [
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Find messages inside this contact's thread: ?q= (2 to 100 characters).",
+   "command": "whatsapp-chats search"
+  },
+  {
    "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/sell",
    "host": "admin",
    "method": "POST",
@@ -52914,6 +53144,125 @@
    "command": "whatsapp-chats send"
   },
   {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/share",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/share",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/share",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/share/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "location",
+        "type": "string"
+       },
+       "lat": {
+        "type": "number",
+        "minimum": -90,
+        "maximum": 90
+       },
+       "lng": {
+        "type": "number",
+        "minimum": -180,
+        "maximum": 180
+       },
+       "name": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 1000
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "address": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 1000
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "type",
+       "lat",
+       "lng"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "contacts",
+        "type": "string"
+       },
+       "contacts": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 100
+          },
+          "phones": {
+           "type": "array",
+           "items": {
+            "type": "string",
+            "pattern": "^\\+?\\d{5,20}$"
+           },
+           "minItems": 1,
+           "maxItems": 5
+          }
+         },
+         "required": [
+          "name",
+          "phones"
+         ]
+        },
+        "minItems": 1,
+        "maxItems": 5
+       }
+      },
+      "required": [
+       "type",
+       "contacts"
+      ]
+     }
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Send a location pin or contact cards into the chat (24 h window open).",
+   "command": "whatsapp-chats share"
+  },
+  {
    "id": "admin GET /api/admin/whatsapp/chats/{sessionId}/statement",
    "host": "admin",
    "method": "GET",
@@ -53112,6 +53461,34 @@
    "bodyContentType": "application/json",
    "summary": "Send an approved WhatsApp template into the chat (works outside the 24 h window).",
    "command": "whatsapp-chats template"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/chats/{sessionId}/typing",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/chats/{sessionId}/typing",
+   "gatewayPath": "/v1/admin/whatsapp/chats/{sessionId}/typing",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/chats/[sessionId]/typing/route.ts",
+   "pathParams": [
+    {
+     "name": "sessionId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Sends \"typing…\" on the customer's newest message while the agent types; passive so it doesn't count as presence.",
+   "command": "whatsapp-chats typing"
   },
   {
    "id": "admin GET /api/admin/whatsapp/commerce",
@@ -53621,6 +53998,137 @@
    "command": "whatsapp-profile photo"
   },
   {
+   "id": "admin GET /api/admin/whatsapp/quick-replies",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/whatsapp/quick-replies",
+   "gatewayPath": "/v1/admin/whatsapp/quick-replies",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/quick-replies/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "The team's saved replies (/shortcut in the composer).",
+   "command": "whatsapp-quick-replies list"
+  },
+  {
+   "id": "admin POST /api/admin/whatsapp/quick-replies",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/whatsapp/quick-replies",
+   "gatewayPath": "/v1/admin/whatsapp/quick-replies",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/quick-replies/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "shortcut": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{1,32}$"
+     },
+     "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+     }
+    },
+    "required": [
+     "shortcut",
+     "body"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Create a quick reply (whatsapp)",
+   "command": "whatsapp-quick-replies create"
+  },
+  {
+   "id": "admin PATCH /api/admin/whatsapp/quick-replies/{id}",
+   "host": "admin",
+   "method": "PATCH",
+   "path": "/api/admin/whatsapp/quick-replies/{id}",
+   "gatewayPath": "/v1/admin/whatsapp/quick-replies/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/quick-replies/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "shortcut": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{1,32}$"
+     },
+     "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "Update a quick reply (whatsapp)",
+   "command": "whatsapp-quick-replies update"
+  },
+  {
+   "id": "admin DELETE /api/admin/whatsapp/quick-replies/{id}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/whatsapp/quick-replies/{id}",
+   "gatewayPath": "/v1/admin/whatsapp/quick-replies/{id}",
+   "file": "admin-service/src/app/api/(admin)/admin/whatsapp/quick-replies/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "whatsapp:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "whatsapp:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete a quick reply (whatsapp)",
+   "command": "whatsapp-quick-replies delete"
+  },
+  {
    "id": "admin POST /api/admin/whatsapp/send-document",
    "host": "admin",
    "method": "POST",
@@ -53735,6 +54243,50 @@
      "followUpHours": {
       "type": "integer",
       "minimum": 0
+     },
+     "greeting": {
+      "type": "object",
+      "properties": {
+       "enabled": {
+        "type": "boolean"
+       },
+       "text": {
+        "type": "string",
+        "maxLength": 1000
+       },
+       "idleDays": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 365
+       }
+      },
+      "required": [
+       "enabled",
+       "text",
+       "idleDays"
+      ]
+     },
+     "away": {
+      "type": "object",
+      "properties": {
+       "enabled": {
+        "type": "boolean"
+       },
+       "text": {
+        "type": "string",
+        "maxLength": 1000
+       },
+       "cooldownHours": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 168
+       }
+      },
+      "required": [
+       "enabled",
+       "text",
+       "cooldownHours"
+      ]
      }
     },
     "required": [
@@ -57678,6 +58230,9 @@
         ]
        }
       }
+     },
+     "dry": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -58784,15 +59339,53 @@
    "gatewayPath": "/v1/platform/ecom/outreach/workflows",
    "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/route.ts",
    "pathParams": [],
-   "query": [],
-   "queryParams": [],
+   "query": [
+    "archived",
+    "folder",
+    "q",
+    "tag"
+   ],
+   "queryParams": [
+    {
+     "name": "archived",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    },
+    {
+     "name": "folder",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string",
+      "description": "Matches the name, slug, description or a tag."
+     }
+    },
+    {
+     "name": "tag",
+     "schema": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "A workflow must carry every tag listed."
+     }
+    }
+   ],
    "scope": "ecom_outreach:read",
    "scopeSource": "path",
    "scopes": [],
    "guard": "delegated",
    "platform": "admin",
    "body": null,
-   "summary": "GET → { workflows } with per-status run counts.",
+   "summary": "GET ?tag=a&tag=b&folder=name (folder= with no value: none)&q=text&archived=1 → { workflows, facets: { tags, folders } } with per-status run counts; facets are the tags and folders in use in the same (archived or live) view.",
    "command": "platform outreach-workflows list"
   },
   {
@@ -58844,6 +59437,56 @@
    "bodyContentType": "application/json",
    "summary": "POST { name, description?, audience?, templateKey? } → { workflow }",
    "command": "platform outreach-workflows create"
+  },
+  {
+   "id": "platform PATCH /api/admin/ecom/outreach/workflows",
+   "host": "platform",
+   "method": "PATCH",
+   "path": "/api/admin/ecom/outreach/workflows",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 60
+      },
+      "maxItems": 40
+     },
+     "folder": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "PATCH { id, tags?, folder? } → { workflow }: the list's labels, cleaned and capped (20 tags of 32 characters, a 60-character folder; folder null or '' clears it). Not a draft write.",
+   "command": "platform outreach-workflows bulk-update"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/workflows/{id}",
@@ -59193,6 +59836,140 @@
    "command": "platform outreach-workflows export"
   },
   {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/{id}/listen",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/listen",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/listen",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/listen/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "Get listen for a workflow",
+   "command": "platform outreach-workflows listen"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/{id}/listen",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/listen",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/listen",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/listen/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "noBody": true,
+   "summary": "Submit listen for a workflow",
+   "command": "platform outreach-workflows listen-create"
+  },
+  {
+   "id": "platform DELETE /api/admin/ecom/outreach/workflows/{id}/listen",
+   "host": "platform",
+   "method": "DELETE",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/listen",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/listen",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/listen/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "noBody": true,
+   "summary": "Delete listen for a workflow",
+   "command": "platform outreach-workflows listen-delete"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/{id}/nodes/{nodeId}/test",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/nodes/{nodeId}/test",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/nodes/{nodeId}/test",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/nodes/[nodeId]/test/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    },
+    {
+     "name": "nodeId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "runId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "scope": {
+      "type": "object",
+      "properties": {
+       "trigger": {
+        "type": "object",
+        "additionalProperties": {}
+       },
+       "vars": {
+        "type": "object",
+        "additionalProperties": {}
+       },
+       "nodes": {
+        "type": "object",
+        "additionalProperties": {}
+       }
+      }
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { runId?, scope?: { trigger, vars, nodes } } → { port, output, logs } (+ `error`, `wait` or `unavailable` when the node failed, would wait, or can't be tested alone).",
+   "command": "platform outreach-workflows-nodes test"
+  },
+  {
    "id": "platform POST /api/admin/ecom/outreach/workflows/{id}/publish",
    "host": "platform",
    "method": "POST",
@@ -59226,6 +60003,32 @@
    "bodyContentType": "application/json",
    "summary": "POST { note? } → { workflow, version, unchanged? }: freezes the draft as the next version (201); a draft equal to the current version returns it with unchanged: true (200). An invalid graph is refused with the issues.",
    "command": "platform outreach-workflows publish"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/{id}/restore",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/restore",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/restore",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/restore/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "noBody": true,
+   "summary": "POST → { workflow }: an archived workflow back in the list, paused (its cancelled runs stay cancelled).",
+   "command": "platform outreach-workflows restore"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/workflows/{id}/runs",
@@ -59352,6 +60155,47 @@
    "command": "platform outreach-workflows-runs inputs"
   },
   {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/{id}/sample",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/sample",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/sample",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/sample/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "list",
+    "runId"
+   ],
+   "queryParams": [
+    {
+     "name": "list",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "runId",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET ?list=1 → { runs: last 20 of this workflow }; GET ?runId= (default: the latest test run, else the latest run) → { run, context, contact, steps } trimmed to the nodes of the workflow's graph, outputs capped at about 1 MB in all.",
+   "command": "platform outreach-workflows sample"
+  },
+  {
    "id": "platform POST /api/admin/ecom/outreach/workflows/{id}/status",
    "host": "platform",
    "method": "POST",
@@ -59422,6 +60266,338 @@
    "noBody": true,
    "summary": "POST → { workflow, validation }: copies a published version back into the draft.",
    "command": "platform outreach-workflows-versions restore"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/connections",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/connections",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/connections",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/connections/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "Connections (WP4.1): named HTTP auth for http.request. Answers carry the secret NAMES and whether each is set, never a value. GET → { connections }.",
+   "command": "platform outreach-workflows-connections list"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/connections",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/connections",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/connections",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/connections/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "header",
+       "bearer",
+       "basic",
+       "query",
+       "hmac",
+       "oauth2_client_credentials"
+      ]
+     },
+     "name": {
+      "type": "string"
+     },
+     "secretNames": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "settings": {
+      "type": "object",
+      "properties": {
+       "baseUrl": {
+        "type": "string",
+        "examples": [
+         ""
+        ]
+       },
+       "headerName": {
+        "type": "string",
+        "examples": [
+         ""
+        ]
+       },
+       "queryName": {
+        "type": "string"
+       },
+       "tokenUrl": {
+        "type": "string",
+        "examples": [
+         ""
+        ]
+       },
+       "scope": {
+        "type": "string"
+       },
+       "hmacAlgorithm": {
+        "type": "string",
+        "enum": [
+         "sha256",
+         "sha512",
+         "sha1"
+        ],
+        "default": "sha256"
+       },
+       "hmacHeader": {
+        "type": "string",
+        "examples": [
+         ""
+        ]
+       },
+       "hmacEncoding": {
+        "type": "string",
+        "enum": [
+         "hex",
+         "base64"
+        ],
+        "default": "hex"
+       },
+       "hmacPrefix": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "baseUrl",
+       "headerName",
+       "tokenUrl",
+       "hmacHeader"
+      ]
+     }
+    },
+    "required": [
+     "kind",
+     "secretNames"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "POST { name, kind, secretNames, settings? } → 201 { connection }.",
+   "command": "platform outreach-workflows-connections create"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/connections/{id}",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/connections/{id}",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/connections/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/connections/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET → { connection, usedBy }: the workflows whose draft or published graph has an http.request node on it.",
+   "command": "platform outreach-workflows-connections get"
+  },
+  {
+   "id": "platform PUT /api/admin/ecom/outreach/workflows/connections/{id}",
+   "host": "platform",
+   "method": "PUT",
+   "path": "/api/admin/ecom/outreach/workflows/connections/{id}",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/connections/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/connections/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "header",
+       "bearer",
+       "basic",
+       "query",
+       "hmac",
+       "oauth2_client_credentials"
+      ]
+     },
+     "name": {
+      "type": "string"
+     },
+     "secretNames": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "settings": {
+      "type": "object",
+      "properties": {
+       "baseUrl": {
+        "type": "string",
+        "examples": [
+         ""
+        ]
+       },
+       "headerName": {
+        "type": "string",
+        "examples": [
+         ""
+        ]
+       },
+       "queryName": {
+        "type": "string"
+       },
+       "tokenUrl": {
+        "type": "string",
+        "examples": [
+         ""
+        ]
+       },
+       "scope": {
+        "type": "string"
+       },
+       "hmacAlgorithm": {
+        "type": "string",
+        "enum": [
+         "sha256",
+         "sha512",
+         "sha1"
+        ],
+        "default": "sha256"
+       },
+       "hmacHeader": {
+        "type": "string",
+        "examples": [
+         ""
+        ]
+       },
+       "hmacEncoding": {
+        "type": "string",
+        "enum": [
+         "hex",
+         "base64"
+        ],
+        "default": "hex"
+       },
+       "hmacPrefix": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "baseUrl",
+       "headerName",
+       "tokenUrl",
+       "hmacHeader"
+      ]
+     }
+    },
+    "required": [
+     "kind",
+     "secretNames"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "PUT { name?, kind?, secretNames?, settings? } → { connection }.",
+   "command": "platform outreach-workflows-connections update"
+  },
+  {
+   "id": "platform DELETE /api/admin/ecom/outreach/workflows/connections/{id}",
+   "host": "platform",
+   "method": "DELETE",
+   "path": "/api/admin/ecom/outreach/workflows/connections/{id}",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/connections/{id}",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/connections/[id]/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "noBody": true,
+   "summary": "DELETE → { ok }; 409 while a published, active workflow uses it.",
+   "command": "platform outreach-workflows-connections delete"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/connections/{id}/test",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/connections/{id}/test",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/connections/{id}/test",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/connections/[id]/test/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "maxLength": 2000
+     }
+    },
+    "additionalProperties": false
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { url? } → { ok, status, ms, bodyExcerpt, error? }: a GET to the URL (or the base URL) with the auth applied. The URL is vetted like an http.request node's (https, public addresses); the excerpt is redacted.",
+   "command": "platform outreach-workflows-connections test"
   },
   {
    "id": "platform POST /api/admin/ecom/outreach/workflows/import",
@@ -59675,6 +60851,42 @@
    "command": "platform outreach-workflows import"
   },
   {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/insights",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/insights",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/insights",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/insights/route.ts",
+   "pathParams": [],
+   "query": [
+    "days",
+    "workflowId"
+   ],
+   "queryParams": [
+    {
+     "name": "days",
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "workflowId",
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET ?workflowId&days=7|30|90 → { insights }: the daily series, totals, slowest nodes, common errors and the worker's health.",
+   "command": "platform outreach-workflows insights"
+  },
+  {
    "id": "platform GET /api/admin/ecom/outreach/workflows/options",
    "host": "platform",
    "method": "GET",
@@ -59709,7 +60921,7 @@
    "guard": "delegated",
    "platform": "admin",
    "body": null,
-   "summary": "GET ?workflowId&status&source&test=1|0&executionId&from&to&q&before&limit → { runs } for the run search.",
+   "summary": "GET ?workflowId&status&source&test=1|0&dry=1|0&executionId&from&to&q&node&failedNode&errorCode&error&tag&meta.<key>=<value>&before&limit → { runs } for the run search.",
    "command": "platform outreach-workflows-runs list"
   },
   {
@@ -59764,6 +60976,56 @@
    "command": "platform outreach-workflows-runs delete"
   },
   {
+   "id": "platform PUT /api/admin/ecom/outreach/workflows/runs/{runId}/annotation",
+   "host": "platform",
+   "method": "PUT",
+   "path": "/api/admin/ecom/outreach/workflows/runs/{runId}/annotation",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/runs/{runId}/annotation",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/runs/[runId]/annotation/route.ts",
+   "pathParams": [
+    {
+     "name": "runId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2000
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 60
+      },
+      "maxItems": 30
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "PUT { note?, tags? } → { annotation }: sets the run's note and tags (both empty clears them). An annotated run is kept past retention.",
+   "command": "platform outreach-workflows-runs annotation"
+  },
+  {
    "id": "platform POST /api/admin/ecom/outreach/workflows/runs/{runId}/decision",
    "host": "platform",
    "method": "POST",
@@ -59814,6 +61076,31 @@
    "bodyContentType": "application/json",
    "summary": "POST { nodeId, decision: 'approve' | 'reject' | 'done', note? } → decides the run's pending step: a Human approval node takes approve (counts one) or reject (ends it at once), an Assign a task node takes done.",
    "command": "platform outreach-workflows-runs decision"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/runs/{runId}/extras",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/runs/{runId}/extras",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/runs/{runId}/extras",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/runs/[runId]/extras/route.ts",
+   "pathParams": [
+    {
+     "name": "runId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET → { annotation, meta, events, branches } for the run page: the annotation, saved meta, inbox events (phones masked) and parallel branches.",
+   "command": "platform outreach-workflows-runs extras"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/workflows/runs/{runId}/logs",
@@ -59884,6 +61171,263 @@
    "command": "platform outreach-workflows-runs rerun"
   },
   {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/runs/{runId}/simulate",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/runs/{runId}/simulate",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/runs/{runId}/simulate",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/runs/[runId]/simulate/route.ts",
+   "pathParams": [
+    {
+     "name": "runId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET → { nodeId, nodeType, label, event, ports } for a waiting dry run: the exits a simulation can take.",
+   "command": "platform outreach-workflows-runs simulate"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/runs/{runId}/simulate",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/runs/{runId}/simulate",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/runs/{runId}/simulate",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/runs/[runId]/simulate/route.ts",
+   "pathParams": [
+    {
+     "name": "runId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "nodeId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "port": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+     },
+     "payload": {
+      "type": "object",
+      "additionalProperties": {}
+     }
+    },
+    "required": [
+     "nodeId",
+     "port"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { nodeId, port, payload? } → resumes the dry run's waiting node by that exit, as if its event had come (the payload is merged into the node's output: { text } for a reply, whatever the next steps read).",
+   "command": "platform outreach-workflows-runs simulate-create"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/runs/bulk",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/runs/bulk",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/runs/bulk",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/runs/bulk/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "filters": {
+      "type": "object",
+      "properties": {
+       "workflowId": {
+        "type": "string"
+       },
+       "executionId": {
+        "type": "string"
+       },
+       "status": {
+        "type": "string",
+        "enum": [
+         "running",
+         "waiting",
+         "completed",
+         "failed",
+         "cancelled"
+        ]
+       },
+       "source": {
+        "type": "string",
+        "enum": [
+         "manual",
+         "list",
+         "event",
+         "webhook",
+         "test",
+         "schedule",
+         "message"
+        ]
+       },
+       "test": {
+        "type": "string",
+        "enum": [
+         "1",
+         "0"
+        ]
+       },
+       "dry": {
+        "type": "string",
+        "enum": [
+         "1",
+         "0"
+        ]
+       },
+       "from": {
+        "type": "string",
+        "maxLength": 40
+       },
+       "to": {
+        "type": "string",
+        "maxLength": 40
+       },
+       "q": {
+        "type": "string",
+        "maxLength": 100
+       },
+       "node": {
+        "type": "string",
+        "maxLength": 64
+       },
+       "failedNode": {
+        "type": "string",
+        "maxLength": 64
+       },
+       "errorCode": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "error": {
+        "type": "string",
+        "maxLength": 100
+       },
+       "tag": {
+        "type": "string",
+        "maxLength": 30
+       },
+       "meta": {
+        "type": "object",
+        "properties": {
+         "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+         },
+         "value": {
+          "type": "string",
+          "maxLength": 200
+         }
+        },
+        "required": [
+         "key",
+         "value"
+        ]
+       }
+      }
+     },
+     "action": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "const": "rerun",
+          "type": "string"
+         },
+         "version": {
+          "type": "string",
+          "enum": [
+           "original",
+           "latest"
+          ]
+         }
+        },
+        "required": [
+         "kind"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "const": "cancel",
+          "type": "string"
+         }
+        },
+        "required": [
+         "kind"
+        ]
+       }
+      ]
+     },
+     "confirm": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "filters",
+     "action"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { filters, action: { kind: 'rerun', version? } | { kind: 'cancel' }, confirm? } → { count, capped } to preview, or with confirm → { count, capped, done, failed[] }: re-runs matching runs from the node they failed at, or cancels open…",
+   "command": "platform outreach-workflows-runs bulk"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/runs/top-failures",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/runs/top-failures",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/runs/top-failures",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/runs/top-failures/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET ?period=24h|7d|30d&workflowId → { since, groups }: failed runs grouped by workflow, node and error code.",
+   "command": "platform outreach-workflows-runs top-failures"
+  },
+  {
    "id": "platform GET /api/admin/ecom/outreach/workflows/secrets",
    "host": "platform",
    "method": "GET",
@@ -59918,7 +61462,7 @@
    "guard": "delegated",
    "platform": "admin",
    "body": null,
-   "summary": "GET → { settings }: the platform's workflow settings (retention, failure alerts, last cleanup).",
+   "summary": "GET → { settings }: the platform's workflow settings (retention, failure alerts, default error workflow, last cleanup).",
    "command": "platform outreach-workflows settings"
   },
   {
@@ -59946,12 +61490,23 @@
      },
      "alertOnFailure": {
       "type": "boolean"
+     },
+     "errorWorkflowId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     }
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "PUT { retentionDays?, alertOnFailure? } → { settings }.",
+   "summary": "PUT { retentionDays?, alertOnFailure?, errorWorkflowId? (null clears it) } → { settings }.",
    "command": "platform outreach-workflows settings-update"
   },
   {
@@ -59990,8 +61545,64 @@
    "guard": "delegated",
    "platform": "admin",
    "body": null,
-   "summary": "GET → { templates: { key, name, description, audience, trigger }[] }; POST /workflows { templateKey } builds the graph.",
+   "summary": "GET → { templates: { key, name, description, audience, trigger, category, requirements }[], libraryAgents }; libraryAgents are the agent slugs that can be created from the library.",
    "command": "platform outreach-workflows templates"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/templates",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/templates",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/templates",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/templates/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "choices": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "object",
+       "properties": {
+        "use": {
+         "type": "string",
+         "maxLength": 120
+        },
+        "create": {
+         "type": "boolean"
+        },
+        "leave": {
+         "type": "boolean"
+        }
+       }
+      }
+     }
+    },
+    "required": [
+     "key"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { key, name?, choices? } → { workflow, validation, unconfigured } 201: the draft from a template once every requirement is matched, picked, created from the library or left.",
+   "command": "platform outreach-workflows templates-create"
   },
   {
    "id": "platform GET /api/admin/ecom/store-status/insights",
