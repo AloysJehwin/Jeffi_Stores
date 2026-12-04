@@ -22,11 +22,13 @@ export const invoiceBusiness = (s: Record<string, string>): InvoiceBusinessSetti
 const num = (v: any) => parseFloat(v || '0')
 
 // ── invoice (orders.view_token) ──
+// An AJIO number with no invoices row is AJIO's document, so we have no page or PDF for it.
 export async function loadInvoice(token: string) {
   const order = await queryOne<any>(
     `SELECT o.*, a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.phone AS address_phone
      FROM orders o LEFT JOIN addresses a ON o.shipping_address_id = a.id
-     WHERE o.view_token = $1 AND o.invoice_number IS NOT NULL`,
+     WHERE o.view_token = $1 AND o.invoice_number IS NOT NULL
+       AND (o.source IS DISTINCT FROM 'ajio' OR EXISTS (SELECT 1 FROM invoices i WHERE i.order_id = o.id))`,
     [token]
   )
   if (!order) return null

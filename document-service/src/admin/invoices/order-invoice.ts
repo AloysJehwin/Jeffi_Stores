@@ -59,6 +59,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     const invoiceRecord = await queryOne('SELECT pdf_url FROM invoices WHERE order_id = $1', [orderId])
+    // AJIO's number sits on the order alone (ours also get an invoices row): that document isn't ours to render.
+    if (order.source === 'ajio' && !invoiceRecord) {
+      return NextResponse.json({ error: `Invoice ${order.invoice_number} is AJIO's, so there is no PDF of it here. Download it from AJIO Seller Central.` }, { status: 404 })
+    }
 
     const isVoided = order.status === 'cancelled' || order.status === 'returned'
     if (invoiceRecord?.pdf_url && !isVoided) {
