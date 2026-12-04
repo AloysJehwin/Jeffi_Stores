@@ -3,11 +3,22 @@
 // in the edge runtime and cause a module evaluation crash if imported at the
 // top level of instrumentation.ts (which Turbopack evaluates in both runtimes).
 
+import { onClose, onStop } from '@jeffi/tenancy/src/lifecycle'
 import { CRON_JOBS, inProcessCronEnabled } from '@/lib/shared/cron-jobs'
 import { installTraceLogPrefix, otelEnabled, otelOptions } from '@/lib/shared/otel'
 
+// The pools the app caches on globalThis, and Redis. deploy/next-cluster-server.js runs this once requests have finished.
+async function closeConnections() {
+  type Pool = { end: () => Promise<unknown> }
+  const g = globalThis as unknown as { __appPool?: Pool | null; __cpPool?: Pool; __tenantPools?: Map<string, Pool> }
+  const pools = [g.__appPool, g.__cpPool, ...Array.from(g.__tenantPools?.values() ?? [])]
+  const { getRedisClient } = await import('@/lib/shared/redis')
+  await Promise.allSettled([...pools.map(p => p?.end()), getRedisClient().quit?.()])
+}
+
 export async function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return
+  onClose(closeConnections)
   if (otelEnabled()) {
     const { registerOTel } = await import('@vercel/otel')
     registerOTel(otelOptions())
@@ -73,9 +84,12 @@ export async function register() {
   // single source for ids/paths/intervals so the recorder and status page always agree.
   for (const job of CRON_JOBS) {
     if (job.k8sOnly) continue
-    setTimeout(() => {
+    const first = setTimeout(() => {
       callCron(job.id, job.path, job.method, job.lockTtlMs)
-      setInterval(() => callCron(job.id, job.path, job.method, job.lockTtlMs), job.intervalMs)
+      const every = setInterval(() => callCron(job.id, job.path, job.method, job.lockTtlMs), job.intervalMs)
+      onStop(() => clearInterval(every))
     }, job.startDelayMs)
+    // A draining pod starts no more jobs.
+    onStop(() => clearTimeout(first))
   }
 }

@@ -7,9 +7,11 @@ vi.mock('@/lib/shared/db', () => ({ pingDb, pingStoreDb: vi.fn() }))
 vi.mock('@/lib/shared/redis', () => ({ default: redis }))
 
 import { GET } from '@business/app/api/ready/route'
+import { resetProbes } from '@jeffi/tenancy/src/probes'
 
 describe('GET /api/ready (business)', () => {
   beforeEach(() => {
+    resetProbes()
     pingDb.mockResolvedValue('ok')
     redis.ping.mockResolvedValue('PONG')
   })
@@ -24,6 +26,6 @@ describe('GET /api/ready (business)', () => {
     pingDb.mockRejectedValue(new Error('down'))
     const res = await GET()
     expect(res.status).toBe(503)
-    expect((await res.json()).checks.db).toBe('fail: down')
+    expect((await res.json()).checks.db).toBe('fail: error')
   })
 })

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { auth, boot, dbQuery, dbClient, docRow, PDF, resetFakes, storage, wallet } from './harness'
 import { sampleRequest } from '../../src/designs/sample'
+import { resetProbes } from '@jeffi/tenancy/src/probes'
 
 vi.mock('fastify', async orig => (await import('./harness')).fastifyCapture(orig as any))
 vi.mock('@jeffi/tenancy', async orig => (await import('./harness')).tenancyMock(orig as any))
@@ -12,6 +13,22 @@ vi.mock('../../src/tenant/public.js', () => ({ publicRoutes: async () => {} }))
 vi.mock('../../src/admin/index.js', () => ({ adminRoutes: async () => {} }))
 
 beforeEach(() => resetFakes())
+
+describe('GET /readyz', () => {
+  it('is open, pings the database and names only the failure code', async () => {
+    const app = await boot()
+    resetProbes()
+    const ready = await app.inject({ method: 'GET', url: '/readyz' })
+    expect(ready.statusCode).toBe(200)
+    expect(ready.json()).toEqual({ status: 'ready', checks: { db: 'ok' } })
+    expect(dbQuery).toHaveBeenCalledWith('SELECT 1')
+    dbQuery.mockRejectedValue(Object.assign(new Error('connect ECONNREFUSED 10.0.0.5:5432'), { code: 'ECONNREFUSED' }))
+    resetProbes()
+    const down = await app.inject({ method: 'GET', url: '/readyz' })
+    expect(down.statusCode).toBe(503)
+    expect(down.json()).toEqual({ status: 'not_ready', checks: { db: 'fail: ECONNREFUSED' } })
+  })
+})
 
 describe('GET /healthz', () => {
   it('is open and names the service', async () => {

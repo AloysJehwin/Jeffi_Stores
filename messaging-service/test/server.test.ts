@@ -26,6 +26,8 @@ import * as wallet from '@jeffi/wallet'
 import { sendPush } from '@jeffi/push'
 import { db } from '../src/db'
 import { app } from '../src/server'
+import { resetProbes } from '@jeffi/tenancy/src/probes'
+import { lifecycle } from '@jeffi/tenancy/src/lifecycle'
 
 process.env.TWILIO_AUTH_TOKEN = 'tw-test-token'
 process.env.PUBLIC_BASE_URL = 'https://public.example.test'
@@ -51,6 +53,25 @@ describe('server', () => {
     expect((await app.inject({ url: '/healthz' })).statusCode).toBe(200)
     expect((await app.inject({ url: '/templates' })).statusCode).toBe(401)
     expect((await app.inject({ url: '/templates', headers: auth() })).statusCode).toBe(200)
+  })
+
+  it('/readyz is open, checks the database, names only the failure code and turns 503 while draining', async () => {
+    resetProbes()
+    const ready = await app.inject({ url: '/readyz' })
+    expect(ready.statusCode).toBe(200)
+    expect(ready.json()).toEqual({ status: 'ready', checks: { db: 'ok' } })
+    vi.mocked(db.query).mockRejectedValueOnce(Object.assign(new Error('connect ECONNREFUSED 10.0.0.5:5432'), { code: 'ECONNREFUSED' }) as never)
+    resetProbes()
+    const down = await app.inject({ url: '/readyz' })
+    expect(down.statusCode).toBe(503)
+    expect(down.json()).toEqual({ status: 'not_ready', checks: { db: 'fail: ECONNREFUSED' } })
+    lifecycle().draining = true
+    const draining = await app.inject({ url: '/readyz' })
+    const alive = await app.inject({ url: '/healthz' })
+    lifecycle().draining = false
+    expect(draining.statusCode).toBe(503)
+    expect(draining.json()).toEqual({ status: 'draining', checks: {} })
+    expect(alive.statusCode).toBe(200)
   })
 
   it('Twilio status webhook trues the wallet up to the exact price plus the margin, internal sends included', async () => {

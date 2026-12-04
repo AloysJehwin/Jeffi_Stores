@@ -402,3 +402,17 @@ describe('PLATFORM_TENANT_ID', () => {
     expect(m.PLATFORM_TENANT_ID).toBe('00000000-0000-0000-0000-000000000000')
   })
 })
+
+describe('endCachedPools', () => {
+  it('ends every pool cached here, and is fine with none', async () => {
+    delete process.env.CONTROL_PLANE_DATABASE_URL
+    delete process.env.CONTROL_PLANE_IAM_AUTH
+    process.env.DATABASE_URL = 'postgres://u:p@localhost:5432/x'
+    const m = await load()
+    await m.endCachedPools()
+    const tenant = { tenantId: 't1', slug: 'acme', infra: { rdsEndpoint: 'localhost', rdsPort: 5432, rdsDb: 'a' } }
+    const pools: any[] = [m.controlPlanePool(), m.platformPool(), m.tenantPool(tenant as any)]
+    await m.endCachedPools()
+    for (const pool of pools) expect(pool.end).toHaveBeenCalledTimes(1)
+  })
+})

@@ -11,6 +11,7 @@ vi.mock('@/lib/shared/redis', () => ({
 global.fetch = vi.fn()
 
 import { register } from '@/instrumentation'
+import { lifecycle } from '@jeffi/tenancy/src/lifecycle'
 
 describe('register', () => {
   beforeEach(() => {
@@ -100,6 +101,19 @@ describe('register', () => {
     // register() calls setTimeout once per cron job in the registry (k8s-only ones excluded).
     const { CRON_JOBS } = await import('@/lib/shared/cron-jobs')
     expect(setTimeoutSpy).toHaveBeenCalledTimes(CRON_JOBS.filter(j => !j.k8sOnly).length)
+  })
+
+  it('starts no more cron jobs once a drain runs its stop hooks', async () => {
+    process.env.NEXT_RUNTIME = 'nodejs'
+    process.env.CRON_SECRET = 'test-secret'
+    process.env.APP_URL = 'http://localhost:3000'
+    lifecycle().stop.length = 0
+
+    await register()
+    lifecycle().stop.splice(0).forEach(stop => stop())
+
+    await vi.advanceTimersByTimeAsync(60 * 60_000)
+    expect(vi.mocked(global.fetch)).not.toHaveBeenCalled()
   })
 
   it('calls delhivery_sync cron endpoint after 30s delay', async () => {

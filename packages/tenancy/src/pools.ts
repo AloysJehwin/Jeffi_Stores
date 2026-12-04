@@ -158,3 +158,9 @@ export function tenantPool(t: TenantContext): pg.Pool {
   cached?.pool.end().catch(() => {})
   return pool
 }
+
+/** Ends every pool cached here, for shutdown. Pools made with mainPool are their caller's to end. */
+export function endCachedPools() {
+  const pools = new Set([cp, platform, ...[...tenantPools.values()].map(t => t.pool)])
+  return Promise.allSettled([...pools].map(p => p?.end()))
+}

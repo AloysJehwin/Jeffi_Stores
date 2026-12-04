@@ -11,6 +11,9 @@ import { request as undici } from 'undici'
 import { randomUUID, timingSafeEqual } from 'node:crypto'
 import type pg from 'pg'
 import { mainPool } from '@jeffi/tenancy'
+import { onClose } from '@jeffi/tenancy/src/lifecycle'
+import { pingPool, pingRedis, probe, readiness } from '@jeffi/tenancy/src/probes'
+import { shutdownOnSignals } from '@jeffi/tenancy/src/node-shutdown'
 
 const STOREFRONT_URL = (process.env.STOREFRONT_URL || 'http://localhost:3000').replace(/\/$/, '')
 const PUBLIC_SITE_URL = (process.env.PUBLIC_SITE_URL || 'https://jeffistores.in').replace(/\/$/, '')
@@ -58,6 +61,12 @@ function clientIp(req: FastifyRequest): string {
 
 app.get('/healthz', async () => ({ ok: true, service: 'mobile' }))
 app.get('/api/health', async () => ({ ok: true, service: 'mobile' }))
+const dbReady = probe('db', () => pingPool(db()))
+const redisReady = redis ? probe('redis', () => pingRedis(redis)) : null
+app.get('/readyz', async (_req, reply) => {
+  const r = await readiness({ db: dbReady, ...(redisReady ? { redis: redisReady } : {}) })
+  return reply.code(r.status).send(r.body)
+})
 
 await app.register(rateLimit, {
   global: true,
@@ -209,3 +218,9 @@ app.setErrorHandler((err: any, req, reply) => {
 
 const port = Number(process.env.PORT || 3103)
 await app.listen({ port, host: '0.0.0.0' })
+
+if (!process.env.VITEST) {
+  onClose(() => pool?.end())
+  onClose(() => redis?.quit())
+  shutdownOnSignals(app)
+}

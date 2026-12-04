@@ -8,9 +8,11 @@ vi.mock('@/lib/shared/db', () => ({ pingDb, pingStoreDb }))
 vi.mock('@/lib/shared/redis', () => ({ default: redis }))
 
 import { GET } from '@storefront/app/api/ready/route'
+import { resetProbes } from '@jeffi/tenancy/src/probes'
 
 describe('GET /api/ready (storefront)', () => {
   beforeEach(() => {
+    resetProbes()
     pingDb.mockResolvedValue('ok')
     pingStoreDb.mockResolvedValue('ok')
     redis.ping.mockResolvedValue('PONG')
@@ -34,14 +36,14 @@ describe('GET /api/ready (storefront)', () => {
     expect(res.status).toBe(503)
     const body = await res.json()
     expect(body.status).toBe('not_ready')
-    expect(body.checks.db).toBe('fail: conn refused')
+    expect(body.checks.db).toBe('fail: error')
   })
 
   it('reports redis degradation without failing readiness', async () => {
     redis.ping.mockRejectedValue(new Error('redis gone'))
     const res = await GET()
     expect(res.status).toBe(200)
-    expect((await res.json()).checks.redis).toBe('degraded: redis gone')
+    expect((await res.json()).checks.redis).toBe('degraded: error')
   })
 
   it('flags an unexpected redis reply', async () => {
@@ -54,8 +56,9 @@ describe('GET /api/ready (storefront)', () => {
     expect((await GET()).status).toBe(200)
     expect(pingStoreDb).toHaveBeenCalledWith('acme')
     pingStoreDb.mockRejectedValue(new Error('store db down'))
+    resetProbes()
     const res = await GET()
     expect(res.status).toBe(503)
-    expect((await res.json()).checks.storeDb).toBe('fail: store db down')
+    expect((await res.json()).checks.storeDb).toBe('fail: error')
   })
 })

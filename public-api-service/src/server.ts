@@ -13,6 +13,9 @@ import { cp, lookupKey, touchKey, type ApiKeyRow } from './keys.js'
 import { buildOpenApi } from './openapi.js'
 import { classifyHost, registerAdminGateway, requestHost, storeLookup, tokenLookup } from './admin-gateway.js'
 import { specFor } from './admin-docs.js'
+import { onClose } from '@jeffi/tenancy/src/lifecycle'
+import { pingPool, pingRedis, probe, readiness } from '@jeffi/tenancy/src/probes'
+import { shutdownOnSignals } from '@jeffi/tenancy/src/node-shutdown'
 
 const MESSAGING_URL = (process.env.MESSAGING_URL || 'http://localhost:3101').replace(/\/$/, '')
 const DOCUMENTS_URL = (process.env.DOCUMENTS_URL || 'http://localhost:3102').replace(/\/$/, '')
@@ -37,7 +40,7 @@ const resolveStore = storeLookup(cpQuery)
 const ADMIN_RATE_PER_MIN = Number(process.env.ADMIN_GATEWAY_RATE_PER_MIN || 120)
 
 // A store's own host (public-{slug}) serves only its admin API and its docs; everything else is the flagship's.
-const STORE_HOST_PATHS = /^\/(v1\/admin\/|openapi\.json(\?|$)|docs(\/|\?|$)|healthz$|$|\?)/
+const STORE_HOST_PATHS = /^\/(v1\/admin\/|openapi\.json(\?|$)|docs(\/|\?|$)|healthz$|readyz$|$|\?)/
 app.addHook('onRequest', async (req, reply) => {
   if (classifyHost(requestHost(req.headers)).kind === 'store' && !STORE_HOST_PATHS.test(req.url)) {
     return reply.code(404).send({ error: 'not_found', message: 'No such endpoint — see /docs' })
@@ -46,6 +49,13 @@ app.addHook('onRequest', async (req, reply) => {
 
 // ── public, unauthenticated ──
 app.get('/healthz', async () => ({ ok: true, service: 'public-api' }))
+// API keys are looked up in the control plane; Redis holds rate limits and idempotency keys.
+const dbReady = probe('db', () => pingPool(cp()))
+const redisReady = redis ? probe('redis', () => pingRedis(redis)) : null
+app.get('/readyz', async (_req, reply) => {
+  const r = await readiness({ db: dbReady, ...(redisReady ? { redis: redisReady } : {}) })
+  return reply.code(r.status).send(r.body)
+})
 const openapi = buildOpenApi()
 // Per host: a store's host documents that store's admin API; public. the full API.
 app.get('/openapi.json', async (req, reply) => {
@@ -315,3 +325,9 @@ app.setErrorHandler((err: any, req, reply) => {
 
 const port = Number(process.env.PORT || 3100)
 await app.listen({ port, host: '0.0.0.0' })
+
+if (!process.env.VITEST) {
+  onClose(() => cp().end())
+  onClose(() => redis?.quit())
+  shutdownOnSignals(app)
+}

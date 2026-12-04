@@ -6,6 +6,7 @@ vi.mock('@/lib/shared/redis', () => ({ default: { ping: vi.fn() } }))
 import { GET } from '@admin/app/api/ready/route'
 import { pingDb, pingStoreDb } from '@/lib/shared/db'
 import redis from '@/lib/shared/redis'
+import { resetProbes } from '@jeffi/tenancy/src/probes'
 
 const ping = redis.ping as unknown as ReturnType<typeof vi.fn>
 
@@ -13,6 +14,7 @@ describe('GET /api/ready', () => {
   const old = { s: process.env.SERVICE_TENANT_SLUG, t: process.env.TENANT_DB_SLUG }
   beforeEach(() => {
     vi.clearAllMocks()
+    resetProbes()
     delete process.env.SERVICE_TENANT_SLUG
     delete process.env.TENANT_DB_SLUG
     vi.mocked(pingDb).mockResolvedValue('ok' as never)
@@ -34,7 +36,7 @@ describe('GET /api/ready', () => {
     vi.mocked(pingDb).mockRejectedValue(new Error('refused'))
     const res = await GET()
     expect(res.status).toBe(503)
-    expect(await res.json()).toMatchObject({ status: 'not_ready', checks: { db: 'fail: refused' } })
+    expect(await res.json()).toMatchObject({ status: 'not_ready', checks: { db: 'fail: error' } })
   })
 
   it('also checks the pinned store database and fails when it is down', async () => {
@@ -43,14 +45,14 @@ describe('GET /api/ready', () => {
     const res = await GET()
     expect(pingStoreDb).toHaveBeenCalledWith('shop')
     expect(res.status).toBe(503)
-    expect((await res.json()).checks.storeDb).toBe('fail: no store db')
+    expect((await res.json()).checks.storeDb).toBe('fail: error')
   })
 
   it('stays ready, reporting degraded, when redis fails', async () => {
     ping.mockRejectedValue(new Error('redis down'))
     const res = await GET()
     expect(res.status).toBe(200)
-    expect((await res.json()).checks.redis).toBe('degraded: redis down')
+    expect((await res.json()).checks.redis).toBe('degraded: error')
   })
 
   it('reports an unexpected redis reply without failing', async () => {
