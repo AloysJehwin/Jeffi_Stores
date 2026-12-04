@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { RefreshCw, Trash2 } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import IconButton from '@/components/ui/IconButton'
 import { useActionToast } from '@/components/admin/kit'
 import { Badge, Empty, Kpi, KpiGrid, Section, Table, api, btnGhost, btnPrimary, count, inputCls } from '@/components/admin/channels/ui'
@@ -36,6 +37,7 @@ interface Product {
 export default function Catalog() {
   const canWrite = useCanWrite('social')
   const toast = useActionToast()
+  const confirm = useConfirm()
   const [d, setD] = useState<Data | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -61,6 +63,11 @@ export default function Catalog() {
     toast.result({ ok: r.ok, text: r.ok ? ok : r.data.error || 'Request failed' })
     if (r.ok) await load()
     return r.ok
+  }
+
+  async function removeItem({ retailerId, name }: Item) {
+    if (!(await confirm({ title: 'Remove this item?', message: `"${name ?? retailerId}" is removed from the catalog.`, confirmLabel: 'Remove', variant: 'danger' }))) return
+    await post({ action: 'delete', retailerId }, 'Item removed from the catalog.')
   }
 
   async function openPicker() {
@@ -187,7 +194,7 @@ export default function Catalog() {
                             variant="danger"
                             label={`Remove ${r.retailerId}`}
                             disabled={busy}
-                            onClick={() => post({ action: 'delete', retailerId: r.retailerId }, 'Item removed from the catalog.')}
+                            onClick={() => removeItem(r)}
                           />
                         </div>
                       ) : null,

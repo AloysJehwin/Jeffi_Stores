@@ -7,6 +7,7 @@ import Toggle from '@/components/ui/Toggle'
 import Select from '@/components/ui/Select'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { useToast } from '@/contexts/ToastContext'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Badge, Empty, Section, api, btnGhost, btnPrimary, inputCls } from '@/components/admin/channels/ui'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
@@ -37,10 +38,12 @@ function Templates({ templates, reload }: { templates: Template[] | null; reload
   const canWrite = useCanWrite('social')
   const { showToast } = useToast()
   const [editing, setEditing] = useState<Template | 'new' | null>(null)
+  const confirm = useConfirm()
   const [busy, setBusy] = useState<string | null>(null)
   const { shown, pager } = usePagedRows(templates ?? [])
 
-  async function remove(id: string) {
+  async function remove({ id, name }: Template) {
+    if (!(await confirm({ title: 'Delete this template?', message: `The caption template "${name}" is removed.`, confirmLabel: 'Delete', variant: 'danger' }))) return
     setBusy(id)
     const r = await api(`/api/admin/social/templates/${id}`, { method: 'DELETE' })
     setBusy(null)
@@ -79,7 +82,7 @@ function Templates({ templates, reload }: { templates: Template[] | null; reload
                 {canWrite && (
                   <div className="flex gap-0.5">
                     <IconButton icon={Pencil} size="sm" label="Edit" onClick={() => setEditing(t)} />
-                    <IconButton icon={Trash2} size="sm" variant="danger" label="Delete" busy={busy === t.id} onClick={() => remove(t.id)} />
+                    <IconButton icon={Trash2} size="sm" variant="danger" label="Delete" busy={busy === t.id} onClick={() => remove(t)} />
                   </div>
                 )}
               </li>
@@ -172,6 +175,7 @@ function Rules({ templates }: { templates: Template[] }) {
   const { showToast } = useToast()
   const [rules, setRules] = useState<Rule[] | null>(null)
   const [editing, setEditing] = useState<Rule | 'new' | null>(null)
+  const confirm = useConfirm()
   const [busy, setBusy] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -182,7 +186,8 @@ function Rules({ templates }: { templates: Template[] }) {
     load()
   }, [load])
 
-  async function remove(id: string) {
+  async function remove({ id, trigger }: Rule) {
+    if (!(await confirm({ title: 'Delete this rule?', message: `The "${TRIGGER_LABEL[trigger]}" auto-post rule is removed.`, confirmLabel: 'Delete', variant: 'danger' }))) return
     setBusy(id)
     const r = await api(`/api/admin/social/autopost/${id}`, { method: 'DELETE' })
     setBusy(null)
@@ -232,7 +237,7 @@ function Rules({ templates }: { templates: Template[] }) {
               {canWrite && (
                 <div className="flex gap-0.5">
                   <IconButton icon={Pencil} size="sm" label="Edit" onClick={() => setEditing(r)} />
-                  <IconButton icon={Trash2} size="sm" variant="danger" label="Delete" busy={busy === r.id} onClick={() => remove(r.id)} />
+                  <IconButton icon={Trash2} size="sm" variant="danger" label="Delete" busy={busy === r.id} onClick={() => remove(r)} />
                 </div>
               )}
             </li>
