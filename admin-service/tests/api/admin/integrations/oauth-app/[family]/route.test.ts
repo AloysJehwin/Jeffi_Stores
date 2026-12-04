@@ -13,7 +13,6 @@ vi.mock('@/lib/integrations/own-apps', () => ({
   isOwnAppFamily: vi.fn((f: string) => ['google', 'amazon_seller', 'amazon_ads', 'pinterest'].includes(f)),
   OWN_APP_LABEL: { google: 'Google', amazon_seller: 'Amazon Seller', amazon_ads: 'Amazon Ads', pinterest: 'Pinterest' },
   platformApp: vi.fn(),
-  platformDefaultApp: vi.fn(),
   readOwnApp: vi.fn(),
   saveOwnApp: vi.fn(),
 }))
@@ -22,7 +21,7 @@ import { GET, POST, DELETE } from '@admin/app/api/(admin)/admin/integrations/oau
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { credentialOwnerId, isPlatformOwner } from '@/lib/integrations/owner'
-import { deleteOwnApp, platformApp, platformDefaultApp, readOwnApp, saveOwnApp } from '@/lib/integrations/own-apps'
+import { deleteOwnApp, platformApp, readOwnApp, saveOwnApp } from '@/lib/integrations/own-apps'
 
 const ctx = (family: string) => ({ params: Promise.resolve({ family }) })
 const req = (method: string, body?: unknown) => new NextRequest('http://localhost/x', { method, body: body === undefined ? undefined : JSON.stringify(body) })
@@ -55,7 +54,7 @@ describe('integrations/oauth-app/[family]', () => {
 
   it('GET never returns the secret and lists redirect URIs', async () => {
     vi.mocked(readOwnApp).mockResolvedValue({ clientId: 'cid', clientSecret: 'topsecret', applicationId: 'amzn1.sp.solution.x' } as any)
-    vi.mocked(platformDefaultApp).mockResolvedValue({ clientId: 'p' } as any)
+    vi.mocked(platformApp).mockReturnValue({ clientId: 'p' } as any)
     const j = await (await GET(req('GET'), ctx('google'))).json()
     expect(j).toMatchObject({ family: 'google', label: 'Google', own: true, clientId: 'cid', platformReady: true, isPlatform: false })
     expect(j.redirectUris).toEqual(['https://app/cb/google_merchant', 'https://platform/social/cb'])
@@ -67,6 +66,8 @@ describe('integrations/oauth-app/[family]', () => {
     vi.mocked(platformApp).mockReturnValue(null as any)
     const j = await (await GET(req('GET'), ctx('pinterest'))).json()
     expect(j).toMatchObject({ platformReady: false, isPlatform: true, own: false })
+    expect((await POST(req('POST', { clientId: 'client-1', clientSecret: 's' }), ctx('pinterest'))).status).toBe(403)
+    expect(saveOwnApp).not.toHaveBeenCalled()
   })
 
   it('POST 400s on bad input, a missing secret and a bad Amazon app id', async () => {

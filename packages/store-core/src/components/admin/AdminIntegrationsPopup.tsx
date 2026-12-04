@@ -17,7 +17,7 @@ type SocialRow = {
   page_id?: string | null
   status: string
 }
-type OAuthInfo = { enabled: boolean; redirectUri: string; ownApp?: boolean }
+type OAuthInfo = { enabled: boolean; redirectUri: string; ownApp?: boolean; platformOwner?: boolean }
 type MetaStatus = { pickPending?: boolean; missingPermissions?: string[] }
 type OAuthMap = Partial<Record<'google_merchant' | 'amazon_seller' | 'meta', OAuthInfo>>
 type Toast = { ok: boolean; text: string } | null
@@ -826,7 +826,7 @@ function MetaCard({
               </button>
             </div>
           )}
-          <MetaAppCard own={oauth?.ownApp} canWrite={canWrite} onChanged={onDone} />
+          {!oauth?.platformOwner && <MetaAppCard own={oauth?.ownApp} canWrite={canWrite} onChanged={onDone} />}
         </>
       )}
     </CardShell>

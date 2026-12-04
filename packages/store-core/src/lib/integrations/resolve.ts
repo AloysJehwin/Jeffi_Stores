@@ -2,6 +2,7 @@ import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { createSign } from 'crypto'
 import { resolveTenant, resolveTenantId, billingTenantId, FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { centralDelhivery, centralRazorpay } from '@/lib/integrations/central'
+import { clientSecretFor } from '@/lib/integrations/platform-clients'
 import { controlPlanePool, getIntegrationCredential, saveIntegrationCredential, deleteIntegrationCredential } from '../tenant-registry'
 import { decryptToken, encryptToken } from '../crypto/token-cipher'
 import { CHANNEL_LABEL, type MarketplaceChannel, type MarketplaceMode } from '@/lib/marketplace/types'
@@ -118,9 +119,10 @@ export interface GoogleOAuthApp {
   clientSecret: string
 }
 
-/** The store's own client from a stored blob's client_id/client_secret, or undefined. */
+/** The client from a stored blob's client_id/client_secret, or undefined. A platform client takes env's secret. */
 export function googleOAuthAppFrom(cfg: Record<string, any> | null | undefined): GoogleOAuthApp | undefined {
-  return cfg?.client_id && cfg?.client_secret ? { clientId: String(cfg.client_id), clientSecret: String(cfg.client_secret) } : undefined
+  const clientSecret = cfg?.client_id ? clientSecretFor(cfg.client_id, cfg.client_secret) : ''
+  return clientSecret ? { clientId: String(cfg!.client_id), clientSecret } : undefined
 }
 
 /** Exchange a refresh token for an access token, with the store's own OAuth client when given, else
@@ -255,7 +257,7 @@ export async function resolveAmazonCreds(): Promise<AmazonCreds> {
   if (cfg?.refresh_token && cfg?.client_id) {
     return {
       clientId: cfg.client_id,
-      clientSecret: cfg.client_secret ?? '',
+      clientSecret: clientSecretFor(cfg.client_id, cfg.client_secret),
       refreshToken: cfg.refresh_token,
       sellerId: cfg.seller_id ?? '',
       marketplaceId: cfg.marketplace_id ?? (process.env.AMAZON_MARKETPLACE_ID || 'A21TJRUUN4KGV'),

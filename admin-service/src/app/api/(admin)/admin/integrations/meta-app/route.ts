@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { credentialOwnerId } from '@/lib/integrations/owner'
+import { credentialOwnerId, isPlatformOwner } from '@/lib/integrations/owner'
 import { oauthRedirectUri } from '@/lib/integrations/oauth'
 import { storeBaseUrlAsync } from '@/lib/catalog/brand'
 import { readJson } from '@/lib/channels/route'
@@ -11,7 +11,8 @@ import { deleteOwnMetaApp, readOwnMetaApp, saveOwnMetaApp, verifyMetaApp } from 
 export const dynamic = 'force-dynamic'
 
 // A store's own Meta app, used for Social Posts and Meta Ads sign-in instead of the platform's. Both
-// features share it, so either feature's scope manages it. The secret is never returned.
+// features share it, so either feature's scope manages it. The secret is never returned. The platform
+// owner has none to manage: the platform's app comes from the secret stores only.
 
 async function gate(request: NextRequest, write: boolean): Promise<NextResponse | { tenantId: string }> {
   const admin = await requireAdminScope(request, null)
@@ -23,7 +24,9 @@ async function gate(request: NextRequest, write: boolean): Promise<NextResponse 
   if (!ok) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   }
-  return { tenantId: await credentialOwnerId() }
+  const tenantId = await credentialOwnerId()
+  if (write && isPlatformOwner(tenantId)) return NextResponse.json({ error: 'The platform app is not set here' }, { status: 403 })
+  return { tenantId }
 }
 
 export async function GET(request: NextRequest) {

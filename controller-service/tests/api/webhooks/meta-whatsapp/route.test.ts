@@ -12,7 +12,7 @@ vi.mock('@/lib/messaging/tenant-senders', () => ({
   updateSenderMeta: vi.fn(),
 }))
 vi.mock('@/lib/support/wa-ai', () => ({ onInboxMessage: vi.fn() }))
-// The platform Meta app the flagship saved (never a raw META_APP_ID): its secret signs the webhook.
+// The platform Meta app (never a raw META_APP_ID): its secret signs the webhook.
 const metaApp = vi.hoisted(() => ({ cfg: null as null | Record<string, string> }))
 vi.mock('@/lib/catalog/meta', () => ({ findMetaConfig: async () => metaApp.cfg }))
 vi.mock('@controller/lib/shared/messaging/delivery-status', () => ({ applyDeliveryStatus: vi.fn() }))

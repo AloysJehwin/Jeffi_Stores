@@ -1,6 +1,7 @@
 import { controlPlanePool } from '@/lib/tenant-registry/shared'
 import { decryptToken, encryptToken } from '@/lib/crypto/token-cipher'
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
+import { isPlatformClient } from '@/lib/integrations/platform-clients'
 import { providerFor } from './providers'
 import type { Network, SocialAuth, TokenSet } from './providers/types'
 
@@ -46,7 +47,8 @@ export function connectionInfo(row: AccountRow): { via: 'manual' | 'signin'; own
   try {
     extra = readTokens(row).extra
   } catch {}
-  return { via: extra?.via === 'manual' ? 'manual' : 'signin', ownApp: !!(extra?.clientId && extra?.clientSecret) }
+  const ownApp = !!(extra?.clientId && extra.clientSecret) && !isPlatformClient(extra.clientId)
+  return { via: extra?.via === 'manual' ? 'manual' : 'signin', ownApp }
 }
 
 /** Save a sign-in (status pending until a target is chosen when `target` is omitted). */

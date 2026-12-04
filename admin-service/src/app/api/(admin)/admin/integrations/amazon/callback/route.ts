@@ -4,6 +4,7 @@ import { encryptToken, decryptToken } from '@/lib/crypto/token-cipher'
 import { verifyAdminState, returnToAdmin } from '@/lib/shared/oauth-state'
 import { oauthRedirectUri, tenantAdminBase, errorParam } from '@/lib/integrations/oauth'
 import { appForSource } from '@/lib/integrations/own-apps'
+import { isPlatformClient } from '@/lib/integrations/platform-clients'
 import { AMAZON_STATE_COOKIE, AMAZON_STATE_COOKIE_PATH } from '@/lib/amazon/authorize'
 
 export const dynamic = 'force-dynamic'
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest) {
   const code = params.get('spapi_oauth_code')
   if (!code) return fail('missing_params')
 
-  // The app that opened the consent screen; its LWA client is stored with the token, as before.
+  // The app that opened the consent screen; its client id is stored with the token, the secret only for a store's own app.
   const app = await appForSource(state.tenantId, 'amazon_seller', state.app)
   if (!app) return fail('not_configured')
   const { clientId, clientSecret } = app
@@ -69,7 +70,7 @@ export async function GET(request: NextRequest) {
       configEnc: encryptToken(
         JSON.stringify({
           client_id: clientId,
-          client_secret: clientSecret,
+          ...(isPlatformClient(clientId) ? {} : { client_secret: clientSecret }),
           refresh_token: data.refresh_token,
           seller_id: sellerId,
           marketplace_id: marketplaceId,

@@ -126,8 +126,6 @@ export async function listConnections(tenantId: string | null) {
   // A store's own app for the network's family also makes sign-in available (ownApp: this connection carries one).
   const families = [...new Set(Object.values(NETWORK_APP_FAMILY))]
   const saved = new Map(await Promise.all(families.map(async f => [f, !!(await readOwnApp(owner, f))] as const)))
-  // The flagship's portal-saved app is every store's default.
-  const portalDefault = new Map(await Promise.all(families.map(async f => [f, !!(await readOwnApp(PLATFORM_TENANT_ID, f))] as const)))
   return NETWORKS.map(network => {
     const p = providerFor(network)
     const row = rows.find(a => a.provider === network)
@@ -146,7 +144,7 @@ export async function listConnections(tenantId: string | null) {
       via: info?.via ?? null,
       ownApp: info?.ownApp ?? false,
       ownAppSaved,
-      configured: platformReady || ownAppSaved || (family ? !!portalDefault.get(family) : false),
+      configured: platformReady || ownAppSaved,
       redirectUri: network === 'facebook' || network === 'instagram' ? meta.redirectUri : socialRedirectUri(),
       limits: p.limits,
       requires: p.requires,

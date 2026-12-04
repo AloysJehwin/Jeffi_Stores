@@ -165,7 +165,6 @@ describe('Amazon SP-API callback', () => {
     expect(saved.tenantId).toBe('t-acme')
     expect(JSON.parse(saved.configEnc.replace(/^enc:/, ''))).toEqual({
       client_id: ENV.AMAZON_LWA_APP_CLIENT_ID,
-      client_secret: 'lwa-secret',
       refresh_token: 'Atzr|new',
       seller_id: 'A1SELLER',
       marketplace_id: 'A21TJRUUN4KGV',

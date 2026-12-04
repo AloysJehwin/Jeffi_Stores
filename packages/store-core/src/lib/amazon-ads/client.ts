@@ -1,6 +1,7 @@
 import { getIntegrationCredential, saveIntegrationCredential, deleteIntegrationCredential } from '@/lib/tenant-registry'
 import { encryptToken, decryptToken } from '@/lib/crypto/token-cipher'
 import { IntegrationNotConnectedError } from '@/lib/integrations/resolve'
+import { clientSecretFor } from '@/lib/integrations/platform-clients'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { fetchWithRetry } from '@/lib/channels/ratelimit'
@@ -48,13 +49,14 @@ export interface AdsApp {
 
 /** The LWA app for a config: its own when stored, else the platform env. */
 export function adsApp(cfg?: Pick<AmazonAdsConfig, 'client_id' | 'client_secret'> | null): AdsApp {
-  if (cfg?.client_id && cfg.client_secret) return { clientId: cfg.client_id, clientSecret: cfg.client_secret }
+  const saved = cfg?.client_id ? clientSecretFor(cfg.client_id, cfg.client_secret) : ''
+  if (saved) return { clientId: cfg!.client_id!, clientSecret: saved }
   return { clientId: process.env.AMAZON_ADS_CLIENT_ID ?? '', clientSecret: process.env.AMAZON_ADS_CLIENT_SECRET ?? '' }
 }
 
 /** True when API calls can be made for this owner: its own app or the platform app. */
 export const adsAppReady = (cfg?: Pick<AmazonAdsConfig, 'client_id' | 'client_secret'> | null) =>
-  !!(cfg?.client_id && cfg.client_secret) || adsEnvReady()
+  !!(cfg?.client_id && clientSecretFor(cfg.client_id, cfg.client_secret)) || adsEnvReady()
 
 export async function amazonAdsTenantKey(): Promise<string> {
   return (await resolveTenantId()) ?? PLATFORM_TENANT_ID
