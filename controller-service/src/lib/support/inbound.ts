@@ -13,9 +13,10 @@ import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { storeFile } from '@/lib/drive/files'
 import { supportFolder } from '@/lib/drive/folders'
 import { closeSession, createSession, openContactSession, openSessionFor, updateSession, type SessionRow } from '@/lib/support/sessions'
-import { postMessage, setReactions, type AttachmentInput } from '@/lib/support/messages'
+import { messageIdByProviderSid, postMessage, setReactions, type AttachmentInput } from '@/lib/support/messages'
+import { updateWaChat } from '@/lib/whatsapp/chats'
 import { settleCustomerLang } from '@/lib/support/translate'
-import type { SupportMessage, SupportPayload } from '@/lib/support/types'
+import type { CartPayload, SupportMessage, SupportPayload } from '@/lib/support/types'
 
 // One inbound WhatsApp message, from either provider's webhook: opt-out commands, then the
 // customer's support chat (their account's, or a contact-only one for unknown numbers), media
@@ -108,7 +109,7 @@ async function metaDownloader(): Promise<Download> {
 
 const withNote = (text: string, note: string) => (note ? (text ? `${text}\n${note}` : note) : text)
 const digitsOf = (v: string) => v.replace(/\D/g, '')
-const KNOWN_TYPES = new Set(['text', 'button', 'interactive', 'image', 'video', 'audio', 'document', 'sticker', 'location', 'contacts'])
+const KNOWN_TYPES = new Set(['text', 'button', 'interactive', 'image', 'video', 'audio', 'document', 'sticker', 'location', 'contacts', 'order'])
 
 /** The text of any inbound Cloud API message: captions, button/list titles, a location with its map link, shared contacts. */
 export function cloudMessageText(m: CloudInboundMessage): string {
@@ -121,37 +122,83 @@ export function cloudMessageText(m: CloudInboundMessage): string {
       .map(c => `Contact: ${[c.name?.formatted_name, ...(c.phones ?? []).map(p => p.phone || p.wa_id)].filter(Boolean).join(' ')}`)
       .join('\n') || 'Contact: (shared a contact)'
   }
+  if (m.type === 'order') {
+    const n = m.order?.product_items?.length ?? 0
+    return m.order?.text?.trim() || `Cart: ${n} item(s)`
+  }
   const text = cloudInboundText(m)
   if (text) return text
   if (!KNOWN_TYPES.has(m.type)) return m.type === 'unsupported' ? '[unsupported message type]' : `[unsupported message type: ${m.type}]`
   return ''
 }
 
-/** The structured side of a location or contacts message (the text keeps the map link / names for plain readers). */
+/** The structured side of a message: a location, shared contacts, a catalog cart or the product the customer asked about
+ *  (the text keeps the map link / names / their own words for plain readers). */
 export function cloudMessagePayloads(m: CloudInboundMessage): SupportPayload[] {
+  const out: SupportPayload[] = []
   if (m.type === 'location' && m.location && Number.isFinite(Number(m.location.latitude)) && Number.isFinite(Number(m.location.longitude))) {
-    return [{ type: 'location', lat: Number(m.location.latitude), lng: Number(m.location.longitude), name: m.location.name ?? null, address: m.location.address ?? null }]
+    out.push({ type: 'location', lat: Number(m.location.latitude), lng: Number(m.location.longitude), name: m.location.name ?? null, address: m.location.address ?? null })
   }
   if ((m.type === 'contacts' || m.contacts?.length) && m.contacts?.length) {
-    return [{
+    out.push({
       type: 'contacts',
       contacts: m.contacts.map(c => ({ name: c.name?.formatted_name || 'Contact', phones: (c.phones ?? []).map(p => p.phone || p.wa_id || '').filter(Boolean) })),
-    }]
+    })
   }
-  return []
+  if (m.type === 'order' && m.order) {
+    const items = (m.order.product_items ?? []).filter(i => i.product_retailer_id).map(i => ({
+      retailerId: String(i.product_retailer_id),
+      quantity: Number(i.quantity) > 0 ? Number(i.quantity) : 1,
+      price: i.item_price != null && Number.isFinite(Number(i.item_price)) ? Number(i.item_price) : null,
+      currency: i.currency ?? null,
+      productId: null, variantId: null, name: null, sku: null, imageUrl: null,
+    }))
+    const cur = items.find(i => i.currency)?.currency ?? null
+    const priced = items.filter(i => i.price != null)
+    out.push({
+      type: 'cart', catalogId: m.order.catalog_id ?? null, note: m.order.text?.trim() || null, items,
+      total: priced.length ? Math.round(priced.reduce((s, i) => s + i.quantity * (i.price as number), 0) * 100) / 100 : null,
+      currency: cur,
+    })
+  }
+  const ref = m.context?.referred_product
+  if (ref?.product_retailer_id) {
+    out.push({ type: 'product_ref', catalogId: ref.catalog_id ?? null, retailerId: String(ref.product_retailer_id), productId: null, variantId: null, name: null, imageUrl: null, price: null, url: null })
+  }
+  return out
+}
+
+/** Carts and product references name catalog items by SKU: fill them in from the catalog. */
+async function resolveCatalogPayloads(payloads: SupportPayload[] | undefined): Promise<SupportPayload[] | undefined> {
+  if (!payloads?.some(p => p.type === 'cart' || p.type === 'product_ref')) return payloads
+  const { resolveCart, catalogByRetailerId } = await import('@/lib/whatsapp/cart')
+  const out: SupportPayload[] = []
+  for (const p of payloads) {
+    try {
+      if (p.type === 'cart') out.push(await resolveCart(p as CartPayload))
+      else if (p.type === 'product_ref') {
+        const c = (await catalogByRetailerId([p.retailerId])).get(p.retailerId)
+        out.push(c ? { ...p, productId: c.productId, variantId: c.variantId, name: c.name, imageUrl: c.imageUrl, price: c.price, url: c.url } : p)
+      } else out.push(p)
+    } catch (err) {
+      console.error('[support] catalog payload failed', err instanceof Error ? err.message : err)
+      out.push(p)
+    }
+  }
+  return out
 }
 
 /** The chat message a customer's quote points at (by the provider id WhatsApp reports). */
 async function quotedId(sessionId: string, sid: string | null | undefined): Promise<string | null> {
   if (!sid) return null
-  const r = await queryOne<{ id: string }>(`SELECT id FROM support_messages WHERE session_id = $1 AND provider_sid = $2 LIMIT 1`, [sessionId, sid]).catch(() => null)
-  return r?.id ?? null
+  const r = await messageIdByProviderSid(sid).catch(() => null)
+  return r && r.sessionId === sessionId ? r.id : null
 }
 
 /** A reaction from the customer (or from the business app, as an echo) on a message we know by its provider id; '' removes it. */
 export async function handleWhatsAppReaction(r: { targetSid: string | null | undefined; emoji: string | null | undefined; side: 'customer' | 'business' }): Promise<boolean> {
   if (!r.targetSid) return false
-  const target = await queryOne<{ id: string }>(`SELECT id FROM support_messages WHERE provider_sid = $1 AND channel = 'whatsapp' LIMIT 1`, [r.targetSid])
+  const target = await messageIdByProviderSid(r.targetSid)
   if (!target) return false
   return !!(await setReactions(target.id, r.side, (r.emoji ?? '').trim()))
 }
@@ -179,9 +226,32 @@ async function findUserByLast10(last10: string): Promise<string | null> {
   return user?.id ?? null
 }
 
-/** The customer's open chat on a store's own number, or a new one that staff answer (handler human). */
+/** The contact's newest meta WhatsApp chat, whatever its status: one thread per contact (the row the list shows). */
+async function latestMetaSession(userId: string | null, last10: string): Promise<SessionRow | null> {
+  if (!userId && !last10) return null
+  return queryOne<SessionRow>(
+    `SELECT * FROM support_sessions
+      WHERE channel = 'whatsapp' AND wa_provider = 'meta'
+        AND (($1::uuid IS NOT NULL AND user_id = $1) OR ($2 <> '' AND right(regexp_replace(COALESCE(contact_phone, ''), '\\D', '', 'g'), 10) = $2))
+      ORDER BY created_at DESC, id DESC LIMIT 1`,
+    [userId, last10]
+  ).catch(() => null)
+}
+
+/** Back to the list as an open chat. */
+async function reopen(s: SessionRow): Promise<SessionRow> {
+  if (s.status === 'open') return s
+  await updateWaChat(s.id, { status: 'open' })
+  return (await queryOne<SessionRow>(`SELECT * FROM support_sessions WHERE id = $1`, [s.id]).catch(() => null)) ?? { ...s, status: 'open' }
+}
+
+/** The customer's open chat on a store's own number (else their latest one, reopened), or a new one that staff answer (handler human). */
 async function metaSession(p: { userId: string | null; last10: string; phone: string; name?: string | null }): Promise<{ session: SessionRow; created: boolean }> {
-  const found = p.userId ? await openSessionFor(p.userId) : p.last10 ? await openContactSession(p.last10) : null
+  let found = p.userId ? await openSessionFor(p.userId) : p.last10 ? await openContactSession(p.last10) : null
+  if (!found) {
+    const prev = await latestMetaSession(p.userId, p.last10)
+    if (prev) found = await reopen(prev)
+  }
   if (found) {
     const session = found.wa_provider === 'meta' ? found : (await updateSession(found.id, { wa_provider: 'meta' })) ?? found
     return { session, created: false }
@@ -247,6 +317,10 @@ export async function handleInboundWhatsApp(m: InboundWhatsApp): Promise<{ sessi
   // Replies go out from the number they last wrote to.
   const audience = m.audience ?? 'customer'
   let session = userId ? await openSessionFor(userId) : last10 ? await openContactSession(last10) : null
+  if (!session && m.provider === 'meta') {
+    const prev = await latestMetaSession(userId, last10)
+    if (prev) session = await reopen(prev)
+  }
   const isNew = !session
   if (!session) {
     session = await createSession({
@@ -289,8 +363,10 @@ export async function handleInboundWhatsApp(m: InboundWhatsApp): Promise<{ sessi
     status: 'delivered',
     inbound: true,
     replyToId: await quotedId(session.id, m.replyToSid),
-    payloads: m.payloads,
+    payloads: await resolveCatalogPayloads(m.payloads),
   })
+  // A customer message brings an archived chat back to the list.
+  if (m.provider === 'meta' && session.archived_at) await updateWaChat(session.id, { archived: false }).catch(() => {})
   if (userId) logActivity({ userId, kind: 'support_message', referenceId: session.id, referenceType: 'support_sessions', summary: 'Customer message via WhatsApp', metadata: { channel: 'whatsapp', new: isNew } }).catch(() => {})
   return { session, message }
 }

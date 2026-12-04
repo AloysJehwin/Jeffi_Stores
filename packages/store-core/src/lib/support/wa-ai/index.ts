@@ -53,6 +53,11 @@ async function aiOn(sessionId: string): Promise<boolean> {
 /** A customer's WhatsApp message was stored (webhook, in the store's tenant context). Runs after the response. */
 export async function onInboxMessage(session: SessionRow, message: SupportMessage, hints: InboxHints): Promise<void> {
   await afterResponse(async () => {
+    if (hints.provider === 'meta') {
+      const [{ alertStaffOfWaMessage }, { sendAutoMessages }] = await Promise.all([import('@/lib/whatsapp/alerts'), import('@/lib/whatsapp/auto-messages')])
+      void alertStaffOfWaMessage(session, message).catch(err => console.error('[wa-ai] alert failed', err instanceof Error ? err.message : err))
+      void sendAutoMessages(session, message).catch(err => console.error('[wa-ai] greeting/away failed', err instanceof Error ? err.message : err))
+    }
     try {
       // (a) a bare yes/no answers the pending confirm card
       const decision = !message.attachments.length ? (yesNo(message.text) ?? leadingYesNo(message.text)) : null
