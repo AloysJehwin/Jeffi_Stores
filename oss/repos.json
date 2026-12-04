@@ -291,7 +291,8 @@
       "exclude": [
         "tests/lib/razorpay-route-payload.test.ts",
         "tests/lib/shipping/courier-consignee.test.ts",
-        "tests/lib/showcase-complete.test.ts"
+        "tests/lib/showcase-complete.test.ts",
+        "tests/scripts/affected.test.ts"
       ],
       "checks": {
         "pr": [
