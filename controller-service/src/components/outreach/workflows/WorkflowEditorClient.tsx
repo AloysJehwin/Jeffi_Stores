@@ -30,6 +30,7 @@ import { isTextTarget, matchShortcut } from './canvas/shortcuts'
 import StickyNoteNode, { DEFAULT_NOTE_SIZE, newNote, type StickyNoteData } from './canvas/StickyNote'
 import { useHistory } from './canvas/useHistory'
 import Inspector, { type NodePatch } from './Inspector'
+import TestStep from './ndv/TestStep'
 import Palette, { DRAG_TYPE } from './Palette'
 import { RunsTable, RunView, runHighlights } from './RunsPanel'
 import TestRunForm from './TestRunForm'
@@ -183,6 +184,7 @@ function Editor({ workflowId }: { workflowId: string }) {
   }, [graph])
 
   // ---- graph <-> canvas ----
+  const typeById = useMemo(() => Object.fromEntries(graph.nodes.map(n => [n.id, n.type])), [graph.nodes])
   const edit = useCallback((fn: (g: WorkflowGraph) => WorkflowGraph, key?: string) => {
     const prev = graphRef.current
     const next = fn(prev)
@@ -415,6 +417,10 @@ function Editor({ workflowId }: { workflowId: string }) {
   const fit = () => flow.fitView({ duration: 300, maxZoom: 1 })
   function selectAll() {
     setRfNodes(cur => cur.map(n => ({ ...n, selected: true })))
+  }
+  // C7: the node data panel's Test step pins its output on the draft through the same save path.
+  function pinOutput(nodeId: string, output: Record<string, unknown>, port: string | undefined, runId: string | null) {
+    edit(g => ({ ...g, nodes: g.nodes.map(n => (n.id === nodeId ? { ...n, pinned: { port: port ?? nodePorts(n)[0] ?? 'out', output, ...(runId ? { runId } : {}) } } : n)) }))
   }
   function pinFromRun(): { pinned: number; skipped: number } {
     if (!overlay.detail) return { pinned: 0, skipped: 0 }
@@ -798,7 +804,7 @@ function Editor({ workflowId }: { workflowId: string }) {
           ) : side === 'versions' ? (
             <VersionsPanel workflowId={workflowId} versions={detail.versions} currentVersionId={wf.current_version_id} draft={graph} disabled={dis} onRestored={reloadAfterRestore} onClose={() => setSide(null)} />
           ) : selected ? (
-            <Inspector key={selected.id} workflowId={workflowId} node={selected} nodeIds={graph.nodes.map(n => n.id)} options={options} audience={audience} disabled={dis} onChange={p => patchNode(selected.id, p)} onDelete={() => edit(g => removeNode(g, selected.id))} runId={selectedRunId} onRunChange={setSelectedRunId} />
+            <Inspector key={selected.id} workflowId={workflowId} node={selected} nodeIds={graph.nodes.map(n => n.id)} options={options} audience={audience} disabled={dis} onChange={p => patchNode(selected.id, p)} onDelete={() => edit(g => removeNode(g, selected.id))} runId={selectedRunId} onRunChange={setSelectedRunId} nodeTypes={typeById} ndvActions={(n, runId) => <TestStep workflowId={workflowId} node={n} runId={runId} disabled={dis} onPin={(output, port) => pinOutput(n.id, output, port, runId)} />} />
           ) : (
             <p className="text-sm text-foreground-muted">Select a node to edit it. Click or drag a node from the left to add one, press / to search for one, drag from a port to connect, Delete removes the selection.</p>
           )}
