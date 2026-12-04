@@ -38,8 +38,8 @@ personal login. Until they are done, the WhatsApp page says "not set up yet" and
 ### Meta Tech Provider checklist
 
 1. **Business verification** of the Jeffi Stores business portfolio in Meta Business Manager.
-2. **The Meta app**: "Jeffi Stores", app id `1590445405336310` (type Business), the one the flagship saved in its
-   portal (Settings › Integrations › Meta). Add the **WhatsApp** product and **Facebook Login for Business**.
+2. **The Meta app**: "Jeffi Stores", app id `1590445405336310` (type Business), whose id and secret are the
+   platform's `META_APP_ID` / `META_APP_SECRET`. Add the **WhatsApp** product and **Facebook Login for Business**.
 3. **Become a Tech Provider** (WhatsApp › Getting started in the app dashboard) and finish the access verification.
 4. **App Review** for advanced access to `whatsapp_business_management`, `whatsapp_business_messaging` and
    `business_management`. Meta wants a screencast: Conversations › WhatsApp › Link, the popup, a message received, a
@@ -65,7 +65,7 @@ personal login. Until they are done, the WhatsApp page says "not set up yet" and
 
 | Key | Who reads it | Notes |
 | --- | --- | --- |
-| `META_APP_ID`, `META_APP_SECRET` | messaging-service; app fallback | the app and webhook use the flagship's saved Meta app (`findMetaConfig(null, 'platform')`), these only when none is saved and the id is valid. messaging-service reads them directly (template sample uploads) |
+| `META_APP_ID`, `META_APP_SECRET` | store admin, controller, messaging-service | the platform Meta app (`findMetaConfig(null, 'platform')`), used only with a valid numeric id. Secret stores only, never typed into a portal. messaging-service reads them directly (template sample uploads) |
 | `META_ES_CONFIG_ID` | store admin | Embedded Signup configuration id |
 | `META_WEBHOOK_VERIFY_TOKEN` | controller | webhook verify handshake |
 | `META_GRAPH_VERSION` | all | optional, default `v27.0` |

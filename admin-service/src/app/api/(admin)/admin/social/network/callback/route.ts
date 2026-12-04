@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
   if (!app) return fail('not_configured')
   try {
     const exchanged = await oauth.exchange(code, socialRedirectUri(), pkceVerifier(state.nonce), app)
-    // Store a portal-saved app (the store's or the flagship's) with the tokens so refresh uses it.
+    // A store's own app is kept with the tokens so refresh uses it.
     const tokens = appFieldsForTokens(app).client_id ? { ...exchanged, extra: { via: 'signin', clientId: app.clientId, clientSecret: app.clientSecret } } : exchanged
     const tenantId = state.tenantId === PLATFORM_TENANT_ID ? null : state.tenantId
     const targets = await oauth.listTargets(tokens.accessToken).catch(() => [])

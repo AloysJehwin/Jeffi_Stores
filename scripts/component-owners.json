@@ -1351,6 +1351,7 @@
   "packages/store-core/src/lib/integrations/oauth.ts": ["controller","admin"],
   "packages/store-core/src/lib/integrations/own-apps.ts": ["controller","admin"],
   "packages/store-core/src/lib/integrations/owner.ts": ["storefront","admin"],
+  "packages/store-core/src/lib/integrations/platform-clients.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/integrations/resolve.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/integrations/stock-keys.ts": ["admin"],
   "packages/store-core/src/lib/integrations/test-connection.ts": ["controller","admin"],

@@ -1,12 +1,15 @@
 import { decryptToken, encryptToken } from '@/lib/crypto/token-cipher'
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { deleteIntegrationCredential, getIntegrationCredential, saveIntegrationCredential } from '@/lib/tenant-registry/integrations'
+import { PLATFORM_APP_ENV, isPlatformClient } from './platform-clients'
 
-// OAuth apps per integration family, entered in the admin portal (Meta keeps its own in
-// lib/catalog/meta). A store signs in with its own saved app; without one, with the platform's
-// default: the app the flagship saved in its portal, else env keys. Tokens stay per store either
-// way; only the app that shows the consent screen changes. The app that signed a store in is
-// recorded in the OAuth state and stored with its tokens, so code exchange and refresh use it.
+// OAuth apps per integration family (Meta keeps its own in lib/catalog/meta). A store signs in with
+// its own app saved in its admin portal; without one, with the platform's, which comes from env (the
+// secret stores) only. The platform owner saves none. Tokens stay per store either way; only the app
+// that shows the consent screen changes. The app that signed a store in is recorded in the OAuth
+// state, and a store's own app is stored with its tokens, so code exchange and refresh use it.
+
+export { PLATFORM_APP_ENV }
 
 export const OWN_APP_FAMILIES = ['google', 'amazon_seller', 'amazon_ads', 'flipkart', 'pinterest', 'linkedin', 'x'] as const
 export type OwnAppFamily = (typeof OWN_APP_FAMILIES)[number]
@@ -20,17 +23,6 @@ export interface OAuthApp {
 }
 
 export const isOwnAppFamily = (v: unknown): v is OwnAppFamily => typeof v === 'string' && (OWN_APP_FAMILIES as readonly string[]).includes(v)
-
-/** Env keys of the platform app for each family. */
-export const PLATFORM_APP_ENV: Record<OwnAppFamily, { clientId: string; clientSecret: string; applicationId?: string }> = {
-  google: { clientId: 'GOOGLE_OAUTH_CLIENT_ID', clientSecret: 'GOOGLE_OAUTH_CLIENT_SECRET' },
-  amazon_seller: { clientId: 'AMAZON_LWA_APP_CLIENT_ID', clientSecret: 'AMAZON_LWA_APP_CLIENT_SECRET', applicationId: 'AMAZON_SP_APP_ID' },
-  amazon_ads: { clientId: 'AMAZON_ADS_CLIENT_ID', clientSecret: 'AMAZON_ADS_CLIENT_SECRET' },
-  flipkart: { clientId: 'FLIPKART_APP_ID', clientSecret: 'FLIPKART_APP_SECRET' },
-  pinterest: { clientId: 'PINTEREST_APP_ID', clientSecret: 'PINTEREST_APP_SECRET' },
-  linkedin: { clientId: 'LINKEDIN_CLIENT_ID', clientSecret: 'LINKEDIN_CLIENT_SECRET' },
-  x: { clientId: 'X_CLIENT_ID', clientSecret: 'X_CLIENT_SECRET' },
-}
 
 export const OWN_APP_LABEL: Record<OwnAppFamily, string> = {
   google: 'Google OAuth client',
@@ -65,6 +57,7 @@ export function platformApp(family: OwnAppFamily): OAuthApp | null {
 }
 
 export async function readOwnApp(tenantId: string, family: OwnAppFamily): Promise<OAuthApp | null> {
+  if (tenantId === PLATFORM_TENANT_ID) return null
   const row = await getIntegrationCredential(tenantId, providerKey(family)).catch(() => null)
   if (!row || row.status !== 'connected') return null
   try {
@@ -81,6 +74,7 @@ export async function readOwnApp(tenantId: string, family: OwnAppFamily): Promis
 }
 
 export async function saveOwnApp(tenantId: string, family: OwnAppFamily, app: OAuthApp): Promise<void> {
+  if (tenantId === PLATFORM_TENANT_ID) throw new Error('The platform app comes from the secret stores only')
   await saveIntegrationCredential({
     tenantId,
     provider: providerKey(family),
@@ -94,33 +88,25 @@ export async function deleteOwnApp(tenantId: string, family: OwnAppFamily): Prom
   await deleteIntegrationCredential(tenantId, providerKey(family))
 }
 
-/** Every store's default: the app the flagship saved in its portal, else the env app. */
-export async function platformDefaultApp(family: OwnAppFamily): Promise<OAuthApp | null> {
-  return (await readOwnApp(PLATFORM_TENANT_ID, family)) ?? platformApp(family)
-}
-
-/** The app a store signs in with: its own when saved, else the platform default; null when neither exists. */
+/** The app a store signs in with: its own when saved, else the platform's; null when neither exists. */
 export async function resolveOAuthApp(
   tenantId: string | null | undefined,
   family: OwnAppFamily
 ): Promise<{ app: OAuthApp; source: AppSource } | null> {
   const own = tenantId ? await readOwnApp(tenantId, family) : null
   if (own) return { app: own, source: 'own' }
-  const platform = await platformDefaultApp(family)
+  const platform = platformApp(family)
   return platform ? { app: platform, source: 'platform' } : null
 }
 
 /** The app recorded in an OAuth state (the one that opened the consent screen), for the code exchange. */
 export async function appForSource(tenantId: string | null | undefined, family: OwnAppFamily, source: AppSource | undefined): Promise<OAuthApp | null> {
   if (source === 'own') return tenantId ? readOwnApp(tenantId, family) : null
-  return platformDefaultApp(family)
+  return platformApp(family)
 }
 
-const isEnvApp = (app: OAuthApp) =>
-  OWN_APP_FAMILIES.some(f => clean(process.env[PLATFORM_APP_ENV[f].clientId]) === app.clientId)
-
-/** The fields to store with a connection's tokens so refresh uses the app that issued them: any
- * portal-saved app (the store's or the flagship's); nothing for an env app, which refresh falls back to. */
+/** The fields to store with a connection's tokens so refresh uses the app that issued them: a store's own
+ * app; nothing for a platform app, which refresh takes from env. */
 export function appFieldsForTokens(app: OAuthApp | null, _source?: AppSource): { client_id?: string; client_secret?: string } {
-  return app && !isEnvApp(app) ? { client_id: app.clientId, client_secret: app.clientSecret } : {}
+  return app && !isPlatformClient(app.clientId) ? { client_id: app.clientId, client_secret: app.clientSecret } : {}
 }

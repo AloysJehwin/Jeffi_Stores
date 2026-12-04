@@ -3,8 +3,8 @@ import { createHmac, timingSafeEqual } from 'crypto'
 import { cloudRead } from '@jeffi/api-contracts'
 
 // Meta WhatsApp Cloud API (Graph) for a store's own number, connected through Embedded Signup (the WhatsApp page,
-// lib/messaging/meta-connect.ts). The platform's Meta app (the Tech Provider app the flagship saved in its portal, else
-// META_APP_ID / META_APP_SECRET: findMetaConfig in lib/catalog/meta.ts) owns the webhook; every call for a store uses
+// lib/messaging/meta-connect.ts). The platform's Meta app (the Tech Provider app, META_APP_ID / META_APP_SECRET:
+// findMetaConfig in lib/catalog/meta.ts) owns the webhook; every call for a store uses
 // that store's business token from its tenant_messaging_senders row. Nothing here reads a tenant: callers pass the
 // token and ids.
 
@@ -27,7 +27,7 @@ export interface MetaWhatsAppEnv {
 }
 
 /** The platform Meta app's settings for WhatsApp; `missing` names what is still to set. The app id and secret are the
- *  app the rest of the platform uses (the flagship's saved Meta app, else valid env keys), never a raw META_APP_ID. */
+ *  app the rest of the platform uses (env keys, only with a valid app id), never a raw META_APP_ID. */
 export async function metaWhatsAppEnv(): Promise<MetaWhatsAppEnv> {
   const { findMetaConfig } = await import('@/lib/catalog/meta')
   const app = await findMetaConfig(null, 'platform').catch(() => null)

@@ -8,13 +8,14 @@ import { SOCIAL_CALLBACK_PATH } from '@/lib/social/oauth'
 import { platformOAuthBaseUrl } from '@/lib/catalog/brand'
 import { amazonLoginUri } from '@/lib/amazon/authorize'
 import { readJson } from '@/lib/channels/route'
-import { deleteOwnApp, isOwnAppFamily, OWN_APP_LABEL, platformApp, platformDefaultApp, readOwnApp, saveOwnApp, type OwnAppFamily } from '@/lib/integrations/own-apps'
+import { deleteOwnApp, isOwnAppFamily, OWN_APP_LABEL, platformApp, readOwnApp, saveOwnApp, type OwnAppFamily } from '@/lib/integrations/own-apps'
 import { isPlatformOwner } from '@/lib/integrations/owner'
 
 export const dynamic = 'force-dynamic'
 
 // A store's own OAuth app for one integration family, used for sign-in instead of the platform's.
-// Any feature that signs in with the family may manage it. The secret is never returned.
+// Any feature that signs in with the family may manage it. The secret is never returned. The platform
+// owner has none to manage: the platform's apps come from the secret stores only.
 
 /** Write scopes that may manage each family's app; reading needs the matching :read scope. */
 const WRITE_SCOPES: Record<OwnAppFamily, string[]> = {
@@ -50,7 +51,9 @@ async function gate(request: NextRequest, family: string, write: boolean): Promi
   if (admin instanceof NextResponse) return admin
   const ok = WRITE_SCOPES[family].some(s => hasScope(admin.role, admin.scopes || [], write ? s : s.replace(/:write$/, ':read')))
   if (!ok) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
-  return { tenantId: await credentialOwnerId(), family }
+  const tenantId = await credentialOwnerId()
+  if (write && isPlatformOwner(tenantId)) return NextResponse.json({ error: 'The platform app is not set here' }, { status: 403 })
+  return { tenantId, family }
 }
 
 type Ctx = { params: Promise<{ family: string }> }
@@ -65,8 +68,7 @@ export async function GET(request: NextRequest, { params }: Ctx) {
     own: !!own,
     clientId: own?.clientId ?? null,
     applicationId: own?.applicationId ?? null,
-    // The flagship's saved app is every store's default; for the flagship itself only env remains.
-    platformReady: isPlatformOwner(g.tenantId) ? !!platformApp(g.family) : !!(await platformDefaultApp(g.family)),
+    platformReady: !!platformApp(g.family),
     isPlatform: isPlatformOwner(g.tenantId),
     redirectUris: redirectUris(g.family),
     // SP-API apps also register a Log-in URI, which Amazon calls during sign-in.

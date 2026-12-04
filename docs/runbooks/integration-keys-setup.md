@@ -8,6 +8,8 @@ These apps have to be created and approved before their features can connect. Ea
 
 Approval times are typical, not promised. Start the slow ones first: Amazon Ads, LinkedIn and Google verification.
 
+These are platform keys: they live only in the secret stores (AWS Secrets Manager and Azure Key Vault) and are never typed into a portal. Only a store's own app is saved from its admin.
+
 To track these approvals, use **Setup guide → Platform apps** in the flagship admin (`/admin/setup`). Only the administrator sees that tab. Each app shows whether its env keys are set in this admin-service. You can record when you applied, mark it approved, or skip it. A store's own setup steps, including the "Use your own credentials" guides, are on the **Your store** tab.
 
 ## Redirect URIs
@@ -53,7 +55,7 @@ Keys for the services the platform provides to every store live only in the secr
 | AWS SMS and WhatsApp | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | `jeffi/production`, `jeffi/store`, `jeffi/messaging/production` |
 | Calls and speech | `EXOTEL_API_KEY`, `EXOTEL_API_TOKEN`, `SARVAM_API_KEY`, `AZURE_SPEECH_KEY` | `jeffi/production` (`voice-secret.sh` copies them to voice-service) |
 | AI providers | see `deploy/k8s/bootstrap/ai-gateway-secret.sh` | `jeffi/ai-gateway/production`, `jeffi/production` |
-| Stock photos | `PEXELS_API_KEY`, `PIXABAY_API_KEY` | `jeffi/ai-gateway/production` or `jeffi/production`; then run `ai-gateway-secret.sh` by hand and restart the gateway (no release does it) |
+| Stock photos | `PEXELS_API_KEY`, `PIXABAY_API_KEY` | `jeffi/ai-gateway/production` or `jeffi/production`; then run `ai-gateway-secret.sh` by hand (`JEFFI_CLOUD=azure` reads the Key Vault copies) and restart the gateway (no release does it) |
 | Workflow secrets (`{{secrets.NAME}}`) | `WORKFLOW_SECRET_<NAME>` | `jeffi/production` only |
 
 `deploy/k8s/bootstrap/ensure-release-secrets.sh` warns when `META_APP_ID` or `META_APP_SECRET` is missing from `jeffi/production`.
@@ -218,7 +220,7 @@ Keys: `FLIPKART_APP_ID` and `FLIPKART_APP_SECRET`. Flipkart forbids sellers shar
 
 1. Register as an **API Partner** at the [Flipkart Partner Dashboard](https://partners.flipkart.com/landing/home-page?redirect_url=/) with the company details.
 2. Profile, then Manage API Access, then Create Application, with the redirect URI `https://admin.jeffistores.in/api/admin/flipkart/oauth/callback` (https only).
-3. Put the two keys in `jeffi/production`, or save the app in the flagship admin under Flipkart, then the connect panel.
+3. Put the two keys in `jeffi/production`.
 4. Sign in with one seller account (turn on automatic invoicing in Seller Hub first) and run a pack, ready-to-dispatch, manifest and cancel before offering it to stores.
 
 Approval: partner verification takes about 3 days. Order notifications are a separate Seller Hub ticket (VAPT and NDA certificates) and are optional, since the sync job polls.

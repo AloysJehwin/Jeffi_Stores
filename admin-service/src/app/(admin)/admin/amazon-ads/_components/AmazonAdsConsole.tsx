@@ -66,7 +66,7 @@ const SERIES: SeriesDef[] = [
 ]
 
 const ERRORS: Record<string, string> = {
-  not_configured: 'Amazon Ads sign-in is not configured on this platform (AMAZON_ADS_CLIENT_ID / SECRET).',
+  not_configured: 'Amazon Ads sign-in is not set up. Add your own app, or contact support.',
   bad_state: 'The sign-in link expired. Try again.',
   missing_params: 'Amazon returned without a code. Try again.',
 }

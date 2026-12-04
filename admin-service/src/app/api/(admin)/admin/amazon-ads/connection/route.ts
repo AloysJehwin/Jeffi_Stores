@@ -4,6 +4,7 @@ import { query } from '@/lib/shared/db'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { channelError, readJson, withPlan } from '@/lib/channels/route'
 import { storeOAuthInfo } from '@/lib/integrations/oauth'
+import { isPlatformClient } from '@/lib/integrations/platform-clients'
 import { adsApp, adsAppReady, adsEnvReady, amazonAdsTenantKey, disconnectAmazonAds, listProfiles, readAmazonAdsConfig, saveAmazonAdsConfig } from '@/lib/amazon-ads/client'
 
 export const dynamic = 'force-dynamic'
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     envReady: adsEnvReady(),
     appReady: adsAppReady(cfg),
-    ownApp: !!(cfg?.client_id && cfg.client_secret),
+    ownApp: !!(cfg?.client_id && cfg.client_secret) && !isPlatformClient(cfg.client_id),
     clientId: cfg?.client_id ?? null,
     oauth: await storeOAuthInfo('amazon_ads', await amazonAdsTenantKey()),
     connected: !!cfg?.profile_id,

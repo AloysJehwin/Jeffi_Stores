@@ -67,9 +67,9 @@ const SERIES: SeriesDef[] = [
   { key: 'linkClicks', label: 'Link clicks', color: 'rgb(59 130 246)', kind: 'bar', axis: 'count', on: true },
 ]
 const ERRORS: Record<string, string> = {
-  not_configured: 'Facebook sign-in is not set up. Add your own Meta app in the gear, or the platform sets META_APP_ID / META_APP_SECRET.',
+  not_configured: 'Facebook sign-in is not set up. Add your own Meta app in the gear, or contact support.',
   bad_state: 'The sign-in link expired. Try again.',
-  invalid_app_id: 'The platform Meta app ID (META_APP_ID) is not a valid app ID, so Facebook rejects it. Set it to the numeric App ID from developers.facebook.com, or add your own Meta app in the gear.',
+  invalid_app_id: 'The platform Meta app is not set up correctly, so Facebook rejects it. Add your own Meta app in the gear, or contact support.',
 }
 
 export default function MetaAdsConsole() {
@@ -380,7 +380,7 @@ function ConnectPanel({
         </p>
       )}
       {msg && <p className="text-sm text-red-500">{msg}</p>}
-      {canWrite && <MetaAppCard own={!!status.oauth?.ownApp} canWrite={canWrite} onChanged={() => onChanged()} />}
+      {canWrite && !status.oauth?.platformOwner && <MetaAppCard own={!!status.oauth?.ownApp} canWrite={canWrite} onChanged={() => onChanged()} />}
     </div>
   )
 }

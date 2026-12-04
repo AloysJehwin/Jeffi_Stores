@@ -1,4 +1,5 @@
 import { createHash } from 'crypto'
+import { clientSecretFor } from '@/lib/integrations/platform-clients'
 import { endpointUrl, type ResolvedEndpoints } from './endpoints'
 import { MarketplaceApiError, cachedToken, marketplaceJson } from './http'
 import { pickNum, pickStr } from './mapping'
@@ -17,7 +18,8 @@ const env = (k: string) => (process.env[k] ?? '').trim().replace(/^["']+|["']+$/
 /** The app a connection's tokens belong to: stored with a sign-in, else the platform env app; else the self-access app. */
 export function flipkartAppKeys(f: Record<string, string>): { id: string; secret: string } {
   if (!f.refresh_token) return { id: f.app_id ?? '', secret: f.app_secret ?? '' }
-  return { id: f.client_id || env('FLIPKART_APP_ID'), secret: f.client_secret || env('FLIPKART_APP_SECRET') }
+  const id = f.client_id || env('FLIPKART_APP_ID')
+  return { id, secret: clientSecretFor(id, f.client_secret) || env('FLIPKART_APP_SECRET') }
 }
 
 export function flipkartAuthorizeUrl(ep: ResolvedEndpoints, input: { clientId: string; redirectUri: string; state: string }): string {

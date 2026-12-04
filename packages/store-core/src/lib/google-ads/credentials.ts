@@ -4,6 +4,7 @@ import { encryptToken, decryptToken } from '@/lib/crypto/token-cipher'
 import { IntegrationNotConnectedError, type GoogleOAuthApp } from '@/lib/integrations/resolve'
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { loadGoogleServiceAccount } from '@/lib/shared/google-credentials'
+import { clientSecretFor } from '@/lib/integrations/platform-clients'
 import { GoogleAdsClient, normalizeCustomerId, GOOGLE_ADS_SCOPE, type GoogleAdsClientOptions, type ServiceAccountKey } from './client'
 import { DATA_MANAGER_SCOPE } from './conversions/data-manager'
 
@@ -159,9 +160,10 @@ export function credsFromConfig(cfg: GoogleAdsConfig | null, tenantKey: string):
 
 /** The store's own developer token / OAuth client from a stored config, for building a client directly. */
 export function ownAdsAuth(cfg: GoogleAdsConfig | null | undefined): Pick<GoogleAdsCreds, 'developerToken' | 'oauthClient'> {
+  const clientSecret = cfg?.client_id ? clientSecretFor(cfg.client_id, cfg.client_secret) : ''
   return {
     ...(cfg?.developer_token ? { developerToken: cfg.developer_token } : {}),
-    ...(cfg?.client_id && cfg.client_secret ? { oauthClient: { clientId: cfg.client_id, clientSecret: cfg.client_secret } } : {}),
+    ...(clientSecret ? { oauthClient: { clientId: cfg!.client_id!, clientSecret } } : {}),
   }
 }
 

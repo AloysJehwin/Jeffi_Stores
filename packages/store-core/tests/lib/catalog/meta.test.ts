@@ -175,7 +175,7 @@ describe('ownMetaAppsById', () => {
     const apps = await ownMetaAppsById('999')
     expect(apps).toHaveLength(1)
     expect(apps[0]).toMatchObject({ appId: '1', tenantId: 't1' })
-    expect(query.mock.calls[0][1]).toEqual(['meta_app', '999'])
+    expect(query.mock.calls[0][1]).toEqual(['meta_app', '999', '00000000-0000-0000-0000-000000000000'])
   })
 })
 
@@ -192,17 +192,16 @@ describe('findMetaConfig / getMetaConfig', () => {
     vi.mocked(getIntegrationCredential).mockResolvedValue(null as any)
     expect(await findMetaConfig('t1', 'own')).toBeNull()
   })
-  it('falls back to the flagship own app, then platform env', async () => {
-    // tenant has none; flagship (sentinel id) has one
+  it('never reads an app saved under the platform tenant', async () => {
     vi.mocked(getIntegrationCredential).mockImplementation(async (tid: string) =>
       tid === '00000000-0000-0000-0000-000000000000'
         ? ({ status: 'connected', config_enc: `enc:${JSON.stringify({ appId: '555555', appSecret: 'f' })}` } as any)
         : (null as any)
     )
-    const c = await findMetaConfig('t1')
-    expect(c).toMatchObject({ appId: '555555', source: 'platform' })
+    expect(await findMetaConfig('t1')).toBeNull()
+    expect(await findMetaConfig('00000000-0000-0000-0000-000000000000')).toBeNull()
   })
-  it('uses env platform config when no flagship app', async () => {
+  it('uses env platform config when the store has no own app', async () => {
     vi.mocked(getIntegrationCredential).mockResolvedValue(null as any)
     process.env.META_APP_ID = '111111'
     process.env.META_APP_SECRET = 's'
