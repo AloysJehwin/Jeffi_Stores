@@ -6,6 +6,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
+import { usePhoneConfirm } from '@/components/admin/kit/dialog'
 
 interface Props {
   doc: 'invoice' | 'quotation' | 'order'
@@ -25,7 +26,6 @@ export default function SendOnWhatsAppButton({ doc, id, scope, className = DEFAU
   const [busy, setBusy] = useState(false)
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [href, setHref] = useState<string | null>(null)
-  if (!chatOk || !pageOk) return null
 
   const send = async () => {
     setBusy(true)
@@ -47,10 +47,12 @@ export default function SendOnWhatsAppButton({ doc, id, scope, className = DEFAU
   }
 
   const label = sessionId ? 'Send again' : 'Send on WhatsApp'
+  const confirm = usePhoneConfirm({ title: `${label}?`, message: 'The customer gets this document on WhatsApp.', confirmLabel: 'Send', run: send })
+  if (!chatOk || !pageOk) return null
 
   return (
     <span className="inline-flex items-center gap-2">
-      <button type="button" onClick={send} disabled={busy} aria-label={label} title="Send this document to the customer on WhatsApp" className={`${className} whitespace-nowrap disabled:opacity-50 ${phoneIcon}`}>
+      <button type="button" onClick={confirm.trigger} disabled={busy} aria-label={label} title="Send this document to the customer on WhatsApp" className={`${className} whitespace-nowrap disabled:opacity-50 ${phoneIcon}`}>
         {busy ? <Loader2 className="h-4 w-4 animate-spin max-md:h-5 max-md:w-5" /> : <MessageCircle className="h-4 w-4 max-md:h-5 max-md:w-5 max-md:text-green-600" />}
         {label}
       </button>
@@ -59,6 +61,7 @@ export default function SendOnWhatsAppButton({ doc, id, scope, className = DEFAU
           Open chat
         </a>
       )}
+      {confirm.dialog}
     </span>
   )
 }

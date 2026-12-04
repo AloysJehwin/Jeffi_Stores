@@ -5,6 +5,7 @@ import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { Download, FilePlus, FileText, Loader2 } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
+import { usePhoneConfirm } from '@/components/admin/kit/dialog'
 
 export default function GenerateInvoiceButton({ orderId }: { orderId: string }) {
   const [loading, setLoading] = useState(false)
@@ -31,6 +32,8 @@ export default function GenerateInvoiceButton({ orderId }: { orderId: string }) 
     }
   }
 
+  const confirm = usePhoneConfirm({ title: 'Generate invoice?', message: 'This creates the invoice for this order.', confirmLabel: 'Generate', run: handleGenerate })
+
   if (invoiceNumber) {
     return (
       <a
@@ -51,11 +54,12 @@ export default function GenerateInvoiceButton({ orderId }: { orderId: string }) 
 
   return (
     <RequireWrite scope="orders:write">
-      <button type="button" onClick={handleGenerate} disabled={loading} aria-label={label} title={label} className={`control-md bg-accent-500 font-medium text-white hover:bg-accent-600 disabled:opacity-50 ${phoneIcon}`}>
+      <button type="button" onClick={confirm.trigger} disabled={loading} aria-label={label} title={label} className={`control-md bg-accent-500 font-medium text-white hover:bg-accent-600 disabled:opacity-50 ${phoneIcon}`}>
         <FileText className="h-4 w-4 max-md:hidden" />
         {loading ? <Loader2 className="h-5 w-5 animate-spin md:hidden" /> : <FilePlus className="h-5 w-5 md:hidden" />}
         {label}
       </button>
+      {confirm.dialog}
     </RequireWrite>
   )
 }
