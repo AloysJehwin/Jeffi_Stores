@@ -1,6 +1,6 @@
 # Controller workflows: n8n parity plan
 
-Status: **plan, not started** (2026-12-04). Owner of the engine today: `controller-service/src/lib/outreach/workflows/`.
+Status: **built, not yet checked** (2026-12-04): WP0 and Phase 1 shipped in #660; Phases 2–4 written on `claude/n8n-plan-11031a`, waiting on checks and merge. WP4.5 (Code node) stays a decision. Founder decisions taken: 2 (structured fork/join) and 5 (AI runs for real in dry runs). Owner of the engine today: `controller-service/src/lib/outreach/workflows/`.
 Earlier plans this one builds on: `OUTREACH_WORKFLOWS.md` (the design), `WORKFLOWS_UPGRADE.md` (retries, limits,
 alerts, run log), `WORKFLOWS_PLATFORM.md` (the Workflows section, Executions, the node set; in progress),
 `WORKFLOW_NODES_AUDIT.md` (per-node failure audit and the conformance suite), `WORKFLOWS_BEYOND_OUTREACH.md` (store
