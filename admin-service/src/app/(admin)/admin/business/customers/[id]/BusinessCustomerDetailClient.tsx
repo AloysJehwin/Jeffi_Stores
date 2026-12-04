@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, RequireWrite } from '@/contexts/AdminScopesContext'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import IconButton from '@/components/ui/IconButton'
 import { ACTION_ICONS } from '@/components/admin/action-icons'
@@ -42,6 +43,7 @@ interface Category {
 
 export default function BusinessCustomerDetailClient({ id }: { id: string }) {
   const canWrite = useCanWrite('business_customers:write')
+  const confirm = useConfirm()
   const [customer, setCustomer] = useState<Customer | null>(null)
   const [discounts, setDiscounts] = useState<Discount[]>([])
   const [categories, setCategories] = useState<Category[]>([])
@@ -131,6 +133,11 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
       showToast('Failed to save discount', 'error')
     }
     setSavingDiscount(null)
+  }
+
+  const removeDiscount = async (d: Discount) => {
+    if (!(await confirm({ title: 'Remove this discount?', message: `The ${d.discount_pct}% discount on ${d.category_name} is removed.`, confirmLabel: 'Remove', variant: 'danger' }))) return
+    await handleDiscountChange(d.category_id, 0)
   }
 
   const handleAddDiscount = async () => {
@@ -256,7 +263,7 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
                           label="Remove"
                           variant="danger"
                           size="sm"
-                          onClick={() => handleDiscountChange(d.category_id, 0)}
+                          onClick={() => removeDiscount(d)}
                         />
                       </RequireWrite>
                     </div>

@@ -14,6 +14,7 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import { ap } from '@/lib/shared/admin-path'
 import DatePicker from '@/components/ui/DatePicker'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import { TextControl, TextAreaControl } from '@/components/admin/site-controls/controls'
 import EligibleOrdersMobileList from './_components/EligibleOrdersMobileList'
 import PickupHistoryMobileList from './_components/PickupHistoryMobileList'
@@ -136,6 +137,7 @@ function WarehousesCard({ defaultWarehouse }: { defaultWarehouse: DefaultWarehou
   const [busy, setBusy] = useState(false)
   const [rowBusy, setRowBusy] = useState<string | null>(null)
   const actionToast = useActionToast()
+  const confirm = useConfirm()
   // Action responses are toasts; null clears nothing now.
   const setToast = useCallback((b: { ok: boolean; text: string } | null) => b && actionToast.result(b), [actionToast])
   const [form, setForm] = useState({
@@ -214,6 +216,7 @@ function WarehousesCard({ defaultWarehouse }: { defaultWarehouse: DefaultWarehou
   }
 
   const remove = async (name: string) => {
+    if (!(await confirm({ title: 'Remove this warehouse?', message: `"${name}" will be deactivated at Delhivery.`, confirmLabel: 'Remove', variant: 'danger' }))) return
     setRowBusy(name)
     setToast(null)
     try {
