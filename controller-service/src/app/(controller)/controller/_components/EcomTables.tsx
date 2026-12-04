@@ -53,7 +53,7 @@ const reviewChip = <span className={badgeCls('amber')}>Needs review</span>
 function Card({ href, title, sub, badges, left, right, action }: { href: string; title: string; sub: string; badges: ReactNode; left?: ReactNode; right?: ReactNode; action?: ReactNode }) {
   return (
     <div className="relative rounded-xl border border-border-default bg-surface-elevated">
-      <Link href={href} className="block p-3 space-y-2 rounded-xl active:bg-surface-secondary/60">
+      <Link href={href} className="block p-3 space-y-2 rounded-xl active:bg-surface-secondary">
         <div className={`flex items-start justify-between gap-2 ${action ? 'pr-9' : ''}`}>
           <div className="min-w-0">
             <p className="text-sm font-medium text-foreground truncate" title={title}>{title}</p>
