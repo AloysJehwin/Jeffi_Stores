@@ -1763,6 +1763,9 @@ ALTER TABLE ONLY public.amazon_report_requests ADD CONSTRAINT amazon_report_requ
 ALTER TABLE ONLY public.amazon_sales_traffic_daily ADD CONSTRAINT amazon_sales_traffic_daily_pkey PRIMARY KEY (date);
 ALTER TABLE ONLY public.amazon_sales_traffic_asin ADD CONSTRAINT amazon_sales_traffic_asin_pkey PRIMARY KEY (asin);
 ALTER TABLE ONLY public.amazon_settlements ADD CONSTRAINT amazon_settlements_pkey PRIMARY KEY (settlement_id);
+ALTER TABLE ONLY public.amazon_finance_transactions ADD CONSTRAINT amazon_finance_transactions_pkey PRIMARY KEY (transaction_id);
+ALTER TABLE ONLY public.amazon_finance_event_groups ADD CONSTRAINT amazon_finance_event_groups_pkey PRIMARY KEY (group_id);
+ALTER TABLE ONLY public.amazon_fba_inventory ADD CONSTRAINT amazon_fba_inventory_pkey PRIMARY KEY (sku, fnsku);
 
 ALTER TABLE ONLY public.aads_profile ADD CONSTRAINT aads_profile_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.aads_profile ADD CONSTRAINT aads_profile_single CHECK ((id = 1));

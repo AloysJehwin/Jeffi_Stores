@@ -10,16 +10,20 @@ import { Banner, Tabs, api } from '@/components/admin/channels/ui'
 import { ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { ChangeHistory, ChannelAlerts, JobRuns } from '@/components/admin/channels/ChannelPanels'
+import MarketplaceReturns from '@/components/admin/marketplace/MarketplaceReturns'
+import AmazonFbaInventory from './AmazonFbaInventory'
+import AmazonFinanceSections from './AmazonFinanceSections'
 import AmazonMerchantPanel from './AmazonMerchantPanel'
 import { AmazonTabLoading } from './skeletons'
 import { BuyboxView, FeesView, OrdersStockView, OverviewView, RepricerView, SalesView, SuppressedView } from './AmazonTabs'
 
-type Tab = 'overview' | 'sales' | 'orders' | 'listings' | 'suppressed' | 'buybox' | 'fees' | 'repricer' | 'alerts' | 'changes' | 'runs'
+type Tab = 'overview' | 'sales' | 'orders' | 'returns' | 'listings' | 'suppressed' | 'buybox' | 'fees' | 'repricer' | 'alerts' | 'changes' | 'runs'
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'sales', label: 'Sales & payouts' },
   { id: 'orders', label: 'Orders & stock' },
+  { id: 'returns', label: 'Returns' },
   { id: 'listings', label: 'Listings & push' },
   { id: 'suppressed', label: 'Suppressed' },
   { id: 'buybox', label: 'Buy Box & pricing' },
@@ -31,7 +35,7 @@ const TABS: { id: Tab; label: string }[] = [
 ]
 const DATA_TABS = new Set<Tab>(['overview', 'sales', 'suppressed', 'buybox', 'fees', 'repricer'])
 const ALERT_PARAMS = { minOffers: 'minimum offers', minMarginPct: 'margin %', hours: 'hours', units: 'units' }
-const RUN_LABELS = { pricing: 'Buy Box and repricer', fees: 'Fee estimates', orders: 'Order import', stock: 'Stock push', reports: 'Sales reports' }
+const RUN_LABELS = { pricing: 'Buy Box and repricer', fees: 'Fee estimates', orders: 'Order import', stock: 'Stock push', reports: 'Reports and finances' }
 
 export default function AmazonConsole({ connected }: { connected: boolean }) {
   const router = useRouter()
@@ -69,7 +73,7 @@ export default function AmazonConsole({ connected }: { connected: boolean }) {
     if (!r.ok) setBanner({ ok: false, text: r.data.error || 'Refresh failed' })
     else if (r.data.status && r.data.status !== 'success')
       setBanner({ ok: false, text: `Refreshed with problems: ${(r.data.errors ?? []).map((e: any) => `${e.step}: ${e.message}`).join('; ')}` })
-    else setBanner({ ok: true, text: kind === 'status' ? 'Listing status refreshed.' : kind === 'offers' ? 'Buy Box and offers refreshed.' : kind === 'reports' ? 'Reports collected; a new sales report is requested and arrives on the next run.' : 'Fee estimates refreshed.' })
+    else setBanner({ ok: true, text: kind === 'status' ? 'Listing status refreshed.' : kind === 'offers' ? 'Buy Box and offers refreshed.' : kind === 'reports' ? 'Reports collected; newly requested ones arrive on the next run.' : 'Fee estimates refreshed.' })
     reload()
   }
 
@@ -89,7 +93,7 @@ export default function AmazonConsole({ connected }: { connected: boolean }) {
               <IconButton icon={RefreshCw} label="Refresh listing status" busy={busy === 'status'} onClick={() => refresh('status')} />
               <IconButton icon={Trophy} label="Refresh Buy Box and offers" busy={busy === 'offers'} onClick={() => refresh('offers')} />
               <IconButton icon={Calculator} label="Refresh fee estimates" busy={busy === 'fees'} onClick={() => refresh('fees')} />
-              <IconButton icon={FileBarChart} label="Collect sales reports and settlements" busy={busy === 'reports'} onClick={() => refresh('reports')} />
+              <IconButton icon={FileBarChart} label="Collect reports, settlements and returns" busy={busy === 'reports'} onClick={() => refresh('reports')} />
             </>
           )
         }
@@ -99,20 +103,32 @@ export default function AmazonConsole({ connected }: { connected: boolean }) {
       ) : DATA_TABS.has(tab) && !data ? (
         <AmazonTabLoading tab={tab} />
       ) : (
-        <Body tab={tab} data={data} onChanged={reload} />
+        <Body tab={tab} data={data} onChanged={reload} reloadKey={reloadKey} />
       )}
     </div>
   )
 }
 
-function Body({ tab, data, onChanged }: { tab: Tab; data: any; onChanged: () => void }) {
+function Body({ tab, data, onChanged, reloadKey }: { tab: Tab; data: any; onChanged: () => void; reloadKey: number }) {
   switch (tab) {
     case 'overview':
       return <OverviewView d={data} />
     case 'sales':
-      return <SalesView d={data} />
+      return (
+        <div className="space-y-5">
+          <SalesView d={data} />
+          <AmazonFinanceSections d={data?.finance} />
+        </div>
+      )
     case 'orders':
-      return <OrdersStockView onChanged={onChanged} />
+      return (
+        <div className="space-y-5">
+          <OrdersStockView onChanged={onChanged} />
+          <AmazonFbaInventory reloadKey={reloadKey} />
+        </div>
+      )
+    case 'returns':
+      return <MarketplaceReturns channel="amazon" />
     case 'listings':
       return <AmazonMerchantPanel />
     case 'suppressed':

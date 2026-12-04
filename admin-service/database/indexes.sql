@@ -1844,6 +1844,12 @@ CREATE INDEX IF NOT EXISTS idx_amazon_order_items_order ON public.amazon_order_i
 
 CREATE INDEX IF NOT EXISTS idx_amazon_order_items_sku ON public.amazon_order_items (sku);
 
+CREATE INDEX IF NOT EXISTS idx_amazon_finance_transactions_order ON public.amazon_finance_transactions (amazon_order_id) WHERE (amazon_order_id IS NOT NULL);
+
+CREATE INDEX IF NOT EXISTS idx_amazon_finance_transactions_posted ON public.amazon_finance_transactions (posted_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_amazon_finance_transactions_deferred_ref ON public.amazon_finance_transactions (deferred_transaction_id) WHERE (deferred_transaction_id IS NOT NULL);
+
 CREATE INDEX IF NOT EXISTS idx_aads_search_terms_term ON public.aads_search_terms (search_term, date);
 
 CREATE INDEX IF NOT EXISTS idx_aads_keywords_ad_group ON public.aads_keywords (ad_group_id);

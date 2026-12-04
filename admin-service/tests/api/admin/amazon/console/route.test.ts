@@ -3,12 +3,13 @@ import { NextRequest, NextResponse } from 'next/server'
 
 const m = vi.hoisted(() => {
   class NotConnected extends Error {}
-  return { NotConnected, requireAdminScope: vi.fn(), planGate: vi.fn(), load: vi.fn() }
+  return { NotConnected, requireAdminScope: vi.fn(), planGate: vi.fn(), load: vi.fn(), consoleGet: vi.fn() }
 })
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: m.requireAdminScope }))
 vi.mock('@/lib/auth/plan-gate', () => ({ currentTenantPlanGate: m.planGate }))
 vi.mock('@/lib/integrations/resolve', () => ({ IntegrationNotConnectedError: m.NotConnected }))
 vi.mock('@/lib/amazon/console', () => ({ AMAZON_TABS: ['overview', 'listings', 'pricing'], loadAmazonTab: m.load }))
+vi.mock('@/lib/marketplace/orders-route', () => ({ consoleGet: m.consoleGet }))
 
 import { GET } from '@admin/app/api/(admin)/admin/amazon/console/route'
 
@@ -40,6 +41,13 @@ describe('amazon console route', () => {
     expect(m.load).toHaveBeenLastCalledWith('overview')
     await get('?tab=pricing')
     expect(m.load).toHaveBeenLastCalledWith('pricing')
+  })
+
+  it('hands the returns view to the shared marketplace console', async () => {
+    m.consoleGet.mockResolvedValue(NextResponse.json({ returns: [] }))
+    expect(await (await get('?view=returns&scope=all')).json()).toEqual({ returns: [] })
+    expect(m.consoleGet).toHaveBeenCalledWith(expect.anything(), 'amazon')
+    expect(m.load).not.toHaveBeenCalled()
   })
 
   it('rejects an unknown tab with 400', async () => {

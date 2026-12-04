@@ -20,7 +20,10 @@ import { CHANNEL_NAME, RETURN_STATUS, StatusPill, type Channel } from './queue-s
 
 const OPEN = ['initiated', 'in_transit', 'received']
 
-export default function MarketplaceReturns({ channel }: { channel: Channel }) {
+// Where a claim is raised for channels that take none from here.
+const CLAIMS_AT: Partial<Record<Channel | 'amazon', string>> = { amazon: 'in Seller Central', myntra: 'on the Myntra Partner Portal' }
+
+export default function MarketplaceReturns({ channel }: { channel: Channel | 'amazon' }) {
   const name = CHANNEL_NAME[channel]
   const base = `/api/admin/${channel}`
   const scope = `${channel}_orders:write`
@@ -50,7 +53,7 @@ export default function MarketplaceReturns({ channel }: { channel: Channel }) {
       title: action === 'qc_pass' ? `Received and QC ok: ${row.external_return_id}` : `QC failed: ${row.external_return_id}`,
       message:
         (action === 'qc_pass' ? 'The item is back and sellable; its stock is restored. Add a note (optional).' : 'Stock is not restored. Say what was wrong (optional).') +
-        (channel === 'myntra' ? ' This is recorded here only; raise any claim on the Myntra Partner Portal.' : ''),
+        (CLAIMS_AT[channel] ? ` This is recorded here only; raise any claim ${CLAIMS_AT[channel]}.` : ''),
       placeholder: 'Note',
       confirmLabel: action === 'qc_pass' ? 'Mark QC ok' : 'Mark QC failed',
     })
