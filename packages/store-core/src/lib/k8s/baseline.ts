@@ -22,6 +22,30 @@ export const REDIS_SECURITY = podSecurity(999, 1000)
 export const DB_POD_SECURITY = { seccompProfile }
 export const DB_CONTAINER_SECURITY = { allowPrivilegeEscalation: false }
 
+// A read-only root filesystem (TENANT_READONLY_ROOTFS): the pod writes only to what is mounted for it. Off, nothing
+// here changes the render. A Next app also needs its cache folder (resized images, which Next keeps under 256 MB,
+// and cached fetches).
+const READ_ONLY_SECURITY = { ...CONTAINER_SECURITY, readOnlyRootFilesystem: true }
+
+export function appFiles(readOnly?: boolean, nextApp?: string) {
+  const cache = readOnly && nextApp ? [nextApp] : []
+  return {
+    securityContext: readOnly ? READ_ONLY_SECURITY : CONTAINER_SECURITY,
+    env: readOnly ? [{ name: 'HOME', value: '/tmp' }] : [],
+    mounts: cache.map(app => ({ name: 'next-cache', mountPath: `/app/${app}/.next/cache` })),
+    volumes: cache.map(() => ({ name: 'next-cache', emptyDir: { sizeLimit: '512Mi' } })),
+  }
+}
+
+// Redis keeps nothing on disk here; /data, its working folder, stays writable all the same.
+export const redisFiles = (readOnly?: boolean) =>
+  readOnly
+    ? {
+        container: { securityContext: READ_ONLY_SECURITY, volumeMounts: [{ name: 'data', mountPath: '/data' }] },
+        pod: { volumes: [{ name: 'data', emptyDir: { sizeLimit: '64Mi' } }] },
+      }
+    : { container: { securityContext: CONTAINER_SECURITY }, pod: {} }
+
 // The storefront, and services with spare copies, surge a pod on a rollout; a single-copy back-office service
 // restarts in place (validate.ts counts the same), so small servers need no room for it. No copy is taken down
 // first, except where the autoscaler can fill the servers past what the surge pod was counted in.

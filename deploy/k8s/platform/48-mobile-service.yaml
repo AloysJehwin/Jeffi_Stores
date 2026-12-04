@@ -33,6 +33,7 @@ spec:
           envFrom:
             - configMapRef: { name: jeffi-telemetry, optional: true }
           env:
+            - { name: HOME, value: /tmp }
             - { name: SM_SECRET_ID, value: jeffi/mobile/production }
             - { name: NODE_OPTIONS, value: --max-old-space-size=192 }
             - { name: STOREFRONT_URL, value: 'http://jeffi-stores-storefront-service.jeffi.svc.cluster.local:3000' }
@@ -50,7 +51,7 @@ spec:
           livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 20, timeoutSeconds: 5, failureThreshold: 3 }
           lifecycle:
             preStop: { exec: { command: [sleep, '5'] } }
-          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           volumeMounts:
             - { name: certs, mountPath: /app/certs, readOnly: true }
             - { name: tmp, mountPath: /tmp }

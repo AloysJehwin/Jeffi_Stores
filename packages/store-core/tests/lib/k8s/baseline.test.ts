@@ -50,6 +50,34 @@ describe('store pod baseline', () => {
     expect(pod(objs, 'acme-postgres').containers[0].securityContext).toEqual({ allowPrivilegeEscalation: false })
   })
 
+  it('keeps store root filesystems writable until asked', () => {
+    const objs = render()
+    for (const name of [...APPS, 'redis']) {
+      expect(pod(objs, name).containers[0].securityContext.readOnlyRootFilesystem).toBeUndefined()
+      expect((pod(objs, name).volumes ?? []).map((v: any) => v.name)).not.toContain('next-cache')
+    }
+    expect(pod(objs, 'redis').volumes).toBeUndefined()
+  })
+
+  it('gives a read-only pod somewhere to write', () => {
+    const objs = render({ readOnlyRootFs: true })
+    for (const name of [...APPS, 'redis']) expect(pod(objs, name).containers[0].securityContext.readOnlyRootFilesystem).toBe(true)
+    for (const name of APPS) {
+      const c = pod(objs, name).containers[0]
+      expect(c.env).toContainEqual({ name: 'HOME', value: '/tmp' })
+      expect(c.volumeMounts.map((m: any) => m.mountPath)).toContain('/tmp')
+    }
+    expect(pod(objs, 'acme-admin-service').containers[0].volumeMounts).toContainEqual({ name: 'next-cache', mountPath: '/app/admin-service/.next/cache' })
+    expect(pod(objs, 'acme-admin-service').volumes.map((v: any) => v.name)).toContain('next-cache')
+    expect(pod(objs, 'acme-messaging-service').volumes.map((v: any) => v.name)).not.toContain('next-cache')
+    expect(pod(objs, 'redis').containers[0].volumeMounts).toEqual([{ name: 'data', mountPath: '/data' }])
+  })
+
+  it('leaves the old all-in-one app writable', () => {
+    const objs = render({ layout: 'controller', readOnlyRootFs: true })
+    expect(pod(objs, 'acme-controller-service').containers[0].securityContext.readOnlyRootFilesystem).toBeUndefined()
+  })
+
   it('classes a store with a managed database straight away', () => {
     const objs = render({ compute: rds })
     for (const name of [...APPS, 'redis']) expect(pod(objs, name).priorityClassName).toBe('jeffi-tenant')

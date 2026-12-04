@@ -39,6 +39,7 @@ spec:
             - configMapRef: { name: jeffi-telemetry, optional: true }
             - configMapRef: { name: provisioning, optional: true }
           env:
+            - { name: HOME, value: /tmp }
             - { name: SM_SECRET_ID, value: jeffi/production }
             - { name: WEB_CONCURRENCY, value: '1' }
             - { name: IN_PROCESS_CRON, value: 'false' }
@@ -80,10 +81,11 @@ spec:
             failureThreshold: 3
           lifecycle:
             preStop: { exec: { command: [sleep, '10'] } }
-          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           volumeMounts:
             - { name: certs, mountPath: /app/certs, readOnly: true }
             - { name: tmp, mountPath: /tmp }
+            - { name: next-cache, mountPath: /app/controller-service/.next/cache }
       volumes:
         - name: certs
           projected:
@@ -92,6 +94,9 @@ spec:
               - secret: { name: platform-ca-key }
         - name: tmp
           emptyDir: { sizeLimit: 512Mi }
+        # Resized images and the fetch cache; Next keeps the images under 256 MB itself.
+        - name: next-cache
+          emptyDir: { sizeLimit: 1Gi }
 ---
 apiVersion: policy/v1
 kind: PodDisruptionBudget

@@ -34,6 +34,7 @@ spec:
           envFrom:
             - configMapRef: { name: jeffi-telemetry, optional: true }
           env:
+            - { name: HOME, value: /tmp }
             # The store apps' secret: the database and control plane, SES for the owner's lead emails.
             - { name: SM_SECRET_ID, value: jeffi/store }
             - { name: SM_SECRET_FALLBACK_ID, value: jeffi/production }
@@ -68,15 +69,19 @@ spec:
             failureThreshold: 3
           lifecycle:
             preStop: { exec: { command: [sleep, '5'] } }
-          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           volumeMounts:
             - { name: certs, mountPath: /app/certs, readOnly: true }
             - { name: tmp, mountPath: /tmp }
+            - { name: next-cache, mountPath: /app/showcase-service/.next/cache }
       volumes:
         - name: certs
           configMap: { name: rds-ca }
         - name: tmp
           emptyDir: { sizeLimit: 256Mi }
+        # Resized images and the fetch cache; Next keeps the images under 256 MB itself.
+        - name: next-cache
+          emptyDir: { sizeLimit: 1Gi }
 ---
 apiVersion: v1
 kind: Service

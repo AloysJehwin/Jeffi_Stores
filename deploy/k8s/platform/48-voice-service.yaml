@@ -92,7 +92,7 @@ spec:
           livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 20, timeoutSeconds: 5, failureThreshold: 3 }
           lifecycle:
             preStop: { exec: { command: [sleep, '5'] } }
-          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] }, seccompProfile: { type: RuntimeDefault } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] }, seccompProfile: { type: RuntimeDefault } }
           volumeMounts:
             - { name: state, mountPath: /state }
             - { name: tmp, mountPath: /tmp }

@@ -5,7 +5,7 @@ import { activeServices, type ComputeSpec, type ServiceName, type ServiceSpec, t
 import { nodeTier } from '@/lib/compute/validate'
 import { STORE_ROLES, type ServiceRole } from '@/lib/service-routing'
 import {
-  CONTAINER_SECURITY, DB_CONTAINER_SECURITY, DB_POD_SECURITY, podSecurity, REDIS_SECURITY, rollout, scaling,
+  appFiles, DB_CONTAINER_SECURITY, DB_POD_SECURITY, podSecurity, REDIS_SECURITY, redisFiles, rollout, scaling,
   TELEMETRY_ENV_FROM, TENANT_PRIORITY_CLASS,
 } from './baseline'
 import type { K8sObject } from './client'
@@ -55,6 +55,7 @@ export interface TenantWorkloadInput {
   dbPassword?: string // node-mode Postgres password (tenant-db-secret.ts); without it the Secret is rendered with none
   platform?: PlatformLink // how the pods reach the platform; default: today's (AWS)
   nodeDbBaseline?: boolean // node-mode stores: priority classes and database hardening; restarts the database
+  readOnlyRootFs?: boolean // store services, messaging, documents and redis (not the old all-in-one app)
 }
 
 /**
@@ -201,12 +202,14 @@ const volumes = [
   { name: 'tmp', emptyDir: { sizeLimit: '256Mi' } },
 ]
 
-function serviceDeployment(slug: string, ns: string, service: BackingService, spec: ServiceSpec, image: string, place: ReturnType<typeof placement>, nodes: number, poolEnv: { name: string; value: string }[], dbEnv: EnvVar[], link: PlatformLink, priority: Priority): K8sObject {
+function serviceDeployment(slug: string, ns: string, service: BackingService, spec: ServiceSpec, image: string, place: ReturnType<typeof placement>, nodes: number, poolEnv: { name: string; value: string }[], dbEnv: EnvVar[], link: PlatformLink, priority: Priority, readOnly?: boolean): K8sObject {
   const s = SERVICES[service]
+  const files = appFiles(readOnly)
   const res = POD_RESOURCES[service][spec.size]
   const lbl = labels(slug, s.app, service)
   const sec = secretEnv(link, s.secret)
   const env = [
+    ...files.env,
     ...sec.env,
     ...poolEnv,
     ...dbEnv,
@@ -245,7 +248,7 @@ function serviceDeployment(slug: string, ns: string, service: BackingService, sp
               readinessProbe: { ...probe('/readyz'), periodSeconds: 10, timeoutSeconds: 5 },
               livenessProbe: { ...probe('/healthz'), periodSeconds: 20, timeoutSeconds: 5 },
               lifecycle: { preStop: { exec: { command: ['sleep', '5'] } } },
-              securityContext: CONTAINER_SECURITY,
+              securityContext: files.securityContext,
               volumeMounts,
             },
           ],
@@ -274,11 +277,14 @@ function appDeployment(a: {
   secret: string
   link: PlatformLink
   priority: Priority
+  readOnly?: boolean
 }): K8sObject {
   const res = POD_RESOURCES[a.sizeOf][a.svc.size]
   const sec = secretEnv(a.link, a.secret, a.secret !== 'jeffi/production' ? 'jeffi/production' : undefined)
   const app = appLabel(a.role)
   const lbl = labels(a.slug, app, a.role ?? 'controller')
+  // The old all-in-one app keeps whatever image it runs, so what that writes is not known.
+  const files = appFiles(a.readOnly && !!a.role, app)
   // Probes use localhost: the app 404s a tenant host until the tenant is active, which happens only
   // after these pods are Ready. verify_serving checks readiness separately.
   const probe = (path: string) => ({ httpGet: { path, port: 'http', httpHeaders: [{ name: 'Host', value: 'localhost' }] } })
@@ -302,6 +308,7 @@ function appDeployment(a: {
               image: a.image,
               ports: [{ name: 'http', containerPort: 3000 }],
               env: [
+                ...files.env,
                 ...sec.env,
                 // The image is the role; this pins the pod to its store.
                 ...(a.role ? [{ name: 'SERVICE_TENANT_SLUG', value: a.slug }] : []),
@@ -326,11 +333,11 @@ function appDeployment(a: {
               readinessProbe: { ...probe('/api/ready'), periodSeconds: 10, timeoutSeconds: 5 },
               livenessProbe: { ...probe('/api/health'), periodSeconds: 20, timeoutSeconds: 5 },
               lifecycle: { preStop: { exec: { command: ['sleep', '10'] } } },
-              securityContext: CONTAINER_SECURITY,
-              volumeMounts,
+              securityContext: files.securityContext,
+              volumeMounts: [...volumeMounts, ...files.mounts],
             },
           ],
-          volumes,
+          volumes: [...volumes, ...files.volumes],
         },
       },
     },
@@ -362,6 +369,7 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
   // Priority ranks who is evicted first: a node-mode store's apps take a class only when its database does too.
   const priority: Priority = !nodeDb || input.nodeDbBaseline ? { priorityClassName: TENANT_PRIORITY_CLASS } : {}
   const image = (s: TenantService) => input.images?.[s] || DEFAULT_IMAGES[s]
+  const redisDisk = redisFiles(input.readOnlyRootFs)
   const link = input.platform ?? DEFAULT_PLATFORM_LINK
   // The store apps' narrower secret; the old all-in-one app keeps the platform's.
   const secret = input.storeSecret || 'jeffi/store'
@@ -460,9 +468,10 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
                 resources: { requests: REDIS_RESOURCES.requests, limits: { memory: `${redis.limitMib}Mi` } },
                 readinessProbe: { ...redisPing, periodSeconds: 10 },
                 livenessProbe: { ...redisPing, periodSeconds: 20, failureThreshold: 3 },
-                securityContext: CONTAINER_SECURITY,
+                ...redisDisk.container,
               },
             ],
+            ...redisDisk.pod,
           },
         },
       },
@@ -476,13 +485,13 @@ export function renderTenantWorkload(input: TenantWorkloadInput): K8sObject[] {
   ]
 
   for (const a of apps) {
-    objs.push(appDeployment({ slug, ns, ...a, place, nodes, poolEnv, dbEnv, secret: a.role ? secret : 'jeffi/production', link, priority }), appService(ns, slug, a.name, a.role))
+    objs.push(appDeployment({ slug, ns, ...a, place, nodes, poolEnv, dbEnv, secret: a.role ? secret : 'jeffi/production', link, priority, readOnly: input.readOnlyRootFs }), appService(ns, slug, a.name, a.role))
     objs.push(...scaling(ns, a.name, selector(slug, appLabel(a.role)), a.svc, mem(POD_RESOURCES[a.sizeOf][a.svc.size].limits.memory)))
   }
 
   for (const { k: service, svc: s } of backing) {
     const b = SERVICES[service]
-    objs.push(serviceDeployment(slug, ns, service, s, image(service), place, nodes, poolEnv, dbEnv, link, priority), {
+    objs.push(serviceDeployment(slug, ns, service, s, image(service), place, nodes, poolEnv, dbEnv, link, priority, input.readOnlyRootFs), {
       apiVersion: 'v1',
       kind: 'Service',
       metadata: { name: tenantServiceName(slug, service), namespace: ns },

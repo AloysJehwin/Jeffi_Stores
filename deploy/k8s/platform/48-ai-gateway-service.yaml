@@ -56,6 +56,7 @@ spec:
           image: 708835965056.dkr.ecr.us-east-1.amazonaws.com/jeffi-stores-ai-gateway-service:latest
           ports: [{ name: http, containerPort: 8080 }]
           env:
+            - { name: HOME, value: /tmp }
             - { name: PORT, value: '8080' }
             - name: REDIS_PASSWORD
               valueFrom: { secretKeyRef: { name: redis, key: password } }
@@ -128,13 +129,16 @@ spec:
           livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 20, timeoutSeconds: 5, failureThreshold: 3 }
           lifecycle:
             preStop: { exec: { command: [sleep, '5'] } }
-          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           volumeMounts:
+            - { name: tmp, mountPath: /tmp }
             - { name: anthropic-identity, mountPath: /var/run/secrets/anthropic, readOnly: true }
           resources:
             requests: { cpu: 200m, memory: 256Mi }
             limits: { cpu: '1', memory: 512Mi }
       volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 256Mi }
         - name: anthropic-identity
           projected:
             sources:
@@ -212,7 +216,7 @@ spec:
           startupProbe: { exec: { command: [sh, -c, 'redis-cli --no-auth-warning -a "$REDIS_PASSWORD" ping | grep -q PONG'] }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 60 }
           readinessProbe: { exec: { command: [sh, -c, 'redis-cli --no-auth-warning -a "$REDIS_PASSWORD" ping | grep -q PONG'] }, periodSeconds: 10, timeoutSeconds: 5 }
           livenessProbe: { exec: { command: [sh, -c, 'redis-cli --no-auth-warning -a "$REDIS_PASSWORD" ping | grep -q PONG'] }, periodSeconds: 20, timeoutSeconds: 5, failureThreshold: 6 }
-          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           resources:
             # Request = limit: the job queue is never first out when the node is short.
             requests: { cpu: 10m, memory: 256Mi }

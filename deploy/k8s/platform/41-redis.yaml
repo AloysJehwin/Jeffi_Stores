@@ -4,15 +4,21 @@ kind: Deployment
 metadata: { name: redis, namespace: jeffi, labels: { app: redis } }
 spec:
   replicas: 1
+  revisionHistoryLimit: 3
   strategy: { type: Recreate }
   selector: { matchLabels: { app: redis } }
   template:
     metadata: { labels: { app: redis } }
     spec:
+      priorityClassName: jeffi-platform-core
+      automountServiceAccountToken: false
+      # redis:7-alpine's own user: as it, the entrypoint skips the chown that would need root.
+      securityContext: { runAsNonRoot: true, runAsUser: 999, runAsGroup: 1000, fsGroup: 1000, seccompProfile: { type: RuntimeDefault } }
       nodeSelector: { jeffi.io/role: core }
       containers:
         - name: redis
           image: redis:7-alpine
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           args: [--requirepass, $(REDIS_PASSWORD), --appendonly, 'yes', --maxmemory, 96mb, --maxmemory-policy, volatile-lru]
           env:
             - name: REDIS_PASSWORD

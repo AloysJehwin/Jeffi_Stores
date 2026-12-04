@@ -37,7 +37,8 @@ spec:
       nodeSelector: { jeffi.io/role: core }
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
-      securityContext: { runAsUser: 999, runAsGroup: 999, fsGroup: 999 }
+      # With OnDelete above, a change here (hardening included) takes effect at the next restart of the pod.
+      securityContext: { runAsNonRoot: true, runAsUser: 999, runAsGroup: 999, fsGroup: 999, seccompProfile: { type: RuntimeDefault } }
       initContainers:
         # Self-signed cert made on the disk at first start; pg_hba.conf sits next to it (outside PGDATA, so initdb
         # still sees an empty pgdata/) and is rewritten each start: SSL and scram only, trust on the container's socket.
@@ -63,11 +64,15 @@ spec:
                 'hostnossl all all 0.0.0.0/0 reject' \
                 'hostnossl all all ::/0 reject' > "$D/pg_hba.conf"
               chmod 600 "$D/pg_hba.conf"
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 128Mi } }
-          volumeMounts: [{ name: data, mountPath: /var/lib/postgresql/data }]
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: tmp, mountPath: /tmp }
       containers:
         - name: postgres
           image: pgvector/pgvector:pg16
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           args:
             - -c
             - ssl=on
@@ -109,6 +114,9 @@ spec:
           volumeMounts:
             - { name: data, mountPath: /var/lib/postgresql/data }
             - { name: shm, mountPath: /dev/shm }
+            # The only other places it writes: its socket and lock file, and scratch.
+            - { name: run, mountPath: /var/run/postgresql }
+            - { name: tmp, mountPath: /tmp }
           readinessProbe:
             exec: { command: [sh, -c, 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB" -h 127.0.0.1'] }
             periodSeconds: 10
@@ -124,6 +132,10 @@ spec:
           hostPath: { path: /var/lib/jeffi-pg/data, type: Directory }
         - name: shm
           emptyDir: { medium: Memory, sizeLimit: 512Mi }
+        - name: run
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
 ---
 # The namespace's ingress-from-edge policy admits this namespace, kube-system, observability and node IPs; the
 # stores' pods connect too.

@@ -534,6 +534,7 @@ export async function applyTenantWorkload(
     storeSecret: input.storeSecret ?? process.env.STORE_SECRET_ID,
     platform,
     nodeDbBaseline: input.nodeDbBaseline ?? process.env.TENANT_NODE_DB_BASELINE === 'true',
+    readOnlyRootFs: input.readOnlyRootFs ?? process.env.TENANT_READONLY_ROOTFS === 'true',
   })
   if (!running && !input.images?.controller && objs.some(o => o.kind === 'Deployment' && o.metadata.name === app))
     throw new Error(`${input.slug} runs no all-in-one app to keep; it can only run its own services`)
