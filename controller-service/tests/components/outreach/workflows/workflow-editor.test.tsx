@@ -80,4 +80,21 @@ describe('WorkflowEditorClient', () => {
     await waitFor(() => expect(screen.getByTestId('wf-node-w').getAttribute('data-invalid')).toBe('true'))
     expect(screen.getByTestId('wf-node-t').getAttribute('data-invalid')).toBeNull()
   })
+
+  it('draws sticky notes as their own nodes, shows issue badges and the canvas tools (WP3.3)', async () => {
+    const withNote = { ...detail, workflow: { ...detail.workflow, draft_graph: { ...detail.workflow.draft_graph, notes: [{ id: 'note_1', text: 'Remember **this**', position: { x: 0, y: 200 } }] } } }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const body = url.endsWith('/options') ? { agents: [], lists: [], templates: [], smsTemplates: [], tools: [] } : url.includes('/runs') ? { runs: [] } : withNote
+        return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) }
+      })
+    )
+    render(<WorkflowEditorClient workflowId="w1" />)
+    expect(await screen.findByTestId('wf-note-note_1')).toBeTruthy()
+    expect(screen.getByText('this').tagName).toBe('STRONG')
+    await waitFor(() => expect(screen.getByTestId('wf-errors-w')).toBeTruthy())
+    expect(screen.getByRole('toolbar', { name: 'Canvas tools' })).toBeTruthy()
+    expect((screen.getByLabelText('Undo') as HTMLButtonElement).disabled).toBe(true)
+  })
 })

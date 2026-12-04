@@ -1,6 +1,8 @@
 import { Bot, Clock, Database, GitBranch, MessageSquare, Phone, Plug, Shuffle, ShoppingBag, Sparkles, UserCog, Users, Zap, type LucideIcon } from 'lucide-react'
 import { NODE_MANIFEST, nodePorts, nodeSpec, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type FieldSpec, type NodeCategory } from '@controller/lib/outreach/workflows/node-manifest'
 import type { WorkflowEdge, WorkflowGraph, WorkflowNode } from '@controller/lib/outreach/workflows/types'
+import type { GraphFragment, StickyNote } from '@controller/lib/outreach/workflows/portable'
+import { stableJson } from './types'
 
 export const CATEGORY_LABEL: Record<NodeCategory, string> = {
   trigger: 'Triggers', message: 'Messages', voice: 'Voice', wait: 'Waiting', logic: 'Logic', flow: 'Flow', data: 'Data', ai: 'AI', people: 'People', store: 'Store', showcase: 'Showcase', contact: 'Contact', integration: 'Integrations',
@@ -140,7 +142,7 @@ export function pruneEdges(graph: WorkflowGraph): WorkflowGraph {
 }
 
 export function removeNode(graph: WorkflowGraph, id: string): WorkflowGraph {
-  return { nodes: graph.nodes.filter(n => n.id !== id), edges: graph.edges.filter(e => e.from !== id && e.to !== id) }
+  return { ...graph, nodes: graph.nodes.filter(n => n.id !== id), edges: graph.edges.filter(e => e.from !== id && e.to !== id) }
 }
 
 export const isTrigger = (n: Pick<WorkflowNode, 'type'>) => !!nodeSpec(n.type)?.trigger
@@ -153,3 +155,127 @@ export const TRIGGER_NAME: Record<string, string> = {
 
 export const paletteEntries = () => Object.entries(NODE_MANIFEST).map(([type, spec]) => ({ type, ...spec }))
 export type { FieldSpec }
+
+// ---- WP3.3 canvas: clipboard fragments, insert on an edge, stale tracking ----
+
+export const FRAGMENT_FORMAT = 'jeffi-workflow-fragment'
+
+/** The nodes (with the edges between them) and notes picked, as the fragment the clipboard carries (contract C5). */
+export function fragmentOf(graph: WorkflowGraph, nodeIds: Iterable<string>, noteIds: Iterable<string> = []): GraphFragment {
+  const ids = new Set(nodeIds)
+  const notes = new Set(noteIds)
+  const picked = (graph.notes ?? []).filter(n => notes.has(n.id))
+  return {
+    nodes: graph.nodes.filter(n => ids.has(n.id)),
+    edges: graph.edges.filter(e => ids.has(e.from) && ids.has(e.to)),
+    ...(picked.length ? { notes: picked } : {}),
+  }
+}
+
+export const fragmentText = (f: GraphFragment) => JSON.stringify({ format: FRAGMENT_FORMAT, v: 1, ...f })
+
+/** A fragment from clipboard text: the canvas's own JSON or a bare { nodes, edges }. Anything else is null. */
+export function parseFragment(text: string): GraphFragment | null {
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    return null
+  }
+  if (!raw || typeof raw !== 'object') return null
+  const r = raw as Record<string, unknown>
+  if (r.format !== undefined && r.format !== FRAGMENT_FORMAT) return null
+  if (!Array.isArray(r.nodes) || !r.nodes.every(n => n && typeof n === 'object' && typeof (n as WorkflowNode).id === 'string' && typeof (n as WorkflowNode).type === 'string')) return null
+  const edges = Array.isArray(r.edges) ? (r.edges as WorkflowEdge[]).filter(e => e && typeof e.from === 'string' && typeof e.to === 'string') : []
+  const notes = Array.isArray(r.notes) ? (r.notes as StickyNote[]).filter(n => n && typeof n.id === 'string') : []
+  if (!r.nodes.length && !notes.length) return null
+  return { nodes: r.nodes as WorkflowNode[], edges, ...(notes.length ? { notes } : {}) }
+}
+
+const noteId = (taken: Set<string>) => {
+  for (let i = 1; ; i++) if (!taken.has(`note_${i}`)) return `note_${i}`
+}
+
+/**
+ * Adds a fragment to a graph with fresh ids, moved by `offset`. Edges keep only ends inside the fragment. A second
+ * trigger is left out (a workflow has one). Returns the new graph and the new node and note ids.
+ */
+export function pasteFragment(graph: WorkflowGraph, fragment: GraphFragment, offset = { x: GRID * 2, y: GRID * 2 }): { graph: WorkflowGraph; nodeIds: string[]; noteIds: string[] } {
+  const hasTrigger = !!triggerOf(graph)
+  const taken = new Set(graph.nodes.map(n => n.id))
+  const map = new Map<string, string>()
+  const nodes: WorkflowNode[] = []
+  for (const n of fragment.nodes) {
+    if (hasTrigger && isTrigger(n)) continue
+    const id = newNodeId(n.type, taken)
+    taken.add(id)
+    map.set(n.id, id)
+    nodes.push({ ...n, id, position: { x: snap((n.position?.x ?? 0) + offset.x), y: snap((n.position?.y ?? 0) + offset.y) } })
+  }
+  const edges: WorkflowEdge[] = []
+  for (const e of fragment.edges) {
+    const from = map.get(e.from)
+    const to = map.get(e.to)
+    if (from && to) edges.push({ id: edgeId(from, e.fromPort, to), from, fromPort: e.fromPort, to })
+  }
+  const noteTaken = new Set((graph.notes ?? []).map(n => n.id))
+  const notes: StickyNote[] = []
+  for (const n of fragment.notes ?? []) {
+    const id = noteId(noteTaken)
+    noteTaken.add(id)
+    notes.push({ ...n, id, position: { x: snap((n.position?.x ?? 0) + offset.x), y: snap((n.position?.y ?? 0) + offset.y) } })
+  }
+  const next: WorkflowGraph = { ...graph, nodes: [...graph.nodes, ...nodes], edges: [...graph.edges, ...edges] }
+  if (notes.length || graph.notes) next.notes = [...(graph.notes ?? []), ...notes]
+  return { graph: next, nodeIds: nodes.map(n => n.id), noteIds: notes.map(n => n.id) }
+}
+
+/** Puts `node` on an existing edge: from -> node -> to, the node's first exit going on to the old target. */
+export function insertOnEdge(graph: WorkflowGraph, edgeId_: string, node: WorkflowNode): WorkflowGraph {
+  const e = graph.edges.find(x => x.id === edgeId_)
+  if (!e) return graph
+  const a = graph.nodes.find(n => n.id === e.from)
+  const b = graph.nodes.find(n => n.id === e.to)
+  const at = a && b ? { x: snap((a.position.x + b.position.x) / 2), y: snap((a.position.y + b.position.y) / 2) } : node.position
+  const placed = { ...node, position: at }
+  const out = nodePorts(placed)[0]
+  const edges = graph.edges.filter(x => x.id !== edgeId_)
+  edges.push({ id: edgeId(e.from, e.fromPort, placed.id), from: e.from, fromPort: e.fromPort, to: placed.id })
+  if (out && !isTrigger(placed)) edges.push({ id: edgeId(placed.id, out, e.to), from: placed.id, fromPort: out, to: e.to })
+  return { ...graph, nodes: [...graph.nodes, placed], edges }
+}
+
+/** Every node reachable from `ids` by edges, the starting ones included. */
+export function downstreamOf(graph: Pick<WorkflowGraph, 'edges'>, ids: Iterable<string>): Set<string> {
+  const out = new Set(ids)
+  const queue = [...out]
+  while (queue.length) {
+    const cur = queue.pop()!
+    for (const e of graph.edges) if (e.from === cur && !out.has(e.to)) {
+      out.add(e.to)
+      queue.push(e.to)
+    }
+  }
+  return out
+}
+
+const sig = (n: WorkflowNode) => stableJson({ t: n.type, l: n.label, c: n.config, s: n.settings, d: n.disabled })
+
+/** Nodes whose own work changed between two drafts (not moves or pins), added or rewired ones included, and everything after them. */
+export function changedNodeIds(prev: WorkflowGraph, next: WorkflowGraph): Set<string> {
+  const before = new Map(prev.nodes.map(n => [n.id, n]))
+  const into = (g: WorkflowGraph, id: string) => g.edges.filter(e => e.to === id).map(e => `${e.from}:${e.fromPort}`).sort().join(',')
+  const changed: string[] = []
+  for (const n of next.nodes) {
+    const was = before.get(n.id)
+    if (!was || sig(was) !== sig(n) || into(prev, n.id) !== into(next, n.id)) changed.push(n.id)
+  }
+  return changed.length ? downstreamOf(next, changed) : new Set()
+}
+
+/** The first free exit of a node, for "add after this node". */
+export function freePort(graph: WorkflowGraph, id: string): string | null {
+  const n = graph.nodes.find(x => x.id === id)
+  if (!n) return null
+  return nodePorts(n).find(p => !graph.edges.some(e => e.from === id && e.fromPort === p)) ?? null
+}

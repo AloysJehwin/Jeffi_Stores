@@ -101,7 +101,30 @@ export function cleanGraph(raw: unknown): WorkflowGraph {
       ...nodeExtras(n),
     })),
     edges: edges.map(e => ({ id: String(e?.id ?? ''), from: String(e?.from ?? ''), fromPort: String(e?.fromPort ?? ''), to: String(e?.to ?? '') })),
+    ...cleanNotes(g.notes),
   }
+}
+
+const MAX_NOTES = 100
+const MAX_NOTE_TEXT = 4000
+
+/** Sticky notes (WP3.3): bounded, only the fields the canvas draws; omitted when there are none. */
+function cleanNotes(raw: unknown): Pick<WorkflowGraph, 'notes'> {
+  if (!Array.isArray(raw) || !raw.length) return {}
+  const notes = raw.slice(0, MAX_NOTES).filter(isObj).map(n => {
+    const w = Number((n.size as { width?: number } | undefined)?.width)
+    const h = Number((n.size as { height?: number } | undefined)?.height)
+    const px = Number((n.position as { x?: number } | undefined)?.x)
+    const py = Number((n.position as { y?: number } | undefined)?.y)
+    return {
+      id: String(n.id ?? '').slice(0, 60),
+      text: typeof n.text === 'string' ? n.text.slice(0, MAX_NOTE_TEXT) : '',
+      ...(typeof n.color === 'string' && n.color ? { color: n.color.slice(0, 20) } : {}),
+      position: { x: Number.isFinite(px) ? px : 0, y: Number.isFinite(py) ? py : 0 },
+      ...(w > 0 && h > 0 ? { size: { width: Math.min(w, 2000), height: Math.min(h, 2000) } } : {}),
+    }
+  }).filter(n => n.id)
+  return notes.length ? { notes } : {}
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)

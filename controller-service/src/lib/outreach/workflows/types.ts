@@ -1,6 +1,8 @@
 // Outreach workflows: n8n-style graphs of typed nodes. Shared by the engine, the API and the canvas, so this file and
 // node-manifest.ts import nothing at runtime. Design: docs/plans/OUTREACH_WORKFLOWS.md.
 
+import type { StickyNote } from './portable'
+
 /** Where a workflow runs: the outreach engine handles 'outreach'; 'store' and 'platform' are for later phases. */
 export const WORKFLOW_SCOPES = ['outreach', 'store', 'platform'] as const
 export type WorkflowScope = (typeof WORKFLOW_SCOPES)[number]
@@ -98,6 +100,8 @@ export interface WorkflowEdge {
 export interface WorkflowGraph {
   nodes: WorkflowNode[]
   edges: WorkflowEdge[]
+  /** Sticky notes on the canvas (WP3.3); never run, never part of `nodes`. */
+  notes?: StickyNote[]
 }
 
 export interface GraphIssue {

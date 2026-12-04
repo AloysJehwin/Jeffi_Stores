@@ -1,10 +1,11 @@
 'use client'
 
-import { Clock, Pin } from 'lucide-react'
+import { Clock, Pin, TriangleAlert } from 'lucide-react'
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import { nodePorts, nodeSpec } from '@controller/lib/outreach/workflows/node-manifest'
 import type { WorkflowNode } from '@controller/lib/outreach/workflows/types'
 import { CATEGORY_ICON, CATEGORY_STYLE, isTrigger, nodeLabel } from './graph-utils'
+import type { NodeRun } from './canvas/RunOverlay'
 
 export interface WfNodeData extends Record<string, unknown> {
   node: WorkflowNode
@@ -12,7 +13,17 @@ export interface WfNodeData extends Record<string, unknown> {
   /** Run view: how the run treated this node. */
   state?: 'visited' | 'current' | 'failed'
   summary?: string
+  /** Validation issue messages (WP3.3 badges). */
+  errors?: string[]
+  warnings?: string[]
+  /** The node or something before it changed since its pinned output or the run on screen. */
+  stale?: boolean
+  /** Run overlay: what the picked run did here. */
+  run?: NodeRun
 }
+
+const RUN_RING: Record<string, string> = { ok: 'ring-2 ring-green-500', error: 'ring-2 ring-red-500', waiting: 'ring-2 ring-amber-500', blocked: 'ring-2 ring-amber-500', skipped: 'ring-1 ring-slate-400' }
+const runText = (r: NodeRun) => `${r.status}${r.attempts > 1 ? ` · ${r.attempts} tries` : ''} · ${r.ms == null ? 'running' : r.ms < 1000 ? `${r.ms} ms` : `${(r.ms / 1000).toFixed(1)} s`}`
 
 const STATE_RING: Record<string, string> = {
   visited: 'ring-2 ring-green-500',
@@ -28,7 +39,7 @@ export default function WfNode({ data, selected }: NodeProps) {
   const category = spec?.category ?? 'logic'
   const Icon = CATEGORY_ICON[category]
   const ports = nodePorts(n)
-  const ring = d.state ? STATE_RING[d.state] : d.invalid ? 'ring-2 ring-red-500' : selected ? 'ring-2 ring-accent-500' : ''
+  const ring = d.run ? RUN_RING[d.run.status] ?? '' : d.state ? STATE_RING[d.state] : d.invalid ? 'ring-2 ring-red-500' : selected ? 'ring-2 ring-accent-500' : ''
   return (
     <div
       data-testid={`wf-node-${n.id}`}
@@ -44,10 +55,14 @@ export default function WfNode({ data, selected }: NodeProps) {
           <p className="truncate text-xs font-semibold" title={nodeLabel(n)}>{nodeLabel(n)}</p>
           <p className="truncate text-[11px] text-foreground-muted" title={d.summary || spec?.label || n.type}>{d.summary || spec?.label || n.type}</p>
           {!spec && <p className="text-[11px] text-red-600 dark:text-red-400">Unknown node type</p>}
-          {(n.disabled || n.pinned || n.settings?.retry || n.settings?.timeoutSeconds) && (
+          {d.run && <p data-testid={`wf-run-${n.id}`} className="truncate text-[10px] font-medium" title={d.run.error ?? runText(d.run)}>{runText(d.run)}</p>}
+          {(n.disabled || n.pinned || d.stale || d.errors?.length || d.warnings?.length || n.settings?.retry || n.settings?.timeoutSeconds) && (
             <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-foreground-muted">
               {n.disabled && <span className="rounded bg-surface-secondary px-1 font-medium">Off</span>}
               {n.pinned && <span title="Pinned output"><Pin size={11} aria-hidden /></span>}
+              {d.stale && <span data-testid={`wf-stale-${n.id}`} title="Changed since this output was taken: the output shown or pinned here is from before the edit" className="rounded bg-amber-500/20 px-1 font-medium text-amber-700 dark:text-amber-400">Stale</span>}
+              {!!d.errors?.length && <span data-testid={`wf-errors-${n.id}`} title={d.errors.join('\n')} className="flex items-center gap-0.5 text-red-600 dark:text-red-400"><TriangleAlert size={11} aria-hidden />{d.errors.length}</span>}
+              {!d.errors?.length && !!d.warnings?.length && <span data-testid={`wf-warnings-${n.id}`} title={d.warnings.join('\n')} className="flex items-center gap-0.5 text-amber-600 dark:text-amber-400"><TriangleAlert size={11} aria-hidden />{d.warnings.length}</span>}
               {n.settings?.retry && <span title={`Retries up to ${n.settings.retry.maxAttempts - 1} times`}>↻</span>}
               {n.settings?.timeoutSeconds ? <span title={`Time limit ${n.settings.timeoutSeconds} seconds`}><Clock size={11} aria-hidden /></span> : null}
             </div>
