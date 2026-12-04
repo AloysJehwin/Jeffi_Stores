@@ -16,7 +16,8 @@ import {
 } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
 import DateTimePicker from '@/components/ui/DateTimePicker'
-import { A2UI_CATALOG_ID, safeLinkUrl, safeMediaUrl, type Hints } from '@/lib/admin-agent/a2ui/protocol'
+import { useTrustedMedia } from '@/contexts/TrustedMediaContext'
+import { A2UI_CATALOG_ID, safeLinkUrl, type Hints } from '@/lib/admin-agent/a2ui/protocol'
 import { ap } from '@/lib/shared/admin-path'
 import { Dialog } from '../../kit/dialog'
 import { badgeCls } from '../../kit/tones'
@@ -155,9 +156,25 @@ const FIT: Record<string, CSSProperties['objectFit']> = {
   contain: 'contain', cover: 'cover', fill: 'fill', none: 'none', scaleDown: 'scale-down',
 }
 
+// Media loads by itself, so only our own hosts are fetched (useTrustedMedia).
+const notShown = <span className="text-xs text-foreground-muted">Media not shown</span>
+
 function ImageView({ props }: ViewProps) {
-  const url = safeMediaUrl(props.url)
-  if (!url) return null
+  const url = useTrustedMedia()(props.url)
+  const size = IMAGE_SIZE[props.variant] ?? IMAGE_SIZE.mediumFeature
+  if (!props.url) return null
+  if (!url) {
+    return (
+      <span
+        role="img"
+        aria-label={String(props.description || 'Image not shown')}
+        className={`flex items-center justify-center bg-surface-secondary text-foreground-muted ${size}`}
+        style={flexOf(props.weight)}
+      >
+        <ImageIcon className="h-4 w-4" />
+      </span>
+    )
+  }
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
@@ -165,23 +182,24 @@ function ImageView({ props }: ViewProps) {
       alt={String(props.description ?? '')}
       loading="lazy"
       referrerPolicy="no-referrer"
-      className={`bg-surface-secondary ${IMAGE_SIZE[props.variant] ?? IMAGE_SIZE.mediumFeature}`}
+      className={`bg-surface-secondary ${size}`}
       style={{ objectFit: FIT[props.fit] ?? 'cover', ...flexOf(props.weight) }}
     />
   )
 }
 
 function VideoView({ props }: ViewProps) {
-  const url = safeMediaUrl(props.url)
-  if (!url) return null
+  const trusted = useTrustedMedia()
+  const url = trusted(props.url)
+  if (!url) return props.url ? notShown : null
   return (
-    <video controls preload="metadata" src={url} poster={safeMediaUrl(props.posterUrl) ?? undefined} className="w-full max-w-md rounded-lg" style={flexOf(props.weight)} />
+    <video controls preload="metadata" src={url} poster={trusted(props.posterUrl) ?? undefined} className="w-full max-w-md rounded-lg" style={flexOf(props.weight)} />
   )
 }
 
 function AudioView({ props }: ViewProps) {
-  const url = safeMediaUrl(props.url)
-  if (!url) return null
+  const url = useTrustedMedia()(props.url)
+  if (!url) return props.url ? notShown : null
   return (
     <div className="flex min-w-0 max-w-md flex-col gap-1" style={flexOf(props.weight)}>
       {props.description && <span className={LABEL}>{String(props.description)}</span>}

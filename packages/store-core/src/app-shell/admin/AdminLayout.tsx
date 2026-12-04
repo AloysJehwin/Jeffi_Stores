@@ -7,6 +7,7 @@ import AdminShell from '@/components/admin/AdminShell'
 import AdminShortcutHandler from '@/components/admin/AdminShortcutHandler'
 import DesktopRequiredBanner from '@/components/admin/DesktopRequiredBanner'
 import PaymentDowntimeBanner from '@/components/admin/PaymentDowntimeBanner'
+import { TrustedMediaProvider } from '@/contexts/TrustedMediaContext'
 import { getSiteControls, getStoreIdentity } from '@/lib/catalog/site-controls'
 import { getHost } from '@/lib/tenancy/get-host'
 import { LogOut } from 'lucide-react'
@@ -114,9 +115,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
 
   const searchEntries = buildAdminSearchIndex({ role, scopes, lockedScopes, showWallet, shortcuts: controls.shortcuts })
+  // What the chat may load by itself; see TrustedMediaContext.
+  const mediaHosts = await import('@/lib/shared/s3').then(s3 => s3.publicMediaHosts()).catch(() => [])
 
   return (
-    <>
+    <TrustedMediaProvider hosts={mediaHosts}>
       <AdminShortcutHandler shortcuts={controls.shortcuts} host={host} role={role} scopes={scopes} />
       <AdminShell
         brandName={controls.identity.name}
@@ -140,6 +143,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         {(hasScope(role, scopes, 'orders:read') || hasScope(role, scopes, 'financial:read')) && <PaymentDowntimeBanner />}
         {children}
       </AdminShell>
-    </>
+    </TrustedMediaProvider>
   )
 }

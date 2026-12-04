@@ -48,6 +48,13 @@ export async function currentBucket(): Promise<string> {
   return resolveBucket()
 }
 
+/** Hosts this store's public media is served from: the CDN, the platform bucket and its own bucket. */
+export async function publicMediaHosts(): Promise<string[]> {
+  const buckets = new Set([DEFAULT_BUCKET, await resolveBucket()])
+  const hosts = [...buckets].flatMap(b => [`${b}.s3.${AWS_REGION}.amazonaws.com`, `${b}.s3.amazonaws.com`])
+  return CLOUDFRONT_URL ? [new URL(CLOUDFRONT_URL).hostname, ...hosts] : hosts
+}
+
 // The platform CloudFront distribution only fronts the platform bucket, so a tenant object
 // must be addressed directly or the URL 404s.
 function publicUrl(bucket: string, fullKey: string): string {
