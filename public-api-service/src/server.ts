@@ -13,12 +13,14 @@ import { cp, lookupKey, touchKey, type ApiKeyRow } from './keys.js'
 import { buildOpenApi } from './openapi.js'
 import { classifyHost, registerAdminGateway, requestHost, storeLookup, tokenLookup } from './admin-gateway.js'
 import { specFor } from './admin-docs.js'
+import { addCacheHeaders } from './cache-headers.js'
 
 const MESSAGING_URL = (process.env.MESSAGING_URL || 'http://localhost:3101').replace(/\/$/, '')
 const DOCUMENTS_URL = (process.env.DOCUMENTS_URL || 'http://localhost:3102').replace(/\/$/, '')
 const redis = process.env.REDIS_URL ? new Redis(process.env.REDIS_URL) : null
 
 const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' }, genReqId: () => randomUUID() })
+addCacheHeaders(app)
 
 // Accept an empty JSON body (DELETE / body-less POST with Content-Type: application/json).
 app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {

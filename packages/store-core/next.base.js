@@ -1,6 +1,7 @@
 // Shared Next config for every app (controller, storefront, admin, business). Each app's next.config.js
 // calls baseConfig with its name and adds what only its routes need (tracing includes, redirects, headers).
 const path = require('path')
+const { cacheHeaders } = require('./next.cache-headers')
 
 const ROOT = path.join(__dirname, '../..')
 
@@ -145,6 +146,7 @@ function baseConfig({ app, headers = [] }) {
           missing: [{ type: 'host', value: 'public\\..*' }],
           headers: [{ key: 'Content-Security-Policy', value: LOCAL_CSP }],
         },
+        ...cacheHeaders(app),
         ...headers,
       ]
     },
