@@ -20,6 +20,7 @@ export function PageLoading({
   description,
   back,
   actions = 0,
+  media,
   children,
 }: {
   /** Omit when the title is data (an order number, a customer's name): it shimmers instead. */
@@ -29,6 +30,8 @@ export function PageLoading({
   back?: string
   /** How many header buttons the page shows. */
   actions?: number
+  /** The header icon, when the page passes its own instead of the sidebar's. */
+  media?: ReactNode
   children?: ReactNode
 }) {
   return (
@@ -42,7 +45,7 @@ export function PageLoading({
         )}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <CurrentPageIcon />
+            {media ?? <CurrentPageIcon />}
             <div className="min-w-0">
               {title ? <h1 className="min-w-0 break-words text-2xl font-bold text-foreground">{title}</h1> : <Sk className="my-1 h-7 w-56" />}
               {description && <p className="mt-0.5 text-sm text-foreground-muted">{description}</p>}
