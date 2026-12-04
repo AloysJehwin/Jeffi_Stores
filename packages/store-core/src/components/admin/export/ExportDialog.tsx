@@ -6,6 +6,7 @@ import DatePicker from '@/components/ui/DatePicker'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { useActionToast } from '@/components/admin/kit/toast'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import {
   BRANDING_BY_FORMAT,
   BRANDING_LABELS,
@@ -68,6 +69,7 @@ function filenameOf(res: Response, fallback: string) {
 /** The standard export dialog: defaults preselected so one click exports, every choice adjustable. */
 export function ExportDialog({ open, onClose, exportKey, query = '', range, filters, rows: clientRows }: ExportDialogProps) {
   const toast = useActionToast()
+  const confirm = useConfirm()
   const rows = useExportRowsSnapshot(exportKey)
   const [schema, setSchema] = useState<ExportSchema | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -171,6 +173,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
   const deletePreset = async () => {
     const p = presets.find(x => x.id === presetId)
     if (!p) return
+    if (!(await confirm({ title: 'Delete this preset?', message: `The export preset "${p.name}" is removed.`, confirmLabel: 'Delete', variant: 'danger' }))) return
     const r = await fetch(`${base}?id=${encodeURIComponent(p.id)}`, { method: 'DELETE', credentials: 'include' })
     if (!r.ok) return toast.error('Could not delete the preset')
     setPresets(ps => ps.filter(x => x.id !== p.id))

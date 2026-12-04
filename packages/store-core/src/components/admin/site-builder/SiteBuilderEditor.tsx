@@ -729,6 +729,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
   }
 
   async function deleteTemplate(t: SiteTemplate) {
+    if (!(await showConfirm({ title: 'Delete this saved item?', message: `"${t.name}" is removed.`, confirmText: 'Delete', type: 'danger' }))) return
     const { ok } = await api(`/api/admin/site-builder/templates?id=${t.id}`, { method: 'DELETE' })
     if (ok) setTemplates(x => (x ? { ...x, saved: x.saved.filter(s => s.id !== t.id) } : x))
   }

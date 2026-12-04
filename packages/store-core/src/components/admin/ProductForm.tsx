@@ -2198,6 +2198,8 @@ export default function ProductForm({
   async function deleteSubVariant(variantId: string, subId: string) {
     if (!productId) return
     if (variantId.startsWith('temp-')) return
+    const name = subVariantsMap[variantId]?.find(s => s.id === subId)?.sub_variant_name
+    if (!(await confirm({ title: 'Delete this sub-variant?', message: `${name ? `"${name}"` : 'This sub-variant'} is removed from the variant.`, confirmLabel: 'Delete', variant: 'danger' }))) return
     const svUrl = isDraft
       ? withDraft(`/api/admin/products/${productId}/draft/sub-variants?variant_id=${variantId}`)
       : `/api/admin/products/${productId}/variants/${variantId}/sub-variants`
