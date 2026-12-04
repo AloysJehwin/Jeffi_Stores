@@ -57,3 +57,8 @@ ALTER TABLE ONLY public.workflow_run_branches ADD CONSTRAINT workflow_run_branch
 
 -- WP4.2: workflow insights
 ALTER TABLE ONLY public.workflow_stats_daily ADD CONSTRAINT workflow_stats_daily_pkey PRIMARY KEY (workflow_id, day);
+
+-- WP4.1: connections and HTTP auth
+ALTER TABLE ONLY public.workflow_connections ADD CONSTRAINT workflow_connections_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.workflow_connections ADD CONSTRAINT workflow_connections_name_key UNIQUE (name);
+ALTER TABLE ONLY public.workflow_connections ADD CONSTRAINT workflow_connections_kind_check CHECK ((kind = ANY (ARRAY['header'::text, 'bearer'::text, 'basic'::text, 'query'::text, 'hmac'::text, 'oauth2_client_credentials'::text])));

@@ -18,3 +18,9 @@ export function listSecretNames(): string[] {
   const names = Object.keys(process.env).filter(k => k.startsWith(SECRET_PREFIX)).map(k => k.slice(SECRET_PREFIX.length))
   return Object.keys(resolveSecrets(names)).sort()
 }
+
+/** Set or missing for each name; the value is not read into the result. */
+export function secretStatus(names: string[]): { name: string; set: boolean }[] {
+  const set = resolveSecrets(names)
+  return names.map(name => ({ name, set: typeof set[name] === 'string' }))
+}
