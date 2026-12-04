@@ -21,6 +21,7 @@ export const INTEGRATION_NODES: Record<string, NodeSpec> = {
       { key: 'method', label: 'Method', kind: 'select', default: 'POST', options: [{ value: 'POST', label: 'POST' }, { value: 'GET', label: 'GET' }] },
       { key: 'headers', label: 'Headers', kind: 'args', help: 'Values may use {{secrets.NAME}}: WORKFLOW_SECRET_NAME in the platform secrets.' },
       { key: 'body', label: 'Extra body fields', kind: 'args' },
+      { key: 'connectionId', label: 'Connection (id)', kind: 'text', help: 'Optional. The id of a connection from Settings → Connections; it adds the auth when the request is sent.' },
     ],
   },
 }

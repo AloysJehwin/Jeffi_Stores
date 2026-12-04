@@ -10,6 +10,7 @@ import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
 import { SearchPicker } from '../workflows/Inspector'
 import { WF_API, type WorkflowGlobalSettings } from '../workflows/types'
+import ConnectionsPanel from './ConnectionsPanel'
 
 /** The Settings tab: run-history retention, failure alerts, the default error workflow, cleanup and the names of the secrets HTTP headers can use. */
 export default function WorkflowSettingsClient() {
@@ -127,6 +128,8 @@ export default function WorkflowSettingsClient() {
           </ul>
         )}
       </Card>
+
+      <ConnectionsPanel />
     </div>
   )
 }

@@ -54,3 +54,8 @@ ALTER TABLE ONLY public.workflow_schedules ADD CONSTRAINT workflow_schedules_pke
 -- WP2.1: parallel branches and Merge
 ALTER TABLE ONLY public.workflow_run_branches ADD CONSTRAINT workflow_run_branches_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.workflow_run_branches ADD CONSTRAINT workflow_run_branches_status_check CHECK ((status = ANY (ARRAY['running'::text, 'waiting'::text, 'arrived'::text, 'joining'::text, 'ended'::text, 'done'::text, 'cancelled'::text])));
+
+-- WP4.1: connections and HTTP auth
+ALTER TABLE ONLY public.workflow_connections ADD CONSTRAINT workflow_connections_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.workflow_connections ADD CONSTRAINT workflow_connections_name_key UNIQUE (name);
+ALTER TABLE ONLY public.workflow_connections ADD CONSTRAINT workflow_connections_kind_check CHECK ((kind = ANY (ARRAY['header'::text, 'bearer'::text, 'basic'::text, 'query'::text, 'hmac'::text, 'oauth2_client_credentials'::text])));
