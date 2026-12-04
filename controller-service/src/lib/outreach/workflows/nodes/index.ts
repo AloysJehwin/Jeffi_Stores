@@ -10,6 +10,8 @@ import { humanTask } from './human-task'
 import { storeCheckoutLink, storeCodConfirm, storePaymentLink, storeProductLink, storeProductSearch, storeReviewRequest, storeTrackShipment, supportTicket } from './store-tools'
 import { waitAny } from './wait-any'
 import { contactNote, contactTag, dataDate, dataLookup, dataTransform, listAdd } from './data'
+import { flowForEachRun } from './fanout'
+import { listAggregate, listCompare, listDedupe, listFilter, listFind, listLimit, listMerge, listSort, listSplitOut } from './lists'
 import { flowLoop, flowSplit, flowStop, flowSubworkflow, flowWaitUntil } from './flow'
 import { humanApproval } from './people'
 import { storeOrder } from './store-nodes'
@@ -93,6 +95,16 @@ export const NODE_EXECUTORS: Record<string, NodeExecutor> = {
   'store.cod_confirm': storeCodConfirm,
   'support.ticket': supportTicket,
   'human.task': humanTask,
+  'flow.for_each_run': flowForEachRun,
+  'list.filter': listFilter,
+  'list.sort': listSort,
+  'list.limit': listLimit,
+  'list.dedupe': listDedupe,
+  'list.aggregate': listAggregate,
+  'list.split_out': listSplitOut,
+  'list.merge': listMerge,
+  'list.compare': listCompare,
+  'list.find': listFind,
 }
 
 export type { KeepWaiting, NodeContext, NodeExecutor, ResumeResult } from './types'

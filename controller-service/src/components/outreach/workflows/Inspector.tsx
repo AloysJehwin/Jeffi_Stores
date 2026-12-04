@@ -9,6 +9,7 @@ import { NumberInput } from '@/components/admin/kit/form'
 import Toggle from '@/components/ui/Toggle'
 import { nodeSpec, OWNER_TRIGGER_EVENTS, STORE_TRIGGER_EVENTS, type FieldSpec } from '@controller/lib/outreach/workflows/node-manifest'
 import type { NodeRetry, NodeSettings, WorkflowNode } from '@controller/lib/outreach/workflows/types'
+import ConditionsField from './fields/ConditionsField'
 import { CATEGORY_LABEL, isTrigger, TEMPLATE_PATHS } from './graph-utils'
 import type { Options } from './types'
 
@@ -274,6 +275,8 @@ export function FieldInput({ spec, value, onChange, options, audience, nodeIds =
       )
     case 'multiselect':
       return <MultiSelectField label={label} value={value} onChange={onChange} options={spec.options ?? []} disabled={disabled} />
+    case 'conditions':
+      return <ConditionsField label={label} value={value} onChange={onChange} disabled={disabled} />
     case 'labels':
       return <LabelsField label={label} value={Array.isArray(value) ? (value as unknown[]).filter((x): x is string => typeof x === 'string') : []} onChange={onChange} disabled={disabled} />
     case 'args':
