@@ -68,3 +68,8 @@ CREATE INDEX IF NOT EXISTS idx_workflow_run_branches_wait ON public.workflow_run
 
 -- WP4.2: workflow insights
 CREATE INDEX IF NOT EXISTS idx_workflow_stats_daily_day ON public.workflow_stats_daily (day);
+
+-- WP3.4: runs and executions
+CREATE INDEX IF NOT EXISTS idx_workflow_runs_meta ON public.workflow_runs USING gin (meta jsonb_path_ops) WHERE meta IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_workflow_runs_annotation_tags ON public.workflow_runs USING gin ((annotation->'tags') jsonb_path_ops) WHERE annotation IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_workflow_events_run ON public.workflow_events (run_id, id) WHERE run_id IS NOT NULL;

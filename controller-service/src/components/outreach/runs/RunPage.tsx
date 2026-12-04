@@ -13,6 +13,7 @@ import { OPEN_RUN_STATUSES, type WorkflowRunLogRow } from '@controller/lib/outre
 import { maskPhone } from '@controller/app/(controller)/controller/workflows/shared'
 import ApprovalBar from '../workflows/ApprovalBar'
 import { executionPath, RUN_STATUS_TONE, runPath, WF_API, type RunDetail } from '../workflows/types'
+import RunExtras from './RunExtras'
 import RunLogStream from './RunLogStream'
 import RunTimeline from './RunTimeline'
 
@@ -136,6 +137,7 @@ export default function RunPage({ runId }: { runId: string }) {
             </h1>
             <Badge tone={RUN_STATUS_TONE[run.status] ?? 'muted'}>{run.status}</Badge>
             {run.is_test && <Badge tone="amber">Test</Badge>}
+            {run.is_dry && <Badge tone="amber">Dry</Badge>}
           </div>
         </div>
         <div className="relative ml-auto flex items-center gap-1">
@@ -214,6 +216,7 @@ export default function RunPage({ runId }: { runId: string }) {
       <ApprovalBar run={run} onDecided={load} />
       <RunTimeline steps={d.steps} logs={logs} graph={graph} workflowId={run.workflow_id} runId={run.id} finished={run.status !== 'running' && run.status !== 'waiting'} />
       <RunLogStream logs={logs} labelOf={labelOf} live={open} />
+      <RunExtras runId={run.id} open={open} steps={d.steps} graph={graph} />
     </div>
   )
 }

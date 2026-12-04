@@ -66,4 +66,11 @@ describe('workflow retention', () => {
     expect(m.query.mock.calls[2][1]).toEqual([14])
     expect(JSON.parse(m.query.mock.calls[4][1][0])).toEqual({ runs: 5, executions: 2, at: now.toISOString() })
   })
+
+  it('keeps annotated runs past retention', async () => {
+    m.query.mockResolvedValue({ rows: [{ retention_days: 14 }], rowCount: 0 })
+    await cleanupWorkflowData({ force: true })
+    const del = m.query.mock.calls.map(c => String(c[0])).find(s => s.startsWith('DELETE FROM workflow_runs'))!
+    expect(del).toContain('r.annotation IS NULL')
+  })
 })

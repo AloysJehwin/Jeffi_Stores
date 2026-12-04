@@ -463,6 +463,18 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
       },
     },
   },
+  'run.meta': {
+    config: { values: { order: 'A-1', stage: 'paid' } },
+    happy: out('out'),
+    e2e: {
+      outcomes: portOut('out'),
+      status: ['completed'],
+      check: async ({ q, runId }) => {
+        const r = await q(`SELECT meta FROM workflow_runs WHERE id = $1`, [runId])
+        if (r.rows[0].meta?.order !== 'A-1' || r.rows[0].meta?.stage !== 'paid') throw new Error(`meta is ${JSON.stringify(r.rows[0].meta)}`)
+      },
+    },
+  },
   'data.random': {
     config: { mode: 'integer', min: 5, max: 5, values: ['a', 'b'], name: 'pick' },
     happy: out('out'),
