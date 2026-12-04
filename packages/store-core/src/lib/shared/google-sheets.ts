@@ -3,6 +3,7 @@ import { createSign } from 'crypto'
 import { queryMany } from '@/lib/shared/db'
 import { loadGoogleServiceAccount } from '@/lib/shared/google-credentials'
 import { buildProductHighlights, buildProductDetails } from '@/lib/shared/google-merchant-helpers'
+import { resilientFetch } from '@jeffi/resilience'
 
 // Spreadsheet ID is environment-driven: local dev points GOOGLE_SHEET_ID at a test
 // sheet, production falls back to the real Merchant feed sheet.
@@ -92,7 +93,7 @@ async function getAccessToken(): Promise<string> {
   const sig = signer.sign(creds.private_key).toString('base64url')
   const jwt = header + '.' + payload + '.' + sig
 
-  const res = await fetch('https://oauth2.googleapis.com/token', {
+  const res = await resilientFetch('google:oauth', 'https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${jwt}`,
@@ -315,7 +316,7 @@ export async function syncAllProductsToSheet(
   const baseUrl = await catalogBaseUrl()
   const products = await fetchAllProducts(testLimit)
 
-  const existingRes = await fetch(
+  const existingRes = await resilientFetch('google:sheets',
     `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${SHEET_NAME}!A:${LAST_COL}`,
     { headers: { Authorization: `Bearer ${token}` } }
   )
@@ -358,7 +359,7 @@ export async function syncAllProductsToSheet(
   }
 
   if (updateBatch.length > 0) {
-    await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values:batchUpdate`, {
+    await resilientFetch('google:sheets', `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values:batchUpdate`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ valueInputOption: 'RAW', data: updateBatch }),
@@ -366,7 +367,7 @@ export async function syncAllProductsToSheet(
   }
 
   if (toAppend.length > 0) {
-    await fetch(
+    await resilientFetch('google:sheets',
       `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${SHEET_NAME}!A:${LAST_COL}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
       {
         method: 'POST',
@@ -377,7 +378,7 @@ export async function syncAllProductsToSheet(
   }
 
   if (existingRows.length === 0) {
-    await fetch(
+    await resilientFetch('google:sheets',
       `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${SHEET_NAME}!A1:${LAST_COL}1?valueInputOption=RAW`,
       {
         method: 'PUT',
@@ -404,7 +405,7 @@ export async function syncProductToSheet(productId: string): Promise<void> {
 
     const newRows = productToSheetRows(product, baseUrl)
 
-    const existingRes = await fetch(
+    const existingRes = await resilientFetch('google:sheets',
       `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${SHEET_NAME}!A:A`,
       { headers: { Authorization: `Bearer ${token}` } }
     )
@@ -428,7 +429,7 @@ export async function syncProductToSheet(productId: string): Promise<void> {
           range: { sheetId: 455679373, dimension: 'ROWS', startIndex: rowIdx, endIndex: rowIdx + 1 },
         },
       }))
-      await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}:batchUpdate`, {
+      await resilientFetch('google:sheets', `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}:batchUpdate`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ requests }),
@@ -436,7 +437,7 @@ export async function syncProductToSheet(productId: string): Promise<void> {
     }
 
     if (newRows.length > 0) {
-      await fetch(
+      await resilientFetch('google:sheets',
         `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${SHEET_NAME}!A:${LAST_COL}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
         {
           method: 'POST',
@@ -453,7 +454,7 @@ export async function syncProductToSheet(productId: string): Promise<void> {
 async function removeProductFromSheet(sku: string, token: string) {
   if (!sku) return
 
-  const existingRes = await fetch(
+  const existingRes = await resilientFetch('google:sheets',
     `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${SHEET_NAME}!A:A`,
     { headers: { Authorization: `Bearer ${token}` } }
   )
@@ -471,7 +472,7 @@ async function removeProductFromSheet(sku: string, token: string) {
         range: { sheetId: 455679373, dimension: 'ROWS', startIndex: rowIdx, endIndex: rowIdx + 1 },
       },
     }))
-    await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}:batchUpdate`, {
+    await resilientFetch('google:sheets', `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}:batchUpdate`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ requests }),
@@ -502,7 +503,7 @@ const googleError = (data: any, status: number, fallback: string) =>
 // tenant-scoped counterpart to the write helpers above, which use the platform service account.
 // Used by the Data Source Google-sheet sync, which resolves the tenant's own token first.
 export async function readSheetValues(spreadsheetId: string, range: string, accessToken: string): Promise<string[][]> {
-  const res = await fetch(
+  const res = await resilientFetch('google:sheets',
     `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(range)}`,
     { headers: { Authorization: `Bearer ${accessToken}` } }
   )
@@ -530,7 +531,7 @@ export async function createSheetFromWorkbook(title: string, xlsx: Buffer, acces
     xlsx,
     Buffer.from(`\r\n--${boundary}--\r\n`),
   ])
-  const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+  const res = await resilientFetch('google:sheets', 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -547,7 +548,7 @@ export async function createSheetFromWorkbook(title: string, xlsx: Buffer, acces
 
 // Tab titles of a spreadsheet, in tab order. Needs only the spreadsheets.readonly scope.
 export async function listSheetTitles(spreadsheetId: string, accessToken: string): Promise<string[]> {
-  const res = await fetch(
+  const res = await resilientFetch('google:sheets',
     `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}?fields=sheets.properties.title`,
     { headers: { Authorization: `Bearer ${accessToken}` } }
   )
@@ -565,7 +566,7 @@ export async function readSheetValuesBatch(
 ): Promise<string[][][]> {
   if (ranges.length === 0) return []
   const qs = ranges.map(r => `ranges=${encodeURIComponent(r)}`).join('&')
-  const res = await fetch(
+  const res = await resilientFetch('google:sheets',
     `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values:batchGet?${qs}&majorDimension=ROWS`,
     { headers: { Authorization: `Bearer ${accessToken}` } }
   )
@@ -587,7 +588,7 @@ export async function writeSheetValuesBatch(
   accessToken: string
 ): Promise<void> {
   if (!data.length) return
-  const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values:batchUpdate`, {
+  const res = await resilientFetch('google:sheets', `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values:batchUpdate`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ valueInputOption: 'RAW', data }),

@@ -2,6 +2,7 @@ import { META_GRAPH } from '@/lib/catalog/meta'
 import { getTenantSocialAccounts } from '@/lib/tenant-registry'
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { authFor } from './accounts'
+import { resilientFetch } from '@jeffi/resilience'
 
 // Instagram Direct conversations of the connected professional account, read live from Meta through the
 // connected Page's token (Facebook Login); nothing is stored. Conversations API:
@@ -62,11 +63,11 @@ async function graph(path: string, token: string, opts: { method?: 'GET' | 'POST
   const method = opts.method ?? 'GET'
   const qs = new URLSearchParams({ ...(opts.params ?? {}), ...(method === 'GET' ? { access_token: token } : {}) })
   // Meta can deliver a message and still not answer: never leave the reply box waiting.
-  const res = await fetch(method === 'GET' ? `${META_GRAPH}/${path}?${qs}` : `${META_GRAPH}/${path}`, {
+  const res = await resilientFetch('meta-graph:social', method === 'GET' ? `${META_GRAPH}/${path}?${qs}` : `${META_GRAPH}/${path}`, {
     method,
     signal: AbortSignal.timeout(GRAPH_TIMEOUT_MS),
     ...(method === 'POST' ? { headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(opts.json ?? {}) } : {}),
-  }).catch(e => {
+  }, { timeoutMs: 0 }).catch(e => {
     if (e?.name === 'TimeoutError') throw new DmError(method === 'POST' ? 'Instagram did not confirm in time. Open the conversation again to check whether it was sent.' : 'Instagram did not answer in time. Try again.', 504)
     throw e
   })

@@ -1,4 +1,5 @@
 import { createHmac } from 'node:crypto'
+import { resilientFetch } from '@jeffi/resilience'
 
 // Dashboard → messaging/document service calls. Mirrors packages/service-auth (kept local so the
 // Next app does not depend on the workspace package yet).
@@ -18,12 +19,12 @@ type Init = { method?: string; body?: unknown; internal?: boolean; space?: 'stor
 
 export function fetchService(service: 'messaging' | 'documents', tenant: { id: string; slug: string }, path: string, init: Init = {}) {
   const base = service === 'messaging' ? MESSAGING_URL : DOCUMENTS_URL
-  return fetch(base + path, {
+  return resilientFetch(service, base + path, {
     method: init.method ?? 'GET',
     headers: { authorization: `Bearer ${token(tenant.id, tenant.slug, init.internal, init.space, init.apiKeyId)}`, 'content-type': 'application/json' },
     body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
     cache: 'no-store',
-  })
+  }, { timeoutScope: 'headers' })
 }
 
 export async function callService(

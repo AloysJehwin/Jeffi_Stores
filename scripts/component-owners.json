@@ -1569,6 +1569,7 @@
   "packages/store-core/src/lib/payments/razorpay-events/payments.ts": ["controller","storefront","admin"],
   "packages/store-core/src/lib/payments/razorpay-events/refunds.ts": ["controller","storefront","admin"],
   "packages/store-core/src/lib/payments/razorpay-events/settlements.ts": ["controller","storefront","admin"],
+  "packages/store-core/src/lib/payments/razorpay-guard.ts": ["controller","storefront","admin"],
   "packages/store-core/src/lib/payments/razorpay-offers.ts": ["controller","storefront","admin","business","showcase"],
   "packages/store-core/src/lib/payments/razorpay-route.ts": ["controller","storefront","admin"],
   "packages/store-core/src/lib/payments/razorpay.ts": ["controller","storefront","admin"],

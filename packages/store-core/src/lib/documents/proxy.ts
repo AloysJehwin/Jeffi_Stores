@@ -3,6 +3,7 @@ import { createHmac } from 'node:crypto'
 import { authenticateAdmin, authenticateAnyUser } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { messagingTenant } from '@/lib/messaging/library'
+import { resilientFetch } from '@jeffi/resilience'
 
 // Invoice / quotation / purchase-order APIs live in document-service. These Next routes keep their
 // URLs (same-origin cookie auth), authenticate here, then forward with the admin's identity in the
@@ -27,7 +28,7 @@ async function tenantClaims() {
 /** Server-side call to document-service as the given identity (GET by default, following redirects for stored PDFs). */
 export async function docServiceFetch(path: string, claims: Record<string, unknown>, init: { method?: string; body?: unknown } = {}): Promise<Response> {
   const body = init.body === undefined ? undefined : JSON.stringify(init.body)
-  return fetch(`${DOCUMENTS_URL}${path}`, {
+  return resilientFetch('documents', `${DOCUMENTS_URL}${path}`, {
     method: init.method ?? 'GET',
     headers: {
       authorization: `Bearer ${token({ ...(await tenantClaims()), ...claims })}`,
@@ -35,14 +36,14 @@ export async function docServiceFetch(path: string, claims: Record<string, unkno
     },
     body,
     cache: 'no-store',
-  })
+  }, { timeoutScope: 'headers' })
 }
 
 async function forward(request: NextRequest, path: string, claims: Record<string, unknown>): Promise<NextResponse> {
   const tenant = await tenantClaims()
   const url = new URL(request.url)
   const body = request.method === 'GET' || request.method === 'HEAD' ? undefined : await request.text()
-  const res = await fetch(`${DOCUMENTS_URL}${path}${url.search}`, {
+  const res = await resilientFetch('documents', `${DOCUMENTS_URL}${path}${url.search}`, {
     method: request.method,
     headers: {
       authorization: `Bearer ${token({ ...tenant, ...claims })}`,
@@ -53,7 +54,7 @@ async function forward(request: NextRequest, path: string, claims: Record<string
     body: body || undefined,
     cache: 'no-store',
     redirect: 'manual',
-  })
+  }, { timeoutScope: 'headers' })
   const headers = new Headers()
   for (const k of ['content-type', 'content-disposition', 'content-length', 'location']) {
     const v = res.headers.get(k)

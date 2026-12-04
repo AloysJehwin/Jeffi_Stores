@@ -11,6 +11,7 @@
 
 import { controlPlanePool, deleteIntegrationCredential, getIntegrationCredential, saveIntegrationCredential } from '@/lib/tenant-registry'
 import { decryptToken, encryptToken } from '@/lib/crypto/token-cipher'
+import { resilientFetch } from '@jeffi/resilience'
 
 /** One Graph version for every Meta caller (Social, Meta Ads, the Conversions API). */
 export const META_GRAPH_VERSION = process.env.META_GRAPH_VERSION || 'v27.0'
@@ -182,14 +183,15 @@ function requirePlatform(): MetaConfig {
 
 async function graphGet(path: string, params: Record<string, string>): Promise<any> {
   const qs = new URLSearchParams(params).toString()
-  const res = await fetch(`${GRAPH}/${path}?${qs}`)
+  // An OAuth code works once, so that exchange is never sent twice.
+  const res = await resilientFetch('meta-graph:catalog', `${GRAPH}/${path}?${qs}`, undefined, params.code ? { idempotent: false } : {})
   const json = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(`Meta GET ${path} failed (${res.status}): ${json?.error?.message || 'unknown'}`)
   return json
 }
 
 async function graphPost(path: string, body: Record<string, string>): Promise<any> {
-  const res = await fetch(`${GRAPH}/${path}`, {
+  const res = await resilientFetch('meta-graph:catalog', `${GRAPH}/${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams(body).toString(),

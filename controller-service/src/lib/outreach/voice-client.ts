@@ -1,4 +1,5 @@
 import type { NextRequest } from 'next/server'
+import { resilientFetch } from '@jeffi/resilience'
 import { signServiceToken, verifyServiceToken, type ServiceClaims } from '@jeffi/service-auth'
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 
@@ -34,17 +35,17 @@ async function post(path: string, body: unknown, timeoutMs: number): Promise<{ s
   if (!base) throw new VoiceServiceError('VOICE_SERVICE_URL is not set', 503, { missing: ['VOICE_SERVICE_URL'] })
   let res: Response
   try {
-    res = await fetch(`${base}${path}`, {
+    res = await resilientFetch('voice', `${base}${path}`, {
       method: 'POST',
       headers: { authorization: `Bearer ${token()}`, 'content-type': 'application/json' },
       body: JSON.stringify(body),
       cache: 'no-store',
       signal: AbortSignal.timeout(timeoutMs),
-    })
+    }, { timeoutMs: 0 })
   } catch (e) {
-    // Nothing listening there: the request never reached voice-service, so nothing rang (a timeout still might have).
+    // Nothing listening there (or the breaker refused): the request never reached voice-service, so nothing rang (a timeout still might have).
     const code = (e as { cause?: { code?: string } })?.cause?.code ?? ''
-    if (['ECONNREFUSED', 'ENOTFOUND', 'EHOSTUNREACH'].includes(code)) throw new VoiceServiceError('voice-service is not running', 503, { code })
+    if (['ECONNREFUSED', 'ENOTFOUND', 'EHOSTUNREACH', 'ECIRCUITOPEN', 'EBULKHEAD'].includes(code)) throw new VoiceServiceError('voice-service is not running', 503, { code })
     throw new VoiceServiceError(`voice-service unreachable: ${(e as Error)?.name || 'error'}`, 0)
   }
   const json = (await res.json().catch(() => ({}))) as Record<string, unknown>

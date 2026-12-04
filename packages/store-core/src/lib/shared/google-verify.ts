@@ -1,6 +1,10 @@
 // Shared Google token verification — pure (no account table coupling), so both
 // the customer login route and the ecom owner route can reuse it. Verifies a
 // Google ID token or access token and returns the identity, or null.
+import { resilientFetch } from '@jeffi/resilience'
+
+// A person is waiting to sign in and can click again, so no retry.
+const ONCE = { retries: 0, timeoutMs: 10_000 }
 
 export interface GoogleIdentity {
   sub: string
@@ -15,7 +19,7 @@ const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || ''
 
 export async function verifyGoogleIdToken(idToken: string): Promise<GoogleIdentity | null> {
   try {
-    const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${idToken}`)
+    const res = await resilientFetch('google:auth', `https://oauth2.googleapis.com/tokeninfo?id_token=${idToken}`, undefined, ONCE)
     if (!res.ok) return null
     const data = await res.json()
     if (!data.sub || !data.email || String(data.email_verified) === 'false') return null
@@ -33,7 +37,7 @@ export async function verifyGoogleIdToken(idToken: string): Promise<GoogleIdenti
 export async function googleAccessTokenIsOurs(accessToken: string): Promise<boolean> {
   const ids = [process.env.GOOGLE_CLIENT_ID, process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID].filter(Boolean)
   if (!ids.length) return false
-  const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`)
+  const res = await resilientFetch('google:auth', `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`, undefined, ONCE)
   if (!res.ok) return false
   const info = await res.json()
   return ids.includes(info.aud) || ids.includes(info.azp)
@@ -42,9 +46,9 @@ export async function googleAccessTokenIsOurs(accessToken: string): Promise<bool
 export async function verifyGoogleAccessToken(accessToken: string): Promise<GoogleIdentity | null> {
   try {
     if (!(await googleAccessTokenIsOurs(accessToken))) return null
-    const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+    const res = await resilientFetch('google:auth', 'https://www.googleapis.com/oauth2/v3/userinfo', {
       headers: { Authorization: `Bearer ${accessToken}` },
-    })
+    }, ONCE)
     if (!res.ok) return null
     const data = await res.json()
     if (!data.sub || !data.email || data.email_verified === false) return null

@@ -7,6 +7,7 @@ import {
   type TemplateSummary,
 } from '@aws-sdk/client-socialmessaging'
 import type { PinpointSMSVoiceV2Client, SendTextMessageRequest } from '@aws-sdk/client-pinpoint-sms-voice-v2'
+import { defaultIsFailure, execute } from '@jeffi/resilience'
 import { cloudTemplate, cloudText, isAwsTemplateRef, parseAwsTemplateRef } from '@jeffi/api-contracts'
 import { normalizePhone } from './twilio.js'
 import type { SenderOverride } from './senders.js'
@@ -54,6 +55,12 @@ export const awsTemplatesConfigured = () => !!env().wabaId
 
 const notConfigured = (v: string) => new Error(`AWS messaging is not configured (${v})`)
 
+// DependencyException is as often Meta refusing one message as Meta being down: it must not stop everyone's sends.
+const awsDown = (e: unknown) => (e as { name?: string })?.name !== 'DependencyException' && defaultIsFailure(e)
+// No retry of ours: a send cut off may still have gone out. The SDK keeps its own attempts.
+const guard = <T>(target: string, run: (o: { abortSignal?: AbortSignal }) => Promise<T>) =>
+  execute(target, abortSignal => run({ abortSignal }), { isFailure: awsDown })
+
 let social: SocialMessagingClient | null = null
 const socials = new Map<string, SocialMessagingClient>()
 function socialClient(ov?: SenderOverride) {
@@ -75,19 +82,20 @@ async function sendText(input: SendTextMessageRequest, ov?: SenderOverride) {
     c = smss.get(k) ?? new m.PinpointSMSVoiceV2Client({ region: env(ov).region, credentials: credentials() })
     smss.set(k, c)
   }
-  return c.send(new m.SendTextMessageCommand(input))
+  return guard('aws-sms', o => c.send(new m.SendTextMessageCommand(input), o))
 }
 
 async function sendCloud(message: object, ov?: SenderOverride): Promise<string> {
   const { waPhoneId, metaApiVersion } = env(ov)
   if (!waPhoneId) throw notConfigured('AWS_WHATSAPP_PHONE_NUMBER_ID')
-  const r = await socialClient(ov).send(
+  const r = await guard('aws-whatsapp', o => socialClient(ov).send(
     new SendWhatsAppMessageCommand({
       originationPhoneNumberId: waPhoneId,
       metaApiVersion,
       message: new TextEncoder().encode(JSON.stringify(message)),
-    })
-  )
+    }),
+    o
+  ))
   if (!r.messageId) throw new Error('AWS WhatsApp returned no message id')
   return r.messageId
 }
@@ -168,15 +176,15 @@ function wabaId() {
 
 /** Submits Meta's template definition JSON for review. */
 export async function createTemplate(definition: object) {
-  const r = await socialClient().send(
-    new CreateWhatsAppMessageTemplateCommand({ id: wabaId(), templateDefinition: new TextEncoder().encode(JSON.stringify(definition)) })
-  )
+  const command = new CreateWhatsAppMessageTemplateCommand({ id: wabaId(), templateDefinition: new TextEncoder().encode(JSON.stringify(definition)) })
+  const r = await guard('aws-whatsapp:manage', o => socialClient().send(command, o))
   return { metaTemplateId: r.metaTemplateId, status: r.templateStatus, category: r.category }
 }
 
 /** Uploads a header sample from S3 for Meta's review; returns the header handle. */
 export async function templateMediaHandle(bucketName: string, key: string): Promise<string> {
-  const r = await socialClient().send(new CreateWhatsAppMessageTemplateMediaCommand({ id: wabaId(), sourceS3File: { bucketName, key } }))
+  const command = new CreateWhatsAppMessageTemplateMediaCommand({ id: wabaId(), sourceS3File: { bucketName, key } })
+  const r = await guard('aws-whatsapp:manage', o => socialClient().send(command, o))
   if (!r.metaHeaderHandle) throw new Error('AWS returned no header handle')
   return r.metaHeaderHandle
 }
@@ -186,7 +194,8 @@ export async function listTemplates(): Promise<TemplateSummary[]> {
   const out: TemplateSummary[] = []
   let nextToken: string | undefined
   do {
-    const r = await socialClient().send(new ListWhatsAppMessageTemplatesCommand({ id: wabaId(), nextToken, maxResults: 100 }))
+    const command = new ListWhatsAppMessageTemplatesCommand({ id: wabaId(), nextToken, maxResults: 100 })
+    const r: { templates?: TemplateSummary[]; nextToken?: string } = await guard('aws-whatsapp:manage', o => socialClient().send(command, o))
     out.push(...(r.templates ?? []))
     nextToken = r.nextToken
   } while (nextToken)

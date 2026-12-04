@@ -1,4 +1,5 @@
 import { envGstApiCreds, resolveGstApiCreds, type GstApiCreds } from './gst-api-creds'
+import { resilientFetch } from '@jeffi/resilience'
 
 export interface EWayBillPayload {
   supplyType: 'O' | 'I'
@@ -59,7 +60,7 @@ export function __resetTokenCacheForTests(): void {
 
 /** Fetch a fresh auth token with these credentials (also the connection test). */
 export async function authenticateEWayBill(creds: GstApiCreds): Promise<string> {
-  const res = await fetch(`${creds.baseUrl}/ewayapi/authenticate`, {
+  const res = await resilientFetch('gst:ewaybill', `${creds.baseUrl}/ewayapi/authenticate`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -155,7 +156,7 @@ export async function generateEWayBill(payload: EWayBillPayload): Promise<EWayBi
     },
   }
 
-  const res = await fetch(`${creds.baseUrl}/ewayapi/ewayapi`, {
+  const res = await resilientFetch('gst:ewaybill', `${creds.baseUrl}/ewayapi/ewayapi`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

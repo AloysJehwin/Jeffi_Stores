@@ -3,6 +3,7 @@ import { messagingTenant, serviceToken } from '@/lib/messaging/library'
 import type { TemplateOption } from '../inbox-types'
 import { InboxError } from './errors'
 import type { WaProviderName } from './common'
+import { resilientFetch } from '@jeffi/resilience'
 
 const MESSAGING_URL = (process.env.MESSAGING_URL || 'http://localhost:3101').replace(/\/$/, '')
 
@@ -16,7 +17,7 @@ export async function listInboxTemplates(): Promise<InboxTemplates> {
   const tenant = await messagingTenant()
   let res: Response
   try {
-    res = await fetch(`${MESSAGING_URL}/wa/inbox-templates`, {
+    res = await resilientFetch('messaging', `${MESSAGING_URL}/wa/inbox-templates`, {
       headers: { authorization: `Bearer ${serviceToken(tenant.tenantId, tenant.slug)}` },
       cache: 'no-store',
       signal: AbortSignal.timeout(8000),

@@ -5,6 +5,7 @@
 import { messagingTenant, serviceToken } from '@/lib/messaging/library'
 import { FLAGSHIP_TENANT_ID } from '@/lib/payments/wallet'
 import { currentReplyScope, recordScopedSend } from '@/lib/replies/scope'
+import { resilientFetch } from '@jeffi/resilience'
 
 const MESSAGING_URL = (process.env.MESSAGING_URL || 'http://localhost:3101').replace(/\/$/, '')
 
@@ -88,7 +89,7 @@ export async function sendByTemplate(i: SendByTemplateInput): Promise<SendResult
     ...extra,
   }
   try {
-    const res = await fetch(`${MESSAGING_URL}/messages`, {
+    const res = await resilientFetch('messaging', `${MESSAGING_URL}/messages`, {
       method: 'POST',
       headers: { authorization: `Bearer ${serviceToken(tenant.tenantId, tenant.slug, senderTenant)}`, 'content-type': 'application/json' },
       body: JSON.stringify(body),

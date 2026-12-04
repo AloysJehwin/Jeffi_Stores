@@ -5,6 +5,7 @@ import { appForSource, appFieldsForTokens } from '@/lib/integrations/own-apps'
 import { readAdsConfig, saveAdsConfig, ownAdsAuth, type GoogleAdsConfig } from './credentials'
 import { GoogleAdsClient } from './client'
 import { verifyAccount } from './accounts'
+import { resilientFetch } from '@jeffi/resilience'
 
 // Google Ads leg of the shared Google OAuth callback (/api/admin/integrations/google/callback,
 // dispatched on state.provider), so Ads needs no redirect URI of its own. Trust comes from the
@@ -25,7 +26,7 @@ export async function completeGoogleAdsOAuth(params: URLSearchParams, state: Adm
   if (!app) return fail('not_configured')
 
   try {
-    const res = await fetch('https://oauth2.googleapis.com/token', {
+    const res = await resilientFetch('google:oauth', 'https://oauth2.googleapis.com/token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({

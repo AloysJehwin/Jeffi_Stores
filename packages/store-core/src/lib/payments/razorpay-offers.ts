@@ -4,6 +4,8 @@
 //
 // GET /v1/offers is authenticated and merchant-scoped, so it cannot be called from the browser.
 // This module fetches it server-side and hands back only display-safe fields.
+import { resilientFetch } from '@jeffi/resilience'
+
 
 const OFFERS_URL = 'https://api.razorpay.com/v1/offers?count=100'
 const TTL_MS = 15 * 60 * 1000
@@ -172,10 +174,10 @@ export async function fetchAccountOffers(): Promise<OffersFetch> {
 
   try {
     const auth = Buffer.from(`${keyId}:${keySecret}`).toString('base64')
-    const res = await fetch(OFFERS_URL, {
+    const res = await resilientFetch('razorpay:offers', OFFERS_URL, {
       headers: { Authorization: `Basic ${auth}` },
       signal: AbortSignal.timeout(8000),
-    })
+    }, { timeoutMs: 0 })
 
     if (!res.ok) {
       return testMode

@@ -1,4 +1,5 @@
 import { createSign } from 'node:crypto'
+import { resilientFetch } from '@jeffi/resilience'
 
 // FCM HTTP v1 client (no SDK). Credentials: FCM_SERVICE_ACCOUNT_JSON, the Firebase service account
 // JSON as-is or base64-encoded. One HTTP call per token; v1 has no multicast.
@@ -69,12 +70,12 @@ async function accessToken(sa: ServiceAccount, force = false): Promise<string> {
     const b64 = (s: string) => Buffer.from(s).toString('base64url')
     const unsigned = `${b64(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${b64(JSON.stringify({ iss: sa.client_email, scope: SCOPE, aud, iat: now, exp: now + 3600 }))}`
     const sig = createSign('RSA-SHA256').update(unsigned).sign(sa.private_key).toString('base64url')
-    const res = await fetch(aud, {
+    const res = await resilientFetch('fcm:auth', aud, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${unsigned}.${sig}` }),
       signal: AbortSignal.timeout(10_000),
-    })
+    }, { timeoutMs: 0 })
     const b = (await res.json().catch(() => ({}))) as { access_token?: string; expires_in?: number; error?: string; error_description?: string }
     if (!res.ok || !b.access_token) throw new Error(`FCM auth failed: ${b.error_description ?? b.error ?? `HTTP ${res.status}`}`)
     cached = { value: b.access_token, expiresAt: Date.now() + Number(b.expires_in ?? 3600) * 1000, email: sa.client_email }
@@ -121,12 +122,12 @@ async function sendOne(sa: ServiceAccount, token: string, m: PushMessage): Promi
   const body = JSON.stringify(message(token, m))
   try {
     for (let attempt = 0; ; attempt++) {
-      const res = await fetch(url, {
+      const res = await resilientFetch('fcm', url, {
         method: 'POST',
         headers: { authorization: `Bearer ${await accessToken(sa, attempt > 0)}`, 'content-type': 'application/json' },
         body,
         signal: AbortSignal.timeout(10_000),
-      })
+      }, { timeoutMs: 0 })
       const json = (await res.json().catch(() => ({}))) as any
       if (res.ok) return { token, ok: true, messageId: json?.name, invalidToken: false }
       // An access token revoked early: mint a fresh one once.

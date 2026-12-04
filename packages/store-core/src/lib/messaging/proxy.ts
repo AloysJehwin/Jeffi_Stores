@@ -4,6 +4,7 @@ import { authenticateAdmin, authenticateAnyUser } from '@/lib/auth/jwt'
 import { hasScope, isPlatformAdmin } from '@/lib/auth/scopes'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { messagingTenant } from '@/lib/messaging/library'
+import { resilientFetch } from '@jeffi/resilience'
 
 const MESSAGING_URL = (process.env.MESSAGING_URL || 'http://localhost:3101').replace(/\/$/, '')
 
@@ -29,7 +30,7 @@ async function forward(request: NextRequest, path: string, claims: Record<string
   }
   const url = new URL(request.url)
   const body = request.method === 'GET' || request.method === 'HEAD' ? undefined : await request.text()
-  const res = await fetch(`${MESSAGING_URL}${path}${url.search}`, {
+  const res = await resilientFetch('messaging', `${MESSAGING_URL}${path}${url.search}`, {
     method: request.method,
     headers: {
       authorization: `Bearer ${token({ tenantId: tenant.tenantId, tenantSlug: tenant.slug, ...claims })}`,
@@ -38,7 +39,7 @@ async function forward(request: NextRequest, path: string, claims: Record<string
     body: body || undefined,
     cache: 'no-store',
     redirect: 'manual',
-  })
+  }, { timeoutScope: 'headers' })
   const headers = new Headers()
   for (const k of ['content-type', 'content-disposition', 'content-length', 'location']) {
     const v = res.headers.get(k)

@@ -25,6 +25,7 @@
     "@jeffi/list-filters": "*",
     "@jeffi/mail-shell": "*",
     "@jeffi/pricing": "*",
+    "@jeffi/resilience": "*",
     "@jeffi/service-auth": "*",
     "@jeffi/tenancy": "*",
     "@jeffi/wallet": "*",

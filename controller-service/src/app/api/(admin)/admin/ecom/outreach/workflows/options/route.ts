@@ -11,6 +11,7 @@ import { listWorkflows } from '@controller/lib/outreach/workflows/store'
 import { activeWhatsAppProvider, approvedOnProvider } from '@/lib/messaging/wa-provider'
 import { messagingTenant, serviceToken } from '@/lib/messaging/library'
 import { failure } from '../_shared'
+import { resilientFetch } from '@jeffi/resilience'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,7 +26,7 @@ interface Pick {
 async function libraryTemplates(channel: 'whatsapp' | 'sms', keep: (t: any) => boolean): Promise<Pick[]> {
   try {
     const { tenantId, slug } = await messagingTenant()
-    const r = await fetch(`${MESSAGING_URL}/v2/templates?channel=${channel}`, { headers: { authorization: `Bearer ${serviceToken(tenantId, slug)}` }, cache: 'no-store' })
+    const r = await resilientFetch('messaging', `${MESSAGING_URL}/v2/templates?channel=${channel}`, { headers: { authorization: `Bearer ${serviceToken(tenantId, slug)}` }, cache: 'no-store' })
     if (!r.ok) return []
     const { items } = await r.json()
     return (items ?? []).filter((t: any) => t.status !== 'archived' && keep(t)).map((t: any) => ({ slug: t.slug, name: t.name || t.slug }))
