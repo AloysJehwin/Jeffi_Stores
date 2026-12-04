@@ -30,7 +30,8 @@ export interface Options {
   agents: { id: string; slug?: string; title: string; description?: string | null; status: string; audience?: string }[]
   workflows?: { id: string; name: string; status: string; published?: boolean; /** Declared by its published trigger.workflow node. */ inputs?: WorkflowInput[] }[]
   lists: { id: string; name: string; program?: string }[]
-  whatsappTemplates: { slug: string; name: string }[]
+  /** Approved ones first; `approved: false` still lists a template Meta has not signed off. */
+  whatsappTemplates: { slug: string; name: string; approved?: boolean }[]
   smsTemplates: { slug: string; name: string }[]
   /** WP4.1: connections for http.request (names and kinds only). */
   connections?: { id: string; name: string; kind: string }[]

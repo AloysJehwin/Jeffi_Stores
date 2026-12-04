@@ -110,7 +110,7 @@ export default function ParamField({ spec, value, onChange, options, disabled, c
     case 'list':
       return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} options={options.lists.map(l => ({ value: l.id, label: l.name }))} placeholder="Search lists…" />
     case 'template':
-      return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} options={options.whatsappTemplates.map(t => ({ value: t.slug, label: t.name, hint: t.slug }))} placeholder="Search approved templates…" />
+      return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} options={options.whatsappTemplates.map(t => ({ value: t.slug, label: t.name, hint: t.approved === false ? `${t.slug} · not approved yet` : t.slug }))} placeholder="Search WhatsApp templates…" />
     case 'sms_template':
       return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} options={options.smsTemplates.map(t => ({ value: t.slug, label: t.name, hint: t.slug }))} placeholder="Search SMS templates…" />
     case 'tool':

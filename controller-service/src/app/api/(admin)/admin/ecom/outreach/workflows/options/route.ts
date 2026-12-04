@@ -10,6 +10,7 @@ import { listConnections } from '@controller/lib/outreach/workflows/connections'
 import { listWorkflows } from '@controller/lib/outreach/workflows/store'
 import { activeWhatsAppProvider, approvedOnProvider } from '@/lib/messaging/wa-provider'
 import { messagingTenant, serviceToken } from '@/lib/messaging/library'
+import { outreachPool } from '@controller/lib/outreach/db'
 import { failure } from '../_shared'
 
 export const dynamic = 'force-dynamic'
@@ -19,19 +20,42 @@ const MESSAGING_URL = (process.env.MESSAGING_URL || 'http://localhost:3101').rep
 interface Pick {
   slug: string
   name: string
+  /** WhatsApp: approved on the provider that sends. */
+  approved?: boolean
 }
 
-/** The library's templates for a channel; the messaging service being down gives an empty picker, not an error. */
-async function libraryTemplates(channel: 'whatsapp' | 'sms', keep: (t: any) => boolean): Promise<Pick[]> {
+type Row = Record<string, any>
+const PLATFORM_TENANT = '00000000-0000-0000-0000-000000000000'
+
+/** messaging-service unreachable (it is not run locally): the platform's standard templates straight from the shared DB. */
+async function dbTemplates(channel: 'whatsapp' | 'sms'): Promise<Row[]> {
+  const r = await outreachPool().query(
+    `SELECT f.slug, f.name, t.status, v.provider_ref, v.approval_status, v.aws_ref, v.aws_approval_status
+       FROM template t JOIN template_family f ON f.id = t.family_id LEFT JOIN template_variant v ON v.id = t.current_variant_id
+      WHERE t.channel = $1 AND f.tenant_id = $2 AND f.space = 'store' AND NOT f.flagship_only`,
+    [channel, PLATFORM_TENANT]
+  )
+  return r.rows
+}
+
+/** The library's templates for a channel, from messaging-service, else the DB; neither answering gives an empty picker. */
+async function libraryTemplates(channel: 'whatsapp' | 'sms'): Promise<Row[]> {
   try {
     const { tenantId, slug } = await messagingTenant()
     const r = await fetch(`${MESSAGING_URL}/v2/templates?channel=${channel}`, { headers: { authorization: `Bearer ${serviceToken(tenantId, slug)}` }, cache: 'no-store' })
-    if (!r.ok) return []
-    const { items } = await r.json()
-    return (items ?? []).filter((t: any) => t.status !== 'archived' && keep(t)).map((t: any) => ({ slug: t.slug, name: t.name || t.slug }))
+    if (r.ok) return (await r.json()).items ?? []
   } catch {
-    return []
+    // falls through to the DB
   }
+  return dbTemplates(channel).catch(() => [])
+}
+
+/** Every live template, approved ones first: an unapproved one is still listed (hinted) so a draft can name it before Meta signs off. */
+function pickTemplates(rows: Row[], approved: (t: Row) => boolean): Pick[] {
+  return rows
+    .filter(t => t.status !== 'archived')
+    .map(t => ({ slug: t.slug, name: t.name || t.slug, approved: approved(t) }))
+    .sort((a, b) => Number(b.approved) - Number(a.approved) || a.name.localeCompare(b.name))
 }
 
 // GET → the pickers the editor needs: agents (with their slugs), other workflows, lists, approved WhatsApp templates, DLT SMS templates and usable tools.
@@ -46,8 +70,8 @@ export async function GET(req: NextRequest) {
       callableInputsByWorkflow().catch(() => new Map()),
       listLists(SHOWCASE_PROGRAM),
       listLists(contactProgram('shopper')),
-      libraryTemplates('whatsapp', t => approvedOnProvider(t, provider)),
-      libraryTemplates('sms', () => true),
+      libraryTemplates('whatsapp'),
+      libraryTemplates('sms'),
       listConnections().catch(() => []),
     ])
     const exclude = new Set(WORKFLOW_TOOL_EXCLUDE)
@@ -58,8 +82,9 @@ export async function GET(req: NextRequest) {
       agents: skills.filter(s => !s.archived_at).map(s => ({ id: s.id, slug: s.slug, title: s.title, description: s.description, status: s.status, audience: s.audience })),
       workflows: workflows.map(w => ({ id: w.id, name: w.name, status: w.status, published: w.published, ...(callable.has(w.id) ? { inputs: callable.get(w.id) } : {}) })),
       lists: [...leadLists, ...shopperLists].map(l => ({ id: l.id, name: l.name, program: l.program })),
-      whatsappTemplates: whatsapp,
-      smsTemplates: sms,
+      whatsappTemplates: pickTemplates(whatsapp, t => approvedOnProvider(t, provider)),
+      smsTemplates: pickTemplates(sms, () => true).map(({ slug, name }) => ({ slug, name })),
+      whatsappProvider: provider,
       connections: connections.map(c => ({ id: c.id, name: c.name, kind: c.kind })),
       tools,
     })
