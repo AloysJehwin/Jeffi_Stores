@@ -66,8 +66,17 @@ export async function relayToWhatsApp(s: SessionRow, m: SupportMessage, textForC
   }
 
   const provider = await getWhatsAppProvider(audience)
-  let firstSid: string | null = null
+  let parts = 0
   let failed: string | null = null
+  // Each wamid is stored as soon as it returns, so status webhooks that land while later parts upload still match.
+  const record = async (sid: string) => {
+    const part = parts++
+    await query(`INSERT INTO support_message_parts (provider_sid, message_id, part) VALUES ($1, $2, $3) ON CONFLICT (provider_sid) DO NOTHING`, [sid, m.id, part])
+    if (part === 0) {
+      await query(`UPDATE support_messages SET provider = $2, provider_sid = $3 WHERE id = $1`, [m.id, provider.name, sid])
+      await setMessageStatus(m.id, 'sent')
+    }
+  }
   // A reply quotes the original on the customer's phone: the text carries it, or the first media when there is no text.
   const replyTo = await quotedSid(s.id, m.id)
   let quoteUsed = false
@@ -78,19 +87,15 @@ export async function relayToWhatsApp(s: SessionRow, m: SupportMessage, textForC
   }
   if (text) {
     const sid = await sendWhatsAppDirect({ phone, text, kind: 'support_reply', audience, replyTo: quote() })
-    if (sid) firstSid = sid
+    if (sid) await record(sid)
     else failed = 'WhatsApp send failed'
   }
   for (const a of m.attachments) {
     const fileId = a.id ? await attachmentFileId(a.id) : null
     if (!fileId) continue
     const out = await sendDriveFileWhatsApp(phone, fileId, 'support_reply', audience, quote())
-    if (out.sid) firstSid ??= out.sid
+    if (out.sid) await record(out.sid)
     else failed = `Couldn't send ${out.name ?? 'a file'} on WhatsApp`
-  }
-  if (firstSid) {
-    await query(`UPDATE support_messages SET provider = $2, provider_sid = $3 WHERE id = $1`, [m.id, provider.name, firstSid])
-    await setMessageStatus(m.id, 'sent')
   }
   if (failed) await setMessageStatus(m.id, 'failed', failed)
 }
@@ -107,12 +112,14 @@ export async function sendDriveFileWhatsApp(
   if (!f) return { sid: null, name: null }
   const provider = await getWhatsAppProvider(audience)
   const url = await signFile(f, { ttlSeconds: 15 * 60 })
+  const voiceNote = ['audio/webm', 'audio/ogg'].includes(f.mime_type.split(';')[0].trim().toLowerCase())
   const sid = await sendWhatsAppDirect({
     phone,
     kind,
     audience,
     ...(replyTo ? { replyTo } : {}),
     media: {
+      ...(voiceNote ? { voice: true } : {}),
       kind: cloudMediaKind(f.mime_type),
       mime: f.mime_type,
       filename: f.name,

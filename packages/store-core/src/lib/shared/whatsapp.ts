@@ -170,6 +170,8 @@ export async function sendWhatsAppDirect(params: {
   audience?: SenderAudience
   /** Provider id of the message to quote. */
   replyTo?: string | null
+  /** A raw Cloud API message body without messaging_product/to (location, contacts); needs provider.sendRaw. */
+  cloud?: Record<string, unknown>
 }): Promise<string | null> {
   const normalized = normalizePhone(params.phone)
   if (!normalized) return null
@@ -178,10 +180,14 @@ export async function sendWhatsAppDirect(params: {
   const provider = await getWhatsAppProvider(params.audience ?? 'customer')
   if (!provider.configured) return null
   const kind = params.kind || 'support_reply'
-  const body = params.media ? params.media.caption || `[${params.media.filename || params.media.kind}]` : params.text || ''
+  const body = params.cloud ? `[${String(params.cloud.type ?? 'message')}]` : params.media ? params.media.caption || `[${params.media.filename || params.media.kind}]` : params.text || ''
+  if (params.cloud && !provider.sendRaw) {
+    logMessage({ channel: 'whatsapp', to: normalized, from: provider.from, body, kind, status: 'failed', error: 'This WhatsApp provider cannot send this message type', provider: provider.name })
+    return null
+  }
   try {
     const rest = params.replyTo ? [{ replyTo: params.replyTo }] as const : []
-    const sid = params.media ? await provider.sendMedia(normalized, params.media, ...rest) : await provider.sendText(normalized, params.text || '', ...rest)
+    const sid = params.cloud ? await provider.sendRaw!(normalized, params.cloud, ...rest) : params.media ? await provider.sendMedia(normalized, params.media, ...rest) : await provider.sendText(normalized, params.text || '', ...rest)
     // Every provider is billed from the pricing sheet (Meta included, as messaging-service does); no status callback trues Meta up.
     await debitMessageEstimate({ channel: 'whatsapp', providerSid: sid, provider: provider.name })
     logMessage({ channel: 'whatsapp', to: normalized, from: provider.from, body, kind, status: 'sent', providerSid: sid, provider: provider.name, price: estimateFor('whatsapp', provider.name), deliveryStatus: 'estimated' })
@@ -198,6 +204,19 @@ export async function markWhatsAppRead(providerMessageId: string, audience: Send
     await (await getWhatsAppProvider(audience)).markRead(providerMessageId)
   } catch {
     /* best effort */
+  }
+}
+
+/** "typing…" on the customer's phone against their newest message (Meta only); never throws, true when it went out. */
+export async function sendWhatsAppTyping(providerMessageId: string, audience: SenderAudience = 'customer'): Promise<boolean> {
+  try {
+    if (!(await whatsappChannelEnabled())) return false
+    const provider = await getWhatsAppProvider(audience)
+    if (!provider.configured) return false
+    await provider.markRead(providerMessageId, { typing: true })
+    return true
+  } catch {
+    return false
   }
 }
 
