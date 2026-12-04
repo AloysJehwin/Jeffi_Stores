@@ -6,6 +6,7 @@ import * as tpl from './templates-v2.js'
 import * as twContent from './providers/twilio-content.js'
 import * as aws from './providers/aws.js'
 import { messagingProvider } from './providers/policy.js'
+import { onlyLeader } from './leader.js'
 import { MEDIA_CDN_URL } from '@jeffi/tenancy'
 import type { TemplateSummary } from '@aws-sdk/client-socialmessaging'
 import {
@@ -314,7 +315,7 @@ export async function syncAll(log: (m: string) => void = () => {}, scope: Servic
 export function startApprovalSync(log: (m: string) => void, scope: ServiceScope) {
   const every = Number(process.env.WA_APPROVAL_SYNC_MS || 10 * 60_000)
   if (!every || (!process.env.TWILIO_ACCOUNT_SID && !aws.awsTemplatesConfigured())) return
-  const run = () => syncAll(log, scope).then(r => r.checked && log(`wa approval sync: checked=${r.checked} changed=${r.changed}`)).catch(e => log(`wa approval sync failed: ${e?.message}`))
+  const run = onlyLeader(() => syncAll(log, scope).then(r => r.checked && log(`wa approval sync: checked=${r.checked} changed=${r.changed}`)).catch(e => log(`wa approval sync failed: ${e?.message}`)))
   setTimeout(run, 15_000)
   setInterval(run, every).unref()
 }

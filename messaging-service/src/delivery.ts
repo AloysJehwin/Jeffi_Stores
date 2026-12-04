@@ -3,6 +3,7 @@ import { processingFeeInr, type MessagingChannel } from '@jeffi/pricing'
 import { ensurePricing } from './pricing-sheet.js'
 import * as wallet from '@jeffi/wallet'
 import { db, one } from './db.js'
+import { onlyLeader } from './leader.js'
 import { poolsForTenant } from './pools.js'
 import { callbacksEnabled, fetchStatus } from './providers/twilio.js'
 
@@ -76,6 +77,8 @@ export function startDeliverySync(log: (m: string) => void, scope: ServiceScope)
       }
     }
   }
-  setInterval(() => sweep().catch(e => log(`delivery sync: ${e?.message}`)), 60_000).unref()
-  sweep().catch(e => log(`delivery sync: ${e?.message}`))
+  const tick = onlyLeader(sweep)
+  const run = () => tick().catch(e => log(`delivery sync: ${e?.message}`))
+  setInterval(run, 60_000).unref()
+  run()
 }

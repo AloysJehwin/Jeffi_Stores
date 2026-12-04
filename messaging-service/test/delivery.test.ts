@@ -17,6 +17,7 @@ vi.mock('../src/db.js', () => ({
   }),
 }))
 vi.mock('../src/pools.js', () => ({ poolsForTenant: vi.fn() }))
+vi.mock('../src/leader.js', () => ({ onlyLeader: (run: () => unknown) => run }))
 vi.mock('@jeffi/wallet', () => ({ trueUp: vi.fn() }))
 vi.mock('../src/pricing-sheet.js', () => ({ ensurePricing: vi.fn() }))
 vi.mock('../src/providers/twilio.js', () => ({ callbacksEnabled: vi.fn(() => true), fetchStatus: vi.fn() }))
