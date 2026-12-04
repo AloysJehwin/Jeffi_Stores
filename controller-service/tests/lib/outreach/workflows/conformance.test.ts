@@ -116,7 +116,7 @@ vi.mock('node:https', async () => {
   return { default: { request } }
 })
 
-import { dryChannelTypes } from '@controller/lib/outreach/workflows/dry-run'
+import { DRY_SIDE_EFFECTS, dryChannelTypes } from '@controller/lib/outreach/workflows/dry-run'
 import { advanceRun } from '@controller/lib/outreach/workflows/engine'
 import { withDefaults } from '@controller/lib/outreach/workflows/graph'
 import { NODE_EXECUTORS } from '@controller/lib/outreach/workflows/nodes'
@@ -464,6 +464,17 @@ describe('dry runs send nothing', () => {
     expect(nodesOf(db).n, `${type} left no dry output`).toMatchObject({ dry: true, sent: false })
     expect(nodesOf(db).n.wouldSend, `${type} did not say what it would send`).toBeTruthy()
     expect(db.runs.r1.status).toBe(WAITS.includes(type) ? 'waiting' : 'completed')
+  })
+
+  it.each(DRY_SIDE_EFFECTS)('%s records what it would do and changes nothing in a dry run', async type => {
+    const f = fixtureOf(type)
+    useEnv(f.env)
+    const db = dryRun(type, f.config)
+    await advanceRun('r1')
+    for (const s of SENDERS) expect(s, `${type} reached a sender in a dry run`).not.toHaveBeenCalled()
+    expect(h.b.createAdminNotification).not.toHaveBeenCalled()
+    expect(nodesOf(db).n, `${type} ran for real in a dry run`).toMatchObject({ dry: true, applied: false, wouldDo: { type } })
+    expect(db.runs.r1.status).toBe('completed')
   })
 
   it('a button question parks, and Simulate takes the exit through the resume path', async () => {

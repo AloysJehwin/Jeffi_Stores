@@ -95,7 +95,8 @@ export async function onFailure(run: WorkflowRunRow): Promise<void> {
     const wf = await getWorkflowRow(run.workflow_id)
     if (!wf) return
     const s = wf.settings ?? {}
-    if (s.alertOnFailure || run.error?.startsWith('engine_error:') || (await alertsForAll())) {
+    // A dry run raises no bell; its error workflow runs dry too.
+    if (!run.is_dry && (s.alertOnFailure || run.error?.startsWith('engine_error:') || (await alertsForAll()))) {
       const { createAdminNotification } = await import('@/lib/shared/admin-notify')
       // One unread alert per workflow (createAdminNotification dedupes on entity), so a burst of failures is one bell.
       await createAdminNotification({
@@ -116,7 +117,7 @@ export async function onFailure(run: WorkflowRunRow): Promise<void> {
     if (errorWorkflowId && errorWorkflowId !== wf.id && !isErrorRun) {
       const triggerData = await errorTriggerData(run, wf)
       const start = (subject: { type: 'contact'; id: string } | { type: 'none'; id: null }) =>
-        startRun({ workflowId: errorWorkflowId, subject, source: 'event', sourceRef: `error:${run.id}`, triggerData })
+        startRun({ workflowId: errorWorkflowId, subject, source: 'event', sourceRef: `error:${run.id}`, triggerData, dry: !!run.is_dry })
       let r = await start(run.subject_type === 'contact' && run.subject_id ? { type: 'contact', id: run.subject_id } : { type: 'none', id: null })
       // The contact may be opted out or of another audience than the error workflow: it still runs, for no subject.
       if ('skipped' in r && run.subject_type === 'contact' && ['wrong_audience', 'opted_out', 'not_test_number', 'no_contact'].includes(r.skipped)) r = await start({ type: 'none', id: null })

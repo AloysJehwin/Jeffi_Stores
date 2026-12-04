@@ -17,6 +17,13 @@ const SENDS_WITHOUT_PHONE = ['email.send']
 export const dryChannelTypes = (): string[] => [...Object.keys(NODE_MANIFEST).filter(t => NODE_MANIFEST[t].channel), ...SENDS_WITHOUT_PHONE]
 export const isDryChannel = (type: string): boolean => !!nodeSpec(type)?.channel || SENDS_WITHOUT_PHONE.includes(type)
 
+/**
+ * Nodes that change real records or reach people other than by a channel: staff bells and tickets, the contact's record and
+ * lists (tags and lists can start other workflows), events that start other workflows' runs, a Showcase build, an order's
+ * COD answer. A dry run records what they would do and changes nothing.
+ */
+export const DRY_SIDE_EFFECTS = ['notify.staff', 'support.ticket', 'event.emit', 'contact.optout', 'contact.handoff', 'contact.tag', 'contact.update', 'contact.note', 'list.add', 'showcase.build', 'store.cod_confirm']
+
 /** An AI node that works through the gateway and sends nothing itself. */
 export const isAiNode = (type: string): boolean => !isDryChannel(type) && (type.startsWith('ai.') || type === 'agent.router')
 
@@ -101,6 +108,13 @@ function dryHttp(ctx: NodeContext): NodeResult | null {
   }
 }
 
+/** A side-effect node in a dry run: what it would do, on its first regular exit (an End for opt-out, which has none). */
+function drySideEffect(ctx: NodeContext): NodeResult {
+  const output = { dry: true, ok: true, applied: false, wouldDo: { type: ctx.node.type, config: redact(ctx.config, { maskPhones: true }) } }
+  if (!nodePorts(ctx.node).length) return { kind: 'end', outcome: `dry:${ctx.node.type}`, output }
+  return { kind: 'next', port: okPort(ctx), output }
+}
+
 /** An AI node told to skip in dry runs: its pinned output, else a stub on its first regular exit. */
 function skippedAi(ctx: NodeContext): NodeResult {
   const pin = ctx.node.pinned
@@ -115,6 +129,7 @@ function skippedAi(ctx: NodeContext): NodeResult {
 export function dryNode(ctx: NodeContext): NodeResult | null {
   const type = ctx.node.type
   if (isDryChannel(type)) return dryChannelResult(ctx)
+  if (DRY_SIDE_EFFECTS.includes(type)) return drySideEffect(ctx)
   if (type === 'http.request') return dryHttp(ctx)
   if (isAiNode(type) && flag(ctx, 'skipAiInDryRun')) return skippedAi(ctx)
   return null
