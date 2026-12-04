@@ -121,3 +121,36 @@ API column: what Meta's Cloud API offers. "Ours": what the code does today.
 8. **One thread per contact** (#6): reopen the latest Meta chat for a number instead of creating a new one (or show earlier sessions in the thread), and let a reply reopen a closed chat.
 9. **Search** (#7): message-text search (`ILIKE` first, then a tsvector index), search inside a chat, and a media/docs tab in the info pane.
 10. **Later:** native product messages once the catalog is connected and SKUs are synced, location and contact sends, mark unread, block (`block_users`), team-shared quick replies with `/`, greeting and away messages, inbound files up to 100 MB, and recording template category changes (#10–#15).
+
+## Implementation status (4 Dec 2026)
+
+Built on the `claude/sharp-khorana-79422a` worktree branch. The checks (tsc, unit and integration tests, build) have not been run yet.
+
+| # | Item | Status |
+|---|---|---|
+| 1 | Alert on every inbound message | Done. Each message replaces the chat's unread bell row, so it toasts every time. While the page is open: a sound (mutable), a desktop notification when the tab is hidden, and the unread count in the tab title. The bell skips its own toast on the WhatsApp page. |
+| 2 | Unarchive on inbound, Archived count | Done. |
+| 3 | `order` / `referred_product` | Done. A cart card and a product card are resolved by SKU (variant SKU, else product SKU). Make quotation drafts lines from the cart without the AI. Make order uses the existing sell preview/create and is refused while any line is unmatched. |
+| 4 | `edit` / `revoke` | Done. The text is replaced, with an "Edited" label; the original stays server-side. A deleted message shows "This message was deleted" and its files are hidden. |
+| 5 | One stored message per WhatsApp message | Done, using a parts table (`support_message_parts`) rather than split rows. Each id is written as soon as Meta returns it. Ticks roll up to the slowest part, and a failed part keeps the message failed. |
+| 6 | Real voice notes | Done, without ffmpeg. Chrome records webm/opus, which is remuxed to OGG/Opus in TypeScript (`lib/messaging/ogg-opus.ts`) and sent with `voice: true`; mono is enforced. Safari's mp4 recordings still go out as plain audio. |
+| 7 | Typing indicator | Done. The first keystroke sends it, then at most once per 20 s, only inside the window and never in note mode. |
+| 8 | One thread per contact, reply reopens | Done. Inbound reuses the contact's newest Meta chat and reopens it if closed. The list shows one row per contact, and the thread, search and media cover all of the contact's sessions. Staff sends reopen a closed chat. |
+| 9 | Search | Done. List search also matches message text (trigram index) and shows the hit, and picking it jumps to the message. There is an in-chat search, and the info pane has Media / Docs / Links. |
+| 10 | Later items | Location and contact sends, mark unread, block/unblock (`block_users`), team quick replies with `/` (an import moves the old per-browser replies), and greeting/away messages are done. Template category changes are now recorded too. |
+
+Skipped, and what each needs:
+- **Native product messages** (sending catalog items): the Meta catalog must be connected to the WABA with SKUs synced as `retailer_id`. The Embedded Signup token also needs `catalog_management`, which it does not request today (see below).
+- **Inbound files up to 100 MB**: the save cap is still 25 MB (`inbound.ts`). Raising it means streaming the Meta download into Drive rather than buffering it, and checking the controller pod's memory limit.
+- **Sticker sends**: this needs a sticker picker and webp stickers (512x512, under 100 KB) hosted for the Cloud API. It was not in scope.
+
+To-verify results:
+- **Chrome recorder**: confirmed in code. The old order (ogg, mp4, webm) made Chromium builds that support `audio/mp4` record mp4, which never became a voice note. The order is now ogg, then webm/opus, then mp4.
+- **#5 race**: confirmed by reading the code. Statuses for the second and third WhatsApp ids of a reply were dropped, so the bubble showed the first part's ticks. This is fixed by the parts table.
+- **ES token and catalog**: `debugToken` reads only `whatsapp_business_management` and `whatsapp_business_messaging`, and the documented Embedded Signup config has no `catalog_management`. A catalog listed through the social token may therefore not attach with the WhatsApp token. The fix is to add `catalog_management` to the ES config in Meta.
+- **Safari playback of inbound ogg/opus**: can't be settled from code; it needs a manual check on Safari.
+
+Follow-ups:
+- `lib/whatsapp/interactive.ts` sends buttons and lists through `sendCloudMessage` directly, which bypasses the Site Controls switch and the wallet gate. It should use `sendWhatsAppDirect({ cloud })`.
+- `lib/whatsapp/block.ts` repeats the store-sender lookup from `interactive.ts`. One shared `metaSender()` would do.
+- `postMessage` keeps a quote only when it points into the same session. With one thread per contact, quoting a message from an older session of the thread loses the quote.
