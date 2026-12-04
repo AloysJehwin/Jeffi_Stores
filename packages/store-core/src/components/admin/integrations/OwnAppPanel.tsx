@@ -50,7 +50,7 @@ const HELP: Record<OwnAppFamily, string[]> = {
   ],
   amazon_seller: [
     'In Seller Central, open Develop apps and create an SP-API app. Copy its LWA client ID and secret, and the app ID (amzn1.sp.solution…).',
-    'Give the app these roles: Product Listing, Pricing, Inventory and Order Tracking, Amazon Fulfilment, Selling Partner Insights, Finance and Accounting. Easy Ship and shipment confirmation also need Direct-to-Consumer Shipping.',
+    'Give the app these roles: Product Listing, Pricing, Inventory and Order Tracking, Amazon Fulfilment, Selling Partner Insights, Finance and Accounting, Brand Analytics (for the sales and traffic report). Easy Ship and shipment confirmation also need Direct-to-Consumer Shipping.',
   ],
   amazon_ads: [
     'In the Amazon developer console, create a Login with Amazon security profile that is approved for the Amazon Ads API.',
