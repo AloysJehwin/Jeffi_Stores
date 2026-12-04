@@ -56,7 +56,15 @@ const COMMON: Record<SettlementField, string[]> = {
 export const SETTLEMENT_SYNONYMS: Record<MarketplaceChannel, Record<SettlementField, string[]>> = {
   myntra: { ...COMMON, order_id: ['order release id', 'store order id', ...COMMON.order_id], line_id: ['order line id', 'packet id', ...COMMON.line_id] },
   ajio: { ...COMMON, order_id: ['cust order no', 'customer order number', 'customer order no', ...COMMON.order_id], line_id: ['shipment id', ...COMMON.line_id] },
-  flipkart: { ...COMMON, order_id: ['order id', 'order_id', ...COMMON.order_id], line_id: ['order item id', 'order_item_id', ...COMMON.line_id] },
+  // The "(Rs.)" names come first so "Commission Rate (%)" is not taken for the commission.
+  flipkart: {
+    ...COMMON,
+    settlement_ref: ['neft id', ...COMMON.settlement_ref],
+    order_id: ['order id', 'order_id', ...COMMON.order_id],
+    line_id: ['order item id', 'order_item_id', ...COMMON.line_id],
+    commission: ['commission (rs.)', ...COMMON.commission],
+    tax_withheld: ['tcs (rs.)', ...COMMON.tax_withheld],
+  },
 }
 
 export function suggestSettlementColumns(channel: MarketplaceChannel, headers: string[]): SettlementMapping {

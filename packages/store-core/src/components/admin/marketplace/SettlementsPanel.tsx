@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { RefreshCw, Upload, X } from 'lucide-react'
+import { CloudDownload, RefreshCw, Upload, X } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import IconButton from '@/components/ui/IconButton'
 import { ExportButton } from '@/components/admin/export/ExportButton'
@@ -79,7 +79,7 @@ const UNSETTLED_COLS: Col<UnsettledOrder>[] = [
   },
 ]
 
-/** Payouts imported from the portal's settlement reports, matched to orders, and what is still receivable. */
+/** Payouts imported from the portal's settlement reports (or pulled from Flipkart), matched to orders, and what is still receivable. */
 export default function SettlementsPanel({ channel }: { channel: Channel }) {
   const name = LABEL[channel]
   const base = `/api/admin/${channel}/settlements`
@@ -90,6 +90,8 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
   const [loading, setLoading] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const [pulling, setPulling] = useState(false)
+  const toast = useActionToast()
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -103,6 +105,14 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
     load()
   }, [load])
 
+  async function pull() {
+    setPulling(true)
+    const r = await api<{ status?: string; message?: string }>(`${base}/pull`, { method: 'POST', json: {} })
+    setPulling(false)
+    toast.result({ ok: r.ok, text: r.ok ? r.data.message : r.data.error })
+    if (r.ok && r.data.status === 'imported') load()
+  }
+
   if (error && !data) return <Banner ok={false}>{error}</Banner>
   if (!data) return <SettlementsLoading />
   const t = data.totals
@@ -115,6 +125,7 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
         <div className="flex items-center gap-1">
           <ExportButton exportKey={`${channel}.settlements`} range={range} />
           <IconButton icon={RefreshCw} label="Refresh" busy={loading} onClick={load} />
+          {canWrite && channel === 'flipkart' && <IconButton icon={CloudDownload} label="Pull from Flipkart" busy={pulling} onClick={pull} />}
           {canWrite && <IconButton icon={Upload} label="Import a settlement report" variant="accent" onClick={() => fileRef.current?.click()} />}
         </div>
         <input
@@ -147,6 +158,7 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
         <p className="mt-3 text-xs text-foreground-muted">
           Download the payment / settlement report from the {name} seller portal and import it here. Re-importing the same payout replaces it, so overlapping reports are safe.
           {channel === 'myntra' ? ' Import both the forward (sales) and reverse (returns) settled reports.' : ''}
+          {channel === 'flipkart' ? " Or pull them through Flipkart's Reports API, once Flipkart has enabled it for your account." : ''}
           {data.mapping ? ' The column mapping from your last import is reused.' : ''}
         </p>
       </Section>

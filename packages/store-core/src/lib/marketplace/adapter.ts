@@ -91,9 +91,13 @@ export interface ListingTaskResult {
   raw?: unknown
 }
 
+/** Steps taken before the goods move (Flipkart self-ship returns). */
+export const RETURN_DECISIONS = ['approve', 'reject', 'pickup'] as const
+export type ReturnDecision = (typeof RETURN_DECISIONS)[number]
+
 export interface ReturnActionInput {
   externalReturnId: string
-  action: 'receive' | 'qc_pass' | 'qc_fail'
+  action: ReturnDecision | 'receive' | 'qc_pass' | 'qc_fail'
   note?: string
 }
 
