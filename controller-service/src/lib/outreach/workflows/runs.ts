@@ -491,6 +491,8 @@ export async function rerunRun(runId: string, actor: WorkflowActor, o: RerunOpti
     sourceRef: `rerun:${orig.id}:${Date.now()}`,
     triggerData: orig.context?.trigger?.data ?? {},
     isTest: orig.is_test,
+    // A re-run of a dry run stays dry: it must never send.
+    dry: !!orig.is_dry,
     parentRunId: orig.id,
     versionId,
     startNodeId: o.fromNodeId,

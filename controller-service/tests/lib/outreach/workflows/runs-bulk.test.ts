@@ -86,6 +86,15 @@ describe('bulk run actions', () => {
     expect(p[9]).toBe('r1')
   })
 
+  it('keeps a re-run of a dry run dry', async () => {
+    h.targets = [{ id: 'r1', failed_node: 'wa' }, { id: 'r2', failed_node: 'wa' }]
+    h.runs.set('r1', runRow('r1', { is_dry: true }))
+    await bulkRunAction({}, { kind: 'rerun' }, actor)
+    const dryOf = (of: string) => (inserts().map(c => c[1] as unknown[]).find(p => p[9] === of) ?? [])[10]
+    expect(dryOf('r1')).toBe(true)
+    expect(dryOf('r2')).toBe(false)
+  })
+
   it('re-runs on the latest published version when asked', async () => {
     h.targets = [{ id: 'r1', failed_node: 'wa' }]
     await bulkRunAction({}, { kind: 'rerun', version: 'latest' }, actor)
