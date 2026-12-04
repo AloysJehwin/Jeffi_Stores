@@ -204,6 +204,13 @@ describe('startMetaTemplateSync', () => {
     expect(poolsForTenant).toHaveBeenCalledTimes(2)
   })
 
+  it('runs nothing after its stop', async () => {
+    const stop = startMetaTemplateSync(vi.fn(), { tenantId: null, skipStoreTenants: false } as any)
+    stop!()
+    await vi.advanceTimersByTimeAsync(11 * 60_000)
+    expect(db.query).not.toHaveBeenCalled()
+  })
+
   it('only touches the scoped tenant and logs a failed sweep', async () => {
     const log = vi.fn()
     vi.mocked(db.query).mockResolvedValueOnce({ rows: [{ tenant_id: 'a' }, { tenant_id: 'b' }] } as any)

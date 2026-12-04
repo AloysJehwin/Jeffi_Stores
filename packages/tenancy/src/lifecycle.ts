@@ -15,6 +15,8 @@ export interface Lifecycle {
   /** Jobs running now, and whether a consumer reports them at all (trackWork). */
   work: number
   tracked: boolean
+  /** A signal handler is installed: whoever comes second leaves it to the first. */
+  handled?: boolean
 }
 
 const KEY = Symbol.for('jeffi.lifecycle')
@@ -39,6 +41,17 @@ export function trackWork<A extends unknown[], R>(fn: (...args: A) => Promise<R>
     s.work++
     try { return await fn(...args) } finally { s.work-- }
   }
+}
+
+/** Run `stop` as the drain starts and have the drain wait, within its grace period, until it resolves. */
+export function onStopAndWait(stop: () => Promise<unknown>) {
+  const s = lifecycle()
+  s.tracked = true
+  // Not returned from the hook: stop hooks get a second, what is still running gets the grace period.
+  onStop(() => {
+    s.work++
+    void (async () => stop())().catch(() => {}).finally(() => { s.work-- })
+  })
 }
 
 export function shutdownGraceMs(): number {

@@ -27,7 +27,7 @@ import { wrapEmail } from './mail-shell.js'
 import { hostMedia, hostUrl, MediaError } from './media.js'
 import { randomBytes } from 'node:crypto'
 import { createJob, getJob, listJobs, listItems, cancelJob, retryJob, jobToApi, startWorker, BulkItemError } from '@jeffi/bulk'
-import { onClose, onStop, trackWork } from '@jeffi/tenancy/src/lifecycle'
+import { onClose, onStop, onStopAndWait } from '@jeffi/tenancy/src/lifecycle'
 import { pingPool, probe, readiness } from '@jeffi/tenancy/src/probes'
 import { shutdownOnSignals } from '@jeffi/tenancy/src/node-shutdown'
 
@@ -581,11 +581,12 @@ if (!process.env.VITEST) {
 }
 
 function startBackground() {
-  wa.startApprovalSync(m => app.log.info(m), scope)
-  import('./wa-meta.js').then(m => m.startMetaTemplateSync(msg => app.log.info(msg), scope)).catch(e => app.log.warn({ err: e }, 'meta template sync not started'))
-  startDeliverySync(m => app.log.warn(m), scope)
-  // The sync loops above are unref'd polls that end with the process; the queue stops claiming when a drain starts.
-  onStop(startWorker(db, 'messages', trackWork(async (item, job) => {
+  // The sync loops and the queue take no new work once a drain starts.
+  const stopOnDrain = (stop?: () => unknown) => { if (stop) onStop(stop) }
+  stopOnDrain(wa.startApprovalSync(m => app.log.info(m), scope))
+  import('./wa-meta.js').then(m => stopOnDrain(m.startMetaTemplateSync(msg => app.log.info(msg), scope))).catch(e => app.log.warn({ err: e }, 'meta template sync not started'))
+  stopOnDrain(startDeliverySync(m => app.log.warn(m), scope))
+  onStopAndWait(startWorker(db, 'messages', async (item, job) => {
     const o = job.options as { space?: 'store' | 'api'; tenantSlug?: string }
     try {
       const m = await sendMessage({ tenantId: job.tenant_id, tenantSlug: o.tenantSlug, apiKeyId: job.api_key_id ?? undefined, batchId: job.id, space: o.space },
@@ -596,5 +597,5 @@ function startBackground() {
       if (e instanceof SendError) throw new BulkItemError(e.message, { stop: e.code === 'insufficient_balance' })
       throw e
     }
-  }), { concurrency: Number(process.env.MESSAGING_BULK_CONCURRENCY || 2), log: (m, e) => app.log.error({ err: e }, m), where: (c, p) => scopeSql(scope, c, p) }))
+  }, { concurrency: Number(process.env.MESSAGING_BULK_CONCURRENCY || 2), log: (m, e) => app.log.error({ err: e }, m), where: (c, p) => scopeSql(scope, c, p) }))
 }

@@ -122,6 +122,7 @@ async function bumpUsage(db: pg.Pool, apiKeyId: string, usage: 'messages' | 'doc
   ).catch(() => {})
 }
 
+/** Returns its stop: no further claims; resolves once the items it was running have finished. */
 export function startWorker(
   db: pg.Pool, kind: BulkKind,
   handle: (item: BulkItemRow, job: BulkJobRow) => Promise<ItemOutcome>,
@@ -131,6 +132,8 @@ export function startWorker(
 ) {
   const concurrency = Math.max(1, opts.concurrency ?? 2)
   let active = 0, stopped = false, ticking = false
+  const waiting: (() => void)[] = []
+  const settle = () => { if (!active && !ticking) for (const done of waiting.splice(0)) done() }
 
   async function run(item: BulkItemRow) {
     try {
@@ -164,6 +167,7 @@ export function startWorker(
       opts.log?.('bulk item crashed', e)
     } finally {
       active--
+      settle()
     }
   }
 
@@ -195,10 +199,15 @@ export function startWorker(
       opts.log?.('bulk claim failed', e)
     } finally {
       ticking = false
+      settle()
     }
   }
 
   const timer = setInterval(tick, opts.intervalMs ?? 500)
   timer.unref?.()
-  return () => { stopped = true; clearInterval(timer) }
+  return () => {
+    stopped = true
+    clearInterval(timer)
+    return new Promise<void>(resolve => { waiting.push(resolve); settle() })
+  }
 }

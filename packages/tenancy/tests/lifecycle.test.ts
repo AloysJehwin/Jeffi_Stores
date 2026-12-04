@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { drain, isDraining, lifecycle, onClose, onStop, shutdownGraceMs, trackWork } from '../src/lifecycle'
+import { drain, isDraining, lifecycle, onClose, onStop, onStopAndWait, shutdownGraceMs, trackWork } from '../src/lifecycle'
 
 beforeEach(() => {
   delete (globalThis as unknown as Record<symbol, unknown>)[Symbol.for('jeffi.lifecycle')]
@@ -75,6 +75,25 @@ describe('drain', () => {
     onStop(() => new Promise(() => {}))
     onClose(end)
     const done = drain({ graceMs: 5000 })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(await done).toBe(true)
+    expect(end).toHaveBeenCalled()
+  })
+
+  it('closes the server at once and waits, past the stop hooks’ limit, for what onStopAndWait stops', async () => {
+    let finish!: () => void
+    const stop = vi.fn(() => new Promise<void>(resolve => { finish = resolve }))
+    const close = vi.fn()
+    const end = vi.fn()
+    onStopAndWait(stop)
+    onClose(end)
+    const done = drain({ close, graceMs: 20_000 })
+    await vi.advanceTimersByTimeAsync(100)
+    expect(stop).toHaveBeenCalled()
+    expect(close).toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(end).not.toHaveBeenCalled()
+    finish()
     await vi.advanceTimersByTimeAsync(1000)
     expect(await done).toBe(true)
     expect(end).toHaveBeenCalled()

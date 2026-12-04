@@ -19,7 +19,7 @@ import { putPdf, getPdf, pdfUrl } from './storage.js'
 import { appFromHost, mainPool, resolveServiceScope, scopeSql, inScope, endCachedPools } from '@jeffi/tenancy'
 import { publicRoutes } from './tenant/public.js'
 import { adminRoutes } from './admin/index.js'
-import { onClose, onStop, trackWork } from '@jeffi/tenancy/src/lifecycle'
+import { onClose, onStopAndWait } from '@jeffi/tenancy/src/lifecycle'
 import { pingPool, probe, readiness } from '@jeffi/tenancy/src/probes'
 import { shutdownOnSignals } from '@jeffi/tenancy/src/node-shutdown'
 
@@ -334,7 +334,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 const port = Number(process.env.PORT || 3102)
 await app.listen({ port, host: '0.0.0.0' })
 
-const stopWorker = startWorker(db, 'documents', trackWork(async (item, job) => {
+const stopWorker = startWorker(db, 'documents', async (item, job) => {
   const { type, body } = item.input as { type: DocumentType; body: RenderDocumentRequest }
   try {
     const d = await createDocument({ tenantId: job.tenant_id, apiKeyId: job.api_key_id }, type, body)
@@ -344,10 +344,10 @@ const stopWorker = startWorker(db, 'documents', trackWork(async (item, job) => {
     if (e?.status === 400) throw new BulkItemError(e.message)
     throw e
   }
-}), { concurrency: Number(process.env.DOCUMENT_BULK_CONCURRENCY || 4), sequential: true, log: (m, e) => app.log.error({ err: e }, m), where: (c, p) => scopeSql(scope, c, p) })
+}, { concurrency: Number(process.env.DOCUMENT_BULK_CONCURRENCY || 4), sequential: true, log: (m, e) => app.log.error({ err: e }, m), where: (c, p) => scopeSql(scope, c, p) })
 
 if (!process.env.VITEST) {
-  onStop(stopWorker)
+  onStopAndWait(stopWorker)
   onClose(() => db.end())
   onClose(endCachedPools)
   shutdownOnSignals(app)
