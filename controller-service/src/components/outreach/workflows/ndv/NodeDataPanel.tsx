@@ -7,7 +7,7 @@ import DataTree from './DataTree'
 import JsonView from './JsonView'
 import RunPicker from './RunPicker'
 import SchemaView from './SchemaView'
-import TableView, { isTable } from './TableView'
+import TableView, { tableRowsOf } from './TableView'
 import { bytesOf, schemaRows, SHOW_OVER_BYTES, specRows, type Sample, type SampleStep } from './data'
 
 type Pane = 'input' | 'output'
@@ -65,7 +65,8 @@ function Shown({ value, root, prefix, view, onPick }: { value: unknown; root: st
     )
   }
   if (view === 'json') return <JsonView value={value} root={root} prefix={prefix} onPick={onPick} />
-  if (view === 'table' && isTable(value)) return <TableView rows={value} />
+  const rows = view === 'table' ? tableRowsOf(value) : null
+  if (rows) return <TableView rows={rows} />
   return <SchemaView rows={schemaRows(value)} root={root} prefix={prefix} onPick={onPick} empty="The step gave no output." />
 }
 
@@ -94,7 +95,7 @@ export default function NodeDataPanel({ nodeId, spec, nodeIds, nodeTypes, workfl
   const step = steps[steps.length - 1]
   const out = step ? step.output : sample?.context?.nodes?.[nodeId]
   const failed = !!step && (step.status === 'error' || !!step.error)
-  const tableOk = pane === 'output' && isTable(out)
+  const tableOk = pane === 'output' && !!tableRowsOf(out)
   const tabs: [Pane, string][] = [['input', 'Input'], ['output', 'Output']]
   const views: [View, string][] = [['schema', 'Schema'], ['json', 'JSON'], ...(tableOk ? ([['table', 'Table']] as [View, string][]) : [])]
   const shown: View = view === 'table' && !tableOk ? 'schema' : view

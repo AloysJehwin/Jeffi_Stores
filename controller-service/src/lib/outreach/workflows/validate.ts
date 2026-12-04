@@ -73,6 +73,10 @@ function checkField(node: WorkflowNode, f: FieldSpec, errors: GraphIssue[], opts
     case 'connection':
       if (typeof v !== 'string') err(`${f.label} must be a connection`)
       break
+    case 'conditions':
+      // WP2.2: rows of { field, op, value }; checkNode checks each row.
+      if (!Array.isArray(v) && !hasTemplate(v)) err(`${f.label} must be a list of conditions`)
+      break
     case 'multiselect':
       if (!Array.isArray(v) || v.some(x => typeof x !== 'string')) err(`${f.label} must be a list of choices`)
       else if (f.options && v.some(x => !f.options!.some(o => o.value === x))) err(`${f.label} has an unknown choice`)
