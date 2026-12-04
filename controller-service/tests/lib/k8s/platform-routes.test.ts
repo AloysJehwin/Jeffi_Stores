@@ -42,6 +42,50 @@ describe('platform routes (49-routes.yaml)', () => {
     for (const path of PATHS) expect(matchIngress(web, 'jeffistores.in', path)?.route.services[0].name).toBe(`jeffi-stores-${routeFor('jeffistores.in', path)}-service`)
   })
 
+  const named = (o: any) => (o?.route.middlewares ?? []).map((m: any) => m.name).filter((n: string) => n.startsWith('class-'))
+
+  it('gives auth, webhooks, pages and assets their own class, retrying only GET pages and assets', () => {
+    const cls = (host: string, path: string, method = 'GET') => named(matchIngress(secure, host, path, method))
+    expect(cls('jeffistores.in', '/')).toEqual(['class-page-get'])
+    expect(cls('jeffistores.in', '/', 'POST')).toEqual(['class-page'])
+    expect(cls('jeffistores.in', '/api/products')).toEqual(['class-page'])
+    expect(cls('jeffistores.in', '/api/auth/send-otp', 'POST')).toEqual(['class-auth'])
+    expect(cls('jeffistores.in', '/api/auth/rt', 'POST')).toEqual(['class-page'])
+    expect(cls('admin.jeffistores.in', '/api/admin/mfa/verify', 'POST')).toEqual(['class-auth'])
+    expect(cls('controller.jeffistores.in', '/api/controller/auth/start', 'POST')).toEqual(['class-auth'])
+    expect(cls('jeffistores.in', '/api/webhooks/razorpay', 'POST')).toEqual(['class-webhook'])
+    expect(cls('jeffistores.in', '/storefront/v4/orders', 'POST')).toEqual(['class-webhook'])
+    expect(cls('admin.jeffistores.in', '/orders')).toEqual(['class-admin'])
+    expect(cls('jeffistores.in', '/_next/static/chunks/a.js')).toEqual(['class-static'])
+    const web = platformIngressRoutes().filter(o => o.spec.entryPoints.includes('web'))
+    expect(named(matchIngress(web, 'jeffistores.in', '/api/auth/login', 'POST'))).toEqual(['class-auth-cf'])
+  })
+
+  // Class splits share their rule's priority, so no two may match one request.
+  it('matches each request with one route', () => {
+    for (const o of platformIngressRoutes()) {
+      for (const host of HOSTS) {
+        for (const path of [...PATHS, '/api/auth/login', '/api/admin/auth/google', '/api/webhooks', '/failureinventory/update']) {
+          for (const method of ['GET', 'POST']) {
+            const hits = o.spec.routes.filter(r => matchIngress([{ ...o, spec: { routes: [r] } }], host, path, method))
+            const top = Math.max(0, ...hits.map(r => r.priority))
+            expect(hits.filter(r => r.priority === top).length, `${o.metadata.name} ${method} ${host}${path}`).toBeLessThanOrEqual(1)
+          }
+        }
+      }
+    }
+  })
+
+  it('names only middlewares and a transport that 30-edge.yaml defines', () => {
+    const edge = readFileSync(join(PLATFORM_DIR, '30-edge.yaml'), 'utf8')
+    const defined = new Set([...edge.matchAll(/^metadata: \{ name: ([a-z0-9-]+), namespace: jeffi-edge \}/gm)].map(m => m[1]))
+    const routes = platformIngressRoutes().flatMap(o => o.spec.routes)
+    const used = [...routes.flatMap(r => (r.middlewares ?? []).map(m => m.name)), ...[...edge.matchAll(/\{ name: ([a-z0-9-]+) \}/g)].map(m => m[1])]
+    for (const name of used) expect(defined, name).toContain(name)
+    for (const r of routes) expect(r.services[0].serversTransport).toBe('jeffi-edge-backend@kubernetescrd')
+    expect(defined).toContain('backend')
+  })
+
   it('keeps the catch-all below every other platform route', () => {
     const catchAll = platformIngressRoutes().find(o => o.metadata.name === 'jeffi-stores-catch-all')!
     const top = Math.max(...catchAll.spec.routes.map(r => r.priority))

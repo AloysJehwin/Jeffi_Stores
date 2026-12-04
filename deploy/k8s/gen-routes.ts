@@ -16,13 +16,14 @@ const backends = Object.fromEntries(
 ) as Record<AppName, { name: string; port: number }>
 const strip = { name: 'strip-client-cert', namespace: EDGE_NS }
 
-const INGRESS: { name: string; entryPoints: string[]; groups: HostGroup[]; middlewares?: { name: string; namespace: string }[]; band: number; tls?: object }[] = [
+const INGRESS: { name: string; entryPoints: string[]; groups: HostGroup[]; middlewares?: { name: string; namespace: string }[]; band: number; cloudFront?: boolean; tls?: object }[] = [
   {
     // CloudFront reaches the apex over plain HTTP; it terminates TLS itself.
     name: 'jeffi-stores-cloudfront-origin',
     entryPoints: ['web'],
     groups: [{ classes: ['store'], match: hostMatch([ROOT, `www.${ROOT}`]) }],
     band: PRIORITY_BAND.named,
+    cloudFront: true,
   },
   {
     name: 'jeffi-stores',
@@ -70,7 +71,7 @@ export function platformIngressRoutes() {
     metadata: { name: i.name, namespace: NS, labels: { 'jeffi.io/routes': 'platform' } },
     spec: {
       entryPoints: i.entryPoints,
-      routes: trafficRoutes({ groups: i.groups, backends, middlewares: i.middlewares, band: i.band }),
+      routes: trafficRoutes({ groups: i.groups, backends, middlewares: i.middlewares, band: i.band, cloudFront: i.cloudFront }),
       ...(i.tls ? { tls: i.tls } : {}),
     },
   }))
