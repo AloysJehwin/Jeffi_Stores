@@ -22,7 +22,7 @@ export function logMyntraReply(what: string, assumption: string, reply: unknown)
 export function multipart(fields: Record<string, string>, file?: { field: string; name: string; type: string; data: Buffer }): { headers: Record<string, string>; body: Buffer } {
   const boundary = `----jeffi${randomBytes(12).toString('hex')}`
   const part = (head: string) => Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; ${head}\r\n\r\n`)
-  const parts = Object.entries(fields).flatMap(([name, value]) => [part(`name="${name}"`), Buffer.from(`${value}\r\n`)])
+  const parts: Buffer[] = Object.entries(fields).flatMap(([name, value]) => [part(`name="${name}"`), Buffer.from(`${value}\r\n`)])
   if (file) parts.push(part(`name="${file.field}"; filename="${file.name.replace(/["\r\n]/g, '_')}"\r\nContent-Type: ${file.type}`), file.data, Buffer.from('\r\n'))
   return { headers: { 'Content-Type': `multipart/form-data; boundary=${boundary}` }, body: Buffer.concat([...parts, Buffer.from(`--${boundary}--\r\n`)]) }
 }

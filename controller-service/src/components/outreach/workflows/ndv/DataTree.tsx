@@ -35,7 +35,7 @@ export default function DataTree({ sample, selfId, nodeIds, nodeTypes = {}, view
     const out = ctx?.nodes?.[id]
     if (out !== undefined) return schemaRows(out)
     const t = typeOfNode(id)
-    return specRows(t ? nodeSpec(t) : undefined)
+    return specRows((t && nodeSpec(t)) || undefined)
   }
   if (view === 'json') {
     return ctx ? (

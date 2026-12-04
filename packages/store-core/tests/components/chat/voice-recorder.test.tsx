@@ -3,7 +3,7 @@ import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
 import VoiceRecorder, { pickVoiceMime, clock, voiceSupported } from '@/components/chat/VoiceRecorder'
 
 class FakeRecorder {
-  static isTypeSupported = (m: string) => m === 'audio/mp4'
+  static isTypeSupported = (m: string): boolean => m === 'audio/mp4'
   state = 'inactive'
   ondataavailable: ((e: any) => void) | null = null
   onstop: (() => void) | null = null

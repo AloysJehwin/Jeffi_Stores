@@ -148,6 +148,7 @@ const aiGenerateRaw: NodeExecutor = {
           system: `You write content for a business to use with its customers. Follow the instruction. Use only facts given to you; never invent prices, dates or promises.${context ? ` ${DATA_RULE}` : ''}`,
           user: `Instruction: ${prompt}${context ? `\nFacts:\n${asData(context, 'facts')}` : ''}`,
           maxTokens: 800,
+          schema: structured.schema,
           hint: 'copy',
           temperature: 0.4,
           noCache: true,

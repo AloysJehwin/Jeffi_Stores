@@ -446,7 +446,7 @@ function Editor({ workflowId }: { workflowId: string }) {
       const a = matchShortcut(e)
       if (!a || a === 'delete') return // Delete is React Flow's own
       // Single keys act only on the canvas or the page itself; with a modifier they work anywhere, the inspector included.
-      const t = e.target as Node | null
+      const t = e.target as HTMLElement | null
       const onCanvas = t === document.body || !!(t && wrapRef.current?.contains(t))
       if (!e.ctrlKey && !e.metaKey && !onCanvas) return
       e.preventDefault()

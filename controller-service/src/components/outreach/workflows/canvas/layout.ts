@@ -76,7 +76,7 @@ export function tidyLayout(nodes: LayoutNode[], edges: LayoutEdge[], origin = { 
       const h = height.get(id)!
       const w = want.get(id)
       const desired = w == null ? (floor ?? 0) : w - h / 2
-      const top = floor == null ? desired : Math.max(desired, floor)
+      const top: number = floor == null ? desired : Math.max(desired, floor)
       centre.set(id, top + h / 2)
       place[id] = { x: c * (NODE_WIDTH + COL_GAP), y: top }
       floor = top + h + ROW_GAP

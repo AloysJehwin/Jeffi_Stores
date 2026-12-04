@@ -120,7 +120,7 @@ import { DRY_SIDE_EFFECTS, dryChannelTypes } from '@controller/lib/outreach/work
 import { advanceRun } from '@controller/lib/outreach/workflows/engine'
 import { withDefaults } from '@controller/lib/outreach/workflows/graph'
 import { NODE_EXECUTORS } from '@controller/lib/outreach/workflows/nodes'
-import { isKeepWaiting, type NodeContext } from '@controller/lib/outreach/workflows/nodes/types'
+import { isKeepWaiting, isReWait, type NodeContext } from '@controller/lib/outreach/workflows/nodes/types'
 import { NODE_CATEGORIES, NODE_MANIFEST, nodePorts, type FieldKind } from '@controller/lib/outreach/workflows/node-manifest'
 import { renderTemplate } from '@controller/lib/outreach/workflows/template'
 import { WORKFLOW_EVENT_KINDS, type NodeResult } from '@controller/lib/outreach/workflows/types'
@@ -352,7 +352,7 @@ describe('waiting nodes', () => {
 
     const timed = await resume(ctx, 'timeout')
     expect(isKeepWaiting(timed), `${type} must not keep waiting after its timeout`).toBe(false)
-    if (!isKeepWaiting(timed)) {
+    if (!isKeepWaiting(timed) && !isReWait(timed)) {
       expect(ports, `${type} timed out to an undeclared exit`).toContain(timed.port)
       expect(() => JSON.stringify(timed)).not.toThrow()
     }
@@ -360,12 +360,12 @@ describe('waiting nodes', () => {
     if (f.resume) {
       const got = await resume(mkCtx(type, f.config, { prior }), f.resume.event)
       expect(isKeepWaiting(got), `${type} did not take its event`).toBe(false)
-      if (!isKeepWaiting(got)) expect(got.port).toBe(f.resume.port)
+      if (!isKeepWaiting(got) && !isReWait(got)) expect(got.port).toBe(f.resume.port)
     }
 
     if (f.stray) {
       const got = await resume(mkCtx(type, f.config, { prior }), f.stray)
-      if (!isKeepWaiting(got)) expect(ports, `${type} routed a stray event to an undeclared exit`).toContain(got.port)
+      if (!isKeepWaiting(got) && !isReWait(got)) expect(ports, `${type} routed a stray event to an undeclared exit`).toContain(got.port)
     }
   })
 })
