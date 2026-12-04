@@ -203,6 +203,28 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
   },
   'flow.stop': { config: { reason: 'Stopped on purpose' }, happy: { kind: 'fail' }, terminal: true, e2e: { outcomes: [], status: ['failed'] } },
   'flow.loop': { config: { items: '["a","b"]' }, happy: out('item'), e2e: { outcomes: portOut('item'), status: ['completed'] } },
+  'flow.for_each_run': {
+    config: { items: '["a","b"]', workflowId: IDS.workflow, wait: true },
+    happy: { kind: 'wait' },
+    e2e: { skip: 'needs a second published workflow; the dedicated flow.for_each_run tests in workflow-nodes-e2e build one', outcomes: [], status: [] },
+  },
+  'list.filter': {
+    config: { items: '[{"total":900},{"total":200}]', conditions: [{ field: 'total', op: 'gt', value: '500' }] },
+    happy: out('out'),
+    e2e: { outcomes: portOut('out'), status: ['completed'] },
+  },
+  'list.sort': { config: { items: '[{"n":2},{"n":1}]', field: 'n' }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'list.limit': { config: { items: '[1,2,3]', count: 2 }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'list.dedupe': { config: { items: '[{"a":1},{"a":1},{"a":2}]', fields: ['a'] }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'list.aggregate': { config: { items: '[{"k":"x","v":2},{"k":"x","v":3}]', field: 'v', groupBy: 'k' }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'list.split_out': { config: { source: '{"lines":[{"sku":"a"},{"sku":"b"}]}', field: 'lines' }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'list.merge': { config: { a: '[{"id":1,"x":"a"}]', b: '[{"id":1,"y":"b"}]', mode: 'inner', keyA: 'id' }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'list.compare': { config: { before: '[{"id":1,"v":1}]', after: '[{"id":1,"v":2},{"id":2,"v":1}]', key: 'id' }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'list.find': {
+    config: { items: '[{"name":"a"},{"name":"b"}]', conditions: [{ field: 'name', op: 'equals', value: 'b' }] },
+    happy: out('found'),
+    e2e: { outcomes: portOut('found'), status: ['completed'] },
+  },
 
   'data.lookup': {
     config: { kind: 'contact' },

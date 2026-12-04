@@ -5,6 +5,7 @@ import { CONTACT_NODES } from './node-manifest/contact'
 import { DATA_NODES } from './node-manifest/data'
 import { FLOW_NODES } from './node-manifest/flow'
 import { INTEGRATION_NODES } from './node-manifest/integration'
+import { LIST_NODES } from './node-manifest/lists'
 import { LOGIC_NODES } from './node-manifest/logic'
 import { MESSAGE_NODES } from './node-manifest/messages'
 import { PEOPLE_NODES } from './node-manifest/people'
@@ -29,6 +30,7 @@ export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
   ...LOGIC_NODES,
   ...FLOW_NODES,
   ...DATA_NODES,
+  ...LIST_NODES,
   ...AI_NODES,
   ...PEOPLE_NODES,
   ...STORE_NODES,

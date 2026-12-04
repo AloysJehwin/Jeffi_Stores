@@ -1,5 +1,6 @@
 import { evalMath } from './nodes/math'
 import { nodePorts, nodeSpec, WORKFLOW_TOOL_EXCLUDE, type FieldSpec } from './node-manifest'
+import { CONDITION_OPS } from './node-manifest/lists'
 import { specNeedsContact } from './node-manifest/types'
 import { templatePaths } from './template'
 import { checkExpression, collectExpressions } from './expr'
@@ -195,6 +196,22 @@ function checkNode(n: WorkflowNode, errors: GraphIssue[], warnings: GraphIssue[]
     case 'event.emit':
       if (typeof c.name === 'string' && c.name.trim() && !hasTemplate(c.name) && !EVENT_NAME.test(c.name.trim())) err('name', EVENT_NAME_HELP)
       break
+    case 'list.filter':
+    case 'list.find': {
+      const rows = c.conditions
+      if (Array.isArray(rows)) {
+        if (rows.length === 0) err('conditions', 'Add at least one condition')
+        else if (rows.some(r => !r || typeof r !== 'object' || !CONDITION_OPS.some(o => o.value === (r as { op?: unknown }).op))) err('conditions', 'Each condition needs an operator')
+        else if (rows.some(r => typeof (r as { field?: unknown }).field !== 'string' || !(r as { field: string }).field.trim())) err('conditions', 'Each condition needs a field')
+      }
+      break
+    }
+    case 'flow.for_each_run': {
+      const p = c.perMinute
+      if (p !== undefined && p !== '' && !hasTemplate(p) && (!Number.isFinite(Number(p)) || Number(p) < 1 || Number(p) > 600)) err('perMinute', 'Runs a minute is 1 to 600')
+      if (typeof c.phoneField === 'string' && hasTemplate(c.phoneField)) err('phoneField', 'Give a path into each item, like customer.phone, not a template')
+      break
+    }
     case 'flow.dedupe':
       if (typeof c.key === 'string' && c.key.length > 200) err('key', 'The key is at most 200 characters')
       break

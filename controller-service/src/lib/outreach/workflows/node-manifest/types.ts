@@ -21,6 +21,7 @@ export type FieldKind =
   | 'mapping' // name -> {{template}} or $.json.path pairs
   | 'datetime' // a date and time, or a {{template}} that renders to one
   | 'multiselect' // several of `options`, stored as a list of their values
+  | 'conditions' // rows of { field, op, value } on a list item's fields
 
 export interface FieldSpec {
   key: string
