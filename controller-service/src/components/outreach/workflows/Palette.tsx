@@ -34,7 +34,7 @@ export default function Palette({ onAdd, disabled }: { onAdd: (type: string) => 
                     type="button"
                     draggable={!disabled}
                     disabled={disabled}
-                    title={e.description}
+                    title={[e.label, e.description].filter(Boolean).join(': ')}
                     onDragStart={ev => {
                       ev.dataTransfer.setData(DRAG_TYPE, e.type)
                       ev.dataTransfer.effectAllowed = 'move'
