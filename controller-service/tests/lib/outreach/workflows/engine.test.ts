@@ -18,7 +18,7 @@ vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => h.pool }))
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: vi.fn(async () => {}) }))
 vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: (...a: unknown[]) => h.suppressed(...a) }))
 vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: (...a: unknown[]) => h.state(...a) }))
-vi.mock('@controller/lib/outreach/agent/jobs', () => ({ phoneBusy: (...a: unknown[]) => h.phoneBusy(...a), SHOWCASE_PROGRAM: 'showcase-offer', contactProgram: () => 'store' }))
+vi.mock('@controller/lib/outreach/agent/jobs', () => ({ phoneHolder: async (...a: unknown[]) => ((await h.phoneBusy(...a)) ? { kind: 'agent_run', id: 'run0', status: 'active', what: null, since: '2026-01-01T00:00:00.000Z' } : null), SHOWCASE_PROGRAM: 'showcase-offer', contactProgram: () => 'store' }))
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ settingsProgram: () => 'showcase-offer' }))
 vi.mock('@controller/lib/outreach/agent/store/triggers', () => ({ findTriggerCandidates: (...a: unknown[]) => h.find(...a) }))
 vi.mock('@controller/lib/outreach/workflows/nodes', () => ({ NODE_EXECUTORS: h.executors }))
@@ -64,7 +64,7 @@ function makePool(d: Db) {
     d.statements.push(s)
     if (/^(BEGIN|COMMIT|ROLLBACK)/.test(s)) return { rows: [] }
     if (s.startsWith('SELECT pg_advisory_xact_lock')) return { rows: [] }
-    if (s.startsWith('SELECT 1 FROM outreach_calls')) return { rows: d.liveCall ? [{}] : [] }
+    if (s.startsWith("SELECT 'call' AS kind,")) return { rows: d.liveCall ? [{ kind: 'call', id: 'call0', since: '2026-01-01T00:00:00.000Z' }] : [] }
     if (s.startsWith('SELECT * FROM outreach_contacts WHERE id')) return { rows: d.contacts[p[0]] ? [d.contacts[p[0]]] : [] }
     if (s.startsWith('SELECT status, opted_out_at FROM outreach_contacts WHERE phone')) return { rows: Object.values(d.contacts).filter((c: any) => c.phone === p[0]).map((c: any) => ({ status: c.status, opted_out_at: c.opted_out_at ?? null })) }
     if (s.startsWith('SELECT showcase_site_id')) return { rows: [{ showcase_site_id: 'site-1' }] }

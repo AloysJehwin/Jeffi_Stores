@@ -1,4 +1,4 @@
-import { phoneBusy } from '../../agent/jobs'
+import { phoneHolder } from '../../agent/jobs'
 import { settingsProgram } from '../../agent/runtime'
 import { outreachPool } from '../../db'
 import { normalizePhone } from '../../phone'
@@ -38,12 +38,12 @@ async function withPhoneLock(contact: OutreachContact, type: string, fn: () => P
   try {
     await client.query('BEGIN')
     await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [contact.phone])
-    const busy = isAgentNode(type)
-      ? await phoneBusy(contact.phone, NIL_UUID, client)
-      : (await client.query(`SELECT 1 FROM outreach_calls oc JOIN outreach_contacts c ON c.id = oc.contact_id WHERE c.phone = $1 AND oc.ended_at IS NULL LIMIT 1`, [contact.phone])).rows.length > 0
-    if (busy) {
+    const heldBy = isAgentNode(type)
+      ? await phoneHolder(contact.phone, NIL_UUID, client)
+      : (await client.query(`SELECT 'call' AS kind, oc.id, oc.started_at AS since FROM outreach_calls oc JOIN outreach_contacts c ON c.id = oc.contact_id WHERE c.phone = $1 AND oc.ended_at IS NULL LIMIT 1`, [contact.phone])).rows[0] ?? null
+    if (heldBy) {
       await client.query('ROLLBACK')
-      return { kind: 'delay', until: new Date(Date.now() + BUSY_RETRY_MIN * 60_000).toISOString(), blocked: true, reason: 'phone_busy' }
+      return { kind: 'delay', until: new Date(Date.now() + BUSY_RETRY_MIN * 60_000).toISOString(), blocked: true, reason: 'phone_busy', heldBy: { ...heldBy } }
     }
     const r = await fn()
     await client.query('COMMIT')

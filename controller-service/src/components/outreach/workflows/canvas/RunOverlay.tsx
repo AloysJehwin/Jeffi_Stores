@@ -6,7 +6,7 @@ import { api, Badge, btnGhost, btnPrimary, when } from '@/components/admin/kit/c
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
 import type { PinnedOutput, WorkflowGraph, WorkflowStepRow } from '@controller/lib/outreach/workflows/types'
-import { runHighlights } from '../RunsPanel'
+import { runHighlights } from '../run-highlights'
 import { RUN_STATUS_TONE, WF_API, type RunDetail, type RunListRow } from '../types'
 
 type Step = Pick<WorkflowStepRow, 'node_id' | 'status' | 'port' | 'output' | 'error' | 'started_at' | 'finished_at' | 'attempt'>

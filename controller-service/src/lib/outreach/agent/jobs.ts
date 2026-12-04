@@ -263,17 +263,29 @@ export async function getJobDetail(id: string): Promise<JobDetail | null> {
 
 // ---- lifecycle ----
 
-/** True when another job for this phone is live, or a run for it is open for a different job. */
-export async function phoneBusy(phone: string, exceptJobId: string, db: Queryable = outreachPool()): Promise<boolean> {
+export interface PhoneHolder {
+  kind: 'job' | 'agent_run'
+  id: string
+  status: string
+  /** The run's skill. */
+  what: string | null
+  since: string
+}
+
+/** What keeps this phone busy: another live job, or a run open for a different job. Null when free. */
+export async function phoneHolder(phone: string, exceptJobId: string, db: Queryable = outreachPool()): Promise<PhoneHolder | null> {
   const r = await db.query(
-    `SELECT 1 FROM outreach_jobs j JOIN outreach_contacts c ON c.id = j.contact_id WHERE c.phone = $1 AND j.id <> $2 AND j.status = ANY($3)
+    `SELECT 'job' AS kind, j.id, j.status, NULL::text AS what, j.created_at AS since FROM outreach_jobs j JOIN outreach_contacts c ON c.id = j.contact_id WHERE c.phone = $1 AND j.id <> $2 AND j.status = ANY($3)
      UNION ALL
-     SELECT 1 FROM outreach_agent_runs r JOIN outreach_contacts c ON c.id = r.contact_id WHERE c.phone = $1 AND r.status IN ('active', 'handed_off') AND r.job_id IS DISTINCT FROM $2
+     SELECT 'agent_run', r.id, r.status, r.skill_ref, r.started_at FROM outreach_agent_runs r JOIN outreach_contacts c ON c.id = r.contact_id WHERE c.phone = $1 AND r.status IN ('active', 'handed_off') AND r.job_id IS DISTINCT FROM $2
      LIMIT 1`,
     [phone, exceptJobId, LIVE_JOB_STATUSES]
   )
-  return r.rows.length > 0
+  const h = r.rows[0]
+  return h ? { ...h, since: new Date(h.since).toISOString() } : null
 }
+
+export const phoneBusy = async (phone: string, exceptJobId: string, db: Queryable = outreachPool()): Promise<boolean> => !!(await phoneHolder(phone, exceptJobId, db))
 
 /** Ends the job's open run, drops the contact's pending tasks and frees a shopper contact for the next job. */
 async function endJobRun(job: JobRow, runStatus: 'completed' | 'stopped', reason: string, now: Date): Promise<void> {

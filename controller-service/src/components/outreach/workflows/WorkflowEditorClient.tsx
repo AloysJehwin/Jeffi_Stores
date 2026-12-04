@@ -671,29 +671,42 @@ function Editor({ workflowId }: { workflowId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <TextInput aria-label="Workflow name" className="w-64" disabled={dis} value={name} onChange={e => setName(e.target.value)} onBlur={() => name.trim() && name.trim() !== wf.name && patchMeta({ name: name.trim() })} />
-        <Badge tone={state.tone}>{state.label}</Badge>
-        {publishedBadge}
-        <span className={`text-xs ${save === 'error' ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`} aria-live="polite">
-          {saveText}
-          {save === 'error' && canWrite && (
-            <button type="button" className="ml-1.5 underline" onClick={() => void saveNow()}>
-              Retry
+      {/* TextInput always carries w-full, so widths go on a wrapper; groups wrap whole, never mid-group. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="editor-header">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="w-64 shrink-0">
+            <TextInput aria-label="Workflow name" disabled={dis} value={name} onChange={e => setName(e.target.value)} onBlur={() => name.trim() && name.trim() !== wf.name && patchMeta({ name: name.trim() })} />
+          </div>
+          <Badge tone={state.tone}>{state.label}</Badge>
+          {publishedBadge}
+          <span className={`whitespace-nowrap text-xs ${save === 'error' ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`} aria-live="polite">
+            {saveText}
+            {save === 'error' && canWrite && (
+              <button type="button" className="ml-1.5 underline" onClick={() => void saveNow()}>
+                Retry
+              </button>
+            )}
+          </span>
+        </div>
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+          <div className="flex items-center gap-2">
+            {activeToggle}
+            <IconButton icon={Save} label="Save draft" disabled={dis || save === 'saved' || save === 'saving'} onClick={() => void saveNow()} />
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-52 shrink-0">
+              <TextInput aria-label="Version note" disabled={dis} maxLength={200} value={note} onChange={e => setNote(e.target.value)} placeholder="Version note (optional)" />
+            </div>
+            <button type="button" className={btnPrimary} disabled={dis || !!busy || !validation.ok} onClick={publish}>
+              <Upload size={14} aria-hidden /> Publish
             </button>
-          )}
-        </span>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          {activeToggle}
-          <IconButton icon={Save} label="Save draft" disabled={dis || save === 'saved' || save === 'saving'} onClick={() => void saveNow()} />
-          <TextInput aria-label="Version note" className="w-40" disabled={dis} maxLength={200} value={note} onChange={e => setNote(e.target.value)} placeholder="Version note (optional)" />
-          <button type="button" className={btnPrimary} disabled={dis || !!busy || !validation.ok} onClick={publish}>
-            <Upload size={14} aria-hidden /> Publish
-          </button>
-          <IconButton icon={Settings} label="Workflow settings" onClick={() => setSide(p => (p === 'settings' ? null : 'settings'))} />
-          <IconButton icon={History} label="Versions" onClick={() => setSide(p => (p === 'versions' ? null : 'versions'))} />
-          <IconButton icon={FlaskConical} label="Test run" onClick={() => setPanel(p => (p === 'test' ? null : 'test'))} />
-          {hasWebhook && <IconButton icon={Webhook} label="Webhook" onClick={() => setPanel(p => (p === 'webhook' ? null : 'webhook'))} />}
+          </div>
+          <div className="flex items-center gap-1">
+            <IconButton icon={Settings} label="Workflow settings" onClick={() => setSide(p => (p === 'settings' ? null : 'settings'))} />
+            <IconButton icon={History} label="Versions" onClick={() => setSide(p => (p === 'versions' ? null : 'versions'))} />
+            <IconButton icon={FlaskConical} label="Test run" onClick={() => setPanel(p => (p === 'test' ? null : 'test'))} />
+            {hasWebhook && <IconButton icon={Webhook} label="Webhook" onClick={() => setPanel(p => (p === 'webhook' ? null : 'webhook'))} />}
+          </div>
         </div>
       </div>
 

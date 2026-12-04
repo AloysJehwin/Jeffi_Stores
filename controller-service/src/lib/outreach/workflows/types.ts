@@ -284,7 +284,7 @@ export interface WorkflowEvent {
 export type NodeResult =
   | { kind: 'next'; port: string; output?: Record<string, unknown>; /** Merged into the run's {{vars.*}} (the Set node). */ vars?: Record<string, unknown> }
   | { kind: 'wait'; wait: Omit<WaitSpec, 'nodeId'>; output?: Record<string, unknown> }
-  | { kind: 'delay'; until: string; blocked?: boolean; reason?: string }
+  | { kind: 'delay'; until: string; blocked?: boolean; reason?: string; heldBy?: Record<string, unknown> }
   | { kind: 'end'; outcome: string; output?: Record<string, unknown>; /** Stored as the run's context.result. */ result?: Record<string, unknown> }
   | { kind: 'fail'; error: string }
 

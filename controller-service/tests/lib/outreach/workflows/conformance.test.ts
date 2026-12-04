@@ -29,7 +29,7 @@ const h = vi.hoisted(() => {
     completeJob: guarded(),
     failJob: guarded(),
     setJobStatus: guarded(),
-    phoneBusy: guarded(() => false),
+    phoneHolder: guarded(() => null),
     createRun: guarded(() => ({ job_id: 'job1' })),
     dialJobCall: guarded(() => ({ callId: 'call1' })),
     startRun: guarded(() => ({ run: { id: 'child' } })),
@@ -64,7 +64,7 @@ vi.mock('@controller/lib/outreach/agent/limits', () => ({ effectiveLimits: () =>
 vi.mock('@controller/lib/outreach/agent/store/refs', () => ({ resolveRefs: h.b.resolveRefs }))
 vi.mock('@controller/lib/outreach/agent/store', () => ({ shopperConsent: h.b.shopperConsent, loadOrder: h.b.loadOrder, getProduct: h.b.getProduct, withFlagshipStore: h.b.withFlagshipStore }))
 vi.mock('@controller/lib/outreach/agent/jobs', () => ({
-  createJob: h.b.createJob, cancelJob: h.b.cancelJob, completeJob: h.b.completeJob, failJob: h.b.failJob, setJobStatus: h.b.setJobStatus, phoneBusy: h.b.phoneBusy,
+  createJob: h.b.createJob, cancelJob: h.b.cancelJob, completeJob: h.b.completeJob, failJob: h.b.failJob, setJobStatus: h.b.setJobStatus, phoneHolder: h.b.phoneHolder,
 }))
 vi.mock('@controller/lib/outreach/agent/runs', () => ({ createRun: h.b.createRun }))
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ dialJobCall: h.b.dialJobCall, settingsProgram: () => 'showcase-offer' }))

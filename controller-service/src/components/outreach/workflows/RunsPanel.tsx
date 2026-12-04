@@ -1,8 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Background, ReactFlow, ReactFlowProvider, type Edge, type Node } from '@xyflow/react'
-import '@xyflow/react/dist/style.css'
+import { useCallback, useEffect, useState } from 'react'
 import { Eye, ExternalLink, RefreshCw, X } from 'lucide-react'
 import { api, Badge, btnGhost, Table, when, type Col } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
@@ -12,11 +10,12 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import { OPEN_RUN_STATUSES, type WorkflowGraph, type WorkflowStepRow } from '@controller/lib/outreach/workflows/types'
 import { BASE, maskPhone } from '@controller/app/(controller)/controller/workflows/shared'
 import ApprovalBar from './ApprovalBar'
-import { nodeLabel, nodeSummary } from './graph-utils'
-import WfNode, { type WfNodeData } from './WfNode'
+import { nodeLabel } from './graph-utils'
+import RunGraph from '../runs/RunGraph'
 import { RUN_STATUS_TONE, runPath, WF_API, type RunDetail, type RunListRow } from './types'
 
-const nodeTypes = { wf: WfNode }
+export { runHighlights } from './run-highlights'
+
 // Not inside an id (a UUID segment can hold 10+ digits).
 const PHONE_LIKE = /(?<![\w-])\+?\d{10,14}(?![\w-])/g
 const mask = (s: string) => s.replace(PHONE_LIKE, m => maskPhone(m))
@@ -123,14 +122,6 @@ const JSONBox = ({ label, v }: { label: string; v: unknown }) =>
 const secs = (s: WorkflowStepRow) => (s.finished_at ? `${Math.max(0, (new Date(s.finished_at).getTime() - new Date(s.started_at).getTime()) / 1000).toFixed(1)}s` : 'running')
 const STEP_TONE: Record<string, 'green' | 'red' | 'amber' | 'blue' | 'muted'> = { ok: 'green', error: 'red', waiting: 'amber', blocked: 'amber', skipped: 'muted' }
 
-/** Which nodes and edges a run touched, from its step log. */
-export function runHighlights(graph: WorkflowGraph, steps: Pick<WorkflowStepRow, 'node_id' | 'port' | 'status'>[], current: string | null) {
-  const visited = new Set(steps.map(s => s.node_id))
-  const failed = new Set(steps.filter(s => s.status === 'error').map(s => s.node_id))
-  const taken = new Set(graph.edges.filter(e => steps.some(s => s.node_id === e.from && s.port === e.fromPort) && visited.has(e.to)).map(e => e.id))
-  return { visited, failed, taken, current }
-}
-
 /** A run: the graph it ran drawn read-only with its path highlighted, then the step log. */
 export function RunView({ runId, graphFor, onClose }: { runId: string; graphFor: (versionId: string) => WorkflowGraph | null; onClose: () => void }) {
   const [d, setD] = useState<RunDetail | null>(null)
@@ -148,25 +139,6 @@ export function RunView({ runId, graphFor, onClose }: { runId: string; graphFor:
       live = false
     }
   }, [runId, reload])
-
-  const view = useMemo(() => {
-    if (!d || !graph) return null
-    const open = OPEN_RUN_STATUSES.includes(d.run.status)
-    const h = runHighlights(graph, d.steps, open ? d.run.current_node_id : null)
-    const nodes: Node[] = graph.nodes.map(n => ({
-      id: n.id,
-      type: 'wf',
-      position: n.position,
-      draggable: false,
-      data: { node: n, summary: nodeSummary(n), state: h.failed.has(n.id) ? 'failed' : h.current === n.id ? 'current' : h.visited.has(n.id) ? 'visited' : undefined } satisfies WfNodeData,
-    }))
-    const edges: Edge[] = graph.edges.map(e => ({
-      id: e.id, source: e.from, sourceHandle: e.fromPort, target: e.to, targetHandle: 'in',
-      style: h.taken.has(e.id) ? { stroke: '#22c55e', strokeWidth: 2.5 } : { opacity: 0.35 },
-      animated: h.taken.has(e.id),
-    }))
-    return { nodes, edges }
-  }, [d, graph])
 
   const labelOf = (id: string) => {
     const n = graph?.nodes.find(x => x.id === id)
@@ -186,15 +158,7 @@ export function RunView({ runId, graphFor, onClose }: { runId: string; graphFor:
             {d.run.error && <span className="ml-2 text-red-600 dark:text-red-400">{d.run.error}</span>}
           </p>
           <ApprovalBar run={d.run} onDecided={() => setReload(n => n + 1)} />
-          {view && (
-            <div className="h-[360px] rounded-lg border border-border-default" data-testid="run-graph">
-              <ReactFlowProvider>
-                <ReactFlow nodes={view.nodes} edges={view.edges} nodeTypes={nodeTypes} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} fitView proOptions={{ hideAttribution: true }}>
-                  <Background gap={16} />
-                </ReactFlow>
-              </ReactFlowProvider>
-            </div>
-          )}
+          {graph && <RunGraph graph={graph} steps={d.steps} run={d.run} className="h-[360px]" />}
           <ol className="space-y-2" aria-label="Step log">
             {d.steps.length === 0 && <li className="text-sm text-foreground-muted">No steps yet.</li>}
             {d.steps.map(s => (

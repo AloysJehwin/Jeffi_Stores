@@ -36,7 +36,10 @@ describe('RunPage', () => {
     expect(screen.getByText('Test')).toBeTruthy()
     expect(screen.getAllByText('Gateway timed out').length).toBeGreaterThan(0)
     expect(screen.getByText('Pune')).toBeTruthy()
-    expect(screen.getByText('Send hello')).toBeTruthy()
+    // Once on the flow graph, once in the timeline.
+    expect(screen.getAllByText('Send hello')).toHaveLength(2)
+    expect(screen.getByTestId('run-graph')).toBeTruthy()
+    expect(screen.queryByTestId('run-graph-live')).toBeNull()
     expect(calls.map(c => c.url)).toContain('/api/admin/ecom/outreach/workflows/runs/r1/logs')
   })
 

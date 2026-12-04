@@ -7,7 +7,7 @@ vi.mock('@controller/lib/outreach/db', () => ({ outreachPool: () => ({ query: h.
 vi.mock('@controller/lib/outreach/events', () => ({ recordEvent: vi.fn(async () => {}) }))
 vi.mock('@controller/lib/outreach/suppress', () => ({ isSuppressed: vi.fn() }))
 vi.mock('@controller/lib/outreach/program-state', () => ({ getProgramState: vi.fn() }))
-vi.mock('@controller/lib/outreach/agent/jobs', () => ({ phoneBusy: vi.fn() }))
+vi.mock('@controller/lib/outreach/agent/jobs', () => ({ phoneHolder: vi.fn() }))
 vi.mock('@controller/lib/outreach/agent/runtime', () => ({ settingsProgram: () => 'showcase-offer' }))
 vi.mock('@controller/lib/outreach/agent/store/triggers', () => ({ findTriggerCandidates: vi.fn() }))
 vi.mock('@controller/lib/outreach/workflows/nodes', () => ({ NODE_EXECUTORS: h.executors }))

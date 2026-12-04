@@ -465,8 +465,10 @@ async function runFrame(env: Env, frame: Frame): Promise<FrameEnd> {
           // One step per reason, not one per retry.
           const prior = run.context.nodes[node.id] as { blocked?: string } | undefined
           if (prior?.blocked !== result.reason) {
-            await recordStep(run, node, 'blocked', null, ctx.config, { reason: result.reason, until: result.until }, null, now, attempt, bid)
-            A({ level: 'warn', kind: 'wait', message: `Held (${result.reason}) until ${result.until}`, data: { reason: result.reason, until: result.until } })
+            const held = { reason: result.reason, until: result.until, ...(result.heldBy ? { heldBy: result.heldBy } : {}) }
+            const by = result.heldBy ? ` by ${result.heldBy.kind} ${result.heldBy.id}${result.heldBy.what ? ` (${result.heldBy.what})` : ''} open since ${result.heldBy.since}` : ''
+            await recordStep(run, node, 'blocked', null, ctx.config, held, null, now, attempt, bid)
+            A({ level: 'warn', kind: 'wait', message: `Held (${result.reason})${by} until ${result.until}`, data: held })
           }
           run.context.nodes[node.id] = { blocked: result.reason }
           return park(null, result.until)

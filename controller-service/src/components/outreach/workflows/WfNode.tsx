@@ -20,10 +20,15 @@ export interface WfNodeData extends Record<string, unknown> {
   stale?: boolean
   /** Run overlay: what the picked run did here. */
   run?: NodeRun
+  /** Run page: the open run is at this node. */
+  live?: boolean
+  /** Run page: the run never reached this node. */
+  dim?: boolean
 }
 
 const RUN_RING: Record<string, string> = { ok: 'ring-2 ring-green-500', error: 'ring-2 ring-red-500', waiting: 'ring-2 ring-amber-500', blocked: 'ring-2 ring-amber-500', skipped: 'ring-1 ring-slate-400' }
-const runText = (r: NodeRun) => `${r.status}${r.attempts > 1 ? ` · ${r.attempts} tries` : ''} · ${r.ms == null ? 'running' : r.ms < 1000 ? `${r.ms} ms` : `${(r.ms / 1000).toFixed(1)} s`}`
+const runText = (r: NodeRun) =>
+  r.status === 'waiting' || r.status === 'blocked' ? r.status : `${r.status}${r.attempts > 1 ? ` · ${r.attempts} tries` : ''} · ${r.ms == null ? 'running' : r.ms < 1000 ? `${r.ms} ms` : `${(r.ms / 1000).toFixed(1)} s`}`
 
 const STATE_RING: Record<string, string> = {
   visited: 'ring-2 ring-green-500',
@@ -44,8 +49,14 @@ export default function WfNode({ data, selected }: NodeProps) {
     <div
       data-testid={`wf-node-${n.id}`}
       data-invalid={d.invalid ? 'true' : undefined}
-      className={`${n.disabled ? 'opacity-50 ' : ''}w-[224px] rounded-lg border border-border-default border-l-4 bg-surface-elevated text-foreground shadow-sm ${CATEGORY_STYLE[category].stripe} ${ring}`}
+      className={`${n.disabled || d.dim ? 'opacity-50 ' : ''}relative w-[224px] rounded-lg border border-border-default border-l-4 bg-surface-elevated text-foreground shadow-sm ${CATEGORY_STYLE[category].stripe} ${ring}`}
     >
+      {d.live && (
+        <span data-testid={`wf-live-${n.id}`} title="The run is here" className="absolute -right-1 -top-1 flex h-3 w-3">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
+          <span className="relative inline-flex h-3 w-3 rounded-full bg-amber-500" />
+        </span>
+      )}
       {!isTrigger(n) && <Handle type="target" position={Position.Left} id="in" className="!h-2.5 !w-2.5 !border-2 !border-border-default !bg-surface" />}
       <div className="flex items-start gap-2 px-3 py-2">
         <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded ${CATEGORY_STYLE[category].tile}`}>

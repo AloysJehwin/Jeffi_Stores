@@ -14,6 +14,7 @@ import { maskPhone } from '@controller/app/(controller)/controller/workflows/sha
 import ApprovalBar from '../workflows/ApprovalBar'
 import { executionPath, RUN_STATUS_TONE, runPath, WF_API, type RunDetail } from '../workflows/types'
 import RunExtras from './RunExtras'
+import RunGraph from './RunGraph'
 import RunLogStream from './RunLogStream'
 import RunTimeline from './RunTimeline'
 
@@ -173,6 +174,13 @@ export default function RunPage({ runId }: { runId: string }) {
       </div>
       {actionError && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{actionError}</p>}
 
+      <ApprovalBar run={run} onDecided={load} />
+      {graph && (
+        <Card title="Flow" hint={open ? 'Where the run is now and the path it took' : 'The path this run took'}>
+          <RunGraph graph={graph} steps={d.steps} run={run} />
+        </Card>
+      )}
+
       <Card title="Summary">
         {run.error && <p className="mb-3 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm font-medium text-red-700 dark:text-red-300">{mask(run.error)}</p>}
         <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -213,7 +221,6 @@ export default function RunPage({ runId }: { runId: string }) {
         )}
       </Card>
 
-      <ApprovalBar run={run} onDecided={load} />
       <RunTimeline steps={d.steps} logs={logs} graph={graph} workflowId={run.workflow_id} runId={run.id} finished={run.status !== 'running' && run.status !== 'waiting'} />
       <RunLogStream logs={logs} labelOf={labelOf} live={open} />
       <RunExtras runId={run.id} open={open} steps={d.steps} graph={graph} />
