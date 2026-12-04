@@ -172,7 +172,8 @@ function writeManaged(dir, r) {
   else if (tracked.includes('.github/managed-files.txt')) {
     stale = fs.readFileSync(path.join(dir, '.github/managed-files.txt'), 'utf8').split('\n').filter(l => l && !l.startsWith('#') && !files.has(l))
   }
-  stale = stale.filter(f => tracked.includes(f))
+  // retired: files a repo once got by being listed; the upstream diff can't delete what is no longer listed.
+  stale = [...stale, ...(r.retired ?? [])].filter(f => tracked.includes(f))
   for (const f of stale) fs.rmSync(path.join(dir, f), { force: true })
   for (const [f, body] of files) {
     fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true })

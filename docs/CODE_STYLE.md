@@ -14,7 +14,6 @@ CI runs it on every pull request. An **error** fails the run; a **warning** is f
 
 - There is no formatter. The code is deliberately unformatted: a formatter rewrites hundreds of lines and buries the change.
 - Don't run Prettier, Biome or format-on-save, and don't reformat lines you aren't changing. Match the file you are in.
-- The `format` scripts and `.prettierrc.json` left in the repository are not part of the workflow.
 
 Enforced by `[formatter]` (error: new formatter config, dependency or script) and `[reformat]` (warning).
 
