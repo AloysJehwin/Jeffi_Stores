@@ -101,8 +101,10 @@ describe.each(CHAT_ROUTES)('%s route gate', (_label, mod, path, body) => {
 
 describe('POST typing', () => {
   it('reports whether it was sent, and the gate is passive', async () => {
+    vi.mocked(queryOne).mockResolvedValue({ provider_sid: 'wamid.C1' } as any)
     const res = await typing.POST(chatReq('POST', '/typing'), PARAMS)
     expect(await res.json()).toEqual({ ok: true, sent: true })
+    expect(m.sendTyping).toHaveBeenCalledWith('wamid.C1', 'customer')
     expect(vi.mocked(authenticateAdmin).mock.calls[0][1]).toEqual({ passive: true })
   })
 

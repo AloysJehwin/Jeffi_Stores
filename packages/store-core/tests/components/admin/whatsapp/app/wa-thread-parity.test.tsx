@@ -165,10 +165,16 @@ describe('WaThread parity', () => {
     expect(document.querySelector('[data-mid="u2"] a')).toBeNull()
   })
 
-  it('shows the closed-chat note above the composer', async () => {
-    mount({ ...chat, status: 'closed' } as SupportSession)
-    expect(await screen.findByText('This chat is closed. Sending a message reopens it.')).toBeTruthy()
-    expect(screen.queryByText('Reopen')).toBeNull()
+  it('shows the closed-chat note above the composer, with Reopen', async () => {
+    const list = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((url: string, init?: RequestInit) => (init?.method === 'PATCH' ? json({ chat: { ...chat, status: 'open' } }) : list(url, init)))
+    const onChatChange = vi.fn()
+    render(<WaThread chat={{ ...chat, status: 'closed' } as SupportSession} onBack={vi.fn()} onToggleInfo={vi.fn()} infoOpen={false} onChatChange={onChatChange} />)
+    expect(await screen.findByText(/This chat is closed\. Sending a message reopens it\./)).toBeTruthy()
+    expect(screen.getByLabelText('Message')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Reopen' }))
+    await waitFor(() => expect(onChatChange).toHaveBeenCalledWith(expect.objectContaining({ status: 'open' })))
+    expect(JSON.parse(calls('/chats/s1', 'PATCH')[0][1]!.body as string)).toEqual({ status: 'open' })
   })
 
   it('searches the chat (min 2 chars, debounced) and jumps to a loaded hit', async () => {

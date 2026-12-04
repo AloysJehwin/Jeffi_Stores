@@ -31,7 +31,8 @@ beforeEach(() => {
   replies = REPLIES
   localStorage.clear()
   fetchMock.mockImplementation((url: string, init?: RequestInit) => {
-    if (url.endsWith('/quick-replies') && !init?.method) return json({ replies })
+    // The client always sends an explicit method, GET included.
+    if (url.endsWith('/quick-replies') && (init?.method ?? 'GET') === 'GET') return json({ replies })
     if (url.endsWith('/quick-replies')) return json({ reply: {} })
     if (url.endsWith('/share')) return json({ message: { id: 'm9' } })
     if (url.endsWith('/block')) return json({ chat: { ...chat, blocked: false } })
