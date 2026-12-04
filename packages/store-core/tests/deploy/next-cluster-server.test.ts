@@ -32,6 +32,11 @@ describe('graceMs', () => {
 })
 
 describe('installDrain', () => {
+  it("marks the drain installed, so instrumentation's `next start` drain stays out", () => {
+    setup()
+    expect(lifecycle().handled).toBe(true)
+  })
+
   it('turns readiness off at once, then cuts what is left at the deadline and exits after the pools close', async () => {
     const { handlers, realExit, server } = setup()
     const stop = vi.fn()

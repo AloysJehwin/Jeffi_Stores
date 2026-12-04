@@ -1,4 +1,4 @@
-import { drain } from './lifecycle'
+import { drain, lifecycle } from './lifecycle'
 
 /** The parts of a Fastify instance (or anything like it) a drain needs. */
 export interface DrainableServer {
@@ -29,4 +29,24 @@ export function shutdownOnSignals(app: DrainableServer) {
   }
   process.on('SIGTERM', handle)
   process.on('SIGINT', handle)
+}
+
+/**
+ * The same drain for `next start`; in the images deploy/next-cluster-server.js does it. Next's own handler closes
+ * the server, waits for requests and after() work, then calls process.exit: that call means the requests are done.
+ */
+export function drainNextStart(proc: Pick<NodeJS.Process, 'on' | 'exit'> = process) {
+  const state = lifecycle()
+  if (state.handled) return
+  state.handled = true
+  const handle = () => {
+    if (state.draining) return
+    const exit = proc.exit
+    let done!: () => void
+    const requests = new Promise<void>(resolve => { done = resolve })
+    proc.exit = (() => done()) as unknown as typeof proc.exit
+    drain({ close: () => requests }).finally(() => exit.call(proc, 0))
+  }
+  proc.on('SIGTERM', handle)
+  proc.on('SIGINT', handle)
 }

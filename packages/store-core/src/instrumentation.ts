@@ -19,6 +19,11 @@ async function closeConnections() {
 export async function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return
   onClose(closeConnections)
+  // `next start` has no cluster-server.js around it. A block on NEXT_RUNTIME, so the edge build drops the import.
+  if (process.env.NEXT_RUNTIME === 'nodejs' && process.env.NODE_ENV === 'production' && process.env.NEXT_PHASE !== 'phase-production-build') {
+    const { drainNextStart } = await import('@jeffi/tenancy/src/node-shutdown')
+    drainNextStart()
+  }
   if (otelEnabled()) {
     const { registerOTel } = await import('@vercel/otel')
     registerOTel(otelOptions())

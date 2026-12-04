@@ -30,6 +30,7 @@ function runHooks(hooks, ms) {
 
 /** Call before requiring server.js, so this signal listener runs ahead of Next's. */
 function installDrain({ proc = process, httpModule = http, grace = graceMs() } = {}) {
+  lifecycle().handled = true // instrumentation's `next start` drain then stays out
   const servers = new Set()
   const createServer = httpModule.createServer
   httpModule.createServer = (...args) => {

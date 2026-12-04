@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { shutdownOnSignals, type DrainableServer } from '../src/node-shutdown'
+import { drainNextStart, shutdownOnSignals, type DrainableServer } from '../src/node-shutdown'
+import { lifecycle, onClose } from '../src/lifecycle'
 
 beforeEach(() => {
   delete (globalThis as unknown as Record<symbol, unknown>)[Symbol.for('jeffi.lifecycle')]
@@ -40,5 +41,44 @@ describe('shutdownOnSignals', () => {
     expect(exit).toHaveBeenCalledWith(0)
     expect(app.log.info).toHaveBeenCalledWith('SIGTERM: draining')
     expect(app.log.info).toHaveBeenCalledWith('drained')
+  })
+})
+
+describe('drainNextStart', () => {
+  const fakeProcess = () => {
+    const handlers: Record<string, () => void> = {}
+    const exit = vi.fn()
+    const proc = { exit, on: (signal: string, fn: () => void) => { handlers[signal] = fn } }
+    return { proc, exit, handlers }
+  }
+
+  it('closes the clients only once Next asks to exit, then exits', async () => {
+    const { proc, exit, handlers } = fakeProcess()
+    const end = vi.fn()
+    onClose(end)
+    drainNextStart(proc as never)
+    handlers.SIGTERM()
+    expect(lifecycle().draining).toBe(true)
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(end).not.toHaveBeenCalled()
+    proc.exit() // Next, after its server has closed
+    await vi.advanceTimersByTimeAsync(0)
+    expect(end).toHaveBeenCalled()
+    expect(exit).toHaveBeenCalledWith(0)
+  })
+
+  it('exits at the deadline when Next never does', async () => {
+    const { proc, exit, handlers } = fakeProcess()
+    drainNextStart(proc as never)
+    handlers.SIGINT()
+    await vi.advanceTimersByTimeAsync(20_100)
+    expect(exit).toHaveBeenCalledWith(0)
+  })
+
+  it('stays out where a drain is already installed', () => {
+    lifecycle().handled = true
+    const { proc, handlers } = fakeProcess()
+    drainNextStart(proc as never)
+    expect(handlers).toEqual({})
   })
 })
