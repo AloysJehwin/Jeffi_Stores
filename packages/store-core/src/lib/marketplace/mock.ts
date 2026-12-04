@@ -176,6 +176,7 @@ export function mockAdapter(channel: OrderChannel): MarketplaceAdapter {
     async submitListings(rows) {
       return { taskId: `TASK-${short(rows.map(r => r.sku).join(','))}` }
     },
+    ...(channel === 'myntra' ? { submitSheet: async (file: { name: string; data: Buffer }) => ({ taskId: `TASK-${short(file.name)}` }) } : {}),
     async listingTask(taskId) {
       return { taskId, status: 'done', rows: [] }
     },

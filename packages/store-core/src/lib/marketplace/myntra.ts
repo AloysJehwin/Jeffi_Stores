@@ -4,6 +4,7 @@ import type { DocumentKind, InventoryResult, MarketplaceAdapter, OrderActionInpu
 import { endpointUrl, resolveEndpoints, type ResolvedEndpoints } from './endpoints'
 import { MarketplaceApiError, cachedToken, marketplaceRequest, type MarketplaceRequest } from './http'
 import { chunk, readDocument } from './mapping'
+import { myntraListingTask, uploadMyntraSheet } from './myntra-listings'
 import { hydrateMyntraPoll, isMyntraPoll, normalizeMyntraPoll, pollMyntraOrders } from './myntra-poll'
 import { reconcileMyntraReturns } from './myntra-returns'
 import { myntraSettlements } from './myntra-settlements'
@@ -13,7 +14,8 @@ import { enrichMyntraEvent, findKey, normalizeMyntraEvent, parseMyntraPush, str,
 // developer portal https://mmip.myntrainfo.com. Myntra issues the Merchant ID, Secret Key and store
 // codes after onboarding. We call Myntra for accept/reject, ready to dispatch, ready to ship, cancel,
 // stock and documents; Myntra calls us for orders and returns (myntra-push.ts), and the sync cron
-// reads the order search as a fallback (myntra-poll.ts) and reconciles returns (myntra-returns.ts).
+// reads the order search as a fallback (myntra-poll.ts), reconciles returns (myntra-returns.ts), pulls
+// payouts (myntra-settlements.ts) and uploads catalogue sheets (myntra-listings.ts).
 // Unconfirmed: the live host (api.pretr.com is from the published collection) and there is no
 // published sandbox host. Both are overridable with MARKETPLACE_ENDPOINTS_JSON.
 
@@ -254,6 +256,12 @@ export function myntraAdapter(
     },
     settlements(range) {
       return ep.base ? myntraSettlements(read, ep, range) : Promise.resolve([])
+    },
+    submitSheet(file) {
+      return uploadMyntraSheet(call, ep, (f.partner_email ?? '').trim(), file)
+    },
+    listingTask(taskId) {
+      return myntraListingTask(read, send, ep, taskId)
     },
     hydrate(event) {
       if (isMyntraPoll(event)) return hydrateMyntraPoll(event)

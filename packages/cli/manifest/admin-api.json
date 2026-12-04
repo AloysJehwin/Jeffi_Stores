@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "a548fcacf90a1fe3e75034867ba0924de4dc85663d3264a4c06be3116dbba7bb",
+ "manifestHash": "9669b7c9d12f898294bb56b378845f9090006dea3eafdc78ec217c51390c463c",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -30321,7 +30321,21 @@
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "Submits the picked units through the Myntra API (the sync cron polls the result).",
+   "bodyAlternatives": [
+    {
+     "contentType": "multipart/form-data",
+     "schema": {
+      "type": "object",
+      "properties": {
+       "file": {
+        "format": "binary",
+        "type": "string"
+       }
+      }
+     }
+    }
+   ],
+   "summary": "Submits picked units (JSON keys) or a filled catalogue sheet (form file) to Myntra; the sync cron polls the result.",
    "command": "myntra-listings submit-create"
   },
   {

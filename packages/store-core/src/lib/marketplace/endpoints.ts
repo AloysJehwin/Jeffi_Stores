@@ -75,7 +75,7 @@ const DEFAULTS: Record<MarketplaceChannel, ChannelEndpoints> = {
       settlements: '/partner/v4/payments/history/{paymentType}?fromDate={fromDate}&toDate={toDate}&pageNo={page}&pageSize={pageSize}',
       // {reportType}: MONTHLY_REPORTS or ONE_TIME_REPORTS.
       paymentReports: '/partner/v4/payments/reports/{reportType}',
-      listings: '/partner/catalog/diy/import/sheetValidator?source={source}&styleCreationSource={creation}&studio=other_studios&partnerEmailId={email}',
+      listings: '/partner/catalog/diy/import/sheetValidator?source=seller&styleCreationSource=diy&studio=other_studios&partnerEmailId={email}',
       listingTask: '/partner/catalog/diy/task/{taskId}',
       listingStatus: '/partner/catalog/diy/status/export/{taskId}?filterStatus={filter}',
       ack: '',
