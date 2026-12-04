@@ -9,9 +9,11 @@ const h = vi.hoisted(() => ({
   getProgramState: vi.fn(),
   presign: vi.fn(),
   onCallEnded: vi.fn(),
+  followRingBack: vi.fn(),
 }))
 vi.mock('@controller/lib/outreach/workflows/engine', () => ({
   emitWorkflowEvent: vi.fn(async () => ({ resumed: 0 })),
+  followRingBack: h.followRingBack,
   emitSiteEvent: vi.fn(async () => ({ resumed: 0 })),
   findWaitingContactByPhone: vi.fn(async () => null),
   advanceRun: vi.fn(async () => null),
@@ -62,6 +64,7 @@ beforeEach(() => {
   h.getProgramState.mockResolvedValue({ window_start: '09:30', window_end: '20:30', test_numbers: [] })
   h.readVoiceSettings.mockResolvedValue({ provider: 'exotel', settings: { exotel: { callerId: '+911400000000' }, twilioTest: { from: '' } } })
   h.redialContact.mockResolvedValue({ callId: 'c2', providerCallId: 'p2' })
+  h.followRingBack.mockResolvedValue(undefined)
 })
 
 describe('normalizeTurns', () => {
@@ -163,6 +166,7 @@ describe('handleCallEvent', () => {
   it('ended with redialLanguage rings back in that language', async () => {
     await ev('ended', { durationS: 30, redialLanguage: 'ta' })
     expect(h.redialContact).toHaveBeenCalledWith(contact, expect.objectContaining({ language: 'ta', fromCallId: CALL, from: '+911400000000', provider: 'exotel' }))
+    expect(h.followRingBack).toHaveBeenCalledWith('k1', CALL, 'c2')
     expect(h.retryOrFail).not.toHaveBeenCalled()
   })
 

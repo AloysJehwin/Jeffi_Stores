@@ -223,7 +223,7 @@ export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
     waits: true,
     channel: true,
     outputs: [
-      { key: 'callId', help: 'The call.' },
+      { key: 'callId', help: 'The call; after a switch of language, the ring-back.' },
       { key: 'answered', help: 'True when the contact picked up.' },
       { key: 'status', help: 'completed, no_answer, busy, voicemail or failed.' },
       { key: 'outcome', help: 'What the agent recorded (interested, callback and so on).' },

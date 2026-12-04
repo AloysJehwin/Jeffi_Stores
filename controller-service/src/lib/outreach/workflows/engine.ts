@@ -709,6 +709,21 @@ export async function emitWorkflowEvent(event: WorkflowEvent): Promise<{ resumed
   }
 }
 
+/** A ring-back replaces the call a step waits on: the run stays parked, now for the new call. Never throws. */
+export async function followRingBack(contactId: string, fromCallId: string, toCallId: string): Promise<void> {
+  try {
+    const r = await outreachPool().query(
+      `SELECT * FROM workflow_runs WHERE subject_type = 'contact' AND subject_id = $1 AND status = 'waiting' AND wait->>'event' = 'call.ended' AND wait->'match'->>'callId' = $2`,
+      [contactId, fromCallId]
+    )
+    for (const run of (r.rows ?? []).map(toRun)) {
+      await keepWaiting(run.id, { keepWaiting: true, match: { ...run.wait?.match, callId: toCallId }, progress: { callId: toCallId } }, run.wait?.nodeId ?? null)
+    }
+  } catch (e) {
+    log('ring-back not followed', e)
+  }
+}
+
 /** site.ready / site.published for the contact's Showcase site (build and publish know the contact, not the site). */
 export async function emitSiteEvent(contactId: string, kind: 'site.ready' | 'site.published', extra: Record<string, unknown> = {}): Promise<{ resumed: number }> {
   try {

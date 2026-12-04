@@ -254,7 +254,9 @@ async function tryRedial(contact: OutreachContact, call: OutreachCall, language:
       test: testMode,
       fromCallId: call.id,
     })
-    await appendCallLog(call.id, [{ stage: 'redial', key: `redial:${call.id}`, message: `Ringing back in ${language} as a new call`, data: { language, newCallId: next?.callId } }])
+    // A workflow step waiting on this call waits on the ring-back instead.
+    await import('./workflows/engine').then(m => m.followRingBack(contact.id, call.id, next.callId)).catch(() => {})
+    await appendCallLog(call.id, [{ stage: 'redial', key: `redial:${call.id}`, message: `Ringing back in ${language} as a new call`, data: { language, newCallId: next.callId } }])
     return true
   } catch {
     return false
