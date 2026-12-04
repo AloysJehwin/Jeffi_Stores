@@ -139,7 +139,7 @@ export default function MetaAppCard({ own, canWrite, onChanged }: { own?: boolea
                 {isOwn && (
                   <button
                     type="button"
-                    className={`${btnGhost} text-red-600`}
+                    className={`${btnGhost} !text-red-600 dark:!text-red-400`}
                     disabled={!!busy}
                     onBlur={() => setConfirmRemove(false)}
                     onClick={() => (confirmRemove ? remove() : setConfirmRemove(true))}

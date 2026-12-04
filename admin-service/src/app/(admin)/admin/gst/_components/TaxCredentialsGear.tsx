@@ -175,7 +175,7 @@ function ProviderCard({
           </button>
         )}
         {canWrite && s.connected && (
-          <button type="button" className={`${btnGhost} text-red-600`} disabled={!!busy} onClick={() => run('remove')}>
+          <button type="button" className={`${btnGhost} !text-red-600 dark:!text-red-400`} disabled={!!busy} onClick={() => run('remove')}>
             <Trash2 className="w-4 h-4" /> Remove
           </button>
         )}
