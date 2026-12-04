@@ -163,7 +163,7 @@ export function usePhoneConfirm({ title, message, confirmLabel, run }: { title: 
   }
 }
 
-/** The renderer behind useConfirm/usePrompt (contexts/ConfirmContext): Enter confirms, Esc cancels. */
+/** The renderer behind useConfirm/usePrompt (contexts/ConfirmContext). Enter confirms, except on a button, which keeps its own action; Esc cancels. Destructive dialogs start on Cancel. */
 export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel, variant = 'default', input, onClose }: ConfirmDialogProps) {
   const danger = variant === 'danger'
   return (
@@ -173,16 +173,17 @@ export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel,
       hideClose
       title={title || (danger ? 'Are you sure?' : 'Confirm')}
       onKeyDown={e => {
-        if (e.key === 'Enter') onClose(true)
+        if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) onClose(true)
       }}
       footer={
         <>
-          <button type="button" onClick={() => onClose(false)} autoFocus={!input} className="control-md font-medium text-foreground-secondary hover:text-foreground">
+          <button type="button" onClick={() => onClose(false)} autoFocus={danger && !input} className="control-md font-medium text-foreground-secondary hover:text-foreground">
             {cancelLabel || 'Cancel'}
           </button>
           <button
             type="button"
             onClick={() => onClose(true)}
+            autoFocus={!danger && !input}
             className={`control-md font-semibold text-white active:scale-95 ${danger ? 'bg-red-600 hover:bg-red-700' : 'bg-accent-500 hover:bg-accent-600'}`}
           >
             {confirmLabel || (danger ? 'Delete' : input ? 'OK' : 'Confirm')}
