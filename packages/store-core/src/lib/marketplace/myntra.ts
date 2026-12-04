@@ -5,6 +5,7 @@ import { endpointUrl, resolveEndpoints, type ResolvedEndpoints } from './endpoin
 import { MarketplaceApiError, cachedToken, marketplaceRequest, type MarketplaceRequest } from './http'
 import { chunk, readDocument } from './mapping'
 import { hydrateMyntraPoll, isMyntraPoll, normalizeMyntraPoll, pollMyntraOrders } from './myntra-poll'
+import { myntraSettlements } from './myntra-settlements'
 import { enrichMyntraEvent, findKey, normalizeMyntraEvent, parseMyntraPush, str, type MyntraModel } from './myntra-push'
 
 // Myntra Seller API V4 (PPMP and Omni): https://documenter.getpostman.com/view/34879541/2sA3JNbLQG,
@@ -242,6 +243,9 @@ export function myntraAdapter(
     },
     pollOrders(since) {
       return ep.base ? pollMyntraOrders(read, ep, since) : Promise.resolve([])
+    },
+    settlements(range) {
+      return ep.base ? myntraSettlements(read, ep, range) : Promise.resolve([])
     },
     hydrate(event) {
       if (isMyntraPoll(event)) return hydrateMyntraPoll(event)
