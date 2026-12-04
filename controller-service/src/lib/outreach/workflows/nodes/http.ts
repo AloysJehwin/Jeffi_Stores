@@ -3,6 +3,7 @@ import https from 'node:https'
 import { isIP } from 'node:net'
 import { currentRunLog } from '../run-log'
 import { redact, redactHeaders, redactString, redactUrl } from '../redact'
+import { resolveSecrets } from '../secrets'
 import { errText } from './shared'
 import type { NodeContext, NodeExecutor } from './types'
 
@@ -89,7 +90,7 @@ interface RawResponse {
   truncated: boolean
 }
 
-function send(target: { url: URL; address: string; family: number }, method: string, body: string | null, extraHeaders: Record<string, string> = {}): Promise<RawResponse> {
+function send(target: { url: URL; address: string; family: number }, method: string, body: string | null, extraHeaders: Record<string, string> = {}, signal?: AbortSignal): Promise<RawResponse> {
   return new Promise((resolve, reject) => {
     const req = https.request(
       {
@@ -102,6 +103,7 @@ function send(target: { url: URL; address: string; family: number }, method: str
         // Pin the connection to the address that was vetted, so a second DNS answer cannot swap in a private one.
         lookup: (_h: string, o: { all?: boolean }, cb: any) => (o?.all ? cb(null, [{ address: target.address, family: target.family }]) : cb(null, target.address, target.family)),
         timeout: HTTP_TIMEOUT_MS,
+        ...(signal ? { signal } : {}),
       },
       res => {
         const chunks: Buffer[] = []
@@ -178,10 +180,9 @@ async function buildHeaders(raw: unknown): Promise<{ headers: Record<string, str
   }
   if (names.size !== checked.length) throw new HttpRefused('bad_header', 'A header is set twice')
   const wanted = [...new Set(checked.flatMap(([, v]) => [...v.matchAll(SECRET_TOKEN)].map(m => m[1])))]
-  // Loaded on demand: secrets.ts pulls in the workflow store, which this node otherwise never needs.
-  const found = wanted.length ? await (await import('../secrets')).resolveSecrets(wanted) : {}
+  const found: Record<string, string> = wanted.length ? resolveSecrets(wanted) : {}
   const missing = wanted.find(n => typeof found[n] !== 'string')
-  if (missing) throw new HttpRefused(`missing_secret:${missing}`, `The secret ${missing} is not set (Workflows, Settings, Secrets)`)
+  if (missing) throw new HttpRefused(`missing_secret:${missing}`, `The secret ${missing} is not set: add WORKFLOW_SECRET_${missing} to the platform secrets`)
   const headers: Record<string, string> = {}
   for (const [name, value] of checked) headers[name] = value.replace(SECRET_TOKEN, (_m, n: string) => found[n])
   return { headers, secrets: Object.values(found) }
@@ -244,7 +245,7 @@ export const httpRequest: NodeExecutor = {
       log?.addSecrets(secrets)
       const extra = (ctx.config.body && typeof ctx.config.body === 'object' ? JSON.parse(stripSecretTokens(JSON.stringify(ctx.config.body))) : {}) as Record<string, unknown>
       reqBody = method === 'POST' ? JSON.stringify(requestBody(ctx, extra)) : null
-      const res = await send(target, method, reqBody, reqHeaders)
+      const res = await send(target, method, reqBody, reqHeaders, ctx.signal)
       status = res.status
       resBody = res.body
       if (res.truncated) {

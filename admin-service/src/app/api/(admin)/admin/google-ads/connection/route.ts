@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
       const mgr = managerClient({ retryDelays: [] })
       if (!mgr) {
         return NextResponse.json(
-          { error: 'The platform manager account is not configured (GOOGLE_ADS_LOGIN_CUSTOMER_ID / GOOGLE_ADS_MANAGER_REFRESH_TOKEN).' },
+          { error: 'The platform manager account is not configured.' },
           { status: 503 }
         )
       }

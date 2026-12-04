@@ -56,11 +56,13 @@ describe('integrations/razorpay', () => {
     expect(JSON.stringify(j)).not.toContain('ABCDEFGHIJKL')
   })
 
-  it('GET on Jeffi Stores shows the central key read-only, with no webhook (managed in the controller)', async () => {
+  it('GET on Jeffi Stores says only that it is central and test or live; the key id stays in the controller', async () => {
     vi.mocked(razorpayAccountFor).mockResolvedValue({ kind: 'central', ownFlag: false, tenantId: null } as any)
-    vi.mocked(centralRazorpay).mockResolvedValue({ key_id: 'rzp_test_short', key_secret: 's' } as any)
+    vi.mocked(centralRazorpay).mockResolvedValue({ key_id: 'rzp_test_short', key_secret: 's', webhook_secret: 'w' } as any)
     const j = await (await GET(get())).json()
-    expect(j).toMatchObject({ kind: 'central', editable: false, mode: 'test', keyId: 'rzp_test_…hort', webhookUrl: null, events: [] })
+    expect(j).toMatchObject({ kind: 'central', editable: false, mode: 'test', keyId: null, webhookSecretSet: false, webhookUrl: null, events: [] })
+    const c = await (await GET(new NextRequest('http://controller.localhost/api/admin/integrations/razorpay'))).json()
+    expect(c).toMatchObject({ keyId: 'rzp_test_…hort', webhookSecretSet: true })
   })
 
   it('GET on a platform-routed store hides keys and webhook health', async () => {

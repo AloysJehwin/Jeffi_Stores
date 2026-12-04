@@ -4,6 +4,7 @@ import { docServiceFetch } from '@/lib/documents/proxy'
 import { generateOrderInvoice } from '@/lib/documents/invoice'
 import { documentUrl } from '@/lib/shared/customer-links'
 import { InboxError } from './errors'
+import { mayContactBuyer, NO_BUYER_CONTACT } from '@/lib/marketplace/buyer-contact'
 
 export type DocKind = 'invoice' | 'quotation' | 'order'
 
@@ -78,13 +79,14 @@ export async function loadDocument(doc: DocKind, id: string, admin: AdminClaims)
   }
   // invoice and order: the order's tax invoice (a receipt-only order has none yet)
   const o = await queryOne<any>(
-    `SELECT o.id::text, o.order_number, o.invoice_number, o.total_amount::float AS total, o.view_token::text, o.customer_name,
+    `SELECT o.id::text, o.order_number, o.invoice_number, o.total_amount::float AS total, o.view_token::text, o.customer_name, o.source,
             COALESCE(NULLIF(o.customer_phone, ''), NULLIF(u.phone, '')) AS phone,
             COALESCE(NULLIF(o.customer_name, ''), NULLIF(trim(concat_ws(' ', u.first_name, u.last_name)), '')) AS name
        FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = $1`,
     [id]
   )
   if (!o) throw new InboxError('Order not found', 404)
+  if (!mayContactBuyer(o.source)) throw new InboxError(NO_BUYER_CONTACT, 409)
   if (!o.invoice_number) throw new InboxError('This order has no invoice yet, so there is nothing to send', 422)
   const pdf = await generateOrderInvoice(id).catch(() => null)
   if (!pdf) throw new InboxError('The invoice PDF is not ready yet', 502)

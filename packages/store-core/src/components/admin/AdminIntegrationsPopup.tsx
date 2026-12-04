@@ -7,6 +7,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import MetaAppCard from './MetaAppCard'
 import OwnAppPanel from './integrations/OwnAppPanel'
 import AdminSelect from './AdminSelect'
+import { badgeCls } from '@/components/admin/kit/tones'
 import { SP_API_HOSTS } from '@/lib/amazon/sp-api-hosts'
 
 type IntegrationRow = { provider: string; label: string | null; status: string; meta: Record<string, any> }
@@ -44,12 +45,17 @@ const ERROR_TEXT: Record<string, string> = {
   access_denied: 'access was declined.',
 }
 
-function resultToast(): Toast {
+// The sign-ins this popup reports. Others land on the same pages (YouTube, Business Profile… on Social posts,
+// as connected=1|0&network=..) and are reported by the page.
+const SCOPE_PROVIDERS: Record<'merchant' | 'social', string[]> = { merchant: ['google', 'amazon'], social: ['meta'] }
+
+function resultToast(scope: 'merchant' | 'social'): Toast {
   const p = new URLSearchParams(window.location.search)
   const connected = p.get('connected')
-  if (!connected) return null
+  const provider = p.get('provider') || connected
+  if (!connected || !provider || !SCOPE_PROVIDERS[scope].includes(provider)) return null
   const err = p.get('error')
-  const name = PROVIDER_NAMES[p.get('provider') || connected] || connected
+  const name = PROVIDER_NAMES[provider]
   if (connected === '0' || err) return { ok: false, text: `Could not connect ${name}: ${ERROR_TEXT[err || ''] || err}` }
   const reg = p.get('register_error')
   if (reg) return { ok: false, text: `${name} connected, but Merchant API sync could not be enabled: ${reg}` }
@@ -77,14 +83,14 @@ export default function AdminIntegrationsPopup({
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('connect') === '1') setOpen(true)
-    const t = resultToast()
+    const t = resultToast(scope)
     if (!t) return
     setToast(t)
     setOpen(true)
     const url = new URL(window.location.href)
     for (const k of ['connected', 'error', 'provider', 'register_error', 'pick']) url.searchParams.delete(k)
     window.history.replaceState({}, '', url.toString())
-  }, [])
+  }, [scope])
 
   const google = integrations.find(i => i.provider === 'google_merchant')
   const amazon = integrations.find(i => i.provider === 'amazon_seller')
@@ -112,20 +118,20 @@ export default function AdminIntegrationsPopup({
             className="w-full max-w-2xl rounded-2xl border border-border-default bg-surface-elevated shadow-xl"
             onClick={e => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-border-default px-6 py-4">
+            <div className="flex items-center justify-between gap-2 border-b border-border-default px-4 py-4 sm:px-6">
               <h2 className="text-base font-bold text-foreground">
                 {scope === 'merchant' ? 'Marketplace credentials' : 'Social credentials'}
               </h2>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="p-1 rounded-lg text-foreground-muted hover:bg-surface-secondary"
+                className="shrink-0 p-1 rounded-lg text-foreground-muted hover:bg-surface-secondary"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="space-y-4 p-6">
+            <div className="space-y-4 p-4 sm:p-6">
               {toast && <Notice ok={toast.ok} text={toast.text} />}
               {scope === 'merchant' ? (
                 <>
@@ -179,13 +185,7 @@ function Notice({ ok, text }: { ok: boolean; text: string }) {
 
 function StatusBadge({ connected }: { connected: boolean }) {
   return (
-    <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-        connected
-          ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-          : 'bg-surface-secondary text-foreground-muted'
-      }`}
-    >
+    <span className={`shrink-0 ${badgeCls(connected ? 'green' : 'muted')}`}>
       {connected ? 'Connected' : 'Not connected'}
     </span>
   )
@@ -203,7 +203,7 @@ function CardShell({
   children: React.ReactNode
 }) {
   return (
-    <div className="rounded-2xl border border-border-default bg-surface-secondary/40 p-5 flex flex-col">
+    <div className="rounded-2xl border border-border-default bg-surface-secondary/40 p-4 sm:p-5 flex flex-col">
       <div className="flex items-start justify-between gap-3 mb-1">
         <h3 className="text-sm font-bold text-foreground">{title}</h3>
         <StatusBadge connected={connected} />
@@ -633,13 +633,14 @@ function AmazonCard({
                   />
                 </Field>
               ))}
-              <AdminSelect
-                label="SP-API endpoint"
-                hint="Your app's region, or a sandbox for testing. Amazon.in is in the EU region."
-                value={f.sp_api_host}
-                options={SP_API_HOST_OPTIONS}
-                onChange={v => setF(p => ({ ...p, sp_api_host: v }))}
-              />
+              <Field label="SP-API endpoint" hint="Your app's region, or a sandbox for testing. Amazon.in is in the EU region.">
+                <AdminSelect
+                  ariaLabel="SP-API endpoint"
+                  value={f.sp_api_host}
+                  options={SP_API_HOST_OPTIONS}
+                  onChange={v => setF(p => ({ ...p, sp_api_host: v }))}
+                />
+              </Field>
               <button
                 onClick={save}
                 disabled={busy || !f.client_id || !f.client_secret || !f.refresh_token || !f.seller_id}
@@ -702,7 +703,7 @@ function PagePicker({ onDone, setToast }: { onDone: () => void; setToast: SetToa
           onClick={() => pick(p)}
           className="flex w-full items-center justify-between gap-3 rounded-lg border border-border-default px-3 py-2 text-left text-sm hover:bg-surface-secondary disabled:opacity-40"
         >
-          <span className="min-w-0 truncate">{busy === p.id ? 'Saving…' : p.name || p.id}</span>
+          <span className="min-w-0 truncate" title={p.name || p.id}>{busy === p.id ? 'Saving…' : p.name || p.id}</span>
           <span className="shrink-0 text-xs text-foreground-muted">{p.instagram ? 'with Instagram' : 'no Instagram'}</span>
         </button>
       ))}

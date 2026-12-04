@@ -18,7 +18,7 @@ export function PipelineSummary({
     <div className="min-w-0 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <StatusBadge status={pipeline.status} map={PIPELINE_STATUS} />
-        {pipeline.current && <span className="min-w-0 truncate text-sm text-foreground">{pipeline.current.label}</span>}
+        {pipeline.current && <span className="min-w-0 truncate text-sm text-foreground" title={pipeline.current.label}>{pipeline.current.label}</span>}
         <span className="text-sm text-foreground-muted tabular-nums">
           {progress.done} of {progress.total} steps
         </span>

@@ -1,15 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Check, CircleAlert, Copy, KeyRound, Loader2, Trash2, Zap } from 'lucide-react'
-import { ActionButton } from '@/components/admin/kit'
-import { api, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/kit/core'
+import { Check, CircleAlert, Copy, KeyRound, Loader2, Zap } from 'lucide-react'
+import { api, btnGhost, when } from '@/components/admin/kit/core'
 import { Panel } from '@/components/admin/providers/parts'
-import { CENTRAL_URL, type CentralProvidersPayload, type CentralStatus } from '@controller/lib/providers/central-model'
+import { CENTRAL_ENV, CENTRAL_URL, type CentralProvidersPayload, type CentralStatus } from '@controller/lib/providers/central-model'
 
 // The platform's own Razorpay and Delhivery accounts. Jeffi Stores collects and ships on them; stores without their own
-// account use them too. Entered here, stored encrypted, never shown again: the page shows where the account in force
-// comes from, what runs on it, and masked hints only.
+// account use them too. Their keys live in the platform secrets: the page shows their state, what runs on them and
+// masked hints, and tests them.
 
 type Provider = 'razorpay' | 'delhivery'
 type Result = { ok: boolean; message: string; at: string }
@@ -31,8 +30,7 @@ const AMBER: Omit<Health, 'label'> = { dot: 'bg-amber-500', text: 'text-amber-70
 const RED: Omit<Health, 'label'> = { dot: 'bg-red-500', text: 'text-red-600 dark:text-red-400' }
 
 function health(s: CentralStatus): Health {
-  if (s.source === 'none') return { label: 'Not set', ...RED }
-  if (s.source === 'env') return { label: 'Using env fallback', ...AMBER }
+  if (!s.configured) return { label: 'Not set', ...RED }
   if (s.mode === 'test') return { label: 'Test mode', ...AMBER }
   return { label: 'Live', ...GREEN }
 }
@@ -58,7 +56,7 @@ function Tile({ name, s, provider }: { name: string; s: CentralStatus; provider:
         </span>
       </div>
       <p className="mt-1.5 truncate font-mono text-sm text-foreground">{s.hint ?? 'No key'}</p>
-      <p className="mt-0.5 text-xs text-foreground-muted">Used by {s.source === 'none' ? 'nothing yet' : usedBy(provider, s)}</p>
+      <p className="mt-0.5 text-xs text-foreground-muted">Used by {s.configured ? usedBy(provider, s) : 'nothing yet'}</p>
     </a>
   )
 }
@@ -104,23 +102,6 @@ function CopyUrl({ url }: { url: string }) {
   )
 }
 
-function Field({ label, value, onChange, placeholder, secret = true }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; secret?: boolean }) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-xs font-medium text-foreground-secondary">{label}</span>
-      <input
-        type={secret ? 'password' : 'text'}
-        className={`${inputCls} w-full font-mono`}
-        autoComplete="off"
-        spellCheck={false}
-        placeholder={placeholder}
-        value={value}
-        onChange={e => onChange(e.target.value)}
-      />
-    </label>
-  )
-}
-
 function Card({
   provider,
   title,
@@ -128,11 +109,7 @@ function Card({
   breaks,
   status,
   canWrite,
-  fields,
   runs,
-  ready,
-  payload,
-  onStatus,
 }: {
   provider: Provider
   title: string
@@ -141,48 +118,20 @@ function Card({
   breaks: string
   status: CentralStatus
   canWrite: boolean
-  fields: { key: string; label: string; secret?: boolean; placeholder?: string }[]
   runs: { label: string; value?: string }[]
-  ready: (form: Record<string, string>) => boolean
-  payload: (form: Record<string, string>) => Record<string, string>
-  onStatus: (s: CentralStatus) => void
 }) {
-  const [form, setForm] = useState<Record<string, string>>({})
-  const [open, setOpen] = useState(false)
-  const [busy, setBusy] = useState<'save' | 'test' | 'clear' | null>(null)
+  const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<Result | null>(null)
-  const none = status.source === 'none'
   const h = health(status)
-  const showForm = canWrite && (none || open)
+  const env = CENTRAL_ENV[provider].join(', ')
 
-  const run = async (action: 'save' | 'test' | 'clear') => {
-    setBusy(action)
+  const test = async () => {
+    setBusy(true)
     setResult(null)
-    const { ok, data } =
-      action === 'save'
-        ? await api(CENTRAL_URL, { method: 'PUT', json: { provider, ...payload(form) } })
-        : action === 'clear'
-          ? await api(`${CENTRAL_URL}?provider=${provider}`, { method: 'DELETE' })
-          : await api(CENTRAL_URL, { method: 'POST', json: { provider } })
-    setBusy(null)
-    if (data.status) onStatus(data.status)
-    if (action === 'save' && ok) {
-      setForm({})
-      setOpen(false)
-    }
-    setResult({
-      ok: ok && data.ok !== false,
-      message: action === 'clear' && ok ? 'Saved account cleared.' : data.message || data.error || (ok ? 'Done.' : 'Something went wrong.'),
-      at: new Date().toISOString(),
-    })
+    const { ok, data } = await api(CENTRAL_URL, { method: 'POST', json: { provider } })
+    setBusy(false)
+    setResult({ ok: ok && data.ok !== false, message: data.message || data.error || (ok ? 'Done.' : 'Something went wrong.'), at: new Date().toISOString() })
   }
-
-  const source =
-    status.source === 'saved'
-      ? `Saved in the controller${status.savedAt ? ` on ${when(status.savedAt)}` : ''}${status.savedBy ? ` by ${status.savedBy}` : ''}`
-      : status.source === 'env'
-        ? 'From the server env'
-        : 'Not set'
 
   return (
     <Panel
@@ -197,22 +146,27 @@ function Card({
       }
     >
       <div className="space-y-4">
-        {none && (
+        {!status.configured && (
           <div className="flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/5 px-4 py-3">
             <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
             <div className="min-w-0 text-sm">
-              <p className="font-medium text-foreground">Add the {title} account</p>
+              <p className="font-medium text-foreground">The {title} account is not set</p>
               <p className="mt-0.5 text-xs text-foreground-muted">{breaks}</p>
+              <p className="mt-1 text-xs text-foreground-muted [overflow-wrap:anywhere]">
+                Add <code className="font-mono">{env}</code> to the platform secrets, then redeploy.
+              </p>
             </div>
           </div>
         )}
 
-        {!none && (
+        {status.configured && (
           <>
             <section aria-label={`${title} account`}>
               <h4 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Account</h4>
               <dl className="mt-1 divide-y divide-border-default">
-                <Row label="Source">{source}</Row>
+                <Row label="Platform secrets">
+                  <code className="font-mono text-xs [overflow-wrap:anywhere]">{env}</code>
+                </Row>
                 {status.hint && (
                   <Row label={provider === 'razorpay' ? 'Key id' : 'API token'}>
                     <span className="font-mono text-xs">{status.hint}</span>
@@ -256,52 +210,11 @@ function Card({
           </>
         )}
 
-        {canWrite && (
-          <div className="flex flex-wrap items-center gap-2">
-            {!none && (
-              <button type="button" className={`${btnGhost} whitespace-nowrap`} disabled={!!busy} onClick={() => run('test')}>
-                {busy === 'test' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
-                {busy === 'test' ? 'Testing…' : 'Test connection'}
-              </button>
-            )}
-            {!none && (
-              <button type="button" className={`${btnGhost} whitespace-nowrap`} aria-expanded={open} disabled={!!busy} onClick={() => setOpen(o => !o)}>
-                {open ? 'Cancel update' : 'Update credentials'}
-              </button>
-            )}
-            {!none && (
-              <span className="inline-flex items-center gap-2">
-                <ActionButton
-                  action={{
-                    label: 'Clear',
-                    icon: Trash2,
-                    danger: true,
-                    onClick: () => run('clear'),
-                    disabled: !!busy || status.source === 'env',
-                    confirm: { title: `Clear the saved ${title} account?`, message: 'The account from the server env is used instead, if there is one. Otherwise nothing is set and payments or shipping that need it fail.', variant: 'danger' },
-                  }}
-                />
-                {status.source === 'env' && <span className="text-xs text-foreground-muted">The server env is the fallback; there is nothing saved to clear.</span>}
-              </span>
-            )}
-          </div>
-        )}
-
-        {showForm && (
-          <div className="space-y-3 rounded-lg border border-border-default bg-surface-secondary/40 p-3">
-            <div className="grid gap-3 sm:grid-cols-2">
-              {fields.map(f => (
-                <Field key={f.key} label={f.label} secret={f.secret} placeholder={f.placeholder} value={form[f.key] ?? ''} onChange={v => setForm({ ...form, [f.key]: v })} />
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className={`${btnPrimary} whitespace-nowrap`} disabled={!ready(form) || !!busy} onClick={() => run('save')}>
-                {busy === 'save' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {busy === 'save' ? 'Checking…' : status.source === 'saved' ? 'Replace' : 'Save'}
-              </button>
-              <span className="text-xs text-foreground-muted">The credentials are checked with {title} before they are saved.</span>
-            </div>
-          </div>
+        {canWrite && status.configured && (
+          <button type="button" className={`${btnGhost} whitespace-nowrap`} disabled={busy} onClick={test}>
+            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
+            {busy ? 'Testing…' : 'Test connection'}
+          </button>
         )}
 
         {result && (
@@ -356,11 +269,6 @@ export default function CentralProviders({ canWrite }: { canWrite: boolean }) {
           breaks="Without it Jeffi Stores cannot collect, wallet top-ups and workspace subscriptions fail, and stores without their own account cannot be paid out."
           status={rz}
           canWrite={canWrite}
-          fields={[
-            { key: 'key_id', label: 'Key id', secret: false, placeholder: 'rzp_live_…' },
-            { key: 'key_secret', label: 'Key secret' },
-            { key: 'webhook_secret', label: rz.webhookSecretSet ? 'Webhook secret (blank keeps the current one)' : 'Webhook secret' },
-          ]}
           runs={[
             { label: "Jeffi Stores' own collections" },
             { label: 'Wallet top-ups' },
@@ -368,9 +276,6 @@ export default function CentralProviders({ canWrite }: { canWrite: boolean }) {
             { label: 'Route payouts', value: stores(rz.usage.storesOnRoute) },
             { label: 'Stores on their own Razorpay', value: n(rz.usage.storesOwn) },
           ]}
-          ready={f => !!f.key_id?.trim() && !!f.key_secret?.trim()}
-          payload={f => ({ key_id: f.key_id ?? '', key_secret: f.key_secret ?? '', webhook_secret: f.webhook_secret ?? '' })}
-          onStatus={s => setData(d => d && { ...d, razorpay: s })}
         />
         <Card
           provider="delhivery"
@@ -379,15 +284,11 @@ export default function CentralProviders({ canWrite }: { canWrite: boolean }) {
           breaks="Without it Jeffi Stores cannot ship, and stores on the platform account cannot book shipments."
           status={dl}
           canWrite={canWrite}
-          fields={[{ key: 'token', label: 'API token' }]}
           runs={[
             { label: "Jeffi Stores' shipments" },
             { label: 'Stores on the platform account, billed to their wallets', value: n(dl.usage.storesOnPlatform) },
             { label: 'Stores on their own Delhivery', value: n(dl.usage.storesOwn) },
           ]}
-          ready={f => !!f.token?.trim()}
-          payload={f => ({ token: f.token ?? '' })}
-          onStatus={s => setData(d => d && { ...d, delhivery: s })}
         />
       </div>
     </div>

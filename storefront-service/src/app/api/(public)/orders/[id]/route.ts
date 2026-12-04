@@ -34,6 +34,7 @@ import {
   notifyOutForDelivery,
   notifyPaymentFailed,
 } from '@/lib/shared/notify'
+import { mayContactBuyer } from '@/lib/marketplace/buyer-contact'
 
 const OrderPatchSchema = z.object({
   status: z.string().nullish(),
@@ -383,6 +384,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       const refusal = marketplaceRefusal(currentOrder.source, 'status')
       if (refusal) return NextResponse.json({ error: refusal }, { status: 409 })
     }
+    if (!wantsOverride && payment_status && payment_status !== currentOrder.payment_status) {
+      const refusal = marketplaceRefusal(currentOrder.source, 'payment_status')
+      if (refusal) return NextResponse.json({ error: refusal }, { status: 409 })
+    }
 
     const locked = wantsOverride ? null : orderLockedError(currentOrder.status)
     if (locked) return NextResponse.json({ error: locked }, { status: 400 })
@@ -673,7 +678,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         }
       }
 
-      if (userEmail && userName) {
+      if (userEmail && userName && mayContactBuyer(currentOrder.source)) {
         if (statusChanged) {
           await sendOrderStatusUpdate(
             userEmail,

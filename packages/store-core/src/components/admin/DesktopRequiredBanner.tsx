@@ -5,7 +5,7 @@ export default function DesktopRequiredBanner() {
   const params = useSearchParams()
   if (!params.get('desktop_required')) return null
   return (
-    <div className="md:hidden mb-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700 rounded-lg px-4 py-3 flex items-start gap-3">
+    <div className="md:hidden mx-4 mt-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700 rounded-lg px-4 py-3 flex items-start gap-3">
       <svg
         className="w-5 h-5 text-amber-600 shrink-0 mt-0.5"
         fill="none"
@@ -20,9 +20,9 @@ export default function DesktopRequiredBanner() {
         />
       </svg>
       <div>
-        <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">Desktop required for editing</p>
+        <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">Open this on a computer</p>
         <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
-          Write actions are only available on desktop. Please switch to a larger screen.
+          That form needs a larger screen, so you were brought here instead.
         </p>
       </div>
     </div>

@@ -133,10 +133,7 @@ export default function Accounts({
               </div>
               {!meta && !n.configured && (
                 <div className="text-xs text-foreground-muted rounded-lg bg-surface-secondary p-2 space-y-1">
-                  <p>
-                    {n.label} sign-in is not set up on this platform yet. It needs:{' '}
-                    <span className="font-mono">{n.missing.join(', ')}</span>. Or add your own app below.
-                  </p>
+                  <p>{n.label} sign-in is not set up on this platform yet. You can add your own app below.</p>
                   {n.redirectUri && (
                     <p>
                       Redirect URI to register with {n.label}:{' '}

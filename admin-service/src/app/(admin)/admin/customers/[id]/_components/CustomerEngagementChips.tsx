@@ -185,7 +185,7 @@ function WhatsAppChip({
           <span
             className={`w-1.5 h-1.5 rounded-full shrink-0 ${hasPhone ? 'bg-green-500' : 'bg-foreground-muted/30'}`}
           />
-          <span className="text-[10px] text-foreground-muted truncate max-w-[90px]">
+          <span className="text-[10px] text-foreground-muted truncate max-w-[90px]" title={phone ?? undefined}>
             {hasPhone ? phone : 'No number on file'}
           </span>
         </div>

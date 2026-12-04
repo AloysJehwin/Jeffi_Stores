@@ -42,7 +42,7 @@ describe('Admin DomainsClient', () => {
   it('shows a placeholder, then KPIs and the bought domains with store link and margin', async () => {
     mockFetch(view())
     const { container } = renderIt()
-    expect(container.querySelector('.animate-pulse')).toBeInTheDocument()
+    expect(container.querySelector('.sk')).toBeInTheDocument()
     expect((await screen.findAllByText('acme.com')).length).toBeGreaterThan(0)
     expect(screen.getByText('Live domains')).toBeInTheDocument()
     expect(screen.getAllByText('₹1,600').length).toBeGreaterThan(0)

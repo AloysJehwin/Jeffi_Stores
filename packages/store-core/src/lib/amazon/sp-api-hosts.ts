@@ -10,6 +10,8 @@ export const SP_API_HOSTS = [
 ] as const
 
 export const DEFAULT_SP_API_HOST = 'https://sandbox.sellingpartnerapi-eu.amazon.com'
+/** A store's own connection with no saved host talks to production (Amazon.in is in the EU region). */
+export const PRODUCTION_SP_API_HOST = 'https://sellingpartnerapi-eu.amazon.com'
 
 export function isSpApiHost(host: unknown): host is string {
   return typeof host === 'string' && SP_API_HOSTS.some(h => h.value === host)

@@ -138,8 +138,8 @@ function ArgsField({ value, onChange, disabled, label, valueHint = 'value or {{t
     <div className="space-y-2">
       {rows.map((r, i) => (
         <div key={i} className="flex items-center gap-2">
-          <input aria-label={`${label} name ${i + 1}`} className={`${inputCls} w-2/5`} placeholder="name" disabled={disabled} value={r.k} onChange={e => push(rows.map((x, j) => (j === i ? { ...x, k: e.target.value } : x)))} />
-          <input aria-label={`${label} value ${i + 1}`} className={inputCls} placeholder={valueHint} disabled={disabled} value={r.v} onChange={e => push(rows.map((x, j) => (j === i ? { ...x, v: e.target.value } : x)))} />
+          <input aria-label={`${label} name ${i + 1}`} className={`${inputCls} !w-2/5 min-w-0`} placeholder="name" disabled={disabled} value={r.k} onChange={e => push(rows.map((x, j) => (j === i ? { ...x, k: e.target.value } : x)))} />
+          <input aria-label={`${label} value ${i + 1}`} className={`${inputCls} min-w-0 flex-1`} placeholder={valueHint} disabled={disabled} value={r.v} onChange={e => push(rows.map((x, j) => (j === i ? { ...x, v: e.target.value } : x)))} />
           {!disabled && <IconButton icon={X} label="Remove row" size="sm" onClick={() => push(rows.filter((_, j) => j !== i))} />}
         </div>
       ))}
@@ -208,9 +208,9 @@ export function MultiSelectField({ value, onChange, options, disabled, label }: 
 function DateTimeField({ value, onChange, disabled, label }: { value: string; onChange: (v: string) => void; disabled?: boolean; label: string }) {
   const naive = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)
   return (
-    <div className="flex items-center gap-2">
-      <input aria-label={label} className={inputCls} disabled={disabled} placeholder="2026-12-25T10:00 or {{vars.when}}" value={value} onChange={e => onChange(e.target.value)} />
-      <input aria-label={`${label} picker`} type="datetime-local" className={`${inputCls} w-auto`} disabled={disabled} value={naive ? value : ''} onChange={e => onChange(e.target.value)} />
+    <div className="flex flex-wrap items-center gap-2">
+      <input aria-label={label} className={`${inputCls} min-w-0 flex-1 basis-40`} disabled={disabled} placeholder="2026-12-25T10:00 or {{vars.when}}" value={value} onChange={e => onChange(e.target.value)} />
+      <input aria-label={`${label} picker`} type="datetime-local" className={`${inputCls} !w-auto`} disabled={disabled} value={naive ? value : ''} onChange={e => onChange(e.target.value)} />
     </div>
   )
 }
@@ -425,6 +425,19 @@ export default function Inspector({ node, nodeIds, options, audience, disabled, 
         {!disabled && <IconButton icon={Trash2} label="Delete node" variant="danger" onClick={onDelete} />}
       </div>
       <p className="text-xs text-foreground-muted">{spec.description}</p>
+      {spec.outputs && (
+        <details className="text-xs text-foreground-muted">
+          <summary className="cursor-pointer select-none">What later steps can use</summary>
+          <dl className="mt-1.5 space-y-1">
+            {spec.outputs.map(o => (
+              <div key={o.key}>
+                <dt className="break-all font-mono text-foreground">{`{{nodes.${node.id}.${o.key}}}`}</dt>
+                <dd>{o.help}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
       <label className="block space-y-1 text-xs text-foreground-muted">
         Name on the canvas
         <input aria-label="Node name" className={inputCls} disabled={disabled} placeholder={spec.label} value={node.label ?? ''} onChange={e => onChange({ label: e.target.value })} />

@@ -4,6 +4,7 @@ import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
 import { days, minutes, readDurationParam, cooldownMinutes } from '../duration'
 import type { ScenarioModule } from '../types'
+import { buyerContactSql } from '@/lib/marketplace/buyer-contact'
 
 interface Params extends Record<string, unknown> {
   sinceFirstOrder: number
@@ -172,7 +173,7 @@ export const secondPurchaseNudge: ScenarioModule<Params, Row> = {
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
       LEFT JOIN products p ON p.id = oi.product_id
-      WHERE o.user_id = $1::uuid AND o.payment_status = 'paid'
+      WHERE o.user_id = $1::uuid AND o.payment_status = 'paid' AND ${buyerContactSql()}
       ORDER BY oi.product_id, o.created_at DESC
       LIMIT 4
     `,

@@ -11,7 +11,7 @@ function maskAccount(n: string | null): string {
 function Stat({ label, value, tone }: { label: string; value: string; tone?: 'good' | 'bad' }) {
   return (
     <div className="rounded-lg border border-border-default bg-surface-secondary px-3 py-2.5 sm:px-4 sm:py-3 min-w-0">
-      <div className="text-[11px] sm:text-xs uppercase tracking-wide text-foreground-muted truncate">{label}</div>
+      <div className="text-[11px] sm:text-xs uppercase tracking-wide text-foreground-muted truncate" title={label}>{label}</div>
       <div
         className={`text-base sm:text-lg font-semibold mt-0.5 tabular-nums break-words ${
           tone === 'good' ? 'text-green-600 dark:text-green-400' : tone === 'bad' ? 'text-red-600 dark:text-red-400' : 'text-foreground'

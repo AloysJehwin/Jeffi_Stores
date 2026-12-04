@@ -25,12 +25,19 @@ beforeEach(() => {
 describe('a run parked on several events is found by any of them', () => {
   it('emitWorkflowEvent looks at the wait’s event and its events list, for this subject and event kind', async () => {
     await emitWorkflowEvent({ kind: 'custom', subjectType: 'contact', subjectId: 'c1', data: { name: 'helpdesk.closed' } })
-    const [sql, params] = h.query.mock.calls[0]
+    const [sql, params] = h.query.mock.calls.find(c => String(c[0]).includes('FROM workflow_runs'))!
     const s = String(sql).replace(/\s+/g, ' ')
     expect(s).toContain("wait->>'event' = $2")
     expect(s).toContain("wait->'events' @> to_jsonb($2::text)")
     expect(s).toContain("status = 'waiting'")
     expect(params).toEqual(['c1', 'custom'])
+  })
+
+  it('stores the event first and does nothing more for a repeated dedupe key', async () => {
+    await emitWorkflowEvent({ kind: 'custom', subjectType: 'contact', subjectId: 'c1', data: {}, dedupeKey: 'k1' })
+    expect(String(h.query.mock.calls[0][0])).toContain('INSERT INTO workflow_events')
+    expect(String(h.query.mock.calls[0][0])).toContain('ON CONFLICT (dedupe_key)')
+    expect(h.query.mock.calls.some(c => String(c[0]).includes('FROM workflow_runs'))).toBe(false)
   })
 
   it('an inbound WhatsApp reply finds a contact whose run waits on it inside a wait.any', async () => {

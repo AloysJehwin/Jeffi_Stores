@@ -4,6 +4,7 @@ import { amazonOrderAdapter } from './amazon'
 import { mockAdapter } from './mock'
 import { afterOrderEvent } from './order-events'
 import { resolveOrderAdapter } from './order-adapter'
+import { redactBuyerPii } from './pii'
 import { upsertMarketplaceOrder } from './upsert'
 import { CHANNEL_LABEL, type OrderChannel } from './types'
 
@@ -41,7 +42,7 @@ export async function recordEvents(
     const key = raw && raw.length <= 200 ? raw : eventKey(channel, raw, JSON.stringify(e.payload ?? null))
     if (seen.has(key)) continue
     seen.add(key)
-    rows.push({ key, type: e.type ? String(e.type).slice(0, 100) : null, order_id: e.externalOrderId ?? null, occurred_at: iso(e.occurredAt), payload: e.payload ?? {} })
+    rows.push({ key, type: e.type ? String(e.type).slice(0, 100) : null, order_id: e.externalOrderId ?? null, occurred_at: iso(e.occurredAt), payload: redactBuyerPii(e.payload ?? {}) })
   }
   if (!rows.length) return { ids: [], duplicates: events.length }
   const res = await query<{ id: string }>(
@@ -101,7 +102,8 @@ export async function processEvent(id: string): Promise<ProcessResult> {
       await processEvents(ids)
       return { outcome: 'done' }
     }
-    const order = adapter.normalize({ key: ev.event_key, type: ev.event_type ?? '', externalOrderId: ev.external_order_id, occurredAt: iso(ev.occurred_at), payload: ev.payload })
+    const event: PushEvent = { key: ev.event_key, type: ev.event_type ?? '', externalOrderId: ev.external_order_id, occurredAt: iso(ev.occurred_at), payload: ev.payload }
+    const order = adapter.normalize(adapter.hydrate ? await adapter.hydrate(event) : event)
     if (!order) {
       await query(`UPDATE marketplace_webhook_events SET status = 'ignored', processed_at = now(), last_error = NULL WHERE id = $1`, [ev.id])
       return { outcome: 'ignored' }
@@ -152,7 +154,8 @@ export async function retryPendingEvents(
   const tally = { processed: 0, done: 0, failed: 0, retry: 0, remaining: 0 }
   for (const { id } of rows) {
     if (Date.now() >= deadline) break
-    const r = await processEvent(id)
+    // One database error must not stop the rest; the claimed event is retried when its lease ends.
+    const r = await processEvent(id).catch((): ProcessResult => ({ outcome: 'retry' }))
     tally.processed++
     if (r.outcome === 'done' || r.outcome === 'ignored') tally.done++
     else if (r.outcome === 'failed') tally.failed++

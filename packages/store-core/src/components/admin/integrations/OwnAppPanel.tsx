@@ -8,7 +8,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 // "Your own <app>": an integration signs in with the store's own OAuth app instead of the platform's.
 // Same look as MetaAppCard.
 
-export type OwnAppFamily = 'google' | 'amazon_seller' | 'amazon_ads' | 'pinterest' | 'linkedin' | 'x'
+export type OwnAppFamily = 'google' | 'amazon_seller' | 'amazon_ads' | 'flipkart' | 'pinterest' | 'linkedin' | 'x'
 
 type AppState = {
   family: OwnAppFamily
@@ -20,12 +20,14 @@ type AppState = {
   /** The flagship: its saved app is every store's default sign-in app. */
   isPlatform?: boolean
   redirectUris: string[]
+  loginUri?: string | null
 }
 
 const LABEL: Record<OwnAppFamily, string> = {
   google: 'Google OAuth client',
   amazon_seller: 'Amazon Selling Partner app',
   amazon_ads: 'Amazon Ads (Login with Amazon) app',
+  flipkart: 'Flipkart partner app',
   pinterest: 'Pinterest app',
   linkedin: 'LinkedIn app',
   x: 'X app',
@@ -36,6 +38,7 @@ const WRITE_SCOPES: Record<OwnAppFamily, string[]> = {
   google: ['merchant_sync:write', 'google_ads:write', 'social:write'],
   amazon_seller: ['amazon:write'],
   amazon_ads: ['amazon_ads:write'],
+  flipkart: ['flipkart:write'],
   pinterest: ['social:write'],
   linkedin: ['social:write'],
   x: ['social:write'],
@@ -47,9 +50,13 @@ const HELP: Record<OwnAppFamily, string[]> = {
   ],
   amazon_seller: [
     'In Seller Central, open Develop apps and create an SP-API app. Copy its LWA client ID and secret, and the app ID (amzn1.sp.solution…).',
+    'Give the app these roles: Product Listing, Pricing, Inventory and Order Tracking, Amazon Fulfilment, Selling Partner Insights, Finance and Accounting. Easy Ship and shipment confirmation also need Direct-to-Consumer Shipping.',
   ],
   amazon_ads: [
     'In the Amazon developer console, create a Login with Amazon security profile that is approved for the Amazon Ads API.',
+  ],
+  flipkart: [
+    'On the Flipkart Partner Dashboard, register as an API Partner, then open Profile, Manage API Access, Create Application and add the redirect URI below.',
   ],
   pinterest: ['At developers.pinterest.com, create an app with the boards and pins scopes.'],
   linkedin: ['At linkedin.com/developers, create an app for your company page and add the Community Management API.'],
@@ -183,6 +190,12 @@ export default function OwnAppPanel({
               <CopyLinkButton key={u} url={u} />
             ))}
           </div>
+          {app.loginUri && (
+            <div className="space-y-1.5">
+              <p className="text-xs text-foreground-muted">And this as the Log-in URI:</p>
+              <CopyLinkButton url={app.loginUri} />
+            </div>
+          )}
           {canWrite ? (
             <>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

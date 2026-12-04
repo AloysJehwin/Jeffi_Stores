@@ -19,6 +19,7 @@ Jeffi_Stores ◀──PR into main (OSS-Source:)── approval (promote env) �
 | `oss/repos.json` | Repo map: which Jeffi_Stores paths go to which org repo, what's left out, each repo's checks, the app IDs |
 | `oss/export.mjs` | The export. `--init` made each repo's first commit; without it, applies what changed since the last export |
 | `oss/templates/repo/` | Rendered into every org repo: the three workflows, CODEOWNERS, README (`.github/`) |
+| `oss/templates/workspace/` | The workspace repo's `CLAUDE.md` |
 | `oss/templates/org/` | The org's `.github` repo: profile, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, SUPPORT, GOVERNANCE, templates, logo |
 | `oss/workspace/` | `assemble.mjs`, `checks.mjs`, `promote.mjs`, copied into `Jeffi-ERP/workspace/oss/` |
 | `oss/configure.mjs` | Applies repo settings, labels, rulesets, environments, the team and the org profile (`gh` login) |
@@ -27,9 +28,18 @@ Jeffi_Stores ◀──PR into main (OSS-Source:)── approval (promote env) �
 | `oss/secret-scan-allow.txt` | Reviewed trufflehog false positives |
 | `.github/workflows/oss-export.yml` | Runs the export on every push to `main` |
 
+Written into the org repos on every export (managed, like `.github/` and `LICENSE`):
+
+- `docs/CODE_STYLE.md`, from this repo, in every repo. PR checks run `scripts/check-conventions.mjs --repo <name>`.
+- `graphify-out/graph.json` in each service repo: that service's cut of this repo's merged graph, as committed at the
+  exported commit, naming only files some repo publishes. A graph that lags the code upstream lags there too, and a
+  graph change alone is enough for an export commit.
+
+A service folder's `CLAUDE.md` is exported with its code.
+
 Never exported: `deploy/` (except `deploy/load-secrets.mjs`, which `npm run dev` needs), this repo's `.github/`,
-`docs/`, `graphify-out/`, `.claude/`, `CLAUDE.md`, `oss/` itself, the docker-compose files, root scripts other than the
-build and test ones, `ai-platform/deploy/` (Razer box and Tailscale addresses),
+`docs/` (but `CODE_STYLE.md`), `graphify-out/` (but the cuts above), `.claude/`, the root `CLAUDE.md`, `oss/` itself, the docker-compose files, root scripts other than the
+build, test and local setup ones, `ai-platform/deploy/` (Razer box and Tailscale addresses),
 `mobile-service/client/google-services.json` (Firebase key), and three store-core tests that hold real-looking
 personal data (`razorpay-route-payload`, `shipping/courier-consignee`, `showcase-complete`).
 
@@ -39,8 +49,8 @@ personal data (`razorpay-route-payload`, `shipping/courier-consignee`, `showcase
   labels). A new push drops the label. Fork PRs run with a read-only token and no secrets, and the repos also
   require approval before any outside contributor's workflow runs.
 - **Workflows can't be changed by a PR.** "Guard" runs from `main`'s copy of `pr-gate.yml`
-  (`pull_request_target`, no checkout of PR code) and fails if a PR touches `.github/`, `LICENSE` or (in
-  workspace) `oss/`. Both "PR checks" and "Guard" are required, and both exist only on `ok-to-test` runs, so a
+  (`pull_request_target`, no checkout of PR code) and fails if a PR touches `.github/`, `LICENSE`,
+  `graphify-out/`, `docs/CODE_STYLE.md` or (in workspace) `oss/` and `CLAUDE.md`. Both "PR checks" and "Guard" are required, and both exist only on `ok-to-test` runs, so a
   skipped job can't satisfy them.
 - **Only you and the maintainers team merge.** Ruleset "Merge gate" restricts updates to `main` to those two
   (through a PR) and the export app. Ruleset "Required checks" needs a PR, the two checks and squash merges, with

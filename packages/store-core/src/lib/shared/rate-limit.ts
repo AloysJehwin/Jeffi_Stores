@@ -11,6 +11,10 @@ const TIERS: Array<{ pattern: RegExp; config: RateLimitConfig }> = [
   // Passkey sign-in is two calls per attempt (options, then the assertion).
   { pattern: /^\/api\/admin\/auth\/passkey/, config: { windowSecs: 60, max: 20 } },
   { pattern: /^\/api\/controller\/auth\//, config: { windowSecs: 60, max: 20 } },
+  // Terminal sign-in and credential fetches (docs/TEAM_DEV_CREDENTIALS.md). A waiting terminal polls every 5 s.
+  { pattern: /^\/api\/dev-cli\/start$/, config: { windowSecs: 600, max: 10 } },
+  { pattern: /^\/api\/dev-cli\/poll$/, config: { windowSecs: 600, max: 300 } },
+  { pattern: /^\/api\/dev-cli\//, config: { windowSecs: 600, max: 60 } },
   { pattern: /^\/api\/auth\/send-otp/, config: { windowSecs: 60, max: 5 } },
   { pattern: /^\/api\/auth\/verify-otp/, config: { windowSecs: 60, max: 10 } },
   { pattern: /^\/api\/auth\/login/, config: { windowSecs: 60, max: 10 } },
@@ -34,7 +38,7 @@ const TIERS: Array<{ pattern: RegExp; config: RateLimitConfig }> = [
   { pattern: /^\/api\/admin\/session\//, config: { windowSecs: 60, max: 30 } },
   { pattern: /^\/api\/support\//, config: { windowSecs: 10, max: 15 } },
   // Marketplace order pushes arrive in bursts from a few IPs; a token guards them.
-  { pattern: /^\/api\/webhooks\/(myntra|ajio|flipkart)(\/|$)/, config: { windowSecs: 10, max: 2000 } },
+  { pattern: /^\/(api\/webhooks\/(myntra|ajio|flipkart)|storefront\/v4|failureinventory)(\/|$)/, config: { windowSecs: 10, max: 2000 } },
   { pattern: /^\/api\/webhooks\//, config: { windowSecs: 10, max: 200 } },
   { pattern: /^\/api\//, config: { windowSecs: 10, max: 60 } },
 ]

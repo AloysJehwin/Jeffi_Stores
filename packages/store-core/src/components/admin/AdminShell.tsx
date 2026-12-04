@@ -45,6 +45,8 @@ interface Props {
   adminId: string
   agentDockButton: boolean
   logoutForm: React.ReactNode
+  /** Logout as a labelled row, for the phone drawer. */
+  logoutMenuItem?: React.ReactNode
   initialCollapsed: boolean
   wallet?: { balance: number; minBalance: number; unlimited?: boolean } | null
   /** Global search index, already filtered to what this admin can open. */
@@ -65,6 +67,7 @@ export default function AdminShell({
   adminId,
   agentDockButton,
   logoutForm,
+  logoutMenuItem,
   initialCollapsed,
   wallet,
   searchEntries,
@@ -84,6 +87,26 @@ export default function AdminShell({
     })
   }
 
+  const walletBadge = () =>
+    wallet && <WalletBadge initialBalance={wallet.balance} initialMinBalance={wallet.minBalance} initialUnlimited={wallet.unlimited} />
+
+  // Phones keep only search, notifications and the assistant in the bar; the rest sits at the foot of the drawer.
+  const drawerAccount = (
+    <>
+      {wallet && (
+        <div className="flex min-h-[44px] items-center justify-between gap-3 px-4 text-sm font-medium text-gray-300">
+          <span>Wallet</span>
+          {walletBadge()}
+        </div>
+      )}
+      <div className="flex min-h-[44px] items-center justify-between gap-3 px-4 text-sm font-medium text-gray-300">
+        <span>Appearance</span>
+        <ThemeToggle variant="admin" />
+      </div>
+      {logoutMenuItem}
+    </>
+  )
+
   return (
     <AdminHostProvider host={host}>
       <AdminScopesProvider role={role} scopes={scopes}>
@@ -94,7 +117,7 @@ export default function AdminShell({
         <div className="console-bar flex items-center px-4 h-12 bg-secondary-500 dark:bg-secondary-700 shrink-0 gap-3">
           {/* Mobile hamburger */}
           <div className="lg:hidden flex min-w-0 items-center gap-2">
-            <AdminMobileNav navLinks={allNavLinks} username={displayName} role={role} />
+            <AdminMobileNav navLinks={allNavLinks} username={displayName} role={role} footer={drawerAccount} />
             <span className="font-bold text-white text-sm truncate max-w-[9rem]">{brandName}</span>
           </div>
 
@@ -123,22 +146,24 @@ export default function AdminShell({
 
           {searchEntries && <AdminSearch entries={searchEntries} adminId={adminId} onToggleSidebar={toggle} />}
 
-          {/* Right side: avatar + name + role + theme + logout */}
+          {/* Right side: avatar + name + role + theme + logout (phones: notifications and assistant only) */}
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
-            <div className="flex items-center gap-2">
+            <div className="hidden md:flex items-center gap-2">
               <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-bold shrink-0">
                 {usernameInitial}
               </div>
-              <div className="hidden sm:block leading-tight">
+              <div className="leading-tight">
                 <p className="text-xs font-semibold text-white leading-none">{displayName}</p>
                 <p className="text-[10px] text-white/60 capitalize">{role}</p>
               </div>
             </div>
             <NotificationBell />
-            {wallet && <WalletBadge initialBalance={wallet.balance} initialMinBalance={wallet.minBalance} initialUnlimited={wallet.unlimited} />}
-            <ThemeToggle variant="admin" />
+            <div className="hidden md:contents">
+              {walletBadge()}
+              <ThemeToggle variant="admin" />
+            </div>
             <AdminAgentTrigger />
-            {logoutForm}
+            <div className="hidden md:contents">{logoutForm}</div>
           </div>
         </div>
 

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
-vi.mock('@/lib/catalog/brand', () => ({ currentAdminBaseUrlAsync: vi.fn() }))
+vi.mock('@/lib/integrations/oauth', () => ({ adminReturnBase: vi.fn() }))
 vi.mock('@/lib/shared/oauth-state', () => ({ signAdminState: vi.fn() }))
 vi.mock('@/lib/integrations/owner', () => ({ credentialOwnerId: vi.fn() }))
 vi.mock('@/lib/integrations/own-apps', () => ({ NETWORK_APP_FAMILY: { x: 'x' }, resolveOAuthApp: vi.fn() }))
@@ -11,7 +11,7 @@ vi.mock('@/lib/social/oauth', () => ({ pkceChallenge: vi.fn(), pkceVerifier: vi.
 
 import { GET } from '@admin/app/api/(admin)/admin/social/networks/[network]/connect/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { currentAdminBaseUrlAsync } from '@/lib/catalog/brand'
+import { adminReturnBase } from '@/lib/integrations/oauth'
 import { signAdminState } from '@/lib/shared/oauth-state'
 import { credentialOwnerId } from '@/lib/integrations/owner'
 import { resolveOAuthApp } from '@/lib/integrations/own-apps'
@@ -29,7 +29,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   process.env.CRON_SECRET = 'secret'
   vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1' } as any)
-  vi.mocked(currentAdminBaseUrlAsync).mockResolvedValue('https://admin.test')
+  vi.mocked(adminReturnBase).mockResolvedValue('https://admin.test')
   vi.mocked(credentialOwnerId).mockResolvedValue('t1' as any)
   vi.mocked(providerFor).mockReturnValue({ oauth: { authorizeUrl } } as any)
   vi.mocked(resolveOAuthApp).mockResolvedValue({ source: 'own', app: { clientId: 'c' } } as any)

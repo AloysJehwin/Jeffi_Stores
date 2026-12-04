@@ -11,7 +11,7 @@ import { awsSmsProviderFor, dltEntityId } from '@/lib/shared/messaging/aws-provi
 
 const ov = (dlt?: string): any => ({
   sender: 'HDR', audience: 'customer', provider: 'aws',
-  config: { access_key_id: 'AK', secret_access_key: 'S', region: 'ap-south-1', sms_origination: 'OV', ...(dlt ? { dlt_entity_id: dlt } : {}) },
+  config: { region: 'ap-south-1', sms_origination: 'OV', ...(dlt ? { dlt_entity_id: dlt } : {}) },
 })
 const params = () => send.mock.calls.at(-1)![0].input.DestinationCountryParameters
 

@@ -22,7 +22,10 @@ CREATE TABLE IF NOT EXISTS public.workflows (
     created_by text,
     created_at timestamp with time zone NOT NULL DEFAULT now(),
     updated_at timestamp with time zone NOT NULL DEFAULT now(),
-    archived_at timestamp with time zone
+    archived_at timestamp with time zone,
+    -- WP1.5: versions
+    draft_rev integer NOT NULL DEFAULT 0,              -- raised on every draft write; PATCH sends the one it edited
+    draft_saved_by text                                -- who made the last draft write (shown on a conflict)
 );
 
 CREATE TABLE IF NOT EXISTS public.workflow_versions (
@@ -32,7 +35,8 @@ CREATE TABLE IF NOT EXISTS public.workflow_versions (
     graph jsonb NOT NULL,
     validation jsonb NOT NULL DEFAULT '{}',
     created_by text,
-    created_at timestamp with time zone NOT NULL DEFAULT now()
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    note text                                          -- WP1.5: optional note given at publish
 );
 
 CREATE TABLE IF NOT EXISTS public.workflow_runs (
@@ -58,7 +62,10 @@ CREATE TABLE IF NOT EXISTS public.workflow_runs (
     execution_id uuid,                                 -- the execution that started it (NULL for event, webhook and list-trigger runs)
     is_test boolean NOT NULL DEFAULT false,            -- started by a test execution (pinned outputs apply only here)
     parent_run_id uuid,                                -- the run this one re-runs
-    admitted_at timestamp with time zone               -- when it passed the workflow's concurrency and rate limits (its first step)
+    admitted_at timestamp with time zone,              -- when it passed the workflow's concurrency and rate limits (its first step)
+    lease_token uuid,                                  -- fencing token set by claim(); every write of an advancer carries it
+    advance_errors integer NOT NULL DEFAULT 0,         -- consecutive advances that threw; 5 fails the run
+    last_advance_error text
 );
 
 CREATE SEQUENCE IF NOT EXISTS public.workflow_steps_id_seq START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1;
@@ -116,11 +123,12 @@ CREATE TABLE IF NOT EXISTS public.workflow_run_logs (
     seq integer,                                       -- workflow_steps.seq of the step it belongs to; NULL for run-level lines
     node_id text,
     level text NOT NULL DEFAULT 'info',                -- debug | info | warn | error
-    kind text NOT NULL,                                -- run | node | branch | http | tool | event | message | wait | retry | admission | error | log
+    kind text NOT NULL,                                -- run | node | branch | http | tool | event | message | wait | retry | admission | error | log | call
     message text NOT NULL,
     data jsonb,
     duration_ms integer,
-    created_at timestamp with time zone NOT NULL DEFAULT now()
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    dedupe_key text                                    -- lines from replayable sources (call events) are written once
 );
 
 -- One row: platform-wide workflow settings (retention of finished runs and their logs, failure alerts, the cleanup).
@@ -131,16 +139,5 @@ CREATE TABLE IF NOT EXISTS public.workflow_settings (
     last_cleanup_at timestamp with time zone,
     last_cleanup jsonb,
     updated_by text,
-    updated_at timestamp with time zone NOT NULL DEFAULT now()
-);
-
--- Named secrets for workflow nodes ({{secrets.NAME}} in an HTTP request's headers), AES-GCM encrypted at rest.
-CREATE TABLE IF NOT EXISTS public.workflow_secrets (
-    id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
-    name text NOT NULL,
-    value_enc text NOT NULL,
-    hint text,                                         -- the last 4 characters, to tell secrets apart
-    created_by text,
-    created_at timestamp with time zone NOT NULL DEFAULT now(),
     updated_at timestamp with time zone NOT NULL DEFAULT now()
 );

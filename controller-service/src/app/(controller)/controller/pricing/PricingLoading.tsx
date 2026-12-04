@@ -48,7 +48,7 @@ function TableLoading({ heads, rows }: { heads: [string, 'left' | 'right' | 'cen
 export function PricingLoading() {
   return (
     <div className="space-y-6" aria-busy="true" aria-label="Loading server pricing">
-      <section className="rounded-xl border border-border-default bg-surface-elevated p-4">
+      <section className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Margins</h2>
         <p className="mt-0.5 text-xs text-foreground-muted">
           Markup on the AWS cost of a store&apos;s whole infrastructure. Its plan&apos;s server margin applies with the database on its own
@@ -85,7 +85,7 @@ export function PricingLoading() {
       </section>
       <TableLoading heads={[['Size', 'left'], ['AWS cost / month', 'right'], ['', 'right'], ['', 'right'], ['', 'right']]} rows={6} />
       <TableLoading heads={[['Plan', 'left'], ['Minimum size', 'left'], ['Plan fee / month (incl. GST)', 'right']]} rows={4} />
-      <section className="rounded-xl border border-border-default bg-surface-elevated p-4">
+      <section className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {SETTINGS.map(s => (
             <div key={s.key}>

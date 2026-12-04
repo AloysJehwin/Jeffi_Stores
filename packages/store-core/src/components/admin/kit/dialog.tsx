@@ -107,7 +107,7 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
       <div
         ref={panel}
         tabIndex={-1}
-        className={`relative flex max-h-[90vh] w-full ${SIZES[size]} ${size === 'full' ? 'max-h-[90dvh]' : ''} flex-col rounded-xl border border-border-default bg-surface-elevated shadow-2xl outline-none animate-fade-in-up`}
+        className={`admin-dialog relative flex max-h-[90vh] w-full ${SIZES[size]} ${size === 'full' ? 'max-h-[90dvh]' : ''} max-md:max-h-full flex-col rounded-xl border border-border-default bg-surface-elevated shadow-2xl outline-none animate-fade-in-up`}
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-border-default p-5">
@@ -121,7 +121,7 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
             <div className="-mr-1 -mt-1 flex shrink-0 items-center gap-1">
               {headerActions}
               {!hideClose && (
-                <button type="button" onClick={onClose} aria-label="Close" className="control-sm control-icon text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
+                <button type="button" onClick={onClose} aria-label="Close" className="control-sm control-icon relative hit-44 text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
                   <X className="h-4 w-4" />
                 </button>
               )}
@@ -129,7 +129,7 @@ export function Dialog({ open, onClose, title, description, size = 'md', footer,
           )}
         </div>
         {children != null && <div className={size === 'full' ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'min-h-0 flex-1 overflow-y-auto p-5'}>{children}</div>}
-        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-default px-5 py-3">{footer}</div>}
+        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-default px-5 py-3 max-md:[&>a]:h-11 max-md:[&>button]:h-11">{footer}</div>}
       </div>
     </div>,
     document.body
@@ -220,7 +220,7 @@ export function Sheet({ open, onClose, title, description, footer, children }: S
       <div
         ref={panel}
         tabIndex={-1}
-        className="relative flex max-h-[85vh] w-full flex-col rounded-t-2xl border border-border-default bg-surface-elevated shadow-2xl outline-none animate-fade-in-up sm:max-w-md sm:rounded-xl"
+        className="admin-dialog relative flex max-h-[85vh] w-full max-md:max-h-[85dvh] flex-col rounded-t-2xl border border-border-default bg-surface-elevated shadow-2xl outline-none animate-fade-in-up sm:max-w-md sm:rounded-xl"
         onClick={e => e.stopPropagation()}
       >
         <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-border-default sm:hidden" />
@@ -231,12 +231,12 @@ export function Sheet({ open, onClose, title, description, footer, children }: S
             </h2>
             {description && <p className="mt-0.5 text-xs text-foreground-muted">{description}</p>}
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="control-sm control-icon -mr-1 text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
+          <button type="button" onClick={onClose} aria-label="Close" className="control-sm control-icon relative hit-44 -mr-1 text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
             <X className="h-4 w-4" />
           </button>
         </div>
         {children != null && <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4">{children}</div>}
-        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-default px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
+        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-default px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:[&>a]:h-11 max-md:[&>button]:h-11">{footer}</div>}
       </div>
     </div>,
     document.body

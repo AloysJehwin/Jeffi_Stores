@@ -66,7 +66,7 @@ const referralCard = (row: AdminReferralRow, host: string): PagedNode => ({
     >
       <div className="flex items-start justify-between gap-2">
         <span
-          className={`shrink-0 px-2.5 py-0.5 rounded-full text-xs font-semibold ${STATUS[row.status].className}`}
+          className={`shrink-0 inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${STATUS[row.status].className}`}
         >
           {STATUS[row.status].label}
         </span>
@@ -84,10 +84,11 @@ const referralCard = (row: AdminReferralRow, host: string): PagedNode => ({
             <Link
               href={ap(`/admin/customers/${person.id}/view`, host)}
               className="block font-medium text-foreground hover:text-accent-600 truncate"
+              title={person.name}
             >
               {person.name}
             </Link>
-            <p className="text-xs text-foreground-muted truncate">{person.email}</p>
+            <p className="text-xs text-foreground-muted truncate" title={person.email}>{person.email}</p>
           </div>
         ))}
       </div>
@@ -128,7 +129,7 @@ const referralRow = (row: AdminReferralRow, host: string): PagedNode => ({
     ))}
     <td className="px-4 py-3">
       <span
-        className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${STATUS[row.status].className}`}
+        className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${STATUS[row.status].className}`}
       >
         {STATUS[row.status].label}
       </span>
@@ -138,7 +139,7 @@ const referralRow = (row: AdminReferralRow, host: string): PagedNode => ({
         </p>
       )}
     </td>
-    <td className="px-4 py-3 text-right font-medium text-foreground">
+    <td className="px-4 py-3 text-right tabular-nums font-medium text-foreground">
       {row.points != null ? number(row.points) : '—'}
     </td>
     <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">

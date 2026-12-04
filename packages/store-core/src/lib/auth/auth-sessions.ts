@@ -2,6 +2,7 @@ import crypto from 'crypto'
 import { query, queryOne, queryMany } from '@/lib/shared/db'
 import { storeAdminRole } from '@/lib/auth/scopes'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
+import { isReviewAccount, reviewScopes, REVIEW_SESSION_MARK } from '@/lib/auth/admin-review'
 
 // Server-side sessions. The cookie value is a random opaque TOKEN; the DB stores only
 // SHA-256(token) in auth_sessions.token_hash and resolveSession() looks it up by that hash —
@@ -234,6 +235,8 @@ export interface ResolvedSession {
   scopes: string[]
   /** Admin sessions on a store: scopes the role grants but the plan doesn't sell (shown locked, never usable). */
   lockedScopes?: string[]
+  /** Signed in with the review code (admin-review.ts): limited scopes, pages and APIs. */
+  review?: boolean
   certCN: string | null
   approvalStatus: string | null
   tenantId: string | null
@@ -486,6 +489,9 @@ export async function resolveSession(
   const displayName = `${row.first_name || ''} ${row.last_name || ''}`.trim() || null
   const granted: string[] = Array.isArray(row.scopes) ? row.scopes : []
   const role = row.role && row.principal_type === 'admin' ? storeAdminRole(row.role) : row.role
+  // A review session ends as soon as the configuration stops matching it, and never holds more than the review scopes.
+  const review = row.principal_type === 'admin' && row.approval_status === REVIEW_SESSION_MARK
+  if (review && !isReviewAccount({ email: row.email, role, tenantId: row.tenant_id })) return null
   const grant = await scopeGrant(row.tenant_id, granted, role)
   return {
     sid,
@@ -493,8 +499,9 @@ export async function resolveSession(
     principalType: row.principal_type,
     principalId: row.principal_id,
     role,
-    scopes: grant.scopes,
-    lockedScopes: grant.locked,
+    scopes: review ? reviewScopes(grant.scopes) : grant.scopes,
+    lockedScopes: review ? [] : grant.locked,
+    ...(review ? { review: true } : {}),
     certCN: row.cert_cn,
     approvalStatus: row.approval_status,
     tenantId: row.tenant_id,

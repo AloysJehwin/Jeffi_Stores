@@ -501,7 +501,7 @@ export function TrendChart({
         {/* The stretchable chart canvas, also the hover surface: the whole plot is the hit target. */}
         <div
           ref={canvasRef}
-          className="absolute top-0 outline-none rounded focus-visible:ring-2 focus-visible:ring-accent-500/50 touch-none"
+          className="absolute top-0 outline-none rounded focus-visible:ring-2 focus-visible:ring-accent-500/50 touch-pan-y"
           style={{ ...canvasStyle, bottom: 20 }}
           role="img"
           aria-label={`${ariaLabel}. Use the arrow keys to read each point.`}

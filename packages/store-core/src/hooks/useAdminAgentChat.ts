@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useToast } from '@/contexts/ToastContext'
 import type { UiBlock } from '@/components/admin/AdminAgentBlocks'
+import { appendMessage } from '@/lib/admin-agent/a2ui/protocol'
 import type { PageContext } from '@/lib/admin-agent/conversations'
 import { announceAgentChange } from '@/lib/client/agent-events'
 import { ATTACHMENT_PROMPT, MAX_ATTACHMENT_BYTES, resolveMime, unsupportedMessage } from '@/lib/admin-agent/file-types'
@@ -418,6 +419,9 @@ export function useAdminAgentChat() {
                 durationMs: data.durationMs,
               })
             )
+            break
+          case 'a2ui':
+            patchTurn(assistantId, t => ({ ...t, uiBlocks: appendMessage(t.uiBlocks || [], data) }))
             break
           case 'ui_blocks':
             patchTurn(assistantId, t => ({ ...t, uiBlocks: [...(t.uiBlocks || []), ...(data.blocks || [])] }))

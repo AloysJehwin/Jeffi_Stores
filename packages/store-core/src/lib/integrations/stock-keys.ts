@@ -1,107 +1,52 @@
 import 'server-only'
-import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
-import { decryptToken, encryptToken } from '@/lib/crypto/token-cipher'
-import { deleteIntegrationCredential, getIntegrationCredential, saveIntegrationCredential } from '@/lib/tenant-registry'
+import { aiGatewayHeaders, aiGatewayUrl } from '@/lib/shared/ai-client'
 
-// Stock-photo keys (Pexels, Pixabay): a service integration entered in the controller,
-// stored encrypted as the platform's `stock_images` credential. Every store's stock search sends them with each
-// /v1/images/stock request, where they win; a library with no key here falls back to the gateway's own key
-// (PIXABAY_API_KEY / PEXELS_API_KEY in its secret).
+// Stock-photo keys (Pexels, Pixabay) are platform secrets held by the AI gateway, which does the searching. So the
+// gateway says which are set and tests them; the app never reads, stores or sends a key.
 
 export const STOCK_KEY_PROVIDERS = ['pexels', 'pixabay'] as const
 export type StockKeyProvider = (typeof STOCK_KEY_PROVIDERS)[number]
-export type StockKeys = Partial<Record<StockKeyProvider, string>>
 
-const PROVIDER = 'stock_images'
-const TTL_MS = 60_000
-let cache: { at: number; keys: StockKeys } | null = null
+const LABEL: Record<StockKeyProvider, string> = { pexels: 'Pexels', pixabay: 'Pixabay' }
+const ENV_NAME: Record<StockKeyProvider, string> = { pexels: 'PEXELS_API_KEY', pixabay: 'PIXABAY_API_KEY' }
 
-export const isStockKeyProvider = (v: unknown): v is StockKeyProvider => STOCK_KEY_PROVIDERS.includes(v as StockKeyProvider)
+export type StockKeyStatus = { keys: Record<StockKeyProvider, boolean> } | { error: string }
 
-async function readKeys(): Promise<StockKeys> {
-  const row = await getIntegrationCredential(PLATFORM_TENANT_ID, PROVIDER)
-  if (!row?.config_enc) return {}
-  const raw = JSON.parse(decryptToken(row.config_enc)) as Record<string, unknown>
-  const out: StockKeys = {}
-  for (const p of STOCK_KEY_PROVIDERS) if (typeof raw[p] === 'string' && raw[p]) out[p] = raw[p] as string
-  return out
-}
-
-/** The stored keys, cached for a minute. {} when none are set or they can't be read. */
-export async function getStockKeys(): Promise<StockKeys> {
-  if (cache && Date.now() - cache.at < TTL_MS) return cache.keys
-  const keys = await readKeys().catch(() => ({}))
-  cache = { at: Date.now(), keys }
-  return keys
-}
-
-/** Which keys are set, never their values. */
-export async function stockKeyStatus(): Promise<Record<StockKeyProvider, boolean>> {
-  const keys = await readKeys().catch(() => ({}) as StockKeys)
-  return { pexels: !!keys.pexels, pixabay: !!keys.pixabay }
-}
-
-/** Sets or replaces one key, keeping the other. */
-export async function saveStockKey(provider: StockKeyProvider, key: string, by: string | null): Promise<void> {
-  const keys = { ...(await readKeys()), [provider]: key }
-  await saveIntegrationCredential({
-    tenantId: PLATFORM_TENANT_ID,
-    provider: PROVIDER,
-    label: 'Stock images',
-    configEnc: encryptToken(JSON.stringify(keys)),
-    meta: { set: STOCK_KEY_PROVIDERS.filter(p => keys[p]), updated_at: new Date().toISOString(), updated_by: by },
-  })
-  cache = null
-}
-
-/** Removes one key; the row goes when none is left. */
-export async function removeStockKey(provider: StockKeyProvider, by: string | null): Promise<void> {
-  const keys = await readKeys()
-  delete keys[provider]
-  if (!STOCK_KEY_PROVIDERS.some(p => keys[p])) await deleteIntegrationCredential(PLATFORM_TENANT_ID, PROVIDER)
-  else
-    await saveIntegrationCredential({
-      tenantId: PLATFORM_TENANT_ID,
-      provider: PROVIDER,
-      label: 'Stock images',
-      configEnc: encryptToken(JSON.stringify(keys)),
-      meta: { set: STOCK_KEY_PROVIDERS.filter(p => keys[p]), updated_at: new Date().toISOString(), updated_by: by },
-    })
-  cache = null
-}
-
-/** One cheap search with the key; says whether the provider accepted it. */
-export async function testStockKey(provider: StockKeyProvider, key: string): Promise<{ ok: boolean; message: string }> {
-  const name = provider === 'pexels' ? 'Pexels' : 'Pixabay'
-  const url =
-    provider === 'pexels'
-      ? 'https://api.pexels.com/v1/search?query=tea&per_page=1'
-      : `https://pixabay.com/api/?${new URLSearchParams({ key, q: 'tea', per_page: '3' })}`
+/** Which keys the gateway has, never their values. An error when it can't say (not the same as unset). */
+export async function stockKeyStatus(): Promise<StockKeyStatus> {
   try {
-    const r = await fetch(url, {
-      headers: provider === 'pexels' ? { Authorization: key } : {},
-      cache: 'no-store',
-      redirect: 'manual',
-      signal: AbortSignal.timeout(8000),
-    })
-    if (r.ok) return { ok: true, message: `${name} accepted the key.` }
-    if (r.status === 400 || r.status === 401 || r.status === 403) return { ok: false, message: `${name} rejected the key.` }
-    if (r.status === 429) return { ok: false, message: `${name} is rate-limiting this key; try again shortly.` }
-    return { ok: false, message: `${name} answered ${r.status}.` }
+    const r = await fetch(`${aiGatewayUrl()}/v1/providers`, { headers: aiGatewayHeaders(), cache: 'no-store', signal: AbortSignal.timeout(5000) })
+    if (!r.ok) return { error: `AI gateway answered HTTP ${r.status}` }
+    const stock = ((await r.json()) as { stock?: { name?: string; configured?: boolean }[] }).stock
+    if (!Array.isArray(stock)) return { error: 'The AI gateway does not report stock libraries; release it first.' }
+    const set = (p: StockKeyProvider) => stock.some(s => s?.name === p && !!s.configured)
+    return { keys: { pexels: set('pexels'), pixabay: set('pixabay') } }
   } catch {
-    return { ok: false, message: `${name} did not answer.` }
+    return { error: 'The AI gateway did not answer.' }
   }
 }
 
-/** Request headers carrying the keys to the gateway's stock search. */
-export async function stockKeyHeaders(): Promise<Record<string, string>> {
-  const keys = await getStockKeys()
-  const h: Record<string, string> = {}
-  for (const p of STOCK_KEY_PROVIDERS) if (keys[p]) h[`x-stock-key-${p}`] = keys[p]!
-  return h
-}
-
-/** Test seam: forget the cached keys. */
-export function resetStockKeysCache(): void {
-  cache = null
+/** One uncached search by the gateway with its key; says whether the library accepted it. */
+export async function testStockKey(provider: StockKeyProvider): Promise<{ ok: boolean; message: string }> {
+  const name = LABEL[provider]
+  const no = (message: string) => ({ ok: false, message })
+  try {
+    const r = await fetch(`${aiGatewayUrl()}/v1/images/stock/test`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...aiGatewayHeaders() },
+      body: JSON.stringify({ provider }),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(20_000),
+    })
+    if (r.status === 404) return no('The AI gateway cannot test keys yet; release it first.')
+    if (!r.ok) return no(`AI gateway answered HTTP ${r.status}`)
+    const t = (await r.json()) as { ok?: boolean; configured?: boolean; status?: number }
+    if (t.ok) return { ok: true, message: `${name} accepted the key.` }
+    if (!t.configured) return no(`${ENV_NAME[provider]} is not set in the AI gateway's secret.`)
+    if (t.status === 400 || t.status === 401 || t.status === 403) return no(`${name} rejected the key.`)
+    if (t.status === 429) return no(`${name} is rate-limiting this key; try again shortly.`)
+    return no(t.status ? `${name} answered ${t.status}.` : `${name} did not answer.`)
+  } catch {
+    return no('The AI gateway did not answer.')
+  }
 }

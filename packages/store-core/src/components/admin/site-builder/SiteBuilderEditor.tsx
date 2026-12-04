@@ -42,6 +42,8 @@ import {
   type ThemeTokens,
 } from '@jeffi/site-blocks'
 import { useCanUseAi, useCanWrite } from '@/contexts/AdminScopesContext'
+import DesktopOnlyNotice from '@/components/admin/DesktopOnlyNotice'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { useToast } from '@/contexts/ToastContext'
 import { api } from '@/components/admin/kit/core'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -180,7 +182,20 @@ export interface SiteBuilderEditorProps {
   hasApp?: boolean
 }
 
-export default function SiteBuilderEditor({ options, planTypes, business, initialDraftId, drafts: draftsProp, live = true, customPages = [], visual = false, hasApp = true }: SiteBuilderEditorProps) {
+/** The builder needs a larger screen; phones don't load it. */
+export default function SiteBuilderEditor(props: SiteBuilderEditorProps) {
+  const isMobile = useIsMobile()
+  if (isMobile) {
+    return <DesktopOnlyNotice title="Build your site on a computer" message="The site builder needs a larger screen. Your live store stays as it is." />
+  }
+  return (
+    <div className="max-md:hidden">
+      <Builder {...props} />
+    </div>
+  )
+}
+
+function Builder({ options, planTypes, business, initialDraftId, drafts: draftsProp, live = true, customPages = [], visual = false, hasApp = true }: SiteBuilderEditorProps) {
   const canWrite = useCanWrite('settings:write')
   const canAi = useCanUseAi('settings:write')
   const [picking, setPicking] = useState(true)
@@ -805,7 +820,7 @@ export default function SiteBuilderEditor({ options, planTypes, business, initia
       <div className="relative space-y-4">
       <BusyOverlay work={work} />
       {audience === 'store' && <AiSiteBuilder onOpen={openDraft} />}
-      <div className="rounded-xl border border-border-default bg-surface-elevated p-5 space-y-4">
+      <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 space-y-4">
         <div>
           <p className="text-sm font-semibold text-foreground">You are looking at the live site</p>
           <p className="text-xs text-foreground-muted mt-1">Changes go into a draft and reach customers only when you publish.</p>
@@ -819,9 +834,9 @@ export default function SiteBuilderEditor({ options, planTypes, business, initia
           <div className="space-y-1.5">
             <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Open drafts</p>
             {drafts.map(d => (
-              <button key={d.id} type="button" onClick={() => openDraft(d.id)} className="w-full flex items-center justify-between rounded-lg border border-border-default px-3 py-2 text-sm hover:border-accent-500">
-                <span className="text-foreground">{d.title || 'Untitled draft'}</span>
-                <span className="text-xs text-foreground-muted">{new Date(d.updated_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+              <button key={d.id} type="button" onClick={() => openDraft(d.id)} className="w-full flex items-center justify-between gap-3 rounded-lg border border-border-default px-3 py-2 text-left text-sm hover:border-accent-500">
+                <span className="min-w-0 break-words text-foreground">{d.title || 'Untitled draft'}</span>
+                <span className="shrink-0 text-xs text-foreground-muted">{new Date(d.updated_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
               </button>
             ))}
           </div>
@@ -831,9 +846,9 @@ export default function SiteBuilderEditor({ options, planTypes, business, initia
     )
   }
 
-  const tab = (on: boolean) => `px-3 h-8 text-xs font-medium rounded-md ${on ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`
+  const tab = (on: boolean) => `px-3 whitespace-nowrap text-xs font-medium rounded-md ${on ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`
   const audienceTabs = business && (
-    <div className="flex w-fit gap-0.5 rounded-lg border border-border-default p-0.5">
+    <div className="flex h-control w-fit gap-0.5 rounded-lg border border-border-default p-0.5">
       {(['store', 'business'] as const).map(a => (
         <button key={a} type="button" className={tab(audience === a)} onClick={() => (setAudience(a), setSelected(null))}>
           {a === 'store' ? 'Store' : 'Business'}
@@ -908,14 +923,14 @@ export default function SiteBuilderEditor({ options, planTypes, business, initia
     )
   }
 
-  const iconBtn = 'p-1.5 rounded-md border border-border-default text-foreground-muted hover:text-foreground disabled:opacity-40'
+  const iconBtn = 'control-sm control-icon border border-border-default text-foreground-muted hover:text-foreground disabled:opacity-40'
   const h = history[key]
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border-default bg-surface-elevated p-2">
         {audienceTabs}
-        <div className="flex w-fit gap-0.5 rounded-lg border border-border-default p-0.5">
+        <div className="flex h-control w-fit gap-0.5 rounded-lg border border-border-default p-0.5">
           {(['web', 'web_mobile', 'app'] as const).filter(s => s !== 'app' || hasApp).map(s => (
             <button key={s} type="button" disabled={busy} className={tab(surface === s)} onClick={() => (setSurface(s), !(isLinked && s !== 'app') && setSelected(null))}>
               {SURFACE_LABEL[s]}
@@ -943,16 +958,16 @@ export default function SiteBuilderEditor({ options, planTypes, business, initia
             <span className="text-xs text-foreground-muted">/p/</span>
             <input
               autoFocus
-              className="h-9 w-40 rounded-lg border border-border-default bg-surface px-2 text-sm"
+              className="h-control w-40 rounded-lg border border-border-default bg-surface px-2 text-sm"
               placeholder="our-story"
               value={newPage}
               onChange={e => setNewPage(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && createPage()}
             />
-            <button type="button" onClick={createPage} className="px-3 h-9 whitespace-nowrap text-sm font-medium rounded-lg bg-accent-500 text-white">
+            <button type="button" onClick={createPage} className="px-3 h-control whitespace-nowrap text-sm font-medium rounded-lg bg-accent-500 text-white">
               Create
             </button>
-            <button type="button" onClick={() => setNewPage(null)} className="px-2 h-9 text-sm text-foreground-muted">
+            <button type="button" onClick={() => setNewPage(null)} className="px-2 h-control text-sm text-foreground-muted">
               Cancel
             </button>
           </div>
@@ -971,7 +986,7 @@ export default function SiteBuilderEditor({ options, planTypes, business, initia
             type="button"
             onClick={() => setVisualOn(true)}
             title="Back to the visual editor: click and type on the page itself. It edits the desktop layout, which phones share when Same on phone is on."
-            className="inline-flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium rounded-lg border border-accent-500 text-accent-600 hover:bg-accent-500/10"
+            className="inline-flex items-center gap-1.5 px-2.5 h-8 whitespace-nowrap text-xs font-medium rounded-lg border border-accent-500 text-accent-600 hover:bg-accent-500/10"
           >
             <WandSparkles className="w-3.5 h-3.5" /> Visual editor
           </button>
@@ -993,12 +1008,12 @@ export default function SiteBuilderEditor({ options, planTypes, business, initia
             </div>
           )}
           {canWrite && (
-            <button type="button" disabled={busy} onClick={discard} className="inline-flex items-center gap-1.5 px-3 h-9 whitespace-nowrap text-sm rounded-lg border border-border-default text-foreground-secondary">
+            <button type="button" disabled={busy} onClick={discard} className="inline-flex items-center gap-1.5 px-3 h-control whitespace-nowrap text-sm rounded-lg border border-border-default text-foreground-secondary">
               <Trash2 className="w-4 h-4" /> Delete draft
             </button>
           )}
           {canWrite && (
-            <button type="button" disabled={busy} onClick={publish} className="inline-flex items-center gap-1.5 px-3 h-9 whitespace-nowrap text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={publish} className="inline-flex items-center gap-1.5 px-3 h-control whitespace-nowrap text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50">
               <Rocket className="w-4 h-4" /> Publish
             </button>
           )}
@@ -1020,10 +1035,10 @@ export default function SiteBuilderEditor({ options, planTypes, business, initia
       <div className="grid grid-cols-1 xl:grid-cols-[260px_minmax(0,1fr)_340px] gap-3 items-start xl:items-stretch xl:h-[calc(100dvh-8.5rem)] xl:min-h-[34rem]">
         <aside className="relative rounded-xl border border-border-default bg-surface-elevated p-3 space-y-2 min-w-0 xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain [scrollbar-width:thin]">
           {busy && <div className="absolute inset-0 z-30 rounded-xl bg-[color-mix(in_srgb,var(--color-surface)_70%,transparent)]" aria-hidden />}
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Blocks · {isLinked ? 'Desktop and phone' : SURFACE_LABEL[surface]}</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="min-w-0 text-xs font-semibold uppercase tracking-wide text-foreground-muted">Blocks · {isLinked ? 'Desktop and phone' : SURFACE_LABEL[surface]}</p>
             {canWrite && (
-              <button type="button" onClick={() => setPanel('add')} className="inline-flex items-center gap-1 text-xs font-medium text-accent-600">
+              <button type="button" onClick={() => setPanel('add')} className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-accent-600">
                 <Plus className="w-3.5 h-3.5" /> Add
               </button>
             )}

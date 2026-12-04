@@ -3,6 +3,13 @@
   "Statement": [
     { "Sid": "PublishFleetConfig", "Effect": "Allow", "Action": ["s3:PutObject", "s3:GetObject"], "Resource": "arn:aws:s3:::jeffi-stores-mtls-truststore/fleet/*" },
     { "Sid": "ListFleetConfigPrefix", "Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::jeffi-stores-mtls-truststore" },
-    { "Sid": "WhatsAppTemplates", "Effect": "Allow", "Action": ["social-messaging:CreateWhatsAppMessageTemplate", "social-messaging:UpdateWhatsAppMessageTemplate", "social-messaging:DeleteWhatsAppMessageTemplate"], "Resource": "*" }
+    { "Sid": "WhatsAppTemplates", "Effect": "Allow", "Action": ["social-messaging:CreateWhatsAppMessageTemplate", "social-messaging:UpdateWhatsAppMessageTemplate", "social-messaging:DeleteWhatsAppMessageTemplate"], "Resource": "*" },
+    { "Sid": "DevCredentialSources", "Effect": "Allow", "Action": "secretsmanager:GetSecretValue", "Resource": [
+      "arn:aws:secretsmanager:us-east-1:__ACCOUNT__:secret:jeffi/local-??????",
+      "arn:aws:secretsmanager:us-east-1:__ACCOUNT__:secret:jeffi/messaging/local-??????",
+      "arn:aws:secretsmanager:us-east-1:__ACCOUNT__:secret:jeffi/documents/local-??????",
+      "arn:aws:secretsmanager:us-east-1:__ACCOUNT__:secret:jeffi/public-api/local-??????",
+      "arn:aws:secretsmanager:us-east-1:__ACCOUNT__:secret:jeffi/mobile/local-??????" ] },
+    { "Sid": "DevCredentialNamespace", "Effect": "Allow", "Action": ["secretsmanager:CreateSecret", "secretsmanager:GetSecretValue", "secretsmanager:PutSecretValue", "secretsmanager:DeleteSecret", "secretsmanager:RestoreSecret"], "Resource": "arn:aws:secretsmanager:us-east-1:__ACCOUNT__:secret:jeffi/dev/*" }
   ]
 }

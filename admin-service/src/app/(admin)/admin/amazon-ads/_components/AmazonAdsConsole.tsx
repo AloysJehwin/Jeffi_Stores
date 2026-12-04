@@ -3,7 +3,7 @@
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { RefreshCw, Unplug } from 'lucide-react'
+import { Pause, Play, RefreshCw, Unplug } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import ConnectionsGear, { NotConnectedState, type ConnectionState } from '@/components/admin/ConnectionsGear'
 import { ap } from '@/lib/shared/admin-path'
@@ -183,7 +183,7 @@ export default function AmazonAdsConsole() {
         <>
           <div className="flex items-center gap-3 flex-wrap">
             <RangePresets value={range} onChange={setRange} endOffset={1} />
-            <span className="flex-1 min-w-0 truncate text-xs text-foreground-muted">
+            <span className="flex-1 basis-40 min-w-0 truncate text-xs text-foreground-muted" title={`${status.profileName} (${status.countryCode})`}>
               {status.profileName} ({status.countryCode}) ·{' '}
               {status.connectedVia === 'manual' ? 'entered manually' : 'Amazon sign-in'}
             </span>
@@ -284,7 +284,7 @@ function ConnectPanel({
                 disabled={!canWrite || busy}
                 onClick={() => post({ profileId: p.profileId }, 'Amazon Ads connected. Use Sync now to pull campaigns.')}
               >
-                <span className="min-w-0 truncate">
+                <span className="min-w-0 truncate" title={p.name}>
                   {p.name}{' '}
                   <span className="text-xs text-foreground-muted">
                     ({p.countryCode}, {p.type})
@@ -314,8 +314,8 @@ function ConnectPanel({
             </a>
             {!envReady && (
               <p className="text-xs text-foreground-muted">
-                Sign-in needs {(status.oauth?.missing ?? []).join(', ')} on the platform, with redirect URI{' '}
-                <code className="break-all">{status.oauth?.redirectUri}</code>. Or enter your own app below.
+                Sign-in is not set up on this platform. Enter your own app below; its redirect URI is{' '}
+                <code className="break-all">{status.oauth?.redirectUri}</code>.
               </p>
             )}
           </div>
@@ -323,7 +323,7 @@ function ConnectPanel({
             <p className="text-xs font-medium text-foreground-secondary">
               Or enter by hand{needApp ? ' (your own Amazon Ads API app)' : ''}
             </p>
-            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            <div className="grid grid-cols-1 items-end gap-2 md:grid-cols-2">
               <label className="text-xs text-foreground-muted">
                 App Client ID{needApp ? '' : ' (optional, your own app)'}
                 <input
@@ -478,19 +478,20 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
                       key: 'act',
                       label: '',
                       render: (r: any) => (
-                        <button
-                          type="button"
-                          className="text-xs underline"
-                          onClick={() =>
-                            ask({
-                              action: 'campaign.state',
-                              campaignId: r.campaignId,
-                              state: r.state === 'ENABLED' ? 'PAUSED' : 'ENABLED',
-                            })
-                          }
-                        >
-                          {r.state === 'ENABLED' ? 'Pause' : 'Enable'}
-                        </button>
+                        <span className="flex justify-end">
+                          <IconButton
+                            icon={r.state === 'ENABLED' ? Pause : Play}
+                            label={r.state === 'ENABLED' ? 'Pause' : 'Enable'}
+                            size="sm"
+                            onClick={() =>
+                              ask({
+                                action: 'campaign.state',
+                                campaignId: r.campaignId,
+                                state: r.state === 'ENABLED' ? 'PAUSED' : 'ENABLED',
+                              })
+                            }
+                          />
+                        </span>
                       ),
                     },
                   ]
@@ -547,19 +548,20 @@ function Body({ tab, d, range, onChanged }: { tab: AadsTab; d: any; range: { fro
                       label: '',
                       render: (r: any) =>
                         r.negative ? null : (
-                          <button
-                            type="button"
-                            className="text-xs underline"
-                            onClick={() =>
-                              ask({
-                                action: 'keyword.state',
-                                keywordId: r.keywordId,
-                                state: r.state === 'ENABLED' ? 'PAUSED' : 'ENABLED',
-                              })
-                            }
-                          >
-                            {r.state === 'ENABLED' ? 'Pause' : 'Enable'}
-                          </button>
+                          <span className="flex justify-end">
+                            <IconButton
+                              icon={r.state === 'ENABLED' ? Pause : Play}
+                              label={r.state === 'ENABLED' ? 'Pause' : 'Enable'}
+                              size="sm"
+                              onClick={() =>
+                                ask({
+                                  action: 'keyword.state',
+                                  keywordId: r.keywordId,
+                                  state: r.state === 'ENABLED' ? 'PAUSED' : 'ENABLED',
+                                })
+                              }
+                            />
+                          </span>
                         ),
                     },
                   ]
@@ -717,9 +719,9 @@ function NumberEdit({
       </button>
     )
   return (
-    <span className="inline-flex gap-1">
+    <span className="inline-flex items-center gap-1">
       <input
-        className={`${inputCls} w-24 py-1`}
+        className={`${inputCls} !w-24`}
         type="number"
         min={0}
         value={v}

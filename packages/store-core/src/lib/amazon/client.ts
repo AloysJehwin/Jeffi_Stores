@@ -106,6 +106,8 @@ export async function spApiRequest(method: string, path: string, opts: SpApiOpti
     headers: {
       'x-amz-access-token': token,
       'Content-Type': 'application/json',
+      // SP-API asks every request to identify the app.
+      'User-Agent': process.env.AMAZON_SP_USER_AGENT || 'JeffiStores/1.0 (Language=JavaScript)',
     },
     ...(opts.body !== undefined ? { body: JSON.stringify(opts.body) } : {}),
   })
@@ -185,7 +187,7 @@ export async function getListingsItem(sku: string): Promise<any> {
 // Paginated read of our own listings (analog of GMC listProductStatuses).
 export async function searchListingsItems(
   pageToken?: string
-): Promise<{ items?: any[]; pagination?: { nextToken?: string } }> {
+): Promise<{ items?: any[]; numberOfResults?: number; pagination?: { nextToken?: string } }> {
   const creds = await resolveAmazonCreds()
   return spApiRequest('GET', `${LISTINGS_BASE}/${encodeURIComponent(creds.sellerId)}`, {
     query: {
@@ -332,7 +334,7 @@ export async function matchAsin(input: {
   const marketplaceId = await getMarketplaceId()
   const rawGtin = String(input.gtin || '').replace(/\D/g, '')
   if (rawGtin.length >= 12) {
-    const type = rawGtin.length === 12 ? 'UPC' : 'EAN'
+    const type = rawGtin.length === 12 ? 'UPC' : rawGtin.length === 14 ? 'GTIN' : 'EAN'
     const res = await searchCatalogItems({ identifiers: rawGtin, identifiersType: type })
     const hit = res.items?.[0]
     if (hit?.asin) return { ...toCatalogMatch(hit, marketplaceId), matchType: 'gtin' }

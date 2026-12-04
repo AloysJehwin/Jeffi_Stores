@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { LABEL_SIZES, LabelSpec, LabelSize } from '@/lib/documents/label-sizes'
-import { round2 } from '@/lib/catalog/gst'
+import { LABEL_SIZES, SHEET_STOCK, MM, type LabelSize } from '@/lib/documents/label-sizes'
+import type { LabelCodes } from '@/lib/documents/label-layout'
+import { CodesToggle, LabelPreview } from '@/components/admin/label-preview'
 import CopySku from '@/components/ui/CopySku'
 import { useToast } from '@/contexts/ToastContext'
 import { Download } from 'lucide-react'
@@ -30,571 +31,6 @@ interface Props {
   onClose: () => void
 }
 
-const BARS = [3, 1, 2, 1, 3, 1, 1, 2, 1, 2, 3, 1, 2, 1, 1, 2, 3, 1, 1, 2, 2, 1, 3, 1, 2, 1, 2, 1, 3, 1, 1]
-function Barcode({ w, h, text }: { w: number; h: number; text: string }) {
-  const total = BARS.reduce((s, b) => s + b, 0)
-  let cx = 0
-  return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ display: 'block' }}>
-      {BARS.map((bw, i) => {
-        const x = (cx / total) * w
-        const bwPx = (bw / total) * w
-        cx += bw
-        return i % 2 === 0 ? (
-          <rect key={i} x={x} y={0} width={Math.max(0.5, bwPx - 0.5)} height={h * 0.8} fill="#1a1a1a" />
-        ) : null
-      })}
-      <text
-        x={w / 2}
-        y={h * 0.98}
-        textAnchor="middle"
-        fontSize={Math.max(5, h * 0.17)}
-        fill="#333"
-        fontFamily="monospace"
-        dominantBaseline="auto"
-      >
-        {text.slice(0, 16)}
-      </text>
-    </svg>
-  )
-}
-
-const QR_CELLS = [
-  [1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1],
-  [1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1],
-  [1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1, 0, 0, 1],
-  [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 1, 0, 0, 1],
-  [1, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1],
-  [1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1],
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [1, 0, 1, 1, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1],
-  [0, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0],
-  [1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0],
-  [0, 0, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1],
-  [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0],
-  [1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1],
-  [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0],
-  [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0, 1],
-  [1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0],
-  [1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1],
-  [1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1],
-]
-function QR({ size }: { size: number }) {
-  const cols = QR_CELLS[0].length
-  const cs = size / cols
-  return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ display: 'block' }}>
-      <rect width={size} height={size} fill="white" />
-      {QR_CELLS.flatMap((row, ri) =>
-        row.map((c, ci) =>
-          c ? <rect key={`${ri}-${ci}`} x={ci * cs} y={ri * cs} width={cs} height={cs} fill="#111" /> : null
-        )
-      )}
-    </svg>
-  )
-}
-
-const WarnFlame = () => (
-  <svg
-    viewBox="0 0 10 14"
-    fill="currentColor"
-    style={{ width: '0.7em', height: '0.95em', display: 'inline', verticalAlign: 'middle', marginRight: '0.2em' }}
-  >
-    <path d="M5 0C5 0 2 4 2 7a3 3 0 006 0c0-.5-.1-1-.25-1.4.5.8.75 1.7.75 2.9a4 4 0 01-8 0C.5 5 5 0 5 0zm0 3C4.3 4.5 3.5 6 3.5 7.5a1.5 1.5 0 003 0C6.5 6.3 5.8 4.8 5 3z" />
-  </svg>
-)
-const WarnTriangle = () => (
-  <svg
-    viewBox="0 0 12 12"
-    fill="currentColor"
-    style={{ width: '0.7em', height: '0.7em', display: 'inline', verticalAlign: 'middle', marginRight: '0.2em' }}
-  >
-    <path d="M6 1L11.5 11H.5L6 1zm0 2.5L2.2 10h7.6L6 3.5zM5.4 6h1.2v2.5H5.4V6zm0 3h1.2v1.2H5.4V9z" />
-  </svg>
-)
-const WarnDiamond = () => (
-  <svg
-    viewBox="0 0 12 12"
-    fill="currentColor"
-    style={{ width: '0.7em', height: '0.7em', display: 'inline', verticalAlign: 'middle', marginRight: '0.2em' }}
-  >
-    <path d="M6 .5L11.5 6 6 11.5.5 6 6 .5zm0 2L2.5 6l1.8 1.8L5.5 6l1.5 2 1-2 .8 1.8L10.5 6 6 2.5z" />
-  </svg>
-)
-
-function WarningIcons({
-  entry,
-  size,
-  barH,
-  pad,
-}: {
-  entry: LabelEntry | null
-  size: number
-  barH: number
-  pad: number
-}) {
-  if (!entry) return null
-  const badges: { key: string; label: string; color: string; bg: string; Icon: () => JSX.Element }[] = []
-  if (entry.flammable)
-    badges.push({ key: 'flammable', label: 'FLAMMABLE', color: '#fff', bg: '#c0392b', Icon: WarnFlame })
-  if (entry.hazardous)
-    badges.push({ key: 'hazardous', label: 'HAZARDOUS', color: '#fff', bg: '#e67e22', Icon: WarnTriangle })
-  if (entry.fragile) badges.push({ key: 'fragile', label: 'FRAGILE', color: '#fff', bg: '#2980b9', Icon: WarnDiamond })
-  if (badges.length === 0) return null
-  const fs = Math.max(5, Math.round(size * 0.55))
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        bottom: barH + pad + 2,
-        right: pad,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'flex-end',
-        gap: 2,
-      }}
-    >
-      {badges.map(({ key, label, color, bg, Icon }) => (
-        <div
-          key={key}
-          style={{
-            background: bg,
-            color,
-            fontSize: fs,
-            fontWeight: 700,
-            fontFamily: 'Helvetica, Arial, sans-serif',
-            padding: `1px ${Math.round(fs * 0.6)}px`,
-            borderRadius: 2,
-            lineHeight: 1.4,
-            whiteSpace: 'nowrap',
-            letterSpacing: '0.02em',
-            display: 'flex',
-            alignItems: 'center',
-          }}
-        >
-          <Icon />
-          {label}
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function LabelPreview({
-  spec,
-  entry,
-  scale,
-  showPrice,
-}: {
-  spec: LabelSpec
-  entry: LabelEntry | null
-  scale: number
-  showPrice: boolean
-}) {
-  const w = Math.round(spec.widthPt * scale)
-  const h = Math.round(spec.heightPt * scale)
-  const pad = Math.max(3, Math.round(2.5 * scale))
-  const barH = Math.round(h * 0.22)
-
-  const name = entry?.name || 'Product Name'
-  const variantName = entry?.variant_name || null
-  const sku = entry?.sku || 'SKU-001'
-  const brand = entry?.brand_name || null
-  const incGst = entry && entry.base_price ? round2(Number(entry.base_price)) : null
-  const mrpInc = entry?.mrp && entry.mrp > 0 ? round2(Number(entry.mrp)) : null
-  const gstPct = entry?.gst_percentage ?? 0
-  const exGstDisplay = incGst && gstPct > 0 && entry?.price_ex_gst ? round2(Number(entry.price_ex_gst)) : null
-  const showMrp = mrpInc && incGst && mrpInc !== incGst
-
-  const nameFs = Math.round(8 * scale)
-  const smallFs = Math.round(5.5 * scale)
-  const priceFs = Math.round(10 * scale)
-
-  const base: React.CSSProperties = {
-    width: w,
-    height: h,
-    position: 'relative',
-    overflow: 'hidden',
-    background: '#fff',
-    border: '1px solid #d1d5db',
-    borderRadius: 2,
-    boxSizing: 'border-box',
-    fontFamily: 'Helvetica, Arial, sans-serif',
-    flexShrink: 0,
-  }
-
-  if (spec.size === '30x20') {
-    const fs = Math.round(5 * scale)
-    const vfs = Math.round(4.5 * scale)
-    return (
-      <div style={base}>
-        <div style={{ position: 'absolute', top: pad, left: pad, right: pad, bottom: barH + pad, overflow: 'hidden' }}>
-          <div
-            style={{
-              fontSize: fs,
-              fontWeight: 700,
-              lineHeight: 1.2,
-              color: '#111',
-              overflow: 'hidden',
-              whiteSpace: 'nowrap',
-              textOverflow: 'ellipsis',
-            }}
-          >
-            {name}
-          </div>
-          {variantName && (
-            <div
-              style={{
-                fontSize: vfs,
-                color: '#555',
-                marginTop: 1,
-                overflow: 'hidden',
-                whiteSpace: 'nowrap',
-                textOverflow: 'ellipsis',
-              }}
-            >
-              {variantName}
-            </div>
-          )}
-          {showPrice && incGst && (
-            <div style={{ marginTop: 1, fontSize: fs, fontWeight: 700, color: '#c0392b', lineHeight: 1 }}>
-              Rs. {incGst.toFixed(2)}
-            </div>
-          )}
-        </div>
-        <div style={{ position: 'absolute', bottom: pad, left: pad, right: pad }}>
-          <Barcode w={w - pad * 2} h={barH} text={sku} />
-        </div>
-        <WarningIcons entry={entry} size={Math.round(16 * scale)} barH={barH} pad={pad} />
-      </div>
-    )
-  }
-
-  if (spec.size === '80x20') {
-    const fs = Math.round(7 * scale)
-    const vfs = Math.round(6 * scale)
-    const pfs = Math.round(6.5 * scale)
-    const efs = Math.round(4.5 * scale)
-    return (
-      <div style={base}>
-        <div
-          style={{
-            position: 'absolute',
-            top: pad,
-            left: pad,
-            right: pad,
-            bottom: barH + pad,
-            overflow: 'hidden',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-          }}
-        >
-          <div
-            style={{
-              fontSize: fs,
-              fontWeight: 700,
-              color: '#111',
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              lineHeight: 1.2,
-            }}
-          >
-            {name}
-          </div>
-          {variantName && (
-            <div
-              style={{
-                fontSize: vfs,
-                color: '#555',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                lineHeight: 1.2,
-              }}
-            >
-              {variantName}
-            </div>
-          )}
-          {showPrice && incGst && (
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: Math.round(3 * scale), flexWrap: 'wrap' }}>
-              {showMrp && (
-                <span style={{ fontSize: efs, color: '#aaa', textDecoration: 'line-through' }}>
-                  Rs. {mrpInc!.toFixed(2)}
-                </span>
-              )}
-              <span style={{ fontSize: pfs, fontWeight: 700, color: '#c0392b' }}>Rs. {incGst.toFixed(2)}</span>
-              {gstPct > 0 && (
-                <span style={{ fontSize: efs, color: '#888' }}>ex.GST Rs. {exGstDisplay!.toFixed(2)}</span>
-              )}
-            </div>
-          )}
-        </div>
-        <div style={{ position: 'absolute', bottom: pad, left: pad, right: pad }}>
-          <Barcode w={w - pad * 2} h={barH} text={sku} />
-        </div>
-        <WarningIcons entry={entry} size={Math.round(16 * scale)} barH={barH} pad={pad} />
-      </div>
-    )
-  }
-
-  if (spec.size === '30x50') {
-    return (
-      <div style={base}>
-        <div
-          style={{ position: 'absolute', top: pad, left: pad, right: pad, bottom: barH + pad + 12, overflow: 'hidden' }}
-        >
-          <div
-            style={{
-              fontSize: nameFs,
-              fontWeight: 700,
-              lineHeight: 1.3,
-              color: '#111',
-              overflow: 'hidden',
-              display: '-webkit-box',
-              WebkitLineClamp: variantName ? 2 : 3,
-              WebkitBoxOrient: 'vertical' as any,
-            }}
-          >
-            {name}
-          </div>
-          {variantName && (
-            <div
-              style={{
-                fontSize: smallFs,
-                color: '#333',
-                marginTop: 1,
-                overflow: 'hidden',
-                whiteSpace: 'nowrap',
-                textOverflow: 'ellipsis',
-              }}
-            >
-              {variantName}
-            </div>
-          )}
-          {showPrice && incGst && (
-            <div style={{ marginTop: 2 }}>
-              {showMrp && (
-                <div style={{ fontSize: smallFs * 0.85, color: '#aaa', textDecoration: 'line-through', lineHeight: 1 }}>
-                  Rs. {mrpInc!.toFixed(2)}
-                </div>
-              )}
-              <div style={{ fontSize: priceFs * 0.9, fontWeight: 700, color: '#c0392b', lineHeight: 1 }}>
-                Rs. {incGst.toFixed(2)}
-              </div>
-              {gstPct > 0 && (
-                <div style={{ fontSize: smallFs * 0.85 - 1, color: '#888', lineHeight: 1 }}>
-                  ex. GST Rs. {exGstDisplay!.toFixed(2)}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-        <div
-          style={{
-            position: 'absolute',
-            bottom: barH + pad + 1,
-            left: pad,
-            right: pad,
-            fontSize: smallFs * 0.85,
-            color: '#777',
-            overflow: 'hidden',
-            whiteSpace: 'nowrap',
-            textOverflow: 'ellipsis',
-          }}
-        >
-          {sku}
-        </div>
-        <div style={{ position: 'absolute', bottom: pad, left: pad, right: pad }}>
-          <Barcode w={w - pad * 2} h={barH} text={sku} />
-        </div>
-        <WarningIcons entry={entry} size={Math.round(18 * scale)} barH={barH} pad={pad} />
-      </div>
-    )
-  }
-
-  if (spec.size === '40x60') {
-    const qrSize = Math.round(Math.min(w, h) * 0.27)
-    return (
-      <div style={base}>
-        <div style={{ position: 'absolute', top: pad, right: pad }}>
-          <QR size={qrSize} />
-        </div>
-        <div
-          style={{
-            position: 'absolute',
-            top: pad,
-            left: pad,
-            right: qrSize + pad * 2 + 2,
-            bottom: barH + pad,
-            overflow: 'hidden',
-          }}
-        >
-          <div
-            style={{
-              fontSize: nameFs,
-              fontWeight: 700,
-              lineHeight: 1.25,
-              color: '#111',
-              overflow: 'hidden',
-              display: '-webkit-box',
-              WebkitLineClamp: variantName ? 1 : 2,
-              WebkitBoxOrient: 'vertical' as any,
-            }}
-          >
-            {name}
-          </div>
-          {variantName && (
-            <div
-              style={{
-                fontSize: smallFs,
-                color: '#333',
-                marginTop: 1,
-                overflow: 'hidden',
-                whiteSpace: 'nowrap',
-                textOverflow: 'ellipsis',
-              }}
-            >
-              {variantName}
-            </div>
-          )}
-          <div style={{ fontSize: smallFs * 0.9, color: '#666', marginTop: 2 }}>SKU: {sku}</div>
-          {showPrice && incGst && (
-            <div style={{ marginTop: 3 }}>
-              {showMrp && (
-                <div style={{ fontSize: smallFs * 0.85, color: '#aaa', textDecoration: 'line-through', lineHeight: 1 }}>
-                  Rs. {mrpInc!.toFixed(2)}
-                </div>
-              )}
-              <div style={{ fontSize: priceFs * 0.9, fontWeight: 700, color: '#c0392b', lineHeight: 1 }}>
-                Rs. {incGst.toFixed(2)}
-              </div>
-              {gstPct > 0 && (
-                <div style={{ fontSize: smallFs * 0.85 - 1, color: '#888', lineHeight: 1 }}>
-                  ex. GST Rs. {exGstDisplay!.toFixed(2)}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-        <div style={{ position: 'absolute', bottom: pad, left: pad, right: pad }}>
-          <Barcode w={w - pad * 2} h={barH} text={sku} />
-        </div>
-        <WarningIcons entry={entry} size={Math.round(18 * scale)} barH={barH} pad={pad} />
-      </div>
-    )
-  }
-
-  if (spec.size === '50x50') {
-    const qrSize = Math.round(w * 0.29)
-    const gapQ = Math.round(pad * 0.7)
-    const rightX = pad + qrSize + gapQ
-    const rightW = w - rightX - pad
-    const contentH = h - barH - pad * 2 - 6
-    const skuRowH = Math.round(smallFs * 0.85) + 3
-    const infoH = contentH - skuRowH
-    return (
-      <div style={base}>
-        <div
-          style={{
-            position: 'absolute',
-            top: pad,
-            left: pad,
-            width: qrSize,
-            height: Math.min(qrSize, infoH),
-            overflow: 'hidden',
-          }}
-        >
-          <QR size={qrSize} />
-        </div>
-        <div style={{ position: 'absolute', top: pad, left: rightX, width: rightW, height: infoH, overflow: 'hidden' }}>
-          <div
-            style={{
-              fontSize: nameFs,
-              fontWeight: 700,
-              lineHeight: 1.25,
-              color: '#111',
-              overflow: 'hidden',
-              display: '-webkit-box',
-              WebkitLineClamp: variantName ? 1 : 2,
-              WebkitBoxOrient: 'vertical' as any,
-            }}
-          >
-            {name}
-          </div>
-          {variantName && (
-            <div
-              style={{
-                fontSize: smallFs,
-                color: '#333',
-                marginTop: 1,
-                overflow: 'hidden',
-                whiteSpace: 'nowrap',
-                textOverflow: 'ellipsis',
-              }}
-            >
-              {variantName}
-            </div>
-          )}
-          {brand && (
-            <div
-              style={{
-                fontSize: Math.round(smallFs * 0.85),
-                color: '#888',
-                marginTop: 1,
-                overflow: 'hidden',
-                whiteSpace: 'nowrap',
-                textOverflow: 'ellipsis',
-              }}
-            >
-              {brand}
-            </div>
-          )}
-          {showPrice && incGst && (
-            <div style={{ marginTop: 3 }}>
-              {showMrp && (
-                <div style={{ fontSize: smallFs * 0.9, color: '#aaa', textDecoration: 'line-through', lineHeight: 1 }}>
-                  Rs. {mrpInc!.toFixed(2)}
-                </div>
-              )}
-              <div style={{ fontSize: priceFs, fontWeight: 700, color: '#c0392b', lineHeight: 1 }}>
-                Rs. {incGst.toFixed(2)}
-              </div>
-              {gstPct > 0 && (
-                <div style={{ fontSize: smallFs * 0.9, color: '#888', lineHeight: 1 }}>
-                  ex. GST Rs. {exGstDisplay!.toFixed(2)}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-        <div
-          style={{
-            position: 'absolute',
-            bottom: barH + pad + 1,
-            left: pad,
-            right: pad,
-            fontSize: Math.round(smallFs * 0.85),
-            color: '#666',
-            overflow: 'hidden',
-            whiteSpace: 'nowrap',
-            textOverflow: 'ellipsis',
-          }}
-        >
-          SKU: {sku}
-        </div>
-        <div style={{ position: 'absolute', bottom: pad, left: pad, right: pad }}>
-          <Barcode w={w - pad * 2} h={barH} text={sku} />
-        </div>
-        <WarningIcons entry={entry} size={Math.round(18 * scale)} barH={barH} pad={pad} />
-      </div>
-    )
-  }
-
-  return null
-}
-
 export default function ProductLabelModal({ product, onClose }: Props) {
   const [entries, setEntries] = useState<LabelEntry[]>([])
   const [loading, setLoading] = useState(false)
@@ -607,12 +43,16 @@ export default function ProductLabelModal({ product, onClose }: Props) {
   const [error, setError] = useState('')
   const [modalSize, setModalSize] = useState<'sm' | 'md' | 'lg'>('md')
   const [showPrice, setShowPrice] = useState(false)
+  const [codes, setCodes] = useState<LabelCodes>('both')
   const { showToast } = useToast()
 
   const spec = LABEL_SIZES.find(s => s.size === size)!
 
-  const PREV_MAX = 180
-  const previewScale = Math.min(PREV_MAX / spec.widthPt, PREV_MAX / spec.heightPt)
+  const stock = outputMode === 'sheet' ? SHEET_STOCK[size] : undefined
+  const widthMm = stock?.labelW ?? spec.widthMm
+  const heightMm = stock?.labelH ?? spec.heightMm
+  // Wide enough for text to stay readable, narrow enough for a phone.
+  const previewScale = Math.min(220 / (widthMm * MM), 200 / (heightMm * MM))
 
   const previewEntry = previewId
     ? (entries.find(e => e.id === previewId) ?? null)
@@ -665,7 +105,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
       const res = await fetch('/api/admin/labels', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ product_ids: ids, size, copies, sheet: outputMode === 'sheet', showPrice }),
+        body: JSON.stringify({ product_ids: ids, size, copies, sheet: outputMode === 'sheet', showPrice, codes }),
       })
       if (!res.ok) {
         const d = await res.json()
@@ -746,7 +186,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
         <div className="overflow-y-auto flex-1 p-5 space-y-5">
           <div>
             <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">Label Size</p>
-            <div className="grid grid-cols-5 gap-1.5">
+            <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
               {LABEL_SIZES.map(s => (
                 <button
                   key={s.size}
@@ -765,7 +205,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
                       <div className="flex items-center justify-center h-7 w-full">
                         <div
                           style={{ width: rW, height: rH }}
-                          className={`border-2 rounded-sm ${size === s.size ? 'border-accent-500 bg-accent-500/15' : 'border-border-strong'}`}
+                          className={`border-2 rounded-sm ${size === s.size ? 'border-accent-500 bg-accent-500/15' : 'border-border-secondary'}`}
                         />
                       </div>
                     )
@@ -816,7 +256,16 @@ export default function ProductLabelModal({ product, onClose }: Props) {
               <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">
                 Print Price
               </p>
-              <Toggle id="label-show-price" size="sm" checked={showPrice} onChange={setShowPrice} label={showPrice ? 'On' : 'Off'} />
+              <div className="flex h-control-sm items-center">
+                <Toggle id="label-show-price" size="sm" checked={showPrice} onChange={setShowPrice} label={showPrice ? 'On' : 'Off'} />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">Codes</p>
+            <div className="flex">
+              <CodesToggle value={codes} onChange={setCodes} />
             </div>
           </div>
 
@@ -866,9 +315,9 @@ export default function ProductLabelModal({ product, onClose }: Props) {
                       />
                       <div className="flex-1 min-w-0">
                         {e.variant_name ? (
-                          <div className="text-sm font-medium text-foreground truncate">{e.variant_name}</div>
+                          <div className="text-sm font-medium text-foreground truncate" title={e.variant_name}>{e.variant_name}</div>
                         ) : (
-                          <div className="text-sm font-medium text-foreground truncate">{e.name}</div>
+                          <div className="text-sm font-medium text-foreground truncate" title={e.name}>{e.name}</div>
                         )}
                         <div className="text-xs text-foreground-muted">
                           <span className="inline-flex items-center gap-1">
@@ -886,23 +335,34 @@ export default function ProductLabelModal({ product, onClose }: Props) {
               )}
             </div>
 
-            <div className="shrink-0 flex flex-col items-center gap-2">
+            <div className="flex min-w-0 flex-col items-center gap-2 sm:shrink-0">
               <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide self-start">
                 Preview
               </p>
-              <div className="bg-surface-secondary rounded-xl p-2 flex items-center justify-center min-w-[140px] min-h-[100px]">
-                {spec && <LabelPreview spec={spec} entry={previewEntry} scale={previewScale} showPrice={showPrice} />}
+              <div className="flex min-h-[100px] min-w-[140px] max-w-full items-center justify-center rounded-xl bg-surface-secondary p-2">
+                <LabelPreview
+                  size={spec}
+                  product={previewEntry}
+                  scale={previewScale}
+                  showPrice={showPrice}
+                  codes={codes}
+                  sheet={outputMode === 'sheet'}
+                />
               </div>
               <p className="text-[10px] text-foreground-muted text-center">
-                {spec.widthMm} × {spec.heightMm} mm
+                {widthMm} × {heightMm} mm
               </p>
               {previewEntry && (
-                <p className="text-[10px] text-foreground-muted text-center max-w-[160px] truncate">
+                <p className="text-[10px] text-foreground-muted text-center max-w-[160px] truncate" title={previewEntry.variant_name || previewEntry.name}>
                   {previewEntry.variant_name || previewEntry.name}
                 </p>
               )}
             </div>
           </div>
+
+          <p className="text-[11px] text-foreground-muted">
+            {stock ? `Sheet stock: ${stock.name}. ` : ''}Print at actual size (100%), not fit to page.
+          </p>
 
           {error && (
             <div className="bg-red-500/5 border border-red-500/40 rounded-lg px-3 py-2 text-xs text-red-700 dark:text-red-400">

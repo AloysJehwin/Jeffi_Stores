@@ -30,6 +30,7 @@ vi.mock('@/lib/amazon/client', () => ({
   validateListingsItem: vi.fn(),
   deleteListingsItem: vi.fn(),
   matchAsin: vi.fn(),
+  getListingsRestrictions: vi.fn(),
   AMAZON_PUSH_DISABLED: false,
   getSellerId: vi.fn().mockResolvedValue('SELLER-123'),
   getMarketplaceId: vi.fn().mockResolvedValue('A21TJRUUN4KGV'),
@@ -93,6 +94,7 @@ describe('amazon/sync', () => {
       createListing({ requirements: 'LISTING_OFFER_ONLY', attributes: { merchant_suggested_asin: [{ value: asin }] } })
     )
     mockPut.mockResolvedValue({} as any)
+    vi.mocked(client.getListingsRestrictions).mockResolvedValue({ restrictions: [] })
   })
 
   describe('syncAllProductsToAmazon', () => {

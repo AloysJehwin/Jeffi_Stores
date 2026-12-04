@@ -4,10 +4,11 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
 import { createPortal } from 'react-dom'
-import { LabelSpec, LabelSize } from '@/lib/documents/label-sizes'
+import { LabelSpec, LabelSize, MM, SHEET_STOCK } from '@/lib/documents/label-sizes'
+import { barcodeFits, type LabelCodes } from '@/lib/documents/label-layout'
 import AdminSelect, { SelectOption } from '@/components/admin/AdminSelect'
 import BatchSerialLabels from '@/components/admin/BatchSerialLabels'
-import { LabelPreview, fmtPrice, type PreviewProduct } from '@/components/admin/label-preview'
+import { CodesToggle, LabelPreview, fmtPrice, previewActionUrl, type PreviewProduct } from '@/components/admin/label-preview'
 import CopySku from '@/components/ui/CopySku'
 import { Tabs } from '@/components/admin/channels/ui'
 import { Sk } from '@/components/admin/kit/skeleton'
@@ -57,6 +58,9 @@ interface ProductResult {
   gst_percentage: number
   brand_name: string | null
   gtin: string | null
+  fragile?: boolean | null
+  hazardous?: boolean | null
+  flammable?: boolean | null
 }
 
 interface SelectedProduct extends ProductResult {
@@ -108,6 +112,8 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
   const setError = useCallback((m: string) => m && toast.error(m), [toast])
   const [showPrice, setShowPrice] = useState(false)
   const [qrAction, setQrAction] = useState(false)
+  const [codes, setCodes] = useState<LabelCodes>('both')
+  const actionOn = qrAction && codes !== 'barcode'
   const debounceRef = useRef<NodeJS.Timeout | null>(null)
 
   const [taItems, setTaItems] = useState<{ id: string; label: string; sublabel?: string }[]>([])
@@ -127,9 +133,13 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
 
   const PREVIEW_MAX_W = 200
   const PREVIEW_MAX_H = 240
-  const previewScale = Math.min(PREVIEW_MAX_W / activeSize.widthPt, PREVIEW_MAX_H / activeSize.heightPt)
-  const previewW = Math.round(activeSize.widthPt * previewScale)
-  const previewH = Math.round(activeSize.heightPt * previewScale)
+  // A sheet label is the size of the die-cut stock, not of the thermal roll.
+  const stock = outputMode === 'sheet' ? SHEET_STOCK[activeSize.size] : null
+  const labelWmm = stock?.labelW ?? activeSize.widthMm
+  const labelHmm = stock?.labelH ?? activeSize.heightMm
+  const previewScale = Math.min(PREVIEW_MAX_W / (labelWmm * MM), PREVIEW_MAX_H / (labelHmm * MM))
+  const previewW = Math.round(labelWmm * MM * previewScale)
+  const previewH = Math.round(labelHmm * MM * previewScale)
 
   const search = useCallback(async (q: string, catId: string) => {
     setSearching(true)
@@ -233,7 +243,8 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
           copies: 1,
           sheet: outputMode === 'sheet',
           showPrice,
-          qrAction,
+          qrAction: actionOn,
+          codes,
         }),
       })
       if (!res.ok) {
@@ -257,6 +268,8 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
   const totalLabels = selectedProducts.reduce((sum, p) => sum + p.copies, 0) * copies
   const safePreviewIdx = Math.min(previewIndex, Math.max(0, selectedProducts.length - 1))
   const previewProduct = selectedProducts.length > 0 ? selectedProducts[safePreviewIdx] : searchResults[0] || null
+  const noBarcodeCount =
+    codes === 'qr' ? 0 : selectedProducts.filter(p => p.sku && !barcodeFits(p.sku, labelWmm, labelHmm, stock?.pad)).length
 
   const RULER_LEFT = 28 // px reserved for y-axis ruler
 
@@ -277,12 +290,12 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
       {labelTab === 'serial' && <BatchSerialLabels mode="serial" labelSizes={labelSizes} />}
 
       {labelTab === 'product' && (
-        <div className="flex flex-col lg:flex-row gap-6 sm:items-start">
+        <div className="flex flex-col lg:flex-row gap-6 lg:items-start">
           {/* ── Left panel ── */}
           <div className="flex-1 min-w-0 space-y-4">
             {/* Size selector */}
-            <div className="bg-surface-elevated border border-border-default rounded-xl p-4">
-              <h2 className="text-sm font-semibold text-foreground mb-3">Label Size</h2>
+            <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">Label Size</h2>
               <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                 {labelSizes
                   .filter(spec => spec.size !== 'shelf-card')
@@ -325,8 +338,9 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
             </div>
 
             {/* Output + copies */}
-            <div className="bg-surface-elevated border border-border-default rounded-xl p-4 flex flex-wrap items-center gap-3">
+            <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 flex flex-wrap items-center gap-3">
               <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+                <CodesToggle value={codes} onChange={setCodes} />
                 <div className="flex items-center gap-2">
                   {(['thermal', 'sheet'] as const).map(m => (
                     <button
@@ -361,10 +375,11 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                 <button
                   type="button"
                   onClick={() => setQrAction(v => !v)}
+                  disabled={codes === 'barcode'}
                   title="QR opens quick actions when scanned"
-                  className={`px-3 h-control-sm rounded-lg text-sm font-medium border transition-colors ${qrAction ? 'border-amber-500 bg-amber-500/5 text-amber-600 dark:text-amber-400' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
+                  className={`px-3 h-control-sm rounded-lg text-sm font-medium border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${actionOn ? 'border-amber-500 bg-amber-500/5 text-amber-600 dark:text-amber-400' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
                 >
-                  QR Action: {qrAction ? 'On' : 'Off'}
+                  QR Action: {actionOn ? 'On' : 'Off'}
                 </button>
               </div>
               <button
@@ -379,11 +394,18 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                     ? 'Select products to download'
                     : `Download PDF — ${totalLabels} label${totalLabels !== 1 ? 's' : ''}`}
               </button>
+              {noBarcodeCount > 0 && (
+                <p className="w-full text-xs text-amber-700 dark:text-amber-400">
+                  {noBarcodeCount} of {selectedProducts.length} selected{' '}
+                  {noBarcodeCount === 1 ? 'item has an SKU' : 'items have SKUs'} too long for a barcode on this size. Use a
+                  wider label, or scan the QR code printed instead.
+                </p>
+              )}
             </div>
 
             {/* Category filter + product search */}
-            <div className="bg-surface-elevated border border-border-default rounded-xl p-4">
-              <h2 className="text-sm font-semibold text-foreground mb-3">Select Products &amp; Variants</h2>
+            <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">Select Products &amp; Variants</h2>
 
               {/* Category filters */}
               <div className="flex gap-2 mb-3">
@@ -455,7 +477,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                   className="w-full px-3 h-control-sm pl-9 rounded-lg border border-border-default bg-surface-secondary text-foreground text-sm placeholder:text-foreground-muted"
                 />
                 <svg
-                  className="absolute left-3 top-2.5 w-4 h-4 text-foreground-muted"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -495,11 +517,11 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                               idx === taIndex ? 'bg-amber-500/5' : 'hover:bg-surface-secondary'
                             } ${isSelected ? 'opacity-60' : ''}`}
                           >
-                            <span className="font-medium text-foreground truncate">
+                            <span className="font-medium text-foreground truncate" title={item.label}>
                               <Highlight text={item.label} query={query} />
                             </span>
                             {item.sublabel && (
-                              <span className="text-xs text-foreground-muted truncate">{item.sublabel}</span>
+                              <span className="text-xs text-foreground-muted truncate" title={item.sublabel}>{item.sublabel}</span>
                             )}
                           </button>
                         )
@@ -542,9 +564,9 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                           className="w-4 h-4 flex-shrink-0 accent-orange-500"
                         />
                         <div className="flex-1 min-w-0">
-                          <div className="text-sm font-medium text-foreground truncate leading-tight">{p.name}</div>
+                          <div className="text-sm font-medium text-foreground truncate leading-tight" title={p.name}>{p.name}</div>
                           {p.variant_name && (
-                            <div className="text-xs text-foreground-secondary truncate">{p.variant_name}</div>
+                            <div className="text-xs text-foreground-secondary truncate" title={p.variant_name}>{p.variant_name}</div>
                           )}
                           <div className="text-xs text-foreground-muted [overflow-wrap:anywhere]">
                             <span className="inline-flex items-center gap-1">
@@ -555,7 +577,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                           </div>
                         </div>
                         {displayPrice && (
-                          <div className="text-xs font-medium text-foreground-secondary shrink-0">{displayPrice}</div>
+                          <div className="text-xs font-medium tabular-nums text-foreground-secondary shrink-0">{displayPrice}</div>
                         )}
                       </label>
                     )
@@ -565,9 +587,9 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
 
             {/* Selected basket */}
             {selectedProducts.length > 0 && (
-              <div className="bg-surface-elevated border border-border-default rounded-xl p-4">
+              <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
                 <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-sm font-semibold text-foreground">
+                  <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">
                     Selected — {selectedProducts.length} item{selectedProducts.length !== 1 ? 's' : ''}
                   </h2>
                   <button
@@ -589,7 +611,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                       onClick={() => setPreviewIndex(idx)}
                     >
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium text-foreground truncate leading-tight">{p.name}</div>
+                        <div className="text-sm font-medium text-foreground truncate leading-tight" title={p.name}>{p.name}</div>
                         {p.variant_name && <div className="text-xs text-foreground-secondary">{p.variant_name}</div>}
                         <div className="text-xs text-foreground-muted [overflow-wrap:anywhere]">
                           <span className="inline-flex items-center gap-1">
@@ -605,7 +627,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                             e.stopPropagation()
                             updateProductCopies(p.id, p.copies - 1)
                           }}
-                          className="w-6 h-6 flex items-center justify-center rounded border border-border-default bg-surface-primary text-foreground-secondary hover:bg-surface-secondary transition-colors text-sm font-medium"
+                          className="w-6 h-6 flex items-center justify-center rounded border border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary transition-colors text-sm font-medium"
                         >
                           −
                         </button>
@@ -617,7 +639,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                             e.stopPropagation()
                             updateProductCopies(p.id, p.copies + 1)
                           }}
-                          className="w-6 h-6 flex items-center justify-center rounded border border-border-default bg-surface-primary text-foreground-secondary hover:bg-surface-secondary transition-colors text-sm font-medium"
+                          className="w-6 h-6 flex items-center justify-center rounded border border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary transition-colors text-sm font-medium"
                         >
                           +
                         </button>
@@ -643,13 +665,13 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
 
           {/* ── Right panel — preview ── */}
           <div className="w-full lg:w-72 shrink-0 admin-sticky-pane">
-            <div className="bg-surface-elevated border border-border-default rounded-xl p-4">
+            <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
               <div className="flex items-center justify-between mb-1">
-                <h2 className="text-sm font-semibold text-foreground">Preview</h2>
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Preview</h2>
                 <span className="text-xs text-foreground-muted">{activeSize.label}</span>
               </div>
               <p className="text-xs text-foreground-muted mb-3">
-                {activeSize.widthMm} × {activeSize.heightMm} mm
+                {labelWmm} × {labelHmm} mm
               </p>
 
               {/* Preview box — ruler + label */}
@@ -676,7 +698,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      {activeSize.heightMm} mm
+                      {labelHmm} mm
                     </span>
                   </div>
 
@@ -687,6 +709,13 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                       product={previewProduct}
                       scale={previewScale}
                       showPrice={showPrice}
+                      codes={codes}
+                      qrUrl={
+                        actionOn && previewProduct
+                          ? previewActionUrl(previewProduct.product_id, previewProduct.variant_id)
+                          : undefined
+                      }
+                      sheet={outputMode === 'sheet'}
                     />
                     <div
                       style={{
@@ -697,7 +726,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                         userSelect: 'none',
                       }}
                     >
-                      ←── {activeSize.widthMm} mm ──→
+                      ←── {labelWmm} mm ──→
                     </div>
                   </div>
                 </div>
@@ -727,7 +756,10 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
               )}
 
               {previewProduct ? (
-                <p className="text-xs text-foreground-muted text-center mt-2 truncate">
+                <p
+                  className="text-xs text-foreground-muted text-center mt-2 truncate"
+                  title={`${previewProduct.name}${previewProduct.variant_name ? ` — ${previewProduct.variant_name}` : ''}`}
+                >
                   {previewProduct.name}
                   {previewProduct.variant_name ? ` — ${previewProduct.variant_name}` : ''}
                 </p>
@@ -749,6 +781,9 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                   </div>
                 ))}
               </div>
+              <p className="mt-3 text-[11px] text-foreground-muted">
+                {stock ? `Sheet stock: ${stock.name}. ` : ''}Print at actual size (100%), not fit to page.
+              </p>
             </div>
           </div>
         </div>

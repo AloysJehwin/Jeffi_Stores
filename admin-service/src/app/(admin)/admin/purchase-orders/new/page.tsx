@@ -863,8 +863,8 @@ export default function NewPOPage() {
             </FormSection>
           </LockedFieldset>
 
-          <LockedFieldset readOnly={lock.readOnly} className="bg-surface-elevated rounded-xl border border-border-default p-5 space-y-4">
-            <div className="flex items-center justify-between">
+          <LockedFieldset readOnly={lock.readOnly} className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Line Items</h2>
               <div className="flex items-center gap-3">
                 <button
@@ -932,7 +932,7 @@ export default function NewPOPage() {
                         {hasProduct ? (
                           <div className="flex items-center justify-between gap-2 px-3 py-2 bg-surface-secondary rounded-lg border border-border-default">
                             <div className="flex-1 min-w-0">
-                              <p className="text-sm font-medium text-foreground truncate">{it.product_name}</p>
+                              <p className="text-sm font-medium text-foreground truncate" title={it.product_name}>{it.product_name}</p>
                               {it.sku && (
                                 <p className="text-xs text-foreground-muted mt-0.5 font-mono inline-flex items-center gap-1">
                                   {it.sku}
@@ -1252,7 +1252,7 @@ export default function NewPOPage() {
                               </div>
 
                               {perPc > 0 && (
-                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-border-default text-xs">
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-border-default text-xs tabular-nums">
                                   <div className="text-center p-2 bg-surface rounded-lg border border-border-default">
                                     <div className="text-foreground-muted mb-0.5">Base qty</div>
                                     <div className="font-semibold text-foreground">
@@ -1302,7 +1302,7 @@ export default function NewPOPage() {
 
             {lineItems.some(it => it.line_total_incl_gst) && (
               <div className="border-t border-border-default pt-3 mt-3 flex justify-end">
-                <div className="text-right space-y-1 w-full sm:w-auto sm:min-w-[220px]">
+                <div className="text-right tabular-nums space-y-1 w-full sm:w-auto sm:min-w-[220px]">
                   <div className="flex justify-between text-xs text-foreground-secondary">
                     <span>Taxable Value</span>
                     <span>₹{fmtINR2(taxableValue)}</span>
@@ -1442,7 +1442,7 @@ export default function NewPOPage() {
                                         {p.sku && <CopySku sku={p.sku} />}
                                       </span>
                                     </td>
-                                    <td className="px-4 py-2.5 text-right font-medium text-foreground">
+                                    <td className="px-4 py-2.5 text-right tabular-nums font-medium text-foreground">
                                       {p.base_price != null ? `₹${p.base_price}` : '—'}
                                     </td>
                                   </tr>

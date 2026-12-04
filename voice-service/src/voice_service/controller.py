@@ -16,7 +16,7 @@ from .log import get_logger
 
 log = get_logger("voice.controller")
 
-EVENT_TYPES = ("ringing", "answered", "no_answer", "busy", "voicemail", "transcript", "ended", "error")
+EVENT_TYPES = ("ringing", "answered", "no_answer", "busy", "voicemail", "transcript", "activity", "ended", "error")
 TERMINAL_EVENTS = ("no_answer", "busy", "voicemail", "ended", "error")
 
 
@@ -140,12 +140,14 @@ class TranscriptBuffer:
         self._max_age = max_age_s
         self._first_pending_at: float | None = None
 
-    def add(self, role: str, text: str, now: float | None = None) -> None:
+    def add(self, role: str, text: str, now: float | None = None, interrupted: bool = False) -> None:
         text = text.strip()
         if not text:
             return
         t = now if now is not None else time.time()
         turn = {"role": role, "text": text, "at": datetime.fromtimestamp(t, UTC).isoformat(timespec="milliseconds")}
+        if interrupted:
+            turn["interrupted"] = True
         self.turns.append(turn)
         self._pending.append(turn)
         if self._first_pending_at is None:

@@ -320,7 +320,7 @@ export function FaqEditor({
                 placeholder="Question"
                 className={inputCls}
               />
-              <div className="flex shrink-0 items-center gap-0.5">
+              <div className="flex h-control shrink-0 items-center gap-0.5">
                 <button type="button" title="Move up" disabled={disabled || i === 0} onClick={() => move(i, -1)} className="p-1.5 text-foreground-muted hover:text-foreground disabled:opacity-30">
                   <ChevronUp className="h-4 w-4" />
                 </button>
@@ -388,7 +388,7 @@ export function FaqEditor({
             {generating ? 'Writing FAQs…' : rows.length ? 'Suggest more with AI' : 'Generate FAQs with AI'}
           </button>
         </RequireAi>
-        {aiError && <p className="text-xs text-red-600">{aiError}</p>}
+        {aiError && <p className="text-xs text-red-600 dark:text-red-400">{aiError}</p>}
       </div>
     </div>
   )

@@ -2,10 +2,19 @@ import { getIntegrationCredential } from '@/lib/tenant-registry'
 import { storeOAuthInfo, type OAuthProviderInfo } from '@/lib/integrations/oauth'
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { loadGoogleServiceAccount } from '@/lib/shared/google-credentials'
-import { GOOGLE_ADS_PROVIDER, googleAdsEnvStatus, type GoogleAdsEnvStatus, type AdsConnectedVia } from './credentials'
+import { GOOGLE_ADS_PROVIDER, googleAdsEnvStatus, type AdsConnectedVia } from './credentials'
+
+/** The platform side as an admin panel sees it: no env var names or per-secret flags. */
+export interface AdsPlatformView {
+  developerToken: boolean
+  /** Set only when the platform manager account can be used. */
+  managerId: string | null
+  /** Flagship only: its own account. */
+  platformCustomerId: string | null
+}
 
 export interface AdsConnectionStatus {
-  env: GoogleAdsEnvStatus
+  env: AdsPlatformView
   oauth: OAuthProviderInfo
   /** The flagship store, which can also use the platform service account. */
   flagship: boolean
@@ -36,8 +45,13 @@ export async function getAdsConnectionStatus(tenantKey: string): Promise<AdsConn
   const live = !!row && row.status === 'connected'
   const meta = (live ? row!.meta : null) ?? {}
   const customerId = meta.customer_id ? String(meta.customer_id) : null
-  const env = googleAdsEnvStatus()
   const flagship = tenantKey === PLATFORM_TENANT_ID
+  const platform = googleAdsEnvStatus()
+  const env: AdsPlatformView = {
+    developerToken: platform.developerToken,
+    managerId: platform.managerRefreshToken ? platform.managerId : null,
+    platformCustomerId: flagship ? platform.platformCustomerId : null,
+  }
   const ownCredentials = { developerToken: meta.own_developer_token === true, oauthClient: meta.own_oauth_client === true }
   const base = {
     env,
@@ -57,7 +71,7 @@ export async function getAdsConnectionStatus(tenantKey: string): Promise<AdsConn
       connected: true,
       connectedVia: 'platform',
       customerId: env.platformCustomerId,
-      loginCustomerId: env.managerId,
+      loginCustomerId: platform.managerId,
       accountName: null,
     }
   }

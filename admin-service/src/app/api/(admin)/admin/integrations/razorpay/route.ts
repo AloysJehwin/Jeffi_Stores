@@ -8,6 +8,7 @@ import { ROOT_DOMAIN } from '@/lib/tenant-registry/shared'
 import { storedRazorpayKeys } from '@/lib/integrations/resolve'
 import { centralRazorpay } from '@/lib/integrations/central'
 import { testRazorpay, verifyRazorpayKeys } from '@/lib/integrations/test-connection'
+import { onControllerHost } from '@/lib/controller-auth/gate'
 import { razorpayAccountFor, type RazorpayAccountInfo } from '@/lib/payments/rzp-account'
 import { lastRazorpayWebhook } from '@/lib/payments/rzp-webhook-health'
 import { RAZORPAY_WEBHOOK_EVENTS } from '@/lib/payments/razorpay-events/dispatch'
@@ -16,7 +17,8 @@ export const dynamic = 'force-dynamic'
 
 // The store's Razorpay account. Its keys decide whose bank customers' money reaches, so only the store
 // owner changes them, only on a store set up to collect on its own account, and only after Razorpay
-// accepts them. Jeffi Stores collects on the central account, managed in the controller and shown read-only.
+// accepts them. Jeffi Stores collects on the central account, managed in the controller; an admin panel is told only
+// that it does, and whether it is live or test.
 
 const mask = (k: string) => (k.length > 12 ? `${k.slice(0, 9)}…${k.slice(-4)}` : k)
 const base = () => (process.env.PUBLIC_WEBHOOK_BASE_URL || process.env.APP_URL || `https://${ROOT_DOMAIN}`).replace(/\/$/, '')
@@ -27,7 +29,7 @@ export async function GET(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
   const account = await razorpayAccountFor()
   const own = account.ownFlag
-  // Jeffi Stores shows the central key id; a store marked own shows the keys it saved (even before they take effect).
+  // A store marked own shows the keys it saved (even before they take effect).
   const creds =
     account.kind === 'central'
       ? await centralRazorpay().catch(() => null)
@@ -35,13 +37,15 @@ export async function GET(request: NextRequest) {
         ? await storedRazorpayKeys(account.tenantId).catch(() => null)
         : null
   const keyId = creds?.key_id || null
+  // The central account's key id and webhook secret state are the controller's.
+  const withheld = account.kind === 'central' && !onControllerHost(request)
   const info: RazorpayAccountInfo = {
     kind: account.kind,
     ownFlag: own,
     editable: own && isPlatformOwner(admin.role) && hasScope(admin.role, admin.scopes, 'financial:write'),
-    keyId: keyId ? mask(keyId) : null,
+    keyId: keyId && !withheld ? mask(keyId) : null,
     mode: keyId ? (keyId.startsWith('rzp_live_') ? 'live' : 'test') : null,
-    webhookSecretSet: !!creds?.webhook_secret,
+    webhookSecretSet: !withheld && !!creds?.webhook_secret,
     // The central account's webhook is set up in the controller, not shown to a store.
     webhookUrl: own && account.slug ? `${base()}/api/webhooks/razorpay/${account.slug}` : null,
     events: account.kind === 'central' ? [] : RAZORPAY_WEBHOOK_EVENTS.filter(e => !e.platformOnly).map(e => e.event),

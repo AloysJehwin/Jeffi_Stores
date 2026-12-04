@@ -31,9 +31,9 @@ const TABS: { id: Tab; label: string }[] = [
 ]
 const DATA_TABS = new Set<Tab>(['overview', 'campaigns', 'products'])
 
-const INFO: Record<AdsChannel, { title: string; path: string; api: string; portal: string; portalUrl: string }> = {
-  myntra_ads: { title: 'Myntra Ads', path: '/admin/myntra-ads', api: '/api/admin/myntra-ads', portal: 'Myntra Partner Portal', portalUrl: 'https://partners.myntrainfo.com' },
-  ajio_ads: { title: 'AJIO Ads', path: '/admin/ajio-ads', api: '/api/admin/ajio-ads', portal: 'AJIO Seller Central', portalUrl: 'https://seller.ajio.com' },
+const INFO: Record<AdsChannel, { title: string; path: string; api: string; portal: string; portalUrl: string; importNote?: string }> = {
+  myntra_ads: { title: 'Myntra Ads', path: '/admin/myntra-ads', api: '/api/admin/myntra-ads', portal: 'Myntra Ads console', portalUrl: 'https://ads.myntra.com' },
+  ajio_ads: { title: 'AJIO Ads', path: '/admin/ajio-ads', api: '/api/admin/ajio-ads', portal: 'AJIO Seller Central', portalUrl: 'https://seller.ajio.com', importNote: 'AJIO documents no report format, so check the column match before importing.' },
   flipkart_ads: { title: 'Flipkart Ads', path: '/admin/flipkart-ads', api: '/api/admin/flipkart-ads', portal: 'Flipkart Ads', portalUrl: 'https://advertising.flipkart.com' },
 }
 
@@ -337,6 +337,7 @@ function ImportTab({ channel, canWrite, onDone }: { channel: AdsChannel; canWrit
                 Download a campaign or product (SKU / style) report from the {info.portal} as CSV or Excel, then upload it here. You match its columns once; the mapping is
                 remembered for the next file. Importing a period again replaces it, so nothing is counted twice.
               </p>
+              {info.importNote && <p className="text-xs text-foreground-muted">{info.importNote}</p>}
               <label className={`${btnPrimary} cursor-pointer w-fit`}>
                 <Upload className="w-4 h-4" /> Choose a file
                 <input ref={inputRef} type="file" accept=".csv,.tsv,.txt,.xlsx,.xls" className="sr-only" onChange={e => choose(e.target.files?.[0] ?? null)} />

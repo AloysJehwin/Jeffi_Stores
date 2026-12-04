@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { Eye } from 'lucide-react'
+import IconButton from '@/components/ui/IconButton'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, Badge, btnGhost, btnPrimary, when } from '@/components/admin/kit/core'
 import { FileButton } from '@/components/admin/kit/form'
@@ -164,21 +166,21 @@ export default function OutreachSkillsClient() {
           flush
         >
           {!rows.length ? (
-            <p className="px-5 pb-5 text-sm text-foreground-muted">No agents yet. Choose New agent to start from a template.</p>
+            <p className="px-4 pb-4 sm:px-5 sm:pb-5 text-sm text-foreground-muted">No agents yet. Choose New agent to start from a template.</p>
           ) : (
             <ul className="divide-y divide-border-default/60">
               {rows.map(s => (
-                <li key={s.id} className="px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0 space-y-0.5">
+                <li key={s.id} className="px-4 sm:px-5 py-3 flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium text-foreground truncate">{s.title}</span>
+                      <span className="font-medium text-foreground truncate" title={s.title}>{s.title}</span>
                       <Badge tone={AGENT_STATUS_TONE[s.status]}>{AGENT_STATUS_LABEL[s.status] ?? s.status}</Badge>
                       <Badge tone="blue">{AUDIENCE_LABEL[s.audience] ?? s.audience}</Badge>
                       {s.purpose === 'promotional' && <Badge tone="amber">{PURPOSE_LABEL.promotional}</Badge>}
                       {s.is_default && <Badge tone="green">Default</Badge>}
                       {s.archived_at && <Badge tone="amber">Archived</Badge>}
                     </div>
-                    {s.description && <div className="text-xs text-foreground-muted truncate">{s.description}</div>}
+                    {s.description && <div className="text-xs text-foreground-muted truncate" title={s.description}>{s.description}</div>}
                     <div className="text-xs text-foreground-muted">
                       <span className="font-mono">{s.slug}</span>
                       {` · Trigger: ${triggerText(s)}`}
@@ -188,9 +190,7 @@ export default function OutreachSkillsClient() {
                       {` · updated ${when(s.updated_at)}`}
                     </div>
                   </div>
-                  <button type="button" className={btnGhost} aria-label={`Open ${s.title}`} onClick={() => open(s.id)}>
-                    Open
-                  </button>
+                  <IconButton icon={Eye} size="sm" label={`Open ${s.title}`} onClick={() => open(s.id)} />
                 </li>
               ))}
             </ul>

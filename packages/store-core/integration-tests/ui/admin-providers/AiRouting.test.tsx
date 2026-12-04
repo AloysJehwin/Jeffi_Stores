@@ -77,7 +77,7 @@ describe('AiRouting', () => {
     render(<AiRouting data={platformData()} canWrite onSaved={async () => {}} />)
     const replicate = screen.getByTestId('chip-image-replicate')
     expect(replicate.firstElementChild).toHaveClass('border-dashed')
-    expect(replicate).toHaveTextContent('Not configured: its key is missing from the gateway secret')
+    expect(replicate).toHaveTextContent('Not configured on the platform')
     expect(within(replicate).getByRole('combobox', { name: 'Images model for Replicate' })).toBeDisabled()
     expect(within(replicate).getByRole('button', { name: 'Remove Replicate from Images' })).toBeEnabled()
     const add = screen.getByRole('button', { name: 'Add Replicate to Video' })

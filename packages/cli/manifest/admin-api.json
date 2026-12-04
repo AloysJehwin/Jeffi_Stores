@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "78bb20dcbf187865bfa63edd62deaeb57b0c38bb5c7c8cd637ad455b53a9dade",
+ "manifestHash": "a548fcacf90a1fe3e75034867ba0924de4dc85663d3264a4c06be3116dbba7bb",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -2390,6 +2390,53 @@
    "command": "ajio-orders action"
   },
   {
+   "id": "admin POST /api/admin/ajio/reports",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/ajio/reports",
+   "gatewayPath": "/v1/admin/ajio/reports",
+   "file": "admin-service/src/app/api/(admin)/admin/ajio/reports/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ajio:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "ajio:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string"
+     },
+     "file": {
+      "format": "binary",
+      "type": "string"
+     },
+     "mapping": {
+      "type": "string",
+      "description": "JSON-encoded"
+     },
+     "commit": {
+      "type": "string",
+      "enum": [
+       "1"
+      ]
+     }
+    },
+    "required": [
+     "commit"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "multipart/form-data",
+   "summary": "An AJIO order, shipment or return report: preview with a column mapping, `commit=1` imports.",
+   "command": "ajio reports"
+  },
+  {
    "id": "admin POST /api/admin/ajio/returns/action",
    "host": "admin",
    "method": "POST",
@@ -2581,6 +2628,47 @@
    "bodyContentType": "application/json",
    "summary": "The safety buffer.",
    "command": "ajio stock-update"
+  },
+  {
+   "id": "admin POST /api/admin/ajio/stock/file",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/ajio/stock/file",
+   "gatewayPath": "/v1/admin/ajio/stock/file",
+   "file": "admin-service/src/app/api/(admin)/admin/ajio/stock/file/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ajio:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "ajio:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "format": "binary",
+      "type": "string"
+     },
+     "fill": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     },
+     "mapping": {
+      "type": "string",
+      "description": "JSON-encoded"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "multipart/form-data",
+   "summary": "The inventory file downloaded from AJIO: preview its columns, `fill=1` returns it filled.",
+   "command": "ajio-stock file"
   },
   {
    "id": "admin GET /api/admin/amazon-ads/connection",
@@ -3498,8 +3586,10 @@
     }
    ],
    "scope": "audit:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scopeSource": "literal",
+   "scopes": [
+    "audit:read"
+   ],
    "guard": "auth",
    "platform": null,
    "body": null,
@@ -3523,8 +3613,10 @@
    "query": [],
    "queryParams": [],
    "scope": "audit:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scopeSource": "literal",
+   "scopes": [
+    "audit:read"
+   ],
    "guard": "auth",
    "platform": null,
    "body": null,
@@ -3581,8 +3673,10 @@
     }
    ],
    "scope": "audit:read",
-   "scopeSource": "path",
-   "scopes": [],
+   "scopeSource": "literal",
+   "scopes": [
+    "audit:read"
+   ],
    "guard": "auth",
    "platform": null,
    "body": null,
@@ -3689,7 +3783,7 @@
    },
    "bodySource": "inferred",
    "bodyContentType": "application/json",
-   "summary": "Layer 1 (identity) — verify the email OTP, then hand over to the admin's chosen second factor (or an enrolment step). Never mints admin_sid here.",
+   "summary": "Layer 1 (identity) — verify the email OTP, then hand over to the admin's chosen second factor (or an enrolment step). Only the configured review account gets a session here.",
    "command": "auth-email-otp verify"
   },
   {
@@ -12030,6 +12124,508 @@
    "command": "drive-folders shares-delete"
   },
   {
+   "id": "admin GET /api/admin/drive/google",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/drive/google",
+   "gatewayPath": "/v1/admin/drive/google",
+   "file": "admin-service/src/app/api/(admin)/admin/drive/google/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "drive:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "drive:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Is a Google account linked, and which features has Google granted.",
+   "command": "drive google"
+  },
+  {
+   "id": "admin GET /api/admin/drive/google/connect",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/drive/google/connect",
+   "gatewayPath": "/v1/admin/drive/google/connect",
+   "file": "admin-service/src/app/api/(admin)/admin/drive/google/connect/route.ts",
+   "pathParams": [],
+   "query": [
+    "feature"
+   ],
+   "queryParams": [
+    {
+     "name": "feature",
+     "schema": {
+      "type": "string",
+      "enum": [
+       "base",
+       "drive",
+       "docs"
+      ]
+     }
+    }
+   ],
+   "scope": "drive:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "drive:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Start Google sign-in for one feature (?feature=base|drive|docs): asks only for that feature's scope.",
+   "command": "drive-google connect"
+  },
+  {
+   "id": "admin POST /api/admin/drive/google/disconnect",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/drive/google/disconnect",
+   "gatewayPath": "/v1/admin/drive/google/disconnect",
+   "file": "admin-service/src/app/api/(admin)/admin/drive/google/disconnect/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "drive:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "drive:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Disconnect (drive google)",
+   "command": "drive-google disconnect"
+  },
+  {
+   "id": "admin GET /api/admin/drive/google/docs",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/drive/google/docs",
+   "gatewayPath": "/v1/admin/drive/google/docs",
+   "file": "admin-service/src/app/api/(admin)/admin/drive/google/docs/route.ts",
+   "pathParams": [],
+   "query": [
+    "key"
+   ],
+   "queryParams": [
+    {
+     "name": "key",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "drive:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "drive:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Long text <-> Google Docs. GET ?key= the linked doc; POST edit (open or create), pull, or import a pasted doc. The text goes back to the form; saving the record stays with the form.",
+   "command": "drive-google docs"
+  },
+  {
+   "id": "admin POST /api/admin/drive/google/docs",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/drive/google/docs",
+   "gatewayPath": "/v1/admin/drive/google/docs",
+   "file": "admin-service/src/app/api/(admin)/admin/drive/google/docs/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "drive:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "drive:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "edit",
+       "pull",
+       "import"
+      ]
+     },
+     "key": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "title": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "fresh": {
+      "type": "boolean",
+      "examples": [
+       true
+      ]
+     },
+     "docId": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "link": {
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Create a doc (drive google)",
+   "command": "drive-google docs-create"
+  },
+  {
+   "id": "admin GET /api/admin/drive/google/files",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/drive/google/files",
+   "gatewayPath": "/v1/admin/drive/google/files",
+   "file": "admin-service/src/app/api/(admin)/admin/drive/google/files/route.ts",
+   "pathParams": [],
+   "query": [
+    "drive",
+    "folder",
+    "pageToken",
+    "q"
+   ],
+   "queryParams": [
+    {
+     "name": "drive",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "folder",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "pageToken",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "q",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "drive:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "drive:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Browse or search the linked Google Drive. drive:write: it shows the whole account, not our folders.",
+   "command": "drive-google-files list"
+  },
+  {
+   "id": "admin GET /api/admin/drive/google/files/{id}/preview",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/drive/google/files/{id}/preview",
+   "gatewayPath": "/v1/admin/drive/google/files/{id}/preview",
+   "file": "admin-service/src/app/api/(admin)/admin/drive/google/files/[id]/preview/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "download"
+   ],
+   "queryParams": [
+    {
+     "name": "download",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    }
+   ],
+   "scope": "drive:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "drive:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "Stream one Google file for preview; nothing is kept.",
+   "command": "drive-google-files preview"
+  },
+  {
+   "id": "admin POST /api/admin/drive/google/finish",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/drive/google/finish",
+   "gatewayPath": "/v1/admin/drive/google/finish",
+   "file": "admin-service/src/app/api/(admin)/admin/drive/google/finish/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "drive:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "drive:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "ticket": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "ticket"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Complete a sign-in with the ticket the callback put in the page's fragment.",
+   "command": "drive-google finish"
+  },
+  {
+   "id": "admin POST /api/admin/drive/google/import",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/drive/google/import",
+   "gatewayPath": "/v1/admin/drive/google/import",
+   "file": "admin-service/src/app/api/(admin)/admin/drive/google/import/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "drive:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "drive:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "examples": [
+        "root"
+       ]
+      }
+     },
+     "folderId": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "format": {
+      "type": "string",
+      "examples": [
+       "pdf"
+      ]
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Copy picked Google Drive files and folders into one of our folders (null: the admin's own).",
+   "command": "drive-google import"
+  },
+  {
+   "id": "admin POST /api/admin/drive/google/save",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/drive/google/save",
+   "gatewayPath": "/v1/admin/drive/google/save",
+   "file": "admin-service/src/app/api/(admin)/admin/drive/google/save/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "drive:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "drive:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "fileIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "folderIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "googleFolderId": {
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Copy our files and folders into a chosen Google Drive folder.",
+   "command": "drive-google save"
+  },
+  {
+   "id": "admin GET /api/admin/drive/google/sync/{folderId}",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/drive/google/sync/{folderId}",
+   "gatewayPath": "/v1/admin/drive/google/sync/{folderId}",
+   "file": "admin-service/src/app/api/(admin)/admin/drive/google/sync/[folderId]/route.ts",
+   "pathParams": [
+    {
+     "name": "folderId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "drive:read",
+   "scopeSource": "literal",
+   "scopes": [
+    "drive:read"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "summary": "One of our folders <-> a Google Drive folder: GET the link, PUT to link, POST to sync now, DELETE to unlink.",
+   "command": "drive-google-sync get"
+  },
+  {
+   "id": "admin POST /api/admin/drive/google/sync/{folderId}",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/drive/google/sync/{folderId}",
+   "gatewayPath": "/v1/admin/drive/google/sync/{folderId}",
+   "file": "admin-service/src/app/api/(admin)/admin/drive/google/sync/[folderId]/route.ts",
+   "pathParams": [
+    {
+     "name": "folderId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "drive:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "drive:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Act on a sync (drive / google)",
+   "command": "drive-google-sync post"
+  },
+  {
+   "id": "admin PUT /api/admin/drive/google/sync/{folderId}",
+   "host": "admin",
+   "method": "PUT",
+   "path": "/api/admin/drive/google/sync/{folderId}",
+   "gatewayPath": "/v1/admin/drive/google/sync/{folderId}",
+   "file": "admin-service/src/app/api/(admin)/admin/drive/google/sync/[folderId]/route.ts",
+   "pathParams": [
+    {
+     "name": "folderId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "drive:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "drive:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "googleFolderId": {
+      "type": "string"
+     }
+    }
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Update a sync (drive / google)",
+   "command": "drive-google-sync update"
+  },
+  {
+   "id": "admin DELETE /api/admin/drive/google/sync/{folderId}",
+   "host": "admin",
+   "method": "DELETE",
+   "path": "/api/admin/drive/google/sync/{folderId}",
+   "gatewayPath": "/v1/admin/drive/google/sync/{folderId}",
+   "file": "admin-service/src/app/api/(admin)/admin/drive/google/sync/[folderId]/route.ts",
+   "pathParams": [
+    {
+     "name": "folderId",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "drive:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "drive:write"
+   ],
+   "guard": "delegated",
+   "platform": null,
+   "body": null,
+   "noBody": true,
+   "summary": "Delete a sync (drive / google)",
+   "command": "drive-google-sync delete"
+  },
+  {
    "id": "admin GET /api/admin/drive/people",
    "host": "admin",
    "method": "GET",
@@ -12749,6 +13345,227 @@
    "noBody": true,
    "summary": "Delete an export",
    "command": "export delete"
+  },
+  {
+   "id": "admin GET /api/admin/export/{key}/google-sheets",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/export/{key}/google-sheets",
+   "gatewayPath": "/v1/admin/export/{key}/google-sheets",
+   "file": "admin-service/src/app/api/(admin)/admin/export/[key]/google-sheets/route.ts",
+   "pathParams": [
+    {
+     "name": "key",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "drive:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "drive:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "List google sheets for an export",
+   "command": "export google-sheets"
+  },
+  {
+   "id": "admin POST /api/admin/export/{key}/google-sheets",
+   "host": "admin",
+   "method": "POST",
+   "path": "/api/admin/export/{key}/google-sheets",
+   "gatewayPath": "/v1/admin/export/{key}/google-sheets",
+   "file": "admin-service/src/app/api/(admin)/admin/export/[key]/google-sheets/route.ts",
+   "pathParams": [
+    {
+     "name": "key",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "drive:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "drive:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "export",
+       "count"
+      ]
+     },
+     "options": {
+      "type": "object",
+      "properties": {
+       "format": {
+        "type": "string",
+        "enum": [
+         "csv",
+         "xlsx",
+         "pdf",
+         "pptx"
+        ]
+       },
+       "scope": {
+        "type": "string",
+        "enum": [
+         "filtered",
+         "page",
+         "selected",
+         "all"
+        ]
+       },
+       "columns": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Chosen columns, in output order."
+       },
+       "filters": {
+        "type": "object",
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "type": "array",
+           "items": {}
+          },
+          {
+           "type": "boolean"
+          }
+         ]
+        }
+       },
+       "range": {
+        "type": "object",
+        "properties": {
+         "from": {
+          "type": "string"
+         },
+         "to": {
+          "type": "string"
+         }
+        }
+       },
+       "branding": {
+        "type": "object",
+        "properties": {
+         "header": {
+          "type": "boolean",
+          "description": "Master switch: the spreadsheet header block, the PDF header, the PPTX title slide."
+         },
+         "storeName": {
+          "type": "boolean"
+         },
+         "gstin": {
+          "type": "boolean"
+         },
+         "address": {
+          "type": "boolean"
+         },
+         "title": {
+          "type": "boolean"
+         },
+         "period": {
+          "type": "boolean"
+         },
+         "generatedAt": {
+          "type": "boolean"
+         },
+         "filters": {
+          "type": "boolean"
+         },
+         "logo": {
+          "type": "boolean"
+         },
+         "pageNumbers": {
+          "type": "boolean"
+         },
+         "generatedBy": {
+          "type": "boolean"
+         },
+         "summary": {
+          "type": "boolean",
+          "description": "Totals row / summary block / PPTX summary slide."
+         }
+        },
+        "required": [
+         "header",
+         "storeName",
+         "gstin",
+         "address",
+         "title",
+         "period",
+         "generatedAt",
+         "filters",
+         "logo",
+         "pageNumbers",
+         "generatedBy",
+         "summary"
+        ]
+       }
+      },
+      "required": [
+       "format",
+       "scope",
+       "columns",
+       "filters",
+       "branding"
+      ]
+     },
+     "context": {
+      "type": "object",
+      "properties": {
+       "query": {
+        "type": "string"
+       },
+       "pageIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "selectedIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "rows": {
+        "type": "array",
+        "items": {},
+        "description": "Data the page already holds, for exports of what is on screen (insights series)."
+       }
+      }
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "new",
+       "refresh"
+      ]
+     }
+    },
+    "required": [
+     "options"
+    ]
+   },
+   "bodySource": "inferred",
+   "bodyContentType": "application/json",
+   "summary": "Create a google sheet for an export",
+   "command": "export google-sheets-create"
   },
   {
    "id": "admin GET /api/admin/filters/{entity}/export",
@@ -14706,6 +15523,46 @@
    "bodyContentType": "application/json",
    "summary": "Flipkart's manifest for the location's ready-to-dispatch shipments.",
    "command": "flipkart manifest"
+  },
+  {
+   "id": "admin GET /api/admin/flipkart/oauth/connect",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/flipkart/oauth/connect",
+   "gatewayPath": "/v1/admin/flipkart/oauth/connect",
+   "file": "admin-service/src/app/api/(admin)/admin/flipkart/oauth/connect/route.ts",
+   "pathParams": [],
+   "query": [
+    "location",
+    "mode"
+   ],
+   "queryParams": [
+    {
+     "name": "location",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "mode",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "sandbox"
+      ]
+     }
+    }
+   ],
+   "scope": "flipkart:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "flipkart:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "\"Sign in with Flipkart\": ?location=LOC…&mode=live|sandbox, with the store's own partner app when it saved one, else the platform's. The seller approves on Flipkart and returns to ../callback.",
+   "command": "flipkart-oauth connect"
   },
   {
    "id": "admin GET /api/admin/flipkart/orders/{id}/document",
@@ -20643,8 +21500,60 @@
    "guard": "auth",
    "platform": null,
    "body": null,
-   "summary": "Store-admin \"Connect Amazon Seller\" (SP-API website authorization). Signs a state carrying the tenant, then sends the seller to Seller Central's consent page.",
+   "summary": "Store-admin \"Connect Amazon Seller\" (SP-API website authorization). Signs a state carrying the tenant, then hands over to the platform Log-in URI, which opens Seller Central's consent page.",
    "command": "integrations-amazon connect"
+  },
+  {
+   "id": "admin GET /api/admin/integrations/amazon/login",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/integrations/amazon/login",
+   "gatewayPath": "/v1/admin/integrations/amazon/login",
+   "file": "admin-service/src/app/api/(admin)/admin/integrations/amazon/login/route.ts",
+   "pathParams": [],
+   "query": [
+    "amazon_callback_uri",
+    "amazon_state",
+    "state",
+    "version"
+   ],
+   "queryParams": [
+    {
+     "name": "amazon_callback_uri",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "amazon_state",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "state",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "version",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "beta"
+      ]
+     }
+    }
+   ],
+   "scope": null,
+   "scopeSource": null,
+   "scopes": [],
+   "guard": "none",
+   "platform": null,
+   "body": null,
+   "summary": "Get login (integrations amazon)",
+   "command": "integrations-amazon login"
   },
   {
    "id": "admin GET /api/admin/integrations/google-ads/connect",
@@ -25172,6 +26081,13 @@
       "examples": [
        true
       ]
+     },
+     "codes": {
+      "type": "string",
+      "enum": [
+       "barcode",
+       "qr"
+      ]
      }
     },
     "required": [
@@ -25232,6 +26148,13 @@
       "type": "boolean",
       "examples": [
        true
+      ]
+     },
+     "codes": {
+      "type": "string",
+      "enum": [
+       "barcode",
+       "qr"
       ]
      },
      "serial_ids": {
@@ -41383,22 +42306,6 @@
        "config": {
         "type": "object",
         "properties": {
-         "account_sid": {
-          "type": "string",
-          "maxLength": 400
-         },
-         "auth_token": {
-          "type": "string",
-          "maxLength": 400
-         },
-         "api_key_sid": {
-          "type": "string",
-          "maxLength": 400
-         },
-         "api_key_secret": {
-          "type": "string",
-          "maxLength": 400
-         },
          "messaging_service_sid": {
           "type": "string",
           "maxLength": 400
@@ -41433,16 +42340,6 @@
           "minLength": 1,
           "maxLength": 400
          },
-         "access_key_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 400
-         },
-         "secret_access_key": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 400
-         },
          "whatsapp_phone_number_id": {
           "type": "string",
           "maxLength": 400
@@ -41465,9 +42362,7 @@
          }
         },
         "required": [
-         "region",
-         "access_key_id",
-         "secret_access_key"
+         "region"
         ],
         "additionalProperties": false
        }
@@ -41817,79 +42712,31 @@
    "pathParams": [],
    "query": [],
    "queryParams": [],
-   "scope": null,
-   "scopeSource": null,
-   "scopes": [],
+   "scope": "settings:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "settings:write"
+   ],
    "guard": "auth",
    "platform": "admin",
    "body": {
-    "anyOf": [
-     {
-      "type": "object",
-      "properties": {
-       "action": {
-        "const": "save",
-        "type": "string"
-       },
-       "provider": {
-        "type": "string",
-        "enum": [
-         "pexels",
-         "pixabay"
-        ]
-       },
-       "key": {
-        "type": "string",
-        "minLength": 8,
-        "maxLength": 200
-       }
-      },
-      "required": [
-       "action",
-       "provider",
-       "key"
-      ]
+    "type": "object",
+    "properties": {
+     "action": {
+      "const": "test",
+      "type": "string"
      },
-     {
-      "type": "object",
-      "properties": {
-       "action": {
-        "const": "test",
-        "type": "string"
-       },
-       "provider": {
-        "type": "string",
-        "enum": [
-         "pexels",
-         "pixabay"
-        ]
-       }
-      },
-      "required": [
-       "action",
-       "provider"
-      ]
-     },
-     {
-      "type": "object",
-      "properties": {
-       "action": {
-        "const": "remove",
-        "type": "string"
-       },
-       "provider": {
-        "type": "string",
-        "enum": [
-         "pexels",
-         "pixabay"
-        ]
-       }
-      },
-      "required": [
-       "action",
-       "provider"
+     "provider": {
+      "type": "string",
+      "enum": [
+       "pexels",
+       "pixabay"
       ]
      }
+    },
+    "required": [
+     "action",
+     "provider"
     ]
    },
    "bodySource": "zod",
@@ -53420,33 +54267,11 @@
        "config": {
         "type": "object",
         "properties": {
-         "account_sid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 400
-         },
-         "auth_token": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 400
-         },
-         "api_key_sid": {
-          "type": "string",
-          "maxLength": 400
-         },
-         "api_key_secret": {
-          "type": "string",
-          "maxLength": 400
-         },
          "messaging_service_sid": {
           "type": "string",
           "maxLength": 400
          }
         },
-        "required": [
-         "account_sid",
-         "auth_token"
-        ],
         "additionalProperties": false
        }
       },
@@ -53476,16 +54301,6 @@
           "minLength": 1,
           "maxLength": 400
          },
-         "access_key_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 400
-         },
-         "secret_access_key": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 400
-         },
          "whatsapp_phone_number_id": {
           "type": "string",
           "maxLength": 400
@@ -53508,9 +54323,7 @@
          }
         },
         "required": [
-         "region",
-         "access_key_id",
-         "secret_access_key"
+         "region"
         ],
         "additionalProperties": false
        }
@@ -58261,12 +59074,19 @@
        "runTimeoutMinutes",
        "variables"
       ]
+     },
+     "rev": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "force": {
+      "type": "boolean"
      }
     }
    },
    "bodySource": "zod",
    "bodyContentType": "application/json",
-   "summary": "PATCH { name?, description?, audience?, graph?, settings? } (settings merge into the current ones, null clears a key) → the updated draft; a draft may be invalid, only publishing checks it.",
+   "summary": "PATCH { name?, description?, audience?, graph?, settings?, rev?, force? } (settings merge into the current ones, null clears a key) → the updated draft with its new draft_rev; a draft may be invalid, only publishing checks it.",
    "command": "platform outreach-workflows update"
   },
   {
@@ -58296,6 +59116,69 @@
    "command": "platform outreach-workflows delete"
   },
   {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/{id}/duplicate",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/duplicate",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/duplicate",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/duplicate/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "noBody": true,
+   "summary": "POST → { workflow } 201: a new draft (new slug, \"(copy)\" name) with the same graph and settings.",
+   "command": "platform outreach-workflows duplicate"
+  },
+  {
+   "id": "platform GET /api/admin/ecom/outreach/workflows/{id}/export",
+   "host": "platform",
+   "method": "GET",
+   "path": "/api/admin/ecom/outreach/workflows/{id}/export",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/{id}/export",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/[id]/export/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "pinned"
+   ],
+   "queryParams": [
+    {
+     "name": "pinned",
+     "schema": {
+      "type": "string",
+      "examples": [
+       "1"
+      ]
+     }
+    }
+   ],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": null,
+   "summary": "GET ?pinned=1 → the workflow as a { format: 'jeffi-workflow', v: 1, workflow, requires } file download: names and slugs, no ids or secret values; pinned outputs only with pinned=1.",
+   "command": "platform outreach-workflows export"
+  },
+  {
    "id": "platform POST /api/admin/ecom/outreach/workflows/{id}/publish",
    "host": "platform",
    "method": "POST",
@@ -58316,9 +59199,18 @@
    "scopes": [],
    "guard": "delegated",
    "platform": "admin",
-   "body": null,
-   "noBody": true,
-   "summary": "POST → freezes the draft as a new version; an invalid graph is refused (400 with the issues).",
+   "body": {
+    "type": "object",
+    "properties": {
+     "note": {
+      "type": "string",
+      "maxLength": 200
+     }
+    }
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST { note? } → { workflow, version, unchanged? }: freezes the draft as the next version (201); a draft equal to the current version returns it with unchanged: true (200). An invalid graph is refused with the issues.",
    "command": "platform outreach-workflows publish"
   },
   {
@@ -58516,6 +59408,257 @@
    "noBody": true,
    "summary": "POST → { workflow, validation }: copies a published version back into the draft.",
    "command": "platform outreach-workflows-versions restore"
+  },
+  {
+   "id": "platform POST /api/admin/ecom/outreach/workflows/import",
+   "host": "platform",
+   "method": "POST",
+   "path": "/api/admin/ecom/outreach/workflows/import",
+   "gatewayPath": "/v1/platform/ecom/outreach/workflows/import",
+   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/import/route.ts",
+   "pathParams": [],
+   "query": [],
+   "queryParams": [],
+   "scope": "ecom_outreach:read",
+   "scopeSource": "path",
+   "scopes": [],
+   "guard": "delegated",
+   "platform": "admin",
+   "body": {
+    "type": "object",
+    "properties": {
+     "format": {
+      "const": "jeffi-workflow",
+      "type": "string"
+     },
+     "v": {
+      "const": 1,
+      "type": "number"
+     },
+     "workflow": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+       },
+       "description": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 500
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "audience": {
+        "type": "string",
+        "enum": [
+         "lead",
+         "shopper",
+         "owner"
+        ]
+       },
+       "settings": {
+        "type": "object",
+        "properties": {
+         "retentionDays": {},
+         "alertOnFailure": {},
+         "maxConcurrentRuns": {},
+         "maxRunsPerHour": {},
+         "runTimeoutMinutes": {},
+         "variables": {},
+         "errorWorkflow": {
+          "type": "string",
+          "maxLength": 120
+         }
+        },
+        "required": [
+         "retentionDays",
+         "alertOnFailure",
+         "maxConcurrentRuns",
+         "maxRunsPerHour",
+         "runTimeoutMinutes",
+         "variables"
+        ]
+       },
+       "graph": {
+        "type": "object",
+        "properties": {
+         "nodes": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 64
+            },
+            "type": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 64
+            },
+            "label": {
+             "type": "string",
+             "maxLength": 120
+            },
+            "config": {
+             "type": "object",
+             "additionalProperties": {}
+            },
+            "position": {
+             "type": "object",
+             "properties": {
+              "x": {
+               "type": "number"
+              },
+              "y": {
+               "type": "number"
+              }
+             },
+             "required": [
+              "x",
+              "y"
+             ]
+            },
+            "settings": {
+             "type": "object",
+             "properties": {
+              "retry": {
+               "type": "object",
+               "properties": {
+                "maxAttempts": {
+                 "type": "integer",
+                 "minimum": 2,
+                 "maximum": 10
+                },
+                "delaySeconds": {
+                 "type": "integer",
+                 "minimum": 1,
+                 "maximum": 86400
+                },
+                "backoff": {
+                 "type": "string",
+                 "enum": [
+                  "fixed",
+                  "exponential"
+                 ]
+                }
+               },
+               "required": [
+                "maxAttempts",
+                "delaySeconds",
+                "backoff"
+               ]
+              },
+              "timeoutSeconds": {
+               "type": "integer",
+               "minimum": 1,
+               "maximum": 600
+              }
+             }
+            },
+            "disabled": {
+             "type": "boolean"
+            },
+            "pinned": {
+             "type": "object",
+             "properties": {
+              "port": {
+               "type": "string",
+               "maxLength": 40
+              },
+              "output": {
+               "type": "object",
+               "additionalProperties": {}
+              },
+              "runId": {
+               "type": "string",
+               "maxLength": 40
+              },
+              "pinnedAt": {
+               "type": "string",
+               "maxLength": 40
+              }
+             },
+             "required": [
+              "port",
+              "output"
+             ]
+            }
+           },
+           "required": [
+            "id",
+            "type",
+            "config",
+            "position"
+           ]
+          },
+          "maxItems": 200
+         },
+         "edges": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 128
+            },
+            "from": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 64
+            },
+            "fromPort": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 64
+            },
+            "to": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 64
+            }
+           },
+           "required": [
+            "id",
+            "from",
+            "fromPort",
+            "to"
+           ]
+          },
+          "maxItems": 600
+         }
+        },
+        "required": [
+         "nodes",
+         "edges"
+        ]
+       }
+      },
+      "required": [
+       "name",
+       "graph"
+      ]
+     }
+    },
+    "required": [
+     "format",
+     "v",
+     "workflow"
+    ]
+   },
+   "bodySource": "zod",
+   "bodyContentType": "application/json",
+   "summary": "POST an export file → { workflow, validation, unresolved } 201: a new draft with names resolved to this install's ids; `unresolved` lists the agents, lists and workflows with no match (left empty).",
+   "command": "platform outreach-workflows import"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/workflows/options",
@@ -58742,71 +59885,8 @@
    "guard": "delegated",
    "platform": "admin",
    "body": null,
-   "summary": "GET → { secrets }: names and timestamps only, never values.",
-   "command": "platform outreach-workflows-secrets list"
-  },
-  {
-   "id": "platform POST /api/admin/ecom/outreach/workflows/secrets",
-   "host": "platform",
-   "method": "POST",
-   "path": "/api/admin/ecom/outreach/workflows/secrets",
-   "gatewayPath": "/v1/platform/ecom/outreach/workflows/secrets",
-   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/secrets/route.ts",
-   "pathParams": [],
-   "query": [],
-   "queryParams": [],
-   "scope": "ecom_outreach:read",
-   "scopeSource": "path",
-   "scopes": [],
-   "guard": "delegated",
-   "platform": "admin",
-   "body": {
-    "type": "object",
-    "properties": {
-     "name": {
-      "type": "string"
-     },
-     "value": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 10000
-     }
-    },
-    "required": [
-     "name",
-     "value"
-    ]
-   },
-   "bodySource": "zod",
-   "bodyContentType": "application/json",
-   "summary": "POST { name, value } → 201 { secret }: creates or replaces a secret; the value is never returned.",
-   "command": "platform outreach-workflows-secrets create"
-  },
-  {
-   "id": "platform DELETE /api/admin/ecom/outreach/workflows/secrets/{id}",
-   "host": "platform",
-   "method": "DELETE",
-   "path": "/api/admin/ecom/outreach/workflows/secrets/{id}",
-   "gatewayPath": "/v1/platform/ecom/outreach/workflows/secrets/{id}",
-   "file": "controller-service/src/app/api/(admin)/admin/ecom/outreach/workflows/secrets/[id]/route.ts",
-   "pathParams": [
-    {
-     "name": "id",
-     "catchAll": false,
-     "optional": false
-    }
-   ],
-   "query": [],
-   "queryParams": [],
-   "scope": "ecom_outreach:read",
-   "scopeSource": "path",
-   "scopes": [],
-   "guard": "delegated",
-   "platform": "admin",
-   "body": null,
-   "noBody": true,
-   "summary": "Removes a secret; 404 when it does not exist.",
-   "command": "platform outreach-workflows-secrets delete"
+   "summary": "GET → { secrets }: the names set in the platform's secrets, never values.",
+   "command": "platform outreach-workflows secrets"
   },
   {
    "id": "platform GET /api/admin/ecom/outreach/workflows/settings",

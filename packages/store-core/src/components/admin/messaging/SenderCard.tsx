@@ -8,8 +8,8 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import type { SenderAudience, TenantSenderMeta } from '@/lib/messaging/tenant-senders'
 import { DLT_ENTITY_RE, DLT_HEADER_RE, INDIA_DLT_COST_HINT, IN_DLT_REGION, isIndiaDltConfig } from '@/lib/messaging/dlt-sender'
 
-// One sender (channel + audience) with its provider credentials: shown masked, assigned or replaced by
-// entering every credential again, removed with a confirm. Used by the platform admin for a store
+// One sender (channel + audience): its number and non-secret ids, assigned, replaced or removed with a confirm.
+// Twilio and AWS keys are the platform's, from its secrets, so there is no field for them. Used by the platform admin for a store
 // (ecom → store → Numbers) and in the controller for the flagship's own numbers (Numbers).
 // The endpoint answers PUT / DELETE with `{ sender, ...extra }`.
 
@@ -27,7 +27,6 @@ const OWN_HEADER = '__own__'
 interface FieldDef {
   key: string
   label: string
-  secret?: boolean
   required?: boolean
   hint?: string
   only?: Channel
@@ -41,17 +40,9 @@ const PROVIDERS = [
 ]
 const IN_DLT_PROVIDER = { value: 'in_dlt', label: 'India SMS (DLT) via AWS' }
 const FIELDS: Record<Provider, FieldDef[]> = {
-  twilio: [
-    { key: 'account_sid', label: 'Account SID', required: true },
-    { key: 'auth_token', label: 'Auth token', secret: true, required: true, hint: 'Required even with an API key: Twilio signs incoming messages and delivery callbacks with it.' },
-    { key: 'api_key_sid', label: 'API key SID', hint: 'Optional, with its secret: used to send instead of the auth token.' },
-    { key: 'api_key_secret', label: 'API key secret', secret: true },
-    { key: 'messaging_service_sid', label: 'Messaging service SID' },
-  ],
+  twilio: [{ key: 'messaging_service_sid', label: 'Messaging service SID' }],
   aws: [
     { key: 'region', label: 'Region', required: true, hint: 'e.g. ap-south-1' },
-    { key: 'access_key_id', label: 'Access key ID', required: true },
-    { key: 'secret_access_key', label: 'Secret access key', secret: true, required: true },
     { key: 'whatsapp_phone_number_id', label: 'WhatsApp phone number ID', required: true, only: 'whatsapp' },
     { key: 'waba_id', label: 'WABA ID', only: 'whatsapp' },
     { key: 'sms_origination', label: 'SMS origination identity', only: 'sms' },
@@ -64,7 +55,6 @@ const fieldsFor = (provider: FormProvider, channel: Channel) => (provider === 'i
 export const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 
 function stored(meta: Record<string, unknown>, f: FieldDef): string | null {
-  if (f.secret) return meta[`has_${f.key}`] ? 'set' : null
   const v = meta[`${f.key}_last4`] ?? meta[f.key]
   return v == null || v === '' ? null : String(v)
 }
@@ -86,7 +76,6 @@ export default function SenderCard({
   empty,
   note,
   onChange,
-  platformAccount,
   dltHeaders = [],
   checkUrl,
   readOnly,
@@ -101,8 +90,6 @@ export default function SenderCard({
   empty: string
   note?: (sender: TenantSenderMeta | null, data: Record<string, unknown>) => ReactNode
   onChange?: (data: Record<string, unknown>) => void
-  /** The flagship: Twilio credentials may stay blank to send through the platform's own Twilio account. */
-  platformAccount?: boolean
   /** The platform's registered DLT headers (Settings → Providers), offered for an India SMS sender. */
   dltHeaders?: string[]
   /** GET ?header= → { registered }: the read-only "Check sender ID" on AWS. */
@@ -124,15 +111,10 @@ export default function SenderCard({
   const inDlt = provider === 'in_dlt'
   const ownHeader = pick === OWN_HEADER
   const header = inDlt && !ownHeader ? pick : from.trim()
-  const optional = !!platformAccount && provider === 'twilio'
-  const fields = fieldsFor(provider, channel).map(f => (optional ? { ...f, required: false } : f))
-  const filled = fields.some(f => !!config[f.key]?.trim())
+  const fields = fieldsFor(provider, channel)
   const valid = inDlt
     ? DLT_HEADER_RE.test(header) && (!ownHeader || DLT_ENTITY_RE.test(entity.trim()))
-    : !!from.trim() &&
-    (optional && filled
-      ? !!config.account_sid?.trim() && (!!config.auth_token?.trim() || (!!config.api_key_sid?.trim() && !!config.api_key_secret?.trim()))
-      : fields.every(f => !f.required || !!config[f.key]?.trim()))
+    : !!from.trim() && fields.every(f => !f.required || !!config[f.key]?.trim())
   const label = `${AUDIENCE_LABEL[audience]} ${CHANNEL_LABEL[channel]}`
 
   function open() {
@@ -199,7 +181,7 @@ export default function SenderCard({
                   icon: Trash2,
                   danger: true,
                   onClick: remove,
-                  confirm: { title: `Remove the ${label} number?`, message: 'Its stored credentials are deleted.' },
+                  confirm: { title: `Remove the ${label} number?`, message: 'Messages stop going out from it.' },
                 }}
               />
             )}
@@ -220,10 +202,10 @@ export default function SenderCard({
               <dt className="text-xs text-foreground-muted">{senderLabel}</dt>
               <dd className="font-medium text-foreground break-all">{sender.sender}</dd>
             </div>
-            {sender.provider === 'twilio' && !sender.meta.account_sid_last4 && (
+            {(sender.provider === 'twilio' || (sender.provider === 'aws' && !isIndiaDltConfig(sender.meta))) && (
               <div className="min-w-0">
                 <dt className="text-xs text-foreground-muted">Account</dt>
-                <dd className="text-foreground">Platform Twilio account</dd>
+                <dd className="text-foreground">Platform {sender.provider === 'aws' ? 'AWS' : 'Twilio'} account</dd>
               </div>
             )}
             {(sender.provider === 'meta' ? META_FIELDS : fieldsFor(sender.provider, channel)).map(f => {
@@ -231,7 +213,7 @@ export default function SenderCard({
               return v ? (
                 <div key={f.key} className="min-w-0">
                   <dt className="text-xs text-foreground-muted">{f.label}</dt>
-                  <dd className="text-foreground break-all">{f.secret ? '•••••••• (stored)' : v}</dd>
+                  <dd className="text-foreground break-all">{v}</dd>
                 </div>
               ) : null
             })}
@@ -262,8 +244,8 @@ export default function SenderCard({
 
       {editing && (
         <div className="space-y-3">
-          {sender && <p className="text-xs text-foreground-muted">Replacing overwrites the stored credentials: enter all of them again.</p>}
-          {optional && <p className="text-xs text-foreground-muted">Leave the Twilio fields blank for a number bought in the platform&apos;s own Twilio account.</p>}
+          {sender && <p className="text-xs text-foreground-muted">Replacing overwrites the saved settings: enter them again.</p>}
+          {!inDlt && <p className="text-xs text-foreground-muted">The number must be in the platform&apos;s {provider === 'aws' ? 'AWS' : 'Twilio'} account.</p>}
           <FormGrid cols={2}>
             <FormField label="Provider">
               <AdminSelect
@@ -305,12 +287,7 @@ export default function SenderCard({
             )}
             {fields.map(f => (
               <FormField key={f.key} label={f.label} required={f.required} hint={f.hint}>
-                <TextInput
-                  type={f.secret ? 'password' : 'text'}
-                  value={config[f.key] ?? ''}
-                  onChange={e => setConfig(c => ({ ...c, [f.key]: e.target.value }))}
-                  autoComplete={f.secret ? 'new-password' : 'off'}
-                />
+                <TextInput value={config[f.key] ?? ''} onChange={e => setConfig(c => ({ ...c, [f.key]: e.target.value }))} autoComplete="off" />
               </FormField>
             ))}
           </FormGrid>

@@ -6,6 +6,7 @@ import { controlPlanePool, getIntegrationCredential, saveIntegrationCredential, 
 import { decryptToken, encryptToken } from '../crypto/token-cipher'
 import { CHANNEL_LABEL, type MarketplaceChannel, type MarketplaceMode } from '@/lib/marketplace/types'
 import { loadGoogleServiceAccount } from '@/lib/shared/google-credentials'
+import { PRODUCTION_SP_API_HOST } from '@/lib/amazon/sp-api-hosts'
 
 // Runtime credential resolution for external integrations. The rule is uniform: if there is a
 // tenant in the AsyncLocalStorage context (a tenant-scoped request/job), use THAT tenant's
@@ -46,7 +47,7 @@ export interface AmazonCreds {
   refreshToken: string
   sellerId: string
   marketplaceId: string
-  /** The store's chosen SP-API host (region / sandbox); AMAZON_SP_API_HOST when unset. */
+  /** The SP-API host (region / sandbox) of a store's own connection; unset on the env fallback. */
   spApiHost?: string
 }
 
@@ -258,7 +259,7 @@ export async function resolveAmazonCreds(): Promise<AmazonCreds> {
       refreshToken: cfg.refresh_token,
       sellerId: cfg.seller_id ?? '',
       marketplaceId: cfg.marketplace_id ?? (process.env.AMAZON_MARKETPLACE_ID || 'A21TJRUUN4KGV'),
-      ...(cfg.sp_api_host ? { spApiHost: String(cfg.sp_api_host) } : {}),
+      spApiHost: String(cfg.sp_api_host || process.env.AMAZON_SP_API_HOST || PRODUCTION_SP_API_HOST),
     }
   }
   if (tenant) throw new IntegrationNotConnectedError('amazon_seller', tenant.tenantId)
@@ -389,6 +390,8 @@ export interface MarketplaceCreds {
   push_token_rotated_at?: string
   ip_allowlist?: string[]
   endpoints?: Record<string, string>
+  /** Tokens an adapter must keep between runs (Myntra's refresh token). */
+  session?: Record<string, string>
 }
 
 export const MARKETPLACE_PROVIDER: Record<MarketplaceChannel, string> = { myntra: 'myntra_seller', ajio: 'ajio_seller', flipkart: 'flipkart_seller' }
@@ -410,6 +413,7 @@ function toMarketplaceCreds(cfg: Record<string, any>): MarketplaceCreds {
   if (cfg.push_token_rotated_at) creds.push_token_rotated_at = String(cfg.push_token_rotated_at)
   if (Array.isArray(cfg.ip_allowlist)) creds.ip_allowlist = cfg.ip_allowlist.map(String).filter(Boolean)
   if (cfg.endpoints) creds.endpoints = strRecord(cfg.endpoints)
+  if (cfg.session) creds.session = strRecord(cfg.session)
   return creds
 }
 

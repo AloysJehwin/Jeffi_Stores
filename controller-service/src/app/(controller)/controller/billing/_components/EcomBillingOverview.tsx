@@ -177,7 +177,7 @@ export default function EcomBillingOverview() {
                   const counts: Record<string, number> = onBilling ? ws : d.subscriptions
                   return (
                     <>
-                      <div className={`grid grid-cols-2 ${onBilling ? 'sm:grid-cols-6' : 'sm:grid-cols-5'} gap-2 text-center text-xs`}>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-center text-xs">
                         {states.map(([k, l, tone]) => (
                           <div key={k} className={`rounded-lg bg-surface-secondary p-2 ${onBilling ? '' : 'last:col-span-2 sm:last:col-span-1'}`}>
                             <p className="text-lg font-semibold text-foreground tabular-nums">{count(counts[k])}</p>

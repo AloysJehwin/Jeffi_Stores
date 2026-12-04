@@ -88,10 +88,10 @@ export default function PurgeCustomerButton({ tenantId, slug, variant = 'button'
   const cls =
     variant === 'menu'
       ? 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-600 dark:text-red-400 hover:bg-red-500/10 disabled:opacity-50'
-      : 'inline-flex items-center gap-1.5 px-3 h-control-sm rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-xs font-medium transition-colors'
+      : 'inline-flex items-center gap-1.5 px-3 h-control-sm rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-medium whitespace-nowrap transition-colors'
   return (
     <button type="button" onClick={run} disabled={busy} className={cls} title="Permanently delete this store, its servers and its backups">
-      <Trash2 className="w-3.5 h-3.5" />
+      <Trash2 className={variant === 'menu' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
       {busy ? 'Deleting…' : 'Delete'}
     </button>
   )

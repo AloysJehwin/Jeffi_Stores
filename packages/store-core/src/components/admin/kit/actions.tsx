@@ -3,9 +3,11 @@
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import type { LucideIcon } from 'lucide-react'
-import { Check, Copy, Loader2 } from 'lucide-react'
+import { Check, ChevronLeft, Copy, Loader2 } from 'lucide-react'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { phoneIcon } from './phone-icon'
+import { CurrentPageIcon } from './page-icon'
 
 type ConfirmSpec = { title?: string; message: string; confirmLabel?: string; cancelLabel?: string; variant?: 'default' | 'danger' }
 
@@ -22,6 +24,8 @@ export interface KitAction {
   scope?: string
   disabled?: boolean
   busy?: boolean
+  /** Icon only below md (needs `icon`). */
+  compact?: boolean
 }
 
 const VARIANT = {
@@ -44,17 +48,18 @@ export function ActionButton({
   const allowed = useCanWrite(action.scope ?? 'none')
   const [running, setRunning] = useState(false)
   const disabled = action.disabled || action.busy || running || (!!action.scope && !allowed)
-  const cls = `${size === 'lg' ? 'control-lg' : 'control-md'} whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none ${action.danger ? VARIANT.danger : VARIANT[variant]}`
+  const cls = `${size === 'lg' ? 'control-lg' : 'control-md'} whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none ${action.danger ? VARIANT.danger : VARIANT[variant]}${action.compact && action.icon ? ` ${phoneIcon}` : ''}`
+  const name = action.compact && action.icon ? action.label : undefined
   const Icon = action.busy || running ? Loader2 : action.icon
   const inner = (
     <>
-      {Icon && <Icon className={`w-4 h-4 ${action.busy || running ? 'animate-spin' : ''}`} />}
+      {Icon && <Icon className={`w-4 h-4 ${name ? 'max-md:h-5 max-md:w-5' : ''} ${action.busy || running ? 'animate-spin' : ''}`} />}
       {action.label}
     </>
   )
   if (action.href !== undefined && !disabled) {
     return (
-      <Link href={action.href} className={cls}>
+      <Link href={action.href} aria-label={name} title={name} className={cls}>
         {inner}
       </Link>
     )
@@ -63,7 +68,8 @@ export function ActionButton({
     <button
       type="button"
       disabled={disabled}
-      title={action.scope && !allowed ? 'You do not have write access' : undefined}
+      aria-label={name}
+      title={action.scope && !allowed ? 'You do not have write access' : name}
       className={cls}
       onClick={async () => {
         if (action.confirm && !(await confirm(action.confirm))) return
@@ -99,13 +105,14 @@ export function DetailHeader({ title, subtitle, status, identifiers, media, back
   return (
     <header className="space-y-1.5">
       {back && (
-        <Link href={back.href} className="inline-flex items-center gap-1 text-xs text-foreground-muted hover:text-foreground transition-colors">
-          <span aria-hidden>&lsaquo;</span> {back.label}
+        <Link href={back.href} className="relative hit-44 inline-flex items-center gap-1 text-xs text-foreground-muted hover:text-foreground transition-colors">
+          <ChevronLeft aria-hidden className="w-3.5 h-3.5" />
+          {back.label}
         </Link>
       )}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          {media}
+          {media ?? <CurrentPageIcon />}
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="min-w-0 break-words text-2xl font-bold text-foreground">{title}</h1>
@@ -151,7 +158,7 @@ export function CopyValue({ value, label = 'Copy' }: { value: string; label?: st
           setTimeout(() => setDone(false), 1200)
         })
       }}
-      className="inline-flex shrink-0 items-center text-foreground-muted hover:text-foreground"
+      className="relative hit-44 inline-flex shrink-0 items-center text-foreground-muted hover:text-foreground"
     >
       {done ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Copy className="w-3.5 h-3.5" />}
     </button>

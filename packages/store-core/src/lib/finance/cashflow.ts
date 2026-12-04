@@ -3,6 +3,7 @@ import { queryMany, queryOne } from '@/lib/shared/db'
 import { bucketFor, previousPeriod, type Bucket, type Period } from '@/lib/overview/period'
 import { fillSeries } from './overview-period'
 import { getCashflow, type CashflowMonth } from '@/lib/payments/financial'
+import { MARKETPLACE_LABELS } from '@/lib/marketplace/sources'
 
 // Cashflow overview matching FinanceOverviewContract. Current + previous period totals, bucketed
 // trend (cash_in/cash_out/net), by-source and by-destination mix rows, and the monthly rollup
@@ -29,6 +30,7 @@ const SOURCE_LABELS: Record<string, string> = {
   business: 'Business',
   cash_sale: 'Cash sale',
   offline: 'Offline',
+  ...MARKETPLACE_LABELS,
 }
 
 type PeriodTotals = {

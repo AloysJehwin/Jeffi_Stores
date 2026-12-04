@@ -3,7 +3,7 @@
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Plus, RefreshCw, Send, Unplug } from 'lucide-react'
+import { Image as ImageIcon, Pause, Play, Plus, RefreshCw, Send, Unplug, Wallet } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import ConnectionsGear, { NotConnectedState, type ConnectionState } from '@/components/admin/ConnectionsGear'
 import MetaAppCard from '@/components/admin/MetaAppCard'
@@ -189,7 +189,7 @@ export default function MetaAdsConsole() {
           <div className="space-y-1">
             <div className="flex items-center gap-3 flex-wrap">
               <RangePresets value={range} onChange={setRange} />
-              <span className="flex-1 min-w-0 truncate text-xs text-foreground-muted">
+              <span className="flex-1 basis-40 min-w-0 truncate text-xs text-foreground-muted" title={`${status.adAccountName} (${status.adAccountId})`}>
                 {status.adAccountName} ({status.adAccountId}) ·{' '}
                 {status.connectedVia === 'manual' ? 'system user token' : 'Facebook sign-in'}
               </span>
@@ -313,7 +313,7 @@ function ConnectPanel({
               disabled={!canWrite || busy}
               onClick={() => post({ adAccountId: a.id }, 'Meta Ads connected. Use Sync now to pull the last 30 days.')}
             >
-              <span className="min-w-0 truncate">{a.name}</span>
+              <span className="min-w-0 truncate" title={a.name}>{a.name}</span>
               <span className="shrink-0 text-xs text-foreground-muted">
                 {a.id} · {a.currency}
               </span>
@@ -339,8 +339,8 @@ function ConnectPanel({
             </a>
             {!oauthOk && (
               <p className="text-xs text-foreground-muted">
-                Sign-in needs your own Meta app (below) or {(status.oauth?.missing ?? []).join(', ')} on the platform, with
-                redirect URI <code className="break-all">{status.oauth?.redirectUri}</code>. A system user token works without it.
+                Sign-in is not set up on this platform. Use your own Meta app (below), with redirect URI{' '}
+                <code className="break-all">{status.oauth?.redirectUri}</code>. A system user token works without it.
               </p>
             )}
           </div>
@@ -506,7 +506,7 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
                 label: 'Name',
                 render: (r: any) => (
                   <span className="flex items-center gap-2">
-                    {r.thumbnail && <img src={r.thumbnail} alt="" className="w-8 h-8 rounded object-cover" />}
+                    {r.thumbnail && <img src={r.thumbnail} alt="" className="w-8 h-8 shrink-0 rounded object-cover" />}
                     {r.name}
                   </span>
                 ),
@@ -526,10 +526,11 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
                       key: 'act',
                       label: '',
                       render: (r: any) => (
-                        <span className="flex gap-2 text-xs">
-                          <button
-                            type="button"
-                            className="underline"
+                        <span className="flex items-center justify-end gap-1 text-xs">
+                          <IconButton
+                            icon={r.status === 'ACTIVE' ? Pause : Play}
+                            label={r.status === 'ACTIVE' ? 'Pause' : 'Activate'}
+                            size="sm"
                             onClick={() =>
                               setPending({
                                 action: 'status',
@@ -538,13 +539,9 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
                                 status: r.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE',
                               })
                             }
-                          >
-                            {r.status === 'ACTIVE' ? 'Pause' : 'Activate'}
-                          </button>
+                          />
                           {level === 'ad' && (
-                            <button type="button" className="underline" onClick={() => setImageAd({ id: r.id, name: r.name, thumbnail: r.thumbnail })}>
-                              Change image
-                            </button>
+                            <IconButton icon={ImageIcon} label="Change image" size="sm" onClick={() => setImageAd({ id: r.id, name: r.name, thumbnail: r.thumbnail })} />
                           )}
                           {level !== 'ad' && r.dailyBudget != null && (
                             <BudgetEdit
@@ -685,16 +682,12 @@ function BudgetEdit({ current, onSubmit }: { current: number; onSubmit: (v: numb
   const [editing, setEditing] = useState(false)
   const [v, setV] = useState(String(current))
   if (!editing) {
-    return (
-      <button type="button" className="underline" title="Change daily budget" onClick={() => { setV(String(current)); setEditing(true) }}>
-        Budget
-      </button>
-    )
+    return <IconButton icon={Wallet} label="Change daily budget" size="sm" onClick={() => { setV(String(current)); setEditing(true) }} />
   }
   return (
     <span className="inline-flex gap-1 items-center">
       <input
-        className={`${inputCls} w-24 py-1`}
+        className={`${inputCls} !w-24`}
         type="number"
         min={0}
         value={v}

@@ -16,12 +16,12 @@ export function CollapsibleCard({ title, children, onOpen, defaultOpen = false }
           if (!open) onOpen?.()
           setOpen(!open)
         }}
-        className="flex w-full items-center justify-between gap-3 px-5 py-3 text-left transition-colors hover:bg-surface-secondary/40"
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left sm:px-5 transition-colors hover:bg-surface-secondary/40"
       >
         <span className="text-sm font-semibold uppercase tracking-wide text-foreground">{title}</span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
-      {open && <div className="border-t border-border-default px-5 py-4">{children}</div>}
+      {open && <div className="border-t border-border-default px-4 py-4 sm:px-5">{children}</div>}
     </section>
   )
 }

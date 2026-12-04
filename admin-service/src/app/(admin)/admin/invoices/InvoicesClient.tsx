@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
-import { AlertTriangle, Check, Download, Plus, X } from 'lucide-react'
+import { AlertTriangle, Check, Download, FileCheck, FilePen, FilePlus, Plus, QrCode, Rocket, Save, X } from 'lucide-react'
 import { INVOICE_ALIASES, INVOICE_FIELDS, INVOICE_SEARCH } from '@jeffi/list-filters/fields'
 import { TabAction, TabActionsPortal, PageHeader, PAYMENT_STATUS, StatusBadge, badgeCls, Dialog, DraftLockBadge, DraftLockBanner, EmptyState, Field, Fields, LockedFieldset, FormFooter, FormButton, fieldInputCls, InfiniteFooter, ListFilters, SortTh, fetchJson, useFilterQuery, useInfiniteList, useListSort, type SortCol, type StatusMap } from '@/components/admin/kit'
 import { useDraftLock } from '@/hooks/useDraftLock'
@@ -10,7 +10,7 @@ import { lockHeaders } from '@/lib/client/draft-lock-client'
 import { ap } from '@/lib/shared/admin-path'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
-import RowActions from '@/components/admin/RowActions'
+import RowActions, { type RowAction } from '@/components/admin/RowActions'
 import HoverCard from '@/components/ui/HoverCard'
 import LineItemsSection, {
   newLineItem,
@@ -1314,7 +1314,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
           <form onSubmit={isEdit ? (editIsDraft ? e => e.preventDefault() : handleEdit) : handleCreate} className="space-y-4">
             <LockedFieldset readOnly={lock.readOnly} className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               {/* Col 1 — Invoice Details */}
-              <div className="bg-surface-elevated border border-border-default rounded-xl p-5 flex flex-col gap-3">
+              <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 flex flex-col gap-3">
                 <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Invoice Details</h2>
                 <div>
                   <label className={labelCls}>Invoice Date</label>
@@ -1322,7 +1322,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                 </div>
                 <div>
                   <label className={labelCls}>Payment Mode</label>
-                  <div className="grid grid-cols-2 gap-2 mt-1">
+                  <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2">
                     {PAYMENT_MODES.map(m => (
                       <label
                         key={m.value}
@@ -1369,7 +1369,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
               </div>
 
               {/* Col 2 — Consignee (Ship to) */}
-              <div className="bg-surface-elevated border border-border-default rounded-xl p-5 flex flex-col gap-3">
+              <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 flex flex-col gap-3">
                 <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">
                   Consignee <span className="text-foreground-muted font-normal">(Ship to)</span>
                 </h2>
@@ -1414,8 +1414,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                 </div>
                 <div>
                   <label className={labelCls}>Phone &amp; Email</label>
-                  <div className="flex gap-2">
-                    <div className="flex flex-1 min-w-0">
+                  <div className="flex flex-wrap gap-2">
+                    <div className="flex min-w-[11rem] flex-1">
                       <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
                         +91
                       </span>
@@ -1451,7 +1451,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                       type="email"
                       value={customerEmail}
                       onChange={e => setCustomerEmail(e.target.value)}
-                      className={inputCls + ' flex-1 min-w-0'}
+                      className={inputCls + ' min-w-[11rem] flex-1'}
                       placeholder="email"
                     />
                   </div>
@@ -1519,12 +1519,12 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
               </div>
 
               {/* Col 3 — Buyer (Bill to) */}
-              <div className="bg-surface-elevated border border-border-default rounded-xl p-5 flex flex-col gap-3">
-                <div className="flex items-center justify-between">
+              <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 flex flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                   <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">
                     Buyer <span className="text-foreground-muted font-normal">(Bill to)</span>
                   </h2>
-                  <div className="flex items-center gap-2">
+                  <div className="-my-px flex items-center gap-2">
                     <span className="text-xs text-foreground-secondary">Same as consignee</span>
                     <Toggle checked={buyerSame} onChange={setBuyerSame} />
                   </div>
@@ -1569,8 +1569,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                     </div>
                     <div>
                       <label className={labelCls}>Phone &amp; Email</label>
-                      <div className="flex gap-2">
-                        <div className="flex flex-1 min-w-0">
+                      <div className="flex flex-wrap gap-2">
+                        <div className="flex min-w-[11rem] flex-1">
                           <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none shrink-0">
                             +91
                           </span>
@@ -1588,7 +1588,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                           type="email"
                           value={buyerEmail}
                           onChange={e => setBuyerEmail(e.target.value)}
-                          className={inputCls + ' flex-1 min-w-0'}
+                          className={inputCls + ' min-w-[11rem] flex-1'}
                           placeholder="email"
                         />
                       </div>
@@ -1664,7 +1664,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
               </div>
             </LockedFieldset>
 
-            <LockedFieldset readOnly={lock.readOnly} className="bg-surface-elevated border border-border-default rounded-xl p-5">
+            <LockedFieldset readOnly={lock.readOnly} className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
               <LineItemsSection
                 items={items}
                 onChange={setItems}
@@ -1720,14 +1720,14 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
               }
             >
               {canWrite && (
-                <div className="grid w-full grid-cols-2 gap-2 md:flex md:w-auto md:items-center md:gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {(!isEdit || editIsDraft) && (
                     <FormButton
                       type="button"
                       variant="secondary"
+                      icon={FilePen}
                       disabled={submitting}
                       onClick={isEdit ? handleSaveDraftEdit : handleSaveDraft}
-                      className="w-full md:w-auto"
                     >
                       {submitting ? 'Saving…' : 'Save as Draft'}
                     </FormButton>
@@ -1735,14 +1735,14 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                   {isEdit && editIsDraft ? (
                     <FormButton
                       type="button"
+                      icon={editIsAmendment ? Rocket : FileCheck}
                       disabled={submitting}
                       onClick={editIsAmendment ? handlePublishAmendmentEdit : handleFinalizeEdit}
-                      className="w-full md:w-auto"
                     >
                       {editIsAmendment ? (submitting ? 'Publishing…' : 'Publish Amendment') : submitting ? 'Finalizing…' : 'Save & Finalize'}
                     </FormButton>
                   ) : (
-                    <FormButton disabled={submitting} className={`w-full md:w-auto ${isEdit ? 'col-span-2 md:col-span-1' : ''}`}>
+                    <FormButton icon={isEdit ? Save : paymentMode === 'upi_qr' ? QrCode : FilePlus} disabled={submitting}>
                       {submitting ? (isEdit ? 'Saving…' : 'Creating…') : isEdit ? 'Save Changes' : paymentMode === 'upi_qr' ? 'Show payment QR' : 'Create Invoice'}
                     </FormButton>
                   )}
@@ -1763,18 +1763,31 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
     return () => document.removeEventListener('keydown', onKey)
   }, [])
 
+  // Edit / View of a draft row, as icons; shared by the table and the phone cards.
+  const draftIconActions = (draft: any): RowAction[] => {
+    const amendment = !!draft.order_number?.startsWith('AMD-')
+    return [
+      {
+        key: 'edit',
+        kind: 'edit',
+        hidden: !(draft.source === 'offline' && !amendment && canWrite),
+        onSelect: () => openEdit({ id: draft.id, source: 'offline', invoice_number: '', status: 'draft' } as Invoice),
+      },
+      { key: 'view', kind: 'view', hidden: !(draft.source !== 'offline' || amendment), href: ap(`/admin/invoices/${draft.id}/view`) },
+    ]
+  }
+
   if (view === 'create') return renderForm(false)
   if (view === 'edit')
     return editLoading ? (
       <div className="space-y-5">
         <PageHeader back={{ href: ap('/admin/invoices'), label: 'Invoices' }} title="Edit Offline Invoice" description="Update customer details, items and payment mode" />
-        <LoadingForm
-          sections={[
-            { title: 'Invoice Details', fields: ['Invoice Date', 'Payment Mode', 'Notes'], cols: 3 },
-            { title: 'Consignee (Ship to)', fields: ['Name', 'Phone & Email', 'Address Line 1', 'Address Line 2', 'City', 'State', 'Postal Code', 'GSTIN'] },
-            { title: 'Line Items', fields: ['Product', 'Quantity', 'Price'], cols: 3 },
-          ]}
-        />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <LoadingForm footer={false} sections={[{ title: 'Invoice Details', fields: ['Invoice Date', 'Payment Mode', 'Notes'], cols: 1 }]} />
+          <LoadingForm footer={false} sections={[{ title: 'Consignee (Ship to)', fields: ['Name', 'Phone & Email', 'Address Line 1', 'Address Line 2'], cols: 1 }]} />
+          <LoadingForm footer={false} sections={[{ title: 'Buyer (Bill to)', fields: [], cols: 1 }]} />
+        </div>
+        <LoadingForm sections={[{ title: 'Line Items', fields: ['Product', 'Quantity', 'Price'], cols: 3 }]} />
       </div>
     ) : (
       renderForm(true)
@@ -1856,7 +1869,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                         {DRAFT_SORT_COLS.map(c => (
                           <SortTh key={c.key} col={c} ns="drafts" align={c.key === 'amount' ? 'right' : 'left'} className="px-4 py-2.5 font-medium" />
                         ))}
-                        <th className="px-4 py-2.5 text-left font-medium">Actions</th>
+                        <th className="px-4 py-2.5 text-right font-medium">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1877,36 +1890,19 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 text-xs text-foreground-secondary">{fmtDate(draft.created_at)}</td>
                           <td className="px-4 py-3">
-                            <div className="flex items-center gap-3">
-                              {draft.source === 'offline' && !draft.order_number?.startsWith('AMD-') && canWrite && (
-                                <button
-                                  onClick={() => openEdit({ id: draft.id, source: 'offline', invoice_number: '', status: 'draft' } as Invoice)}
-                                  className="text-xs font-medium text-foreground-secondary hover:text-foreground"
-                                >
-                                  Edit
-                                </button>
-                              )}
-                              {draft.source !== 'offline' && (
-                                <a href={ap(`/admin/invoices/${draft.id}/view`)} className="text-xs font-medium text-foreground-secondary hover:text-foreground">
-                                  View
-                                </a>
-                              )}
+                            <div className="flex items-center justify-end gap-3 whitespace-nowrap">
                               {draft.order_number?.startsWith('AMD-') ? (
-                                <>
-                                  <a href={ap(`/admin/invoices/${draft.id}/view`)} className="text-xs font-medium text-foreground-secondary hover:text-foreground">
-                                    View
-                                  </a>
-                                  {canWrite && (
-                                    <button onClick={() => publishAmendmentDraft(draft.id)} disabled={publishingId === draft.id} className="text-xs font-semibold text-accent-500 hover:underline disabled:opacity-50">
-                                      {publishingId === draft.id ? 'Publishing…' : 'Publish Amendment'}
-                                    </button>
-                                  )}
-                                </>
+                                canWrite && (
+                                  <button onClick={() => publishAmendmentDraft(draft.id)} disabled={publishingId === draft.id} className="text-xs font-semibold text-accent-500 hover:underline disabled:opacity-50">
+                                    {publishingId === draft.id ? 'Publishing…' : 'Publish Amendment'}
+                                  </button>
+                                )
                               ) : canWrite ? (
                                 <button onClick={() => finalizeDraft(draft.id)} disabled={finalizingId === draft.id} className="text-xs font-semibold text-amber-700 hover:underline disabled:opacity-50 dark:text-amber-400">
                                   {finalizingId === draft.id ? 'Finalizing…' : 'Finalize'}
                                 </button>
                               ) : null}
+                              <RowActions size="sm" actions={draftIconActions(draft)} />
                             </div>
                           </td>
                         </tr>
@@ -1918,50 +1914,40 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                 <div className="divide-y divide-amber-500/20 md:hidden">
                   {pagedDrafts.shown.map(draft => (
                     <div key={draft.id} className="space-y-2 p-4">
-                      <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
-                        <div className="flex min-w-0 flex-wrap items-center gap-2">
-                          <a href={ap(`/admin/orders/${draft.id}/view`)} className="font-mono text-xs font-medium text-foreground hover:text-accent-500 hover:underline">
-                            {draft.order_number}
-                          </a>
-                          <span className={badgeCls(draft.order_number?.startsWith('AMD-') ? 'blue' : 'amber')}>{draft.order_number?.startsWith('AMD-') ? 'Amendment Draft' : 'Draft'}</span>
-                          <DraftLockBadge lock={draft.lock} mine={draft.lock?.mine} />
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+                          <div className="flex min-w-0 flex-wrap items-center gap-2">
+                            <a href={ap(`/admin/orders/${draft.id}/view`)} className="font-mono text-xs font-medium text-foreground hover:text-accent-500 hover:underline">
+                              {draft.order_number}
+                            </a>
+                            <span className={badgeCls(draft.order_number?.startsWith('AMD-') ? 'blue' : 'amber')}>{draft.order_number?.startsWith('AMD-') ? 'Amendment Draft' : 'Draft'}</span>
+                            <DraftLockBadge lock={draft.lock} mine={draft.lock?.mine} />
+                          </div>
+                          <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">₹{fmt(parseFloat(draft.total_amount))}</span>
                         </div>
-                        <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">₹{fmt(parseFloat(draft.total_amount))}</span>
+                        <RowActions size="sm" className="-mt-1 shrink-0" actions={draftIconActions(draft)} />
                       </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-foreground">{draft.customer_name}</span>
-                        <span className="text-xs text-foreground-secondary">{fmtDate(draft.created_at)}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="min-w-0 break-words text-sm text-foreground">{draft.customer_name}</span>
+                        <span className="shrink-0 text-xs text-foreground-secondary">{fmtDate(draft.created_at)}</span>
                       </div>
                       {draft.customer_phone && <p className="text-xs text-foreground-secondary">+91 {draft.customer_phone}</p>}
                       <div className="pt-1">
                         <DraftStockPill draft={draft} />
                       </div>
-                      <div className="flex gap-4 pt-1">
-                        {draft.source === 'offline' && !draft.order_number?.startsWith('AMD-') && canWrite && (
-                          <button
-                            onClick={() => openEdit({ id: draft.id, source: 'offline', invoice_number: '', status: 'draft' } as Invoice)}
-                            className="text-xs font-medium text-foreground-secondary hover:text-foreground"
-                          >
-                            Edit
-                          </button>
-                        )}
-                        {(draft.source !== 'offline' || draft.order_number?.startsWith('AMD-')) && (
-                          <a href={ap(`/admin/invoices/${draft.id}/view`)} className="text-xs font-medium text-foreground-secondary hover:text-foreground">
-                            View
-                          </a>
-                        )}
-                        {draft.order_number?.startsWith('AMD-') ? (
-                          canWrite && (
+                      {canWrite && (
+                        <div className="flex gap-4 pt-1">
+                          {draft.order_number?.startsWith('AMD-') ? (
                             <button onClick={() => publishAmendmentDraft(draft.id)} disabled={publishingId === draft.id} className="text-xs font-semibold text-accent-500 disabled:opacity-50">
                               {publishingId === draft.id ? 'Publishing…' : 'Publish Amendment'}
                             </button>
-                          )
-                        ) : canWrite ? (
-                          <button onClick={() => finalizeDraft(draft.id)} disabled={finalizingId === draft.id} className="text-xs font-semibold text-amber-700 disabled:opacity-50 dark:text-amber-400">
-                            {finalizingId === draft.id ? 'Finalizing…' : 'Finalize'}
-                          </button>
-                        ) : null}
-                      </div>
+                          ) : (
+                            <button onClick={() => finalizeDraft(draft.id)} disabled={finalizingId === draft.id} className="text-xs font-semibold text-amber-700 disabled:opacity-50 dark:text-amber-400">
+                              {finalizingId === draft.id ? 'Finalizing…' : 'Finalize'}
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -2011,7 +1997,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                               <p className="font-mono text-sm font-semibold text-foreground">{inv.invoice_number}</p>
                               <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
                                 <span className="text-foreground-muted">Customer</span>
-                                <span className="truncate font-medium text-foreground">{inv.customer_name || '—'}</span>
+                                <span className="truncate font-medium text-foreground" title={inv.customer_name || undefined}>{inv.customer_name || '—'}</span>
                                 {inv.customer_phone && (
                                   <>
                                     <span className="text-foreground-muted">Phone</span>
@@ -2226,20 +2212,20 @@ function DraftStockPill({ draft }: { draft: any }) {
     if (total === 0) return <span className="text-xs text-foreground-muted">—</span>
     if (short === 0)
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-green-500/10 text-green-700 dark:text-green-400">
+        <span className={`${badgeCls('green')} inline-flex items-center gap-1`}>
           <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
           All {total} in stock
         </span>
       )
     if (oos > 0)
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-red-500/10 text-red-600 dark:text-red-400">
+        <span className={`${badgeCls('red')} inline-flex items-center gap-1`}>
           <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
           {oos} of {total} out of stock
         </span>
       )
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-500/10 text-amber-700 dark:text-amber-400">
+      <span className={`${badgeCls('amber')} inline-flex items-center gap-1`}>
         <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
         {short} of {total} short
       </span>
@@ -2249,12 +2235,12 @@ function DraftStockPill({ draft }: { draft: any }) {
   if (total === 0 || lines.length === 0) return pill
 
   return (
-    <span className="relative group inline-flex">
+    <span className="relative group inline-flex" tabIndex={0}>
       {pill}
       {/* Hover popup — hidden (removed from layout) until hover, so it never reserves vertical
           space inside the table's scroll container. Shown below the pill to avoid top clipping. */}
       <span
-        className="pointer-events-none hidden group-hover:block absolute top-full left-0 md:left-1/2 md:-translate-x-1/2 mt-2 z-50
+        className="pointer-events-none hidden group-hover:block group-focus-within:block absolute top-full left-0 md:left-1/2 md:-translate-x-1/2 mt-2 z-50
         w-72 rounded-lg border border-border-default bg-surface shadow-lg p-2"
       >
         <span className="block text-xs font-semibold text-foreground mb-1.5">Stock breakdown</span>

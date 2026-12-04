@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
 vi.mock('@/lib/auth/otp', () => ({ generateOTP: vi.fn(), storeOTP: vi.fn(), checkSendOtpRateLimit: vi.fn(), recordSendOtp: vi.fn() }))
@@ -58,6 +58,35 @@ describe('POST /api/admin/auth/email-otp/start', () => {
     expect(storeOTP).toHaveBeenCalledWith('a@x.in', '123456')
     expect(sendAdminOTPEmail).toHaveBeenCalledWith('a@x.in', '123456', 'Ann')
     expect(recordSendOtp).toHaveBeenCalledWith('a@x.in')
+  })
+
+  describe('configured review account', () => {
+    const email = 'reviewer@example.com'
+    const host = { 'x-forwarded-host': 'admin.jeffistores.in' }
+    beforeEach(() => {
+      vi.stubEnv('ADMIN_REVIEW_LOGIN_EMAIL', email)
+      vi.stubEnv('ADMIN_REVIEW_LOGIN_CODE', '111111')
+      vi.stubEnv('SERVICE_TENANT_SLUG', '')
+      vi.mocked(resolveAdminByEmail).mockResolvedValue({ id: 'a2', email, role: 'moderator' } as any)
+    })
+    afterEach(() => vi.unstubAllEnvs())
+
+    it('stores the fixed code under its own key, sends nothing and answers like any send', async () => {
+      const res = await POST(req({ email }, host))
+      expect(res.status).toBe(200)
+      expect(await res.json()).toMatchObject({ nextCooldown: 60 })
+      expect(storeOTP).toHaveBeenCalledWith(`admin review:${email}`, '111111')
+      expect(sendAdminOTPEmail).not.toHaveBeenCalled()
+      expect(recordSendOtp).toHaveBeenCalledWith(email)
+    })
+
+    it('mails an ordinary code on another host or for another role', async () => {
+      await POST(req({ email }, { 'x-forwarded-host': 'admin-acme.jeffistores.in' }))
+      vi.mocked(resolveAdminByEmail).mockResolvedValue({ id: 'a2', email, role: 'admin' } as any)
+      await POST(req({ email }, host))
+      expect(vi.mocked(storeOTP).mock.calls).toEqual([[email, '123456'], [email, '123456']])
+      expect(sendAdminOTPEmail).toHaveBeenCalledTimes(2)
+    })
   })
 
   it('500s when mail sending fails', async () => {

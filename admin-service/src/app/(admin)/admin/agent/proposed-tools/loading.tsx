@@ -6,9 +6,17 @@ import { ToolCardsSkeleton } from '../_components/AgentLoadingParts'
 export default function Loading() {
   return (
     <div className="p-4 sm:p-6 max-w-5xl mx-auto" role="status" aria-busy="true" aria-label="Loading Proposed Tools">
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
-        <PageHeader title="Proposed Tools" media={<Sparkles className="w-5 h-5 text-accent-500" />} />
-        <Sk className="h-control-sm w-32 rounded-lg" />
+      <div className="mb-4">
+        <PageHeader
+          title="Proposed Tools"
+          media={<Sparkles className="w-5 h-5 shrink-0 text-accent-500" />}
+          actions={
+            <>
+              <Sk className="h-control-sm w-32 rounded-lg" />
+              <Sk className="h-control w-8 rounded-lg" />
+            </>
+          }
+        />
       </div>
       <p className="text-xs text-foreground-muted mb-4">
         New admin-agent capabilities proposed by the LLM. <strong>Approving here makes them callable</strong> by the

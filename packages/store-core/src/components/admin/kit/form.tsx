@@ -2,8 +2,9 @@
 
 import { forwardRef, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
-import { Upload } from 'lucide-react'
+import { ArrowLeft, Loader2, RotateCcw, Trash2, Upload, X, type LucideIcon } from 'lucide-react'
 import { btnGhost } from './core'
+import { phoneIcon } from './phone-icon'
 import AutosaveStatusPill from '@/components/admin/AutosaveStatusPill'
 import type { AutosaveStatus } from '@/hooks/useAutosaveDraft'
 import { lockSummary, type UseDraftLockResult } from '@/hooks/useDraftLock'
@@ -78,16 +79,16 @@ export function FormSection({ title, description, children, aside, id, collapsib
   if (collapsible) {
     return (
       <details id={id} open className="group scroll-mt-20 rounded-xl border border-border-default bg-surface-elevated">
-        <summary className="flex cursor-pointer list-none items-start justify-between gap-3 p-5">
+        <summary className="flex cursor-pointer list-none items-start justify-between gap-3 p-4 sm:p-5">
           {head}
           <span className="text-xs text-foreground-muted group-open:hidden">Show</span>
         </summary>
-        <div className="space-y-4 px-5 pb-5">{children}</div>
+        <div className="space-y-4 px-4 pb-4 sm:px-5 sm:pb-5">{children}</div>
       </details>
     )
   }
   return (
-    <section id={id} className="scroll-mt-20 rounded-xl border border-border-default bg-surface-elevated p-5">
+    <section id={id} className="scroll-mt-20 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         {head}
         {aside}
@@ -153,18 +154,30 @@ export const TextArea = forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttrib
   return <textarea ref={ref} rows={rows} {...rest} className={`${fieldInputCls} py-2 ${className}`} />
 })
 
+// Below md a footer button with an icon is a 44px icon square; its text stays as the accessible name.
+
+function PhoneIcon({ icon: Icon, busy }: { icon: LucideIcon; busy?: boolean }) {
+  const Shown = busy ? Loader2 : Icon
+  return <Shown aria-hidden className={`h-5 w-5 shrink-0 md:hidden ${busy ? 'animate-spin' : ''}`} />
+}
+
 export interface FormButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary'
   pending?: boolean
   pendingLabel?: ReactNode
+  /** Below md the button shows only this icon. Give a text child (or aria-label and title). */
+  icon?: LucideIcon
 }
 
 /** 32px form button. Defaults to type="submit" so it posts the enclosing form (name/value pass through). */
-export function FormButton({ variant = 'primary', pending, pendingLabel, children, className = '', type = 'submit', disabled, ...rest }: FormButtonProps) {
+export function FormButton({ variant = 'primary', pending, pendingLabel, children, className = '', type = 'submit', disabled, icon, ...rest }: FormButtonProps) {
   const v = variant === 'primary' ? 'bg-accent-500 text-white hover:bg-accent-600 font-semibold' : 'border border-border-secondary bg-surface text-foreground hover:bg-surface-secondary font-medium'
+  const content = pending && pendingLabel ? pendingLabel : children
+  const name = icon && typeof content === 'string' ? content : undefined
   return (
-    <button type={type} disabled={disabled || pending} {...rest} className={`control-md whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${v} ${className}`}>
-      {pending && pendingLabel ? pendingLabel : children}
+    <button type={type} disabled={disabled || pending} aria-label={name} title={name} {...rest} className={`control-md whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${v} ${icon ? phoneIcon : ''} ${className}`}>
+      {icon && <PhoneIcon icon={icon} busy={pending} />}
+      {content}
     </button>
   )
 }
@@ -312,23 +325,29 @@ export function FormFooter({
 
   // A sticky bar keeps its buttons clear of the assistant's floating button (--dock-offset).
   // col-span-full: in a grid parent it takes its own full-width row, never a column beside content.
+  const cancelIcon = cancelLabel === 'Back' ? ArrowLeft : X
+  const discardCls = `${ghostCls} ${phoneIcon} max-md:border-red-500/40 max-md:text-red-600`
+  const cancelProps = { 'aria-label': cancelLabel, title: cancelLabel, className: `${ghostCls} ${phoneIcon}` }
+
   const shell = `${sticky ? 'sticky bottom-0 z-10 !mt-3 pr-[calc(1rem+var(--dock-offset,0px))]' : ''} col-span-full flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-default bg-surface-elevated/95 px-4 py-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur supports-[backdrop-filter]:bg-surface-elevated/80`
 
   if (readOnly && lock) {
     return (
-      <div ref={barRef} className={shell}>
+      <div ref={barRef} data-form-footer={sticky || undefined} className={shell}>
         <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-foreground-muted">
           <AutosaveStatusPill status="locked" />
           <span>{lockSummary(lock.lock) || 'Someone else is editing this draft'}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {discard && lock.canDiscard && (
-            <button type="button" onClick={() => void discard()} className={ghostCls}>
+            <button type="button" onClick={() => void discard()} aria-label="Discard draft" title="Discard draft" className={discardCls}>
+              <PhoneIcon icon={Trash2} />
               Discard draft
             </button>
           )}
           {cancelHref && (
-            <Link href={cancelHref} className={ghostCls}>
+            <Link href={cancelHref} aria-label="Back" title="Back" className={`${ghostCls} ${phoneIcon}`}>
+              <PhoneIcon icon={ArrowLeft} />
               Back
             </Link>
           )}
@@ -338,13 +357,14 @@ export function FormFooter({
   }
 
   return (
-    <div ref={barRef} className={shell}>
+    <div ref={barRef} data-form-footer={sticky || undefined} className={shell}>
       <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-foreground-muted">
         {autosaveNode}
         {draftBadge}
         {banner && <span className="text-foreground-muted">{banner}</span>}
         {restore && (
-          <button type="button" onClick={() => void restore()} className={ghostAccentCls}>
+          <button type="button" onClick={() => void restore()} aria-label="Restore" title="Restore" className={`${ghostAccentCls} ${phoneIcon}`}>
+            <PhoneIcon icon={RotateCcw} />
             Restore
           </button>
         )}
@@ -353,28 +373,31 @@ export function FormFooter({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {discard && (
-          <button type="button" onClick={() => void discard()} className={ghostCls}>
+          <button type="button" onClick={() => void discard()} aria-label="Discard draft" title="Discard draft" className={discardCls}>
+            <PhoneIcon icon={Trash2} />
             Discard draft
           </button>
         )}
         {cancel ? (
-          <button
-            type="button"
-            onClick={handleCancel}
-            className={
-              confirmingCancel
-                ? 'control-md inline-flex items-center border border-red-500/40 bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors'
-                : ghostCls
-            }
-          >
-            {confirmingCancel ? 'Discard changes?' : cancelLabel}
-          </button>
+          confirmingCancel ? (
+            // The question stays in words on every screen.
+            <button type="button" onClick={handleCancel} className="control-md inline-flex items-center border border-red-500/40 bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors max-md:h-11">
+              Discard changes?
+            </button>
+          ) : (
+            <button type="button" onClick={handleCancel} {...cancelProps}>
+              <PhoneIcon icon={cancelIcon} />
+              {cancelLabel}
+            </button>
+          )
         ) : cancelHref ? (
-          <Link href={cancelHref} className={ghostCls}>
+          <Link href={cancelHref} {...cancelProps}>
+            <PhoneIcon icon={cancelIcon} />
             {cancelLabel}
           </Link>
         ) : onCancel ? (
-          <button type="button" onClick={onCancel} className={ghostCls}>
+          <button type="button" onClick={onCancel} {...cancelProps}>
+            <PhoneIcon icon={cancelIcon} />
             {cancelLabel}
           </button>
         ) : null}

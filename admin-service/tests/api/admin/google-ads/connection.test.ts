@@ -65,11 +65,13 @@ beforeEach(() => {
 })
 
 describe('connection status', () => {
-  it('reports not connected with the env checklist', async () => {
+  it('reports not connected, without env var names', async () => {
     delete process.env.GOOGLE_ADS_DEVELOPER_TOKEN
     const d = await (await GET(new NextRequest('https://x/api/admin/google-ads/connection'))).json()
     expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'google_ads:read')
-    expect(d).toMatchObject({ connected: false, flagship: false, env: { developerToken: false, missing: ['GOOGLE_ADS_DEVELOPER_TOKEN'] } })
+    expect(d).toMatchObject({ connected: false, flagship: false })
+    expect(d.env).toEqual({ developerToken: false, managerId: null, platformCustomerId: null })
+    expect(JSON.stringify(d)).not.toContain('GOOGLE_')
   })
 
   it('shows the flagship connected through the platform service account', async () => {

@@ -14,6 +14,7 @@ import { settleDelhiveryCostToWallet } from '@/lib/payments/wallet'
 import { verifyCronRequest } from '@/lib/shared/cron-auth'
 import { applyCourierEdd, extractCourierEdd } from '@/lib/shipping/courier-edd'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
+import { buyerContactSql } from '@/lib/marketplace/buyer-contact'
 
 export const dynamic = 'force-dynamic'
 
@@ -99,6 +100,7 @@ async function handle(request: NextRequest) {
      FROM orders o
      LEFT JOIN users u ON u.id = o.user_id
      WHERE o.awb_number IS NOT NULL
+       AND ${buyerContactSql()}
        AND (o.status IN ('processing', 'confirmed', 'pending', 'shipped', 'out_for_delivery')
             -- delivered but not yet billed: retry the invoice settlement
             OR (o.status = 'delivered' AND o.delhivery_billed_at IS NULL

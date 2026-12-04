@@ -36,6 +36,7 @@ export default function ReviewFormFormLoading() {
             <p className={label}>Description</p>
             <Sk className="h-20 rounded-lg" />
           </div>
+          <Sk className="h-5 w-56 rounded-full" />
           <div>
             <p className={label}>Custom Fields</p>
             <Sk className="h-control rounded-lg" />

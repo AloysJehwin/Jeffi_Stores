@@ -9,10 +9,11 @@ and the multi-tenant SaaS that runs stores for other merchants. Next.js on AWS, 
 panel, Razorpay payments, GST invoicing and Delhivery shipping.
 
 ```bash
-npm install
-npm run dev     # storefront on :3000, admin at /admin
+npm run setup               # checks the machine, installs packages, prepares a local database
+npm run dev:profile admin   # storefront on :3000, admin at admin.localhost:3000
 ```
 
+- [Local development](docs/LOCAL_DEVELOPMENT.md) — fast clone, setup, run profiles, troubleshooting
 - [Project overview](docs/PROJECT_OVERVIEW.md) — stack, layout, local setup, deployment, environment variables
 - [Multi-tenant status](docs/SAAS_MULTITENANT_STATUS.md) — authoritative status for tenants and provisioning
 - [Releasing](docs/RELEASING.md)

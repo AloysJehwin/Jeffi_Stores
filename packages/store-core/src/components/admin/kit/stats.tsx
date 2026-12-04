@@ -41,7 +41,7 @@ export function MiniStat({ label, value, tone, href, sub }: { label: string; val
   )
   if (href) {
     return (
-      <Link href={href} className="flex items-center justify-between gap-3 rounded-md px-1 -mx-1 h-control-sm whitespace-nowrap hover:bg-surface-secondary transition-colors">
+      <Link href={href} className="flex items-center justify-between gap-3 rounded-md px-1 -mx-1 py-1 whitespace-nowrap hover:bg-surface-secondary transition-colors">
         {inner}
       </Link>
     )
@@ -95,8 +95,8 @@ export function ListRows({ rows }: { rows: { key: string; primary: string; secon
       {rows.map(r => (
         <Link key={r.key} href={r.href} className="flex items-center gap-3 py-2.5 group hover:bg-surface-secondary rounded-md px-1 -mx-1 transition-colors">
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-medium text-foreground truncate group-hover:text-accent-600 transition-colors">{r.primary}</p>
-            {r.secondary && <p className="text-xs text-foreground-muted truncate mt-0.5">{r.secondary}</p>}
+            <p title={r.primary} className="text-xs font-medium text-foreground truncate group-hover:text-accent-600 transition-colors">{r.primary}</p>
+            {r.secondary && <p title={r.secondary} className="text-xs text-foreground-muted truncate mt-0.5">{r.secondary}</p>}
           </div>
           <div className="text-right shrink-0 flex flex-col items-end gap-1">
             {r.badge}

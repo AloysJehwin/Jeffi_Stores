@@ -284,7 +284,7 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                 {p.description && (
                   <div>
                     <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">Description</p>
-                    <p className="text-sm text-foreground leading-relaxed line-clamp-4">{p.description}</p>
+                    <p className="text-sm text-foreground leading-relaxed line-clamp-4" title={p.description}>{p.description}</p>
                   </div>
                 )}
               </div>
@@ -405,8 +405,8 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                       <tr>
                         <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium sm:w-[26%]">Name</th>
                         <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium sm:w-[16%]">SKU</th>
-                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium sm:w-[18%]">Price</th>
-                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium sm:w-[12%]">
+                        <th className="px-3 py-2 text-right text-xs text-foreground-muted font-medium sm:w-[18%]">Price</th>
+                        <th className="px-3 py-2 text-right text-xs text-foreground-muted font-medium sm:w-[12%]">
                           Inventory
                         </th>
                         <th className="hidden sm:table-cell px-3 py-2 text-left text-xs text-foreground-muted font-medium sm:w-[16%]">
@@ -442,17 +442,17 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                                 )}
                               </td>
                               <td className="px-3 py-2 truncate text-foreground-muted" title={v.sku}>
-                                <span className="inline-flex items-center gap-1">
-                                  {v.sku || '—'}
+                                <span className="flex min-w-0 items-center gap-1">
+                                  <span className="truncate">{v.sku || '—'}</span>
                                   {v.sku && <CopySku sku={v.sku} />}
                                 </span>
                               </td>
-                              <td className="px-3 py-2 text-foreground">
+                              <td className="px-3 py-2 text-right tabular-nums text-foreground">
                                 {hasSubs
                                   ? `From Rs. ${vMinPrice.toLocaleString('en-IN')}`
                                   : `Rs. ${Number(v.price || 0).toLocaleString('en-IN')}`}
                               </td>
-                              <td className="px-3 py-2 text-foreground font-medium">{vInventory}</td>
+                              <td className="px-3 py-2 text-right tabular-nums text-foreground font-medium">{vInventory}</td>
                               <td className="hidden sm:table-cell px-3 py-2 text-foreground-muted whitespace-nowrap">{vListed}</td>
                               <td className="hidden sm:table-cell px-3 py-2">
                                 <span
@@ -475,15 +475,15 @@ export default function ProductPreviewDialog({ product, onClose }: Props) {
                                     ↳ {sv.sub_variant_name}
                                   </td>
                                   <td className="px-3 py-1.5 truncate text-foreground-muted" title={sv.sku}>
-                                    <span className="inline-flex items-center gap-1">
-                                      {sv.sku || '—'}
+                                    <span className="flex min-w-0 items-center gap-1">
+                                      <span className="truncate">{sv.sku || '—'}</span>
                                       {sv.sku && <CopySku sku={sv.sku} />}
                                     </span>
                                   </td>
-                                  <td className="px-3 py-1.5 text-foreground">
+                                  <td className="px-3 py-1.5 text-right tabular-nums text-foreground">
                                     {sv.price ? `Rs. ${Number(sv.price).toLocaleString('en-IN')}` : '—'}
                                   </td>
-                                  <td className="px-3 py-1.5 text-foreground font-medium">
+                                  <td className="px-3 py-1.5 text-right tabular-nums text-foreground font-medium">
                                     {sv.inventory_quantity ?? 0}
                                   </td>
                                   <td className="hidden sm:table-cell px-3 py-1.5 text-foreground-muted whitespace-nowrap">

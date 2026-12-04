@@ -24,6 +24,7 @@ import { useOpsApi } from './ops-api'
 import { ConversationLoading, MessagesLoading } from './SupportInboxLoading'
 import { useSupportBus, type SupportBus } from './support-bus'
 import TemplatePicker from './TemplatePicker'
+import { WaActiveDot, WaActivity, WaWindowChip } from './WaStatus'
 import { windowInfo } from './window'
 
 const QUICK_REPLIES = [
@@ -104,24 +105,6 @@ function QuickReplies({ onPick }: { onPick: (t: string) => void }) {
         </div>
       )}
     </div>
-  )
-}
-
-/** The 24-hour window as a chip that ticks. */
-export function WindowChip({ expiresAt }: { expiresAt: string | null }) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 30_000)
-    return () => clearInterval(t)
-  }, [])
-  const w = windowInfo(expiresAt, now)
-  return (
-    <span
-      title="WhatsApp lets you write freely for 24 hours after the customer's last message; after that only approved templates"
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${w.open ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400' : 'bg-surface-secondary text-foreground-muted'}`}
-    >
-      {w.label}
-    </span>
   )
 }
 
@@ -251,6 +234,7 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
   const waClosed = s.channel === 'whatsapp' && s.waWindowExpiresAt && new Date(s.waWindowExpiresAt).getTime() < Date.now()
   const win = windowInfo(s.waWindowExpiresAt, now)
   const isWa = s.channel === 'whatsapp'
+  const present = !isWa && !!(s.customer.id || s.customerLastSeenAt)
   const templateMode = isWa && !closed && canWrite && !win.open && mode === 'reply' && !(s.waProvider !== 'meta' && legacyReply)
   const lastCustomer = [...chat.messages].reverse().find(m => m.sender === 'customer')?.text ?? ''
   const typingLabel = chat.typing ? (chat.typing.who === 'ai' ? 'Assistant is replying' : chat.typing.who === 'customer' ? `${s.customer.name} is typing` : null) : null
@@ -262,9 +246,13 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
           <ArrowLeft className="h-5 w-5" />
         </button>
       )}
-      <div className="flex min-w-0 flex-1 items-center gap-2.5 px-1">
+      <div className="flex min-w-0 flex-1 basis-52 items-center gap-2.5 px-1">
         <span className="relative shrink-0">
           <WaAvatar name={s.customer.name} colorKey={s.customer.phone ?? s.customer.id ?? s.id} size="sm" className="h-9 w-9" />
+          <span className="absolute -bottom-0.5 -right-0.5">
+            {isWa && <WaActiveDot expiresAt={s.waWindowExpiresAt} />}
+            {present && <PresenceBadge compact lastSeenAt={s.customerLastSeenAt} />}
+          </span>
         </span>
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-1.5">
@@ -281,22 +269,24 @@ export default function SupportConversation({ sessionId, onSession, onBack, onTo
             {s.ticket && <span className="shrink-0 font-mono text-[11px] text-foreground-muted">{s.ticket}</span>}
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
-            {s.channel === 'whatsapp' ? (
-              <span className="truncate text-[11px] text-foreground-muted">{s.customer.phone ?? 'WhatsApp'}</span>
-            ) : (
-              <PresenceBadge lastSeenAt={s.customerLastSeenAt} />
+            {isWa && (
+              <>
+                <span className="truncate text-[11px] text-foreground-muted">{s.customer.phone ?? 'WhatsApp'}</span>
+                <WaActivity expiresAt={s.waWindowExpiresAt} />
+              </>
             )}
+            {present && <PresenceBadge lastSeenAt={s.customerLastSeenAt} />}
             <span className={`inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-medium ${s.handler === 'ai' ? 'text-violet-600 dark:text-violet-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
               {s.handler === 'ai' ? <Bot className="h-3.5 w-3.5" /> : <UserRoundCheck className="h-3.5 w-3.5" />}
               {closed ? 'Closed' : s.handler === 'ai' ? 'Assistant is handling' : mineToHandle ? 'You are handling' : s.adminName ? `${s.adminName} is handling` : 'Waiting for an agent'}
             </span>
-            {isWa && <WindowChip expiresAt={s.waWindowExpiresAt} />}
+            {isWa && <WaWindowChip expiresAt={s.waWindowExpiresAt} />}
             {isWa && s.waProvider === 'meta' && <span title="Replies go out from your own WhatsApp Business number" className="inline-flex items-center whitespace-nowrap rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-medium text-primary-700 dark:bg-primary-900/20 dark:text-primary-300">Your number</span>}
             {s.customerLang && s.customerLang !== chat.lang && <span className="whitespace-nowrap text-[11px] text-foreground-muted">Customer writes in {languageLabel(s.customerLang)}</span>}
           </div>
         </div>
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+      <div className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
         <LanguagePicker value={chat.lang} onChange={chat.setLanguage} title="Your chat language" />
         {!closed && <AssignMenu session={s} me={chat.me} canWrite={canWrite} onAssigned={ns => chat.setSession(() => ns)} />}
         {!closed && canWrite && !mineToHandle && (

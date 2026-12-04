@@ -1,8 +1,9 @@
-import { queryOne, withTransaction } from '@/lib/shared/db'
+import { query, queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
 import type { MarketplaceAdapter } from './adapter'
+import { redactBuyerPii } from './pii'
 import type { UpsertOutcome } from './upsert'
-import { CHANNEL_LABEL, type OrderChannel, type NormalizedOrder, type ReturnStatus } from './types'
+import { CHANNEL_LABEL, STATUS_RANK, type OrderChannel, type NormalizedOrder, type ReturnInfo, type ReturnStatus } from './types'
 
 // Marketplace returns and RTOs. Events create and refresh the row; the store then marks it
 // received / QC passed (stock comes back, once) or QC failed (recorded, no restock). A return the
@@ -19,21 +20,42 @@ const FROM: Record<ReturnActionKind, ReturnStatus[]> = {
   qc_fail: ['initiated', 'in_transit', 'received'],
 }
 
-/** Records the return an event reports. A 'returned' order with no return id gets one row of its own
- * (an RTO, or a return the marketplace sent without an id), unless the order already has a return. */
+const liveLineIds = async (marketplaceOrderId: string): Promise<string[]> =>
+  (
+    await queryMany<{ line_id: string }>(
+      `SELECT DISTINCT external_line_id AS line_id FROM marketplace_order_items WHERE marketplace_order_id = $1 AND COALESCE(status, '') NOT IN ('cancelled', 'rejected') ORDER BY 1`,
+      [marketplaceOrderId]
+    )
+  ).map(r => r.line_id)
+
+/** Records the return an event reports. With no return id, a returned order or line gets a row of our
+ * own (an RTO, or a return sent without an id) for whatever no other row covers: a row without lines
+ * covers the order. Worked out from stored state, so a retried event records what the first try missed. */
 export async function recordMarketplaceReturn(
   order: Pick<NormalizedOrder, 'channel' | 'externalOrderId' | 'rawStatus' | 'returnInfo' | 'raw'>,
-  outcome: Pick<UpsertOutcome, 'marketplaceOrderId' | 'orderId' | 'status' | 'applied'>
+  outcome: Pick<UpsertOutcome, 'marketplaceOrderId' | 'orderId' | 'status' | 'applied' | 'returnedLineIds'>
 ): Promise<string | null> {
   let info = order.returnInfo ?? null
+  const reported = !!info
   if (!info) {
-    if (!outcome.applied || outcome.status !== 'returned') return null
-    const has = await queryOne(`SELECT 1 FROM marketplace_returns WHERE marketplace_order_id = $1 LIMIT 1`, [outcome.marketplaceOrderId])
-    if (has) return null
-    const rto = /rto/i.test(order.rawStatus ?? '') || !order.rawStatus
-    info = { externalReturnId: `${rto ? 'RTO' : 'RET'}-${order.externalOrderId}`, type: rto ? 'rto' : 'customer', status: 'initiated' }
+    const whole = outcome.status === 'returned'
+    const returned = outcome.returnedLineIds ?? []
+    if (!whole && !returned.length) return null
+    const rows = await queryMany<{ status: ReturnStatus; line_ids: string[] | null }>(`SELECT status, line_ids FROM marketplace_returns WHERE marketplace_order_id = $1`, [
+      outcome.marketplaceOrderId,
+    ])
+    if (rows.some(r => !r.line_ids?.length)) return null
+    let lines: string[] = []
+    // The first row of a returned order names no lines; later ones name only what is left.
+    if (!whole || rows.length) {
+      const covered = new Set(rows.filter(r => r.status !== 'cancelled').flatMap(r => r.line_ids ?? []))
+      lines = (whole ? await liveLineIds(outcome.marketplaceOrderId) : returned).filter(l => !covered.has(l))
+      if (!lines.length) return null
+    }
+    const rto = whole ? /rto/i.test(order.rawStatus ?? '') || !order.rawStatus : /rto|cancel/i.test(order.rawStatus ?? '') || outcome.status === 'shipped'
+    info = { externalReturnId: [rto ? 'RTO' : 'RET', order.externalOrderId, ...lines].join('-').slice(0, 200), type: rto ? 'rto' : 'customer', status: 'initiated', lineIds: lines }
   }
-  const row = await queryOne<{ id: string }>(
+  const row = await queryOne<{ id: string; line_ids: string[] | null }>(
     `INSERT INTO marketplace_returns (channel, external_return_id, marketplace_order_id, order_id, return_type, status, reason, line_ids, refund_amount, tracking_number, raw)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8::text[], $9, $10, $11::jsonb)
      ON CONFLICT (channel, external_return_id) DO UPDATE SET
@@ -45,7 +67,7 @@ export async function recordMarketplaceReturn(
        refund_amount = COALESCE(EXCLUDED.refund_amount, marketplace_returns.refund_amount),
        tracking_number = COALESCE(EXCLUDED.tracking_number, marketplace_returns.tracking_number),
        raw = EXCLUDED.raw, updated_at = now()
-     RETURNING id`,
+     RETURNING id, line_ids`,
     [
       order.channel,
       info.externalReturnId,
@@ -57,11 +79,56 @@ export async function recordMarketplaceReturn(
       info.lineIds ?? [],
       info.refundAmount ?? null,
       info.trackingNumber ?? null,
-      JSON.stringify(order.raw ?? {}),
+      JSON.stringify(redactBuyerPii(order.raw ?? {})),
       LOCAL_STATUSES,
     ]
   )
+  if (reported) await settleReported(order, outcome, info, row?.line_ids ?? info.lineIds ?? [])
   return row?.id ?? null
+}
+
+/** A return the marketplace names replaces the placeholders made from bare statuses. A cancelled one
+ * puts its units back, and a cancelled customer return puts a delivered order back. */
+async function settleReported(
+  order: Pick<NormalizedOrder, 'channel' | 'externalOrderId'>,
+  outcome: Pick<UpsertOutcome, 'marketplaceOrderId' | 'orderId'>,
+  info: ReturnInfo,
+  lineIds: string[]
+): Promise<void> {
+  const whole = [`RTO-${order.externalOrderId}`, `RET-${order.externalOrderId}`]
+  const cancelled = info.status === 'cancelled'
+  // Per-line placeholders close when the named return covers them (one without lines covers all, unless cancelled).
+  await query(
+    `UPDATE marketplace_returns SET status = 'closed', updated_at = now()
+      WHERE channel = $1 AND marketplace_order_id = $2 AND external_return_id <> $4 AND status IN ('initiated', 'in_transit')
+        AND (external_return_id = ANY($3::text[])
+          OR ((starts_with(external_return_id, $5) OR starts_with(external_return_id, $6)) AND ($8::boolean OR (cardinality($7::text[]) > 0 AND line_ids <@ $7::text[]))))`,
+    [order.channel, outcome.marketplaceOrderId, whole, info.externalReturnId, `${whole[0]}-`, `${whole[1]}-`, lineIds, !cancelled && !lineIds.length]
+  )
+  if (!cancelled) return
+  const customer = (info.type ?? 'customer') === 'customer'
+  // Events never move a returned unit back, so a cancelled return does it here.
+  await query(
+    `UPDATE marketplace_order_items i SET status = $2, updated_at = now()
+      WHERE i.marketplace_order_id = $1 AND i.status = 'returned' AND (cardinality($3::text[]) = 0 OR i.external_line_id = ANY($3::text[]))
+        AND NOT EXISTS (SELECT 1 FROM marketplace_returns r WHERE r.marketplace_order_id = $1 AND r.status NOT IN ('cancelled', 'closed')
+          AND (cardinality(r.line_ids) = 0 OR i.external_line_id = ANY(r.line_ids)))`,
+    [outcome.marketplaceOrderId, customer ? 'delivered' : 'shipped', lineIds]
+  )
+  if (!customer || !outcome.orderId) return
+  const back = await queryOne(
+    `UPDATE orders SET status = 'delivered', updated_at = now()
+      WHERE id = $1 AND status = 'return_requested' AND delivered_at IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM marketplace_returns WHERE order_id = $1 AND status NOT IN ('cancelled', 'closed'))
+      RETURNING id`,
+    [outcome.orderId]
+  )
+  if (back) {
+    await query(`UPDATE marketplace_orders SET status = 'delivered', status_rank = $2, updated_at = now() WHERE id = $1 AND status = 'returned'`, [
+      outcome.marketplaceOrderId,
+      STATUS_RANK.delivered,
+    ])
+  }
 }
 
 export interface ReturnTarget {
@@ -110,10 +177,27 @@ export async function applyReturnAction(r: ReturnTarget, action: ReturnActionKin
     let restocked = cur.restocked
     let message = action === 'qc_fail' ? 'Recorded as QC failed; stock was not restored.' : action === 'qc_pass' ? 'QC passed.' : 'Marked received.'
     let whole = true
+    // Every line that left is covered by this return and the ones already checked.
+    let done = true
+    let checkedBefore = false
     if (cur.marketplace_order_id) {
-      const lines = (await db.query<{ line_id: string }>(`SELECT DISTINCT external_line_id AS line_id FROM marketplace_order_items WHERE marketplace_order_id = $1`, [cur.marketplace_order_id])).rows
+      // Cancelled lines never left, so a return of everything else is a whole return.
+      const lines = (
+        await db.query<{ line_id: string }>(
+          `SELECT DISTINCT external_line_id AS line_id FROM marketplace_order_items WHERE marketplace_order_id = $1 AND COALESCE(status, '') NOT IN ('cancelled', 'rejected')`,
+          [cur.marketplace_order_id]
+        )
+      ).rows
       const returned = new Set(cur.line_ids ?? [])
       whole = !returned.size || lines.every(l => returned.has(l.line_id))
+      const others = (
+        await db.query<{ status: ReturnStatus; line_ids: string[] | null }>(
+          `SELECT status, line_ids FROM marketplace_returns WHERE marketplace_order_id = $1 AND id <> $2 AND status IN ('qc_passed', 'qc_failed')`,
+          [cur.marketplace_order_id, cur.id]
+        )
+      ).rows
+      checkedBefore = others.some(o => o.status === 'qc_passed')
+      done = whole || lines.every(l => returned.has(l.line_id) || others.some(o => !o.line_ids?.length || o.line_ids.includes(l.line_id)))
     }
     if (action === 'qc_pass' && !restocked) {
       const mo = cur.marketplace_order_id
@@ -122,6 +206,8 @@ export async function applyReturnAction(r: ReturnTarget, action: ReturnActionKin
       if (!cur.order_id || !mo) message = 'QC passed. This return is not linked to an order, so stock was not restored.'
       else if (mo.stock_state !== 'deducted') message = 'QC passed. Stock was not deducted for this order, so nothing was restored.'
       else if (!whole) message = 'QC passed. This return covers only part of the order: adjust stock for the returned units on the product.'
+      // Restoring the whole order would count again the units added back by hand for that one.
+      else if (checkedBefore) message = 'QC passed. Another return of this order was already checked in: adjust stock for the remaining units on the product.'
       else {
         await restoreOrderStock(cur.order_id, db)
         await db.query(`UPDATE marketplace_orders SET stock_state = 'restored', updated_at = now() WHERE id = $1`, [cur.marketplace_order_id])
@@ -136,7 +222,7 @@ export async function applyReturnAction(r: ReturnTarget, action: ReturnActionKin
        WHERE id = $1`,
       [cur.id, status, restocked, action, note]
     )
-    if (whole && cur.order_id && action !== 'receive') {
+    if (done && cur.order_id && action !== 'receive') {
       await db.query(`UPDATE orders SET status = 'returned', updated_at = now() WHERE id = $1 AND status = 'return_requested'`, [cur.order_id])
     }
     return { status, restocked, message }

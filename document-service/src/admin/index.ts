@@ -12,7 +12,6 @@ import * as resend from './invoices/resend-email'
 import * as cashSale from './invoices/cash-sale'
 import * as cashSaleDrafts from './invoices/cash-sale-drafts'
 import * as cashSaleDraft from './invoices/cash-sale-draft'
-import * as einvoice from './invoices/einvoice'
 import * as orderInvoice from './invoices/order-invoice'
 import * as system from './invoices/system'
 import * as qList from './quotations/list'
@@ -52,8 +51,6 @@ export async function adminRoutes(app: FastifyInstance) {
   mount(app, 'GET', '/admin/invoices/:id/detail', detail.GET)
   mount(app, 'POST', '/admin/invoices/:id/amendment-draft', amendment.POST)
   mount(app, 'POST', '/admin/invoices/:id/resend-email', resend.POST)
-  mount(app, 'POST', '/admin/orders/:id/einvoice', einvoice.POST)
-  mount(app, 'DELETE', '/admin/orders/:id/einvoice', einvoice.DELETE)
   mount(app, 'GET', '/orders/:id/invoice', orderInvoice.GET)
   mount(app, 'POST', '/orders/:id/invoice', orderInvoice.POST)
   mount(app, 'POST', '/orders/:id/invoice/draft', system.draft)

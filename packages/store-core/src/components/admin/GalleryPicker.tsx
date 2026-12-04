@@ -309,8 +309,8 @@ export default function GalleryPicker({
                         />
                       </div>
                       <div className="px-1.5 py-1 bg-surface-secondary">
-                        <p className="text-xs text-foreground-secondary truncate">{gimg.custom_name || gimg.file_name}</p>
-                        {gimg.category_name && <p className="text-xs text-accent-500 truncate">{gimg.category_name}</p>}
+                        <p className="text-xs text-foreground-secondary truncate" title={gimg.custom_name || gimg.file_name}>{gimg.custom_name || gimg.file_name}</p>
+                        {gimg.category_name && <p className="text-xs text-accent-500 truncate" title={gimg.category_name}>{gimg.category_name}</p>}
                       </div>
                     </button>
                   )
@@ -365,7 +365,7 @@ function VideoGrid({ list, search, onPick }: { list: InfiniteList<GalleryVideo>;
                 )}
               </div>
               <div className="px-1.5 py-1 bg-surface-secondary">
-                <p className="text-xs text-foreground-secondary truncate">{v.label || (v.source === 'ai' ? 'AI video' : 'Video')}</p>
+                <p className="text-xs text-foreground-secondary truncate" title={v.label || undefined}>{v.label || (v.source === 'ai' ? 'AI video' : 'Video')}</p>
                 {v.aspect && <p className="text-xs text-foreground-muted truncate">{v.aspect}</p>}
               </div>
             </button>

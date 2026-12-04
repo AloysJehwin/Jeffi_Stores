@@ -2,10 +2,9 @@
 
 import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, X } from 'lucide-react'
+import { Check, ClipboardCheck, Eye, Pencil, X } from 'lucide-react'
 import { ActionButton, useActionToast } from '@/components/admin/kit'
-
-const link = 'text-accent-600 hover:underline text-xs whitespace-nowrap'
+import IconButton from '@/components/ui/IconButton'
 
 /**
  * One licence or KYB document on the KYC tab: approve or reject it with an optional note the owner sees; a lapsed one
@@ -67,16 +66,10 @@ export default function ComplianceDocRow({
           <div className="text-xs text-foreground-muted break-words">{detail}</div>
           {review && <div className="mt-0.5 text-xs text-foreground-muted break-words">{review}</div>}
         </div>
-        <div className="flex shrink-0 items-center gap-3">
-          {badge}
-          <a href={href} target="_blank" rel="noopener noreferrer" className={link}>
-            View ↗
-          </a>
-          {!open && (
-            <button type="button" onClick={() => setOpen(true)} className={link}>
-              {pending ? 'Review' : 'Change'}
-            </button>
-          )}
+        <div className="flex shrink-0 items-center gap-1">
+          <span className="mr-1">{badge}</span>
+          <IconButton size="sm" icon={Eye} label="View" href={href} target="_blank" />
+          {!open && <IconButton size="sm" icon={pending ? ClipboardCheck : Pencil} label={pending ? 'Review' : 'Change'} onClick={() => setOpen(true)} />}
         </div>
       </div>
       {check}

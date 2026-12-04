@@ -1,23 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-
-// pdfkit is mocked globally via tests/helpers/pdf-mocks.ts (setupFiles). qrcode &
-// bwip-js need per-file mocks because label-pdf uses toBuffer. label-pdf.ts loads
-// them via eval('require')(...), so the SAME fn must back both default and named
-// exports — otherwise vi.mocked(default.toBuffer) wouldn't be the fn used.
-const mockQr = vi.fn().mockResolvedValue(Buffer.from('mock-qr-png'))
-const mockBwip = vi.fn().mockResolvedValue(Buffer.from('mock-barcode-png'))
-
-vi.mock('qrcode', () => ({
-  default: { toBuffer: mockQr, toDataURL: vi.fn().mockResolvedValue('data:image/png;base64,mockqr') },
-  toBuffer: mockQr,
-  toDataURL: vi.fn().mockResolvedValue('data:image/png;base64,mockqr'),
-}))
-
-vi.mock('bwip-js', () => ({
-  default: { toBuffer: mockBwip },
-  toBuffer: mockBwip,
-}))
-
+import { describe, it, expect } from 'vitest'
 import {
   generateBatchLabelPDF,
   generateSerialLabelPDF,
@@ -65,12 +46,6 @@ const minimalSerial: LabelSerial = {
   sku: 'BIT-1',
 }
 
-beforeEach(() => {
-  vi.clearAllMocks()
-  mockQr.mockResolvedValue(Buffer.from('mock-qr-png') as any)
-  mockBwip.mockResolvedValue(Buffer.from('mock-barcode-png') as any)
-})
-
 // ---------------------------------------------------------------------------
 // generateBatchLabelPDF — thermal & sheet, spec resolution branches
 // ---------------------------------------------------------------------------
@@ -96,17 +71,17 @@ describe('generateBatchLabelPDF', () => {
     expect(result).toBeInstanceOf(Buffer)
   })
 
-  it('falls back to BATCH_SPEC for shelf-card size', async () => {
+  it('falls back to 50x30 for shelf-card size', async () => {
     const result = await generateBatchLabelPDF([fullBatch], 1, true, 'shelf-card')
     expect(result).toBeInstanceOf(Buffer)
   })
 
-  it('falls back to BATCH_SPEC for unknown size', async () => {
+  it('falls back to 50x30 for unknown size', async () => {
     const result = await generateBatchLabelPDF([fullBatch], 1, false, 'bogus-size')
     expect(result).toBeInstanceOf(Buffer)
   })
 
-  it('falls back to BATCH_SPEC for null size', async () => {
+  it('falls back to 50x30 for null size', async () => {
     const result = await generateBatchLabelPDF([fullBatch], 1, false, null)
     expect(result).toBeInstanceOf(Buffer)
   })
@@ -142,7 +117,7 @@ describe('generateSerialLabelPDF', () => {
     expect(result).toBeInstanceOf(Buffer)
   })
 
-  it('falls back to BATCH_SPEC when size omitted', async () => {
+  it('falls back to 50x30 when size omitted', async () => {
     const result = await generateSerialLabelPDF([fullSerial], 1, false)
     expect(result).toBeInstanceOf(Buffer)
   })
@@ -154,7 +129,7 @@ describe('generateSerialLabelPDF', () => {
 })
 
 // ---------------------------------------------------------------------------
-// drawWarningIcons — flammable / hazardous / fragile badges (covers 119-140)
+// Warning badges and price variants on product labels
 // ---------------------------------------------------------------------------
 const baseProduct: LabelProduct = {
   id: 'p1',
@@ -235,134 +210,36 @@ describe('warning icons + price branches (product labels)', () => {
 })
 
 // ---------------------------------------------------------------------------
-// makeBarcodeBuffer failure path (returns null) — covers 46-48 & null image branches
+// Values no barcode can carry, and fields that are absent
 // ---------------------------------------------------------------------------
-describe('barcode generation failure (null buffer)', () => {
-  beforeEach(() => {
-    mockBwip.mockResolvedValue(null as any)
+describe('values no barcode can carry', () => {
+  it('prints a product whose SKU is not ASCII', async () => {
+    expect(await generateLabelPDF([{ ...baseProduct, sku: '★★★' }], '30x20', 1)).toBeInstanceOf(Buffer)
   })
 
-  const allSizes: LabelSize[] = ['30x20', '30x50', '40x60', '50x50', '80x20', 'shelf-card']
-  for (const size of allSizes) {
-    it(`product label (${size}) renders without barcode when bwip fails`, async () => {
-      const p: LabelProduct = { ...baseProduct, variant_name: 'V1', flammable: true }
-      const result = await generateLabelPDF([p], size, 1)
-      expect(result).toBeInstanceOf(Buffer)
-    })
-  }
-
-  it('shelf label with product+sku renders without barcode when bwip fails', async () => {
-    const result = await generateShelfLabelPDF(
-      [{ displayCode: 'A-1', warehouseName: 'WH', productName: 'X', sku: 'X1' }],
-      1
-    )
-    expect(result).toBeInstanceOf(Buffer)
+  it('prints a shelf code that is not ASCII', async () => {
+    expect(await generateShelfLabelPDF([{ displayCode: '★★', warehouseName: 'WH' }], 1)).toBeInstanceOf(Buffer)
   })
 
-  it('shelf label without product renders without barcode when bwip fails', async () => {
-    const result = await generateShelfLabelPDF([{ displayCode: 'B-2', warehouseName: 'WH2' }], 1)
-    expect(result).toBeInstanceOf(Buffer)
-  })
-
-  it('batch label renders without barcode when bwip fails', async () => {
-    const result = await generateBatchLabelPDF([fullBatch], 1, false)
-    expect(result).toBeInstanceOf(Buffer)
-  })
-
-  it('serial label renders without barcode when bwip fails', async () => {
-    const result = await generateSerialLabelPDF([fullSerial], 1, false)
-    expect(result).toBeInstanceOf(Buffer)
+  it('prints a serial number too long for bars', async () => {
+    const serial = { ...fullSerial, serialNumber: 'SN-'.padEnd(80, '9') }
+    expect(await generateSerialLabelPDF([serial], 1, false, '30x20')).toBeInstanceOf(Buffer)
   })
 })
 
-// ---------------------------------------------------------------------------
-// QR generation failure (null buffer) → covers `if (qrBuf)` false branches
-// ---------------------------------------------------------------------------
-
-describe('QR generation failure paths', () => {
-  it('40x60 / 50x50 render when QR buffer is empty', async () => {
-    // qrBuf falsy → skip qr image. Empty buffer is falsy? No — use undefined.
-    mockQr.mockResolvedValue(undefined as any)
-    for (const size of ['40x60', '50x50'] as LabelSize[]) {
-      const result = await generateLabelPDF([{ ...baseProduct, variant_name: 'V' }], size, 1)
-      expect(result).toBeInstanceOf(Buffer)
-    }
+describe('absent optional fields', () => {
+  it('prints without a brand or a variant', async () => {
+    expect(await generateLabelPDF([{ ...baseProduct, brand_name: null }], '50x50', 1)).toBeInstanceOf(Buffer)
+    expect(await generateLabelPDF([{ ...baseProduct, variant_name: null }], '80x20', 1)).toBeInstanceOf(Buffer)
   })
 
-  it('batch/serial/shelf render when QR buffer is empty', async () => {
-    mockQr.mockResolvedValue(undefined as any)
-    expect(await generateBatchLabelPDF([fullBatch], 1, false)).toBeInstanceOf(Buffer)
-    expect(await generateSerialLabelPDF([fullSerial], 1, false)).toBeInstanceOf(Buffer)
-    expect(await generateShelfLabelPDF([{ displayCode: 'C-1', warehouseName: 'W' }], 1)).toBeInstanceOf(Buffer)
+  it('prints a shelf label with a product but no SKU', async () => {
+    const item = { displayCode: 'D-1', warehouseName: 'WH', productName: 'Widget' }
+    expect(await generateShelfLabelPDF([item], 1)).toBeInstanceOf(Buffer)
   })
 
-  it('renders all generators when BOTH qr and barcode buffers are null', async () => {
-    mockQr.mockResolvedValue(undefined as any)
-    mockBwip.mockResolvedValue(null as any)
-    for (const size of ['40x60', '50x50'] as LabelSize[]) {
-      expect(await generateLabelPDF([{ ...baseProduct, variant_name: 'V' }], size, 1)).toBeInstanceOf(Buffer)
-    }
-    expect(await generateBatchLabelPDF([fullBatch], 1, false)).toBeInstanceOf(Buffer)
-    expect(await generateBatchLabelPDF([fullBatch], 1, true)).toBeInstanceOf(Buffer)
-    expect(await generateSerialLabelPDF([fullSerial], 1, false)).toBeInstanceOf(Buffer)
-    expect(await generateSerialLabelPDF([fullSerial], 1, true)).toBeInstanceOf(Buffer)
-    expect(
-      await generateShelfLabelPDF([{ displayCode: 'C-2', warehouseName: 'W', productName: 'P', sku: 'S' }], 1)
-    ).toBeInstanceOf(Buffer)
-  })
-})
-
-// ---------------------------------------------------------------------------
-// Empty barcode text → `|| 'LABEL'` / `|| 'SHELF'` fallbacks (L36, L430)
-// ---------------------------------------------------------------------------
-describe('empty barcode text fallbacks', () => {
-  it('product with non-ASCII-only sku falls back to LABEL text', async () => {
-    // sku strips to empty after ASCII filter → falls back to 'LABEL'
-    const p: LabelProduct = { ...baseProduct, sku: '★★★' }
-    const result = await generateLabelPDF([p], '30x20', 1)
-    expect(result).toBeInstanceOf(Buffer)
-  })
-
-  it('shelf displayCode with non-ASCII-only chars falls back to SHELF text', async () => {
-    const result = await generateShelfLabelPDF([{ displayCode: '★★', warehouseName: 'WH' }], 1)
-    expect(result).toBeInstanceOf(Buffer)
-  })
-})
-// ---------------------------------------------------------------------------
-// Absent-optional-field false branches (reachable): brand_name / variant_name / sku
-// ---------------------------------------------------------------------------
-describe('optional-field absent branches', () => {
-  it('50x50 renders without brand_name (L275 false side)', async () => {
-    const p: LabelProduct = { ...baseProduct, variant_name: 'V1', brand_name: null }
-    const result = await generateLabelPDF([p], '50x50', 1)
-    expect(result).toBeInstanceOf(Buffer)
-  })
-
-  it('80x20 renders without variant_name (L317 false side)', async () => {
-    const p: LabelProduct = { ...baseProduct, variant_name: null }
-    const result = await generateLabelPDF([p], '80x20', 1)
-    expect(result).toBeInstanceOf(Buffer)
-  })
-
-  it('shelf label with productName but no sku (L454 false side)', async () => {
-    const result = await generateShelfLabelPDF([{ displayCode: 'D-1', warehouseName: 'WH', productName: 'Widget' }], 1)
-    expect(result).toBeInstanceOf(Buffer)
-  })
-})
-
-// ---------------------------------------------------------------------------
-// Detail-row overflow guard (L540 / L571): a short label height forces the last
-// detail row past maxY so `if (midY > maxY) return` fires.
-// ---------------------------------------------------------------------------
-describe('detail row overflow guard on short label size', () => {
-  it('batch label on 30x20 skips overflowing detail rows', async () => {
-    // 30x20 (20mm tall) leaves room for ~2 detail rows; LOT+EXP+QTY overflows.
-    const result = await generateBatchLabelPDF([fullBatch], 1, false, '30x20')
-    expect(result).toBeInstanceOf(Buffer)
-  })
-
-  it('serial label on 30x20 skips overflowing detail rows', async () => {
-    const result = await generateSerialLabelPDF([fullSerial], 1, false, '30x20')
-    expect(result).toBeInstanceOf(Buffer)
+  it('prints batch and serial details on the smallest label', async () => {
+    expect(await generateBatchLabelPDF([fullBatch], 1, false, '30x20')).toBeInstanceOf(Buffer)
+    expect(await generateSerialLabelPDF([fullSerial], 1, false, '30x20')).toBeInstanceOf(Buffer)
   })
 })

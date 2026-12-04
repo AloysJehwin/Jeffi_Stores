@@ -10,8 +10,6 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/shared/ai-client', () => ({ aiGatewayUrl: () => 'http://gw:8080', aiGatewayHeaders: () => ({ Authorization: 'Bearer test-fake' }) }))
-// The stock keys come from the admin panel's encrypted integration, sent as request headers.
-vi.mock('@/lib/integrations/stock-keys', () => ({ stockKeyHeaders: async () => ({ 'x-stock-key-pixabay': 'test-fake-pixabay' }) }))
 vi.mock('@/lib/shared/s3', () => ({
   uploadGalleryImage: h.upload,
   inspectObject: h.inspect,
@@ -46,7 +44,6 @@ function gatewayAnswers(byQuery: Record<string, StockHit[]>) {
   fetchMock.mockImplementation(async (url: string, init: RequestInit) => {
     expect(url).toBe('http://gw:8080/v1/images/stock')
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer test-fake')
-    expect((init.headers as Record<string, string>)['x-stock-key-pixabay']).toBe('test-fake-pixabay')
     const body = JSON.parse(String(init.body))
     searches.push(body)
     return json({ results: byQuery[body.query] ?? [], provider: byQuery[body.query]?.length ? 'pixabay' : null })

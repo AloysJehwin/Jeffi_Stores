@@ -5,8 +5,10 @@ import Link from 'next/link'
 import { CampaignCardListSkeleton } from '@/components/admin/campaigns/CampaignSkeletons'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
+import { Plus, Settings } from 'lucide-react'
+import RowActions from '@/components/admin/RowActions'
+import { badgeCls } from '@/components/admin/kit/tones'
 import { ap } from '@/lib/shared/admin-path'
-import { RequireWrite } from '@/contexts/AdminScopesContext'
 import ScenariosMobileList from './_components/ScenariosMobileList'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { channelParamOff } from '../_components/campaign-presentation'
@@ -147,78 +149,69 @@ export default function ScenariosListClient() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-3 flex-wrap">
                     <h3 className="font-semibold text-foreground text-lg">{s.name}</h3>
-                    <span className="px-2 py-0.5 text-[10px] font-mono rounded bg-surface-secondary text-foreground">
+                    <span className="px-1.5 py-0.5 text-[11px] font-mono rounded bg-surface-secondary text-foreground [overflow-wrap:anywhere]">
                       {s.kind}
                     </span>
                     {s.type === 'custom' ? (
-                      <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-purple-500/10 text-purple-700 dark:text-purple-400">
+                      <span className="inline-block rounded px-1.5 py-0.5 text-[11px] font-medium bg-purple-500/10 text-purple-700 dark:text-purple-400">
                         Custom
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-blue-500/10 text-blue-700 dark:text-blue-400">
+                      <span className={badgeCls('blue')}>
                         Built-in
                       </span>
                     )}
                     {s.type === 'custom' && (
-                      <span
-                        className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${
-                          s.enabled
-                            ? 'bg-green-500/10 text-green-700 dark:text-green-400'
-                            : 'bg-surface-secondary text-foreground-muted'
-                        }`}
-                      >
+                      <span className={badgeCls(s.enabled ? 'green' : 'muted')}>
                         {s.enabled ? 'Active' : 'Paused'}
                       </span>
                     )}
-                    <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-secondary-100 text-secondary-700 dark:bg-secondary-900/40 dark:text-secondary-300">
+                    <span className="inline-block rounded px-1.5 py-0.5 text-[11px] font-medium bg-secondary-100 text-secondary-700 dark:bg-secondary-900/40 dark:text-secondary-300">
                       {s.stats.campaigns_count} campaign{s.stats.campaigns_count === 1 ? '' : 's'}
                     </span>
                   </div>
                   <p className="text-xs text-foreground-secondary mt-1">{s.description}</p>
                 </div>
-                <div className="flex items-center gap-2 flex-wrap sm:shrink-0">
-                  {s.type === 'custom' && (
-                    <RequireWrite scope="campaigns:write">
-                      <button
-                        type="button"
-                        onClick={() => toggle(s)}
-                        disabled={busy === s.kind}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all active:scale-95 disabled:opacity-50 ${
-                          s.enabled
-                            ? 'bg-surface-secondary hover:bg-border-default text-foreground'
-                            : 'bg-green-500 hover:bg-green-600 text-white'
-                        }`}
-                      >
-                        {s.enabled ? 'Pause' : 'Activate'}
-                      </button>
-                    </RequireWrite>
-                  )}
-                  <RequireWrite scope="campaigns:write">
-                    <Link
-                      href={ap(`/admin/campaigns/new?scenario=${s.kind}`)}
-                      className="hidden md:inline-flex items-center px-3 py-1.5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-xs font-semibold transition-all active:scale-95"
-                    >
-                      + New campaign
-                    </Link>
-                  </RequireWrite>
-                  <Link
-                    href={ap(`/admin/campaigns/scenarios/${s.kind}`)}
-                    className="px-3 py-1.5 bg-secondary-500 hover:bg-secondary-600 text-white rounded-lg text-xs font-semibold transition-all"
-                  >
-                    Configure
-                  </Link>
-                  {s.type === 'custom' && s.stats.campaigns_count === 0 && (
-                    <RequireWrite scope="campaigns:write">
-                      <button
-                        type="button"
-                        onClick={() => remove(s)}
-                        disabled={busy === s.kind}
-                        className="px-3 h-control-sm text-xs font-semibold text-red-600 hover:bg-red-500/5 dark:text-red-400 rounded-lg transition-all disabled:opacity-50"
-                      >
-                        Delete
-                      </button>
-                    </RequireWrite>
-                  )}
+                <div className="flex items-center sm:shrink-0">
+                  <RowActions
+                    size="md"
+                    actions={[
+                      {
+                        key: 'toggle',
+                        kind: 'toggle',
+                        label: s.enabled ? 'Pause' : 'Activate',
+                        variant: s.enabled ? 'default' : 'accent',
+                        onSelect: () => toggle(s),
+                        busy: busy === s.kind,
+                        hidden: s.type !== 'custom',
+                        scope: 'campaigns:write',
+                      },
+                      {
+                        key: 'new',
+                        icon: Plus,
+                        label: 'New campaign',
+                        href: ap(`/admin/campaigns/new?scenario=${s.kind}`),
+                        scope: 'campaigns:write',
+                      },
+                      {
+                        key: 'configure',
+                        icon: Settings,
+                        label: 'Configure',
+                        href: ap(`/admin/campaigns/scenarios/${s.kind}`),
+                      },
+                      {
+                        key: 'delete',
+                        kind: 'delete',
+                        // remove() confirms itself
+                        danger: false,
+                        variant: 'danger',
+                        onSelect: () => remove(s),
+                        disabled: busy === s.kind,
+                        hidden: s.type !== 'custom' || s.stats.campaigns_count !== 0,
+                        scope: 'campaigns:write',
+                      },
+                    ]}
+                  />
                 </div>
               </div>
 

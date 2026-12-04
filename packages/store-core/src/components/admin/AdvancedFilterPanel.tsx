@@ -87,7 +87,7 @@ function FilterSection({
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className={`w-full flex items-center justify-between px-3 py-2 bg-surface-secondary hover:bg-surface-secondary/80 transition-colors rounded-t-lg ${!isOpen ? 'rounded-b-lg' : ''}`}
+        className={`w-full flex items-center justify-between px-3 py-2 max-md:py-3.5 bg-surface-secondary hover:bg-surface-secondary/80 transition-colors rounded-t-lg ${!isOpen ? 'rounded-b-lg' : ''}`}
       >
         <div className="flex items-center gap-2">
           <span className="text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">{title}</span>
@@ -160,11 +160,11 @@ function MultiSelectField({
         type="button"
         data-msf-btn={name}
         onClick={open}
-        className={`w-full bg-surface border text-left transition-all cursor-pointer flex items-center justify-between rounded-lg px-2 py-1.5 text-sm gap-2
+        className={`w-full bg-surface border text-left transition-all cursor-pointer flex items-center justify-between rounded-lg px-2 h-control max-md:h-11 text-sm gap-2
           ${isOpen ? 'border-accent-500 ring-2 ring-accent-500' : 'border-border-secondary hover:border-border-default'}
           ${selected.length > 0 ? 'text-foreground' : 'text-foreground-muted'}`}
       >
-        <span className="truncate min-w-0">{label}</span>
+        <span className="truncate min-w-0" title={selected.length > 0 ? label : undefined}>{label}</span>
         <svg
           className={`text-foreground-muted shrink-0 w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
           fill="none"
@@ -181,8 +181,8 @@ function MultiSelectField({
         createPortal(
           <div
             data-msf-dropdown
-            className="fixed z-[9999] bg-surface-elevated border border-border-default rounded-lg shadow-xl overflow-hidden py-1"
-            style={{ top: rect.top, left: rect.left, width: Math.max(rect.width, 160) }}
+            className="fixed z-[9999] bg-surface-elevated border border-border-default rounded-lg shadow-xl overflow-y-auto py-1"
+            style={{ top: rect.top, left: rect.left, width: Math.max(rect.width, 160), maxHeight: `max(120px, min(280px, calc(100dvh - ${rect.top + 8}px)))` }}
           >
             {options.map(o => {
               const isSel = selected.includes(o.value)
@@ -191,7 +191,7 @@ function MultiSelectField({
                   key={o.value}
                   type="button"
                   onClick={() => toggle(o.value)}
-                  className={`w-full flex items-center gap-2 px-3 py-1.5 text-sm text-left hover:bg-surface-secondary transition-colors ${isSel ? 'text-accent-600 dark:text-accent-400 font-medium' : 'text-foreground-secondary'}`}
+                  className={`w-full flex items-center gap-2 px-3 py-1.5 max-md:py-3 text-sm text-left hover:bg-surface-secondary transition-colors ${isSel ? 'text-accent-600 dark:text-accent-400 font-medium' : 'text-foreground-secondary'}`}
                 >
                   <span
                     className={`w-4 h-4 rounded border flex-shrink-0 flex items-center justify-center ${isSel ? 'bg-accent-500 border-accent-500' : 'border-border-secondary'}`}
@@ -358,7 +358,7 @@ export default function AdvancedFilterPanel({
             {sectionFields.map((f, i) => {
               const isWide = f.type === 'range' || f.type === 'date-range'
               return (
-                <div key={i} className={isWide ? 'col-span-2' : ''}>
+                <div key={i} className={`flex min-w-0 flex-col justify-end ${isWide ? 'col-span-2' : ''}`}>
                   <label className="block text-[11px] font-medium text-foreground-muted mb-1">{f.label}</label>
                   {renderField(f)}
                 </div>
@@ -378,7 +378,7 @@ export default function AdvancedFilterPanel({
         <button
           type="button"
           onClick={() => setLocalVal(name, isOn ? '' : 'true')}
-          className="flex items-center gap-2 mt-0.5"
+          className="flex items-center gap-2 h-control max-md:h-11"
         >
           <span
             className={`relative inline-flex h-5 w-9 flex-shrink-0 rounded-full border-2 transition-colors ${isOn ? 'bg-accent-500 border-accent-500' : 'bg-border-secondary border-border-secondary'}`}
@@ -405,7 +405,7 @@ export default function AdvancedFilterPanel({
           <button
             type="button"
             onClick={() => setLocalVal(name, '')}
-            className={`px-2 py-1 text-[11px] rounded-md border transition-colors ${!local[name] ? 'bg-accent-500 text-white border-accent-500' : 'border-border-secondary text-foreground hover:bg-surface-secondary'}`}
+            className={`h-control max-md:h-11 max-md:min-w-11 px-2.5 text-[11px] rounded-md border transition-colors ${!local[name] ? 'bg-accent-500 text-white border-accent-500' : 'border-border-secondary text-foreground hover:bg-surface-secondary'}`}
           >
             Any
           </button>
@@ -414,7 +414,7 @@ export default function AdvancedFilterPanel({
               key={o.value}
               type="button"
               onClick={() => setLocalVal(name, o.value)}
-              className={`px-2 py-1 text-[11px] rounded-md border transition-colors ${local[name] === o.value ? 'bg-accent-500 text-white border-accent-500' : 'border-border-secondary text-foreground hover:bg-surface-secondary'}`}
+              className={`h-control max-md:h-11 max-md:min-w-11 px-2.5 text-[11px] rounded-md border transition-colors ${local[name] === o.value ? 'bg-accent-500 text-white border-accent-500' : 'border-border-secondary text-foreground hover:bg-surface-secondary'}`}
             >
               {o.label}
             </button>
@@ -448,7 +448,7 @@ export default function AdvancedFilterPanel({
       const u = f.unit || ''
       return (
         <div className="col-span-2 flex items-center gap-2">
-          <div className="relative flex-1">
+          <div className="relative min-w-0 flex-1">
             {u && <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-foreground-muted">{u}</span>}
             <input
               type="number"
@@ -460,7 +460,7 @@ export default function AdvancedFilterPanel({
             />
           </div>
           <span className="text-foreground-muted flex-shrink-0">–</span>
-          <div className="relative flex-1">
+          <div className="relative min-w-0 flex-1">
             {u && <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-foreground-muted">{u}</span>}
             <input
               type="number"
@@ -478,11 +478,11 @@ export default function AdvancedFilterPanel({
       const [fromName, toName] = Array.isArray(f.name) ? f.name : [`${f.name}_from`, `${f.name}_to`]
       return (
         <div className="col-span-2 flex items-center gap-2">
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             <DatePicker value={local[fromName] || ''} onChange={v => setLocalVal(fromName, v)} placeholder="From" />
           </div>
           <span className="text-foreground-muted flex-shrink-0">–</span>
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             <DatePicker value={local[toName] || ''} onChange={v => setLocalVal(toName, v)} placeholder="To" />
           </div>
         </div>
@@ -576,7 +576,7 @@ export default function AdvancedFilterPanel({
                 className="inline-flex items-center gap-1 px-2 py-1 text-xs bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700 rounded-full"
               >
                 {chipLabel(f, searchParams)}
-                <button type="button" onClick={() => removeChip(f)}>
+                <button type="button" onClick={() => removeChip(f)} className="max-md:-m-1.5 max-md:p-1.5">
                   <X className="w-3 h-3" />
                 </button>
               </span>
@@ -631,7 +631,7 @@ export default function AdvancedFilterPanel({
                   className="inline-flex items-center gap-1 px-2 py-1 text-xs bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700 rounded-full"
                 >
                   {chipLabel(f, searchParams)}
-                  <button type="button" onClick={() => removeChip(f)}>
+                  <button type="button" onClick={() => removeChip(f)} className="max-md:-m-1.5 max-md:p-1.5">
                     <X className="w-3 h-3" />
                   </button>
                 </span>

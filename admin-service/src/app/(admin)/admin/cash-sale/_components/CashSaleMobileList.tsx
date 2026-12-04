@@ -94,7 +94,7 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
                 </span>
                 <span className="text-xs text-foreground-muted font-mono">{sale.order_number}</span>
               </div>
-              <span className="shrink-0 font-semibold text-foreground text-sm">
+              <span className="shrink-0 font-semibold text-foreground text-sm tabular-nums">
                 &#8377;{fmt(parseFloat(sale.total_amount))}
               </span>
             </div>

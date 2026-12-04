@@ -294,9 +294,9 @@ export const HOW_TO: Record<string, HowTo> = {
     steps: [
       'Apply as a seller on the Myntra Partner Portal with your business, GST, bank and brand details.',
       'Myntra’s category team reviews the brand and catalogue, then you sign the seller agreement.',
-      'Ask your account manager to put you on a model that allows the API (PPMP C+L or OMNI, not MDirect).',
+      'Ask your account manager to put you on a model that allows the API (PPMP or Omni, not MDirect).',
       'Get your API credentials and connect here: see "Use your own credentials".',
-      'List products from the Listings tab (template export and image pack), then accept orders from the Orders tab.',
+      'List products from the Listings tab (fill Myntra’s template, build the image pack and upload them on the Partner Portal), then pack orders from the Orders tab.',
     ],
     links: [{ label: 'Myntra Partner Portal', url: 'https://partners.myntrainfo.com/' }],
     wait: 'brand and catalogue review: usually a few weeks',
@@ -305,11 +305,12 @@ export const HOW_TO: Record<string, HowTo> = {
     before: ['GSTIN, PAN and a bank account', 'Brand documents (trademark or brand authorisation)', 'A catalogue with studio photos'],
     steps: [
       'Apply as a seller with AJIO (through the AJIO seller site or an AJIO category manager).',
-      'After the brand and catalogue review and the agreement, you get VMS access and your POB ID.',
-      'Ask your account manager for VMS API credentials and connect here: see "Use your own credentials".',
-      'Purchase orders then arrive in the Orders tab; invoices and manifests are raised from there.',
+      'After the brand and catalogue review and the agreement, you get an AJIO Seller Central login and your POB ID.',
+      'Connect here with the POB ID: see "Use your own credentials".',
+      'AJIO has no seller API: import its order, shipment and return reports here, and upload the stock file back on Seller Central.',
+      'AJIO raises the B2B invoice for what it buys from you: map its number when you import orders so your GST report carries it.',
     ],
-    links: [{ label: 'AJIO seller (VMS)', url: 'https://seller.ajio.com/ajiocommerce/' }],
+    links: [{ label: 'AJIO Seller Central', url: 'https://seller.ajio.com/ajiocommerce/' }],
     wait: 'onboarding usually takes a few weeks',
   },
   flipkart: {
@@ -317,7 +318,7 @@ export const HOW_TO: Record<string, HowTo> = {
     steps: [
       'Register on Flipkart Seller Hub and finish the GST, bank and pickup address checks.',
       'Apply for approval of restricted brands in Seller Hub; until a brand is approved, mark it under Brands here so it is never pushed.',
-      'Create a Seller API application and connect here: see "Use your own credentials".',
+      'Turn on automatic invoicing in Seller Hub, then connect here with Sign in with Flipkart.',
       'List against existing Flipkart products (FSN) from the Listings tab, then pack and dispatch shipments from the Orders tab.',
     ],
     links: [{ label: 'Flipkart Seller Hub', url: 'https://seller.flipkart.com/' }],
@@ -362,7 +363,8 @@ export const HOW_TO: Record<string, HowTo> = {
   },
   'myntra-ads': {
     steps: [
-      'In the Myntra Partner Portal, open the Ads section and download the campaign (or product) performance report for a date range, as CSV or Excel.',
+      'Myntra Ads is Myntra’s own console (ads.myntra.com). Access comes with an advertiser account; product listing ads are self-serve, banners are run by Myntra.',
+      'There, download the campaign (or product) performance report for a date range, as CSV or Excel. If an agency or Myntra runs the campaigns, ask them for it.',
       'In the admin, open Myntra Ads → Import and upload the file.',
       'The first time, map the columns: date, campaign, spend, impressions, clicks, orders and revenue. The mapping is remembered.',
       'Check the preview, then import. Uploading the same dates again replaces them, so there are never duplicates.',
@@ -371,9 +373,9 @@ export const HOW_TO: Record<string, HowTo> = {
   },
   'ajio-ads': {
     steps: [
-      'In AJIO’s seller portal, open the advertising reports and download the campaign performance report for a date range, as CSV or Excel.',
+      'In AJIO Seller Central, open advertising and download the campaign (or product) report for a date range, as CSV or Excel.',
       'In the admin, open AJIO Ads → Import and upload the file.',
-      'The first time, map the columns: date, campaign, spend, impressions, clicks, orders and revenue. The mapping is remembered.',
+      'The first time, map the columns: date, campaign, spend, impressions, clicks, orders and revenue. AJIO documents no report format, so check each one. The mapping is remembered.',
       'Check the preview, then import. Uploading the same dates again replaces them.',
       'Import weekly. An alert appears after 7 days without a report.',
     ],

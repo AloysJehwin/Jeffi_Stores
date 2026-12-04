@@ -38,6 +38,16 @@ describe('RunTimeline', () => {
     expect(screen.queryByText('waiting')).toBeNull()
   })
 
+  it('opens a call step with its transcript, once per call, and keeps call lines out of the step log', () => {
+    const waiting = { ...step, id: 's1', node_type: 'call.place', status: 'waiting', output: { callId: 'k1' }, attempt: 1 }
+    const resumed = { ...waiting, id: 's2', status: 'ok', seq: 2 }
+    const turn = { ...log('5', 1, 'Agent: Namaste'), kind: 'call', data: { call: 'turn', callId: 'k1', role: 'agent', text: 'Namaste' } }
+    render(<RunTimeline steps={[waiting, resumed]} logs={[turn]} graph={graph} workflowId="w1" runId="r1" finished />)
+    expect(screen.getAllByTestId('call-transcript')).toHaveLength(1)
+    expect(screen.getByText('Namaste')).toBeTruthy()
+    expect(screen.queryByText('Log')).toBeNull()
+  })
+
   it('pins the output into the draft with a PATCH', async () => {
     render(<RunTimeline steps={[step]} logs={[]} graph={graph} workflowId="w1" runId="r1" />)
     fireEvent.click(screen.getByRole('button', { name: 'Expand Send hello' }))

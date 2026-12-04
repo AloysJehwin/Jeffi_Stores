@@ -107,7 +107,7 @@ export default function MessagingTable({
           >
             {c.title}
           </Link>
-          <p className="max-w-[200px] truncate text-xs text-foreground-muted">{c.subject}</p>
+          <p className="max-w-[200px] truncate text-xs text-foreground-muted" title={c.subject}>{c.subject}</p>
         </div>
       ),
     },

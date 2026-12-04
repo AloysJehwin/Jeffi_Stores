@@ -197,10 +197,10 @@
   }
 }
 
-/* Every text-like input in the admin is one control height, whatever classes it carries,
+/* Every text-like input in the admin (and its portalled dialogs) is one control height, whatever classes it carries,
    so ad-hoc search boxes line up with the selects and buttons beside them. Textareas,
    checkboxes, radios, ranges and files are left alone. */
-.admin-shell input:not(.field-xs):where(:not([type]), [type='text'], [type='search'], [type='email'], [type='url'], [type='tel'], [type='number'], [type='password'], [type='date'], [type='datetime-local'], [type='time']) {
+:is(.admin-shell, .admin-dialog) input:not(.field-xs):where(:not([type]), [type='text'], [type='search'], [type='email'], [type='url'], [type='tel'], [type='number'], [type='password'], [type='date'], [type='datetime-local'], [type='time']) {
   height: 32px;
   padding-top: 0;
   padding-bottom: 0;
@@ -389,6 +389,31 @@ body:has([data-bottom-bar]) [data-toast] {
 }
 body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-bottom-bar='compare']) [data-toast] {
   margin-bottom: calc(8rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 767px) {
+  /* 16px text fields in the admin and controller on phones (portalled dialogs too), so iOS Safari doesn't zoom on focus. */
+  body:has(.admin-shell)
+    :is(
+      input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='button'], [type='submit'], [type='reset'], [type='image']),
+      select,
+      textarea
+    ):not(.text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl) {
+    font-size: 16px;
+  }
+  /* Full-width toasts, kept above a sticky form footer. */
+  body:has(.admin-shell) [data-toast] {
+    left: 1rem;
+    max-width: none;
+  }
+  body:has(.admin-shell) [data-toast] p {
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  body:has(.admin-shell [data-form-footer]) [data-toast] {
+    margin-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @media (max-width: 639px) {

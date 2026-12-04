@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
+import { marketplaceRefusal } from '../../lib/marketplace-guard'
 import { queryOne } from '@jeffi/tenancy'
 import { sendInvoiceFinalizedEmail } from '../../lib/mail'
 import { invoiceReply } from '../../lib/reply-context'
@@ -16,10 +17,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
     const order = await queryOne<any>(
-      `SELECT customer_email, customer_name, invoice_number, total_amount, order_number, view_token FROM orders WHERE id = $1`,
+      `SELECT customer_email, customer_name, invoice_number, total_amount, order_number, view_token, source FROM orders WHERE id = $1`,
       [id]
     )
     if (!order) return NextResponse.json({ error: 'Invoice not found' }, { status: 404 })
+    const refused = marketplaceRefusal(order.source)
+    if (refused) return NextResponse.json({ error: refused }, { status: 409 })
     if (!order.customer_email) return NextResponse.json({ error: 'No email address on file' }, { status: 400 })
     if (!order.invoice_number) return NextResponse.json({ error: 'Invoice not yet finalized' }, { status: 400 })
 

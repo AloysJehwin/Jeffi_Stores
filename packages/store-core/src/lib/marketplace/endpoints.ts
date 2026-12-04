@@ -25,14 +25,20 @@ export const ENDPOINT_PATHS = [
   'shipmentDetails',
   'postDispatchFilter',
   'returnsList',
+  'tokenRefresh',
+  'readyToDispatch',
+  'readyToShip',
+  'packet',
 ] as const
 export type EndpointPath = (typeof ENDPOINT_PATHS)[number]
+/** Calls only some channels have; absent = no such call. */
+type OptionalPath = 'tokenRefresh' | 'readyToDispatch' | 'readyToShip' | 'packet'
 
 export interface ChannelEndpoints {
   baseUrl: string
   sandboxBaseUrl: string
-  /** {orderId}, {packetId}, {taskId} etc. are filled by endpointUrl. */
-  paths: Record<EndpointPath, string>
+  /** {orderId}, {packetId}, {taskId} etc. are filled by endpointUrl; '' = no such call. */
+  paths: Record<Exclude<EndpointPath, OptionalPath>, string> & Partial<Record<OptionalPath, string>>
   headers: { pushToken: string; auth: string; authScheme: string }
   batch: { inventory: number; listings: number; manifest: number }
   rateLimit: { perSecond: number }
@@ -40,37 +46,48 @@ export interface ChannelEndpoints {
 }
 
 const DEFAULTS: Record<MarketplaceChannel, ChannelEndpoints> = {
+  // Myntra Seller API V4 (https://documenter.getpostman.com/view/34879541/2sA3JNbLQG). The host is the
+  // one in the published collection (unconfirmed); there is no published sandbox host. Myntra has no
+  // manifest, listing-JSON, return-QC or dispatch/deliver calls, so those paths are empty.
   myntra: {
-    baseUrl: 'https://partner-api.myntra.com',
-    sandboxBaseUrl: 'https://sandbox-partner-api.myntra.com',
+    baseUrl: 'https://api.pretr.com',
+    sandboxBaseUrl: '',
     paths: {
-      token: '/v4/auth/token',
-      inventory: '/v4/inventory/update',
-      orderAction: '/v4/orders/{orderId}/lines/events',
-      ack: '/v4/orders/ack',
-      label: '/v4/orders/{orderId}/label',
-      invoice: '/v4/orders/{orderId}/invoice',
-      manifest: '/v4/manifests',
-      manifestDocument: '/v4/manifests/{manifestId}',
-      invoiceUpload: '/v4/orders/{orderId}/invoice/upload',
-      listings: '/v4/listings/submit',
-      listingTask: '/v4/listings/tasks/{taskId}',
-      returns: '/v4/returns/{returnId}/events',
-      settlements: '/v4/settlements',
-      selfShipDispatch: '/v4/orders/{orderId}/ship',
-      selfShipDeliver: '/v4/orders/{orderId}/deliver',
-      shipmentDetails: '/v4/orders/{orderId}',
-      postDispatchFilter: '/v4/orders/search',
-      returnsList: '/v4/returns',
+      token: '/authorization/generate_token',
+      tokenRefresh: '/authorization/refresh_token',
+      inventory: '/partner/v4/inventory/update',
+      // {action}: ACCEPT, REJECT or cancelItems.
+      orderAction: '/partner/v4/order/{orderId}/{action}',
+      readyToDispatch: '/partner/v4/order/readyToDispatch/',
+      readyToShip: '/partner/v4/trackingNumber/{trackingNumber}/readyToShip',
+      packet: '/partner/v4/packet/{packetId}',
+      label: '/partner/v4/packet/{packetId}/shippingLabel/',
+      invoice: '/partner/v4/packet/{packetId}/getDocument/?type=invoice',
+      shipmentDetails: '/partner/v4/order/{orderId}',
+      ack: '',
+      manifest: '',
+      manifestDocument: '',
+      invoiceUpload: '',
+      listings: '',
+      listingTask: '',
+      returns: '',
+      settlements: '',
+      selfShipDispatch: '',
+      selfShipDeliver: '',
+      postDispatchFilter: '',
+      returnsList: '',
     },
-    headers: { pushToken: 'x-push-token', auth: 'Authorization', authScheme: 'Bearer' },
-    batch: { inventory: 50, listings: 19, manifest: 100 },
-    rateLimit: { perSecond: 5 },
-    tokenTtlSecs: 3600,
+    // Myntra sends our token in the same header it expects its own in.
+    headers: { pushToken: 'access_token', auth: 'access_token', authScheme: '' },
+    // Documented limits: 10 SKUs a call, 100 calls a minute.
+    batch: { inventory: 10, listings: 19, manifest: 100 },
+    rateLimit: { perSecond: 1.5 },
+    tokenTtlSecs: 29 * 86_400,
   },
+  // AJIO publishes no seller API and nothing calls these: placeholders the channel type requires.
   ajio: {
-    baseUrl: 'https://vms-api.ajio.com',
-    sandboxBaseUrl: 'https://vms-api-uat.ajio.com',
+    baseUrl: 'https://seller.ajio.com',
+    sandboxBaseUrl: 'https://seller.ajio.com',
     paths: {
       token: '/api/v1/auth/login',
       inventory: '/api/v1/inventory',
@@ -96,9 +113,9 @@ const DEFAULTS: Record<MarketplaceChannel, ChannelEndpoints> = {
     rateLimit: { perSecond: 5 },
     tokenTtlSecs: 3600,
   },
-  // Flipkart Marketplace Seller API v3 (seller.flipkart.com/api-docs). The token is a client-credentials
-  // GET with Basic app id:secret; orders are shipments. Ack, listing tasks and settlements have no
-  // Flipkart call (settlements come from the Seller Hub report). Sandbox host unconfirmed in the docs.
+  // Flipkart Marketplace Seller API v3 (seller.flipkart.com/api-docs). The token is a GET with Basic app
+  // id:secret; orders are shipments, and listingTask is the listing-details call. Ack and settlements have no
+  // Flipkart call (settlements come from the Seller Hub report).
   flipkart: {
     baseUrl: 'https://api.flipkart.net',
     sandboxBaseUrl: 'https://sandbox-api.flipkart.net',
@@ -108,7 +125,7 @@ const DEFAULTS: Record<MarketplaceChannel, ChannelEndpoints> = {
       orderAction: '/sellers/v3/shipments/{action}',
       ack: '/sellers/v3/shipments/filter/',
       label: '/sellers/v3/shipments/{packetId}/labels',
-      invoice: '/sellers/v3/shipments/{packetId}/labels',
+      invoice: '/sellers/v3/shipments/{packetId}/invoices',
       manifest: '/sellers/v3/shipments/manifest',
       manifestDocument: '/sellers/v3/shipments/manifest',
       invoiceUpload: '/sellers/v3/shipments/labels',
@@ -116,9 +133,8 @@ const DEFAULTS: Record<MarketplaceChannel, ChannelEndpoints> = {
       listingTask: '/sellers/listings/v3/details',
       returns: '/sellers/v2/returns/{action}',
       settlements: '/sellers/v2/returns',
-      // Unconfirmed against the live API: override via MARKETPLACE_ENDPOINTS_JSON or the store's endpoints.
-      selfShipDispatch: '/sellers/v3/shipments/dispatch',
-      selfShipDeliver: '/sellers/v3/shipments/deliver',
+      selfShipDispatch: '/sellers/v3/shipments/selfShip/dispatch',
+      selfShipDeliver: '/sellers/v3/shipments/selfShip/delivery',
       shipmentDetails: '/sellers/v3/shipments',
       postDispatchFilter: '/sellers/v3/shipments/filter/',
       returnsList: '/sellers/v2/returns',
@@ -220,7 +236,9 @@ export function resolveEndpoints(
 
 /** Full URL for a path with its {placeholders} filled (values are URL-encoded). */
 export function endpointUrl(ep: ResolvedEndpoints, path: EndpointPath, vars: Record<string, string> = {}): string {
-  const filled = ep.paths[path].replace(/\{(\w+)\}/g, (_, k: string) => {
+  const template = ep.paths[path]
+  if (!template) throw new Error(`There is no ${path} call for this marketplace`)
+  const filled = template.replace(/\{(\w+)\}/g, (_, k: string) => {
     if (!(k in vars)) throw new Error(`Missing ${k} for the ${path} endpoint`)
     return encodeURIComponent(vars[k])
   })

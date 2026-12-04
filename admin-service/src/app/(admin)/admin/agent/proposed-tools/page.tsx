@@ -6,6 +6,8 @@ import { useToast } from '@/contexts/ToastContext'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { PageHeader } from '@/components/admin/kit/layout'
+import { EmptyState } from '@/components/admin/kit/states'
+import { badgeCls } from '@/components/admin/kit/tones'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { ToolCardsSkeleton } from '../_components/AgentLoadingParts'
@@ -82,22 +84,27 @@ export default function ProposedToolsPage() {
 
   return (
     <div className="p-4 sm:p-6 max-w-5xl mx-auto">
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
-        <PageHeader title="Proposed Tools" media={<Sparkles className="w-5 h-5 text-accent-500" />} />
-        <div className="flex items-center gap-2">
-          <AdminSelect
-            value={statusFilter}
-            onChange={v => setStatusFilter(v as any)}
-            sm
-            options={[
-              { value: 'proposed', label: 'Proposed' },
-              { value: 'approved', label: 'Approved' },
-              { value: 'rejected', label: 'Rejected' },
-              { value: 'all', label: 'All' },
-            ]}
-          />
-          <ExportButton exportKey="agent.proposed-tools" filters={{ status: statusFilter === 'all' ? ['proposed', 'approved', 'rejected', 'retired'] : [statusFilter] }} />
-        </div>
+      <div className="mb-4">
+        <PageHeader
+          title="Proposed Tools"
+          media={<Sparkles className="w-5 h-5 shrink-0 text-accent-500" />}
+          actions={
+            <>
+              <AdminSelect
+                value={statusFilter}
+                onChange={v => setStatusFilter(v as any)}
+                sm
+                options={[
+                  { value: 'proposed', label: 'Proposed' },
+                  { value: 'approved', label: 'Approved' },
+                  { value: 'rejected', label: 'Rejected' },
+                  { value: 'all', label: 'All' },
+                ]}
+              />
+              <ExportButton exportKey="agent.proposed-tools" filters={{ status: statusFilter === 'all' ? ['proposed', 'approved', 'rejected', 'retired'] : [statusFilter] }} />
+            </>
+          }
+        />
       </div>
 
       <p className="text-xs text-foreground-muted mb-4">
@@ -108,7 +115,7 @@ export default function ProposedToolsPage() {
       {loading && <ToolCardsSkeleton />}
 
       {!loading && items.length === 0 && !list.error && (
-        <div className="text-center py-12 text-sm text-foreground-muted">Nothing in the {statusFilter} queue.</div>
+        <EmptyState title={`Nothing in the ${statusFilter} queue.`} />
       )}
 
       <div className="space-y-3">
@@ -118,9 +125,9 @@ export default function ProposedToolsPage() {
               <div className="min-w-0">
                 <div className="flex items-center gap-2 mb-1">
                   {item.kind === 'readonly_sql' ? (
-                    <Code className="w-4 h-4 text-blue-500" />
+                    <Code className="w-4 h-4 shrink-0 text-blue-500" />
                   ) : (
-                    <Mail className="w-4 h-4 text-amber-500" />
+                    <Mail className="w-4 h-4 shrink-0 text-amber-500" />
                   )}
                   <p className="min-w-0 text-sm font-mono font-semibold text-foreground [overflow-wrap:anywhere]">{item.name}</p>
                 </div>
@@ -132,13 +139,7 @@ export default function ProposedToolsPage() {
                 </p>
               </div>
               <span
-                className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
-                  item.status === 'proposed'
-                    ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                    : item.status === 'approved'
-                      ? 'bg-green-500/10 text-green-700 dark:text-green-400'
-                      : 'bg-red-500/10 text-red-600 dark:text-red-400'
-                }`}
+                className={`shrink-0 ${badgeCls(item.status === 'proposed' ? 'amber' : item.status === 'approved' ? 'green' : 'red')}`}
               >
                 {item.status}
               </span>

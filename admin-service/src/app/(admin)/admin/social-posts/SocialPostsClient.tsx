@@ -15,13 +15,13 @@ import Accounts from './Accounts'
 import Library from './Library'
 import Catalog from './Catalog'
 import Creators from './Creators'
-import type { NetworkInfo, Post } from './shared'
+import { NETWORK_LABEL, type NetworkInfo, type Post } from './shared'
 
 type Tab = 'calendar' | 'compose' | 'approvals' | 'inbox' | 'insights' | 'catalog' | 'creators' | 'accounts' | 'library' | 'alerts'
 const TAB_IDS: Tab[] = ['calendar', 'compose', 'approvals', 'inbox', 'insights', 'catalog', 'creators', 'accounts', 'library', 'alerts']
 const ERRORS: Record<string, string> = {
   not_configured: 'Sign-in for this network is not set up on this platform.',
-  invalid_app_id: 'The platform Meta app ID (META_APP_ID) is not a valid app ID, so Facebook rejects it. Set it to the numeric App ID, or add your own Meta app.',
+  invalid_app_id: 'The platform Meta app is not set up correctly, so Facebook rejects it. Add your own Meta app, or contact support.',
   bad_state: 'The sign-in link expired. Try again.',
 }
 
@@ -47,17 +47,23 @@ export default function SocialPostsClient({ canWrite, canApprove }: { canWrite: 
     api<{ posts: Post[] }>('/api/admin/social-posts').then(r => setAllPosts(r.ok ? (r.data.posts ?? []) : []))
   }, [reloadKey])
 
-  // OAuth callback lands here with ?tab=accounts&connected=1|0&network=..&pick=1&error=..
+  // A network sign-in lands here with ?tab=accounts&connected=1|0&network=..&pick=1&error=..; a Meta one
+  // (connected=meta, or provider=meta when it failed) is reported by the Configure dialog, which opens for it.
   useEffect(() => {
     const c = sp.get('connected')
     if (!c) return
     const network = sp.get('network')
-    if (c === '0') {
+    const meta = c === 'meta' || sp.get('provider') === 'meta'
+    if (meta) {
+      // The dialog shows the result.
+    } else if (c === '0') {
       const e = sp.get('error') ?? ''
       setBanner({ ok: false, text: ERRORS[e] || (e ? decodeURIComponent(e) : 'Sign-in failed') })
     } else {
-      setBanner({ ok: true, text: sp.get('pick') === '1' ? 'Signed in. Choose where to post below.' : 'Connected.' })
-      if (sp.get('pick') === '1' && network) setAutoPick(network)
+      const pick = sp.get('pick') === '1'
+      const name = network ? (NETWORK_LABEL[network] ?? network) : 'Account'
+      setBanner({ ok: true, text: pick ? `${name} connected. Choose where to post.` : `${name} connected.` })
+      if (pick && network) setAutoPick(network)
     }
     setTabState('accounts')
     const url = new URL(window.location.href)

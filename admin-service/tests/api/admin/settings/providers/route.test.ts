@@ -248,9 +248,26 @@ describe('/api/admin/settings/providers', () => {
     expect(policy.clearProviderSetting).toHaveBeenCalledWith(T, 'sms_provider')
   })
 
+  it('tells an admin panel only each provider yes/no and models, and no platform account details', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ text: [{ name: 'anthropic', configured: true, keyFallback: true, models: [] }], razer: { ocr: {} }, stock: [], defaults: { text: ['anthropic'] } }),
+    })))
+    policy.listProviderSettings.mockResolvedValue([
+      { tenant_id: null, key: 'voice_provider', value: 'exotel' },
+      { tenant_id: null, key: 'voice_config', value: { exotel: { accountSid: 'acct' } } },
+      { tenant_id: null, key: 'sms_dlt_entity_id', value: '1234567890123456789' },
+    ])
+    const j = await (await GET(new NextRequest(adminUrl))).json()
+    expect(j.gateway).toEqual({ text: [{ name: 'anthropic', configured: true, models: [] }], defaults: { text: ['anthropic'] } })
+    expect(j.settings).toEqual({ voice_provider: 'exotel' })
+  })
+
   it('is read-only on an admin panel: nothing editable, and writes are refused', async () => {
     const j = await (await GET(new NextRequest(adminUrl))).json()
     expect(j.canEdit).toEqual({ messaging: false, calling: false, ai: false, integrations: false })
+    expect([j.secrets, j.voice, j.dlt]).toEqual([undefined, undefined, undefined])
+    expect(j.messagingEffective.sms).toEqual({ chosen: 'twilio', effective: 'twilio', fellBack: false })
     const res = await PUT(new NextRequest(adminUrl, { method: 'PUT', body: JSON.stringify({ key: 'sms_provider', value: 'twilio' }) }))
     expect(res.status).toBe(403)
     expect(await res.json()).toEqual({ error: 'Providers are changed in the controller.' })

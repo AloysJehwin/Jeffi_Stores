@@ -159,9 +159,9 @@ export default function DeliveryEstimateCard() {
           </FullSpan>
           {DAY_FIELDS.map(f => (
             <div key={f.key}>
-              <label className="flex items-baseline gap-2 mb-1 min-w-0">
+              <label className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 mb-1 min-w-0">
                 <span className="text-sm font-medium text-foreground shrink-0">{f.label}</span>
-                <span className="text-xs text-foreground-muted truncate">{f.hint}</span>
+                <span title={f.hint} className="text-xs text-foreground-muted truncate max-md:whitespace-normal">{f.hint}</span>
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -180,9 +180,9 @@ export default function DeliveryEstimateCard() {
             </div>
           ))}
           <FullSpan>
-            <label className="flex items-baseline gap-2 mb-1 min-w-0">
+            <label className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 mb-1 min-w-0">
               <span className="text-sm font-medium text-foreground shrink-0">Metro pincode prefixes</span>
-              <span className="text-xs text-foreground-muted truncate">First 3 digits, comma or space separated.</span>
+              <span title="First 3 digits, comma or space separated." className="text-xs text-foreground-muted truncate max-md:whitespace-normal">First 3 digits, comma or space separated.</span>
             </label>
             <textarea
               rows={3}
@@ -232,7 +232,7 @@ export default function DeliveryEstimateCard() {
           </FullSpan>
           {canWrite && (
             <FullSpan>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={save}

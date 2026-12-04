@@ -5,6 +5,7 @@ import { Loader2, MessageCircle } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
+import { phoneIcon } from '@/components/admin/kit/phone-icon'
 
 interface Props {
   doc: 'invoice' | 'quotation' | 'order'
@@ -45,14 +46,16 @@ export default function SendOnWhatsAppButton({ doc, id, scope, className = DEFAU
     }
   }
 
+  const label = sessionId ? 'Send again' : 'Send on WhatsApp'
+
   return (
-    <span className="inline-flex w-full sm:w-auto items-center gap-2">
-      <button type="button" onClick={send} disabled={busy} title="Send this document to the customer on WhatsApp" className={`${className} whitespace-nowrap disabled:opacity-50`}>
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageCircle className="h-4 w-4" />}
-        {sessionId ? 'Send again' : 'Send on WhatsApp'}
+    <span className="inline-flex items-center gap-2">
+      <button type="button" onClick={send} disabled={busy} aria-label={label} title="Send this document to the customer on WhatsApp" className={`${className} whitespace-nowrap disabled:opacity-50 ${phoneIcon}`}>
+        {busy ? <Loader2 className="h-4 w-4 animate-spin max-md:h-5 max-md:w-5" /> : <MessageCircle className="h-4 w-4 max-md:h-5 max-md:w-5 max-md:text-green-600" />}
+        {label}
       </button>
       {sessionId && href && (
-        <a href={ap(href)} className="text-xs font-medium text-accent-600 dark:text-accent-400 hover:underline whitespace-nowrap">
+        <a href={ap(href)} className="text-xs font-medium text-accent-600 dark:text-accent-400 hover:underline whitespace-nowrap max-md:py-3">
           Open chat
         </a>
       )}

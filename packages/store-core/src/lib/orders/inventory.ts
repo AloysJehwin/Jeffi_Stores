@@ -7,7 +7,8 @@ import { buildProductSearchClause, buildProductSearchRank } from '@/lib/catalog/
 import { round2 } from '@/lib/catalog/gst'
 
 export type TransactionType = 'purchase' | 'sale' | 'return' | 'adjustment'
-export type ReferenceType = 'order' | 'grn' | 'manual' | 'cash_sale'
+// 'order_line': units given back for part of an order; reference_id is still the order.
+export type ReferenceType = 'order' | 'order_line' | 'grn' | 'manual' | 'cash_sale'
 
 export type StockStatus = 'In Stock' | 'Low Stock' | 'Out of Stock'
 
@@ -357,7 +358,7 @@ export async function getStockLedger(filters: {
       sv.id AS sub_variant_id,
       sv.sub_variant_name,
       CASE
-        WHEN it.reference_type = 'order'     THEN o.invoice_number
+        WHEN it.reference_type IN ('order', 'order_line') THEN o.invoice_number
         WHEN it.reference_type = 'cash_sale' THEN cs.invoice_number
         WHEN it.reference_type = 'grn'       THEN g.grn_number
         ELSE NULL
@@ -367,7 +368,7 @@ export async function getStockLedger(filters: {
     LEFT JOIN product_variants pv ON pv.id = it.variant_id
     LEFT JOIN product_sub_variants sv ON sv.id = it.sub_variant_id
     LEFT JOIN product_batches pb ON pb.id = it.batch_id
-    LEFT JOIN orders o  ON it.reference_type = 'order'     AND o.id  = it.reference_id
+    LEFT JOIN orders o  ON it.reference_type IN ('order', 'order_line') AND o.id = it.reference_id
     LEFT JOIN cash_sales cs ON it.reference_type = 'cash_sale' AND cs.id = it.reference_id
     LEFT JOIN grns g    ON it.reference_type = 'grn'       AND g.id  = it.reference_id
     WHERE ${where} AND ${GROUP_KEY} = ANY($${i}::text[])

@@ -10,6 +10,7 @@ import { useHasScope } from '@/contexts/AdminScopesContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
+import { badgeCls } from '@/components/admin/kit/tones'
 
 interface Props {
   brands: any[]
@@ -126,16 +127,10 @@ export default function BrandsMobileList({ brands, backUrl }: Props) {
           <MobileListCard key={brand.id} ariaLabel={`Open ${brand.name}`} onTap={() => setSelected(brand)}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-semibold text-foreground truncate">{brand.name}</div>
-                <div className="text-xs text-foreground-muted truncate">{brand.slug}</div>
+                <div className="text-sm font-semibold text-foreground truncate" title={brand.name}>{brand.name}</div>
+                <div className="text-xs text-foreground-muted truncate" title={brand.slug}>{brand.slug}</div>
               </div>
-              <span
-                className={`flex-shrink-0 px-2 py-0.5 text-xs font-semibold rounded-full ${
-                  brand.is_active
-                    ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300'
-                    : 'bg-surface-secondary text-foreground'
-                }`}
-              >
+              <span className={`flex-shrink-0 ${badgeCls(brand.is_active ? 'green' : 'muted')}`}>
                 {brand.is_active ? 'Active' : 'Inactive'}
               </span>
             </div>
@@ -164,13 +159,7 @@ export default function BrandsMobileList({ brands, backUrl }: Props) {
         {selectedMerged && (
           <div className="p-5 space-y-4">
             <div className="flex flex-wrap gap-2">
-              <span
-                className={`px-2 py-0.5 text-xs font-semibold rounded-full ${
-                  selectedMerged.is_active
-                    ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300'
-                    : 'bg-surface-secondary text-foreground-muted'
-                }`}
-              >
+              <span className={badgeCls(selectedMerged.is_active ? 'green' : 'muted')}>
                 {selectedMerged.is_active ? 'Active' : 'Inactive'}
               </span>
             </div>

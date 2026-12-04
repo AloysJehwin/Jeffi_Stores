@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import IconButton from '@/components/ui/IconButton'
 import { ap } from '@/lib/shared/admin-path'
 import PreviewApply from '@/components/admin/channels/PreviewApply'
 import { TrendChart, type SeriesDef } from '@/components/admin/kit/charts'
@@ -67,7 +68,7 @@ export function SuppressedView({ d }: { d: any }) {
             key: 'issues',
             label: 'Issues',
             render: (r: any) => (
-              <ul className="text-xs space-y-0.5">
+              <ul className="min-w-[16rem] max-w-md space-y-0.5 whitespace-normal text-xs">
                 {(r.issues ?? []).slice(0, 4).map((i: any, n: number) => (
                   <li key={n}>
                     <Badge tone={String(i.severity).toUpperCase() === 'ERROR' ? 'red' : 'amber'}>{i.severity}</Badge> {i.message}
@@ -240,17 +241,18 @@ export function RepricerView({ d, onChanged }: { d: any; onChanged: () => void }
                     key: 'del',
                     label: '',
                     render: (r: any) => (
-                      <button
-                        type="button"
-                        aria-label="Remove rule"
-                        className="text-red-500"
-                        onClick={async () => {
-                          await api(`/api/admin/amazon/console/rules?id=${r.id}`, { method: 'DELETE' })
-                          onChanged()
-                        }}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <span className="flex justify-end">
+                        <IconButton
+                          icon={Trash2}
+                          label="Remove rule"
+                          variant="danger"
+                          size="sm"
+                          onClick={async () => {
+                            await api(`/api/admin/amazon/console/rules?id=${r.id}`, { method: 'DELETE' })
+                            onChanged()
+                          }}
+                        />
+                      </span>
                     ),
                   },
                 ]
@@ -289,7 +291,7 @@ export function RepricerView({ d, onChanged }: { d: any; onChanged: () => void }
               Min margin %
               <input className={inputCls} type="number" min={0} max={90} value={form.minMarginPct} onChange={e => setForm(f => ({ ...f, minMarginPct: e.target.value }))} />
             </label>
-            <label className="text-xs flex items-center gap-1">
+            <label className="flex h-control items-center gap-1 text-xs">
               <input type="checkbox" checked={form.autoApply} onChange={e => setForm(f => ({ ...f, autoApply: e.target.checked }))} /> Apply automatically
             </label>
             <div className="col-span-full flex justify-end">
@@ -355,8 +357,8 @@ export function OrdersStockView({ onChanged }: { onChanged: () => void }) {
             <span>Keep Amazon&apos;s stock in step with yours (for products that track stock), every 15 minutes, only when it changes.</span>
           </label>
           <label className="block">
-            <span className="text-xs text-foreground-muted">Safety buffer</span>
-            <input className={`${inputCls} w-24`} type="number" min={0} max={1000} disabled={!canWrite} value={form.buffer} onChange={e => setForm(f => ({ ...f!, buffer: Number(e.target.value) }))} />
+            <span className="block text-xs text-foreground-muted">Safety buffer</span>
+            <input className={`${inputCls} !w-24`} type="number" min={0} max={1000} disabled={!canWrite} value={form.buffer} onChange={e => setForm(f => ({ ...f!, buffer: Number(e.target.value) }))} />
             <span className="block text-xs text-foreground-muted">units held back from Amazon per SKU</span>
           </label>
           {d.stock.pushDisabled && <p className="text-xs text-amber-600">Pushing to Amazon is turned off in this environment, so stock is calculated but not sent.</p>}

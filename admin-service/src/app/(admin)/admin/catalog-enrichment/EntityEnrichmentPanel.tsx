@@ -171,10 +171,11 @@ export default function EntityEnrichmentPanel() {
                 <a
                   href={ap(`/admin/${p.entityType === 'brand' ? 'brands' : 'categories'}/${p.entityId}/edit`)}
                   className="truncate text-sm font-semibold text-foreground hover:text-accent-500"
+                  title={p.entityName ?? p.entityId}
                 >
                   {p.entityName ?? p.entityId}
                 </a>
-                {p.error && <span className={badgeCls('red')}>{p.error}</span>}
+                {p.error && <span className={`${badgeCls('red')} min-w-0 truncate`} title={p.error}>{p.error}</span>}
               </div>
               {p.status === 'proposed' && (
                 <RequireWrite scope="catalog_enrichment:write">

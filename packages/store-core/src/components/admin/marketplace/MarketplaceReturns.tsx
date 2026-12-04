@@ -48,7 +48,9 @@ export default function MarketplaceReturns({ channel }: { channel: Channel }) {
   async function act(row: ReturnRow, action: 'qc_pass' | 'qc_fail') {
     const note = await prompt({
       title: action === 'qc_pass' ? `Received and QC ok: ${row.external_return_id}` : `QC failed: ${row.external_return_id}`,
-      message: action === 'qc_pass' ? 'The item is back and sellable; its stock is restored. Add a note (optional).' : 'Stock is not restored. Say what was wrong (optional).',
+      message:
+        (action === 'qc_pass' ? 'The item is back and sellable; its stock is restored. Add a note (optional).' : 'Stock is not restored. Say what was wrong (optional).') +
+        (channel === 'myntra' ? ' This is recorded here only; raise any claim on the Myntra Partner Portal.' : ''),
       placeholder: 'Note',
       confirmLabel: action === 'qc_pass' ? 'Mark QC ok' : 'Mark QC failed',
     })

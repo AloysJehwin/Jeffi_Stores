@@ -27,10 +27,14 @@ const Patch = z
     audience: AudienceSchema.optional(),
     graph: GraphSchema.optional(),
     settings: SettingsSchema.optional(),
+    /** The draft revision the caller edited; another current revision answers 409 { conflict }. */
+    rev: z.number().int().min(0).optional(),
+    /** Write over a newer revision ("keep mine"). */
+    force: z.boolean().optional(),
   })
-  .refine(v => Object.keys(v).length > 0, 'Nothing to update')
+  .refine(v => Object.keys(v).some(k => k !== 'rev' && k !== 'force'), 'Nothing to update')
 
-// PATCH { name?, description?, audience?, graph?, settings? } (settings merge into the current ones, null clears a key) → the updated draft; a draft may be invalid, only publishing checks it.
+// PATCH { name?, description?, audience?, graph?, settings?, rev?, force? } (settings merge into the current ones, null clears a key) → the updated draft with its new draft_rev; a draft may be invalid, only publishing checks it. A stale rev is 409 { error, conflict: { rev, saved_by, saved_at } }.
 export async function PATCH(req: NextRequest, { params }: IdCtx) {
   const admin = await outreachGuard(req, 'write')
   if (admin instanceof NextResponse) return admin
@@ -38,9 +42,12 @@ export async function PATCH(req: NextRequest, { params }: IdCtx) {
   if (!UUID.test(id)) return NextResponse.json({ error: 'Invalid workflow id' }, { status: 400 })
   const parsed = Patch.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 })
+  const { rev, force, ...patch } = parsed.data
   try {
-    return NextResponse.json(await updateDraft(id, parsed.data, admin))
+    return NextResponse.json(await updateDraft(id, patch, admin, { rev, force }))
   } catch (e) {
+    const conflict = (e as { conflict?: unknown } | null)?.conflict
+    if (conflict && e instanceof Error) return NextResponse.json({ error: e.message, conflict }, { status: 409 })
     return failure(e)
   }
 }

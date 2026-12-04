@@ -166,6 +166,17 @@ export async function rejectGrant(actor: Actor, id: string, req?: Request | null
   return (await getGrant(g.id))!
 }
 
+/** A team grant made after a role change doesn't know an earlier one brought the member into the organisation. */
+async function withOrgProvenance(g: AccessGrant): Promise<Record<string, unknown>> {
+  const ref = g.external_ref || {}
+  if (g.connector !== 'github' || g.target.startsWith('repo:') || ref.addedToOrg || ref.preexisting || typeof ref.login !== 'string') return ref
+  const brought = await queryOne<{ yes: number }>(
+    `SELECT 1 AS yes FROM access_grants WHERE user_id = $1 AND connector = 'github' AND external_ref->>'addedToOrg' = 'true' AND lower(external_ref->>'login') = lower($2) LIMIT 1`,
+    [g.user_id, ref.login]
+  )
+  return brought ? { ...ref, addedToOrg: true } : ref
+}
+
 /** Takes the access back. actor null = the system (expiry, offboarding, the role's access). */
 export async function revokeOne(actor: Actor | null, g: AccessGrant, why: string, req?: Request | null): Promise<AccessGrant> {
   const c = connectorFor(g.connector)!
@@ -178,7 +189,7 @@ export async function revokeOne(actor: Actor | null, g: AccessGrant, why: string
   await query(`UPDATE access_grants SET state = 'revoking', revoked_by = $2, updated_at = now() WHERE id = $1`, [g.id, actor?.userId ?? null])
   try {
     const u = await getControllerUser(g.user_id)
-    await c.revoke(u ? member(u) : { id: g.user_id, email: g.user_email, name: g.user_name }, g.target, g.external_ref || {})
+    await c.revoke(u ? member(u) : { id: g.user_id, email: g.user_email, name: g.user_name }, g.target, await withOrgProvenance(g))
     await query(`UPDATE access_grants SET state = 'revoked', revoked_at = now(), error = NULL, updated_at = now() WHERE id = $1`, [g.id])
     void audit(actor, g, 'grant_revoked', `Revoked ${c.label} ${g.target} for ${g.user_email} (${why})`, req, { why })
   } catch (err) {

@@ -3,6 +3,7 @@ import { sendOrderAutoCancelledEmail, sendOrderAutoCancelledAdminNotification, s
 import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { logActivity } from '@/lib/shared/activity'
 import { upiPaymentOpen } from '@/lib/payments/upi/intents'
+import { mayContactBuyer } from '@/lib/marketplace/buyer-contact'
 
 export const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
 
@@ -117,7 +118,7 @@ export async function cancelOrder(orderId: string, opts: CancelOptions): Promise
         redirectPath = '/cart'
       }
 
-      if (userEmail) {
+      if (userEmail && mayContactBuyer(order.source)) {
         sendOrderAutoCancelledEmail(
           userEmail,
           userName,
@@ -178,7 +179,7 @@ export async function cancelOrder(orderId: string, opts: CancelOptions): Promise
   const userEmail = user?.email || order.customer_email
   const userName = user ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : order.customer_name
 
-  if (userEmail && userName) {
+  if (userEmail && userName && mayContactBuyer(order.source)) {
     sendOrderStatusUpdate(userEmail, userName, order.order_number, orderId, 'cancel_requested', order.status).catch(
       () => {}
     )

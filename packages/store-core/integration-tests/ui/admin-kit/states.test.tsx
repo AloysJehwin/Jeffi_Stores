@@ -66,7 +66,7 @@ describe('skeletons (structure)', () => {
 
   it('FormSkeleton renders one block per section', () => {
     const { container } = render(<FormSkeleton sections={3} />)
-    expect(container.querySelectorAll('.p-5').length).toBe(3)
+    expect(container.querySelectorAll('.sm\\:p-5').length).toBe(3)
   })
 
   it('DetailSkeleton renders without error', () => {

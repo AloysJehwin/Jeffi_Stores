@@ -219,7 +219,7 @@ function Row({
         ) : (
           <GripVertical className="w-3.5 h-3.5 shrink-0 text-foreground-muted opacity-40" />
         )}
-        <button type="button" className="flex-1 min-w-0 text-left truncate" onClick={() => actions.select(block.id)}>
+        <button type="button" className="flex-1 min-w-0 text-left truncate" title={label} onClick={() => actions.select(block.id)}>
           {label}
         </button>
         {hidden && <EyeOff className="w-3.5 h-3.5 shrink-0 text-foreground-muted" aria-label="Hidden" />}

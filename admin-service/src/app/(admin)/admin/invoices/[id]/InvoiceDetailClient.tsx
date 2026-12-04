@@ -31,6 +31,7 @@ import {
 import { ChangeLog } from '@/components/admin/change-log'
 import RecordReplies from '@/components/admin/replies/RecordReplies'
 import SendOnWhatsAppButton from '@/components/admin/whatsapp/SendOnWhatsAppButton'
+import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import InvoiceDetailLoading from './view/loading'
 
 const th = 'px-4 py-2.5 text-xs font-medium text-foreground-muted whitespace-nowrap'
@@ -187,12 +188,12 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
   const showQrSection = o.payment_mode === 'upi_qr' && o.payment_status !== 'paid'
 
   const secondary: KitAction[] = []
-  if (o.status === 'draft' && o.source === 'offline') secondary.push({ key: 'edit', label: 'Edit', icon: Pencil, href: ap(`/admin/invoices?view=edit&edit=${o.id}`) })
+  if (o.status === 'draft' && o.source === 'offline') secondary.push({ key: 'edit', label: 'Edit', icon: Pencil, compact: true, href: ap(`/admin/invoices?view=edit&edit=${o.id}`) })
   if (showQrSection && canWrite)
-    secondary.push({ key: 'qr', label: qrLoading ? 'Generating…' : 'QR', icon: QrCode, busy: qrLoading, onClick: () => (qrImageUrl ? setQrModalOpen(true) : generateQr()) })
+    secondary.push({ key: 'qr', label: qrLoading ? 'Generating…' : 'QR', icon: QrCode, compact: true, busy: qrLoading, onClick: () => (qrImageUrl ? setQrModalOpen(true) : generateQr()) })
   if (o.invoice_number && o.status !== 'draft' && o.source !== 'online' && !isVoided && amendDraft === null && canWrite)
     secondary.push({ key: 'amend', label: amending ? 'Creating…' : 'Amend Invoice', busy: amending, onClick: createAmendmentDraft })
-  secondary.push({ key: 'order', label: 'View Order', icon: ExternalLink, href: ap(`/admin/orders/${o.id}/view`) })
+  secondary.push({ key: 'order', label: 'View Order', icon: ExternalLink, compact: true, href: ap(`/admin/orders/${o.id}/view`) })
 
   const qty = (item: any) => {
     const orderedQty = Number(item.quantity)
@@ -251,8 +252,8 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
               <>
                 {o.status === 'draft' && canWrite && <ActionButton action={{ label: finalizing ? 'Finalizing…' : 'Finalize Invoice', busy: finalizing, onClick: finalizeInvoice }} variant="primary" />}
                 {o.status !== 'draft' && <SendOnWhatsAppButton doc="invoice" id={o.id} scope="invoices" />}
-                <a href={`/api/orders/${o.id}/invoice`} target="_blank" rel="noopener noreferrer" className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600">
-                  <Download className="h-4 w-4" />
+                <a href={`/api/orders/${o.id}/invoice`} target="_blank" rel="noopener noreferrer" aria-label="Download PDF" title="Download PDF" className={`control-md bg-accent-500 font-medium text-white hover:bg-accent-600 ${phoneIcon}`}>
+                  <Download className="h-4 w-4 max-md:h-5 max-md:w-5" />
                   Download PDF
                 </a>
               </>
@@ -302,8 +303,8 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                     <tr className="border-y border-border-default bg-surface-secondary/50">
                       <th className={`${th} text-left`}>Item</th>
                       <th className={`${th} text-center`}>HSN</th>
-                      <th className={`${th} text-center`}>GST%</th>
-                      <th className={`${th} text-center`}>Qty</th>
+                      <th className={`${th} text-right`}>GST%</th>
+                      <th className={`${th} text-right`}>Qty</th>
                       <th className={`${th} text-right`}>Unit price</th>
                       {hasItemDiscount && <th className={`${th} text-right`}>Disc.</th>}
                       <th className={`${th} text-right`}>Taxable</th>
@@ -326,8 +327,8 @@ export default function InvoiceDetailClient({ id }: { id: string }) {
                           )}
                         </td>
                         <td className="px-4 py-3 text-center font-mono text-xs text-foreground-secondary">{item.hsn_code || '—'}</td>
-                        <td className="px-4 py-3 text-center text-xs text-foreground-secondary">{Number(item.gst_rate)}%</td>
-                        <td className="px-4 py-3 text-center tabular-nums text-foreground">{qty(item)}</td>
+                        <td className="px-4 py-3 text-right text-xs tabular-nums text-foreground-secondary">{Number(item.gst_rate)}%</td>
+                        <td className="px-4 py-3 text-right tabular-nums text-foreground">{qty(item)}</td>
                         <td className="px-4 py-3 text-right tabular-nums text-foreground">{formatINR(parseFloat(item.unit_price))}</td>
                         {hasItemDiscount && (
                           <td className="px-4 py-3 text-right text-xs tabular-nums text-green-700 dark:text-green-400">

@@ -56,7 +56,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     }
     return navLinkLocked(link, role, scopes, lockedScopes) ? [{ ...link, locked: true }] : []
   })
-  const desktopNavLinks = filteredNavLinks.filter(link => !('mobileOnly' in link && link.mobileOnly))
 
   const displayName =
     session?.displayName ||
@@ -65,7 +64,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const usernameInitial = (displayName !== 'Admin' ? displayName : session?.email || 'A')[0].toUpperCase()
 
   const logoutForm = (
-    <form key="admin-logout" action={logoutAction}>
+    // A review session may not run server actions (middleware), so it signs out through the API.
+    <form key="admin-logout" {...(session.review ? { method: 'post', action: '/api/admin/logout' } : { action: logoutAction })}>
       <button
         type="submit"
         className="h-control whitespace-nowrap inline-flex items-center gap-2 text-white/70 hover:bg-white/10 hover:text-white px-3 rounded-lg text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-accent-500"
@@ -73,6 +73,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       >
         <LogOut className="w-5 h-5" />
         <span className="hidden sm:inline">Logout</span>
+      </button>
+    </form>
+  )
+
+  const logoutMenuItem = (
+    <form action={logoutAction}>
+      <button type="submit" className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-4 text-sm font-medium text-gray-300 hover:bg-white/10 hover:text-white">
+        <LogOut className="w-5 h-5" />
+        Log out
       </button>
     </form>
   )
@@ -98,14 +107,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     // Lives in the Finance group visually, but gated on delhivery:read (every plan) — not
     // financial:* (Pro+) — because the shipping wallet applies to all platform-Delhivery tenants.
     const walletLink = { href: '/admin/wallet', label: 'Wallet', scope: 'delhivery:read', group: 'Finance' }
-    const at = (arr: typeof desktopNavLinks) => {
-      // Just after UPI confirmations (or Financial); at the group's head when neither is present.
-      const after = Math.max(arr.findIndex(l => l.href === '/admin/financial/upi'), arr.findIndex(l => l.href === '/admin/financial'))
-      const head = arr.findIndex(l => l.group === 'Finance')
-      arr.splice(after >= 0 ? after + 1 : head >= 0 ? head : arr.length, 0, walletLink)
-    }
-    at(desktopNavLinks)
-    at(filteredNavLinks)
+    // Just after UPI confirmations (or Financial); at the group's head when neither is present.
+    const after = Math.max(filteredNavLinks.findIndex(l => l.href === '/admin/financial/upi'), filteredNavLinks.findIndex(l => l.href === '/admin/financial'))
+    const head = filteredNavLinks.findIndex(l => l.group === 'Finance')
+    filteredNavLinks.splice(after >= 0 ? after + 1 : head >= 0 ? head : filteredNavLinks.length, 0, walletLink)
   }
 
   const searchEntries = buildAdminSearchIndex({ role, scopes, lockedScopes, showWallet, shortcuts: controls.shortcuts })
@@ -115,7 +120,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <AdminShortcutHandler shortcuts={controls.shortcuts} host={host} role={role} scopes={scopes} />
       <AdminShell
         brandName={controls.identity.name}
-        desktopNavLinks={desktopNavLinks}
+        desktopNavLinks={filteredNavLinks}
         allNavLinks={filteredNavLinks}
         displayName={displayName}
         usernameInitial={usernameInitial}
@@ -126,6 +131,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         adminId={session.adminId}
         agentDockButton={controls.flags.agentDockEnabled}
         logoutForm={logoutForm}
+        logoutMenuItem={logoutMenuItem}
         initialCollapsed={sidebarCollapsed}
         wallet={wallet}
         searchEntries={searchEntries}

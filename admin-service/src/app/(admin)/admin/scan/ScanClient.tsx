@@ -1,11 +1,13 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
-import { BrowserQRCodeReader, IScannerControls } from '@zxing/browser'
+import { useState, useEffect } from 'react'
 import CopySku from '@/components/ui/CopySku'
+import { ScannerViewport } from '@/components/admin/scan/CameraScanner'
+import { toResolvableCode } from '@/lib/admin/scan-code'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { fmtQty } from '@/lib/shared/number-display'
 import { Sheet, TextInput, useActionToast } from '@/components/admin/kit'
+import { badgeCls } from '@/components/admin/kit/tones'
 
 interface OrderInfo {
   id: string
@@ -96,20 +98,7 @@ export default function ScanClient() {
   const toast = useActionToast()
   const [errorMsg, setErrorMsg] = useState('')
   const [doneStatus, setDoneStatus] = useState('')
-  const videoRef = useRef<HTMLVideoElement>(null)
-  const controlsRef = useRef<IScannerControls | null>(null)
-  const scanningRef = useRef(false)
   const canWrite = useCanWrite('quick_scan:write')
-
-  const stopCamera = useCallback(() => {
-    controlsRef.current?.stop()
-    controlsRef.current = null
-    scanningRef.current = false
-  }, [])
-
-  useEffect(() => {
-    return () => stopCamera()
-  }, [stopCamera])
 
   useEffect(() => {
     if (!product) {
@@ -123,31 +112,6 @@ export default function ScanClient() {
       .then(d => setShelfLocations(d?.locations ?? []))
       .catch(() => setShelfLocations([]))
   }, [product])
-
-  useEffect(() => {
-    if (stage !== 'scanning' || scanningRef.current) return
-    if (!videoRef.current) return
-    scanningRef.current = true
-
-    const codeReader = new BrowserQRCodeReader()
-    codeReader
-      .decodeFromConstraints({ video: { facingMode: 'environment' } }, videoRef.current, async (result, _err, ctrl) => {
-        if (result) {
-          ctrl.stop()
-          controlsRef.current = null
-          scanningRef.current = false
-          await handleScanResult(result.getText())
-        }
-      })
-      .then(controls => {
-        controlsRef.current = controls
-      })
-      .catch(() => {
-        setErrorMsg('Camera access denied or unavailable.')
-        setStage('error')
-        scanningRef.current = false
-      })
-  }, [stage])
 
   async function handleScanResult(text: string) {
     const trimmed = text.trim()
@@ -176,9 +140,10 @@ export default function ScanClient() {
     }
   }
 
-  async function lookupProduct(sku: string) {
+  async function lookupProduct(code: string) {
     setStage('looking_up')
     try {
+      const sku = await toResolvableCode(code)
       const res = await fetch(`/api/admin/products/by-sku?q=${encodeURIComponent(sku)}`)
       const data = await res.json()
       if (res.status === 404) {
@@ -265,7 +230,6 @@ export default function ScanClient() {
   }
 
   function reset() {
-    stopCamera()
     setStage('idle')
     setOrder(null)
     setProduct(null)
@@ -324,22 +288,13 @@ export default function ScanClient() {
       )}
 
       {stage === 'scanning' && (
-        <div className="relative flex-1 bg-black overflow-hidden">
-          <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover" playsInline muted />
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <div className="relative w-60 h-60 rounded-2xl" style={{ boxShadow: '0 0 0 9999px rgba(0,0,0,0.55)' }}>
-              <span className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-white rounded-tl-2xl" />
-              <span className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-white rounded-tr-2xl" />
-              <span className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-white rounded-bl-2xl" />
-              <span className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-white rounded-br-2xl" />
-            </div>
-            <p className="mt-6 text-white/70 text-sm">Point at any QR code</p>
-          </div>
-          <button onClick={reset} className="absolute top-4 right-4 p-2 bg-black/50 rounded-full text-white">
+        <div className="relative flex flex-1 flex-col bg-black">
+          <button onClick={reset} aria-label="Close scanner" title="Close scanner" className="absolute right-3 top-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white">
             <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
+          <ScannerViewport onCode={handleScanResult} className="min-h-[60dvh] flex-1" hint="Point at a QR code or barcode" />
         </div>
       )}
 
@@ -351,9 +306,9 @@ export default function ScanClient() {
       )}
 
       {stage === 'unsupported' && (
-        <div className="flex flex-col flex-1 p-6 gap-4">
+        <div className="flex flex-col flex-1 p-4 sm:p-6 gap-4">
           <div className="flex items-center gap-3 mb-2">
-            <button onClick={reset} className="p-2 text-foreground-muted hover:text-foreground">
+            <button onClick={reset} className="-ml-2 p-2 text-foreground-muted hover:text-foreground">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
               </svg>
@@ -393,7 +348,7 @@ export default function ScanClient() {
           </div>
           <div>
             <p className="text-lg font-semibold text-foreground">Not found</p>
-            <p className="text-foreground-muted text-sm mt-1">This QR code does not match any order or product.</p>
+            <p className="text-foreground-muted text-sm mt-1">This code does not match any order or product.</p>
           </div>
           <button
             onClick={reset}
@@ -405,9 +360,9 @@ export default function ScanClient() {
       )}
 
       {stage === 'found_order' && order && (
-        <div className="flex flex-col flex-1 p-6 gap-5 overflow-y-auto">
+        <div className="flex flex-col flex-1 p-4 sm:p-6 gap-5 overflow-y-auto">
           <div className="flex items-center gap-3">
-            <button onClick={reset} className="p-2 text-foreground-muted hover:text-foreground">
+            <button onClick={reset} className="-ml-2 p-2 text-foreground-muted hover:text-foreground">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
               </svg>
@@ -422,7 +377,7 @@ export default function ScanClient() {
                 <p className="font-mono font-semibold text-foreground [overflow-wrap:anywhere]">#{order.order_number}</p>
               </div>
               <span
-                className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-medium ${STATUS_COLORS[order.status] || 'bg-surface-secondary text-foreground-secondary'}`}
+                className={`shrink-0 inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${STATUS_COLORS[order.status] || 'bg-surface-secondary text-foreground-secondary'}`}
               >
                 {statusLabel(order.status)}
               </span>
@@ -459,9 +414,9 @@ export default function ScanClient() {
       )}
 
       {stage === 'found_product' && product && (
-        <div className="flex flex-col flex-1 p-6 gap-5 overflow-y-auto">
+        <div className="flex flex-col flex-1 p-4 sm:p-6 gap-5 overflow-y-auto">
           <div className="flex items-center gap-3">
-            <button onClick={reset} className="p-2 text-foreground-muted hover:text-foreground">
+            <button onClick={reset} className="-ml-2 p-2 text-foreground-muted hover:text-foreground">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
               </svg>
@@ -481,9 +436,7 @@ export default function ScanClient() {
                   <p className="font-semibold text-foreground text-base leading-snug break-words">{product.name}</p>
                   {product.variant_name && <p className="text-foreground-muted text-sm mt-0.5">{product.variant_name}</p>}
                 </div>
-                <span
-                  className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-medium ${product.is_active ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-600 dark:text-red-400'}`}
-                >
+                <span className={`shrink-0 ${badgeCls(product.is_active ? 'green' : 'red')}`}>
                   {product.is_active ? 'Active' : 'Inactive'}
                 </span>
               </div>
@@ -501,7 +454,7 @@ export default function ScanClient() {
                   <div className="flex justify-between items-center">
                     <span className="text-xs text-foreground-muted">Inventory</span>
                     <span
-                      className={`text-sm font-semibold ${product.inventory_quantity === 0 ? 'text-red-600 dark:text-red-400' : product.inventory_quantity <= 5 ? 'text-yellow-400' : 'text-green-400'}`}
+                      className={`text-sm font-semibold ${product.inventory_quantity === 0 ? 'text-red-600 dark:text-red-400' : product.inventory_quantity <= 5 ? 'text-amber-600 dark:text-amber-400' : 'text-green-600 dark:text-green-400'}`}
                     >
                       {product.inventory_quantity}
                     </span>
@@ -566,7 +519,7 @@ export default function ScanClient() {
                     {shelfLocations.map(l => (
                       <div
                         key={l.location_display_code}
-                        className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-surface-secondary text-xs"
+                        className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-surface text-xs"
                       >
                         <span className="font-mono text-foreground">{l.location_display_code}</span>
                         <span className="text-foreground-muted">·</span>
@@ -623,7 +576,7 @@ export default function ScanClient() {
         <div className="flex flex-col items-center justify-center flex-1 gap-6 p-8 text-center">
           <div className="w-20 h-20 rounded-full bg-green-500/20 flex items-center justify-center">
             <svg
-              className="w-10 h-10 text-green-400"
+              className="w-10 h-10 text-green-600 dark:text-green-400"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -638,7 +591,7 @@ export default function ScanClient() {
               <span className="font-mono">#{order.order_number}</span>
             </p>
             <p className="text-foreground-muted text-sm mt-1">
-              Status updated to <span className="font-semibold text-green-400">{statusLabel(doneStatus)}</span>
+              Status updated to <span className="font-semibold text-green-600 dark:text-green-400">{statusLabel(doneStatus)}</span>
             </p>
           </div>
           <button

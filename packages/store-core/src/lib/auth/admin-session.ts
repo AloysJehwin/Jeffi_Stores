@@ -27,8 +27,11 @@ export async function issueAdminSession(
   certCN?: string,
   extraBody?: Record<string, unknown>,
   signals?: SessionSignals,
-  auth: AdminSessionAuth = { surface: 'admin', methods: [] }
+  auth: AdminSessionAuth = { surface: 'admin', methods: [] },
+  /** A shorter session, or one marked on its row (admin-review.ts). */
+  opts: { ttlSeconds?: number; mark?: string } = {}
 ) {
+  const ttlSeconds = opts.ttlSeconds ?? JWT_MAX_AGE_S
   const displayName = `${admin.first_name || ''} ${admin.last_name || ''}`.trim() || admin.email || ''
   // Opaque server-side session: the cookie value is the session id (a uuid), NOT a JWT.
   // role/scopes/cert_cn are snapshotted onto the row for the Node middleware's gate.
@@ -37,10 +40,11 @@ export async function issueAdminSession(
   const { sid, id } = await createSession({
     principalType: 'admin',
     principalId: admin.id,
-    ttlSeconds: JWT_MAX_AGE_S,
+    ttlSeconds,
     role: admin.role,
     scopes: admin.scopes || [],
     certCN: certCN || null,
+    approvalStatus: opts.mark ?? null,
     tenantId: await resolveRequestTenantId(),
     userAgent: signals?.userAgent || null,
     ip: signals?.ip || null,
@@ -64,7 +68,7 @@ export async function issueAdminSession(
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',
-    maxAge: JWT_MAX_AGE_S,
+    maxAge: ttlSeconds,
     path: '/',
     ...(await adminCookieDomain()),
   })

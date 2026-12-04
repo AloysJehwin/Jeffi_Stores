@@ -41,6 +41,8 @@ export interface Connector {
   grant(member: GrantMember, target: string): Promise<Record<string, unknown>>
   /** Takes it back; a no-op when it is already gone. Throws on failure. */
   revoke(member: GrantMember, target: string, ref: Record<string, unknown>): Promise<void>
+  /** Re-reads a grant still waiting on the member (an invitation): the updated ref, or null when the invitation is gone. */
+  check?(member: GrantMember, target: string, ref: Record<string, unknown>): Promise<Record<string, unknown> | null>
 }
 
 export class ConnectorNotConfigured extends Error {

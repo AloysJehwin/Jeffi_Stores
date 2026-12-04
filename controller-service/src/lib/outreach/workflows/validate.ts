@@ -1,7 +1,9 @@
 import { evalMath } from './nodes/math'
 import { nodePorts, nodeSpec, WORKFLOW_TOOL_EXCLUDE, type FieldSpec } from './node-manifest'
+import { specNeedsContact } from './node-manifest/types'
 import { templatePaths } from './template'
-import type { GraphIssue, GraphValidation, WorkflowGraph, WorkflowNode } from './types'
+import { checkExpression, collectExpressions } from './expr'
+import { NODE_ON_ERROR, type GraphIssue, type GraphValidation, type WorkflowGraph, type WorkflowNode } from './types'
 
 // Static checks on a graph, shared by the editor (live) and the server (publish, activate). Import-free apart from
 // types and the manifest.
@@ -90,6 +92,9 @@ function checkExtras(n: WorkflowNode, errors: GraphIssue[], warnings: GraphIssue
   }
   const t = n.settings?.timeoutSeconds
   if (t !== undefined && !int(t, 1, 600)) err('settings.timeoutSeconds', 'The time limit must be 1 to 600 seconds')
+  const oe = n.settings?.onError
+  if (oe !== undefined && !(NODE_ON_ERROR as readonly string[]).includes(oe)) err('settings.onError', 'On error must be stop, continue or errorOutput')
+  else if (oe === 'continue' && !nodePorts(n).some(p => p !== 'error' && p !== 'failed' && p !== 'timeout')) err('settings.onError', 'This node has no regular exit to continue by')
   if (n.pinned && !nodePorts(n).includes(n.pinned.port)) err('pinned', `The pinned output leaves by "${n.pinned.port}", which this node does not have; unpin it`)
   if (n.disabled) warnings.push({ nodeId: n.id, message: 'This node is turned off: runs skip it' })
 }
@@ -324,6 +329,14 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
     out.set(e.from, list)
   }
 
+  // A trigger flagged needsContact: false can start runs without a contact; nodes that read one would fail them (no_contact).
+  if (triggers.length === 1 && nodeSpec(triggers[0].type)?.needsContact === false) {
+    for (const n of nodes) {
+      const spec = nodeSpec(n.type)
+      if (spec && specNeedsContact(spec)) errors.push({ nodeId: n.id, message: `${spec.label} needs a contact, but ${nodeSpec(triggers[0].type)!.label} can start runs without one` })
+    }
+  }
+
   // Reachability from the trigger.
   if (triggers.length === 1) {
     const seen = new Set<string>([triggers[0].id])
@@ -363,6 +376,21 @@ export function validateGraph(graph: WorkflowGraph, opts: { toolNames?: string[]
     }
     for (const id of gone) warnings.push({ nodeId: n.id, message: `{{nodes.${id}}} is not a node in this workflow, so it will be empty` })
     if (secretHere) warnings.push({ nodeId: n.id, message: '{{secrets.*}} works only in HTTP request headers; here it will be empty' })
+  }
+
+  // {{= }} expressions: a syntax error or an unknown $name stops publishing; reported with the field.
+  for (const n of nodes) {
+    if (!nodeSpec(n.type)) continue
+    for (const [key, v] of Object.entries(n.config ?? {})) {
+      const seen = new Set<string>()
+      for (const { expr } of collectExpressions(v, key)) {
+        if (seen.has(expr)) continue
+        seen.add(expr)
+        const c = checkExpression(expr)
+        if (!c.ok) errors.push({ nodeId: n.id, field: key, message: `Expression {{= ${expr} }}: ${c.error}` })
+        else if (c.unknown.length) errors.push({ nodeId: n.id, field: key, message: `Expression {{= ${expr} }} uses ${c.unknown.join(', ')}, which is not a name or function here` })
+      }
+    }
   }
 
   // A cycle is fine only when it passes a node that waits or a For each (which ends after its items); any other would spin.

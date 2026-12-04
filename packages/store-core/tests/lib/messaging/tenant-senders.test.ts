@@ -20,33 +20,40 @@ describe('tenant-senders', () => {
       .toEqual({ account_sid_last4: '…7890', has_auth_token: true, region: 'ap-south-1' })
   })
 
+  it('never saves Twilio or AWS account keys', async () => {
+    for (const config of [{ auth_token: 'secret' }, { account_sid: 'AC1' }, { secret_access_key: 's' }]) {
+      await expect(saveTenantSender({ tenantId: T, channel: 'sms', provider: 'twilio', sender: 'JEFFIS', config })).rejects.toThrow(/Do not enter/)
+    }
+    expect(query).not.toHaveBeenCalled()
+  })
+
   it('encrypts on save and round-trips through getTenantSender', async () => {
     query.mockResolvedValueOnce({ rows: [] }) // the number isn't another store's or audience's
     query.mockResolvedValueOnce({ rows: [{ created_by: 'admin@x', created_at: new Date(), updated_at: new Date() }] })
-    const saved = await saveTenantSender({ tenantId: T, channel: 'sms', provider: 'twilio', sender: ' JEFFIS ', config: { account_sid: 'AC1234567890', auth_token: 'secret', api_key_sid: '' }, createdBy: 'admin@x' })
-    expect(saved).toMatchObject({ channel: 'sms', audience: 'customer', provider: 'twilio', sender: 'JEFFIS', status: 'active', meta: { account_sid_last4: '…7890', has_auth_token: true } })
+    const saved = await saveTenantSender({ tenantId: T, channel: 'sms', provider: 'twilio', sender: ' JEFFIS ', config: { messaging_service_sid: 'MG1234567890', waba_id: '' }, createdBy: 'admin@x' })
+    expect(saved).toMatchObject({ channel: 'sms', audience: 'customer', provider: 'twilio', sender: 'JEFFIS', status: 'active', meta: { messaging_service_sid_last4: '…7890' } })
     const params = query.mock.calls[1][1]
     const enc = params[6] as string
     expect(enc.startsWith('v1:')).toBe(true)
-    expect(enc).not.toContain('secret')
-    expect(params[7]).not.toContain('secret')
+    expect(enc).not.toContain('MG1234567890')
+    expect(params[7]).not.toContain('MG1234567890')
 
     query.mockResolvedValueOnce({ rows: [{ audience: 'customer', provider: 'twilio', sender: 'JEFFIS', config_enc: enc, meta: {} }] })
-    expect(await getTenantSender(T, 'sms')).toMatchObject({ channel: 'sms', audience: 'customer', provider: 'twilio', sender: 'JEFFIS', config: { account_sid: 'AC1234567890', auth_token: 'secret' } })
+    expect(await getTenantSender(T, 'sms')).toMatchObject({ channel: 'sms', audience: 'customer', provider: 'twilio', sender: 'JEFFIS', config: { messaging_service_sid: 'MG1234567890' } })
   })
 
   it('refuses a number already serving another store or audience', async () => {
     query.mockResolvedValueOnce({ rows: [{ tenant_id: 'other', audience: 'customer' }] })
-    await expect(saveTenantSender({ tenantId: T, channel: 'whatsapp', audience: 'admin', provider: 'twilio', sender: '+911234567890', config: { account_sid: 'AC1', auth_token: 't' } })).rejects.toThrow(/already assigned/)
+    await expect(saveTenantSender({ tenantId: T, channel: 'whatsapp', audience: 'admin', provider: 'twilio', sender: '+911234567890', config: {} })).rejects.toThrow(/already assigned/)
   })
 
   it('keeps the ecom audience to the flagship', async () => {
-    await expect(saveTenantSender({ tenantId: T, channel: 'whatsapp', audience: 'ecom', provider: 'twilio', sender: '+911234567890', config: { account_sid: 'AC1', auth_token: 't' } })).rejects.toThrow(/not available/)
+    await expect(saveTenantSender({ tenantId: T, channel: 'whatsapp', audience: 'ecom', provider: 'twilio', sender: '+911234567890', config: {} })).rejects.toThrow(/not available/)
     expect(query).not.toHaveBeenCalled()
   })
 
-  it('rejects incomplete credentials', async () => {
-    await expect(saveTenantSender({ tenantId: T, channel: 'whatsapp', provider: 'aws', sender: '+91220', config: { region: 'ap-south-1', access_key_id: 'AK', secret_access_key: 's' } })).rejects.toThrow(/phone number id/)
+  it('rejects an incomplete AWS sender', async () => {
+    await expect(saveTenantSender({ tenantId: T, channel: 'whatsapp', provider: 'aws', sender: '+91220', config: { region: 'ap-south-1' } })).rejects.toThrow(/phone number id/)
     expect(query).not.toHaveBeenCalled()
   })
 

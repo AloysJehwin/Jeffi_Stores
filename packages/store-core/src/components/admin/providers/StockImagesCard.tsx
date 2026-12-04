@@ -1,21 +1,21 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Check, CircleAlert, Loader2 } from 'lucide-react'
-import { api, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
+import { Check, CircleAlert } from 'lucide-react'
+import { api, btnGhost } from '@/components/admin/kit/core'
 import { Panel, StatusLine } from './parts'
 
-// Flagship, platform scope: the Pexels and Pixabay keys every store's stock photo search uses. A service integration,
-// so the key is entered here and stored encrypted; it is never shown again, and never lives in env or a secret store.
+// Flagship, platform scope: the photo libraries every store's stock search uses. Their keys are platform secrets, so
+// nothing is typed here: the card says which are set and tests them.
 
 export const STOCK_URL = '/api/admin/settings/providers/stock'
 
 type Name = 'pexels' | 'pixabay'
 type Result = { ok: boolean; message: string }
 
-const LIBS: { id: Name; label: string; getKey: string }[] = [
-  { id: 'pexels', label: 'Pexels', getKey: 'https://www.pexels.com/api/' },
-  { id: 'pixabay', label: 'Pixabay', getKey: 'https://pixabay.com/api/docs/' },
+const LIBS: { id: Name; label: string; env: string; getKey: string }[] = [
+  { id: 'pexels', label: 'Pexels', env: 'PEXELS_API_KEY', getKey: 'https://www.pexels.com/api/' },
+  { id: 'pixabay', label: 'Pixabay', env: 'PIXABAY_API_KEY', getKey: 'https://pixabay.com/api/docs/' },
 ]
 
 function Outcome({ r }: { r: Result | null }) {
@@ -28,19 +28,16 @@ function Outcome({ r }: { r: Result | null }) {
   )
 }
 
-function Library({ lib, set, canWrite, onChange }: { lib: (typeof LIBS)[number]; set: boolean; canWrite: boolean; onChange: (keys: Record<Name, boolean>) => void }) {
-  const [key, setKey] = useState('')
-  const [busy, setBusy] = useState<'save' | 'test' | 'remove' | null>(null)
+function Library({ lib, set, canWrite }: { lib: (typeof LIBS)[number]; set: boolean; canWrite: boolean }) {
+  const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<Result | null>(null)
 
-  const post = async (action: 'save' | 'test' | 'remove') => {
-    setBusy(action)
+  const test = async () => {
+    setBusy(true)
     setResult(null)
-    const { ok, data } = await api(STOCK_URL, { method: 'POST', json: { action, provider: lib.id, ...(action === 'save' ? { key: key.trim() } : {}) } })
-    setBusy(null)
-    if (data.keys) onChange(data.keys)
-    if (action === 'save' && ok) setKey('')
-    setResult(action === 'remove' && ok ? { ok: true, message: `${lib.label} key removed.` } : { ok: ok && data.ok !== false, message: data.message || data.error || (ok ? 'Done.' : 'Something went wrong.') })
+    const { ok, data } = await api(STOCK_URL, { method: 'POST', json: { action: 'test', provider: lib.id } })
+    setBusy(false)
+    setResult({ ok: ok && data.ok !== false, message: data.message || data.error || (ok ? 'Done.' : 'Something went wrong.') })
   }
 
   return (
@@ -49,37 +46,17 @@ function Library({ lib, set, canWrite, onChange }: { lib: (typeof LIBS)[number];
         <span className="text-sm font-medium text-foreground">{lib.label}</span>
         <StatusLine ok={set}>{set ? 'Key set' : 'No key: stock search skips it'}</StatusLine>
       </div>
-      {canWrite && (
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="password"
-            className={`${inputCls} min-w-0 flex-1 font-mono`}
-            aria-label={`${lib.label} API key`}
-            placeholder={set ? 'Paste a new key to replace it' : 'Paste the API key'}
-            autoComplete="off"
-            spellCheck={false}
-            value={key}
-            onChange={e => setKey(e.target.value)}
-          />
-          <button type="button" className={btnPrimary} disabled={!key.trim() || !!busy} onClick={() => post('save')}>
-            {busy === 'save' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            {busy === 'save' ? 'Checking…' : set ? 'Replace' : 'Save'}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <code className="text-xs text-foreground-muted">{lib.env}</code>
+        {set && canWrite && (
+          <button type="button" className={btnGhost} disabled={busy} onClick={test}>
+            {busy ? 'Testing…' : 'Test'}
           </button>
-          {set && (
-            <>
-              <button type="button" className={btnGhost} disabled={!!busy} onClick={() => post('test')}>
-                {busy === 'test' ? 'Testing…' : 'Test'}
-              </button>
-              <button type="button" className={btnGhost} disabled={!!busy} onClick={() => post('remove')}>
-                Remove
-              </button>
-            </>
-          )}
-        </div>
-      )}
+        )}
+      </div>
       {!set && (
         <p className="text-xs text-foreground-muted">
-          Get a key at{' '}
+          Add it to the platform&apos;s secrets, then rebuild the AI gateway&apos;s secret and restart it. Get a key at{' '}
           <a className="underline" href={lib.getKey} target="_blank" rel="noreferrer">
             {lib.getKey.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')}
           </a>
@@ -104,11 +81,7 @@ export default function StockImagesCard({ canWrite }: { canWrite: boolean }) {
   }, [load])
 
   return (
-    <Panel
-      id="providers-stock"
-      title="Stock images"
-      description={`The photo libraries searched before AI generation, for every store. Keys are entered ${canWrite ? 'here' : 'in the controller'} and stored encrypted: never in env or a secret store, and never shown again.`}
-    >
+    <Panel id="providers-stock" title="Stock images" description="The photo libraries searched before AI generation, for every store. The AI gateway holds their keys, from the platform's secrets.">
       {error ? (
         <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
       ) : !keys ? (
@@ -118,7 +91,7 @@ export default function StockImagesCard({ canWrite }: { canWrite: boolean }) {
       ) : (
         <ul aria-label="Stock photo libraries" className="divide-y divide-border-default rounded-lg border border-border-default">
           {LIBS.map(lib => (
-            <Library key={lib.id} lib={lib} set={keys[lib.id]} canWrite={canWrite} onChange={setKeys} />
+            <Library key={lib.id} lib={lib} set={keys[lib.id]} canWrite={canWrite} />
           ))}
         </ul>
       )}

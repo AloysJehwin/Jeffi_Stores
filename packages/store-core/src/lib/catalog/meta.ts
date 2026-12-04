@@ -168,7 +168,7 @@ export async function getMetaConfig(tenantId?: string | null, source?: MetaAppSo
   const cfg = await findMetaConfig(tenantId, source)
   if (!cfg) {
     throw new Error(
-      source === 'own' ? "This store's own Meta app is not set up" : 'Meta not configured: set META_APP_ID and META_APP_SECRET'
+      source === 'own' ? "This store's own Meta app is not set up" : 'Meta not configured on the platform'
     )
   }
   return cfg
@@ -176,7 +176,7 @@ export async function getMetaConfig(tenantId?: string | null, source?: MetaAppSo
 
 function requirePlatform(): MetaConfig {
   const cfg = platformMetaConfig()
-  if (!cfg) throw new Error('Meta not configured: set META_APP_ID and META_APP_SECRET')
+  if (!cfg) throw new Error('Meta not configured on the platform')
   return cfg
 }
 

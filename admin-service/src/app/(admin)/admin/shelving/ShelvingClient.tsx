@@ -642,7 +642,7 @@ export default function ShelvingClient() {
           {/* Stock panel — full width */}
           <div className="flex-1 flex flex-col bg-surface-secondary lg:overflow-hidden">
             {!activeLocation ? (
-              <div className="flex-1 flex items-center justify-center">
+              <div className="flex-1 flex items-center justify-center p-6">
                 <div className="text-center">
                   <p className="text-sm font-medium text-foreground-secondary">No location selected</p>
                   <p className="text-xs text-foreground-muted mt-1">Pick a location chip above to view stock</p>
@@ -749,8 +749,8 @@ export default function ShelvingClient() {
 
                   {stockLoading && (
                     <div className="bg-surface-elevated rounded-xl border border-border-default">
-                      <div className="px-4 py-3 border-b border-border-default">
-                        <span className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">Stock</span>
+                      <div className="px-4 py-3 sm:px-5 border-b border-border-default">
+                        <span className="text-sm font-semibold uppercase tracking-wide text-foreground">Stock</span>
                       </div>
                       <div className="p-4">
                         <LoadingLines lines={4} />
@@ -774,8 +774,8 @@ export default function ShelvingClient() {
 
                   {!stockLoading && stock.length > 0 && (
                     <div className="bg-surface-elevated rounded-xl border border-border-default">
-                      <div className="px-4 py-3 border-b border-border-default flex items-center justify-between">
-                        <span className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                      <div className="px-4 py-3 sm:px-5 border-b border-border-default flex items-center justify-between">
+                        <span className="text-sm font-semibold uppercase tracking-wide text-foreground">
                           Stock — {stock.length} SKU{stock.length !== 1 ? 's' : ''}
                         </span>
                       </div>
@@ -858,7 +858,7 @@ function WarehouseChip({
           </span>
         )}
       </button>
-      <div className="hidden group-hover:flex items-center gap-0.5 ml-0.5">
+      <div className="flex items-center gap-0.5 ml-0.5 md:hidden md:group-hover:flex">
         {canWrite && (
           <button
             onClick={e => {
@@ -1108,7 +1108,7 @@ function LabelsTab({
                     onChange={() => toggleSelection(loc.id)}
                     className="rounded border-border-default text-accent-500 focus:ring-accent-500 shrink-0"
                   />
-                  <span className="font-mono text-xs font-medium text-foreground flex-1 truncate">
+                  <span className="font-mono text-xs font-medium text-foreground flex-1 truncate" title={loc.display_code}>
                     {loc.display_code}
                   </span>
                   {loc.stock_count > 0 && (
@@ -1122,7 +1122,7 @@ function LabelsTab({
       </div>
 
       <div className="flex flex-col flex-1 bg-surface-secondary lg:overflow-hidden">
-        <div className="px-5 py-3 border-b border-border-default bg-surface shrink-0 flex flex-wrap items-center justify-between gap-4">
+        <div className="px-4 py-3 sm:px-5 border-b border-border-default bg-surface shrink-0 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <span className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">Selected</span>
             {labelSelections.length > 0 && (
@@ -1138,7 +1138,7 @@ function LabelsTab({
                 type="number"
                 value={labelCopies}
                 onChange={e => setLabelCopies(e.target.value)}
-                className={`${fieldInputCls} w-16 px-2 text-center`}
+                className={`${fieldInputCls} !w-16 px-2 text-center`}
                 min={1}
                 max={50}
               />
@@ -1202,7 +1202,7 @@ function LabelsTab({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5">
           {selectedLocs.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-center">
               <svg
@@ -1230,7 +1230,7 @@ function LabelsTab({
                 >
                   <button
                     onClick={() => toggleSelection(loc.id)}
-                    className="absolute top-1 right-1 opacity-0 group-hover/card:opacity-100 w-4 h-4 flex items-center justify-center rounded-full bg-red-500/10 text-red-500 hover:bg-red-200 transition-all text-[10px] leading-none"
+                    className="absolute top-1 right-1 md:opacity-0 md:group-hover/card:opacity-100 w-4 h-4 flex items-center justify-center rounded-full bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-all text-[10px] leading-none"
                     title="Remove"
                   >
                     ×
@@ -1238,7 +1238,7 @@ function LabelsTab({
                   <span className="font-mono font-bold text-[11px] text-foreground text-center leading-tight">
                     {loc.display_code}
                   </span>
-                  <span className="text-[9px] text-foreground-muted mt-0.5 text-center truncate w-full px-1">
+                  <span className="text-[9px] text-foreground-muted mt-0.5 text-center truncate w-full px-1" title={loc.warehouse_name}>
                     {loc.warehouse_name}
                   </span>
                   {loc.stock_count > 0 && (

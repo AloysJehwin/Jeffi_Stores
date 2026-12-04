@@ -6,6 +6,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { Banner, Section, btnGhost, when } from '@/components/admin/kit/core'
 import { useActionToast } from '@/components/admin/kit/toast'
+import DesktopOnlyNotice from '@/components/admin/DesktopOnlyNotice'
 import JobDetail from './JobDetail'
 import { JobBadge, type ImportJob } from './shared'
 
@@ -75,41 +76,46 @@ export default function ImportTab({ refreshKey, onQueued }: { refreshKey: number
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
       <div className="md:col-span-3 space-y-4">
-        <Section title="Upload a file">
-          <div
-            role="button"
-            tabIndex={disabled ? -1 : 0}
-            aria-disabled={disabled}
-            aria-label="Choose or drop a spreadsheet to import"
-            onClick={() => !disabled && inputRef.current?.click()}
-            onKeyDown={e => {
-              if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
+        <div className="md:hidden">
+          <DesktopOnlyNotice title="Import files on a computer" message="An import changes many products at once. Here you can follow the last one; History lists the rest." />
+        </div>
+        <div className="hidden md:block">
+          <Section title="Upload a file">
+            <div
+              role="button"
+              tabIndex={disabled ? -1 : 0}
+              aria-disabled={disabled}
+              aria-label="Choose or drop a spreadsheet to import"
+              onClick={() => !disabled && inputRef.current?.click()}
+              onKeyDown={e => {
+                if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault()
+                  inputRef.current?.click()
+                }
+              }}
+              onDragOver={e => {
                 e.preventDefault()
-                inputRef.current?.click()
-              }
-            }}
-            onDragOver={e => {
-              e.preventDefault()
-              if (!disabled) setDrag(true)
-            }}
-            onDragLeave={() => setDrag(false)}
-            onDrop={e => {
-              e.preventDefault()
-              setDrag(false)
-              if (!disabled) upload(e.dataTransfer.files?.[0])
-            }}
-            className={`flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-10 text-center transition-colors ${
-              disabled ? 'opacity-60 cursor-not-allowed border-border-default' : drag ? 'border-accent-500 bg-accent-500/5 cursor-copy' : 'border-border-default hover:border-accent-500/60 cursor-pointer'
-            }`}
-          >
-            <UploadCloud className="w-8 h-8 text-foreground-muted" />
-            <p className="text-sm font-medium text-foreground">
-              {busy ? 'Uploading and checking the file...' : canWrite ? 'Drop a spreadsheet here, or click to choose' : 'Read-only: you need products write access to import'}
-            </p>
-            <p className="text-xs text-foreground-muted">.xlsx, .xls or .csv, up to 15 MB and 5,000 rows</p>
-            <input id="ds-upload" ref={inputRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" disabled={disabled} onChange={e => upload(e.target.files?.[0])} />
-          </div>
-        </Section>
+                if (!disabled) setDrag(true)
+              }}
+              onDragLeave={() => setDrag(false)}
+              onDrop={e => {
+                e.preventDefault()
+                setDrag(false)
+                if (!disabled) upload(e.dataTransfer.files?.[0])
+              }}
+              className={`flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-10 text-center transition-colors ${
+                disabled ? 'opacity-60 cursor-not-allowed border-border-default' : drag ? 'border-accent-500 bg-accent-500/5 cursor-copy' : 'border-border-default hover:border-accent-500/60 cursor-pointer'
+              }`}
+            >
+              <UploadCloud className="w-8 h-8 text-foreground-muted" />
+              <p className="text-sm font-medium text-foreground">
+                {busy ? 'Uploading and checking the file...' : canWrite ? 'Drop a spreadsheet here, or click to choose' : 'Read-only: you need products write access to import'}
+              </p>
+              <p className="text-xs text-foreground-muted">.xlsx, .xls or .csv, up to 15 MB and 5,000 rows</p>
+              <input id="ds-upload" ref={inputRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" disabled={disabled} onChange={e => upload(e.target.files?.[0])} />
+            </div>
+          </Section>
+        </div>
 
         {result ? (
           <Section title={`Import of ${result.file}`}>
@@ -139,7 +145,7 @@ export default function ImportTab({ refreshKey, onQueued }: { refreshKey: number
         )}
       </div>
 
-      <div className="md:col-span-2 space-y-4 lg:self-start admin-sticky-pane">
+      <div className="hidden md:col-span-2 md:block space-y-4 lg:self-start admin-sticky-pane">
         <Section title="Template">
           <div className="flex flex-wrap gap-2">
             <a href="/api/admin/data-source/template" className={btnGhost}>

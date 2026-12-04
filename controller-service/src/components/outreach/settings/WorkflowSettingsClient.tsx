@@ -1,18 +1,16 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Eraser, Trash2, X } from 'lucide-react'
+import { Eraser, X } from 'lucide-react'
 import { api, when } from '@/components/admin/kit/core'
-import { FormButton, FormField, NumberInput, TextInput } from '@/components/admin/kit/form'
+import { FormButton, FormField, NumberInput } from '@/components/admin/kit/form'
 import { Card } from '@/components/admin/kit/layout'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
-import { WF_API, type WorkflowGlobalSettings, type WorkflowSecretRow } from '../workflows/types'
+import { WF_API, type WorkflowGlobalSettings } from '../workflows/types'
 
-const snake = (v: string) => v.toUpperCase().replace(/[^A-Z0-9_]/g, '_').replace(/^[^A-Z]+/, '').slice(0, 64)
-
-/** The Settings tab: run-history retention, failure alerts, cleanup and the secrets workflows can use in HTTP headers. */
+/** The Settings tab: run-history retention, failure alerts, cleanup and the names of the secrets HTTP headers can use. */
 export default function WorkflowSettingsClient() {
   const toast = useActionToast()
   const [settings, setSettings] = useState<WorkflowGlobalSettings | null>(null)
@@ -22,11 +20,7 @@ export default function WorkflowSettingsClient() {
   const [saving, setSaving] = useState(false)
   const [cleaning, setCleaning] = useState(false)
   const [confirmClean, setConfirmClean] = useState(false)
-  const [secrets, setSecrets] = useState<WorkflowSecretRow[] | null>(null)
-  const [name, setName] = useState('')
-  const [value, setValue] = useState('')
-  const [adding, setAdding] = useState(false)
-  const [confirming, setConfirming] = useState<string | null>(null)
+  const [secrets, setSecrets] = useState<string[] | null>(null)
 
   const loadSettings = useCallback(async () => {
     const { ok, data } = await api<{ settings: WorkflowGlobalSettings }>(`${WF_API}/settings`)
@@ -37,7 +31,7 @@ export default function WorkflowSettingsClient() {
     setAlertAll(data.settings.alertOnFailure)
   }, [])
   const loadSecrets = useCallback(async () => {
-    const { ok, data } = await api<{ secrets: WorkflowSecretRow[] }>(`${WF_API}/secrets`)
+    const { ok, data } = await api<{ secrets: string[] }>(`${WF_API}/secrets`)
     if (ok) setSecrets(data.secrets)
     else toast.error(data.error || 'Could not load the secrets')
   }, [toast])
@@ -64,23 +58,6 @@ export default function WorkflowSettingsClient() {
     if (!ok) return toast.error(data.error || 'Could not clean up')
     toast.success('Cleanup done')
     await loadSettings()
-  }
-  async function addSecret() {
-    setAdding(true)
-    const { ok, data } = await api(`${WF_API}/secrets`, { method: 'POST', json: { name, value } })
-    setAdding(false)
-    setValue('')
-    if (!ok) return toast.error(data.error || 'Could not save the secret')
-    toast.success('Secret saved')
-    setName('')
-    loadSecrets()
-  }
-  async function removeSecret(id: string) {
-    const { ok, data } = await api(`${WF_API}/secrets/${id}`, { method: 'DELETE' })
-    setConfirming(null)
-    if (!ok) return toast.error(data.error || 'Could not delete the secret')
-    toast.success('Secret deleted')
-    loadSecrets()
   }
 
   const last = settings?.lastCleanup
@@ -124,50 +101,17 @@ export default function WorkflowSettingsClient() {
       </Card>
 
       <Card title="Secrets" hint="Use as {{secrets.NAME}} in an HTTP request's headers.">
-        <div className="mb-4 flex flex-wrap items-end gap-2">
-          <div className="w-56">
-            <FormField label="Name" htmlFor="wf-secret-name">
-              <TextInput id="wf-secret-name" aria-label="Secret name" className="font-mono" placeholder="API_KEY" value={name} onChange={e => setName(snake(e.target.value))} />
-            </FormField>
-          </div>
-          <div className="w-64">
-            <FormField label="Value" htmlFor="wf-secret-value">
-              <TextInput id="wf-secret-value" aria-label="Secret value" type="password" autoComplete="new-password" value={value} onChange={e => setValue(e.target.value)} />
-            </FormField>
-          </div>
-          <FormButton type="button" pending={adding} pendingLabel="Saving…" disabled={!name || !value} onClick={addSecret}>Save secret</FormButton>
-        </div>
-        <p className="mb-3 text-xs text-foreground-muted">Saving an existing name replaces its value. A value is never shown again.</p>
+        <p className="mb-3 text-xs text-foreground-muted">Add WORKFLOW_SECRET_NAME to the platform secrets, then redeploy. Values are never shown here.</p>
         {!secrets ? (
           <div className="h-12 animate-pulse rounded-lg bg-surface-secondary" />
         ) : !secrets.length ? (
           <p className="py-4 text-center text-sm text-foreground-muted">No secrets yet.</p>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border-default text-left text-xs text-foreground-muted">
-                {['Name', 'Hint', 'Updated', ''].map(h => (
-                  <th key={h} className="px-2 py-2 font-medium">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {secrets.map(s => (
-                <tr key={s.id} className="border-b border-border-default/60 last:border-0">
-                  <td className="px-2 py-2 font-mono">{s.name}</td>
-                  <td className="px-2 py-2 text-foreground-muted">{s.hint ?? '-'}</td>
-                  <td className="whitespace-nowrap px-2 py-2">{when(s.updated_at)}</td>
-                  <td className="px-2 py-2 text-right">
-                    {confirming === s.id ? (
-                      <button type="button" className="text-xs font-medium text-red-600 hover:underline dark:text-red-400" onClick={() => removeSecret(s.id)}>Confirm delete</button>
-                    ) : (
-                      <IconButton icon={Trash2} label={`Delete ${s.name}`} size="sm" variant="danger" onClick={() => setConfirming(s.id)} />
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ul className="divide-y divide-border-default/60 text-sm">
+            {secrets.map(s => (
+              <li key={s} className="px-2 py-2 font-mono">{s}</li>
+            ))}
+          </ul>
         )}
       </Card>
     </div>

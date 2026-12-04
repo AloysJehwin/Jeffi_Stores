@@ -10,7 +10,7 @@ export function SubmissionCardsLoading() {
           <div className="space-y-2 p-3">
             <div className="flex items-center justify-between gap-2">
               <Sk className="h-4 w-32" />
-              <Sk className="h-5 w-16 rounded-full" />
+              <Sk className="h-5 w-16 rounded" />
             </div>
             <Sk className="h-3 w-24" />
             <Sk className="h-3 w-28" />

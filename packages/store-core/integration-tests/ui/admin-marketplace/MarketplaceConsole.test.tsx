@@ -15,6 +15,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/admin/myntra',
   useSearchParams: () => new URLSearchParams(params),
 }))
+vi.mock('@/components/admin/marketplace/AjioReportImport', () => ({ default: () => <div>ajio import</div> }))
 vi.mock('@/components/admin/marketplace/ConnectPanel', () => ({
   default: ({ status, canWrite, onChanged, token, onToken }: any) => (
     <div data-testid="panel" data-can-write={String(canWrite)}>
@@ -126,6 +127,15 @@ describe('MarketplaceConsole', () => {
     routeFetch([[CONN, res(status())]])
     renderAs(<MarketplaceConsole channel="myntra" />)
     expect(await screen.findByText(text)).toBeInTheDocument()
+  })
+
+  it('gives AJIO an import tab and no push URL, since it has no seller API', async () => {
+    routeFetch([[CONN, res(status({ channel: 'ajio' }))]])
+    renderAs(<MarketplaceConsole channel="ajio" />)
+    await screen.findByText('overview:ajio')
+    expect(screen.queryByText('Push URL')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Import reports' }))
+    expect(await screen.findByText('ajio import')).toBeInTheDocument()
   })
 
   it('falls back to the overview for an unknown tab', async () => {

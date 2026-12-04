@@ -23,7 +23,8 @@ export const dynamic = 'force-dynamic'
 
 // Settings → Providers. Changes come only from the controller (the platform default or one store's overrides);
 // every admin panel, the flagship's and each store's, shows the current configuration read-only. No credential
-// is accepted or returned: secrets are shown by name and presence only.
+// is accepted or returned. Secret names and presence, env var names, key fallbacks, voice and DLT config go to the
+// controller only.
 
 /** Writes off controller.<root>: refused, since the admin panels show providers read-only. */
 const readOnlyHere = (req: NextRequest) =>
@@ -66,6 +67,18 @@ async function gatewayProviders(): Promise<Gateway> {
     return { gateway: null, gatewayError: `AI gateway unreachable: ${err?.message || 'request failed'}` }
   }
 }
+
+const GATEWAY_CAPS = ['text', 'image', 'video', 'stt', 'tts', 'embed']
+
+/** The gateway report as an admin panel may see it: each provider's yes/no and models, and the default orders. */
+function panelGateway(gw: any | null) {
+  if (!gw) return gw
+  const row = ({ name, configured, healthy, models }: any) => ({ name, configured, healthy, models })
+  return Object.fromEntries([...GATEWAY_CAPS.filter(c => Array.isArray(gw[c])).map(c => [c, gw[c].map(row)]), ['defaults', gw.defaults]])
+}
+
+/** The platform's own call account and DLT ids. */
+const CONTROLLER_SETTINGS = ['voice_config', 'sms_dlt_entity_id', 'sms_dlt_sender_ids']
 
 const configured = (list: unknown, name: string): boolean =>
   Array.isArray(list) && list.some((p: any) => p?.name === name && p?.configured)
@@ -115,6 +128,10 @@ async function voiceParts(): Promise<{ secrets: Secret[]; voice: ReturnType<type
   return { secrets: voiceSecretsStatus(!!voice?.anthropic.configured), voice }
 }
 
+/** Which provider sends per channel, without the env var names it needs: all an admin panel may see. */
+const withoutEnvNames = (e: ReturnType<typeof messagingEffective>) =>
+  Object.fromEntries(Object.entries(e).map(([ch, { chosen, effective, fellBack }]) => [ch, { chosen, effective, fellBack }]))
+
 const asMap = (rows: { key: string; value: unknown }[]) => Object.fromEntries(rows.map(r => [r.key, r.value]))
 
 export async function GET(req: NextRequest) {
@@ -123,7 +140,8 @@ export async function GET(req: NextRequest) {
   const asked = scopeOf(req.nextUrl.searchParams.get('tenant'))
   if (asked === undefined) return NextResponse.json({ error: 'Invalid tenant' }, { status: 400 })
   const tenantId = a.flagship ? asked : a.tenantId
-  const canWrite = onControllerHost(req) && !(await requireAdminScope(req, 'settings:write').then(r => r instanceof NextResponse))
+  const controller = onControllerHost(req)
+  const canWrite = controller && !(await requireAdminScope(req, 'settings:write').then(r => r instanceof NextResponse))
   try {
     const cp = controlPlanePool()
     const [rows, gw, prices, tenants, name] = await Promise.all([
@@ -137,13 +155,12 @@ export async function GET(req: NextRequest) {
     ])
     const platform = asMap(rows.filter(r => !r.tenant_id))
     const own = tenantId ? asMap(rows.filter(r => r.tenant_id === tenantId)) : {}
-    // A store never sees the flagship-only keys (voice, DLT ids).
-    const visible = (m: Record<string, unknown>) =>
+    // A store never sees the flagship-only keys (voice, DLT ids); the platform's own account details are the controller's.
+    const may = (k: string) =>
       a.flagship
-        ? m
-        : Object.fromEntries(
-            Object.entries(m).filter(([k]) => STORE_EDITABLE_PROVIDER_KEYS.includes(k as ProviderSettingKey) || MESSAGING_KEYS.includes(k as ProviderSettingKey))
-          )
+        ? controller || !CONTROLLER_SETTINGS.includes(k)
+        : STORE_EDITABLE_PROVIDER_KEYS.includes(k as ProviderSettingKey) || MESSAGING_KEYS.includes(k as ProviderSettingKey)
+    const visible = (m: Record<string, unknown>) => Object.fromEntries(Object.entries(m).filter(([k]) => may(k)))
     const body: Record<string, unknown> = {
       scope: tenantId
         ? { kind: 'store', tenantId, tenantName: (name?.rows[0] as any)?.display_name ?? undefined }
@@ -158,22 +175,23 @@ export async function GET(req: NextRequest) {
       settings: visible(tenantId ? { ...platform, ...own } : platform),
       inherited: tenantId ? visible(platform) : {},
       overridden: Object.keys(visible(own)),
-      gateway: gw.gateway,
-      ...(gw.gatewayError ? { gatewayError: gw.gatewayError } : {}),
+      gateway: controller ? gw.gateway : panelGateway(gw.gateway),
+      ...(gw.gatewayError ? { gatewayError: controller ? gw.gatewayError : 'The AI gateway did not answer.' } : {}),
       prices: prices.rows,
       messaging: messagingProviderReadiness(),
     }
     // What actually sends per channel for the scope shown (its settings, else Twilio); a store's own sender rows aren't in this.
     const shown = body.settings as Record<string, unknown>
-    body.messagingEffective = messagingEffective({ sms: shown.sms_provider as string, whatsapp: shown.whatsapp_provider as string })
-    if (a.flagship) {
+    const effective = messagingEffective({ sms: shown.sms_provider as string, whatsapp: shown.whatsapp_provider as string })
+    body.messagingEffective = controller ? effective : withoutEnvNames(effective)
+    if (a.flagship) body.tenants = tenants?.rows ?? []
+    if (a.flagship && controller) {
       // The DLT ids SMS actually uses: the settings rows, else the AWS_SMS_DLT_* env fallback.
       const [v, dlt] = await Promise.all([voiceParts(), getSmsDltConfig(null, { fresh: true }).catch(() => null)])
       if (dlt) body.dlt = dlt
       const seen = new Set<string>()
       body.secrets = [...aiSecrets(gw.gateway), ...messagingSecrets(), ...v.secrets].filter(s => !seen.has(s.name) && seen.add(s.name))
       body.voice = v.voice
-      body.tenants = tenants?.rows ?? []
     }
     return NextResponse.json(body)
   } catch (err: any) {

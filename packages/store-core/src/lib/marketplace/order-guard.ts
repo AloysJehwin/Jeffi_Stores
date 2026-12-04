@@ -6,7 +6,9 @@ import { CHANNEL_LABEL, isOrderChannel } from './types'
 // by the marketplace events) or book them with Delhivery.
 
 // Refunds, invoices, payment, e-documents, edits, customer mail and the storefront's cancel/return reviews belong to the
-// marketplace for these orders too, so the same guard refuses them (409). AJIO is invoiced by us on purpose.
+// marketplace for these orders too, so the same guard refuses them (409).
+// AJIO: staff may generate the order's invoice (some sellers raise their own), but nothing amends or emails
+// it and no IRN is made here. document-service lib/marketplace-guard.ts follows the same rule.
 
 export type RefusalKind =
   | 'status'
@@ -40,11 +42,14 @@ const STOREFRONT_ONLY: Partial<Record<RefusalKind, string>> = {
   review: 'cancel and return reviews',
 }
 
+const AJIO_EINVOICE = "This is an AJIO order: its e-invoice (IRN) isn't handled here. Where AJIO raises the invoice, AJIO handles the IRN; if you raise your own, use your e-invoice portal."
+
 /** The 409 message for a marketplace order, or null when the order is not one. */
 export function marketplaceRefusal(source: string | null | undefined, kind: RefusalKind): string | null {
   if (!isOrderChannel(source)) return null
   const name = CHANNEL_LABEL[source]
   if (kind === 'invoice' && source === 'ajio') return null
+  if (kind === 'einvoice' && source === 'ajio') return AJIO_EINVOICE
   const what = STOREFRONT_ONLY[kind]
   if (what) return `This is a ${name} order: ${name} handles ${what}, so this isn't available here. Use the order's marketplace panel or the ${name} page.`
   if (kind === 'delhivery') return `This is a ${name} order: ${name}'s courier ships it, so it can't be sent to Delhivery. Download its label from the order's marketplace panel.`

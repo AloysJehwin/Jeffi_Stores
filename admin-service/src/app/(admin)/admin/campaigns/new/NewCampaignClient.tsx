@@ -203,7 +203,7 @@ export default function NewCampaignClient() {
       <RequireWrite scope="campaigns:write">
         <RequireAi scope="mailer:write">
           <div className="bg-surface-elevated rounded-xl border border-border-default p-5 space-y-3">
-            <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">
+            <p className="text-sm font-semibold text-foreground uppercase tracking-wide">
               Generate template with AI
             </p>
             <div className="flex gap-2">
@@ -213,7 +213,7 @@ export default function NewCampaignClient() {
                 onChange={e => setAiPrompt(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && generateWithAI()}
                 placeholder="Describe the campaign email you want…"
-                className="flex-1 field-normal border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
+                className="min-w-0 flex-1 field-normal border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
               />
               <button
                 type="button"
@@ -233,7 +233,7 @@ export default function NewCampaignClient() {
       </RequireWrite>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="bg-surface-elevated rounded-xl border border-border-default p-5 space-y-4">
+        <div className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-5 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
@@ -287,7 +287,6 @@ export default function NewCampaignClient() {
                 ...scenarios.map(s => ({ value: s.kind, label: `${s.name} — ${s.description}` })),
               ]}
               onChange={v => setForm(f => ({ ...f, scenario_kind: v }))}
-              sm
             />
             <p className="text-[10px] text-foreground-muted mt-1">
               Picks which behavioral trigger feeds this campaign. Defaults from the scenario apply unless overridden.
@@ -335,7 +334,6 @@ export default function NewCampaignClient() {
               value={form.coupon_id || ''}
               options={couponOptions}
               onChange={v => setForm(f => ({ ...f, coupon_id: v || null }))}
-              sm
             />
             {selectedCoupon && (
               <p className="text-[10px] text-accent-500 mt-1">
@@ -404,14 +402,14 @@ export default function NewCampaignClient() {
           </div>
         </div>
 
-        <div className="bg-surface-elevated rounded-xl border border-border-default p-5 lg:self-start admin-sticky-pane" style={stickyAboveFooter}>
-          <h3 className="text-sm font-semibold text-foreground-muted uppercase tracking-widest mb-3">Preview</h3>
+        <div className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-5 lg:self-start admin-sticky-pane" style={stickyAboveFooter}>
+          <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">Preview</h3>
           <div className="border border-border-default rounded-lg overflow-hidden">
-            <div className="px-4 py-2 bg-surface-secondary border-b border-border-default text-xs">
+            <div className="px-4 py-2 bg-surface-secondary border-b border-border-default text-xs break-words">
               <span className="text-foreground-muted">Subject:</span>{' '}
               <span className="font-semibold text-foreground">{previewSubject}</span>
             </div>
-            <div className="p-4 bg-white text-zinc-900" dangerouslySetInnerHTML={{ __html: previewBody }} />
+            <div className="overflow-x-auto p-4 bg-white text-zinc-900" dangerouslySetInnerHTML={{ __html: previewBody }} />
           </div>
         </div>
       </div>

@@ -1,4 +1,7 @@
+import { Pencil } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
+import IconButton from '@/components/ui/IconButton'
+import { badgeCls } from '@/components/admin/kit/tones'
 import { Dimension, DIMENSION_LABEL, UNITS } from '@/lib/catalog/units'
 
 // ── Read-only base unit row ──
@@ -27,8 +30,8 @@ export function BaseUnitRow({
   const siLabel =
     unit.dimension === 'area' ? 'm²' : unit.dimension === 'volume' ? 'L' : unit.dimension === 'weight' ? 'kg' : 'm'
   return (
-    <div className="flex items-center justify-between bg-surface-elevated border border-border-default rounded-lg px-4 py-3">
-      <div className="flex items-center gap-2 flex-wrap">
+    <div className="flex items-center justify-between gap-3 bg-surface-elevated border border-border-default rounded-lg px-4 py-3">
+      <div className="flex min-w-0 items-center gap-2 flex-wrap">
         <span className="text-sm font-semibold text-foreground">{unit.unit}</span>
         <span className="text-border-secondary">|</span>
         <span className="text-[11px] text-foreground-muted">
@@ -86,7 +89,7 @@ export function BaseUnitRow({
             </span>
           </>
         )}
-        <span className="text-[10px] font-bold text-green-700 bg-green-100 dark:bg-green-900/30 dark:text-green-300 px-2 py-0.5 rounded-full ml-1">
+        <span className={`${badgeCls('green')} ml-1`}>
           BASE
         </span>
         {basePrice != null && basePrice !== '' && !isNaN(Number(basePrice)) && Number(basePrice) > 0 && (
@@ -109,7 +112,7 @@ export function BaseUnitRow({
           </>
         )}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         {(isVariantScope || isSubVariantScope) && !inherited && (
           <button
             type="button"
@@ -120,9 +123,13 @@ export function BaseUnitRow({
             {isSubVariantScope ? 'Reset to variant default' : 'Reset to product default'}
           </button>
         )}
-        <button type="button" onClick={onEdit} className="text-xs text-accent-600 hover:underline">
-          {inherited ? 'Override' : 'Edit'}
-        </button>
+        {inherited ? (
+          <button type="button" onClick={onEdit} className="text-xs text-accent-600 hover:underline">
+            Override
+          </button>
+        ) : (
+          <IconButton icon={Pencil} label="Edit" size="sm" onClick={onEdit} />
+        )}
       </div>
     </div>
   )

@@ -24,6 +24,12 @@ export interface AdminOAuthState {
   metaApp?: 'own' | 'platform'
   // Every other provider: which app opened the consent screen (lib/integrations/own-apps).
   app?: 'own' | 'platform'
+  // Flipkart connect: the seller location and mode picked before consent.
+  locationId?: string
+  mode?: 'live' | 'sandbox'
+  // Google Workspace: the feature asked for, and the admin who started it (only they may finish).
+  feature?: 'base' | 'drive' | 'docs'
+  adminId?: string
   // Issued-at (unix seconds); stamped by signAdminState and checked by verifyAdminState.
   iat?: number
 }
@@ -59,15 +65,17 @@ export function verifyAdminState(state: string): AdminOAuthState | null {
 }
 
 // The signed state carries a tenant-stamped returnBase, but the callback is cross-site and
-// unauthenticated, so the host is trusted only when it exactly matches the admin host the verified
+// unauthenticated, so the host is trusted only when it exactly matches an admin host the verified
 // tenantId resolves to on the server. Returns the approved origin, or null to fall back to default.
-export function safeReturnBase(returnBase: string | undefined, expectedAdminBase: string): string | null {
+export function safeReturnBase(returnBase: string | undefined, expectedAdminBase: string | string[]): string | null {
   if (!returnBase) return null
   try {
     const got = new URL(returnBase)
-    const want = new URL(expectedAdminBase)
     const local = got.hostname === 'localhost' || got.hostname.endsWith('.localhost')
-    if ((got.protocol === 'https:' || (local && got.protocol === 'http:')) && got.host === want.host) return got.origin
+    if (got.protocol !== 'https:' && !(local && got.protocol === 'http:')) return null
+    for (const base of [expectedAdminBase].flat()) {
+      if (got.host === new URL(base).host) return got.origin
+    }
   } catch {}
   return null
 }

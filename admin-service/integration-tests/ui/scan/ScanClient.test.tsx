@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import '@zxing/library' // warm: the scanner imports it lazily
 import { asAdmin, asMember } from '../_support'
 
 const showToast = vi.fn<(...a: any[]) => any>()
@@ -11,11 +12,11 @@ let onFrame: ((result: any, err: any, ctrl: any) => Promise<void>) | undefined
 let cameraFails = false
 const decodeFromConstraints = vi.fn()
 vi.mock('@zxing/browser', () => ({
-  BrowserQRCodeReader: class {
+  BrowserMultiFormatReader: class {
     decodeFromConstraints(c: any, v: any, cb: any) {
       decodeFromConstraints(c, v, cb)
       onFrame = cb
-      return cameraFails ? Promise.reject(new Error('denied')) : Promise.resolve(controls)
+      return cameraFails ? Promise.reject(Object.assign(new Error('denied'), { name: 'NotAllowedError' })) : Promise.resolve(controls)
     }
   },
 }))
@@ -63,17 +64,18 @@ describe('ScanClient', () => {
     render(asAdmin(<ScanClient />))
     expect(screen.getByText('Enter order number manually')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Start Scanning' }))
-    expect(await screen.findByText('Point at any QR code')).toBeInTheDocument()
+    expect(await screen.findByText('Point at a QR code or barcode')).toBeInTheDocument()
     await waitFor(() => expect(decodeFromConstraints).toHaveBeenCalled())
-    expect(decodeFromConstraints.mock.calls[0][0]).toEqual({ video: { facingMode: 'environment' } })
+    expect(decodeFromConstraints.mock.calls[0][0].video.facingMode).toEqual({ ideal: 'environment' })
   })
 
   it('shows an error when the camera is denied', async () => {
     cameraFails = true
     render(asAdmin(<ScanClient />))
     fireEvent.click(screen.getByRole('button', { name: 'Start Scanning' }))
-    expect(await screen.findByText('Camera access denied or unavailable.')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+    expect(await screen.findByText(/Camera permission is blocked/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Close scanner' }))
     expect(screen.getByRole('button', { name: 'Start Scanning' })).toBeInTheDocument()
   })
 
@@ -162,7 +164,7 @@ describe('ScanClient', () => {
     expect(await screen.findByText('A-01-2')).toBeInTheDocument()
     expect(String(fetchMock.mock.calls.find(c => String(c[0]).startsWith('/api/admin/shelving/stock'))![0])).toContain('variant_id=v1')
     fireEvent.click(screen.getByRole('button', { name: 'Scan Next' }))
-    expect(await screen.findByText('Point at any QR code')).toBeInTheDocument()
+    expect(await screen.findByText('Point at a QR code or barcode')).toBeInTheDocument()
   })
 
   it('shows "Not assigned to any shelf" when the stock lookup fails', async () => {
@@ -217,7 +219,7 @@ describe('ScanClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start Scanning' }))
     await waitFor(() => expect(decodeFromConstraints).toHaveBeenCalled())
     await act(async () => {})
-    fireEvent.click(screen.getAllByRole('button')[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Close scanner' }))
     expect(controls.stop).toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Start Scanning' })).toBeInTheDocument()
   })

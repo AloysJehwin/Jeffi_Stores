@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic'
 export async function GET(req: NextRequest) {
   return controllerRoute(req, 'team:read', async s => ({
     ...(await accessOverview()),
+    me: s.userId,
     canWrite: hasControllerScope(s, 'team:write'),
     canSetMode: hasControllerScope(s, 'access:approve'),
   }))

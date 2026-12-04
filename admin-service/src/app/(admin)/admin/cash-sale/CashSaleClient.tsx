@@ -729,9 +729,9 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                           )}
                           {item.hsn_code && <p className="text-xs text-foreground-muted">HSN: {item.hsn_code}</p>}
                         </td>
-                        <td className="px-4 py-3 text-right text-foreground-secondary">{qty}</td>
-                        <td className="px-4 py-3 text-right text-foreground-secondary">₹{fmt(price)}</td>
-                        <td className="px-5 py-3 text-right font-semibold text-foreground">₹{fmt(qty * price)}</td>
+                        <td className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{qty}</td>
+                        <td className="px-4 py-3 text-right tabular-nums text-foreground-secondary">₹{fmt(price)}</td>
+                        <td className="px-5 py-3 text-right font-semibold tabular-nums text-foreground">₹{fmt(qty * price)}</td>
                       </tr>
                     )
                   })}
@@ -747,9 +747,9 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
           </div>
 
           <div className="space-y-4">
-            <div className="bg-surface-elevated border border-border-default rounded-xl p-5 space-y-3">
+            <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 space-y-3">
               <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">Summary</h3>
-              <div className="space-y-2 text-sm">
+              <div className="space-y-2 text-sm tabular-nums">
                 <div className="flex justify-between text-foreground-secondary">
                   <span>Subtotal (incl. tax)</span>
                   <span>₹{fmt(receipt.subtotal)}</span>
@@ -897,7 +897,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
           <LockedFieldset readOnly={lock.readOnly}>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="md:col-span-2 space-y-4">
-              <div className="bg-surface-elevated border border-border-default rounded-xl p-4">
+              <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
                 <LineItemsSection
                   items={items}
                   onChange={setItems}
@@ -939,7 +939,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                 />
               </div>
 
-              <div className="bg-surface-elevated border border-border-default rounded-xl p-4">
+              <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
                 <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-foreground">Payment Mode</h2>
                 <div className="flex flex-wrap gap-2">
                   {PAYMENT_MODES.map(m => (
@@ -963,7 +963,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                 </div>
               </div>
 
-              <div className="bg-surface-elevated border border-border-default rounded-xl p-4">
+              <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
                 <label className={labelCls}>Notes (optional)</label>
                 <textarea
                   value={notes}
@@ -976,9 +976,9 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
             </div>
 
             <div className="space-y-4">
-              <div className="bg-surface-elevated border border-border-default rounded-xl p-5 sticky top-4 admin-sticky-pane">
+              <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 sticky top-4 admin-sticky-pane">
                 <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-foreground">Order Summary</h3>
-                <div className="space-y-2 text-sm mb-4">
+                <div className="space-y-2 text-sm mb-4 tabular-nums">
                   <div className="flex justify-between text-foreground-secondary">
                     <span>Items ({items.filter(it => it.product_name).length})</span>
                     <span>₹{fmt(liveSubtotal)}</span>
@@ -1082,7 +1082,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                 <thead>
                   <tr className="border-b border-border-default bg-surface-secondary/50">
                     {SORT_COLS.map(c => (
-                      <SortTh key={c.key} col={c} className="px-4 py-3 text-xs font-semibold text-foreground-secondary" />
+                      <SortTh key={c.key} col={c} align={c.type === 'number' ? 'right' : 'left'} className="px-4 py-3 text-xs font-semibold text-foreground-secondary" />
                     ))}
                     <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary">Actions</th>
                   </tr>
@@ -1142,7 +1142,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                         {fmtDate(sale.invoice_date)}
                       </td>
                       <td className="px-4 py-3 text-sm text-foreground">Walk-in Customer</td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-4 py-3 whitespace-nowrap text-right tabular-nums">
                         <div className="font-semibold text-foreground text-sm">
                           ₹
                           {parseFloat(sale.total_amount).toLocaleString('en-IN', {
@@ -1201,7 +1201,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
               </table>
             </div>
 
-            <div className="md:hidden p-4 pt-0 space-y-3">
+            <div className="md:hidden p-3 space-y-3">
               <CashSaleMobileList
                 sales={sortedSales}
                 canWrite={canWrite}
@@ -1320,7 +1320,7 @@ function SaleDetailModal({
           <Field label="Customer" value="Walk-in Customer" />
           <Field label="Order" value={sale.order_number} mono />
         </Fields>
-        <div className="grid grid-cols-2 gap-3 rounded-lg bg-surface-secondary p-3 sm:grid-cols-4 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
+        <div className="grid grid-cols-2 gap-3 rounded-lg bg-surface-secondary p-3 tabular-nums sm:grid-cols-4 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
           <Field label="Taxable" value={`₹${inr2(sale.taxable_amount)}`} />
           {parseFloat(sale.cgst_amount) > 0 && <Field label="CGST + SGST" value={`₹${inr2(sale.cgst_amount)} + ₹${inr2(sale.sgst_amount)}`} />}
           <Field label="Total" value={<span className="font-bold">₹{inr2(sale.total_amount)}</span>} />

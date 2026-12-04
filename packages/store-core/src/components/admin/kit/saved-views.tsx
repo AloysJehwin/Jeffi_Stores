@@ -92,7 +92,7 @@ function Popover({
     if (!open) return
     const place = () => {
       const r = trigger.current?.getBoundingClientRect()
-      if (r) setPos({ top: r.bottom + 4, right: Math.max(8, window.innerWidth - r.right) })
+      if (r) setPos({ top: r.bottom + 4, right: window.innerWidth < 768 ? 8 : Math.max(8, window.innerWidth - r.right) })
     }
     place()
     window.addEventListener('resize', place)

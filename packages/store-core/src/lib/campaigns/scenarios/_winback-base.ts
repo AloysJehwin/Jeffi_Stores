@@ -4,6 +4,7 @@ import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
 import { days, minutes, readDurationParam, cooldownMinutes } from '../duration'
 import type { ScenarioModule, ParamSchema } from '../types'
+import { buyerContactSql } from '@/lib/marketplace/buyer-contact'
 
 export interface WinbackParams extends Record<string, unknown> {
   minDaysSinceOrder: number
@@ -148,7 +149,7 @@ export function buildWinbackScenario(opts: {
         FROM order_items oi
         JOIN orders o ON o.id = oi.order_id
         LEFT JOIN products p ON p.id = oi.product_id
-        WHERE o.user_id = $1::uuid AND o.payment_status = 'paid'
+        WHERE o.user_id = $1::uuid AND o.payment_status = 'paid' AND ${buyerContactSql()}
         ORDER BY oi.product_id, o.created_at DESC
         LIMIT 3
       `,

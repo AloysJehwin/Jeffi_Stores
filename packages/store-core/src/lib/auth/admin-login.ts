@@ -6,6 +6,7 @@ import { issueAdminSession } from '@/lib/auth/admin-session'
 import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { maskMobile } from '@/lib/auth/admin-mobile'
 import type { ResolvedAdmin } from '@/lib/auth/admin-identity'
+import { REVIEW_SESSION_MARK, REVIEW_SESSION_TTL_S } from '@/lib/auth/admin-review'
 import {
   auditAuth,
   checkSecondFactorCode,
@@ -91,6 +92,26 @@ async function finish(request: Req, adminId: string, p: Progress, extraBody?: Re
     action: 'login',
     summary: `Signed in to ${SURFACE_NAME[surface]} with ${amr.map(m => FACTOR_LABELS[m as FactorMethod] ?? m).join(' + ')}`,
     metadata: { surface, methods: amr },
+    request,
+  })
+  return res
+}
+
+/** The review account's only step: no second factor, a short marked session. Callers check reviewCodeFor first. */
+export async function signInReviewAccount(request: Req, admin: ResolvedAdmin, certCN?: string): Promise<NextResponse> {
+  const res = await issueAdminSession(
+    admin,
+    certCN,
+    undefined,
+    extractSessionSignals(request as never),
+    { surface: 'admin', methods: ['email_otp'] },
+    { ttlSeconds: REVIEW_SESSION_TTL_S, mark: REVIEW_SESSION_MARK }
+  )
+  void auditAuth({
+    adminId: admin.id,
+    action: 'login',
+    summary: 'Signed in to the admin panel with the review code',
+    metadata: { surface: 'admin', methods: ['email_otp'], review: true },
     request,
   })
   return res

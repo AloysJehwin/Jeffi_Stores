@@ -99,7 +99,7 @@ export default function MessagingSenders({
       ))}
 
       <p className="text-xs text-foreground-muted">
-        Credentials are stored encrypted and never shown again. One number serves one audience. Point each number&apos;s incoming-message webhook at{' '}
+        Twilio and AWS keys come from the platform&apos;s secrets. One number serves one audience. Point each number&apos;s incoming-message webhook at{' '}
         <code className="text-[11px]">/api/webhooks/twilio</code> (Twilio) or the AWS SNS topic: the number messaged decides the store and audience.
       </p>
     </div>

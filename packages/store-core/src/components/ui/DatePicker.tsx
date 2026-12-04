@@ -132,8 +132,8 @@ export default function DatePicker({
       if (left + popupW + margin > vw) left = Math.max(margin, vw - popupW - margin)
 
       let top = rect.bottom + 4
-      if (top + popupH + margin > vh && rect.top - popupH - 4 > margin) {
-        top = rect.top - popupH - 4
+      if (top + popupH + margin > vh) {
+        top = rect.top - popupH - 4 > margin ? rect.top - popupH - 4 : Math.max(margin, vh - popupH - margin)
       }
       setPopupPos({ top, left })
     }
@@ -319,7 +319,7 @@ export default function DatePicker({
               e.stopPropagation()
               close(true)
             }}
-            className="z-[1000] w-64 bg-surface-elevated border border-border-default rounded-xl shadow-lg p-3 select-none"
+            className="z-[9999] w-64 bg-surface-elevated border border-border-default rounded-xl shadow-lg p-3 select-none"
           >
             {mode === 'day' && (
               <>

@@ -51,8 +51,10 @@ export default function ChannelProviders({ data, flagship, canWrite, onSaved }: 
     const chosen: 'twilio' | 'aws' | 'meta' = value === 'aws' || value === 'twilio' || (value === 'meta' && ch === 'whatsapp') ? value : eff.chosen
     const other = chosen === 'twilio' ? 'aws' : 'twilio'
     if (rd[chosen] !== false) return `Sending through ${providerLabel(chosen)}`
-    if (rd[other] === false) return `Neither ${chosen === 'meta' ? 'Meta Cloud API nor Twilio' : 'Twilio nor AWS'} is set up, so ${label} can't send. Needed: ${eff.requires[chosen]}`
-    return `${providerLabel(chosen)} isn't set up yet, so ${label} is sending through ${providerLabel(other)} until it is. Needed: ${eff.requires[chosen]}`
+    // `requires` names env vars, so only the controller is sent it.
+    const needed = eff.requires?.[chosen] ? ` Needed: ${eff.requires[chosen]}` : ''
+    if (rd[other] === false) return `Neither ${chosen === 'meta' ? 'Meta Cloud API nor Twilio' : 'Twilio nor AWS'} is set up, so ${label} can't send.${needed}`
+    return `${providerLabel(chosen)} isn't set up yet, so ${label} is sending through ${providerLabel(other)} until it is.${needed}`
   }
 
   const save = () => run(() => putSettings(tenantId, changed.map(c => [c.key, draft[c.key]])), onSaved)
@@ -76,7 +78,7 @@ export default function ChannelProviders({ data, flagship, canWrite, onSaved }: 
           const canEdit = editable(c.key)
           const override = isOverridden(data, c.key)
           const ready = c.key === 'voice_provider' ? undefined : data.messaging?.[c.key === 'sms_provider' ? 'sms' : 'whatsapp']
-          const status = !flagship ? null : value ? keyStatus(data.secrets, value, (ready as Record<string, boolean> | undefined)?.[value]) : null
+          const status = flagship && data.secrets && value ? keyStatus(data.secrets, value, (ready as Record<string, boolean> | undefined)?.[value]) : null
           const Icon = c.icon
           return (
             <div key={c.key} className="min-w-0 rounded-xl border border-border-default bg-surface-elevated p-4">

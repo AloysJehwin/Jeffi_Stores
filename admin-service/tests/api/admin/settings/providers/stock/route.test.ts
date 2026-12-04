@@ -3,13 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 vi.mock('server-only', () => ({}))
 const resolveTenantId = vi.hoisted(() => vi.fn())
-const keys = vi.hoisted(() => ({
-  stockKeyStatus: vi.fn(),
-  getStockKeys: vi.fn(),
-  saveStockKey: vi.fn(),
-  removeStockKey: vi.fn(),
-  testStockKey: vi.fn(),
-}))
+const keys = vi.hoisted(() => ({ stockKeyStatus: vi.fn(), testStockKey: vi.fn() }))
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ isPlatformAdmin: vi.fn() }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId }))
@@ -20,35 +14,42 @@ import { requireAdminScope } from '@/lib/auth/jwt'
 import { isPlatformAdmin } from '@/lib/auth/scopes'
 
 const url = 'http://controller.localhost/api/admin/settings/providers/stock'
-const KEY = 'test-fake-pexels-key-9999'
-const post = (body: unknown) => POST(new NextRequest(url, { method: 'POST', body: JSON.stringify(body) }))
+const post = (body: unknown, to = url) => POST(new NextRequest(to, { method: 'POST', body: JSON.stringify(body) }))
 
 describe('/api/admin/settings/providers/stock', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a', email: 'ops@x', role: 'administrator', scopes: [] } as any)
+    vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a', email: 'ops@x', role: 'super_admin', scopes: [] } as any)
     vi.mocked(isPlatformAdmin).mockReturnValue(true)
     resolveTenantId.mockResolvedValue(null)
-    keys.stockKeyStatus.mockResolvedValue({ pexels: true, pixabay: false })
-    keys.getStockKeys.mockResolvedValue({ pexels: KEY })
+    keys.stockKeyStatus.mockResolvedValue({ keys: { pexels: true, pixabay: false } })
     keys.testStockKey.mockResolvedValue({ ok: true, message: 'Pexels accepted the key.' })
   })
 
-  it('reports which keys are set and never a value', async () => {
+  it('reports which keys are set', async () => {
     const res = await GET(new NextRequest(url))
     expect(res.status).toBe(200)
-    const body = await res.json()
-    expect(body).toEqual({ keys: { pexels: true, pixabay: false } })
-    expect(JSON.stringify(body)).not.toContain(KEY)
+    expect(await res.json()).toEqual({ keys: { pexels: true, pixabay: false } })
   })
 
-  it('is refused on a store and for anyone but the platform owner', async () => {
+  it('answers 502 when the gateway cannot say', async () => {
+    keys.stockKeyStatus.mockResolvedValue({ error: 'The AI gateway did not answer.' })
+    const res = await GET(new NextRequest(url))
+    expect(res.status).toBe(502)
+    expect(await res.json()).toEqual({ error: 'The AI gateway did not answer.' })
+  })
+
+  it('is refused on a store, for anyone but the platform owner, and off the controller', async () => {
     resolveTenantId.mockResolvedValue('tenant-1')
     expect((await GET(new NextRequest(url))).status).toBe(403)
     resolveTenantId.mockResolvedValue(null)
     vi.mocked(isPlatformAdmin).mockReturnValue(false)
-    expect((await post({ action: 'save', provider: 'pexels', key: KEY })).status).toBe(403)
-    expect(keys.saveStockKey).not.toHaveBeenCalled()
+    expect((await post({ action: 'test', provider: 'pexels' })).status).toBe(403)
+    vi.mocked(isPlatformAdmin).mockReturnValue(true)
+    const off = 'http://localhost/api/admin/settings/providers/stock'
+    expect((await GET(new NextRequest(off))).status).toBe(403)
+    expect((await post({ action: 'test', provider: 'pexels' }, off)).status).toBe(403)
+    expect(keys.testStockKey).not.toHaveBeenCalled()
   })
 
   it('passes a missing session or scope through', async () => {
@@ -56,44 +57,17 @@ describe('/api/admin/settings/providers/stock', () => {
     expect((await GET(new NextRequest(url))).status).toBe(401)
   })
 
-  it('saves a key only after the provider accepts it, and needs settings:write', async () => {
-    const res = await post({ action: 'save', provider: 'pexels', key: ` ${KEY} ` })
-    expect(res.status).toBe(200)
-    expect(keys.testStockKey).toHaveBeenCalledWith('pexels', KEY)
-    expect(keys.saveStockKey).toHaveBeenCalledWith('pexels', KEY, 'ops@x')
+  it('tests the key in the secrets, with settings:write', async () => {
+    const res = await post({ action: 'test', provider: 'pexels' })
+    expect(await res.json()).toEqual({ ok: true, message: 'Pexels accepted the key.' })
+    expect(keys.testStockKey).toHaveBeenCalledWith('pexels')
     expect(vi.mocked(requireAdminScope).mock.calls.at(-1)?.[1]).toBe('settings:write')
-    expect(JSON.stringify(await res.json())).not.toContain(KEY)
   })
 
-  it('does not save a key the provider rejects', async () => {
-    keys.testStockKey.mockResolvedValue({ ok: false, message: 'Pexels rejected the key.' })
-    const res = await post({ action: 'save', provider: 'pexels', key: KEY })
-    expect(res.status).toBe(400)
-    expect(await res.json()).toEqual({ error: 'Pexels rejected the key.' })
-    expect(keys.saveStockKey).not.toHaveBeenCalled()
-  })
-
-  it('tests the stored key, and says when there is none', async () => {
-    expect(await (await post({ action: 'test', provider: 'pexels' })).json()).toEqual({ ok: true, message: 'Pexels accepted the key.' })
-    expect(keys.testStockKey).toHaveBeenCalledWith('pexels', KEY)
-    expect(await (await post({ action: 'test', provider: 'pixabay' })).json()).toEqual({ ok: false, message: 'No key is set.' })
-  })
-
-  it('removes a key', async () => {
-    const res = await post({ action: 'remove', provider: 'pixabay' })
-    expect(res.status).toBe(200)
-    expect(keys.removeStockKey).toHaveBeenCalledWith('pixabay', 'ops@x')
-  })
-
-  it('rejects an unknown library or a short key', async () => {
-    expect((await post({ action: 'save', provider: 'unsplash', key: KEY })).status).toBe(400)
-    expect((await post({ action: 'save', provider: 'pexels', key: 'short' })).status).toBe(400)
-  })
-
-  it('refuses saving or removing a key off the controller', async () => {
-    for (const body of [{ action: 'save', provider: 'pexels', key: KEY }, { action: 'remove', provider: 'pexels' }]) {
-      const res = await POST(new NextRequest('http://localhost/api/admin/settings/providers/stock', { method: 'POST', body: JSON.stringify(body) }))
-      expect(res.status).toBe(403)
-    }
+  it('accepts no key: only the test action, for a known library', async () => {
+    expect((await post({ action: 'save', provider: 'pexels', key: 'test-fake-key-1234' })).status).toBe(400)
+    expect((await post({ action: 'remove', provider: 'pexels' })).status).toBe(400)
+    expect((await post({ action: 'test', provider: 'unsplash' })).status).toBe(400)
+    expect(keys.testStockKey).not.toHaveBeenCalled()
   })
 })

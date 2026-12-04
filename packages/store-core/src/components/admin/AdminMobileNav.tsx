@@ -10,7 +10,6 @@ import NavBadge from './NavBadge'
 interface NavLink {
   href: string
   label: string
-  mobileOnly?: boolean
   group?: string
   exactMatch?: boolean
   matchPaths?: string[]
@@ -41,9 +40,11 @@ interface AdminMobileNavProps {
   navLinks: NavLink[]
   username: string
   role: string
+  /** Account rows under the links, shown below md where the top bar has no room for them. */
+  footer?: React.ReactNode
 }
 
-export default function AdminMobileNav({ navLinks, username, role }: AdminMobileNavProps) {
+export default function AdminMobileNav({ navLinks, username, role, footer }: AdminMobileNavProps) {
   const host = useAdminHost()
   const [isOpen, setIsOpen] = useState(false)
   useEffect(() => {
@@ -71,11 +72,9 @@ export default function AdminMobileNav({ navLinks, username, role }: AdminMobile
     }
   }, [isOpen])
 
-  const scanLink = navLinks.find(l => l.href === '/admin/scan')
-  const nonScanLinks = navLinks.filter(l => l.href !== '/admin/scan')
-  const pinned = nonScanLinks.filter(l => l.bottom)
-  const ungrouped = nonScanLinks.filter(l => !l.group && !l.bottom)
-  const groups = nonScanLinks.reduce<Record<string, NavLink[]>>((acc, l) => {
+  const pinned = navLinks.filter(l => l.bottom)
+  const ungrouped = navLinks.filter(l => !l.group && !l.bottom)
+  const groups = navLinks.reduce<Record<string, NavLink[]>>((acc, l) => {
     if (l.group) {
       acc[l.group] = acc[l.group] || []
       acc[l.group].push(l)
@@ -87,7 +86,7 @@ export default function AdminMobileNav({ navLinks, username, role }: AdminMobile
     <>
       <button
         type="button"
-        className="lg:hidden p-2 text-gray-300 hover:text-white transition-colors"
+        className="lg:hidden p-2.5 text-gray-300 hover:text-white transition-colors"
         onClick={() => setIsOpen(true)}
         aria-label="Open navigation"
       >
@@ -108,7 +107,7 @@ export default function AdminMobileNav({ navLinks, username, role }: AdminMobile
         <div className="flex flex-col h-full">
           <div className="flex items-center justify-between p-4 border-b border-white/10">
             <h2 className="text-lg font-bold text-white">Admin Panel</h2>
-            <button type="button" onClick={() => setIsOpen(false)} className="p-2 text-gray-300 hover:text-white">
+            <button type="button" onClick={() => setIsOpen(false)} aria-label="Close navigation" className="p-2.5 text-gray-300 hover:text-white">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
@@ -120,36 +119,6 @@ export default function AdminMobileNav({ navLinks, username, role }: AdminMobile
           </div>
 
           <nav className="flex flex-col p-3 gap-1 flex-1 overflow-y-auto">
-            {scanLink && (
-              <a
-                href={ap(scanLink.href, host)}
-                className={`flex items-center gap-3 px-4 py-3.5 rounded-xl font-semibold transition-colors mb-1 ${
-                  pathname === ap(scanLink.href, host)
-                    ? 'bg-secondary-400/40 text-white'
-                    : 'bg-white/10 text-white hover:bg-white/20'
-                }`}
-              >
-                <svg
-                  className="w-5 h-5 shrink-0"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={1.8}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"
-                  />
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M6.75 6.75h.75v.75h-.75v-.75zM6.75 16.5h.75v.75h-.75v-.75zM16.5 6.75h.75v.75h-.75v-.75zM13.5 13.5h.75v.75h-.75v-.75zM13.5 19.5h.75v.75h-.75v-.75zM19.5 13.5h.75v.75h-.75v-.75zM19.5 19.5h.75v.75h-.75v-.75zM16.5 16.5h.75v.75h-.75v-.75z"
-                  />
-                </svg>
-                QuickScan
-              </a>
-            )}
             {ungrouped.map(link => (
               <a
                 key={link.href}
@@ -181,6 +150,12 @@ export default function AdminMobileNav({ navLinks, username, role }: AdminMobile
               </a>
             ))}
           </nav>
+
+          {footer && (
+            <div className="shrink-0 border-t border-white/10 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden">
+              {footer}
+            </div>
+          )}
         </div>
       </div>
     </>

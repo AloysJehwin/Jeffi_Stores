@@ -107,7 +107,7 @@ export default function ProductStockMovements({ productId }: { productId: string
                       </td>
                       <td className="px-4 py-2 whitespace-nowrap">
                         <span
-                          className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${TYPE_COLORS[tx.transaction_type] || 'bg-surface-secondary text-foreground-secondary'}`}
+                          className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${TYPE_COLORS[tx.transaction_type] || 'bg-surface-secondary text-foreground-secondary'}`}
                         >
                           {TYPE_LABELS[tx.transaction_type] || tx.transaction_type}
                         </span>
@@ -123,7 +123,7 @@ export default function ProductStockMovements({ productId }: { productId: string
                         {tx.quantity_after ?? '—'}
                       </td>
                       <td className="px-4 py-2 whitespace-nowrap">
-                        {tx.reference_type === 'order' && tx.reference_id ? (
+                        {(tx.reference_type === 'order' || tx.reference_type === 'order_line') && tx.reference_id ? (
                           <Link
                             href={ap(`/admin/orders/${tx.reference_id}/view`)}
                             className="text-accent-500 hover:text-accent-600 hover:underline underline-offset-2 font-medium"
@@ -165,7 +165,7 @@ export default function ProductStockMovements({ productId }: { productId: string
                           '—'
                         )}
                       </td>
-                      <td className="px-4 py-2 text-foreground-secondary max-w-[200px] truncate">{tx.notes || '—'}</td>
+                      <td className="px-4 py-2 text-foreground-secondary max-w-[200px] truncate" title={tx.notes || undefined}>{tx.notes || '—'}</td>
                     </tr>
                   ))}
                 </tbody>

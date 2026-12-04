@@ -29,8 +29,6 @@ describe('adminRoutes', () => {
     expect(tuples).toContain('GET /admin/invoices')
     expect(tuples).toContain('POST /admin/invoices/drafts')
     expect(tuples).toContain('POST /admin/invoices/cash-sale')
-    expect(tuples).toContain('POST /admin/orders/:id/einvoice')
-    expect(tuples).toContain('DELETE /admin/orders/:id/einvoice')
     expect(tuples).toContain('POST /orders/:id/invoice/generate')
     expect(tuples).toContain('GET /admin/quotations')
     expect(tuples).toContain('POST /admin/quotations/:id/convert-to-invoice')

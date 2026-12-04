@@ -1,6 +1,8 @@
-import { platformOAuthBaseUrl, currentAdminBaseUrl } from '@/lib/catalog/brand'
+import type { NextRequest } from 'next/server'
+import { platformOAuthBaseUrl, platformAdminUrl, currentAdminBaseUrl, currentAdminBaseUrlAsync } from '@/lib/catalog/brand'
 import { getTenant } from '@/lib/tenant-registry'
-import type { AdminOAuthState } from '@/lib/shared/oauth-state'
+import { safeReturnBase, type AdminOAuthState } from '@/lib/shared/oauth-state'
+import { isCustomAdminHost, isTenantAdminHost } from '@/lib/tenancy/admin-host'
 import { readOwnMetaApp } from '@/lib/catalog/meta'
 import { PLATFORM_APP_ENV, readOwnApp, type OwnAppFamily } from './own-apps'
 
@@ -11,7 +13,7 @@ import { PLATFORM_APP_ENV, readOwnApp, type OwnAppFamily } from './own-apps'
 // Flagship credentials are keyed to this sentinel tenant (see lib/import/jobs.ts); its admin is the platform one.
 const PLATFORM_TENANT_ID = '00000000-0000-0000-0000-000000000000'
 
-export type OAuthProvider = 'google_merchant' | 'amazon_seller' | 'meta' | 'google_ads' | 'amazon_ads' | 'meta_ads'
+export type OAuthProvider = 'google_merchant' | 'amazon_seller' | 'meta' | 'google_ads' | 'amazon_ads' | 'meta_ads' | 'flipkart_seller'
 
 export const OAUTH_CALLBACK_PATHS: Record<OAuthProvider, string> = {
   google_merchant: '/api/admin/integrations/google/callback',
@@ -21,6 +23,7 @@ export const OAUTH_CALLBACK_PATHS: Record<OAuthProvider, string> = {
   google_ads: '/api/admin/integrations/google/callback',
   amazon_ads: '/api/admin/integrations/amazon-ads/callback',
   meta_ads: '/api/admin/integrations/meta-ads/callback',
+  flipkart_seller: '/api/admin/flipkart/oauth/callback',
 }
 
 const REQUIRED_ENV: Record<OAuthProvider, string[]> = {
@@ -30,6 +33,7 @@ const REQUIRED_ENV: Record<OAuthProvider, string[]> = {
   google_ads: ['GOOGLE_OAUTH_CLIENT_ID', 'GOOGLE_OAUTH_CLIENT_SECRET', 'GOOGLE_ADS_DEVELOPER_TOKEN', 'CRON_SECRET'],
   amazon_ads: ['AMAZON_ADS_CLIENT_ID', 'AMAZON_ADS_CLIENT_SECRET', 'CRON_SECRET'],
   meta_ads: ['META_APP_ID', 'META_APP_SECRET', 'CRON_SECRET'],
+  flipkart_seller: ['FLIPKART_APP_ID', 'FLIPKART_APP_SECRET', 'CRON_SECRET'],
 }
 
 export function oauthRedirectUri(provider: OAuthProvider): string {
@@ -39,15 +43,15 @@ export function oauthRedirectUri(provider: OAuthProvider): string {
 export interface OAuthProviderInfo {
   enabled: boolean
   redirectUri: string
-  missing: string[]
 }
 
 /** Whether the platform has the app credentials for a provider's OAuth flow, and the redirect URI
  * that must be registered in that provider's developer console. `ownKeys` are required keys the
  * store supplies itself (e.g. its own GOOGLE_ADS_DEVELOPER_TOKEN). */
 export function oauthProviderInfo(provider: OAuthProvider, ownKeys: string[] = []): OAuthProviderInfo {
-  const missing = REQUIRED_ENV[provider].filter(k => !process.env[k] && !ownKeys.includes(k))
-  return { enabled: missing.length === 0, redirectUri: oauthRedirectUri(provider), missing }
+  // Admin panels receive this: never name the env vars that are unset.
+  const enabled = REQUIRED_ENV[provider].every(k => !!process.env[k] || ownKeys.includes(k))
+  return { enabled, redirectUri: oauthRedirectUri(provider) }
 }
 
 const PROVIDER_FAMILY: Partial<Record<OAuthProvider, OwnAppFamily>> = {
@@ -55,6 +59,7 @@ const PROVIDER_FAMILY: Partial<Record<OAuthProvider, OwnAppFamily>> = {
   google_ads: 'google',
   amazon_seller: 'amazon_seller',
   amazon_ads: 'amazon_ads',
+  flipkart_seller: 'flipkart',
 }
 
 /** Sign-in for a store on any provider with an own-app family: enabled when the store saved its own
@@ -86,14 +91,33 @@ export function tenantAdminUrl(slug: string): string {
   return `${u.protocol}//admin-${slug}.${u.host.replace(/^admin\./, '')}`
 }
 
-/** Admin base URL of the tenant the verified state belongs to. Callbacks land on the platform host
- * with no tenant in context, so this is derived from the state's tenantId, never the request. */
+/** Admin origins a tenant is really served on, preferred first. Jeffi Stores (the NIL id, kind 'flagship', slug
+ * 'platform' that no host serves) is the platform panel; a store is its verified admin.<bought domain>, as the cert
+ * portal opens, then admin-{slug}.<root>. Empty for an unknown tenant. */
+export async function tenantAdminOrigins(tenantId: string): Promise<string[]> {
+  if (tenantId === PLATFORM_TENANT_ID) return [platformAdminUrl()]
+  const tenant = await getTenant(tenantId).catch(() => null)
+  if (!tenant?.slug) return []
+  if (tenant.kind === 'flagship') return [platformAdminUrl()]
+  const own = String(tenant.custom_domain ?? '').split(',').map(d => d.trim().toLowerCase()).filter(isCustomAdminHost)
+  return [...own.map(d => `https://${d}`), tenantAdminUrl(tenant.slug)]
+}
+
+/** Where a callback sends the admin back. Callbacks land on the platform host with no tenant in context, so this goes
+ * by the verified state's tenantId, never the request: the state's returnBase (the host the connect started on) when
+ * that tenant is served there, else its preferred admin. A tampered returnBase never leaves the tenant's own hosts. */
 export async function tenantAdminBase(state: AdminOAuthState | null): Promise<string> {
-  if (state?.tenantId && state.tenantId !== PLATFORM_TENANT_ID) {
-    const tenant = await getTenant(state.tenantId).catch(() => null)
-    if (tenant?.slug) return tenantAdminUrl(tenant.slug)
-  }
-  return currentAdminBaseUrl()
+  const origins = state?.tenantId ? await tenantAdminOrigins(state.tenantId) : []
+  if (!origins.length) return currentAdminBaseUrl()
+  return safeReturnBase(state?.returnBase, origins) ?? origins[0]
+}
+
+/** returnBase for a connect's state: the store admin host the request came in on (admin-{slug}.<root>, or
+ * admin.<bought domain>; their session cookie is host-only), else the current admin's base. */
+export async function adminReturnBase(request: Pick<NextRequest, 'headers' | 'nextUrl'>): Promise<string> {
+  const host = (request.headers.get('x-forwarded-host') || request.headers.get('host') || '').split(',')[0].trim().toLowerCase()
+  if (!isTenantAdminHost(host)) return currentAdminBaseUrlAsync()
+  return `${/(^|\.)localhost(:\d+)?$/.test(host) ? request.nextUrl.protocol : 'https:'}//${host}`
 }
 
 export function errorParam(e: unknown, fallback = 'exchange_failed'): string {

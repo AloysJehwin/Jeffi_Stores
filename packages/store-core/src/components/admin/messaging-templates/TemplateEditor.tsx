@@ -9,7 +9,7 @@ import { FormButton, FormFooter } from '@/components/admin/kit/form'
 import EmojiPicker from './EmojiPicker'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm, usePrompt } from '@/contexts/ConfirmContext'
-import { Smile, Link2, ImageIcon, Loader2, Sparkles, Upload, RefreshCw, RotateCcw, Store } from 'lucide-react'
+import { Smile, Link2, ImageIcon, Loader2, Sparkles, Upload, RefreshCw, RotateCcw, Store, Eye, FilePen, Rocket } from 'lucide-react'
 import CampaignVariables from '@/components/admin/campaigns/CampaignVariables'
 import PhonePreview from './PhonePreview'
 import ApiCurlHint from './ApiCurlHint'
@@ -618,7 +618,7 @@ export default function TemplateEditor({
   const emojiPanel = showEmoji && <EmojiPicker onPick={insertAtCursor} onClose={() => setShowEmoji(false)} />
 
   const TOOL =
-    'inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface border border-border-secondary hover:bg-surface-secondary text-foreground rounded-lg font-medium transition-colors disabled:opacity-60'
+    'inline-flex h-control items-center gap-1.5 px-3 bg-surface border border-border-secondary hover:bg-surface-secondary text-foreground rounded-lg font-medium transition-colors disabled:opacity-60'
   const toolbar = (
     <div className="flex flex-wrap gap-1.5 mt-2 text-xs">
       <button type="button" data-emoji-toggle className={TOOL} onClick={() => setShowEmoji(s => !s)}>
@@ -821,7 +821,7 @@ export default function TemplateEditor({
               </p>
             )}
             <div className="mt-3">
-              <label className="block text-sm font-medium text-foreground mb-1" htmlFor="dlt-template-id">
+              <label className="block text-sm font-semibold text-foreground-secondary uppercase tracking-wide mb-1.5" htmlFor="dlt-template-id">
                 DLT template ID
               </label>
               <input
@@ -1054,7 +1054,7 @@ export default function TemplateEditor({
                     )}
                   </div>
                   {(waBlocks.types as any)?.['twilio/media']?.media?.[0] && (
-                    <p className="mt-1 text-xs text-foreground-secondary truncate">
+                    <p className="mt-1 text-xs text-foreground-secondary truncate" title={(waBlocks.types as any)['twilio/media'].media[0]}>
                       Current: {(waBlocks.types as any)['twilio/media'].media[0]}
                     </p>
                   )}
@@ -1249,7 +1249,7 @@ export default function TemplateEditor({
                             />
                           )}
                           {card.media_url && (
-                            <span className="min-w-0 text-xs text-foreground-secondary truncate flex-1">{card.media_url}</span>
+                            <span className="min-w-0 text-xs text-foreground-secondary truncate flex-1" title={card.media_url}>{card.media_url}</span>
                           )}
                         </div>
                       </div>
@@ -1287,7 +1287,7 @@ export default function TemplateEditor({
                       return (
                         <span key={p} className="inline-flex items-center gap-1 text-xs text-foreground-muted">
                           {p === 'aws' ? 'AWS' : 'Twilio'}
-                          <span className={`inline-block px-2 py-0.5 font-medium rounded ${waTone(st)}`}>
+                          <span className={`inline-block px-1.5 py-0.5 text-[11px] font-medium rounded ${waTone(st)}`}>
                             {st === 'received' ? 'pending' : st || 'unsubmitted'}
                           </span>
                         </span>
@@ -1478,16 +1478,16 @@ export default function TemplateEditor({
         <div className="hidden md:block lg:col-span-2">
           <FormFooter sticky={false} onCancel={onCancel}>
             {value.channel === 'email' && (
-              <FormButton type="button" variant="secondary" onClick={runPreview} disabled={previewing}>
+              <FormButton type="button" variant="secondary" icon={Eye} onClick={runPreview} disabled={previewing}>
                 Preview
               </FormButton>
             )}
             {!readOnly && (
               <>
-                <FormButton type="button" variant="secondary" onClick={() => onSave(false)} disabled={saving}>
+                <FormButton type="button" variant="secondary" icon={FilePen} onClick={() => onSave(false)} disabled={saving}>
                   Save as Draft
                 </FormButton>
-                <FormButton type="button" onClick={() => onSave(true)} disabled={saving}>
+                <FormButton type="button" icon={Rocket} onClick={() => onSave(true)} disabled={saving}>
                   Publish
                 </FormButton>
               </>

@@ -10,7 +10,8 @@ import { listWindow } from '@/lib/filters/window'
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
-  const admin = await requireAdminScope(request, null)
+  // Recipients' addresses and bodies: the audit page's scope, not any admin session.
+  const admin = await requireAdminScope(request, 'audit:read')
   if (admin instanceof NextResponse) return admin
 
   const url = new URL(request.url)

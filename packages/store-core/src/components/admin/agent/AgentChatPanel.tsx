@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   CheckCircle,
   XCircle,
@@ -24,17 +24,22 @@ import {
   MessageCircle,
 } from 'lucide-react'
 import AdminAgentMessage, { AdminAgentUserMessage, internalMessageLabel } from '../AdminAgentMessage'
-import AdminAgentBlocks from '../AdminAgentBlocks'
-import ProposedActionCard, { splitProposalBlocks } from './ProposedActionCard'
+import AdminAgentBlocks, { type UiBlock } from '../AdminAgentBlocks'
+import Surface from './a2ui/Surface'
+import { card, surface } from '@/lib/admin-agent/a2ui/build'
+import { confirmationSurface, splitProposalBlocks } from '@/lib/admin-agent/a2ui/confirmation'
+import { pickerNode, type Data } from '@/lib/admin-agent/a2ui/from-blocks'
 import { useConfirm, usePrompt } from '@/contexts/ConfirmContext'
 import AutoGrowTextarea from '@/components/ui/AutoGrowTextarea'
-import { useHasScope } from '@/contexts/AdminScopesContext'
+import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { useDrivePicker } from '@/components/admin/drive/DrivePicker'
 import { ACCEPTED_EXTENSIONS, MAX_ATTACHMENT_BYTES, splitAttachmentNotes } from '@/lib/admin-agent/file-types'
 import { useToast } from '@/contexts/ToastContext'
 import { ap } from '@/lib/shared/admin-path'
 import { useAdminHost } from '@/contexts/AdminHostContext'
-import type { AdminAgentChat, ChatTurn, ConversationListItem, TimelineItem, ToolStep } from '@/hooks/useAdminAgentChat'
+import type {
+  AdminAgentChat, ChatTurn, ConversationListItem, Picker, ProposedAction, TimelineItem, ToolStep,
+} from '@/hooks/useAdminAgentChat'
 
 // Chat transcript + composer (+ optional history list) shared by the bottom-right dock and the
 // /admin/agent page; each keeps its own chrome.
@@ -44,7 +49,7 @@ interface Props {
   variant: 'dock' | 'page'
   showHistory: boolean
   onConversationPicked?: () => void
-  /** Wraps the Approve/Reject buttons (the page gates them on agent:write). */
+  /** Wraps the approve-all bar (the page gates it on agent:write, as each card does). */
   approveWrapper?: (node: ReactNode) => ReactNode
   empty: ReactNode
 }
@@ -86,7 +91,7 @@ export default function AgentChatPanel({ chat, variant, showHistory, onConversat
             <button
               onClick={chat.loadConversations}
               disabled={chat.loadingHistory}
-              className="text-[10px] text-foreground-muted hover:text-foreground"
+              className="text-[10px] text-foreground-muted hover:text-foreground max-md:-my-2 max-md:-mr-2 max-md:px-2 max-md:py-2"
             >
               {chat.loadingHistory ? '...' : 'refresh'}
             </button>
@@ -173,7 +178,7 @@ function HistoryItem({
     if (ok) await chat.deleteConversation(c.id)
   }
 
-  const action = 'p-1 rounded text-foreground-muted hover:text-foreground hover:bg-surface'
+  const action = 'p-1 max-md:p-2 rounded text-foreground-muted hover:text-foreground hover:bg-surface'
   return (
     <div
       className={`group/item relative rounded transition-colors ${
@@ -184,9 +189,9 @@ function HistoryItem({
         onClick={async () => {
           if (await chat.loadConversation(c.id)) onPicked?.()
         }}
-        className={`w-full text-left px-2 [@media(hover:none)]:pr-20 ${page ? 'py-2.5 md:py-1.5 text-sm md:text-xs' : 'py-1.5 text-xs'}`}
+        className={`w-full text-left px-2 [@media(hover:none)]:pr-20 max-md:!pr-24 ${page ? 'py-2.5 md:py-1.5 text-sm md:text-xs' : 'py-1.5 text-xs'}`}
       >
-        <p className="font-medium text-foreground truncate">{title}</p>
+        <p title={title} className="font-medium text-foreground truncate">{title}</p>
         <p className="flex items-center gap-1 text-[10px] text-foreground-muted">
           {c.shared && <Users className="w-3 h-3 text-accent-500" aria-label="Shared" />}
           {c.channel === 'whatsapp' && <MessageCircle className="w-3 h-3 text-emerald-600" aria-label="WhatsApp" />}
@@ -224,7 +229,7 @@ function ReadOnlyBar({ chat, page }: { chat: AdminAgentChat; page: boolean }) {
           chat.reset()
           chat.setInput(`Following up on "${chatTitle(title)}": `)
         }}
-        className="px-2.5 py-1.5 rounded-lg bg-accent-500 hover:bg-accent-600 text-white font-semibold"
+        className="px-2.5 py-1.5 max-md:py-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white font-semibold"
       >
         Continue in a new chat
       </button>
@@ -241,6 +246,11 @@ function TurnView({
   chat: AdminAgentChat
   approveWrapper?: (node: ReactNode) => ReactNode
 }) {
+  const { rest: blocks, byAction } = useMemo(
+    () => splitProposalBlocks<UiBlock, ProposedAction>(turn.uiBlocks, turn.proposedActions),
+    [turn.uiBlocks, turn.proposedActions]
+  )
+
   if (turn.role === 'user') {
     return (
       <div className="flex justify-end">
@@ -254,7 +264,8 @@ function TurnView({
   // While streaming, hide a <ui_blocks> payload the model is still writing.
   const text = turn.streaming ? turn.content.replace(/<ui_blocks>[\s\S]*?(<\/ui_blocks>|$)/g, '') : turn.content
   const waiting = turn.streaming && !text && !turn.timeline?.length
-  const { rest: blocks, byAction } = splitProposalBlocks(turn.uiBlocks, turn.proposedActions)
+  // A surface's answer is only taken when the chat can send it now.
+  const busy = chat.loading || !!chat.info.readOnly
   // Cards (documents, resolvers, proposals) get the full width on a narrow panel.
   const rich = !!(turn.uiBlocks?.length || turn.proposedActions?.length)
 
@@ -282,8 +293,12 @@ function TurnView({
             <AdminAgentBlocks
               blocks={blocks}
               pickerResolved={turn.pickerResolved}
-              onPickOption={(kind, option) => chat.pick(turn.id, kind, option)}
+              onPickOption={(kind, option) => {
+                if (busy) return false
+                chat.pick(turn.id, kind, option)
+              }}
               onSendMessage={msg => {
+                if (busy) return false
                 chat.setTurns(prev => prev.map(t => (t.id !== turn.id ? t : { ...t, pickerResolved: true })))
                 chat.sendMessage(msg)
               }}
@@ -298,7 +313,7 @@ function TurnView({
               <button
                 onClick={() => chat.retry(turn.id)}
                 disabled={chat.loading}
-                className="flex items-center gap-1 font-semibold hover:underline disabled:opacity-50 shrink-0"
+                className="flex items-center gap-1 font-semibold hover:underline disabled:opacity-50 shrink-0 max-md:-my-2 max-md:py-2"
               >
                 <RotateCcw className="w-3 h-3" /> Retry
               </button>
@@ -308,25 +323,15 @@ function TurnView({
         {turn.pickers && turn.pickers.length > 0 && !turn.pickerResolved && (
           <div className="mt-3 space-y-2">
             {turn.pickers.map((picker, pi) => (
-              <div key={pi} className="rounded-lg border border-accent-500/40 bg-accent-500/5 p-3">
-                <p className="text-xs font-semibold text-foreground mb-2">
-                  Pick a {picker.choice_kind}
-                  {picker.note ? ` — ${picker.note}` : ''}
-                </p>
-                <div className="space-y-1">
-                  {picker.options.map(opt => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => chat.pick(turn.id, picker.choice_kind, opt)}
-                      className="w-full text-left px-3 py-1.5 rounded-md hover:bg-accent-500/10 transition-colors"
-                    >
-                      <p className="text-sm font-medium text-foreground">{opt.label}</p>
-                      {opt.sublabel && <p className="text-[11px] text-foreground-muted">{opt.sublabel}</p>}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <PickerCard
+                key={pi}
+                id={`pick_${pi}`}
+                picker={picker}
+                onPick={option => {
+                  if (busy) return false
+                  chat.pick(turn.id, picker.choice_kind, option)
+                }}
+              />
             ))}
           </div>
         )}
@@ -334,18 +339,59 @@ function TurnView({
           <div className={`${text || blocks.length ? 'mt-3' : 'mt-1'} space-y-2`}>
             <BatchBar turn={turn} chat={chat} approveWrapper={approveWrapper} />
             {turn.proposedActions.map(action => (
-              <ProposedActionCard
-                key={action.id}
-                action={action}
-                blocks={byAction[action.id]}
-                onDecide={decision => chat.decideAction(turn.id, action.id, decision)}
-                approveWrapper={approveWrapper}
-              />
+              <ConfirmationCard key={action.id} turnId={turn.id} action={action} blocks={byAction[action.id]} chat={chat} />
             ))}
           </div>
         )}
       </div>
       {!turn.streaming && (turn.content || turn.model) && <TurnMeta turn={turn} />}
+    </div>
+  )
+}
+
+/** A choice the agent asked for while running a tool. */
+function PickerCard({
+  id,
+  picker,
+  onPick,
+}: {
+  id: string
+  picker: Picker
+  onPick: (option: { id: string; label: string }) => boolean | void
+}) {
+  const messages = useMemo(() => {
+    const data: Data = {}
+    const root = card(pickerNode(picker, data), { tone: 'info' })
+    return surface({ kind: 'pick', id, origin: 'server', root, data })
+  }, [id, picker])
+  return <Surface messages={messages} onIntent={intent => (intent.type === 'pick' ? onPick({ id: intent.id, label: intent.label }) : false)} />
+}
+
+/** One proposed change as a confirmation surface, the only surface that can approve or reject it. */
+function ConfirmationCard({
+  turnId,
+  action,
+  blocks,
+  chat,
+}: {
+  turnId: string
+  action: ProposedAction
+  blocks?: UiBlock[]
+  chat: AdminAgentChat
+}) {
+  const canWrite = useCanWrite('agent:write')
+  const canDecide = canWrite && !chat.info.readOnly
+  const messages = useMemo(() => confirmationSurface(action, { canDecide, blocks }), [action, canDecide, blocks])
+  return (
+    <div className="max-w-2xl">
+      <Surface
+        messages={messages}
+        decides={action.id}
+        onIntent={intent => {
+          if (intent.type !== 'decide' || !canDecide) return false
+          chat.decideAction(turnId, action.id, intent.decision)
+        }}
+      />
     </div>
   )
 }
@@ -374,14 +420,14 @@ function BatchBar({
       <button
         onClick={() => run('reject')}
         disabled={!!busy}
-        className="px-2.5 py-1 rounded-md border border-border-default text-foreground hover:bg-surface disabled:opacity-50"
+        className="px-2.5 py-1 max-md:py-2.5 rounded-md border border-border-default text-foreground hover:bg-surface disabled:opacity-50"
       >
         {busy === 'reject' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Reject all'}
       </button>
       <button
         onClick={() => run('approve')}
         disabled={!!busy}
-        className="px-2.5 py-1 rounded-md bg-accent-500 hover:bg-accent-600 text-white font-semibold disabled:opacity-50"
+        className="px-2.5 py-1 max-md:py-2.5 rounded-md border border-transparent bg-accent-500 hover:bg-accent-600 text-white font-semibold disabled:opacity-50"
       >
         {busy === 'approve' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : `Approve all (${pending})`}
       </button>
@@ -436,7 +482,7 @@ function ToolTimeline({ items, live }: { items: TimelineItem[]; live: boolean })
     <div className="text-[11px] mb-1">
       <button
         onClick={() => setOpen(o => !o)}
-        className="flex items-center gap-1 text-foreground-muted hover:text-foreground"
+        className="flex items-center gap-1 text-foreground-muted hover:text-foreground max-md:py-2"
       >
         <ChevronRight className={`w-3 h-3 transition-transform ${open ? 'rotate-90' : ''}`} />
         <Wrench className="w-3 h-3" />
@@ -475,10 +521,10 @@ function StepRow({ step }: { step: ToolStep }) {
   const result = step.output !== undefined ? pretty(step.output) : step.preview
   return (
     <li>
-      <button onClick={() => setOpen(o => !o)} className="w-full flex items-center gap-1.5 text-left hover:text-foreground">
+      <button onClick={() => setOpen(o => !o)} className="w-full flex items-center gap-1.5 text-left hover:text-foreground max-md:py-1.5">
         {icon}
         <span className="font-mono font-medium text-foreground">{step.name}</span>
-        {args && <span className="font-mono text-foreground-muted truncate min-w-0">{args}</span>}
+        {args && <span title={args} className="font-mono text-foreground-muted truncate min-w-0">{args}</span>}
         {step.durationMs != null && (
           <span className="ml-auto text-foreground-muted shrink-0">{(step.durationMs / 1000).toFixed(1)}s</span>
         )}
@@ -538,14 +584,14 @@ function Composer({
       {pendingFile && (
         <div className="flex items-center gap-2 px-2 py-1.5 bg-surface-secondary rounded-lg text-xs">
           <Paperclip className="w-3.5 h-3.5 text-foreground-muted shrink-0" />
-          <span className="truncate flex-1 min-w-0 text-foreground">{pendingFile.name}</span>
+          <span title={pendingFile.name} className="truncate flex-1 min-w-0 text-foreground">{pendingFile.name}</span>
           <span className="text-[10px] text-foreground-muted shrink-0">{(pendingFile.size / 1024).toFixed(0)} KB</span>
           {uploading && <Loader2 className="w-3 h-3 animate-spin text-foreground-muted" />}
           {attachmentId && <CheckCircle className="w-3 h-3 text-green-600" />}
           <button
             type="button"
             onClick={chat.clearAttachment}
-            className="p-0.5 text-foreground-muted hover:text-foreground"
+            className="p-0.5 max-md:-m-2 max-md:p-2.5 text-foreground-muted hover:text-foreground"
             aria-label="Remove attachment"
           >
             <X className="w-3 h-3" />
@@ -574,7 +620,7 @@ function Composer({
           maxLength={2000}
           disabled={loading}
           placeholder={pendingFile ? 'Add an instruction (optional)' : 'Ask anything about the store'}
-          className="flex-1 min-w-0 px-3 py-2 text-sm leading-5 bg-surface text-foreground placeholder:text-foreground-muted rounded-lg border border-border-secondary focus:outline-none focus:ring-2 focus:ring-accent-500"
+          className="flex-1 min-w-0 px-3 py-[7px] text-sm leading-5 bg-surface text-foreground placeholder:text-foreground-muted rounded-lg border border-border-secondary focus:outline-none focus:ring-2 focus:ring-accent-500"
         />
         <button
           type="button"

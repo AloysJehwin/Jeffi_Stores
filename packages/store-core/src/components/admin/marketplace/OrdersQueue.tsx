@@ -20,7 +20,8 @@ import { CHANNEL_NAME, Countdown, LOGISTICS_LABEL, StatusPill, useNow, type Queu
 
 // The marketplace orders queue: New (accept by) -> To pack -> Ready to dispatch -> Shipped, plus
 // cancelled / returned. Actions go to the marketplace first; labels, invoices and manifests come
-// from the marketplace (kept in the store's bucket after the first download).
+// from the marketplace (kept in the store's bucket after the first download). AJIO has no seller API:
+// outside mock its steps only record, and it offers no documents or manifests.
 
 const BUCKETS: { id: QueueBucket; label: string }[] = [
   { id: 'new', label: 'New' },
@@ -91,6 +92,7 @@ export default function OrdersQueue({
   const [search, setSearch] = useState('')
   const [rows, setRows] = useState<QueueOrderRow[]>([])
   const [counts, setCounts] = useState<Record<QueueBucket, number> | null>(null)
+  const [modes, setModes] = useState<QueueConsoleData['modes']>()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -98,6 +100,8 @@ export default function OrdersQueue({
   const canWrite = useCanWrite(scope)
   const toast = useActionToast()
   const now = useNow()
+  const ajioByFile = modes?.ajio !== 'mock'
+  const byFile = channel === 'ajio' && ajioByFile
 
   useEffect(() => {
     const t = setTimeout(() => setSearch(q.trim()), 300)
@@ -114,6 +118,7 @@ export default function OrdersQueue({
     setError(null)
     setRows(r.data.orders)
     setCounts(r.data.counts)
+    setModes(r.data.modes)
     onLoaded?.(r.data)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [base, bucket, search, channel, all, baseProp])
@@ -166,7 +171,8 @@ export default function OrdersQueue({
   }
 
   const rowActions = (r: QueueOrderRow): RowAction[] => {
-    const docs = r.status !== 'created' && r.status !== 'rejected'
+    const noDocs = ((r.channel ?? channel) as string) === 'ajio' && ajioByFile
+    const docs = !noDocs && r.status !== 'created' && r.status !== 'rejected'
     const rowScope = all ? `${r.channel}_orders:write` : scope
     const can = (a: Action) => actionsOf(r, channel).includes(a)
     const orderHref = r.order_id ? ap(`/admin/orders/${r.order_id}/view`) : undefined
@@ -183,7 +189,7 @@ export default function OrdersQueue({
       { key: 'reject', label: 'Reject', icon: X, variant: 'danger', scope: rowScope, hidden: !can('reject'), onSelect: () => setRejecting([r]) },
       { key: 'label', label: 'Download label', icon: Tag, hidden: !docs, busy: busy === `label:${r.id}`, onSelect: () => download(r, 'label') },
       { key: 'invoice', label: 'Download invoice', icon: FileText, hidden: !docs, busy: busy === `invoice:${r.id}`, onSelect: () => download(r, 'invoice') },
-      { key: 'manifest', label: 'Download manifest', icon: ClipboardList, hidden: !r.manifest_id, busy: busy === `manifest:${r.id}`, onSelect: () => download(r, 'manifest') },
+      { key: 'manifest', label: 'Download manifest', icon: ClipboardList, hidden: noDocs || !r.manifest_id, busy: busy === `manifest:${r.id}`, onSelect: () => download(r, 'manifest') },
     ]
   }
 
@@ -255,7 +261,7 @@ export default function OrdersQueue({
   } else if (bucket === 'to_pack') {
     if (channel !== 'myntra') bulk.push({ key: 'pack', label: 'Mark packed', icon: <Package className="h-3.5 w-3.5" />, scope, onRun: rows => void act('pack', eligible(rows, 'pack')) })
     bulk.push({ key: 'rtd', label: 'Ready to dispatch', icon: <Truck className="h-3.5 w-3.5" />, scope, onRun: rows => void act('ready_to_dispatch', eligible(rows, 'ready_to_dispatch')) })
-  } else if (bucket === 'rtd' && channel !== 'myntra') {
+  } else if (bucket === 'rtd' && channel !== 'myntra' && !byFile) {
     bulk.push({ key: 'manifest', label: `Create manifest (max ${MANIFEST_MAX})`, icon: <ClipboardList className="h-3.5 w-3.5" />, scope, onRun: rows => manifest(rows.filter(r => !r.manifest_id && r.channel !== 'myntra' && r.channel !== 'amazon')) })
   } else if (bucket === 'shipped' && (all || baseProp)) {
     bulk.push({ key: 'deliver', label: 'Mark delivered', icon: <PackageCheck className="h-3.5 w-3.5" />, scope, onRun: rows => void act('mark_delivered', eligible(rows, 'mark_delivered')) })
@@ -297,14 +303,13 @@ export default function OrdersQueue({
         })}
       </div>
 
-      {bucket === 'rtd' && channel === 'ajio' && (
-        <p className="text-xs text-foreground-muted">Select up to {MANIFEST_MAX} packets and create a manifest, then hand the packets and the manifest to AJIO&apos;s courier.</p>
+      {byFile && bucket !== 'shipped' && bucket !== 'closed' && (
+        <p className="text-xs text-foreground-muted">AJIO has no seller API: do each step on AJIO Seller Central, then record it here.</p>
       )}
       {bucket === 'rtd' && channel === 'flipkart' && (
-        <p className="text-xs text-foreground-muted">Create the manifest for today&apos;s ready-to-dispatch shipments, then hand the packets and the manifest to Flipkart&apos;s courier.</p>
+        <p className="text-xs text-foreground-muted">The Flipkart manifest covers every shipment waiting for handover at your location. Hand the packets and the manifest to Flipkart&apos;s courier.</p>
       )}
-      {bucket === 'to_pack' && channel === 'ajio' && <p className="text-xs text-foreground-muted">Mark orders packed first: AJIO raises its purchase order then, and we invoice AJIO for it.</p>}
-      {bucket === 'to_pack' && channel === 'flipkart' && <p className="text-xs text-foreground-muted">Mark shipments packed first: Flipkart then generates the label and invoice (Label download), and the shipment can be marked ready to dispatch.</p>}
+      {bucket === 'to_pack' && channel === 'flipkart' && <p className="text-xs text-foreground-muted">Pack first: Flipkart then makes the label and invoice, which can take up to 30 minutes. Download both, then mark ready to dispatch.</p>}
 
       <DataTable<QueueOrderRow>
         rows={rows}
@@ -327,11 +332,12 @@ export default function OrdersQueue({
             {!all && channel !== 'amazon' && <ExportButton exportKey={`${channel}.orders`} query={`q=${encodeURIComponent(search)}`} filters={{ buckets: [bucket] }} />}
           </>
         }
-        empty={{ title: bucket === 'new' ? `No new ${name} orders` : 'Nothing here', body: bucket === 'new' ? (all ? 'Orders from every connected marketplace appear here.' : `Orders ${name} pushes appear here to accept.`) : undefined }}
+        empty={{ title: bucket === 'new' ? `No new ${name} orders` : 'Nothing here', body: bucket !== 'new' ? undefined : all ? 'Orders from every connected marketplace appear here.' : byFile ? 'Import AJIO’s order report under Import reports; new orders appear here.' : `Orders ${name} pushes appear here to accept.` }}
       />
 
       <RejectDialog
         name={name}
+        byFile={byFile}
         orders={rejecting}
         busy={busy?.startsWith('reject:') ?? false}
         onClose={() => setRejecting(null)}
@@ -344,7 +350,7 @@ export default function OrdersQueue({
   )
 }
 
-function RejectDialog({ name, orders, busy, onClose, onReject }: { name: string; orders: QueueOrderRow[] | null; busy: boolean; onClose: () => void; onReject: (reason: string) => void }) {
+function RejectDialog({ name, byFile, orders, busy, onClose, onReject }: { name: string; byFile: boolean; orders: QueueOrderRow[] | null; busy: boolean; onClose: () => void; onReject: (reason: string) => void }) {
   const [preset, setPreset] = useState(REASONS[0])
   const [detail, setDetail] = useState('')
   useEffect(() => {
@@ -360,7 +366,7 @@ function RejectDialog({ name, orders, busy, onClose, onReject }: { name: string;
       open={!!orders}
       onClose={onClose}
       title={n === 1 ? `Reject ${name} order ${orders![0].external_order_id}` : `Reject ${n} ${name} orders`}
-      description={`${name} cancels the order${n === 1 ? '' : 's'} and stock held for ${n === 1 ? 'it' : 'them'} comes back.`}
+      description={`${byFile ? `Cancel on AJIO Seller Central too: this only records it. The order${n === 1 ? ' is' : 's are'} cancelled here` : `${name} cancels the order${n === 1 ? '' : 's'}`} and stock held for ${n === 1 ? 'it' : 'them'} comes back.`}
       footer={
         <>
           <button type="button" className={btnGhost} onClick={onClose}>

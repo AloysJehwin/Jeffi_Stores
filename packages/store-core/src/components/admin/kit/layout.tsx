@@ -21,7 +21,7 @@ export interface PageHeaderProps {
 
 export function BackLink({ href, label }: { href: string; label: string }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-1 text-xs text-foreground-muted hover:text-foreground transition-colors">
+    <Link href={href} className="relative hit-44 inline-flex items-center gap-1 text-xs text-foreground-muted hover:text-foreground transition-colors">
       <ChevronLeft className="w-3.5 h-3.5" />
       {label}
     </Link>
@@ -94,7 +94,7 @@ export function Card({ title, hint, action, children, flush }: { title?: ReactNo
   return (
     <section className="min-w-0 rounded-xl border border-border-default bg-surface-elevated">
       {(title || action) && (
-        <div className={`flex flex-wrap items-center justify-between gap-3 ${flush ? 'px-5 pt-4 pb-3' : 'px-5 pt-5 pb-3'}`}>
+        <div className={`flex flex-wrap items-center justify-between gap-3 ${flush ? 'px-4 pt-4 pb-3 sm:px-5' : 'px-4 pt-4 pb-3 sm:px-5 sm:pt-5'}`}>
           <div className="min-w-0">
             {title && <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{title}</h2>}
             {hint && <p className="mt-0.5 text-xs text-foreground-muted">{hint}</p>}
@@ -102,7 +102,7 @@ export function Card({ title, hint, action, children, flush }: { title?: ReactNo
           {action}
         </div>
       )}
-      <div className={flush ? '' : `px-5 pb-5 ${title || action ? '' : 'pt-5'}`}>{children}</div>
+      <div className={flush ? '' : `px-4 pb-4 sm:px-5 sm:pb-5 ${title || action ? '' : 'pt-4 sm:pt-5'}`}>{children}</div>
     </section>
   )
 }

@@ -53,7 +53,7 @@ export default function WalletBadge({
     <Link
       href="/admin/wallet"
       title={low ? 'Shipping wallet is below its minimum — top up' : 'Shipping wallet balance'}
-      className={`hidden sm:inline-flex items-center gap-1.5 h-7 whitespace-nowrap px-2.5 rounded-full text-xs font-semibold transition-colors ${
+      className={`inline-flex items-center gap-1.5 h-7 whitespace-nowrap px-2.5 rounded-full text-xs font-semibold transition-colors ${
         low
           ? 'bg-amber-400/90 text-amber-950 hover:bg-amber-300'
           : 'bg-white/15 text-white hover:bg-white/25'

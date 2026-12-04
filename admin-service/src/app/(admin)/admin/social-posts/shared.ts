@@ -37,6 +37,16 @@ export const TITLE_PLATFORMS: Platform[] = ['youtube', 'pinterest']
 
 export const label = (p: string) => PLATFORM_LABEL[p as Platform] ?? p
 
+export const NETWORK_LABEL: Record<string, string> = {
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  gbp: 'Business Profile',
+  youtube: 'YouTube',
+  pinterest: 'Pinterest',
+  linkedin: 'LinkedIn',
+  x: 'X',
+}
+
 export interface NetworkInfo {
   network: string
   label: string
@@ -48,7 +58,6 @@ export interface NetworkInfo {
   /** A manual connection carries the store's own app for refreshes. */
   ownApp: boolean
   configured: boolean
-  missing: string[]
   redirectUri: string | null
   limits: { caption: number; title?: number; hashtags?: number }
   requires: { image?: boolean; video?: boolean }

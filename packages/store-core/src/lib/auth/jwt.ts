@@ -74,6 +74,8 @@ export interface AdminJWTPayload {
   email?: string
   role: string
   scopes: string[]
+  /** A review sign-in (admin-review.ts). */
+  review?: boolean
   sid?: string
   sessionId?: string
   deadlineAt?: string
@@ -100,6 +102,7 @@ export async function verifyToken(
     role: s.role || '',
     scopes: s.scopes,
     lockedScopes: s.lockedScopes,
+    ...(s.review ? { review: true } : {}),
     authCertCN: s.certCN || undefined,
     sid: s.sid,
     sessionId: s.sessionId,

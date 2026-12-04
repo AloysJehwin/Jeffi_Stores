@@ -108,7 +108,7 @@ export function Badge({ children, tone = 'muted' }: { children: React.ReactNode;
 
 export function Banner({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   return (
-    <div className={`rounded-lg border px-4 py-3 text-sm flex items-start gap-2 ${ok ? 'border-green-500/40 bg-green-500/5' : 'border-red-500/40 bg-red-500/5'}`}>
+    <div className={`rounded-xl border px-4 py-3 text-sm flex items-start gap-2 ${ok ? 'border-green-500/40 bg-green-500/5' : 'border-red-500/40 bg-red-500/5'}`}>
       {ok ? <CheckCircle2 className="w-4 h-4 mt-0.5 text-green-600 shrink-0" /> : <AlertCircle className="w-4 h-4 mt-0.5 text-red-500 shrink-0" />}
       <div className="min-w-0">{children}</div>
     </div>
@@ -196,7 +196,7 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
 }
 
 export const tabCls = (active: boolean) =>
-  `inline-flex items-center gap-1.5 px-3 py-2 text-sm whitespace-nowrap -mb-px border-b-2 shrink-0 transition-colors ${
+  `inline-flex items-center gap-1.5 px-3 py-2 max-md:py-3 text-sm whitespace-nowrap -mb-px border-b-2 shrink-0 transition-colors ${
     active ? 'border-accent-500 text-foreground font-medium' : 'border-transparent text-foreground-muted hover:text-foreground'
   }`
 
@@ -338,7 +338,7 @@ export function Table<T>({ rows, cols, rowKey, empty, pageSize = EMBEDDED_PAGE_S
                     else setSortKey(null)
                   }}
                 >
-                  <span className="inline-flex items-center gap-1">
+                  <span className={`inline-flex items-center gap-1 ${c.num ? 'flex-row-reverse' : ''}`}>
                     {c.label}
                     {c.sort && <SortArrow state={sortKey === c.key ? (desc ? 'desc' : 'asc') : null} />}
                   </span>

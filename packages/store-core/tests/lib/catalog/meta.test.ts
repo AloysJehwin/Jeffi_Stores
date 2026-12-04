@@ -212,7 +212,7 @@ describe('findMetaConfig / getMetaConfig', () => {
   it('getMetaConfig throws when none; own vs platform message', async () => {
     vi.mocked(getIntegrationCredential).mockResolvedValue(null as any)
     await expect(getMetaConfig('t1', 'own')).rejects.toThrow(/own Meta app is not set up/)
-    await expect(getMetaConfig(null)).rejects.toThrow(/set META_APP_ID/)
+    await expect(getMetaConfig(null)).rejects.toThrow(/Meta not configured/)
   })
 })
 

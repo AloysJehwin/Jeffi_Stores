@@ -130,31 +130,12 @@ describe('GET /api/cron/outreach-triggers', () => {
     expect((await (await call()).json()).errors).toEqual(['Cart nudge: trigger poll failed'])
   })
 
-  it('also starts the store-event workflows and reports them', async () => {
-    vi.mocked(startEventTriggeredRuns).mockResolvedValueOnce({ workflows: 1, candidates: 4, started: 3, skipped: 1 })
-    const res = await call()
-    expect(res.status).toBe(200)
-    expect((await res.json()).workflows).toEqual({ workflows: 1, candidates: 4, started: 3, skipped: 1 })
-  })
-
-  it('a failing workflow poll never costs the agents their jobs', async () => {
-    h.agents.mockResolvedValue([agent()])
-    h.find.mockResolvedValue([cand('o-1')])
-    vi.mocked(startEventTriggeredRuns).mockRejectedValueOnce(new Error('poll down'))
+  it('no longer touches the workflow engine or executions (the worker does)', async () => {
     const body = await (await call()).json()
-    expect(body.created).toBe(1)
-    expect(body.errors).toEqual(['workflows: poll down'])
-  })
-
-  it('starts the due executions and reports them; a failure there is isolated', async () => {
-    vi.mocked(startDueExecutions).mockResolvedValueOnce({ picked: 2, started: 80, skipped: 3, completed: 1, failed: 0 })
-    expect((await (await call()).json()).executions).toEqual({ picked: 2, started: 80, skipped: 3, completed: 1, failed: 0 })
-    h.agents.mockResolvedValue([agent()])
-    h.find.mockResolvedValue([cand('o-1')])
-    vi.mocked(startDueExecutions).mockRejectedValueOnce(new Error('db down'))
-    const body = await (await call()).json()
-    expect(body.created).toBe(1)
-    expect(body.errors).toEqual(['executions: db down'])
+    expect(body).not.toHaveProperty('workflows')
+    expect(body).not.toHaveProperty('executions')
+    expect(startEventTriggeredRuns).not.toHaveBeenCalled()
+    expect(startDueExecutions).not.toHaveBeenCalled()
   })
 
   it('also starts the store-owner event workflows with the tick time and reports them', async () => {
@@ -165,14 +146,12 @@ describe('GET /api/cron/outreach-triggers', () => {
     expect(startOwnerEventRuns).toHaveBeenCalledWith(expect.any(Date))
   })
 
-  it('a failing owner poll never costs the agents or the other workflows their turn', async () => {
+  it('a failing owner poll never costs the agents their turn', async () => {
     h.agents.mockResolvedValue([agent()])
     h.find.mockResolvedValue([cand('o-1')])
     vi.mocked(startOwnerEventRuns).mockRejectedValueOnce(new Error('owner db down'))
     const body = await (await call()).json()
     expect(body.created).toBe(1)
     expect(body.errors).toEqual(['owners: owner db down'])
-    expect(startDueExecutions).toHaveBeenCalled()
-    expect(startEventTriggeredRuns).toHaveBeenCalled()
   })
 })

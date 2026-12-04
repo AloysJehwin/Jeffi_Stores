@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -6,6 +7,7 @@ vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenant: vi.fn() }))
 vi.mock('@/lib/catalog/brand', () => ({
   currentAdminBaseUrlAsync: vi.fn(async () => 'https://admin-acme.jeffistores.in'),
   currentAdminBaseUrl: () => 'https://admin.jeffistores.in',
+  platformAdminUrl: () => 'https://admin.jeffistores.in',
   platformOAuthBaseUrl: () => 'https://admin.jeffistores.in',
 }))
 vi.mock('@/lib/tenant-registry', () => ({
@@ -36,10 +38,12 @@ vi.mock('@/lib/catalog/meta', () => {
 
 import { GET as amazonConnect } from '@admin/app/api/(admin)/admin/integrations/amazon/connect/route'
 import { GET as amazonCallback } from '@admin/app/api/(admin)/admin/integrations/amazon/callback/route'
+import { GET as amazonLogin } from '@admin/app/api/(admin)/admin/integrations/amazon/login/route'
 import { GET as googleConnect } from '@admin/app/api/(admin)/admin/integrations/google/connect/route'
 import { GET as googleCallback } from '@admin/app/api/(admin)/admin/integrations/google/callback/route'
 import { GET as metaConnect } from '@admin/app/api/(admin)/admin/social/connect/[provider]/route'
 import { GET as metaCallback } from '@admin/app/api/(admin)/admin/social/callback/route'
+import { GET as sheetsCallback } from '@admin/app/api/(admin)/admin/data-source/google/callback/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
 import {
@@ -82,23 +86,12 @@ beforeEach(() => {
 })
 
 describe('Amazon SP-API connect', () => {
-  it('sends the seller to Seller Central India with the SP app id, platform redirect URI and a signed tenant state', async () => {
+  it('hands over to the platform Log-in URI with a signed tenant state', async () => {
     const res = await amazonConnect(get('https://admin-acme.jeffistores.in/api/admin/integrations/amazon/connect'))
     const url = location(res)
-    expect(url.origin + url.pathname).toBe('https://sellercentral.amazon.in/apps/authorize/consent')
-    expect(url.searchParams.get('application_id')).toBe('amzn1.sp.solution.app')
-    expect(url.searchParams.get('redirect_uri')).toBe(
-      'https://admin.jeffistores.in/api/admin/integrations/amazon/callback'
-    )
-    expect(url.searchParams.get('version')).toBeNull()
+    expect(url.origin + url.pathname).toBe('https://admin.jeffistores.in/api/admin/integrations/amazon/login')
     const state = JSON.parse(Buffer.from(url.searchParams.get('state')!.split('.')[0], 'base64url').toString())
     expect(state).toMatchObject({ tenantId: 't-acme', provider: 'amazon_seller' })
-  })
-
-  it('adds version=beta for a draft app', async () => {
-    process.env.AMAZON_SP_APP_DRAFT = 'true'
-    const res = await amazonConnect(get('https://x/api/admin/integrations/amazon/connect'))
-    expect(location(res).searchParams.get('version')).toBe('beta')
   })
 
   it('returns the admin to the Amazon console with not_configured when the platform app is missing', async () => {
@@ -112,6 +105,47 @@ describe('Amazon SP-API connect', () => {
   it('refuses without an admin session', async () => {
     vi.mocked(requireAdminScope).mockResolvedValue(NextResponse.json({ error: 'no' }, { status: 401 }))
     expect((await amazonConnect(get('https://x/api/admin/integrations/amazon/connect'))).status).toBe(401)
+  })
+})
+
+describe('Amazon SP-API Log-in URI', () => {
+  const login = (q: string, cookie?: string) =>
+    new NextRequest(`https://admin.jeffistores.in/api/admin/integrations/amazon/login?${q}`, cookie ? { headers: { cookie } } : undefined)
+  const signed = () => signAdminState({ tenantId: 't-acme', provider: 'amazon_seller', nonce: 'n' })
+
+  it('opens Seller Central consent with the SP app id and remembers the state', async () => {
+    const state = signed()
+    const res = await amazonLogin(login(`state=${state}`))
+    const url = location(res)
+    expect(url.origin + url.pathname).toBe('https://sellercentral.amazon.in/apps/authorize/consent')
+    expect(url.searchParams.get('application_id')).toBe('amzn1.sp.solution.app')
+    expect(url.searchParams.get('state')).toBe(state)
+    expect(url.searchParams.get('version')).toBeNull()
+    expect(res.headers.get('referrer-policy')).toBe('no-referrer')
+    expect(res.headers.get('set-cookie')).toContain('amz_oauth_state=')
+  })
+
+  it('adds version=beta for a draft app', async () => {
+    process.env.AMAZON_SP_APP_DRAFT = 'true'
+    expect(location(await amazonLogin(login(`state=${signed()}`))).searchParams.get('version')).toBe('beta')
+  })
+
+  it('sends the seller back to amazon_callback_uri with the state and redirect URI', async () => {
+    const state = signed()
+    const q = `amazon_callback_uri=${encodeURIComponent('https://sellercentral.amazon.in/apps/authorize/confirm/x')}&amazon_state=as1&selling_partner_id=A1`
+    const url = location(await amazonLogin(login(q, `amz_oauth_state=${state}`)))
+    expect(url.origin + url.pathname).toBe('https://sellercentral.amazon.in/apps/authorize/confirm/x')
+    expect(url.searchParams.get('amazon_state')).toBe('as1')
+    expect(url.searchParams.get('state')).toBe(state)
+    expect(url.searchParams.get('redirect_uri')).toBe('https://admin.jeffistores.in/api/admin/integrations/amazon/callback')
+  })
+
+  it('follows amazon_callback_uri only to Seller Central, and only with a signed state', async () => {
+    const evil = `amazon_callback_uri=${encodeURIComponent('https://evil.example/x')}&amazon_state=as1`
+    expect((await amazonLogin(login(evil, `amz_oauth_state=${signed()}`))).status).toBe(400)
+    const ok = `amazon_callback_uri=${encodeURIComponent('https://sellercentral.amazon.in/x')}&amazon_state=as1`
+    expect((await amazonLogin(login(ok))).status).toBe(400)
+    expect((await amazonLogin(login('state=forged.sig'))).status).toBe(400)
   })
 })
 
@@ -173,6 +207,30 @@ describe('Amazon SP-API callback', () => {
     const back = await landing(await amazonCallback(cb(`state=${state}&error=access_denied`)))
     expect(back.host).toBe('admin-acme.jeffistores.in')
     expect(back.searchParams.get('error')).toBe('access_denied')
+  })
+})
+
+describe('Google Sheets data-source callback', () => {
+  const PLATFORM = '00000000-0000-0000-0000-000000000000'
+  const sheets = async (tenantId: string, returnBase: string) => {
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ refresh_token: 'rt', access_token: 'at' }) })
+    const state = signAdminState({ tenantId, provider: 'google_sheets', nonce: 'n', returnBase })
+    return landing(await sheetsCallback(get(`https://admin.jeffistores.in/api/admin/data-source/google/callback?code=c&state=${state}`)))
+  }
+
+  it('returns the flagship admin to admin.jeffistores.in, not admin-platform', async () => {
+    const back = await sheets(PLATFORM, 'https://admin.jeffistores.in')
+    expect(back.toString()).toBe('https://admin.jeffistores.in/data-source?tab=google_sheet&connected=google_sheets')
+    expect(vi.mocked(saveIntegrationCredential).mock.calls[0][0].tenantId).toBe(PLATFORM)
+  })
+
+  it('returns a store admin to admin-<slug>.jeffistores.in', async () => {
+    const back = await sheets('t-acme', 'https://admin-acme.jeffistores.in')
+    expect(back.toString()).toBe('https://admin-acme.jeffistores.in/data-source?tab=google_sheet&connected=google_sheets')
+  })
+
+  it("ignores a return base that is not the state tenant's admin", async () => {
+    expect((await sheets('t-acme', 'https://admin-evil.jeffistores.in')).origin).toBe('https://admin-acme.jeffistores.in')
   })
 })
 

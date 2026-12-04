@@ -23,6 +23,8 @@ ALTER TABLE ONLY public.workflows ADD CONSTRAINT workflows_audience_check CHECK 
 ALTER TABLE ONLY public.workflows ADD CONSTRAINT workflows_outreach_audience_check CHECK (((scope <> 'outreach'::text) OR (audience IS NOT NULL)));
 ALTER TABLE ONLY public.workflow_versions ADD CONSTRAINT workflow_versions_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.workflow_versions ADD CONSTRAINT workflow_versions_workflow_version_key UNIQUE (workflow_id, version);
+-- WP1.5: versions
+ALTER TABLE ONLY public.workflows ADD CONSTRAINT workflows_draft_rev_check CHECK ((draft_rev >= 0));
 ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_subject_type_check CHECK ((subject_type = ANY (ARRAY['contact'::text, 'customer'::text, 'order'::text, 'product'::text, 'store'::text, 'none'::text])));
 ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_subject_id_check CHECK (((subject_type = 'none'::text) = (subject_id IS NULL)));
@@ -41,6 +43,7 @@ ALTER TABLE ONLY public.workflow_run_logs ADD CONSTRAINT workflow_run_logs_level
 ALTER TABLE ONLY public.workflow_settings ADD CONSTRAINT workflow_settings_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.workflow_settings ADD CONSTRAINT workflow_settings_singleton_check CHECK ((id = 'global'::text));
 ALTER TABLE ONLY public.workflow_settings ADD CONSTRAINT workflow_settings_retention_check CHECK (((retention_days >= 1) AND (retention_days <= 3650)));
-ALTER TABLE ONLY public.workflow_secrets ADD CONSTRAINT workflow_secrets_pkey PRIMARY KEY (id);
-ALTER TABLE ONLY public.workflow_secrets ADD CONSTRAINT workflow_secrets_name_key UNIQUE (name);
-ALTER TABLE ONLY public.workflow_secrets ADD CONSTRAINT workflow_secrets_name_check CHECK ((name ~ '^[A-Z][A-Z0-9_]{0,63}$'::text));
+
+-- WP1.3: event inbox
+ALTER TABLE ONLY public.workflow_events ADD CONSTRAINT workflow_events_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.workflow_events ADD CONSTRAINT workflow_events_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'delivered'::text, 'unmatched'::text, 'expired'::text])));

@@ -7,7 +7,7 @@ import { restoreOrderStock } from '@/lib/orders/order-stock'
 import { amazonOrdersMode, fetchAmazonOrderEvents } from '@/lib/marketplace/amazon'
 import { processEvents, recordEvents, retryPendingEvents } from '@/lib/marketplace/ingest'
 
-// Amazon orders into Orders (SP-API Orders v0, polled). importAmazonOrders feeds the shared marketplace
+// Amazon orders into Orders (SP-API Orders, polled). importAmazonOrders feeds the shared marketplace
 // pipeline (lib/marketplace): each Amazon order becomes one order with source 'amazon' and number
 // AMZ-<amazon id>, an order imported before the pipeline is adopted with its stock state carried over,
 // and merchant-fulfilled stock moves once each way (FBA never touches it). Off until the owner
@@ -224,7 +224,7 @@ export async function importAmazonOrders(now = new Date()): Promise<RunResult> {
       `SELECT GREATEST((SELECT max(event_at) FROM marketplace_orders WHERE channel = 'amazon'), (SELECT max(last_update_date) FROM amazon_orders)) AS max`
     )
     const since = new Date(last?.max ? new Date(last.max).getTime() - IMPORT_OVERLAP_MS : now.getTime() - FIRST_IMPORT_DAYS * 86_400_000)
-    // Amazon rejects LastUpdatedAfter within 2 minutes of now.
+    // Amazon rejects a last-updated-after within 2 minutes of now.
     const capped = new Date(Math.min(since.getTime(), now.getTime() - 3 * 60_000))
     let events: Awaited<ReturnType<typeof fetchAmazonOrderEvents>>['events'] = []
     let fetchError: string | undefined

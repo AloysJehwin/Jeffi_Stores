@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { currentAdminBaseUrlAsync } from '@/lib/catalog/brand'
 import { signAdminState } from '@/lib/shared/oauth-state'
+import { adminReturnBase } from '@/lib/integrations/oauth'
 import { credentialOwnerId } from '@/lib/integrations/owner'
 import { NETWORK_APP_FAMILY, resolveOAuthApp } from '@/lib/integrations/own-apps'
 import { NETWORKS, providerFor, type Network } from '@/lib/social/providers'
@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic'
 export async function GET(request: NextRequest, { params }: { params: Promise<{ network: string }> }) {
   const admin = await requireAdminScope(request, 'social:write')
   if (admin instanceof NextResponse) return admin
-  const base = await currentAdminBaseUrlAsync()
+  const base = await adminReturnBase(request)
   const back = `${base}/social-posts?tab=accounts`
   const network = (await params).network as Network
   const oauth = (NETWORKS as readonly string[]).includes(network) ? providerFor(network).oauth : undefined

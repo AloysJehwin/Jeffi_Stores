@@ -1,5 +1,6 @@
 import type { AttentionItem } from '@/lib/overview/attention'
 import { previousPeriod, type Bucket, type Period } from '@/lib/overview/period'
+import { MARKETPLACE_LABELS } from '@/lib/marketplace/sources'
 
 // Shared SQL pieces for the orders and fulfilment overviews, plus the Orders overview helpers.
 
@@ -82,7 +83,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   offline: 'Offline',
   business: 'Business',
   cash_sale: 'Cash sale',
-  amazon: 'Amazon',
+  ...MARKETPLACE_LABELS,
 }
 
 export const PIPELINE: { status: string; label: string }[] = [

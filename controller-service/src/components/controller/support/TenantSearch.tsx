@@ -94,11 +94,11 @@ export default function TenantSearch({ onPick, placeholder = 'Search stores by n
                 className={`w-full text-left px-3 py-2 ${i === active ? 'bg-surface-secondary' : ''}`}
               >
                 <span className="flex items-center gap-2">
-                  <span className="truncate text-sm font-medium text-foreground">{t.name}</span>
+                  <span title={t.name} className="truncate text-sm font-medium text-foreground">{t.name}</span>
                   <span className="shrink-0 text-[11px] text-foreground-muted">{t.slug}</span>
                   <span className="ml-auto shrink-0 rounded bg-surface-secondary px-1.5 py-0.5 text-[10px] text-foreground-muted">{t.status}</span>
                 </span>
-                {t.ownerEmail && <span className="block truncate text-xs text-foreground-muted">{t.ownerEmail}</span>}
+                {t.ownerEmail && <span title={t.ownerEmail} className="block truncate text-xs text-foreground-muted">{t.ownerEmail}</span>}
               </button>
             </li>
           ))}

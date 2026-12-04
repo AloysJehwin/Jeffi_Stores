@@ -14,7 +14,7 @@ const ANY_CHANNEL = messageLogEntity()
 // Outbound SMS / WhatsApp log. `channel` query param scopes to 'sms' or 'whatsapp'.
 // OTP codes are redacted before they are stored.
 export async function GET(request: NextRequest) {
-  const admin = await requireAdminScope(request, null)
+  const admin = await requireAdminScope(request, 'audit:read')
   if (admin instanceof NextResponse) return admin
 
   const url = new URL(request.url)

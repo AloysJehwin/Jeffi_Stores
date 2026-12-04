@@ -5,8 +5,8 @@ import { apiServices, instanceStateLabel, isDeployed, plannedPlacement, type Det
 
 function Tile({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="rounded-lg border border-border-default bg-surface-elevated px-3 py-2.5 min-w-0">
-      <p className="text-[11px] uppercase tracking-wide text-foreground-muted font-medium truncate">{label}</p>
+    <div className="rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5 min-w-0">
+      <p className="text-[11px] uppercase tracking-wide text-foreground-muted font-medium truncate" title={label}>{label}</p>
       <div className="mt-1 text-base sm:text-lg font-bold text-foreground tabular-nums leading-tight break-words">{value}</div>
       {sub && <p className="text-[11px] text-foreground-muted mt-0.5 break-words">{sub}</p>}
     </div>

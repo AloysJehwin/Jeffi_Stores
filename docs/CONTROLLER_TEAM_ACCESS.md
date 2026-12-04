@@ -75,10 +75,10 @@ demoted from the panel.
 | --- | --- |
 | administrator | Everything, including approving cloud access |
 | manager | Everything except approving cloud access; manages the roles below |
-| developer | Infrastructure and instances (read), stores (read) |
+| developer | Infrastructure and instances (read), stores (read), dev credentials (read and write) |
 | finance | Billing and pricing (read and write), stores (read) |
 | support | Support tool (read and write), stores (read) |
-| viewer | Read only (not the team or the audit) |
+| viewer | Read only (not the team, the audit or dev credentials) |
 
 That table is the built-in preset (`ROLE_SCOPES` in `roles.ts`). Every member also sees their own profile. Pages map to
 areas in `PAGE_AREAS`, APIs in `apiArea()`; unknown paths need `platform:*` (administrator and manager by default).
@@ -186,6 +186,12 @@ Design: `docs/plans/TEAM_ACCESS_PROVISIONING_PLAN.md`. Code: `controller-service
   (`TEAM_GITHUB_REPO_APP_ID`, `TEAM_GITHUB_REPO_PRIVATE_KEY`) installed on that repo only with Administration: write.
   On a personal-account repo every collaborator gets write. It never removes a collaborator it didn't add, nor the
   owner.
+
+## Dev credentials
+
+Local development secrets are brokered by the controller: `scripts/team-env.mjs` signs a terminal in and starts
+commands with the credentials in memory only. Role `devcreds` scope, page `/team/dev-credentials`, off until
+`TEAM_DEV_CREDENTIALS=on`. See [TEAM_DEV_CREDENTIALS.md](TEAM_DEV_CREDENTIALS.md).
 
 ## Controller certificates
 

@@ -25,7 +25,7 @@ type Method = 'google' | 'manual' | 'own' | 'manager' | 'create' | 'platform'
 
 const OWN_EMPTY = { developerToken: '', clientId: '', clientSecret: '', refreshToken: '', customerId: '', loginCustomerId: '' }
 
-/** Env/setup state shown when the platform side is not ready. */
+/** Shown when the platform side is not ready. */
 export function NotConfigured({ status }: { status: AdsConnectionStatus }) {
   return (
     <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-5 space-y-3">
@@ -33,17 +33,6 @@ export function NotConfigured({ status }: { status: AdsConnectionStatus }) {
         <AlertCircle className="w-5 h-5" />
         <h2 className="font-semibold">Google Ads is not configured on this platform</h2>
       </div>
-      <ul className="text-sm text-foreground-secondary space-y-1 break-words">
-        <li>
-          Developer token (GOOGLE_ADS_DEVELOPER_TOKEN): {status.env.developerToken ? 'set' : <b>missing</b>}
-        </li>
-        <li>Google OAuth client (GOOGLE_OAUTH_CLIENT_ID / _SECRET): {status.env.oauthClient ? 'set' : <b>missing</b>}</li>
-        <li>
-          Platform manager account (GOOGLE_ADS_LOGIN_CUSTOMER_ID, optional):{' '}
-          {status.env.managerId ? formatCid(status.env.managerId) : 'not set'}
-          {status.env.managerId && !status.env.managerRefreshToken ? ' (GOOGLE_ADS_MANAGER_REFRESH_TOKEN missing)' : ''}
-        </li>
-      </ul>
       <p className="text-xs text-foreground-muted">
         Redirect URI on the Google OAuth client (the same one Merchant Center uses): <code className="break-all">{status.oauth.redirectUri}</code>
       </p>
@@ -125,8 +114,8 @@ export default function ConnectPanel({
     { id: 'google', label: 'Sign in with Google', show: true },
     { id: 'manual', label: 'Enter manually', show: true },
     { id: 'own', label: 'Your own API credentials', show: true },
-    { id: 'manager', label: 'Managed by the platform', show: !!status.env.managerId && status.env.managerRefreshToken },
-    { id: 'create', label: 'Create a new account', show: !!status.env.managerId && status.env.managerRefreshToken },
+    { id: 'manager', label: 'Managed by the platform', show: !!status.env.managerId },
+    { id: 'create', label: 'Create a new account', show: !!status.env.managerId },
     { id: 'platform', label: 'Platform service account', show: status.flagship },
   ]
 
@@ -159,8 +148,8 @@ export default function ConnectPanel({
               </a>
               {!status.oauth.enabled && (
                 <p className="text-xs text-foreground-muted">
-                  Sign-in needs {status.oauth.missing.join(', ')} on the platform, with redirect URI{' '}
-                  <code className="break-all">{status.oauth.redirectUri}</code>.
+                  Sign-in is not set up on this platform. Redirect URI:{' '}
+                  <code className="break-all">{status.oauth.redirectUri}</code>
                 </p>
               )}
             </>
@@ -375,9 +364,9 @@ export default function ConnectPanel({
               Standard (or Read only) access. Add it on the manager account instead if one manages the store.
             </li>
             <li>
-              Set GOOGLE_ADS_CUSTOMER_ID to the account&apos;s customer id
-              {status.env.platformCustomerId ? ` (now ${formatCid(status.env.platformCustomerId)})` : ' (not set)'}, and
-              GOOGLE_ADS_LOGIN_CUSTOMER_ID to the manager id when going through one.
+              The platform operator sets that account&apos;s customer id
+              {status.env.platformCustomerId ? ` (now ${formatCid(status.env.platformCustomerId)})` : ' (not set)'}, and the
+              manager account id when going through one.
             </li>
           </ol>
           <p className="text-xs text-foreground-muted">

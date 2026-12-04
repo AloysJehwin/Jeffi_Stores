@@ -84,17 +84,18 @@ describe('processEvent', () => {
     const r = await processEvent('e1')
     expect(r.outcome).toBe('retry')
     expect(upsert).not.toHaveBeenCalled()
-    expect(lastUpdate()[1]).toEqual(['e1', 'pending', expect.stringContaining('field mapping'), 6 * 3600_000])
+    expect(lastUpdate()[1]).toEqual(['e1', 'pending', expect.stringContaining('do not recognise'), 6 * 3600_000])
   })
 
   it('splits a parked raw body through the live adapter and runs its events', async () => {
-    const body = { orders: [{ orderReleaseId: 'MO-7', orderStatus: 'ACCEPTED', orderLines: [{ orderLineId: 'L1', sellerSkuCode: 'TEE-RED-M', sellingPrice: 499 }] }] }
-    db.queryOne.mockResolvedValueOnce(claimed({ source: 'push', event_type: 'raw', payload: body })).mockResolvedValueOnce(claimed({ id: 'e2', source: 'push', event_type: 'order.accepted', payload: body.orders[0] }))
+    const order = { sellerOrderId: 'MO-7', status: 'PACKED', orderLineEntries: [{ orderLineId: 'L1', sku: 'TEE-RED-M', quantity: 1, lineFinalAmount: 499 }] }
+    const body = { myntra: { kind: 'order.create', sellerOrderId: 'MO-7', body: order } }
+    db.queryOne.mockResolvedValueOnce(claimed({ source: 'push', event_type: 'raw', payload: body })).mockResolvedValueOnce(claimed({ id: 'e2', source: 'push', event_type: 'myntra.order.create', payload: body.myntra }))
     vi.mocked(resolveMarketplaceCreds).mockResolvedValue({ mode: 'live', fields: {} })
     db.query.mockResolvedValueOnce({ rows: [{ id: 'e2' }] })
     upsert.mockResolvedValueOnce({ marketplaceOrderId: 'mo7', orderNumber: 'MYN-MO-7' } as any)
     expect(await processEvent('e1')).toEqual({ outcome: 'done' })
-    expect(JSON.parse((db.query.mock.calls[0] as any[])[1][1])[0]).toMatchObject({ order_id: 'MO-7' })
+    expect(JSON.parse((db.query.mock.calls[0] as any[])[1][1])[0]).toMatchObject({ order_id: 'MO-7', type: 'myntra.order.create' })
     expect(upsert.mock.calls[0][0]).toMatchObject({ channel: 'myntra', externalOrderId: 'MO-7', status: 'accepted' })
   })
 

@@ -1,9 +1,9 @@
 import { NextRequest } from 'next/server'
-import { currentAdminBaseUrl, platformOAuthBaseUrl } from '@/lib/catalog/brand'
-import { saveIntegrationCredential, getIntegrationCredential, getTenant } from '@/lib/tenant-registry'
+import { platformOAuthBaseUrl } from '@/lib/catalog/brand'
+import { saveIntegrationCredential, getIntegrationCredential } from '@/lib/tenant-registry'
 import { encryptToken, decryptToken } from '@/lib/crypto/token-cipher'
-import { verifyAdminState, returnToAdmin, safeReturnBase } from '@/lib/shared/oauth-state'
-import { tenantAdminUrl } from '@/lib/integrations/oauth'
+import { verifyAdminState, returnToAdmin } from '@/lib/shared/oauth-state'
+import { tenantAdminBase } from '@/lib/integrations/oauth'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,29 +13,24 @@ export const dynamic = 'force-dynamic'
 // spreadsheet id under provider 'google_sheets' keyed to state.tenantId.
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams
-  // Google returns to the fixed platform OAuth host with no tenant in context, so this default
-  // resolves to the platform admin. The verified state carries the tenant's own admin URL; we
-  // switch backTo over to it as soon as state is verified so the user lands on their own admin.
-  let backTo = `${currentAdminBaseUrl()}/data-source`
+  const rawState = params.get('state')
+  const verified = rawState ? verifyAdminState(rawState) : null
+  // Google Workspace sign-ins (Drive page) share this registered redirect URI.
+  if (verified?.provider === 'google_workspace') {
+    const { workspaceCallback } = await import('@/lib/google-workspace/oauth')
+    return workspaceCallback(params, verified)
+  }
+  const state = verified?.provider === 'google_sheets' ? verified : null
+  // Google returns to the fixed platform OAuth host with no tenant in context; the verified state
+  // says whose admin to go back to (a cancel included), the platform admin without one.
+  const backTo = `${await tenantAdminBase(state)}/data-source`
 
   const err = params.get('error')
   if (err) return returnToAdmin(`${backTo}?tab=google_sheet&connected=0&error=${encodeURIComponent(err)}`)
 
   const code = params.get('code')
-  const rawState = params.get('state')
   if (!code || !rawState) return returnToAdmin(`${backTo}?tab=google_sheet&connected=0&error=missing_params`)
-
-  const state = verifyAdminState(rawState)
-  if (!state || state.provider !== 'google_sheets') {
-    return returnToAdmin(`${backTo}?tab=google_sheet&connected=0&error=bad_state`)
-  }
-  // Trust returnBase only when it matches the admin host the verified tenant actually resolves to,
-  // so a tampered or stale state can never redirect to another tenant's admin.
-  const tenant = await getTenant(state.tenantId)
-  if (tenant?.slug) {
-    const expected = tenantAdminUrl(tenant.slug)
-    backTo = `${safeReturnBase(state.returnBase, expected) ?? expected}/data-source`
-  }
+  if (!state) return returnToAdmin(`${backTo}?tab=google_sheet&connected=0&error=bad_state`)
 
   try {
     const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID

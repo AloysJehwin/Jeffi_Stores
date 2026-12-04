@@ -1,7 +1,7 @@
 import { db } from '../db.js'
 import { decryptToken } from '../cipher.js'
 
-// A store's own sender (DLT header / WhatsApp number) and provider credentials from the control plane's
+// A store's own sender (DLT header / WhatsApp number) from the control plane's
 // tenant_messaging_senders (written by the flagship admin through lib/messaging/tenant-senders.ts), one row per
 // (tenant, channel, audience). The Twilio / AWS providers take it as an override; a missing audience falls back to
 // the customer row, and with no row at all the platform env sends, exactly as before.
@@ -13,7 +13,7 @@ export type SenderAudience = 'customer' | 'admin' | 'ecom'
 export interface SenderOverride {
   /** The number / DLT header to send from. */
   sender: string
-  /** Decrypted credential blob (keys per provider, see docs/plans/UPI_AND_MESSAGING_ADDON.md §2.1). */
+  /** Decrypted config: non-secret ids; a Meta number also holds the store's own token. */
   config: Record<string, string>
 }
 
@@ -27,6 +27,8 @@ export interface TenantSender extends SenderOverride {
 }
 
 const TTL_MS = 30_000
+/** Twilio / AWS account keys: always the platform's, from env. Ignored when an older row still holds them. */
+const ACCOUNT_KEYS = ['account_sid', 'auth_token', 'api_key_sid', 'api_key_secret', 'access_key_id', 'secret_access_key']
 const cache = new Map<string, { at: number; sender: TenantSender | null }>()
 
 export function invalidateTenantSenders(tenantId?: string) {
@@ -62,6 +64,7 @@ export async function tenantSender(tenantId: string, channel: SenderChannel, aud
     } catch (e: any) {
       throw new SenderError(`This store's ${channel} sender credentials cannot be read (${e?.message ?? e})`)
     }
+    if (row.provider !== 'meta') for (const k of ACCOUNT_KEYS) delete config[k]
     const a = row.audience === 'admin' || row.audience === 'ecom' ? row.audience : 'customer'
     sender = { tenantId, channel, provider: row.provider, sender: row.sender, config, audience: a }
   }

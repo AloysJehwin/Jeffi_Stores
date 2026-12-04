@@ -272,7 +272,7 @@ export function ShippingView({ d, onChanged }: { d: any; onChanged: () => void }
                   <input className={inputCls} type="number" min={0} value={r[k]} disabled={!canEdit} onChange={num(i, k)} />
                 </label>
               ))}
-              <label className="text-xs flex items-center gap-1">
+              <label className="flex h-control items-center gap-1 text-xs">
                 <input type="checkbox" checked={r.active} disabled={!canEdit} onChange={e => setRows(x => x.map((y, j) => (j === i ? { ...y, active: e.target.checked } : y)))} /> On
               </label>
             </div>
@@ -311,9 +311,7 @@ export function ShippingView({ d, onChanged }: { d: any; onChanged: () => void }
                       key: 'del',
                       label: '',
                       render: (p: any) => (
-                        <button type="button" aria-label="Delete policy" className="text-red-500" onClick={() => setPending({ action: 'returns.delete', name: p.name })}>
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <IconButton icon={Trash2} label="Delete policy" variant="danger" size="sm" onClick={() => setPending({ action: 'returns.delete', name: p.name })} />
                       ),
                     },
                   ]
@@ -335,7 +333,7 @@ export function ShippingView({ d, onChanged }: { d: any; onChanged: () => void }
               Returns page URL
               <input className={inputCls} value={policy.uri} onChange={e => setPolicy(p => ({ ...p, uri: e.target.value }))} placeholder="https://yourstore.in/returns" />
             </label>
-            <label className="text-xs flex items-center gap-1">
+            <label className="flex h-control items-center gap-1 text-xs">
               <input type="checkbox" checked={policy.freeReturns} onChange={e => setPolicy(p => ({ ...p, freeReturns: e.target.checked }))} /> Free returns
             </label>
             <div className="col-span-full flex justify-end">

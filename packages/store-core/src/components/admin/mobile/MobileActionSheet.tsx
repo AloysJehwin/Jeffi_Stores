@@ -48,19 +48,19 @@ export default function MobileActionSheet({ open, onClose, title, actions }: Mob
             onClick={onClose}
           />
           <motion.div
-            className="relative m-2 mb-3"
+            className="relative m-2 mb-[max(0.75rem,env(safe-area-inset-bottom))] flex max-h-[calc(100dvh-1.5rem)] flex-col"
             initial={prefersReduced ? false : { y: '110%' }}
             animate={{ y: 0 }}
             exit={prefersReduced ? { opacity: 0 } : { y: '110%' }}
             transition={prefersReduced ? { duration: 0.15 } : { duration: 0.26, ease: [0.32, 0.72, 0, 1] }}
           >
-            <div className="rounded-2xl bg-surface-elevated border border-border-default shadow-2xl overflow-hidden">
+            <div className="flex min-h-0 flex-col rounded-2xl bg-surface-elevated border border-border-default shadow-2xl overflow-hidden">
               {title && (
                 <div className="px-4 py-2.5 text-center text-xs font-medium text-foreground-muted border-b border-border-default">
                   {title}
                 </div>
               )}
-              <div className="divide-y divide-border-default">
+              <div className="min-h-0 overflow-y-auto overscroll-contain divide-y divide-border-default">
                 {actions.map(action => (
                   <button
                     key={action.key}
@@ -77,7 +77,7 @@ export default function MobileActionSheet({ open, onClose, title, actions }: Mob
                     }`}
                   >
                     {action.icon && <span className="flex-shrink-0 w-5 h-5 flex items-center justify-center">{action.icon}</span>}
-                    <span className="truncate">{action.label}</span>
+                    <span className="truncate" title={action.label}>{action.label}</span>
                   </button>
                 ))}
               </div>
@@ -85,7 +85,7 @@ export default function MobileActionSheet({ open, onClose, title, actions }: Mob
             <button
               type="button"
               onClick={onClose}
-              className="mt-2 w-full rounded-2xl bg-surface-elevated border border-border-default shadow-lg px-4 py-3.5 text-sm font-semibold text-foreground hover:bg-surface-secondary transition-colors"
+              className="mt-2 w-full shrink-0 rounded-2xl bg-surface-elevated border border-border-default shadow-lg px-4 py-3.5 text-sm font-semibold text-foreground hover:bg-surface-secondary transition-colors"
             >
               Cancel
             </button>

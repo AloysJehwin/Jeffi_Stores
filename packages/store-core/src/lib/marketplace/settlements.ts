@@ -3,7 +3,7 @@ import { queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { readSetting, writeSettings } from '@/lib/google-ads/notify'
 import type { MarketplaceAdapter, SettlementRow } from './adapter'
 import { cellText, parseAmount, parseDate, suggestColumns, type SheetData } from './sheet'
-import { CHANNEL_LABEL, type MarketplaceChannel } from './types'
+import { CHANNEL_LABEL, type MarketplaceChannel, type OrderChannel } from './types'
 
 // Settlement reports (uploaded until the marketplaces offer an API): a saved column mapping turns
 // each report row into a settlement line, lines are grouped into payouts by settlement reference
@@ -236,7 +236,7 @@ export interface ImportOutcome {
 
 /** Writes the payouts and their lines (replacing lines of a payout imported before). */
 export async function importSettlementLines(
-  channel: MarketplaceChannel,
+  channel: OrderChannel,
   lines: SettlementRow[],
   meta: { fileName?: string | null; source: 'upload' | 'api' }
 ): Promise<ImportOutcome> {
@@ -325,7 +325,8 @@ export interface Receivable {
 const RECEIVABLE_SQL = `
   WITH d AS (
     SELECT mo.id, mo.external_order_id, COALESCE(mo.order_total, 0) AS total, COALESCE(o.delivered_at, mo.event_at, mo.updated_at) AS delivered_at, o.order_number,
-           EXISTS (SELECT 1 FROM marketplace_settlement_lines sl WHERE sl.marketplace_order_id = mo.id) AS settled
+           -- A fee or penalty alone does not pay for the sale.
+           EXISTS (SELECT 1 FROM marketplace_settlement_lines sl WHERE sl.marketplace_order_id = mo.id AND (sl.line_type = 'sale' OR sl.net_amount > 0)) AS settled
       FROM marketplace_orders mo LEFT JOIN orders o ON o.id = mo.order_id
      WHERE mo.channel = $1 AND mo.status = 'delivered'
   )`

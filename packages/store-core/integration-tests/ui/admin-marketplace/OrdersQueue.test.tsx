@@ -86,10 +86,12 @@ describe('OrdersQueue', () => {
     await screen.findByText('MYN-1')
     fireEvent.click(screen.getByRole('tab', { name: /To pack/ }))
     await waitFor(() => expect(callsTo(f, CONSOLE).at(-1)![0]).toContain('bucket=to_pack'))
-    expect(screen.getByText(/Mark orders packed first/)).toBeInTheDocument()
+    expect(screen.getByText(/do each step on AJIO Seller Central/)).toBeInTheDocument()
     expect(await screen.findByText('Dispatch by')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Download label' })).toBeNull()
     fireEvent.click(screen.getByRole('tab', { name: /Ready to dispatch/ }))
-    expect(await screen.findByText(/create a manifest, then hand the packets/)).toBeInTheDocument()
+    await waitFor(() => expect(callsTo(f, CONSOLE).at(-1)![0]).toContain('bucket=rtd'))
+    expect(screen.queryByRole('button', { name: /Create manifest/ })).toBeNull()
   })
 
   it('searches after a short debounce', async () => {

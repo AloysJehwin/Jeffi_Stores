@@ -131,7 +131,7 @@ export async function listConnections(tenantId: string | null) {
   return NETWORKS.map(network => {
     const p = providerFor(network)
     const row = rows.find(a => a.provider === network)
-    const missing = network === 'facebook' || network === 'instagram' ? meta.missing : (p.oauth?.env ?? []).filter(k => !process.env[k])
+    const platformReady = network === 'facebook' || network === 'instagram' ? meta.enabled : (p.oauth?.env ?? []).every(k => !!process.env[k])
     const isMeta = network === 'facebook' || network === 'instagram'
     const platformEnv = !tenantId && !row && isMeta && !!process.env.META_JEFFI_PAGE_TOKEN
     const info = row && !isMeta ? connectionInfo(row) : null
@@ -146,8 +146,7 @@ export async function listConnections(tenantId: string | null) {
       via: info?.via ?? null,
       ownApp: info?.ownApp ?? false,
       ownAppSaved,
-      configured: missing.length === 0 || ownAppSaved || (family ? !!portalDefault.get(family) : false),
-      missing,
+      configured: platformReady || ownAppSaved || (family ? !!portalDefault.get(family) : false),
       redirectUri: network === 'facebook' || network === 'instagram' ? meta.redirectUri : socialRedirectUri(),
       limits: p.limits,
       requires: p.requires,

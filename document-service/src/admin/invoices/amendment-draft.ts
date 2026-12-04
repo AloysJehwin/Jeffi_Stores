@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
+import { marketplaceRefusal } from '../../lib/marketplace-guard'
 import { queryOne, withTransaction } from '@jeffi/tenancy'
 import { acquireLock, isDraftLockError, lockNewDraft } from '../../lib/draft-locks'
 
@@ -19,6 +20,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     )
     if (!original)
       return NextResponse.json({ error: 'Invoice not found or not eligible for amendment' }, { status: 404 })
+    const refused = marketplaceRefusal(original.source)
+    if (refused) return NextResponse.json({ error: refused }, { status: 409 })
 
     if (!original.invoice_number) {
       return NextResponse.json(

@@ -83,7 +83,7 @@ export default function ExecutionDetail({ executionId, onClose, onChanged }: { e
             <Badge tone={EXEC_STATUS_TONE[e.status]}>{EXEC_STATUS_LABEL[e.status]}</Badge>
             <IconButton icon={RefreshCw} label="Refresh execution" onClick={load} />
             {canWrite && open && (confirming ? (
-              <button type="button" className={`${btnGhost} !h-7 text-xs`} disabled={busy} onClick={cancel}>
+              <button type="button" className={btnGhost} disabled={busy} onClick={cancel}>
                 Confirm cancel
               </button>
             ) : (

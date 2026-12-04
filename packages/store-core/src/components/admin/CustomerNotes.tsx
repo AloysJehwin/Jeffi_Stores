@@ -6,6 +6,10 @@ import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { NOTE_TAGS, type CustomerNote } from '@/lib/shared/customer-notes-shared'
 import NoteAttachments from './NoteAttachments'
+import IconButton from '@/components/ui/IconButton'
+import { ACTION_ICONS } from '@/components/admin/action-icons'
+import { badgeCls } from '@/components/admin/kit/tones'
+import { EyeOff, ListPlus, Share2 } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
 
 interface CustomerNotesProps {
@@ -186,7 +190,7 @@ export default function CustomerNotes({
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <label className="text-xs text-foreground-secondary cursor-pointer">
-              <span className="px-3 py-1.5 rounded-lg border border-border-secondary bg-surface hover:bg-surface-secondary inline-block">
+              <span className="px-3 h-control rounded-lg border border-border-secondary bg-surface hover:bg-surface-secondary inline-flex items-center">
                 Attach photos / audio
               </span>
               <input
@@ -239,12 +243,12 @@ export default function CustomerNotes({
                       </span>
                     ))}
                     {n.source === 'staff_form' && (
-                      <span className="px-2 py-0.5 rounded-full text-[11px] bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
+                      <span className={badgeCls('blue')}>
                         staff form
                       </span>
                     )}
                     {n.sharedWithCustomer && (
-                      <span className="px-2 py-0.5 rounded-full text-[11px] bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300">
+                      <span className={badgeCls('green')}>
                         shared with customer
                       </span>
                     )}
@@ -252,36 +256,29 @@ export default function CustomerNotes({
                       <span className="text-[11px] text-foreground-muted font-mono">Order {n.orderNumber}</span>
                     )}
                     {n.returnRequestId && (
-                      <span className="px-2 py-0.5 rounded-full text-[11px] bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+                      <span className={badgeCls('amber')}>
                         return
                       </span>
                     )}
                   </div>
                 </div>
                 {canWrite && (
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
+                  <div className="flex items-center gap-1 shrink-0">
+                    <IconButton
+                      icon={n.sharedWithCustomer ? EyeOff : Share2}
+                      label={n.sharedWithCustomer ? 'Unshare' : 'Share'}
+                      size="sm"
                       onClick={() => toggleShare(n)}
-                      className="text-[11px] text-accent-600 hover:underline"
-                    >
-                      {n.sharedWithCustomer ? 'Unshare' : 'Share'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => createTask(n)}
-                      className="text-[11px] text-accent-600 hover:underline"
-                    >
-                      Task
-                    </button>
-                    <button
-                      type="button"
+                    />
+                    <IconButton icon={ListPlus} label="Task" size="sm" onClick={() => createTask(n)} />
+                    <IconButton
+                      icon={ACTION_ICONS.delete.icon}
+                      label="Delete"
+                      variant="danger"
+                      size="sm"
                       onClick={() => remove(n.id)}
                       disabled={busy}
-                      className="text-[11px] text-red-600 hover:underline disabled:opacity-50"
-                    >
-                      Delete
-                    </button>
+                    />
                   </div>
                 )}
               </div>

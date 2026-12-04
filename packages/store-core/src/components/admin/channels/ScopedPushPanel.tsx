@@ -63,7 +63,7 @@ function categoryOptions(cats: Category[]): Option<string>[] {
 
 const DRY_COLS: Col<DryRunRow>[] = [
   { key: 'sku', label: 'SKU', sort: r => r.sku, render: r => <span className="font-mono text-xs">{r.sku}</span> },
-  { key: 'name', label: 'Product', sort: r => r.name, render: r => <span className="block max-w-xs truncate">{r.name}</span> },
+  { key: 'name', label: 'Product', sort: r => r.name, render: r => <span className="block max-w-xs truncate" title={r.name}>{r.name}</span> },
   { key: 'brand', label: 'Brand', sort: r => r.brand, render: r => r.brand || '-' },
   { key: 'match', label: 'Match', render: r => (r.strategy === 'offer-only' ? `Existing ASIN ${r.asin ?? ''}` : 'New listing') },
   {
@@ -76,7 +76,7 @@ const DRY_COLS: Col<DryRunRow>[] = [
       ) : (
         <span className="inline-flex items-center gap-2">
           <StatusBadge status="no" map={{ no: { label: r.postable === null ? 'Unknown' : 'Blocked', tone: r.postable === null ? 'muted' : 'red' } }} />
-          {r.blockReason && <span className="block max-w-xs truncate text-xs text-foreground-secondary">{r.blockReason}</span>}
+          {r.blockReason && <span className="block max-w-xs truncate text-xs text-foreground-secondary" title={r.blockReason}>{r.blockReason}</span>}
         </span>
       ),
   },

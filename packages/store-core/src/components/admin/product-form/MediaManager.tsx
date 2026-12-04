@@ -662,7 +662,7 @@ export default function MediaManager({
                       }
                       className="absolute right-1 top-1"
                     />
-                    <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-black/50 px-1 py-0.5 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                    <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-black/50 px-1 py-0.5 text-white opacity-0 max-md:opacity-100 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                       <button type="button" title="Move earlier" disabled={readOnly || idx === 0} onClick={() => reorder(m.id, idx - 1)}>
                         <ArrowLeft className="h-3.5 w-3.5" />
                       </button>
@@ -750,9 +750,9 @@ function ScopeButton({
       type="button"
       onClick={onClick}
       aria-current={active ? 'true' : undefined}
-      className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left ${nested ? 'pl-6 text-xs' : ''} ${active ? 'bg-accent-500/10 text-accent-700 font-medium' : 'text-foreground hover:bg-surface-secondary'}`}
+      className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left ${nested ? 'pl-6 text-xs' : ''} ${active ? 'bg-accent-500/10 text-accent-700 dark:text-accent-400 font-medium' : 'text-foreground hover:bg-surface-secondary'}`}
     >
-      <span className="min-w-0 truncate">{label}</span>
+      <span className="min-w-0 truncate" title={label}>{label}</span>
       <span className="shrink-0 text-[11px] text-foreground-muted">{own ? count : 'inherits'}</span>
     </button>
   )
@@ -822,7 +822,7 @@ function CopyDialog({
           </button>
           <button
             type="button"
-            className={`${btn} bg-accent-500 text-white border-accent-500 hover:bg-accent-600`}
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-accent-500 bg-accent-500 text-xs font-medium text-white hover:bg-accent-600 disabled:opacity-50"
             disabled={picked.size === 0}
             onClick={() => onCopy(all.filter(x => picked.has(x.key)).map(x => x.scope))}
           >
@@ -937,7 +937,7 @@ function ItemEditor({
           </div>
         )}
         {(m.kind === 'model_3d' || m.kind === 'video' || m.kind === 'audio') && (
-          <label className={btn}>
+          <label className={`${btn} mr-2`}>
             {m.thumbnail_url ? 'Replace poster' : 'Add poster image'}
             <input
               type="file"

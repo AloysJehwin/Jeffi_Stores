@@ -128,7 +128,7 @@ export function PipelineView({ tenantId }: { tenantId: string }) {
                     className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm ${on ? 'bg-surface-secondary text-foreground font-medium' : 'text-foreground hover:bg-surface-secondary'}`}
                   >
                     <Icon className={`w-4 h-4 shrink-0 ${cls}`} />
-                    <span className="min-w-0 flex-1 truncate">{j.label}</span>
+                    <span className="min-w-0 flex-1 truncate" title={j.label}>{j.label}</span>
                     {j.durationMs != null && <span className="shrink-0 text-[11px] tabular-nums text-foreground-muted">{fmtDuration(j.durationMs)}</span>}
                   </button>
                 )
@@ -137,7 +137,7 @@ export function PipelineView({ tenantId }: { tenantId: string }) {
             {shown && (
               <section className="min-w-0 rounded-xl border border-border-default bg-surface-elevated overflow-hidden">
                 <div className="flex items-center gap-3 px-5 py-3.5 border-b border-border-default">
-                  <h2 className="min-w-0 flex-1 truncate font-semibold text-foreground text-sm">{shown.label}</h2>
+                  <h2 className="min-w-0 flex-1 truncate font-semibold text-foreground text-sm" title={shown.label}>{shown.label}</h2>
                   <StatusBadge status={shown.status} map={PIPELINE_STATUS} />
                 </div>
                 <ol className="space-y-0.5 p-3">

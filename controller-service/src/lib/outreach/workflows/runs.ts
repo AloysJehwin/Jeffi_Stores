@@ -176,7 +176,9 @@ export type StartRunResult = { run: WorkflowRunRow } | { skipped: string }
  * also works on a published workflow that is not active, and only for the program's test numbers.
  */
 export async function startRun(input: StartRunInput): Promise<StartRunResult> {
-  if (input.subject.type !== 'contact' || !input.subject.id) return { skipped: 'unsupported_subject' }
+  // A contact run is about one contact; a 'none' run (schedules, webhooks without a phone) has no subject at all.
+  const none = input.subject.type === 'none'
+  if (!none && (input.subject.type !== 'contact' || !input.subject.id)) return { skipped: 'unsupported_subject' }
   const wf = await getWorkflowRow(input.workflowId)
   if (!wf || wf.scope !== 'outreach') return { skipped: 'not_found' }
   const test = input.source === 'test'
@@ -184,11 +186,11 @@ export async function startRun(input: StartRunInput): Promise<StartRunResult> {
   if (!test && !input.executionId && !input.parentRunId && wf.status !== 'active') return { skipped: 'not_active' }
   const version = await getVersion(input.versionId ?? wf.current_version_id)
   if (!version || (input.versionId && version.workflow_id !== wf.id)) return { skipped: 'not_published' }
-  const contact = await getContact(input.subject.id)
-  if (!contact) return { skipped: 'no_contact' }
-  if (wf.audience && (contact.kind ?? 'lead') !== wf.audience) return { skipped: 'wrong_audience' }
-  if (await stopped(contact)) return { skipped: 'opted_out' }
-  if (test) {
+  const contact = none ? null : await getContact(input.subject.id!)
+  if (!none && !contact) return { skipped: 'no_contact' }
+  if (contact && wf.audience && (contact.kind ?? 'lead') !== wf.audience) return { skipped: 'wrong_audience' }
+  if (contact && (await stopped(contact))) return { skipped: 'opted_out' }
+  if (contact && test) {
     const state = await getProgramState(settingsProgram(contact)).catch(() => null)
     if (!(state?.test_numbers ?? []).includes(contact.phone)) return { skipped: 'not_test_number' }
   }
@@ -199,12 +201,12 @@ export async function startRun(input: StartRunInput): Promise<StartRunResult> {
   const context = { trigger: { kind: trigger.type, data: input.triggerData ?? {} }, vars: input.context?.vars ?? {}, nodes: input.context?.nodes ?? {} }
   const r = await outreachPool().query(
     `INSERT INTO workflow_runs (workflow_id, version_id, subject_type, subject_id, current_node_id, context, source, source_ref, execution_id, is_test, parent_run_id)
-     VALUES ($1, $2, 'contact', $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT DO NOTHING RETURNING *`,
-    [wf.id, version.id, contact.id, start, JSON.stringify(context), input.source, input.sourceRef ?? null, input.executionId ?? null, !!input.isTest, input.parentRunId ?? null]
+     VALUES ($1, $2, CASE WHEN $3::text IS NULL THEN 'none' ELSE 'contact' END, $3::text, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT DO NOTHING RETURNING *`,
+    [wf.id, version.id, contact?.id ?? null, start, JSON.stringify(context), input.source, input.sourceRef ?? null, input.executionId ?? null, !!input.isTest, input.parentRunId ?? null]
   )
   if (!r.rows[0]) return { skipped: input.sourceRef ? 'duplicate_or_open' : 'already_running' }
   const run = toRun(r.rows[0])
-  await recordEvent(contact.id, 'workflow_run_started', { actor: `workflow:${wf.id}`, data: { runId: run.id, workflowId: wf.id, source: input.source } }).catch(() => {})
+  if (contact) await recordEvent(contact.id, 'workflow_run_started', { actor: `workflow:${wf.id}`, data: { runId: run.id, workflowId: wf.id, source: input.source } }).catch(() => {})
   const { logRunEvent } = await import('./run-log')
   await logRunEvent(run.id, wf.id, {
     kind: 'run',

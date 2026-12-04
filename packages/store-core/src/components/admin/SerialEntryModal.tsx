@@ -262,8 +262,8 @@ export function SerialPicker({
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-2">
-        <p className="text-sm font-semibold text-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <p className="min-w-0 break-words text-sm font-semibold text-foreground">
           {item.product_name}
           {item.variant_name ? ` / ${item.variant_name}` : ''}
         </p>
@@ -469,17 +469,17 @@ export default function SerialEntryModal({ items, onConfirm, onCancel }: Props) 
   }
 
   return (
-    <div className="fixed inset-0 z-[500] flex items-center justify-center bg-black/50">
+    <div className="fixed inset-0 z-[500] flex items-center justify-center bg-black/50 p-4">
       <div className="bg-surface-elevated rounded-xl shadow-xl border border-border-default w-full max-w-lg max-h-[90vh] flex flex-col">
-        <div className="px-6 py-4 border-b border-border-default flex items-center justify-between">
-          <div>
+        <div className="px-4 sm:px-6 py-4 border-b border-border-default flex items-center justify-between gap-3">
+          <div className="min-w-0">
             <h2 className="text-lg font-bold text-foreground">Select Serial Numbers</h2>
             <p className="text-sm text-foreground-muted mt-0.5">
               Serials grouped by batch — top{' '}
               {(itemsNeedingEntry[0] ? serialsNeeded(itemsNeedingEntry[0]) : undefined) ?? 'N'} pre-selected
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setScanEnabled(v => !v)}
@@ -513,7 +513,7 @@ export default function SerialEntryModal({ items, onConfirm, onCancel }: Props) 
           </div>
         </div>
 
-        <div className="overflow-y-auto flex-1 px-6 py-4 space-y-6">
+        <div className="overflow-y-auto flex-1 px-4 sm:px-6 py-4 space-y-6">
           {itemsNeedingEntry.map(item => (
             <SerialPicker
               key={item.order_item_id}
@@ -525,7 +525,7 @@ export default function SerialEntryModal({ items, onConfirm, onCancel }: Props) 
           ))}
         </div>
 
-        <div className="px-6 py-4 border-t border-border-default flex justify-end gap-3">
+        <div className="px-4 sm:px-6 py-4 border-t border-border-default flex flex-wrap justify-end gap-3">
           <button
             onClick={onCancel}
             className="px-4 h-control whitespace-nowrap text-sm font-medium text-foreground border border-border-default rounded-lg hover:bg-surface transition-colors"

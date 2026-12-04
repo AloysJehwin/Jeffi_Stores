@@ -3,6 +3,7 @@ import { isFulfilledStatus } from '../../lib/fulfilled-status'
 import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
+import { marketplaceRefusal } from '../../lib/marketplace-guard'
 import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
 import { deductOrderStock, InsufficientStockError } from '../../lib/inventory-deduct'
 import { getFeatureFlags } from '../../lib/site-controls'
@@ -42,6 +43,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       [id]
     )
     if (!order) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
+    const refused = marketplaceRefusal(order.source)
+    if (refused) return NextResponse.json({ error: refused }, { status: 409 })
     if (order.draft_of_id)
       return NextResponse.json({ error: 'This is an amendment draft — publish the amendment instead' }, { status: 400 })
     const allowedStatuses = ['draft', 'confirmed', 'delivered', 'granted', 'processing']

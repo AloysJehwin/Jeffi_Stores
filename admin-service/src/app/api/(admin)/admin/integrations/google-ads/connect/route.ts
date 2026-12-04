@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { currentAdminBaseUrlAsync } from '@/lib/catalog/brand'
 import { signAdminState } from '@/lib/shared/oauth-state'
-import { oauthProviderInfo, oauthRedirectUri } from '@/lib/integrations/oauth'
+import { adminReturnBase, oauthProviderInfo, oauthRedirectUri } from '@/lib/integrations/oauth'
 import { PLATFORM_APP_ENV, resolveOAuthApp } from '@/lib/integrations/own-apps'
 import { adsTenantKey, readAdsConfig, GOOGLE_ADS_SCOPE } from '@/lib/google-ads/credentials'
 import { DATA_MANAGER_SCOPE } from '@/lib/google-ads/conversions/data-manager'
@@ -18,7 +17,8 @@ export async function GET(request: NextRequest) {
   const admin = await requireAdminScope(request, 'google_ads:write')
   if (admin instanceof NextResponse) return admin
 
-  const back = `${await currentAdminBaseUrlAsync()}/google-ads`
+  const base = await adminReturnBase(request)
+  const back = `${base}/google-ads`
   const tenantKey = await adsTenantKey()
   // The store's own developer token stands in for a platform one.
   const own = process.env.GOOGLE_ADS_DEVELOPER_TOKEN ? null : await readAdsConfig(tenantKey).catch(() => null)
@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
     tenantId: tenantKey,
     provider: 'google_ads',
     nonce: crypto.randomBytes(8).toString('hex'),
-    returnBase: await currentAdminBaseUrlAsync(),
+    returnBase: base,
     app: r.source,
     ...(request.nextUrl.searchParams.get('reconnect') === '1' ? { keepAccount: true } : {}),
   })

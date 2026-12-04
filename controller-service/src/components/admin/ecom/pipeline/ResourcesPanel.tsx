@@ -18,7 +18,7 @@ export function ResourcesPanel({
   return (
     <section className="min-w-0 rounded-xl border border-border-default bg-surface-elevated overflow-hidden">
       <div className="px-4 sm:px-5 py-3.5 border-b border-border-default">
-        <h2 className="font-semibold text-foreground text-sm">Created resources</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Created resources</h2>
       </div>
       <div className="p-4 sm:p-5">
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4">

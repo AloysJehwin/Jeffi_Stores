@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { platformOAuthBaseUrl, currentAdminBaseUrlAsync } from '@/lib/catalog/brand'
+import { platformOAuthBaseUrl } from '@/lib/catalog/brand'
 import { signAdminState } from '@/lib/shared/oauth-state'
 import { extractSpreadsheetId } from '@/lib/import/google-sync'
 import { resolveImportTenantId } from '@/lib/import/jobs'
+import { adminReturnBase } from '@/lib/integrations/oauth'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
     tenantId,
     provider: 'google_sheets',
     nonce: crypto.randomBytes(8).toString('hex'),
-    returnBase: await currentAdminBaseUrlAsync(),
+    returnBase: await adminReturnBase(request),
     ...(spreadsheetId ? { spreadsheetId } : {}),
   })
 

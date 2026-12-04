@@ -6,6 +6,7 @@ import { credentialOwnerId } from '@/lib/integrations/owner'
 import { oauthRedirectUri } from '@/lib/integrations/oauth'
 import { SOCIAL_CALLBACK_PATH } from '@/lib/social/oauth'
 import { platformOAuthBaseUrl } from '@/lib/catalog/brand'
+import { amazonLoginUri } from '@/lib/amazon/authorize'
 import { readJson } from '@/lib/channels/route'
 import { deleteOwnApp, isOwnAppFamily, OWN_APP_LABEL, platformApp, platformDefaultApp, readOwnApp, saveOwnApp, type OwnAppFamily } from '@/lib/integrations/own-apps'
 import { isPlatformOwner } from '@/lib/integrations/owner'
@@ -20,6 +21,7 @@ const WRITE_SCOPES: Record<OwnAppFamily, string[]> = {
   google: ['merchant_sync:write', 'google_ads:write', 'social:write'],
   amazon_seller: ['amazon:write'],
   amazon_ads: ['amazon_ads:write'],
+  flipkart: ['flipkart:write'],
   pinterest: ['social:write'],
   linkedin: ['social:write'],
   x: ['social:write'],
@@ -35,6 +37,8 @@ function redirectUris(family: OwnAppFamily): string[] {
       return [oauthRedirectUri('amazon_seller')]
     case 'amazon_ads':
       return [oauthRedirectUri('amazon_ads')]
+    case 'flipkart':
+      return [oauthRedirectUri('flipkart_seller')]
     default:
       return [social]
   }
@@ -65,6 +69,8 @@ export async function GET(request: NextRequest, { params }: Ctx) {
     platformReady: isPlatformOwner(g.tenantId) ? !!platformApp(g.family) : !!(await platformDefaultApp(g.family)),
     isPlatform: isPlatformOwner(g.tenantId),
     redirectUris: redirectUris(g.family),
+    // SP-API apps also register a Log-in URI, which Amazon calls during sign-in.
+    loginUri: g.family === 'amazon_seller' ? amazonLoginUri() : null,
   })
 }
 

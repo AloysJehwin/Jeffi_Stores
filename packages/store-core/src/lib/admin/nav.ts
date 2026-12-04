@@ -9,7 +9,6 @@ export interface AdminNavLink {
   group?: string
   bottom?: boolean
   exactMatch?: boolean
-  mobileOnly?: boolean
   ownerOnly?: boolean
   matchPaths?: string[]
   /** The role would see it, but the store's plan doesn't include it: shown with a lock (AdminLayout sets it). */
@@ -57,7 +56,6 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/delhivery', label: 'Pickup requests', scope: 'delhivery:read', group: 'Orders & fulfilment' },
   { href: '/admin/packing-slips', label: 'Packing slips', scope: 'packing_slips:read', group: 'Orders & fulfilment' },
   { href: '/admin/labels', label: 'Labels', scope: 'labels:read', group: 'Orders & fulfilment' },
-  { href: '/admin/scan', label: 'QuickScan', scope: 'quick_scan:read', group: 'Orders & fulfilment', mobileOnly: true },
   { href: '/admin/products', label: 'Products', scope: 'products:read', group: 'Catalog' },
   { href: '/admin/categories', label: 'Categories', scope: 'categories:read', group: 'Catalog' },
   { href: '/admin/brands', label: 'Brands', scope: 'brands:read', group: 'Catalog' },
@@ -85,12 +83,12 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/review-forms', label: 'Review forms', scope: 'review_forms:read', group: 'Marketing' },
   { href: '/admin/social-posts', label: 'Social posts', scope: 'social:read', group: 'Marketing' },
   { href: '/admin/google-ads', label: 'Google Ads', scope: 'google_ads:read', group: 'Advertising' },
+  { href: '/admin/merchant', label: 'Google Merchant', scope: 'merchant_sync:read', group: 'Advertising' },
   { href: '/admin/meta-ads', label: 'Meta Ads', scope: 'meta_ads:read', group: 'Advertising' },
   { href: '/admin/amazon-ads', label: 'Amazon Ads', scope: 'amazon_ads:read', group: 'Advertising' },
   { href: '/admin/flipkart-ads', label: 'Flipkart Ads', scope: 'flipkart_ads:read', group: 'Advertising' },
   { href: '/admin/myntra-ads', label: 'Myntra Ads', scope: 'myntra_ads:read', group: 'Advertising' },
   { href: '/admin/ajio-ads', label: 'AJIO Ads', scope: 'ajio_ads:read', group: 'Advertising' },
-  { href: '/admin/merchant', label: 'Google Merchant', scope: 'merchant_sync:read', group: 'Sales channels' },
   { href: '/admin/amazon', label: 'Amazon', scope: 'amazon:read', group: 'Sales channels' },
   { href: '/admin/flipkart', label: 'Flipkart', scope: 'flipkart:read', group: 'Sales channels' },
   { href: '/admin/myntra', label: 'Myntra', scope: 'myntra:read', group: 'Sales channels' },

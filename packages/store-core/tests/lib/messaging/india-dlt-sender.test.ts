@@ -44,8 +44,10 @@ describe('India DLT sender form validation', () => {
     expect(SenderPutSchema.safeParse({ provider: 'aws', sender: 'MY SHOP', config: platformCfg }).success).toBe(false)
     expect(SenderPutSchema.safeParse({ provider: 'aws', sender: 'MYSHOP', config: { ...platformCfg, dlt_entity_id: 'abc' } }).success).toBe(false)
     expect(FlagshipSenderPutSchema.safeParse({ provider: 'aws', sender: 'JEFFIS', config: platformCfg }).success).toBe(true)
-    // the keyed AWS form still needs its keys
-    expect(SenderPutSchema.safeParse({ provider: 'aws', sender: '+91x', config: { region: 'ap-south-1' } }).success).toBe(false)
+    // no form takes account keys
+    expect(SenderPutSchema.safeParse({ provider: 'aws', sender: '+91x', config: { region: 'ap-south-1' } }).success).toBe(true)
+    expect(SenderPutSchema.safeParse({ provider: 'aws', sender: '+91x', config: { region: 'ap-south-1', secret_access_key: 's' } }).success).toBe(false)
+    expect(SenderPutSchema.safeParse({ provider: 'twilio', sender: '+91x', config: { account_sid: 'AC1', auth_token: 't' } }).success).toBe(false)
   })
 
   it('marker helpers', () => {
@@ -86,7 +88,7 @@ describe('saveTenantSender: India DLT', () => {
 
   it('is SMS only and takes no AWS keys', async () => {
     await expect(saveTenantSender({ tenantId: T, channel: 'whatsapp', provider: 'aws', sender: 'JEFFIS', config: platformCfg })).rejects.toThrow(/only for India SMS/)
-    await expect(saveTenantSender({ tenantId: T, channel: 'sms', provider: 'aws', sender: 'JEFFIS', config: { ...platformCfg, access_key_id: 'AK' } })).rejects.toThrow(/Do not enter AWS keys/)
+    await expect(saveTenantSender({ tenantId: T, channel: 'sms', provider: 'aws', sender: 'JEFFIS', config: { ...platformCfg, access_key_id: 'AK' } })).rejects.toThrow(/Do not enter Twilio or AWS keys/)
     expect(query).not.toHaveBeenCalled()
   })
 })

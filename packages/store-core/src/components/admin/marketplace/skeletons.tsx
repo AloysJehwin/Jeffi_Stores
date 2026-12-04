@@ -9,7 +9,7 @@ type AdsChannel = 'myntra_ads' | 'ajio_ads' | 'flipkart_ads'
 
 export const MARKETPLACE_INFO: Record<Channel, { title: string; description: string }> = {
   myntra: { title: 'Myntra', description: 'Orders pushed by Myntra, listings, stock, returns and settlements' },
-  ajio: { title: 'AJIO', description: 'Orders pushed by AJIO, purchase orders, listings, stock, returns and settlements' },
+  ajio: { title: 'AJIO', description: 'Orders and returns from AJIO reports, the stock file, listings and settlements' },
   flipkart: { title: 'Flipkart', description: 'Flipkart shipments, labels and dispatch, listings, stock, returns and settlements' },
 }
 export const MARKETPLACE_TABS = [
@@ -42,11 +42,11 @@ export function MarketplaceOverviewLoading() {
   )
 }
 
-function ConnectionLoading() {
+function ConnectionLoading({ channel }: { channel?: Channel }) {
   return (
     <LoadingSection title="Connection">
       <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-        {['Mode', 'Last event', 'Push URL'].map((l, i) => (
+        {['Mode', 'Last event', channel === 'ajio' ? 'How orders arrive' : 'Push URL'].map((l, i) => (
           <div key={l} className={`min-w-0 ${i === 2 ? 'sm:col-span-2' : ''}`}>
             <dt className="text-xs text-foreground-muted">{l}</dt>
             <dd className="mt-1">
@@ -105,8 +105,10 @@ export function ListingsLoading() {
 }
 
 /** A tab's content before its data arrives. Orders and Returns are their tabs' own lists. */
-export function MarketplaceTabLoading({ tab }: { tab: string }) {
+export function MarketplaceTabLoading({ tab, channel }: { tab: string; channel?: Channel }) {
   switch (tab) {
+    case 'import':
+      return <LoadingSection title="Import AJIO reports" lines={3} />
     case 'orders':
       return (
         <div className="space-y-4">
@@ -138,18 +140,19 @@ export function MarketplaceTabLoading({ tab }: { tab: string }) {
       return (
         <div className="space-y-5">
           <MarketplaceOverviewLoading />
-          <ConnectionLoading />
+          <ConnectionLoading channel={channel} />
         </div>
       )
   }
 }
 
 /** Everything under the console header: tabs and the active tab's content. */
-export function MarketplaceBodyLoading({ tab = 'overview' }: { tab?: string }) {
+export function MarketplaceBodyLoading({ tab = 'overview', channel }: { tab?: string; channel?: Channel }) {
+  const tabs = channel === 'ajio' ? [MARKETPLACE_TABS[0], { id: 'import', label: 'Import reports' }, ...MARKETPLACE_TABS.slice(1)] : MARKETPLACE_TABS
   return (
     <>
-      <LoadingTabs tabs={MARKETPLACE_TABS.map(t => t.label)} active={Math.max(0, MARKETPLACE_TABS.findIndex(t => t.id === tab))} />
-      <MarketplaceTabLoading tab={tab} />
+      <LoadingTabs tabs={tabs.map(t => t.label)} active={Math.max(0, tabs.findIndex(t => t.id === tab))} />
+      <MarketplaceTabLoading tab={tab} channel={channel} />
     </>
   )
 }
@@ -158,7 +161,7 @@ export function MarketplaceLoadingPage({ channel }: { channel: Channel }) {
   const info = MARKETPLACE_INFO[channel]
   return (
     <PageLoading title={info.title} description={info.description} actions={1}>
-      <MarketplaceBodyLoading />
+      <MarketplaceBodyLoading channel={channel} />
     </PageLoading>
   )
 }

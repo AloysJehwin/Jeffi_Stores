@@ -27,7 +27,7 @@ const existing = {
   provider: 'twilio',
   sender: '+919800000001',
   updatedAt: '2026-03-05T00:00:00Z',
-  meta: { account_sid_last4: 'ab12', has_auth_token: true },
+  meta: { messaging_service_sid_last4: 'ab12' },
 } as unknown as TenantSenderMeta
 
 describe('SenderCard', () => {
@@ -45,44 +45,50 @@ describe('SenderCard', () => {
     expect(screen.getByRole('button', { name: /Assign/ })).toBeInTheDocument()
   })
 
-  it('shows the stored sender with masked credentials', () => {
+  it('shows the saved sender with its masked id and the platform account', () => {
     render(<SenderCard url="/api/n" channel="whatsapp" audience="admin" initial={existing} badge={badge} empty="" note={() => <p>custom note</p>} />)
     expect(screen.getByText('+919800000001')).toBeInTheDocument()
     expect(screen.getByText('ab12')).toBeInTheDocument()
-    expect(screen.getByText('•••••••• (stored)')).toBeInTheDocument()
+    expect(screen.getByText('Platform Twilio account')).toBeInTheDocument()
     expect(screen.getByText('custom note')).toBeInTheDocument()
     expect(screen.getByText(/Updated/)).toBeInTheDocument()
   })
 
-  it('requires every credential before saving, then PUTs and refreshes', async () => {
+  it('saves a Twilio number with no key fields, then refreshes', async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ sender: { ...existing, sender: 'JEFFI' } }) })
     const onChange = vi.fn()
     render(<SenderCard url="/api/n" channel="sms" audience="customer" initial={null} badge={badge} empty="" onChange={onChange} />)
     fireEvent.click(screen.getByRole('button', { name: /Assign/ }))
     const save = screen.getByRole('button', { name: /Save number/ })
     expect(save).toBeDisabled()
+    expect(document.querySelector('input[type=password]')).toBeNull()
     const inputs = screen.getAllByRole('textbox')
     fireEvent.change(inputs[0], { target: { value: 'JEFFI' } })
-    fireEvent.change(inputs[1], { target: { value: 'ACxxx' } })
-    const secret = document.querySelector('input[type=password]')!
-    fireEvent.change(secret, { target: { value: 'tok' } })
+    fireEvent.change(inputs[1], { target: { value: 'MGxxx' } })
     await waitFor(() => expect(save).toBeEnabled())
     fireEvent.click(save)
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Customer-facing SMS number saved', 'success'))
     expect(fetchMock.mock.calls[0][1].method).toBe('PUT')
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ provider: 'twilio', sender: 'JEFFI', config: { account_sid: 'ACxxx', auth_token: 'tok' } })
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ provider: 'twilio', sender: 'JEFFI', config: { messaging_service_sid: 'MGxxx' } })
     expect(refresh).toHaveBeenCalled()
     expect(onChange).toHaveBeenCalled()
   })
 
-  it('lets the flagship save Twilio with no credentials (platform account)', async () => {
+  it('asks AWS for the region and WhatsApp phone number id only', async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ sender: existing }) })
-    render(<SenderCard url="/api/n" channel="whatsapp" audience="customer" initial={null} badge={badge} empty="" platformAccount />)
+    render(<SenderCard url="/api/n" channel="whatsapp" audience="customer" initial={null} badge={badge} empty="" />)
     fireEvent.click(screen.getByRole('button', { name: /Assign/ }))
-    fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: '+919811111111' } })
-    fireEvent.click(screen.getByRole('button', { name: /Save number/ }))
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'aws' } })
+    const inputs = screen.getAllByRole('textbox')
+    fireEvent.change(inputs[0], { target: { value: '+919811111111' } })
+    const save = screen.getByRole('button', { name: /Save number/ })
+    expect(save).toBeDisabled()
+    fireEvent.change(inputs[1], { target: { value: 'ap-south-1' } })
+    fireEvent.change(inputs[2], { target: { value: 'phone-1' } })
+    await waitFor(() => expect(save).toBeEnabled())
+    fireEvent.click(save)
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body).config).toEqual({})
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).config).toEqual({ region: 'ap-south-1', whatsapp_phone_number_id: 'phone-1' })
   })
 
   it('removes the number and shows the empty state', async () => {
@@ -96,9 +102,9 @@ describe('SenderCard', () => {
 
   it('toasts the server error and keeps editing', async () => {
     fetchMock.mockResolvedValue({ ok: false, json: async () => ({ error: 'Bad SID' }) })
-    render(<SenderCard url="/api/n" channel="sms" audience="customer" initial={existing} badge={badge} empty="" platformAccount />)
+    render(<SenderCard url="/api/n" channel="sms" audience="customer" initial={existing} badge={badge} empty="" />)
     fireEvent.click(screen.getByRole('button', { name: /Replace/ }))
-    expect(screen.getByText(/enter all of them again/)).toBeInTheDocument()
+    expect(screen.getByText(/enter them again/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Replace number/ }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Bad SID', 'error'))
     expect(screen.getByRole('button', { name: /Cancel/ })).toBeInTheDocument()

@@ -1,15 +1,15 @@
-import { gunzipSync } from 'zlib'
 import { resolveAmazonCreds } from '@/lib/integrations/resolve'
 import { readSetting } from '@/lib/google-ads/notify'
 import { AMAZON_PUSH_DISABLED, spApiRequest } from '@/lib/amazon/client'
-import { DocumentPendingError, eventKey, type DocumentKind, type MarketplaceAdapter, type OrderActionResult, type PushEvent } from './adapter'
-import type { PacketDimensions, PickupSlot } from './fulfilment-contract'
+import { easyShipLabel, listSlots, schedulePickup } from '@/lib/amazon/easyship'
+import { getOrder, ordersV0, searchOrders, toV0 } from '@/lib/amazon/orders-api'
+import { eventKey, type DocumentKind, type MarketplaceAdapter, type OrderActionResult, type PushEvent } from './adapter'
 import { mockAdapter } from './mock'
 import type { Logistics, MarketplaceMode, MarketStatus, NormalizedLine, NormalizedOrder } from './types'
 
-// Amazon orders in the shared pipeline (SP-API Orders v0 polled, Easy Ship v2022-03-23, self-ship
-// via Orders v0 confirmShipment). The unconfirmed paths and field names are marked below; check
-// them against the sandbox before relying on them. Stock and listings stay in lib/amazon.
+// Amazon orders in the shared pipeline: polled with Orders 2026-01-01 (lib/amazon/orders-api), Easy Ship
+// 2022-03-23 (lib/amazon/easyship), self-ship via Orders v0 confirmShipment. Amazon contacts the buyer;
+// we never do. Stock and listings stay in lib/amazon.
 
 export const SETTING_AMAZON_ORDERS_MODE = 'amazon_orders_mode'
 const ITEMS_PAUSE_MS = 2100
@@ -29,23 +29,38 @@ const ts = (v: unknown) => {
   return Number.isFinite(t) ? new Date(t).toISOString() : null
 }
 
+/** Easy Ship statuses (letters only, lower case) to ours. */
+const EASY_SHIP: Record<string, MarketStatus> = {
+  pendingschedule: 'accepted',
+  labelcanceled: 'accepted',
+  labelcancelled: 'accepted',
+  pendingpickup: 'ready_to_dispatch',
+  pendingdropoff: 'ready_to_dispatch',
+  pendingcarrierscan: 'ready_to_dispatch',
+  pickedup: 'shipped',
+  droppedoff: 'shipped',
+  atoriginfc: 'shipped',
+  atdestinationfc: 'shipped',
+  outfordelivery: 'shipped',
+  lost: 'shipped',
+  damaged: 'shipped',
+  delivered: 'delivered',
+  rejectedbybuyer: 'returned',
+  undeliverable: 'returned',
+  returningtoseller: 'returned',
+  returnedtoseller: 'returned',
+  returned: 'returned',
+}
+
 /** Amazon order status (and Easy Ship status) to ours. */
 export function amazonStatus(o: any): MarketStatus {
-  const easy = String(o?.EasyShipShipmentStatus ?? '')
-  if (/^delivered$/i.test(easy)) return 'delivered'
-  if (/^(returned|returningtoseller|returnedtoseller)$/i.test(easy)) return 'returned'
-  switch (String(o?.OrderStatus)) {
-    case 'Pending':
-    case 'PendingAvailability':
-      return 'created'
-    case 'Shipped':
-      return 'shipped'
-    case 'Canceled':
-    case 'Unfulfillable':
-      return 'cancelled'
-    default:
-      return 'accepted'
-  }
+  const easy = EASY_SHIP[String(o?.EasyShipShipmentStatus ?? '').toLowerCase().replace(/[^a-z]/g, '')]
+  if (easy === 'returned') return 'returned'
+  const status = String(o?.OrderStatus)
+  if (status === 'Canceled' || status === 'Unfulfillable') return 'cancelled'
+  if (status === 'Pending' || status === 'PendingAvailability') return 'created'
+  if (easy) return easy
+  return status === 'Shipped' ? 'shipped' : 'accepted'
 }
 
 export function amazonLogistics(o: any): Logistics {
@@ -59,6 +74,8 @@ export function amazonNormalize(order: any, items: any[]): NormalizedOrder {
     .filter(i => i?.SellerSKU)
     .map(i => {
       const qty = Math.max(1, Number(i.QuantityOrdered ?? 1) || 1)
+      // Amazon keeps a cancelled line with nothing ordered.
+      const cancelled = Number(i.QuantityOrdered ?? 1) === 0
       return {
         lineId: String(i.OrderItemId),
         sku: String(i.SellerSKU),
@@ -67,14 +84,18 @@ export function amazonNormalize(order: any, items: any[]): NormalizedOrder {
         quantity: qty,
         unitPrice: Math.round(((amt(i.ItemPrice) ?? 0) / qty) * 100) / 100,
         unitTax: i.ItemTax ? Math.round(((amt(i.ItemTax) ?? 0) / qty) * 100) / 100 : null,
+        ...(cancelled ? { status: 'cancelled' as const } : {}),
       }
     })
   const addr = order.ShippingAddress ?? {}
-  const cancel = order.BuyerRequestedCancel?.IsBuyerRequestedCancel
+  // v0 reports a buyer's cancel request on the items.
+  const asked = [order, ...items].map(x => x?.BuyerRequestedCancel?.IsBuyerRequestedCancel).filter(v => v != null)
+  const status = amazonStatus(order)
+  const tracking = order.Package?.trackingNumber ? String(order.Package.trackingNumber) : null
   return {
     channel: 'amazon',
     externalOrderId: id,
-    status: amazonStatus(order),
+    status,
     rawStatus: String(order.OrderStatus ?? ''),
     eventAt: ts(order.LastUpdateDate),
     placedAt: ts(order.PurchaseDate),
@@ -83,13 +104,16 @@ export function amazonNormalize(order: any, items: any[]): NormalizedOrder {
     total: amt(order.OrderTotal),
     shipping: { city: addr.City ?? null, state: addr.StateOrRegion ?? null, postalCode: addr.PostalCode ?? null, country: addr.CountryCode ?? 'IN' },
     logistics: amazonLogistics(order),
-    buyerCancelRequested: cancel == null ? null : String(cancel) === 'true',
+    buyerCancelRequested: asked.length ? asked.some(v => String(v) === 'true') : null,
+    ...(tracking ? { shipment: { trackingNumber: tracking, courier: order.Package.carrier ?? null } } : {}),
+    // An Easy Ship parcel on its way back is an RTO; customer returns have no Orders API.
+    ...(status === 'returned' ? { returnInfo: { externalReturnId: `RTO-${id}`, type: 'rto' as const, status: 'in_transit' as const } } : {}),
     lines,
     raw: order,
   }
 }
 
-async function fetchOrders(since: string): Promise<any[]> {
+async function fetchOrdersV0(since: string): Promise<any[]> {
   const creds = await resolveAmazonCreds()
   const out: any[] = []
   let nextToken: string | undefined
@@ -105,6 +129,7 @@ async function fetchOrders(since: string): Promise<any[]> {
 }
 
 async function fetchItems(amazonOrderId: string): Promise<any[]> {
+  if (!ordersV0()) return toV0(await getOrder(amazonOrderId)).items
   const out: any[] = []
   let nextToken: string | undefined
   do {
@@ -115,22 +140,39 @@ async function fetchItems(amazonOrderId: string): Promise<any[]> {
   return out
 }
 
-/** Orders updated since `since` as events, oldest first. Stops at the first failure and returns what it
- * has with the error, so the next run's cursor (the newest stored update) never skips an older order. */
+const updatedAt = (o: any) => Date.parse(o.LastUpdateDate ?? 0)
+
+function orderEvent(order: any, items: any[]): PushEvent {
+  return {
+    key: eventKey('amazon', order.AmazonOrderId, order.OrderStatus, order.EasyShipShipmentStatus, order.LastUpdateDate),
+    type: `order.${String(order.OrderStatus ?? 'update').toLowerCase()}`,
+    externalOrderId: String(order.AmazonOrderId),
+    occurredAt: ts(order.LastUpdateDate),
+    payload: { order, items },
+  }
+}
+
+/** Orders updated since `since` as events, oldest first. */
 export async function fetchAmazonOrderEvents(since: Date, max = MAX_ORDERS_PER_RUN): Promise<{ events: PushEvent[]; error?: string }> {
-  const orders = (await fetchOrders(since.toISOString())).sort((a, b) => Date.parse(a.LastUpdateDate ?? 0) - Date.parse(b.LastUpdateDate ?? 0)).slice(0, max)
+  if (ordersV0()) return fetchAmazonOrderEventsV0(since, max)
+  const { orders, truncated } = await searchOrders(since.toISOString())
+  const events = orders
+    .map(toV0)
+    .sort((a, b) => updatedAt(a.order) - updatedAt(b.order))
+    .map(({ order, items }) => orderEvent(order, items))
+  return truncated ? { events, error: 'More Amazon orders changed than one run can read; check Seller Central for any that are missing.' } : { events }
+}
+
+/** v0 reads items per order. Stops at the first failure and returns what it has with the error, so the
+ * next run's cursor (the newest stored update) never skips an older order. */
+async function fetchAmazonOrderEventsV0(since: Date, max: number): Promise<{ events: PushEvent[]; error?: string }> {
+  const orders = (await fetchOrdersV0(since.toISOString())).sort((a, b) => updatedAt(a) - updatedAt(b)).slice(0, max)
   const events: PushEvent[] = []
   for (const o of orders) {
     try {
       const items = await fetchItems(String(o.AmazonOrderId))
       await sleep(ITEMS_PAUSE_MS)
-      events.push({
-        key: eventKey('amazon', o.AmazonOrderId, o.OrderStatus, o.EasyShipShipmentStatus, o.LastUpdateDate),
-        type: `order.${String(o.OrderStatus ?? 'update').toLowerCase()}`,
-        externalOrderId: String(o.AmazonOrderId),
-        occurredAt: ts(o.LastUpdateDate),
-        payload: { order: o, items },
-      })
+      events.push(orderEvent(o, items))
     } catch (e) {
       return { events, error: e instanceof Error ? e.message : String(e) }
     }
@@ -138,53 +180,16 @@ export async function fetchAmazonOrderEvents(since: Date, max = MAX_ORDERS_PER_R
   return { events }
 }
 
-const DEFAULT_PACKET: PacketDimensions = { weightGrams: 500, lengthCm: 20, breadthCm: 15, heightCm: 5 }
-
-function easyShipPackage(p?: Partial<PacketDimensions>) {
-  const d = { ...DEFAULT_PACKET, ...Object.fromEntries(Object.entries(p ?? {}).filter(([, v]) => Number(v) > 0)) }
-  return {
-    packageDimensions: { length: d.lengthCm, width: d.breadthCm, height: d.heightCm, unit: 'CM' },
-    packageWeight: { value: d.weightGrams, unit: 'GRAMS' },
+/** confirmShipment wants Amazon's carrier code; AMAZON_CARRIER_CODES_JSON maps our courier names to it. */
+function carrierFor(courier: string): { carrierCode: string; carrierName?: string } {
+  let codes: Record<string, string> = {}
+  try {
+    codes = JSON.parse(process.env.AMAZON_CARRIER_CODES_JSON || '{}')
+  } catch {
+    /* an unreadable map sends the carrier by name */
   }
-}
-
-// Unconfirmed: Easy Ship v2022-03-23 time-slot listing path and response keys (timeSlots vs handoverSlots).
-async function listSlots(amazonOrderId: string, packet?: Partial<PacketDimensions>): Promise<(PickupSlot & { handoverMethod?: string })[]> {
-  const creds = await resolveAmazonCreds()
-  const res = await spApiRequest('POST', '/easyShip/2022-03-23/timeSlot', { body: { marketplaceId: creds.marketplaceId, amazonOrderId, ...easyShipPackage(packet) } })
-  const list: any[] = res?.timeSlots ?? res?.handoverSlots ?? []
-  return list
-    .map(s => ({ id: String(s.slotId ?? ''), start: ts(s.startTime ?? s.handoverSlot?.startTime) ?? '', end: ts(s.endTime ?? s.handoverSlot?.endTime) ?? '', handoverMethod: s.handoverMethod }))
-    .filter(s => s.id && s.start)
-}
-
-// Unconfirmed: the Reports API type that carries Easy Ship labels, and its option name.
-const EASYSHIP_DOCS_REPORT = 'GET_EASYSHIP_DOCUMENTS'
-
-async function easyShipLabel(amazonOrderId: string, reportRef?: string): Promise<Buffer> {
-  const creds = await resolveAmazonCreds()
-  let id = reportRef
-  if (!id) {
-    const created = await spApiRequest('POST', '/reports/2021-06-30/reports', {
-      body: { reportType: EASYSHIP_DOCS_REPORT, marketplaceIds: [creds.marketplaceId], reportOptions: { amazonOrderId } },
-    })
-    id = created?.reportId ? String(created.reportId) : undefined
-    if (!id) throw new Error('Amazon returned no report id for the label.')
-  }
-  for (let i = 0; i < 6; i++) {
-    const r = await spApiRequest('GET', `/reports/2021-06-30/reports/${encodeURIComponent(id)}`)
-    if (r?.processingStatus === 'DONE' && r.reportDocumentId) {
-      const doc = await spApiRequest('GET', `/reports/2021-06-30/documents/${encodeURIComponent(r.reportDocumentId)}`)
-      if (!doc?.url) throw new Error('Amazon returned no label link.')
-      const res = await fetch(doc.url)
-      if (!res.ok) throw new Error(`Label download failed (${res.status})`)
-      const buf = Buffer.from(await res.arrayBuffer())
-      return doc.compressionAlgorithm === 'GZIP' ? gunzipSync(buf) : buf
-    }
-    if (r?.processingStatus === 'CANCELLED' || r?.processingStatus === 'FATAL') throw new Error(`Amazon could not prepare the label (${r.processingStatus}).`)
-    await sleep(3000)
-  }
-  throw new DocumentPendingError(id, 'Amazon is still preparing the label; try again in a minute.')
+  const code = codes[courier.trim().toLowerCase()]
+  return code ? { carrierCode: code } : { carrierCode: 'Other', carrierName: courier }
 }
 
 const manual = (what: string): OrderActionResult => ({ ok: false, message: `${what} is done on Seller Central: do it there, then record it here with "already done".` })
@@ -199,8 +204,13 @@ export function amazonOrderAdapter(creds: { mode: MarketplaceMode }, pushDisable
     mode,
     async test() {
       try {
-        const c = await resolveAmazonCreds()
-        await spApiRequest('GET', '/orders/v0/orders', { query: { MarketplaceIds: c.marketplaceId, LastUpdatedAfter: new Date(Date.now() - 3_600_000 * 24).toISOString(), MaxResultsPerPage: '1' } })
+        const since = new Date(Date.now() - 3_600_000 * 24).toISOString()
+        if (ordersV0()) {
+          const c = await resolveAmazonCreds()
+          await spApiRequest('GET', '/orders/v0/orders', { query: { MarketplaceIds: c.marketplaceId, LastUpdatedAfter: since, MaxResultsPerPage: '1' } })
+        } else {
+          await searchOrders(since, 1, 1)
+        }
         return { ok: true, message: 'Amazon accepted the connection for orders.' }
       } catch (e) {
         return { ok: false, message: `Amazon orders check failed: ${(e as Error).message.slice(0, 200)}` }
@@ -229,26 +239,23 @@ export function amazonOrderAdapter(creds: { mode: MarketplaceMode }, pushDisable
           return { ok: true, status: 'accepted', message: 'Amazon orders arrive confirmed.' }
         case 'ready_to_dispatch': {
           if (!input.pickupSlotId) return { ok: false, message: 'Pick a pickup slot.' }
-          const creds = await resolveAmazonCreds()
           const slots = await listSlots(input.externalOrderId, input.packet)
           const slot = slots.find(s => s.id === input.pickupSlotId)
           if (!slot) return { ok: false, message: 'That pickup slot is no longer available; pick another.' }
-          // Unconfirmed: createScheduledPackage body (slot goes under packageDetails.packageTimeSlot).
-          const res = await spApiRequest('POST', '/easyShip/2022-03-23/package', {
-            body: {
-              marketplaceId: creds.marketplaceId,
-              amazonOrderId: input.externalOrderId,
-              packageDetails: { packageTimeSlot: { slotId: slot.id, ...(slot.handoverMethod ? { handoverMethod: slot.handoverMethod } : {}) }, ...easyShipPackage(input.packet) },
-            },
-          })
-          const packageId = res?.scheduledPackageId?.packageId ?? res?.packageId ?? null
-          const at = res?.packageDetails?.packageTimeSlot
+          const pickup = await schedulePickup(input.externalOrderId, slot)
           return {
             ok: true,
             status: 'ready_to_dispatch',
-            shipment: { packetId: packageId ? String(packageId) : null, pickupSlotStart: ts(at?.startTime) ?? slot.start, pickupSlotEnd: ts(at?.endTime) ?? slot.end, lineIds: input.lineIds ?? [] },
+            shipment: {
+              packetId: pickup.packageId,
+              trackingNumber: pickup.trackingId,
+              courier: 'Amazon Easy Ship',
+              pickupSlotStart: pickup.start,
+              pickupSlotEnd: pickup.end,
+              lineIds: input.lineIds ?? [],
+            },
             message: 'Pickup scheduled; the label is ready to download once Amazon prepares it.',
-            raw: res,
+            raw: pickup.raw,
           }
         }
         case 'pack':
@@ -266,7 +273,7 @@ export function amazonOrderAdapter(creds: { mode: MarketplaceMode }, pushDisable
           marketplaceId: creds.marketplaceId,
           packageDetail: {
             packageReferenceId: '1',
-            carrierName: input.tracking.courier,
+            ...carrierFor(input.tracking.courier),
             trackingNumber: input.tracking.trackingNumber,
             shippingMethod: 'Standard',
             shipDate: input.tracking.shipDate ?? new Date().toISOString(),

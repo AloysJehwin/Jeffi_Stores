@@ -5,6 +5,7 @@ vi.mock('@/lib/auth/otp', () => ({ verifyOTP: vi.fn(), deleteOTP: vi.fn(), reset
 vi.mock('@/lib/auth/mfa', () => ({ issueMfaTicket: vi.fn() }))
 // Stand-in for the second-factor planner (tested on its own): verify vs enroll ticket, as before.
 vi.mock('@/lib/auth/admin-login', () => ({
+  signInReviewAccount: vi.fn(async () => Response.json({ success: true })),
   continueAfterIdentity: vi.fn(async (_r: unknown, admin: { id: string; mfa_enabled: boolean }, o: { certCN?: string }) => {
     const { issueMfaTicket } = await import('@/lib/auth/mfa')
     const purpose = admin.mfa_enabled ? 'verify' : 'enroll'
@@ -18,7 +19,7 @@ vi.mock('@/lib/shared/activity', () => ({ logActivity: vi.fn() }))
 import { POST } from '@admin/app/api/(admin)/admin/auth/email-otp/verify/route'
 import { verifyOTP, deleteOTP, resetSendOtpCounter } from '@/lib/auth/otp'
 import { issueMfaTicket } from '@/lib/auth/mfa'
-import { continueAfterIdentity } from '@/lib/auth/admin-login'
+import { continueAfterIdentity, signInReviewAccount } from '@/lib/auth/admin-login'
 import { resolveAdminByEmail, enforceCertGate } from '@/lib/auth/admin-identity'
 import { logActivity } from '@/lib/shared/activity'
 
@@ -89,6 +90,51 @@ describe('POST /api/admin/auth/email-otp/verify', () => {
     expect((await POST(req(dev))).status).toBe(200)
     expect(verifyOTP).not.toHaveBeenCalled()
     expect(deleteOTP).not.toHaveBeenCalled()
+  })
+
+  describe('configured review account', () => {
+    const email = 'reviewer@example.com'
+    const send = (code: string, host = 'admin.jeffistores.in') =>
+      POST(new NextRequest('http://localhost/api/admin/auth/email-otp/verify', { method: 'POST', body: JSON.stringify({ email, code }), headers: { 'x-forwarded-host': host } }))
+    const reviewer = { id: 'a2', user_id: 'u2', email, role: 'moderator', mfa_enabled: false }
+    beforeEach(() => {
+      vi.stubEnv('ADMIN_REVIEW_LOGIN_EMAIL', email)
+      vi.stubEnv('ADMIN_REVIEW_LOGIN_CODE', '111111')
+      vi.stubEnv('SERVICE_TENANT_SLUG', '')
+      vi.mocked(resolveAdminByEmail).mockResolvedValue(reviewer as any)
+    })
+
+    it('signs in without a second factor, through the usual cert gate and OTP check', async () => {
+      expect((await send('111111')).status).toBe(200)
+      expect(enforceCertGate).toHaveBeenCalled()
+      expect(verifyOTP).toHaveBeenCalledWith(`admin review:${email}`, '111111')
+      expect(deleteOTP).toHaveBeenCalledWith(`admin review:${email}`)
+      expect(signInReviewAccount).toHaveBeenCalledWith(expect.anything(), reviewer, 'cn')
+      expect(continueAfterIdentity).not.toHaveBeenCalled()
+    })
+
+    it('answers a wrong code like any wrong code', async () => {
+      vi.mocked(verifyOTP).mockResolvedValue({ valid: false, message: 'Invalid OTP. Please try again.' } as any)
+      const res = await send('222222')
+      expect(res.status).toBe(401)
+      expect(await res.json()).toEqual({ error: 'Invalid OTP. Please try again.' })
+      expect(signInReviewAccount).not.toHaveBeenCalled()
+    })
+
+    it('refuses a stored code that is no longer the configured one', async () => {
+      expect((await send('222222')).status).toBe(401)
+      expect(signInReviewAccount).not.toHaveBeenCalled()
+      expect(continueAfterIdentity).not.toHaveBeenCalled()
+    })
+
+    it('takes the normal second step on another host or for another role', async () => {
+      await send('111111', 'admin-acme.jeffistores.in')
+      vi.mocked(resolveAdminByEmail).mockResolvedValue({ ...reviewer, role: 'super_admin' } as any)
+      await send('111111')
+      expect(vi.mocked(verifyOTP).mock.calls.map(c => c[0])).toEqual([email, email])
+      expect(continueAfterIdentity).toHaveBeenCalledTimes(2)
+      expect(signInReviewAccount).not.toHaveBeenCalled()
+    })
   })
 
   it('500s on an unexpected error', async () => {

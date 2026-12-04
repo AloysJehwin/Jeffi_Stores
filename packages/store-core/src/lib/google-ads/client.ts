@@ -72,7 +72,7 @@ export class GoogleAdsApiError extends Error {
 }
 
 export class GoogleAdsNotConfiguredError extends Error {
-  constructor(message = 'Google Ads is not configured: GOOGLE_ADS_DEVELOPER_TOKEN is not set') {
+  constructor(message = 'Google Ads is not configured: no developer token is set') {
     super(message)
     this.name = 'GoogleAdsNotConfiguredError'
   }
@@ -85,7 +85,7 @@ const FRIENDLY: Record<string, string> = {
     'The Google Ads developer token only has test access, so it can only read test accounts. Apply for Basic or Standard access in the Google Ads API Center, or connect a test account.',
   DEVELOPER_TOKEN_PROHIBITED:
     'The developer token is not allowed for this OAuth client. Use the token from the manager account that owns the Google Cloud project.',
-  DEVELOPER_TOKEN_INVALID: 'The Google Ads developer token is invalid. Check GOOGLE_ADS_DEVELOPER_TOKEN.',
+  DEVELOPER_TOKEN_INVALID: 'The Google Ads developer token is invalid.',
   DEVELOPER_TOKEN_NOT_ON_ALLOWLIST: 'The developer token is not allow-listed for this feature.',
   USER_PERMISSION_DENIED:
     'The signed-in Google user cannot access this Google Ads account. If it is managed through a manager account, choose it under that manager (login customer id), or sign in with a user that has access.',

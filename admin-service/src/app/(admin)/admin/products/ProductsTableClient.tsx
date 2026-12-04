@@ -64,7 +64,7 @@ function StockCell({ product }: { product: any }) {
                     return (
                       <div key={v.id} className="text-xs">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-foreground font-medium truncate">{v.variant_name}</span>
+                          <span className="text-foreground font-medium truncate" title={v.variant_name}>{v.variant_name}</span>
                           {!hasSubs && <span className={`font-semibold shrink-0 ${qtyColor(vInv)}`}>{vInv}</span>}
                         </div>
                         {hasSubs && (
@@ -73,7 +73,7 @@ function StockCell({ product }: { product: any }) {
                               const svInv = Number(sv.inventory_quantity || 0)
                               return (
                                 <div key={sv.id} className="flex items-center justify-between gap-2">
-                                  <span className="text-foreground-muted truncate">{sv.sub_variant_name}</span>
+                                  <span className="text-foreground-muted truncate" title={sv.sub_variant_name}>{sv.sub_variant_name}</span>
                                   <span className={`font-semibold shrink-0 ${qtyColor(svInv)}`}>{svInv}</span>
                                 </div>
                               )
@@ -215,7 +215,7 @@ export default function ProductsTableClient({
                     </div>
                   )}
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-foreground leading-tight truncate">{product.name}</p>
+                    <p className="text-sm font-semibold text-foreground leading-tight truncate" title={product.name}>{product.name}</p>
                     <p className="text-xs text-foreground-muted mt-0.5">
                       <span className="inline-flex items-center gap-1 font-mono">
                         {product.sku}

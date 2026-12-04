@@ -34,11 +34,18 @@ export interface OrderActionInput {
   externalOrderId: string
   /** Marketplace line ids; all lines when omitted. */
   lineIds?: string[]
+  /** Where the order stands, for marketplaces whose calls depend on it (Myntra). */
+  status?: MarketStatus
+  packetId?: string | null
+  trackingNumber?: string | null
+  raw?: unknown
   reason?: string
   /** Packed dimensions for RTD, when the marketplace asks for them. */
   packet?: Partial<PacketDimensions>
   /** Easy Ship pickup slot chosen for ready_to_dispatch. */
   pickupSlotId?: string
+  /** GST % per marketplace line id, from our catalogue (Flipkart's pack call asks for it). */
+  lineTaxRates?: Record<string, number>
 }
 
 /** Self-ship dispatch and delivery: our own courier's tracking goes to the marketplace. */
@@ -107,12 +114,18 @@ export interface SettlementRow {
 export interface MarketplaceAdapter {
   readonly channel: OrderChannel
   readonly mode: MarketplaceMode
+  /** No seller API: the owner works from the marketplace's own files and portal; actions here only record. */
+  readonly fileOnly?: boolean
   /** Checks the credentials with a cheap authenticated call. */
   test(): Promise<{ ok: boolean; message: string }>
   /** Splits a push body into events. Throws on a body the marketplace would never send. */
   parsePush(body: unknown, headers: Headers): PushEvent[]
+  /** Fills in what a notification or poll leaves out, before normalize (Flipkart reads the shipment). */
+  hydrate?(event: PushEvent): Promise<PushEvent>
   /** The order an event describes, or null for events that are not about an order. */
   normalize(event: PushEvent): NormalizedOrder | null
+  /** Tokens test() obtained that must be kept with the credentials. */
+  session?(): Record<string, string> | null
   /** Tells the marketplace the orders were received, where it expects that. */
   ack(externalOrderIds: string[]): Promise<void>
   /** Absolute quantities. */

@@ -8,6 +8,7 @@ import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { Badge, Empty, Section, api, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/channels/ui'
 import { CardsLoading } from './loading-parts'
 import DirectMessages from './DirectMessages'
+import { NETWORK_LABEL } from './shared'
 
 interface Item {
   id: string
@@ -22,16 +23,6 @@ interface Item {
   reply_by: string | null
   post_caption: string | null
   post_permalink: string | null
-}
-
-const NETWORK_LABEL: Record<string, string> = {
-  facebook: 'Facebook',
-  instagram: 'Instagram',
-  gbp: 'Business Profile',
-  youtube: 'YouTube',
-  pinterest: 'Pinterest',
-  linkedin: 'LinkedIn',
-  x: 'X',
 }
 
 function Stars({ n }: { n: number }) {
@@ -80,13 +71,13 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
     <Section
       title="Comments and reviews"
       action={
-        <div className="flex w-fit gap-1 p-1 bg-surface border border-border-default rounded-lg">
+        <div className="flex h-control w-fit gap-0.5 p-0.5 bg-surface border border-border-default rounded-lg">
           {(['open', 'all'] as const).map(f => (
             <button
               key={f}
               type="button"
               onClick={() => setFilter(f)}
-              className={`px-3 py-1 text-xs font-medium rounded-md ${filter === f ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
+              className={`flex items-center px-3 text-xs font-medium rounded-md ${filter === f ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
             >
               {f === 'open' ? 'Needs a reply' : 'All'}
             </button>
@@ -113,14 +104,14 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
               </div>
               {it.text && <p className="text-sm whitespace-pre-line break-words">{it.text}</p>}
               {it.post_caption && (
-                <p className="text-xs text-foreground-muted truncate">
-                  On: {it.post_caption}
+                <p className="flex min-w-0 items-center gap-1 text-xs text-foreground-muted">
+                  <span className="truncate" title={it.post_caption}>On: {it.post_caption}</span>
                   {it.post_permalink && (
                     <a
                       href={it.post_permalink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-0.5 ml-1 text-accent-500 hover:underline"
+                      className="inline-flex shrink-0 items-center gap-0.5 text-accent-500 hover:underline"
                     >
                       view <ExternalLink className="w-3 h-3" />
                     </a>

@@ -73,13 +73,14 @@ export const storeHost = (t: Pick<EcomRow, 'slug' | 'custom_domain'> & { kind?: 
 
 /** Name, host (custom domain first) and owner email. */
 export function StoreCell({ t }: { t: Pick<EcomRow, 'display_name' | 'slug' | 'custom_domain' | 'owner_email' | 'isStore' | 'service_types'> & { kind?: string } }) {
+  const host = t.isStore ? storeHost(t) : `API workspace · ${(t.service_types ?? []).filter(x => x !== 'store').join(' + ') || 'none'}`
   return (
     <div className="min-w-0">
-      <p className="font-medium text-foreground truncate">{t.display_name}</p>
-      <p className="text-xs text-foreground-muted truncate">
-        {t.isStore ? storeHost(t) : `API workspace · ${(t.service_types ?? []).filter(x => x !== 'store').join(' + ') || 'none'}`}
+      <p className="font-medium text-foreground truncate" title={t.display_name}>{t.display_name}</p>
+      <p className="text-xs text-foreground-muted truncate" title={host}>
+        {host}
       </p>
-      {t.owner_email && <p className="text-xs text-foreground-muted truncate">{t.owner_email}</p>}
+      {t.owner_email && <p className="text-xs text-foreground-muted truncate" title={t.owner_email}>{t.owner_email}</p>}
     </div>
   )
 }

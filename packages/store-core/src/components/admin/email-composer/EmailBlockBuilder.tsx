@@ -17,6 +17,8 @@ import { CSS } from '@dnd-kit/utilities'
 import { GripVertical, Trash2, Plus, Image as ImageIcon, Type, Heading, MousePointerClick, Minus, Space, Package, LayoutGrid, Sparkles, Ticket, ShoppingBag, Search, Loader2 } from 'lucide-react'
 import EmailComposer from '@/components/admin/email-composer/EmailComposer'
 import AdminSelect from '@/components/admin/AdminSelect'
+import DesktopOnlyNotice from '@/components/admin/DesktopOnlyNotice'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { CAMPAIGN_VARIABLES } from '@/components/admin/email-composer/campaign-variables'
 import type { ComposerVariable } from '@/components/admin/email-composer/variables'
 import { renderBlocks, type EmailBlock, type EmailProduct } from '@/lib/templates/blocks'
@@ -121,10 +123,10 @@ function ProductPicker({ items, onChange }: { items: EmailProduct[]; onChange: (
                 className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-surface-secondary disabled:opacity-50"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {r.image ? <img src={r.image} alt="" className="w-9 h-9 rounded object-cover bg-surface-secondary" /> : <span className="w-9 h-9 rounded bg-surface-secondary" />}
-                <span className="flex-1 min-w-0 text-sm text-foreground truncate">{r.name}</span>
-                {r.price && <span className="text-xs text-foreground-muted">₹{r.price}</span>}
-                <span className="text-xs text-accent-500">{picked ? 'Added' : 'Add'}</span>
+                {r.image ? <img src={r.image} alt="" className="w-9 h-9 shrink-0 rounded object-cover bg-surface-secondary" /> : <span className="w-9 h-9 shrink-0 rounded bg-surface-secondary" />}
+                <span className="flex-1 min-w-0 text-sm text-foreground truncate" title={r.name}>{r.name}</span>
+                {r.price && <span className="shrink-0 text-xs text-foreground-muted">₹{r.price}</span>}
+                <span className="shrink-0 text-xs text-accent-500">{picked ? 'Added' : 'Add'}</span>
               </button>
             )
           })}
@@ -135,10 +137,10 @@ function ProductPicker({ items, onChange }: { items: EmailProduct[]; onChange: (
           {items.map((it, i) => (
             <li key={it.url} className="flex items-center gap-3 rounded-lg border border-border-default px-3 py-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {it.image ? <img src={it.image} alt="" className="w-8 h-8 rounded object-cover bg-surface-secondary" /> : <span className="w-8 h-8 rounded bg-surface-secondary" />}
-              <span className="flex-1 min-w-0 text-sm text-foreground truncate">{it.name}</span>
-              {it.price && <span className="text-xs text-foreground-muted">₹{it.price}</span>}
-              <button type="button" aria-label="Remove product" onClick={() => onChange(items.filter((_, x) => x !== i))} className="text-foreground-muted hover:text-red-500">
+              {it.image ? <img src={it.image} alt="" className="w-8 h-8 shrink-0 rounded object-cover bg-surface-secondary" /> : <span className="w-8 h-8 shrink-0 rounded bg-surface-secondary" />}
+              <span className="flex-1 min-w-0 text-sm text-foreground truncate" title={it.name}>{it.name}</span>
+              {it.price && <span className="shrink-0 text-xs text-foreground-muted">₹{it.price}</span>}
+              <button type="button" aria-label="Remove product" onClick={() => onChange(items.filter((_, x) => x !== i))} className="shrink-0 text-foreground-muted hover:text-red-500">
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </li>
@@ -276,7 +278,7 @@ function BlockRow({
             <AIEnrichButton placement="in-field" anchorClassName="absolute right-2 top-1/2 -translate-y-1/2" fieldLabel="Button text" value={block.text} onChange={text => onPatch({ ...block, text })} scope="mailer:write" format="label" maxLength={30} write context="Call-to-action button in a marketing email." />
           </div>
           <input
-            className={inputCls}
+            className={`${inputCls} flex-1 min-w-0`}
             value={block.url}
             onChange={e => onPatch({ ...block, url: e.target.value })}
             placeholder="Button URL ({ctaUrl})"
@@ -337,7 +339,24 @@ function BlockRow({
   )
 }
 
-export default function EmailBlockBuilder({ blocks, onChange, extraVariables, scenarioFill, hideTypes }: Props) {
+export default function EmailBlockBuilder(props: Props) {
+  return useIsMobile() ? <PhonePreview blocks={props.blocks} /> : <Builder {...props} />
+}
+
+const PREVIEW_HEAD = '<meta name="viewport" content="width=device-width"><style>body{margin:12px;font-family:sans-serif;color:#111}img{max-width:100%;height:auto}</style>'
+
+/** Phones read the email; the block builder needs a larger screen. The empty sandbox runs no scripts. */
+function PhonePreview({ blocks }: { blocks: EmailBlock[] }) {
+  const html = renderBlocks(blocks)
+  return (
+    <div className="space-y-3">
+      <DesktopOnlyNotice title="Build this email on a computer" message={html ? 'The block builder needs a larger screen. This is the email as it stands.' : 'The block builder needs a larger screen.'} />
+      {html && <iframe title="Email preview" sandbox="" srcDoc={PREVIEW_HEAD + html} className="h-96 w-full rounded-lg border border-border-default bg-white" />}
+    </div>
+  )
+}
+
+function Builder({ blocks, onChange, extraVariables, scenarioFill, hideTypes }: Props) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
   // Stable keys by index are fine here — blocks have no ids; we reorder the array directly.
   const ids = blocks.map((_, i) => `block-${i}`)

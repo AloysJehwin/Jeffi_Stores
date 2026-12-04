@@ -1,6 +1,7 @@
 import { runChannelAlerts } from '@/lib/channels/alerts-engine'
 import { errorText, withChannelLock } from '@/lib/channels/sync-run'
 import { resolveMarketplaceCreds } from '@/lib/integrations/resolve'
+import { queryOne } from '@/lib/shared/db'
 import { marketplaceRules } from './alerts'
 import { processEvents, recordEvents, retryPendingEvents } from './ingest'
 import { pollListingTasks } from './listings'
@@ -12,6 +13,19 @@ import type { MarketplaceChannel } from './types'
 // retry order events the push didn't finish, poll listing submissions, push stock, then run the alert rules.
 
 const POLL_LOOKBACK_MS = 3 * 86_400_000
+const MAX_LOOKBACK_MS = 30 * 86_400_000
+
+/** Some filters go by order date, so the window reaches back to the oldest order still on its way. */
+async function pollSince(channel: MarketplaceChannel): Promise<Date> {
+  const now = Date.now()
+  const row = await queryOne<{ placed_at: string | Date | null }>(
+    `SELECT MIN(COALESCE(placed_at, created_at)) AS placed_at FROM marketplace_orders
+      WHERE channel = $1 AND status IN ('created', 'accepted', 'packed', 'ready_to_dispatch', 'shipped') AND created_at > now() - interval '30 days'`,
+    [channel]
+  ).catch(() => null)
+  const oldest = row?.placed_at ? new Date(row.placed_at).getTime() - 3_600_000 : now
+  return new Date(Math.max(now - MAX_LOOKBACK_MS, Math.min(now - POLL_LOOKBACK_MS, oldest)))
+}
 
 export async function marketplaceSyncSkip(channel: MarketplaceChannel): Promise<string | null> {
   return (await resolveMarketplaceCreds(channel)) ? null : 'not_connected'
@@ -24,7 +38,7 @@ export async function runMarketplaceSync(channel: MarketplaceChannel) {
   const sync = await withChannelLock(channel, `${channel}_sync`, 'sync', async ({ step, counts, errors }) => {
     if (adapter.pollOrders) {
       await step('poll_orders', async () => {
-        const events = await adapter.pollOrders!(new Date(Date.now() - POLL_LOOKBACK_MS))
+        const events = await adapter.pollOrders!(await pollSince(channel))
         if (!events.length) return 0
         const { ids } = await recordEvents(channel, events, 'poll')
         await processEvents(ids, 30_000)

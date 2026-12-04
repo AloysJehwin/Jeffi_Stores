@@ -134,7 +134,7 @@ function invoiceCols(b2b: boolean): DataCol<InvoiceRow & K>[] {
   return [
     { key: 'no', label: 'Invoice No', sort: r => r.invoice_number, render: r => <span className="whitespace-nowrap font-medium text-foreground">{r.invoice_number}</span> },
     { key: 'date', label: 'Date', sortType: 'date', sort: r => new Date(r.invoice_date).getTime() || 0, render: r => <span className="whitespace-nowrap text-foreground-secondary">{fmtDate(r.invoice_date)}</span> },
-    { key: 'customer', label: 'Customer', sort: r => (r.customer_name ?? '').toLowerCase(), render: r => <span className="block max-w-[200px] truncate">{r.customer_name}</span> },
+    { key: 'customer', label: 'Customer', sort: r => (r.customer_name ?? '').toLowerCase(), render: r => <span className="block max-w-[200px] truncate" title={r.customer_name}>{r.customer_name}</span> },
     ...gstin,
     ...taxCols<InvoiceRow & K>(invTax),
   ]
@@ -153,7 +153,7 @@ const rateCols: DataCol<RateRow>[] = [
 const irnCols: DataCol<InvoiceRow & K>[] = [
   { key: 'no', label: 'Invoice No', sort: r => r.invoice_number, render: r => <span className="whitespace-nowrap font-medium text-foreground">{r.invoice_number}</span> },
   { key: 'date', label: 'Date', sortType: 'date', sort: r => new Date(r.invoice_date).getTime() || 0, render: r => <span className="whitespace-nowrap text-foreground-secondary">{fmtDate(r.invoice_date)}</span> },
-  { key: 'customer', label: 'Customer', sort: r => (r.customer_name ?? '').toLowerCase(), render: r => <span className="block max-w-[160px] truncate">{r.customer_name}</span> },
+  { key: 'customer', label: 'Customer', sort: r => (r.customer_name ?? '').toLowerCase(), render: r => <span className="block max-w-[160px] truncate" title={r.customer_name}>{r.customer_name}</span> },
   { key: 'type', label: 'Type', sort: r => (r.buyer_gstin ? 'B2B' : 'B2C'), render: r => <span className={badgeCls(r.buyer_gstin ? 'blue' : 'muted')}>{r.buyer_gstin ? 'B2B' : 'B2C'}</span> },
   { key: 'amount', label: 'Amount', num: true, sort: r => parseFloat(r.total_amount) || 0, render: r => <span className="font-medium text-foreground">{money(r.total_amount)}</span> },
   {
@@ -181,8 +181,8 @@ const supplierCols: DataCol<SupRow>[] = [
 const itcCols: DataCol<ITCRow & K>[] = [
   { key: 'po', label: 'PO No', sort: r => r.po_number, render: r => <span className="whitespace-nowrap font-medium text-foreground">{r.po_number}</span> },
   { key: 'date', label: 'Date', sortType: 'date', sort: r => new Date(r.order_date).getTime() || 0, render: r => <span className="whitespace-nowrap text-foreground-secondary">{fmtDate(r.order_date)}</span> },
-  { key: 'supplier', label: 'Supplier', sort: r => (r.supplier_name ?? '').toLowerCase(), render: r => <span className="block max-w-[140px] truncate">{r.supplier_name}</span> },
-  { key: 'product', label: 'Product', sort: r => (r.product_name ?? '').toLowerCase(), render: r => <span className="block max-w-[160px] truncate">{r.product_name}</span> },
+  { key: 'supplier', label: 'Supplier', sort: r => (r.supplier_name ?? '').toLowerCase(), render: r => <span className="block max-w-[140px] truncate" title={r.supplier_name}>{r.supplier_name}</span> },
+  { key: 'product', label: 'Product', sort: r => (r.product_name ?? '').toLowerCase(), render: r => <span className="block max-w-[160px] truncate" title={r.product_name}>{r.product_name}</span> },
   { key: 'qty', label: 'Qty', num: true, sort: r => Number(r.quantity) || 0, render: r => fmtQty(r.quantity) },
   { key: 'unit', label: 'Unit Cost', num: true, sort: r => parseFloat(r.unit_cost) || 0, render: r => money(r.unit_cost) },
   { key: 'rate', label: 'GST %', num: true, sort: r => parseFloat(r.tax_rate) || 0, render: r => `${parseFloat(r.tax_rate)}%` },
@@ -509,7 +509,7 @@ export default function GSTPage() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="font-medium text-foreground">{r.po_number}</div>
-                          <div className="truncate text-xs text-foreground-secondary">{r.supplier_name}</div>
+                          <div className="truncate text-xs text-foreground-secondary" title={r.supplier_name}>{r.supplier_name}</div>
                         </div>
                         <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-green-700 dark:text-green-400">{money(r.tax_amount)}</span>
                       </div>

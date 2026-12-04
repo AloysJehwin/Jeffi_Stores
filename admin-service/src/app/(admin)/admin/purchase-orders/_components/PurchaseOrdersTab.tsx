@@ -14,12 +14,15 @@ import { formatDate } from '@/lib/shared/format'
 import { generateSerialNumber, generateLotNumber, generateSerialRun } from '@/lib/catalog/selling-unit'
 import CopySku from '@/components/ui/CopySku'
 import { useBarcodeScanner } from '@/hooks/useBarcodeScanner'
-import { RequireWrite } from '@/contexts/AdminScopesContext'
+import { useIsMobile } from '@/hooks/useIsMobile'
+import { CameraScanDialog } from '@/components/admin/scan/CameraScanner'
+import { RequireWrite, useCanWrite } from '@/contexts/AdminScopesContext'
+import RowActions, { type RowAction } from '@/components/admin/RowActions'
 import { round3 } from '@/lib/shared/number-display'
 import PurchaseOrdersMobileList from './PurchaseOrdersMobileList'
 import { poDaysLate, poReceivedShare } from '@/lib/purchasing/po-status'
 import { documentUrlForLocation } from '@/lib/tenancy/forms-host'
-import { ChevronLeft } from 'lucide-react'
+import { Ban, ChevronLeft, FilePen, PackageCheck, ScanBarcode } from 'lucide-react'
 import { Kpi, KpiGrid } from '@/components/admin/kit/core'
 import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
@@ -46,7 +49,7 @@ const PO_STATUS: StatusMap = {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-const SORT_TH = 'px-6 py-3 text-xs font-medium text-foreground-muted uppercase tracking-wider'
+const SORT_TH = 'px-4 py-3 text-xs font-medium text-foreground-muted uppercase tracking-wider'
 
 const PO_SORT_COLS: SortCol[] = [
   { key: 'po_number', label: 'PO #' },
@@ -187,6 +190,7 @@ function ExpectedDateEditor({
 export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string }) {
   const { showToast } = useToast()
   const confirm = useConfirm()
+  const canWrite = useCanWrite('inventory')
   // Filters live in the URL (from / to is the order date, shared with the Overview period).
   const filters = useFilterQuery(PO_FIELDS, { aliases: PO_ALIASES })
   const [summary, setSummary] = useState<{ open: number; open_value: number } | null>(null)
@@ -200,6 +204,8 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   const [poCategories, setPoCategories] = useState<{ id: string; name: string }[]>([])
   const [saving, setSaving] = useState(false)
   const [receiveItems, setReceiveItems] = useState<any[]>([])
+  // Phones hide three receive columns; the full-width rows must span only what shows.
+  const receiveCols = useIsMobile() ? 4 : 7
   const [receiveNotes, setReceiveNotes] = useState('')
   const [receiveSaving, setReceiveSaving] = useState(false)
   const [receiveWarehouseId, setReceiveWarehouseId] = useState('')
@@ -208,6 +214,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   const { sort, dir } = useListSort()
   const [sendingEmailId, setSendingEmailId] = useState<string | null>(null)
   const [scanSerials, setScanSerials] = useState(true)
+  const [serialCamera, setSerialCamera] = useState(false)
   const [draftRestored, setDraftRestored] = useState(false)
   // Refs to every serial input, keyed "itemIdx:slotIdx", so Enter/scan can advance focus.
   const serialInputRefs = React.useRef<Record<string, HTMLInputElement | null>>({})
@@ -721,6 +728,23 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
     if (viewPO?.po.id === id) setViewPO(null)
   }
 
+  // cancelPO asks first itself, so Cancel is not a `danger` action.
+  const rowActions = (po: PO): RowAction[] => [
+    { key: 'view', kind: 'view', onSelect: () => openPO(po.id) },
+    { key: 'send', kind: 'send', variant: 'accent', onSelect: () => sendPO(po.id), hidden: !canWrite || po.status !== 'draft' },
+    { key: 'receive', label: 'Receive', icon: PackageCheck, variant: 'accent', onSelect: () => openReceive(po.id), hidden: !canWrite || !['sent', 'partial'].includes(po.status) },
+    {
+      key: 'email',
+      kind: 'email',
+      label: `Send email to ${po.supplier_email}`,
+      onSelect: () => sendPOEmail(po),
+      busy: sendingEmailId === po.id,
+      disabled: sendingEmailId === po.id,
+      hidden: !canWrite || !po.supplier_email,
+    },
+    { key: 'cancel', label: 'Cancel', icon: Ban, variant: 'danger', onSelect: () => cancelPO(po.id), hidden: !canWrite || po.status !== 'draft' },
+  ]
+
   // Over every PO the filters match (from the list's first page), not just the loaded rows.
   const openCount = summary?.open ?? 0
   const pendingValue = summary?.open_value ?? 0
@@ -732,11 +756,23 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
           title={`Receive Goods — ${receiveMode.po.po_number}`}
           subtitle={`Supplier: ${receiveMode.po.supplier_name}`}
           actions={
+          <>
+          {!receiveLock.readOnly && receiveItems.some(r => r.serialized) && (
+            <button
+              type="button"
+              onClick={() => setSerialCamera(true)}
+              aria-label="Scan a serial with the camera"
+              title="Scan a serial with the camera"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-accent-500 text-accent-500 md:hidden"
+            >
+              <ScanBarcode className="h-5 w-5" aria-hidden />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setScanSerials(v => !v)}
             title={scanSerials ? 'Scanning on — scan each unit to fill the next serial slot' : 'Serial scanning off'}
-            className={`control-md border transition-colors ${scanSerials ? 'border-accent-500 bg-accent-500/5 text-accent-500' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
+            className={`control-md hidden md:inline-flex border transition-colors ${scanSerials ? 'border-accent-500 bg-accent-500/5 text-accent-500' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
               <path
@@ -747,7 +783,17 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
             </svg>
             {scanSerials ? 'Scan serials: on' : 'Scan serials: off'}
           </button>
+          </>
           }
+        />
+        <CameraScanDialog
+          open={serialCamera}
+          onClose={() => setSerialCamera(false)}
+          onCode={async code => {
+            fillNextSerial(code)
+            return null
+          }}
+          title="Scan a serial number"
         />
         <DraftLockBanner lock={receiveLock} scope="inventory:write" />
         {draftRestored && (
@@ -771,25 +817,25 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
             <table className="w-full text-sm">
               <thead className="bg-surface-secondary border-b border-border-default">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="px-2 md:px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Product
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Ordered
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="hidden md:table-cell px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Prev. Received
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Receive Now
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Unit Cost (₹)
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="hidden md:table-cell px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Tax %
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="hidden md:table-cell px-2 md:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Line Total (₹)
                   </th>
                 </tr>
@@ -808,7 +854,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                   return (
                     <React.Fragment key={it.id}>
                       <tr className="hover:bg-surface-secondary/50 transition-colors">
-                        <td className="px-4 py-3 text-foreground">
+                        <td className="px-2 md:px-4 py-3 text-foreground">
                           <p className="font-medium">
                             {it.product_name}
                             {it.variant_name && (
@@ -827,31 +873,32 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                             </p>
                           )}
                           {it.perishable && (
-                            <span className="mt-1 inline-block text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-400">
+                            <span className={`mt-1 ${badgeCls('amber')}`}>
                               Perishable
                             </span>
                           )}
                           {it.serialized && (
-                            <span className="mt-1 inline-block text-[10px] font-medium px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-700 dark:text-blue-400">
+                            <span className={`mt-1 ${badgeCls('blue')}`}>
                               Serialized
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-right text-foreground-secondary">
+                        <td className="px-2 md:px-4 py-3 text-right tabular-nums text-foreground-secondary">
                           {orderedInPu}
                           {puLabel && <span className="text-xs text-foreground-muted ml-1">{puLabel}</span>}
+                          {prevInPu > 0 && <span className="block text-xs text-foreground-muted md:hidden">{prevInPu} received</span>}
                         </td>
-                        <td className="px-4 py-3 text-right text-foreground-secondary">
+                        <td className="hidden md:table-cell px-2 md:px-4 py-3 text-right tabular-nums text-foreground-secondary">
                           {prevInPu}
                           {puLabel && <span className="text-xs text-foreground-muted ml-1">{puLabel}</span>}
                         </td>
-                        <td className="px-4 py-3 text-right align-middle">
+                        <td className="px-2 md:px-4 py-3 text-right align-middle">
                           <div className="flex items-center justify-end gap-1.5">
                             <input
                               type="number"
                               min="0"
                               step="0.001"
-                              className="w-24 field-compact border border-border-default bg-surface text-foreground text-right focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
+                              className="w-16 md:w-24 field-compact border border-border-default bg-surface text-foreground text-right focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
                               value={it.receive_qty}
                               onChange={e =>
                                 setReceiveItems(items =>
@@ -867,12 +914,12 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                             )}
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-right align-middle">
+                        <td className="px-2 md:px-4 py-3 text-right align-middle">
                           <input
                             type="number"
                             min="0"
                             step="0.01"
-                            className="w-28 field-compact border border-border-default bg-surface text-foreground text-right focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
+                            className="w-20 md:w-28 field-compact border border-border-default bg-surface text-foreground text-right focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
                             value={it.receive_cost}
                             onChange={e =>
                               setReceiveItems(items =>
@@ -881,10 +928,10 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                             }
                           />
                         </td>
-                        <td className="px-4 py-3 text-right text-foreground-secondary align-middle">
+                        <td className="hidden md:table-cell px-2 md:px-4 py-3 text-right tabular-nums text-foreground-secondary align-middle">
                           {parseFloat(it.tax_rate || '0') > 0 ? `${it.tax_rate}%` : '—'}
                         </td>
-                        <td className="px-4 py-3 text-right text-foreground align-middle">
+                        <td className="hidden md:table-cell px-2 md:px-4 py-3 text-right tabular-nums text-foreground align-middle">
                           {(() => {
                             const qty = parseFloat(it.receive_qty) || 0
                             const cost = parseFloat(it.receive_cost) || 0
@@ -898,7 +945,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                       </tr>
                       {it.perishable && (
                         <tr className="bg-amber-500/5 border-t border-amber-500/20">
-                          <td colSpan={7} className="px-4 py-3">
+                          <td colSpan={receiveCols} className="px-2 md:px-4 py-3">
                             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 items-start">
                               <div>
                                 <label className={labelCls}>
@@ -995,7 +1042,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                             )
                           return (
                             <tr className="bg-blue-500/5 border-t border-blue-500/20">
-                              <td colSpan={7} className="px-4 py-3">
+                              <td colSpan={receiveCols} className="px-2 md:px-4 py-3">
                                 <div>
                                   <div className="flex items-center justify-between mb-2">
                                     <label className={labelCls + ' mb-0'}>
@@ -1116,10 +1163,10 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
               : undefined
           }
         >
-          <FormButton type="button" variant="secondary" onClick={saveDraftAndExit} disabled={receiveSaving}>
+          <FormButton type="button" variant="secondary" icon={FilePen} onClick={saveDraftAndExit} disabled={receiveSaving}>
             Save as Draft
           </FormButton>
-          <FormButton type="button" onClick={submitReceive} pending={receiveSaving} pendingLabel="Saving...">
+          <FormButton type="button" icon={PackageCheck} onClick={submitReceive} pending={receiveSaving} pendingLabel="Saving...">
             Confirm Receipt
           </FormButton>
         </FormFooter>
@@ -1191,25 +1238,25 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
             <table className="w-full text-sm">
               <thead className="bg-surface-secondary border-b border-border-default">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="px-2 sm:px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Product
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wide hidden sm:table-cell">
+                  <th className="px-2 sm:px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wide hidden sm:table-cell">
                     SKU
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="px-2 sm:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Qty
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="px-2 sm:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Unit Cost
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide hidden sm:table-cell">
+                  <th className="px-2 sm:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide hidden sm:table-cell">
                     Tax %
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="px-2 sm:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Total
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className="px-2 sm:px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                     Received
                   </th>
                 </tr>
@@ -1229,7 +1276,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                   const recvPartial = recvInPu > 0 && !recvFull
                   return (
                     <tr key={it.id} className="hover:bg-surface-secondary/50 transition-colors">
-                      <td className="px-4 py-3 text-foreground">
+                      <td className="px-2 sm:px-4 py-3 text-foreground">
                         <p className="font-medium">
                           {it.product_name}
                           {it.variant_name && (
@@ -1242,24 +1289,24 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                           </p>
                         )}
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-foreground-secondary hidden sm:table-cell">
+                      <td className="px-2 sm:px-4 py-3 font-mono text-xs text-foreground-secondary hidden sm:table-cell">
                         <span className="inline-flex items-center gap-1">
                           {it.sku || '—'}
                           {it.sku && <CopySku sku={it.sku} />}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-right text-foreground-secondary">
+                      <td className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground-secondary">
                         {qtyInPu}
                         {puLabel && <span className="text-xs text-foreground-muted ml-1">{puLabel}</span>}
                       </td>
-                      <td className="px-4 py-3 text-right text-foreground">{formatINR(parseFloat(it.unit_cost))}</td>
-                      <td className="px-4 py-3 text-right text-foreground-secondary hidden sm:table-cell">
+                      <td className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground">{formatINR(parseFloat(it.unit_cost))}</td>
+                      <td className="px-2 sm:px-4 py-3 text-right tabular-nums text-foreground-secondary hidden sm:table-cell">
                         {it.tax_rate}%
                       </td>
-                      <td className="px-4 py-3 text-right font-semibold text-foreground">
+                      <td className="px-2 sm:px-4 py-3 text-right tabular-nums font-semibold text-foreground">
                         {formatINR(parseFloat(it.total_cost))}
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-2 sm:px-4 py-3 text-right tabular-nums">
                         <span
                           className={`text-xs font-medium ${recvFull ? 'text-green-600 dark:text-green-400' : recvPartial ? 'text-amber-600 dark:text-amber-400' : 'text-foreground-secondary'}`}
                         >
@@ -1278,7 +1325,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
         {/* Receipt history */}
         {viewPO.grns.length > 0 && (
           <div>
-            <h4 className="text-sm font-semibold text-foreground mb-2">Receipt History</h4>
+            <h4 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-2">Receipt History</h4>
             <div className="space-y-3">
               {viewPO.grns.map((grn: any) => {
                 const grnItems: any[] = grn.grn_items || []
@@ -1287,13 +1334,13 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                     key={grn.id}
                     className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden"
                   >
-                    <div className="flex items-center justify-between px-4 py-2.5 bg-surface-secondary border-b border-border-default">
-                      <div className="flex items-center gap-3">
+                    <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-surface-secondary border-b border-border-default">
+                      <div className="flex shrink-0 items-center gap-3">
                         <span className="font-mono text-xs font-semibold text-foreground">{grn.grn_number}</span>
                         <span className="text-xs text-foreground-secondary">{formatDate(grn.received_date)}</span>
                       </div>
                       {grn.notes && (
-                        <span className="text-xs text-foreground-muted italic truncate max-w-xs">{grn.notes}</span>
+                        <span className="min-w-0 max-w-xs truncate text-xs italic text-foreground-muted" title={grn.notes}>{grn.notes}</span>
                       )}
                     </div>
                     <div className="divide-y divide-border-default">
@@ -1311,7 +1358,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                         return (
                           <div key={idx} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
                             <span className="min-w-0 break-words text-foreground-secondary">{productLabel}</span>
-                            <div className="flex items-center gap-4 text-right">
+                            <div className="flex items-center gap-4 text-right tabular-nums">
                               <span className="text-foreground font-medium">
                                 {recvPu}
                                 <span className="text-xs text-foreground-muted ml-1">{puLabel}</span>
@@ -1340,7 +1387,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                 Mark as Sent
               </button>
               <button
-                className="px-4 h-control whitespace-nowrap rounded-lg text-sm font-medium bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 transition-colors"
+                className="control-sm whitespace-nowrap font-medium bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 transition-colors"
                 onClick={() => cancelPO(viewPO.po.id)}
               >
                 Cancel PO
@@ -1450,7 +1497,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                   <SortTh col={PO_SORT_COLS[4]} align="right" className={`${SORT_TH} hidden lg:table-cell`} />
                   <SortTh col={PO_SORT_COLS[5]} align="right" className={SORT_TH} />
                   <SortTh col={PO_SORT_COLS[6]} className={SORT_TH} />
-                  <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                  <th className={`${SORT_TH} text-right`}>
                     Actions
                   </th>
                 </tr>
@@ -1488,96 +1535,23 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
                     <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap hidden md:table-cell">
                       {po.expected_date ? formatDate(po.expected_date) : '—'}
                       {poDaysLate(po) > 0 && (
-                        <span className="ml-1.5 inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold bg-red-500/10 text-red-500">
+                        <span className={`ml-1.5 ${badgeCls('red')}`}>
                           {poDaysLate(po)}d late
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-right text-foreground-secondary hidden lg:table-cell">
+                    <td className="px-4 py-3 text-right tabular-nums text-foreground-secondary hidden lg:table-cell">
                       {po.item_count}
                     </td>
-                    <td className="px-4 py-3 text-right font-semibold text-foreground">
+                    <td className="px-4 py-3 text-right tabular-nums font-semibold text-foreground">
                       {formatINR(parseFloat(po.total_amount))}
                     </td>
-                    <td className="px-4 py-3 text-center">
-                      <span
-                        className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium capitalize ${STATUS_BADGE[po.status] || ''}`}
-                      >
-                        {po.status}
-                      </span>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <StatusBadge status={po.status} map={PO_STATUS} />
                       {po.lock && <span className="ml-1.5"><DraftLockBadge lock={po.lock} mine={po.lock.mine} /></span>}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-3">
-                        <button
-                          className="text-xs text-foreground-secondary hover:underline font-medium"
-                          onClick={() => openPO(po.id)}
-                        >
-                          View
-                        </button>
-                        <RequireWrite scope="inventory">
-                          {po.status === 'draft' && (
-                            <button
-                              className="text-xs text-accent-500 hover:underline font-medium"
-                              onClick={() => sendPO(po.id)}
-                            >
-                              Send
-                            </button>
-                          )}
-                          {['sent', 'partial'].includes(po.status) && (
-                            <button
-                              className="text-xs text-green-600 dark:text-green-400 hover:underline font-medium"
-                              onClick={() => openReceive(po.id)}
-                            >
-                              Receive
-                            </button>
-                          )}
-                          {po.supplier_email && (
-                            <button
-                              onClick={() => sendPOEmail(po)}
-                              disabled={sendingEmailId === po.id}
-                              title={`Send email to ${po.supplier_email}`}
-                              className="p-1 text-foreground-secondary hover:text-secondary-500 transition-colors disabled:opacity-50"
-                            >
-                              {sendingEmailId === po.id ? (
-                                <svg className="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
-                                  <circle
-                                    className="opacity-25"
-                                    cx="12"
-                                    cy="12"
-                                    r="10"
-                                    stroke="currentColor"
-                                    strokeWidth={4}
-                                  />
-                                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                                </svg>
-                              ) : (
-                                <svg
-                                  className="w-3.5 h-3.5"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  stroke="currentColor"
-                                  strokeWidth={2}
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                                  />
-                                </svg>
-                              )}
-                            </button>
-                          )}
-                          {po.status === 'draft' && (
-                            <button
-                              className="text-xs text-red-500 hover:underline font-medium"
-                              onClick={() => cancelPO(po.id)}
-                            >
-                              Cancel
-                            </button>
-                          )}
-                        </RequireWrite>
-                      </div>
+                      <RowActions actions={rowActions(po)} />
                     </td>
                   </tr>
                 ))}

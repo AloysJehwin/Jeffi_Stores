@@ -34,7 +34,8 @@ import LibraryTemplatePicker from '@/components/admin/messaging-templates/Librar
 import LinkedTemplateEditor from '@/components/admin/messaging-templates/LinkedTemplateEditor'
 import type { EditorTemplate } from '@/components/admin/messaging-templates/TemplateEditor'
 import { bridgeVars, campaignCanFill } from '@/lib/templates/var-bridge'
-import { Badge, DraftLockBanner, FormFooter, LockedFieldset, stickyAboveFooter } from '@/components/admin/kit'
+import { Badge, DraftLockBanner, FormButton, FormFooter, LockedFieldset, stickyAboveFooter } from '@/components/admin/kit'
+import { FilePen, Rocket } from 'lucide-react'
 import { resnapshotCampaignSession } from './edit/actions'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
@@ -467,7 +468,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
         <RequireWrite scope="campaigns:write">
           <RequireAi scope="mailer:write">
             <div className="bg-surface-elevated rounded-xl border border-border-default p-5 space-y-3">
-              <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">
+              <p className="text-sm font-semibold text-foreground uppercase tracking-wide">
                 Regenerate template with AI
               </p>
               <div className="flex gap-2">
@@ -477,7 +478,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                   onChange={e => setAiPrompt(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && generateWithAI()}
                   placeholder="Describe changes you want to the email…"
-                  className="field-normal flex-1 border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
+                  className="field-normal min-w-0 flex-1 border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
                 />
                 <button
                   type="button"
@@ -497,10 +498,10 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
         </RequireWrite>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+          <div className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-5">
             <div className="flex items-start justify-between gap-4 flex-wrap">
-              <div>
-                <h2 className="text-xl font-bold text-foreground">{campaign.name}</h2>
+              <div className="min-w-0">
+                <h2 className="break-words text-xl font-bold text-foreground">{campaign.name}</h2>
                 {campaign.description && (
                   <p className="text-sm text-foreground-secondary mt-1">{campaign.description}</p>
                 )}
@@ -553,7 +554,6 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                 value={form.coupon_id || ''}
                 options={couponOptions}
                 onChange={v => setForm({ ...form, coupon_id: v || null })}
-                sm
               />
               {selectedCoupon && (
                 <p className="text-[10px] text-accent-500 mt-1">
@@ -669,11 +669,11 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                   </p>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between gap-3">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                   <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide">
                     Email body
                   </label>
-                  <div className="inline-flex items-center gap-1 bg-surface-secondary rounded-lg p-0.5">
+                  <div className="inline-flex h-control items-center gap-1 bg-surface-secondary rounded-lg p-0.5">
                     {(['richtext', 'blocks'] as const).map(m => (
                       <button
                         key={m}
@@ -863,8 +863,8 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
             )}
           </div>
 
-          <div className="bg-surface-elevated rounded-xl border border-border-default p-5 lg:self-start admin-sticky-pane" style={stickyAboveFooter}>
-            <h3 className="text-sm font-semibold text-foreground-muted uppercase tracking-widest mb-3">Preview</h3>
+          <div className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-5 lg:self-start admin-sticky-pane" style={stickyAboveFooter}>
+            <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">Preview</h3>
             {tplWarning && (
               <div className="mb-3 p-2.5 rounded-lg border border-amber-500/40 bg-amber-500/5 text-amber-700 dark:text-amber-400 text-xs flex items-start gap-2">
                 <span className="font-semibold">Warning:</span>
@@ -872,7 +872,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
               </div>
             )}
             <div className="border border-border-default rounded-lg overflow-hidden">
-              <div className="px-4 py-2 bg-surface-secondary border-b border-border-default text-xs">
+              <div className="px-4 py-2 bg-surface-secondary border-b border-border-default text-xs break-words">
                 <span className="text-foreground-muted">Subject:</span>{' '}
                 <span className="font-semibold text-foreground">{previewSubject}</span>
               </div>
@@ -910,7 +910,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
 
         <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-foreground-muted uppercase tracking-widest">
+            <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide">
               Scenario &amp; parameters
             </h3>
           </div>
@@ -923,7 +923,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                 {currentScenario
                   ? `${currentScenario.name} — ${currentScenario.description}`
                   : form.scenario_kind || 'Built-in'}
-                <span className="ml-2 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-surface-secondary text-foreground align-middle">
+                <span className="ml-2 inline-block rounded border border-border-default bg-surface px-1.5 py-0.5 text-[11px] font-medium text-foreground align-middle">
                   Locked
                 </span>
               </div>
@@ -932,7 +932,6 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                 value={form.scenario_kind || ''}
                 options={scenarioOptions}
                 onChange={v => setForm({ ...form, scenario_kind: v || null })}
-                sm
               />
             )}
             <p className="text-[10px] text-foreground-muted mt-1">
@@ -972,17 +971,19 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                           )}
                         </label>
                         {def.type === 'boolean' ? (
-                          <Toggle
-                            checked={isOverridden ? overrideVal === true : defaultVal === true}
-                            onChange={v => {
-                              const next = { ...form.parameters }
-                              // Toggling always sets an explicit override; matching the default again
-                              // simply stores that same value (no hidden "default" state to confuse).
-                              next[key] = v
-                              setForm({ ...form, parameters: next })
-                            }}
-                            label={(isOverridden ? overrideVal === true : defaultVal === true) ? 'On' : 'Off'}
-                          />
+                          <div className="flex h-control items-center">
+                            <Toggle
+                              checked={isOverridden ? overrideVal === true : defaultVal === true}
+                              onChange={v => {
+                                const next = { ...form.parameters }
+                                // Toggling always sets an explicit override; matching the default again
+                                // simply stores that same value (no hidden "default" state to confuse).
+                                next[key] = v
+                                setForm({ ...form, parameters: next })
+                              }}
+                              label={(isOverridden ? overrideVal === true : defaultVal === true) ? 'On' : 'Off'}
+                            />
+                          </div>
                         ) : def.type === 'duration' ? (
                           <DurationField
                             canonicalMinutes={typeof overrideVal === 'number' ? overrideVal : undefined}
@@ -1042,7 +1043,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
           the current (saved) template without touching the draft. */}
       <RequireWrite scope="campaigns:write">
         <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
-          <h3 className="text-sm font-semibold text-foreground-muted uppercase tracking-widest mb-3">Send test</h3>
+          <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">Send test</h3>
           <div className="flex items-center gap-2 flex-wrap">
             <input
               type="email"
@@ -1086,22 +1087,12 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
             router.push(ap(`/admin/campaigns/${kind}/view`))
           }}
         >
-          <button
-            type="button"
-            onClick={save}
-            disabled={saving || publishing}
-            className="control-md inline-flex items-center justify-center whitespace-nowrap border border-border-secondary bg-surface text-foreground hover:bg-surface-secondary font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
+          <FormButton type="button" variant="secondary" icon={FilePen} onClick={save} disabled={saving || publishing}>
             {saving ? 'Saving…' : 'Save as Draft'}
-          </button>
-          <button
-            type="button"
-            onClick={publish}
-            disabled={saving || publishing}
-            className="control-md inline-flex items-center justify-center whitespace-nowrap bg-accent-500 hover:bg-accent-600 text-white font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
+          </FormButton>
+          <FormButton type="button" icon={Rocket} onClick={publish} disabled={saving || publishing}>
             {publishing ? 'Publishing…' : 'Update & Publish'}
-          </button>
+          </FormButton>
         </FormFooter>
       </RequireWrite>
     </div>

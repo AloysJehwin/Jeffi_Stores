@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { LABEL_SIZES } from '@/lib/documents/label-sizes'
+import { LABEL_SIZES, SHEET_STOCK } from '@/lib/documents/label-sizes'
 
 describe('LABEL_SIZES', () => {
   it('exports an array of 6 sizes', () => {
@@ -43,5 +43,15 @@ describe('LABEL_SIZES', () => {
       expect(spec.widthPt).toBeGreaterThan(0)
       expect(spec.heightPt).toBeGreaterThan(0)
     }
+  })
+})
+
+describe('SHEET_STOCK', () => {
+  it.each(LABEL_SIZES.map(s => s.size))('keeps every %s sheet label on A4 without overlapping', size => {
+    const stock = SHEET_STOCK[size]
+    expect(stock.pitchX).toBeGreaterThanOrEqual(stock.labelW)
+    expect(stock.pitchY).toBeGreaterThanOrEqual(stock.labelH)
+    expect(stock.left + (stock.cols - 1) * stock.pitchX + stock.labelW).toBeLessThanOrEqual(210.01)
+    expect(stock.top + (stock.rows - 1) * stock.pitchY + stock.labelH).toBeLessThanOrEqual(297.01)
   })
 })

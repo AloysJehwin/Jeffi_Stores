@@ -31,6 +31,7 @@ export default function MarketplaceOverview({ channel }: { channel: Channel }) {
   if (error) return <ErrorState body={error} />
   if (!data) return <MarketplaceOverviewLoading />
   const k = data.kpis
+  const byFile = channel === 'ajio'
 
   const cols: Col<MarketplaceEventRow>[] = [
     { key: 'at', label: 'Received', render: e => <span className="text-xs text-foreground-muted">{when(e.received_at)}</span> },
@@ -66,9 +67,9 @@ export default function MarketplaceOverview({ channel }: { channel: Channel }) {
         </div>
       )}
 
-      <Section title="Recent pushes">
+      <Section title={byFile ? 'Recent imports' : 'Recent pushes'}>
         <p className="mb-3 text-xs text-foreground-muted">
-          Last push from {name}: {data.lastPushAt ? when(data.lastPushAt) : 'none yet'}
+          {byFile ? 'Last import' : `Last push from ${name}`}: {data.lastPushAt ? when(data.lastPushAt) : 'none yet'}
           {data.pendingEvents > 0 && ` · ${data.pendingEvents} waiting to be processed`}
         </p>
         <Table rows={data.recentEvents} cols={cols} rowKey={e => e.id} empty={`No events from ${name} yet.`} />

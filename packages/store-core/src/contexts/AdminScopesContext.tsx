@@ -32,6 +32,11 @@ export function useHasScope(scope: string): boolean {
   return hasScope(role, scopes, scope)
 }
 
+/** Renders its children only when useHasScope(scope) holds; for read-gated links in server pages. */
+export function RequireScope({ scope, children }: { scope: string; children: ReactNode }) {
+  return useHasScope(scope) ? <>{children}</> : null
+}
+
 /** True when the plan includes AI and the admin may write `scope`; AI tools are hidden otherwise. */
 export function useCanUseAi(scope: string): boolean {
   const { role, scopes } = useContext(Ctx)

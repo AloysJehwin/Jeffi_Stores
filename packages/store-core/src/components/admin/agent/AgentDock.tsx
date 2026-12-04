@@ -84,10 +84,14 @@ export default function AgentDock() {
   const [filters, setFilters] = useState(0)
   const buttonShown = enabled && showButton && !open && !onAgentPage
 
-  // Toasts sit above the floating button while it shows.
+  // Toasts sit above the floating button while it shows. Phones have no floating button (top bar only).
   useEffect(() => {
-    document.documentElement.style.setProperty('--dock-offset', buttonShown ? '64px' : '0px')
+    const mq = window.matchMedia?.('(min-width: 768px)')
+    const apply = () => document.documentElement.style.setProperty('--dock-offset', buttonShown && (mq?.matches ?? true) ? '64px' : '0px')
+    apply()
+    mq?.addEventListener?.('change', apply)
     return () => {
+      mq?.removeEventListener?.('change', apply)
       document.documentElement.style.removeProperty('--dock-offset')
     }
   }, [buttonShown])
@@ -108,7 +112,7 @@ export default function AgentDock() {
     : pageContext?.entity
       ? `On ${pageContext.entity.kind} ${pageContext.entity.id.slice(0, 8)}`
       : `On ${pageContext?.section ?? 'admin'}${filters ? ` · ${filters} filter${filters === 1 ? '' : 's'}` : ''}`
-  const btn = 'p-1.5 rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors'
+  const btn = 'p-1.5 max-sm:p-3 rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors'
 
   return (
     <>
@@ -116,7 +120,7 @@ export default function AgentDock() {
         <button
           type="button"
           onClick={toggleAgent}
-          className="fixed z-40 right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] w-12 h-12 rounded-full shadow-lg bg-gradient-to-br from-accent-500 to-secondary-500 text-white flex items-center justify-center hover:scale-105 transition-transform focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+          className="fixed z-40 right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] w-12 h-12 rounded-full shadow-lg bg-gradient-to-br from-accent-500 to-secondary-500 text-white hidden md:flex items-center justify-center hover:scale-105 transition-transform focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
           title="Admin Assistant"
           aria-label="Open admin assistant"
         >
@@ -139,12 +143,12 @@ export default function AgentDock() {
               <Bot className="w-4 h-4 text-white" />
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-sm font-semibold text-foreground truncate">{title}</h2>
-              <p className="text-[10px] text-foreground-muted truncate">{where}</p>
+              <h2 title={title} className="text-sm font-semibold text-foreground truncate">{title}</h2>
+              <p title={where} className="text-[10px] text-foreground-muted truncate">{where}</p>
             </div>
             <button
               onClick={() => setShowHistory(s => !s)}
-              className={showHistory ? 'p-1.5 rounded-lg bg-surface-secondary text-foreground' : btn}
+              className={showHistory ? 'p-1.5 max-sm:p-3 rounded-lg bg-surface-secondary text-foreground' : btn}
               title="Your chats"
               aria-label="Your chats"
             >
@@ -194,7 +198,7 @@ export default function AgentDock() {
                         chat.setInput(s.prompt)
                         requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('[aria-label="Admin Assistant"] textarea')?.focus())
                       }}
-                      className="px-2.5 py-1.5 rounded-full border border-border-default text-xs text-foreground hover:border-accent-500 hover:bg-surface-secondary transition-colors"
+                      className="px-2.5 py-1.5 max-md:py-2.5 rounded-full border border-border-default text-xs text-foreground hover:border-accent-500 hover:bg-surface-secondary transition-colors"
                     >
                       {s.label}
                     </button>

@@ -87,6 +87,8 @@ describe('controller pages and nav share one gate', () => {
   it('no link goes to a page that needs a scope the area does not name', () => {
     // Detail pages sit under their list page's area (tenants/[id] with tenants, billing/[id] with billing, ...).
     for (const { route } of PAGE_LIST) {
+      // A sub-page with its own sidebar link (/team/dev-credentials) is its own destination, gated by that link.
+      if (CONTROLLER_NAV.some(l => l.href === route)) continue
       const top = '/' + (route.split('/')[1] ?? '')
       const link = CONTROLLER_NAV.find(l => l.href === top)
       if (link && route !== top) expect(pageArea(route), route).toBe(pageArea(link.href))

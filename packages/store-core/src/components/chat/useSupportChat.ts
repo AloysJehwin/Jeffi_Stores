@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { HEARTBEAT_MS, type MessageStatus, type SupportEvent, type SupportMessage, type SupportPayload, type SupportSession } from '@/lib/support/types'
+import { HEARTBEAT_MS, withLiveWindow, type MessageStatus, type SupportEvent, type SupportMessage, type SupportPayload, type SupportSession } from '@/lib/support/types'
 import { apiProofHeaders } from '@/lib/client/session-guard'
 import type { ReadyAttachment } from './Composer'
 
@@ -155,6 +155,7 @@ export function useSupportChat(opts: { sessionId: string | null; role: Role; por
         return
       case 'message': {
         upsert([normalize(e.message, langRef.current, e.translations)])
+        setSessionState(s => s && withLiveWindow(s, e.message))
         const from = e.message.sender === 'customer' ? 'customer' : e.message.sender === 'admin' ? 'admin' : 'ai'
         setTyping(t => (t?.who === from ? null : t))
         return

@@ -100,7 +100,7 @@ function IssueDetail({ offerId }: { offerId: string }) {
     return (
       <button
         type="button"
-        className="text-xs text-accent-500 underline"
+        className="self-start text-left text-xs text-accent-500 underline"
         onClick={async () => {
           setState({})
           const r = await api(`/api/admin/merchant/console/issues/${encodeURIComponent(offerId)}`)

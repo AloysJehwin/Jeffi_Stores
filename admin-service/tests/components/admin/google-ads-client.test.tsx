@@ -13,16 +13,12 @@ const openGear = () => fireEvent.click(screen.getByRole('button', { name: /Googl
 
 const env = {
   developerToken: true,
-  oauthClient: true,
   managerId: null,
-  managerRefreshToken: false,
   platformCustomerId: null,
-  ready: true,
-  missing: [],
 }
 const base = {
   env,
-  oauth: { enabled: true, redirectUri: 'https://admin.jeffistores.in/api/admin/integrations/google/callback', missing: [] },
+  oauth: { enabled: true, redirectUri: 'https://admin.jeffistores.in/api/admin/integrations/google/callback' },
   flagship: false,
   serviceAccountEmail: null,
   connected: false,

@@ -112,10 +112,10 @@ export default function QuotationsMobileList({
           <MobileListCard ariaLabel={`Open quotation ${q.quote_number}`} onTap={() => setSelected(q)}>
             <div className="flex items-start justify-between gap-2">
               <div className="font-mono font-semibold text-sm text-foreground truncate">{q.quote_number}</div>
-              <span className="font-semibold text-foreground text-sm shrink-0">₹{fmt2(Number(q.total_amount))}</span>
+              <span className="font-semibold text-foreground text-sm shrink-0 tabular-nums">₹{fmt2(Number(q.total_amount))}</span>
             </div>
             <div className="flex items-center justify-between gap-2 mt-2">
-              <span className="text-sm text-foreground font-medium truncate">{q.consignee_name || '—'}</span>
+              <span className="text-sm text-foreground font-medium truncate" title={q.consignee_name || undefined}>{q.consignee_name || '—'}</span>
               <span className="text-xs text-foreground-muted shrink-0">{fmtDate(q.quote_date)}</span>
             </div>
             <div className="flex flex-wrap items-center gap-2 mt-2">

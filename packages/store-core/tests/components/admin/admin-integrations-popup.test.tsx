@@ -24,6 +24,21 @@ describe('AdminIntegrationsPopup', () => {
     expect(window.location.search).toBe('')
   })
 
+  it('opens on Social posts only for a Meta sign-in, not for YouTube or Business Profile', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({}) })))
+    for (const q of ['connected=1&network=youtube&pick=1', 'connected=1&network=gbp', 'connected=0&error=bad_state']) {
+      window.history.replaceState({}, '', `/admin/social-posts?tab=accounts&${q}`)
+      render(<AdminIntegrationsPopup scope="social" integrations={[]} socialAccounts={[]} oauth={{ meta: OFF }} />)
+      expect(screen.queryByText('Social credentials')).toBeNull()
+      expect(window.location.search).toBe(`?tab=accounts&${q}`)
+      cleanup()
+    }
+    window.history.replaceState({}, '', '/admin/social-posts?connected=meta&pick=1')
+    render(<AdminIntegrationsPopup scope="social" integrations={[]} socialAccounts={[]} oauth={{ meta: OFF }} />)
+    expect(await screen.findByText('Signed in with Facebook. Choose the Page to post to.')).toBeTruthy()
+    expect(screen.getByText('Social credentials')).toBeTruthy()
+  })
+
   it('offers OAuth only when configured and lists the redirect URI otherwise', () => {
     render(
       <AdminIntegrationsPopup

@@ -14,11 +14,20 @@ vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: mockRequireAdminScope }))
 import { NextResponse } from 'next/server'
 import { GET } from '@admin/app/api/(admin)/admin/audit/mail-log/[id]/route'
 import { queryOne } from '@/lib/shared/db'
+import { hasScope } from '@/lib/auth/scopes'
 
 const mockQueryOne = vi.mocked(queryOne)
 
 function makeReq(id: string) {
   return new NextRequest(`http://localhost/api/admin/audit/mail-log/${id}`)
+}
+
+// A staff admin holding only these scopes, checked the way requireAdminScope does.
+function signedInWith(scopes: string[]) {
+  mockRequireAdminScope.mockImplementation(async (_req: unknown, scope: string | null) =>
+    scope && !hasScope('admin', scopes, scope)
+      ? NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+      : { adminId: 'admin-2', role: 'admin', scopes })
 }
 
 beforeEach(() => {
@@ -32,6 +41,20 @@ describe('GET /api/admin/audit/mail-log/[id]', () => {
     const res = await GET(makeReq('log-1'), { params: Promise.resolve({ id: 'log-1' }) })
     expect(res.status).toBe(401)
     expect(mockQueryOne).not.toHaveBeenCalled()
+  })
+
+  it('returns 403 to an admin without audit:read', async () => {
+    signedInWith(['orders:read', 'customers:write'])
+    const res = await GET(makeReq('log-1'), { params: Promise.resolve({ id: 'log-1' }) })
+    expect(res.status).toBe(403)
+    expect(mockQueryOne).not.toHaveBeenCalled()
+  })
+
+  it('serves an admin holding only audit:read', async () => {
+    signedInWith(['audit:read'])
+    mockQueryOne.mockResolvedValue({ id: 'log-1' })
+    const res = await GET(makeReq('log-1'), { params: Promise.resolve({ id: 'log-1' }) })
+    expect(res.status).toBe(200)
   })
 
   it('returns 404 when row not found', async () => {

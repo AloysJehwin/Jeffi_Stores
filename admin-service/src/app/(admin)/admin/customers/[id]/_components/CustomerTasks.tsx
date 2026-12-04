@@ -220,7 +220,7 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
             maxLength={2000}
             className="w-full px-2.5 py-1.5 text-sm border border-border-secondary rounded bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-1 focus:ring-accent-500 resize-none"
           />
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <DatePicker value={dueDate} onChange={setDueDate} placeholder="Due date" className="w-full" />
             <AdminSelect
               sm
@@ -253,7 +253,7 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
                 setDescription('')
                 setDueDate('')
               }}
-              className="px-3 py-1.5 text-xs font-medium text-foreground-secondary hover:text-foreground transition-colors"
+              className="px-3 h-control-sm text-xs font-medium text-foreground-secondary hover:text-foreground transition-colors"
             >
               Cancel
             </button>
@@ -319,7 +319,7 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
                         <button
                           type="button"
                           onClick={() => remove(t.id)}
-                          className="opacity-0 group-hover:opacity-100 transition-opacity text-foreground-muted hover:text-red-600 shrink-0"
+                          className="relative hit-44 shrink-0 text-foreground-muted transition-opacity hover:text-red-600 md:opacity-0 md:group-hover:opacity-100"
                           aria-label="Delete task"
                         >
                           <svg
@@ -347,8 +347,8 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
                     )}
                     <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                       {t.auto_created && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-violet-500/10 text-violet-700 dark:text-violet-400">
-                          <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 20 20">
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded bg-violet-500/10 text-violet-700 dark:text-violet-400">
+                          <svg className="w-2.5 h-2.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                             <path
                               fillRule="evenodd"
                               d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z"
@@ -358,7 +358,7 @@ export default function CustomerTasks({ customerId, canWrite: canWriteProp = fal
                           auto
                         </span>
                       )}
-                      <span className={`px-1.5 py-0.5 text-[10px] font-semibold rounded ${PRIORITY_BADGE[t.priority]}`}>
+                      <span className={`inline-block px-1.5 py-0.5 text-[11px] font-medium rounded ${PRIORITY_BADGE[t.priority]}`}>
                         {t.priority}
                       </span>
                       {due && !completed && <span className={`text-[10px] ${due.color}`}>{due.text}</span>}

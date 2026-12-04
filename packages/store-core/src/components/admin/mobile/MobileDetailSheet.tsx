@@ -53,7 +53,7 @@ export default function MobileDetailSheet({
             onClick={onClose}
           />
           <motion.div
-            className="relative bg-surface-elevated rounded-t-2xl shadow-2xl border-t border-border-default max-h-[92vh] flex flex-col"
+            className="relative bg-surface-elevated rounded-t-2xl shadow-2xl border-t border-border-default max-h-[92dvh] flex flex-col"
             initial={prefersReduced ? false : { y: '100%' }}
             animate={{ y: 0 }}
             exit={prefersReduced ? { opacity: 0 } : { y: '100%' }}
@@ -63,14 +63,14 @@ export default function MobileDetailSheet({
               <div className="w-10 h-1 bg-border-default rounded-full mx-auto mb-3" />
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="text-base font-bold text-foreground leading-tight truncate">{title}</h2>
+                  <h2 title={typeof title === 'string' ? title : undefined} className="text-base font-bold text-foreground leading-tight truncate">{title}</h2>
                   {subtitle && <div className="text-xs text-foreground-muted mt-0.5">{subtitle}</div>}
                 </div>
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Close"
-                  className="flex-shrink-0 p-1.5 rounded-lg hover:bg-surface-secondary text-foreground-muted hover:text-foreground transition-colors"
+                  className="relative hit-44 flex-shrink-0 p-1.5 rounded-lg hover:bg-surface-secondary text-foreground-muted hover:text-foreground transition-colors"
                 >
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -80,7 +80,7 @@ export default function MobileDetailSheet({
             </div>
             <div className="flex-1 overflow-y-auto overscroll-contain">{children}</div>
             {footer && (
-              <div className="flex-shrink-0 px-5 py-3 border-t border-border-default bg-surface-elevated">{footer}</div>
+              <div className="flex-shrink-0 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-border-default bg-surface-elevated">{footer}</div>
             )}
           </motion.div>
         </div>

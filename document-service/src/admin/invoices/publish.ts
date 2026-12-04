@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
+import { marketplaceRefusal } from '../../lib/marketplace-guard'
 import { queryOne } from '@jeffi/tenancy'
 import { draftLockResponse, epochFrom, withDraftWrite } from '../../lib/draft-locks'
 import { assertCompleteLines, IncompleteLinesError } from '../../lib/invoice-line-items'
@@ -22,6 +23,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const original = await queryOne<any>(`SELECT * FROM orders WHERE id = $1`, [draft.draft_of_id])
     if (!original) return NextResponse.json({ error: 'Original invoice not found' }, { status: 404 })
+    const refused = marketplaceRefusal(original.source)
+    if (refused) return NextResponse.json({ error: refused }, { status: 409 })
 
     const originalId = original.id
 

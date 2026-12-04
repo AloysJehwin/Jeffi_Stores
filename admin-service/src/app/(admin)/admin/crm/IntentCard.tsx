@@ -12,7 +12,7 @@ export default function IntentCard({ intent, topSearches }: { intent: Intent; to
   if (empty) return null
 
   return (
-    <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+    <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-4">Purchase Intent</h2>
 
       <p className="text-[11px] uppercase tracking-wide text-foreground-muted font-medium mb-2">Abandoned carts</p>

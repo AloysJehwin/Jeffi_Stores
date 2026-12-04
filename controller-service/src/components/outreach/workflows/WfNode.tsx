@@ -41,8 +41,8 @@ export default function WfNode({ data, selected }: NodeProps) {
           <Icon size={14} aria-hidden />
         </span>
         <div className="min-w-0">
-          <p className="truncate text-xs font-semibold">{nodeLabel(n)}</p>
-          <p className="truncate text-[11px] text-foreground-muted">{d.summary || spec?.label || n.type}</p>
+          <p className="truncate text-xs font-semibold" title={nodeLabel(n)}>{nodeLabel(n)}</p>
+          <p className="truncate text-[11px] text-foreground-muted" title={d.summary || spec?.label || n.type}>{d.summary || spec?.label || n.type}</p>
           {!spec && <p className="text-[11px] text-red-600 dark:text-red-400">Unknown node type</p>}
           {(n.disabled || n.pinned || n.settings?.retry || n.settings?.timeoutSeconds) && (
             <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-foreground-muted">

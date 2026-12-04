@@ -4,6 +4,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
 import { sendPaymentRetryEmail } from '@/lib/email'
 import { askAboutOrder } from '@/lib/replies/ask'
+import { marketplaceRefusal } from '@/lib/marketplace/order-guard'
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -20,12 +21,16 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     payment_status: string
     total_amount: number
     created_at: string
+    source: string | null
   }>(
-    'SELECT id, order_number, customer_email, customer_name, payment_status, total_amount, created_at FROM orders WHERE id = $1',
+    'SELECT id, order_number, customer_email, customer_name, payment_status, total_amount, created_at, source FROM orders WHERE id = $1',
     [id]
   )
 
   if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+
+  const refused = marketplaceRefusal(order.source, 'customer_mail')
+  if (refused) return NextResponse.json({ error: refused }, { status: 409 })
 
   if (order.payment_status !== 'failed' && order.payment_status !== 'unpaid') {
     return NextResponse.json({ error: 'Order payment status is not failed or unpaid' }, { status: 400 })

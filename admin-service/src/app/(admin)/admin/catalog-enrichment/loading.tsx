@@ -11,9 +11,7 @@ export default function Loading() {
         title="Catalog Enrichment"
         description="AI-generated product intelligence for admin review"
       />
-      <div className="mb-6">
-        <LoadingTabBar tabs={['Overview', 'Suggestions']} />
-      </div>
+      <LoadingTabBar tabs={['Overview', 'Suggestions', 'Brands & categories']} />
       <div className="space-y-4">
         <LoadingPeriodBar />
         <EnrichmentOverviewSkeleton />

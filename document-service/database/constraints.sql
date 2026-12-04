@@ -220,6 +220,21 @@ ALTER TABLE public.drive_shares
 ALTER TABLE ONLY public.drive_access_log
     ADD CONSTRAINT drive_access_log_pkey PRIMARY KEY (id);
 
+ALTER TABLE ONLY public.drive_google_links
+    ADD CONSTRAINT drive_google_links_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.drive_google_links
+    ADD CONSTRAINT drive_google_links_pair_key UNIQUE (file_id, google_file_id);
+
+ALTER TABLE ONLY public.drive_google_folders
+    ADD CONSTRAINT drive_google_folders_pkey PRIMARY KEY (folder_id);
+
+ALTER TABLE ONLY public.google_doc_links
+    ADD CONSTRAINT google_doc_links_pkey PRIMARY KEY (link_key);
+
+ALTER TABLE ONLY public.google_sheet_exports
+    ADD CONSTRAINT google_sheet_exports_pkey PRIMARY KEY (export_key);
+
 
 
 --

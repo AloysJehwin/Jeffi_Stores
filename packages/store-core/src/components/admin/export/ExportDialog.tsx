@@ -23,6 +23,7 @@ import {
   type FilterValues,
 } from '@/lib/export/types'
 import { useExportRowsSnapshot } from './export-rows'
+import SheetsExport from './SheetsExport'
 
 export interface ExportDialogProps {
   open: boolean
@@ -334,6 +335,8 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
               })}
             </div>
           </fieldset>
+
+          <SheetsExport exportKey={exportKey} options={opts} context={context} disabled={nothing || n === 0} />
 
           {schema.scopes.length > 1 && (
             <fieldset>

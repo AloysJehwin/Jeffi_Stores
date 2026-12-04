@@ -1,9 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Archive, Plus } from 'lucide-react'
+import { Archive, Copy, Download, Plus, Upload } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, Badge, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
@@ -18,6 +18,11 @@ import { WF_API, workflowState, type Audience, type WorkflowItem, type WorkflowT
 const triggerLabel = (w: WorkflowItem) => {
   const t = w.trigger ?? triggerOf(w.draft_graph)?.type
   return t ? TRIGGER_NAME[t] ?? t : 'No trigger'
+}
+interface ImportNotice {
+  id: string
+  name: string
+  unresolved: { kind: string; name: string; nodeId: string | null; field: string }[]
 }
 const countsOf = (w: WorkflowItem) => (w.runs ?? {}) as NonNullable<WorkflowItem['runs']>
 
@@ -35,6 +40,8 @@ export default function WorkflowsClient() {
   const [audience, setAudience] = useState<Audience>('lead')
   const [busy, setBusy] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
+  const [imported, setImported] = useState<ImportNotice | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async () => {
     const { ok, data } = await api<{ workflows: WorkflowItem[] }>(WF_API)
@@ -68,6 +75,34 @@ export default function WorkflowsClient() {
     load()
   }
 
+  async function duplicate(w: WorkflowItem) {
+    setBusy(w.id)
+    const { ok, data } = await api<{ workflow: { id: string } }>(`${WF_API}/${w.id}/duplicate`, { method: 'POST' })
+    setBusy(null)
+    if (!ok) return toast.error(data.error || 'Could not duplicate the workflow')
+    toast.success('Duplicated as a draft')
+    router.push(`${BASE}/${data.workflow.id}`)
+  }
+
+  async function importFile(file: File) {
+    let json: unknown
+    try {
+      json = JSON.parse(await file.text())
+    } catch {
+      return toast.error('That file is not valid JSON')
+    }
+    setBusy('import')
+    const { ok, data } = await api<{ workflow: { id: string; name: string }; unresolved: ImportNotice['unresolved'] }>(`${WF_API}/import`, { method: 'POST', json })
+    setBusy(null)
+    if (!ok) return toast.error(data.error || 'Could not import the workflow')
+    if (!data.unresolved?.length) {
+      toast.success('Imported as a draft')
+      return router.push(`${BASE}/${data.workflow.id}`)
+    }
+    setImported({ id: data.workflow.id, name: data.workflow.name, unresolved: data.unresolved })
+    load()
+  }
+
   async function create() {
     setBusy('new')
     const tpl = templates.find(t => t.key === pick)
@@ -85,8 +120,47 @@ export default function WorkflowsClient() {
       <Card
         title="Workflows"
         hint="Build what happens to a contact, step by step. Any number of workflows can be active at once."
-        action={canWrite ? <IconButton icon={Plus} label="New workflow" onClick={() => setCreating(c => !c)} /> : undefined}
+        action={
+          canWrite ? (
+            <span className="hidden items-center gap-1 md:inline-flex">
+              <IconButton icon={Upload} label="Import workflow" disabled={busy === 'import'} onClick={() => fileRef.current?.click()} />
+              <IconButton icon={Plus} label="New workflow" onClick={() => setCreating(c => !c)} />
+            </span>
+          ) : undefined
+        }
       >
+        <input
+          ref={fileRef}
+          type="file"
+          accept="application/json,.json"
+          aria-label="Workflow file"
+          className="hidden"
+          onChange={e => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (f) void importFile(f)
+          }}
+        />
+        {imported && (
+          <div role="status" data-testid="import-notice" className="mb-3 space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+            <p className="font-medium">Imported {imported.name} as a draft. These were not found here and are left empty:</p>
+            <ul className="list-disc pl-5 text-xs">
+              {imported.unresolved.map((u, i) => (
+                <li key={`${u.nodeId}-${u.field}-${i}`}>
+                  {u.kind} &ldquo;{u.name}&rdquo;{u.nodeId ? ` (step ${u.nodeId}, ${u.field})` : ` (${u.field})`}
+                </li>
+              ))}
+            </ul>
+            <div className="flex gap-2">
+              <Link href={`${BASE}/${imported.id}`} className={btnPrimary}>
+                Open the draft
+              </Link>
+              <button type="button" className={btnGhost} onClick={() => setImported(null)}>
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
         {creating ? (
           <div className="space-y-3" data-testid="new-workflow">
             <label className="block space-y-1 text-xs text-foreground-muted">
@@ -137,10 +211,10 @@ export default function WorkflowsClient() {
           // The list API sends `published` (it does not send the version id).
           const published = w.published ?? !!w.current_version_id
           return (
-            <section key={w.id} className="min-w-0 rounded-xl border border-border-default bg-surface-elevated p-5" data-testid={`workflow-${w.id}`}>
+            <section key={w.id} className="min-w-0 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5" data-testid={`workflow-${w.id}`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <Link href={`${BASE}/${w.id}`} className="block truncate text-sm font-semibold text-foreground hover:underline">
+                  <Link href={`${BASE}/${w.id}`} title={w.name} className="block truncate text-sm font-semibold text-foreground hover:underline">
                     {w.name}
                   </Link>
                   <p className="mt-0.5 text-xs text-foreground-muted">
@@ -152,6 +226,8 @@ export default function WorkflowsClient() {
                     const st = workflowState(w.status, published)
                     return <Badge tone={st.tone}>{st.label}</Badge>
                   })()}
+                  <IconButton icon={Download} label="Export" size="sm" onClick={() => window.location.assign(`${WF_API}/${w.id}/export`)} />
+                  {canWrite && <IconButton icon={Copy} label="Duplicate" size="sm" disabled={busy === w.id} onClick={() => void duplicate(w)} />}
                   {canWrite &&
                     (confirming === w.id ? (
                       <button type="button" className={`${btnGhost} !h-7 text-xs`} onClick={() => archive(w)}>

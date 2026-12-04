@@ -147,6 +147,7 @@ tenant_messaging_senders ( id uuid pk, tenant_id uuid, channel varchar(10) 'sms'
 ```
 Credential blobs (AES-GCM via `token-cipher`): twilio `{ account_sid, auth_token?, api_key_sid?, api_key_secret?, messaging_service_sid? }`;
 aws `{ region, access_key_id, secret_access_key, whatsapp_phone_number_id?, waba_id?, sms_origination?, dlt_entity_id?, configuration_set? }`.
+Since 2026-12-03 no account keys are in these blobs: Twilio and AWS keys come only from the platform's secrets.
 
 ### 2.2 `lib/billing/messaging-addon.ts` (pattern: `lib/billing/ad-free.ts`)
 

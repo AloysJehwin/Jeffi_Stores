@@ -39,7 +39,12 @@ export interface NodeSettings {
   retry?: NodeRetry
   /** Longest the node may work before it takes its error exit (or fails the run): 1 to 600 s. Not for waiting nodes. */
   timeoutSeconds?: number
+  /** After retries: 'stop' fails the run, 'continue' takes the first regular exit with { error } in the output, 'errorOutput' (default) takes the error exit if the node has one. */
+  onError?: NodeOnError
 }
+
+export const NODE_ON_ERROR = ['stop', 'continue', 'errorOutput'] as const
+export type NodeOnError = (typeof NODE_ON_ERROR)[number]
 
 /** An output kept from a run: test runs take it instead of running the node. */
 export interface PinnedOutput {
@@ -151,6 +156,8 @@ export interface WaitSpec {
   match: Record<string, unknown>
   nodeId: string
   timeoutAt: string | null
+  /** ISO start of the advance that parked: an event created at or after it satisfies this wait (the inbox reads it). */
+  since?: string
 }
 
 export interface WorkflowRunRow {
@@ -181,6 +188,10 @@ export interface WorkflowRunRow {
   parent_run_id: string | null
   /** When it took its first step, past the workflow's concurrency and rate limits. */
   admitted_at: string | null
+  /** Fencing token of the advancer that claimed the run; set by claim(), carried by every write of that advance. */
+  lease_token?: string | null
+  /** Consecutive advances that threw; 5 fails the run. */
+  advance_errors?: number
 }
 
 export interface WorkflowStepRow {
@@ -203,7 +214,7 @@ export interface WorkflowStepRow {
 
 export const LOG_LEVELS = ['debug', 'info', 'warn', 'error'] as const
 export type LogLevel = (typeof LOG_LEVELS)[number]
-export const LOG_KINDS = ['run', 'node', 'branch', 'http', 'tool', 'event', 'message', 'wait', 'retry', 'admission', 'error', 'log'] as const
+export const LOG_KINDS = ['run', 'node', 'branch', 'http', 'tool', 'event', 'message', 'wait', 'retry', 'admission', 'error', 'log', 'call'] as const
 export type LogKind = (typeof LOG_KINDS)[number]
 
 /** One line of a run's log (workflow_run_logs). */
@@ -240,6 +251,8 @@ export interface WorkflowEvent {
   subjectId: string | null
   data: Record<string, unknown>
   at?: string
+  /** A provider's id for the event; the same key is delivered once (the inbox ignores a repeat). */
+  dedupeKey?: string
 }
 
 /** What a node's executor returns; the engine records a step and moves on. */

@@ -124,7 +124,7 @@ export const policies: Policy[] = [
     slug: 'privacy-policy',
     title: 'Privacy Policy',
     description: 'What we collect, why we collect it, how long we keep it, and your rights over your data.',
-    lastUpdated: '21 Oct 2026',
+    lastUpdated: '4 Dec 2026',
     sections: [
       {
         heading: '1. The short version',
@@ -188,17 +188,18 @@ export const policies: Policy[] = [
         body: [
           'Razorpay (payments): order amount, your name, email, phone, and the order id. Razorpay is PCI-DSS Level 1 — they store your card data, not us.',
           'Delhivery (shipping): the recipient name, full shipping address, phone, and weight/dimensions of the package.',
-          'Amazon Web Services (hosting): all of our application data sits in AWS RDS, S3, and EC2 in their us-east-1 region. AWS is bound by their Data Processing Addendum.',
+          'Microsoft Azure (hosting): our application servers and main database run in Azure\'s Central India region. Microsoft is bound by its Data Protection Addendum.',
+          'Amazon Web Services (files, email and store traffic): uploaded files such as product images, invoices and documents sit in AWS S3, emails are sent through AWS SES (the recipient address and the email body), and some store traffic passes through AWS servers, all in their us-east-1 region. AWS is bound by its Data Processing Addendum.',
           'Google (sign-in, Maps autocomplete, Analytics, AdSense): your email and Google id when you choose Google sign-in; address autocomplete queries when you type in an address field; and, for ads, the pages you view and the cookie or device identifiers Google uses to serve and measure them.',
-          'OpenAI / our self-hosted models (AI assistant): the prompt you type. We do not send your account email or phone to the model.',
-          'SES (email): the recipient address and the email body. Standard email delivery.',
+          'Meta (WhatsApp, Facebook, Instagram): when you message us on WhatsApp or interact with our Facebook or Instagram pages, Meta passes us your name, phone number or account id and the message. We use it only to reply to you and handle your order.',
+          'AI providers (Anthropic and Azure OpenAI, through our own AI gateway): the prompt you type, or the message text our team asks the assistant to work from, such as a WhatsApp chat turned into a quote. We do not send your account email or phone to the model, and these providers do not train their models on it.',
           'Tax authorities: invoice and GSTIN data when filing GSTR-1 / GSTR-3B / e-invoicing.',
           'Law enforcement: only when compelled by valid Indian legal process. We will tell you if we are required to share and the law lets us.',
         ],
       },
       {
         heading: '8. Where it is stored',
-        body: 'Right now, in AWS US-East-1 (Northern Virginia). India does not currently require local hosting for ecommerce data, but we monitor the DPDP Act rules and will move to in-region hosting if and when required. Any cross-border transfer relies on the AWS Data Processing Addendum and the Indian Data Protection rules.',
+        body: 'Our main database and application servers are in India, in Microsoft Azure\'s Central India region. Uploaded files and outgoing email are held in AWS US-East-1 (Northern Virginia). We monitor the DPDP Act rules and will move these to India too if and when required. Any cross-border transfer relies on the providers\' Data Processing Addenda and the Indian data protection rules.',
       },
       {
         heading: '9. Your rights',
@@ -216,12 +217,21 @@ export const policies: Policy[] = [
         body: 'We use first-party functional cookies (session, cart, theme), Google Analytics cookies, and Google AdSense advertising cookies. On the store, analytics and advertising cookies are set only if you allow them; change your choice anytime from Cookie settings at the foot of the store’s pages. Pages outside the store use analytics cookies for basic measurement and no advertising cookies. You can also clear cookies in your browser; some features (sign-in, cart) will need to be re-set.',
       },
       {
-        heading: '11. Google account data (product-import integration)',
+        heading: '11. Google account data (connected Google services)',
         body: [
-          'If you connect your Google account to import products, we request two scopes: Google Sheets read-only (https://www.googleapis.com/auth/spreadsheets.readonly) and Google Drive per-file access (https://www.googleapis.com/auth/drive.file).',
-          'We use drive.file only to create a copy of our product-import template in your own Google Drive and to access that file — never any other file in your Drive. drive.file grants access only to files the app creates or that you explicitly open with it.',
-          'We use spreadsheets.readonly only to read the rows of the import sheet you select, so we can create or update products in your store. We never write to or modify your spreadsheets.',
-          'Limited Use: Jeffi Stores’ use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. We do not use this data for advertising, do not sell it, and do not transfer it to others except as needed to provide the import feature, for security, or to comply with law. You can disconnect at any time from the Data Source page or by revoking access in your Google account, which deletes the stored token.',
+          'A store can connect its own Google account to features of the admin panel. Each feature asks for its permission the first time it is used, the sign-in token is stored encrypted for that store only, and nothing is read or written in your Google account until someone in your store asks for it.',
+          'Google Drive, only the files this app creates (https://www.googleapis.com/auth/drive.file): "Export to Google Sheets" creates a spreadsheet of a list such as products or orders and "Refresh sheet" rewrites that same spreadsheet; the product import can create a copy of our import template. This permission cannot see any other file in your Drive.',
+          'Google Drive (https://www.googleapis.com/auth/drive): the Drive page lists and searches your My Drive and shared drives, previews a file you open, imports the files and folders you select into your store\'s Drive, uploads files you choose to a Google Drive folder you choose, and, for a folder you link, copies new and changed files both ways when you press "Sync now". It never deletes anything in either place and does not mirror your Drive in the background.',
+          'Google Docs (https://www.googleapis.com/auth/documents): "Edit in Google Docs" creates a document holding the text of one field (a product description, page text or quotation notes), "Pull from Google Docs" reads that document back into the field, and "Import a Google Doc" reads the one document whose link you paste.',
+          'Google Sheets, read only (https://www.googleapis.com/auth/spreadsheets.readonly): reads the rows of the product sheet you select, to create or update products. We do not change that spreadsheet.',
+          'Google Ads (https://www.googleapis.com/auth/adwords): shows your campaigns, ads, keywords and reports, and creates, edits, pauses or enables them when you save.',
+          'Data Manager (https://www.googleapis.com/auth/datamanager): when you turn it on, sends purchases that came from your ad clicks (order id, value, click id) and customer lists as hashed email and phone of customers who allowed advertising to your Google Ads account.',
+          'Merchant Center (https://www.googleapis.com/auth/content): sends your products to Merchant Center and reads their approval status.',
+          'Business Profile (https://www.googleapis.com/auth/business.manage): publishes the posts you write to your business listing.',
+          'YouTube (https://www.googleapis.com/auth/youtube.upload, youtube.readonly and youtube.force-ssl): uploads the videos you choose to your channel, shows channel and video statistics, and shows comments and posts the replies you write.',
+          'What we keep: the files you import, the identifiers and links of the Google files, documents and sheets you connected, and the sign-in token. We do not send files or documents from your Google account to AI models, and we do not write their contents to our logs. Text you bring from a document into a product, page or quotation field becomes your store\'s content, like text you typed there.',
+          'Limited Use: Jeffi Stores’ use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. We do not use this data for our own advertising, do not sell it, do not use it to train AI models, and do not transfer it to others except as needed to provide these features, for security, or to comply with law.',
+          'Disconnecting: use "Google Workspace" on the Drive page, the Disconnect button of the other connected feature, or remove access in your Google account. We then delete the stored token. Files you imported and files we created in your Google account stay where they are until you delete them.',
         ],
       },
       {

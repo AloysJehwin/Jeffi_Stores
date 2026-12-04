@@ -6,7 +6,6 @@ import { followsProviderPrice, withMargin } from '@jeffi/pricing'
 import { loadMessagePricing } from '@/lib/billing/message-pricing'
 import { lookupTenantContextById } from '@/lib/tenant-registry/host-resolution'
 import { runWithTenantContext } from '@/lib/tenancy/tenant-context'
-import { getTenantSender, audiencesFor } from '@/lib/messaging/tenant-senders'
 import { applyDeliveryStatus } from '@controller/lib/shared/messaging/delivery-status'
 
 export const dynamic = 'force-dynamic'
@@ -28,16 +27,7 @@ export async function POST(request: Request) {
   const url = `${base.replace(/\/$/, '')}/api/webhooks/twilio/status?t=${encodeURIComponent(tenantId)}`
   const sig = request.headers.get('x-twilio-signature') || ''
   const channel = (params.From || params.To || '').startsWith('whatsapp:') ? 'whatsapp' : 'sms'
-  // A send from one of the store's own Twilio accounts (tenant_messaging_senders: its customer or admin number) is
-  // signed with that account's token.
-  const ownTokens = async () =>
-    (await Promise.all(audiencesFor(tenantId).map(a => getTenantSender(tenantId, channel, a).catch(() => null))))
-      .map(s => s?.config.auth_token)
-      .filter((t): t is string => !!t)
-  if (!twilio.validateRequest(authToken, sig, url, params)) {
-    const tokens = tenantId ? await ownTokens() : []
-    if (!tokens.some(t => twilio.validateRequest(t, sig, url, params))) return NextResponse.json({ error: 'invalid signature' }, { status: 403 })
-  }
+  if (!twilio.validateRequest(authToken, sig, url, params)) return NextResponse.json({ error: 'invalid signature' }, { status: 403 })
 
   const sid = params.MessageSid || params.SmsSid
   const status = params.MessageStatus || params.SmsStatus || ''

@@ -422,7 +422,8 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
                         className="w-3.5 h-3.5 flex-shrink-0 accent-orange-500"
                       />
                       <span
-                        className={`text-sm truncate ${opt.depth ? 'text-foreground-secondary' : 'text-foreground font-medium'}`}
+                        className={`min-w-0 text-sm truncate ${opt.depth ? 'text-foreground-secondary' : 'text-foreground font-medium'}`}
+                        title={opt.name}
                       >
                         {opt.name}
                       </span>
@@ -485,7 +486,7 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
                         <div className="w-7 h-7 rounded bg-surface-secondary flex-shrink-0" />
                       )}
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium text-foreground truncate">{p.name}</div>
+                        <div className="text-sm font-medium text-foreground truncate" title={p.name}>{p.name}</div>
                         <div className="text-xs text-foreground-muted truncate">
                           <span className="inline-flex items-center gap-1">
                             {p.sku}
@@ -580,7 +581,7 @@ export default function BrochureModal({ open, mode, onClose }: Props) {
             </div>
             <div className="shrink-0">
               <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">Prices</p>
-              <div className="h-[38px] flex items-center">
+              <div className="h-control flex items-center">
                 <Toggle checked={showPrices} onChange={setShowPrices} label={showPrices ? 'Show' : 'Hide'} />
               </div>
             </div>

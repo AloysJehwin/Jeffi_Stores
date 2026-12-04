@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { Store } from 'lucide-react'
+import { Server, Store } from 'lucide-react'
+import IconButton from '@/components/ui/IconButton'
 import { Table, type Col } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
 import { EmptyState } from '@/components/admin/kit/states'
@@ -57,9 +58,9 @@ const cols = (connected: boolean): Col<StorePlacement>[] => [
     key: 'open',
     label: '',
     render: s => (
-      <Link href={`/instances/${s.id}`} className="text-xs text-accent-600 hover:underline">
-        Instance
-      </Link>
+      <div className="flex justify-end">
+        <IconButton icon={Server} label="Instance" size="sm" variant="accent" href={`/instances/${s.id}`} />
+      </div>
     ),
   },
 ]
@@ -83,7 +84,7 @@ export default function StoresPanel({ groups, connected }: { groups: StoreGroup[
           hint={`Cluster ${g.cluster} · ${g.stores.length} store${g.stores.length === 1 ? '' : 's'}`}
           flush
         >
-          <div className="px-3 pb-3">
+          <div className="px-2 pb-3 sm:px-3">
             <Table rows={g.stores} cols={cols(connected)} rowKey={s => s.id} noun="stores" pageSize={25} />
           </div>
         </Card>

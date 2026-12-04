@@ -110,6 +110,15 @@ export async function repricerProposals(): Promise<Proposal[]> {
 
 const systemActor: ChangeActor = { adminId: null, email: 'repricer' }
 
+/** The catalogue MRP for a SKU; Indian law forbids selling above it. */
+async function mrpOf(sku: string): Promise<number | null> {
+  const row = await queryOne<{ mrp: string | null }>(
+    `SELECT COALESCE(v.mrp, p.mrp) AS mrp FROM products p LEFT JOIN product_variants v ON v.product_id = p.id WHERE COALESCE(v.sku, p.sku) = $1 LIMIT 1`,
+    [sku]
+  )
+  return Number(row?.mrp) || null
+}
+
 /** Changes one SKU's Amazon price: Amazon validates first (nothing sent on problems), then the
  * change is applied and logged. Refuses prices below the margin floor of the default rule. */
 export async function changeAmazonPrice(sku: string, price: number, actor: ChangeActor, preview: boolean, opts: { allowBelowFloor?: boolean } = {}): Promise<ChangeOutcome<unknown>> {
@@ -134,6 +143,8 @@ export async function changeAmazonPrice(sku: string, price: number, actor: Chang
         if (!listing?.product_type) return ['This SKU is not listed on Amazon yet (refresh listing status first).']
         if (floor != null && price < floor && !opts.allowBelowFloor) return [`That is below your floor of ${floor} (cost, Amazon fees and minimum margin).`]
         if (input && Math.abs(price - input.price) / input.price > 0.5) return ['That is more than a 50% change; check the price.']
+        const mrp = await mrpOf(sku)
+        if (mrp && price > mrp) return [`That is above the MRP of ${mrp}.`]
         return submissionProblems(await patchPrice(sku, listing.product_type, price, true))
       },
       apply: async () => {
