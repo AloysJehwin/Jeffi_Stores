@@ -18,9 +18,10 @@ export const FEATURE_SCOPES: Record<WorkspaceFeature, string[]> = {
 export const isFeature = (v: unknown): v is WorkspaceFeature => v === 'base' || v === 'drive' || v === 'docs'
 
 export function hasFeature(scopes: string[], feature: WorkspaceFeature): boolean {
-  if (feature === 'drive') return scopes.includes(DRIVE_SCOPE)
-  if (feature === 'docs') return scopes.includes(DOCS_SCOPE)
-  return scopes.includes(DRIVE_FILE_SCOPE) || scopes.includes(DRIVE_SCOPE)
+  const granted = new Set(scopes)
+  if (feature === 'drive') return granted.has(DRIVE_SCOPE)
+  if (feature === 'docs') return granted.has(DOCS_SCOPE)
+  return granted.has(DRIVE_FILE_SCOPE) || granted.has(DRIVE_SCOPE)
 }
 
 export type WorkspaceErrorCode = 'not_configured' | 'not_connected' | 'scope_missing' | 'reconnect' | 'not_found' | 'invalid' | 'google'
