@@ -343,6 +343,11 @@ export function FieldInput({ spec, value, onChange, options, audience, nodeIds =
       return <ArgsField label={label} value={value} onChange={onChange} disabled={disabled} />
     case 'agents':
       return <AgentsField label={label} value={value} onChange={onChange} options={options} audience={audience} disabled={disabled} />
+    case 'connection':
+      return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} clearable options={(options.connections ?? []).map(c => ({ value: c.id, label: c.name, hint: c.kind }))} placeholder="Search connections…" />
+    case 'workflows':
+      // An agent's tools: only workflows that can be called (they declare inputs on a "Called by another workflow" trigger).
+      return <MultiSelectField label={label} value={value} onChange={onChange} disabled={disabled} options={(options.workflows ?? []).filter(w => w.inputs).map(w => ({ value: w.id, label: w.name }))} />
     case 'workflow':
       return <SearchPicker label={label} value={str} onChange={onChange} disabled={disabled} options={(options.workflows ?? []).map(w => ({ value: w.id, label: w.name, hint: w.status === 'active' ? undefined : w.status }))} placeholder="Search workflows…" />
     case 'inputs':

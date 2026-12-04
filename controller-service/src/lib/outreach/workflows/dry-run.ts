@@ -22,7 +22,7 @@ export const isDryChannel = (type: string): boolean => !!nodeSpec(type)?.channel
  * lists (tags and lists can start other workflows), events that start other workflows' runs, a Showcase build, an order's
  * COD answer. A dry run records what they would do and changes nothing.
  */
-export const DRY_SIDE_EFFECTS = ['notify.staff', 'support.ticket', 'event.emit', 'contact.optout', 'contact.handoff', 'contact.tag', 'contact.update', 'contact.note', 'list.add', 'showcase.build', 'store.cod_confirm']
+export const DRY_SIDE_EFFECTS = ['notify.staff', 'support.ticket', 'event.emit', 'contact.optout', 'contact.handoff', 'contact.tag', 'contact.update', 'contact.note', 'list.add', 'showcase.build', 'store.cod_confirm', 'memory.write']
 
 /** An AI node that works through the gateway and sends nothing itself. */
 export const isAiNode = (type: string): boolean => !isDryChannel(type) && (type.startsWith('ai.') || type === 'agent.router')

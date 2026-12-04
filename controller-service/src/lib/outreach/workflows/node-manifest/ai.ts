@@ -1,5 +1,5 @@
 import { casePorts, saveAs } from './shared'
-import type { NodeSpec } from './types'
+import type { FieldSpec, NodeSpec } from './types'
 
 export const AI_NODES: Record<string, NodeSpec> = {
   // AI (all through the AI gateway)
@@ -164,7 +164,7 @@ export const AI_NODES: Record<string, NodeSpec> = {
     fields: [
       { key: 'instruction', label: 'Role and rules', kind: 'textarea', required: true, help: 'Who the agent is and what it may do, like "You are the support agent of a store. Look up the order before answering."' },
       { key: 'message', label: 'Message to answer', kind: 'text', required: true, default: '{{nodes.last_reply.text}}' },
-      { key: 'tools', label: 'Workflows it may call', kind: 'labels', help: 'Workflow ids of published workflows that start with "Called by another workflow". At most 8.' },
+      { key: 'tools', label: 'Workflows it may call', kind: 'workflows', help: 'Published workflows that start with "Called by another workflow". At most 8.' },
       { key: 'maxToolCalls', label: 'Most tool calls', kind: 'number', default: 5 },
       { key: 'remember', label: 'Remember the conversation', kind: 'boolean', default: false, help: 'Keeps a summary and the latest messages per contact, in the database.' },
       { key: 'rememberTurns', label: 'Latest messages to keep', kind: 'number', default: 6, help: 'Older messages are folded into the summary.' },
@@ -233,3 +233,8 @@ export const AI_NODES: Record<string, NodeSpec> = {
     fields: [{ key: 'text', label: 'Text', kind: 'text', required: true, default: '{{nodes.last_reply.text}}', help: 'The message to check, usually the customer’s last reply.' }],
   },
 }
+
+// WP3.2: AI nodes run for real in dry runs (through the gateway, billed); this switch returns the node's pin or a stub
+// instead. Channel nodes (ai.respond, ai.agent, agent.team) never run in a dry run, so they don't get it.
+const SKIP_AI: FieldSpec = { key: 'skipAiInDryRun', label: 'Skip AI in dry runs', kind: 'boolean', default: false, help: 'In a dry run, return the pinned output (or a stub) instead of calling the AI.' }
+for (const [type, spec] of Object.entries(AI_NODES)) if (!spec.channel) AI_NODES[type] = { ...spec, fields: [...spec.fields, SKIP_AI] }

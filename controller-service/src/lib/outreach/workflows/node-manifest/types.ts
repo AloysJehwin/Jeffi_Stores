@@ -24,6 +24,8 @@ export type FieldKind =
   | 'conditions' // rows of { field, op, value } on a list item's fields
   | 'inputs' // a callable workflow's declared inputs: [{ name, type, required?, description? }]
   | 'workflow_inputs' // name -> {{template}} for each input the chosen workflow (config.workflowId) declares
+  | 'connection' // a workflow connection (workflow_connections.id)
+  | 'workflows' // several outreach workflows (workflows.id[]), e.g. an agent's tools
 
 export interface FieldSpec {
   key: string

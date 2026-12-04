@@ -6,6 +6,7 @@ import { TOOL_MANIFEST } from '@controller/lib/outreach/agent/tool-manifest'
 import { listLists } from '@controller/lib/outreach/lists'
 import { WORKFLOW_TOOL_EXCLUDE } from '@controller/lib/outreach/workflows/node-manifest'
 import { callableInputsByWorkflow } from '@controller/lib/outreach/workflows/nodes/callable'
+import { listConnections } from '@controller/lib/outreach/workflows/connections'
 import { listWorkflows } from '@controller/lib/outreach/workflows/store'
 import { activeWhatsAppProvider, approvedOnProvider } from '@/lib/messaging/wa-provider'
 import { messagingTenant, serviceToken } from '@/lib/messaging/library'
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest) {
   if (admin instanceof NextResponse) return admin
   try {
     const provider = await activeWhatsAppProvider()
-    const [skills, workflows, callable, leadLists, shopperLists, whatsapp, sms] = await Promise.all([
+    const [skills, workflows, callable, leadLists, shopperLists, whatsapp, sms, connections] = await Promise.all([
       listSkills({ tenantId: null }),
       listWorkflows(),
       callableInputsByWorkflow().catch(() => new Map()),
@@ -47,6 +48,7 @@ export async function GET(req: NextRequest) {
       listLists(contactProgram('shopper')),
       libraryTemplates('whatsapp', t => approvedOnProvider(t, provider)),
       libraryTemplates('sms', () => true),
+      listConnections().catch(() => []),
     ])
     const exclude = new Set(WORKFLOW_TOOL_EXCLUDE)
     const tools = Object.entries(TOOL_MANIFEST)
@@ -58,6 +60,7 @@ export async function GET(req: NextRequest) {
       lists: [...leadLists, ...shopperLists].map(l => ({ id: l.id, name: l.name, program: l.program })),
       whatsappTemplates: whatsapp,
       smsTemplates: sms,
+      connections: connections.map(c => ({ id: c.id, name: c.name, kind: c.kind })),
       tools,
     })
   } catch (e) {

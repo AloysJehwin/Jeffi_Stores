@@ -67,6 +67,12 @@ function checkField(node: WorkflowNode, f: FieldSpec, errors: GraphIssue[], opts
     case 'agents':
       if (!Array.isArray(v) || v.some(x => typeof x !== 'string')) err(`${f.label} must be a list of agents`)
       break
+    case 'workflows':
+      if (!Array.isArray(v) || v.some(x => typeof x !== 'string')) err(`${f.label} must be a list of workflows`)
+      break
+    case 'connection':
+      if (typeof v !== 'string') err(`${f.label} must be a connection`)
+      break
     case 'multiselect':
       if (!Array.isArray(v) || v.some(x => typeof x !== 'string')) err(`${f.label} must be a list of choices`)
       else if (f.options && v.some(x => !f.options!.some(o => o.value === x))) err(`${f.label} has an unknown choice`)

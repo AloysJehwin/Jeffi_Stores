@@ -36,6 +36,8 @@ export interface Options {
   lists: { id: string; name: string; program?: string }[]
   whatsappTemplates: { slug: string; name: string }[]
   smsTemplates: { slug: string; name: string }[]
+  /** WP4.1: connections for http.request (names and kinds only). */
+  connections?: { id: string; name: string; kind: string }[]
   tools: { name: string; effect?: string; group?: string }[]
 }
 
