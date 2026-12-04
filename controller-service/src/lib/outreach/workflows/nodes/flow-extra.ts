@@ -18,12 +18,14 @@ export const flowDedupe: NodeExecutor = {
     const days = Number.isFinite(raw) && raw >= 0 ? raw : 30
     const key = String(ctx.config.key ?? '').trim().slice(0, 200) || ctx.workflow.id
     const subject = ctx.run.subject_id ?? ctx.contact.id
+    // A dry run never counts (and is never counted): it always comes through as the first.
+    if (ctx.run.is_dry || ctx.dry) return { kind: 'next', port: 'first', output: { key, windowDays: days, first: true, dry: true } }
     const since = days > 0 ? new Date(ctx.now.getTime() - days * DAY_MS) : null
     try {
       const r = await outreachPool().query(
         `SELECT s.started_at FROM workflow_steps s JOIN workflow_runs r ON r.id = s.run_id
           WHERE r.workflow_id = $1 AND r.subject_id = $2 AND s.node_id = $3 AND s.node_type = 'flow.dedupe'
-            AND s.port = 'first' AND s.output->>'key' = $4 AND s.run_id <> $5 AND (r.source = 'test') = $6
+            AND NOT r.is_dry AND s.port = 'first' AND s.output->>'key' = $4 AND s.run_id <> $5 AND (r.source = 'test') = $6
             AND ($7::timestamptz IS NULL OR s.started_at >= $7)
           ORDER BY s.started_at DESC LIMIT 1`,
         [ctx.workflow.id, subject, ctx.node.id, key, ctx.run.id, ctx.run.source === 'test', since]

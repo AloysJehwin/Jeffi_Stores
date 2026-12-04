@@ -55,6 +55,7 @@ export function toRun(r: any): WorkflowRunRow {
     finished_at: isoOrNull(r.finished_at),
     execution_id: r.execution_id ?? null,
     is_test: !!r.is_test,
+    is_dry: !!r.is_dry,
     parent_run_id: r.parent_run_id ?? null,
     admitted_at: isoOrNull(r.admitted_at),
   }
@@ -162,6 +163,8 @@ export interface StartRunInput {
   executionId?: string
   /** Started by a test execution: pinned outputs replace their nodes. */
   isTest?: boolean
+  /** A dry run: sends nothing, may use any contact, never counts for limits or flow.dedupe. */
+  dry?: boolean
   /** A re-run: the run it repeats, the version to use (else the published one), where to start and what it already knows. */
   parentRunId?: string
   versionId?: string
@@ -189,8 +192,8 @@ export async function startRun(input: StartRunInput): Promise<StartRunResult> {
   const contact = none ? null : await getContact(input.subject.id!)
   if (!none && !contact) return { skipped: 'no_contact' }
   if (contact && wf.audience && (contact.kind ?? 'lead') !== wf.audience) return { skipped: 'wrong_audience' }
-  if (contact && (await stopped(contact))) return { skipped: 'opted_out' }
-  if (contact && test) {
+  if (contact && !input.dry && (await stopped(contact))) return { skipped: 'opted_out' }
+  if (contact && test && !input.dry) {
     const state = await getProgramState(settingsProgram(contact)).catch(() => null)
     if (!(state?.test_numbers ?? []).includes(contact.phone)) return { skipped: 'not_test_number' }
   }
@@ -200,9 +203,9 @@ export async function startRun(input: StartRunInput): Promise<StartRunResult> {
   if (!version.graph.nodes.some(n => n.id === start)) return { skipped: 'node_missing' }
   const context = { trigger: { kind: trigger.type, data: input.triggerData ?? {} }, vars: input.context?.vars ?? {}, nodes: input.context?.nodes ?? {} }
   const r = await outreachPool().query(
-    `INSERT INTO workflow_runs (workflow_id, version_id, subject_type, subject_id, current_node_id, context, source, source_ref, execution_id, is_test, parent_run_id)
-     VALUES ($1, $2, CASE WHEN $3::text IS NULL THEN 'none' ELSE 'contact' END, $3::text, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT DO NOTHING RETURNING *`,
-    [wf.id, version.id, contact?.id ?? null, start, JSON.stringify(context), input.source, input.sourceRef ?? null, input.executionId ?? null, !!input.isTest, input.parentRunId ?? null]
+    `INSERT INTO workflow_runs (workflow_id, version_id, subject_type, subject_id, current_node_id, context, source, source_ref, execution_id, is_test, parent_run_id, is_dry)
+     VALUES ($1, $2, CASE WHEN $3::text IS NULL THEN 'none' ELSE 'contact' END, $3::text, $4, $5, $6, $7, $8, $9, $10, $11) ON CONFLICT DO NOTHING RETURNING *`,
+    [wf.id, version.id, contact?.id ?? null, start, JSON.stringify(context), input.source, input.sourceRef ?? null, input.executionId ?? null, !!input.isTest, input.parentRunId ?? null, !!input.dry]
   )
   if (!r.rows[0]) return { skipped: input.sourceRef ? 'duplicate_or_open' : 'already_running' }
   const run = toRun(r.rows[0])
@@ -211,7 +214,7 @@ export async function startRun(input: StartRunInput): Promise<StartRunResult> {
   await logRunEvent(run.id, wf.id, {
     kind: 'run',
     message: input.parentRunId ? `Re-run of ${input.parentRunId}${input.startNodeId ? ` from ${input.startNodeId}` : ''}` : 'Run started',
-    data: { source: input.source, version: version.version, test: !!input.isTest, executionId: input.executionId ?? null, trigger: input.triggerData ?? {} },
+    data: { source: input.source, version: version.version, test: !!input.isTest, dry: !!input.dry, executionId: input.executionId ?? null, trigger: input.triggerData ?? {} },
   })
   if (input.advance !== false) {
     const { advanceRun } = await import('./engine')

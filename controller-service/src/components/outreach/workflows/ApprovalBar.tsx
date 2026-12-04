@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { api, btnGhost, inputCls } from '@/components/admin/kit/core'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -34,8 +34,74 @@ export function pendingApproval(run: Pick<WorkflowRunRow, 'status' | 'wait' | 'c
   }
 }
 
-/** Approve or reject the step a run waits on (or mark its task done); shown in the run view only while it waits. */
-export default function ApprovalBar({ run, onDecided }: { run: Pick<WorkflowRunRow, 'id' | 'status' | 'wait' | 'context'>; onDecided: () => void }) {
+type BarRun = Pick<WorkflowRunRow, 'id' | 'status' | 'wait' | 'context'> & { is_dry?: boolean }
+
+/** What a person does at the step a run waits on: approve or reject it, mark its task done, or (a dry run) simulate its event. Shown only while it waits. */
+export default function ApprovalBar({ run, onDecided }: { run: BarRun; onDecided: () => void }) {
+  if (run.is_dry && run.status === 'waiting' && run.wait && run.wait.event !== 'approval.decided') return <SimulateBar runId={run.id} onDone={onDecided} />
+  return <ApprovalPanel run={run} onDecided={onDecided} />
+}
+
+interface SimulateInfo {
+  nodeId: string
+  label: string
+  event: string
+  ports: string[]
+}
+
+/** A dry run parked on a step that would wait for something real: one button per exit of that step, and an optional JSON payload as the event's data. */
+function SimulateBar({ runId, onDone }: { runId: string; onDone: () => void }) {
+  const toast = useActionToast()
+  const [info, setInfo] = useState<SimulateInfo | null>(null)
+  const [payload, setPayload] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    let live = true
+    api<SimulateInfo>(`${WF_API}/runs/${runId}/simulate`).then(({ ok, data }) => live && ok && setInfo(data))
+    return () => {
+      live = false
+    }
+  }, [runId])
+  if (!info) return null
+
+  async function simulate(port: string) {
+    let body: Record<string, unknown> | undefined
+    if (payload.trim()) {
+      try {
+        const v = JSON.parse(payload)
+        if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error('not an object')
+        body = v as Record<string, unknown>
+      } catch {
+        return toast.error('The payload must be a JSON object, like {"text": "yes"}')
+      }
+    }
+    setBusy(true)
+    const { ok, data } = await api(`${WF_API}/runs/${runId}/simulate`, { method: 'POST', json: { nodeId: info!.nodeId, port, ...(body ? { payload: body } : {}) } })
+    setBusy(false)
+    if (!ok) return toast.error(data.error || 'Could not simulate that exit')
+    toast.success(`Simulated: ${port}`)
+    setPayload('')
+    onDone()
+  }
+
+  return (
+    <div className="rounded-lg border border-sky-500/40 bg-sky-500/10 p-3" role="group" aria-label="Simulate the event" data-testid="simulate-bar">
+      <p className="text-sm font-medium text-foreground">Dry run: {info.label} is waiting for {info.event}</p>
+      <p className="mt-0.5 text-xs text-foreground-muted">Nothing was sent. Pick the exit the answer would take.</p>
+      <textarea aria-label="Event payload (JSON, optional)" className={`${inputCls} mt-2 min-h-16 font-mono text-xs`} placeholder='Payload, optional: {"text": "yes please"}' disabled={busy} value={payload} onChange={e => setPayload(e.target.value)} />
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {info.ports.map(p => (
+          <button key={p} type="button" className={btnGhost} disabled={busy} onClick={() => simulate(p)}>
+            Simulate: {p}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** Approve or reject the step a run waits on (or mark its task done). */
+function ApprovalPanel({ run, onDecided }: { run: BarRun; onDecided: () => void }) {
   const toast = useActionToast()
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)

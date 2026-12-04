@@ -90,6 +90,7 @@ async function startBatch(ctx: NodeContext, items: unknown[], st: EachState): Pr
       workflowId: String(ctx.config.workflowId),
       subject,
       source: ctx.run.source === 'test' ? 'test' : 'manual',
+      dry: !!ctx.run.is_dry,
       sourceRef: `${prefixOf(ctx)}${i}`,
       parentRunId: ctx.run.id,
       triggerData: { ...(isObj(item) ? item : {}), item, index: i, parentRunId: ctx.run.id, _depth: depth + 1 },

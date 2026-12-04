@@ -92,3 +92,32 @@ describe('ApprovalBar', () => {
     expect(onDecided).not.toHaveBeenCalled()
   })
 })
+
+describe('ApprovalBar on a waiting dry run (simulate)', () => {
+  const dry = () => run({ is_dry: true, wait: { event: 'whatsapp.reply', nodeId: 'n', match: {}, timeoutAt: null } })
+
+  it('shows one button per exit and posts the chosen one with the payload', async () => {
+    const onDecided = vi.fn()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push({ url, init })
+        return { ok: true, json: async () => ({ nodeId: 'n', label: 'WhatsApp buttons', event: 'whatsapp.reply', ports: ['Yes', 'No', 'timeout'], ok: true }) } as Response
+      }),
+    )
+    render(<ApprovalBar run={dry()} onDecided={onDecided} />)
+    expect(await screen.findByRole('group', { name: 'Simulate the event' })).toBeTruthy()
+    expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual(['Simulate: Yes', 'Simulate: No', 'Simulate: timeout'])
+    fireEvent.change(screen.getByLabelText('Event payload (JSON, optional)'), { target: { value: '{"text":"yes"}' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate: Yes' }))
+    await waitFor(() => expect(onDecided).toHaveBeenCalled())
+    const post = calls.find(c => c.init?.method === 'POST')!
+    expect(post.url).toBe('/api/admin/ecom/outreach/workflows/runs/r1/simulate')
+    expect(JSON.parse(post.init!.body as string)).toEqual({ nodeId: 'n', port: 'Yes', payload: { text: 'yes' } })
+  })
+
+  it('a non-dry run waiting on a reply shows nothing to simulate', () => {
+    const { container } = render(<ApprovalBar run={run({ wait: { event: 'whatsapp.reply', nodeId: 'n', match: {}, timeoutAt: null } })} onDecided={() => {}} />)
+    expect(container.querySelector('[data-testid="simulate-bar"]')).toBeNull()
+  })
+})
