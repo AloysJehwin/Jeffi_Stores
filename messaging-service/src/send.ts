@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { planSlots, parseMetaTemplateRef, type SendMessageRequest, type Channel, type WaSlotPlan } from '@jeffi/api-contracts'
-import { mediaPriceInr, messagePriceInr, processingFeeInr } from '@jeffi/pricing'
+import { mediaPriceInr, messagePriceInr } from '@jeffi/pricing'
 import * as wallet from '@jeffi/wallet'
 import { db, one } from './db.js'
 import { signLink } from '@jeffi/tenancy'
@@ -8,15 +8,15 @@ import * as tpl from './templates-v2.js'
 import { poolsForTenant } from './pools.js'
 import * as gov from './governance.js'
 import { render, missingKeys, type Vars } from './render.js'
-import { sendEmail } from './providers/email.js'
-import { sendSms, sendWhatsApp } from './providers/twilio.js'
 import * as aws from './providers/aws.js'
-import * as meta from './providers/meta.js'
 import { messagingProvider, type MessagingProvider } from './providers/policy.js'
 import { tenantSender, SenderError, type SenderAudience } from './providers/senders.js'
 import { ensurePricing } from './pricing-sheet.js'
-import { wrapEmail } from './mail-shell.js'
 import { hostUrl, MediaError } from './media.js'
+import { isTransient } from './queue/classify.js'
+import { callProvider, markFailed, markSent, type SendJob } from './queue/deliver.js'
+import { claimDispatch, dedupeKeyOf, errorText, finishDispatch, queueRetry, releaseDispatch, retryEligible, RETRY_DELAYS_MS, stampDispatch, type Claim } from './queue/dispatch.js'
+import { startRetryWorker } from './queue/worker.js'
 
 export class SendError extends Error {
   constructor(public status: number, public code: string, message: string, public details?: unknown) {
@@ -352,7 +352,36 @@ async function outboundSender(ctx: Ctx, channel: 'sms' | 'whatsapp', audience: S
   return tenantSender(tpl.PLATFORM_TENANT_ID, channel, 'ecom')
 }
 
+// A retry checks the switches again and looks the sender up afresh: credentials are never stored with the job.
+async function jobSender(job: SendJob) {
+  await assertChannelOn(job.tenantId, job.channel, job.space)
+  return job.channel === 'email' ? null : outboundSender({ tenantId: job.tenantId, space: job.space }, job.channel, job.audience)
+}
+export const startSendRetryWorker = () => startRetryWorker(jobSender)
+
+async function earlierMessage(tenantId: string, messageId: string | null): Promise<MessageRow> {
+  const row = messageId ? await getMessage(tenantId, messageId) : undefined
+  if (!row) throw new SendError(409, 'duplicate_in_progress', 'A send with this key is already running')
+  return row
+}
+
 export async function sendMessage(ctx: Ctx, req: SendMessageRequest): Promise<MessageRow> {
+  const id = randomUUID()
+  const retry = retryEligible(ctx, req)
+  // One send per dedupe key, claimed before anything is charged or sent.
+  const key = dedupeKeyOf(ctx.batchId, req) ?? (retry ? `msg:${id}` : null)
+  const claimed = key ? await claimDispatch(ctx.tenantId, key) : null
+  if (claimed?.kind === 'duplicate') return earlierMessage(ctx.tenantId, claimed.messageId)
+  const claim = claimed?.kind === 'claimed' ? claimed.claim : null
+  try {
+    return await chargeAndSend(ctx, req, id, claim, retry)
+  } catch (e) {
+    if (claim) await releaseDispatch(claim)
+    throw e
+  }
+}
+
+async function chargeAndSend(ctx: Ctx, req: SendMessageRequest, id: string, claim: Claim | null, retry: boolean): Promise<MessageRow> {
   await assertChannelOn(ctx.tenantId, req.channel, ctx.space)
   await ensurePricing()
   const { subject, preheader, body, providerRef, dlt, vars, waVars, waHeader, metaHeader, layout, mediaHosted } = await compose(ctx, req)
@@ -362,7 +391,6 @@ export async function sendMessage(ctx: Ctx, req: SendMessageRequest): Promise<Me
     ? null
     : await outboundSender(ctx, req.channel, req.audience ?? 'customer').catch(e => { throw e instanceof SenderError ? new SendError(500, 'sender_unavailable', e.message) : e })
 
-  const id = randomUUID()
   // Who pays: the tenant, except a platform send from a store's numbers (its staff's sign-in code), which that store
   // pays and is never refused on balance. Recorded on the row so refunds and true-ups reach the same wallet.
   const staffCode = !!ctx.senderTenant && ctx.senderTenant !== ctx.tenantId
@@ -395,55 +423,36 @@ export async function sendMessage(ctx: Ctx, req: SendMessageRequest): Promise<Me
     }
   }
 
-  try {
-    let provider = 'twilio'
-    let ref: string
-    if (req.channel === 'email') {
-      provider = 'ses'
-      // layout 'none': the template's HTML exactly as written, no store header/footer.
-      const html = layout === 'none' ? body : wrapEmail(body, { brand: req.brand, kicker: req.kicker, footerContact: req.footer_contact, accent: req.accent, replyHint: !!req.reply_to, preheader })
-      ref = await sendEmail({ to: req.to, from: from!, subject: subject!, html, replyTo: req.reply_to, inReplyTo: req.in_reply_to, bulk: !!ctx.batchId || ['campaign', 'automation'].includes(String(req.metadata?.kind)) })
-    } else if (req.channel === 'sms') {
-      // The store's own sender names its provider; else the tenant's provider policy decides, and a tenant on
-      // AWS never falls back to Twilio.
-      provider = sender?.provider ?? await messagingProvider(ctx.tenantId, 'sms')
-      ref = provider === 'aws' ? await aws.sendSms({ to: req.to, body, messageId: id, tenantId: ctx.tenantId, dltTemplateId: dlt.templateId, dltHeader: dlt.header, messageType: dlt.messageType, templateSlug: req.template }, sender ?? undefined) : await sendSms({ to: req.to, body, messageId: id }, sender ?? undefined)
-    } else {
-      // A raw content SID (no template) gets the caller's numbered variables as given.
-      const variables = waVars ?? Object.fromEntries(Object.entries(vars).filter(([k]) => /^\d+$/.test(k)).map(([k, v]) => [k, String(v ?? '')]))
-      provider = sender?.provider ?? await messagingProvider(ctx.tenantId, 'whatsapp')
-      ref = provider === 'meta'
-        ? await meta.sendWhatsApp({ to: req.to, body, contentSid: providerRef, variables, messageId: id, header: metaHeader }, sender ?? undefined)
-        : provider === 'aws'
-        ? await aws.sendWhatsApp({ to: req.to, body, contentSid: providerRef, variables, messageId: id, headerUrl: waHeader }, sender ?? undefined)
-        : await sendWhatsApp({ to: req.to, body, contentSid: providerRef, variables, messageId: id }, sender ?? undefined)
-    }
-    // metadata.sender.own marks a send from a sender row, not the platform default; `tenant` names the row's owner
-    // when it is another tenant's (the platform's ecom number, a store's for its staff code).
-    const senderMeta = sender && { own: true, provider: sender.provider, audience: sender.audience, ...(sender.tenantId !== ctx.tenantId ? { tenant: sender.tenantId } : {}) }
-    await db.query(
-      `UPDATE messages SET status='sent', provider=$2, provider_ref=$3, charged_inr=$4, metadata=COALESCE(metadata,'{}'::jsonb) || $5::jsonb, updated_at=now() WHERE id=$1`,
-      [id, provider, ref, debit.charged ? priceInr : 0, JSON.stringify(senderMeta ? { sender: senderMeta } : {})]
-    )
-    await db.query(`INSERT INTO message_events (message_id, event) VALUES ($1,'sent')`, [id])
-  } catch (e: any) {
-    if (e instanceof aws.PromoHeaderMissingError) {
-      // Nothing was sent: full refund, skipped and logged (template slug only, no number).
-      await wallet.trueUp({ tenantId: payer, amountInr: 0, externalRef: `pub:${id}`, note: 'refund: promotional SMS has no promotional DLT header' })
-      if (mediaHosted) await wallet.trueUp({ tenantId: payer, amountInr: 0, externalRef: `media:${id}`, note: 'refund: media for a skipped send' })
-      await db.query(`UPDATE messages SET status='skipped', error=$2, charged_inr=0, updated_at=now() WHERE id=$1`, [id, 'promotional_header_missing'])
-      await db.query(`INSERT INTO message_events (message_id, event, payload) VALUES ($1,'skipped',$2)`, [id, { reason: 'promotional_header_missing' }])
-      console.warn(JSON.stringify({ level: 'warn', msg: 'sms_promotional_header_missing', template_slug: req.template ?? null }))
-    } else {
-      // Provider failed: refund the price minus the non-refundable processing fee (P2); media is fully refunded.
-      const fee = processingFeeInr(req.channel, ctx.internal, priceProvider)
-      await wallet.trueUp({ tenantId: payer, amountInr: fee, externalRef: `pub:${id}`, note: `refund: ${req.channel} failed` })
-      if (mediaHosted) await wallet.trueUp({ tenantId: payer, amountInr: 0, externalRef: `media:${id}`, note: 'refund: media for a failed send' })
-      await db.query(`UPDATE messages SET status='failed', error=$2, charged_inr=$3, updated_at=now() WHERE id=$1`, [id, String(e?.message ?? e).slice(0, 500), debit.charged ? fee : 0])
-      await db.query(`INSERT INTO message_events (message_id, event, payload) VALUES ($1,'failed',$2)`, [id, { error: String(e?.message ?? e) }])
-      if (fee > 0 && debit.charged) console.log(`processing fee kept: ₹${fee.toFixed(2)} on ${id}`)
-    }
+  const job: SendJob = {
+    id, tenantId: ctx.tenantId, payer, channel: req.channel, to: req.to, from, template: req.template, subject, body, preheader, layout,
+    brand: req.brand, kicker: req.kicker, footerContact: req.footer_contact, accent: req.accent, replyTo: req.reply_to, inReplyTo: req.in_reply_to,
+    bulk: !!ctx.batchId || ['campaign', 'automation'].includes(String(req.metadata?.kind)),
+    providerRef, dlt, waHeader, metaHeader, space: ctx.space, audience: req.audience ?? 'customer',
+    // A raw content SID (no template) gets the caller's numbered variables as given.
+    variables: waVars ?? Object.fromEntries(Object.entries(vars).filter(([k]) => /^\d+$/.test(k)).map(([k, v]) => [k, String(v ?? '')])),
+    priceInr, priceProvider, internal: ctx.internal, charged: !!debit.charged, mediaHosted,
   }
+
+  let accepted = false
+  let queued = false
+  let failure: string | null = null
+  try {
+    if (claim && !(await stampDispatch(claim, id))) throw new SendError(409, 'duplicate_in_progress', 'Another send holds this key')
+    const sent = await callProvider(job, sender)
+    accepted = true
+    await markSent(job, sender, sent)
+  } catch (e: any) {
+    failure = errorText(e)
+    // The provider certainly didn't take it: leave it queued, charged once, and try again later.
+    queued = retry && !!claim && !accepted && isTransient(e) && (await queueRetry(claim, job, failure, RETRY_DELAYS_MS[0]))
+    if (queued) {
+      await db.query(`UPDATE messages SET error=$2, updated_at=now() WHERE id=$1`, [id, failure])
+      await db.query(`INSERT INTO message_events (message_id, event, payload) VALUES ($1,'retry',$2)`, [id, { error: failure }])
+      startSendRetryWorker()
+    } else await markFailed(job, e)
+  }
+  // Once accepted the key counts as sent, whatever happened while recording it.
+  if (claim && !queued) await finishDispatch(claim, accepted ? 'sent' : 'failed', failure)
   return (await one<MessageRow>(`SELECT * FROM messages WHERE id=$1`, [id]))!
 }
 

@@ -20,3 +20,6 @@ CREATE INDEX IF NOT EXISTS idx_message_events_message ON public.message_events (
 CREATE INDEX IF NOT EXISTS idx_bulk_jobs_tenant_kind ON public.bulk_jobs (tenant_id, kind, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_bulk_items_claim ON public.bulk_job_items (status, job_id, seq);
 CREATE INDEX IF NOT EXISTS idx_bulk_items_job ON public.bulk_job_items (job_id, seq);
+CREATE INDEX IF NOT EXISTS idx_message_dispatch_due ON public.message_dispatch (next_attempt_at) WHERE status = 'retry';
+CREATE INDEX IF NOT EXISTS idx_message_dispatch_lease ON public.message_dispatch (locked_until) WHERE status = 'sending';
+CREATE INDEX IF NOT EXISTS idx_message_dispatch_created ON public.message_dispatch (created_at);
