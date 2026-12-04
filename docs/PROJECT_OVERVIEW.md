@@ -43,46 +43,8 @@ certs/               mTLS certs for nginx <-> app (NOT in repo)
 
 ## Local Development
 
-### Prerequisites
-
-- Node.js 18+ (per `package.json` `engines.node`; 20 LTS recommended)
-- PostgreSQL 15+ running locally on port 5432
-- AWS credentials with read access to the `jeffi-stores-bucket` S3 bucket (for product images during dev)
-
-### Setup
-
-1. Clone the repo: `git clone git@github.com:AloysJehwin/Jeffi_Stores.git`
-2. `cp .env.example .env.local` and fill in values. Required for the app to start: `DATABASE_URL`, `JWT_SECRET`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_BUCKET_NAME`, `NEXT_PUBLIC_BASE_URL`. Razorpay/SES/GST blocks can be left as placeholders for non-payment dev.
-3. Create the local database: `createdb jeffi_production_ready`
-4. Apply schema: `psql jeffi_production_ready -f database/schema.sql`
-5. Apply migrations in chronological order:
-   ```bash
-   for f in database/migrations/*.sql; do
-       psql jeffi_production_ready -f "$f"
-   done
-   ```
-6. `npm install`
-7. `npm run dev`
-8. Open the storefront at http://localhost:3000 and the admin panel at http://admin.localhost:3000 (as in production, /admin on the bare host is refused)
-
-### Scripts
-
-| Command | Purpose |
-|---------|---------|
-| `npm run dev` | Next dev server on port 3000 |
-| `npm run dev:https` | Custom HTTPS dev server (`server.js`) for testing TLS-only flows |
-| `npm run build` | Production build (`output: 'standalone'`) |
-| `npm run start` | Run the standalone build |
-| `npm run lint` | ESLint (Next config) |
-| `npm run typecheck` | `tsc --noEmit` |
-
-### Database
-
-- **Local**: `jeffi_production_ready` on `localhost:5432`
-- **Live**: RDS instance `jeffi-stores-db` (database name `jeffi_stores`), reachable only from EC2's private subnet — use the SSH tunnel via EC2 (see `scripts/tunnel.sh`) to access from local
-- **Schema**: `database/schema.sql` (single-file canonical schema; tables include `users`, `admins`, `products`, `product_variants`, `product_images`, `categories`, `brands`, `orders`, `order_items`, `payments`, `invoices`, `cart_items`, `wishlist_items`, `coupons`, `addresses`, `customer_profiles`, `inventory_transactions`, `notifications`, `email_logs`, `gallery_images`, `site_settings`, `shipping_zones`, plus product reviews and search/view analytics)
-- **Migrations**: 12 files in `database/migrations/*.sql` — apply in chronological order with `psql -f`. Latest covers cart sub-variant FKs, variant images, view tokens, phone normalization, MRP/ex-GST field renames, and Merchant Center sync logging.
-- **DB sync helpers**: `scripts/sync-live-to-local.mjs`, `scripts/sync-local-to-live.mjs`, `scripts/sync-rds-to-local.mjs`, `scripts/backup-live-db.sh`
+Run `npm run setup`, then `npm run dev:profile <profile>`. Steps, profiles, credentials and troubleshooting are in
+[LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md). The schema layout is in [database/README.md](../database/README.md).
 
 ## Branches & PR Workflow
 
