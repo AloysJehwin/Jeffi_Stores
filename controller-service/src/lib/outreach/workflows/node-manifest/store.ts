@@ -15,6 +15,10 @@ export const STORE_NODES: Record<string, NodeSpec> = {
     category: 'store',
     description: 'Reads an order’s status by number. The order must belong to the contact’s phone.',
     ports: ['found', 'not_found'],
+    outputs: [
+      { key: 'found', type: 'boolean', help: 'Whether the order was found.' },
+      { key: '<field>', type: 'any', help: 'The order fields (number, status, total) when found.' },
+    ],
     fields: [{ key: 'order', label: 'Order number', kind: 'text', required: true, default: '{{trigger.data.order}}' }],
   },
   'store.payment_link': {

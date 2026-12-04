@@ -27,6 +27,11 @@ export const PEOPLE_NODES: Record<string, NodeSpec> = needContact({
     category: 'people',
     description: 'Parks the run until staff approve or reject it from the run view, or the time runs out.',
     ports: ['approved', 'rejected', 'timeout'],
+    outputs: [
+      { key: 'status', type: 'string', help: 'pending, approved, rejected or timeout.' },
+      { key: 'decidedBy', type: 'string', help: 'Who decided.' },
+      { key: 'note', type: 'string', help: 'The note they left.' },
+    ],
     fields: [
       { key: 'title', label: 'What needs approval', kind: 'text', required: true },
       { key: 'details', label: 'Details for the approver', kind: 'textarea', help: 'Templates work: {{nodes.order.status}}, {{vars.reason}}.' },
@@ -40,6 +45,11 @@ export const PEOPLE_NODES: Record<string, NodeSpec> = needContact({
     category: 'people',
     description: 'Puts a task in the team’s bell and parks the run until a staff member marks it done in the run view, or the time runs out.',
     ports: ['done', 'timeout'],
+    outputs: [
+      { key: 'status', type: 'string', help: 'pending, done or timeout.' },
+      { key: 'doneBy', type: 'string', help: 'Who finished it.' },
+      { key: 'note', type: 'string', help: 'The note they left.' },
+    ],
     fields: [
       { key: 'title', label: 'What needs doing', kind: 'text', required: true },
       { key: 'details', label: 'Details', kind: 'textarea', help: 'Templates work: {{nodes.last_reply.text}}.' },
