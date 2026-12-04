@@ -168,6 +168,7 @@ describe('UnitsManager', () => {
   })
 
   it('resets the base unit with DELETE', async () => {
+    showConfirm.mockResolvedValue(true)
     render(<UnitsManager productId="p1" />)
     fireEvent.click(await screen.findByText('Reset base'))
     await waitFor(() => expect(calls('DELETE')).toHaveLength(1))
@@ -183,6 +184,7 @@ describe('UnitsManager', () => {
   })
 
   it('deletes an extra unit and toasts a failure', async () => {
+    showConfirm.mockResolvedValue(true)
     render(<UnitsManager productId="p1" />)
     fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(calls('DELETE')).toHaveLength(1))

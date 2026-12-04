@@ -40,14 +40,14 @@ export function ProgramsOverviewLoading() {
         }
       />
       <LoadingSection title="Top earners this period">
-        <LoadingTable columns={['Customer', 'Tier', 'Earned', 'Redeemed', 'Balance']} rows={5} bare />
+        <LoadingTable columns={['Customer', 'Tier', 'Earned', 'Redeemed', 'Balance']} numeric={['Earned', 'Redeemed', 'Balance']} rows={5} bare />
       </LoadingSection>
       <div className="pt-2">
         <Heading title="Refer & Earn" />
       </div>
       <LoadingKpis labels={['Invites sent', 'Signups', 'First orders', 'Referred revenue', 'Rewarded', 'All-time signups']} />
       <LoadingSection title="Top referrers this period">
-        <LoadingTable columns={['Referrer', 'Signups', 'Rewarded', 'Referred revenue']} rows={5} bare />
+        <LoadingTable columns={['Referrer', 'Signups', 'Rewarded', 'Referred revenue']} numeric={['Signups', 'Rewarded', 'Referred revenue']} rows={5} bare />
       </LoadingSection>
     </>
   )

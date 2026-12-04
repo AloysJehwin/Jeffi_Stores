@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { screen, fireEvent } from '@testing-library/react'
+import { screen, fireEvent, waitFor } from '@testing-library/react'
 import AboutEditor from '@/components/admin/homepage/editors/AboutEditor'
 import BenefitsEditor from '@/components/admin/homepage/editors/BenefitsEditor'
 import BlogTeaserEditor from '@/components/admin/homepage/editors/BlogTeaserEditor'
@@ -13,6 +13,7 @@ import { renderEditor, input, commit, choose, combo } from './editor-kit'
 // Tile-list style homepage editors (about, benefits, trust strip, why us, blog teaser, social strip, motion hero)
 // and the promo banner. The media picker is stubbed to a button that "uploads" /new.jpg (+ /new.mp4 when the
 // slot takes video); everything else is the real TileListEditor / field set.
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }))
 vi.mock('@/components/admin/media/MediaField', () => ({
   default: ({ label, allowVideo, onChange, disabled }: any) => (
     <button
@@ -65,7 +66,7 @@ describe('AboutEditor', () => {
     expect(onSave).toHaveBeenCalledWith('sec-1', { config: { imageUrl: 'https://cdn.test/b.jpg', video: null } })
   })
 
-  it('materialises the built-in stats when one is edited, and removes one', () => {
+  it('materialises the built-in stats when one is edited, and removes one', async () => {
     const { onSave } = renderEditor(AboutEditor, 'about')
     commit(input('Value', 0), '25+')
     expect(onSave).toHaveBeenLastCalledWith('sec-1', {
@@ -77,7 +78,7 @@ describe('AboutEditor', () => {
       },
     })
     fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[1])
-    expect(onSave).toHaveBeenLastCalledWith('sec-1', { config: { stats: [{ value: '10+', label: 'Years in Business' }] } })
+    await waitFor(() => expect(onSave).toHaveBeenLastCalledWith('sec-1', { config: { stats: [{ value: '10+', label: 'Years in Business' }] } }))
   })
 
   it('caps stats at four and locks without write access', () => {

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { ap } from '@/lib/shared/admin-path'
 
 const inr = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
 
@@ -51,7 +52,7 @@ export default function WalletBadge({
   const low = !unlimited && balance < minBalance
   return (
     <Link
-      href="/admin/wallet"
+      href={ap('/admin/wallet')}
       title={low ? 'Shipping wallet is below its minimum — top up' : 'Shipping wallet balance'}
       className={`inline-flex items-center gap-1.5 h-7 whitespace-nowrap px-2.5 rounded-full text-xs font-semibold transition-colors ${
         low

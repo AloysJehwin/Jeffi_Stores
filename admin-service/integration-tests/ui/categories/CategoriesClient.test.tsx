@@ -8,7 +8,6 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn(), 
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
 const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
-vi.mock('@/components/admin/DraftEditButton', () => ({ default: ({ name }: any) => <button>edit:{name}</button> }))
 vi.mock('@/components/admin/RowActions', () => ({
   default: ({ actions }: any) => <div>{actions.map((a: any) => <button key={a.key} onClick={() => a.onSelect()}>{a.label}</button>)}</div>,
 }))

@@ -1,4 +1,5 @@
-import { LoadingFacts, LoadingKpis, LoadingSection, LoadingSplit, LoadingTable, PageLoading } from '@/components/admin/kit/skeleton'
+import { LoadingKpis, LoadingSection, LoadingSplit, LoadingTable, PageLoading } from '@/components/admin/kit/skeleton'
+import { LoadingFields } from '../../../../products/_components/loading-parts'
 
 export default function Loading() {
   return (
@@ -7,16 +8,16 @@ export default function Loading() {
       <LoadingSplit
         main={
           <LoadingSection title="Payment History">
-            <LoadingTable bare rows={4} columns={['Date', 'Method', 'Amount', 'Reference / UTR', 'Payout ID', 'Status']} />
+            <LoadingTable bare rows={4} columns={['Date', 'Method', 'Amount', 'Reference / UTR', 'Payout ID', 'Status']} numeric={['Amount']} />
           </LoadingSection>
         }
         aside={
           <>
             <LoadingSection title="Bill Details">
-              <LoadingFacts labels={['Supplier', 'GSTIN', 'Bill Date', 'Due Date']} />
+              <LoadingFields cols={1} labels={['Supplier', 'GSTIN', 'Bill Date', 'Due Date']} />
             </LoadingSection>
             <LoadingSection title="Amounts">
-              <LoadingFacts labels={['Base Amount', 'Tax', 'Total', 'Paid']} />
+              <LoadingFields cols={1} labels={['Base Amount', 'Tax', 'Total', 'Paid']} />
             </LoadingSection>
           </>
         }

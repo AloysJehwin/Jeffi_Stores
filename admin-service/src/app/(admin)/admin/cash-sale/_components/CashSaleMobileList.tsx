@@ -1,6 +1,7 @@
 'use client'
 
 import { badgeCls } from '@/components/admin/kit/tones'
+import { PAYMENT_STATUS } from '@/components/admin/kit/status'
 
 import { useState } from 'react'
 import { ap } from '@/lib/shared/admin-path'
@@ -106,7 +107,7 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
               <span
                 className={paymentColors[sale.payment_status] || ''}
               >
-                {sale.payment_status}
+                {PAYMENT_STATUS[sale.payment_status]?.label ?? sale.payment_status}
               </span>
               {sale.status === 'cancelled' && (
                 <span className={badgeCls('red')}>
@@ -141,7 +142,7 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
               <span
                 className={paymentColors[active.payment_status] || ''}
               >
-                {active.payment_status}
+                {PAYMENT_STATUS[active.payment_status]?.label ?? active.payment_status}
               </span>
               {active.status === 'cancelled' && (
                 <span className={badgeCls('red')}>

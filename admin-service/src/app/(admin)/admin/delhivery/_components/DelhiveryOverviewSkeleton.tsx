@@ -8,12 +8,12 @@ export default function DelhiveryOverviewSkeleton() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <LoadingSection title="Needs attention" lines={3} />
         <LoadingSection title="Pickups not yet collected">
-          <LoadingTable bare rows={4} columns={['Pickup date', 'Request', 'AWBs', 'Status', 'Raised']} />
+          <LoadingTable bare rows={4} columns={['Pickup date', 'Request', 'AWBs', 'Status', 'Raised']} numeric={['AWBs']} />
         </LoadingSection>
       </div>
       <LoadingChart title="Shipped and delivered" />
       <LoadingSection title="Delivery time by zone">
-        <LoadingTable bare rows={5} columns={['Zone', 'Delivered', 'Avg days', 'Promised', 'Within promise']} />
+        <LoadingTable bare rows={5} columns={['Zone', 'Delivered', 'Avg days', 'Promised', 'Within promise']} numeric={['Delivered', 'Avg days', 'Promised', 'Within promise']} />
       </LoadingSection>
     </>
   )

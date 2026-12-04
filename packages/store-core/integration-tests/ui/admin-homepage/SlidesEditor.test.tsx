@@ -5,6 +5,7 @@ import { renderEditor, input, commit, choose, combo, P1, P2, PRODUCTS } from './
 
 // SlidesEditor: offer / category / product / custom slides. Offers and categories load from the API (fetch
 // stubbed); the media picker and AI copy button are stubbed.
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }))
 vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ identity: { name: 'Jeffi' } }) }))
 vi.mock('@/components/admin/media/MediaField', () => ({
   default: ({ label, allowVideo, onChange }: any) => (
@@ -161,12 +162,12 @@ describe('SlidesEditor', () => {
     expect(screen.getByText(/One slide has a link that will be ignored/)).toBeInTheDocument()
   })
 
-  it('reorders and removes slides', () => {
+  it('reorders and removes slides', async () => {
     const { onSave } = renderEditor(SlidesEditor, 'slides', { config: { items: [offerSlide(), customSlide()] } })
     fireEvent.click(screen.getAllByRole('button', { name: 'Down' })[0])
     expect(onSave.mock.calls.at(-1)![1].config.items.map((i: any) => i.id)).toEqual(['c1', 's1'])
     fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0])
-    expect(onSave.mock.calls.at(-1)![1].config.items.map((i: any) => i.id)).toEqual(['c1'])
+    await waitFor(() => expect(onSave.mock.calls.at(-1)![1].config.items.map((i: any) => i.id)).toEqual(['c1']))
   })
 
   it('locks every control without write access', () => {

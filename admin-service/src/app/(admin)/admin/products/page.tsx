@@ -384,7 +384,7 @@ async function ProductsListSection({
   const resolvedSearchParams = await searchParams
   const key = listKey(resolvedSearchParams)
   return (
-    <Suspense key={key} fallback={<LoadingTable columns={['Product', 'SKU', 'Category', 'Brand', 'Price', 'Stock', 'Status']} />}>
+    <Suspense key={key} fallback={<LoadingTable columns={['Product', 'SKU', 'Category', 'Brand', 'Price', 'Stock', 'Status']} numeric={['Price']} />}>
       <ProductsListContent
         resolvedSearchParams={resolvedSearchParams}
         isSuperAdmin={isSuperAdmin}

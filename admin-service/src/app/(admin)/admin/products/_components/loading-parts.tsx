@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { PERIOD_PRESETS } from '@/lib/overview/period'
-import { LoadingKpis, LoadingLines, LoadingTable, LoadingTabs, LoadingToolbar, Sk } from '@/components/admin/kit/skeleton'
+import { LoadingKpis, LoadingLines, LoadingSection, LoadingTable, LoadingTabs, LoadingToolbar, Sk } from '@/components/admin/kit/skeleton'
 
 // Server-safe loading pieces shared by the catalogue and marketing pages, composed from the kit skeleton.
 
@@ -50,12 +50,14 @@ export function LoadingAttention({ title = 'Needs attention' }: { title?: string
   )
 }
 
-/** A titled card (kit Section / Card) holding a table with its real headings. */
-export function LoadingTableCard({ title, columns, rows = 5 }: { title: string; columns: string[]; rows?: number }) {
+/** A titled card holding a table with its real headings: flush (kit Card flush), or padded (`section`, kit Section). */
+export function LoadingTableCard({ title, columns, rows = 5, numeric, section }: { title: string; columns: string[]; rows?: number; numeric?: string[]; section?: boolean }) {
+  const table = <LoadingTable columns={columns} rows={rows} numeric={numeric} bare />
+  if (section) return <LoadingSection title={title}>{table}</LoadingSection>
   return (
     <div className={`min-w-0 ${card}`}>
       <h2 className="px-4 pb-3 pt-4 text-sm font-semibold uppercase tracking-wide text-foreground sm:px-5">{title}</h2>
-      <LoadingTable columns={columns} rows={rows} bare />
+      {table}
     </div>
   )
 }

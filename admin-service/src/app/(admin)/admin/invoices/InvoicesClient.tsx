@@ -1859,7 +1859,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
             </div>
 
             {draftsLoading ? (
-              <LoadingTable bare rows={4} columns={[...DRAFT_SORT_COLS.map(c => c.label), 'Actions']} />
+              <LoadingTable bare rows={4} columns={[...DRAFT_SORT_COLS.map(c => c.label), 'Actions']} numeric={DRAFT_SORT_COLS.filter(c => c.key === 'amount').map(c => c.label)} />
             ) : (
               <>
                 <div className="hidden overflow-x-auto md:block">
@@ -1958,7 +1958,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
         )}
 
         {section === 'list' && (loading ? (
-          <LoadingTable columns={[...INVOICE_SORT_COLS.map(c => c.label), '']} />
+          <LoadingTable columns={[...INVOICE_SORT_COLS.map(c => c.label), '']} numeric={INVOICE_SORT_COLS.filter(c => c.type === 'number').map(c => c.label)} />
         ) : invoices.length === 0 ? (
           <EmptyState title="No invoices found." body="Try a different search or clear the filters." />
         ) : (

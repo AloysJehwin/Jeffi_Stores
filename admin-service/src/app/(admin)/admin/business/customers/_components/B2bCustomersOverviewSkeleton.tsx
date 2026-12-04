@@ -12,7 +12,7 @@ export default function B2bCustomersOverviewSkeleton() {
         scroll="narrow"
         wide={
           <LoadingSection title="Top B2B customers">
-            <LoadingTable bare rows={5} columns={['Customer', 'Orders', 'Sales', 'Outstanding']} />
+            <LoadingTable bare rows={5} columns={['Customer', 'Orders', 'Sales', 'Outstanding']} numeric={['Orders', 'Sales', 'Outstanding']} />
           </LoadingSection>
         }
         narrow={

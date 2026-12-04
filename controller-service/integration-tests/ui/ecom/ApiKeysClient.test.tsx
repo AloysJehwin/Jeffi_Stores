@@ -4,6 +4,8 @@ import { ToastProvider } from '@/contexts/ToastContext'
 
 import ApiKeysClient from '@controller/app/(ecom)/ecom/dashboard/api-keys/ApiKeysClient'
 
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }))
+
 const key = (over: Record<string, unknown> = {}) => ({
   id: 'k1', name: 'Prod backend', key_prefix: 'jk_live_ab12', scopes: ['messages:send', 'wallet:read'], status: 'active', last_used_at: null, created_at: '2026-11-01T00:00:00Z', requests_30d: 42, spend_paise_30d: '1250', ...over,
 })

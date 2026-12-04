@@ -7,7 +7,7 @@ export default function Loading() {
         main={
           <>
             <LoadingSection title="Line items">
-              <LoadingTable bare rows={4} columns={['Item', 'HSN', 'GST%', 'Unit', 'Qty', 'Rate', 'Disc%', 'Amount']} />
+              <LoadingTable bare rows={4} columns={['Item', 'HSN', 'GST%', 'Unit', 'Qty', 'Rate', 'Disc%', 'Amount']} numeric={['GST%', 'Qty', 'Rate', 'Disc%', 'Amount']} />
             </LoadingSection>
             <LoadingSection title="Change log" lines={3} />
           </>

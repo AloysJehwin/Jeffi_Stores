@@ -231,7 +231,7 @@ async function CouponPendingDrafts() {
 function CouponsListSection({ resolvedSearchParams }: { resolvedSearchParams: SP }) {
   const key = listKey(resolvedSearchParams)
   return (
-    <Suspense key={key} fallback={<LoadingTable columns={['Code', 'Type', 'Value', 'Min Purchase', 'Usage', 'Valid Until', 'Status']} />}>
+    <Suspense key={key} fallback={<LoadingTable columns={['Code', 'Type', 'Value', 'Min Purchase', 'Usage', 'Valid Until', 'Status']} numeric={['Value', 'Min Purchase', 'Usage']} />}>
       <CouponsListContent resolvedSearchParams={resolvedSearchParams} />
     </Suspense>
   )

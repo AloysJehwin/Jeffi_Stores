@@ -99,7 +99,7 @@ export default function OutreachContactsClient() {
           <div className="hidden md:block overflow-x-auto rounded-xl border border-border-default bg-surface-elevated">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-xs text-foreground-muted border-b border-border-default">
+                <tr className="text-left text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
                   <th className="px-3 py-2">{kind === 'owner' ? 'Store' : 'Business'}</th>
                   <th className="px-3 py-2">Phone</th>
                   <th className="px-3 py-2">City</th>

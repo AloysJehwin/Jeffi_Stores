@@ -18,7 +18,7 @@ export default function Loading() {
             </LoadingSection>
             <LoadingSection title="Activity Timeline" lines={4} />
             <LoadingSection title="Orders">
-              <LoadingTable bare rows={5} columns={['Order #', 'Date', 'Total', 'Payment', 'Status']} />
+              <LoadingTable bare rows={5} columns={['Order #', 'Date', 'Total', 'Payment', 'Status']} numeric={['Total']} />
             </LoadingSection>
           </>
         }

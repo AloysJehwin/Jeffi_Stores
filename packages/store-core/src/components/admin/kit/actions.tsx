@@ -96,7 +96,7 @@ export interface DetailHeaderProps {
   back?: { href: string; label: string }
   primary?: KitAction
   secondary?: KitAction[]
-  /** For actions that are their own client components (DraftEditButton, BrochureButton). */
+  /** For actions that are their own client components (e.g. BrochureButton). */
   actions?: ReactNode
 }
 

@@ -48,7 +48,7 @@ export interface ImageUrlAi {
 }
 
 const sideBtn =
-  'inline-flex shrink-0 items-center gap-1.5 self-stretch rounded-lg border border-border-default px-3 text-xs font-semibold text-foreground hover:bg-surface-secondary disabled:opacity-50'
+  'inline-flex shrink-0 items-center gap-1.5 self-stretch min-h-8 rounded-lg border border-border-default px-3 text-xs font-semibold text-foreground hover:bg-surface-secondary disabled:opacity-50'
 
 export default function ImageUrlInput({
   value,

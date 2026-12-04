@@ -855,7 +855,7 @@ function StockTab({ view }: { view: StockView }) {
           )}
 
           {loading ? (
-            <LoadingTable columns={LEDGER_SORT_COLS.map(c => c.label)} />
+            <LoadingTable columns={LEDGER_SORT_COLS.map(c => c.label)} numeric={LEDGER_SORT_COLS.filter(c => c.type === 'number').map(c => c.label)} />
           ) : (
             <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
               <div className="overflow-x-auto">
@@ -1421,7 +1421,7 @@ function StockTab({ view }: { view: StockView }) {
           {loading ? (
             <>
               <LoadingKpis labels={['Stock Value (ex-GST)', 'Stock Value (incl. GST)', 'Total SKUs', 'In Stock']} />
-              <LoadingTable columns={VAL_SORT_COLS.map(c => c.label)} />
+              <LoadingTable columns={VAL_SORT_COLS.map(c => c.label)} numeric={VAL_SORT_COLS.filter(c => c.type === 'number').map(c => c.label)} />
             </>
           ) : valuation ? (
             <>

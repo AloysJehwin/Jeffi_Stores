@@ -63,7 +63,7 @@ export default function ProductStockMovements({ productId }: { productId: string
       {open && (
         <div className="overflow-x-auto">
           {loading ? (
-            <LoadingTable bare rows={5} columns={['Date', 'Type', 'Variant', 'Qty Change', 'Stock After', 'Reference', 'Batch / Serial', 'Notes']} />
+            <LoadingTable bare rows={5} columns={['Date', 'Type', 'Variant', 'Qty Change', 'Stock After', 'Reference', 'Batch / Serial', 'Notes']} numeric={['Qty Change', 'Stock After']} />
           ) : rows.length === 0 && list.error ? (
             <div className="flex items-center justify-center gap-2 px-4 py-6 text-sm text-red-600 dark:text-red-400" role="alert">
               {list.error}

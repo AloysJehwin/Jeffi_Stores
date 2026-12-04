@@ -1,8 +1,10 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { screen, fireEvent } from '@testing-library/react'
 import SectionConfigFields from '@/components/admin/homepage/SectionConfigFields'
 import { SECTION_META } from '@/lib/catalog/homepage-sections'
 import { renderEditor, input, commit, choose, combo } from './editor-kit'
+
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }))
 
 // SectionConfigFields: the shared section settings form. It picks the section's own editor by type, adds
 // "Position and shape" for listing-page sections or shaped banners, and always ends with Scheduling.

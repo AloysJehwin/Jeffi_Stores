@@ -312,6 +312,8 @@ export default function UnitsManager({
   async function handleResetBase() {
     const base = allUnits.find(u => u.is_base) ?? allUnits[0]
     if (!base) return
+    const parent = subVariantId ? 'variant' : 'product'
+    if (!(await showConfirm({ title: `Reset to the ${parent} default?`, message: `The unit set on this ${scopeNoun} is removed.`, confirmText: 'Reset', type: 'danger' }))) return
     const withOverride = (url: string, override: boolean) =>
       override ? `${url}${url.includes('?') ? '&' : '?'}override=true` : url
     setSaving(true)
@@ -354,6 +356,7 @@ export default function UnitsManager({
   }
 
   async function handleDeleteExtra(u: ProductUnit) {
+    if (!(await showConfirm({ title: 'Delete this unit?', message: `${u.display_label || u.unit} is removed from this ${scopeNoun}.`, confirmText: 'Delete', type: 'danger' }))) return
     setDeletingId(u.id)
     try {
       const res = await fetch(unitUrl(u.id), { method: 'DELETE', credentials: 'include' })

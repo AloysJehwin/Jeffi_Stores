@@ -913,7 +913,7 @@ export default function QuotationsClient({ canWrite = false, section = 'list' }:
         )}
 
         {loading ? (
-          <LoadingTable columns={[...QUOTE_SORT_COLS.map(c => c.label), '']} />
+          <LoadingTable columns={[...QUOTE_SORT_COLS.map(c => c.label), '']} numeric={QUOTE_SORT_COLS.filter(c => c.type === 'number').map(c => c.label)} />
         ) : quotations.length === 0 ? (
           section === 'drafts' ? (
             <EmptyState title="No draft quotations." />

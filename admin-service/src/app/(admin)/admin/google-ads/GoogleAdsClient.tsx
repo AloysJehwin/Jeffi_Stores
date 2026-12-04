@@ -245,7 +245,7 @@ export default function GoogleAdsClient({
                   {canWrite && status.connectedVia !== 'platform' && (
                     <button
                       type="button"
-                      className={`${btnGhost} text-red-600`}
+                      className={`${btnGhost} !text-red-600 dark:!text-red-400`}
                       disabled={busy === 'disconnect'}
                       onClick={() => setConfirmDisconnect(true)}
                     >

@@ -43,7 +43,7 @@ export default function SkillCatalog() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-xs text-foreground-muted border-b border-border-default">
+                <tr className="text-left text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
                   <th className="py-1.5 pr-3">Tool</th>
                   <th className="py-1.5 pr-3">Group</th>
                   <th className="py-1.5 pr-3">Channels</th>

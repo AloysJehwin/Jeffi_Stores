@@ -2,7 +2,9 @@
 
 import { use, useState, useEffect } from 'react'
 import Image from 'next/image'
-import { Star } from 'lucide-react'
+import { Check, Star, X } from 'lucide-react'
+import IconButton from '@/components/ui/IconButton'
+import { useConfirm } from '@/contexts/ConfirmContext'
 import { ap } from '@/lib/shared/admin-path'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { PageBody, PageHeader } from '@/components/admin/kit'
@@ -54,6 +56,7 @@ export default function SubmissionsPage({ params }: { params: Promise<{ id: stri
   const [loading, setLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState('')
   const [updating, setUpdating] = useState<string | null>(null)
+  const confirm = useConfirm()
 
   const fetchData = async () => {
     setLoading(true)
@@ -82,6 +85,7 @@ export default function SubmissionsPage({ params }: { params: Promise<{ id: stri
   }, [statusFilter])
 
   const updateStatus = async (submissionId: string, status: string) => {
+    if (status === 'rejected' && !(await confirm({ title: 'Reject submission?', message: 'A rejected submission cannot be approved again from this page.', confirmLabel: 'Reject', variant: 'danger' }))) return
     setUpdating(submissionId)
     const res = await fetch(`/api/admin/review-forms/${id}/submissions`, {
       method: 'PATCH',
@@ -140,9 +144,17 @@ export default function SubmissionsPage({ params }: { params: Promise<{ id: stri
               <div className="p-3 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="min-w-0 font-medium text-sm truncate" title={s.email}>{s.email}</span>
-                  <span className={`shrink-0 ${badgeCls(statusTone(s.status))}`}>
-                    {s.status}
-                  </span>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <span className={badgeCls(statusTone(s.status))}>
+                      {s.status}
+                    </span>
+                    {s.status === 'pending' && (
+                      <RequireWrite scope="review_forms:write">
+                        <IconButton size="sm" icon={Check} variant="accent" label="Approve" disabled={updating === s.id} onClick={() => updateStatus(s.id, 'approved')} />
+                        <IconButton size="sm" icon={X} variant="danger" label="Reject" disabled={updating === s.id} onClick={() => updateStatus(s.id, 'rejected')} />
+                      </RequireWrite>
+                    )}
+                  </div>
                 </div>
 
                 {s.coupon_code && (
@@ -187,27 +199,6 @@ export default function SubmissionsPage({ params }: { params: Promise<{ id: stri
                 <p className="text-xs text-foreground-muted">
                   {new Date(s.submitted_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
                 </p>
-
-                {s.status === 'pending' && (
-                  <RequireWrite scope="review_forms:write">
-                    <div className="flex gap-2 pt-1">
-                      <button
-                        onClick={() => updateStatus(s.id, 'approved')}
-                        disabled={updating === s.id}
-                        className="flex-1 h-control-sm text-xs bg-green-500 hover:bg-green-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
-                      >
-                        Approve
-                      </button>
-                      <button
-                        onClick={() => updateStatus(s.id, 'rejected')}
-                        disabled={updating === s.id}
-                        className="flex-1 h-control-sm text-xs bg-red-500 hover:bg-red-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
-                      >
-                        Reject
-                      </button>
-                    </div>
-                  </RequireWrite>
-                )}
               </div>
             </div>
           ))}

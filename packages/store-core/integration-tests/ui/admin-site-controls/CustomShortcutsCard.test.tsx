@@ -5,6 +5,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 // shortcut_custom setting (PATCH /api/admin/settings). Contexts mocked; fetch mocked for persistence.
 
 const showToast = vi.fn<(...a: any[]) => any>()
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }))
 vi.mock('@/contexts/ToastContext', () => ({
   useToast: () => ({ showToast }),
   useToastOptional: () => ({ showToast }),
@@ -98,7 +99,7 @@ describe('CustomShortcutsCard', () => {
     vi.stubGlobal('fetch', fetchMock)
     render(<CustomShortcutsCard initial={[shortcut()]} isMac={false} />)
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
-    expect(screen.queryByText('Orders')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('Orders')).not.toBeInTheDocument())
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
     expect(JSON.parse(JSON.parse(fetchMock.mock.calls[0][1].body).value)).toHaveLength(0)
   })

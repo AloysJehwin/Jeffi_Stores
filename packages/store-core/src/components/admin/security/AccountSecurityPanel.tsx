@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState, type ComponentProps } from 'react'
+import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import Toggle from '@/components/ui/Toggle'
 import IconButton from '@/components/ui/IconButton'
@@ -367,12 +368,8 @@ export default function AccountSecurityPanel() {
                       <p className={sub}>{i === 0 ? 'Asked first' : 'Fallback'}</p>
                     </div>
                     <div className="flex gap-2 shrink-0">
-                      <B aria-label={`Move ${label(m)} up`} disabled={busy || i === 0} onClick={() => move(i, -1)}>
-                        Up
-                      </B>
-                      <B aria-label={`Move ${label(m)} down`} disabled={busy || i === order.length - 1} onClick={() => move(i, 1)}>
-                        Down
-                      </B>
+                      <IconButton size="sm" icon={ArrowUp} label={`Move ${label(m)} up`} disabled={busy || i === 0} onClick={() => move(i, -1)} />
+                      <IconButton size="sm" icon={ArrowDown} label={`Move ${label(m)} down`} disabled={busy || i === order.length - 1} onClick={() => move(i, 1)} />
                     </div>
                   </li>
                 ))}

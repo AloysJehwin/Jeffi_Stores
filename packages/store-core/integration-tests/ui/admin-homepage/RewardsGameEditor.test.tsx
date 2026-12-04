@@ -1,7 +1,9 @@
-import { describe, it, expect } from 'vitest'
-import { screen, fireEvent } from '@testing-library/react'
+import { describe, it, expect, vi } from 'vitest'
+import { screen, fireEvent, waitFor } from '@testing-library/react'
 import RewardsGameEditor from '@/components/admin/homepage/editors/RewardsGameEditor'
 import { renderEditor, input, commit, choose, combo } from './editor-kit'
+
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }))
 
 // RewardsGameEditor: wheel / scratch-card game config. Prizes are a tile list that serialises numbers and
 // mints ids; a game id is minted once, and only for someone who can write.
@@ -87,10 +89,10 @@ describe('RewardsGameEditor', () => {
     expect(onSave).toHaveBeenLastCalledWith('sec-1', { ctaLabel: 'Spin now' })
   })
 
-  it('removes a prize and locks without write access', () => {
+  it('removes a prize and locks without write access', async () => {
     const { onSave, unmount } = renderEditor(RewardsGameEditor, 'rewards_game', { config: playable })
     fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[1])
-    expect(onSave.mock.calls.at(-1)![1].config.prizes).toHaveLength(1)
+    await waitFor(() => expect(onSave.mock.calls.at(-1)![1].config.prizes).toHaveLength(1))
     unmount()
     renderEditor(RewardsGameEditor, 'rewards_game', { config: playable }, { canWrite: false })
     expect(combo('Game type')).toBeDisabled()

@@ -5,6 +5,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 // contexts are mocked and fetch returns the updated method so the card re-reads its state.
 
 const showToast = vi.fn<(...a: any[]) => any>()
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }))
 vi.mock('@/contexts/ToastContext', () => ({
   useToast: () => ({ showToast }),
   useToastOptional: () => ({ showToast }),

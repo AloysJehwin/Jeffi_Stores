@@ -455,19 +455,6 @@ export default function ShelvingClient() {
                                 setShowLocationForm(false)
                                 setShowAssignStock(false)
                               }}
-                              onEdit={() => {
-                                setEditLocation(openShelf)
-                                setShowLocationForm(true)
-                                setShowWarehouseForm(false)
-                              }}
-                              onDelete={() => deleteLocation(openShelf.id)}
-                              onLabel={() =>
-                                downloadSyntheticLabel(
-                                  openShelf.display_code,
-                                  activeWarehouse?.name || '',
-                                  `shelf-label-${openShelf.display_code}.pdf`
-                                )
-                              }
                             />
                           )}
                           {selectedWarehouse && canWrite && (
@@ -565,13 +552,6 @@ export default function ShelvingClient() {
                               setShowLocationForm(false)
                               setShowAssignStock(false)
                             }}
-                            onEdit={() => {
-                              setEditLocation(loc)
-                              setShowLocationForm(true)
-                              setShowWarehouseForm(false)
-                            }}
-                            onDelete={() => deleteLocation(loc.id)}
-                            onLabel={() => downloadLabels([loc.id], 1, `shelf-label-${loc.display_code}.pdf`)}
                           />
                         ))}
                         {canWrite && (
@@ -865,7 +845,9 @@ function WarehouseChip({
               e.stopPropagation()
               onEdit()
             }}
-            className="flex items-center justify-center w-5 h-5 rounded hover:bg-surface-secondary text-foreground-muted hover:text-accent-500 transition-colors"
+            title="Edit warehouse"
+            aria-label="Edit warehouse"
+            className="flex items-center justify-center w-6 h-6 max-md:w-8 max-md:h-8 rounded hover:bg-surface-secondary text-foreground-muted hover:text-accent-500 transition-colors"
           >
             <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -883,7 +865,9 @@ function WarehouseChip({
               e.stopPropagation()
               onDelete()
             }}
-            className="flex items-center justify-center w-5 h-5 rounded hover:bg-red-500/10 text-foreground-muted hover:text-red-500 transition-colors"
+            title="Delete warehouse"
+            aria-label="Delete warehouse"
+            className="flex items-center justify-center w-6 h-6 max-md:w-8 max-md:h-8 rounded hover:bg-red-500/10 text-foreground-muted hover:text-red-500 transition-colors"
           >
             <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -900,20 +884,15 @@ function WarehouseChip({
   )
 }
 
+// Edit, delete and label live in the selected location's panel.
 function LocationChip({
   location,
   selected,
   onSelect,
-  onEdit,
-  onDelete,
-  onLabel,
 }: {
   location: ShelfLocation
   selected: boolean
   onSelect: () => void
-  onEdit: () => void
-  onDelete: () => void
-  onLabel: () => void
 }) {
   return (
     <div className="inline-flex items-center">

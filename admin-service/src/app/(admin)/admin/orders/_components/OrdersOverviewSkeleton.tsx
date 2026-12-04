@@ -16,7 +16,7 @@ export default function OrdersOverviewSkeleton() {
         <LoadingSection title="Cancellations by reason" lines={3} />
       </div>
       <LoadingSection title="Top states">
-        <LoadingTable bare rows={5} columns={['State', 'Orders', 'Value', 'Share']} />
+        <LoadingTable bare rows={5} columns={['State', 'Orders', 'Value', 'Share']} numeric={['Orders', 'Value', 'Share']} />
       </LoadingSection>
     </>
   )

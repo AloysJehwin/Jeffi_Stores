@@ -120,7 +120,7 @@ async function BusinessRFQsShell({ searchParams }: { searchParams: Promise<SP> }
           <ListFilters entity="business_rfqs" fields={RFQ_FIELDS} search={RFQ_SEARCH} noun="RFQs" tab="list" exportable />
 
           {/* Table re-shimmers on filter/pagination change while the shell stays mounted */}
-          <Suspense key={listKey(resolvedSearchParams)} fallback={<LoadingTable columns={['RFQ #', 'Company', 'Contact', 'Items', 'Status', 'Submitted', '']} />}>
+          <Suspense key={listKey(resolvedSearchParams)} fallback={<LoadingTable columns={['RFQ #', 'Company', 'Contact', 'Items', 'Status', 'Submitted', '']} numeric={['Items']} />}>
             <BusinessRFQsListContent q={q} page={resolvedSearchParams.page} sp={resolvedSearchParams} host={host} />
           </Suspense>
         </>

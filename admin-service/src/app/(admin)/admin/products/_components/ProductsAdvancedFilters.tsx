@@ -10,7 +10,7 @@ import { DataToolbar } from '@/components/admin/kit'
 
 type Fields = ComponentProps<typeof AdvancedFilterPanel>['fields']
 
-/** Chevron toggle over the attribute filter panel; local state only (same as the old AdminFilters). */
+/** Chevron toggle over the attribute filter panel; local state only. */
 /** With `toolbar`, the toggle sits on the toolbar's line and the panel opens below it. */
 export default function ProductsAdvancedFilters({
   fields,

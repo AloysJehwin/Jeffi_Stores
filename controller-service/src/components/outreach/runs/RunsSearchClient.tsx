@@ -228,7 +228,7 @@ export default function RunsSearchClient() {
               </thead>
               <tbody>
                 {rows.map(r => (
-                  <tr key={r.id} className="border-b border-border-default/60 last:border-0 hover:bg-surface-secondary/50">
+                  <tr key={r.id} className="border-b border-border-default/60 last:border-0 hover:bg-surface-secondary">
                     <td className="whitespace-nowrap px-2 py-2" title={when(r.started_at)}>
                       <Link href={runPath(r.id)} className="text-foreground hover:underline">{ago(r.started_at)}</Link>
                     </td>

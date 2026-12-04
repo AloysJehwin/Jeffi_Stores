@@ -351,6 +351,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   }
 
   async function sendPOEmail(po: PO) {
+    if (!(await confirm({ title: 'Email the supplier?', message: `${po.po_number} is emailed to ${po.supplier_email}.`, confirmLabel: 'Send email' }))) return
     setSendingEmailId(po.id)
     try {
       const res = await fetch(`/api/admin/inventory/po/${po.id}/resend-email`, {
@@ -697,6 +698,12 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
   }
 
   async function sendPO(id: string) {
+    // Marking it sent emails the supplier, and it cannot go back to draft.
+    const po = viewPO?.po.id === id ? viewPO.po : pos.find(p => p.id === id)
+    const message = po?.supplier_email
+      ? `${po.po_number} is marked as sent and emailed to ${po.supplier_email}.`
+      : `${po?.po_number ?? 'This purchase order'} is marked as sent.`
+    if (!(await confirm({ title: 'Send purchase order?', message, confirmLabel: 'Send' }))) return
     await fetch(`/api/admin/inventory/po/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -1465,7 +1472,7 @@ export default function PurchaseOrdersTab({ initialPO }: { initialPO?: string })
       />
 
       {loading ? (
-        <LoadingTable columns={[...PO_SORT_COLS.map(c => c.label), 'Actions']} />
+        <LoadingTable columns={[...PO_SORT_COLS.map(c => c.label), 'Actions']} numeric={PO_SORT_COLS.filter(c => c.type === 'number').map(c => c.label)} />
       ) : (
         <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
           <div className="md:hidden p-4 space-y-3">

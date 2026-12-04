@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState, useCallback, useMemo, Fragment } from 'react'
+import { Undo2 } from 'lucide-react'
+import IconButton from '@/components/ui/IconButton'
 import AdminSelect, { SelectOption } from '@/components/admin/AdminSelect'
 import { EmptyState, ErrorState, Pager, PageBody, SortTh, fetchJson, usePagedList, useListSort, PageHeader, LoadingTable, Sk, badgeCls, fieldInputCls, useActionToast, type SortCol } from '@/components/admin/kit'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -559,7 +561,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
               <ExportButton exportKey="inflation.history" />
             </div>
             {logsLoading ? (
-              <LoadingTable columns={[...LOG_COLS.map(c => c.label), '']} rows={4} bare />
+              <LoadingTable columns={[...LOG_COLS.map(c => c.label), '']} numeric={LOG_COLS.filter(c => c.type === 'number').map(c => c.label)} rows={4} bare />
             ) : logs.length === 0 && logList.error ? (
               <ErrorState
                 bare
@@ -650,14 +652,7 @@ export default function InflationClient({ categories, brands }: { categories: Ca
                             </td>
                             <td className="py-2.5 px-3 text-right" onClick={e => e.stopPropagation()}>
                               {canWrite && !log.is_rollback && !log.rolled_back_at && log.snapshot && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleRollback(log)}
-                                  disabled={rollingBack === log.id}
-                                  className="control-sm border border-orange-500/40 text-orange-600 dark:text-orange-400 hover:bg-orange-500/10 transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                  {rollingBack === log.id ? 'Rolling back…' : 'Rollback'}
-                                </button>
+                                <IconButton size="sm" icon={Undo2} variant="danger" label="Rollback" busy={rollingBack === log.id} onClick={() => handleRollback(log)} />
                               )}
                             </td>
                           </tr>
