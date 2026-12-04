@@ -257,7 +257,7 @@ function ImportPanel({ agentId, inputs, disabled, onCreated }: { agentId: string
             <div className="max-h-64 overflow-auto rounded-lg border border-border-default">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="text-left text-foreground-muted border-b border-border-default">
+                  <tr className="text-left text-foreground-muted border-b border-border-default [&>th]:font-medium">
                     <th className="px-3 py-1.5">Row</th>
                     <th className="px-3 py-1.5">Errors</th>
                   </tr>

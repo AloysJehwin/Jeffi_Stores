@@ -46,7 +46,7 @@ export function InputsPanel({ meta }: { meta: SkillMeta }) {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-foreground-muted border-b border-border-default">
+              <tr className="text-left text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
                 <th className="py-1.5 pr-3">Name</th>
                 <th className="py-1.5 pr-3">Type</th>
                 <th className="py-1.5 pr-3">Required</th>

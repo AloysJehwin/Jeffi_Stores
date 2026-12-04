@@ -184,7 +184,7 @@ export default function SkillDetail({ id, existingSlugs, onBack, onChanged }: { 
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-foreground-muted border-b border-border-default">
+              <tr className="text-left text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
                 <th className="px-4 sm:px-5 py-1.5">Version</th>
                 <th className="py-1.5 pr-3">Source</th>
                 <th className="py-1.5 pr-3">Created</th>

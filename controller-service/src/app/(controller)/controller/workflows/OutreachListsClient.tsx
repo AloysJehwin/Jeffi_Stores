@@ -35,7 +35,7 @@ function Summary({ r }: { r: Outcome }) {
         <div className="overflow-x-auto max-h-80">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-foreground-muted border-b border-border-default">
+              <tr className="text-left text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
                 <th className="py-1.5 pr-3">Row</th>
                 <th className="py-1.5 pr-3">Phone</th>
                 <th className="py-1.5">Reason</th>
@@ -99,7 +99,7 @@ function PreviewPanel({ p, fields }: { p: Preview; fields: ListField[] }) {
         <div className="overflow-x-auto max-h-64 rounded-lg border border-border-default">
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-left text-foreground-muted border-b border-border-default">
+              <tr className="text-left text-foreground-muted border-b border-border-default [&>th]:font-medium">
                 <th className="px-3 py-1.5">Row</th>
                 {cols.map(c => (
                   <th key={c.name} className="px-3 py-1.5 font-mono">{c.name}</th>
