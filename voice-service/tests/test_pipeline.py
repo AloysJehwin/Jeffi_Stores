@@ -242,3 +242,10 @@ def test_hang_up_side(settings: Settings) -> None:
     rt.call.hangup_by, rt.call.end_reason = "caller", "remote_hangup"
     pl.mark_ending(rt, "tool_end")
     assert rt.call.hangup_by == "caller"
+
+
+def test_an_agent_line_is_timed_from_when_it_started(settings: Settings) -> None:
+    rt = runtime(settings)
+    rt.bot_text, rt.bot_since = ["Hello"], 60.0
+    pl.flush_bot_text(rt)
+    assert rt.transcript.turns[0]["at"] == "1970-01-01T00:01:00.000+00:00" and rt.bot_since is None

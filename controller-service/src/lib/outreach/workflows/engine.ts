@@ -5,4 +5,4 @@
 
 export { failTimedOutRuns, runDueWorkflows, startEventTriggeredRuns, type DueWorkflows, type EventStarts } from './engine/cron'
 export { advanceRun } from './engine/drive'
-export { emitSiteEvent, emitWorkflowEvent, findWaitingContactByPhone } from './engine/events'
+export { emitSiteEvent, emitWorkflowEvent, findWaitingContactByPhone, followRingBack } from './engine/events'
