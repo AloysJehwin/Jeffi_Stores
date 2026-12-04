@@ -43,8 +43,6 @@ You need:
    done
    ```
 
-   One error is expected for now: `relation "shelf_stock_unique" already exists`. Everything else loads.
-
 3. Write `.env.local` with fresh secrets, and link it into each app's folder (Next.js reads env files from the app's own folder):
 
    ```bash
