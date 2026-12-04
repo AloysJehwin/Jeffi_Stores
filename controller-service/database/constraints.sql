@@ -29,7 +29,7 @@ ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_pkey PRIMARY 
 ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_subject_type_check CHECK ((subject_type = ANY (ARRAY['contact'::text, 'customer'::text, 'order'::text, 'product'::text, 'store'::text, 'none'::text])));
 ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_subject_id_check CHECK (((subject_type = 'none'::text) = (subject_id IS NULL)));
 ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_status_check CHECK ((status = ANY (ARRAY['running'::text, 'waiting'::text, 'completed'::text, 'failed'::text, 'cancelled'::text])));
-ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_source_check CHECK ((source = ANY (ARRAY['manual'::text, 'list'::text, 'event'::text, 'webhook'::text, 'test'::text])));
+ALTER TABLE ONLY public.workflow_runs ADD CONSTRAINT workflow_runs_source_check CHECK ((source = ANY (ARRAY['manual'::text, 'list'::text, 'event'::text, 'webhook'::text, 'test'::text, 'schedule'::text, 'message'::text])));
 ALTER TABLE ONLY public.workflow_steps ADD CONSTRAINT workflow_steps_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.workflow_steps ADD CONSTRAINT workflow_steps_status_check CHECK ((status = ANY (ARRAY['ok'::text, 'error'::text, 'waiting'::text, 'blocked'::text, 'skipped'::text])));
 ALTER TABLE ONLY public.workflow_executions ADD CONSTRAINT workflow_executions_pkey PRIMARY KEY (id);
@@ -47,3 +47,6 @@ ALTER TABLE ONLY public.workflow_settings ADD CONSTRAINT workflow_settings_reten
 -- WP1.3: event inbox
 ALTER TABLE ONLY public.workflow_events ADD CONSTRAINT workflow_events_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.workflow_events ADD CONSTRAINT workflow_events_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'delivered'::text, 'unmatched'::text, 'expired'::text])));
+
+-- WP2.3: triggers and webhooks
+ALTER TABLE ONLY public.workflow_schedules ADD CONSTRAINT workflow_schedules_pkey PRIMARY KEY (workflow_id, node_id);

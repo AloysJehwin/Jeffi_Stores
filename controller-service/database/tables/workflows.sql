@@ -25,7 +25,10 @@ CREATE TABLE IF NOT EXISTS public.workflows (
     archived_at timestamp with time zone,
     -- WP1.5: versions
     draft_rev integer NOT NULL DEFAULT 0,              -- raised on every draft write; PATCH sends the one it edited
-    draft_saved_by text                                -- who made the last draft write (shown on a conflict)
+    draft_saved_by text,                               -- who made the last draft write (shown on a conflict)
+    -- WP2.3: webhook test URL
+    test_listen_until timestamp with time zone,        -- a POST to the trigger's /test URL is captured as the sample until then
+    test_sample jsonb                                  -- the last captured call { body, headers, at }
 );
 
 CREATE TABLE IF NOT EXISTS public.workflow_versions (

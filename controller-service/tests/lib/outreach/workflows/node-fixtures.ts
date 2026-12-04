@@ -89,6 +89,16 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
   'trigger.webhook': { config: {}, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
   'trigger.workflow': { config: { inputs: [{ name: 'order', type: 'text' }] }, happy: out('out'), trigger: { order: 'JS-1' }, e2e: { outcomes: portOut('out'), status: ['completed'] } },
   'trigger.error': { config: {}, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'trigger.schedule': { config: { mode: 'daily', time: '09:00' }, happy: out('out'), trigger: { scheduledFor: '2026-12-05T03:30:00.000Z', firedAt: '2026-12-05T03:30:05.000Z', timezone: 'Asia/Kolkata' }, e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'trigger.message': { config: { match: 'contains', pattern: 'hello' }, happy: out('out'), trigger: { text: 'hello there', messageId: 'wamid.1', hasMedia: false, buttonId: null }, e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'wait.webhook': {
+    config: { timeoutMinutes: 30 },
+    happy: { kind: 'wait' },
+    resume: { event: ev('webhook', { token: 't', body: { ok: true }, headers: {} }), port: 'out' },
+    stray: ev('call.ended', { callId: 'x' }),
+    e2e: { outcomes: [], status: ['waiting'], after: { event: ev('webhook', { token: '$node.token', body: { ok: true }, headers: {} }), outcomes: portOut('out'), status: ['completed'] } },
+  },
+  'webhook.respond': { config: { status: 200, body: '{"ok":true}' }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
 
   'whatsapp.template': {
     config: { template: 'details_needed' },

@@ -57,3 +57,7 @@ CREATE INDEX IF NOT EXISTS idx_workflow_runs_parent ON public.workflow_runs (par
 CREATE UNIQUE INDEX IF NOT EXISTS idx_workflow_events_dedupe ON public.workflow_events (dedupe_key) WHERE dedupe_key IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_workflow_events_subject ON public.workflow_events (subject_type, subject_id, status);
 CREATE INDEX IF NOT EXISTS idx_workflow_events_due ON public.workflow_events (status, next_attempt_at);
+
+-- WP2.3: triggers and webhooks
+CREATE INDEX IF NOT EXISTS idx_workflow_schedules_due ON public.workflow_schedules (next_at) WHERE active;
+CREATE INDEX IF NOT EXISTS idx_workflow_runs_resume_token ON public.workflow_runs ((wait->'match'->>'token')) WHERE status = 'waiting';

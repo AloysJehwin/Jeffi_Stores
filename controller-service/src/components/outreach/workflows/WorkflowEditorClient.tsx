@@ -515,7 +515,7 @@ function Editor({ workflowId }: { workflowId: string }) {
           ) : side === 'versions' ? (
             <VersionsPanel workflowId={workflowId} versions={detail.versions} currentVersionId={wf.current_version_id} draft={graph} disabled={dis} onRestored={reloadAfterRestore} onClose={() => setSide(null)} />
           ) : selected ? (
-            <Inspector key={selected.id} node={selected} nodeIds={graph.nodes.map(n => n.id)} options={options} audience={audience} disabled={dis} onChange={p => patchNode(selected.id, p)} onDelete={() => edit(g => removeNode(g, selected.id))} />
+            <Inspector key={selected.id} workflowId={workflowId} node={selected} nodeIds={graph.nodes.map(n => n.id)} options={options} audience={audience} disabled={dis} onChange={p => patchNode(selected.id, p)} onDelete={() => edit(g => removeNode(g, selected.id))} />
           ) : (
             <p className="text-sm text-foreground-muted">Select a node to edit it. Click or drag a node from the left to add one, drag from a port to connect, Delete removes the selection.</p>
           )}

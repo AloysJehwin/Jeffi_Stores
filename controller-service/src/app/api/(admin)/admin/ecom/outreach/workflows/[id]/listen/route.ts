@@ -1,0 +1,41 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { outreachGuard } from '@controller/lib/outreach/guard'
+import { getListenState, setListening, testUrl, triggerUrl } from '@controller/lib/outreach/workflows/webhooks'
+import { UUID, type IdCtx } from '../../_shared'
+
+export const dynamic = 'force-dynamic'
+
+// The webhook trigger's test call (WP2.3). GET → { listening, until, sample, url, testUrl }; POST → listens for 2 minutes (a POST to
+// the test URL in that time is kept as the sample instead of starting a run); DELETE → stops listening.
+
+async function state(id: string) {
+  const s = await getListenState(id)
+  if (!s) return NextResponse.json({ error: 'Workflow not found' }, { status: 404 })
+  return NextResponse.json({ listening: s.listening, until: s.listening ? s.until : null, sample: s.sample, url: triggerUrl(id), testUrl: testUrl(id) })
+}
+
+export async function GET(req: NextRequest, { params }: IdCtx) {
+  const admin = await outreachGuard(req, 'read')
+  if (admin instanceof NextResponse) return admin
+  const { id } = await params
+  if (!UUID.test(id)) return NextResponse.json({ error: 'Invalid workflow id' }, { status: 400 })
+  return state(id)
+}
+
+export async function POST(req: NextRequest, { params }: IdCtx) {
+  const admin = await outreachGuard(req, 'write')
+  if (admin instanceof NextResponse) return admin
+  const { id } = await params
+  if (!UUID.test(id)) return NextResponse.json({ error: 'Invalid workflow id' }, { status: 400 })
+  if (!(await setListening(id, true))) return NextResponse.json({ error: 'Workflow not found' }, { status: 404 })
+  return state(id)
+}
+
+export async function DELETE(req: NextRequest, { params }: IdCtx) {
+  const admin = await outreachGuard(req, 'write')
+  if (admin instanceof NextResponse) return admin
+  const { id } = await params
+  if (!UUID.test(id)) return NextResponse.json({ error: 'Invalid workflow id' }, { status: 400 })
+  await setListening(id, false)
+  return state(id)
+}

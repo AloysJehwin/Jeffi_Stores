@@ -162,6 +162,15 @@ async function resumeWorkflows(contact: OutreachContact, m: OutreachInbound, mes
   }
 }
 
+/** trigger.message workflows the reply starts; called only when no waiting run took it. */
+async function startMessageWorkflows(contact: OutreachContact, m: OutreachInbound, messageId: string): Promise<number> {
+  try {
+    return await (await import('./workflows/nodes/triggers')).startMessageTriggeredRuns(contact, { text: m.text, messageId: messageId || null, hasMedia: m.hasMedia, buttonId: m.buttonId })
+  } catch {
+    return 0
+  }
+}
+
 export async function handleOutreachInbound(contact: OutreachContact, m: OutreachInbound, opts: { workflowOnly?: boolean } = {}): Promise<InboundResult> {
   const stored = await recordInbound(contact, { text: m.text, providerMessageId: m.providerMessageId, receivedAt: m.receivedAt, hasMedia: m.hasMedia })
   if (!stored) return { action: 'duplicate' }
@@ -170,6 +179,7 @@ export async function handleOutreachInbound(contact: OutreachContact, m: Outreac
   if (isOptOut(m.text)) return { action: 'opted_out', confirmed: await optOut(contact, lang, { via: 'keyword', text: m.text }) }
   const resumed = await resumeWorkflows(contact, m, stored.messageId)
   if (resumed > 0) return { action: 'workflow', resumed }
+  if ((await startMessageWorkflows(contact, m, stored.messageId)) > 0) return { action: 'workflow', resumed: 0 }
   // Reached only because a workflow waited for it, and it no longer does: nothing for the legacy agent.
   if (opts.workflowOnly) return { action: 'no_reply', tools: [] }
   const r = await runAgentTurn({ contact, channel: 'whatsapp', trigger: { kind: 'inbound', messageId: stored.messageId }, language: lang })

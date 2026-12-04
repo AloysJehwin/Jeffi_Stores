@@ -501,6 +501,7 @@ export async function publishWorkflow(id: string, actor: WorkflowActor, opts: { 
     client.release()
   }
   await recordEvent(null, 'workflow_published', { actor: actor.label, data: { workflowId: id, version: out.version.version, note } })
+  await syncSchedulesSafe(id)
   return out
 }
 
@@ -519,6 +520,7 @@ export async function setWorkflowStatus(id: string, status: WorkflowStatus, acto
   }
   const r = await outreachPool().query(`UPDATE workflows SET status = $2, updated_at = now() WHERE id = $1 AND archived_at IS NULL RETURNING ${COLS}`, [id, status])
   await recordEvent(null, 'workflow_status', { actor: actor.label, data: { workflowId: id, from: cur.status, to: status } })
+  await syncSchedulesSafe(id)
   return toWorkflow(r.rows[0])
 }
 
@@ -532,6 +534,16 @@ export async function archiveWorkflow(id: string, actor: WorkflowActor): Promise
     [id]
   )
   await recordEvent(null, 'workflow_archived', { actor: actor.label, data: { workflowId: id } })
+  await syncSchedulesSafe(id)
+}
+
+/** Keeps workflow_schedules in step with the workflow (schedules.ts); a failure never fails the publish or status change. */
+async function syncSchedulesSafe(id: string): Promise<void> {
+  try {
+    await (await import('./schedules')).syncSchedules(id)
+  } catch (e) {
+    console.error('[workflow] schedule sync failed:', (e as Error)?.message)
+  }
 }
 
 // ---- webhook token ----

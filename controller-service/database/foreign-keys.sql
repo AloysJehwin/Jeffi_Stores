@@ -42,3 +42,6 @@ ALTER TABLE ONLY public.workflow_events ADD CONSTRAINT workflow_events_run_id_fk
 
 -- WP2.4: callable and error workflows
 ALTER TABLE ONLY public.workflow_settings ADD CONSTRAINT workflow_settings_error_workflow_id_fkey FOREIGN KEY (error_workflow_id) REFERENCES public.workflows(id) ON DELETE SET NULL;
+
+-- WP2.3: triggers and webhooks
+ALTER TABLE ONLY public.workflow_schedules ADD CONSTRAINT workflow_schedules_workflow_id_fkey FOREIGN KEY (workflow_id) REFERENCES public.workflows(id) ON DELETE CASCADE;
