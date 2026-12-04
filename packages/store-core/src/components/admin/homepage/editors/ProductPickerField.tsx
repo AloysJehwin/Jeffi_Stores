@@ -145,7 +145,7 @@ export default function ProductPickerField({
                     type="button"
                     onClick={() => pick(p)}
                     disabled={ids.includes(p.id)}
-                    className="w-full flex items-center gap-2 px-2 py-1.5 text-left hover:bg-surface-secondary disabled:opacity-50"
+                    className="w-full flex items-center gap-2 px-2 py-1.5 max-md:min-h-11 text-left hover:bg-surface-secondary disabled:opacity-50"
                   >
                     <Thumb product={p} />
                     <span className="flex-1 min-w-0 text-sm text-foreground truncate" title={p.name}>{p.name}</span>

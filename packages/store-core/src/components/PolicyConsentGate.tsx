@@ -57,7 +57,7 @@ export default function PolicyConsentGate() {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
-      <div className="bg-surface-elevated rounded-2xl shadow-2xl w-full max-w-md p-6 border border-border-default">
+      <div className="bg-surface-elevated rounded-2xl shadow-2xl w-full max-w-md max-md:max-h-full max-md:overflow-y-auto p-6 border border-border-default">
         <h2 className="text-lg font-bold text-foreground mb-1">
           {isLegacy ? 'Our policies have been updated' : 'Please review our policies'}
         </h2>

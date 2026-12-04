@@ -90,7 +90,7 @@ function ProductSearch({ onPick }: { onPick: (p: Product) => void }) {
             <li key={p.id}>
               <button
                 type="button"
-                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-surface-secondary"
+                className="flex w-full items-center gap-2 px-3 py-2 max-md:min-h-11 text-left text-sm hover:bg-surface-secondary"
                 onClick={() => {
                   onPick(p)
                   setQ('')

@@ -198,14 +198,14 @@ export default function AdminUserActions({
                   type="button"
                   onClick={handleToggleActive}
                   disabled={loading}
-                  className={`text-xs font-medium ${admin.is_active ? 'text-red-600 hover:text-red-700' : 'text-green-600 hover:text-green-700'}`}
+                  className={`max-md:min-h-11 max-md:min-w-11 text-xs font-medium${admin.is_active ? 'text-red-600 hover:text-red-700' : 'text-green-600 hover:text-green-700'}`}
                 >
                   {loading ? '…' : 'Yes'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmAction(null)}
-                  className="text-xs text-foreground-muted hover:text-foreground"
+                  className="max-md:min-h-11 max-md:min-w-11 text-xs text-foreground-muted hover:text-foreground"
                 >
                   No
                 </button>
@@ -217,14 +217,14 @@ export default function AdminUserActions({
                   type="button"
                   onClick={handleDelete}
                   disabled={loading}
-                  className="text-xs font-medium text-red-600 hover:text-red-700"
+                  className="max-md:min-h-11 max-md:min-w-11 text-xs font-mediumtext-red-600 hover:text-red-700"
                 >
                   {loading ? '…' : 'Yes'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmAction(null)}
-                  className="text-xs text-foreground-muted hover:text-foreground"
+                  className="max-md:min-h-11 max-md:min-w-11 text-xs text-foreground-muted hover:text-foreground"
                 >
                   No
                 </button>
@@ -236,14 +236,14 @@ export default function AdminUserActions({
                   type="button"
                   onClick={handleResetMobile}
                   disabled={loading}
-                  className="text-xs font-medium text-amber-600 hover:text-amber-700"
+                  className="max-md:min-h-11 max-md:min-w-11 text-xs font-mediumtext-amber-600 hover:text-amber-700"
                 >
                   {loading ? '…' : 'Yes'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmAction(null)}
-                  className="text-xs text-foreground-muted hover:text-foreground"
+                  className="max-md:min-h-11 max-md:min-w-11 text-xs text-foreground-muted hover:text-foreground"
                 >
                   No
                 </button>
@@ -255,14 +255,14 @@ export default function AdminUserActions({
                   type="button"
                   onClick={handleResetMfa}
                   disabled={loading}
-                  className="text-xs font-medium text-amber-600 hover:text-amber-700"
+                  className="max-md:min-h-11 max-md:min-w-11 text-xs font-mediumtext-amber-600 hover:text-amber-700"
                 >
                   {loading ? '…' : 'Yes'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmAction(null)}
-                  className="text-xs text-foreground-muted hover:text-foreground"
+                  className="max-md:min-h-11 max-md:min-w-11 text-xs text-foreground-muted hover:text-foreground"
                 >
                   No
                 </button>
@@ -274,7 +274,7 @@ export default function AdminUserActions({
                   type="button"
                   onClick={openEdit}
                   title="Edit scopes"
-                  className="p-1.5 rounded-lg text-foreground-secondary hover:text-accent-500 hover:bg-surface-secondary transition-colors"
+                  className="p-1.5 max-md:p-3.5 rounded-lg text-foreground-secondary hover:text-accent-500 hover:bg-surface-secondary transition-colors"
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path
@@ -291,7 +291,7 @@ export default function AdminUserActions({
                   onClick={handleResendEmail}
                   disabled={resending}
                   title={resendMsg ?? 'Resend certificate email'}
-                  className={`p-1.5 rounded-lg transition-colors disabled:opacity-50 ${
+                  className={`p-1.5 max-md:p-3.5 rounded-lg transition-colors disabled:opacity-50 ${
                     resendMsg === 'Email sent!'
                       ? 'text-green-500'
                       : resendMsg
@@ -314,7 +314,7 @@ export default function AdminUserActions({
                     onClick={handleResetMfa}
                     disabled={loading}
                     title="Reset 2FA — forces re-enroll on next login"
-                    className="p-1.5 rounded-lg text-foreground-secondary hover:text-amber-500 hover:bg-surface-secondary transition-colors disabled:opacity-50"
+                    className="p-1.5 max-md:p-3.5 rounded-lg text-foreground-secondary hover:text-amber-500 hover:bg-surface-secondary transition-colors disabled:opacity-50"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path
@@ -332,7 +332,7 @@ export default function AdminUserActions({
                     onClick={handleResetMobile}
                     disabled={loading}
                     title="Reset mobile number — asked again before the next certificate download"
-                    className="p-1.5 rounded-lg text-foreground-secondary hover:text-amber-500 hover:bg-surface-secondary transition-colors disabled:opacity-50"
+                    className="p-1.5 max-md:p-3.5 rounded-lg text-foreground-secondary hover:text-amber-500 hover:bg-surface-secondary transition-colors disabled:opacity-50"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5h3a2.25 2.25 0 012.25 2.25v16.5a2.25 2.25 0 01-2.25 2.25h-3a2.25 2.25 0 01-2.25-2.25V3.75A2.25 2.25 0 0110.5 1.5zM12 18.75h.008" />
@@ -346,7 +346,7 @@ export default function AdminUserActions({
                   onClick={handleToggleActive}
                   disabled={loading}
                   title={admin.is_active ? 'Deactivate' : 'Activate'}
-                  className={`p-1.5 rounded-lg transition-colors disabled:opacity-50 ${
+                  className={`p-1.5 max-md:p-3.5 rounded-lg transition-colors disabled:opacity-50 ${
                     admin.is_active
                       ? 'text-foreground-secondary hover:text-amber-500 hover:bg-surface-secondary'
                       : 'text-foreground-secondary hover:text-green-500 hover:bg-surface-secondary'
@@ -377,7 +377,7 @@ export default function AdminUserActions({
                   onClick={handleDelete}
                   disabled={loading}
                   title="Delete"
-                  className="p-1.5 rounded-lg text-foreground-secondary hover:text-red-500 hover:bg-surface-secondary transition-colors disabled:opacity-50"
+                  className="p-1.5 max-md:p-3.5 rounded-lg text-foreground-secondary hover:text-red-500 hover:bg-surface-secondary transition-colors disabled:opacity-50"
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path
@@ -404,7 +404,7 @@ export default function AdminUserActions({
               if (e.target === e.currentTarget) setEditing(false)
             }}
           >
-            <div className="bg-surface-elevated rounded-2xl shadow-2xl border border-border-default w-full max-w-lg flex flex-col max-h-[90vh]">
+            <div className="bg-surface-elevated rounded-2xl shadow-2xl border border-border-default w-full max-w-lg flex flex-col max-h-[90vh] max-md:max-h-full">
               <div className="flex items-center justify-between px-6 py-4 border-b border-border-default shrink-0">
                 <div>
                   <h3 className="font-semibold text-foreground text-base">Edit admin</h3>
@@ -415,7 +415,7 @@ export default function AdminUserActions({
                 <button
                   type="button"
                   onClick={() => setEditing(false)}
-                  className="text-foreground-muted hover:text-foreground p-1.5 rounded-lg hover:bg-surface-secondary"
+                  className="text-foreground-muted hover:text-foreground p-1.5 max-md:p-3.5 rounded-lg hover:bg-surface-secondary"
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

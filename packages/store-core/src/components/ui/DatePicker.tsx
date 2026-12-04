@@ -122,13 +122,15 @@ export default function DatePicker({
     function reposition() {
       if (!containerRef.current) return
       const rect = containerRef.current.getBoundingClientRect()
-      const popupW = 256
-      const popupH = clearable ? 360 : 320
       const margin = 8
       const vw = window.innerWidth
       const vh = window.innerHeight
+      // Phones get a wider, taller popup (44px cells); keep these in step with its max-md classes.
+      const phone = vw < 768
+      const popupW = phone ? Math.min(332, vw - 2 * margin) : 256
+      const popupH = phone ? (clearable ? 425 : 370) : clearable ? 360 : 320
 
-      let left = rect.left
+      let left = phone ? Math.max(margin, rect.left) : rect.left
       if (left + popupW + margin > vw) left = Math.max(margin, vw - popupW - margin)
 
       let top = rect.bottom + 4
@@ -319,7 +321,7 @@ export default function DatePicker({
               e.stopPropagation()
               close(true)
             }}
-            className="z-[9999] w-64 bg-surface-elevated border border-border-default rounded-xl shadow-lg p-3 select-none"
+            className="z-[9999] w-64 max-md:w-[min(332px,calc(100vw-1rem))] max-md:max-h-[calc(100dvh-1rem)] max-md:overflow-y-auto bg-surface-elevated border border-border-default rounded-xl shadow-lg p-3 select-none"
           >
             {mode === 'day' && (
               <>
@@ -328,7 +330,7 @@ export default function DatePicker({
                     type="button"
                     onClick={prevMonth}
                     aria-label="Previous month"
-                    className="p-1 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
+                    className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
@@ -337,7 +339,7 @@ export default function DatePicker({
                   <button
                     type="button"
                     onClick={() => setMode('month')}
-                    className="text-sm font-semibold text-foreground hover:text-accent-500 transition-colors"
+                    className="max-md:relative max-md:hit-44 text-sm font-semibold text-foreground hover:text-accent-500 transition-colors"
                   >
                     {MONTHS[viewMonth]} {viewYear}
                   </button>
@@ -345,7 +347,7 @@ export default function DatePicker({
                     type="button"
                     onClick={nextMonth}
                     aria-label="Next month"
-                    className="p-1 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
+                    className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
@@ -380,7 +382,7 @@ export default function DatePicker({
                         aria-pressed={isSelected}
                         data-selected={isSelected || undefined}
                         data-today={isToday || undefined}
-                        className={`w-8 h-8 mx-auto rounded-lg text-xs font-medium transition-colors ${
+                        className={`w-8 h-8 max-md:w-full max-md:h-11 mx-auto rounded-lg text-xs font-medium transition-colors ${
                           isSelected
                             ? 'bg-accent-500 text-white'
                             : isToday
@@ -398,14 +400,14 @@ export default function DatePicker({
                 {clearable && (
                   <div className="mt-2 flex items-center justify-between border-t border-border-default pt-2">
                     <button type="button" disabled={!value} onClick={() => { onChange(''); close(true) }}
-                      className="px-2 py-1 rounded-lg text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40">
+                      className="px-2 py-1 max-md:min-h-11 max-md:px-4 rounded-lg text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40">
                       Clear
                     </button>
                     <button type="button" onClick={() => {
                       const t = toDateStr(today.getFullYear(), today.getMonth(), today.getDate())
                       if ((min && t < min) || (max && t > max)) return
                       onChange(t); close(true)
-                    }} className="px-2 py-1 rounded-lg text-xs font-semibold text-foreground hover:bg-surface-secondary">
+                    }} className="px-2 py-1 max-md:min-h-11 max-md:px-4 rounded-lg text-xs font-semibold text-foreground hover:bg-surface-secondary">
                       Today
                     </button>
                   </div>
@@ -420,7 +422,7 @@ export default function DatePicker({
                     type="button"
                     onClick={() => setViewYear(y => y - 1)}
                     aria-label="Previous year"
-                    className="p-1 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
+                    className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
@@ -429,7 +431,7 @@ export default function DatePicker({
                   <button
                     type="button"
                     onClick={() => setMode('year')}
-                    className="text-sm font-semibold text-foreground hover:text-accent-500 transition-colors"
+                    className="max-md:relative max-md:hit-44 text-sm font-semibold text-foreground hover:text-accent-500 transition-colors"
                   >
                     {viewYear}
                   </button>
@@ -437,7 +439,7 @@ export default function DatePicker({
                     type="button"
                     onClick={() => setViewYear(y => y + 1)}
                     aria-label="Next year"
-                    className="p-1 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
+                    className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
@@ -450,7 +452,7 @@ export default function DatePicker({
                       key={m}
                       type="button"
                       onClick={() => selectMonth(m)}
-                      className={`py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                      className={`py-1.5 max-md:min-h-11 rounded-lg text-xs font-medium transition-colors ${
                         m === viewMonth && viewYear === (parseDateVal(value)?.year ?? -1)
                           ? 'bg-accent-500 text-white'
                           : 'text-foreground hover:bg-surface-secondary'
@@ -470,7 +472,7 @@ export default function DatePicker({
                     type="button"
                     onClick={() => setViewYear(y => y - 12)}
                     aria-label="Earlier years"
-                    className="p-1 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
+                    className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
@@ -483,7 +485,7 @@ export default function DatePicker({
                     type="button"
                     onClick={() => setViewYear(y => y + 12)}
                     aria-label="Later years"
-                    className="p-1 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
+                    className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
@@ -496,7 +498,7 @@ export default function DatePicker({
                       key={y}
                       type="button"
                       onClick={() => selectYear(y)}
-                      className={`py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                      className={`py-1.5 max-md:min-h-11 rounded-lg text-xs font-medium transition-colors ${
                         y === (parseDateVal(value)?.year ?? -1)
                           ? 'bg-accent-500 text-white'
                           : 'text-foreground hover:bg-surface-secondary'

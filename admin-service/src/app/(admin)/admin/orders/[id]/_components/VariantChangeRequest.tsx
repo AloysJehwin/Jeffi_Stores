@@ -344,7 +344,7 @@ export default function VariantChangeRequest({ orderId, items }: { orderId: stri
                         aria-checked={settlePayment}
                         aria-label="Settle the price difference"
                         onClick={() => setSettlePayment(v => !v)}
-                        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${settlePayment ? 'bg-accent-600' : 'bg-gray-300 dark:bg-gray-600'}`}
+                        className={`relative max-md:hit-44 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${settlePayment ? 'bg-accent-600' : 'bg-gray-300 dark:bg-gray-600'}`}
                       >
                         <span
                           className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${settlePayment ? 'translate-x-6' : 'translate-x-1'}`}

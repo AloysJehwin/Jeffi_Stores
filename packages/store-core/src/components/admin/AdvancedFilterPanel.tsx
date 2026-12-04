@@ -142,7 +142,14 @@ function MultiSelectField({
   function open() {
     if (!btnRef.current) return
     const r = btnRef.current.getBoundingClientRect()
-    setRect({ top: r.bottom + 4, left: r.left, width: r.width })
+    let top = r.bottom + 4
+    let left = r.left
+    // Phones: keep the list inside the screen.
+    if (window.innerWidth < 768) {
+      top = Math.min(top, window.innerHeight - 128)
+      left = Math.max(8, Math.min(left, window.innerWidth - Math.max(r.width, 160) - 8))
+    }
+    setRect({ top, left, width: r.width })
     setIsOpen(o => !o)
   }
 

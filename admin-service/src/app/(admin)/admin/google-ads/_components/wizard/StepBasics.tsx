@@ -204,7 +204,7 @@ export function StepTargeting({ d, set, b }: { d: Draft; set: Patch; b: WizardBo
               {searching && <li className="px-3 py-2 text-xs text-foreground-muted">Searching...</li>}
               {options.map(o => (
                 <li key={o.id}>
-                  <button type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-surface-secondary" onClick={() => add({ id: o.id, name: o.name })}>
+                  <button type="button" className="w-full text-left px-3 py-2 max-md:min-h-11 text-sm hover:bg-surface-secondary" onClick={() => add({ id: o.id, name: o.name })}>
                     {o.canonicalName || o.name} <span className="text-xs text-foreground-muted">{o.type}</span>
                   </button>
                 </li>

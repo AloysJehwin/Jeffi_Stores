@@ -58,7 +58,7 @@ export default function BrandStatusToggle({ brandId, brandData }: Props) {
       <button
         onClick={toggle}
         disabled={toggling}
-        className={`flex-shrink-0 ml-2 px-2 py-0.5 text-xs font-semibold rounded-full transition-opacity ${toggling ? 'opacity-50' : 'hover:opacity-75'} ${
+        className={`relative max-md:hit-44 flex-shrink-0 ml-2 px-2 py-0.5 text-xs font-semibold rounded-full transition-opacity ${toggling ? 'opacity-50' : 'hover:opacity-75'} ${
           isActive
             ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300'
             : 'bg-surface-secondary text-foreground'

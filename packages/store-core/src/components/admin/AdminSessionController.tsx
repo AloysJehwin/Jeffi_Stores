@@ -316,7 +316,7 @@ export default function AdminSessionController() {
 
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center backdrop-blur-sm bg-black/60">
-      <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-sm mx-4 p-6 flex flex-col items-center gap-4">
+      <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-sm mx-4 max-md:max-h-[calc(100dvh-1rem)] max-md:overflow-y-auto p-6 flex flex-col items-center gap-4">
         <div className="w-12 h-12 rounded-full bg-yellow-100 dark:bg-yellow-900/30 flex items-center justify-center">
           <svg
             className="w-6 h-6 text-yellow-600 dark:text-yellow-400"

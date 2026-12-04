@@ -313,17 +313,17 @@ const WaComposer = forwardRef<WaComposerHandle, Props>(function WaComposer({ cha
                     </button>
                     {panel === 'attach' && (
                       <div role="menu" aria-label="Attach" className="absolute bottom-full mb-2 left-0 z-20 w-44 rounded-xl border border-border-default bg-surface-elevated shadow-xl overflow-hidden">
-                        <button type="button" role="menuitem" onClick={() => media.current?.click()} className="w-full flex items-center gap-2 px-3 py-2 text-xs text-foreground hover:bg-surface-secondary">
+                        <button type="button" role="menuitem" onClick={() => media.current?.click()} className="w-full flex items-center gap-2 px-3 py-2 max-md:min-h-11 text-xs text-foreground hover:bg-surface-secondary">
                           <ImageIcon className="w-4 h-4 text-sky-500" /> Photo & video
                         </button>
-                        <button type="button" role="menuitem" onClick={() => docs.current?.click()} className="w-full flex items-center gap-2 px-3 py-2 text-xs text-foreground hover:bg-surface-secondary">
+                        <button type="button" role="menuitem" onClick={() => docs.current?.click()} className="w-full flex items-center gap-2 px-3 py-2 max-md:min-h-11 text-xs text-foreground hover:bg-surface-secondary">
                           <FileText className="w-4 h-4 text-violet-500" /> Document
                         </button>
-                        <button type="button" role="menuitem" onClick={() => { setPanel('buttons') }} className="w-full flex items-center gap-2 px-3 py-2 text-xs text-foreground hover:bg-surface-secondary">
+                        <button type="button" role="menuitem" onClick={() => { setPanel('buttons') }} className="w-full flex items-center gap-2 px-3 py-2 max-md:min-h-11 text-xs text-foreground hover:bg-surface-secondary">
                           <ListChecks className="w-4 h-4 text-emerald-500" /> Buttons
                         </button>
                         {ai && (
-                          <button type="button" role="menuitem" onClick={() => { setPanel(null); setText('@AI '); setTimeout(() => input.current?.focus(), 0) }} className="w-full flex items-center gap-2 px-3 py-2 text-xs text-foreground hover:bg-surface-secondary">
+                          <button type="button" role="menuitem" onClick={() => { setPanel(null); setText('@AI '); setTimeout(() => input.current?.focus(), 0) }} className="w-full flex items-center gap-2 px-3 py-2 max-md:min-h-11 text-xs text-foreground hover:bg-surface-secondary">
                             <Sparkles className="w-4 h-4 text-amber-500" /> Ask AI
                           </button>
                         )}
