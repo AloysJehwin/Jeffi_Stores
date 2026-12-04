@@ -33290,8 +33290,8 @@
     "semantic_hash": ""
   },
   "admin-service/integration-tests/ui/suppliers/SupplierDetailClient.test.tsx": {
-    "mtime": 1796369060.5264115,
-    "ast_hash": "dc9eaf436e7e37fbf4cdc633041b3c6a",
+    "mtime": 1796379989.646488,
+    "ast_hash": "dc1b9673525aa79e512884188442840f",
     "semantic_hash": ""
   },
   "admin-service/integration-tests/ui/suppliers/SuppliersClient.test.tsx": {
