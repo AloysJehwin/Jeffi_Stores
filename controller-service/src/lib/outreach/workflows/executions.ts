@@ -29,6 +29,8 @@ export interface ExecutionRow {
   workflowName: string
   version: number | null
   mode: ExecutionMode
+  /** A dry test execution: nothing is sent (WP3.2). */
+  dry?: boolean
   status: ExecutionStatus
   source: { kind: 'rows' | 'list'; listId?: string; listName?: string | null }
   total: number
@@ -61,6 +63,8 @@ export interface CreateExecutionInput {
   mode: ExecutionMode
   source: ExecutionSourceInput
   schedule?: { at?: string | null; repeat?: ExecutionRepeat | null }
+  /** A dry run (test only): nothing is sent, any contact will do. */
+  dry?: boolean
 }
 
 /** A refusal the route answers with 400 { error, missing?, rows? }. `row` is the index into the submitted rows. */
@@ -101,6 +105,7 @@ function toExecution(r: any): ExecutionRow {
     workflowName: r.workflow_name,
     version: r.version_number == null ? null : Number(r.version_number),
     mode: r.mode,
+    dry: !!r.dry,
     status: r.status,
     source: src.kind === 'list' ? { kind: 'list', listId: src.listId, listName: r.list_name ?? null } : { kind: 'rows' },
     total: Number(r.total),
@@ -142,6 +147,7 @@ export async function createExecution(input: CreateExecutionInput, actor: Workfl
   if (!wf) throw new WorkflowError('Workflow not found', 404)
   if (!wf.current_version_id) throw new WorkflowError('Publish the workflow before running it', 409)
   if (!(EXECUTION_MODES as readonly string[]).includes(input.mode)) throw new ExecutionInputError('mode must be test or production')
+  if (input.dry && input.mode !== 'test') throw new ExecutionInputError('A dry run is a test: it takes 1 to 5 subjects')
 
   const { fields } = await requiredRunInputs(input.workflowId)
   const required = fields.filter(f => f.required)
@@ -189,12 +195,12 @@ export async function createExecution(input: CreateExecutionInput, actor: Workfl
   if (repeat && repeat !== 'daily' && repeat !== 'weekly') throw new ExecutionInputError('schedule.repeat must be daily or weekly')
 
   const ins = await outreachPool().query(
-    `INSERT INTO workflow_executions (workflow_id, version_id, mode, source, inputs, total, scheduled_at, repeat, created_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
-    [wf.id, wf.current_version_id, input.mode, JSON.stringify(source), JSON.stringify(inputs), total, at, repeat, actor.label]
+    `INSERT INTO workflow_executions (workflow_id, version_id, mode, source, inputs, total, scheduled_at, repeat, created_by, dry)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+    [wf.id, wf.current_version_id, input.mode, JSON.stringify(source), JSON.stringify(inputs), total, at, repeat, actor.label, !!input.dry]
   )
   const id = ins.rows[0].id as string
-  await recordEvent(null, 'execution_created', { actor: actor.label, data: { executionId: id, workflowId: wf.id, mode: input.mode, source: source.kind, total, scheduledAt: at.toISOString(), repeat } }).catch(() => {})
+  await recordEvent(null, 'execution_created', { actor: actor.label, data: { executionId: id, workflowId: wf.id, mode: input.mode, dry: !!input.dry, source: source.kind, total, scheduledAt: at.toISOString(), repeat } }).catch(() => {})
 
   // A test due now starts in the request (at most 5 subjects), its runs advancing at once.
   if (input.mode === 'test' && at.getTime() <= now.getTime()) {
@@ -265,7 +271,7 @@ async function startBatch(id: string, now: Date): Promise<{ sum: BatchSummary; r
     }
 
     const start = async (n: number, subjectId: string, triggerData: Record<string, unknown>, label?: string) => {
-      const r = await startRun({ workflowId: wf.id, subject: { type: 'contact', id: subjectId }, source: 'manual', sourceRef: `exec:${id}:${n}`, triggerData, advance: false, executionId: id, isTest: e.mode === 'test' })
+      const r = await startRun({ workflowId: wf.id, subject: { type: 'contact', id: subjectId }, source: 'manual', sourceRef: `exec:${id}:${n}`, triggerData, advance: false, executionId: id, isTest: e.mode === 'test', dry: !!e.dry })
       if ('run' in r) {
         sum.started++
         runIds.push(r.run.id)

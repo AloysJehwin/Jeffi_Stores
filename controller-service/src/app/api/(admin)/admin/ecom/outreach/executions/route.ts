@@ -32,6 +32,7 @@ const Body = z.object({
     z.object({ kind: z.literal('list'), listId: z.string().uuid() }),
   ]),
   schedule: z.object({ at: z.string().trim().max(40).nullish(), repeat: z.enum(['daily', 'weekly']).nullish() }).optional(),
+  dry: z.boolean().optional(),
 })
 
 // POST { workflowId, mode: 'test' | 'production', source: { kind: 'rows', rows } | { kind: 'list', listId }, schedule?: { at?, repeat? } }

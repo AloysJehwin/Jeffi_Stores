@@ -10,6 +10,7 @@ import { NODE_EXECUTORS } from '../nodes'
 import { NIL_UUID } from '../nodes/shared'
 import { withNodeSignal, type NodeContext } from '../nodes/types'
 import type { NodeResult } from '../types'
+import { dryNode, isDry } from '../dry-run'
 
 const DISABLED_RETRY_MIN = 30
 const BUSY_RETRY_MIN = 5
@@ -59,6 +60,11 @@ export const execute = (ctx: NodeContext, spec: NodeSpec): Promise<NodeResult> =
 
 async function runNode(ctx: NodeContext, spec: NodeSpec): Promise<NodeResult> {
   const exec = NODE_EXECUTORS[ctx.node.type]
+  // Dry run (contract C8): channel nodes and http.request render what they would send; no gate, no phone lock, no sender.
+  if (isDry(ctx)) {
+    const dry = dryNode(ctx)
+    if (dry) return dry
+  }
   if (!spec.channel) return exec.execute(ctx)
   const blocked = await gate(ctx.contact)
   if (blocked) return blocked

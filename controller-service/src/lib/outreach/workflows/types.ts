@@ -184,6 +184,8 @@ export interface WorkflowRunRow {
   execution_id: string | null
   /** Started by a test execution: pinned outputs apply. */
   is_test: boolean
+  /** A dry run sends nothing: channel nodes render what they would send (WP3.2). */
+  is_dry?: boolean
   /** The run this one re-runs. */
   parent_run_id: string | null
   /** When it took its first step, past the workflow's concurrency and rate limits. */

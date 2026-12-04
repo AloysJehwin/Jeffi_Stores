@@ -18,6 +18,8 @@ export interface NodeContext {
   now: Date
   /** Fires when the node's time limit passes, the run is cancelled or its lease is lost: pass it to every request. */
   signal: AbortSignal
+  /** Dry run (contract C8): send nothing. Defaults to the run's `is_dry`. */
+  dry?: boolean
 }
 
 const signals = new AsyncLocalStorage<AbortSignal>()

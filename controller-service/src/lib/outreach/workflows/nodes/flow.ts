@@ -37,6 +37,7 @@ export const flowSubworkflow: NodeExecutor = {
         workflowId,
         subject: ctx.config.subject === 'none' || !ctx.contact.id ? { type: 'none', id: null } : { type: 'contact', id: ctx.contact.id },
         source: ctx.run.source === 'test' ? 'test' : 'manual',
+        dry: !!ctx.run.is_dry,
         sourceRef,
         triggerData: { ...childData, parentRunId: ctx.run.id, _depth: depth + 1 },
         advance: false,

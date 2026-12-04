@@ -64,6 +64,7 @@ CREATE TABLE IF NOT EXISTS public.workflow_runs (
     finished_at timestamp with time zone,
     execution_id uuid,                                 -- the execution that started it (NULL for event, webhook and list-trigger runs)
     is_test boolean NOT NULL DEFAULT false,            -- started by a test execution (pinned outputs apply only here)
+    is_dry boolean NOT NULL DEFAULT false,             -- WP3.2: a dry run sends nothing (channel nodes render what they would send)
     parent_run_id uuid,                                -- the run this one re-runs
     admitted_at timestamp with time zone,              -- when it passed the workflow's concurrency and rate limits (its first step)
     lease_token uuid,                                  -- fencing token set by claim(); every write of an advancer carries it
@@ -104,6 +105,7 @@ CREATE TABLE IF NOT EXISTS public.workflow_executions (
     started integer NOT NULL DEFAULT 0,
     cursor text,                                       -- kind 'list': the last contact id started
     scheduled_at timestamp with time zone NOT NULL DEFAULT now(),
+    dry boolean NOT NULL DEFAULT false,                -- WP3.2: a dry test execution, nothing is sent
     repeat text,                                       -- NULL | daily | weekly
     parent_id uuid,                                    -- the execution a repeat came from
     error text,
