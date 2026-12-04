@@ -116,7 +116,7 @@ export default function NodesPanel({ cluster }: { cluster: ClusterState }) {
         </Fields>
       </Card>
       <Card title="Nodes" flush>
-        <div className="px-3 pb-3">
+        <div className="px-2 pb-3 sm:px-3">
           <Table rows={cluster.nodes} cols={cols} rowKey={n => n.name} empty="The cluster has no nodes." noun="nodes" pageSize={25} />
         </div>
       </Card>

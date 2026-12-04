@@ -223,6 +223,15 @@ export interface StockSearchResponse {
   tried?: { provider: string; error: string }[]
 }
 
+/** POST /v1/images/stock/test: one uncached search with the gateway's own key. */
+export interface StockTestResponse {
+  ok: boolean
+  /** false: the gateway has no key for it, so nothing was sent. */
+  configured: boolean
+  /** The library's HTTP status when it refused. */
+  status?: number
+}
+
 // ── Video generation (async) ────────────────────────────────────────────────
 export type VideoProviderName = 'google' | 'replicate' | 'azure'
 export type VideoAspect = '9:16' | '16:9' | '1:1'

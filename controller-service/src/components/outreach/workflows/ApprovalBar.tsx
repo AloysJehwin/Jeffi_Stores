@@ -59,7 +59,7 @@ export default function ApprovalBar({ run, onDecided }: { run: Pick<WorkflowRunR
       {p.details && <p className="mt-1 whitespace-pre-wrap text-xs text-foreground-secondary">{p.details}</p>}
       {!p.task && p.needed > 1 && <p className="mt-1 text-xs text-foreground-muted">{p.given} of {p.needed} approvals so far</p>}
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <input aria-label="Note for the decision" className={`${inputCls} min-w-0 flex-1`} placeholder="Add a note (optional)" disabled={busy} value={note} onChange={e => setNote(e.target.value)} />
+        <input aria-label="Note for the decision" className={`${inputCls} min-w-40 flex-1`} placeholder="Add a note (optional)" disabled={busy} value={note} onChange={e => setNote(e.target.value)} />
         {p.task ? (
           <button type="button" className={btnGhost} disabled={busy} onClick={() => decide('done')}>
             <Check size={14} /> Mark done

@@ -58,11 +58,14 @@ const INCIDENT_COLS: Col<Incident>[] = [
   {
     key: 'detail',
     label: 'Detail',
-    render: r => (
-      <span className="text-xs text-foreground-muted line-clamp-2">
-        {[r.detail && label(r.detail), r.message].filter(Boolean).join(': ') || '-'}
-      </span>
-    ),
+    render: r => {
+      const text = [r.detail && label(r.detail), r.message].filter(Boolean).join(': ')
+      return (
+        <span className="text-xs text-foreground-muted line-clamp-2" title={text || undefined}>
+          {text || '-'}
+        </span>
+      )
+    },
   },
 ]
 

@@ -11,6 +11,7 @@ import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { Tabs } from '@/components/admin/channels/ui'
 import AgentOverview from './_components/AgentOverview'
 import { PageHeader } from '@/components/admin/kit/layout'
+import { badgeCls } from '@/components/admin/kit/tones'
 
 const SLASH_COMMANDS = [
   {
@@ -737,7 +738,7 @@ export default function AdminAgentPage() {
           description={
             chat.conversationId ? (
               <span className="inline-flex items-center gap-1.5">
-                {chat.info.shared && <Users className="w-3.5 h-3.5 text-accent-500" />}
+                {chat.info.shared && <Users className="w-3.5 h-3.5 shrink-0 text-accent-500" />}
                 {chatTitle(chat.info.title)}
                 {chat.info.readOnly && ` · shared by ${chat.info.ownerName || 'another admin'}, read-only`}
               </span>
@@ -840,7 +841,7 @@ export default function AdminAgentPage() {
         <div className="flex-1 overflow-y-auto p-4 space-y-6">
           <p className="text-xs text-foreground-muted">
             Click any tool to send a prompt.{' '}
-            <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/40">
+            <span className={badgeCls('amber')}>
               action
             </span>{' '}
             tools require your approval before executing.
@@ -865,13 +866,13 @@ export default function AdminAgentPage() {
                         {t.label}
                       </p>
                       {t.mutating && (
-                        <span className="shrink-0 inline-block px-1.5 py-0.5 rounded text-[9px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/40 mt-0.5">
+                        <span className={`shrink-0 mt-0.5 ${badgeCls('amber')}`}>
                           action
                         </span>
                       )}
                     </div>
                     <p className="text-[11px] text-foreground-muted mt-0.5 leading-snug">{t.description}</p>
-                    <p className="text-[10px] font-mono text-foreground-muted/60 mt-1 truncate">{t.name}</p>
+                    <p title={t.name} className="text-[10px] font-mono text-foreground-muted mt-1 truncate">{t.name}</p>
                   </button>
                 ))}
               </div>

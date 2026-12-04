@@ -6,7 +6,7 @@ import { AuditOverviewSkeleton } from './AuditLoadingParts'
 export default function Loading() {
   return (
     <PageLoading title="Settings" description="Your account, team, service accounts, CLI tokens and the audit log">
-      <LoadingTabs tabs={['Account', 'Team', 'Service accounts', 'CLI & tokens', 'Audit log']} active={4} />
+      <LoadingTabs tabs={['Account', 'Account security', 'Team', 'Numbers', 'WhatsApp', 'Providers', 'Service accounts', 'CLI & tokens', 'Audit log']} active={8} />
       <LoadingTabs tabs={['Overview', 'Audit log']} />
       <div className="space-y-3">
         <LoadingPeriodBar />

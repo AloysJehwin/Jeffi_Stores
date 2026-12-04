@@ -10,7 +10,7 @@ export type CycleRow = AdminSubscriptionCycle & { orderHref: string | null }
 // The subscription's charged cycles, 10 at a time.
 export default function SubscriptionCycles({ cycles }: { cycles: CycleRow[] }) {
   const { shown, pager } = usePagedRows(cycles)
-  const th = 'px-5 py-2.5 text-left text-xs font-medium'
+  const th = 'px-4 sm:px-5 py-2.5 text-left text-xs font-medium'
   return (
     <>
       <div className="overflow-x-auto">
@@ -19,7 +19,7 @@ export default function SubscriptionCycles({ cycles }: { cycles: CycleRow[] }) {
             <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
               <th className={th}>Cycle</th>
               <th className={th}>Charged</th>
-              <th className={`${th} text-right`}>Amount</th>
+              <th className="px-4 sm:px-5 py-2.5 text-right text-xs font-medium">Amount</th>
               <th className={th}>Payment</th>
               <th className={th}>Order</th>
             </tr>
@@ -27,11 +27,11 @@ export default function SubscriptionCycles({ cycles }: { cycles: CycleRow[] }) {
           <tbody>
             {shown.map(c => (
               <tr key={c.id} className="border-b border-border-default/60 last:border-0">
-                <td className="px-5 py-2.5">#{c.cycleNumber}</td>
-                <td className="px-5 py-2.5">{fmtDate(c.createdAt)}</td>
-                <td className="px-5 py-2.5 text-right tabular-nums">{inr(c.amount)}</td>
-                <td className="px-5 py-2.5 font-mono text-xs">{c.razorpayPaymentId}</td>
-                <td className="px-5 py-2.5">
+                <td className="px-4 sm:px-5 py-2.5">#{c.cycleNumber}</td>
+                <td className="px-4 sm:px-5 py-2.5">{fmtDate(c.createdAt)}</td>
+                <td className="px-4 sm:px-5 py-2.5 text-right tabular-nums">{inr(c.amount)}</td>
+                <td className="px-4 sm:px-5 py-2.5 font-mono text-xs">{c.razorpayPaymentId}</td>
+                <td className="px-4 sm:px-5 py-2.5">
                   {c.order && c.orderHref ? (
                     <Link href={c.orderHref} className="text-accent-500 hover:underline">
                       {c.order.orderNumber}
@@ -46,7 +46,7 @@ export default function SubscriptionCycles({ cycles }: { cycles: CycleRow[] }) {
           </tbody>
         </table>
       </div>
-      <Pager control={pager} noun="cycles" className="px-5 pb-3" />
+      <Pager control={pager} noun="cycles" className="px-4 sm:px-5 pb-3" />
     </>
   )
 }

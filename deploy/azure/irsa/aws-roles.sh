@@ -5,7 +5,7 @@
 #   jeffi-irsa-app          jeffi:jeffi-app (storefront, admin, business, messaging, documents, public-api, mobile,
 #                           showcase): S3, End User Messaging (policies/app.json)
 #   jeffi-irsa-controller   jeffi:jeffi-stores-controller-service: the same, the fleet config, WhatsApp templates
-#                           (policies/controller.json), domain purchase (deploy/aws/domain-purchase-iam-policy.json)
+#                           and dev credentials (policies/controller.json), domain purchase (deploy/aws/domain-purchase-iam-policy.json)
 #                           and store provisioning on EC2/RDS, the managed policy jeffi-tenant-provisioning
 #                           (= deploy/aws/tenant-provisioner-iam-policy.json)
 #   jeffi-irsa-cert-manager cert-manager:cert-manager: Route 53 DNS-01 in the jeffistores.in zone

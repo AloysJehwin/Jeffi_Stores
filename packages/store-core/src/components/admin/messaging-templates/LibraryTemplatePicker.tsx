@@ -166,7 +166,7 @@ export default function LibraryTemplatePicker({
   const lacking =
     picked && channel !== 'whatsapp' ? missingRequired(kind, channel, `${picked.subject ?? ''}\n${picked.body}`) : []
 
-  if (items === null) return <div className="h-10 rounded-lg bg-surface-secondary animate-pulse" />
+  if (items === null) return <div className="h-control rounded-lg bg-surface-secondary animate-pulse" />
 
   return (
     <div className="space-y-2">
@@ -174,7 +174,7 @@ export default function LibraryTemplatePicker({
       {picked && (
         <div className="rounded-lg border border-border-default bg-surface-secondary/40 p-3 text-xs space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="min-w-0 font-medium text-foreground truncate">{picked.name}</span>
+            <span className="min-w-0 font-medium text-foreground truncate" title={picked.name}>{picked.name}</span>
             <Link
               href={`${ap('/admin/marketing/messaging-templates', host)}?channel=${channel}&slug=${encodeURIComponent(picked.slug)}`}
               target="_blank"
@@ -188,7 +188,7 @@ export default function LibraryTemplatePicker({
               <span className="text-foreground-muted">Subject:</span> {picked.subject}
             </p>
           )}
-          <p className="text-foreground-secondary line-clamp-3">{strip(picked.body).slice(0, 320) || '—'}</p>
+          <p className="text-foreground-secondary line-clamp-3 break-words" title={strip(picked.body) || undefined}>{strip(picked.body).slice(0, 320) || '—'}</p>
           {lacking.length > 0 && (
             <p className="text-red-600 dark:text-red-400">
               This template doesn&apos;t use {lacking.map(v => `{${v}}`).join(', ')}, which this campaign needs — add{' '}

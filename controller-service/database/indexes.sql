@@ -52,3 +52,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_workflow_run_logs_dedupe ON public.workflo
 CREATE INDEX IF NOT EXISTS idx_workflow_runs_admitted ON public.workflow_runs (workflow_id, admitted_at) WHERE admitted_at IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_workflow_runs_finished ON public.workflow_runs (finished_at) WHERE finished_at IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_workflow_runs_parent ON public.workflow_runs (parent_run_id) WHERE parent_run_id IS NOT NULL;
+
+-- WP1.3: event inbox
+CREATE UNIQUE INDEX IF NOT EXISTS idx_workflow_events_dedupe ON public.workflow_events (dedupe_key) WHERE dedupe_key IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_workflow_events_subject ON public.workflow_events (subject_type, subject_id, status);
+CREATE INDEX IF NOT EXISTS idx_workflow_events_due ON public.workflow_events (status, next_attempt_at);

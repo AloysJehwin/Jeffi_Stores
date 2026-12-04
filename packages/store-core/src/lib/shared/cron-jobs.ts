@@ -708,6 +708,19 @@ export const CRON_JOBS: readonly CronJob[] = [
     k8sOnly: true,
   },
   {
+    // Platform job: the workflow worker (controller lib/outreach/workflows/worker.ts): due runs, executions, starts, time limits, retention. k8s only, like the dialler.
+    id: 'workflow_worker',
+    name: 'Workflow worker',
+    path: '/api/internal/workflows/worker',
+    method: 'GET',
+    intervalMs: MIN,
+    intervalLabel: 'every min',
+    startDelayMs: 385 * SEC,
+    lockTtlMs: MIN - 5 * SEC,
+    tenantScope: null,
+    k8sOnly: true,
+  },
+  {
     // Platform job: nightly sum of every tenant's S3 bucket, drives the storage.s3Gb cap guard.
     id: 's3_usage',
     name: 'Tenant S3 bucket usage',

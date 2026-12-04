@@ -15,7 +15,7 @@
 #                               deploy/k8s/bootstrap/store-secret.sh (control-plane-only keys left out)
 #   jeffi/production/build      image build args: the NEXT_PUBLIC_* keys of production, rebuilt by build-secret.sh
 #   jeffi/<svc>/production      messaging, documents, public-api, mobile services
-#   jeffi/local                 local dev (deploy/load-secrets.mjs)
+#   jeffi/local                 local dev (deploy/load-secrets.mjs); developers can read it, so never WORKFLOW_SECRET_*
 set -euo pipefail
 cd "$(dirname "$0")/.."
 REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
@@ -132,6 +132,10 @@ print("yes" if any(k.startswith(p[:-1]) if p.endswith("*") else k == p for p in 
 echo
 echo "Plan for $KEY:"
 for id in "${TARGETS[@]}"; do
+  if [ "$id" = jeffi/local ] && [[ $KEY == WORKFLOW_SECRET_* ]]; then
+    echo "  jeffi/local                  skipped: developers can read it (set it in your own .env.local.overrides for dev)"
+    continue
+  fi
   if [ "$id" = jeffi/store ]; then
     [ "$EXCLUDED" = yes ] && { echo "  jeffi/store                  skipped: $KEY is a control-plane-only key (store-secret-exclude.txt)"; continue; }
     set_state "$id" "$(state_of "$id")"

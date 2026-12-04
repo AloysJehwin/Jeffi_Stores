@@ -260,8 +260,8 @@ export default async function CouponViewPage({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="font-medium text-foreground truncate">{r.user_name || '—'}</p>
-                          <p className="text-xs text-foreground-muted truncate">{r.user_email || '—'}</p>
+                          <p className="font-medium text-foreground truncate" title={r.user_name || undefined}>{r.user_name || '—'}</p>
+                          <p className="text-xs text-foreground-muted truncate" title={r.user_email || undefined}>{r.user_email || '—'}</p>
                         </div>
                         <p className="font-semibold tabular-nums text-green-600 dark:text-green-400 whitespace-nowrap">
                           ₹{Number(r.discount_amount).toLocaleString('en-IN')}
@@ -359,10 +359,10 @@ export default async function CouponViewPage({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="font-medium text-foreground truncate">
+                          <p className="font-medium text-foreground truncate" title={[u.first_name, u.last_name].filter(Boolean).join(' ') || undefined}>
                             {[u.first_name, u.last_name].filter(Boolean).join(' ') || '—'}
                           </p>
-                          <p className="text-xs text-foreground-muted truncate">{u.email}</p>
+                          <p className="text-xs text-foreground-muted truncate" title={u.email}>{u.email}</p>
                         </div>
                         {u.times_used > 0 ? (
                           <span className={badgeCls('green')}>{u.times_used}×</span>

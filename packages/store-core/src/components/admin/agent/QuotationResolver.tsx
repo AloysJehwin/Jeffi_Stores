@@ -6,60 +6,12 @@ import AdminSelect from '../AdminSelect'
 import CopySku from '@/components/ui/CopySku'
 import { normUnit, validatePurchaseQuantity } from '@/lib/catalog/selling-unit'
 import { fmtINR, fmtQty } from './format'
+import type { QuotationResolverBlock, ResolverCandidate, ResolverLine, SellUnitOption } from '@/lib/admin-agent/a2ui/quotation-resolver-types'
 
 // Line-by-line review of a quotation request: pick the product, variant, selling unit and
 // quantity, then confirm (sends __quotation_confirm__[…] to the agent).
 
-/** factor = pieces per unit (count only); [] = sold in plain pieces. */
-export interface SellUnitOption {
-  unit: string
-  label: string
-  factor: number
-  dimension: string
-  minQty: number
-  maxQty: number | null
-  qtyStep: number
-  isDefault: boolean
-}
-
-interface ResolverSubVariant {
-  id: string
-  name: string
-  sku: string | null
-  price: number
-  units?: SellUnitOption[]
-}
-interface ResolverVariant {
-  id: string
-  name: string
-  sku: string | null
-  price: number
-  subVariants?: ResolverSubVariant[]
-  units?: SellUnitOption[]
-}
-interface ResolverCandidate {
-  productId: string
-  name: string
-  sku: string | null
-  price: number
-  sim?: number
-  score?: number
-  imageUrl?: string | null
-  variants?: ResolverVariant[]
-  units?: SellUnitOption[]
-}
-interface ResolverLine {
-  requestedText: string
-  qty: number
-  requestedUnit?: string | null
-  status: 'matched' | 'ambiguous' | 'unmatched'
-  candidates: ResolverCandidate[]
-}
-export interface QuotationResolverBlock {
-  type: 'quotation_resolver'
-  lines: ResolverLine[]
-  counts: { matched: number; ambiguous: number; unmatched: number }
-}
+export type { QuotationResolverBlock, SellUnitOption }
 
 interface Confirmed {
   productId: string
@@ -236,7 +188,7 @@ function ProductSearchPicker({ onPick }: { onPick: (p: ManualPickResult) => void
             >
               <Thumb src={p.imageUrl} size="w-8 h-8" icon="w-3.5 h-3.5" />
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium text-foreground truncate">{p.name}</p>
+                <p title={p.name} className="text-xs font-medium text-foreground truncate">{p.name}</p>
                 {p.sku && (
                   <p className="text-[10px] text-foreground-muted font-mono">
                     <span className="inline-flex items-center gap-1">
@@ -473,7 +425,7 @@ export default function QuotationResolver({
     <div className="rounded-lg border border-border-default overflow-hidden text-xs">
       {/* Header */}
       <div className="px-3 py-2 bg-surface-secondary border-b border-border-default flex items-center justify-between gap-2">
-        <p className="font-semibold text-foreground text-xs">
+        <p className="min-w-0 font-semibold text-foreground text-xs">
           {counts.matched} matched · {needsReviewCount} need review · {counts.unmatched} not found
           {needsReviewCount > 0 && (
             <span className="ml-2 text-foreground-muted font-normal">
@@ -502,14 +454,14 @@ export default function QuotationResolver({
       )}
 
       {/* Dot strip */}
-      <div className="flex items-center gap-1 px-3 py-2 border-b border-border-default overflow-x-auto">
+      <div className="flex items-center gap-1 max-md:gap-4 px-3 py-2 border-b border-border-default overflow-x-auto">
         {lines.map((l, i) => (
           <button
             key={i}
             type="button"
             onClick={() => setCardIndex(i)}
             title={`${i + 1}. ${l.requestedText}`}
-            className={`w-2 h-2 rounded-full shrink-0 transition-all ${lineDot(l, i)} ${
+            className={`relative w-2 h-2 rounded-full shrink-0 transition-all max-md:before:absolute max-md:before:-inset-2 max-md:before:content-[''] ${lineDot(l, i)} ${
               i === cardIndex ? 'ring-2 ring-offset-1 ring-foreground-muted scale-125' : 'opacity-60 hover:opacity-100'
             }`}
           />
@@ -524,7 +476,7 @@ export default function QuotationResolver({
             type="button"
             disabled={cardIndex === 0}
             onClick={() => setCardIndex(c => c - 1)}
-            className="p-0.5 rounded hover:bg-surface-secondary disabled:opacity-30 shrink-0"
+            className="p-0.5 max-md:p-3 rounded hover:bg-surface-secondary disabled:opacity-30 shrink-0"
             aria-label="Previous item"
           >
             <ChevronLeft className="w-4 h-4" />
@@ -537,7 +489,7 @@ export default function QuotationResolver({
               {(isAmbiguous || isUnmatched) && isResolved && <CheckCircle className="w-3.5 h-3.5 text-accent-500 shrink-0" />}
               {isUnmatched && !isResolved && !isSkipped && <XCircle className="w-3.5 h-3.5 text-red-500 shrink-0" />}
               {isSkipped && <span className="text-[10px] text-foreground-muted font-medium shrink-0">skipped</span>}
-              <span className="font-medium text-foreground truncate">{currentLine.requestedText}</span>
+              <span title={currentLine.requestedText} className="font-medium text-foreground truncate">{currentLine.requestedText}</span>
               <span className="text-foreground-muted shrink-0 tabular-nums">
                 × {fmtQty(currentLine.qty)}
                 {currentLine.requestedUnit ? ` ${askedUnit(currentLine.requestedUnit)}` : ''}
@@ -552,7 +504,7 @@ export default function QuotationResolver({
             type="button"
             disabled={cardIndex === lines.length - 1}
             onClick={() => setCardIndex(c => c + 1)}
-            className="p-0.5 rounded hover:bg-surface-secondary disabled:opacity-30 shrink-0"
+            className="p-0.5 max-md:p-3 rounded hover:bg-surface-secondary disabled:opacity-30 shrink-0"
             aria-label="Next item"
           >
             <ChevronRight className="w-4 h-4" />
@@ -565,7 +517,7 @@ export default function QuotationResolver({
             <div className="flex gap-2.5">
               <Thumb src={confirmed.imageUrl} size="w-12 h-12" icon="w-5 h-5" />
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-foreground truncate">{confirmed.name}</p>
+                <p title={confirmed.name} className="font-semibold text-foreground truncate">{confirmed.name}</p>
                 <p className="text-[10px] font-mono text-foreground-muted">
                   <span className="inline-flex items-center gap-1">
                     {confirmed.sku || '—'}
@@ -589,7 +541,7 @@ export default function QuotationResolver({
                     return n
                   })
                 }}
-                className="text-[10px] text-foreground-muted underline shrink-0 self-start"
+                className="text-[10px] text-foreground-muted underline shrink-0 self-start max-md:-m-2 max-md:p-2"
               >
                 change
               </button>
@@ -610,7 +562,7 @@ export default function QuotationResolver({
                   return n
                 })
               }
-              className="text-xs text-accent-600 dark:text-accent-400 hover:underline shrink-0"
+              className="text-xs text-accent-600 dark:text-accent-400 hover:underline shrink-0 max-md:-my-2 max-md:py-2"
             >
               Undo
             </button>
@@ -627,7 +579,7 @@ export default function QuotationResolver({
                   type="button"
                   disabled={cidx === 0}
                   onClick={() => setCandidateIndex(prev => ({ ...prev, [cardIndex]: cidx - 1 }))}
-                  className="flex items-center gap-0.5 text-[10px] text-foreground-muted hover:text-foreground disabled:opacity-30"
+                  className="flex items-center gap-0.5 text-[10px] text-foreground-muted hover:text-foreground disabled:opacity-30 max-md:py-2"
                 >
                   <ChevronLeft className="w-3 h-3" /> Prev
                 </button>
@@ -638,7 +590,7 @@ export default function QuotationResolver({
                   type="button"
                   disabled={cidx >= currentLine.candidates.length - 1}
                   onClick={() => setCandidateIndex(prev => ({ ...prev, [cardIndex]: cidx + 1 }))}
-                  className="flex items-center gap-0.5 text-[10px] text-foreground-muted hover:text-foreground disabled:opacity-30"
+                  className="flex items-center gap-0.5 text-[10px] text-foreground-muted hover:text-foreground disabled:opacity-30 max-md:py-2"
                 >
                   Next <ChevronRight className="w-3 h-3" />
                 </button>
@@ -652,7 +604,7 @@ export default function QuotationResolver({
                   <Thumb src={candidate.imageUrl} size="w-14 h-14" icon="w-6 h-6" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-1">
-                      <p className="font-semibold text-foreground leading-snug text-sm">{candidate.name}</p>
+                      <p className="min-w-0 break-words font-semibold text-foreground leading-snug text-sm">{candidate.name}</p>
                       {!manPick && candidate.score != null && (
                         <span className={`font-bold tabular-nums shrink-0 text-sm ${scoreColor(candidate.score)}`}>{candidate.score}</span>
                       )}
@@ -711,7 +663,7 @@ export default function QuotationResolver({
                       type="button"
                       onClick={useCurrentCandidate}
                       disabled={!!cur.error}
-                      className="flex-1 h-control-sm rounded-md bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:hover:bg-accent-500 text-white font-semibold text-xs"
+                      className="flex-1 h-control-sm max-md:h-11 rounded-md bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:hover:bg-accent-500 text-white font-semibold text-xs"
                     >
                       Use this
                     </button>
@@ -723,7 +675,7 @@ export default function QuotationResolver({
                         if (next >= 0) setCardIndex(next)
                         else if (cardIndex + 1 < lines.length) setCardIndex(cardIndex + 1)
                       }}
-                      className="px-3 h-control-sm rounded-md border border-border-secondary text-foreground-muted hover:text-foreground hover:border-border-default text-xs font-medium"
+                      className="px-3 h-control-sm max-md:h-11 rounded-md border border-border-secondary text-foreground-muted hover:text-foreground hover:border-border-default text-xs font-medium"
                     >
                       Skip
                     </button>
@@ -745,7 +697,7 @@ export default function QuotationResolver({
                 <button
                   type="button"
                   onClick={() => setShowSearch(prev => ({ ...prev, [cardIndex]: !prev[cardIndex] }))}
-                  className="flex items-center gap-1 text-[10px] text-foreground-muted hover:text-foreground"
+                  className="flex items-center gap-1 text-[10px] text-foreground-muted hover:text-foreground max-md:py-2"
                 >
                   <Search className="w-3 h-3" />
                   {showSearch[cardIndex] ? 'Hide search' : manPick ? 'Search different product' : 'Search product catalog'}

@@ -32,21 +32,20 @@ export async function POST(request: NextRequest) {
     for (const [key, value] of form.entries()) params[key] = typeof value === 'string' ? value : String(value)
 
     const hint = new URL(request.url).searchParams.get('t') || ''
-    const channel = /^whatsapp:/i.test(params.From || '') ? 'whatsapp' : 'sms'
-    const target = await resolveInbound(params.To || '', channel, hint || null)
-    // Signed with the platform's token, or the store's own token when its number lives in its own Twilio account.
-    const tokens = [process.env.TWILIO_AUTH_TOKEN, target.authToken].filter((t): t is string => !!t)
-    if (!tokens.length) return NextResponse.json({ error: 'Webhook not configured' }, { status: 500 })
+    const token = process.env.TWILIO_AUTH_TOKEN
+    if (!token) return NextResponse.json({ error: 'Webhook not configured' }, { status: 500 })
     // Twilio signs the public URL it was configured with, not the internal one behind CloudFront.
     const base = process.env.PUBLIC_WEBHOOK_BASE_URL || process.env.APP_URL || 'https://jeffistores.in'
     const url = hint
       ? `${base.replace(/\/$/, '')}/api/webhooks/twilio?t=${encodeURIComponent(hint)}`
       : process.env.TWILIO_WEBHOOK_URL || 'https://jeffistores.in/api/webhooks/twilio'
     const signature = request.headers.get('x-twilio-signature') || ''
-    if (!tokens.some(t => twilio.validateRequest(t, signature, url, params))) {
+    if (!twilio.validateRequest(token, signature, url, params)) {
       return NextResponse.json({ error: 'Invalid signature' }, { status: 403 })
     }
 
+    const channel = /^whatsapp:/i.test(params.From || '') ? 'whatsapp' : 'sms'
+    const target = await resolveInbound(params.To || '', channel, hint || null)
     const ctx = target.tenantId ? await lookupTenantContextById(target.tenantId).catch(() => null) : null
     if (target.tenantId && !ctx) return twiml()
     const run = () => handle(params, target)

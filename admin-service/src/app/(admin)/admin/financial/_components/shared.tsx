@@ -68,5 +68,7 @@ export const thRight = 'px-4 py-2.5 text-right text-xs font-medium text-foregrou
 export const thCenter = 'px-4 py-2.5 text-center text-xs font-medium text-foreground-muted whitespace-nowrap'
 export const theadCls = 'border-b border-border-default bg-surface-secondary/50'
 export const tableWrapCls = 'rounded-xl border border-border-default bg-surface-elevated'
+// Phones: pin the row-action column so it stays on screen while the table scrolls.
+export const pinLastCol = 'min-w-0 max-md:[&_td:last-child]:sticky max-md:[&_td:last-child]:right-0 max-md:[&_td:last-child]:bg-surface-elevated max-md:[&_td:last-child]:pl-3'
 export const tableWrapClippedCls = `${tableWrapCls} overflow-hidden`
 export const pagerBtn = 'control-sm border border-border-default text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed transition-colors'

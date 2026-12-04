@@ -51,7 +51,7 @@ export default function HealthDistributionCard({ distribution }: { distribution:
 
   return (
     <>
-      <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+      <div className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Health Distribution</h2>
           <button

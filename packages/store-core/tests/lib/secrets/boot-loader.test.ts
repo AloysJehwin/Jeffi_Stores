@@ -58,7 +58,7 @@ beforeEach(() => {
 })
 
 function run(env: Record<string, string>): Promise<{ code: number; out: string; err: string }> {
-  const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(AWS_|AZURE_|SM_|SECRETS_BACKEND|ALLOW_ENV_FALLBACK|NODE_ENV$|A$|B$|N$)/.test(k)))
+  const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(AWS_|AZURE_|SM_|SECRETS_BACKEND|ALLOW_ENV_FALLBACK|JEFFI_TEAM_ENV|NODE_ENV$|A$|B$|N$)/.test(k)))
   const full = {
     ...clean,
     NODE_ENV: 'production',
@@ -124,6 +124,35 @@ describe('deploy/load-secrets.mjs', () => {
     const r = await run({ SECRETS_BACKEND: 'env', SM_SECRET_ID: 'jeffi/store', A: 'from-k8s-secret' })
     expect(r.out).toBe('[load-secrets] "jeffi/store" is in the environment already (SECRETS_BACKEND=env)\nAPP {"A":"from-k8s-secret"}\n')
     expect(r.code).toBe(0)
+    expect(reqs).toEqual([])
+  }, 40_000)
+
+  it('development: reads and writes nothing, and says how to start', async () => {
+    sm['jeffi/local'] = JSON.stringify({ A: 'never' })
+    const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'boot-loader-dev-'))
+    const r = await run({ NODE_ENV: 'development', ENV_OUT_DIR: empty })
+    expect(r.code).toBe(1)
+    expect(r.err).toContain('node scripts/team-env.mjs run -- <command>')
+    expect(r.out).toBe('')
+    expect((await run({ NODE_ENV: 'development', ENV_OUT_DIR: empty, ALLOW_ENV_FALLBACK: 'true' })).code).toBe(0)
+    expect(fs.readdirSync(empty)).toEqual([])
+    expect(reqs).toEqual([])
+    expect(fs.readFileSync(LOADER, 'utf8')).not.toMatch(/writeFile|appendFile|createWriteStream/)
+  }, 40_000)
+
+  it('development with an old .env.local carries on without refreshing it', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'boot-loader-old-'))
+    fs.writeFileSync(path.join(dir, '.env.local'), 'A=kept\n')
+    const r = await run({ NODE_ENV: 'development', ENV_OUT_DIR: dir })
+    expect(r.code).toBe(0)
+    expect(r.err).toContain('no longer refreshed')
+    expect(fs.readFileSync(path.join(dir, '.env.local'), 'utf8')).toBe('A=kept\n')
+    expect(reqs).toEqual([])
+  }, 40_000)
+
+  it('development under team-env starts the app with what it was given', async () => {
+    const r = await run({ NODE_ENV: 'development', JEFFI_TEAM_ENV: 'app', A: 'injected' })
+    expect(r.out).toBe('[load-secrets] Development credentials come from team-env\nAPP {"A":"injected"}\n')
     expect(reqs).toEqual([])
   }, 40_000)
 })

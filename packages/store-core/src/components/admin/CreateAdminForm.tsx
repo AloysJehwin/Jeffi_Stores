@@ -212,7 +212,7 @@ export default function CreateAdminForm({
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors"
+        className="bg-accent-500 hover:bg-accent-600 text-white px-4 h-control inline-flex items-center rounded-lg text-sm font-semibold whitespace-nowrap transition-colors"
       >
         Create New Admin
       </button>

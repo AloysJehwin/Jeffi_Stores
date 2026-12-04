@@ -20,7 +20,7 @@ export interface VideoUrlAi {
 }
 
 const sideBtn =
-  'inline-flex shrink-0 items-center gap-1.5 self-stretch rounded-lg border border-border-default px-3 text-xs font-semibold text-foreground hover:bg-surface-secondary disabled:opacity-50'
+  'inline-flex h-control shrink-0 items-center gap-1.5 rounded-lg border border-border-default px-3 text-xs font-semibold text-foreground hover:bg-surface-secondary disabled:opacity-50'
 
 /** A video-URL field: paste a link, upload an MP4/WebM, pick a gallery video or generate one with AI. */
 export default function VideoUrlInput({

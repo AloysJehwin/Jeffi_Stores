@@ -121,8 +121,8 @@ export default function DateTimePicker({
       let left = rect.left
       if (left + popupW + margin > vw) left = Math.max(margin, vw - popupW - margin)
       let top = rect.bottom + 4
-      if (top + popupH + margin > vh && rect.top - popupH - 4 > margin) {
-        top = rect.top - popupH - 4
+      if (top + popupH + margin > vh) {
+        top = rect.top - popupH - 4 > margin ? rect.top - popupH - 4 : Math.max(margin, vh - popupH - margin)
       }
       setPopupPos({ top, left })
     }
@@ -210,7 +210,7 @@ export default function DateTimePicker({
         type="button"
         disabled={disabled}
         onClick={openPicker}
-        className={`w-full flex items-center justify-between ${size === 'xs' ? 'field-xs gap-1 rounded' : size === 'sm' ? 'field-sm gap-2 rounded-lg' : 'px-3 py-2 rounded-lg text-sm'} border bg-surface-secondary transition-colors focus:outline-none focus:ring-2 focus:ring-accent-500 dark:focus:ring-accent-400 ${
+        className={`w-full flex items-center justify-between ${size === 'xs' ? 'field-xs gap-1 rounded' : size === 'sm' ? 'field-sm gap-2 rounded-lg' : 'h-control px-3 rounded-lg text-sm'} border bg-surface-secondary transition-colors focus:outline-none focus:ring-2 focus:ring-accent-500 dark:focus:ring-accent-400 ${
           open
             ? 'border-accent-500 ring-2 ring-accent-500 dark:ring-accent-400'
             : 'border-border-default hover:border-border-secondary'
@@ -240,7 +240,7 @@ export default function DateTimePicker({
             ref={popupRef}
             style={{ position: 'fixed', top: popupPos.top, left: popupPos.left }}
             data-datepicker-popup
-            className="z-[1000] w-72 bg-surface-elevated border border-border-default rounded-xl shadow-lg p-3 select-none"
+            className="z-[9999] w-72 bg-surface-elevated border border-border-default rounded-xl shadow-lg p-3 select-none"
           >
             {mode === 'day' && (
               <>

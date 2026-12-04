@@ -65,7 +65,7 @@ export default function MisassignedProductsBanner({
   }
 
   return (
-    <div className="mb-6 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-4">
+    <div className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-4">
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex items-center gap-2">
           <svg
@@ -106,7 +106,7 @@ export default function MisassignedProductsBanner({
               key={product.id}
               className="flex flex-wrap items-center gap-2 text-sm bg-white dark:bg-surface-elevated rounded-lg border border-amber-200 dark:border-amber-800 px-3 py-2"
             >
-              <span className="font-medium text-foreground flex-1 min-w-0 truncate">{product.name}</span>
+              <span className="font-medium text-foreground basis-full min-w-0 truncate sm:flex-1 sm:basis-0" title={product.name}>{product.name}</span>
               <span className="text-xs text-amber-700 dark:text-amber-400 whitespace-nowrap">
                 {product.category_name}
               </span>

@@ -13,12 +13,8 @@ const openGear = () => fireEvent.click(screen.getByRole('button', { name: /Googl
 
 const env = {
   developerToken: true,
-  oauthClient: true,
   managerId: null,
-  managerRefreshToken: false,
   platformCustomerId: null,
-  ready: true,
-  missing: [],
 }
 const base = {
   env,

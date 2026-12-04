@@ -52,7 +52,7 @@ export function OfferDetailLoading({ footer }: { footer?: boolean }) {
         </div>
         <div className={`min-w-0 space-y-5 p-4 sm:p-5 ${card}`}>
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold text-foreground">Products in this offer</h2>
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Products in this offer</h2>
             <Sk className="h-3 w-20" />
           </div>
           <div className="space-y-1.5">
@@ -65,6 +65,10 @@ export function OfferDetailLoading({ footer }: { footer?: boolean }) {
                 <p className="text-xs font-medium text-foreground-secondary">{l}</p>
                 <Sk className="h-control-sm rounded-lg" />
                 <Sk className="h-3 w-2/3" />
+                <div className="flex gap-2">
+                  <Sk className="h-control-sm w-24 rounded-lg" />
+                  <Sk className="h-control-sm w-32 rounded-lg" />
+                </div>
               </div>
             ))}
           </div>

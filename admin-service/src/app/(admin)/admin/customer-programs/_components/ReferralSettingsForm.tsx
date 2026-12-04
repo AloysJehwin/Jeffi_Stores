@@ -10,7 +10,7 @@ import { fieldInputCls } from '@/components/admin/kit'
 const inputClass = fieldInputCls
 const labelClass = 'mb-1.5 block text-xs font-medium text-foreground-secondary'
 const hintClass = 'mt-1 text-xs text-foreground-muted'
-const cardClass = 'rounded-xl border border-border-default bg-surface-elevated p-5 space-y-4'
+const cardClass = 'rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 space-y-4'
 const headingClass = 'text-sm font-semibold uppercase tracking-wide text-foreground'
 
 function firstFieldError(body: { error?: string; fields?: Record<string, string> } | null): string {

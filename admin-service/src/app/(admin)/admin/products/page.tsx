@@ -192,7 +192,7 @@ async function ProductPendingDrafts() {
               <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 px-4 h-11">
                 <span className="flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-400">
                   <svg
-                    className="w-4 h-4 transition-transform group-open:rotate-90"
+                    className="w-4 h-4 shrink-0 transition-transform group-open:rotate-90"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -225,7 +225,7 @@ async function ProductPendingDrafts() {
                       />
                     ) : (
                       <div key={`new-${d.id}`} className="px-4 py-2.5 flex items-center gap-2">
-                        <p className="min-w-0 text-sm font-medium text-foreground truncate">{d.name}</p>
+                        <p className="min-w-0 text-sm font-medium text-foreground truncate" title={d.name}>{d.name}</p>
                         <p className="text-xs text-foreground-muted font-mono inline-flex items-center gap-1">
                           {d.sku}
                           {d.sku && <CopySku sku={d.sku} />}
@@ -254,7 +254,7 @@ async function ProductPendingDrafts() {
                       />
                     ) : (
                       <div key={d.id} className="px-4 py-2.5 flex items-center gap-2">
-                        <p className="min-w-0 text-sm font-medium text-foreground truncate">{name}</p>
+                        <p className="min-w-0 text-sm font-medium text-foreground truncate" title={name}>{name}</p>
                         <p className="text-xs text-foreground-muted font-mono inline-flex items-center gap-1">
                           {d.sku}
                           {d.sku && <CopySku sku={d.sku} />}

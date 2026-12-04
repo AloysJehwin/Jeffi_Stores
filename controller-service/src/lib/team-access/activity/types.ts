@@ -1,6 +1,10 @@
 export type ActivitySystem = 'github' | 'azure' | 'aws'
 export const ACTIVITY_SYSTEMS: ActivitySystem[] = ['github', 'azure', 'aws']
 
+/** What the Activity tab shows: the providers, and dev credential use (from the controller's audit log). */
+export type ActivityView = ActivitySystem | 'devcreds'
+export const ACTIVITY_VIEWS: ActivityView[] = [...ACTIVITY_SYSTEMS, 'devcreds']
+
 export interface ActivityEvent {
   userId: string
   system: ActivitySystem

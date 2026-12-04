@@ -6,9 +6,9 @@
 
 import { createHash } from 'node:crypto'
 import type { Redis } from 'ioredis'
-import type { StockImage, StockOrientation, StockProviderName, StockSearchRequest, StockSearchResponse } from '../../sdk/types'
+import type { StockImage, StockOrientation, StockProviderName, StockSearchRequest, StockSearchResponse, StockTestResponse } from '../../sdk/types'
 import { ValidationError, parseRequestedProviders } from './media'
-import type { StockProvider } from './providers/types'
+import { ProviderError, type StockProvider } from './providers/types'
 
 export const STOCK_PROVIDER_ORDER: StockProviderName[] = ['pexels', 'pixabay']
 const STOCK_PROVIDER_SET = new Set<StockProviderName>(STOCK_PROVIDER_ORDER)
@@ -84,4 +84,19 @@ export async function handleStockSearch(body: unknown, deps: StockDeps): Promise
     if (results.length) return { results, provider: name, cache: cached ? 'kv' : null, ...(tried.length ? { tried } : {}) }
   }
   return { results: [], provider: null, cache: null, ...(tried.length ? { tried } : {}) }
+}
+
+/** One search past the cache, to check a library's key. */
+export async function handleStockTest(body: unknown, deps: StockDeps): Promise<StockTestResponse> {
+  const name = (body as { provider?: unknown } | null)?.provider as StockProviderName
+  if (!STOCK_PROVIDER_SET.has(name)) throw new ValidationError('provider must be pexels or pixabay')
+  const provider = deps.providers[name]
+  if (!provider?.configured()) return { ok: false, configured: false }
+  try {
+    await provider.search({ query: 'tea', orientation: 'landscape', perPage: 3 })
+    return { ok: true, configured: true }
+  } catch (err) {
+    const status = err instanceof ProviderError ? err.status : undefined
+    return { ok: false, configured: true, ...(status ? { status } : {}) }
+  }
 }

@@ -6,7 +6,7 @@ As of 2026-11-24. Bracketed tags such as [P2] point to the sources at the end.
 (`ai-platform/gateway/src/stock.ts`, `providers/pexels.ts`, `providers/pixabay.ts`); app `lib/ai/stock.ts`
 (`pictureFor`, wired into `showcasePictures`, `addPictures`, `fillImages`); credits in `lib/ai/stock-credits.ts`, drawn
 by `components/visitor/site/PhotoCredits.tsx` under the store footer (`lib/site/photo-credits.ts`) and the Showcase
-page. Keys (since 2026-12-04): platform secrets `PEXELS_API_KEY` and `PIXABAY_API_KEY`, read by the gateway (`ai-gateway-secret.sh`); the controller (Providers > Stock images) only shows which are set and tests them. Until Pexels (or Pixabay full access) is on,
+page. Keys (since 2026-12-04): platform secrets `PEXELS_API_KEY` and `PIXABAY_API_KEY`, read by the gateway (`ai-gateway-secret.sh`); the controller (Providers > Stock images) asks the gateway which are set (`GET /v1/providers`) and has it test them (`POST /v1/images/stock/test`, uncached). Until Pexels (or Pixabay full access) is on,
 hero slots (1600 px) fall back to AI, since Pixabay's standard files stop at 1280 px.
 
 ## Where images come from today

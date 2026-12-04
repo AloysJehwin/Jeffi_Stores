@@ -131,9 +131,9 @@ export default async function BrandViewPageDetail({
             <>
               <ul className="md:hidden divide-y divide-border-default/60 border-y border-border-default">
                 {products.map(p => (
-                  <li key={p.id} className="px-5 py-3 flex items-start justify-between gap-3">
+                  <li key={p.id} className="px-4 py-3 flex items-start justify-between gap-3 sm:px-5">
                     <div className="min-w-0">
-                      <ProductLink productId={p.id} className="block font-medium text-accent-500 hover:underline truncate">
+                      <ProductLink productId={p.id} title={p.name} className="block font-medium text-accent-500 hover:underline truncate">
                         {p.name}
                       </ProductLink>
                       <div className="mt-1 flex items-center gap-2 text-xs text-foreground-muted font-mono break-all">

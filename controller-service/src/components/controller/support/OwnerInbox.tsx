@@ -224,11 +224,11 @@ export default function OwnerInbox({ me, meName, initialId, onOpenCanned }: { me
                   <WaAvatar name={name} colorKey={c.ownerId ?? c.id} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline gap-2">
-                      <span className={`min-w-0 flex-1 truncate text-[15px] ${c.unread ? 'font-semibold' : 'font-medium'} text-foreground`}>{name}</span>
+                      <span title={name} className={`min-w-0 flex-1 truncate text-[15px] ${c.unread ? 'font-semibold' : 'font-medium'} text-foreground`}>{name}</span>
                       <span className={`shrink-0 whitespace-nowrap text-xs ${c.unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{ago(c.lastMessageAt ?? c.createdAt)}</span>
                     </span>
                     <span className="mt-0.5 flex items-center gap-1.5">
-                      <span className={`min-w-0 flex-1 truncate text-[13px] ${c.unread ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>{preview(c, me)}</span>
+                      <span title={preview(c, me)} className={`min-w-0 flex-1 truncate text-[13px] ${c.unread ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>{preview(c, me)}</span>
                       {c.unread > 0 && (
                         <span aria-label={`${c.unread} unread`} className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary-500 px-1.5 text-[11px] font-semibold text-white whitespace-nowrap">
                           {c.unread > 99 ? '99+' : c.unread}
@@ -237,7 +237,7 @@ export default function OwnerInbox({ me, meName, initialId, onOpenCanned }: { me
                     </span>
                     <span className="mt-1 flex items-center gap-1.5">
                       <Icon className="h-3 w-3 shrink-0 text-foreground-muted" aria-label={CHANNEL_LABEL[c.channel]} />
-                      {c.tenantName && <span className="min-w-0 truncate text-[11px] text-foreground-muted">{c.tenantName}</span>}
+                      {c.tenantName && <span title={c.tenantName} className="min-w-0 truncate text-[11px] text-foreground-muted">{c.tenantName}</span>}
                       <span className="ml-auto flex shrink-0 items-center gap-1.5">
                         <Badge tone={STATUS_TONE[c.status]}>{STATUS_LABEL[c.status]}</Badge>
                         <span className="whitespace-nowrap text-[10px] text-foreground-muted">{c.assigneeId ? (c.assigneeId === me ? 'You' : c.assigneeName ?? 'Teammate') : 'Unassigned'}</span>

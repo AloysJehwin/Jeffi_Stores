@@ -258,7 +258,7 @@ export default function ImageUpload({
                 onChange={handleFileChange}
                 className="hidden"
               />
-              <span className="px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors inline-block">
+              <span className="inline-flex h-control items-center whitespace-nowrap px-4 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors">
                 Select Images
               </span>
             </label>
@@ -333,7 +333,7 @@ export default function ImageUpload({
                     <button
                       type="button"
                       onClick={() => handleSetPrimary(index)}
-                      className="px-3 h-control-sm bg-white text-foreground-secondary rounded text-xs font-semibold hover:bg-surface-secondary transition-all sm:opacity-0 sm:group-hover:opacity-100"
+                      className="px-3 h-control-sm bg-white text-gray-800 rounded text-xs font-semibold hover:bg-gray-100 transition-all sm:opacity-0 sm:group-hover:opacity-100"
                     >
                       Set Primary
                     </button>
@@ -346,7 +346,7 @@ export default function ImageUpload({
                     Remove
                   </button>
                 </div>
-                <p className="text-xs text-foreground-secondary mt-1 truncate">{image.fileName}</p>
+                <p className="text-xs text-foreground-secondary mt-1 truncate" title={image.fileName}>{image.fileName}</p>
               </div>
             ))}
           </div>

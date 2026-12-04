@@ -291,10 +291,10 @@ export default function ReturnReview({ orderId, returnRequest, replacementOrderN
             {returnRequest.items.map(item => (
               <div key={item.id} className="flex items-center justify-between px-3 py-2 bg-surface text-sm">
                 <div className="min-w-0">
-                  <p className="font-medium text-foreground truncate">{item.product_name}</p>
+                  <p className="font-medium text-foreground truncate" title={item.product_name ?? undefined}>{item.product_name}</p>
                   {item.variant_name && <p className="text-xs text-foreground-secondary">{item.variant_name}</p>}
                 </div>
-                <div className="text-right flex-shrink-0 ml-4">
+                <div className="text-right tabular-nums flex-shrink-0 ml-4">
                   <p className="text-xs text-foreground-secondary">
                     Qty {fmtQty(item.quantity)} × ₹{parseFloat(String(item.unit_price)).toFixed(0)}
                   </p>

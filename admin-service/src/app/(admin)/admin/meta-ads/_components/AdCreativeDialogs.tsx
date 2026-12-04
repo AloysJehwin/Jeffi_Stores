@@ -52,7 +52,7 @@ function Field({ label, counter, children, group }: { label: string; counter?: R
   const Tag = group ? 'div' : 'label'
   return (
     <Tag className="block text-xs text-foreground-muted space-y-1">
-      <span className="flex items-center justify-between">
+      <span className="flex items-center justify-between gap-2">
         <span>{label}</span>
         {counter}
       </span>
@@ -98,7 +98,7 @@ function ProductSearch({ onPick }: { onPick: (p: Product) => void }) {
                 }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {p.images[0] && <img src={p.images[0]} alt="" className="w-8 h-8 rounded object-cover" />}
+                {p.images[0] && <img src={p.images[0]} alt="" className="w-8 h-8 shrink-0 rounded object-cover" />}
                 {p.name}
               </button>
             </li>

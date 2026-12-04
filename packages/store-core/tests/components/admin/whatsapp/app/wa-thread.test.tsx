@@ -63,7 +63,7 @@ describe('WaThread', () => {
     expect(screen.getByLabelText('Customer reaction 👍')).toBeTruthy()
     expect(screen.getByLabelText('Sent')).toBeTruthy()
     expect(screen.getByLabelText('Delivered')).toBeTruthy()
-    expect(screen.getByText(/Window open/)).toBeTruthy()
+    expect(screen.getByText(/Reply window open until/)).toBeTruthy()
   })
 
   it('reacts from the message menu with a POST', async () => {

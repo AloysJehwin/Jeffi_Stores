@@ -67,9 +67,14 @@ export function BarSeries({
           </div>
         ))}
       </div>
+      {/* With labels skipped, each spills into the blank cells beside it. */}
       <div className="flex gap-1">
         {rows.map((r, i) => (
-          <div key={i} className="flex-1 text-center text-[9px] text-foreground-muted truncate">
+          <div
+            key={i}
+            title={every === 1 ? label(r) : undefined}
+            className={`min-w-0 flex-1 text-center text-[9px] text-foreground-muted ${every === 1 ? 'truncate' : 'whitespace-nowrap'}`}
+          >
             {i % every === 0 ? label(r) : ''}
           </div>
         ))}
@@ -110,7 +115,7 @@ export function Donut({ segments, size = 120 }: { segments: { label: string; val
           <div key={seg.label} className="flex items-center justify-between gap-2 text-xs">
             <span className="flex items-center gap-1.5 text-foreground font-medium min-w-0">
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: seg.color }} />
-              <span className="truncate">{seg.label}</span>
+              <span className="truncate" title={seg.label}>{seg.label}</span>
             </span>
             <span className="text-foreground-muted tabular-nums whitespace-nowrap">
               {seg.value.toLocaleString('en-IN')} ({Math.round((seg.value / total) * 100)}%){seg.sub ? ` · ${seg.sub}` : ''}
@@ -131,7 +136,7 @@ export function HBars({ rows, color = 'var(--chart-bar, rgba(132,204,22,0.6))', 
       {rows.map(r => (
         <div key={r.key}>
           <div className="flex items-center justify-between gap-2 text-xs mb-0.5">
-            <span className="font-medium text-foreground truncate min-w-0">{r.label}</span>
+            <span className="font-medium text-foreground truncate min-w-0" title={typeof r.label === 'string' ? r.label : undefined}>{r.label}</span>
             <span className="text-foreground-muted tabular-nums whitespace-nowrap">{r.right ?? r.value.toLocaleString('en-IN')}</span>
           </div>
           <div className="h-1.5 bg-surface-secondary rounded-full">

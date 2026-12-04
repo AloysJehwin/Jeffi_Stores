@@ -1,0 +1,26 @@
+import type { NodeSpec } from './types'
+
+export const INTEGRATION_NODES: Record<string, NodeSpec> = {
+  tool: {
+    label: 'Run a tool',
+    category: 'integration',
+    description: 'Runs any outreach tool (order lookup, review link, support ticket…) with the arguments you give.',
+    ports: ['ok', 'error'],
+    fields: [
+      { key: 'tool', label: 'Tool', kind: 'tool', required: true },
+      { key: 'args', label: 'Arguments', kind: 'args' },
+    ],
+  },
+  'http.request': {
+    label: 'HTTP request',
+    category: 'integration',
+    description: 'Calls an https URL (n8n, Zapier, your API) with the run as JSON; the JSON answer is kept as this node’s output.',
+    ports: ['ok', 'error'],
+    fields: [
+      { key: 'url', label: 'URL (https)', kind: 'text', required: true },
+      { key: 'method', label: 'Method', kind: 'select', default: 'POST', options: [{ value: 'POST', label: 'POST' }, { value: 'GET', label: 'GET' }] },
+      { key: 'headers', label: 'Headers', kind: 'args', help: 'Values may use {{secrets.NAME}}: WORKFLOW_SECRET_NAME in the platform secrets.' },
+      { key: 'body', label: 'Extra body fields', kind: 'args' },
+    ],
+  },
+}

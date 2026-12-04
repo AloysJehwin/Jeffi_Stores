@@ -8,9 +8,7 @@ export default function Loading() {
       title="Price Inflation"
       description="Bulk-increase MRP (ex-GST) by percentage. All derived prices (MRP incl. GST, selling price, wholesale) are recalculated from each product's discount % and GST rate."
     >
-      <div className="mb-6">
-        <LoadingTabBar tabs={['Overview', 'Apply and history']} />
-      </div>
+      <LoadingTabBar tabs={['Overview', 'Apply and history']} />
       <div className="space-y-4">
         <LoadingPeriodBar />
         <InflationOverviewSkeleton />

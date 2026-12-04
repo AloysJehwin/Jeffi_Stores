@@ -116,7 +116,7 @@ export default function RunPage({ runId }: { runId: string }) {
   }
 
   if (error) return <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
-  if (!d) return <div className="h-48 animate-pulse rounded-lg bg-surface-secondary" />
+  if (!d) return <div className="h-48 animate-pulse rounded-xl bg-surface-secondary" />
 
   const { run } = d
   const latestDiffers = d.workflow?.currentVersion != null && d.workflow.currentVersion !== d.workflow.version
@@ -130,7 +130,7 @@ export default function RunPage({ runId }: { runId: string }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-semibold text-foreground">
+            <h1 className="min-w-0 break-words text-2xl font-bold text-foreground">
               {d.workflow ? <Link href={`/workflows/${d.workflow.id}`} className="hover:underline">{d.workflow.name}</Link> : 'Run'}
               {subject && <span className="font-normal text-foreground-muted"> · {subject}</span>}
             </h1>
@@ -138,7 +138,7 @@ export default function RunPage({ runId }: { runId: string }) {
             {run.is_test && <Badge tone="amber">Test</Badge>}
           </div>
         </div>
-        <div className="relative flex items-center gap-1">
+        <div className="relative ml-auto flex items-center gap-1">
           <IconButton icon={RefreshCw} label="Refresh" onClick={load} />
           <IconButton icon={RotateCcw} label="Re-run" onClick={() => rerun({})} />
           <IconButton icon={ListRestart} label="Re-run from a node" onClick={() => setMenu(m => !m)} />

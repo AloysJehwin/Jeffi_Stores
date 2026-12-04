@@ -30,7 +30,7 @@ export default function CostBreakdown({ infra }: { infra: InfraDetail }) {
             <span className="border-t border-border-default pt-2 text-right font-semibold tabular-nums text-foreground-secondary">{inr(b.quote.awsInrMonth)}</span>
             <span className="border-t border-border-default pt-2 text-right font-semibold tabular-nums text-foreground">{inr(b.quote.inrMonth)}</span>
           </div>
-          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-lg bg-surface-secondary/60 p-3 text-sm">
+          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-lg bg-surface-secondary p-3 text-sm">
             <div className="min-w-0">
               <dt className="text-xs text-foreground-muted">Margin</dt>
               <dd className="tabular-nums text-green-600 dark:text-green-400">
@@ -68,7 +68,7 @@ export function ActualCost({ cost }: { cost: StoreCost }) {
         </p>
       ) : (
         <div className="space-y-3 min-w-0">
-          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-lg bg-surface-secondary/60 p-3 text-sm">
+          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-lg bg-surface-secondary p-3 text-sm">
             <div className="min-w-0">
               <dt className="text-xs text-foreground-muted">Month to date</dt>
               <dd className="font-semibold tabular-nums text-foreground">{inr(cost.actualMtd)}</dd>

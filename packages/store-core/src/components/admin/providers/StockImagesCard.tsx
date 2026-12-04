@@ -56,7 +56,7 @@ function Library({ lib, set, canWrite }: { lib: (typeof LIBS)[number]; set: bool
       </div>
       {!set && (
         <p className="text-xs text-foreground-muted">
-          Add it to the platform&apos;s secrets. Get a key at{' '}
+          Add it to the platform&apos;s secrets, then rebuild the AI gateway&apos;s secret and restart it. Get a key at{' '}
           <a className="underline" href={lib.getKey} target="_blank" rel="noreferrer">
             {lib.getKey.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')}
           </a>
@@ -81,7 +81,7 @@ export default function StockImagesCard({ canWrite }: { canWrite: boolean }) {
   }, [load])
 
   return (
-    <Panel id="providers-stock" title="Stock images" description="The photo libraries searched before AI generation, for every store. Their keys are read from the platform's secrets.">
+    <Panel id="providers-stock" title="Stock images" description="The photo libraries searched before AI generation, for every store. The AI gateway holds their keys, from the platform's secrets.">
       {error ? (
         <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
       ) : !keys ? (

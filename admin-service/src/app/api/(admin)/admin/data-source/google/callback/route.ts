@@ -15,6 +15,11 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams
   const rawState = params.get('state')
   const verified = rawState ? verifyAdminState(rawState) : null
+  // Google Workspace sign-ins (Drive page) share this registered redirect URI.
+  if (verified?.provider === 'google_workspace') {
+    const { workspaceCallback } = await import('@/lib/google-workspace/oauth')
+    return workspaceCallback(params, verified)
+  }
   const state = verified?.provider === 'google_sheets' ? verified : null
   // Google returns to the fixed platform OAuth host with no tenant in context; the verified state
   // says whose admin to go back to (a cancel included), the platform admin without one.

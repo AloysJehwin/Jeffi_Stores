@@ -7,6 +7,7 @@ import { computeBlurhash } from '@/lib/shared/s3'
 import { getStorageDriver } from '@/lib/vault/storage'
 import { sniffKind } from '@/lib/vault/files'
 import { bumpUsage, claimUsage, getCommittedLimits } from '@/lib/vault/files'
+import { googleUrlSql } from './google-url'
 import { classifyDriveUpload, DRIVE_MAX_FILE_BYTES, type DriveFile, type DriveKind } from './types'
 
 // Drive bytes: checked in memory (allow-list + magic-number sniff + size/quota), images re-encoded
@@ -39,6 +40,10 @@ export interface DriveFileRow {
   created_at: string
   deleted_at: string | null
   uploader_name?: string | null
+  /** The Google file this one was imported from or saved to (selected by the file queries). */
+  google_url?: string | null
+  /** Content that came from Google; never handed to AI. */
+  from_google?: boolean
 }
 
 const isText = (b: Buffer) => {
@@ -99,6 +104,7 @@ export function toDriveFile(r: DriveFileRow): DriveFile {
     createdAt: new Date(r.created_at).toISOString(),
     uploadedBy: r.uploader_name ?? null,
     ...fileUrls(r.id, !!r.thumbnail_key),
+    ...(r.google_url ? { google: { url: r.google_url } } : {}),
   }
 }
 
@@ -107,15 +113,15 @@ export interface StoreInput {
   name: string | null
   mime: string
   folderId: string | null
-  source: 'upload' | 'support' | 'whatsapp' | 'email' | 'agent' | 'gallery'
+  source: 'upload' | 'support' | 'whatsapp' | 'email' | 'agent' | 'gallery' | 'google_drive'
   adminId?: string | null
   userId?: string | null
   /** Tighter per-call cap (e.g. customer chat uploads). */
   maxBytes?: number
 }
 
-/** Check and store one file; returns its row. Throws DriveError with an HTTP status on rejection. */
-export async function storeFile(input: StoreInput): Promise<DriveFileRow> {
+/** Allow-list, sniff, size cap and image re-encode: what any stored content must pass. */
+async function prepare(input: { bytes: Buffer; name: string | null; mime: string; maxBytes?: number }) {
   const name = (input.name || `file-${Date.now()}`).replace(/[\\/\r\n\t\0]/g, '_').slice(0, 200)
   const cls = classifyDriveUpload(name, input.mime)
   if (!cls) throw new DriveError('This file type is not allowed', 415)
@@ -161,6 +167,15 @@ export async function storeFile(input: StoreInput): Promise<DriveFileRow> {
     }
   }
 
+  const stored = ext !== cls.ext ? finalName.replace(/\.[a-z0-9]+$/i, `.${ext}`) : finalName
+  return { name: stored, kind: cls.kind, ext, mime, bytes, width, height, blurhash, thumb }
+}
+
+const sha256 = (b: Buffer) => createHash('sha256').update(b).digest('hex')
+
+/** Check and store one file; returns its row. Throws DriveError with an HTTP status on rejection. */
+export async function storeFile(input: StoreInput): Promise<DriveFileRow> {
+  const { name, kind, ext, mime, bytes, width, height, blurhash, thumb } = await prepare(input)
   if (!(await claimUsage(bytes.length))) throw new DriveError('Storage quota exceeded', 413)
   const id = randomUUID()
   const prefix = await tenantPrefix()
@@ -179,16 +194,16 @@ export async function storeFile(input: StoreInput): Promise<DriveFileRow> {
       [
         id,
         input.folderId,
-        ext !== cls.ext ? finalName.replace(/\.[a-z0-9]+$/i, `.${ext}`) : finalName,
+        name,
         mime,
-        cls.kind,
+        kind,
         bytes.length,
         key,
         thumbKey,
         width,
         height,
         blurhash,
-        createHash('sha256').update(bytes).digest('hex'),
+        sha256(bytes),
         input.source,
         input.adminId ?? null,
         input.userId ?? null,
@@ -204,10 +219,46 @@ export async function storeFile(input: StoreInput): Promise<DriveFileRow> {
   }
 }
 
+/** New content for an existing file (Google sync); its id, name and shares stay. */
+export async function replaceFileContent(row: DriveFileRow, input: { bytes: Buffer; mime: string }): Promise<DriveFileRow> {
+  const { ext, mime, kind, bytes, width, height, blurhash, thumb } = await prepare({ ...input, name: row.name })
+  const delta = bytes.length - Number(row.size_bytes)
+  if (delta > 0) {
+    if (!(await claimUsage(delta))) throw new DriveError('Storage quota exceeded', 413)
+    await bumpUsage(0, -1) // same file, so the count does not grow
+  }
+  const prefix = await tenantPrefix()
+  const version = randomUUID().slice(0, 8)
+  const key = `${prefix}/${row.id}.${version}.${ext}`
+  const thumbKey = thumb ? `${prefix}/${row.id}.${version}.thumb.webp` : null
+  const driver = getStorageDriver()
+  let next: DriveFileRow | null
+  try {
+    await driver.put(key, bytes, mime)
+    if (thumb && thumbKey) await driver.put(thumbKey, thumb, 'image/webp')
+    next = await queryOne<DriveFileRow>(
+      `UPDATE drive_files SET mime_type = $2, kind = $3, size_bytes = $4, storage_key = $5, thumbnail_key = $6,
+              width = $7, height = $8, blurhash = $9, sha256 = $10, updated_at = now()
+        WHERE id = $1 RETURNING *`,
+      [row.id, mime, kind, bytes.length, key, thumbKey, width, height, blurhash, sha256(bytes)]
+    )
+    if (!next) throw new Error('drive update failed')
+  } catch (err) {
+    if (delta > 0) await bumpUsage(-delta, 0)
+    await driver.delete(key).catch(() => {})
+    if (thumbKey) await driver.delete(thumbKey).catch(() => {})
+    throw err
+  }
+  if (delta < 0) await bumpUsage(delta, 0)
+  await driver.delete(row.storage_key).catch(() => {})
+  if (row.thumbnail_key) await driver.delete(row.thumbnail_key).catch(() => {})
+  return next
+}
+
 export async function getFileRow(id: string, opts: { withDeleted?: boolean } = {}): Promise<DriveFileRow | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null
   return queryOne<DriveFileRow>(
-    `SELECT f.*, NULLIF(trim(concat_ws(' ', u.first_name, u.last_name)), '') AS uploader_name
+    `SELECT f.*, NULLIF(trim(concat_ws(' ', u.first_name, u.last_name)), '') AS uploader_name, ${googleUrlSql('f')}
        FROM drive_files f
        LEFT JOIN admins a ON a.id = f.uploaded_by_admin_id
        LEFT JOIN users u ON u.id = a.user_id

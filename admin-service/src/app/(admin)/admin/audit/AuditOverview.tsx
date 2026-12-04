@@ -72,8 +72,8 @@ export default function AuditOverview() {
               <ul className="space-y-1.5 text-sm">
                 {data.by_admin.map(r => (
                   <li key={r.admin_id ?? 'system'} className="flex justify-between gap-2">
-                    <span className="truncate">{r.name}</span>
-                    <span className="tabular-nums text-foreground-muted">
+                    <span className="truncate" title={r.name}>{r.name}</span>
+                    <span className="shrink-0 tabular-nums text-foreground-muted">
                       {count(r.actions)}
                       {r.risky ? ` (${count(r.risky)} risky)` : ''}
                     </span>
@@ -86,8 +86,8 @@ export default function AuditOverview() {
               <ul className="space-y-1.5 text-sm">
                 {data.by_action.map(r => (
                   <li key={r.action} className="flex justify-between gap-2">
-                    <span className="capitalize truncate">{r.action.replace(/_/g, ' ')}</span>
-                    <span className="tabular-nums text-foreground-muted">{count(r.actions)}</span>
+                    <span className="capitalize truncate" title={r.action.replace(/_/g, ' ')}>{r.action.replace(/_/g, ' ')}</span>
+                    <span className="shrink-0 tabular-nums text-foreground-muted">{count(r.actions)}</span>
                   </li>
                 ))}
                 {data.by_action.length === 0 && <li className="text-foreground-muted">No actions in this period.</li>}

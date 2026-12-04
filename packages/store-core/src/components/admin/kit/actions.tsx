@@ -3,10 +3,11 @@
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import type { LucideIcon } from 'lucide-react'
-import { Check, Copy, Loader2 } from 'lucide-react'
+import { Check, ChevronLeft, Copy, Loader2 } from 'lucide-react'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { phoneIcon } from './phone-icon'
+import { CurrentPageIcon } from './page-icon'
 
 type ConfirmSpec = { title?: string; message: string; confirmLabel?: string; cancelLabel?: string; variant?: 'default' | 'danger' }
 
@@ -105,12 +106,13 @@ export function DetailHeader({ title, subtitle, status, identifiers, media, back
     <header className="space-y-1.5">
       {back && (
         <Link href={back.href} className="relative hit-44 inline-flex items-center gap-1 text-xs text-foreground-muted hover:text-foreground transition-colors">
-          <span aria-hidden>&lsaquo;</span> {back.label}
+          <ChevronLeft aria-hidden className="w-3.5 h-3.5" />
+          {back.label}
         </Link>
       )}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          {media}
+          {media ?? <CurrentPageIcon />}
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="min-w-0 break-words text-2xl font-bold text-foreground">{title}</h1>

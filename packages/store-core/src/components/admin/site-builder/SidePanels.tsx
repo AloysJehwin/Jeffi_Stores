@@ -8,6 +8,8 @@ import { THEME_PACK_PREFIX, THEME_PALETTES, THEME_STYLES, themeIdOf, themeName, 
 import { useLibraryDrag, type NewItem } from './BlockList'
 import AdminThemeToggle from './AdminThemeToggle'
 import { PanelSkeleton, WorkCard } from './SiteBuilderLoading'
+import IconButton from '@/components/ui/IconButton'
+import { Trash2 } from 'lucide-react'
 
 const CATEGORY: Record<BlockCategory, string> = {
   structure: 'Layout',
@@ -93,7 +95,7 @@ export function BlockLibrary({
                 onClick={() => onAddSaved(block)}
                 className="flex-1 min-w-0 text-left rounded-lg border border-border-default px-3 py-2 hover:border-accent-500"
               >
-                <span className="block text-sm font-medium text-foreground truncate">{t.name}</span>
+                <span className="block text-sm font-medium text-foreground truncate" title={t.name}>{t.name}</span>
                 <span className="block text-xs text-foreground-muted">Saved custom block</span>
               </Entry>
               {onDeleteSaved && (
@@ -120,7 +122,7 @@ export function BlockLibrary({
                 className="w-full text-left rounded-lg border border-border-default px-3 py-2 hover:border-accent-500 disabled:opacity-50 disabled:hover:border-border-default"
               >
                 <span className="block text-sm font-medium text-foreground">{d.label}</span>
-                <span className="block text-xs text-foreground-muted line-clamp-2">{why ?? d.description}</span>
+                <span className="block text-xs text-foreground-muted line-clamp-2" title={why ?? d.description}>{why ?? d.description}</span>
               </Entry>
             )
           })}
@@ -295,8 +297,11 @@ export function TemplatePanel({
       {list.map(({ t, saved }) => (
         <div key={t.id} className="rounded-lg border border-border-default p-3 space-y-2">
           <div className="flex items-start justify-between gap-2">
-            <p className="text-sm font-medium text-foreground">{t.name}</p>
-            <span className="text-[10px] uppercase tracking-wide text-foreground-muted">{saved ? 'Yours' : 'Built in'}</span>
+            <p className="min-w-0 break-words text-sm font-medium text-foreground">{t.name}</p>
+            <span className="flex shrink-0 items-center gap-1">
+              <span className="text-[10px] uppercase tracking-wide text-foreground-muted">{saved ? 'Yours' : 'Built in'}</span>
+              {canWrite && saved && <IconButton icon={Trash2} label="Delete" variant="danger" size="sm" onClick={() => onDelete(t)} />}
+            </span>
           </div>
           {t.description && <p className="text-xs text-foreground-muted">{t.description}</p>}
           {canWrite && (
@@ -304,11 +309,6 @@ export function TemplatePanel({
               <button type="button" className="text-xs font-medium text-accent-600" onClick={() => onApply(t)}>
                 Use on this layout
               </button>
-              {saved && (
-                <button type="button" className="text-xs text-red-600" onClick={() => onDelete(t)}>
-                  Delete
-                </button>
-              )}
             </div>
           )}
         </div>

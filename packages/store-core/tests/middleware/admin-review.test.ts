@@ -49,7 +49,7 @@ describe('middleware with a review session', () => {
   })
 
   it('leaves an ordinary session alone', async () => {
-    mockVerifyToken.mockResolvedValue({ ...session, role: 'super_admin' })
+    mockVerifyToken.mockResolvedValue({ ...session, role: 'super_admin', scopes: ['dashboard:read'] })
     const res = await middleware(request('/dashboard'))
     expect(res.status).not.toBe(307)
     expect(res.status).not.toBe(403)

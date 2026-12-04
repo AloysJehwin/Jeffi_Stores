@@ -80,9 +80,9 @@ const LISTING_COLS: DataCol<Row>[] = [
       </span>
     ),
   },
-  { key: 'title', label: 'Title', sortParam: 'title', render: r => <span className="block max-w-md truncate">{r.title || '-'}</span> },
+  { key: 'title', label: 'Title', sortParam: 'title', render: r => <span className="block max-w-md truncate" title={r.title || undefined}>{r.title || '-'}</span> },
   { key: 'status', label: 'Status', sortParam: 'status', render: r => <StatusBadge status={(r.status || 'unknown').toLowerCase()} map={LISTING_STATUS} /> },
-  { key: 'issue', label: 'Top issue', sortParam: 'issue', render: r => <span className="block max-w-xs truncate text-xs text-foreground-secondary">{r.issues?.[0]?.message || (r.status === 'approved' ? '-' : '')}</span> },
+  { key: 'issue', label: 'Top issue', sortParam: 'issue', render: r => <span className="block max-w-xs truncate text-xs text-foreground-secondary" title={r.issues?.[0]?.message}>{r.issues?.[0]?.message || (r.status === 'approved' ? '-' : '')}</span> },
 ]
 
 export default function AmazonMerchantPanel() {
@@ -202,7 +202,7 @@ export default function AmazonMerchantPanel() {
   return (
     <div className="space-y-4">
     <section className="rounded-xl border border-border-default bg-surface-elevated">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-default px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-default px-4 py-3 sm:px-5">
         <div className="flex items-center gap-2">
           {summary?.last_refreshed_at ? (
             <span className="text-xs text-foreground-muted">
@@ -232,7 +232,7 @@ export default function AmazonMerchantPanel() {
         </div>
       </div>
 
-      <div className="p-4 space-y-4">
+      <div className="p-4 sm:p-5 space-y-4">
         {syncRunning && !syncing ? (
           <p className="text-xs text-foreground-muted">A sync is running. This updates when it finishes.</p>
         ) : null}
@@ -278,13 +278,13 @@ export default function AmazonMerchantPanel() {
           mobileCard={r => (
             <div className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1 font-mono text-xs text-foreground truncate">
-                  {r.sku}
+                <span className="inline-flex min-w-0 items-center gap-1 font-mono text-xs text-foreground">
+                  <span className="truncate" title={r.sku}>{r.sku}</span>
                   {r.sku && <CopySku sku={r.sku} />}
                 </span>
                 <StatusBadge status={(r.status || 'unknown').toLowerCase()} map={LISTING_STATUS} />
               </div>
-              <p className="text-sm text-foreground truncate">{r.title || '-'}</p>
+              <p className="text-sm text-foreground truncate" title={r.title || undefined}>{r.title || '-'}</p>
               {r.issues?.[0]?.message && <p className="text-xs text-foreground-muted">{r.issues[0].message}</p>}
             </div>
           )}

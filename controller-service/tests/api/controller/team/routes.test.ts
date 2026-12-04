@@ -16,6 +16,7 @@ vi.mock('@controller/lib/team-access/members', () => ({
   reactivateMember: vi.fn(async () => ({ id: 'm1', status: 'active' })),
   updateMember: vi.fn(async () => ({ id: 'm1', role: 'viewer' })),
   setMemberScopes: vi.fn(async () => ({ id: 'm1', scopes: null })),
+  setMemberGithubLogin: vi.fn(async () => ({ id: 'm1', github_login: 'octo' })),
   removeMember: vi.fn(async () => ({ member: { id: 'm1' }, sessions: 2, grants: 1 })),
   reissueCertificate: vi.fn(async () => ({ serial: 'ab1', expires_at: '2027-01-01T00:00:00.000Z', portal_url: 'https://certificate.jeffi.test' })),
   revokeCertificate: vi.fn(async () => ({ ok: true })),
@@ -185,5 +186,12 @@ describe('roles API', () => {
     expect(await res.json()).toEqual({ error: 'Only an administrator can edit roles.' })
     h.session = null
     expect((await roles.GET(req('/roles'))).status).toBe(401)
+  })
+})
+
+describe('team members API: GitHub username', () => {
+  it('PATCH { githubLogin } sets it, with team:write', async () => {
+    expect(await (await member.PATCH(req('/members/m1', 'PATCH', { githubLogin: 'octo' }), id)).json()).toEqual({ member: { id: 'm1', github_login: 'octo' } })
+    expect(h.scope).toBe('team:write')
   })
 })

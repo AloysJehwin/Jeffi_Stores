@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { Eye } from 'lucide-react'
+import IconButton from '@/components/ui/IconButton'
 import { api, btnGhost, when } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -107,7 +109,7 @@ export default function AgentJobsClient({
           {data && !rows.length && <p className="text-sm text-foreground-muted py-6 text-center">No jobs match.</p>}
           {data && !!rows.length && (
             <>
-              <div className="overflow-x-auto rounded-lg border border-border-default">
+              <div className="overflow-x-auto rounded-xl border border-border-default">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-left text-xs text-foreground-muted border-b border-border-default">
@@ -133,9 +135,7 @@ export default function AgentJobsClient({
                         <td className="px-3 py-2 text-xs">{SOURCE_LABEL[j.source] ?? j.source}</td>
                         <td className="px-3 py-2 whitespace-nowrap text-xs">{when(j.ended_at ?? j.due_at)}</td>
                         <td className="px-3 py-2 text-right">
-                          <button type="button" className={btnGhost} aria-label={`Open job for ${j.contact.name || j.contact.phone_last4}`} onClick={() => setOpenJob(j.id)}>
-                            Open
-                          </button>
+                          <IconButton icon={Eye} size="sm" label={`Open job for ${j.contact.name || j.contact.phone_last4}`} onClick={() => setOpenJob(j.id)} />
                         </td>
                       </tr>
                     ))}

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { MessageCircle } from 'lucide-react'
 import { OpsApiProvider, WHATSAPP_API } from '@/components/admin/support/ops-api'
 import type { InboxSettings, WhatsAppConnection } from '@/lib/support/inbox-types'
-import type { SupportSession } from '@/lib/support/types'
+import { withLiveWindow, type SupportSession } from '@/lib/support/types'
 import { waApi } from './api'
 import BusinessHeader from './BusinessHeader'
 import ChatList from './ChatList'
@@ -84,6 +84,7 @@ function Shell() {
   // Keep the open chat's header current (assignment, labels, timers…) from live session events.
   useWaEvents(e => {
     if (e.kind === 'session' && e.sessionId === chat?.id) setChat(c => (c ? { ...c, ...e.session } : c))
+    if (e.kind === 'message' && e.sessionId === chat?.id) setChat(c => c && withLiveWindow(c, e.message))
   })
 
   return (

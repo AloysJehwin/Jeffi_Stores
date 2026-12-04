@@ -59,6 +59,7 @@ export default function TrafficTabLoading({ tab }: { tab: TrafficTab }) {
             <Share title="Views by page type" />
             <Bars title="Session depth (pages per session)" />
           </div>
+          <LoadingChart title="Page views by weekday and hour (IST)" height="h-44" />
         </div>
       )
     case 'funnel':
@@ -76,6 +77,7 @@ export default function TrafficTabLoading({ tab }: { tab: TrafficTab }) {
             <Table title="By device" columns={BREAKDOWN('Device')} rows={3} />
             <Table title="By channel" columns={BREAKDOWN('Channel')} rows={3} />
           </div>
+          <Table title="Abandoned carts" columns={['Customer', 'Items', 'Value', 'Last added']} />
         </div>
       )
     case 'products':
@@ -88,6 +90,7 @@ export default function TrafficTabLoading({ tab }: { tab: TrafficTab }) {
             <Bars title="Most wishlisted" />
             <Bars title="Back-in-stock requests waiting" />
           </div>
+          <Table title="All products" columns={['Product', 'Views', 'Viewers', 'Cart adds', 'Orders', 'Units', 'Revenue', 'View to cart', 'Cart to order', 'View to order']} />
         </div>
       )
     case 'search':
@@ -125,6 +128,7 @@ export default function TrafficTabLoading({ tab }: { tab: TrafficTab }) {
             <Bars title="Where they came from" />
           </div>
           <Table title="Active sessions" columns={['Current page', 'Source', 'Device', 'Pages', 'Last seen']} />
+          <Table title="Orders in the last hour" columns={['Order', 'Total', 'Status', 'Source', 'Placed']} />
         </div>
       )
     default:

@@ -27,6 +27,9 @@ export interface AdminOAuthState {
   // Flipkart connect: the seller location and mode picked before consent.
   locationId?: string
   mode?: 'live' | 'sandbox'
+  // Google Workspace: the feature asked for, and the admin who started it (only they may finish).
+  feature?: 'base' | 'drive' | 'docs'
+  adminId?: string
   // Issued-at (unix seconds); stamped by signAdminState and checked by verifyAdminState.
   iat?: number
 }

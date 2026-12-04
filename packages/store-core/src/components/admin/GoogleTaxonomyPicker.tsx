@@ -149,12 +149,12 @@ export default function GoogleTaxonomyPicker({
       )}
 
       {valid === false && !open && (
-        <p className="mt-1 flex items-center gap-1 text-xs text-amber-700">
-          <AlertTriangle className="h-3.5 w-3.5" />
+        <p className="mt-1 flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
           Not an official Google category — it will be re-matched automatically when you save.
         </p>
       )}
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+      {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
     </div>
   )
 }

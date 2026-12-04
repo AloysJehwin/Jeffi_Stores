@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Power, Plus, Settings, Trash2 } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
+import { badgeCls } from '@/components/admin/kit/tones'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
@@ -79,16 +80,14 @@ export default function ScenariosMobileList({ scenarios, busy, onToggle, onRemov
           <MobileListCard key={s.kind} ariaLabel={`Open ${s.name}`} onTap={() => setSelected(s)}>
             <div className="min-w-0 space-y-2">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-sm font-semibold text-foreground truncate">{s.name}</span>
+                <span className="min-w-0 text-sm font-semibold text-foreground truncate" title={s.name}>{s.name}</span>
                 <span
-                  className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${s.type === 'custom' ? 'bg-purple-500/10 text-purple-700 dark:text-purple-400' : 'bg-blue-500/10 text-blue-700 dark:text-blue-400'}`}
+                  className={s.type === 'custom' ? 'inline-block rounded px-1.5 py-0.5 text-[11px] font-medium bg-purple-500/10 text-purple-700 dark:text-purple-400' : badgeCls('blue')}
                 >
                   {s.type === 'custom' ? 'Custom' : 'Built-in'}
                 </span>
                 {s.type === 'custom' && (
-                  <span
-                    className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${s.enabled ? 'bg-green-500/10 text-green-700 dark:text-green-400' : 'bg-surface-secondary text-foreground-muted '}`}
-                  >
+                  <span className={badgeCls(s.enabled ? 'green' : 'muted')}>
                     {s.enabled ? 'Active' : 'Paused'}
                   </span>
                 )}
@@ -96,7 +95,7 @@ export default function ScenariosMobileList({ scenarios, busy, onToggle, onRemov
               <p className="text-xs text-foreground-muted">
                 {s.stats.campaigns_count} campaign{s.stats.campaigns_count === 1 ? '' : 's'}
               </p>
-              {s.description && <p className="text-xs text-foreground-muted line-clamp-1">{s.description}</p>}
+              {s.description && <p className="text-xs text-foreground-muted line-clamp-1" title={s.description}>{s.description}</p>}
             </div>
           </MobileListCard>
         ))}
@@ -120,10 +119,10 @@ export default function ScenariosMobileList({ scenarios, busy, onToggle, onRemov
         {selected && (
           <div className="px-5 py-4 space-y-3">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-2 py-0.5 text-[10px] font-mono rounded bg-surface-secondary text-foreground">
+              <span className="px-1.5 py-0.5 text-[11px] font-mono rounded bg-surface-secondary text-foreground [overflow-wrap:anywhere]">
                 {selected.kind}
               </span>
-              <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-secondary-100 text-secondary-700 dark:bg-secondary-900/40 dark:text-secondary-300">
+              <span className="inline-block rounded px-1.5 py-0.5 text-[11px] font-medium bg-secondary-100 text-secondary-700 dark:bg-secondary-900/40 dark:text-secondary-300">
                 {selected.stats.campaigns_count} campaign{selected.stats.campaigns_count === 1 ? '' : 's'}
               </span>
             </div>

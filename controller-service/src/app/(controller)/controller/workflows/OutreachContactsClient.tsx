@@ -65,7 +65,7 @@ export default function OutreachContactsClient() {
             role="radio"
             aria-checked={kind === k.value}
             onClick={() => setKind(k.value)}
-            className={`rounded-lg border px-3 py-1.5 text-sm ${kind === k.value ? 'border-accent-500 bg-surface-secondary text-foreground' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
+            className={`h-control rounded-lg border px-3 text-sm ${kind === k.value ? 'border-accent-500 bg-surface-secondary text-foreground' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
           >
             {k.label}
           </button>
@@ -84,10 +84,10 @@ export default function OutreachContactsClient() {
             {data.rows.map(c => (
               <Link key={c.id} href={`${BASE}/contacts/${c.id}`} className="block rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-foreground truncate">{c.business_name}</span>
+                  <span className="font-medium text-foreground truncate" title={c.business_name ?? undefined}>{c.business_name}</span>
                   <StatusChip status={c.status} />
                 </div>
-                <div className="text-xs text-foreground-muted truncate">
+                <div className="text-xs text-foreground-muted truncate" title={c.city || undefined}>
                   {maskPhone(c.phone)} · {c.city || '-'} · {(c.language && LANGUAGE_LABEL[c.language]) || '-'}
                 </div>
                 <div className="text-xs text-foreground-muted">

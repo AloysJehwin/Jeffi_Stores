@@ -174,7 +174,7 @@ export default function KybSection({
   return (
     <section className="rounded-xl border border-border-default p-4 sm:p-5 bg-surface-elevated min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
-        <h2 className="font-semibold text-foreground">Business verification (KYB)</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">Business verification (KYB)</h2>
         <KybRecheckButton tenantId={tenantId} checking={checking} />
       </div>
       <p className="text-xs text-foreground-muted mb-4">

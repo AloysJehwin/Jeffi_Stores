@@ -9,6 +9,7 @@ vi.mock('@/lib/auth/admin-auth', () => ({ getAdminSession: (...a: any[]) => getA
 vi.mock('@/lib/tenancy/get-host', () => ({ getHost: async () => 'controller.test' }))
 vi.mock('@/components/admin/security/StepUpGuard', () => ({ default: (p: any) => <i data-testid="step-up" data-endpoint={p.endpoint} /> }))
 vi.mock('@controller/components/controller/logout-action', () => ({ controllerLogoutAction: vi.fn() }))
+vi.mock('@controller/lib/team-access/github-notice', () => ({ githubNotice: async () => null }))
 vi.mock('@controller/components/controller/ControllerShell', () => ({
   default: (p: any) => (
     <div

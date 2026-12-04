@@ -88,7 +88,7 @@ export default function CustomersOverview() {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
             <div className="bg-surface-elevated border border-border-default rounded-xl p-4">
-              <div className="flex items-center justify-between mb-3">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Top states</h3>
                 <Link href={ap('/admin/crm')} className="text-xs text-accent-500 hover:underline">
                   Cohorts, lifetime value and health in CRM
@@ -98,7 +98,7 @@ export default function CustomersOverview() {
                 <ul className="divide-y divide-border-default text-sm">
                   {data.top_states.map(s => (
                     <li key={s.state} className="flex items-center justify-between gap-3 py-1.5">
-                      <span className="text-foreground truncate">{s.state}</span>
+                      <span className="min-w-0 truncate text-foreground" title={s.state}>{s.state}</span>
                       <span className="text-foreground-muted tabular-nums whitespace-nowrap">
                         {count(s.orders)} orders · {money(s.revenue)}
                       </span>

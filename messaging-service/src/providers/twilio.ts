@@ -8,22 +8,18 @@ const API_KEY_SECRET = process.env.TWILIO_API_KEY_SECRET
 const SMS_FROM = process.env.TWILIO_FROM_NUMBER || ''
 const WA_FROM = process.env.TWILIO_WHATSAPP_FROM || ''
 
-// A store's own Twilio account (tenant_messaging_senders) builds a per-call client; the platform env otherwise.
-// A row without an account (the flagship's numbers, bought in the platform's account) uses the env credentials.
-function client(ov?: SenderOverride) {
-  const c = ov?.config?.account_sid ? ov.config : undefined
-  const sid = c ? c.account_sid : ACCOUNT_SID
-  if (!sid) return null
-  const [keySid, keySecret, token] = c ? [c.api_key_sid, c.api_key_secret, c.auth_token] : [API_KEY_SID, API_KEY_SECRET, AUTH_TOKEN]
-  if (keySid && keySecret) return twilio(keySid, keySecret, { accountSid: sid })
-  if (token) return twilio(sid, token)
+// Always the platform's Twilio account (env); a store's sender row only picks the number it sends from.
+function client() {
+  if (!ACCOUNT_SID) return null
+  if (API_KEY_SID && API_KEY_SECRET) return twilio(API_KEY_SID, API_KEY_SECRET, { accountSid: ACCOUNT_SID })
+  if (AUTH_TOKEN) return twilio(ACCOUNT_SID, AUTH_TOKEN)
   return null
 }
 export const twilioConfigured = () => client() !== null
 
-/** Whether a status callback carries Twilio's signature for the URL we registered (a store's own account signs with its token). */
-export function twilioSignatureValid(signature: string, messageId: string, params: Record<string, string>, authToken = process.env.TWILIO_AUTH_TOKEN): boolean {
-  const token = authToken
+/** Whether a status callback carries Twilio's signature for the URL we registered. */
+export function twilioSignatureValid(signature: string, messageId: string, params: Record<string, string>): boolean {
+  const token = process.env.TWILIO_AUTH_TOKEN
   const url = statusCallbackUrl(messageId)
   return !!(token && url && signature && twilio.validateRequest(token, signature, url, params))
 }
@@ -44,9 +40,9 @@ export function statusCallbackUrl(messageId: string) {
   return `${base.replace(/\/$/, '')}/webhooks/twilio/status?m=${messageId}`
 }
 
-/** `ov`: the store's own sender + credentials; a messaging service SID picks the sender from its pool. */
+/** `ov`: the store's own sender; a messaging service SID picks the sender from its pool. */
 export async function sendSms(o: { to: string; body: string; messageId: string }, ov?: SenderOverride): Promise<string> {
-  const c = client(ov)
+  const c = client()
   const from = ov ? ov.sender : SMS_FROM
   const mss = ov?.config.messaging_service_sid
   if (!c || (!from && !mss)) throw new Error('Twilio SMS not configured')
@@ -61,7 +57,7 @@ export async function sendWhatsApp(o: {
   variables?: Record<string, string>
   messageId: string
 }, ov?: SenderOverride): Promise<string> {
-  const c = client(ov)
+  const c = client()
   const from = ov ? ov.sender : WA_FROM
   if (!c || !from) throw new Error('Twilio WhatsApp not configured')
   const base = { from: `whatsapp:${from}`, to: `whatsapp:${normalizePhone(o.to)}`, statusCallback: statusCallbackUrl(o.messageId) }
@@ -81,8 +77,8 @@ export function priceUsd(raw: string | undefined): number | null {
 /** No public callback URL (local dev) → delivery outcomes have to be polled. */
 export const callbacksEnabled = () => statusCallbackUrl('x') !== undefined
 
-export async function fetchStatus(sid: string, ov?: SenderOverride): Promise<{ status: string; code?: string; message?: string }> {
-  const c = client(ov)
+export async function fetchStatus(sid: string): Promise<{ status: string; code?: string; message?: string }> {
+  const c = client()
   if (!c) throw new Error('Twilio not configured')
   const m = await c.messages(sid).fetch()
   return { status: m.status, code: m.errorCode ? String(m.errorCode) : undefined, message: m.errorMessage ?? undefined }

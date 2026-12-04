@@ -37,7 +37,7 @@ function CustomerPopover({ order }: { order: any }) {
         {email && (
           <div className="flex items-center gap-2 text-xs text-foreground-secondary">
             <Mail className="h-3.5 w-3.5 shrink-0" />
-            <a href={`mailto:${email}`} className="truncate hover:text-accent-500">
+            <a href={`mailto:${email}`} title={email} className="truncate hover:text-accent-500">
               {email}
             </a>
           </div>
@@ -89,7 +89,7 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
               <p className="font-mono text-sm font-semibold text-foreground">#{o.order_number || o.id.slice(0, 8)}</p>
               <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
                 <span className="text-foreground-muted">Customer</span>
-                <span className="truncate font-medium text-foreground">{customerName(o)}</span>
+                <span className="truncate font-medium text-foreground" title={customerName(o)}>{customerName(o)}</span>
                 <span className="text-foreground-muted">Date</span>
                 <span className="text-foreground">{new Date(o.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
                 <span className="text-foreground-muted">Total</span>
@@ -121,7 +121,7 @@ export default function OrdersTable({ orders, total, page, pageSize, backUrl, pa
       render: o => (
         <div className="min-w-0">
           <CustomerPopover order={o} />
-          <div className="mt-0.5 max-w-[220px] truncate text-xs text-foreground-muted">{o.users?.email || o.billing_email}</div>
+          <div className="mt-0.5 max-w-[220px] truncate text-xs text-foreground-muted" title={o.users?.email || o.billing_email || undefined}>{o.users?.email || o.billing_email}</div>
         </div>
       ),
     },

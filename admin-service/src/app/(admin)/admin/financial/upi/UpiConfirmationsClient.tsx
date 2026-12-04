@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Check, X } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
+import MobileCard from '@/components/admin/MobileCard'
 import { ActionButton, CopyValue, DataTable, Section, StatusBadge, fetchJson, useActionToast, usePagedList, type DataCol, type StatusMap } from '@/components/admin/kit'
 import { ap } from '@/lib/shared/admin-path'
 
@@ -208,6 +209,37 @@ export default function UpiConfirmationsClient() {
     },
   ]
 
+  // Phones get a card per payment, built from the same cells so Approve / Reject keep their confirmations.
+  const cell = (key: string, r: Row) => cols.find(c => c.key === key)!.render(r)
+  const card = (r: Row) => (
+    <MobileCard>
+      <div className="space-y-2 text-sm">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 break-words">
+            {cell('order', r)}
+            <div className="text-xs">{cell('when', r)}</div>
+          </div>
+          <span className="shrink-0 whitespace-nowrap">{cell('amount', r)}</span>
+        </div>
+        <div className="min-w-0 [overflow-wrap:anywhere]">{cell('customer', r)}</div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <span className="text-xs text-foreground-muted">UTR</span>
+            {cell('utr', r)}
+          </span>
+          {cell('status', r)}
+        </div>
+        {suggestionsOf(r).length > 0 && (
+          <div className="rounded-lg bg-surface-secondary p-2 [overflow-wrap:anywhere]">
+            <p className="mb-1 text-xs font-medium text-foreground-muted">Unverified bank email</p>
+            {cell('suggestion', r)}
+          </div>
+        )}
+        {r.status === 'awaiting_confirmation' && <div className="pt-1 [&_button]:h-11 [&_button]:flex-1">{cell('actions', r)}</div>}
+      </div>
+    </MobileCard>
+  )
+
   return (
     <Section title="Payments">
       <div className="mb-4 w-full max-w-[14rem]">
@@ -216,6 +248,7 @@ export default function UpiConfirmationsClient() {
       <DataTable<Row>
         bare
         rows={list.rows}
+        mobileCard={card}
         cols={list.rows.some(r => suggestionsOf(r).length) ? cols : cols.filter(c => c.key !== 'suggestion')}
         rowKey={r => r.id}
         pager={list.pager}

@@ -154,23 +154,23 @@ export default async function CategoryViewPage({
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
-                      <th className={`${th} pl-5`}>Name</th>
+                      <th className={`${th} pl-4 sm:pl-5`}>Name</th>
                       <th className={th}>Slug</th>
-                      <th className={th}>Order</th>
-                      <th className={`${th} pr-5`}>Status</th>
+                      <th className={`${th} text-right`}>Order</th>
+                      <th className={`${th} pr-4 sm:pr-5`}>Status</th>
                     </tr>
                   </thead>
                   <tbody>
                     {subcategories.map(s => (
                       <tr key={s.id} className="border-b border-border-default/60 last:border-0 hover:bg-surface-secondary/40">
-                        <td className="px-5 py-2.5">
+                        <td className="py-2.5 pl-4 pr-3 sm:pl-5">
                           <Link href={ap(`/admin/categories/${s.id}`, host)} className="font-medium text-accent-500 hover:underline">
                             {s.name}
                           </Link>
                         </td>
                         <td className="px-3 py-2.5 font-mono text-xs text-foreground-muted">{s.slug}</td>
-                        <td className="px-3 py-2.5 text-foreground-muted tabular-nums">{s.display_order}</td>
-                        <td className="px-5 py-2.5">{statusChip(s.is_active)}</td>
+                        <td className="px-3 py-2.5 text-right text-foreground-muted tabular-nums">{s.display_order}</td>
+                        <td className="py-2.5 pl-3 pr-4 sm:pr-5">{statusChip(s.is_active)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -191,16 +191,16 @@ export default async function CategoryViewPage({
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
-                      <th className={`${th} pl-5`}>Product</th>
+                      <th className={`${th} pl-4 sm:pl-5`}>Product</th>
                       <th className={th}>SKU</th>
                       <th className={`${th} text-right`}>Price</th>
-                      <th className={`${th} pr-5`}>Status</th>
+                      <th className={`${th} pr-4 sm:pr-5`}>Status</th>
                     </tr>
                   </thead>
                   <tbody>
                     {products.map(p => (
                       <tr key={p.id} className="border-b border-border-default/60 last:border-0 hover:bg-surface-secondary/40">
-                        <td className="px-5 py-2.5">
+                        <td className="py-2.5 pl-4 pr-3 sm:pl-5">
                           <ProductLink productId={p.id} className="font-medium text-accent-500 hover:underline">
                             {p.name}
                           </ProductLink>
@@ -212,7 +212,7 @@ export default async function CategoryViewPage({
                           </span>
                         </td>
                         <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-foreground">₹{Number(p.base_price).toLocaleString('en-IN')}</td>
-                        <td className="px-5 py-2.5">{statusChip(p.is_active)}</td>
+                        <td className="py-2.5 pl-3 pr-4 sm:pr-5">{statusChip(p.is_active)}</td>
                       </tr>
                     ))}
                   </tbody>

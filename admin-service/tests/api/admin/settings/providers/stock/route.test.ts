@@ -22,7 +22,7 @@ describe('/api/admin/settings/providers/stock', () => {
     vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a', email: 'ops@x', role: 'super_admin', scopes: [] } as any)
     vi.mocked(isPlatformAdmin).mockReturnValue(true)
     resolveTenantId.mockResolvedValue(null)
-    keys.stockKeyStatus.mockReturnValue({ pexels: true, pixabay: false })
+    keys.stockKeyStatus.mockResolvedValue({ keys: { pexels: true, pixabay: false } })
     keys.testStockKey.mockResolvedValue({ ok: true, message: 'Pexels accepted the key.' })
   })
 
@@ -30,6 +30,13 @@ describe('/api/admin/settings/providers/stock', () => {
     const res = await GET(new NextRequest(url))
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ keys: { pexels: true, pixabay: false } })
+  })
+
+  it('answers 502 when the gateway cannot say', async () => {
+    keys.stockKeyStatus.mockResolvedValue({ error: 'The AI gateway did not answer.' })
+    const res = await GET(new NextRequest(url))
+    expect(res.status).toBe(502)
+    expect(await res.json()).toEqual({ error: 'The AI gateway did not answer.' })
   })
 
   it('is refused on a store, for anyone but the platform owner, and off the controller', async () => {

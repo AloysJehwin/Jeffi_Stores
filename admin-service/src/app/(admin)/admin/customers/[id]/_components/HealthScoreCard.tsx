@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
+import { badgeCls, type Tone } from '@/components/admin/kit/tones'
 
 interface HealthBreakdown {
   score: number
@@ -16,13 +17,10 @@ interface HealthBreakdown {
   last_computed_at: string
 }
 
-const RISK_LABEL: Record<string, { label: string; color: string }> = {
-  healthy: { label: 'Healthy', color: 'bg-green-500/10 text-green-700 dark:text-green-400' },
-  rising_concern: {
-    label: 'Rising concern',
-    color: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
-  },
-  high: { label: 'High risk', color: 'bg-red-500/10 text-red-700 dark:text-red-400' },
+const RISK_LABEL: Record<string, { label: string; tone: Tone }> = {
+  healthy: { label: 'Healthy', tone: 'green' },
+  rising_concern: { label: 'Rising concern', tone: 'amber' },
+  high: { label: 'High risk', tone: 'red' },
 }
 
 function scoreColor(score: number) {
@@ -146,9 +144,7 @@ export default function HealthScoreCard({
           </div>
         </div>
         <div className="flex-1 min-w-0">
-          <span className={`inline-block px-2 py-0.5 text-xs font-semibold rounded-full ${risk.color}`}>
-            {risk.label}
-          </span>
+          <span className={badgeCls(risk.tone)}>{risk.label}</span>
           <p className={`mt-2 text-xs ${arrowColor}`}>
             <span className="font-bold">{arrow}</span> {health.trend_delta_30d > 0 ? '+' : ''}
             {health.trend_delta_30d} (30d)

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PixabayProvider, parsePixabay } from '../src/providers/pixabay'
 import { PexelsProvider, parsePexels } from '../src/providers/pexels'
-import { handleStockSearch, parseStockProviders, parseStockRequest, stockCacheKey, STOCK_CACHE_TTL_SEC, type StockDeps } from '../src/stock'
+import { handleStockSearch, handleStockTest, parseStockProviders, parseStockRequest, stockCacheKey, STOCK_CACHE_TTL_SEC, type StockDeps } from '../src/stock'
 import { ValidationError } from '../src/media'
 import type { StockImage, StockProvider, StockQuery } from '../src/providers/types'
 
@@ -188,3 +188,23 @@ describe('stock cache', () => {
     expect(stockCacheKey('pexels', 'tea', 'square')).toMatch(/^ai:stock:pexels:[0-9a-f]{64}$/)
   })
 })
+
+describe('stock key test', () => {
+  const run = (key: string) => handleStockTest({ provider: 'pexels' }, { providers: { pexels: new PexelsProvider(key) }, order: ['pexels'] })
+
+  it('searches once with the key and reports the library status when refused', async () => {
+    const calls = mockFetch(() => ({ photos: [] }))
+    expect(await run('test-fake-key')).toEqual({ ok: true, configured: true })
+    expect(calls).toHaveLength(1)
+    mockFetch(() => new Response('nope', { status: 401 }))
+    expect(await run('test-fake-key')).toEqual({ ok: false, configured: true, status: 401 })
+  })
+
+  it('sends nothing without a key and refuses an unknown library', async () => {
+    const calls = mockFetch(() => ({}))
+    expect(await run('')).toEqual({ ok: false, configured: false })
+    expect(calls).toHaveLength(0)
+    await expect(handleStockTest({ provider: 'unsplash' }, { providers: {}, order: [] })).rejects.toThrow(ValidationError)
+  })
+})
+

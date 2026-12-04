@@ -13,7 +13,7 @@ const DOT: Record<AttentionSeverity, string> = {
 
 export default function AttentionQueueCard({ items }: { items: AttentionItem[] }) {
   return (
-    <CollapsibleSection title="Needs Attention" count={items.length}>
+    <CollapsibleSection title="Needs Attention" count={items.length} className="bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
       {items.length === 0 ? (
         <p className="text-sm text-foreground-muted">Nothing needs attention right now.</p>
       ) : (
@@ -26,10 +26,10 @@ export default function AttentionQueueCard({ items }: { items: AttentionItem[] }
             >
               <span className={`w-2 h-2 rounded-full shrink-0 ${DOT[it.severity]}`} />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-foreground truncate group-hover:text-accent-600 transition-colors">
+                <p className="text-sm font-medium text-foreground truncate group-hover:text-accent-600 transition-colors" title={it.label}>
                   {it.label}
                 </p>
-                <p className="text-[11px] text-foreground-muted truncate mt-0.5">{it.sub}</p>
+                <p className="text-[11px] text-foreground-muted truncate mt-0.5" title={it.sub}>{it.sub}</p>
               </div>
             </Link>
           ))}

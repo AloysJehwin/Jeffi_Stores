@@ -9,8 +9,10 @@ import { resolveAgent } from './nodes/agent-pick'
 import { getWorkflowTemplate, EMPTY_GRAPH } from './templates'
 import { validateGraph } from './validate'
 import {
+  NODE_ON_ERROR,
   WORKFLOW_AUDIENCES,
   type GraphValidation,
+  type NodeOnError,
   type NodeSettings,
   type WorkflowActor,
   type WorkflowAudience,
@@ -35,13 +37,25 @@ export class WorkflowError extends Error {
   }
 }
 
+/** A draft write lost to someone else's: carries who saved and when (the editor offers reload or keep mine). */
+export class DraftConflict extends WorkflowError {
+  constructor(public conflict: { rev: number; saved_by: string | null; saved_at: string }) {
+    super('Someone else saved this draft while you were editing', 409)
+    this.name = 'DraftConflict'
+  }
+}
+
 const MAX_NODES = 200
 const MAX_EDGES = 400
 const iso = (v: unknown): string => (v instanceof Date ? v.toISOString() : String(v))
 const isoOrNull = (v: unknown): string | null => (v == null ? null : iso(v))
-const COLS = `id, tenant_id, scope, slug, name, description, audience, status, draft_graph, current_version_id, webhook_token_hash, settings, created_by, created_at, updated_at, archived_at`
+const COLS = `id, tenant_id, scope, slug, name, description, audience, status, draft_graph, current_version_id, webhook_token_hash, settings, created_by, created_at, updated_at, archived_at, draft_rev, draft_saved_by`
 
-export function toWorkflow(r: any): WorkflowRowFull {
+/** The draft's revision and last writer ride along with the row (types.ts is shared, so they are typed here). */
+export type DraftRev = { draft_rev: number; draft_saved_by: string | null }
+export type VersionNote = { note: string | null }
+
+export function toWorkflow(r: any): WorkflowRowFull & DraftRev {
   return {
     id: r.id,
     tenant_id: r.tenant_id ?? null,
@@ -59,11 +73,13 @@ export function toWorkflow(r: any): WorkflowRowFull {
     created_at: iso(r.created_at),
     updated_at: iso(r.updated_at),
     archived_at: isoOrNull(r.archived_at),
+    draft_rev: Number(r.draft_rev ?? 0),
+    draft_saved_by: r.draft_saved_by ?? null,
   }
 }
 
-export function toVersion(r: any): WorkflowVersionRow {
-  return { id: r.id, workflow_id: r.workflow_id, version: Number(r.version), graph: r.graph, validation: r.validation ?? { ok: true, errors: [], warnings: [] }, created_by: r.created_by ?? null, created_at: iso(r.created_at) }
+export function toVersion(r: any): WorkflowVersionRow & VersionNote {
+  return { note: r.note ?? null, id: r.id, workflow_id: r.workflow_id, version: Number(r.version), graph: r.graph, validation: r.validation ?? { ok: true, errors: [], warnings: [] }, created_by: r.created_by ?? null, created_at: iso(r.created_at) }
 }
 
 const validate = (graph: WorkflowGraph) => validateGraph(graph, { toolNames: TOOL_NAMES })
@@ -103,6 +119,7 @@ function nodeExtras(n: unknown): Pick<WorkflowNode, 'settings' | 'disabled' | 'p
       settings.retry = { maxAttempts: Math.trunc(Number(r.maxAttempts) || 0), delaySeconds: Math.trunc(Number(r.delaySeconds) || 0), backoff: r.backoff === 'exponential' ? 'exponential' : 'fixed' }
     }
     if (st.timeoutSeconds != null && st.timeoutSeconds !== '') settings.timeoutSeconds = Math.trunc(Number(st.timeoutSeconds) || 0)
+    if (typeof st.onError === 'string' && (NODE_ON_ERROR as readonly string[]).includes(st.onError)) settings.onError = st.onError as NodeOnError
     if (Object.keys(settings).length) out.settings = settings
   }
   if (n.disabled === true) out.disabled = true
@@ -224,19 +241,19 @@ export async function listWorkflows(now: Date = new Date()): Promise<WorkflowSum
 }
 
 export interface WorkflowDetail {
-  workflow: Omit<WorkflowRowFull, 'webhook_token_hash'> & { has_webhook: boolean }
+  workflow: Omit<WorkflowRowFull, 'webhook_token_hash'> & DraftRev & { has_webhook: boolean }
   /** Newest first (the last 50), with their graphs. */
-  versions: WorkflowVersionRow[]
+  versions: (WorkflowVersionRow & VersionNote)[]
   /** The draft, checked now. */
   validation: GraphValidation
 }
 
-const publicRow = (w: WorkflowRowFull): WorkflowDetail['workflow'] => {
+const publicRow = (w: WorkflowRowFull & DraftRev): WorkflowDetail['workflow'] => {
   const { webhook_token_hash, ...rest } = w
   return { ...rest, has_webhook: !!webhook_token_hash }
 }
 
-export async function getWorkflowRow(id: string): Promise<WorkflowRowFull | null> {
+export async function getWorkflowRow(id: string): Promise<(WorkflowRowFull & DraftRev) | null> {
   const r = await outreachPool().query(`SELECT ${COLS} FROM workflows WHERE id = $1 AND scope = 'outreach' AND archived_at IS NULL`, [id])
   return r.rows[0] ? toWorkflow(r.rows[0]) : null
 }
@@ -250,7 +267,7 @@ export async function getWorkflow(id: string): Promise<WorkflowDetail | null> {
   const w = await getWorkflowRow(id)
   if (!w) return null
   // With graphs: the editor compares the current version with the draft, and a run is drawn on the version it ran.
-  const v = await outreachPool().query(`SELECT id, workflow_id, version, graph, validation, created_by, created_at FROM workflow_versions WHERE workflow_id = $1 ORDER BY version DESC LIMIT 50`, [id])
+  const v = await outreachPool().query(`SELECT id, workflow_id, version, graph, validation, created_by, created_at, note FROM workflow_versions WHERE workflow_id = $1 ORDER BY version DESC LIMIT 50`, [id])
   return {
     workflow: publicRow(w),
     versions: v.rows.map(toVersion),
@@ -308,6 +325,34 @@ export async function createWorkflow(input: CreateWorkflowInput, actor: Workflow
   throw new WorkflowError('Could not find a free name for this workflow', 409)
 }
 
+/** A new draft with a free slug: used by import and duplicate. */
+export async function insertDraft(
+  input: { name: string; description: string | null; audience: WorkflowAudience; graph: WorkflowGraph; settings: WorkflowSettings },
+  actor: WorkflowActor,
+  event: Record<string, unknown>
+): Promise<WorkflowRowFull & DraftRev> {
+  const name = String(input.name ?? '').trim().slice(0, 100)
+  if (!name) throw new WorkflowError('A workflow needs a name')
+  if (!WORKFLOW_AUDIENCES.includes(input.audience)) throw new WorkflowError('Audience must be lead, shopper or owner')
+  const pool = outreachPool()
+  const base = slugify(name)
+  for (let i = 0; i < 20; i++) {
+    const slug = i === 0 ? base : `${base}-${i + 1}`
+    const r = await pool.query(
+      `INSERT INTO workflows (scope, slug, name, description, audience, draft_graph, settings, created_by, draft_saved_by)
+       VALUES ('outreach', $1, $2, $3, $4, $5, $6, $7, $8)
+       ON CONFLICT (scope, slug) WHERE archived_at IS NULL DO NOTHING RETURNING ${COLS}`,
+      [slug, name, input.description, input.audience, JSON.stringify(input.graph), JSON.stringify(input.settings), actor.id ?? actor.label, actor.label]
+    )
+    if (r.rows[0]) {
+      const w = toWorkflow(r.rows[0])
+      await recordEvent(null, 'workflow_created', { actor: actor.label, data: { workflowId: w.id, slug, ...event } })
+      return w
+    }
+  }
+  throw new WorkflowError('Could not find a free name for this workflow', 409)
+}
+
 export interface DraftPatch {
   name?: string
   description?: string | null
@@ -317,7 +362,14 @@ export interface DraftPatch {
   settings?: Record<string, unknown>
 }
 
-export async function updateDraft(id: string, patch: DraftPatch, actor: WorkflowActor): Promise<{ workflow: WorkflowRowFull; validation: GraphValidation }> {
+export interface DraftWriteOpts {
+  /** The revision the caller edited; a different current revision is a conflict. */
+  rev?: number
+  /** Write over whatever is there ("keep mine"). */
+  force?: boolean
+}
+
+export async function updateDraft(id: string, patch: DraftPatch, actor: WorkflowActor, opts: DraftWriteOpts = {}): Promise<{ workflow: WorkflowRowFull & DraftRev; validation: GraphValidation }> {
   const cur = await getWorkflowRow(id)
   if (!cur) throw new WorkflowError('Workflow not found', 404)
   const sets: string[] = []
@@ -348,14 +400,27 @@ export async function updateDraft(id: string, patch: DraftPatch, actor: Workflow
     set('settings', JSON.stringify(merged))
   }
   if (!sets.length) return { workflow: cur, validation: validate(graph) }
-  const r = await outreachPool().query(`UPDATE workflows SET ${sets.join(', ')}, updated_at = now() WHERE id = $1 AND archived_at IS NULL RETURNING ${COLS}`, params)
-  if (!r.rows[0]) throw new WorkflowError('Workflow not found', 404)
-  void actor
+  // The revision check and the bump are one statement, so two writers cannot both pass it.
+  let guard = ''
+  if (opts.rev !== undefined && !opts.force) {
+    params.push(opts.rev)
+    guard = ` AND draft_rev = $${params.length}`
+  }
+  params.push(actor.label)
+  const r = await outreachPool().query(
+    `UPDATE workflows SET ${sets.join(', ')}, draft_rev = draft_rev + 1, draft_saved_by = $${params.length}, updated_at = now() WHERE id = $1 AND archived_at IS NULL${guard} RETURNING ${COLS}`,
+    params
+  )
+  if (!r.rows[0]) {
+    const now = guard ? await getWorkflowRow(id) : null
+    if (!now) throw new WorkflowError('Workflow not found', 404)
+    throw new DraftConflict({ rev: now.draft_rev, saved_by: now.draft_saved_by, saved_at: now.updated_at })
+  }
   return { workflow: toWorkflow(r.rows[0]), validation: validate(graph) }
 }
 
 /** Puts a published version's graph back in the draft (publish to make it live again). */
-export async function restoreVersion(id: string, versionId: string, actor: WorkflowActor): Promise<{ workflow: WorkflowRowFull; validation: GraphValidation }> {
+export async function restoreVersion(id: string, versionId: string, actor: WorkflowActor): Promise<{ workflow: WorkflowRowFull & DraftRev; validation: GraphValidation }> {
   const cur = await getWorkflowRow(id)
   if (!cur) throw new WorkflowError('Workflow not found', 404)
   const v = await getVersion(versionId)
@@ -365,7 +430,6 @@ export async function restoreVersion(id: string, versionId: string, actor: Workf
   return out
 }
 
-/** Freezes the draft as the next version. Refuses a graph that does not validate. */
 /** The agents a graph uses that are gone, archived or not active: an active workflow may only run live agents. */
 async function inactiveAgents(graph: WorkflowGraph): Promise<string[]> {
   const bad: string[] = []
@@ -386,26 +450,53 @@ async function inactiveAgents(graph: WorkflowGraph): Promise<string[]> {
   return bad
 }
 
-export async function publishWorkflow(id: string, actor: WorkflowActor): Promise<{ workflow: WorkflowRowFull; version: WorkflowVersionRow }> {
-  const cur = await getWorkflowRow(id)
-  if (!cur) throw new WorkflowError('Workflow not found', 404)
-  const validation = validate(cur.draft_graph)
-  if (!validation.ok) throw new WorkflowError('Fix the problems in the workflow before publishing', 422, validation)
-  // An active workflow runs the new version at once, so it gets the same agent check as activating.
-  if (cur.status === 'active') {
-    const bad = await inactiveAgents(cur.draft_graph)
-    if (bad.length) throw new WorkflowError(`Activate the agents this workflow uses first: ${[...new Set(bad)].join(', ')}`, 409)
+const stable = (v: unknown): string =>
+  JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(k => [k, (x as Record<string, unknown>)[k]])) : x))
+
+/**
+ * Freezes the draft as the next version, in one transaction with the workflow row locked: two publishes at once get n
+ * and n+1 (or the second sees the first and returns it, `unchanged`). A draft equal to the current version makes no copy.
+ */
+export async function publishWorkflow(id: string, actor: WorkflowActor, opts: { note?: string } = {}): Promise<{ workflow: WorkflowRowFull & DraftRev; version: WorkflowVersionRow & VersionNote; unchanged?: boolean }> {
+  const note = opts.note?.trim().slice(0, 200) || null
+  const client = await outreachPool().connect()
+  let out: { workflow: WorkflowRowFull & DraftRev; version: WorkflowVersionRow & VersionNote; unchanged?: boolean }
+  try {
+    await client.query('BEGIN')
+    const locked = await client.query(`SELECT ${COLS} FROM workflows WHERE id = $1 AND scope = 'outreach' AND archived_at IS NULL FOR UPDATE`, [id])
+    if (!locked.rows[0]) throw new WorkflowError('Workflow not found', 404)
+    const cur = toWorkflow(locked.rows[0])
+    if (cur.current_version_id) {
+      const v = await client.query(`SELECT * FROM workflow_versions WHERE id = $1`, [cur.current_version_id])
+      if (v.rows[0] && stable(v.rows[0].graph) === stable(cur.draft_graph)) {
+        await client.query('COMMIT')
+        return { workflow: cur, version: toVersion(v.rows[0]), unchanged: true }
+      }
+    }
+    const validation = validate(cur.draft_graph)
+    if (!validation.ok) throw new WorkflowError('Fix the problems in the workflow before publishing', 422, validation)
+    // An active workflow runs the new version at once, so it gets the same agent check as activating.
+    if (cur.status === 'active') {
+      const bad = await inactiveAgents(cur.draft_graph)
+      if (bad.length) throw new WorkflowError(`Activate the agents this workflow uses first: ${[...new Set(bad)].join(', ')}`, 409)
+    }
+    const v = await client.query(
+      `INSERT INTO workflow_versions (workflow_id, version, graph, validation, created_by, note)
+       VALUES ($1, COALESCE((SELECT max(version) FROM workflow_versions WHERE workflow_id = $1), 0) + 1, $2, $3, $4, $5) RETURNING *`,
+      [id, JSON.stringify(cur.draft_graph), JSON.stringify(validation), actor.id ?? actor.label, note]
+    )
+    const version = toVersion(v.rows[0])
+    const w = await client.query(`UPDATE workflows SET current_version_id = $2, updated_at = now() WHERE id = $1 RETURNING ${COLS}`, [id, version.id])
+    await client.query('COMMIT')
+    out = { workflow: toWorkflow(w.rows[0]), version }
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {})
+    throw e
+  } finally {
+    client.release()
   }
-  const pool = outreachPool()
-  const v = await pool.query(
-    `INSERT INTO workflow_versions (workflow_id, version, graph, validation, created_by)
-     VALUES ($1, COALESCE((SELECT max(version) FROM workflow_versions WHERE workflow_id = $1), 0) + 1, $2, $3, $4) RETURNING *`,
-    [id, JSON.stringify(cur.draft_graph), JSON.stringify(validation), actor.id ?? actor.label]
-  )
-  const version = toVersion(v.rows[0])
-  const w = await pool.query(`UPDATE workflows SET current_version_id = $2, updated_at = now() WHERE id = $1 RETURNING ${COLS}`, [id, version.id])
-  await recordEvent(null, 'workflow_published', { actor: actor.label, data: { workflowId: id, version: version.version } })
-  return { workflow: toWorkflow(w.rows[0]), version }
+  await recordEvent(null, 'workflow_published', { actor: actor.label, data: { workflowId: id, version: out.version.version, note } })
+  return out
 }
 
 export async function setWorkflowStatus(id: string, status: WorkflowStatus, actor: WorkflowActor): Promise<WorkflowRowFull> {

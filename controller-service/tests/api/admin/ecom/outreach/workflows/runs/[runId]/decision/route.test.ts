@@ -41,7 +41,7 @@ describe('POST /workflows/runs/[runId]/decision', () => {
     const res = await post({ nodeId: 'ok', decision: 'reject', note: ' not covered ' })
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ ok: true, decision: 'reject' })
-    expect(m.emit).toHaveBeenCalledWith({ kind: 'approval.decided', subjectType: 'contact', subjectId: 'c1', data: { runId: RUN, nodeId: 'ok', decision: 'reject', note: 'not covered', by: 'admin:a1' } })
+    expect(m.emit).toHaveBeenCalledWith({ kind: 'approval.decided', subjectType: 'contact', subjectId: 'c1', data: { runId: RUN, nodeId: 'ok', decision: 'reject', note: 'not covered', by: 'admin:a1' }, dedupeKey: `approval:${RUN}:ok:` })
     expect(m.record).toHaveBeenCalledWith('c1', 'workflow_approval', { actor: 'admin:a1', data: { runId: RUN, nodeId: 'ok', decision: 'reject' } })
   })
 
@@ -98,7 +98,7 @@ describe('POST /workflows/runs/[runId]/decision', () => {
       const res = await post({ nodeId: 'ok', decision: 'done', note: ' called ' })
       expect(res.status).toBe(200)
       expect(await res.json()).toEqual({ ok: true, decision: 'done' })
-      expect(m.emit).toHaveBeenCalledWith({ kind: 'approval.decided', subjectType: 'contact', subjectId: 'c1', data: { runId: RUN, nodeId: 'ok', decision: 'done', note: 'called', by: 'admin:a1' } })
+      expect(m.emit).toHaveBeenCalledWith({ kind: 'approval.decided', subjectType: 'contact', subjectId: 'c1', data: { runId: RUN, nodeId: 'ok', decision: 'done', note: 'called', by: 'admin:a1' }, dedupeKey: `approval:${RUN}:ok:` })
       expect(m.record).toHaveBeenCalledWith('c1', 'workflow_approval', { actor: 'admin:a1', data: { runId: RUN, nodeId: 'ok', decision: 'done' } })
     })
 

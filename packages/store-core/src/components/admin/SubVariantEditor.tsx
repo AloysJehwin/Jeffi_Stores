@@ -128,7 +128,7 @@ export default function SubVariantEditor({
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 items-end gap-3">
         <div>
           <label className={labelCls}>Name *</label>
           <input

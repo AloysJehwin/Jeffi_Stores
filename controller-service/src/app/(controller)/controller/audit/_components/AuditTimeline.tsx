@@ -161,10 +161,10 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
                       <td className="hidden whitespace-nowrap px-3 py-2.5 text-xs text-foreground-secondary lg:table-cell">{PLATFORM_AUDIT_SOURCES[r.source] ?? r.source}</td>
                       <td className="max-w-[16rem] px-3 py-2.5">
                         <div className="flex min-w-0 items-center gap-1.5">
-                          <span className="truncate text-foreground">{r.actor}</span>
+                          <span className="truncate text-foreground" title={r.actor}>{r.actor}</span>
                           {r.actor !== PLATFORM_AUDIT_ACTOR_KINDS[r.actor_kind] && <ActorKind kind={r.actor_kind} />}
                         </div>
-                        {r.actor_email && r.actor_email !== r.actor && <div className="truncate text-xs text-foreground-muted">{r.actor_email}</div>}
+                        {r.actor_email && r.actor_email !== r.actor && <div className="truncate text-xs text-foreground-muted" title={r.actor_email}>{r.actor_email}</div>}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5">
                         <span className={badgeCls(actionTone(r.action))}>{actionLabel(r.action)}</span>
@@ -174,7 +174,7 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-foreground-muted">
                           <span>
                             {humanize(r.entity_type)}
-                            {r.entity_id ? <span className="font-mono"> · {r.entity_id.length > 40 ? `${r.entity_id.slice(0, 40)}…` : r.entity_id}</span> : null}
+                            {r.entity_id ? <span className="font-mono" title={r.entity_id}> · {r.entity_id.length > 40 ? `${r.entity_id.slice(0, 40)}…` : r.entity_id}</span> : null}
                           </span>
                           {nFields > 0 && <span className={badgeCls('muted')}>{nFields === 1 ? '1 field' : `${nFields} fields`}</span>}
                         </div>

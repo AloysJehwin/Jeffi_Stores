@@ -51,11 +51,11 @@ describe('statusCallbackUrl / callbacksEnabled', () => {
 describe('twilioSignatureValid', () => {
   it('needs a token, a url and a signature, and delegates to validateRequest', async () => {
     process.env.PUBLIC_BASE_URL = 'https://pub.test'
-    expect(twilioSignatureValid('sig', 'm1', {}, 'tok')).toBe(true)
-    expect(twilioSignatureValid('', 'm1', {}, 'tok')).toBe(false) // no signature
+    expect(twilioSignatureValid('sig', 'm1', {})).toBe(true)
+    expect(twilioSignatureValid('', 'm1', {})).toBe(false) // no signature
     // No public callback URL → nothing to validate against.
     delete process.env.PUBLIC_BASE_URL
-    expect(twilioSignatureValid('sig', 'm1', {}, 'tok')).toBe(false)
+    expect(twilioSignatureValid('sig', 'm1', {})).toBe(false)
   })
 })
 
@@ -73,20 +73,13 @@ describe('twilio send', () => {
     expect(create.mock.calls[1][0]).toMatchObject({ contentSid: 'HX1', contentVariables: JSON.stringify({ 1: 'A' }) })
   })
 
-  it('throws when the override account has no usable credentials', async () => {
-    // An override with an account_sid but neither key pair nor token builds no client.
-    await expect(sendWhatsApp({ to: '9876543210', body: 'x', messageId: 'm' }, { sender: '+1', config: { account_sid: 'ACt' } }))
-      .rejects.toThrow(/not configured/)
-    await expect(sendSms({ to: '9876543210', body: 'x', messageId: 'm' }, { sender: '', config: { account_sid: 'ACt', auth_token: 't' } }))
-      .rejects.toThrow(/not configured/)
+  it('throws when a sender has nothing to send from', async () => {
+    await expect(sendWhatsApp({ to: '9876543210', body: 'x', messageId: 'm' }, { sender: '', config: {} })).rejects.toThrow(/not configured/)
+    await expect(sendSms({ to: '9876543210', body: 'x', messageId: 'm' }, { sender: '', config: {} })).rejects.toThrow(/not configured/)
   })
 
   it('fetchStatus maps a Twilio message to our status shape', async () => {
     const s = await fetchStatus('SM1')
     expect(s).toEqual({ status: 'delivered', code: '30007', message: 'blocked' })
-  })
-
-  it('fetchStatus throws when the override cannot build a client', async () => {
-    await expect(fetchStatus('SM1', { sender: '+1', config: { account_sid: 'ACt' } })).rejects.toThrow(/not configured/)
   })
 })

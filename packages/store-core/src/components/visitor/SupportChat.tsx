@@ -10,6 +10,7 @@ import LanguagePicker from '@/components/chat/LanguagePicker'
 import MessageList from '@/components/chat/MessageList'
 import TypingIndicator from '@/components/chat/TypingIndicator'
 import { useSupportChat } from '@/components/chat/useSupportChat'
+import { useVisitorPresence } from '@/components/chat/useVisitorPresence'
 import { isActive, isSupportLanguage, type SupportMessage } from '@/lib/support/types'
 
 const STARTERS = [
@@ -41,6 +42,8 @@ export default function SupportChat({ portalHeader }: { portalHeader?: string } 
 
   const chat = useSupportChat({ sessionId, role: 'customer', portal })
   const s = chat.session
+  // An open chat beats for itself (useSupportChat); this covers the page before and after one.
+  useVisitorPresence(!booting && (!sessionId || s?.status === 'closed'), portal)
 
   useEffect(() => {
     fetch('/api/support/sessions?v=2', { credentials: 'include', headers })

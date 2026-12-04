@@ -418,8 +418,8 @@ export async function sendMessage(ctx: Ctx, req: SendMessageRequest): Promise<Me
         ? await aws.sendWhatsApp({ to: req.to, body, contentSid: providerRef, variables, messageId: id, headerUrl: waHeader }, sender ?? undefined)
         : await sendWhatsApp({ to: req.to, body, contentSid: providerRef, variables, messageId: id }, sender ?? undefined)
     }
-    // metadata.sender.own marks a send from the store's own account (its token signs the status callback); `tenant`
-    // names the row's owner when it is another tenant's (the platform's ecom number, a store's for its staff code).
+    // metadata.sender.own marks a send from a sender row, not the platform default; `tenant` names the row's owner
+    // when it is another tenant's (the platform's ecom number, a store's for its staff code).
     const senderMeta = sender && { own: true, provider: sender.provider, audience: sender.audience, ...(sender.tenantId !== ctx.tenantId ? { tenant: sender.tenantId } : {}) }
     await db.query(
       `UPDATE messages SET status='sent', provider=$2, provider_ref=$3, charged_inr=$4, metadata=COALESCE(metadata,'{}'::jsonb) || $5::jsonb, updated_at=now() WHERE id=$1`,

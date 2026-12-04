@@ -10,6 +10,7 @@ import { useOverviewData } from '@/components/admin/overview/kit'
 import { DisputesTabSkeleton } from './FinanceSkeletons'
 import { badgeCls, useActionToast } from '@/components/admin/kit'
 import type { DisputeListRow, DisputesResponse } from '@admin/app/api/(admin)/admin/financial/disputes/route'
+import { pinLastCol } from './shared'
 
 type Filter = 'open' | 'closed' | 'all'
 const FILTERS: { value: Filter; label: string }[] = [
@@ -78,19 +79,22 @@ export function DisputesTab() {
     {
       key: 'link',
       label: '',
-      render: r =>
-        data?.respondOnRazorpay === false ? (
-          <span className="text-xs text-foreground-muted whitespace-nowrap">Handled by the platform</span>
-        ) : (
-          <a
-            href={`https://dashboard.razorpay.com/app/disputes/${r.razorpay_dispute_id}`}
-            target="_blank"
-            rel="noreferrer"
-            className="text-xs text-accent-500 hover:underline whitespace-nowrap"
-          >
-            {r.status === 'open' ? 'Respond on Razorpay' : 'View on Razorpay'}
-          </a>
-        ),
+      render: r => (
+        <div className="text-right max-md:ml-auto max-md:w-24 max-md:whitespace-normal">
+          {data?.respondOnRazorpay === false ? (
+            <span className="text-xs text-foreground-muted">Handled by the platform</span>
+          ) : (
+            <a
+              href={`https://dashboard.razorpay.com/app/disputes/${r.razorpay_dispute_id}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs text-accent-500 hover:underline"
+            >
+              {r.status === 'open' ? 'Respond on Razorpay' : 'View on Razorpay'}
+            </a>
+          )}
+        </div>
+      ),
     },
   ]
 
@@ -140,7 +144,9 @@ export function DisputesTab() {
               <Kpi label="Won" value={count(t.won_count)} sub="disputes" />
             </KpiGrid>
             <Section title="Chargebacks">
-              <Table rows={data.rows} cols={cols} rowKey={r => r.id} empty="No disputes. A customer's bank raising a chargeback shows up here." />
+              <div className={pinLastCol}>
+                <Table rows={data.rows} cols={cols} rowKey={r => r.id} empty="No disputes. A customer's bank raising a chargeback shows up here." />
+              </div>
             </Section>
           </>
         )

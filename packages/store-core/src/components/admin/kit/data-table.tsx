@@ -423,7 +423,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                         className={`whitespace-nowrap px-3 py-2.5 font-medium ${c.num ? 'text-right' : 'text-left'} ${c.hideBelow ? HIDE[c.hideBelow] : ''} ${sortable ? 'cursor-pointer select-none hover:text-foreground' : ''}`}
                         onClick={() => sortable && onHeader(c)}
                       >
-                        <span className="inline-flex items-center gap-1">
+                        <span className={`inline-flex items-center gap-1 ${c.num ? 'flex-row-reverse' : ''}`}>
                           {c.label}
                           {sortable && <SortArrow state={s} />}
                         </span>

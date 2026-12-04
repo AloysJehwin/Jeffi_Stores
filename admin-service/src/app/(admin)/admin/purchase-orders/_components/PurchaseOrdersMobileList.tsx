@@ -104,21 +104,21 @@ export default function PurchaseOrdersMobileList({
         <MobileListCard key={po.id} ariaLabel={`Open ${po.po_number}`} onTap={() => setActive(po)}>
           <div className="min-w-0 space-y-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono font-medium text-foreground text-sm truncate">{po.po_number}</span>
+              <span className="font-mono font-medium text-foreground text-sm truncate" title={po.po_number}>{po.po_number}</span>
               <span
-                className={`shrink-0 px-2 py-0.5 rounded-full text-xs font-medium capitalize ${statusBadge[po.status] || ''}`}
+                className={`shrink-0 inline-block rounded px-1.5 py-0.5 text-[11px] font-medium capitalize ${statusBadge[po.status] || ''}`}
               >
                 {po.status}
               </span>
             </div>
-            <div className="text-sm text-foreground truncate">{po.supplier_name}</div>
+            <div className="text-sm text-foreground truncate" title={po.supplier_name}>{po.supplier_name}</div>
             <DraftLockBadge lock={po.lock} mine={po.lock?.mine} />
             <div className="flex items-center justify-between gap-2 text-xs text-foreground-secondary">
               <span>
                 {formatDate(po.order_date)}
                 {poDaysLate(po) > 0 && <span className="ml-1.5 text-red-500 font-medium">{poDaysLate(po)}d late</span>}
               </span>
-              <span className="font-semibold text-foreground">{formatINR(parseFloat(po.total_amount))}</span>
+              <span className="font-semibold tabular-nums text-foreground">{formatINR(parseFloat(po.total_amount))}</span>
             </div>
           </div>
         </MobileListCard>
@@ -145,7 +145,7 @@ export default function PurchaseOrdersMobileList({
           <div className="px-5 py-4 space-y-3 text-sm">
             <div className="flex justify-between">
               <span className="text-foreground-secondary">Status</span>
-              <span className={`px-2 py-0.5 rounded-full text-xs font-medium capitalize ${statusBadge[active.status] || ''}`}>
+              <span className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-medium capitalize ${statusBadge[active.status] || ''}`}>
                 {active.status}
               </span>
             </div>
@@ -163,7 +163,7 @@ export default function PurchaseOrdersMobileList({
             </div>
             <div className="flex justify-between">
               <span className="text-foreground-secondary">Total</span>
-              <span className="text-foreground font-semibold">{formatINR(parseFloat(active.total_amount))}</span>
+              <span className="text-foreground font-semibold tabular-nums">{formatINR(parseFloat(active.total_amount))}</span>
             </div>
           </div>
         )}

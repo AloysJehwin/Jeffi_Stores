@@ -243,7 +243,7 @@ export function StepTargeting({ d, set, b }: { d: Draft; set: Patch; b: WizardBo
         </label>
         {d.scheduleOn && (
           <div className="flex flex-wrap items-end gap-3">
-            <div className="flex flex-wrap gap-2">
+            <div className="flex min-h-[2rem] flex-wrap content-center items-center gap-2">
               {DAYS.map(day => (
                 <label key={day} className="text-xs flex items-center gap-1">
                   <input type="checkbox" checked={d.days.includes(day)} onChange={e => set({ days: e.target.checked ? [...d.days, day] : d.days.filter(x => x !== day) })} />

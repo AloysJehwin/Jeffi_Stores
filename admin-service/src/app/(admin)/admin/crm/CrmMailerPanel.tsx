@@ -430,7 +430,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, recipientCoun
         <>
           {/* Quick templates */}
           <div>
-            <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-2 flex items-center gap-1.5">
+            <label className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-2 flex items-center gap-1.5">
               <Wand2 className="w-3 h-3" /> Quick Templates
             </label>
             <div className="flex gap-2 flex-wrap">

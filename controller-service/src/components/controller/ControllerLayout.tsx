@@ -6,6 +6,8 @@ import { ROLE_LABELS } from '@/lib/controller-auth/roles'
 import { getHost } from '@/lib/tenancy/get-host'
 import StepUpGuard from '@/components/admin/security/StepUpGuard'
 import ControllerShell from './ControllerShell'
+import GithubNotice from './GithubNotice'
+import { githubNotice } from '@controller/lib/team-access/github-notice'
 import { CONTROLLER_NAV, managedAdsReady } from '@controller/lib/controller-nav'
 import { buildControllerSearchIndex } from '@controller/lib/search/registry'
 import { controllerLogoutAction } from './logout-action'
@@ -22,7 +24,7 @@ export default async function ControllerLayout({ children }: { children: React.R
   const navLinks = CONTROLLER_NAV.filter(l => (!l.requiresManagedAds || managedAdsReady()) && !controllerPageRefusal(member, l.href))
   const displayName = member.name || member.email
   const initial = (displayName || 'C')[0].toUpperCase()
-  const [jar, host] = await Promise.all([cookies(), getHost()])
+  const [jar, host, notice] = await Promise.all([cookies(), getHost(), githubNotice(member.userId).catch(() => null)])
 
   const logoutForm = (
     <form key="controller-logout" action={controllerLogoutAction}>
@@ -51,6 +53,7 @@ export default async function ControllerLayout({ children }: { children: React.R
       logoutForm={logoutForm}
       initialCollapsed={jar.get('controller_sidebar_collapsed')?.value === 'true'}
     >
+      <GithubNotice notice={notice} />
       {children}
       <StepUpGuard endpoint="/api/controller/auth/step-up" setupHint="Add one in Settings." />
     </ControllerShell>

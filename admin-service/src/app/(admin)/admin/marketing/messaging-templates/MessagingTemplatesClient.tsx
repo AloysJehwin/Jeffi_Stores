@@ -12,6 +12,7 @@ import TemplateEditor, {
   type EditorTemplate,
 } from '@/components/admin/messaging-templates/TemplateEditor'
 import { PageHeader, fieldInputCls } from '@/components/admin/kit'
+import { badgeCls } from '@/components/admin/kit/tones'
 import { EMBEDDED_PAGE_SIZE, Pager, usePagedRows } from '@/components/admin/kit/pager'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
@@ -268,7 +269,7 @@ export default function MessagingTemplatesClient() {
         className="admin-split grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-5 items-start"
         style={{ '--admin-split-offset': '15.5rem' } as React.CSSProperties}
       >
-        <aside className="bg-surface-elevated rounded-lg border border-border-default overflow-hidden lg:flex lg:flex-col lg:max-h-full">
+        <aside className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden lg:flex lg:flex-col lg:max-h-full">
           <div className="p-3 border-b border-border-default">
             <input
               className={INPUT}
@@ -316,19 +317,19 @@ export default function MessagingTemplatesClient() {
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-medium text-sm text-foreground truncate">{it.name || it.slug}</span>
+                              <span className="font-medium text-sm text-foreground truncate" title={it.name || it.slug}>{it.name || it.slug}</span>
                               {isStandard(it) ? (
-                                <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-medium bg-surface-secondary text-foreground-muted">
+                                <span className={`shrink-0 ${badgeCls('muted')}`}>
                                   Standard
                                 </span>
                               ) : (
-                                <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-accent-500/10 text-accent-600">
+                                <span className="shrink-0 inline-block px-1.5 py-0.5 rounded text-[11px] font-medium bg-accent-500/10 text-accent-600">
                                   Yours
                                 </span>
                               )}
                             </div>
-                            <div className="mt-0.5 flex gap-2 items-center text-xs text-foreground-muted">
-                              <code className="truncate">{it.slug}</code>
+                            <div className="mt-0.5 flex flex-wrap gap-x-2 gap-y-1 items-center text-xs text-foreground-muted">
+                              <code className="min-w-0 truncate" title={it.slug}>{it.slug}</code>
                               {showOn(it.tags).map(l => (
                                 <span key={l} className="shrink-0 px-1.5 rounded text-[10px] font-medium bg-sky-500/10 text-sky-700 dark:text-sky-400">
                                   {l}
@@ -336,13 +337,9 @@ export default function MessagingTemplatesClient() {
                               ))}
                               {it.channel === 'whatsapp' && it.approval_status && (
                                 <span
-                                  className={`px-1.5 rounded text-[10px] font-medium ${
-                                    it.approval_status === 'approved'
-                                      ? 'bg-green-500/10 text-green-700 dark:text-green-400'
-                                      : it.approval_status === 'rejected'
-                                        ? 'bg-red-500/10 text-red-700 dark:text-red-400'
-                                        : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                                  }`}
+                                  className={badgeCls(
+                                    it.approval_status === 'approved' ? 'green' : it.approval_status === 'rejected' ? 'red' : 'amber'
+                                  )}
                                 >
                                   {it.approval_status}
                                 </span>
@@ -359,7 +356,7 @@ export default function MessagingTemplatesClient() {
           {!loading && <Pager className="px-3 pb-3" control={paged.pager} noun="templates" />}
         </aside>
 
-        <section className="admin-pane lg:max-h-full bg-surface-elevated rounded-lg border border-border-default p-6">
+        <section className="admin-pane min-w-0 lg:max-h-full bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-5">
           {!selected && (
             <div className="py-16 text-center">
               <p className="text-sm font-medium text-foreground">Select a template</p>
@@ -374,13 +371,13 @@ export default function MessagingTemplatesClient() {
                 <div className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">
                   {CHANNEL_LABEL[selected.channel]}
                 </div>
-                <div className="font-semibold text-lg text-foreground truncate">
+                <div className="font-semibold text-lg text-foreground truncate" title={selected.name || selected.slug || undefined}>
                   {selected.name || selected.slug || 'New template'}
                 </div>
               </div>
               {!selected.id && !selectedStandard && (
                 <div className="mb-5">
-                  <label className="block text-sm font-semibold uppercase tracking-wide text-foreground mb-1.5">
+                  <label className="block text-sm font-semibold uppercase tracking-wide text-foreground-secondary mb-1.5">
                     Slug
                   </label>
                   <input

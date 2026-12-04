@@ -114,8 +114,8 @@ export default function ConnectPanel({
     { id: 'google', label: 'Sign in with Google', show: true },
     { id: 'manual', label: 'Enter manually', show: true },
     { id: 'own', label: 'Your own API credentials', show: true },
-    { id: 'manager', label: 'Managed by the platform', show: !!status.env.managerId && status.env.managerRefreshToken },
-    { id: 'create', label: 'Create a new account', show: !!status.env.managerId && status.env.managerRefreshToken },
+    { id: 'manager', label: 'Managed by the platform', show: !!status.env.managerId },
+    { id: 'create', label: 'Create a new account', show: !!status.env.managerId },
     { id: 'platform', label: 'Platform service account', show: status.flagship },
   ]
 

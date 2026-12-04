@@ -237,7 +237,7 @@ export async function postMessage(input: PostInput): Promise<SupportMessage> {
     if (!input.quiet) await query(
       `UPDATE support_sessions SET last_message_at = now()
          ${fromCustomer && channel === 'whatsapp' ? `, wa_window_expires_at = now() + interval '24 hours'` : ''}
-         ${fromCustomer && channel !== 'whatsapp' ? `, customer_last_seen_at = now()` : ''}
+         ${fromCustomer && channel !== 'whatsapp' && channel !== 'email' ? `, customer_last_seen_at = now()` : ''}
        WHERE id = $1`,
       [s.id]
     )

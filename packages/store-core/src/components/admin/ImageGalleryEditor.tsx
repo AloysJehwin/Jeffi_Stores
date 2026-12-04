@@ -140,7 +140,7 @@ export default function ImageGalleryEditor({
                 </span>
               )}
 
-              <div className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5">
+              <div className="absolute inset-0 bg-black/55 opacity-0 max-md:opacity-100 max-md:bg-black/40 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5">
                 <GripVertical className="w-4 h-4 text-white/70 cursor-grab active:cursor-grabbing" aria-hidden />
                 <div className="flex items-center gap-2">
                   <button

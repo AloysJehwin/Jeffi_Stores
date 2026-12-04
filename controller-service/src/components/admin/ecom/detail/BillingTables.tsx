@@ -128,7 +128,7 @@ export function TransactionsTable({ rows, total, paging }: { rows: TenantTransac
 
 const LEDGER_COLS: DataCol<LedgerEntry>[] = [
   { key: 'entry', label: 'Entry', sort: e => LEDGER_LABEL[e.entry_type] || e.entry_type, render: e => LEDGER_LABEL[e.entry_type] || humanize(e.entry_type) },
-  { key: 'note', label: 'Note', hideBelow: 'lg', sort: e => e.note || '', className: 'max-w-xs truncate', render: e => <span className="text-foreground-muted">{e.note || '-'}</span> },
+  { key: 'note', label: 'Note', hideBelow: 'lg', sort: e => e.note || '', className: 'max-w-xs truncate', render: e => <span className="text-foreground-muted" title={e.note || undefined}>{e.note || '-'}</span> },
   { key: 'amount', label: 'Amount', num: true, sort: e => Number(e.amount), render: e => <span className={`font-medium ${signTone(Number(e.amount))}`}>{signed(Number(e.amount))}</span> },
   { key: 'date', label: 'Date', sortType: 'date', sort: e => new Date(e.occurred_at).getTime(), render: e => <span className="text-foreground-muted">{day(e.occurred_at)}</span> },
 ]
@@ -170,7 +170,7 @@ type WalletRow = WalletLedgerEntry & { k: string }
 const WALLET_COLS: DataCol<WalletRow>[] = [
   { key: 'type', label: 'Type', sort: e => walletLabel(e), render: e => walletLabel(e) },
   { key: 'ref', label: 'Order / AWB', hideBelow: 'lg', sort: e => e.order_ref || e.awb || '', render: e => <span className="font-mono text-xs text-foreground-secondary">{[e.order_ref, e.awb].filter(Boolean).join(' · ') || '-'}</span> },
-  { key: 'note', label: 'Note', hideBelow: 'xl', className: 'max-w-xs truncate', sort: e => e.note || '', render: e => <span className="text-foreground-muted">{e.note || '-'}</span> },
+  { key: 'note', label: 'Note', hideBelow: 'xl', className: 'max-w-xs truncate', sort: e => e.note || '', render: e => <span className="text-foreground-muted" title={e.note || undefined}>{e.note || '-'}</span> },
   { key: 'amount', label: 'Amount', num: true, sort: e => Number(e.amount), render: e => <span className={`font-medium ${signTone(Number(e.amount))}`}>{signed(Number(e.amount))}</span> },
   { key: 'date', label: 'Date', sortType: 'date', sort: e => new Date(e.occurred_at).getTime(), render: e => <span className="text-foreground-muted">{day(e.occurred_at)}</span> },
 ]
@@ -314,7 +314,7 @@ const chargePeriod = (c: TenantBillingCharge) => (c.periodStart && c.periodEnd ?
 
 const CHARGE_COLS: DataCol<TenantBillingCharge>[] = [
   { key: 'date', label: 'Charged', sortType: 'date', sort: c => new Date(c.chargedAt).getTime(), render: c => <span className="text-foreground-muted">{day(c.chargedAt)}</span> },
-  { key: 'for', label: 'For', sort: c => chargeFor(c), className: 'max-w-xs truncate', render: c => <span className="text-foreground">{chargeFor(c)}</span> },
+  { key: 'for', label: 'For', sort: c => chargeFor(c), className: 'max-w-xs truncate', render: c => <span className="text-foreground" title={chargeFor(c)}>{chargeFor(c)}</span> },
   { key: 'period', label: 'Period', hideBelow: 'lg', sort: c => c.periodStart || '', render: c => <span className="text-foreground-muted">{chargePeriod(c)}</span> },
   { key: 'amount', label: 'Amount', num: true, sort: c => c.amountPaise, render: c => <span className="font-medium text-foreground">{inr(c.amountPaise / 100)}</span> },
   {

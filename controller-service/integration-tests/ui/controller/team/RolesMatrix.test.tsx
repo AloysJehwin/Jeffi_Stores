@@ -70,7 +70,7 @@ describe('RolesMatrix', () => {
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
     expect(url).toBe('/api/controller/team/roles/developer')
     expect(init.method).toBe('PATCH')
-    expect(JSON.parse(String(init.body))).toEqual({ scopes: ['overview:read', 'tenants:read', 'billing:read', 'billing:write'] })
+    expect(JSON.parse(String(init.body))).toEqual({ scopes: ['overview:read', 'tenants:read', 'billing:read', 'billing:write', 'devcreds:read', 'devcreds:write'] })
     await waitFor(() => expect(screen.getByTestId('cell-billing-developer')).toHaveTextContent('Read & write'))
     expect(head('developer').getByText('Edited')).toBeInTheDocument()
     expect(refresh).toHaveBeenCalled()
