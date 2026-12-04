@@ -59,7 +59,10 @@ export default function NotificationBell() {
     }
     if (window.Notification.permission !== 'granted') return
 
+    // The WhatsApp page toasts its own inbound messages.
+    const onWa = /(^|\/)whatsapp(\/|$)/.test(window.location.pathname)
     for (const n of fresh) {
+      if (n.type === 'whatsapp_message' && onWa) continue
       try {
         const native = new window.Notification(n.title, {
           body: n.message || undefined,

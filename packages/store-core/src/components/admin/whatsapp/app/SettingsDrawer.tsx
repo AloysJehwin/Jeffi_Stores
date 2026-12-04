@@ -7,8 +7,10 @@ import { Badge, btnGhost, btnPrimary, inputCls, useActionToast, type Tone } from
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { DEFAULT_INBOX_SETTINGS, type InboxSettings } from '@/lib/support/inbox-types'
 import { waApi } from './api'
+import AutoMessagesSettings from './AutoMessagesSettings'
 import { BusinessProfileBlock, CatalogBlock } from './BusinessSections'
 import { useWaApp } from './context'
+import QuickRepliesManager from './QuickRepliesManager'
 
 const TIME_SLOTS = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
 const timeOptions = (v: string) => (v && !TIME_SLOTS.includes(v) ? [...TIME_SLOTS, v].sort() : TIME_SLOTS).map(t => ({ value: t, label: t }))
@@ -126,6 +128,8 @@ export default function SettingsDrawer({ onClose }: { onClose: () => void }) {
         {c && <CatalogBlock owner={owner} />}
 
         <AiSettings key={JSON.stringify(settings)} settings={settings} owner={owner} onSaved={refresh} />
+        <AutoMessagesSettings key={`auto:${JSON.stringify(settings)}`} settings={settings} owner={owner} onSaved={refresh} />
+        <QuickRepliesManager />
       </div>
     </div>
   )
