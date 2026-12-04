@@ -3,11 +3,15 @@ import { queryMany, queryOne } from '@/lib/shared/db'
 import { SESSION_SELECT, closeSession, getSessionDto, getSessionRow, toSessionDto, updateSession } from '@/lib/support/sessions'
 import type { SupportSession } from '@/lib/support/types'
 import type { WaChatFilter, WaChatList } from '@/lib/support/inbox-types'
+import { newestHits } from './search'
+import { sameContactSql } from './thread'
 
 // The WhatsApp page's chat list: support_sessions on the store's own Meta number, pinned first, then latest.
 
 const META = `s.channel = 'whatsapp' AND s.wa_provider = 'meta'`
-const UNREAD = `EXISTS (SELECT 1 FROM support_messages um WHERE um.session_id = s.id AND um.sender = 'customer' AND um.read_at IS NULL)`
+const UNREAD = `(EXISTS (SELECT 1 FROM support_messages um WHERE um.session_id = s.id AND um.sender = 'customer' AND um.read_at IS NULL) OR s.marked_unread_at IS NOT NULL)`
+// One row per contact: a newer meta session of the same customer hides this one.
+const NEWEST = `NOT EXISTS (SELECT 1 FROM support_sessions n WHERE n.channel = 'whatsapp' AND n.wa_provider = 'meta' AND n.id <> s.id AND (n.created_at, n.id) > (s.created_at, s.id) AND ${sameContactSql('s', 'n')})`
 const LAST_AT = `COALESCE(s.last_message_at, s.created_at)`
 
 export const WA_FILTERS: WaChatFilter[] = ['all', 'unread', 'mine', 'unassigned', 'archived']
@@ -53,7 +57,7 @@ export function buildListWhere(opts: ListWaChatsOpts): { where: string; params: 
     params.push(v)
     return `$${params.length}`
   }
-  const where: string[] = [META]
+  const where: string[] = [META, NEWEST]
   where.push(opts.filter === 'archived' ? `s.archived_at IS NOT NULL` : `s.archived_at IS NULL`)
   if (opts.filter === 'unread') where.push(UNREAD)
   if (opts.filter === 'mine') where.push(`s.assigned_admin_id = ${p(opts.adminId)}`)
@@ -65,7 +69,9 @@ export function buildListWhere(opts: ListWaChatsOpts): { where: string; params: 
     const q = p(`%${search.replace(/[\\%_]/g, '\\$&')}%`)
     where.push(
       `(s.contact_name ILIKE ${q} OR s.contact_phone ILIKE ${q} OR u.phone ILIKE ${q} OR u.email ILIKE ${q} OR s.contact_email ILIKE ${q}
-        OR concat_ws(' ', u.first_name, u.last_name) ILIKE ${q} OR s.ticket_number ILIKE ${q} OR wc.name ILIKE ${q} OR wc.profile_name ILIKE ${q})`
+        OR concat_ws(' ', u.first_name, u.last_name) ILIKE ${q} OR s.ticket_number ILIKE ${q} OR wc.name ILIKE ${q} OR wc.profile_name ILIKE ${q}
+        OR EXISTS (SELECT 1 FROM support_sessions ss JOIN support_messages sm ON sm.session_id = ss.id
+                    WHERE ss.channel = 'whatsapp' AND ss.wa_provider = 'meta' AND ${sameContactSql('s', 'ss')} AND sm.deleted_at IS NULL AND sm.message ILIKE ${q}))`
     )
   }
   const cur = decodeCursor(opts.cursor)
@@ -100,7 +106,7 @@ export async function listWaChats(opts: ListWaChatsOpts): Promise<WaChatList> {
               count(*) FILTER (WHERE s.archived_at IS NULL AND s.assigned_admin_id = $1) AS mine_n,
               count(*) FILTER (WHERE s.archived_at IS NULL AND s.assigned_admin_id IS NULL AND s.status = 'open') AS unassigned_n,
               count(*) FILTER (WHERE s.archived_at IS NOT NULL) AS archived_n
-         FROM support_sessions s WHERE ${META}`,
+         FROM support_sessions s WHERE ${META} AND ${NEWEST}`,
       [opts.adminId]
     ),
     queryMany<{ label: string }>(`SELECT DISTINCT unnest(s.labels) AS label FROM support_sessions s WHERE ${META} ORDER BY 1`),
@@ -108,8 +114,13 @@ export async function listWaChats(opts: ListWaChatsOpts): Promise<WaChatList> {
   const more = rows.length > limit
   const page = more ? rows.slice(0, limit) : rows
   const last = page[page.length - 1]
+  const hits = await newestHits(page.map(r => r.id), opts.q?.trim() ?? '').catch(() => new Map())
   return {
-    chats: page.map(toSessionDto),
+    chats: page.map(r => {
+      const dto = toSessionDto(r)
+      const hit = hits.get(r.id)
+      return hit ? { ...dto, searchHit: hit } : dto
+    }),
     counts: {
       all: Number(counts?.all_n ?? 0),
       unread: Number(counts?.unread_n ?? 0),
@@ -141,6 +152,8 @@ export interface WaChatPatch {
   labels?: string[]
   aiEnabled?: boolean
   status?: 'open' | 'closed'
+  /** Mark the chat unread (true) or clear the mark (false). */
+  unread?: boolean
 }
 
 /** Pin, archive, label, switch the AI or close/reopen a chat. updateSession publishes the 'session' event. */
@@ -150,6 +163,7 @@ export async function updateWaChat(sessionId: string, patch: WaChatPatch): Promi
   if (patch.archived !== undefined) set.archived_at = patch.archived ? new Date() : null
   if (patch.labels !== undefined) set.labels = cleanLabels(patch.labels)
   if (patch.aiEnabled !== undefined) set.ai_enabled = patch.aiEnabled
+  if (patch.unread !== undefined) set.marked_unread_at = patch.unread ? new Date() : null
   if (patch.status === 'open') Object.assign(set, { status: 'open', closed_at: null })
   if (Object.keys(set).length) {
     if (!(await updateSession(sessionId, set))) return null

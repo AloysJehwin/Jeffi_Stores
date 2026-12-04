@@ -17,7 +17,9 @@ import { useWaApp } from '../context'
 import { useWaSubscribe } from '../events'
 import LabelEditor from '../LabelEditor'
 import { closeQuoteDraft, useQuoteDraft } from '../quote-draft-store'
+import BlockContact from './BlockContact'
 import WaCustomerTools from './WaCustomerTools'
+import WaMediaTab from './WaMediaTab'
 import WaOrderTools from './WaOrderTools'
 import WaQuoteDraftPanel from './WaQuoteDraftPanel'
 
@@ -121,7 +123,7 @@ export default function WaInfoPane({ chat, onClose, onChatChange }: { chat: Supp
   const aiOn = chat.aiEnabled !== false
   return (
     <OpsApiProvider value={WHATSAPP_API}>
-      <div className="flex h-full min-h-0 flex-col bg-surface">
+      <div className="relative flex h-full min-h-0 flex-col bg-surface">
         <div className="flex items-center gap-2 border-b border-border-default bg-surface-secondary px-2 py-2.5">
           <button type="button" onClick={onClose} aria-label="Close contact info" className="flex h-9 w-9 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-elevated">
             <ArrowLeft className="h-5 w-5 lg:hidden" />
@@ -172,10 +174,16 @@ export default function WaInfoPane({ chat, onClose, onChatChange }: { chat: Supp
             </label>
           </Section>
 
+          <Section title="Media, docs and links" defaultOpen={false}>
+            <WaMediaTab key={chat.id} chatId={chat.id} />
+          </Section>
+
           <WaCustomerTools chat={chat} onChatChange={onChatChange} />
           <WaOrderTools chat={chat} onChatChange={onChatChange} />
 
           <SupportOpsPanel sessionId={chat.id} session={chat} subscribe={subscribe} />
+
+          <BlockContact chat={chat} onChatChange={onChatChange} />
         </div>
       </div>
     </OpsApiProvider>

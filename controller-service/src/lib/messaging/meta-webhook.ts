@@ -5,6 +5,7 @@ import { lookupTenantContextById } from '@/lib/tenant-registry/host-resolution'
 import { runWithTenantContext } from '@/lib/tenancy/tenant-context'
 import { findMetaSender, hasOwnAudienceSender, updateSenderMeta, PLATFORM_TENANT_ID, type TenantSender } from '@/lib/messaging/tenant-senders'
 import { onInboxMessage } from '@/lib/support/wa-ai'
+import { editMessageByProviderSid, revokeMessageByProviderSid } from '@/lib/support/messages'
 import { applyDeliveryStatus } from '@controller/lib/shared/messaging/delivery-status'
 import { routeAdminWhatsApp } from '@controller/lib/admin-agent/whatsapp'
 import { cloudMessagePayloads, cloudMessageText, handleInboundWhatsApp, handleWhatsAppEcho, handleWhatsAppReaction, importWhatsAppHistory, type InboundMedia } from '@controller/lib/support/inbound'
@@ -19,6 +20,27 @@ const SKIP_TYPES = new Set(['system', 'request_welcome', 'ephemeral'])
 const TEMPLATE_STATUS: Record<string, string> = { APPROVED: 'approved', REJECTED: 'rejected', PENDING: 'pending', PAUSED: 'paused', DISABLED: 'disabled', FLAGGED: 'paused' }
 
 const digits = (v: string) => v.replace(/\D/g, '')
+
+const isoAt = (ts: string | number | null | undefined) => {
+  const secs = Number(ts)
+  return Number.isFinite(secs) && secs > 0 ? new Date(secs * 1000).toISOString() : null
+}
+
+/** A customer's edit or delete (message type 'edit' / 'revoke'): applied to the stored message, never stored as a new one. */
+async function applyEditOrRevoke(m: CloudInboundMessage): Promise<boolean> {
+  if (m.type !== 'edit' && m.type !== 'revoke') return false
+  const src: any = m.type === 'edit' ? m.edit : m.revoke
+  const original = src?.original_message_id ?? src?.message_id ?? m.context?.id
+  if (!original) return true
+  const at = isoAt(m.timestamp)
+  try {
+    if (m.type === 'edit') await editMessageByProviderSid(String(original), cloudMessageText({ ...(m.edit?.message ?? {}), id: m.id, from: m.from, timestamp: m.timestamp, type: m.edit?.message?.type ?? 'text' } as CloudInboundMessage), at)
+    else await revokeMessageByProviderSid(String(original), at)
+  } catch (err) {
+    console.error(`[meta-whatsapp] ${m.type} failed`, err instanceof Error ? err.message : err)
+  }
+  return true
+}
 
 /** Runs in the store's tenant context; the flagship has none. false when the store is gone. */
 async function inTenant(tenantId: string, fn: () => Promise<void>): Promise<boolean> {
@@ -68,7 +90,7 @@ async function handleChange(wabaId: string, { field, value }: CloudWebhookChange
     case 'template_category_update': {
       const sender = await findMetaSender({ wabaId })
       if (!sender) return
-      await inTenant(sender.tenantId, () => onTemplateStatus(value))
+      await inTenant(sender.tenantId, () => (field === 'template_category_update' ? onTemplateCategory(value) : onTemplateStatus(value)))
       return
     }
     case 'account_update':
@@ -101,6 +123,7 @@ async function onMessages(value: Value, sender: MetaSender): Promise<void> {
       await handleWhatsAppReaction({ targetSid: m.reaction?.message_id, emoji: m.reaction?.emoji, side: 'customer' }).catch(err => console.error('[meta-whatsapp] reaction failed', err instanceof Error ? err.message : err))
       continue
     }
+    if (await applyEditOrRevoke(m)) continue
     if (SKIP_TYPES.has(m.type)) continue
     try {
       const from = `+${digits(m.from)}`
@@ -131,6 +154,7 @@ async function onEchoes(value: Value): Promise<void> {
       await handleWhatsAppReaction({ targetSid: e.reaction?.message_id, emoji: e.reaction?.emoji, side: 'business' }).catch(err => console.error('[meta-whatsapp] reaction echo failed', err instanceof Error ? err.message : err))
       continue
     }
+    if (await applyEditOrRevoke(e)) continue
     if (SKIP_TYPES.has(e.type)) continue
     try {
       await handleWhatsAppEcho({ providerSid: e.id, to: e.to, text: cloudMessageText(e), media: mediaOf(e), timestamp: e.timestamp, replyToSid: e.context?.id ?? null, payloads: cloudMessagePayloads(e) })
@@ -168,4 +192,14 @@ async function onTemplateStatus(value: Value): Promise<void> {
     `UPDATE wa_meta_templates SET status = $3, reason = $4, checked_at = now(), updated_at = now() WHERE meta_template_id = $1 OR meta_name = $2`,
     [id, name, status, value.reason ?? null]
   ).catch(() => {})
+}
+
+/** Meta re-categorised a template (e.g. UTILITY to MARKETING): keep the stored category in step. */
+async function onTemplateCategory(value: Value): Promise<void> {
+  const v = value as Record<string, any>
+  const category = String(v.new_category ?? '').toUpperCase().slice(0, 16)
+  const id = v.message_template_id != null ? String(v.message_template_id) : null
+  const name = v.message_template_name ?? null
+  if (!category || (!id && !name)) return
+  await query(`UPDATE wa_meta_templates SET category = $3, updated_at = now() WHERE meta_template_id = $1 OR meta_name = $2`, [id, name, category]).catch(() => {})
 }

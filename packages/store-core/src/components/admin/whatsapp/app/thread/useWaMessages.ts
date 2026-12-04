@@ -112,7 +112,17 @@ export function useWaMessages(chatId: string, channel: SupportMessage['channel']
           setMessages(prev =>
             prev.map(x =>
               x.id === e.id
-                ? { ...x, status: e.status ? later(x.status, e.status) : x.status, payloads: e.payloads ?? x.payloads, error: e.error !== undefined ? e.error : x.error, reactions: e.reactions !== undefined ? e.reactions : x.reactions }
+                ? {
+                    ...x,
+                    status: e.status ? later(x.status, e.status) : x.status,
+                    payloads: e.deletedAt ? [] : e.payloads ?? x.payloads,
+                    error: e.error !== undefined ? e.error : x.error,
+                    reactions: e.reactions !== undefined ? e.reactions : x.reactions,
+                    text: e.text !== undefined ? e.text : x.text,
+                    editedAt: e.editedAt !== undefined ? e.editedAt : x.editedAt,
+                    deletedAt: e.deletedAt !== undefined ? e.deletedAt : x.deletedAt,
+                    ...(e.deletedAt ? { attachments: [], reactions: undefined } : {}),
+                  }
                 : x
             )
           )

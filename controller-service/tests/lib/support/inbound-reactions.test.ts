@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const m = vi.hoisted(() => ({ queryOne: vi.fn(), setReactions: vi.fn() }))
+const m = vi.hoisted(() => ({ queryOne: vi.fn(), setReactions: vi.fn(), idBySid: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: m.queryOne }))
 vi.mock('@/lib/shared/message-log', () => ({ logMessage: vi.fn() }))
 vi.mock('@/lib/shared/activity', () => ({ logActivity: vi.fn() }))
@@ -13,7 +13,8 @@ vi.mock('@/lib/tenancy/tenant-context', () => ({ billingTenantId: vi.fn(async ()
 vi.mock('@/lib/drive/files', () => ({ storeFile: vi.fn() }))
 vi.mock('@/lib/drive/folders', () => ({ supportFolder: vi.fn() }))
 vi.mock('@/lib/support/sessions', () => ({ closeSession: vi.fn(), createSession: vi.fn(), openContactSession: vi.fn(), openSessionFor: vi.fn(), updateSession: vi.fn() }))
-vi.mock('@/lib/support/messages', () => ({ postMessage: vi.fn(), setReactions: m.setReactions }))
+vi.mock('@/lib/support/messages', () => ({ postMessage: vi.fn(), setReactions: m.setReactions, messageIdByProviderSid: m.idBySid }))
+vi.mock('@/lib/whatsapp/chats', () => ({ updateWaChat: vi.fn() }))
 vi.mock('@/lib/support/translate', () => ({ settleCustomerLang: vi.fn() }))
 
 import { cloudMessagePayloads, handleWhatsAppReaction } from '@controller/lib/support/inbound'
@@ -38,18 +39,18 @@ describe('cloudMessagePayloads', () => {
 
 describe('handleWhatsAppReaction', () => {
   it('sets the side on the message with that provider id', async () => {
-    m.queryOne.mockResolvedValue({ id: 'msg-1' })
+    m.idBySid.mockResolvedValue({ id: 'msg-1', sessionId: 's' })
     m.setReactions.mockResolvedValue({ sessionId: 's', reactions: {} })
     expect(await handleWhatsAppReaction({ targetSid: 'wamid.t', emoji: '\u{1F44D}', side: 'customer' })).toBe(true)
-    expect(m.queryOne.mock.calls[0][1]).toEqual(['wamid.t'])
+    expect(m.idBySid).toHaveBeenCalledWith('wamid.t')
     expect(m.setReactions).toHaveBeenCalledWith('msg-1', 'customer', '\u{1F44D}')
   })
   it('a removed reaction (no emoji) clears it; an unknown target is ignored', async () => {
-    m.queryOne.mockResolvedValue({ id: 'msg-1' })
+    m.idBySid.mockResolvedValue({ id: 'msg-1', sessionId: 's' })
     m.setReactions.mockResolvedValue({ sessionId: 's', reactions: {} })
     await handleWhatsAppReaction({ targetSid: 'wamid.t', emoji: undefined, side: 'business' })
     expect(m.setReactions).toHaveBeenCalledWith('msg-1', 'business', '')
-    m.queryOne.mockResolvedValue(null)
+    m.idBySid.mockResolvedValue(null)
     expect(await handleWhatsAppReaction({ targetSid: 'wamid.x', emoji: 'x', side: 'customer' })).toBe(false)
     expect(await handleWhatsAppReaction({ targetSid: null, emoji: 'x', side: 'customer' })).toBe(false)
   })

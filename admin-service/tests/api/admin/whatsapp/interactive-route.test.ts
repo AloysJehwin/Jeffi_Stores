@@ -13,6 +13,7 @@ vi.mock('@/lib/messaging/tenant-senders', () => ({ PLATFORM_TENANT_ID: 'platform
 vi.mock('@/lib/messaging/meta-graph', () => ({ MetaGraphError: class extends Error {}, sendCloudMessage: vi.fn() }))
 vi.mock('@/lib/support/messages', () => ({ postMessage: vi.fn() }))
 vi.mock('@/lib/whatsapp/products', () => ({ takeChat: vi.fn() }))
+vi.mock('@/lib/whatsapp/chats', () => ({ updateWaChat: vi.fn() }))
 
 import * as route from '@admin/app/api/(admin)/admin/whatsapp/chats/[sessionId]/interactive/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
@@ -23,6 +24,7 @@ import { getTenantSender } from '@/lib/messaging/tenant-senders'
 import { sendCloudMessage } from '@/lib/messaging/meta-graph'
 import { postMessage } from '@/lib/support/messages'
 import { takeChat } from '@/lib/whatsapp/products'
+import { updateWaChat } from '@/lib/whatsapp/chats'
 
 const SID = '11111111-1111-4111-8111-111111111111'
 const PARAMS = { params: Promise.resolve({ sessionId: SID }) }
@@ -54,10 +56,11 @@ describe('POST interactive', () => {
     expect(sendCloudMessage).not.toHaveBeenCalled()
   })
 
-  it('409 for a closed chat', async () => {
-    vi.mocked(getSessionRow).mockResolvedValue(chat({ status: 'closed' }) as any)
-    expect((await route.POST(post(body), PARAMS)).status).toBe(409)
-    expect(sendCloudMessage).not.toHaveBeenCalled()
+  it('a closed chat is reopened, then the message goes out', async () => {
+    vi.mocked(getSessionRow).mockResolvedValueOnce(chat({ status: 'closed' }) as any).mockResolvedValue(chat() as any)
+    const res = await route.POST(post(body), PARAMS)
+    expect(res.status).toBe(200)
+    expect(updateWaChat).toHaveBeenCalledWith(SID, { status: 'open' })
   })
 
   it('400 for more than 3 buttons, a long title or no text', async () => {

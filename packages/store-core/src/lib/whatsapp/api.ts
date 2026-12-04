@@ -13,11 +13,13 @@ import type { WaChatFilter } from '@/lib/support/inbox-types'
 import { inboxErrorResponse } from '@/lib/support/inbox/errors'
 import type { ChatCtx } from '@/lib/support/inbox/api/ctx'
 import { subscribeInbox } from '@/lib/support/events'
-import { getSessionDto } from '@/lib/support/sessions'
+import { getSessionDto, getSessionRow } from '@/lib/support/sessions'
 import { queryOne } from '@/lib/shared/db'
 import { reactToMessage } from '@/lib/support/reactions'
 import { WA_FILTERS, listWaChats, updateWaChat } from './chats'
 import { listChatMessages, markChatRead, messageInChat } from './messages'
+import { MAX_MEDIA, MEDIA_KINDS, listChatMedia, type MediaKind } from './media'
+import { searchChatMessages } from './search'
 import { saveTranslations } from '@/lib/support/messages'
 import { detectLang, translateOne } from '@/lib/support/translate'
 import { isSupportLanguage } from '@/lib/support/types'
@@ -91,6 +93,8 @@ export const InboxSettingsSchema = z.object({
   threshold: z.number().min(0.5).max(0.99),
   hours: z.object({ days: z.array(z.number().int().min(0).max(6)).min(1).max(7), start: z.string().regex(HHMM), end: z.string().regex(HHMM) }).nullable(),
   followUpHours: z.number().int().min(0).max(24 * 14),
+  greeting: z.object({ enabled: z.boolean(), text: z.string().trim().max(1000), idleDays: z.number().int().min(1).max(365) }).refine(g => !g.enabled || !!g.text, { message: 'Write the greeting text first', path: ['text'] }).optional(),
+  away: z.object({ enabled: z.boolean(), text: z.string().trim().max(1000), cooldownHours: z.number().int().min(1).max(168) }).refine(a => !a.enabled || !!a.text, { message: 'Write the away text first', path: ['text'] }).optional(),
 })
 
 // The store-wide inbox AI settings (auto-reply off by default).
@@ -169,10 +173,11 @@ const patchSchema = z
     labels: z.array(z.string().trim().min(1).max(24)).max(10).optional(),
     aiEnabled: z.boolean().optional(),
     status: z.enum(['open', 'closed']).optional(),
+    unread: z.boolean().optional(),
   })
   .refine(b => Object.values(b).some(v => v !== undefined), { message: 'Nothing to change' })
 
-// Pin, archive, label, switch the AI or close/reopen the chat.
+// Pin, archive, label, switch the AI, mark unread or close/reopen the chat.
 export async function chatPatch(request: NextRequest, { session }: ChatCtx) {
   try {
     const parsed = parseBody(patchSchema, await request.json().catch(() => ({})))
@@ -212,14 +217,19 @@ const postSchema = z
 // Reply as the agent: text and/or Drive files (from the attachments upload), optionally quoting a message.
 export async function messagesPost(request: NextRequest, ctx: ChatCtx) {
   try {
-    if (ctx.session.status !== 'open') return NextResponse.json({ error: 'This chat is closed' }, { status: 409 })
     const parsed = parseBody(postSchema, await request.json().catch(() => ({})))
     if (!parsed.ok) return parsed.response
     const { replyToId } = parsed.data
     if (replyToId && !(await messageInChat(ctx.session.id, replyToId))) return NextResponse.json({ error: 'The message you are replying to is not in this chat' }, { status: 400 })
     const attachments = await agentAttachments({ adminId: ctx.admin.adminId, role: ctx.admin.role, scopes: ctx.admin.scopes ?? [] }, parsed.data.attachments ?? [])
     if (!attachments) return NextResponse.json({ error: 'Attachment not found' }, { status: 400 })
-    const message = await agentReply(ctx.session, await agentRef(ctx.admin), { text: (parsed.data.text ?? '').trim(), clientId: parsed.data.clientId ?? null, attachments, replyToId: replyToId ?? null })
+    let session = ctx.session
+    // Replying to a closed chat reopens it.
+    if (session.status !== 'open') {
+      await updateWaChat(session.id, { status: 'open' })
+      session = (await getSessionRow(session.id)) ?? session
+    }
+    const message = await agentReply(session, await agentRef(ctx.admin), { text: (parsed.data.text ?? '').trim(), clientId: parsed.data.clientId ?? null, attachments, replyToId: replyToId ?? null })
     return NextResponse.json({ message })
   } catch (err) {
     const known = inboxErrorResponse(err)
@@ -269,6 +279,34 @@ export async function translateMessage(request: NextRequest, ctx: ChatCtx, messa
   } catch (err) {
     console.error('[whatsapp] translate POST', err)
     return NextResponse.json({ error: 'Could not translate the message' }, { status: 500 })
+  }
+}
+
+// GET chats/[id]/search?q=: matches in the contact's whole thread, newest first.
+export async function chatSearch(request: NextRequest, { session }: ChatCtx) {
+  try {
+    const q = (request.nextUrl.searchParams.get('q') ?? '').trim()
+    if (q.length < 2 || q.length > 100) return NextResponse.json({ error: 'Search for 2 to 100 characters' }, { status: 400 })
+    return NextResponse.json({ hits: await searchChatMessages(session, q) })
+  } catch (err) {
+    console.error('[whatsapp] search GET', err)
+    return NextResponse.json({ error: 'Could not search the chat' }, { status: 500 })
+  }
+}
+
+// GET chats/[id]/media?kind=media|docs|links&before=<ISO>&limit=
+export async function chatMedia(request: NextRequest, { session }: ChatCtx) {
+  try {
+    const sp = request.nextUrl.searchParams
+    const kind = (sp.get('kind') ?? 'media') as MediaKind
+    if (!MEDIA_KINDS.includes(kind)) return NextResponse.json({ error: 'Unknown kind' }, { status: 400 })
+    const before = sp.get('before')
+    if (before && Number.isNaN(Date.parse(before))) return NextResponse.json({ error: 'Bad cursor' }, { status: 400 })
+    const limit = Math.min(Number(sp.get('limit')) || 30, MAX_MEDIA)
+    return NextResponse.json(await listChatMedia(session, { kind, before, limit }))
+  } catch (err) {
+    console.error('[whatsapp] media GET', err)
+    return NextResponse.json({ error: 'Could not load the media' }, { status: 500 })
   }
 }
 

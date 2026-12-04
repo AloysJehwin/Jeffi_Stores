@@ -12,6 +12,7 @@ vi.mock('@/lib/messaging/tenant-senders', () => ({
   updateSenderMeta: vi.fn(),
 }))
 vi.mock('@/lib/support/wa-ai', () => ({ onInboxMessage: vi.fn() }))
+vi.mock('@/lib/support/messages', () => ({ editMessageByProviderSid: vi.fn(), revokeMessageByProviderSid: vi.fn() }))
 // The platform Meta app the flagship saved (never a raw META_APP_ID): its secret signs the webhook.
 const metaApp = vi.hoisted(() => ({ cfg: null as null | Record<string, string> }))
 vi.mock('@/lib/catalog/meta', () => ({ findMetaConfig: async () => metaApp.cfg }))
@@ -31,6 +32,7 @@ import { findMetaSender, hasOwnAudienceSender } from '@/lib/messaging/tenant-sen
 import { lookupTenantContextById } from '@/lib/tenant-registry/host-resolution'
 import { runWithTenantContext } from '@/lib/tenancy/tenant-context'
 import { onInboxMessage } from '@/lib/support/wa-ai'
+import { editMessageByProviderSid, revokeMessageByProviderSid } from '@/lib/support/messages'
 import { applyDeliveryStatus } from '@controller/lib/shared/messaging/delivery-status'
 import { routeAdminWhatsApp } from '@controller/lib/admin-agent/whatsapp'
 import { handleInboundWhatsApp, handleWhatsAppEcho, handleWhatsAppReaction } from '@controller/lib/support/inbound'
@@ -166,6 +168,31 @@ describe('POST /api/webhooks/meta-whatsapp', () => {
     await POST(post(payload({ field: 'message_template_status_update', value: { event: 'REJECTED', message_template_id: 55, message_template_name: 'invoice_document', reason: 'INVALID_FORMAT' } })))
     expect(findMetaSender).toHaveBeenCalledWith({ wabaId: 'WABA1' })
     expect(query).toHaveBeenCalledWith(expect.stringContaining('UPDATE wa_meta_templates'), [ '55', 'invoice_document', 'rejected', 'INVALID_FORMAT' ])
+  })
+
+  it('a template category update changes the stored category', async () => {
+    await POST(post(payload({ field: 'template_category_update', value: { message_template_id: 55, message_template_name: 'invoice_document', previous_category: 'UTILITY', new_category: 'marketing' } })))
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('SET category'), ['55', 'invoice_document', 'MARKETING'])
+  })
+
+  it('an edit updates the original message; a delete revokes it; neither is stored as a message', async () => {
+    await POST(post(payload(messagesChange({ messages: [
+      { id: 'e1', from: '919876543210', timestamp: '1700000000', type: 'edit', edit: { original_message_id: 'wamid.orig', message: { type: 'text', text: { body: 'new words' } } } },
+      { id: 'r1', from: '919876543210', timestamp: '1700000100', type: 'revoke', revoke: { original_message_id: 'wamid.gone' } },
+      { id: 'e2', from: '919876543210', timestamp: '1700000200', type: 'edit', context: { id: 'wamid.ctx' }, edit: { message: { type: 'text', text: { body: 'via context' } } } },
+    ] }))))
+    expect(editMessageByProviderSid).toHaveBeenCalledWith('wamid.orig', 'new words', new Date(1700000000_000).toISOString())
+    expect(editMessageByProviderSid).toHaveBeenCalledWith('wamid.ctx', 'via context', new Date(1700000200_000).toISOString())
+    expect(revokeMessageByProviderSid).toHaveBeenCalledWith('wamid.gone', new Date(1700000100_000).toISOString())
+    expect(handleInboundWhatsApp).not.toHaveBeenCalled()
+  })
+
+  it('an echo that is an edit or delete is routed the same way', async () => {
+    await POST(post(payload({ field: 'smb_message_echoes', value: { metadata: { phone_number_id: 'PNID1' }, message_echoes: [
+      { id: 'x1', from: '919800000000', to: '919876543210', timestamp: '1700000000', type: 'revoke', revoke: { original_message_id: 'wamid.out' } },
+    ] } })))
+    expect(revokeMessageByProviderSid).toHaveBeenCalledWith('wamid.out', expect.any(String))
+    expect(handleWhatsAppEcho).not.toHaveBeenCalled()
   })
 
   it('answers 200 for an unknown number or a failing change', async () => {

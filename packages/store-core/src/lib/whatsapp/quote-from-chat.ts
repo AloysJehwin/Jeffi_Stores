@@ -7,9 +7,10 @@ import { getFileRow, readFileBytes } from '@/lib/drive/files'
 import { KIND_BY_MIME, MAX_ATTACHMENT_BYTES } from '@/lib/admin-agent/file-types'
 import type { SessionRow } from '@/lib/support/sessions'
 import { getMessage } from '@/lib/support/messages'
+import { threadSessionIds } from './thread'
 import type { AgentRef } from '@/lib/support/admin'
 import type { CatalogMatch, ExtractedItem } from '@/lib/support/inbox-types'
-import type { SupportAttachment, SupportMessage } from '@/lib/support/types'
+import type { CartPayload, SupportAttachment, SupportMessage } from '@/lib/support/types'
 import { matchItems } from '@/lib/support/wa-ai/catalog-match'
 import { parseLooseJson } from '@/lib/support/wa-ai/analyze'
 import { aiErrorMessage, NO_AI_PLAN_MESSAGE } from '@/lib/support/wa-ai/errors'
@@ -148,8 +149,10 @@ async function readFiles(found: SupportMessage[], byMessage: Map<string, Insight
 }
 
 /** What the selected messages say: their text, voice-note transcripts, the text read from their images, and the files they carry. */
-async function readable(session: SessionRow, ids: string[]): Promise<{ text: string; blocks: Array<{ name: string; text: string }>; files: QuoteDraftFile[] }> {
-  const found = (await Promise.all([...new Set(ids)].map(id => getMessage(id)))).flatMap(l => (l && l.message.sessionId === session.id ? [l.message] : []))
+async function readable(session: SessionRow, ids: string[]): Promise<{ text: string; blocks: Array<{ name: string; text: string }>; files: QuoteDraftFile[]; carts: CartPayload[] }> {
+  // The thread spans every session of the contact.
+  const thread = new Set(await threadSessionIds(session.id))
+  const found = (await Promise.all([...new Set(ids)].map(id => getMessage(id)))).flatMap(l => (l && thread.has(l.message.sessionId) ? [l.message] : []))
   if (!found.length) throw new InboxError('Pick messages from this chat.', 400)
   const insights = await queryMany<Insight>(
     `SELECT message_id::text AS message_id, image_text, transcript FROM support_ai_insights WHERE kind = 'message' AND message_id = ANY($1::uuid[])`,
@@ -158,27 +161,50 @@ async function readable(session: SessionRow, ids: string[]): Promise<{ text: str
   const byMessage = new Map(insights.map(i => [i.message_id, i]))
   found.sort((a: SupportMessage, b: SupportMessage) => a.at.localeCompare(b.at))
   const { blocks: fileBlocks, files } = await readFiles(found, byMessage)
+  const carts = found.flatMap(m => (m.payloads ?? []).filter((p): p is CartPayload => p.type === 'cart'))
   const blocks = found.map(m => {
     const ins = byMessage.get(m.id)
+    const isCart = (m.payloads ?? []).some(p => p.type === 'cart')
     const transcripts = m.attachments.map(a => a.transcript).filter(Boolean)
     const imageIsFile = m.attachments.some(a => a.kind === 'image' && isReadableFile(a))
     const parts = [
-      m.text.trim(),
+      isCart ? '' : m.text.trim(),
       transcripts.length ? `Voice note, transcribed: ${transcripts.join(' ')}` : ins?.transcript ? `Voice note, transcribed: ${ins.transcript}` : '',
       ins?.image_text && !imageIsFile ? `Image, read by a vision model: ${ins.image_text}` : '',
     ].filter(Boolean)
     return parts.length ? `${m.sender === 'customer' ? 'Customer' : 'Staff'}:\n${parts.join('\n')}`.slice(0, 3000) : ''
   })
   const text = blocks.filter(Boolean).join('\n\n')
-  if (!text.trim() && !fileBlocks.length) {
+  if (!text.trim() && !fileBlocks.length && !carts.length) {
     const why = files.find(f => !f.ok)?.note
     throw new InboxError(why ? `Those files could not be read: ${why}` : 'There is nothing to read in those messages.', 422)
   }
-  return { text, blocks: fileBlocks, files }
+  return { text, blocks: fileBlocks, files, carts }
+}
+
+/** Lines straight from the customer's carts: the catalog item is known, so no AI and no guessing. */
+async function cartLines(carts: CartPayload[]): Promise<QuoteDraftLine[]> {
+  const items = carts.flatMap(c => c.items)
+  if (!items.length) return []
+  const { catalogByRetailerId } = await import('@/lib/whatsapp/cart')
+  const found = await catalogByRetailerId(items.map(i => i.retailerId))
+  return items.map((i, n): QuoteDraftLine => {
+    const match = found.get(i.retailerId)
+    const name = match?.name ?? i.name ?? i.retailerId
+    return {
+      key: `c${n}`, text: name, name, qty: i.quantity, unit: match?.unit ?? null, specs: {},
+      matches: match ? [match] : [],
+      pick: match ? { productId: match.productId, variantId: match.variantId } : null,
+      status: match ? 'matched' : 'unmatched',
+      source: null,
+    }
+  })
 }
 
 export async function draftQuoteFromMessages(session: SessionRow, messageIds: string[]): Promise<QuoteDraft> {
-  const { text, blocks, files } = await readable(session, messageIds.slice(0, MAX_DRAFT_MESSAGES))
+  const { text, blocks, files, carts } = await readable(session, messageIds.slice(0, MAX_DRAFT_MESSAGES))
+  const fromCart = await cartLines(carts)
+  if (fromCart.length && !text.trim() && !blocks.length) return { summary: `A cart of ${fromCart.length} item(s) from the customer.`, lines: fromCart.slice(0, MAX_LINES), files }
   if (!(await storefrontAiAllowed().catch(() => false))) throw new InboxError(NO_AI_PLAN_MESSAGE, 403)
   const withFiles = blocks.length > 0
   const content = withFiles ? [`[Source 0: the chat messages]\n${text || '(no text)'}`, ...blocks.map((b, i) => `[Source ${i + 1}: file "${b.name}"]\n${b.text}`)].join('\n\n') : text
@@ -217,7 +243,7 @@ export async function draftQuoteFromMessages(session: SessionRow, messageIds: st
       source: l.src ? blocks[l.src - 1]?.name ?? null : null,
     }
   })
-  return { summary: read.summary, lines, files }
+  return { summary: read.summary, lines: [...lines, ...fromCart].slice(0, MAX_LINES), files }
 }
 
 export interface CreateFromChatInput {

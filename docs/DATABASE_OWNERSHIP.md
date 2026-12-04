@@ -228,6 +228,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `suppliers` | `tables/settings.sql` | writes: admin 3 |
 | `support_ai_actions` | `tables/support.sql` | writes: controller 8, admin 4 |
 | `support_message_attachments` | `tables/support.sql` | writes: admin 1 |
+| `support_message_parts` | `tables/support.sql` | WhatsApp inbox: one row per WhatsApp message of a reply |
 | `support_messages` | `tables/support.sql` | writes: admin 7, controller 2 |
 | `support_sessions` | `tables/support.sql` | writes: admin 6 |
 | `template_variables` | `tables/marketing.sql` | writes: admin 3 |
@@ -236,6 +237,7 @@ A file under `platform-only/` is a platform-only table: the flagship DB only, ne
 | `upload_sessions` | `tables/logs.sql` | writes: admin 3 |
 | `variant_change_requests` | `tables/orders.sql` | writes: admin 8, storefront 4 |
 | `variant_images` | `tables/catalog.sql` | writes: admin 13 |
+| `wa_quick_replies` | `tables/whatsapp-inbox.sql` | WhatsApp inbox: team quick replies |
 | `websocket_connections` | `tables/logs.sql` | no writes found; follows logs.sql |
 
 ## business-service

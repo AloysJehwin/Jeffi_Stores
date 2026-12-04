@@ -30,6 +30,12 @@ describe('helpers', () => {
     expect(clock(65)).toBe('1:05')
   })
 
+  it('prefers ogg/opus, then webm/opus, then mp4', () => {
+    expect(pickVoiceMime(() => true)).toBe('audio/ogg;codecs=opus')
+    expect(pickVoiceMime(m => m !== 'audio/ogg;codecs=opus')).toBe('audio/webm;codecs=opus')
+    expect(pickVoiceMime(m => m === 'audio/mp4')).toBe('audio/mp4')
+  })
+
   it('reports unsupported without MediaRecorder', () => {
     vi.stubGlobal('MediaRecorder', undefined)
     expect(voiceSupported()).toBe(false)
@@ -83,5 +89,26 @@ describe('VoiceRecorder', () => {
     const file = onDone.mock.calls[0][0] as File
     expect(file.type).toBe('audio/mp4')
     expect(file.name).toMatch(/^voice-note-\d+\.m4a$/)
+  })
+
+  it('asks for mono, echo-cancelled, noise-suppressed audio and labels a webm upload accurately', async () => {
+    let rec: FakeRecorder | undefined
+    class Webm extends FakeRecorder {
+      static isTypeSupported = (m: string) => m === 'audio/webm;codecs=opus'
+      constructor(s: unknown, o: unknown) { super(s, o); rec = this }
+    }
+    const getUserMedia = vi.fn().mockResolvedValue({ getTracks: () => [track] })
+    vi.stubGlobal('MediaRecorder', Webm)
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } })
+    const onDone = vi.fn()
+    render(<VoiceRecorder onDone={onDone} onCancel={vi.fn()} />)
+    await flush()
+    expect(getUserMedia).toHaveBeenCalledWith({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } })
+    expect(rec!.opts).toEqual({ mimeType: 'audio/webm;codecs=opus' })
+    rec!.ondataavailable?.({ data: new Blob(['abc']) })
+    fireEvent.click(screen.getByLabelText('Stop and attach'))
+    const file = onDone.mock.calls[0][0] as File
+    expect(file.type).toBe('audio/webm')
+    expect(file.name).toMatch(/^voice-note-\d+\.webm$/)
   })
 })
