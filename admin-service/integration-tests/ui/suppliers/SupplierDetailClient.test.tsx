@@ -62,7 +62,8 @@ describe('SupplierDetailClient', () => {
     expect(screen.getByRole('link', { name: 'ravi@acme.test' })).toHaveAttribute('href', 'mailto:ravi@acme.test')
     expect(screen.getByText('30 days')).toBeInTheDocument()
     expect(screen.getByText('₹40,000')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'PO-1' })).toHaveAttribute('href', expect.stringContaining('po=PO-1'))
+    // Table and phone card both render the row.
+    for (const a of screen.getAllByRole('link', { name: 'PO-1' })) expect(a).toHaveAttribute('href', expect.stringContaining('po=PO-1'))
     expect(screen.getByText('Received')).toBeInTheDocument()
     expect(screen.getByText('Pays late')).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Purchase Orders (1)' })).toBeInTheDocument()
