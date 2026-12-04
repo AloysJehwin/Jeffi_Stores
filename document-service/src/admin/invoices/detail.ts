@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
+import { ajioInvoiceSql } from '../../lib/marketplace-guard'
 import { queryOne, queryMany, presignStoredUrl } from '@jeffi/tenancy'
 
 
@@ -25,7 +26,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         o.irn, o.irn_status, o.eway_bill_no,
         o.razorpay_qr_id, o.razorpay_qr_image_url, o.needs_delivery,
         a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.phone AS address_phone,
-        inv.pdf_url
+        inv.pdf_url,
+        ${ajioInvoiceSql('o')} AS ajio_invoice
       FROM orders o
       LEFT JOIN addresses a ON o.shipping_address_id = a.id
       LEFT JOIN invoices inv ON inv.order_id = o.id

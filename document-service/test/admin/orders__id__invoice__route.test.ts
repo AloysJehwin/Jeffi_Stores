@@ -35,7 +35,7 @@ import * as receiptPdf from '@/lib/documents/receipt-pdf'
 import * as invoiceLib from '@/lib/documents/invoice'
 
 const USER = { userId: 'user-1', isBusiness: false }
-const ADMIN = { adminId: 'admin-1', username: 'admin', role: 'super_admin', scopes: [] }
+const ADMIN = { adminId: 'admin-1', username: 'admin', role: 'super_admin', scopes: ['orders:read', 'orders:write'] }
 const PARAMS = { params: Promise.resolve({ id: 'order-123' }) }
 
 const MOCK_ORDER = {

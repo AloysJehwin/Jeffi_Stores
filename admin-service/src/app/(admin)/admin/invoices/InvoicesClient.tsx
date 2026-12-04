@@ -87,6 +87,8 @@ export interface Invoice {
   irn_status: string | null
   eway_bill_no: string | null
   pdf_url: string | null
+  /** The number is AJIO's: we hold no PDF of it. */
+  ajio_invoice?: boolean
 }
 
 type LineItem = LILineItem
@@ -2021,6 +2023,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                             </div>
                           </HoverCard>
                           {inv.order_number && <div className="mt-0.5 font-mono text-xs text-foreground-muted">{inv.order_number}</div>}
+                          {inv.ajio_invoice && <div className="mt-0.5 text-xs text-foreground-muted">AJIO invoice</div>}
                         </td>
                         <td className="px-3 py-2.5">
                           <div className="font-medium text-foreground">{inv.customer_name}</div>
@@ -2066,7 +2069,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list' }: {
                                     { key: 'view-sale', kind: 'open', label: 'View Sale', href: ap(`/admin/cash-sale/${inv.id}/view`) },
                                   ]
                                 : [
-                                    { key: 'download-invoice', kind: 'download', label: 'Download Invoice PDF', href: `/api/orders/${inv.id}/invoice`, target: '_blank' },
+                                    { key: 'download-invoice', kind: 'download', label: 'Download Invoice PDF', href: `/api/orders/${inv.id}/invoice`, target: '_blank', hidden: !!inv.ajio_invoice },
                                     { key: 'view-invoice', kind: 'open', label: 'View Invoice', href: ap(`/admin/invoices/${inv.id}/view`) },
                                     {
                                       key: 'send-email',
@@ -2135,12 +2138,15 @@ function InvoiceDetailModal({ inv, onClose }: { inv: Invoice | null; onClose: ()
       title={<span className="font-mono">{inv?.invoice_number}</span>}
       description={inv && new Date(inv.invoice_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
       footer={
-        inv && (
+        inv &&
+        (inv.ajio_invoice ? (
+          <span className="text-sm text-foreground-muted [overflow-wrap:anywhere]">AJIO invoice {inv.invoice_number}</span>
+        ) : (
           <a href={isCash ? `/api/admin/cash-sale/${inv.id}/receipt` : `/api/orders/${inv.id}/invoice`} target="_blank" rel="noopener noreferrer" className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600">
             <Download className="h-4 w-4" />
             {isCash ? 'Receipt PDF' : 'Invoice PDF'}
           </a>
-        )
+        ))
       }
     >
       {inv && (

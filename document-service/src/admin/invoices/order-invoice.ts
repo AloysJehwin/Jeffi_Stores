@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from '../../next'
 import { queryOne, queryMany, query } from '@jeffi/tenancy'
 import { authenticateAnyUser as authenticateUser, authenticateAdmin } from '../../auth'
+import { hasScope } from '../../lib/scopes'
 import {
   generateInvoicePDF,
   InvoiceBusinessSettings,
@@ -12,6 +13,9 @@ import { generateReceiptPDF, ReceiptBusinessSettings, ReceiptOrder, ReceiptItem 
 import { uploadInvoicePDF, presignStoredUrl } from '@jeffi/tenancy'
 import { getFinancialYear } from '../../lib/gst'
 import { generateOrderInvoice } from '../../lib/invoice'
+import { ajioInvoiceSql } from '../../lib/marketplace-guard'
+
+const ajioHeld = (number: string) => `Invoice ${number} is AJIO's, so there is no PDF of it here. Download it from AJIO Seller Central.`
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -21,6 +25,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     if (!userAuth && !adminAuth) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    // Opened from Orders (and bulk order documents) as well as from Invoices and Drive.
+    if (adminAuth && !hasScope(adminAuth.role, adminAuth.scopes, 'orders:read') && !hasScope(adminAuth.role, adminAuth.scopes, 'invoices:read')) {
+      return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
     }
 
     const orderId = id
@@ -53,6 +62,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     const invoiceRecord = await queryOne('SELECT pdf_url FROM invoices WHERE order_id = $1', [orderId])
+    // AJIO's number sits on the order alone (ours also get an invoices row): that document isn't ours to render.
+    if (order.source === 'ajio' && !invoiceRecord) {
+      return NextResponse.json({ error: ajioHeld(order.invoice_number) }, { status: 404 })
+    }
 
     const isVoided = order.status === 'cancelled' || order.status === 'returned'
     if (invoiceRecord?.pdf_url && !isVoided) {
@@ -262,14 +275,23 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!admin) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
+    // The button is on the order page (orders:write); invoice staff may issue one too.
+    if (!hasScope(admin.role, admin.scopes, 'orders:write') && !hasScope(admin.role, admin.scopes, 'invoices:write')) {
+      return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
+    }
 
     const orderId = id
 
-    const order = await queryOne('SELECT id, invoice_number, payment_status, status FROM orders WHERE id = $1', [
+    const order = await queryOne(`SELECT id, invoice_number, payment_status, status, ${ajioInvoiceSql('orders')} AS ajio_invoice FROM orders WHERE id = $1`, [
       orderId,
     ])
     if (!order) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+    }
+
+    // "Already exists" would make the button link to a PDF we don't have.
+    if (order.ajio_invoice) {
+      return NextResponse.json({ error: ajioHeld(order.invoice_number) }, { status: 409 })
     }
 
     if (order.invoice_number) {

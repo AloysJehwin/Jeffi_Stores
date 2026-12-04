@@ -109,6 +109,9 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
 
   if (order.original_order_id) return null
 
+  // No invoices row but a number: it is AJIO's, so a status override must not replace it with ours.
+  if (order.source === 'ajio' && order.invoice_number) return null
+
   if (order.payment_status !== 'paid') return null
 
   if (order.status === 'pending' || order.status === 'cancelled') return null

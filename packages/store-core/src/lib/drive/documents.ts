@@ -1,6 +1,7 @@
 import 'server-only'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { PHYSICAL_ITEMS_SQL } from '@/lib/filters/entities/packing-slips'
+import { ajioInvoiceSql } from '@/lib/marketplace/ajio-invoice'
 import { DOC_FOLDERS, isDocFolder, type DocFolder, type DriveFile } from './types'
 
 export { DOC_FOLDERS, isDocFolder, type DocFolder }
@@ -23,7 +24,7 @@ const inr = (n: string | null) => (n == null ? '' : `₹${Math.round(Number(n)).
 // the record's admin page.
 const SOURCES: Record<DocFolder, { from: string; select: string; search: string[]; file: (r: DocRow) => string; href: (r: DocRow) => string; meta?: (r: DocRow) => string }> = {
   invoices: {
-    from: `orders o WHERE o.invoice_number IS NOT NULL`,
+    from: `orders o WHERE o.invoice_number IS NOT NULL AND NOT ${ajioInvoiceSql('o')}`,
     select: `o.id::text, o.invoice_number AS number, o.customer_name AS party, o.total_amount::text AS amount, COALESCE(o.invoice_date::timestamptz, o.created_at) AS at`,
     search: ['o.invoice_number', 'o.order_number', 'o.customer_name'],
     file: r => `${r.number}.pdf`,

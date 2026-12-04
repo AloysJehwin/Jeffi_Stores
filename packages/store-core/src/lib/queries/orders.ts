@@ -4,6 +4,7 @@ import { ORDERS_ENTITY } from '@/lib/filters/entities/orders'
 import { FULFILLED_SQL } from '@/lib/orders/fulfilled-status'
 import { presignStoredUrl } from '@/lib/shared/s3'
 import { orderItemFactorSql, orderItemUnitSql } from '@/lib/orders/unit-conversion'
+import { ajioInvoiceSql } from '@/lib/marketplace/ajio-invoice'
 
 export async function getAllOrders() {
   return queryMany(`
@@ -26,7 +27,8 @@ const ORDER_LIST_SELECT = `
           'id', u.id, 'email', u.email, 'first_name', u.first_name,
           'last_name', u.last_name, 'phone', u.phone
         ) AS users,
-        mpo.id AS marketplace_order_id, mpo.status AS marketplace_status, mpo.logistics AS marketplace_logistics
+        mpo.id AS marketplace_order_id, mpo.status AS marketplace_status, mpo.logistics AS marketplace_logistics,
+        ${ajioInvoiceSql('o')} AS ajio_invoice
       FROM orders o
       LEFT JOIN users u ON o.user_id = u.id
       LEFT JOIN LATERAL (SELECT mo.id, mo.status, mo.logistics FROM marketplace_orders mo WHERE mo.order_id = o.id ORDER BY mo.created_at LIMIT 1) mpo ON true`
@@ -124,6 +126,7 @@ export async function getOrder(id: string) {
     `
     SELECT
       o.*,
+      ${ajioInvoiceSql('o')} AS ajio_invoice,
       json_build_object(
         'id', u.id, 'email', u.email, 'first_name', u.first_name,
         'last_name', u.last_name, 'phone', u.phone

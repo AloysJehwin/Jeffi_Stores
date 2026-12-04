@@ -27,6 +27,7 @@ import {
   DocumentSetPicker,
   Icon,
   docAvailable,
+  docMissing,
   downloadDocuments,
   useDocumentSet,
   type DocKey,
@@ -289,7 +290,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
                                 type="button"
                                 onClick={() => downloadRow(order, [doc])}
                                 disabled={!ok || busy === `${order.id}:${doc}`}
-                                title={ok ? `Download ${DOC_META[doc].label.toLowerCase()}` : DOC_META[doc].unavailable}
+                                title={ok ? `Download ${DOC_META[doc].label.toLowerCase()}` : docMissing(order, doc)}
                                 aria-label={`${DOC_META[doc].label} for #${order.order_number}`}
                                 className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary hover:text-foreground transition-colors disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed"
                               >

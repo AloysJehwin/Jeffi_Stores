@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
+import { ajioInvoiceSql } from '../../lib/marketplace-guard'
 import { queryMany, queryOne, presignStoredUrl } from '@jeffi/tenancy'
 import { INVOICES_ENTITY, buildWhere, normalizeQuery, sortClause } from '@jeffi/list-filters'
 
@@ -31,6 +32,7 @@ export async function GET(request: NextRequest) {
         o.payment_status, o.status, o.source, o.buyer_gstin,
         o.irn, o.irn_status, o.eway_bill_no,
         inv.pdf_url,
+        ${ajioInvoiceSql('o')} AS ajio_invoice,
         o.created_at
       FROM orders o
       LEFT JOIN invoices inv ON inv.order_id = o.id
@@ -43,6 +45,7 @@ export async function GET(request: NextRequest) {
         cs.payment_status, 'paid'::text AS status, 'cash_sale'::text AS source, NULL::text AS buyer_gstin,
         NULL::text AS irn, NULL::text AS irn_status, NULL::text AS eway_bill_no,
         NULL::text AS pdf_url,
+        false AS ajio_invoice,
         cs.created_at
       FROM cash_sales cs
       ${cw.where}

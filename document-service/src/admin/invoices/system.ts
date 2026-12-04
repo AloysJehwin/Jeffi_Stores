@@ -5,18 +5,28 @@ import { createDraftInvoice, assignInvoiceNumber, generateOrderInvoice } from '.
 
 const idOf = async (ctx: { params: Promise<{ id: string }> }) => (await ctx.params).id
 
-export async function draft(_req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+// These check no scope, so a token carrying an admin or a customer is refused.
+const refusal = (req: NextRequest) =>
+  req.claims?.adminId || req.claims?.userId ? NextResponse.json({ error: 'Forbidden' }, { status: 403 }) : null
+
+export async function draft(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+  const refused = refusal(req)
+  if (refused) return refused
   await createDraftInvoice(await idOf(ctx))
   return NextResponse.json({ ok: true })
 }
 
-export async function number(_req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+export async function number(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+  const refused = refusal(req)
+  if (refused) return refused
   const id = await idOf(ctx)
   const r = await withTransaction(client => assignInvoiceNumber(client, id))
   return NextResponse.json({ ok: true, invoice_number: r })
 }
 
-export async function generate(_req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+export async function generate(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+  const refused = refusal(req)
+  if (refused) return refused
   const pdf = await generateOrderInvoice(await idOf(ctx))
   if (!pdf) return new NextResponse(null, { status: 204 })
   return new NextResponse(new Uint8Array(pdf), { headers: { 'content-type': 'application/pdf', 'content-length': String(pdf.length) } })
