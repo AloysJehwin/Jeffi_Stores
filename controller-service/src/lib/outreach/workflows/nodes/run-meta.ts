@@ -1,5 +1,6 @@
 import { outreachPool } from '../../db'
 import { RUN_META_KEY, RUN_META_MAX_KEYS, RUN_META_MAX_VALUE } from '../node-manifest/run-meta'
+import { errText } from './shared'
 import type { NodeExecutor } from './types'
 
 const BLOCKED = new Set(['__proto__', 'constructor', 'prototype'])
@@ -18,7 +19,12 @@ export const runMeta: NodeExecutor = {
       }
       pairs[key] = String(v).slice(0, RUN_META_MAX_VALUE)
     }
-    const cur = await outreachPool().query(`SELECT meta FROM workflow_runs WHERE id = $1`, [ctx.run.id])
+    let cur: { rows: any[] }
+    try {
+      cur = await outreachPool().query(`SELECT meta FROM workflow_runs WHERE id = $1`, [ctx.run.id])
+    } catch (e) {
+      return { kind: 'fail', error: `run_meta: ${errText(e)}` }
+    }
     const meta: Record<string, string> = { ...((cur.rows[0]?.meta as Record<string, string> | null) ?? {}) }
     let saved = 0
     for (const [k, v] of Object.entries(pairs)) {
@@ -29,7 +35,13 @@ export const runMeta: NodeExecutor = {
       meta[k] = v
       saved++
     }
-    if (saved) await outreachPool().query(`UPDATE workflow_runs SET meta = $2::jsonb WHERE id = $1`, [ctx.run.id, JSON.stringify(meta)])
+    if (saved) {
+      try {
+        await outreachPool().query(`UPDATE workflow_runs SET meta = $2::jsonb WHERE id = $1`, [ctx.run.id, JSON.stringify(meta)])
+      } catch (e) {
+        return { kind: 'fail', error: `run_meta: ${errText(e)}` }
+      }
+    }
     return { kind: 'next', port: 'out', output: { saved, dropped } }
   },
 }

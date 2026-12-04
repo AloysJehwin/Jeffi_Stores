@@ -168,7 +168,7 @@ describe('createExecution: starting', () => {
     expect(out).toMatchObject({ id: 'e1', workflowName: 'Showcase', version: 2, counts: { running: 1, waiting: 0 } })
     expect(h.upsert).toHaveBeenCalledTimes(2)
     expect(h.upsert).toHaveBeenNthCalledWith(1, 'lead', { phone: '9876543210', name: 'Asha', businessName: 'Acme', extra: { city: 'Pune', plan: 'pro', owner_name: 'Asha' } })
-    expect(h.startRun).toHaveBeenNthCalledWith(1, { workflowId: 'w1', subject: { type: 'contact', id: 'c-9876543210' }, source: 'manual', sourceRef: 'exec:e-new:0', triggerData: { plan: 'pro' }, advance: false, executionId: 'e-new', isTest: true })
+    expect(h.startRun).toHaveBeenNthCalledWith(1, { workflowId: 'w1', subject: { type: 'contact', id: 'c-9876543210' }, source: 'manual', sourceRef: 'exec:e-new:0', triggerData: { plan: 'pro' }, advance: false, executionId: 'e-new', isTest: true, dry: false })
     expect(h.startRun.mock.calls[1][0]).toMatchObject({ sourceRef: 'exec:e-new:1', triggerData: { plan: 'pro', note: 'x' } })
     // Advanced after the batch commits, not under the execution's row lock.
     expect(h.advanceRun.mock.calls).toEqual([['r'], ['r']])

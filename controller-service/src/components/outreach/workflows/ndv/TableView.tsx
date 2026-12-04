@@ -12,6 +12,14 @@ const cell = (v: unknown): string => {
 /** True for a list whose items are objects: the only shape the table shows. */
 export const isTable = (v: unknown): v is Record<string, unknown>[] => Array.isArray(v) && v.length > 0 && v.every(x => x && typeof x === 'object' && !Array.isArray(x))
 
+/** The rows a table shows: the value when it is a list of objects, else such a list inside it (items first). Outputs are objects, so the list is usually a field. */
+export function tableRowsOf(v: unknown): Record<string, unknown>[] | null {
+  if (isTable(v)) return v
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null
+  const o = v as Record<string, unknown>
+  return isTable(o.items) ? o.items : (Object.values(o).find(isTable) ?? null)
+}
+
 /** A list of objects as rows and columns (the first 50 rows, the first 8 columns). */
 export default function TableView({ rows }: { rows: Record<string, unknown>[] }) {
   const cols = [...new Set(rows.slice(0, 20).flatMap(r => Object.keys(r)))].slice(0, MAX_COLS)

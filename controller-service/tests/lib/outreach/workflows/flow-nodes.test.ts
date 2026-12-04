@@ -126,6 +126,7 @@ describe('flow.subworkflow', () => {
       sourceRef: 'sub:r1:n:3',
       triggerData: { order: 'JS-1', parentRunId: 'r1', _depth: 1 },
       advance: false,
+      dry: false,
     })
     expect(r).toEqual({ kind: 'wait', wait: { event: 'workflow.finished', match: { runId: 'child-1' }, timeoutAt: '2026-12-02T06:30:00.000Z' }, output: { runId: 'child-1' } })
   })

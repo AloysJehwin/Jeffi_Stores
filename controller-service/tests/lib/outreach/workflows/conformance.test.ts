@@ -268,6 +268,8 @@ describe('manifest entries', () => {
     const graph = (config: Record<string, unknown>) => {
       const n = node('n1', type, config)
       if (spec.trigger) return line([n, node('e0', 'end', { outcome: 'done' })], [edge('n1', 'out', 'e0')])
+      // A Merge is valid only where it closes a "Do at once" step.
+      if (type === 'flow.merge') return line([node('t', 'trigger.manual'), node('p', 'flow.parallel', { branches: ['a', 'b'] }), n, node('e_out', 'end', { outcome: 'port:out' })], [edge('t', 'out', 'p'), edge('p', 'a', 'n1'), edge('p', 'b', 'n1'), edge('n1', 'out', 'e_out')])
       const ports = nodePorts(n)
       return line([node('t', 'trigger.manual'), n, ...ports.map(p => node(`e_${p}`, 'end', { outcome: `port:${p}` }))], [edge('t', 'out', 'n1'), ...ports.map(p => edge('n1', p, `e_${p}`))])
     }
@@ -473,7 +475,9 @@ describe('dry runs send nothing', () => {
     await advanceRun('r1')
     for (const s of SENDERS) expect(s, `${type} reached a sender in a dry run`).not.toHaveBeenCalled()
     expect(h.b.createAdminNotification).not.toHaveBeenCalled()
-    expect(nodesOf(db).n, `${type} ran for real in a dry run`).toMatchObject({ dry: true, applied: false, wouldDo: { type } })
+    // A node with no exits ends the run: its output is on its step, not in context.nodes.
+    const out = nodePorts({ type, config: f.config }).length ? nodesOf(db).n : db.steps.find(s => s.node_id === 'n')?.output
+    expect(out, `${type} ran for real in a dry run`).toMatchObject({ dry: true, applied: false, wouldDo: { type } })
     expect(db.runs.r1.status).toBe('completed')
   })
 

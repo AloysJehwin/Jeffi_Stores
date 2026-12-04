@@ -48,7 +48,8 @@ function walk(g: WorkflowGraph, parallelId: string): Walk {
       for (const port of ports) {
         const e = g.edges.find(x => x.from === id && x.fromPort === port)
         if (e) stack.push([e.to, next])
-        else if (port !== 'error' && port !== 'failed') w.dangling.push({ nodeId: id, port })
+        // A Merge without a time limit never leaves by "timeout".
+        else if (port !== 'error' && port !== 'failed' && !(n.type === MERGE && port === 'timeout' && !(Number(n.config?.timeoutMinutes) > 0))) w.dangling.push({ nodeId: id, port })
       }
     }
   }

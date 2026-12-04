@@ -125,6 +125,8 @@ describe('fireDueSchedules', () => {
     vi.clearAllMocks()
     client = { query: vi.fn(), release: vi.fn() }
     h.pool.connect.mockResolvedValue(client)
+    // advanceRun always returns a promise.
+    h.advance.mockResolvedValue(undefined)
   })
 
   it('after downtime it fires once for the slot it was due and moves to the next future slot', async () => {

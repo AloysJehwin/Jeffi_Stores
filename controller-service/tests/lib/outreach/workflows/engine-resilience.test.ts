@@ -45,6 +45,10 @@ const min = (n: number) => new Date(NOW.getTime() + n * 60_000)
 const CONTACT = { id: 'c1', phone: '+919876543210', status: 'interested', kind: 'lead', opted_out_at: null, handoff_at: null, owner_name: 'Ravi', business_name: 'Sharma Sweets', extra: {} }
 
 let db: FakeDb
+const TEST_SPECS = {
+  ask: { label: 'Ask', category: 'flow', description: 'Test node: its resume parks it again (C10).', ports: ['out'], waits: true, fields: [] },
+  answer: { label: 'Answer', category: 'flow', description: 'Test node: ends with a result (C9).', ports: [], fields: [] },
+}
 const reply = (data: Record<string, unknown> = {}) => ({ kind: 'whatsapp.reply' as const, subjectType: 'contact' as const, subjectId: 'c1', data })
 
 function publish(graph: WorkflowGraph, wfId = 'w1', versionId = 'v1') {
@@ -97,8 +101,13 @@ beforeEach(() => {
     },
     answer: { execute: vi.fn(async () => ({ kind: 'end', outcome: 'ok', result: { x: 1 } })) },
   })
+  // The engine fails a node type the manifest does not know (unknown_node), so the two test-only nodes get entries.
+  Object.assign(NODE_MANIFEST as Record<string, unknown>, TEST_SPECS)
 })
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+  vi.useRealTimers()
+  for (const k of Object.keys(TEST_SPECS)) delete (NODE_MANIFEST as Record<string, unknown>)[k]
+})
 
 describe('loops', () => {
   it('a loop that passes a wait keeps living: it parks on every lap and never trips a limit', async () => {

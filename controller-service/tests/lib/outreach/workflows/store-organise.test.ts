@@ -78,7 +78,8 @@ describe('setWorkflowMeta', () => {
     h.query.mockResolvedValueOnce({ rows: [row({ tags: ['a'], folder: 'F' })] })
     const w = await setWorkflowMeta('w1', { tags: [' A ', 'a'], folder: ' F ' }, actor)
     expect(sqls()[0]).toContain('SET tags = $2, folder = $3, updated_at = now()')
-    expect(sqls()[0]).not.toContain('draft_rev')
+    // RETURNING reads draft_rev back; the SET part must not write it.
+    expect(sqls()[0].split(' RETURNING ')[0]).not.toContain('draft_rev')
     expect(h.query.mock.calls[0][1]).toEqual(['w1', ['a'], 'F'])
     expect(w.tags).toEqual(['a'])
   })

@@ -128,7 +128,8 @@ describe('Inspector', () => {
   it('has a form for every manifest node type', () => {
     for (const [type, spec] of Object.entries(NODE_MANIFEST)) {
       const { unmount } = render(<Inspector node={{ id: 'n', type, config: {}, position: { x: 0, y: 0 } }} nodeIds={['n']} options={options} onChange={() => {}} onDelete={() => {}} />)
-      expect(screen.getByText(spec.label)).toBeTruthy()
+      // The title; the node panel's view buttons can share a label ("JSON").
+      expect(screen.getByText(spec.label, { selector: 'p' })).toBeTruthy()
       unmount()
     }
   })
