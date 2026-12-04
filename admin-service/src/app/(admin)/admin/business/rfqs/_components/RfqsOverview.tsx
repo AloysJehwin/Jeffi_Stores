@@ -136,11 +136,12 @@ export default function RfqsOverview() {
                 rowKey={r => r.user_id}
                 empty="No RFQs in this period"
                 cols={[
-                  { key: 'name', label: 'Customer', render: r => r.name },
-                  { key: 'received', label: 'RFQs', num: true, render: r => count(r.received), sort: r => r.received },
+                  { key: 'name', label: 'Customer', wrap: true, render: r => r.name },
+                  { key: 'received', label: 'RFQs', num: true, hideUnder: 'sm', render: r => count(r.received), sort: r => r.received },
                   {
                     key: 'conv',
                     label: 'Converted',
+                    hideUnder: 'sm',
                     num: true,
                     render: r => pct(r.conversion_rate),
                     sort: r => r.conversion_rate ?? 0,
@@ -148,6 +149,7 @@ export default function RfqsOverview() {
                   {
                     key: 'quoted',
                     label: 'Quoted',
+                    hideUnder: 'sm',
                     num: true,
                     render: r => money(r.quoted_value),
                     sort: r => r.quoted_value,
@@ -174,7 +176,7 @@ export default function RfqsOverview() {
                       </Link>
                     ),
                   },
-                  { key: 'company', label: 'Company', render: r => r.company_name || '-' },
+                  { key: 'company', label: 'Company', hideUnder: 'sm', wrap: true, render: r => r.company_name || '-' },
                   {
                     key: 'status',
                     label: 'Status',

@@ -69,7 +69,7 @@ function WhatsAppPageLink() {
       href={ap('/admin/whatsapp')}
       aria-label="Open WhatsApp"
       title="WhatsApp chats on your own number live on the WhatsApp page"
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary-600 hover:bg-surface-secondary dark:text-primary-400"
+      className="flex h-control w-8 shrink-0 items-center justify-center rounded-full text-primary-600 hover:bg-surface-secondary dark:text-primary-400"
     >
       <MessageCircle className="h-5 w-5" />
     </a>
@@ -234,7 +234,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
                 aria-pressed={newChat}
                 aria-label="New WhatsApp chat"
                 title="New WhatsApp chat"
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${newChat ? 'bg-primary-500 text-white' : 'bg-primary-500/10 text-primary-700 hover:bg-primary-500/20 dark:text-primary-300'}`}
+                className={`flex h-control w-8 shrink-0 items-center justify-center rounded-full ${newChat ? 'bg-primary-500 text-white' : 'bg-primary-500/10 text-primary-700 hover:bg-primary-500/20 dark:text-primary-300'}`}
               >
                 <Plus className="h-5 w-5" />
               </button>
@@ -317,12 +317,12 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline gap-2">
-                      <span className={`min-w-0 truncate text-[15px] ${s.unread ? 'font-semibold text-foreground' : 'font-medium text-foreground'}`}>{s.customer.name}</span>
+                      <span title={s.customer.name} className={`min-w-0 truncate text-[15px] ${s.unread ? 'font-semibold text-foreground' : 'font-medium text-foreground'}`}>{s.customer.name}</span>
                       <Icon className="h-3 w-3 shrink-0 self-center text-foreground-muted" aria-label={CHANNEL_LABEL[s.channel]} />
                       <span className={`ml-auto shrink-0 whitespace-nowrap text-xs ${s.unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{rowTime(at)}</span>
                     </span>
                     <span className="mt-0.5 flex items-center gap-1.5">
-                      <span className={`min-w-0 flex-1 truncate text-[13px] ${s.unread ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>{s.lastMessage ? `${prefix}${s.lastMessage.text}` : 'No messages yet'}</span>
+                      <span title={s.lastMessage ? `${prefix}${s.lastMessage.text}` : undefined} className={`min-w-0 flex-1 truncate text-[13px] ${s.unread ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>{s.lastMessage ? `${prefix}${s.lastMessage.text}` : 'No messages yet'}</span>
                       {s.unread > 0 && (
                         <span aria-label={`${s.unread} unread`} className="flex h-5 min-w-5 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-primary-500 px-1.5 text-[11px] font-semibold text-white">
                           {s.unread}

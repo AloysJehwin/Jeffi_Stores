@@ -117,7 +117,7 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
         href="/api/admin/data-source/template"
         aria-label="Download Excel template"
         title="Download Excel template"
-        className="inline-flex items-center gap-1.5 rounded-lg border border-border-default px-2 sm:px-3 py-1.5 text-sm text-foreground hover:bg-surface-secondary whitespace-nowrap"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-border-default h-control px-2 sm:px-3 text-sm text-foreground hover:bg-surface-secondary whitespace-nowrap"
       >
         <Download className="w-4 h-4" />
         <span className="hidden sm:inline">Template</span>
@@ -128,7 +128,7 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
           onClick={chooseFile}
           aria-label="Upload a spreadsheet"
           title="Upload a spreadsheet"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-accent-500 px-2 sm:px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-600 whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-accent-500 h-control px-2 sm:px-3 text-sm font-medium text-white hover:bg-accent-600 whitespace-nowrap"
         >
           <UploadCloud className="w-4 h-4" />
           <span className="hidden sm:inline">Upload</span>
@@ -141,7 +141,7 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
           disabled={syncing || sheetActive}
           aria-label="Sync Google Sheet now"
           title="Sync Google Sheet now"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border-default px-2 sm:px-3 py-1.5 text-sm text-foreground hover:bg-surface-secondary disabled:opacity-50 whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border-default h-control px-2 sm:px-3 text-sm text-foreground hover:bg-surface-secondary disabled:opacity-50 whitespace-nowrap"
         >
           <RefreshCw className={`w-4 h-4 ${syncing || sheetActive ? 'animate-spin' : ''}`} />
           <span className="hidden sm:inline">{syncing || sheetActive ? 'Syncing' : 'Sync'}</span>
@@ -152,7 +152,7 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
         onClick={bump}
         aria-label="Refresh"
         title="Refresh"
-        className="inline-flex items-center justify-center rounded-lg p-1.5 text-foreground-muted hover:text-foreground hover:bg-surface-elevated"
+        className="control-sm control-icon text-foreground-muted hover:text-foreground hover:bg-surface-elevated"
       >
         <RefreshCw className="w-4 h-4" />
       </button>

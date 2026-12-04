@@ -189,14 +189,14 @@ function Body({ d }: { d: Data }) {
             empty="Every pickup request has been collected."
             cols={[
               { key: 'date', label: 'Pickup date', render: r => r.pickupDate },
-              { key: 'id', label: 'Request', render: r => r.pickupId ?? '-' },
+              { key: 'id', label: 'Request', hideUnder: 'sm', render: r => r.pickupId ?? '-' },
               { key: 'awbs', label: 'AWBs', num: true, render: r => count(r.awbCount) },
               {
                 key: 'status',
                 label: 'Status',
                 render: r => <Badge tone={PICKUP_TONE[r.status] ?? 'muted'}>{r.status.replace(/_/g, ' ')}</Badge>,
               },
-              { key: 'created', label: 'Raised', render: r => when(r.createdAt) },
+              { key: 'created', label: 'Raised', hideUnder: 'md', render: r => when(r.createdAt) },
             ]}
           />
         </Section>

@@ -222,17 +222,18 @@ function Body({ d }: { d: ProductsOverviewData }) {
             rowKey={r => r.id}
             empty="No sales in this period"
             cols={[
-              { key: 'name', label: 'Product', render: r => <ProductLink id={r.id} name={r.name} /> },
-              { key: 'units', label: 'Units', num: true, render: r => count(r.units), sort: r => r.units },
+              { key: 'name', label: 'Product', wrap: true, render: r => <ProductLink id={r.id} name={r.name} /> },
+              { key: 'units', label: 'Units', num: true, hideUnder: 'md', render: r => count(r.units), sort: r => r.units },
               { key: 'sales', label: 'Sales', num: true, render: r => money(r.sales), sort: r => r.sales },
               {
                 key: 'chg',
                 label: 'vs prev',
                 num: true,
+                hideUnder: 'sm',
                 render: r => pct(delta(r.sales, r.prevSales), 0),
                 sort: r => delta(r.sales, r.prevSales) ?? 0,
               },
-              { key: 'margin', label: 'Margin', num: true, render: r => pct(r.margin, 0) },
+              { key: 'margin', label: 'Margin', num: true, hideUnder: 'md', render: r => pct(r.margin, 0) },
             ]}
           />
         </Section>
@@ -242,9 +243,9 @@ function Body({ d }: { d: ProductsOverviewData }) {
             rowKey={r => r.id}
             empty="No product views in this period"
             cols={[
-              { key: 'name', label: 'Product', render: r => <ProductLink id={r.id} name={r.name} /> },
+              { key: 'name', label: 'Product', wrap: true, render: r => <ProductLink id={r.id} name={r.name} /> },
               { key: 'views', label: 'Views', num: true, render: r => count(r.views), sort: r => r.views },
-              { key: 'orders', label: 'Orders', num: true, render: r => count(r.orders), sort: r => r.orders },
+              { key: 'orders', label: 'Orders', num: true, hideUnder: 'md', render: r => count(r.orders), sort: r => r.orders },
               {
                 key: 'conv',
                 label: 'View to order',
@@ -268,9 +269,9 @@ function Body({ d }: { d: ProductsOverviewData }) {
               rowKey={r => r.id}
               empty="Every product older than 30 days has sold"
               cols={[
-                { key: 'name', label: 'Product', render: r => <ProductLink id={r.id} name={r.name} /> },
+                { key: 'name', label: 'Product', wrap: true, render: r => <ProductLink id={r.id} name={r.name} /> },
                 { key: 'views', label: 'Views', num: true, render: r => count(r.views) },
-                { key: 'added', label: 'Listed', render: r => when(r.createdAt) },
+                { key: 'added', label: 'Listed', hideUnder: 'sm', render: r => when(r.createdAt) },
               ]}
             />
           </Section>
@@ -281,7 +282,7 @@ function Body({ d }: { d: ProductsOverviewData }) {
             rowKey={r => r.id}
             empty="No products added in this period"
             cols={[
-              { key: 'name', label: 'Product', render: r => <ProductLink id={r.id} name={r.name} /> },
+              { key: 'name', label: 'Product', wrap: true, render: r => <ProductLink id={r.id} name={r.name} /> },
               {
                 key: 'state',
                 label: 'Status',
@@ -300,7 +301,7 @@ function Body({ d }: { d: ProductsOverviewData }) {
                   </div>
                 ),
               },
-              { key: 'added', label: 'Added', render: r => when(r.createdAt) },
+              { key: 'added', label: 'Added', hideUnder: 'sm', render: r => when(r.createdAt) },
             ]}
           />
         </Section>
@@ -323,6 +324,7 @@ function Body({ d }: { d: ProductsOverviewData }) {
             {
               key: 'name',
               label: 'Product',
+              wrap: true,
               render: r => (
                 <span>
                   <ProductLink id={r.productId} name={r.name} />
@@ -336,6 +338,7 @@ function Body({ d }: { d: ProductsOverviewData }) {
             {
               key: 'src',
               label: 'Source',
+              hideUnder: 'lg',
               render: r => <Badge tone={r.bulk ? 'blue' : 'muted'}>{r.bulk ? 'Bulk' : 'Manual'}</Badge>,
             },
             { key: 'at', label: 'When', render: r => when(r.at) },

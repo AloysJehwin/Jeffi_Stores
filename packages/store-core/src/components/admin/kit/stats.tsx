@@ -32,7 +32,7 @@ export function GroupLabel({ title, hint }: { title: string; hint?: string }) {
 export function MiniStat({ label, value, tone, href, sub }: { label: string; value: string; tone?: string; href?: string; sub?: string }) {
   const inner = (
     <>
-      <span className="text-xs text-foreground-muted min-w-0 truncate">{label}</span>
+      <span title={label} className="text-xs text-foreground-muted min-w-0 truncate">{label}</span>
       <span className="text-right shrink-0">
         <span className={`text-sm font-bold tabular-nums ${tone || 'text-foreground'}`}>{value}</span>
         {sub && <span className="block text-[11px] leading-tight text-foreground-muted tabular-nums">{sub}</span>}
@@ -70,11 +70,11 @@ export function CompactStat({
   const inner = (
     <>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] uppercase tracking-wide text-foreground-muted font-medium truncate">{label}</p>
+        <p title={label} className="text-[11px] uppercase tracking-wide text-foreground-muted font-medium truncate">{label}</p>
         {pct !== undefined && <PctBadge value={pct ?? null} invert={invert} />}
       </div>
       <p className={`text-lg font-bold tabular-nums leading-tight mt-1 ${tone || 'text-foreground'}`}>{value}</p>
-      {sub && <p className="text-[11px] text-foreground-muted mt-0.5 truncate">{sub}</p>}
+      {sub && <p title={sub} className="text-[11px] text-foreground-muted mt-0.5 truncate">{sub}</p>}
     </>
   )
   const cls = 'rounded-lg bg-surface-secondary/60 px-3 py-2.5 min-w-0'

@@ -229,7 +229,7 @@ export default function Select<T extends string | number>({
         onKeyDown={onKey}
         className={triggerClassName ? `${triggerClassName} ${open ? 'ring-2 ring-accent-500 dark:ring-accent-400' : ''}` : defaultTriggerCls(open, disabled, size)}
       >
-        <span className={`truncate min-w-0 ${selected ? 'text-foreground' : 'text-foreground-muted'}`}>{selected?.label || placeholder}</span>
+        <span title={selected?.label || placeholder} className={`truncate min-w-0 ${selected ? 'text-foreground' : 'text-foreground-muted'}`}>{selected?.label || placeholder}</span>
         <Chevron open={open} />
       </button>
 

@@ -111,13 +111,13 @@ export function VariantsTable({ productId, productActive, variants, shelfStock, 
               <th className={`${th} text-left`}>Image</th>
               <th className={`${th} text-left`}>Variant</th>
               <th className={`${th} hidden text-left sm:table-cell`}>SKU</th>
-              <th className={`${th} hidden text-left lg:table-cell`}>Amazon ASIN</th>
+              <th className={`${th} hidden text-left xl:table-cell`}>Amazon ASIN</th>
               <th className={`${th} hidden text-left xl:table-cell`}>ISBN</th>
               <th className={`${th} text-right`}>Price (incl. GST)</th>
               <th className={`${th} hidden text-right md:table-cell`}>Ex-GST</th>
               <th className={`${th} hidden text-right md:table-cell`}>MRP</th>
               <th className={`${th} text-right`}>Inventory</th>
-              <th className={`${th} hidden text-right lg:table-cell`}>Stock Status</th>
+              <th className={`${th} hidden text-right xl:table-cell`}>Stock Status</th>
               {hasVariantShelf && <th className={`${th} hidden text-left xl:table-cell`}>Shelf</th>}
               <th className={`${th} text-center`}>Status</th>
             </tr>
@@ -150,7 +150,7 @@ export function VariantsTable({ productId, productActive, variants, shelfStock, 
                         {v.sku && <CopySku sku={v.sku} />}
                       </span>
                     </td>
-                    <td className="hidden px-4 py-3 font-mono text-xs text-foreground-muted lg:table-cell">
+                    <td className="hidden px-4 py-3 font-mono text-xs text-foreground-muted xl:table-cell">
                       {v.asin ? <span title={v.asin_match ? `matched via ${v.asin_match}` : undefined}>{v.asin}</span> : '—'}
                     </td>
                     <td className="hidden px-4 py-3 font-mono text-xs text-foreground-muted xl:table-cell">{v.isbn || '—'}</td>
@@ -158,7 +158,7 @@ export function VariantsTable({ productId, productActive, variants, shelfStock, 
                     <td className="hidden px-4 py-3 text-right text-foreground-secondary md:table-cell">{!hasSubs ? price(v.price_ex_gst) : '—'}</td>
                     <td className="hidden px-4 py-3 text-right text-foreground-secondary md:table-cell">{!hasSubs ? price(v.mrp) : '—'}</td>
                     <td className={`px-4 py-3 text-right font-semibold ${vStockColor}`}>{vInventory}</td>
-                    <td className="hidden px-4 py-3 text-right text-foreground-muted lg:table-cell">{v.stock_status || '—'}</td>
+                    <td className="hidden px-4 py-3 text-right text-foreground-muted xl:table-cell">{v.stock_status || '—'}</td>
                     {hasVariantShelf && (
                       <td className="hidden px-4 py-3 xl:table-cell">
                         {hasSubs ? <span className="text-xs italic text-foreground-muted">see sub-variants</span> : <ShelfBadges rows={shelfFor(shelfStock, v.id, null)} />}
@@ -187,13 +187,13 @@ export function VariantsTable({ productId, productActive, variants, shelfStock, 
                             {sv.sku && <CopySku sku={sv.sku} />}
                           </span>
                         </td>
-                        <td className="hidden px-4 py-2 lg:table-cell" />
+                        <td className="hidden px-4 py-2 xl:table-cell" />
                         <td className="hidden px-4 py-2 xl:table-cell" />
                         <td className="px-4 py-2 text-right text-sm text-foreground">{price(sv.price)}</td>
                         <td className="hidden px-4 py-2 text-right text-sm text-foreground-secondary md:table-cell">{price(sv.price_ex_gst)}</td>
                         <td className="hidden px-4 py-2 text-right text-sm text-foreground-secondary md:table-cell">{price(sv.mrp)}</td>
                         <td className={`px-4 py-2 text-right text-sm font-medium ${svStockColor}`}>{svInventory}</td>
-                        <td className="hidden px-4 py-2 text-right text-sm text-foreground-muted lg:table-cell">{sv.stock_status || '—'}</td>
+                        <td className="hidden px-4 py-2 text-right text-sm text-foreground-muted xl:table-cell">{sv.stock_status || '—'}</td>
                         {hasVariantShelf && (
                           <td className="hidden px-4 py-2 xl:table-cell">
                             <ShelfBadges rows={shelfFor(shelfStock, v.id, sv.id)} />

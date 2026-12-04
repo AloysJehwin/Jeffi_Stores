@@ -67,13 +67,14 @@ export default function TasksOverview() {
                 rowKey={r => r.admin_id ?? 'none'}
                 empty="No tasks"
                 cols={[
-                  { key: 'name', label: 'Assignee', render: r => r.name },
+                  { key: 'name', label: 'Assignee', wrap: true, render: r => r.name },
                   { key: 'open', label: 'Open', num: true, render: r => count(r.open), sort: r => r.open },
                   { key: 'overdue', label: 'Overdue', num: true, render: r => count(r.overdue), sort: r => r.overdue },
-                  { key: 'done', label: 'Done', num: true, render: r => count(r.completed), sort: r => r.completed },
+                  { key: 'done', label: 'Done', num: true, hideUnder: 'sm', render: r => count(r.completed), sort: r => r.completed },
                   {
                     key: 'time',
                     label: 'Avg time',
+                    hideUnder: 'sm',
                     num: true,
                     render: r => formatKpi(r.hours, 'hours'),
                     sort: r => r.hours ?? -1,
