@@ -87,6 +87,8 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
     e2e: { audience: 'shopper', row: { order: 'JS-E2E-1' }, outcomes: portOut('out'), status: ['completed'] },
   },
   'trigger.webhook': { config: {}, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'trigger.workflow': { config: { inputs: [{ name: 'order', type: 'text' }] }, happy: out('out'), trigger: { order: 'JS-1' }, e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'trigger.error': { config: {}, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
 
   'whatsapp.template': {
     config: { template: 'details_needed' },
@@ -158,6 +160,7 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
   'logic.if': { config: { value: 'a', op: 'equals', compare: 'a' }, happy: out('true'), e2e: { outcomes: portOut('true'), status: ['completed'] } },
   'logic.switch': { config: { value: 'b', cases: ['a', 'b'] }, happy: out('b'), e2e: { outcomes: portOut('b'), status: ['completed'] } },
   set: { config: { values: { x: '1' } }, happy: out('out'), e2e: { outcomes: portOut('out'), status: ['completed'] } },
+  'workflow.return': { config: { fields: { channel: 'whatsapp' } }, happy: { kind: 'end' }, terminal: true, e2e: { outcomes: ['returned'], status: ['completed'] } },
   end: { config: { outcome: 'done' }, happy: { kind: 'end' }, terminal: true, e2e: { outcomes: ['done'], status: ['completed'] } },
 
   'ai.agent': {

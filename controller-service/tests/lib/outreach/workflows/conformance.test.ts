@@ -127,7 +127,7 @@ import { validateGraph } from '@controller/lib/outreach/workflows/validate'
 
 const NOW = new Date('2026-12-02T06:00:00.000Z')
 const TYPES = Object.keys(NODE_MANIFEST)
-const KINDS: FieldKind[] = ['text', 'textarea', 'number', 'minutes', 'boolean', 'select', 'labels', 'skill', 'list', 'template', 'sms_template', 'tool', 'args', 'event', 'agents', 'workflow', 'mapping', 'datetime', 'multiselect']
+const KINDS: FieldKind[] = ['text', 'textarea', 'number', 'minutes', 'boolean', 'select', 'labels', 'skill', 'list', 'template', 'sms_template', 'tool', 'args', 'event', 'agents', 'workflow', 'mapping', 'datetime', 'multiselect', 'inputs', 'workflow_inputs']
 const FIX = 'tests/lib/outreach/workflows/node-fixtures.ts'
 
 const fixtureOf = (type: string): NodeFixture => {

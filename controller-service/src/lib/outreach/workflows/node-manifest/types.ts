@@ -22,6 +22,8 @@ export type FieldKind =
   | 'datetime' // a date and time, or a {{template}} that renders to one
   | 'multiselect' // several of `options`, stored as a list of their values
   | 'conditions' // rows of { field, op, value } on a list item's fields
+  | 'inputs' // a callable workflow's declared inputs: [{ name, type, required?, description? }]
+  | 'workflow_inputs' // name -> {{template}} for each input the chosen workflow (config.workflowId) declares
 
 export interface FieldSpec {
   key: string

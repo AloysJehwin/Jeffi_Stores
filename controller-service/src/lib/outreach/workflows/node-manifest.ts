@@ -1,6 +1,7 @@
 import type { WorkflowNode } from './types'
 import type { NodeSpec } from './node-manifest/types'
 import { AI_NODES } from './node-manifest/ai'
+import { CALLABLE_NODES } from './node-manifest/callable'
 import { CONTACT_NODES } from './node-manifest/contact'
 import { DATA_NODES } from './node-manifest/data'
 import { FLOW_NODES } from './node-manifest/flow'
@@ -37,6 +38,7 @@ export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
   ...SHOWCASE_NODES,
   ...CONTACT_NODES,
   ...INTEGRATION_NODES,
+  ...CALLABLE_NODES,
 }
 
 export const nodeSpec = (type: string): NodeSpec | null => (Object.prototype.hasOwnProperty.call(NODE_MANIFEST, type) ? NODE_MANIFEST[type] : null)

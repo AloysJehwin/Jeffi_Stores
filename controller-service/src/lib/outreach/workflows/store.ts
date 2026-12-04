@@ -396,7 +396,12 @@ export async function updateDraft(id: string, patch: DraftPatch, actor: Workflow
   }
   if (patch.settings !== undefined) {
     const merged = cleanSettings({ ...(cur.settings ?? {}), ...(isObj(patch.settings) ? patch.settings : {}) }, cur.id)
-    if (merged.errorWorkflowId && merged.errorWorkflowId !== cur.settings?.errorWorkflowId && !(await getWorkflowRow(merged.errorWorkflowId))) throw new WorkflowError('That error workflow does not exist')
+    if (merged.errorWorkflowId && merged.errorWorkflowId !== cur.settings?.errorWorkflowId) {
+      const target = await getWorkflowRow(merged.errorWorkflowId)
+      if (!target) throw new WorkflowError('That error workflow does not exist')
+      // WP2.4: it must start with the error trigger.
+      if (target.draft_graph?.nodes?.some(n => n.type.startsWith('trigger.') && n.type !== 'trigger.error')) throw new WorkflowError('The error workflow must start with "On workflow error"')
+    }
     set('settings', JSON.stringify(merged))
   }
   if (!sets.length) return { workflow: cur, validation: validate(graph) }

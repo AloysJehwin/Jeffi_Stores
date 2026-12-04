@@ -1,6 +1,7 @@
 import { evalMath } from './nodes/math'
 import { nodePorts, nodeSpec, WORKFLOW_TOOL_EXCLUDE, type FieldSpec } from './node-manifest'
 import { CONDITION_OPS } from './node-manifest/lists'
+import { CALLABLE_INPUT_TYPES, INPUT_NAME } from './node-manifest/callable'
 import { specNeedsContact } from './node-manifest/types'
 import { templatePaths } from './template'
 import { checkExpression, collectExpressions } from './expr'
@@ -46,8 +47,22 @@ function checkField(node: WorkflowNode, f: FieldSpec, errors: GraphIssue[], opts
       break
     case 'args':
     case 'mapping':
+    case 'workflow_inputs':
       if (typeof v !== 'object' || Array.isArray(v)) err(`${f.label} must be name and value pairs`)
       break
+    case 'inputs': {
+      // WP2.4: a callable workflow's declared inputs.
+      if (!Array.isArray(v)) return err(`${f.label} must be a list`)
+      const seen = new Set<string>()
+      for (const x of v as { name?: unknown; type?: unknown }[]) {
+        const name = typeof x?.name === 'string' ? x.name.trim() : ''
+        if (!INPUT_NAME.test(name)) err(`An input name uses letters, numbers and _, and starts with a letter (got "${name}")`)
+        else if (seen.has(name)) err(`The input "${name}" is listed twice`)
+        else if (!CALLABLE_INPUT_TYPES.includes(x?.type as (typeof CALLABLE_INPUT_TYPES)[number])) err(`The input "${name}" has an unknown type`)
+        seen.add(name)
+      }
+      break
+    }
     case 'agents':
       if (!Array.isArray(v) || v.some(x => typeof x !== 'string')) err(`${f.label} must be a list of agents`)
       break
