@@ -12,6 +12,7 @@ import { handleInboundEmail } from '@controller/lib/support/email-inbound'
 import { onCustomerMessage } from '@/lib/support/agent'
 import { parseOwnerHelpAddress } from '@controller/lib/owner-support/address'
 import { handleOwnerEmail } from '@controller/lib/owner-support/inbound'
+import { inWebhookInbox } from '@/lib/reliability/route-inbox'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -64,7 +65,16 @@ export async function POST(request: NextRequest) {
   }
   if (r.spamVerdict?.status === 'FAIL' || r.virusVerdict?.status === 'FAIL') return new NextResponse(null, { status: 204 })
 
-  const recipients = r.recipients ?? n.mail.destination ?? []
+  const done = () => new NextResponse(null, { status: 204 })
+  return inWebhookInbox({ provider: 'sns:ses-inbound', eventId: env.MessageId, payload: env.Message }, () => deliver(n), {
+    duplicate: done,
+    inFlight: () => NextResponse.json({ error: 'retry' }, { status: 503 }),
+  })
+}
+
+async function deliver(n: SesReceived): Promise<NextResponse> {
+  const r = n.receipt!
+  const recipients = r.recipients ?? n.mail!.destination ?? []
   const upi = recipients.map(a => parseAlertAddress(a)).find(Boolean)
   if (upi) return upgAlert(n, upi.slug)
 

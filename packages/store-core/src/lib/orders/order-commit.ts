@@ -518,7 +518,12 @@ async function ensureAddressOnOrder(client: PoolClient, userId: string, addressI
   return r.rows[0] || null
 }
 
-export async function commitOrder(input: CartCommitInput | BuyNowCommitInput): Promise<InsertedOrder> {
+/** `inTransaction` runs last inside the order's transaction (the event outbox writes its rows there). */
+export interface CommitHooks {
+  inTransaction?: (client: PoolClient, order: InsertedOrder) => Promise<void>
+}
+
+export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, hooks?: CommitHooks): Promise<InsertedOrder> {
   const orderNumber = newOrderNumber()
   const total = Math.max(
     0,
@@ -863,6 +868,7 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput): P
       if (hasDigital) await grantOrderEntitlements(client, { orderId: created.id, userId: input.userId })
     }
 
+    if (hooks?.inTransaction) await hooks.inTransaction(client, created)
     return created
   })
   // Paid: an order that came from a Google Ads click goes into the server-side conversion queue.

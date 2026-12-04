@@ -11,6 +11,7 @@ import { routeAdminWhatsApp } from '@controller/lib/admin-agent/whatsapp'
 import { resolveInbound } from '@controller/lib/messaging/inbound-number'
 import { routeOutreachWhatsApp, routeOwnerOutreachReply } from '@controller/lib/outreach/inbound'
 import type { TenantContext } from '@/lib/tenancy/tenant-context'
+import { inWebhookInbox } from '@/lib/reliability/route-inbox'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -48,14 +49,18 @@ export async function POST(request: NextRequest) {
   const tenantId = request.nextUrl.searchParams.get('t') || ''
   const ctx = tenantId ? await lookupTenantContextById(tenantId).catch(() => null) : null
   if (tenantId && !ctx) return new NextResponse(null, { status: 204 })
-  try {
-    await handle(env.Message, ctx, tenantId || null)
-    return new NextResponse(null, { status: 204 })
-  } catch (err) {
-    console.error('[aws-messaging] event failed', err instanceof Error ? err.message : err)
-    // SNS retries on 5xx; message handling is idempotent on the provider message id.
-    return NextResponse.json({ error: 'retry' }, { status: 503 })
-  }
+  const done = () => new NextResponse(null, { status: 204 })
+  const retry = () => NextResponse.json({ error: 'retry' }, { status: 503 })
+  return inWebhookInbox({ provider: `sns:aws-messaging:${tenantId}`, eventId: env.MessageId, payload: env.Message }, async () => {
+    try {
+      await handle(env.Message, ctx, tenantId || null)
+      return done()
+    } catch (err) {
+      console.error('[aws-messaging] event failed', err instanceof Error ? err.message : err)
+      // SNS retries on 5xx; message handling is idempotent on the provider message id.
+      return retry()
+    }
+  }, { duplicate: done, inFlight: retry })
 }
 
 const inCtx = <T>(ctx: TenantContext | null, fn: () => Promise<T>) => (ctx ? runWithTenantContext(ctx, fn) : fn())
