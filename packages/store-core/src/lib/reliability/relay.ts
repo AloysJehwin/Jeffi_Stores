@@ -15,34 +15,37 @@ const PRUNE_EVERY = 240 // ticks, about an hour
 // Taken at module load, outside any request: a timer started inside one would keep that request's store and headers.
 const detached = AsyncLocalStorage.snapshot()
 
+/** Wraps a unit of work so the shutdown drain can wait for it (trackWork). */
+type Track = (fn: () => Promise<void>) => () => Promise<void>
+
 interface RelayState {
   timer: ReturnType<typeof setInterval> | null
   stores: Map<string, TenantContext>
-  busy: Set<string>
+  busy: Map<string, Promise<void>>
+  stopped: boolean
+  track: Track
   ticks: number
 }
 const holder = globalThis as unknown as { __outboxRelay?: RelayState }
-const state = (holder.__outboxRelay ??= { timer: null, stores: new Map(), busy: new Set(), ticks: 0 })
+const state = (holder.__outboxRelay ??= { timer: null, stores: new Map(), busy: new Map(), stopped: false, track: fn => fn, ticks: 0 })
 
 const q: Query = (sql, params) => query(sql, params as any[])
 const inStore = <T>(ctx: TenantContext | null, fn: () => Promise<T>) => (ctx ? runWithTenantContext(ctx, fn) : fn())
 
-async function drain(ctx: TenantContext | null, prune = false): Promise<void> {
+function drain(ctx: TenantContext | null, prune = false): Promise<void> {
   const key = ctx?.tenantId ?? 'default'
-  if (state.busy.has(key)) return
-  state.busy.add(key)
-  try {
-    await inStore(ctx, async () => {
-      // A full batch means there is probably more.
-      let claimed = BATCH
-      while (claimed === BATCH) claimed = (await drainOutbox(q, orderEffectHandlers, BATCH)).claimed
-      if (prune) await pruneOutbox(q)
-    })
-  } catch (e) {
-    console.error('[outbox] drain failed', key, errorText(e))
-  } finally {
-    state.busy.delete(key)
-  }
+  if (state.stopped || state.busy.has(key)) return Promise.resolve()
+  const work = state.track(() => inStore(ctx, async () => {
+    // A full batch means there is probably more.
+    let claimed = BATCH
+    while (claimed === BATCH && !state.stopped) claimed = (await drainOutbox(q, orderEffectHandlers, BATCH)).claimed
+    if (prune) await pruneOutbox(q)
+  }))
+  const run = work()
+    .catch(e => console.error('[outbox] drain failed', key, errorText(e)))
+    .finally(() => { state.busy.delete(key) })
+  state.busy.set(key, run)
+  return run
 }
 
 async function scopes(): Promise<Array<TenantContext | null>> {
@@ -63,16 +66,30 @@ export async function relayTick(): Promise<void> {
   for (const ctx of await scopes()) await drain(ctx, prune)
 }
 
-/** Starts the interval once per process, remembering the current store; a no-op when the outbox is off. */
-export function startOutboxRelay(): void {
-  if (!outboxEnabled() || process.env.VITEST) return
+/** For shutdown: nothing more is claimed; resolves when the running drains finish. */
+export function stopOutboxRelay(): Promise<void> {
+  state.stopped = true
+  if (state.timer) clearInterval(state.timer)
+  state.timer = null
+  return Promise.all(Array.from(state.busy.values())).then(() => {})
+}
+
+/**
+ * Starts the interval once per process, remembering the current store; a no-op when the outbox is off or stopping.
+ * Returns the stop function.
+ */
+export function startOutboxRelay(track?: Track): () => Promise<void> {
+  if (!outboxEnabled() || process.env.VITEST || state.stopped) return stopOutboxRelay
+  if (track) state.track = track
   const ctx = getCurrentTenant()
   if (ctx) state.stores.set(ctx.tenantId, ctx)
-  if (state.timer) return
-  detached(() => {
-    state.timer = setInterval(() => void relayTick().catch(e => console.error('[outbox] relay', errorText(e))), TICK_MS)
-    state.timer.unref?.()
-  })
+  if (!state.timer) {
+    detached(() => {
+      state.timer = setInterval(() => void relayTick().catch(e => console.error('[outbox] relay', errorText(e))), TICK_MS)
+      state.timer.unref?.()
+    })
+  }
+  return stopOutboxRelay
 }
 
 /** After a commit that wrote events: remember the store and drain it now, without holding up the caller. */

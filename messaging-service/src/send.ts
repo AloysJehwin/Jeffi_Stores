@@ -16,7 +16,7 @@ import { hostUrl, MediaError } from './media.js'
 import { isTransient } from './queue/classify.js'
 import { callProvider, markFailed, markSent, type SendJob } from './queue/deliver.js'
 import { claimDispatch, dedupeKeyOf, errorText, finishDispatch, queueRetry, releaseDispatch, retryEligible, RETRY_DELAYS_MS, stampDispatch, type Claim } from './queue/dispatch.js'
-import { startRetryWorker } from './queue/worker.js'
+import { startRetryWorker, type Track } from './queue/worker.js'
 
 export class SendError extends Error {
   constructor(public status: number, public code: string, message: string, public details?: unknown) {
@@ -357,7 +357,7 @@ async function jobSender(job: SendJob) {
   await assertChannelOn(job.tenantId, job.channel, job.space)
   return job.channel === 'email' ? null : outboundSender({ tenantId: job.tenantId, space: job.space }, job.channel, job.audience)
 }
-export const startSendRetryWorker = () => startRetryWorker(jobSender)
+export const startSendRetryWorker = (track?: Track) => startRetryWorker(jobSender, track)
 
 async function earlierMessage(tenantId: string, messageId: string | null): Promise<MessageRow> {
   const row = messageId ? await getMessage(tenantId, messageId) : undefined

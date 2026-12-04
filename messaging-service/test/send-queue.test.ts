@@ -9,7 +9,7 @@ vi.mock('../src/queue/deliver.js', () => deliver)
 
 import { isTransient } from '../src/queue/classify'
 import { claimDispatch, dedupeKeyOf, retryEligible, RETRY_DELAYS_MS } from '../src/queue/dispatch'
-import { runRetries } from '../src/queue/worker'
+import { runRetries, stopRetryWorker } from '../src/queue/worker'
 
 const req = (over: object = {}) => ({ channel: 'sms', to: '+911234567890', template: 'order/shipped', variables: { a: '1' }, ...over }) as any
 const err = (message: string, extra: object) => Object.assign(new Error(message), extra)
@@ -114,5 +114,12 @@ describe('runRetries', () => {
     await run(2)
     expect(deliver.markFailed).not.toHaveBeenCalled()
     expect(settled()).toBe('sent')
+  })
+
+  // Last: stopping is for the life of the process.
+  it('starts nothing once stopping', async () => {
+    await stopRetryWorker()
+    await run(2)
+    expect(deliver.callProvider).not.toHaveBeenCalled()
   })
 })

@@ -56,6 +56,8 @@ async function attempt(resolve: ResolveSender, row: any): Promise<void> {
   await finishDispatch(claim, 'sent')
 }
 
+let stopped = false
+
 export async function runRetries(resolve: ResolveSender, scope: ServiceScope, limit = 10): Promise<number> {
   await reapAbandoned(scope)
   const w = scopeSql(scope, 'message_dispatch.tenant_id', 3)
@@ -67,7 +69,11 @@ export async function runRetries(resolve: ResolveSender, scope: ServiceScope, li
       RETURNING tenant_id, dedupe_key, owner, attempts, job`,
     [randomUUID(), limit, ...w.params]
   )
-  for (const row of claimed.rows) await attempt(resolve, row).catch(e => console.error('send retry failed:', errorText(e)))
+  for (const row of claimed.rows) {
+    // Draining: what hasn't started is left to the reaper, which queues it again.
+    if (stopped) break
+    await attempt(resolve, row).catch(e => console.error('send retry failed:', errorText(e)))
+  }
   return claimed.rows.length
 }
 
@@ -78,25 +84,39 @@ export const pruneDispatch = (scope: ServiceScope) => {
 }
 
 let timer: ReturnType<typeof setInterval> | null = null
+let running: Promise<void> | null = null
 
-/** Once per process; a no-op when retries are off or this replica only serves the API. */
-export function startRetryWorker(resolve: ResolveSender): void {
-  if (timer || !retryEnabled() || process.env.MESSAGING_API_ONLY === '1' || process.env.VITEST) return
+/** Wraps a unit of work so the shutdown drain can wait for it (trackWork). */
+export type Track = (fn: () => Promise<void>) => () => Promise<void>
+
+/** For shutdown: nothing more is claimed; resolves when the send in flight finishes. */
+export function stopRetryWorker(): Promise<void> {
+  stopped = true
+  if (timer) clearInterval(timer)
+  timer = null
+  return running ?? Promise.resolve()
+}
+
+/**
+ * Once per process; a no-op when retries are off, this replica only serves the API, or it is stopping.
+ * Returns the stop function.
+ */
+export function startRetryWorker(resolve: ResolveSender, track: Track = fn => fn): () => Promise<void> {
+  if (timer || stopped || !retryEnabled() || process.env.MESSAGING_API_ONLY === '1' || process.env.VITEST) return stopRetryWorker
   let scope: ServiceScope | null = null
-  let busy = false
   let ticks = 0
-  timer = setInterval(async () => {
-    if (busy) return
-    busy = true
+  const tick = track(async () => {
     try {
       scope ??= await resolveServiceScope()
       await runRetries(resolve, scope)
       if (++ticks % PRUNE_EVERY === 0) await pruneDispatch(scope)
     } catch (e) {
       console.error('send retry worker:', errorText(e))
-    } finally {
-      busy = false
     }
+  })
+  timer = setInterval(() => {
+    running ??= tick().finally(() => { running = null })
   }, TICK_MS)
   timer.unref?.()
+  return stopRetryWorker
 }

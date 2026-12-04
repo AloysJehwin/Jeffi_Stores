@@ -118,7 +118,7 @@ are idempotent, as audited above.
 
 - The row is inserted in the order's transaction behind a savepoint. If that insert fails, the transaction carries on
   and the effects run inline as before: an outbox problem never blocks a payment.
-- One row per effect, so a retry repeats only what failed. `dedupe_key = order:<id>:<effect>` is unique.
+- One row per effect, so a retry repeats only what failed. `dedupe_key = order:<id>:<payment>:<effect>` is unique.
 - After commit the writer drains immediately, so latency matches today.
 - The relay drains every 15 s: `UPDATE ... WHERE id IN (SELECT ... FOR UPDATE SKIP LOCKED)` takes rows with a
   5-minute lease. Completion is fenced on the attempt number, so an expired holder can't overwrite a newer one.
@@ -161,18 +161,22 @@ Every claim is a single atomic statement (`ON CONFLICT` or `SKIP LOCKED`) with a
 who runs. In-process timers only trigger claims, so any number of them is safe. Leases expire, so a dead pod's work
 is picked up by another.
 
+Shutdown: `startOutboxRelay(track?)` and `startSendRetryWorker(track?)` return a stop function that claims nothing
+more and resolves when the running work finishes. Pass the health work's `trackWork` as `track` so the drain waits
+for it, and register the stop with `onStop`. A claimed send not yet started is queued again by the reaper.
+
 ## Left over
 
 - Checkout routes (`razorpay/verify`, `orders/create`, `orders/create-direct`) and `applyQrPayment` still run effects
   inline. They can use `orderEffectEvents` + `enqueueOutbox` the same way.
 - `commitDraftFromCapture`'s claim needs a leased claim (a column on `pending_payment_intents`).
-- `messaging-service/src/server.ts`: call `startSendRetryWorker()` in `startBackground()` (without it the worker
-  starts at the first queued send). Batch and bulk count anything but `sent` as failed, so they are not queued until
-  that changes. Its Twilio status webhook has no inbox.
+- `messaging-service/src/server.ts`: `onStop(startSendRetryWorker(trackWork))` in `startBackground()` (without it
+  the worker starts at the first queued send). Batch and bulk count anything but `sent` as failed, so they are not
+  queued until that changes. Its Twilio status webhook has no inbox.
 - A bulk item that was `unknown` after a restart is reported by `@jeffi/bulk` as failed, though it may have gone.
 - The public API's batch route passes no dedupe key, so a batch re-run after a crash can send again.
-- `packages/store-core/src/instrumentation.ts`: call `startOutboxRelay()` so leftovers drain right after a restart
-  (without it, the relay starts with the first webhook or order the pod handles). A pod serving several stores only
+- `packages/store-core/src/instrumentation.ts`: `onStop(startOutboxRelay(trackWork))` so leftovers drain right after
+  a restart (without it, the relay starts with the first webhook or order the pod handles). A pod serving several stores only
   picks up one store's leftovers after that store's next payment webhook or order.
 - Failed Meta/Twilio webhooks were already acknowledged, so nothing redelivers them; their rows keep the payload for
   a replay tool that does not exist yet.
