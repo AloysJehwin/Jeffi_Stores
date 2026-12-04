@@ -4,8 +4,8 @@
 # Tailscale), so a Razer outage costs the `razer` provider, never the gateway. ai-redis is its durable job queue.
 #
 # Secrets: the `ai-gateway` Secret in this namespace (never in git), written by
-# deploy/k8s/bootstrap/ai-gateway-secret.sh from Secrets Manager (jeffi/ai-gateway/production, plus AI_GATEWAY_TOKEN
-# from jeffi/production so the apps and the gateway agree). Provider endpoints, deployment names and keys live there
+# deploy/k8s/bootstrap/ai-gateway-secret.sh from the cloud's secret store (jeffi/ai-gateway/production, plus
+# AI_GATEWAY_TOKEN from jeffi/production so the apps and the gateway agree). Provider endpoints, deployment names and keys live there
 # too, so a value set in the Secret is never shadowed by an empty env entry here. Without the Secret the pods still
 # start and every keyed provider reports unconfigured.
 #
