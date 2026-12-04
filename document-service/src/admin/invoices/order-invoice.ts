@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from '../../next'
 import { queryOne, queryMany, query } from '@jeffi/tenancy'
 import { authenticateAnyUser as authenticateUser, authenticateAdmin } from '../../auth'
+import { hasScope } from '../../lib/scopes'
 import {
   generateInvoicePDF,
   InvoiceBusinessSettings,
@@ -21,6 +22,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     if (!userAuth && !adminAuth) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    // Opened from Orders (and bulk order documents) as well as from Invoices and Drive.
+    if (adminAuth && !hasScope(adminAuth.role, adminAuth.scopes, 'orders:read') && !hasScope(adminAuth.role, adminAuth.scopes, 'invoices:read')) {
+      return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
     }
 
     const orderId = id
@@ -261,6 +267,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const admin = await authenticateAdmin(request)
     if (!admin) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+    // The button is on the order page (orders:write); invoice staff may issue one too.
+    if (!hasScope(admin.role, admin.scopes, 'orders:write') && !hasScope(admin.role, admin.scopes, 'invoices:write')) {
+      return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
     }
 
     const orderId = id
