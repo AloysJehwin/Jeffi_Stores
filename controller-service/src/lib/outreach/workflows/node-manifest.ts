@@ -12,6 +12,7 @@ import { MEMORY_NODES } from './node-manifest/memory'
 import { MESSAGE_NODES } from './node-manifest/messages'
 import { PARALLEL_NODES } from './node-manifest/parallel'
 import { PEOPLE_NODES } from './node-manifest/people'
+import { RUN_META_NODES } from './node-manifest/run-meta'
 import { SHOWCASE_NODES } from './node-manifest/showcase'
 import { STORE_NODES } from './node-manifest/store'
 import { TRIGGER_NODES } from './node-manifest/triggers'
@@ -45,6 +46,7 @@ export const NODE_MANIFEST: Readonly<Record<string, NodeSpec>> = {
   ...INTEGRATION_NODES,
   ...CALLABLE_NODES,
   ...WEBHOOK_NODES,
+  ...RUN_META_NODES,
 }
 
 export const nodeSpec = (type: string): NodeSpec | null => (Object.prototype.hasOwnProperty.call(NODE_MANIFEST, type) ? NODE_MANIFEST[type] : null)

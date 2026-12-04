@@ -72,7 +72,9 @@ CREATE TABLE IF NOT EXISTS public.workflow_runs (
     admitted_at timestamp with time zone,              -- when it passed the workflow's concurrency and rate limits (its first step)
     lease_token uuid,                                  -- fencing token set by claim(); every write of an advancer carries it
     advance_errors integer NOT NULL DEFAULT 0,         -- consecutive advances that threw; 5 fails the run
-    last_advance_error text
+    last_advance_error text,
+    annotation jsonb,                                  -- WP3.4: { note?, tags?, by, at }; an annotated run is kept past retention
+    meta jsonb                                         -- WP3.4: searchable key-values saved by run.meta nodes
 );
 
 CREATE SEQUENCE IF NOT EXISTS public.workflow_steps_id_seq START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1;

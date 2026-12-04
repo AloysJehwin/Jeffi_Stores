@@ -21,6 +21,7 @@ import { contactHandoff, contactOptout, contactUpdate, toolNode } from './contac
 import { httpRequest } from './http'
 import { endNode, logicIf, logicSwitch, setValues } from './logic'
 import { aiRespond, linkSend, smsTemplate, whatsappTemplate, whatsappText } from './messages'
+import { runMeta } from './run-meta'
 import { showcaseBuild, showcasePublish } from './showcase'
 import { CALLABLE_EXECUTORS } from './callable'
 import { TRIGGER_NODES } from './triggers'
@@ -90,6 +91,7 @@ export const NODE_EXECUTORS: Record<string, NodeExecutor> = {
   'webhook.respond': webhookRespond,
   'event.emit': eventEmit,
   'data.math': dataMath,
+  'run.meta': runMeta,
   'data.random': dataRandom,
   'data.json': dataJson,
   'ai.score': aiScore,

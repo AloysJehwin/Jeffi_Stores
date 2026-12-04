@@ -166,6 +166,13 @@ export interface WaitSpec {
   since?: string
 }
 
+export interface RunAnnotation {
+  note?: string
+  tags?: string[]
+  by: string
+  at: string
+}
+
 export interface WorkflowRunRow {
   id: string
   workflow_id: string
@@ -194,6 +201,10 @@ export interface WorkflowRunRow {
   is_dry?: boolean
   /** The run this one re-runs. */
   parent_run_id: string | null
+  /** WP3.4: a note and tags on the run; an annotated run is kept past retention. */
+  annotation?: RunAnnotation | null
+  /** WP3.4: searchable key-values saved by run.meta nodes. */
+  meta?: Record<string, string> | null
   /** When it took its first step, past the workflow's concurrency and rate limits. */
   admitted_at: string | null
   /** Fencing token of the advancer that claimed the run; set by claim(), carried by every write of that advance. */

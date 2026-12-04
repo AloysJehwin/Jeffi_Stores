@@ -81,7 +81,7 @@ export async function cleanupWorkflowData(o: { force?: boolean; now?: Date } = {
       const del = await db.query(
         `DELETE FROM workflow_runs WHERE id IN (
            SELECT r.id FROM workflow_runs r JOIN workflows w ON w.id = r.workflow_id
-           WHERE r.status IN ('completed','failed','cancelled') AND r.finished_at IS NOT NULL
+           WHERE r.status IN ('completed','failed','cancelled') AND r.finished_at IS NOT NULL AND r.annotation IS NULL
              AND r.finished_at < now() - make_interval(days => COALESCE((w.settings->>'retentionDays')::int, $1))
            LIMIT ${BATCH})`,
         [days]
