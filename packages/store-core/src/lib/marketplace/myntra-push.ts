@@ -319,7 +319,7 @@ function packetEvent(p: MyntraPayload & { context: MyntraContext }): NormalizedO
   }
 }
 
-const RETURN_STATES: Record<string, ReturnStatus> = {
+export const RETURN_STATES: Record<string, ReturnStatus> = {
   CREATED: 'initiated',
   CONFIRMED: 'initiated',
   READY_FOR_PICKUP: 'in_transit',
@@ -332,8 +332,9 @@ const RETURN_STATES: Record<string, ReturnStatus> = {
 function returnedLines(ctx: MyntraContext, body: Obj): string[] {
   // Lines not already returned come first, so a second return of the same SKU names the other unit.
   const live = ctx.lines.filter(l => l.status !== 'cancelled' && l.status !== 'rejected').sort((a, b) => Number(a.status === 'returned') - Number(b.status === 'returned'))
-  const named = str(body.orderLineId)
-  if (named && live.some(l => l.lineId === named)) return [named]
+  const ids = [body.orderLineId, ...(Array.isArray(body.orderLineIds) ? body.orderLineIds : [])].map(str).filter(Boolean)
+  const named = live.map(l => l.lineId).filter(id => ids.includes(id))
+  if (named.length) return named
   const items = list(body.items)
   const taken: string[] = []
   const inPacket = (l: ContextLine) => !ctx.packetLines.length || ctx.packetLines.includes(l.lineId)
@@ -347,7 +348,7 @@ function returnedLines(ctx: MyntraContext, body: Obj): string[] {
     }
   }
   // Items we can't match must not read as "the whole order": that would restock everything.
-  if (items.length && !taken.length) throw unmapped(`returned items we can't match on order ${ctx.externalOrderId}`)
+  if ((items.length || ids.length) && !taken.length) throw unmapped(`returned items we can't match on order ${ctx.externalOrderId}`)
   return items.length ? taken : live.filter(inPacket).map(l => l.lineId)
 }
 

@@ -5,6 +5,7 @@ import { endpointUrl, resolveEndpoints, type ResolvedEndpoints } from './endpoin
 import { MarketplaceApiError, cachedToken, marketplaceRequest, type MarketplaceRequest } from './http'
 import { chunk, readDocument } from './mapping'
 import { hydrateMyntraPoll, isMyntraPoll, normalizeMyntraPoll, pollMyntraOrders } from './myntra-poll'
+import { reconcileMyntraReturns } from './myntra-returns'
 import { myntraSettlements } from './myntra-settlements'
 import { enrichMyntraEvent, findKey, normalizeMyntraEvent, parseMyntraPush, str, type MyntraModel } from './myntra-push'
 
@@ -12,7 +13,7 @@ import { enrichMyntraEvent, findKey, normalizeMyntraEvent, parseMyntraPush, str,
 // developer portal https://mmip.myntrainfo.com. Myntra issues the Merchant ID, Secret Key and store
 // codes after onboarding. We call Myntra for accept/reject, ready to dispatch, ready to ship, cancel,
 // stock and documents; Myntra calls us for orders and returns (myntra-push.ts), and the sync cron
-// reads the order search as a fallback (myntra-poll.ts).
+// reads the order search as a fallback (myntra-poll.ts) and reconciles returns (myntra-returns.ts).
 // Unconfirmed: the live host (api.pretr.com is from the published collection) and there is no
 // published sandbox host. Both are overridable with MARKETPLACE_ENDPOINTS_JSON.
 
@@ -241,8 +242,15 @@ export function myntraAdapter(
     parsePush(body) {
       return parseMyntraPush(body)
     },
-    pollOrders(since) {
-      return ep.base ? pollMyntraOrders(read, ep, since) : Promise.resolve([])
+    async pollOrders(since) {
+      if (!ep.base) return []
+      const orders = await pollMyntraOrders(read, ep, since)
+      // A failed reconciliation must not lose the orders just found.
+      const returns = await reconcileMyntraReturns(read, ep, stores).catch(e => {
+        console.error('[myntra] return reconciliation failed:', e instanceof Error ? e.message : e)
+        return []
+      })
+      return [...orders, ...returns]
     },
     settlements(range) {
       return ep.base ? myntraSettlements(read, ep, range) : Promise.resolve([])
