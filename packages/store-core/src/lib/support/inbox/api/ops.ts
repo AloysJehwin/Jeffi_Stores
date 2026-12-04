@@ -2,6 +2,8 @@ import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { parseBody } from '@/lib/shared/validate'
+import { updateWaChat } from '@/lib/whatsapp/chats'
+import { isMetaWaChat } from '@/lib/whatsapp/scope'
 import { agentRef } from '../../http'
 import { getSessionRow } from '../../sessions'
 import { listAgents, assignChat } from '../assign'
@@ -16,6 +18,18 @@ import type { ChatCtx } from './ctx'
 // routes (whatsapp:*). The route does the gate; the record scopes (orders, quotations...) are checked here for both.
 
 const CLOSED = () => NextResponse.json({ error: 'This chat is closed' }, { status: 409 })
+
+/**
+ * Guard for a staff send: an open chat passes; a closed meta WhatsApp chat is reopened (ctx.session refreshed);
+ * any other closed chat is refused with 409.
+ */
+export async function reopenOrRefuse(ctx: ChatCtx): Promise<NextResponse | null> {
+  if (ctx.session.status === 'open') return null
+  if (!isMetaWaChat(ctx.session)) return CLOSED()
+  await updateWaChat(ctx.session.id, { status: 'open' })
+  ctx.session = (await getSessionRow(ctx.session.id)) ?? { ...ctx.session, status: 'open', closed_at: null }
+  return null
+}
 
 // The operations panel beside a chat: customer, orders, quotations, payments, dues, WhatsApp window.
 export async function chatContext({ session }: ChatCtx) {

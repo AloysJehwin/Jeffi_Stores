@@ -1948,3 +1948,4 @@ CREATE INDEX idx_support_sessions_remind_at ON public.support_sessions USING btr
 CREATE INDEX idx_support_message_parts_message ON public.support_message_parts USING btree (message_id);
 CREATE INDEX idx_support_messages_text_trgm ON public.support_messages USING gin (message public.gin_trgm_ops);
 CREATE UNIQUE INDEX idx_wa_quick_replies_shortcut ON public.wa_quick_replies USING btree (lower((shortcut)::text));
+CREATE INDEX idx_support_sessions_wa_phone10 ON public.support_sessions USING btree (right(regexp_replace((contact_phone)::text, '\D'::text, ''::text, 'g'::text), 10)) WHERE (((wa_provider)::text = 'meta'::text) AND (contact_phone IS NOT NULL));

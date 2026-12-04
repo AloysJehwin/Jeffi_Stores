@@ -86,6 +86,26 @@ describe('buildListWhere', () => {
   })
 })
 
+describe('buildListWhere: one row per contact, marked unread, message search', () => {
+  it('hides a session when a newer one of the same customer exists', () => {
+    const { where } = buildListWhere({ ...base, filter: 'all' })
+    expect(where).toContain('NOT EXISTS (SELECT 1 FROM support_sessions n')
+    expect(where).toContain('(n.created_at, n.id) > (s.created_at, s.id)')
+    expect(where).toContain('n.user_id = s.user_id')
+  })
+
+  it('unread also counts a chat marked unread', () => {
+    const { where } = buildListWhere({ ...base, filter: 'unread' })
+    expect(where).toContain('s.marked_unread_at IS NOT NULL')
+  })
+
+  it('search also looks in the live message text of the contact thread, with wildcards escaped', () => {
+    const { where, params } = buildListWhere({ ...base, filter: 'all', q: '50%_off' })
+    expect(params).toEqual(['%50\\%\\_off%'])
+    expect(where).toContain('sm.deleted_at IS NULL AND sm.message ILIKE $1')
+  })
+})
+
 describe('listWaChats', () => {
   const counts = { all_n: '5', unread_n: '2', mine_n: '1', unassigned_n: '3', archived_n: '4' }
 
@@ -107,6 +127,28 @@ describe('listWaChats', () => {
     expect(decodeCursor(out.nextCursor)).toEqual({ p: null, t: '2026-12-01 07:00:00+00', id: 'b' })
     expect(out.counts).toEqual({ all: 5, unread: 2, mine: 1, unassigned: 3, archived: 4 })
     expect(out.labels).toEqual(['vip', 'wholesale'])
+  })
+
+  it('counts only the newest session of each contact, and marked-unread chats as unread', async () => {
+    m.queryMany.mockResolvedValue([])
+    m.queryOne.mockResolvedValue(counts)
+    await listWaChats({ ...base, filter: 'all' })
+    const countSql = m.queryOne.mock.calls[0][0] as string
+    expect(countSql).toContain('NOT EXISTS (SELECT 1 FROM support_sessions n')
+    expect(countSql).toContain('s.marked_unread_at IS NOT NULL')
+  })
+
+  it('gives each chat its newest matching message when searching', async () => {
+    const hit = { messageId: 'm1', sessionId: 'a', sender: 'customer', snippet: 'a 50% off deal', at: '2026-12-01T08:00:00.000Z' }
+    m.queryMany.mockImplementation(async (sql: string) => {
+      if (sql.includes('unnest')) return []
+      if (sql.includes('DISTINCT ON (c.id)')) return [{ chat_id: 'a', id: 'm1', session_id: 'a', sender: 'customer', message: 'a 50% off deal', created_at: '2026-12-01T08:00:00Z' }]
+      return [{ id: 'a', cur_p: null, cur_t: 't' }, { id: 'b', cur_p: null, cur_t: 't' }]
+    })
+    m.queryOne.mockResolvedValue(counts)
+    const out = await listWaChats({ ...base, filter: 'all', q: '50%' })
+    expect(out.chats[0]).toMatchObject({ id: 'a', searchHit: hit })
+    expect((out.chats[1] as any).searchHit).toBeUndefined()
   })
 
   it('has no next cursor on the last page and caps the limit', async () => {
@@ -142,6 +184,13 @@ describe('updateWaChat', () => {
     expect(set.labels).toEqual(['a', 'b'])
     expect(set.ai_enabled).toBe(false)
     expect(m.closeSession).not.toHaveBeenCalled()
+  })
+
+  it('marks a chat unread with a timestamp and clears it with null', async () => {
+    await updateWaChat('s1', { unread: true })
+    expect(m.updateSession.mock.calls[0][1].marked_unread_at).toBeInstanceOf(Date)
+    await updateWaChat('s1', { unread: false })
+    expect(m.updateSession).toHaveBeenLastCalledWith('s1', { marked_unread_at: null })
   })
 
   it('unpins with null', async () => {

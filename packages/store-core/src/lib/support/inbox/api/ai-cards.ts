@@ -9,6 +9,7 @@ import { agentReply } from '../../admin'
 import { claimInsight, getInsight, updateInsight } from '../../wa-ai/insights'
 import { draftQuotation, QuoteDraftError, type QuoteItemInput } from '../../wa-ai/quote-draft'
 import type { ChatCtx } from './ctx'
+import { reopenOrRefuse } from './ops'
 
 // Post-gate bodies of the AI cards' actions (quotation draft, payment proof, send or dismiss), shared by Support and the WhatsApp page.
 
@@ -89,7 +90,8 @@ export async function actOnInsight(request: NextRequest, ctx: ChatCtx, insightId
     if (parsed.data.action === 'dismiss') {
       return NextResponse.json({ insight: (await updateInsight(insightId, { status: 'dismissed' })) ?? insight })
     }
-    if (ctx.session.status !== 'open') return NextResponse.json({ error: 'This chat is closed' }, { status: 409 })
+    const closed = await reopenOrRefuse(ctx)
+    if (closed) return closed
     const text = (parsed.data.text || insight.reply || '').trim()
     if (!text) return NextResponse.json({ error: 'There is no reply to send' }, { status: 400 })
     if (insight.status === 'sent' || insight.status === 'auto') return NextResponse.json({ error: 'This reply was already sent' }, { status: 409 })
