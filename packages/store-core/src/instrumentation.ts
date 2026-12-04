@@ -4,15 +4,37 @@
 // top level of instrumentation.ts (which Turbopack evaluates in both runtimes).
 
 import { CRON_JOBS, inProcessCronEnabled } from '@/lib/shared/cron-jobs'
-import { installTraceLogPrefix, otelEnabled, otelOptions } from '@/lib/shared/otel'
+
+type Warn = (msg: string, fields: Record<string, unknown>) => void
+let warn: Warn = () => {}
+
+export async function onRequestError(
+  error: unknown,
+  request: { path: string; method: string },
+  context: { routePath?: string; routeType?: string }
+) {
+  // A positive check, so the edge build drops the Node-only import.
+  if (process.env.NEXT_RUNTIME === 'nodejs') {
+    const { logRequestError } = await import('@jeffi/telemetry/next')
+    logRequestError(error, request, context)
+  }
+}
 
 export async function register() {
-  if (process.env.NEXT_RUNTIME !== 'nodejs') return
-  if (otelEnabled()) {
-    const { registerOTel } = await import('@vercel/otel')
-    registerOTel(otelOptions())
-    installTraceLogPrefix()
+  // Tracing, metrics and JSON logs (docs/plans/infra/OBSERVABILITY.md); a no-op without an OTLP endpoint.
+  // The imports sit in a positive block because only that lets the edge build drop them.
+  if (process.env.NEXT_RUNTIME === 'nodejs') {
+    try {
+      const { startNextTelemetry } = await import('@jeffi/telemetry/next')
+      const { slugFromHost } = await import('@jeffi/tenancy/src/hosts')
+      const { log } = await import('@jeffi/telemetry')
+      warn = (msg, fields) => log.warn(msg, fields)
+      await startNextTelemetry({ app: process.env.JEFFI_APP, tenantFromHost: host => slugFromHost(host).slug })
+    } catch (err) {
+      console.error('[telemetry] not started:', err)
+    }
   }
+  if (process.env.NEXT_RUNTIME !== 'nodejs') return
   // Only the controller runs the schedule; every other app would fire each job again.
   const app = process.env.JEFFI_APP
   if (!inProcessCronEnabled() || (app && app !== 'controller')) return
@@ -63,8 +85,10 @@ export async function register() {
       } catch {
         body = undefined
       }
+      if (!res.ok) warn('cron job failed', { job: jobId, status: res.status })
       await recordRun(jobId, res.ok, res.ok ? undefined : `HTTP ${res.status}`, body)
     } catch (err: any) {
+      warn('cron job failed', { job: jobId, err })
       await recordRun(jobId, false, err?.message || 'fetch failed')
     }
   }

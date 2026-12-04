@@ -1,3 +1,4 @@
+import '@jeffi/telemetry/register'
 import Fastify, { type FastifyRequest } from 'fastify'
 import formbody from '@fastify/formbody'
 import rateLimit from '@fastify/rate-limit'

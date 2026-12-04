@@ -26,6 +26,7 @@
     "@jeffi/mail-shell": "*",
     "@jeffi/pricing": "*",
     "@jeffi/service-auth": "*",
+    "@jeffi/telemetry": "*",
     "@jeffi/tenancy": "*",
     "@jeffi/wallet": "*",
     "@react-pdf/renderer": "4.9.0",

@@ -1,3 +1,4 @@
+import '@jeffi/telemetry/register'
 // Mobile backend (mobile.jeffistores.in): the one host the app talks to. Owns the mobile contract
 // (/v1/app/*: version gate, store identity, feature flags — read from the shared DB) and forwards the
 // storefront operations under /api/* to the storefront in-cluster with the caller's own bearer token,

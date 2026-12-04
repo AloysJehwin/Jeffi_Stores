@@ -1,1 +1,1 @@
-export { register } from '@/instrumentation'
+export { register, onRequestError } from '@/instrumentation'

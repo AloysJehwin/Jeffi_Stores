@@ -1,6 +1,7 @@
 # Coroot (eBPF service map, per-endpoint latency/errors, logs) + Headlamp (cluster UI), both at
 # https://k8s.jeffistores.in behind the platform client CA. Razer's AI cluster ships to the same
 # Coroot over Tailscale (bootstrap/razer-agents.sh).
+# The apps' own traces and logs go to Coroot too (docs/plans/infra/OBSERVABILITY.md).
 apiVersion: helm.cattle.io/v1
 kind: HelmChart
 metadata: { name: coroot-operator, namespace: kube-system }
@@ -85,3 +86,76 @@ spec:
       services: [{ name: coroot-coroot, port: 8080 }]
   tls:
     options: { name: platform-mtls, namespace: jeffi-edge }
+---
+# Telemetry settings every app Deployment takes with `envFrom` (optional). The controller copies it into store
+# namespaces. `env` set on a container wins over these.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: jeffi-telemetry, namespace: jeffi }
+data:
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://coroot-coroot.observability:8080
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  # Coroot takes OTLP traces and logs but not OTLP metrics, so metrics go through the collector below.
+  OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: http://otel-collector.observability:4318/v1/metrics
+  OTEL_TRACES_SAMPLER: parentbased_traceidratio
+  OTEL_TRACES_SAMPLER_ARG: '0.1'
+  OTEL_RESOURCE_ATTRIBUTES: deployment.environment=production
+---
+# OTLP metrics in, Prometheus remote write out, into Coroot's own Prometheus.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: otel-collector, namespace: observability }
+data:
+  config.yaml: |
+    receivers:
+      otlp:
+        protocols:
+          http: { endpoint: 0.0.0.0:4318 }
+    processors:
+      memory_limiter: { check_interval: 5s, limit_mib: 150, spike_limit_mib: 30 }
+      batch: { timeout: 10s, send_batch_size: 2000 }
+    exporters:
+      prometheusremotewrite:
+        endpoint: http://coroot-prometheus.observability:9090/api/v1/write
+    extensions:
+      health_check: { endpoint: 0.0.0.0:13133 }
+    service:
+      extensions: [health_check]
+      telemetry: { metrics: { level: none } }
+      pipelines:
+        metrics: { receivers: [otlp], processors: [memory_limiter, batch], exporters: [prometheusremotewrite] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: otel-collector, namespace: observability }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: otel-collector } }
+  template:
+    metadata:
+      labels: { app: otel-collector }
+      # Bump when the config above changes, so the pod restarts.
+      annotations: { jeffi.io/config-version: '1' }
+    spec:
+      nodeSelector: { jeffi.io/role: core }
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: collector
+          image: otel/opentelemetry-collector:0.166.0
+          args: [--config=/etc/otelcol/config.yaml]
+          env: [{ name: GOMEMLIMIT, value: 160MiB }]
+          ports: [{ containerPort: 4318 }]
+          readinessProbe: { httpGet: { path: /, port: 13133 } }
+          livenessProbe: { httpGet: { path: /, port: 13133 } }
+          resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 192Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: config, mountPath: /etc/otelcol, readOnly: true }]
+      volumes: [{ name: config, configMap: { name: otel-collector } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: otel-collector, namespace: observability }
+spec:
+  selector: { app: otel-collector }
+  ports: [{ name: otlp-http, port: 4318, targetPort: 4318 }]
