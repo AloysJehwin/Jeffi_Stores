@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Trash2 } from 'lucide-react'
+import { Check, Trash2 } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import IconButton from '@/components/ui/IconButton'
@@ -220,9 +220,7 @@ export function RepricerView({ d, onChanged }: { d: any; onChanged: () => void }
                     key: 'act',
                     label: '',
                     render: (r: any) => (
-                      <button type="button" className="text-xs text-accent-500 underline" onClick={() => setPending({ sku: r.sku, price: r.target })}>
-                        Apply
-                      </button>
+                      <IconButton size="sm" variant="accent" icon={Check} label="Apply" onClick={() => setPending({ sku: r.sku, price: r.target })} />
                     ),
                   },
                 ]
