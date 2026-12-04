@@ -578,6 +578,24 @@ export const NODE_FIXTURES: Record<string, NodeFixture> = {
     e2e: { ai: 'safe', outcomes: portOut('safe'), status: ['completed'] },
   },
 
+  'contact.consent': {
+    config: { consent: '{{input.whatsapp_opt_in}}', wording: 'Send me updates from Jeffi Stores on WhatsApp', source: 'Website signup form', proof: '{{input.submission_id}}' },
+    trigger: { whatsapp_opt_in: 'yes', submission_id: 'sub-1' },
+    happy: out('yes'),
+    e2e: {
+      contact: { consent: false },
+      row: { whatsapp_opt_in: 'yes', submission_id: 'sub-1' },
+      outcomes: portOut('yes'),
+      status: ['completed'],
+      check: async ({ q, contactId }) => {
+        const r = await q(`SELECT consent_whatsapp_at, consent_evidence FROM outreach_contacts WHERE id = $1`, [contactId])
+        const ev = r.rows[0]?.consent_evidence
+        if (!r.rows[0]?.consent_whatsapp_at || ev?.source !== 'Website signup form' || ev?.proof !== 'sub-1' || ev?.via !== 'workflow') throw new Error(`consent is ${JSON.stringify(r.rows[0])}`)
+        const e = await q(`SELECT count(*)::int AS n FROM outreach_events WHERE contact_id = $1 AND kind = 'consent_recorded'`, [contactId])
+        if (e.rows[0].n !== 1) throw new Error(`consent_recorded events: ${e.rows[0].n}`)
+      },
+    },
+  },
   'contact.check': {
     config: { channel: 'whatsapp' },
     happy: out('ok'),

@@ -1,3 +1,4 @@
+import { FROM_DATA } from '../nodes/consent-answer'
 import { evalMath } from '../nodes/math'
 import { allowedHostsHelp, secretNames, webhookAllowed, type ChatApp } from '../nodes/connector-hosts'
 import { CONDITION_OPS } from '../node-manifest/lists'
@@ -141,6 +142,10 @@ const dataDate: Rule = (_n, c, { err }) => {
 
 const contactTag: Rule = (_n, c, { err }) => {
   if (strings(c.tags).length > 10) err('tags', 'Up to 10 tags at a time')
+}
+
+const contactConsent: Rule = (_n, c, { err }) => {
+  if (!empty(c.consent) && !(typeof c.consent === 'string' && FROM_DATA.test(c.consent))) err('consent', 'Read the answer from the run, e.g. {{input.whatsapp_opt_in}}: a fixed yes would opt everyone in')
 }
 
 const waitEvent: Rule = (_n, c, { err }) => {
@@ -291,6 +296,7 @@ export const CHECKS: Record<string, CheckFn> = {
   'data.transform': run(dataTransform),
   'data.date': run(dataDate),
   'contact.tag': run(contactTag),
+  'contact.consent': run(contactConsent),
   'wait.event': run(waitEvent),
   'wait.any': run(waitAny),
   'event.emit': run(eventEmit),

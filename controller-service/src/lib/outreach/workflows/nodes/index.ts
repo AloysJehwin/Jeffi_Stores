@@ -5,6 +5,7 @@ import { emailSend, notifyStaff, whatsappButtons, whatsappMedia } from './channe
 import { aiAnswer, aiDecide, aiModerate, aiScore } from './ai-extra'
 import { aiClassify } from './classify'
 import { contactCheck } from './contact-check'
+import { contactConsent } from './consent'
 import { CONNECTOR_EXECUTORS } from './connectors'
 import { sheetsAppend } from './google-sheets'
 import { dataJson, dataMath, dataRandom } from './data-extra'
@@ -108,6 +109,7 @@ export const NODE_EXECUTORS: Record<string, NodeExecutor> = {
   'ai.answer': aiAnswer,
   'ai.moderate': aiModerate,
   'contact.check': contactCheck,
+  'contact.consent': contactConsent,
   'store.payment_link': storePaymentLink,
   'store.review_request': storeReviewRequest,
   'store.track_shipment': storeTrackShipment,

@@ -42,6 +42,23 @@ Tries channels in order and stops at the first that goes out.
 Ports `ok`, `error` (every channel failed or was skipped). Outputs `ok`, `channel` (`whatsapp`/`sms`/`email`),
 `messageId`, `tried` (`[{ channel, error }]`).
 
+### `contact.consent`: Record WhatsApp opt-in, category `contact`
+
+WhatsApp only reaches a contact with consent on record (`consent_whatsapp_at`). The voice agent records a spoken yes;
+this node records one given elsewhere, such as a form's tick box.
+
+| key | kind | notes |
+| --- | --- | --- |
+| `consent` | text, required | must read the run's data (`{{input.whatsapp_opt_in}}`); true, yes, on or 1 is a yes |
+| `wording` | textarea, required | the exact text the person agreed to, naming the business and WhatsApp |
+| `source` | text, required | where they agreed |
+| `proof` | text | a submission id or page |
+| `to` | phone | empty: the run's number |
+
+Ports `yes`, `no`, `blocked` (opted out, suppressed, or a store customer, whose opt-in belongs to the store). It never
+lifts an opt-out and never replaces an earlier opt-in. The evidence lands in `consent_evidence` with a `consent_recorded`
+event. The website lead capture and new signup templates use it with a `whatsapp_opt_in` input.
+
 ### `data.validate`: Check fields, category `data`
 
 | key | kind | notes |

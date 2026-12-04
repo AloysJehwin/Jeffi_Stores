@@ -4,7 +4,7 @@
   "template": {
     "id": "new-signup-crm-sync",
     "name": "New signup → CRM sheet and alerts",
-    "description": "Your signup form or backend POSTs name, email, phone, plan and source to the workflow URL. The workflow checks them, adds a row to a Google Sheet, tells Slack and Telegram and sends the new user a welcome email. Set the secrets GOOGLE_SERVICE_ACCOUNT_JSON, SIGNUPS_SHEET_ID (share the sheet with the service account), SLACK_WEBHOOK_URL, TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID.",
+    "description": "Your signup form or backend POSTs name, email, phone, plan and source to the workflow URL. The workflow checks them, adds a row to a Google Sheet, tells Slack and Telegram and sends the new user a welcome email. Set the secrets GOOGLE_SERVICE_ACCOUNT_JSON, SIGNUPS_SHEET_ID (share the sheet with the service account), SLACK_WEBHOOK_URL, TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID. Send whatsapp_opt_in (the form’s WhatsApp tick box) and put the box’s exact wording in the opt-in step: only a ticked box lets WhatsApp reach them.",
     "category": "Operations",
     "trigger": "trigger.webhook",
     "requirements": [
@@ -32,7 +32,7 @@
   },
   "workflow": {
     "name": "New signup → CRM sheet and alerts",
-    "description": "Your signup form or backend POSTs name, email, phone, plan and source to the workflow URL. The workflow checks them, adds a row to a Google Sheet, tells Slack and Telegram and sends the new user a welcome email. Set the secrets GOOGLE_SERVICE_ACCOUNT_JSON, SIGNUPS_SHEET_ID (share the sheet with the service account), SLACK_WEBHOOK_URL, TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID.",
+    "description": "Your signup form or backend POSTs name, email, phone, plan and source to the workflow URL. The workflow checks them, adds a row to a Google Sheet, tells Slack and Telegram and sends the new user a welcome email. Set the secrets GOOGLE_SERVICE_ACCOUNT_JSON, SIGNUPS_SHEET_ID (share the sheet with the service account), SLACK_WEBHOOK_URL, TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID. Send whatsapp_opt_in (the form’s WhatsApp tick box) and put the box’s exact wording in the opt-in step: only a ticked box lets WhatsApp reach them.",
     "settings": {},
     "graph": {
       "nodes": [
@@ -74,6 +74,12 @@
                 "label": "Where they signed up",
                 "type": "text",
                 "example": "website"
+              },
+              {
+                "name": "whatsapp_opt_in",
+                "label": "WhatsApp opt-in",
+                "type": "boolean",
+                "description": "True when they ticked the box agreeing to WhatsApp messages."
               }
             ],
             "responseMode": "immediately"
@@ -159,6 +165,22 @@
           }
         },
         {
+          "id": "optin",
+          "type": "contact.consent",
+          "label": "Record WhatsApp opt-in",
+          "config": {
+            "consent": "{{input.whatsapp_opt_in}}",
+            "wording": "Send me updates about my account on WhatsApp.",
+            "source": "Signup form",
+            "proof": "{{input.source}}",
+            "to": "{{input.phone}}"
+          },
+          "position": {
+            "x": 1400,
+            "y": 150
+          }
+        },
+        {
           "id": "welcome",
           "type": "email.send",
           "label": "Welcome email",
@@ -168,7 +190,7 @@
             "body": "Hi {{input.name}}, welcome to Jeffi Stores. Your {{input.plan}} plan is ready. Reply to this email if you need anything."
           },
           "position": {
-            "x": 1400,
+            "x": 1680,
             "y": 150
           }
         },
@@ -180,7 +202,7 @@
             "outcome": "signup_synced"
           },
           "position": {
-            "x": 1680,
+            "x": 1960,
             "y": 150
           }
         },
@@ -192,7 +214,7 @@
             "outcome": "welcome_not_sent"
           },
           "position": {
-            "x": 1680,
+            "x": 1960,
             "y": 300
           }
         }
@@ -241,16 +263,16 @@
           "to": "telegram"
         },
         {
-          "id": "telegram.ok>welcome",
+          "id": "telegram.ok>optin",
           "from": "telegram",
           "fromPort": "ok",
-          "to": "welcome"
+          "to": "optin"
         },
         {
-          "id": "telegram.error>welcome",
+          "id": "telegram.error>optin",
           "from": "telegram",
           "fromPort": "error",
-          "to": "welcome"
+          "to": "optin"
         },
         {
           "id": "welcome.ok>done",
@@ -263,6 +285,24 @@
           "from": "welcome",
           "fromPort": "error",
           "to": "nomail"
+        },
+        {
+          "id": "optin.yes>welcome",
+          "from": "optin",
+          "fromPort": "yes",
+          "to": "welcome"
+        },
+        {
+          "id": "optin.no>welcome",
+          "from": "optin",
+          "fromPort": "no",
+          "to": "welcome"
+        },
+        {
+          "id": "optin.blocked>welcome",
+          "from": "optin",
+          "fromPort": "blocked",
+          "to": "welcome"
         }
       ]
     }

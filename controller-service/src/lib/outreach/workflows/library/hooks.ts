@@ -24,6 +24,8 @@ export const NODE_HOOKS: Record<string, NodeHooks> = {
   'contact.handoff': { tool: 'handOff', ...SIDE_EFFECT, ...NOT_ALONE },
   'contact.optout': { tool: 'optOut', ...SIDE_EFFECT, ...NOT_ALONE },
   'contact.tag': SIDE_EFFECT,
+  // Changes the contact: never tested alone; it records nothing in a dry run itself, and still picks yes or no.
+  'contact.consent': NOT_ALONE,
   'contact.note': SIDE_EFFECT,
   'list.add': SIDE_EFFECT,
   'memory.write': SIDE_EFFECT,

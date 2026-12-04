@@ -69,6 +69,7 @@ export function nodeSummary(n: WorkflowNode, names: { agents?: Record<string, st
     case 'ai.answer': return short(f('question'))
     case 'ai.moderate': return short(f('text'))
     case 'contact.check': return `Can we reach them: ${f('channel') || 'any'}`
+    case 'contact.consent': return short(`WhatsApp opt-in from ${f('source') || '…'}`)
     case 'store.review_request': case 'store.product_link': return short(f('product')) || 'First unreviewed product'
     case 'store.track_shipment': return short(f('order')) || 'This run’s order'
     case 'store.product_search': return short(f('query'))
