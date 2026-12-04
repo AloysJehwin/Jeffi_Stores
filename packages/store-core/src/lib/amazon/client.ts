@@ -83,16 +83,31 @@ async function accessTokenFor(creds: AmazonCreds): Promise<string> {
   return data.access_token
 }
 
+/** An LWA token of the app itself (no seller), for grantless operations such as notification destinations. */
+export async function grantlessToken(scope: string): Promise<string> {
+  const creds = await resolveAmazonCreds()
+  const res = await fetch(LWA_TOKEN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'client_credentials', scope, client_id: creds.clientId, client_secret: creds.clientSecret }).toString(),
+  })
+  const data = await res.json()
+  if (!data.access_token) throw new Error(`Amazon LWA auth failed: ${data.error_description || data.error || res.status}`)
+  return data.access_token
+}
+
 interface SpApiOptions {
   query?: Record<string, string | undefined>
   body?: unknown
+  /** A grantless token instead of the seller's. */
+  token?: string
 }
 
 // Generic SP-API request helper (mirror of gmcRequest). SP-API authenticates via the
 // x-amz-access-token header, NOT Authorization: Bearer.
 export async function spApiRequest(method: string, path: string, opts: SpApiOptions = {}): Promise<any> {
   const creds = await resolveAmazonCreds()
-  const token = await accessTokenFor(creds)
+  const token = opts.token ?? (await accessTokenFor(creds))
 
   const params = new URLSearchParams()
   for (const [k, v] of Object.entries(opts.query || {})) {

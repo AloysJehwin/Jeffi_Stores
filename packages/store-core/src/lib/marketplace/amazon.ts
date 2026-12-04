@@ -2,7 +2,7 @@ import { resolveAmazonCreds } from '@/lib/integrations/resolve'
 import { readSetting } from '@/lib/google-ads/notify'
 import { AMAZON_PUSH_DISABLED, spApiRequest } from '@/lib/amazon/client'
 import { easyShipLabel, listSlots, schedulePickup } from '@/lib/amazon/easyship'
-import { getOrder, ordersV0, searchOrders, toV0 } from '@/lib/amazon/orders-api'
+import { FULL_ORDER, getOrder, ordersV0, searchOrders, toV0 } from '@/lib/amazon/orders-api'
 import { eventKey, type DocumentKind, type MarketplaceAdapter, type OrderActionResult, type PushEvent } from './adapter'
 import { mockAdapter } from './mock'
 import type { Logistics, MarketplaceMode, MarketStatus, NormalizedLine, NormalizedOrder } from './types'
@@ -180,16 +180,64 @@ async function fetchAmazonOrderEventsV0(since: Date, max: number): Promise<{ eve
   return { events }
 }
 
-/** confirmShipment wants Amazon's carrier code; AMAZON_CARRIER_CODES_JSON maps our courier names to it. */
-function carrierFor(courier: string): { carrierCode: string; carrierName?: string } {
-  let codes: Record<string, string> = {}
-  try {
-    codes = JSON.parse(process.env.AMAZON_CARRIER_CODES_JSON || '{}')
-  } catch {
-    /* an unreadable map sends the carrier by name */
+/** The named orders as events: what an order-change notification points at. Stops at the first failure. */
+export async function fetchAmazonOrderEventsById(ids: string[]): Promise<{ events: PushEvent[]; error?: string }> {
+  const events: PushEvent[] = []
+  for (const id of ids) {
+    try {
+      if (ordersV0()) {
+        const order = (await spApiRequest('GET', `/orders/v0/orders/${encodeURIComponent(id)}`))?.payload
+        if (order?.AmazonOrderId) events.push(orderEvent(order, await fetchItems(id)))
+      } else {
+        const { order, items } = toV0(await getOrder(id, FULL_ORDER))
+        if (order.AmazonOrderId) events.push(orderEvent(order, items))
+      }
+    } catch (e) {
+      return { events, error: e instanceof Error ? e.message : String(e) }
+    }
   }
-  const code = codes[courier.trim().toLowerCase()]
-  return code ? { carrierCode: code } : { carrierCode: 'Other', carrierName: courier }
+  return { events }
+}
+
+// Spellings from Amazon's CarrierCode list (amzn-base.xsd release_1_9, linked from its notice that India must send
+// a carrier code). Keys are letters and digits only. A courier not on that list (Ekart, say) goes as Other.
+const CARRIER_CODES: Record<string, string> = {
+  delhivery: 'Delhivery',
+  bluedart: 'BlueDart',
+  dtdc: 'DTDC',
+  indiapost: 'India Post',
+  speedpost: 'India Post',
+  ecomexpress: 'Ecom Express',
+  xpressbees: 'Xpressbees',
+  shadowfax: 'Shadowfax',
+  gati: 'Gati',
+  safexpress: 'Safexpress',
+  trackon: 'Trackon',
+  dotzot: 'Dotzot',
+  firstflight: 'First Flight',
+  overniteexpress: 'Overnite Express',
+  professionalcouriers: 'The Professional Couriers',
+  theprofessionalcouriers: 'The Professional Couriers',
+  shreemaruticourier: 'Shree Maruti Courier',
+  shreetirupaticourier: 'Shree Tirupati Courier',
+  amazonshipping: 'Amazon Shipping',
+  fedex: 'FedEx',
+  dhl: 'DHL',
+  aramex: 'Aramex',
+}
+
+const carrierKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '')
+
+/** confirmShipment wants Amazon's carrier code; AMAZON_CARRIER_CODES_JSON (courier name to code) overrides ours. */
+function carrierFor(courier: string): { carrierCode: string; carrierName?: string } {
+  const codes = new Map(Object.entries(CARRIER_CODES))
+  try {
+    for (const [name, code] of Object.entries(JSON.parse(process.env.AMAZON_CARRIER_CODES_JSON || '{}'))) codes.set(carrierKey(name), String(code))
+  } catch {
+    /* an unreadable map leaves the built-in one */
+  }
+  const code = codes.get(carrierKey(courier))
+  return code && code !== 'Other' ? { carrierCode: code } : { carrierCode: 'Other', carrierName: courier }
 }
 
 const manual = (what: string): OrderActionResult => ({ ok: false, message: `${what} is done on Seller Central: do it there, then record it here with "already done".` })

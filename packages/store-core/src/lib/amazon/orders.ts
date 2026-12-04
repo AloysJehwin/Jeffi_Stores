@@ -1,10 +1,11 @@
 import type { PoolClient } from 'pg'
 import { queryMany, queryOne, withTransaction } from '@/lib/shared/db'
-import { readSetting } from '@/lib/google-ads/notify'
+import { readSetting, writeSettings } from '@/lib/google-ads/notify'
 import { withChannelLock, type RunResult } from '@/lib/channels/sync-run'
 import { deductOrderStock, InsufficientStockError } from '@/lib/orders/inventory-deduct'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
-import { amazonOrdersMode, fetchAmazonOrderEvents } from '@/lib/marketplace/amazon'
+import { amazonOrdersMode, fetchAmazonOrderEvents, fetchAmazonOrderEventsById } from '@/lib/marketplace/amazon'
+import { ensureOrderSubscription, orderQueue } from './notifications'
 import { processEvents, recordEvents, retryPendingEvents } from '@/lib/marketplace/ingest'
 
 // Amazon orders into Orders (SP-API Orders, polled). importAmazonOrders feeds the shared marketplace
@@ -14,6 +15,8 @@ import { processEvents, recordEvents, retryPendingEvents } from '@/lib/marketpla
 // enables it. upsertAmazonOrder and the helpers below are the earlier path, kept for its tests.
 
 export const SETTING_ORDERS = 'amazon_order_import'
+/** The poll's own cursor: orders that notifications imported must not move it. */
+const SETTING_CURSOR = 'amazon_order_poll_cursor'
 const IMPORT_OVERLAP_MS = 2 * 60_000
 const FIRST_IMPORT_DAYS = 7
 
@@ -220,10 +223,15 @@ export async function importAmazonOrders(now = new Date()): Promise<RunResult> {
   return withChannelLock('amazon', 'amazon_orders', 'orders', async ({ step }) => {
     // Mock mode has no Amazon to read: orders come from the test-order button.
     if ((await amazonOrdersMode()) === 'mock') return
-    const last = await queryOne<{ max: string | null }>(
-      `SELECT GREATEST((SELECT max(event_at) FROM marketplace_orders WHERE channel = 'amazon'), (SELECT max(last_update_date) FROM amazon_orders)) AS max`
-    )
-    const since = new Date(last?.max ? new Date(last.max).getTime() - IMPORT_OVERLAP_MS : now.getTime() - FIRST_IMPORT_DAYS * 86_400_000)
+    if (orderQueue()) await step('notifications', async () => ((await ensureOrderSubscription()) === 'subscribed' ? 1 : 0))
+    const cursor =
+      (await readSetting(SETTING_CURSOR)) ??
+      (
+        await queryOne<{ max: string | Date | null }>(
+          `SELECT GREATEST((SELECT max(event_at) FROM marketplace_orders WHERE channel = 'amazon'), (SELECT max(last_update_date) FROM amazon_orders)) AS max`
+        )
+      )?.max
+    const since = new Date(cursor ? new Date(cursor).getTime() - IMPORT_OVERLAP_MS : now.getTime() - FIRST_IMPORT_DAYS * 86_400_000)
     // Amazon rejects a last-updated-after within 2 minutes of now.
     const capped = new Date(Math.min(since.getTime(), now.getTime() - 3 * 60_000))
     let events: Awaited<ReturnType<typeof fetchAmazonOrderEvents>>['events'] = []
@@ -237,6 +245,10 @@ export async function importAmazonOrders(now = new Date()): Promise<RunResult> {
     let ids: string[] = []
     await step('recorded', async () => {
       ids = (await recordEvents('amazon', events, 'poll')).ids
+      // Stored events survive a failed run, so the cursor moves once they are stored.
+      const newest = Math.max(0, ...events.map(e => Date.parse(e.occurredAt ?? '') || 0))
+      const next = newest || (cursor ? new Date(cursor).getTime() : since.getTime())
+      await writeSettings({ [SETTING_CURSOR]: new Date(next).toISOString() })
       return ids.length
     })
     await step('processed', async () => (await processEvents(ids, 120_000)).processed)
@@ -248,6 +260,15 @@ export async function importAmazonOrders(now = new Date()): Promise<RunResult> {
       })
     }
   })
+}
+
+/** Reads the named orders now (order-change notifications). The 15-minute poll covers anything missed. */
+export async function importAmazonOrdersById(orderIds: string[]): Promise<{ fetched: number; recorded: number; error?: string }> {
+  if ((await amazonOrdersMode()) === 'mock') return { fetched: 0, recorded: 0 }
+  const { events, error } = await fetchAmazonOrderEventsById(orderIds)
+  const { ids } = await recordEvents('amazon', events, 'push')
+  await processEvents(ids, 45_000)
+  return { fetched: events.length, recorded: ids.length, ...(error ? { error } : {}) }
 }
 
 const SHIP_ITEMS = `(SELECT json_agg(json_build_object('sku', x.sku, 'title', x.title, 'qty', x.qty, 'matched', x.matched))

@@ -8,14 +8,15 @@ vi.mock('@/lib/integrations/resolve', () => ({ IntegrationNotConnectedError: cla
 vi.mock('@/lib/channels/alerts-engine', () => ({ runChannelAlerts: vi.fn() }))
 vi.mock('@/lib/amazon/client', () => ({ amazonConfigured: vi.fn() }))
 vi.mock('@/lib/amazon/alerts', () => ({ AMAZON_RULES: ['rule'] }))
-vi.mock('@/lib/amazon/orders', () => ({ importAmazonOrders: vi.fn(), ordersEnabled: vi.fn() }))
+vi.mock('@/lib/amazon/orders', () => ({ importAmazonOrders: vi.fn(), importAmazonOrdersById: vi.fn(), ordersEnabled: vi.fn() }))
+vi.mock('@/lib/amazon/notifications', () => ({ ORDER_ID: /^\d{3}-\d{7}-\d{7}$/ }))
 
-import { GET } from '@admin/app/api/(internal)/cron/amazon-orders/route'
+import { GET, POST } from '@admin/app/api/(internal)/cron/amazon-orders/route'
 import { IntegrationNotConnectedError } from '@/lib/integrations/resolve'
 import { ChannelJobBusyError } from '@/lib/channels/sync-run'
 import { runChannelAlerts } from '@/lib/channels/alerts-engine'
 import { amazonConfigured } from '@/lib/amazon/client'
-import { importAmazonOrders, ordersEnabled } from '@/lib/amazon/orders'
+import { importAmazonOrders, importAmazonOrdersById, ordersEnabled } from '@/lib/amazon/orders'
 
 
 const run = (auth?: string) => GET(new NextRequest('http://localhost/api/cron/amazon-orders', { headers: auth ? { authorization: auth } : {} }))
@@ -87,5 +88,28 @@ describe('GET /api/cron/amazon-orders', () => {
     const res = await run(OK)
     expect(res.status).toBe(500)
     expect(await res.json()).toEqual({ error: 'provider down' })
+  })
+})
+
+describe('POST /api/cron/amazon-orders (order-change notifications)', () => {
+  const post = (body: unknown, auth: string | null = OK) =>
+    POST(new NextRequest('http://localhost/api/cron/amazon-orders', { method: 'POST', body: JSON.stringify(body), headers: auth ? { authorization: auth } : {} }))
+
+  it('401 without the cron secret, reading nothing', async () => {
+    expect((await post({ orderIds: ['111-1111111-1111111'] }, null)).status).toBe(401)
+    expect(importAmazonOrdersById).not.toHaveBeenCalled()
+  })
+
+  it('reads only the well-formed order ids named', async () => {
+    vi.mocked(importAmazonOrdersById).mockResolvedValue({ fetched: 1, recorded: 1 })
+    const res = await post({ orderIds: ['111-1111111-1111111', '../x', 5] })
+    expect(await res.json()).toEqual({ fetched: 1, recorded: 1 })
+    expect(importAmazonOrdersById).toHaveBeenCalledWith(['111-1111111-1111111'])
+    expect(importAmazonOrders).not.toHaveBeenCalled()
+  })
+
+  it('500 when an order could not be read, so the message is kept', async () => {
+    vi.mocked(importAmazonOrdersById).mockResolvedValue({ fetched: 0, recorded: 0, error: 'throttled' })
+    expect((await post({ orderIds: ['111-1111111-1111111'] })).status).toBe(500)
   })
 })
